@@ -51,6 +51,10 @@ export interface AmbienceConditions {
   yaw: number;
   /** Which night this is (the day it began on), so the owls keep their own nights. Omitted: owls call. */
   night?: number;
+  /** P4G: tiles from the camera's focus to the festival's site (omitted: at the site). */
+  festivalDistance?: number;
+  /** P4G: the festival band is playing (the crowd sits a few dB under it). */
+  bandPlaying?: boolean;
 }
 
 export interface EmitterLevel {
@@ -98,6 +102,22 @@ export function zoomGain(zoom: number): number {
   return clamp(1.35 - zoom / 160, 0.2, 1);
 }
 
+/** The festival crowd's gain at the site (the loop's own level is 1). */
+export const CROWD_AT_SITE = 0.3;
+/** Tiles from the site beyond which the festival crowd is silent. */
+export const CROWD_REACH = 40;
+/** The crowd sits this much under a playing band (a gain; about 4 dB). */
+export const CROWD_DUCK = 0.63;
+
+/**
+ * How present the festival's crowd is, 0 to 1, from the camera's distance to the site: full at it,
+ * falling smoothly to nothing at CROWD_REACH tiles.
+ */
+export function crowdReach(distance: number): number {
+  const x = clamp(1 - distance / CROWD_REACH, 0, 1);
+  return x * x * (3 - 2 * x);
+}
+
 /** The ambience levels for a scene, loudest first, at most MAX_VOICES. */
 export function mixAmbience(scene: AmbienceScene, c: AmbienceConditions): EmitterLevel[] {
   const out: EmitterLevel[] = [];
@@ -143,8 +163,15 @@ export function mixAmbience(scene: AmbienceScene, c: AmbienceConditions): Emitte
   const gusty = c.weather === 'storm' ? 0.5 : c.weather === 'snow' ? 0.25 : 0;
   push('wind', 0.12 + scene.height * 0.35 + (1 - near) * 0.5 + gusty, null);
   push('rain', c.weather === 'storm' ? 0.9 : c.weather === 'rain' ? 0.6 : 0, null);
-  const crowd = c.festival ? 1 : level(scene.market, 0.2) * hourWindow(c.hour, 8, 20, 1) * 0.6;
-  push('murmur', crowd, c.festival ? null : scene.market);
+  // P4G: a festival's crowd is its own unpitched loop, loudest at the site and gone beyond 40 tiles of
+  // it, a few dB under the band; the market's murmur goes on as before.
+  if (c.festival)
+    push(
+      'crowd',
+      CROWD_AT_SITE * crowdReach(c.festivalDistance ?? 0) * (c.bandPlaying ? CROWD_DUCK : 1),
+      null,
+    );
+  push('murmur', level(scene.market, 0.2) * hourWindow(c.hour, 8, 20, 1) * 0.6, scene.market);
   push('hammer', level(scene.hammer, 0.5) * work * 0.5, scene.hammer);
   // A fire in the grate, close up, on winter days and every cold evening.
   const cold = c.season === 3 ? 1 : c.season === 2 ? hourWindow(c.hour, 18, 6, 1) * 0.7 : 0;

@@ -11,6 +11,10 @@ export type SoundCueId =
   | 'bell'
   | 'howl'
   | 'festival-cheer'
+  // P4G: the festival's fireworks, played where each rocket is (`cueAt`)
+  | 'firework-launch'
+  | 'firework-thump'
+  | 'firework-crackle'
   | 'raid-horn'
   | 'skates'
   | 'thunder'
@@ -33,6 +37,11 @@ export interface AudioApi {
   setFocus(x: number, z: number, zoom: number): void;
   /** Lowers the music under letters, the rank-up and raids. */
   duck(on: boolean): void;
+  /**
+   * P4G: plays a cue from a place in the world (tiles), quieter the farther the camera is from it and
+   * panned to its side, `delay` seconds from now. Fireworks use it; the rate limit does not apply.
+   */
+  cueAt?(id: SoundCueId, x: number, z: number, delay?: number): void;
 }
 
 /** The engine the client starts with until C5G lands: does nothing, quietly. */
@@ -40,6 +49,7 @@ export const silentAudio: AudioApi = {
   cue() {},
   setFocus() {},
   duck() {},
+  cueAt() {},
 };
 
 let current: AudioApi = silentAudio;

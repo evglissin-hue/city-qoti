@@ -4,6 +4,7 @@
 // it (the ambience bus is about 1.35 times the music bus; the crowd is ducked under the band).
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { CROWD_AT_SITE, CROWD_DUCK as DUCK } from '../../apps/client/src/audio/ambience';
 import { compose } from '../../apps/client/src/audio/composer';
 import { STYLES } from '../../apps/client/src/audio/director';
 import { pieceEnergy, pieceGain } from '../../apps/client/src/audio/music';
@@ -14,10 +15,10 @@ import { stats, tonalPeak } from './stats';
 
 const outDir = process.argv[2] ?? '.';
 mkdirSync(outDir, { recursive: true });
-const CROWD_ID = (process.env.QOTI_CROWD_ID ?? 'murmur') as Parameters<typeof renderAmbience>[0];
-/** The crowd's gain at the site, as the engine mixes it (before P4G it played at 1). */
-const CROWD_GAIN = Number(process.env.QOTI_CROWD_GAIN ?? 1);
-const CROWD_DUCK = Number(process.env.QOTI_CROWD_DUCK ?? 1);
+const CROWD_ID = (process.env.QOTI_CROWD_ID ?? 'crowd') as Parameters<typeof renderAmbience>[0];
+/** The crowd's gain at the site, as the engine mixes it (before P4G the 'murmur' played at 1 and no duck). */
+const CROWD_GAIN = Number(process.env.QOTI_CROWD_GAIN ?? CROWD_AT_SITE);
+const CROWD_DUCK = Number(process.env.QOTI_CROWD_DUCK ?? DUCK);
 
 const db = (x: number): number => 20 * Math.log10(x + 1e-12);
 const rms = (x: Float32Array): number => Math.sqrt(x.reduce((a, v) => a + v * v, 0) / Math.max(1, x.length));

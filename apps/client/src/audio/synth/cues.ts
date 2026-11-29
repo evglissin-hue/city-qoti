@@ -3,7 +3,9 @@
 // clinks for coins, paper and celesta for letters, little glockenspiel arpeggios for patterns,
 // achievements and the rank-up; and the larger I3 sounds: the town bell (struck bronze, its hum
 // and partials), a far howl, a cheer with claps, the watch horn, skates and thunder.
-// Musical cues are written in C; the engine tunes them to the music's key as they play.
+// Musical cues are written in C major; the engine tunes them to the music's key as they play, and
+// renders them in the mode of what is playing (P4G): the third, sixth and seventh fall a semitone in
+// a minor key and the seventh in a mixolydian one, so a chime never clashes with the tune.
 import type { SoundCueId } from '../api';
 import {
   Biquad,
@@ -42,11 +44,24 @@ function buf(seconds: number): Float32Array {
   return new Float32Array(Math.floor(seconds * RENDER_RATE));
 }
 
+/** The mode a tuned cue is rendered in; major is how they are written. */
+export type CueMode = 'major' | 'minor' | 'mixolydian';
+let cueMode: CueMode = 'major';
+
+/** A note written in C major, brought into a mode. */
+export function inMode(midi: number, mode: CueMode): number {
+  const p = ((midi % 12) + 12) % 12;
+  if (mode === 'minor' && (p === 4 || p === 9 || p === 11)) return midi - 1;
+  if (mode === 'mixolydian' && p === 11) return midi - 1;
+  return midi;
+}
+
 /** Notes on one instrument: [midi, at seconds, gain, layer]. */
 function play(inst: Instrument, notes: [number, number, number, number?][], tail: number): Float32Array {
   const end = Math.max(...notes.map(([, at]) => at)) + tail;
   const out = buf(end);
-  for (const [m, at, g, layer] of notes) mixInto(out, renderNote(inst, m, layer ?? 1), at, g);
+  for (const [m, at, g, layer] of notes)
+    mixInto(out, renderNote(inst, inMode(m, cueMode), layer ?? 1), at, g);
   return out;
 }
 
@@ -181,27 +196,25 @@ function howl(rand: Rand): Float32Array {
 }
 
 function cheer(rand: Rand): Float32Array {
-  // A happy crowd swelling on "hey!" and "ah", and a scatter of claps.
+  // A happy crowd swelling on "hey!" and "ah", and a scatter of claps. No voice holds a pitch (P4G):
+  // each is noise through two vowel formants, so it is a crowd's roar and not a chord.
   const out = buf(2.6);
   const vowels: [number, number][] = [
     [730, 1090],
     [660, 1720],
     [570, 840],
   ];
-  for (let v = 0; v < 14; v++) {
-    const pitch = 150 + rand() * 300;
+  for (let v = 0; v < 18; v++) {
     const [a, b] = vowels[v % vowels.length]!;
-    const f1 = new Biquad('bandpass', a * (0.9 + rand() * 0.2), 5);
-    const f2 = new Biquad('bandpass', b * (0.9 + rand() * 0.2), 6);
-    let phase = rand();
+    const f1 = new Biquad('bandpass', a * (0.9 + rand() * 0.2), 2.4);
+    const f2 = new Biquad('bandpass', b * (0.9 + rand() * 0.2), 3);
     const start = rand() * 0.3;
     for (let i = 0; i < out.length; i++) {
       const t = i / RENDER_RATE - start;
       if (t < 0) continue;
-      phase += (pitch * (1 + 0.06 * Math.sin(t * 5) + t * 0.04)) / RENDER_RATE;
-      const src = (phase % 1) * 2 - 1 + noise(rand) * 0.15;
+      const x = noise(rand);
       const env = Math.min(1, t / 0.15) * Math.max(0, 1 - t / 2.1);
-      out[i] = out[i]! + (f1.run(src) + f2.run(src) * 0.6) * env * 0.13;
+      out[i] = out[i]! + (f1.run(x) + f2.run(x) * 0.6) * env * 0.16;
     }
   }
   const clap = new Biquad('bandpass', 1300, 1.1);
@@ -262,6 +275,58 @@ function thunder(rand: Rand): Float32Array {
   return out;
 }
 
+// --- Fireworks (P4G): quiet, a little way off ---------------------------------------------------------
+
+/** A rocket's launch: a soft whistle that climbs and thins, over a breath of air. */
+function fireworkLaunch(rand: Rand): Float32Array {
+  const out = buf(1.5);
+  const air = new Biquad('bandpass', 2400, 1.2);
+  const lp = new Biquad('lowpass', 3200, 0.7);
+  let phase = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    const f = 650 + 1500 * Math.pow(t / 1.5, 1.2);
+    phase += (2 * Math.PI * f) / RENDER_RATE;
+    const env = Math.min(1, t / 0.12) * Math.pow(1 - t / 1.5, 1.6);
+    out[i] = lp.run(Math.sin(phase) * 0.5 * env + air.run(noise(rand)) * 0.5 * env);
+  }
+  return out;
+}
+
+/** The burst's report, muffled by distance: a low thump that falls in pitch and a dull wash of air. */
+function fireworkThump(rand: Rand): Float32Array {
+  const out = buf(1.1);
+  const lp = new Biquad('lowpass', 420, 0.8);
+  const wash = new Biquad('lowpass', 900, 0.7);
+  let phase = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    const f = 40 + 70 * Math.exp(-t / 0.07);
+    phase += (2 * Math.PI * f) / RENDER_RATE;
+    const env = Math.min(1, t / 0.006) * Math.exp(-t / 0.22);
+    out[i] = lp.run(Math.sin(phase) * env) + wash.run(noise(rand)) * Math.exp(-t / 0.09) * 0.5;
+  }
+  return out;
+}
+
+/** The sparks' crackle: a scatter of tiny ticks that thins out over most of a second. */
+function fireworkCrackle(rand: Rand): Float32Array {
+  const out = buf(1.1);
+  const bp = new Biquad('bandpass', 3400, 0.8);
+  const lp = new Biquad('lowpass', 5200, 0.7);
+  const hits = 22;
+  for (let k = 0; k < hits; k++) {
+    const u = (k + rand()) / hits;
+    const at = Math.floor(Math.pow(u, 1.5) * 0.85 * RENDER_RATE);
+    const n = Math.floor((0.002 + rand() * 0.004) * RENDER_RATE);
+    const g = (0.25 + rand() * 0.6) * (1 - u * 0.6);
+    for (let i = 0; i < n && at + i < out.length; i++)
+      out[at + i] = out[at + i]! + noise(rand) * g * (1 - i / n);
+  }
+  for (let i = 0; i < out.length; i++) out[i] = lp.run(bp.run(out[i]!) * 1.4);
+  return out;
+}
+
 const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
   achievement: () =>
     sum(
@@ -307,6 +372,9 @@ const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
       0.8,
     ),
   'festival-cheer': (r) => cheer(r),
+  'firework-crackle': (r) => fireworkCrackle(r),
+  'firework-launch': (r) => fireworkLaunch(r),
+  'firework-thump': (r) => fireworkThump(r),
   howl: (r) => howl(r),
   letter: (r) =>
     sum(
@@ -404,9 +472,11 @@ function soften(buf: Float32Array, hz: number): Float32Array {
 }
 
 /** Renders a cue, normalized, with click-free edges. */
-export function renderCue(id: SoundCueId): Float32Array {
+export function renderCue(id: SoundCueId, mode: CueMode = 'major'): Float32Array {
   const rand = seeded(id.length * 977 + id.charCodeAt(0));
+  cueMode = TUNED_CUES.has(id) ? mode : 'major';
   const raw = RENDER[id](rand);
+  cueMode = 'major';
   const chime = CHIMES.has(id);
   return fadeEdges(dcBlock(normalize(chime ? soften(raw, SOFT_HZ) : raw, chime ? 0.55 : 0.8)), 0.002, 0.05);
 }

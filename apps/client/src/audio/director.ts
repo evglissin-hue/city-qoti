@@ -3,6 +3,7 @@
 // Audio: acoustic guitar, piano, upright bass and brushes; light jazz chords in the evening, a waltz
 // in winter; music that follows the hour and the season, with quiet between pieces.
 import { pick, type Rand } from './rng';
+import { FESTIVAL_STYLE } from './festival';
 import type { Instrument } from './synth/instruments';
 
 export type Phase = 'morning' | 'afternoon' | 'evening' | 'night';
@@ -46,6 +47,8 @@ export interface MusicContext {
   rank: number;
   weather: 'clear' | 'rain' | 'storm' | 'fog' | 'snow' | string;
   festival: boolean;
+  /** P4G: a festival begins within a couple of hours (the band's first set is written and loaded early). */
+  festivalSoon?: boolean;
   valleySeed: number;
 }
 
@@ -248,46 +251,6 @@ const BOSSA: Style = {
   level: 0.85,
 };
 
-/** Festival afternoons and evenings: light funk in a Dorian minor. */
-const FESTIVAL: Style = {
-  id: 'festival',
-  tempo: [100, 108],
-  meter: 4,
-  swing: 0.5,
-  mode: 'minor',
-  lead: ['vibes', 'flute', 'clarinet'],
-  range: [62, 84],
-  comp: { inst: 'guitar', pattern: 'chops' },
-  bass: { inst: 'bass', pattern: 'funk' },
-  drums: 'funk',
-  a: {
-    open: [
-      ['i9', 'IV9', 'i9', 'IV9'],
-      ['i9', 'i9', 'IV13', 'IV13'],
-    ],
-    close: [
-      ['VImaj7', 'V7b9', 'i9', 'i9'],
-      ['iv9', 'VII13', 'i9', 'i9'],
-    ],
-  },
-  b: {
-    open: [
-      ['VImaj7', 'VII13', 'IIImaj7', 'VImaj7'],
-      ['iv9', 'iv9', 'i9', 'i9'],
-    ],
-    close: [
-      ['VImaj7', 'VII13', 'V7sus4', 'V7b9'],
-      ['iv9', 'VII13', 'IIImaj7', 'V7sus4'],
-    ],
-  },
-  rhythms: [
-    [0.5, 1.5, 2.5],
-    [0, 0.75, 1.5, 3],
-    [1, 1.5, 2.75, 3.5],
-  ],
-  level: 0.9,
-};
-
 const AUTUMN: Style = {
   id: 'autumn',
   tempo: [80, 90],
@@ -450,7 +413,7 @@ export const STYLES: readonly Style[] = [
   WINTER_MORNING,
   AFTERNOON,
   BOSSA,
-  FESTIVAL,
+  FESTIVAL_STYLE,
   AUTUMN,
   EVENING,
   NIGHT,
@@ -458,13 +421,14 @@ export const STYLES: readonly Style[] = [
 ];
 
 /**
- * The style for an hour of a season (0 spring to 3 winter). A festival, outside winter, takes every
- * phase but the morning (they run to 22:00); summer afternoons play bossa.
+ * The style for an hour of a season (0 spring to 3 winter). A festival takes every phase but the
+ * morning (they run to 22:00); summer afternoons play bossa.
  */
 export function styleFor(hour: number, season: number, ctx?: MusicContext): Style {
   const phase = phaseOf(hour);
+  // P4G: a festival's band plays in every season, whatever the hour's own music would be.
+  if (ctx?.festival && phase !== 'morning') return FESTIVAL_STYLE;
   if (season === 3) return phase === 'morning' ? WINTER_MORNING : WALTZ;
-  if (ctx?.festival && phase !== 'morning') return FESTIVAL;
   if (phase === 'morning') return season === 1 ? SUMMER_MORNING : MORNING;
   if (phase === 'afternoon') return season === 1 ? BOSSA : season === 2 ? AUTUMN : AFTERNOON;
   return phase === 'evening' ? EVENING : NIGHT;
@@ -472,8 +436,12 @@ export function styleFor(hour: number, season: number, ctx?: MusicContext): Styl
 
 /** Quiet between pieces, seconds. */
 export const GAP_SECONDS: [number, number] = [20, 90];
-/** Quiet between pieces while a festival is on, seconds: the band plays nearly on. */
-export const FESTIVAL_GAP_SECONDS: [number, number] = [5, 15];
+/** Quiet between two festival sets, seconds: the band plays on (the gap before 18:00 is cancelled). */
+export const FESTIVAL_GAP_SECONDS: [number, number] = [0.5, 1.5];
+/** The quiet after a festival band's ending before the evening's own music returns, seconds. */
+export const FESTIVAL_BREATH_SECONDS = 4;
+/** The festival style's id. */
+export const FESTIVAL_STYLE_ID = 'festival';
 /** Crossfade when the hour turns to a new style mid-piece, seconds. */
 export const CROSSFADE_SECONDS = 4;
 /** Keys a piece may be in (MIDI note of the tonic in the bass register). */
@@ -506,6 +474,19 @@ export interface PieceChoice {
   weather?: string;
 }
 
+/** The piece a director would choose now for a context (the festival band prepares its set early). */
+export function choosePiece(style: Style, rand: Rand, recent: number[], ctx?: MusicContext): PieceChoice {
+  let seed = Math.floor(rand() * 64);
+  for (let i = 0; i < 8 && recent.includes(seed); i++) seed = Math.floor(rand() * 64);
+  const choice: PieceChoice = { style, seed, key: pick(rand, KEYS) };
+  if (ctx) {
+    choice.valleySeed = ctx.valleySeed;
+    choice.ensemble = ctx.rank;
+    choice.weather = ctx.weather;
+  }
+  return choice;
+}
+
 /**
  * Moves the director on: when a piece ends, a quiet gap of GAP_SECONDS; when a gap ends, a new
  * piece in the hour's style that is not one of the last two. Returns the piece to start, if any.
@@ -527,14 +508,8 @@ export function stepDirector(
     return null;
   }
   const style = styleFor(hour, season, ctx);
-  let seed = Math.floor(rand() * 64);
-  for (let i = 0; i < 8 && d.recent.includes(seed); i++) seed = Math.floor(rand() * 64);
-  const choice: PieceChoice = { style, seed, key: pick(rand, KEYS) };
-  if (ctx) {
-    choice.valleySeed = ctx.valleySeed;
-    choice.ensemble = ctx.rank;
-    choice.weather = ctx.weather;
-  }
+  const choice = choosePiece(style, rand, d.recent, ctx);
+  const seed = choice.seed;
   d.recent = [...d.recent, seed].slice(-2);
   d.mode = 'playing';
   d.style = style.id;

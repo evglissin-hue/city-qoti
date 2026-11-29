@@ -4,17 +4,19 @@
 // audio. Sound reads the Mirror and never touches the sim.
 import type { Mirror, MirrorChange } from '../state/mirror';
 import type { AudioApi, SoundCueId } from './api';
-import { mixAmbience, type EmitterLevel } from './ambience';
+import { crowdReach, mixAmbience, type EmitterLevel } from './ambience';
 import { SoundBank } from './bank';
 import { CUE_GAP, CueLimiter } from './cues/limiter';
 import { cueForCommand, cueScene, cuesFor, type CueScene } from './cues/index';
-import { RANKS } from '@qoti/sim';
+import { RANKS, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
+import { setFestivalBeat } from '../render/festivalDance';
+import { festivalSite } from '../render/festivalSite';
 import type { MusicContext } from './director';
 import { buildAmbienceHighpass, buildMasterChain, buildMusicEq, buildReverb } from './mixbus';
 import { MusicPlayer } from './music';
 import { Sampler } from './sampler';
 import { sampleScene } from './scene';
-import { TUNED_CUES } from './synth/cues';
+import { TUNED_CUES, type CueMode } from './synth/cues';
 import { busGain, valleySeed, type AudioSettings } from './settings';
 import { outdoorImpulse, type AmbienceId } from './synth/ambience';
 
@@ -35,6 +37,15 @@ export type Bus = 'music' | 'ambience' | 'effects';
 
 /** Music sits under letters, the rank-up and raids at this fraction. */
 const DUCK = 0.3;
+/**
+ * How loud each firework sound plays (a gain on its rendered cue, before distance): a whistle, a dull
+ * thump and a crackle, none of them louder than the band they play over.
+ */
+const FIREWORK_GAIN: Partial<Record<SoundCueId, number>> = {
+  'firework-crackle': 0.16,
+  'firework-launch': 0.12,
+  'firework-thump': 0.3,
+};
 /** Seconds between ambience mixes. */
 const AMBIENCE_EVERY = 0.5;
 /** Time constant of an ambience voice's fade, seconds (about a second to settle). */
@@ -114,6 +125,12 @@ export class AudioEngine implements AudioApi {
   private readonly master: GainNode;
   private readonly buses: Record<Bus, GainNode>;
   private readonly duckGain: GainNode;
+  /** The festival crowd's claps (in the band's score) go here: the site's distance sets their level. */
+  private readonly crowdBus: GainNode;
+  /** The cue mode last asked for, so a new mode's chimes are rendered ahead of use. */
+  private cueMode: CueMode = 'major';
+  private lastBeat = '';
+  private beatT0 = 0;
   private readonly music: MusicPlayer;
   private readonly limiter = new CueLimiter();
   private readonly ambience = new Map<AmbienceId, AmbienceVoice>();
@@ -152,6 +169,8 @@ export class AudioEngine implements AudioApi {
     const ambienceOut = buildAmbienceHighpass(ctx);
     this.buses.ambience.connect(ambienceOut).connect(this.master);
     this.buses.effects.connect(this.master);
+    this.crowdBus = ctx.createGain();
+    this.crowdBus.connect(this.buses.ambience);
     const send = (bus: GainNode, amount: number): void => {
       const g = ctx.createGain();
       g.gain.value = amount;
@@ -169,7 +188,14 @@ export class AudioEngine implements AudioApi {
     const outdoorSend = ctx.createGain();
     outdoorSend.gain.value = 0.3;
     ambienceOut.connect(outdoorSend).connect(outdoor);
-    this.music = new MusicPlayer(ctx, this.bank, this.buses.music, valleySeed('', ''), new Sampler(ctx));
+    this.music = new MusicPlayer(
+      ctx,
+      this.bank,
+      this.buses.music,
+      valleySeed('', ''),
+      new Sampler(ctx),
+      this.crowdBus,
+    );
     this.apply(settings, true);
     // Cues are short; render them all up front so the first click already has its sound.
     for (const id of Object.keys(CUE_GAP) as SoundCueId[]) this.bank.want({ kind: 'cue', id });
@@ -207,18 +233,56 @@ export class AudioEngine implements AudioApi {
 
   cue(id: SoundCueId): void {
     if (this.ctx.state !== 'running') return;
-    const buffer = this.bank.get(this.bank.want({ kind: 'cue', id }));
+    const buffer = this.cueBuffer(id);
     // Not rendered yet (only in the first second or so): skip it rather than wait.
     if (!buffer || !this.limiter.allow(id, this.ctx.currentTime)) return;
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
-    // Musical cues are written in C and play in the music's key, so a chime never clashes.
+    // Musical cues are written in C major and play in the music's key and mode, so a chime never clashes.
     if (TUNED_CUES.has(id)) src.playbackRate.value = Math.pow(2, keyShift(this.music.key) / 12);
     const g = this.ctx.createGain();
     g.gain.value = id === 'bell' || id === 'raid-horn' || id === 'thunder' ? 0.8 : 0.4;
     src.connect(g).connect(this.buses.effects);
     src.start();
     if (id === 'rank-up' || id === 'raid-horn') this.duckFor(id === 'rank-up' ? 3 : 2.5);
+  }
+
+  /** The rendered cue, in the mode of the music (a tuned cue falls back to major until its mode is ready). */
+  private cueBuffer(id: SoundCueId): AudioBuffer | undefined {
+    const mode = TUNED_CUES.has(id) ? this.music.mode : 'major';
+    if (mode !== 'major') {
+      const b = this.bank.get(this.bank.want({ kind: 'cue', id, mode }));
+      if (b) return b;
+    }
+    return this.bank.get(this.bank.want({ kind: 'cue', id }));
+  }
+
+  cueAt(id: SoundCueId, x: number, z: number, delay = 0): void {
+    if (this.ctx.state !== 'running') return;
+    const buffer = this.bank.get(this.bank.want({ kind: 'cue', id }));
+    const look = this.source?.look() ?? null;
+    const f =
+      look ?? (this.focus ? { x: this.focus.x, z: this.focus.z, yaw: 0, distance: this.focus.zoom } : null);
+    if (!buffer || !f) return;
+    const dx = x - f.x;
+    const dz = z - f.z;
+    const d = Math.hypot(dx, dz);
+    // Quieter with distance (gone past about 70 tiles), panned to its side of the camera.
+    const near = 1 / (1 + (d / 14) * (d / 14));
+    const gain = FIREWORK_GAIN[id] ?? 0.3;
+    const level = gain * near * Math.max(0, Math.min(1, 1.6 - d / 45));
+    if (level < 0.004) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    const g = this.ctx.createGain();
+    g.gain.value = level;
+    const pan = this.ctx.createStereoPanner();
+    pan.pan.value = Math.max(
+      -0.8,
+      Math.min(0.8, (dx * Math.cos(f.yaw) - dz * Math.sin(f.yaw)) / Math.max(8, d)),
+    );
+    src.connect(g).connect(pan).connect(this.buses.effects);
+    src.start(this.ctx.currentTime + Math.max(0, delay));
   }
 
   setFocus(x: number, z: number, zoom: number): void {
@@ -288,13 +352,18 @@ export class AudioEngine implements AudioApi {
     const clock = m.clock.value;
     const hour = clock.hour + clock.minute / 60;
     const town = m.town.value;
+    const fest = m.festival.value;
+    const today = Math.floor((clock.tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
     const ctx: MusicContext = {
       rank: Math.max(0, RANKS.indexOf(town?.rank ?? 'hamlet')),
       weather: m.weather.value?.today ?? 'clear',
-      festival: m.festival.value?.live ?? false,
+      festival: fest?.live ?? false,
+      // The band's first set is written from 16:00 on the festival's day.
+      festivalSoon: !!fest && !fest.live && fest.day === today && hour >= 16 && hour < 18,
       valleySeed: this.seed,
     };
     this.music.update(hour, clock.season, ctx);
+    this.followMusic();
     // Raids keep the music low while they last.
     const raid = m.raid.value !== null;
     if (raid !== this.raidDuck) {
@@ -310,6 +379,27 @@ export class AudioEngine implements AudioApi {
     this.track(t0);
   }
 
+  /** The band's beat to the dance, and the chimes ready in the music's mode. */
+  private followMusic(): void {
+    const band = this.music.band();
+    // The dance is timed on the page's clock (seconds from performance.now), the band on the audio's.
+    const key = band ? `${band.bpm}:${Math.round((band.downbeat - this.ctx.currentTime) * 10)}` : '';
+    if (band) {
+      const t0 = performance.now() / 1000 + (band.downbeat - this.ctx.currentTime);
+      // Only a new set moves the beat (the same downbeat re-reads a hair differently each time).
+      if (!this.lastBeat.startsWith(`${band.bpm}:`) || Math.abs(this.beatT0 - t0) > 0.15) {
+        this.beatT0 = t0;
+        setFestivalBeat({ bpm: band.bpm, t0 });
+      }
+    } else if (this.lastBeat) setFestivalBeat(null);
+    this.lastBeat = key;
+    const mode = this.music.mode;
+    if (mode !== this.cueMode) {
+      this.cueMode = mode;
+      if (mode !== 'major') for (const id of TUNED_CUES) this.bank.want({ kind: 'cue', id, mode });
+    }
+  }
+
   private mix(hour: number, season: number, night: number): void {
     const m = this.source!.mirror;
     const look = this.source!.look();
@@ -317,13 +407,25 @@ export class AudioEngine implements AudioApi {
       look ?? (this.focus ? { x: this.focus.x, z: this.focus.z, yaw: 0, distance: this.focus.zoom } : null);
     if (!f) return;
     const weather = m.weather.value;
+    const fest = m.festival.value;
+    const site = fest?.live ? festivalSite(fest) : null;
+    const festivalDistance = site ? Math.hypot(site.x - f.x, site.z - f.z) : undefined;
+    const bandPlaying = this.music.band() !== null;
+    // The crowd's claps are the band's; they come and go with the camera's distance from the site.
+    this.crowdBus.gain.setTargetAtTime(
+      festivalDistance === undefined ? 1 : crowdReach(festivalDistance),
+      this.ctx.currentTime,
+      0.3,
+    );
     const scene = sampleScene(m.layers, m.buildings.values(), f.x, f.z, f.distance);
     this.levels = mixAmbience(scene, {
       hour,
       season,
       weather: weather?.today ?? 'clear',
       frozen: weather?.frozen ?? false,
-      festival: m.festival.value?.live ?? false,
+      festival: fest?.live ?? false,
+      festivalDistance,
+      bandPlaying,
       zoom: f.distance,
       yaw: f.yaw,
       night,
