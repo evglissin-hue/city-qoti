@@ -33,7 +33,7 @@ describe('resident inspector', () => {
     expect(view.get('resident-wish').textContent).toContain('bench by the river');
     expect(view.root.querySelector('svg.portrait')).not.toBeNull();
 
-    await view.click(button(view.root, 'Show me where'));
+    await view.click(view.root.querySelector('button[aria-label="Show me where"]')!);
     expect(calls.find((c) => c.method === 'highlight')?.args[0]).toMatchObject({ x: 54, z: 49, radius: 4 });
 
     await view.click('follow');

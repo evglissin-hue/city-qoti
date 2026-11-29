@@ -8,6 +8,7 @@ import type { Session } from '../../app/session';
 import { Blueprints } from '../Blueprints';
 import { GapTags } from '../GapTags';
 import { Minimap } from '../Minimap';
+import { Peek } from '../Peek';
 import { AchievementsPanel } from './Achievements';
 import { AlertsPanel } from './Alerts';
 import { AwayLetterPanel } from './AwayLetter';
@@ -89,6 +90,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'notebook', side: 'book', component: NotebookPanel, lens: 'ledger', label: 'Notebook', icon: 'notebook', key: 'n', modes: STANDARD, order: 60 },
   { id: 'notes', side: 'left', component: NotesPanel },
   { id: 'patterns', side: 'book', component: PatternBookPanel, lens: 'shared', label: 'Patterns', icon: 'patterns', key: 'b', modes: STANDARD, order: 20, wide: true },
+  { id: 'peek', side: 'world', component: Peek },
   { id: 'people', side: 'book', component: PeoplePanel, lens: 'shared', label: 'Townsfolk', icon: 'people', key: 'k', modes: STANDARD, hidden: true },
   { id: 'photo', side: 'overlay', component: PhotoStrip },
   { id: 'plans', side: 'book', component: PlansPanel, lens: 'shared', label: 'Plans', icon: 'plan', hidden: true },

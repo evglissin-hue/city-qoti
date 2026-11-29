@@ -17,7 +17,9 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
 import { capital, goodName, placeName, seatLabel } from '../format';
 import { rankAtLeast } from '../village';
-import { Frame, Heading, Meter, Sparkline } from './parts';
+import { Glyph } from '../icons';
+import { placeGlyph, wantGlyph } from './cardWords';
+import { Count, Frame, GlyphButton, GlyphRow, MiniBar, More, Sparkline, StatusChip, Tip } from './parts';
 import { setGroundLayer, tilePairs } from '../groundHighlight';
 import { Thread } from './Thread';
 import { Dial } from './villageParts';
@@ -247,9 +249,10 @@ function PlaceSupplies({ session, p }: { session: Session; p: PlaceView }) {
   if (supplied.length === 0 && !p.supplies?.length) return null;
   const current = p.priority ?? 'normal';
   const draws = p.supplies?.length ? suppliesWords(p, supplied) : '';
+  const total = (p.supplies ?? []).reduce((n, s) => n + s.pieces, 0);
+  const resting = (p.resting ?? []).length;
   return (
     <section class="place-supplies-block" data-testid="place-supplies-block">
-      <Heading>When supplies run short</Heading>
       <div title={PRIORITY_TITLE}>
         <Dial
           label="When supplies run short"
@@ -261,12 +264,21 @@ function PlaceSupplies({ session, p }: { session: Session; p: PlaceView }) {
           }}
         />
       </div>
-      {p.supplies && p.supplies.length > 0 && (
-        <p class="supplies-words small muted" data-testid="place-supplies">
-          {draws}
-          <br />
-          {restingWords(session, p)}
-        </p>
+      {total > 0 && (
+        <GlyphRow
+          glyph="lantern"
+          class="supply-row"
+          tip={
+            <span data-testid="place-supplies">
+              {draws}
+              <br />
+              {restingWords(session, p)}
+            </span>
+          }
+        >
+          <MiniBar value={(total - resting) / total} tone={resting > 0 ? 'warn' : 'sage'} />
+          <Count n={total - resting} of={total} />
+        </GlyphRow>
       )}
     </section>
   );
@@ -414,95 +426,130 @@ export function PlaceCard({
     <Frame
       id="place-card"
       class="inspector-panel place"
+      glyph={placeGlyph(p.kinds)}
       kicker={goes}
       title={capital(p.name)}
       onClose={close}
     >
-      {by && <p class="muted small">{by}</p>}
       {porch && (
-        <p data-testid="place-porch" class="porch-line">
-          The household's own. Nobody else sits here.
-        </p>
+        <div class="chip-row">
+          <StatusChip
+            tone="quiet"
+            glyph="home"
+            text="The household's own"
+            tip="The household's own. Nobody else sits here."
+            testid="place-porch"
+          />
+        </div>
       )}
 
-      <dl class="facts" data-testid="place-facts">
-        <div>
-          <dt>Seats</dt>
-          <dd>{seatsWords(p)}</dd>
-        </div>
-        <div>
-          <dt>Shelter</dt>
-          <dd>{coverWords(p)}</dd>
-        </div>
-        <div>
-          <dt>{when}</dt>
-          <dd data-testid="place-visitors">
-            {visitors === 0 ? 'Nobody came' : `${visitors} ${visitors === 1 ? 'visitor' : 'visitors'}`}
-            {p.present > 0 ? `, ${p.present} here now` : ''}
-          </dd>
-        </div>
+      <GlyphRow
+        glyph="people"
+        testid="place-visitors"
+        tip={`${when}: ${
+          visitors === 0 ? 'Nobody came' : `${visitors} ${visitors === 1 ? 'visitor' : 'visitors'}`
+        }${p.present > 0 ? `, ${p.present} here now` : ''}. ${seatsWords(p)}.`}
+      >
+        <MiniBar value={visitors / Math.max(1, p.seats + p.standing)} tone="ochre" />
+        <Count n={visitors} of={p.seats} />
+        {p.present > 0 && (
+          <span class="meta-chip">
+            <i class="presence in" />
+            {p.present}
+          </span>
+        )}
+      </GlyphRow>
+
+      <div class="chip-row" data-testid="place-facts">
+        <Tip text={coverWords(p)} focusable>
+          <span class="meta-chip">
+            <Glyph id={p.sheltered ? 'home' : p.warm ? 'warmth' : 'summer'} />
+            {p.warm ? 'Warm' : p.sheltered ? 'Roof' : 'Open'}
+          </span>
+        </Tip>
         {!porch && (
-          <div>
-            <dt>Serves</dt>
-            <dd data-testid="place-serves">
-              {outlets.length
-                ? outlets.join(', ')
-                : eatKind
-                  ? 'Nothing on the shelf right now'
-                  : 'Nothing to sell here'}
-            </dd>
-          </div>
+          <Tip
+            text={
+              <span data-testid="place-serves">
+                {outlets.length
+                  ? outlets.join(', ')
+                  : eatKind
+                    ? 'Nothing on the shelf right now'
+                    : 'Nothing to sell here'}
+              </span>
+            }
+            focusable
+          >
+            <span class="meta-chip">
+              <Glyph id="market" />
+              {outlets.length}
+            </span>
+          </Tip>
         )}
         {took && (
-          <div>
-            <dt>It took</dt>
-            <dd data-testid="place-took">{took}</dd>
-          </div>
+          <Tip text={<span data-testid="place-took">{took}</span>} focusable>
+            <span class="meta-chip">
+              <Glyph id="coin" />
+              {last(p.sold, 0)}
+            </span>
+          </Tip>
         )}
-      </dl>
+      </div>
 
       <Thread session={session} subject={{ kind: 'place', id: p.id }} routeWhen="hover" />
 
-      <Heading>Its draw</Heading>
-      <Meter value={p.draw / 100} note={`${p.draw} of 100`} tone="ochre" testid="place-draw" />
-      <p class="draw-sum" data-testid="place-draw-sum">
-        {sum}
-      </p>
+      <GlyphRow
+        glyph="charm"
+        tip={
+          <>
+            Its draw: <span data-testid="place-draw-sum">{sum}</span>
+          </>
+        }
+      >
+        <MiniBar value={p.draw / 100} tone="ochre" testid="place-draw" />
+        <Count n={p.draw} of={100} />
+      </GlyphRow>
 
       {p.visitors.length >= 2 && (
         <div class="visitors-row" data-testid="place-spark">
-          <Sparkline values={p.visitors} width={96} />
-          <span class="muted small">Visitors, the last {p.visitors.length} evenings</span>
+          <Tip text={`Visitors, the last ${p.visitors.length} evenings`} focusable>
+            <Sparkline values={p.visitors} width={96} />
+          </Tip>
         </div>
       )}
 
       <PlaceSupplies session={session} p={p} />
 
       {p.wants.length > 0 && (
-        <>
-          <Heading>Still wants</Heading>
-          <ul class="wants" data-testid="place-wants">
-            {p.wants.map((w) => (
-              <li key={w}>{capital(w)}.</li>
-            ))}
-          </ul>
-        </>
+        <ul class="wants glyph-chips" data-testid="place-wants">
+          {p.wants.map((w) => (
+            <li key={w}>
+              <Tip text={`${capital(w)}.`} focusable>
+                <span class="meta-chip gap-chip">
+                  <Glyph id={wantGlyph(w)} />
+                </span>
+              </Tip>
+            </li>
+          ))}
+        </ul>
       )}
-
-      <Heading>Its name</Heading>
-      <RenameField
-        key={p.id}
-        testid="place-rename"
-        value={p.name}
-        generated={p.generated}
-        onSave={(name) => session.submit({ t: 'place.rename', id: p.id, name })}
-      />
 
       {remove && (
-        <button type="button" class="danger" data-testid="place-remove" onClick={remove.run}>
-          {remove.label}
-        </button>
+        <div class="panel-actions glyph-actions">
+          <GlyphButton glyph="trash" label={remove.label} testid="place-remove" danger onClick={remove.run} />
+        </div>
       )}
+
+      <More>
+        {by && <p class="muted small">{by}</p>}
+        <RenameField
+          key={p.id}
+          testid="place-rename"
+          value={p.name}
+          generated={p.generated}
+          onSave={(name) => session.submit({ t: 'place.rename', id: p.id, name })}
+        />
+      </More>
     </Frame>
   );
 }

@@ -1,11 +1,13 @@
 // Small shared pieces for the hamlet panels: frames, meters, good chips, hearts, toggles and the
 // sparkline. Paper, ink and a few hand-drawn flourishes.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { InspectKind, InspectResult } from '@qoti/sim';
 import { goodName } from '../format';
 import { GoodIcon } from '../goodIcons';
 import { Glyph } from '../icons';
+import type { ChipTone } from './cardWords';
+import './cards.css';
 
 /** A paper panel with a title row and a close button. */
 export function Frame({
@@ -13,15 +15,21 @@ export function Frame({
   title,
   kicker,
   icon,
+  glyph,
+  pips,
   onClose,
   class: cls,
   children,
 }: {
   id: string;
   title: ComponentChildren;
-  /** A small line above the title ("Resident", "Construction site"). */
+  /** A small line above the title ("Resident", "Construction site"). With a `glyph` it is that glyph's tooltip instead. */
   kicker?: ComponentChildren;
   icon?: string;
+  /** P4A: the kind glyph before the name; the kicker's words wait in its tooltip. */
+  glyph?: string;
+  /** P4A: level pips after the name. */
+  pips?: ComponentChildren;
   onClose?: () => void;
   class?: string;
   children: ComponentChildren;
@@ -30,10 +38,16 @@ export function Frame({
     <section class={`panel hamlet-panel ${cls ?? ''}`} data-testid={id}>
       <header class="panel-head">
         {icon && <Glyph id={icon} class="head-icon" />}
+        {glyph && (
+          <Tip text={kicker} focusable class="kind-glyph">
+            <Glyph id={glyph} class="head-icon" />
+          </Tip>
+        )}
         <div class="panel-titles">
-          {kicker && <span class="kicker">{kicker}</span>}
+          {kicker && !glyph && <span class="kicker">{kicker}</span>}
           <h3>{title}</h3>
         </div>
+        {pips}
         {onClose && (
           <button type="button" class="close" title="Close" data-testid={`${id}-close`} onClick={onClose}>
             ×
@@ -225,4 +239,338 @@ export function useInspect<T extends InspectResult>(
   }, [kind, id, key]);
   if (!data || data.id !== id) return undefined;
   return data.value;
+}
+
+// --- P4A: the schematic card kit. Shapes first (glyphs, bars, pips, counts); the words wait in a
+// tooltip (hover or keyboard focus) or in the folded "More". Every tooltip's text is in the DOM,
+// so a screen reader and a test can read it; only its look is shown on hover or focus.
+
+/** A tooltip that works by hover and by focus. `focusable` makes a plain glyph reachable by Tab. */
+export function Tip({
+  text,
+  children,
+  class: cls,
+  focusable,
+  testid,
+}: {
+  text: ComponentChildren;
+  children: ComponentChildren;
+  class?: string;
+  focusable?: boolean;
+  testid?: string;
+}) {
+  const [at, setAt] = useState<{ left: number; top: number; up: boolean } | null>(null);
+  const host = useRef<HTMLSpanElement>(null);
+  const show = () => {
+    const el = host.current;
+    if (!el || typeof window === 'undefined') return;
+    const r = el.getBoundingClientRect();
+    const up = r.bottom + 90 > window.innerHeight;
+    setAt({
+      left: Math.max(8, Math.min(r.left, window.innerWidth - 256)),
+      top: up ? r.top - 6 : r.bottom + 6,
+      up,
+    });
+  };
+  const hide = () => setAt(null);
+  if (text === null || text === undefined || text === '') return <>{children}</>;
+  return (
+    <span
+      ref={host}
+      class={`tip-host ${cls ?? ''}`}
+      data-testid={testid}
+      tabIndex={focusable ? 0 : undefined}
+      role={focusable && typeof text === 'string' ? 'img' : undefined}
+      aria-label={focusable && typeof text === 'string' ? text : undefined}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocusIn={show}
+      onFocusOut={hide}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && at) {
+          hide();
+          e.stopPropagation();
+        }
+      }}
+    >
+      {children}
+      <span
+        role="tooltip"
+        class={`tip ${at ? 'open' : ''} ${at?.up ? 'up' : ''}`}
+        style={at ? { left: `${at.left}px`, top: `${at.top}px` } : undefined}
+      >
+        {text}
+      </span>
+    </span>
+  );
+}
+
+/** A square glyph button with its words in a tooltip and its accessible name. */
+export function GlyphButton({
+  glyph,
+  label,
+  onClick,
+  testid,
+  pressed,
+  danger,
+  disabled,
+}: {
+  glyph: string;
+  label: string;
+  onClick: () => void;
+  testid?: string;
+  /** Makes it a switch (`aria-checked`), lit when true. */
+  pressed?: boolean;
+  danger?: boolean;
+  disabled?: boolean;
+}) {
+  const sw = pressed !== undefined;
+  return (
+    <Tip text={label}>
+      <button
+        type="button"
+        class={`glyph-button ${pressed ? 'on' : ''} ${danger ? 'danger' : ''}`}
+        role={sw ? 'switch' : undefined}
+        aria-checked={sw ? pressed : undefined}
+        aria-label={label}
+        data-testid={testid}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        <Glyph id={glyph} />
+      </button>
+    </Tip>
+  );
+}
+
+/** One glyph and at most three words, toned; its full sentence is the tooltip. */
+export function StatusChip({
+  tone,
+  glyph,
+  text,
+  tip,
+  testid,
+}: {
+  tone: ChipTone;
+  glyph?: string;
+  text: string;
+  tip?: ComponentChildren;
+  testid?: string;
+}) {
+  const wrapped = !!tip && tip !== text;
+  const body = (
+    <span class={`status-chip tone-${tone}`} data-testid={wrapped ? undefined : testid}>
+      <Glyph id={glyph ?? (tone === 'trouble' ? 'bell' : tone === 'ok' ? 'check' : 'pause')} />
+      <span>{text}</span>
+    </span>
+  );
+  return wrapped ? (
+    <Tip text={tip} focusable class="chip-tip" testid={testid}>
+      {body}
+    </Tip>
+  ) : (
+    body
+  );
+}
+
+/** A glyph, a shape and a number: the card's row. Its words are the glyph's tooltip. */
+export function GlyphRow({
+  glyph,
+  tip,
+  children,
+  testid,
+  class: cls,
+}: {
+  glyph: string;
+  tip?: ComponentChildren;
+  children: ComponentChildren;
+  testid?: string;
+  class?: string;
+}) {
+  return (
+    <div class={`glyph-row ${cls ?? ''}`} data-testid={testid}>
+      <Tip text={tip} focusable class="row-glyph">
+        <Glyph id={glyph} />
+      </Tip>
+      <div class="row-body">{children}</div>
+    </div>
+  );
+}
+
+/** A thin bar from 0 to 1 with no label (the row's glyph and number carry it). */
+export function MiniBar({
+  value,
+  tone = 'sage',
+  testid,
+}: {
+  value: number;
+  tone?: 'sage' | 'ochre' | 'rose' | 'river' | 'warn';
+  testid?: string;
+}) {
+  const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
+  return (
+    <span
+      class={`mini-bar tone-${tone}`}
+      role="meter"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(v * 100)}
+      data-testid={testid}
+    >
+      <i style={{ width: `${(v * 100).toFixed(1)}%` }} />
+    </span>
+  );
+}
+
+/** "366 / 2,160": a count against its room, tabular. */
+export function Count({ n, of }: { n: number; of?: number }) {
+  const f = (v: number) => Math.round(v).toLocaleString('en-US');
+  return <b class="count">{of === undefined ? f(n) : `${f(n)} / ${f(of)}`}</b>;
+}
+
+/** Level pips: `on` filled out of `max`. Its words are the tooltip. */
+export function Pips({
+  on,
+  max = 3,
+  tip,
+  testid,
+}: {
+  on: number;
+  max?: number;
+  tip?: ComponentChildren;
+  testid?: string;
+}) {
+  const label = typeof tip === 'string' ? tip : `Level ${on} of ${max}`;
+  const body = (
+    <span class="level-pips" role="img" aria-label={label} data-testid={testid}>
+      {Array.from({ length: max }, (_, i) => (
+        <i key={i} class={i < on ? 'on' : ''} />
+      ))}
+    </span>
+  );
+  return tip ? (
+    <Tip text={tip} focusable>
+      {body}
+    </Tip>
+  ) : (
+    body
+  );
+}
+
+export interface HandsWorker {
+  id: number;
+  name: string;
+  present: boolean;
+}
+
+/**
+ * The hands: a person glyph per job, filled when filled and outlined when open, a dot on those in
+ * now, "2 / 4". The names are the row's tooltip; a figure opens that resident.
+ */
+export function HandFigs({
+  jobs,
+  filled,
+  present,
+  workers,
+  onOpen,
+}: {
+  jobs: number;
+  filled: number;
+  present: number;
+  workers: HandsWorker[];
+  onOpen?: (id: number) => void;
+}) {
+  const shown = Math.min(jobs, 10);
+  const slots = Array.from({ length: shown }, (_, i) => workers[i]);
+  return (
+    <span class="hands">
+      {slots.map((w, i) =>
+        i < filled ? (
+          w && onOpen ? (
+            <Tip key={w.id} text={`${w.name}, ${w.present ? 'here now' : 'elsewhere'}`}>
+              <button
+                type="button"
+                class={`fig filled ${w.present ? 'in' : ''}`}
+                aria-label={w.name}
+                onClick={() => onOpen(w.id)}
+              >
+                <Glyph id="person" />
+              </button>
+            </Tip>
+          ) : (
+            <span key={i} class={`fig filled ${(w ? w.present : i < present) ? 'in' : ''}`}>
+              <Glyph id="person" />
+            </span>
+          )
+        ) : (
+          <span key={i} class="fig open" aria-label="Open job">
+            <Glyph id="person" />
+          </span>
+        ),
+      )}
+      {jobs > shown && <span class="muted small">+{jobs - shown}</span>}
+    </span>
+  );
+}
+
+export function Hands({
+  jobs,
+  filled,
+  present,
+  workers,
+  onOpen,
+  tip,
+}: {
+  jobs: number;
+  filled: number;
+  present: number;
+  workers: HandsWorker[];
+  onOpen: (id: number) => void;
+  tip?: ComponentChildren;
+}) {
+  return (
+    <GlyphRow glyph="people" tip={tip} testid="hands-row">
+      <HandFigs jobs={jobs} filled={filled} present={present} workers={workers} onOpen={onOpen} />
+      <Count n={filled} of={jobs} />
+    </GlyphRow>
+  );
+}
+
+/** Good chips with their numbers only: the good's icon and a count, its name a tooltip away. */
+export function GoodTally({ items, of }: { items: [string, number][]; of?: Map<string, number> }) {
+  return (
+    <span class="good-tally">
+      {items.map(([g, q]) => {
+        const room = of?.get(g);
+        const name = goodName(g).toLowerCase();
+        return (
+          <Tip key={g} text={room === undefined ? `${q} ${name}` : `${q}/${room} ${name}`} focusable>
+            <span class={`good-chip compact good-${g}`}>
+              <GoodIcon good={g} />
+              <b>{room === undefined ? q : `${q} / ${room}`}</b>
+            </span>
+          </Tip>
+        );
+      })}
+    </span>
+  );
+}
+
+let moreOpen = false;
+
+/** The fold at a card's foot: the prose that is not a tooltip. Closed by default; remembers the choice. */
+export function More({ children, label = 'More' }: { children: ComponentChildren; label?: string }) {
+  return (
+    <details
+      class="more"
+      data-testid="card-more"
+      open={moreOpen}
+      onToggle={(e) => {
+        moreOpen = (e.currentTarget as HTMLDetailsElement).open;
+      }}
+    >
+      <summary>{label}</summary>
+      <div class="more-body">{children}</div>
+    </details>
+  );
 }

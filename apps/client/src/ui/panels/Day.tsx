@@ -6,7 +6,8 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
 import { setGroundLayer, tilePairs } from '../groundHighlight';
 import { capital, formatTime } from '../format';
-import { Heading } from './parts';
+import { Glyph } from '../icons';
+import { GlyphRow, MiniBar, Tip } from './parts';
 
 const PURPOSE: Record<RoundStopKind, string> = {
   sit: 'to sit a while',
@@ -106,43 +107,67 @@ export function Day({ session, detail }: { session: Session; detail: ResidentDet
   const earlier = !!detail.roundEarlier;
   return (
     <div class="day" data-testid="resident-day">
-      <Heading>{earlier ? 'Their last evening' : 'Their evening'}</Heading>
-      {round.length === 0 ? (
-        ev && (
-          <p class="day-stayed" data-testid="day-stayed">
-            Stayed in.
-          </p>
-        )
-      ) : (
-        <ol class="stops" data-testid="day-stops">
-          {round.map((s, i) => (
-            <li key={`${s.place}:${i}`}>
-              <span class="stop-time">{s.arrived >= 0 ? formatTime(s.arrived) : earlier ? '' : 'later'}</span>
-              <span class="stop-what">
-                <b>{capital(s.name)}</b> <span class="muted">{PURPOSE[s.kind] ?? ''}</span>
-                <br />
-                <span class="stop-flags">{stopWords(s.flags, s.arrived, earlier)}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-      {round.length > 0 && (
-        <button
-          type="button"
-          class="link"
-          data-testid="day-show-round"
-          aria-pressed={shown}
-          onClick={() => setShown(!shown)}
-        >
-          {shown ? 'Hide the round' : 'Show the round'}
-        </button>
-      )}
+      <GlyphRow glyph="lantern" tip={earlier ? 'Their last evening' : 'Their evening'}>
+        {round.length === 0 ? (
+          ev && (
+            <span class="day-stayed" data-testid="day-stayed">
+              Stayed in.
+            </span>
+          )
+        ) : (
+          <span class="stops" data-testid="day-stops">
+            {round.map((s, i) => (
+              <Tip
+                key={`${s.place}:${i}`}
+                focusable
+                text={`${capital(s.name)} ${PURPOSE[s.kind] ?? ''}. ${stopWords(s.flags, s.arrived, earlier)}`}
+              >
+                <span class="stop-chip">
+                  <Glyph id={STOP_GLYPH[s.kind] ?? 'hearth'} />
+                  <span class="stop-time">
+                    {s.arrived >= 0 ? formatTime(s.arrived) : earlier ? '' : 'later'}
+                  </span>
+                </span>
+              </Tip>
+            ))}
+          </span>
+        )}
+        {round.length > 0 && (
+          <button
+            type="button"
+            class={`glyph-button day-round-toggle${shown ? ' on' : ''}`}
+            data-testid="day-show-round"
+            aria-pressed={shown}
+            aria-label={shown ? 'Hide the round' : 'Show the round'}
+            title={shown ? 'Hide the round' : 'Show the round on the map'}
+            onClick={() => setShown(!shown)}
+          >
+            <Glyph id="map" />
+          </button>
+        )}
+      </GlyphRow>
       {ev && (
-        <p class="day-words" data-testid="day-words">
-          Evenings: <b>{needWords(ev.need)}</b>. Last evening: <b>{scoreWords(ev.score)}</b>.
-        </p>
+        <GlyphRow
+          glyph="chart"
+          testid="day-words"
+          tip={`Evenings: ${needWords(ev.need)}. Last evening: ${scoreWords(ev.score)}.`}
+        >
+          <MiniBar value={ev.need / 100} tone="ochre" />
+          <MiniBar value={ev.score / 100} tone="sage" />
+        </GlyphRow>
       )}
     </div>
   );
 }
+
+/** A stop's glyph by what it is for. */
+const STOP_GLYPH: Record<RoundStopKind, string> = {
+  sit: 'hearth',
+  eat: 'good:bread',
+  view: 'flowers',
+  play: 'play',
+  meet: 'people',
+  walk: 'path',
+  shop: 'market',
+  visit: 'heart',
+};
