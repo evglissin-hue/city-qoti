@@ -39,7 +39,7 @@ describe('brief', () => {
 });
 
 describe('rowTitle', () => {
-  it('says the whole sentence with the hint under it, or the alert\'s own title', () => {
+  it("says the whole sentence with the hint under it, or the alert's own title", () => {
     expect(rowTitle({ text: 'A', note: 'B' })).toBe('A\nB');
     expect(rowTitle({ text: 'A' })).toBe('A');
     expect(rowTitle({ text: 'A', note: 'B', title: 'C' })).toBe('C');

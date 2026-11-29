@@ -1,5 +1,6 @@
 import { useEffect } from 'preact/hooks';
 import type { Session } from '../../app/session';
+import { postQuietly } from '../cards';
 import { chapterDone, chapterOpen, chapterSeen, chapterStory, markChapterSeen } from '../chapter';
 import { Glyph } from '../icons';
 
@@ -24,7 +25,9 @@ export function ChapterPanel({ session }: { session: Session }) {
   useEffect(() => {
     if (!done || session.ui.chapter.value || chapterSeen(valleyId, session.seat)) return;
     markChapterSeen(valleyId, session.seat);
+    // P4B: the chapter arrives as post, in the pile; it opens when the player asks.
     session.ui.chapter.value = true;
+    postQuietly(session.ui, 'chapter');
   }, [done, valleyId]);
   if (!open || !done) return null;
   const close = () => (session.ui.chapter.value = false);

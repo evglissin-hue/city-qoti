@@ -41,7 +41,12 @@ await q(() => {
 });
 const shot = async (name) => {
   await page.waitForTimeout(800);
-  await page.screenshot({ path: `${out}/p4b-${label}-${name}-${width}.jpg`, type: 'jpeg', quality: 82, timeout: 240000 });
+  await page.screenshot({
+    path: `${out}/p4b-${label}-${name}-${width}.jpg`,
+    type: 'jpeg',
+    quality: 82,
+    timeout: 240000,
+  });
   console.log('shot', name);
 };
 const fold = page.getByTestId('feed-fold');
@@ -57,7 +62,9 @@ const rows = await q(() =>
     title: e.getAttribute('title'),
   })),
 );
-const total = await q(() => document.querySelector('[data-testid="alerts"] .alert-count')?.textContent ?? 'none');
+const total = await q(
+  () => document.querySelector('[data-testid="alerts"] .alert-count')?.textContent ?? 'none',
+);
 const lines = [
   `## Feed at rest, ${width} px wide (${label})`,
   '',

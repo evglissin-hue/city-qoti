@@ -79,6 +79,9 @@ export function postQuietly(ui: UiState, panel: string): void {
   if (!c || c.kind !== 'post') return;
   const piece = c.ref({ ui });
   if (!piece) return;
+  // Note the arrival now, so pieces that arrive in one update keep the order they came in.
+  const book = arrivalBook(ui);
+  if (!book.at.has(panel)) book.at.set(panel, book.next++);
   ui.quiet.value = new Map(ui.quiet.value).set(panel, piece);
 }
 
@@ -96,12 +99,17 @@ export function openCard(ui: UiState, panel: string): void {
  */
 const arrivals = new WeakMap<object, { next: number; at: Map<string, number> }>();
 
-function arrivalOrder(s: CardHost): { pending: string[]; at: Map<string, number> } {
-  let book = arrivals.get(s.ui);
+function arrivalBook(ui: UiState): { next: number; at: Map<string, number> } {
+  let book = arrivals.get(ui);
   if (!book) {
     book = { next: 0, at: new Map() };
-    arrivals.set(s.ui, book);
+    arrivals.set(ui, book);
   }
+  return book;
+}
+
+function arrivalOrder(s: CardHost): { pending: string[]; at: Map<string, number> } {
+  const book = arrivalBook(s.ui);
   const pending: string[] = [];
   for (const c of CARDS) {
     if (c.ref(s)) {

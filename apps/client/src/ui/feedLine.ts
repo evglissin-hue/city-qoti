@@ -15,7 +15,11 @@ export function brief(text: string, max = ROW_WORDS): string {
   if (count(sentence) <= max) return sentence;
   const clause = sentence.split(/[:;,] /)[0]!;
   if (count(clause) >= 3 && count(clause) <= max) return clause.replace(/[.,;:]+$/, '');
-  return `${flat.split(' ').slice(0, max).join(' ').replace(/[.,;:]+$/, '')}...`;
+  return `${flat
+    .split(' ')
+    .slice(0, max)
+    .join(' ')
+    .replace(/[.,;:]+$/, '')}...`;
 }
 
 /** The tooltip: the whole sentence, the hint line under it, and whatever the alert said to add. */

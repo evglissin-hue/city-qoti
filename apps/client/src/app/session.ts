@@ -47,6 +47,7 @@ import { audio } from '../audio/api';
 import { cueForCommand } from '../audio/cues/index';
 import { installAudio } from '../audio/install';
 import { seasonsAfterUpdate, seasonsEscape } from './seasonsHook';
+import { postQuietly } from '../ui/cards';
 import { loadSnapshots, photoApi, snapshotsAfterUpdate } from './snapshots';
 
 export interface SessionTarget {
@@ -377,7 +378,9 @@ export class Session {
     // The sim keeps what this seat saw when it last left; the letter is built from there.
     const letter = await this.host.inspect('away', this.seat);
     if (letter && 'days' in letter && letter.days >= 1 && this.mirror.tick.value >= TICKS_PER_DAY) {
+      // P4B: the away letter waits in the pile; it opens when the player asks.
       this.ui.letter.value = letter;
+      postQuietly(this.ui, 'away');
     }
   }
 

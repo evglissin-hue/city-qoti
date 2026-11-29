@@ -194,7 +194,11 @@ export function computeAlerts(
 
   // Playtest round six: a site waiting on stone, with the stone nearly gone, wants a quarry. P2-D:
   // the sites line says so itself when it names stone.
-  if (stocks.length && (stockOf.get('stone') ?? 0) < STONE_LOW && !materials?.key.includes('stone')) {
+  if (
+    stocks.length &&
+    (stockOf.get('stone') ?? 0) < STONE_LOW &&
+    !(materials && sites.waitingMaterials.length >= TOWN_TROUBLE_AT && materials.key.includes('stone'))
+  ) {
     for (const b of m.buildings.values()) {
       if (b.stage !== 'construction') continue;
       if (!content.buildingById.get(b.def)?.cost?.goods?.some(([g]) => g === 'stone')) continue;
@@ -257,6 +261,7 @@ export function computeAlerts(
       tone: 'quiet',
       icon: 'patterns',
       text: `${hints.length} hints in the margins of the Pattern Book.`,
+      short: `${hints.length} hints in the Pattern Book`,
       action: { kind: 'panel', panel: 'patterns' },
     });
   }
@@ -577,12 +582,20 @@ function troubleAlerts(
     const noun = names.length === 1 ? pluralName(names[0]!).toLowerCase() : 'workplaces';
     const text = `${list.length} ${noun} ${t.says}`;
     let title = `${text}. ${statusWords(t.bit)[0] ?? ''}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' and more' : ''}.`;
-    if (t.kind === 'hands') title = handsLine(m, hands)?.title ?? handsLine(m, hands)?.text ?? title;
+    let action: AlertAction = { kind: 'building', id: list[0]!.id };
+    if (t.kind === 'hands') {
+      const full = handsLine(m, hands);
+      title = full?.title ?? full?.text ?? title;
+      // R2X: while homes wait on good evenings the line points at the gap, not at a building.
+      if (full?.action?.kind === 'place') action = full.action;
+    }
     if (t.kind === 'input' && short.size > 0) {
       title = [...short]
         .map(
           ([good, who]) =>
-            `No ${goodName(good).toLowerCase()} in store. The ${[...new Set(who)].join(' and the ')} ${who.length === 1 ? 'is' : 'are'} waiting.`,
+            `No ${goodName(good).toLowerCase()} in store. The ${[...new Set(who)]
+              .map((n) => (who.filter((x) => x === n).length > 1 ? `${n}s` : n))
+              .join(' and the ')} ${who.length === 1 ? 'is' : 'are'} waiting.`,
         )
         .join('\n');
     }
@@ -594,7 +607,7 @@ function troubleAlerts(
       text,
       short: text,
       title,
-      action: { kind: 'building', id: list[0]!.id },
+      action,
     });
   }
   const n = sites.waitingMaterials.length;

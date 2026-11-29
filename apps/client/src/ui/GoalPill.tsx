@@ -178,8 +178,7 @@ export function GoalPill({ session }: { session: Session }) {
           const waiting = isQuiet(session, 'chapter');
           openCard(session.ui, 'chapter');
           session.ui.chapter.value = waiting ? true : !open;
-        }
-        else session.ui.panel.value = open ? null : line.opens;
+        } else session.ui.panel.value = open ? null : line.opens;
       }}
     >
       <Glyph id={line.tone === 'trial' ? 'trial' : 'charter'} />

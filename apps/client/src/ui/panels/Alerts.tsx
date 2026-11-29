@@ -93,12 +93,7 @@ export function AlertsPanel({ session }: { session: Session }) {
         <ul>
           {all.slice(0, more ? all.length : FEED_AT_REST).map((a) => (
             <li key={a.key} class={`alert tone-${a.tone}`} data-testid={`alert-${a.key}`}>
-              <button
-                type="button"
-                class="alert-body"
-                title={rowTitle(a)}
-                onClick={() => act(session, a)}
-              >
+              <button type="button" class="alert-body" title={rowTitle(a)} onClick={() => act(session, a)}>
                 <Glyph id={a.icon} />
                 <span class="alert-line">{a.short ?? brief(a.text)}</span>
               </button>

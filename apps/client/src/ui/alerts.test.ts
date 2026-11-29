@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // P2-D: the Ledger's feed says what the town is waiting for (sites, zones, builders, hands), each
-// line with something to click. Words, order, keys and the click on a zone line.
+// line with something to click. Words, order, keys and the click on a zone line. P4B: one building's
+// own trouble is a sign over its roof, not a feed line; three or more sharing one make one town line.
 import {
   BuildingStatus,
   type BalancesView,
@@ -109,21 +110,35 @@ const ledger = (mock: MockSession, dismissed = new Set<string>()) =>
   alertsForLens(computeAlerts(mock.session.mirror, [], { seat: 0 }), 'ledger', dismissed);
 const texts = (mock: MockSession) => ledger(mock).map((a) => a.text);
 
+const threeSites = (needs: [string, number][]) => [
+  site(1, needs, BuildingStatus.waitingMaterials),
+  site(2, needs, BuildingStatus.waitingMaterials),
+  site(3, needs, BuildingStatus.waitingMaterials),
+];
+
 describe('sites waiting for materials', () => {
-  it('says one site, one good, with the maker and the carrier', () => {
-    const mock = world({
-      buildings: [site(1, [['timber', 12]], BuildingStatus.waitingMaterials)],
-      stock: { timber: 4 },
-    });
+  it('leaves one or two sites to their own signs', () => {
+    for (const n of [1, 2]) {
+      const mock = world({
+        buildings: threeSites([['timber', 12]]).slice(0, n),
+        stock: { timber: 4 },
+      });
+      expect(ledger(mock).some((x) => x.key.startsWith('sites-materials'))).toBe(false);
+    }
+  });
+
+  it('says three sites in one short line, with the maker and the carrier in the hover', () => {
+    const mock = world({ buildings: threeSites([['timber', 12]]), stock: { timber: 4 } });
     const a = ledger(mock).find((x) => x.key.startsWith('sites-materials'))!;
-    expect(a.text).toBe("A site needs 12 more timber; the stores hold 4. A Forester's lodge cuts timber.");
+    expect(a.text).toBe('3 sites wait for materials');
+    expect(a.title).toBe("3 sites need 36 more timber; the stores hold 4. A Forester's lodge cuts timber.");
     expect(a.tone).toBe('warn');
     expect(a.icon).toBe('good:timber');
     expect(a.key).toBe('sites-materials-timber');
     expect(a.action).toEqual({ kind: 'building', id: 1 });
   });
 
-  it('says several sites and goods, worst shortfall first, and drops the stone-low line', () => {
+  it('says several goods, worst shortfall first, and drops the stone-low line', () => {
     const mock = world({
       buildings: [
         site(1, [['timber', 30]], BuildingStatus.waitingMaterials),
@@ -142,50 +157,39 @@ describe('sites waiting for materials', () => {
     const all = ledger(mock);
     const a = all.find((x) => x.key.startsWith('sites-materials'))!;
     expect(
-      a.text.startsWith(
+      a.title!.startsWith(
         "3 sites need 42 timber, 10 stone; 6 and 4 in store. A Forester's lodge cuts timber.",
       ),
     ).toBe(true);
     expect(a.key).toBe('sites-materials-stone+timber');
     // Stone is said once.
     expect(all.some((x) => x.key === 'stone-low')).toBe(false);
-    expect(all.filter((x) => /stone/i.test(x.text))).toHaveLength(1);
   });
 
-  it('keeps the old stone line when the sites line does not name stone', () => {
+  it('keeps the stone line when the sites line is not there to say it', () => {
     const mock = world({
-      buildings: [site(1, [['timber', 12]], BuildingStatus.waitingMaterials), site(2, [], 0)],
-      stock: { timber: 4, stone: 2 },
+      buildings: [site(1, [['stone', 12]], BuildingStatus.waitingMaterials)],
+      stock: { stone: 2 },
     });
-    mock.session.mirror.buildings.set(2, { ...site(2, [['stone', 0]], 0), def: 'granary' });
     const all = ledger(mock);
-    expect(all.some((x) => x.key.startsWith('sites-materials-timber'))).toBe(true);
-    expect(all.filter((x) => /stone/i.test(x.text)).length).toBeLessThanOrEqual(1);
+    expect(all.some((x) => x.key.startsWith('sites-materials'))).toBe(false);
+    expect(all.some((x) => x.key === 'stone-low')).toBe(true);
   });
 
   it('names the carrier honestly when the treasury is empty or the rule is never', () => {
-    const mock = world({
-      buildings: [site(1, [['timber', 12]], BuildingStatus.waitingMaterials)],
-      stock: { timber: 4 },
-    });
+    const mock = world({ buildings: threeSites([['timber', 12]]), stock: { timber: 4 } });
     const m = mock.session.mirror;
+    const title = () => ledger(mock).find((x) => x.key.startsWith('sites-materials'))!.title;
     m.balances.value = {
       lines: [{ family: 'materials', rule: 'never' }],
     } as unknown as BalancesView;
-    expect(texts(mock).find((t) => t.startsWith('A site'))).toContain(
-      'The carrier is told never to buy materials.',
-    );
+    expect(title()).toContain('The carrier is told never to buy materials.');
     m.town.value = { ...m.town.value!, treasury: 0 };
-    expect(texts(mock).find((t) => t.startsWith('A site'))).toContain(
-      'The carrier buys none: the purse is empty.',
-    );
+    expect(title()).toContain('The carrier buys none: the purse is empty.');
   });
 
   it('says nothing when the stores cover what the sites need', () => {
-    const mock = world({
-      buildings: [site(1, [['timber', 12]], BuildingStatus.waitingMaterials)],
-      stock: { timber: 40 },
-    });
+    const mock = world({ buildings: threeSites([['timber', 12]]), stock: { timber: 40 } });
     expect(ledger(mock).some((x) => x.key.startsWith('sites-materials'))).toBe(false);
   });
 });
@@ -194,21 +198,20 @@ describe('sites waiting for a builder', () => {
   const sites = (n: number) =>
     Array.from({ length: n }, (_, i) => site(i + 1, [], BuildingStatus.waitingBuilders));
 
-  it('speaks by day, singular and plural, and is quiet at night', () => {
-    expect(texts(world({ buildings: sites(1) }))).toContain(
-      "A site is waiting for a builder. A Builder's Yard adds more of them.",
-    );
-    const two = world({ buildings: sites(2) });
-    const a = ledger(two).find((x) => x.key === 'sites-builders')!;
-    expect(a.text).toBe("2 sites are waiting for a builder. A Builder's Yard adds more of them.");
+  it('speaks by day once three wait, and is quiet at night', () => {
+    expect(ledger(world({ buildings: sites(2) })).some((x) => x.key === 'sites-builders')).toBe(false);
+    const three = world({ buildings: sites(3) });
+    const a = ledger(three).find((x) => x.key === 'sites-builders')!;
+    expect(a.text).toBe('3 sites wait for a builder');
+    expect(a.title).toBe("3 sites are waiting for a builder. A Builder's Yard adds more of them.");
     expect(a.tone).toBe('quiet');
     expect(a.action).toEqual({ kind: 'building', id: 1 });
     for (const hour of [7, 19, 23, 2]) {
-      expect(ledger(world({ buildings: sites(2), hour })).some((x) => x.key === 'sites-builders')).toBe(
+      expect(ledger(world({ buildings: sites(3), hour })).some((x) => x.key === 'sites-builders')).toBe(
         false,
       );
     }
-    expect(ledger(world({ buildings: sites(2), hour: 8 })).some((x) => x.key === 'sites-builders')).toBe(
+    expect(ledger(world({ buildings: sites(3), hour: 8 })).some((x) => x.key === 'sites-builders')).toBe(
       true,
     );
   });
@@ -349,14 +352,22 @@ describe('growth on its way or held', () => {
 describe('hands', () => {
   const empty = (id: number, def: string) => built(id, def, BuildingStatus.noWorkers, 2);
 
-  it('says one workplace with nobody, then the jobs open in town', () => {
-    const mock = world({ buildings: [empty(1, 'granary')] });
-    const a = ledger(mock).find((x) => x.key === 'hands-empty')!;
-    expect(a.text).toBe('Granary: nobody works here yet. 2 jobs are open; more Homes bring more folk.');
+  it('leaves one or two workplaces with nobody to their own signs', () => {
+    for (const buildings of [[empty(1, 'granary')], [empty(1, 'granary'), empty(2, 'quarry')]]) {
+      const all = ledger(world({ buildings }));
+      expect(all.filter((x) => x.key.startsWith('trouble-') || x.key.startsWith('idle-'))).toHaveLength(0);
+    }
+  });
+
+  it('says three of a kind in one short line, the long sentence in the hover', () => {
+    const mock = world({ buildings: [empty(1, 'granary'), empty(2, 'granary'), empty(3, 'granary')] });
+    const a = ledger(mock).find((x) => x.key === 'trouble-hands')!;
+    expect(a.text).toBe('3 granaries want hands');
+    expect(a.title).toBe(
+      'Nobody works at the Granary, the Granary and the Granary yet. 6 jobs are open in town; more Homes bring more folk.',
+    );
     expect(a.tone).toBe('quiet');
     expect(a.action).toEqual({ kind: 'building', id: 1 });
-    // The one line stands in for the per-building line.
-    expect(ledger(mock).filter((x) => x.key.startsWith('idle-'))).toHaveLength(0);
   });
 
   it('never suggests Homes while homes wait on good evenings (R2X), and points at the gap', () => {
@@ -364,27 +375,24 @@ describe('hands', () => {
     const bars = QUIET_BARS().map((b) =>
       b.kind === 'homes' ? bar('homes', 0, false, [{ code: 'quietEvenings', value: 0 }], [quietWhy]) : b,
     );
-    for (const buildings of [[empty(1, 'granary')], [empty(1, 'granary'), empty(2, 'quarry')]]) {
-      const mock = world({ bars, buildings });
-      const lines = ledger(mock).filter((x) => x.key === 'hands-empty' || x.key.startsWith('growth-homes'));
-      expect(lines.length).toBeGreaterThan(0);
-      for (const l of lines)
-        expect(`${l.text} ${l.title ?? ''}`).not.toMatch(/\bHomes bring\b|zone more Homes/i);
-      expect(lines.find((x) => x.key === 'hands-empty')!.text).toMatch(/somewhere to go of an evening/);
-    }
+    const buildings = [empty(1, 'granary'), empty(2, 'quarry'), empty(3, 'market-stall')];
+    const mock = world({ bars, buildings });
+    const lines = ledger(mock).filter((x) => x.key === 'trouble-hands' || x.key.startsWith('growth-homes'));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const l of lines)
+      expect(`${l.text} ${l.title ?? ''}`).not.toMatch(/\bHomes bring\b|zone more Homes/i);
+    expect(lines.find((x) => x.key === 'trouble-hands')!.title).toMatch(/somewhere to go of an evening/);
   });
 
   it('never says "0 jobs are open" beside a workplace with nobody', () => {
     const mock = world({ buildings: [built(1, 'granary', BuildingStatus.noWorkers, 0)] });
-    const a = ledger(mock).find((x) => x.key === 'hands-empty');
-    if (a) expect(a.text).not.toMatch(/\b0 jobs/);
+    const a = ledger(mock).find((x) => x.key === 'trouble-hands');
+    if (a) expect(`${a.text} ${a.title ?? ''}`).not.toMatch(/\b0 jobs/);
   });
 
-  it('groups several, names three, and counts the rest', () => {
+  it('groups several of different kinds as workplaces, and keeps the names for the hover', () => {
     const three = world({ buildings: [empty(1, 'granary'), empty(2, 'market-stall'), empty(3, 'quarry')] });
-    expect(texts(three)[0]).toBe(
-      '3 workplaces have nobody yet. 6 jobs are open; more Homes bring more folk.',
-    );
+    expect(ledger(three).find((x) => x.key === 'trouble-hands')!.text).toBe('3 workplaces want hands');
     const five = world({
       buildings: [
         empty(1, 'granary'),
@@ -394,27 +402,57 @@ describe('hands', () => {
         empty(5, 'granary'),
       ],
     });
-    const line = ledger(five).find((x) => x.key === 'hands-empty')!;
-    expect(line.text).toContain('5 workplaces have nobody yet.');
+    const line = ledger(five).find((x) => x.key === 'trouble-hands')!;
+    expect(line.text).toBe('5 workplaces want hands');
     // The names are for the hover: up to three, then the count.
     expect(line.title).toBe(
       'Nobody works at the Granary, the Market stall, the Quarry and 2 more yet. 10 jobs are open in town; more Homes bring more folk.',
     );
   });
 
-  it('counts a single open job in the singular', () => {
-    const mock = world({ buildings: [built(1, 'granary', BuildingStatus.noWorkers, 1)] });
-    expect(texts(mock)[0]).toContain('1 job is open;');
-  });
-
-  it('keeps the other reasons of a building on its own line', () => {
+  it('counts each trouble on its own: three with no hands and three with no trees are two lines', () => {
     const mock = world({
-      buildings: [built(1, 'foresters-lodge', BuildingStatus.noWorkers | BuildingStatus.noTrees)],
+      buildings: [1, 2, 3].map((i) =>
+        built(i, 'foresters-lodge', BuildingStatus.noWorkers | BuildingStatus.noTrees),
+      ),
     });
-    const all = ledger(mock);
-    expect(all.some((x) => x.key === 'hands-empty')).toBe(true);
-    const own = all.find((x) => x.key.startsWith('idle-1-'))!;
-    expect(own.text).toBe("Forester's lodge: no mature trees in reach.");
+    const keys = ledger(mock).map((x) => x.key);
+    expect(keys).toContain('trouble-hands');
+    expect(keys).toContain('trouble-trees');
+    expect(ledger(mock).find((x) => x.key === 'trouble-trees')!.text).toBe(
+      "3 forester's lodges find no trees",
+    );
+  });
+});
+
+describe('troubles that belong to one building', () => {
+  it('never reach the feed as a line of their own, however many buildings have them', () => {
+    const bits = [
+      BuildingStatus.noWorkers,
+      BuildingStatus.missingInput,
+      BuildingStatus.outputFull,
+      BuildingStatus.noRoad,
+      BuildingStatus.noPorters,
+      BuildingStatus.noTrees,
+      BuildingStatus.noFields,
+    ];
+    for (const bit of bits) {
+      for (const n of [1, 2, 3, 6]) {
+        const buildings = Array.from({ length: n }, (_, i) => built(i + 1, 'granary', bit, 2));
+        const all = ledger(world({ buildings }));
+        expect(
+          all.filter(
+            (x) => x.key.startsWith('idle-') || x.key.startsWith('short-') || x.key === 'hands-empty',
+          ),
+          `${bit} x${n}`,
+        ).toHaveLength(0);
+        // The town hears at three, and only in one line per kind.
+        expect(
+          all.some((x) => x.key.startsWith('trouble-')),
+          `${bit} x${n}`,
+        ).toBe(n >= 3);
+      }
+    }
   });
 });
 
@@ -467,8 +505,14 @@ describe('fit', () => {
   });
 });
 
+/** Three of a trouble: the town hears of it. */
+const three = (firstId: number, def: string, status: number, jobs = 2): BuildingView[] =>
+  [0, 1, 2].map((i) => built(firstId + i, def, status, jobs));
+const threeBuilders = (firstId: number): BuildingView[] =>
+  [0, 1, 2].map((i) => site(firstId + i, [], BuildingStatus.waitingBuilders));
+
 describe('order and keys', () => {
-  it('runs sites, zones, builders, hands, shortages, other idle lines, growth', () => {
+  it('runs zones, one line per shared trouble, sites, growth', () => {
     const bars = QUIET_BARS();
     bars[0] = bar('homes', 80, true, [{ code: 'needsLand' }], ['Newcomers would come.']);
     bars[1] = bar(
@@ -480,10 +524,10 @@ describe('order and keys', () => {
     );
     const mock = world({
       buildings: [
-        site(1, [['timber', 12]], BuildingStatus.waitingMaterials),
-        site(2, [], BuildingStatus.waitingBuilders),
-        built(3, 'granary', BuildingStatus.noWorkers),
-        built(4, 'foresters-lodge', BuildingStatus.noTrees, 2),
+        ...threeSites([['timber', 12]]),
+        ...threeBuilders(4),
+        ...three(7, 'granary', BuildingStatus.noWorkers),
+        ...three(10, 'foresters-lodge', BuildingStatus.noTrees),
       ],
       stock: { timber: 4 },
       bars,
@@ -492,21 +536,18 @@ describe('order and keys', () => {
     const keys = ledger(mock).map((a) => a.key.replace(/-\d.*$/, ''));
     expect(keys).toEqual([
       'lean',
-      'sites-materials-timber',
       'zone-homes-needsLand',
+      'trouble-hands',
+      'trouble-trees',
+      'sites-materials-timber',
       'sites-builders',
-      'hands-empty',
-      'idle',
       'growth-shops-lotWaiting',
     ]);
   });
 
   it('keeps keys stable from one reading to the next, so a dismissal sticks', () => {
     const mock = world({
-      buildings: [
-        site(1, [['timber', 12]], BuildingStatus.waitingMaterials),
-        built(3, 'granary', BuildingStatus.noWorkers),
-      ],
+      buildings: [...threeSites([['timber', 12]]), ...three(7, 'granary', BuildingStatus.noWorkers)],
       stock: { timber: 4 },
     });
     const before = ledger(mock);
@@ -515,13 +556,13 @@ describe('order and keys', () => {
     m.stocks.value = {
       lines: m.stocks.value!.lines.map((l) => ({ ...l, stock: l.good === 'timber' ? 9 : l.stock })),
     };
-    m.buildings.set(4, built(4, 'granary', BuildingStatus.noWorkers));
+    m.buildings.set(20, built(20, 'granary', BuildingStatus.noWorkers));
     const after = ledger(mock);
-    for (const k of ['sites-materials-timber', 'hands-empty']) {
+    for (const k of ['sites-materials-timber', 'trouble-hands']) {
       expect(after.some((a) => a.key === k)).toBe(true);
       expect(before.some((a) => a.key === k)).toBe(true);
     }
-    expect(ledger(mock, new Set(['hands-empty'])).some((a) => a.key === 'hands-empty')).toBe(false);
+    expect(ledger(mock, new Set(['trouble-hands'])).some((a) => a.key === 'trouble-hands')).toBe(false);
   });
 });
 
@@ -554,18 +595,25 @@ describe('the panel', () => {
   it('shows three lines at rest, counts the rest and unfolds them (P3B)', async () => {
     const mock = world({
       buildings: [
-        site(1, [['timber', 12]], BuildingStatus.waitingMaterials),
-        site(2, [], BuildingStatus.waitingBuilders),
-        built(3, 'granary', BuildingStatus.noWorkers),
-        built(4, 'quarry', BuildingStatus.missingInput, 2),
-        built(5, 'foresters-lodge', BuildingStatus.noTrees, 2),
-        built(6, 'granary', BuildingStatus.outputFull, 2),
+        ...threeSites([['timber', 12]]),
+        ...threeBuilders(4),
+        ...three(7, 'granary', BuildingStatus.noWorkers),
+        ...three(10, 'quarry', BuildingStatus.missingInput),
+        ...three(13, 'foresters-lodge', BuildingStatus.noTrees),
       ],
       stock: { timber: 4 },
     });
     mock.session.ui.lens.value = 'ledger';
     view = await mount(h(AlertsPanel, { session: mock.session }));
     expect(view.root.querySelectorAll('li.alert')).toHaveLength(3);
+    // P4B: every row is one line (a glyph and a few words); the long sentence is the tooltip.
+    for (const row of view.root.querySelectorAll('li.alert .alert-body')) {
+      expect(row.querySelector('.alert-note')).toBeNull();
+      expect((row.querySelector('.alert-line')!.textContent ?? '').split(/\s+/).length).toBeLessThanOrEqual(
+        8,
+      );
+      expect(row.getAttribute('title')!.length).toBeGreaterThan(0);
+    }
     expect(view.text()).toMatch(/and \d+ more/);
     const total = 3 + Number(/and (\d+) more/.exec(view.text())![1]);
     await view.click(view.get('feed-more'));
@@ -577,10 +625,7 @@ describe('the panel', () => {
 describe('the feed rests when nothing in it is new (P3B)', () => {
   it('folds to its title and count half a day after its lines first showed, and peeks on a click', async () => {
     const mock = world({
-      buildings: [
-        site(1, [['timber', 12]], BuildingStatus.waitingMaterials),
-        built(3, 'granary', BuildingStatus.noWorkers),
-      ],
+      buildings: [...threeSites([['timber', 12]]), ...three(7, 'granary', BuildingStatus.noWorkers)],
       stock: { timber: 4 },
     });
     const m = mock.session.mirror;

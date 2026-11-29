@@ -6,7 +6,7 @@ import { h } from 'preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { seasonsAfterUpdate, seasonsEscape } from '../../app/seasonsHook';
 import type { MirrorChange } from '../../state/mirror';
-import { cardQueue, CARDS } from '../cards';
+import { cardQueue, CARDS, openCard } from '../cards';
 import { editionFeedAlerts, editionTarget, tallyLine } from '../eveningFeed';
 import { mockPlace, mockTally } from '../mocks/evening';
 import { mockSeasonReport, mockSeasonReportCross } from '../mocks/seasons';
@@ -145,6 +145,11 @@ describe('the edition waits its turn', () => {
     const change = { evening: edition(), sightings: [], together: [] } as unknown as MirrorChange;
     seasonsAfterUpdate(session as never, change);
     expect(session.ui.edition.value).toBe(change.evening);
+    // P4B: it waits in the pile; it is not a card on show, so Esc has nothing to put down.
+    expect(cardQueue(session)).toEqual([]);
+    expect(seasonsEscape(session.ui)).toBe(false);
+    openCard(session.ui, 'edition');
+    expect(cardQueue(session)).toEqual(['edition']);
     expect(seasonsEscape(session.ui)).toBe(true);
     expect(session.ui.edition.value).toBeNull();
     localStorage.setItem('qoti.settings.v1', JSON.stringify({ editionInFeed: true }));
