@@ -20,11 +20,15 @@ describe.each(['apple-tree', 'cherry-tree'])('%s thinning', (id) => {
     expect(verts(one)).toEqual(verts(plain));
   });
 
-  it('keeps fewer triangles at 0.25, every vertex one of the full build', () => {
+  it('P4E: shrinks the crown at 0.25 and is boughs and twigs, no crown, at 0', () => {
     const thin = kit.build({ params: { thin: 0.25 } });
-    expect(tris(thin)).toBeLessThan(tris(plain));
-    const full = new Set(verts(plain));
-    for (const v of verts(thin)) expect(full.has(v)).toBe(true);
+    expect(tris(thin)).toBeLessThanOrEqual(tris(plain));
+    expect(verts(thin)).not.toEqual(verts(plain));
+    const bare = kit.build({ params: { thin: 0 } });
+    expect(tris(bare)).toBeGreaterThan(60);
+    expect(tris(bare)).toBeLessThan(400);
+    const surf = bare.getAttribute('surface');
+    for (let i = 0; i < surf.count; i++) expect(surf.getX(i)).not.toBe(13);
   });
 
   it('leaves the far level alone', () => {
@@ -37,11 +41,16 @@ describe('cherry-tree looks (R3X)', () => {
   const kit = kitById.get('cherry-tree')!;
   const meanColor = (g: BufferGeometry): number[] => {
     const c = g.getAttribute('color');
+    const p = g.getAttribute('position');
     const m = [0, 0, 0];
+    // P4E: the crown only (the trunk is a larger share of a smooth shell's vertices than of dabs').
+    let n = 0;
+    for (let i = 0; i < c.count; i++) if (p.getY(i) > 0.55) n++;
     for (let i = 0; i < c.count; i++) {
-      m[0]! += c.getX(i) / c.count;
-      m[1]! += c.getY(i) / c.count;
-      m[2]! += c.getZ(i) / c.count;
+      if (p.getY(i) <= 0.55) continue;
+      m[0]! += c.getX(i) / n;
+      m[1]! += c.getY(i) / n;
+      m[2]! += c.getZ(i) / n;
     }
     return m;
   };

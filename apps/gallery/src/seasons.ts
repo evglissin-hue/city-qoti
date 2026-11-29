@@ -81,7 +81,10 @@ export function buildSeasons(
       }
       const kit = kitById.get(id)!;
       const [opts, pine] = ROWS[id] ?? [{}, false];
-      const g = withKind(kit.build({ ...opts, lod, seed: seed + row, params: { thin: pine ? 1 : thin } }), pine);
+      const g = withKind(
+        kit.build({ ...opts, lod, seed: seed + row, params: { thin: pine ? 1 : thin } }),
+        pine,
+      );
       const mesh = new Mesh(g, CROWN_ROWS.has(id) ? crownMaterial : material);
       const k = id.endsWith('-tree') ? 1.6 : 1;
       mesh.scale.setScalar(k);

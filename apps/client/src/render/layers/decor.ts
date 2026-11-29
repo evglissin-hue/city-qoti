@@ -16,12 +16,11 @@ function glows(g: BufferGeometry): boolean {
 }
 
 /**
- * V2X: the least dab share orchard trees thin to with the season. 1 keeps them full all year: the
- * kit has no bare boughs, so a thinned crown uncovers its faceted core, a different pink, and read
- * patchy at 0.75 and as a solid faceted crown at 0.25 (and a snowy lump in winter). Lower it to
- * thin them once fruit trees have a bare look (`v2x-fruit-*` shots in docs/build/screenshots).
+ * V2X: the least thinning step orchard trees show with the season. P4E: 0, the fruit trees follow
+ * the forest through autumn and have a bare look (boughs and twigs, no crown) in winter; it was 1
+ * while a thinned crown uncovered a faceted core.
  */
-export const FRUIT_MIN_THIN = 1;
+export const FRUIT_MIN_THIN = 0;
 
 /** The thinning step the orchard trees show on a season and day, never below `floor`. */
 export function fruitStep(season: number, day: number, floor = FRUIT_MIN_THIN): number {
