@@ -1,7 +1,6 @@
 // Placeholder decor: small colored primitives. Centered on the origin; linear pieces run along +x
 // and span one tile (-0.5 to 0.5).
-import type { BufferGeometry } from 'three';
-import { ico, lobedShell, type ClumpSpec } from '../crown';
+import { softCrownInto, type ClumpSpec } from '../crown';
 import { brushDabs, dabTint, type DabBlob } from '../dabs';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
@@ -17,30 +16,6 @@ import type { Kit, KitBuildOptions } from './types';
  * orchard has no bare look yet), turned in autumn. The renderer picks it by calendar day.
  */
 export type CherryLook = 'blossom' | 'leaf' | 'autumn';
-
-/** P4E: where each fruit tree's crown shell sits in its builder (vertex range), for `buildFruit`. */
-const SHELLS = new WeakMap<ShapeBuilder, [number, number]>();
-
-/**
- * P4E: builds a fruit tree and gives its crown shell per-vertex normals pointing out from the
- * crown's heart (the builder's triangles carry one normal each, which showed as facets).
- */
-function buildFruit(s: ShapeBuilder): BufferGeometry {
-  const range = SHELLS.get(s);
-  const g = s.build();
-  if (!range) return g;
-  const pos = g.getAttribute('position');
-  const nor = g.getAttribute('normal');
-  for (let v = range[0]; v < range[1]; v++) {
-    const x = (pos.getX(v) - 0) / 0.34;
-    const y = (pos.getY(v) - 0.7) / 0.3 + 0.06;
-    const z = (pos.getZ(v) - 0) / 0.34;
-    const l = Math.hypot(x, y, z) || 1;
-    nor.setXYZ(v, x / l, y / l, z / l);
-  }
-  nor.needsUpdate = true;
-  return g;
-}
 
 /** A small orchard tree: a sturdy trunk, a lumpy layered canopy and dots of fruit or blossom. */
 export function fruitTree(
@@ -70,9 +45,9 @@ export function fruitTree(
   const thin = typeof opts?.params?.thin === 'number' ? opts.params.thin : 1;
   const lobes: ClumpSpec[] = [
     { c: [0, 0.7, 0], r: [0.34, 0.27, 0.34] },
-    { c: [0.2, 0.62, 0.1], r: [0.2, 0.17, 0.2] },
-    { c: [-0.16, 0.64, -0.12], r: [0.21, 0.18, 0.21] },
-    { c: [0.03, 0.88, 0.02], r: [0.2, 0.15, 0.2] },
+    { c: [0.27, 0.62, 0.12], r: [0.22, 0.18, 0.22] },
+    { c: [-0.22, 0.64, -0.14], r: [0.23, 0.19, 0.23] },
+    { c: [0.03, 0.9, 0.02], r: [0.21, 0.16, 0.21] },
   ];
   let base = leaf;
   let top = mixHex(leaf, 0x9ad468, 0.2);
@@ -91,6 +66,7 @@ export function fruitTree(
     deep = mixHex(base, 0x5a3a46, 0.35);
   }
   const bare = thin <= 0;
+  let shellPts: V3[] = [];
   s.levels(
     () => {
       if (bare) {
@@ -112,41 +88,15 @@ export function fruitTree(
         return;
       }
       const shrink = 0.7 + 0.3 * thin;
-      const mesh = ico(1);
-      const sh = lobedShell(
-        lobes.map((l) => ({ c: l.c, r: [l.r[0] * shrink, l.r[1] * shrink, l.r[2] * shrink] as V3 })),
-        [0, 0.7, 0],
+      shellPts = softCrownInto(s, {
+        lobes: lobes.map((l) => ({ c: l.c, r: [l.r[0] * shrink, l.r[1] * shrink, l.r[2] * shrink] as V3 })),
+        heart: [0, 0.7, 0],
+        radii: [0.34, 0.3, 0.34],
+        deep,
+        base,
+        top,
         seed,
-        1,
-        22,
-        0.05,
-      );
-      const heart: V3 = [0, 0.7, 0];
-      const shellFrom = s.triangles * 3;
-      const colorAt = (i: number): number => {
-        const p = sh.pts[i]!;
-        const t = Math.min(1, Math.max(0, (p[1] - 0.45) / 0.55));
-        return t < 0.5 ? mixHex(deep, base, t * 2) : mixHex(base, top, (t - 0.5) * 2);
-      };
-      for (const [a, b, c] of mesh.faces) {
-        const pa = sh.pts[a]!;
-        const pb = sh.pts[b]!;
-        const pc = sh.pts[c]!;
-        const n: V3 = [0, 0, 0];
-        for (const i of [a, b, c]) {
-          const nn = sh.normals[i]!;
-          const p = sh.pts[i]!;
-          const rx = (p[0] - heart[0]) / 0.34;
-          const ry = (p[1] - heart[1]) / 0.3;
-          const rz = (p[2] - heart[2]) / 0.34;
-          const rl = Math.hypot(rx, ry, rz) || 1;
-          n[0] += nn[0] * 0.2 + (rx / rl) * 0.8;
-          n[1] += nn[1] * 0.2 + (ry / rl) * 0.8;
-          n[2] += nn[2] * 0.2 + (rz / rl) * 0.8;
-        }
-        s.triN(pa, pb, pc, n, colorAt(a), colorAt(b), colorAt(c), n);
-      }
-      SHELLS.set(s, [shellFrom, s.triangles * 3]);
+      });
     },
     () =>
       void s.blob(
@@ -163,21 +113,14 @@ export function fruitTree(
         dabTint(leaf, 0.6, 0.35),
       ),
   );
-  for (let i = 0; i < (bare ? 0 : 7); i++) {
-    const a = (i / 7) * Math.PI * 2 + rnd() * 0.6;
-    const y = 0.58 + rnd() * 0.3;
-    // On the dabs, a little proud of the crown's blobs.
-    const r = (0.34 - Math.abs(y - 0.7) * 0.6) * 1.14;
-    s.blob(
-      Math.cos(a) * r,
-      y,
-      Math.sin(a) * r,
-      0.032,
-      0.032,
-      0.032,
-      mixHex(vary(dot, rnd, 0.5), leaf, 0.3),
-      0,
-    );
+  // Fruit or blossom as small beads sitting on the crown's own points (the kit material draws no cells).
+  const nBeads = bare ? 0 : petals && look === 'blossom' ? 14 : 8;
+  for (let i = 0; i < nBeads; i++) {
+    const p = shellPts[Math.floor(rnd() * shellPts.length)];
+    if (!p) break;
+    const white = petals && look === 'blossom' && i % 2 === 0;
+    const bead = white ? 0xf8f2ee : mixHex(vary(dot, rnd, 0.5), leaf, 0.2);
+    s.blob(p[0] * 1.04, (p[1] - 0.7) * 1.04 + 0.7, p[2] * 1.04, 0.03, 0.03, 0.03, bead, 0);
   }
   // P3C: no fallen petals as pink boxes round the foot all year: the ground paints petals in
   // drifts under the crowns while the blossom is out (ground.ts qGroundSeason).
@@ -188,7 +131,7 @@ export const appleTree: Kit = {
   id: 'apple-tree',
   kind: 'decor',
   build: (opts) =>
-    buildFruit(fruitTree(opts, mixHex(palette.oakLeaf, palette.birchLeaf, 0.4), palette.apple, false)),
+    fruitTree(opts, mixHex(palette.oakLeaf, palette.birchLeaf, 0.4), palette.apple, false).build(),
 };
 
 export const barrels: Kit = {
@@ -266,18 +209,16 @@ export const cherryTree: Kit = {
   build: (opts) => {
     const look = opts?.params?.leaf;
     if (look === 'leaf')
-      return buildFruit(
-        fruitTree(
-          opts,
-          mixHex(mixHex(palette.oakLeaf, palette.birchLeaf, 0.3), 0x9a7a3a, 0.18),
-          0x8f2331,
-          true,
-          'leaf',
-        ),
-      );
+      return fruitTree(
+        opts,
+        mixHex(mixHex(palette.oakLeaf, palette.birchLeaf, 0.3), 0x9a7a3a, 0.18),
+        0x8f2331,
+        true,
+        'leaf',
+      ).build();
     if (look === 'autumn')
-      return buildFruit(fruitTree(opts, mixHex(0xa24a2c, 0xbc6a2e, 0.3), 0xf0c060, true, 'autumn'));
-    return buildFruit(fruitTree(opts, mixHex(palette.blossom, 0xf6eeea, 0.3), 0xe6a2b5, true));
+      return fruitTree(opts, mixHex(0xa24a2c, 0xbc6a2e, 0.3), 0xf0c060, true, 'autumn').build();
+    return fruitTree(opts, mixHex(palette.blossom, 0xf6eeea, 0.3), 0xe6a2b5, true).build();
   },
 };
 

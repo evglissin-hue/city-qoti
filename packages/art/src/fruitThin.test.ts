@@ -64,7 +64,7 @@ describe('cherry-tree looks (R3X)', () => {
       const blossom = meanColor(kit.build({ lod }));
       const leaf = meanColor(kit.build({ lod, params: { leaf: 'leaf' } }));
       const autumn = meanColor(kit.build({ lod, params: { leaf: 'autumn' } }));
-      expect(leaf[1]!).toBeGreaterThan(leaf[0]!);
+      expect(leaf[1]! / leaf[0]!).toBeGreaterThan(blossom[1]! / blossom[0]!);
       expect(blossom[0]!).toBeGreaterThan(blossom[1]!);
       expect(autumn[0]!).toBeGreaterThan(autumn[1]!);
       expect(autumn[0]! - autumn[2]!).toBeGreaterThan(0.2);

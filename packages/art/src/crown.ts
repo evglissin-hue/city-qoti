@@ -3,7 +3,7 @@
 // tree kit gives every crown vertex a normal that leans from its own lump toward the whole crown's
 // center, so the crown takes the light as one soft ball while its outline stays lumpy. Pure
 // geometry helpers: no three, no randomness beyond the seeded streams handed in.
-import type { V3 } from './geometry';
+import { mixHex, type ShapeBuilder, type V3 } from './geometry';
 
 export interface IcoMesh {
   verts: V3[];
@@ -224,4 +224,64 @@ export function lobedShell(
     normals.push([gx / gl, gy / gl, gz / gl]);
   }
   return { pts, normals };
+}
+
+export interface SoftCrown {
+  /** Lobes of the crown (ellipsoids) and the crown's heart and radii (where its normals point from). */
+  lobes: readonly ClumpSpec[];
+  heart: V3;
+  radii: V3;
+  /** Colors: deep (underneath), base (middle), top (sunlit). */
+  deep: number;
+  base: number;
+  top: number;
+  seed: number;
+  /** Icosphere subdivisions (1: 80 triangles). */
+  detail?: number;
+  /** How far a vertex's normal leans from the lobe surface toward the heart's (0 to 1). */
+  k?: number;
+}
+
+/**
+ * P4E: a small tree's crown into a ShapeBuilder as one lobed shell with a smooth normal and a
+ * baked color at every vertex (the kit material draws no cells, so softness is carried by the
+ * geometry): normals lean toward the crown's heart, colors cool and deep below, warm on top. Returns
+ * the shell's points (for beads of fruit and blossom).
+ */
+export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
+  const mesh = ico(c.detail ?? 1);
+  const sh = lobedShell(c.lobes, c.heart, c.seed, c.detail ?? 1, 22, 0.05);
+  const k = c.k ?? 0.8;
+  const lo = c.heart[1] - c.radii[1];
+  const normals = sh.pts.map((p, i): V3 => {
+    const rx = (p[0] - c.heart[0]) / (c.radii[0] * c.radii[0]);
+    const ry = (p[1] - c.heart[1]) / (c.radii[1] * c.radii[1]);
+    const rz = (p[2] - c.heart[2]) / (c.radii[2] * c.radii[2]);
+    const rl = Math.hypot(rx, ry, rz) || 1;
+    const n = sh.normals[i]!;
+    const x = n[0] * (1 - k) + (rx / rl) * k;
+    const y = n[1] * (1 - k) + (ry / rl) * k;
+    const z = n[2] * (1 - k) + (rz / rl) * k;
+    const l = Math.hypot(x, y, z) || 1;
+    return [x / l, y / l, z / l];
+  });
+  const colors = sh.pts.map((p, i) => {
+    const t = Math.min(1, Math.max(0, (p[1] - lo) / (2 * c.radii[1])));
+    const up = normals[i]![1] * 0.5 + 0.5;
+    const m = Math.min(1, Math.max(0, 0.6 * t + 0.4 * up));
+    return m < 0.5 ? mixHex(c.deep, c.base, m * 2) : mixHex(c.base, c.top, (m - 0.5) * 2);
+  });
+  for (const [a, b, d] of mesh.faces)
+    s.triNv(
+      sh.pts[a]!,
+      sh.pts[b]!,
+      sh.pts[d]!,
+      normals[a]!,
+      normals[b]!,
+      normals[d]!,
+      colors[a]!,
+      colors[b]!,
+      colors[d]!,
+    );
+  return sh.pts;
 }
