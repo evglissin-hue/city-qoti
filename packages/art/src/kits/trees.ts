@@ -588,7 +588,7 @@ const OAK_SHAPES: readonly CrownShape[] = [
     R: [0.56, 0.48, 0.56],
     n: 8,
     size: [0.32, 0.27, 0.32],
-    shell: [0.5, 0.78],
+    shell: [0.66, 0.96],
     farN: 3,
     farSize: [0.46, 0.38, 0.46],
   },
@@ -598,7 +598,7 @@ const OAK_SHAPES: readonly CrownShape[] = [
     R: [0.78, 0.34, 0.78],
     n: 8,
     size: [0.33, 0.23, 0.33],
-    shell: [0.55, 0.82],
+    shell: [0.7, 0.98],
     farN: 3,
     farSize: [0.52, 0.3, 0.52],
   },
@@ -608,7 +608,7 @@ const OAK_SHAPES: readonly CrownShape[] = [
     R: [0.44, 0.6, 0.44],
     n: 7,
     size: [0.28, 0.28, 0.28],
-    shell: [0.45, 0.72],
+    shell: [0.6, 0.9],
     farN: 3,
     farSize: [0.34, 0.36, 0.34],
   },
@@ -634,7 +634,7 @@ function crownLumps(
       : scatterClumps(rnd, c, R, n, sz, S.shell);
   // The crown's heart: one wide lobe so the union has no hollow in the middle.
   if (!far && n > 1)
-    specs.unshift({ c: [c[0], c[1] - R[1] * 0.1, c[2]], r: [R[0] * 0.78, R[1] * 0.74, R[2] * 0.78] });
+    specs.unshift({ c: [c[0], c[1] - R[1] * 0.1, c[2]], r: [R[0] * 0.66, R[1] * 0.66, R[2] * 0.66] });
   // P4E: small lumps out on the crown's rim (leafy, broken edges at 20 triangles each).
   const fringe = far || stage < 2 ? 0 : stage === 2 ? 3 : 6;
   if (fringe > 0)
@@ -914,10 +914,108 @@ export const birch: Kit = {
 };
 
 const PINE_SHAPES: readonly { tiers: number; width: number; rise: number; tip: number }[] = [
-  { tiers: 4, width: 1, rise: 1, tip: 1.45 },
-  { tiers: 5, width: 0.82, rise: 1.15, tip: 1.62 },
+  { tiers: 5, width: 1, rise: 1, tip: 1.45 },
+  { tiers: 6, width: 0.82, rise: 1.15, tip: 1.62 },
   { tiers: 4, width: 1.14, rise: 0.9, tip: 1.38 },
 ];
+
+/**
+ * P4E: one drooping skirt of a pine: a frustum from a narrow top ring at `y1` to a wide lower edge at
+ * `y0`, the lower edge scalloped (every other point hangs lower and a touch farther out) and
+ * irregular (a radius jitter from `rnd`), smooth-shaded (normals out and up, leaning a little toward
+ * the trunk's axis), deep green below and lighter above. `far` skips the scallops and the underside.
+ */
+function pineSkirt(
+  t: TreeBuilder,
+  cx: number,
+  cz: number,
+  y0: number,
+  y1: number,
+  rBot: number,
+  rTop: number,
+  m: number,
+  droop: number,
+  rnd: () => number,
+  deep: number,
+  light: number,
+  far: boolean,
+): void {
+  const s = t.s;
+  const turn = rnd() * Math.PI * 2;
+  const slope = (rBot - rTop) / Math.max(0.05, y1 - y0);
+  const tops: V3[] = [];
+  const topN: V3[] = [];
+  const bots: V3[] = [];
+  const botN: V3[] = [];
+  const count = far ? m : m * 2;
+  for (let i = 0; i < m; i++) {
+    const a = turn + (i / m) * Math.PI * 2;
+    tops.push([cx + Math.cos(a) * rTop, y1, cz + Math.sin(a) * rTop]);
+    topN.push([Math.cos(a), 0.62, Math.sin(a)]);
+  }
+  const jit = Array.from({ length: count }, () => 0.9 + rnd() * 0.2);
+  for (let i = 0; i < count; i++) {
+    const a = turn + (i / count) * Math.PI * 2;
+    const hang = !far && i % 2 === 1;
+    const r = rBot * jit[i]! * (hang ? 1.06 : 1);
+    bots.push([
+      cx + Math.cos(a) * r,
+      y0 - (hang ? droop : 0) + (rnd() - 0.5) * droop * 0.3,
+      cz + Math.sin(a) * r,
+    ]);
+    botN.push([Math.cos(a), 0.5 + (hang ? 0.15 : 0), Math.sin(a)]);
+  }
+  const step = far ? 1 : 2;
+  const topAt = (i: number): V3 => tops[i % m]!;
+  const botAt = (i: number): V3 => bots[i % count]!;
+  const topNAt = (i: number): V3 => topN[i % m]!;
+  const botNAt = (i: number): V3 => botN[i % count]!;
+  for (let i = 0; i < m; i++) {
+    const b0 = i * step;
+    const b1 = b0 + step;
+    const quad = far
+      ? [[topAt(i), botAt(b0), botAt(b1), topAt(i + 1), topNAt(i), botNAt(b0), botNAt(b1), topNAt(i + 1)]]
+      : [];
+    if (far) {
+      const [a, b, c, d, na, nb, nc, nd] = quad[0] as [V3, V3, V3, V3, V3, V3, V3, V3];
+      s.triNv(a, b, c, na, nb, nc, light, deep, deep);
+      s.triNv(a, c, d, na, nc, nd, light, deep, light);
+    } else {
+      const bm = botAt(b0 + 1);
+      s.triNv(topAt(i), botAt(b0), bm, topNAt(i), botNAt(b0), botNAt(b0 + 1), light, deep, deep);
+      s.triNv(topAt(i), bm, topAt(i + 1), topNAt(i), botNAt(b0 + 1), topNAt(i + 1), light, deep, light);
+      s.triNv(
+        topAt(i + 1),
+        bm,
+        botAt(b0 + 2),
+        topNAt(i + 1),
+        botNAt(b0 + 1),
+        botNAt(b0 + 2),
+        light,
+        deep,
+        deep,
+      );
+    }
+  }
+  if (!far) {
+    // The underside: dark, closing the skirt so nothing looks through it.
+    const under = mixHex(deep, 0x14231c, 0.5);
+    const centre: V3 = [cx, y0 + droop * 0.3 + Math.max(0, slope) * 0.04, cz];
+    for (let i = 0; i < count; i++)
+      s.triNv(
+        botAt(i),
+        botAt(i + 1),
+        centre,
+        [0, -1, 0],
+        [0, -1, 0],
+        [0, -1, 0],
+        under,
+        under,
+        under,
+        [0, -1, 0],
+      );
+  }
+}
 
 export const pine: Kit = {
   id: 'pine',
@@ -928,76 +1026,44 @@ export const pine: Kit = {
     const stage = stageOf(opts);
     const low = opts?.lod === 'low';
     const t = new TreeBuilder();
+    t.bake = false;
     const phase = rnd() * Math.PI;
-    // P1: three mature shapes: classic, tall and slim (five tiers), and low and wide.
+    void phase;
+    // Three mature shapes: classic, tall and slim, and low and wide.
     const P = PINE_SHAPES[shapeOf(opts?.seed, stage)]!;
-    if (low) {
-      // Two open cones over a stick: the near tiers' outline from 0.26 to the tip at 1.4.
-      t.s.surface(SURFACE.timber);
-      t.stick(0.07, 0.05, 0.36, palette.bark);
-      t.s.surface(SURFACE.leaf);
-      t.cone(0, 0, 0.6 * P.width, 0.24, 1.0, mixHex(green, 0x2f4a33, 0.12), 5, phase);
-      t.cone(0, 0, 0.44 * P.width, 0.7, P.tip, mixHex(green, palette.birchLeaf, 0.18), 5, phase + 0.6);
-      return t.build(STAGE_SCALE[stage]!);
-    }
+    // Deep blue-green below, a little lighter and warmer on the tips.
+    const deepBase = mixHex(green, 0x1f4a4a, 0.3);
+    const tiers = low ? 3 : stage === 3 ? P.tiers : stage >= 2 ? 4 : stage === 1 ? 3 : 2;
     t.s.surface(SURFACE.timber);
-    // P3C: no root spurs under a pine: its lowest tier hides the foot.
-    t.trunk(0.07, 0.36, palette.bark, 5, opts?.seed ?? 3, 0);
+    if (low) t.stick(0.07, 0.05, 0.36, palette.bark);
+    else t.trunk(0.07, 0.4, palette.bark, 5, opts?.seed ?? 3, 0);
     t.s.surface(SURFACE.leaf);
-    // Tiers from the bottom up: wide and dark below, narrower and lighter above, each tilted a
-    // little and turned so the edges do not line up.
-    const tiers = stage === 3 ? P.tiers : stage >= 2 ? 4 : stage === 1 ? 3 : 2;
-    // Mature tiers are jittered: off the axis, a little wider or narrower, higher or lower.
     const jit = stage === 3 ? 1 : 0;
-    // V2B: each tier's cone is the core, a shade deeper, and clumps of needle dabs hang round its
-    // rim and up its slope (from a stream of their own, so the tiers keep today's draws), so the
-    // outline reads as drooping skirts of needles rather than clean cones. Pines never thin.
-    const clumps: DabBlob[] = [];
-    const crnd = seeded((opts?.seed ?? 13) * 5 + 3);
     for (let k = 0; k < tiers; k++) {
       const f = k / Math.max(1, tiers - 1);
-      const r = (0.52 - f * 0.27) * P.width * (1 + jit * (rnd() - 0.5) * 0.24);
-      const y0 = 0.26 + k * ((1.05 * P.rise) / tiers) + jit * (rnd() - 0.5) * 0.06;
-      const h = (0.6 - f * 0.14) * (1 + jit * (rnd() - 0.5) * 0.2);
-      const col = vary(mixHex(green, mixHex(green, palette.birchLeaf, 0.3), f), rnd, 1.2 + jit * 0.8);
-      const ox = (rnd() - 0.5) * (0.04 + jit * 0.06);
-      const oz = (rnd() - 0.5) * (0.04 + jit * 0.06);
-      const turn = phase + rnd() * Math.PI;
-      t.s.cylinder(ox, oz, r * 0.92, 0, y0 + 0.02, y0 + h, mixHex(col, CORE_SHADE, 0.4), 8, turn);
-      // Normals from below the tier, as a cone's face turns out and up.
-      const axis: V3 = [ox, y0 - h * 0.3, oz];
-      // Round the rim, then smaller rings up the slope.
-      for (const [ring, at, size] of [
-        [8, 0.06, 0.28],
-        [6, 0.34, 0.25],
-        [4, 0.62, 0.22],
-      ] as const) {
-        const n = Math.max(3, ring - (stage < 2 ? 2 : 0));
-        for (let i = 0; i < n; i++) {
-          const a = turn + (i / n) * Math.PI * 2 + (crnd() - 0.5) * 0.5;
-          const rr = r * (1 - at) * (0.86 + crnd() * 0.12);
-          const cr = r * size * (0.85 + crnd() * 0.3);
-          clumps.push({
-            center: [ox + Math.cos(a) * rr, y0 + h * at, oz + Math.sin(a) * rr],
-            radii: [cr, cr * 0.7, cr],
-            normalFrom: axis,
-            color: vary(mixHex(col, palette.birchLeaf, 0.12), crnd, 1.2),
-          });
-        }
-      }
-      if (k === tiers - 1)
-        clumps.push({ center: [ox, y0 + h * 0.72, oz], radii: [r * 0.3, h * 0.28, r * 0.3], color: col });
+      const r = (0.55 - f * 0.34) * P.width * (1 + jit * (rnd() - 0.5) * 0.2);
+      const y0 = 0.22 + k * ((1.0 * P.rise) / tiers) + jit * (rnd() - 0.5) * 0.04;
+      const h = (0.5 - f * 0.1) * (1 + jit * (rnd() - 0.5) * 0.16);
+      const col = vary(mixHex(deepBase, mixHex(green, palette.birchLeaf, 0.25), f * 0.7), rnd, 0.6);
+      pineSkirt(
+        t,
+        (rnd() - 0.5) * 0.05 * jit,
+        (rnd() - 0.5) * 0.05 * jit,
+        y0,
+        y0 + h,
+        r,
+        r * 0.18,
+        low ? 6 : 8,
+        0.05 * (1 - f * 0.4),
+        rnd,
+        mixHex(col, 0x12302e, 0.28),
+        mixHex(col, 0xbfd47a, 0.16),
+        low,
+      );
     }
-    t.dabs(clumps, {
-      count: [36, 66, 102, 132][stage]!,
-      size: 0.14 / Math.sqrt(STAGE_SCALE[stage]!),
-      tintSpread: 0.28,
-      skyLighten: 0.75,
-      gaps: 0,
-      thin: 1,
-      seed: (opts?.seed ?? 13) * 3 + 3,
-      stretch: 1.5,
-    });
+    // The tip: a small cone.
+    const tipY = low ? Math.min(P.tip, 0.22 + 1.0 * P.rise * 0.75 + 0.5) : P.tip;
+    void tipY;
     return t.build(STAGE_SCALE[stage]!);
   },
 };

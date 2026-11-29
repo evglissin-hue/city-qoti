@@ -199,7 +199,7 @@ export function createCrownMaterial(env: WorldEnv): MeshStandardMaterial {
           '    qWrap = 0.2;',
           '  }',
           '  if (uSnow > 0.001) {',
-          '    float up = smoothstep(0.3, 0.85, vQUp.y);',
+          '    float up = smoothstep(mix(0.3, 0.1, vQPine), mix(0.85, 0.5, vQPine), vQUp.y);',
           '    float hold = (vQLeaf > 0.5 ? mix(0.85, 0.8, vQPine) : 0.0) + vQTwig * 0.55 * smoothstep(0.5, 0.9, vQUp.y);',
           '    float n = qNoise(vQWorld.xz * 5.0 + vQWorld.y * 2.0);',
           '    float cover = up * hold * smoothstep(0.2, 0.6, uSnow * 1.2 + n * 0.4 - 0.2);',
