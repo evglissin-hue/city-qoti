@@ -1,0 +1,80 @@
+/* P4A: the peek card. A small paper card by the pointer; it never takes the pointer. */
+.peek-card {
+  position: fixed;
+  z-index: 41;
+  width: 250px;
+  padding: 7px 10px 8px;
+  pointer-events: none;
+  display: grid;
+  gap: 5px;
+  font-size: calc(0.9rem * var(--ui-scale, 1));
+  animation: peek-in 120ms ease-out;
+}
+
+@keyframes peek-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+.peek-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.peek-head b {
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: 1.05rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.peek-head .head-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+  color: var(--ink-line);
+}
+
+.peek-card .glyph-row {
+  margin: 0;
+}
+
+.peek-card .status-chip {
+  justify-self: start;
+}
+
+.peek-person {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+
+.peek-person > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.peek-job {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.peek-job .glyph {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peek-card {
+    animation: none;
+  }
+}

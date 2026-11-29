@@ -34,7 +34,12 @@ export const CUE_RULES: readonly CueRule[] = [
   { id: 'bell', when: (a, b) => b.bell && !a.bell },
   { id: 'built', when: (a, b) => [...a.sites].some((id) => b.built.has(id)) },
   { id: 'coins', when: (a, b) => b.day === a.day && b.sales > a.sales },
-  { id: 'festival-cheer', when: (a, b, c) => (b.festival && !a.festival) || c.together.length > 0 },
+  {
+    id: 'festival-cheer',
+    // The start, the shared moment, and (P4G) nine o'clock for a solo player too (the limiter drops a double).
+    when: (a, b, c) =>
+      (b.festival && !a.festival) || c.together.length > 0 || (b.festival && a.hour < 21 && b.hour >= 21),
+  },
   { id: 'howl', when: (a, b) => b.wolves && b.hour >= 20 && (a.hour < 20 || !a.wolves) },
   { id: 'letter', when: (_a, _b, c) => c.letters.length > 0 || c.notices.some((n) => n.kind === 'letter') },
   { id: 'pattern', when: (a, b) => b.patterns > a.patterns },

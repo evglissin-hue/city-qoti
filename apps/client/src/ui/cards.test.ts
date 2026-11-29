@@ -15,6 +15,8 @@ function fakeSession() {
     almanac: signal<unknown>(null),
     edition: signal<unknown>(null),
     storyLetter: signal<unknown>(null),
+    quiet: signal<ReadonlyMap<string, unknown>>(new Map()),
+    almanacQueue: signal<unknown[]>([]),
   };
   return { ui, session: { ui } as unknown as Session };
 }

@@ -12,12 +12,44 @@ import { Thread } from './Thread';
 import { Glyph } from '../icons';
 import { Portrait } from '../Portrait';
 import { ResidentMasterLines } from './masterLines';
-import { Empty, Frame, Hearts, Heading, Meter, useInspect } from './parts';
+import { chipWords, kindGlyph } from './cardWords';
+import {
+  Empty,
+  Frame,
+  GlyphButton,
+  GlyphRow,
+  Hearts,
+  Heading,
+  MiniBar,
+  More,
+  StatusChip,
+  Tip,
+  useInspect,
+  Count,
+} from './parts';
 
 type Tab = 'today' | 'story';
 
-/** Who a resident is, how they feel and what they wish for. Coarse facts come from the Mirror at
- * once; mood, needs, friends and history arrive from the worker's inspect. */
+/** A need's glyph on the small meters. */
+const NEED_GLYPH: Record<string, string> = {
+  food: 'good:bread',
+  water: 'pond',
+  shelter: 'home',
+  belonging: 'heart',
+  beauty: 'flowers',
+  goods: 'cart',
+  social: 'people',
+  health: 'charm',
+  education: 'books',
+  evenings: 'lantern',
+};
+
+/**
+ * Who a resident is, as a schematic card (P4A): portrait and name, a mood chip, mood and needs as
+ * small bars, home and work as chips, the wish with its star. Coarse facts come from the Mirror at
+ * once; mood, needs, friends and history arrive from the worker's inspect. The story tab keeps its
+ * words (it is a story); the rest wait in tooltips and the fold.
+ */
 export function ResidentInspector({ session, id }: { session: Session; id: number }) {
   const m = session.mirror;
   void m.hamletRevision.value;
@@ -34,6 +66,7 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
   const household = m.households.get(r.householdId);
   const home = m.buildings.get(r.homeId);
   const job = r.jobId ? m.buildings.get(r.jobId) : undefined;
+  const jobDef = job ? content.buildingById.get(job.def) : undefined;
   const following = session.ui.following.value === id;
   const wish = detail?.wish ?? (r.wishId ? m.wishes.get(r.wishId) : undefined);
   const close = () => (session.ui.selection.value = null);
@@ -55,171 +88,241 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
   ]
     .filter(Boolean)
     .join(', ');
+  const band = r.moodBand;
+  const moodTone = band <= 1 ? 'trouble' : band === 2 ? 'quiet' : 'ok';
+  const traits = r.traits.map((t) => content.traitById.get(t)?.name ?? t);
+  const moodTip = MOOD_LINE[band];
+  const tp = detail?.tierProgress;
+  const shownNeeds = detail ? detail.needs.filter(([need, value]) => needShown(need, value)) : [];
 
   return (
     <Frame
       id="resident-inspector"
       class="inspector-panel resident"
+      glyph="person"
       kicker={ageLine}
       title={`${r.given} ${r.family}`}
       onClose={close}
     >
       <div class="resident-top">
-        <Portrait species={r.species} look={r.look} stage={r.stage} size={68} mood={r.moodBand} />
+        <Portrait species={r.species} look={r.look} stage={r.stage} size={60} mood={band} />
         <div class="resident-facts">
-          <p class="doing">{detail?.doing ?? ''}</p>
-          {detail && <ResidentMasterLines session={session} detail={detail} />}
-          <div class="traits">
-            {r.traits.map((t) => {
-              const def = content.traitById.get(t);
-              return (
-                <span key={t} class="trait" title={def?.blurb}>
-                  {def?.name ?? t}
-                </span>
-              );
-            })}
+          <div class="chip-row">
+            <span data-testid="mood-word" class={`band-${band}`}>
+              <StatusChip
+                tone={moodTone}
+                glyph="smile"
+                text={MOOD_WORD[band] ?? ''}
+                tip={`${MOOD_WORD[band]}. ${MOOD_LINE[band]}`}
+              />
+            </span>
+            {detail?.doing && (
+              <StatusChip tone="quiet" glyph="clock" text={chipWords(detail.doing)} tip={detail.doing} />
+            )}
           </div>
-          <p class={`mood-word band-${r.moodBand}`} data-testid="mood-word">
-            <b>{MOOD_WORD[r.moodBand]}</b> <span class="muted">{MOOD_LINE[r.moodBand]}</span>
-          </p>
-          <button
-            type="button"
-            class={`small-button follow ${following ? 'active' : ''}`}
-            data-testid="follow"
-            onClick={follow}
-            title="The camera keeps them in view"
-          >
-            <Glyph id="eye" /> {following ? 'Following' : 'Follow'}
-          </button>
+          <div class="chip-row">
+            {home ? (
+              <Tip text={`Home: ${buildingName(home.def)}`}>
+                <button type="button" class="place-chip" onClick={() => goTo(home.id)}>
+                  <Glyph id="home" />
+                  <span>{buildingName(home.def)}</span>
+                </button>
+              </Tip>
+            ) : (
+              <Tip text="Looking for somewhere">
+                <span class="place-chip idle">
+                  <Glyph id="home" />
+                  <span>None yet</span>
+                </span>
+              </Tip>
+            )}
+            {job ? (
+              <Tip text={`Work: ${placeName(job)}`}>
+                <button type="button" class="place-chip" onClick={() => goTo(job.id)}>
+                  <Glyph id={kindGlyph(jobDef, job.trade)} />
+                  <span>{placeName(job)}</span>
+                </button>
+              </Tip>
+            ) : (
+              <Tip text={r.stage === 'child' ? 'Too busy being small' : 'Between jobs'}>
+                <span class="place-chip idle">
+                  <Glyph id="trade" />
+                  <span>{r.stage === 'child' ? 'At play' : 'No job'}</span>
+                </span>
+              </Tip>
+            )}
+          </div>
         </div>
       </div>
 
-      <dl class="facts">
-        <div>
-          <dt>Household</dt>
-          <dd>{household ? `The ${household.family} family` : r.family}</dd>
+      <GlyphRow glyph="smile" tip={moodTip} testid="mood-row">
+        <MiniBar value={(detail?.mood ?? 0) / 100} tone="rose" />
+        {detail && <Count n={detail.mood} />}
+      </GlyphRow>
+      {shownNeeds.length > 0 && (
+        <div class="needs-row" data-testid="needs-row">
+          {shownNeeds.map(([need, value]) => (
+            <Tip key={need} text={`${NEED_LABEL[need] ?? need} ${Math.round(value)}`} focusable>
+              <span class="need-meter">
+                <Glyph id={NEED_GLYPH[need] ?? 'needs'} />
+                <MiniBar value={value / 100} tone={value < 35 ? 'warn' : 'sage'} />
+              </span>
+            </Tip>
+          ))}
         </div>
-        {detail?.partner && (
-          <div data-testid="resident-partner">
-            <dt>{detail.partner.married ? 'Married to' : 'Sweet on'}</dt>
-            <dd>
-              <button
-                type="button"
-                class="link"
-                onClick={() => (session.ui.selection.value = { kind: 'resident', id: detail.partner!.id })}
-              >
-                {detail.partner.name}
-              </button>
-            </dd>
-          </div>
-        )}
-        <div>
-          <dt>Home</dt>
-          <dd>
-            {home ? (
-              <button type="button" class="link" onClick={() => goTo(home.id)}>
-                {buildingName(home.def)}
-              </button>
-            ) : (
-              <span class="muted">Looking for somewhere</span>
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Work</dt>
-          <dd>
-            {job ? (
-              <button type="button" class="link" onClick={() => goTo(job.id)}>
-                {placeName(job)}
-              </button>
-            ) : (
-              <span class="muted">{r.stage === 'child' ? 'Too busy being small' : 'Between jobs'}</span>
-            )}
-          </dd>
-        </div>
-        {(r.tier !== 'settler' || detail?.tierProgress) && (
-          <div data-testid="resident-tier">
-            <dt>Living as</dt>
-            <dd>
-              {TIER_WORD[r.tier] ?? r.tier}
-              {detail?.tierProgress && detail.tierProgress.days > 0 && (
-                <span class="muted small">
-                  {' '}
-                  ({detail.tierProgress.days} of {detail.tierProgress.needed} days toward{' '}
-                  {TIER_WORD[detail.tierProgress.next] ?? detail.tierProgress.next})
-                </span>
-              )}
-            </dd>
-          </div>
-        )}
+      )}
+      {(r.tier !== 'settler' || tp) && (
+        <GlyphRow
+          glyph="rank"
+          testid="resident-tier"
+          tip={`Living as ${TIER_WORD[r.tier] ?? r.tier}${
+            tp && tp.days > 0
+              ? ` (${tp.days} of ${tp.needed} days toward ${TIER_WORD[tp.next] ?? tp.next})`
+              : ''
+          }`}
+        >
+          <MiniBar value={tp && tp.needed > 0 ? tp.days / tp.needed : 1} tone="sage" />
+          {tp && tp.needed > 0 && <Count n={tp.days} of={tp.needed} />}
+        </GlyphRow>
+      )}
+      <div class="chip-row">
         {detail?.savings !== undefined && (
-          <div>
-            <dt>Family savings</dt>
-            <dd>{coins(detail.savings)}</dd>
-          </div>
+          <Tip text="Family savings" focusable>
+            <span class="meta-chip">
+              <Glyph id="coin" />
+              {coins(detail.savings)}
+            </span>
+          </Tip>
         )}
-        <div>
-          <dt>Fondness for the town</dt>
-          <dd>
-            <Hearts level={r.bond} />
-          </dd>
-        </div>
-      </dl>
-
-      <Thread session={session} subject={{ kind: 'resident', id }} routeWhen="hover" />
+        <Tip text="Fondness for the town" focusable>
+          <Hearts level={r.bond} />
+        </Tip>
+        {traits.length > 0 && (
+          <Tip text={traits.join(', ')} focusable>
+            <span class="meta-chip">
+              <Glyph id="charm" />
+              {traits.length}
+            </span>
+          </Tip>
+        )}
+      </div>
 
       {wish && (
-        <div class="wish-card" data-testid="resident-wish">
-          <Glyph id="wishes" class="wish-star" />
-          <p>{wish.text}</p>
+        <div class="wish-chip" data-testid="resident-wish">
+          <Tip text={wish.text} focusable>
+            <span class="wish-line">
+              <Glyph id="wishes" class="wish-star" />
+              <span>{wish.text}</span>
+            </span>
+          </Tip>
           {wish.area && (
-            <button
-              type="button"
-              class="small-button"
+            <GlyphButton
+              glyph="compass"
+              label="Show me where"
               onClick={() => {
                 session.ui.wishFocus.value = wish.id;
                 session.render?.highlight?.({ ...wish.area!, tone: wish.lane });
                 session.render?.focus(wish.area!.x, wish.area!.z);
               }}
-            >
-              Show me where
-            </button>
+            />
           )}
         </div>
       )}
+
+      <Thread session={session} subject={{ kind: 'resident', id }} routeWhen="hover" />
 
       {detail && <Day session={session} detail={detail} />}
 
       {detail?.story && <StoryThread session={session} detail={detail} />}
 
-      <div class="tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'today'}
-          class={tab === 'today' ? 'active' : ''}
-          onClick={() => setTab('today')}
-        >
-          Feelings
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'story'}
-          class={tab === 'story' ? 'active' : ''}
-          data-testid="resident-story-tab"
-          onClick={() => setTab('story')}
-        >
-          Their story
-        </button>
+      <div class="panel-actions glyph-actions">
+        <GlyphButton
+          glyph="eye"
+          label={
+            following ? 'Following. The camera keeps them in view' : 'Follow: the camera keeps them in view'
+          }
+          testid="follow"
+          pressed={following}
+          onClick={follow}
+        />
+      </div>
+
+      <div class="tabs glyph-tabs" role="tablist">
+        <Tip text="Feelings">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'today'}
+            aria-label="Feelings"
+            class={tab === 'today' ? 'active' : ''}
+            onClick={() => setTab('today')}
+          >
+            <Glyph id="smile" />
+          </button>
+        </Tip>
+        <Tip text="Their story">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'story'}
+            aria-label="Their story"
+            class={tab === 'story' ? 'active' : ''}
+            data-testid="resident-story-tab"
+            onClick={() => setTab('story')}
+          >
+            <Glyph id="chronicle" />
+          </button>
+        </Tip>
       </div>
 
       {tab === 'today' ? (
         <div class="tab-body">
-          {detail ? (
-            <>
-              <Meter label="Mood" value={detail.mood / 100} note={`${Math.round(detail.mood)}`} tone="rose" />
-              <ResidentSeasonLines detail={detail} />
+          {!detail && <Empty>Asking around...</Empty>}
+          <More>
+            {detail?.doing && <p class="doing">{detail.doing}</p>}
+            {detail && <ResidentMasterLines session={session} detail={detail} />}
+            {detail && <ResidentSeasonLines detail={detail} />}
+            <dl class="facts">
+              <div>
+                <dt>Household</dt>
+                <dd>{household ? `The ${household.family} family` : r.family}</dd>
+              </div>
+              {detail?.partner && (
+                <div data-testid="resident-partner">
+                  <dt>{detail.partner.married ? 'Married to' : 'Sweet on'}</dt>
+                  <dd>
+                    <button
+                      type="button"
+                      class="link"
+                      onClick={() =>
+                        (session.ui.selection.value = { kind: 'resident', id: detail.partner!.id })
+                      }
+                    >
+                      {detail.partner.name}
+                    </button>
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Home</dt>
+                <dd>{home ? buildingName(home.def) : 'Looking for somewhere'}</dd>
+              </div>
+              <div>
+                <dt>Work</dt>
+                <dd>
+                  {job ? placeName(job) : r.stage === 'child' ? 'Too busy being small' : 'Between jobs'}
+                </dd>
+              </div>
+            </dl>
+            {r.traits.map((t) => {
+              const def = content.traitById.get(t);
+              return def?.blurb ? (
+                <p key={t} class="small muted">
+                  <b>{def.name}.</b> {def.blurb}
+                </p>
+              ) : null;
+            })}
+            {detail && (
               <ul class="mood-lines">
                 {detail.moodLines.map((l) => (
                   <li key={l.label}>
@@ -231,23 +334,8 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
                   </li>
                 ))}
               </ul>
-              <Heading>Needs</Heading>
-              <div class="needs">
-                {detail.needs
-                  .filter(([need, value]) => needShown(need, value))
-                  .map(([need, value]) => (
-                    <Meter
-                      key={need}
-                      label={NEED_LABEL[need] ?? need}
-                      value={value / 100}
-                      tone={value < 35 ? 'warn' : 'sage'}
-                    />
-                  ))}
-              </div>
-            </>
-          ) : (
-            <Empty>Asking around...</Empty>
-          )}
+            )}
+          </More>
         </div>
       ) : (
         <div class="tab-body story">
@@ -383,38 +471,36 @@ function Family({ session, detail }: { session: Session; detail: ResidentDetail 
   );
 }
 
-/** I2 (C4F): a story character's arc in the inspector, with their letters a click away. */
+/** I2 (C4F), P4A: a story character's arc as a row of pips, its hint a tooltip away, the letters a click away. */
 function StoryThread({ session, detail }: { session: Session; detail: ResidentDetail }) {
   const s = detail.story!;
   const me = session.mirror.seats.value.find((x) => x.seat === session.seat);
   const letters = lettersOf(session.mirror, s, me?.name || 'neighbor');
   const latest = letters[letters.length - 1];
   const finished = s.steps > 0 && s.step >= s.steps;
+  const words = [
+    `A story in letters: ${finished ? 'told' : stepWord(s.step, s.steps).toLowerCase()}.`,
+    s.hint && !finished ? s.hint : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <div class="story-thread" data-testid="resident-story">
-      <p class="story-step">
-        <Glyph id="letter" />
-        <b>A story in letters</b>
-        <span class="muted small">{finished ? 'told' : stepWord(s.step, s.steps).toLowerCase()}</span>
-        {s.steps > 0 && (
-          <span class="story-pips" aria-hidden="true">
-            {Array.from({ length: s.steps }, (_, i) => (
-              <i key={i} class={i < s.step ? 'done' : i === s.step ? 'now' : ''} />
-            ))}
-          </span>
-        )}
-      </p>
-      {s.hint && !finished && <p class="story-hint">{s.hint}</p>}
-      {latest && (
-        <button
-          type="button"
-          class="small-button"
-          data-testid="resident-letter"
-          onClick={() => openLetter(session, latest)}
-        >
-          Read their last letter
-        </button>
+    <GlyphRow glyph="letter" tip={words} testid="resident-story">
+      {s.steps > 0 && (
+        <span class="story-pips" aria-hidden="true">
+          {Array.from({ length: s.steps }, (_, i) => (
+            <i key={i} class={i < s.step ? 'done' : i === s.step ? 'now' : ''} />
+          ))}
+        </span>
       )}
-    </div>
+      {latest && (
+        <GlyphButton
+          glyph="letter"
+          label="Read their last letter"
+          testid="resident-letter"
+          onClick={() => openLetter(session, latest)}
+        />
+      )}
+    </GlyphRow>
   );
 }

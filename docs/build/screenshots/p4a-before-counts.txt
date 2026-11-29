@@ -1,0 +1,175 @@
+{"granary":3,"tavern":350,"cottage":99,"site":1569,"workshop":63,"resident":15,"place":"site:tree-place:17217"}
+=== granary: 109 words, 580px
+  | STORAGE
+  | Granary
+  | ×
+  | Resting
+  | The food store: keeps up to 1,200 food, which spoils half as fast in here. Homes and shops in reach draw on it.
+  | Level 3
+  | Level 3, as big as a granary gets. A store keeps the room it has earned.
+  | In store: 366 of the 1,080 a good day needs.
+  | This fish: caught at the fishery, kept here, sold at the market stall, taken home by at least 8 households.
+  | Workers
+  | 0 in, 1 of 4 jobs filled
+  | Barley Pinchbeck
+  | out
+  | 3 jobs open
+  | Stores
+  | 366 of 2160
+  | 249
+  | fish
+  | 17
+  | cheese
+  | 10
+  | butter
+  | 90
+  | smoked fish
+  | Pause work here
+  | Built by you.
+  | Customize
+  | Remove
+=== tavern: 42 words, 363px
+  | MEETING PLACE
+  | Tavern
+  | ×
+  | Humming along.
+  | Somewhere to unwind for folk within 14 tiles.
+  | Of an evening: the Corner Cafe by the Greenwold cottage
+  | Workers
+  | 0 in, 2 of 2 jobs filled
+  | In
+  | 11
+  | cider
+  | Pause work here
+  | Built by you.
+  | Customize
+  | Remove
+=== cottage: 36 words, 359px
+  | HOME
+  | Cottage
+  | ×
+  | All in order.
+  | The Nettlefold family lives here.
+  | Of an evening: the Kitchen Garden by the Nettlefold cottage
+  | Home of the Nettlefold family
+  | Pippa Quill
+  | Willa Nettlefold
+  | Brook Nettlefold
+  | Built by you.
+  | Customize
+  | Remove
+=== site: 41 words, 394px
+  | CONSTRUCTION SITE
+  | Cottage
+  | ×
+  | Waiting for materials.
+  | Staked plot
+  | Foundation
+  | Frame
+  | Roof
+  | Progress
+  | 77%
+  | Materials
+  | 10/10
+  | timber
+  | 0/3
+  | stone
+  | Rush this one (porters and builders come here first)
+  | Built by you.
+  | Removing a site refunds its 15 coins in full.
+  | Customize
+  | Remove
+=== workshop: 74 words, 413px
+  | BUSINESS
+  | Orchard
+  | ×
+  | Resting
+  | Fruit from trees on rich soil, once they bear.
+  | Orchard
+  | Kept by the Bumblethwaite family. 3 of 3 hands.
+  | Level 3 after 2 good days running: none yet. A good day sells four fifths of what it makes, with free Farmland nearby for a fourth hand, and a master of the trade on its crew.
+  | Workers
+  | 0 in, 3 of 3 jobs filled
+  | Pause work here
+  | Built by you.
+  | Customize
+  | Remove
+=== resident: 125 words, 580px
+  | OTTER, ADULT, 7 YEARS
+  | Bay Reedbeck
+  | ×
+  | Asleep
+  | Master orchardist.
+  | Green-Fingered
+  | Bookish
+  | Glowing Practically glowing.
+  | Follow
+  | Household
+  | The Reedbeck family
+  | Married to
+  | Cove Reedbeck
+  | Home
+  | Townhouse
+  | Work
+  | Storehouse
+  | Living as
+  | Craftsfolk
+  | Family savings
+  | 3 coins
+  | Fondness for the town
+  | Bay's stone: sold at the storehouse, taken home by 1 household.
+  | Their evening
+  | later
+  | The third Tree Place by the Reedbeck cottage to sit a while
+  | Still ahead of them.
+  | Evenings: thin. Last evening: a dull one.
+  | Feelings
+  | Their story
+  | Mood
+  | 87
+  | Fed well, with some variety
+  | +20
+  | Water close by
+  | +14
+  | A roof of their own
+  | +18
+  | Among friends
+  | +14
+  | Has all the basket asks
+  | +9
+  | The herbalist is close
+  | +9
+  | Nowhere to go of an evening
+  | +3
+  | Needs
+  | Food
+  | Water
+  | Shelter
+  | Belonging
+  | Goods
+  | Evenings out
+=== place: 104 words, 554px
+  | A PLACE TO SIT AND EAT
+  | The third Tree Place by the Reedbeck cottage
+  | ×
+  | Seats
+  | 6 seats, room for 3 more on their feet
+  | Shelter
+  | Open air
+  | Last evening
+  | 7 visitors
+  | Serves
+  | Market stall, Shop
+  | Its draw
+  | 79 of 100
+  | 48 charm + 12 a pattern site + 15 pieces + 4 treats = 79
+  | Visitors, the last 6 evenings
+  | When supplies run short
+  | Keep first
+  | As it comes
+  | Let it rest
+  | Its 8 lanterns take a candle a night.
+  | Resting tonight: 8 lanterns unlit (no candles to spare).
+  | Its name
+  | Rename
+  | Leave it empty and it goes back to "the third Tree Place by the Reedbeck cottage".

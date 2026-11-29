@@ -59,6 +59,7 @@ describe('village alerts', () => {
       lines: m.stocks.value!.lines.map((l) => (l.good === 'fruit' ? { ...l, stock: 0 } : l)),
     };
     const makers = [...m.buildings.values()].filter((b) => b.stage === 'built').slice(0, 3);
+    expect(makers).toHaveLength(3);
     for (const b of makers) {
       m.buildings.set(b.id, {
         ...b,
@@ -69,9 +70,11 @@ describe('village alerts', () => {
     }
     const waiting = () =>
       alertsForLens(computeAlerts(m, [], { seat: 0 }), 'ledger', new Set()).find(
-        (a) => a.key === 'short-fruit',
+        (a) => a.key === 'trouble-input',
       );
-    expect(waiting()?.text).toMatch(/The [a-z' ]+s are waiting\./);
+    // P4B: three waiting make one short town line; the sentence naming them is its tooltip.
+    expect(waiting()?.text).toMatch(/^3 [a-z' ]+ wait on inputs$/);
+    expect(waiting()?.title).toMatch(/No fruit in store\. The [a-z' ]+s are waiting\./);
     for (const b of makers) {
       const now = m.buildings.get(b.id)!;
       m.buildings.set(b.id, {

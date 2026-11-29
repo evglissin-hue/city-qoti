@@ -1,11 +1,11 @@
 import { BuildingSeasonLines } from './seasonParts';
-import { content, type BuildingDef } from '@qoti/content';
+import { content } from '@qoti/content';
 import {
+  LEVEL_UP_DAYS,
   storageOf,
   type BuildingDetail,
   type BuildingView,
   type ResidentDetail,
-  type SpecializedClimbView,
 } from '@qoti/sim';
 import { useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
@@ -17,24 +17,63 @@ import { doingLine, homesBeside, kindWord } from './buildingWords';
 import { zoneInk } from '../village';
 import { Price } from './villageParts';
 import { homeProgressLine, nextLevelLine } from './levelWords';
-import {
-  handsText,
-  keeperFamily,
-  keeperLine,
-  LevelPips,
-  PinButton,
-  businessName,
-  statusIsTrouble,
-} from './Businesses';
+import { keeperFamily, keeperLine, PinButton, businessName, statusIsTrouble, handsText } from './Businesses';
 import { Glyph } from '../icons';
+import { Portrait } from '../Portrait';
 import { BuildingMasterLines } from './masterLines';
 import { Thread } from './Thread';
 import { climbLine, todayLine } from './specializedWords';
-import { Empty, Frame, GoodChip, GoodList, Heading, Meter, Toggle, useInspect } from './parts';
+import { chipTone, chipWords, kindGlyph } from './cardWords';
+import {
+  Count,
+  Frame,
+  GlyphButton,
+  GlyphRow,
+  GoodTally,
+  Hands,
+  MiniBar,
+  More,
+  Pips,
+  StatusChip,
+  Tip,
+  useInspect,
+  type HandsWorker,
+} from './parts';
+
+/** What a building's status chip says: the full sentence, its toned short form and whether it is trouble. */
+export function buildingStatus(
+  session: Session,
+  b: BuildingView,
+  detailStatus?: string[],
+): { sentence: string; text: string; tone: ReturnType<typeof chipTone> } | null {
+  const m = session.mirror;
+  const rt = b.rt;
+  if (!rt) return null;
+  const site = b.stage === 'construction' && rt.construction;
+  const biz = m.businesses.get(b.id);
+  const status =
+    biz && !site
+      ? statusIsTrouble(biz.status)
+        ? [biz.status]
+        : []
+      : detailStatus?.length
+        ? detailStatus
+        : statusWords(rt.status ?? 0);
+  const sentence =
+    biz && !site
+      ? biz.status
+      : status.length
+        ? status.join('. ') + '.'
+        : site
+          ? 'Coming along nicely.'
+          : quietLine(b);
+  return { sentence, text: chipWords(sentence), tone: chipTone(sentence, status.length > 0) };
+}
 
 /**
- * A building's runtime: who works here and who is in, buffers and the current cycle, condition,
- * status in words, priority and pause, customization, and who built it.
+ * A building's runtime, as a schematic card (P4A): the kind glyph, name and level pips; one status
+ * chip; rows of glyph, shape and number (hands, work, store, condition, level, home); the thread as
+ * a strip; glyph buttons for the actions. The words wait in tooltips and in the folded "More".
  */
 export function BuildingInspector({ session, id }: { session: Session; id: number }) {
   const m = session.mirror;
@@ -51,17 +90,8 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
   const by = seatLabel(seats, b.builtBy, session.seat);
   const close = () => (session.ui.selection.value = null);
   const site = b.stage === 'construction' && rt?.construction;
-  // The worker's words when it has any; the status bits the Mirror holds otherwise.
-  // R1X: a business or specialized building says what the Businesses book says, word for word.
   const biz = m.businesses.get(id);
-  const status =
-    biz && !site
-      ? statusIsTrouble(biz.status)
-        ? [biz.status]
-        : []
-      : detail?.status.length
-        ? detail.status
-        : statusWords(rt?.status ?? 0);
+  const read = buildingStatus(session, b, detail?.status);
   const household = detail?.household ?? findHousehold(session, b);
   // R1: a business (a farmstead, workshop or shop with a trade) says so, whatever its building.
   const kicker = site ? 'Construction site' : kindWord(def, b.trade);
@@ -81,49 +111,72 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
   // P1 (playtest): a standard valley keeps its town hall, so it offers no Remove.
   const hostedPlace = m.placeOf(id);
   const keepsHall = b.def === 'town-hall' && m.settings.value.mode === 'standard';
+  const openResident = (rid: number) => (session.ui.selection.value = { kind: 'resident', id: rid });
+  const sign = signTitle(b);
+
+  // The level: a business's (of 3) or a specialized building's climb (of its own top).
+  const climb = detail?.climb && def && !site ? detail.climb : undefined;
+  const level = biz?.trade ? biz.level : climb?.level;
+  const levelMax = climb?.max ?? 3;
+  const bizNext = biz?.trade ? nextLevelLine(biz, content.tradeById.get(biz.trade)) : null;
+  const climbWords =
+    climb && def ? [climbLine(climb, def), !climb.resting ? todayLine(climb, def) : null] : [];
+  const levelTip = climb && def ? `Level ${climb.level}. ${climbWords.filter(Boolean).join(' ')}` : bizNext;
+  const climbing = climb
+    ? climb.days > 0 && climb.level < climb.max
+    : !!biz?.trade && biz.levelDays > 0 && biz.level < 3;
+  const levelBar = climb ? climb.days / Math.max(1, climb.upDays) : biz ? biz.levelDays / LEVEL_UP_DAYS : 0;
+
+  const workers: HandsWorker[] = detail?.workers ?? [];
+  const open = rt ? rt.jobs - rt.workers : 0;
+  const handsTip = rt
+    ? [
+        `${rt.present} in, ${rt.workers} of ${rt.jobs} jobs filled.`,
+        open > 0 ? `${open} ${open === 1 ? 'job' : 'jobs'} open.` : '',
+        workers.length
+          ? `${workers.map((w) => `${w.name} (${w.present ? 'here' : 'out'})`).join(', ')}.`
+          : '',
+        rt.workers === 0 ? 'Nobody yet. Someone will turn up when a household needs work.' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')
+    : '';
+  const stored = rt ? sum(rt.store) : 0;
+  const room = storageOf(b);
 
   return (
     <Frame
       id="building-inspector"
       class="inspector-panel building"
-      kicker={kicker}
-      title={signTitle(b) ?? placeName(b)}
+      glyph={kindGlyph(def, b.trade)}
+      kicker={sign ? `${kicker}. ${placeName(b)}` : kicker}
+      title={sign ?? placeName(b)}
+      pips={
+        level !== undefined && level !== null ? (
+          <Pips on={level} max={levelMax} tip={levelTip ?? `Level ${level} of ${levelMax}`} />
+        ) : undefined
+      }
       onClose={close}
     >
-      {signTitle(b) && <p class="muted subtitle">{placeName(b)}</p>}
-      {rt && (
-        <p class={`status-line ${status.length ? 'warn' : 'ok'}`} data-testid="building-status">
-          <i class="status-dot" />
-          {biz && !site
-            ? biz.status
-            : status.length
-              ? status.join('. ') + '.'
-              : site
-                ? 'Coming along nicely.'
-                : quietLine(b)}
-        </p>
+      {read && (
+        <div class="chip-row">
+          <StatusChip tone={read.tone} text={read.text} tip={read.sentence} testid="building-status" />
+          {hostedPlace && (
+            <span data-testid="building-place" class="place-link">
+              <Tip text={`Of an evening: ${hostedPlace.name}`}>
+                <button
+                  type="button"
+                  class="place-chip"
+                  onClick={() => (session.ui.selection.value = { kind: 'place', id: hostedPlace.id })}
+                >
+                  <Glyph id="lantern" />
+                  <span>{hostedPlace.name}</span>
+                </button>
+              </Tip>
+            </span>
+          )}
+        </div>
       )}
-      {doing && (
-        <p class="small" data-testid="building-does">
-          {doing}
-        </p>
-      )}
-      {hostedPlace && (
-        <p class="place-link" data-testid="building-place">
-          <button
-            type="button"
-            class="link"
-            onClick={() => (session.ui.selection.value = { kind: 'place', id: hostedPlace.id })}
-          >
-            Of an evening: {hostedPlace.name}
-          </button>
-        </p>
-      )}
-      {detail && <BuildingSeasonLines session={session} detail={detail} />}
-      <BusinessLines session={session} id={b.id} />
-      {detail?.climb && def && !site && <ClimbLines climb={detail.climb} def={def} />}
-
-      {!site && <Thread session={session} subject={{ kind: 'building', id: b.id }} routeWhen="open" />}
 
       {site && rt?.construction && (
         <div class="site">
@@ -133,176 +186,136 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
                 key={name}
                 class={i < rt.construction!.stage ? 'done' : i === rt.construction!.stage ? 'now' : ''}
               >
-                <i />
-                <span>{name}</span>
+                <Tip text={name} focusable>
+                  <i />
+                </Tip>
               </li>
             ))}
           </ol>
-          <Meter
-            label="Progress"
-            value={rt.construction.progress}
-            note={`${Math.round(rt.construction.progress * 100)}%`}
-            tone="ochre"
-            testid="construction-progress"
-          />
-          <Heading>Materials</Heading>
-          <Materials needs={rt.construction.needs} delivered={rt.construction.delivered} />
-          <Toggle
-            on={rt.construction.priority}
-            label="Rush this one (porters and builders come here first)"
-            testid="priority"
-            onChange={(on) => session.submit({ t: 'build.setPriority', id: b.id, priority: on })}
-          />
+          <GlyphRow glyph="building" tip="Progress" testid="construction-progress">
+            <MiniBar value={rt.construction.progress} tone="ochre" />
+            <Count n={Math.round(rt.construction.progress * 100)} />%
+          </GlyphRow>
+          <GlyphRow glyph="stores" tip="Materials">
+            <Materials needs={rt.construction.needs} delivered={rt.construction.delivered} />
+          </GlyphRow>
         </div>
       )}
 
       {!site && rt && (
         <>
           {rt.jobs > 0 && (
-            <>
-              <Heading>
-                Workers{' '}
-                <span class="muted">{`${rt.present} in, ${rt.workers} of ${rt.jobs} jobs filled`}</span>
-              </Heading>
-              {detail && detail.workers.length > 0 ? (
-                <ul class="people workers">
-                  {detail.workers.map((w) => (
-                    <li key={w.id}>
-                      <i
-                        class={`presence ${w.present ? 'in' : 'out'}`}
-                        title={w.present ? 'Here now' : 'Elsewhere'}
-                      />
-                      <button
-                        type="button"
-                        class="link"
-                        onClick={() => (session.ui.selection.value = { kind: 'resident', id: w.id })}
-                      >
-                        {w.name}
-                      </button>
-                      <span class="muted">{w.present ? 'here' : 'out'}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : rt.workers === 0 ? (
-                <Empty>Nobody yet. Someone will turn up when a household needs work.</Empty>
-              ) : null}
-              {rt.jobs > rt.workers && (
-                <p class="muted small">
-                  {rt.jobs - rt.workers} {rt.jobs - rt.workers === 1 ? 'job' : 'jobs'} open
-                </p>
-              )}
-            </>
+            <Hands
+              jobs={rt.jobs}
+              filled={rt.workers}
+              present={rt.present}
+              workers={workers}
+              onOpen={openResident}
+              tip={handsTip}
+            />
           )}
-          {/* R3D: the master and apprentices beside the workers they name; the Town Hall's lamplighter; a home's candle. */}
-          {detail && <BuildingMasterLines session={session} detail={detail} />}
           {detail?.method && (
-            <>
-              <Heading>{detail.method.name}</Heading>
-              <Meter
-                value={rt.progress}
-                note={`a cycle every ${detail.method.hours} ${detail.method.hours === 1 ? 'hour' : 'hours'}`}
-                tone="sage"
-                testid="production-progress"
-              />
-            </>
+            <GlyphRow
+              glyph="clock"
+              tip={`${detail.method.name}: a cycle every ${detail.method.hours} ${detail.method.hours === 1 ? 'hour' : 'hours'}`}
+            >
+              <MiniBar value={rt.progress} tone="sage" testid="production-progress" />
+            </GlyphRow>
           )}
           {(rt.input.length > 0 || rt.output.length > 0) && (
-            <div class="buffers">
+            <div class="flow-row" data-testid="flow-row">
               {rt.input.length > 0 && (
-                <div>
-                  <span class="label">In</span>
-                  <GoodList items={rt.input} />
-                </div>
+                <Tip text="In" focusable>
+                  <GoodTally items={rt.input} />
+                </Tip>
               )}
+              {rt.input.length > 0 && rt.output.length > 0 && <Glyph id="arrow" class="flow-arrow" />}
               {rt.output.length > 0 && (
-                <div>
-                  <span class="label">Out</span>
-                  <GoodList items={rt.output} />
-                </div>
+                <Tip text="Out" focusable>
+                  <GoodTally items={rt.output} />
+                </Tip>
               )}
             </div>
           )}
           {!!def?.storage && (
-            <>
-              <Heading>
-                Stores <span class="muted">{`${sum(rt.store)} of ${storageOf(b)}`}</span>
-              </Heading>
-              <Meter value={sum(rt.store) / storageOf(b)} tone="river" />
-              <GoodList items={rt.store} empty="Empty shelves." />
-            </>
+            <GlyphRow
+              glyph="stores"
+              tip={`Stores ${stored} of ${room}.${stored === 0 ? ' Empty shelves.' : ''}`}
+              testid="store-row"
+            >
+              <MiniBar value={stored / Math.max(1, room)} tone="river" />
+              <Count n={stored} of={room} />
+            </GlyphRow>
+          )}
+          {!!def?.storage && stored > 0 && (
+            <div class="flow-row">
+              <GoodTally items={rt.store} />
+            </div>
           )}
           {detail?.served && (
-            <p class="small">
-              Serves {detail.served.residents} of {detail.served.capacity} residents nearby.
-            </p>
+            <GlyphRow
+              glyph="coverage"
+              tip={`Serves ${detail.served.residents} of ${detail.served.capacity} residents nearby.`}
+            >
+              <MiniBar value={detail.served.residents / Math.max(1, detail.served.capacity)} tone="sage" />
+              <Count n={detail.served.residents} of={detail.served.capacity} />
+            </GlyphRow>
           )}
           {rt.condition < 100 && (
-            <Meter
-              label="Condition"
-              value={rt.condition / 100}
-              note={`${Math.round(rt.condition)}%`}
-              tone={rt.condition < 70 ? 'warn' : 'sage'}
-            />
+            <GlyphRow glyph="wrench" tip={`Condition ${Math.round(rt.condition)}%`}>
+              <MiniBar value={rt.condition / 100} tone={rt.condition < 70 ? 'warn' : 'sage'} />
+              <Count n={Math.round(rt.condition)} />%
+            </GlyphRow>
           )}
-          {rt.jobs > 0 && (
-            <Toggle
-              on={rt.paused}
-              label={rt.paused ? 'Paused (workers stay home)' : 'Pause work here'}
-              testid="pause"
-              onChange={(on) => session.submit({ t: 'build.setPaused', id: b.id, paused: on })}
-            />
+          {climbing && (
+            <GlyphRow glyph="up" tip={levelTip} testid="level-row">
+              <MiniBar value={levelBar} tone="ochre" />
+              <Count n={climb ? climb.days : biz!.levelDays} of={climb ? climb.upDays : LEVEL_UP_DAYS} />
+            </GlyphRow>
           )}
         </>
       )}
 
-      {detail && <VillageDetail session={session} detail={detail} />}
+      {detail && <VillageDetail session={session} detail={detail} household={household} />}
 
-      {household && (
-        <>
-          <Heading>Home of the {household.family} family</Heading>
-          <ul class="people">
-            {household.members.map((p) => (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  class="link"
-                  onClick={() => (session.ui.selection.value = { kind: 'resident', id: p.id })}
-                >
-                  {p.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      {!site && <Thread session={session} subject={{ kind: 'building', id: b.id }} routeWhen="request" />}
 
-      <p class="credit">
-        <Glyph id="home" />
-        <span>
-          {capital(`built by ${by}`)}
-          {b.handmade && <span class="handmade"> with a personal touch</span>}
-          {b.foundation && ', set into the hillside'}.
-        </span>
-      </p>
-      {site && def?.cost?.coins ? (
-        <p class="muted small">Removing a site refunds its {coins(def.cost.coins * 100)} in full.</p>
-      ) : null}
-
-      <div class="panel-actions">
-        <button
-          type="button"
-          data-testid="customize-open"
+      <div class="panel-actions glyph-actions">
+        {!site && rt && rt.jobs > 0 && (
+          <GlyphButton
+            glyph="pause"
+            label={rt.paused ? 'Paused (workers stay home)' : 'Pause work here'}
+            testid="pause"
+            pressed={rt.paused}
+            onClick={() => session.submit({ t: 'build.setPaused', id: b.id, paused: !rt.paused })}
+          />
+        )}
+        {site && rt?.construction && (
+          <GlyphButton
+            glyph="fast"
+            label="Rush this one (porters and builders come here first)"
+            testid="priority"
+            pressed={rt.construction.priority}
+            onClick={() =>
+              session.submit({ t: 'build.setPriority', id: b.id, priority: !rt.construction!.priority })
+            }
+          />
+        )}
+        {biz && <PinButton session={session} b={biz} />}
+        <GlyphButton
+          glyph="customize"
+          label="Customize"
+          testid="customize-open"
           onClick={() => {
             session.ui.customize.value = b.id;
           }}
-        >
-          <Glyph id="customize" /> Customize
-        </button>
+        />
         {!keepsHall && (
-          <button
-            type="button"
-            class="danger"
-            data-testid="remove"
+          <GlyphButton
+            glyph="trash"
+            label="Remove"
+            testid="remove"
+            danger
             onClick={() => {
               const thing = (def?.name ?? b.def).toLowerCase();
               const piece = {
@@ -315,21 +328,42 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
               };
               void removeWithCare(session, piece, { t: 'build.remove', ids: [b.id] });
             }}
-          >
-            Remove
-          </button>
+          />
         )}
       </div>
-      {keepsHall && (
-        <p class="muted small" data-testid="hall-stays">
-          {rejectText('HALL_STAYS')}
+
+      <More>
+        {doing && (
+          <p class="small" data-testid="building-does">
+            {doing}
+          </p>
+        )}
+        {detail && <BuildingSeasonLines session={session} detail={detail} />}
+        <BusinessLines session={session} id={b.id} />
+        {detail && !site && <BuildingMasterLines session={session} detail={detail} />}
+        {detail && <LotLines detail={detail} />}
+        <p class="credit">
+          <Glyph id="home" />
+          <span>
+            {capital(`built by ${by}`)}
+            {b.handmade && <span class="handmade"> with a personal touch</span>}
+            {b.foundation && ', set into the hillside'}.
+          </span>
         </p>
-      )}
+        {site && def?.cost?.coins ? (
+          <p class="muted small">Removing a site refunds its {coins(def.cost.coins * 100)} in full.</p>
+        ) : null}
+        {keepsHall && (
+          <p class="muted small" data-testid="hall-stays">
+            {rejectText('HALL_STAYS')}
+          </p>
+        )}
+      </More>
     </Frame>
   );
 }
 
-/** R1C: a business's trade, level, keeper, hands, how it is doing in words, and the pin. */
+/** R1C: a business's trade, keeper, hands, its climb in words, and the pin's note (the shape is in the rows). */
 function BusinessLines({ session, id }: { session: Session; id: number }) {
   void session.mirror.villageRevision.value;
   const biz = session.mirror.businesses.get(id);
@@ -340,8 +374,6 @@ function BusinessLines({ session, id }: { session: Session; id: number }) {
     <div class="business-inspect" data-testid="business-lines">
       <p class="business-name">
         <strong>{businessName(biz)}</strong>
-        <LevelPips level={biz.level} />
-        <PinButton session={session} b={biz} />
       </p>
       <p class="small muted">
         {keeperLine(family)}. {handsText(biz)}.
@@ -360,7 +392,7 @@ function sum(pairs: [string, number][]): number {
   return pairs.reduce((n, [, q]) => n + q, 0);
 }
 
-function signTitle(b: BuildingView): string | null {
+export function signTitle(b: BuildingView): string | null {
   const sign = b.custom?.sign;
   return typeof sign === 'string' && sign.trim() ? sign.trim() : null;
 }
@@ -377,14 +409,14 @@ function Materials({ needs, delivered }: { needs: [string, number][]; delivered:
   const goods = new Map<string, { got: number; left: number }>();
   for (const [g, q] of delivered) goods.set(g, { got: q, left: 0 });
   for (const [g, q] of needs) goods.set(g, { got: goods.get(g)?.got ?? 0, left: q });
-  if (!goods.size) return <Empty>Nothing more to bring.</Empty>;
-  return (
-    <div class="good-list materials">
-      {[...goods].map(([g, { got, left }]) => (
-        <GoodChip key={g} good={g} qty={got} of={got + left} />
-      ))}
-    </div>
-  );
+  if (!goods.size) return <span class="muted small">Nothing more to bring.</span>;
+  const room = new Map<string, number>();
+  const items: [string, number][] = [];
+  for (const [g, { got, left }] of goods) {
+    items.push([g, got]);
+    room.set(g, got + left);
+  }
+  return <GoodTally items={items} of={room} />;
 }
 
 function findHousehold(session: Session, b: BuildingView) {
@@ -409,21 +441,48 @@ const STYLE_WORD: Record<string, string> = {
   brick: 'red brick',
 };
 
-/**
- * I2 (C4F): what the village adds to a building: the lot it grew on and its style, a home's tier
- * and upgrade, the recipe the Ledger pinned, and (in the Ledger lens) its profit per work day.
- */
-function VillageDetail({ session, detail }: { session: Session; detail: BuildingDetail }) {
-  const [open, setOpen] = useState(false);
-  const ledger = session.ui.lens.value === 'ledger';
-  const b = detail.b;
+/** The lot a building grew on and its style, in the fold. */
+function LotLines({ detail }: { detail: BuildingDetail }) {
   const lot = detail.lot;
-  const zone = lot ? content.zoneById.get(lot.zone) : undefined;
-  const style = b.style || lot?.style;
+  if (!lot) return null;
+  const zone = content.zoneById.get(lot.zone);
+  const style = detail.b.style || lot.style;
+  return (
+    <p class="lot-line small" data-testid="building-lot">
+      <i class="zone-dot" style={{ '--zone': zoneInk(lot.zone) }} />
+      <span>
+        Grew on a {(zone?.name ?? 'zoned').toLowerCase()} lot
+        {style ? `, ${STYLE_WORD[style] ?? style}` : ''}.
+        {lot.desirability > 0 && (
+          <span class="muted">
+            {' '}
+            A {lot.desirability >= 60 ? 'sought-after' : lot.desirability >= 35 ? 'decent' : 'modest'} spot.
+          </span>
+        )}
+      </span>
+    </p>
+  );
+}
+
+/**
+ * I2 (C4F), P4A: what the village adds to a building as shapes: a home's tier bar and the family's
+ * portraits, the upgrade it waits on, and (in the Ledger lens) its profit as one signed number.
+ */
+function VillageDetail({
+  session,
+  detail,
+  household,
+}: {
+  session: Session;
+  detail: BuildingDetail;
+  household: { id: number; family: string; members: { id: number; name: string }[] } | undefined;
+}) {
+  const [openProfit, setOpenProfit] = useState(false);
+  const ledger = session.ui.lens.value === 'ledger';
   // A home reads like its first resident does: the days toward the next tier and what is missing.
   // P3A: a Settler home's runtime keeps no tier until its household first moves up, so its tier and
   // road are read from the household in the Mirror (the player's chair: no Settler home said either).
-  const home = !!content.buildingById.get(b.def)?.housing;
+  const home = !!content.buildingById.get(detail.b.def)?.housing;
   const hh = detail.household ? session.mirror.households.get(detail.household.id) : undefined;
   const tier = detail.tier ?? (home ? hh?.tier : undefined);
   const first = tier ? detail.household?.members[0]?.id : undefined;
@@ -434,57 +493,88 @@ function VillageDetail({ session, detail }: { session: Session; detail: Building
     session.mirror.hamletRevision.value,
   );
   const homeLine = homeDetail ? homeProgressLine(homeDetail.tierProgress) : null;
+  const prog = homeDetail?.tierProgress;
+  const tierWord = tier ? (TIER_WORD[tier]?.toLowerCase() ?? tier) : '';
   return (
     <>
-      {lot && (
-        <p class="lot-line small" data-testid="building-lot">
-          <i class="zone-dot" style={{ '--zone': zoneInk(lot.zone) }} />
-          <span>
-            Grew on a {(zone?.name ?? 'zoned').toLowerCase()} lot
-            {style ? `, ${STYLE_WORD[style] ?? style}` : ''}.
-            {lot.desirability > 0 && (
-              <span class="muted">
-                {' '}
-                A {lot.desirability >= 60
-                  ? 'sought-after'
-                  : lot.desirability >= 35
-                    ? 'decent'
-                    : 'modest'}{' '}
-                spot.
-              </span>
-            )}
-          </span>
-        </p>
-      )}
-      {tier && (
-        <p class="small" data-testid="building-tier">
-          A {TIER_WORD[tier]?.toLowerCase() ?? tier} home.
-        </p>
-      )}
-      {homeLine && (
-        <p class="small muted" data-testid="home-progress">
-          {homeLine}
-        </p>
+      {(tier || household) && (
+        <GlyphRow
+          glyph="home"
+          testid="building-tier"
+          tip={[
+            tier ? `A ${tierWord} home.` : '',
+            homeLine ?? '',
+            household ? `Home of the ${household.family} family` : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          {prog && prog.needed > 0 && (
+            <span data-testid="home-progress">
+              <MiniBar value={prog.days / prog.needed} tone="sage" />
+            </span>
+          )}
+          {household && (
+            <span class="portraits">
+              {household.members.map((p) => {
+                const r = session.mirror.residents.get(p.id);
+                return (
+                  <Tip key={p.id} text={p.name}>
+                    <button
+                      type="button"
+                      class="portrait-badge"
+                      aria-label={p.name}
+                      onClick={() => (session.ui.selection.value = { kind: 'resident', id: p.id })}
+                    >
+                      {r ? (
+                        <Portrait
+                          species={r.species}
+                          look={r.look}
+                          stage={r.stage}
+                          size={26}
+                          mood={r.moodBand}
+                        />
+                      ) : (
+                        <Glyph id="person" />
+                      )}
+                    </button>
+                  </Tip>
+                );
+              })}
+            </span>
+          )}
+        </GlyphRow>
       )}
       {detail.upgrade && (
-        <div class="upgrade" data-testid="building-upgrade">
-          <Heading>Becoming a {buildingName(detail.upgrade.to).toLowerCase()}</Heading>
-          <GoodList items={detail.upgrade.waiting} empty="Everything has arrived; the builders are on it." />
-        </div>
+        <GlyphRow
+          glyph="up"
+          testid="building-upgrade"
+          tip={`Becoming a ${buildingName(detail.upgrade.to).toLowerCase()}. ${
+            detail.upgrade.waiting.length ? '' : 'Everything has arrived; the builders are on it.'
+          }`}
+        >
+          <GoodTally items={detail.upgrade.waiting} />
+        </GlyphRow>
       )}
       {ledger && detail.profit && (
         <div
           class={`profit-card ${detail.profit.perDay >= 0 ? 'gain' : 'loss'}`}
           data-testid="building-profit"
         >
-          <button type="button" class="profit-row" aria-expanded={open} onClick={() => setOpen(!open)}>
-            <span>{detail.profit.perDay >= 0 ? 'Earns its keep' : 'Runs at a loss'}</span>
-            <b class={detail.profit.perDay >= 0 ? 'plus' : 'minus'}>
-              <Price pennies={detail.profit.perDay} signed />
-              <span class="muted small"> a work day</span>
-            </b>
-          </button>
-          {open && (
+          <Tip text={`${detail.profit.perDay >= 0 ? 'Earns its keep' : 'Runs at a loss'}, a work day`}>
+            <button
+              type="button"
+              class="profit-row"
+              aria-expanded={openProfit}
+              onClick={() => setOpenProfit(!openProfit)}
+            >
+              <Glyph id={detail.profit.perDay >= 0 ? 'up' : 'down'} />
+              <b class={detail.profit.perDay >= 0 ? 'plus' : 'minus'}>
+                <Price pennies={detail.profit.perDay} signed />
+              </b>
+            </button>
+          </Tip>
+          {openProfit && (
             <div class="profit-lines">
               {detail.profit.lines.map((l) => (
                 <p key={l.label}>
@@ -499,20 +589,5 @@ function VillageDetail({ session, detail }: { session: Session; detail: Building
         </div>
       )}
     </>
-  );
-}
-
-/** R3H: a specialized building's level and how its climb stands, in the muted small style. */
-function ClimbLines({ climb, def }: { climb: SpecializedClimbView; def: BuildingDef }) {
-  const today = todayLine(climb, def);
-  return (
-    <div class="business-inspect" data-testid="climb-lines">
-      <p class="business-name">
-        <strong>Level {climb.level}</strong>
-        <LevelPips level={climb.level} />
-      </p>
-      <p class="small muted">{climbLine(climb, def)}</p>
-      {today && !climb.resting && <p class="small muted">{today}</p>}
-    </div>
   );
 }

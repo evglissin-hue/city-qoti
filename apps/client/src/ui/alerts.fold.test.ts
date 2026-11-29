@@ -5,7 +5,16 @@ import { BuildingStatus, TICKS_PER_DAY, type BuildingView, type GapsView, type L
 import { describe, expect, it } from 'vitest';
 import { alertsForLens, computeAlerts, foldSame, type Alert } from './alerts';
 import { pluralName } from './format';
-import { gapAlerts, gapLabel, gapSpot, slipStack } from './gaps';
+import {
+  gapAlerts,
+  gapLabel,
+  gapPinWords,
+  gapSpot,
+  PIN_MIN_SCALE,
+  pinGlyph,
+  pinSeen,
+  slipStack,
+} from './gaps';
 import { mockSession, mockVillageSession, mockSeasonsSession, type MockSession } from './mocks/session';
 import { overlayEveningMocks } from './mocks/evening';
 
@@ -56,28 +65,29 @@ describe('pluralName', () => {
 
 describe('identical idle lines fold', () => {
   const trees = BuildingStatus.noTrees;
-  it('two idle lodges read as one counted line', () => {
-    const mock = mockSession();
+  const lodges = (n: number, mock = mockSession()) => {
     const m = mock.session.mirror;
     m.buildings.clear();
-    m.buildings.set(1, idle(1, 'foresters-lodge', trees));
-    m.buildings.set(2, idle(2, 'foresters-lodge', trees));
-    const lines = feed(mock, 'ledger').filter((a) => a.key.startsWith('idle-'));
-    expect(lines.map((a) => a.text)).toEqual(["2 Forester's lodges: no mature trees in reach."]);
-    expect(lines[0]!.action).toEqual({ kind: 'panel', panel: 'businesses' });
-  });
+    for (let i = 1; i <= n; i++) m.buildings.set(i, idle(i, 'foresters-lodge', trees));
+    return mock;
+  };
 
-  it('one lodge stays singular and goes to its building', () => {
-    const mock = mockSession();
-    const m = mock.session.mirror;
-    m.buildings.clear();
-    m.buildings.set(1, idle(1, 'foresters-lodge', trees));
-    const lines = feed(mock, 'ledger').filter((a) => a.key.startsWith('idle-'));
-    expect(lines.map((a) => a.text)).toEqual(["Forester's lodge: no mature trees in reach."]);
+  it('three idle lodges read as one counted town line, to the first of them', () => {
+    const lines = feed(lodges(3), 'ledger').filter((a) => a.key.startsWith('trouble-'));
+    expect(lines.map((a) => a.text)).toEqual(["3 forester's lodges find no trees"]);
     expect(lines[0]!.action).toEqual({ kind: 'building', id: 1 });
   });
 
-  it('counts a hidden tail by buildings, not lines', () => {
+  it('one or two lodges have no line: their signs say it (P4C)', () => {
+    for (const n of [1, 2]) {
+      const lines = feed(lodges(n), 'ledger').filter(
+        (a) => a.key.startsWith('trouble-') || a.key.startsWith('idle-'),
+      );
+      expect(lines).toEqual([]);
+    }
+  });
+
+  it('keeps one line per trouble, however many kinds of building share it', () => {
     const mock = mockSession();
     const m = mock.session.mirror;
     m.buildings.clear();
@@ -89,9 +99,8 @@ describe('identical idle lines fold', () => {
       m.buildings.set(id, idle(id, d, trees));
       id++;
     }
-    const lines = feed(mock, 'ledger').filter((a) => a.key.startsWith('idle-'));
-    expect(lines).toHaveLength(5);
-    expect(lines.at(-1)!.text).toBe('And 2 more buildings standing about.');
+    const lines = feed(mock, 'ledger').filter((a) => a.key.startsWith('trouble-'));
+    expect(lines.map((a) => a.text)).toEqual(['10 workplaces find no trees']);
   });
 
   it('foldSame keeps one of any two same-lens lines that read alike', () => {
@@ -102,21 +111,40 @@ describe('identical idle lines fold', () => {
 });
 
 describe('gap rows', () => {
-  it('lists each open gap in both lenses, with what would close it, and clicks to its place', () => {
+  it("folds the evening's open gaps into one line that opens the Town Book", () => {
     const mock = mockSession();
     const m = mock.session.mirror;
     overlayEveningMocks(mock.session);
-    const open = m.gaps.value!.open;
-    expect(open.length).toBeGreaterThan(0);
+    const first = m.gaps.value!.open[0]!;
+    m.gaps.value = {
+      ...m.gaps.value!,
+      open: [first, { ...first, id: first.id + 100, text: 'Another gap.' }],
+    };
+    const open = m.gaps.value.open;
     for (const lens of ['hearth', 'ledger'] as const) {
-      for (const g of open) {
-        const row = feed(mock, lens).find((a) => a.key === `gap-${g.id}`)!;
-        expect(row.text).toBe(g.text);
-        expect(row.note).toBe(g.closes);
-        expect(row.title).toContain(g.closes);
-        expect(row.tone).toBe(g.lane === 'ledger' ? 'warn' : 'news');
-        expect(row.action).toEqual({ kind: 'place', ...gapSpot(g) });
-      }
+      const rows = feed(mock, lens).filter((a) => a.key.startsWith('gap'));
+      expect(rows.filter((a) => !a.key.startsWith('gap-closed-')).map((a) => a.key)).toEqual(['gaps-open']);
+      const row = rows.find((a) => a.key === 'gaps-open')!;
+      expect(row.text).toBe(`${open.length} gaps this evening`);
+      expect(row.action).toEqual({ kind: 'panel', panel: 'town-book' });
+      for (const g of open) expect(row.title).toContain(g.text);
+    }
+  });
+
+  it('keeps a lone gap as its own line, with what would close it, and clicks to its place', () => {
+    const mock = mockSession();
+    const m = mock.session.mirror;
+    overlayEveningMocks(mock.session);
+    const g = m.gaps.value!.open[0]!;
+    m.gaps.value = { ...m.gaps.value!, open: [g] };
+    for (const lens of ['hearth', 'ledger'] as const) {
+      const row = feed(mock, lens).find((a) => a.key === `gap-${g.id}`)!;
+      expect(row.text).toBe(g.text);
+      expect(row.short).toBe(gapLabel(g));
+      expect(row.note).toBe(g.closes);
+      expect(row.title).toContain(g.closes);
+      expect(row.tone).toBe(g.lane === 'ledger' ? 'warn' : 'news');
+      expect(row.action).toEqual({ kind: 'place', ...gapSpot(g) });
     }
   });
 
@@ -144,6 +172,16 @@ describe('gap rows', () => {
       closedBySeat: [0, 0],
     } as GapsView;
     expect(gapAlerts(mock.session.mirror, { seat: 0 })).toEqual([]);
+  });
+
+  it('gives each gap kind a glyph for its pin and its words for the hover', () => {
+    for (const kind of ['nothingToSell', 'nobodyPasses', 'nowhereToGo', 'shortOfSupplies'] as const) {
+      expect(pinGlyph({ kind })).toMatch(/^[a-z]+$/);
+    }
+    expect(gapPinWords({ text: 'A.', closes: 'B.' })).toBe('A.\nB.');
+    // Pins hide once the valley is too far away to read them.
+    expect(pinSeen(PIN_MIN_SCALE - 1)).toBe(false);
+    expect(pinSeen(PIN_MIN_SCALE)).toBe(true);
   });
 
   it('labels a tag by what the gap is, short and whole', () => {

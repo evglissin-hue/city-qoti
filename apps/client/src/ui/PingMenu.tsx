@@ -1,9 +1,9 @@
 import { copy } from './copy';
-import { pingMenu, sendPing, type PingKind } from './pingBus';
+import { askNote, pingMenu, sendPing, type PingKind } from './pingBus';
 
 const KINDS: PingKind[] = ['look', 'help', 'build'];
 
-/** The Alt+click menu: Look here, Help, Build here. */
+/** The Alt+click menu: Look here, Help, Build here, and Leave a note (P4D). */
 export function PingMenuView() {
   const m = pingMenu.value;
   if (!m) return null;
@@ -32,6 +32,18 @@ export function PingMenuView() {
             {copy.pingMenu[k]}
           </button>
         ))}
+        <button
+          type="button"
+          role="menuitem"
+          class="ping-note"
+          data-testid="ping-note"
+          onClick={() => {
+            askNote(m.x, m.z);
+            close();
+          }}
+        >
+          {copy.pingMenu.note}
+        </button>
       </div>
     </div>
   );

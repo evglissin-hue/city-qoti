@@ -9,7 +9,7 @@ test('a plan can be edited in place', async ({ page }) => {
   await page.getByTestId('new-solo').click();
   await page.getByTestId('found-valley').click();
   await waitLive(page);
-  await takeTool(page, 'plan');
+  await page.evaluate(() => window.__qoti.openPanel('plans')); // P4D: the Plans button left the bar
   await page.getByTestId('sketch-start').click();
   await takeTool(page, 'decor');
   await page.getByTestId('variant-bench').click();
@@ -28,7 +28,7 @@ test('a plan can be edited in place', async ({ page }) => {
   await clickTile(page, [spot!.tile[0] + 2, spot!.tile[1]]);
   await expect(page.getByTestId('edit-card').locator('li')).toHaveCount(2);
   await page.screenshot({ path: `${SHOTS}/plan-edit-added.png` });
-  await takeTool(page, 'plan');
+  await page.evaluate(() => window.__qoti.openPanel('plans')); // P4D: the Plans button left the bar
   await page.getByTestId('edit-save').click();
   await expect(plan).toContainText('2 benches');
   await page.screenshot({ path: `${SHOTS}/plan-edit-saved.png` });

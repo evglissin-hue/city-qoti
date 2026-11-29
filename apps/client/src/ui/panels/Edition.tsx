@@ -1,6 +1,8 @@
 import type { EditionLine, SeatView } from '@qoti/sim';
 import type { ComponentChildren } from 'preact';
+import { useEffect } from 'preact/hooks';
 import type { Session } from '../../app/session';
+import { cardQueue } from '../cards';
 import { dayDate } from '../format';
 import { Glyph } from '../icons';
 import { editionTarget, eveningWeatherWords, tallyLine } from '../eveningFeed';
@@ -42,9 +44,20 @@ export function creditedText(text: string, line: EditionLine, seats: readonly Se
  */
 export function EditionPanel({ session }: { session: Session }) {
   const v = session.ui.edition.value;
+  const shown = !!v && cardQueue(session)[0] === 'edition';
+  const close = () => (session.ui.edition.value = null);
+  // P4B: a click anywhere outside the card puts it down (it has no backdrop, so the valley stays in
+  // view and the click still reaches whatever was under it).
+  useEffect(() => {
+    if (!shown) return;
+    const away = (e: Event) => {
+      if (e.target instanceof Element && !e.target.closest('.edition-card')) close();
+    };
+    document.addEventListener('pointerdown', away, true);
+    return () => document.removeEventListener('pointerdown', away, true);
+  }, [shown]);
   if (!v) return null;
   const seats = session.mirror.seats.value;
-  const close = () => (session.ui.edition.value = null);
   const go = (line: EditionLine) => {
     for (const ref of line.refs) {
       const target = editionTarget(session.mirror, ref);

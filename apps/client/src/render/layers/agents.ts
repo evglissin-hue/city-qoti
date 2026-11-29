@@ -62,6 +62,7 @@ import { kitUniforms } from '../material';
 import { groundY } from '../surface';
 import { BUBBLE_ICONS, iconAtlas, IconSprites } from '../icons';
 import { AgentPlayback } from '../agentPlayback';
+import { festivalFinale, festivalPose, type FestivalPose } from '../festivalDance';
 import { pushEase, SeparationField } from '../separation';
 import type { CartsLayer } from './carts';
 import type { LayerContext, RenderLayer } from './types';
@@ -80,8 +81,25 @@ const LANES = [-0.18, 0, 0.18];
 const STAGGER_MAX = 0.3;
 /** Seconds for the stagger to ease out once a walker stops. */
 const STAGGER_OUT = 0.35;
-/** Figures are drawn larger than the kit's 0.3 tiles so they read from the default camera (C3X: 1.4). */
-const FIGURE_SCALE = 1.4;
+/**
+ * P4F: the one scale of the folk. The kit's figure is about 0.27 tiles from its feet to the top of
+ * its head; drawn at this scale a grown-up's head stands at about 75% of a door's height (a door is
+ * 0.62 tiles, `render/layers/buildings.ts`), so they read from the default camera and fit their
+ * doors and storeys. (Before P4F: 1.4 here and 1.15 in the spec.)
+ */
+export const FIGURE_SCALE = 1.7;
+/** P4F: the figure kit's height from feet to the top of the head, figure units. */
+export const FIGURE_HEAD_TOP = 0.267;
+/** P4F: far folk (the simple level) wear their hats and a few big pieces of clothing too. */
+const SIMPLE_EXTRAS: ReadonlySet<string> = new Set([
+  'apron',
+  'cloak',
+  'hood',
+  'overalls',
+  'scarf',
+  'shawl',
+  'skirt',
+]);
 /** C4E: children younger than this many days are babies: carried in a sling when a parent is near. */
 const BABY_DAYS = 24;
 /** C4E: partners closer than this walk side by side, hand in hand. */
@@ -152,6 +170,10 @@ interface Look {
   full: Pool;
   simple: Pool;
   extraPools: Pool[];
+  /** P4F: the pieces far folk wear, as [index into extras, pool]. */
+  simpleExtras: [number, Pool][];
+  /** P4F: how they work (@qoti/art `workMotion`). */
+  work: number;
   /** C5E: the outfit variant this look was dressed for (`dressKey`). */
   dress: number;
 }
@@ -188,6 +210,8 @@ interface Track {
   stag: number;
   /** R3F: the lamplighter's pole, 0 carried to 1 raised to a lamp, eased. */
   reach: number;
+  /** P4G: how far into the festival's dance this figure is, 0 (where they were) to 1 (in the pose). */
+  fp: number;
 }
 
 /** R3F: the most lamplighters' lights drawn at once. */
@@ -352,7 +376,7 @@ export function agentsLayer(): AgentsLayer {
   const shadowMaterial = new MeshBasicMaterial({
     color: 0x1e2a1a,
     transparent: true,
-    opacity: 0.28,
+    opacity: 0.4,
     depthWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: -2,
@@ -508,9 +532,15 @@ export function agentsLayer(): AgentsLayer {
       full: pool(`${look.species}:full`, () => residentGeometry(look.species, 'full')),
       simple: pool(`${look.species}:simple`, () => residentGeometry(look.species, 'simple')),
       extraPools: [],
+      simpleExtras: [],
+      work: look.work,
       dress: dressKey(flags),
     };
     l.extraPools = l.extras.map((x) => pool(`extra:${x.kind}`, () => extraGeometry(x.kind)));
+    l.extras.forEach((x, k) => {
+      if (x.kind.startsWith('hat:') || SIMPLE_EXTRAS.has(x.kind))
+        l.simpleExtras.push([k, pool(`extra:simple:${x.kind}`, () => extraGeometry(x.kind, 'simple'))]);
+    });
     looks.set(id, l);
     return l;
   }
@@ -795,6 +825,9 @@ export function agentsLayer(): AgentsLayer {
     const pushK = pushEase(dt);
 
     carryBabies();
+    // P4G: while a festival is live, residents at its site take the dance's pose (festivalDance.ts).
+    const fest = mirror.festival.value?.live ? mirror.festival.value : null;
+    const festNow = performance.now() / 1000;
 
     for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
       // C4E: carts ride in the same frames; the carts layer draws them.
@@ -847,6 +880,7 @@ export function agentsLayer(): AgentsLayer {
           sz: 0,
           stag: 0,
           reach: 0,
+          fp: 0,
         };
         tracks.set(id, t);
       }
@@ -985,11 +1019,37 @@ export function agentsLayer(): AgentsLayer {
         });
       }
       if (canWave && t.wave > clock) motion = moving && !idle ? MOTION.wave : MOTION.waveStill;
+      // The motion's phase (radians in its cycle) and kind (a trade's work motion, or for the band the
+      // instrument: 0 fiddle, 1 accordion, 2 drum), and a hop off the ground (tiles). A resident at a
+      // live festival's site takes the pose `festivalPose` gives below, which sets all three.
+      let motionPhase = t.phase;
+      let motionKind: number = shown === AgentAnim.work ? look.work : 0;
+      let liftY = 0;
       t.idle = idle && t.sit <= 0;
       if (face !== null) {
         t.face += angleDelta(t.face, face) * smooth * 0.5;
         h = t.face;
       } else t.face = h;
+
+      // P4G (festival dance, one call site): at a live festival's site a resident takes the pose
+      // `festivalPose` gives (a ring, a clap at the edge, the band), eased in so nobody jumps.
+      let fpose: FestivalPose | null = null;
+      if (fest && !look.baby) fpose = festivalPose(id, wx, wz, festNow, fest);
+      t.fp = Math.min(1, Math.max(0, t.fp + (fpose ? dt * 1.5 : -dt * 3)));
+      if (fpose && t.fp > 0) {
+        const k = ease(t.fp);
+        wx += (fpose.x - wx) * k;
+        wz += (fpose.z - wz) * k;
+        h += angleDelta(h, fpose.heading) * k;
+        t.face = h;
+        // P4 (the master's merge of P4F and P4G): the pose drives the rig P4F built for it. A dance
+        // step and a clap come once a beat (the motion's half cycle), the band's bow once a bar.
+        motion =
+          fpose.motion === 'dance' ? MOTION.dance : fpose.motion === 'clap' ? MOTION.clap : MOTION.play;
+        motionPhase = fpose.phase * (fpose.motion === 'play' ? Math.PI * 2 : Math.PI);
+        motionKind = fpose.motion === 'play' ? (fpose.instrument ?? 0) : 0;
+        liftY = fpose.lift * k;
+      } else fpose = null;
 
       // Stand on the drawn ground (smooth slopes, C3D-1), not the tile's level.
       const wy = ctx ? groundY(ctx.mirror, wx, wz) : levelY(y);
@@ -997,7 +1057,7 @@ export function agentsLayer(): AgentsLayer {
       t.wy = wy;
       t.wz = wz;
       // Couples and sitters are fixed obstacles for next frame's pushes, where they are drawn.
-      t.fixed = hold > 0 || sb > 0;
+      t.fixed = hold > 0 || sb > 0 || fpose !== null;
       if (t.fixed) {
         t.bx = wx;
         t.bz = wz;
@@ -1010,6 +1070,8 @@ export function agentsLayer(): AgentsLayer {
       if (!frustum.intersectsSphere(sphere)) continue;
       const level: ResidentDetail = d2 < fullD2 ? 'full' : d2 < simpleD2 ? 'simple' : 'dot';
 
+      // A carrier who stands still keeps both feet down.
+      if (shown === AgentAnim.carry && !moving) motionPhase = 0;
       // Body motion: bob and squash, lean, roll, hops, breathing.
       const seed = look.seed;
       let bob = 0;
@@ -1041,6 +1103,29 @@ export function agentsLayer(): AgentsLayer {
           bob *= 1.3;
           lean = 0.22;
         }
+      } else if (motion === MOTION.dance) {
+        // P4F: a step and a hop twice a cycle, swaying side to side.
+        const k = Math.abs(Math.sin(motionPhase));
+        bob = k * 0.05;
+        sy = 0.96 + 0.08 * k;
+        sxz = 1.03 - 0.04 * k;
+        roll = Math.sin(motionPhase) * 0.1;
+        yaw += Math.sin(motionPhase * 0.5) * 0.25;
+        // P4G: at the fireworks the dancers slow and look up.
+        if (fpose && festivalFinale()) lean = -0.12;
+      } else if (motion === MOTION.clap) {
+        const k = 0.5 + 0.5 * Math.cos(motionPhase * 2);
+        sy = 1 + 0.015 * k;
+        lean = 0.03 + 0.05 * k;
+        bob = Math.max(0, Math.sin(motionPhase * 4)) * 0.008;
+        // P4G: at the fireworks the clappers stop and tip their heads back to watch.
+        if (fpose && festivalFinale()) lean = -0.3;
+      } else if (motion === MOTION.play) {
+        // A bow over the instrument with the beat (the accordion squeezes in time, the fiddler sways).
+        const k = Math.sin(motionPhase * 2);
+        lean = 0.1 + 0.07 * k;
+        roll = Math.sin(motionPhase) * (motionKind === 0 ? 0.08 : 0.04);
+        sy = 1 - 0.015 * Math.max(0, -k);
       } else if (shown === AgentAnim.hop) {
         const k = Math.abs(Math.sin(clock * 5.5 + seed));
         bob = k * (dancing ? 0.06 : 0.1);
@@ -1050,18 +1135,32 @@ export function agentsLayer(): AgentsLayer {
         if (dancing) yaw += clock * 1.8 + seed;
       } else if (shown === AgentAnim.work) {
         const k = Math.sin(clock * 9 + seed);
-        lean = 0.12 + k * 0.07;
-        sy = 1 - Math.max(0, -k) * 0.03;
+        if (look.work === 1) {
+          // Dig or rake: bent to the ground, a long slow pull.
+          const pull = Math.sin(clock * 4.5 + seed);
+          lean = 0.3 + pull * 0.12;
+          sy = 1 - Math.max(0, -pull) * 0.04;
+        } else if (look.work === 2) {
+          // Stir or knead: a steady lean over the bowl, rocking a little with the arms.
+          lean = 0.16 + Math.sin(clock * 6 + seed) * 0.03;
+          sy = 1;
+          roll = Math.cos(clock * 6 + seed) * 0.03;
+        } else if (look.work === 3) {
+          // Sweep or tidy: leaning into each stroke, swaying with the broom.
+          lean = 0.12 + Math.sin(clock * 3.6 + seed) * 0.03;
+          roll = Math.sin(clock * 3.6 + seed) * 0.05;
+          sy = 1;
+        } else {
+          lean = 0.12 + k * 0.07;
+          sy = 1 - Math.max(0, -k) * 0.03;
+        }
       } else {
         sy = 1 + Math.sin(clock * (sleepy ? 1.2 : 2) + seed) * 0.012;
         lean = sleepy ? 0.14 : unhappy ? 0.1 : 0;
         if (motion === MOTION.talk) lean += Math.sin(clock * 2.2 + seed) * 0.03;
         else if (nod) lean += Math.max(0, Math.sin(clock * 3.3 + seed)) * 0.07;
-        // A look around and a shift of weight now and then, unless facing someone or sitting.
-        if (idle && face === null && sb === 0) {
-          yaw += Math.sin(clock * 0.35 + seed) * 0.3;
-          roll = Math.sin(clock * 0.55 + seed * 1.7) * 0.025;
-        }
+        // A shift of weight now and then, unless facing someone or sitting (the head does the looking around).
+        if (idle && face === null && sb === 0) roll = Math.sin(clock * 0.55 + seed * 1.7) * 0.025;
         if (sb > 0) lean += (-0.06 - lean) * sb;
       }
       const tiny = look.baby ? 0.62 : 1;
@@ -1072,37 +1171,42 @@ export function agentsLayer(): AgentsLayer {
       q.setFromEuler(e);
       // C4P: seated, the body rests on the bench instead of standing on the ground.
       const seatLift = seat && sb > 0 ? (seat.y - SIT_DROP * ky - wy) * sb : 0;
-      p.set(wx, wy + bob + seatLift, wz);
+      p.set(wx, wy + bob + liftY + seatLift, wz);
       s.set(kx * sxz, ky * sy, kz * sxz);
       m.compose(p, q, s);
 
       if (level === 'dot') {
-        const grow = Math.min(2.5, Math.max(1, Math.sqrt(d2) / (detail * 2.5)));
-        s.multiplyScalar(grow);
-        m.compose(p, q, s);
+        // P4F: a small constant dot, never grown with distance (it only gets smaller on screen).
         dots ??= pool('dot', () => residentGeometry('rabbit', 'dot'));
         dots.push(m, look.cloth, look.fur, look.furLight, 0, 0, 0);
         drawn.dot++;
         continue;
       }
+      // The work motion or the instrument rides in the hold value (see the resident shader).
+      const held = hold + 4 * motionKind;
       (level === 'full' ? look.full : look.simple).push(
         m,
         look.cloth,
         look.fur,
         look.furLight,
         motion,
-        t.phase,
+        motionPhase,
         seed,
-        hold,
+        held,
       );
       if (level === 'full') {
         drawn.full++;
+        // Clothes take the same motion: hats turn with the head, sleeves and trousers with the limbs.
         for (let k = 0; k < look.extras.length; k++) {
-          look.extraPools[k]!.push(m, look.extras[k]!.color, WHITE, WHITE, 0, 0, 0);
+          look.extraPools[k]!.push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held);
         }
         if (slingers.has(id))
           pool('extra:sling', () => extraGeometry('sling')).push(m, look.sling, WHITE, WHITE, 0, 0, 0);
-      } else drawn.simple++;
+      } else {
+        drawn.simple++;
+        for (const [k, pl] of look.simpleExtras)
+          pl.push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held);
+      }
       // R3F: the lamplighter carries his pole near and far, so his light reads from the default view.
       if (flags & AgentFlags.lamplighter) pushPole(m, t, rawAnim === AgentAnim.lightLamp, dt, ky);
       if (carry > 0) {
@@ -1110,7 +1214,7 @@ export function agentsLayer(): AgentsLayer {
         local.premultiply(m);
         bundlePool(carry - 1).push(local, zero, WHITE, WHITE, 0, 0, 0);
       }
-      pushShadow(wx, wy, wz, 0.2 * kx);
+      pushShadow(wx, wy, wz, (level === 'full' ? 0.27 : 0.23) * kx);
       if (level === 'full' && (winter || flags & AgentFlags.cold) && !look.baby) pushBreath(m, seed, ky);
       pushVisible(id, wx, wy + 0.15 * ky, wz, kx);
       if (bubbles && bubblesOn) {

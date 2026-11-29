@@ -1,12 +1,13 @@
 // Placeholder decor: small colored primitives. Centered on the origin; linear pieces run along +x
 // and span one tile (-0.5 to 0.5).
+import { softCrownInto, type ClumpSpec } from '../crown';
 import { brushDabs, dabTint, type DabBlob } from '../dabs';
-import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
+import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
 import { flameBox, lampGlass } from './lamplight';
-import { CORE_SHADE, limb, toward, trunkInto } from './trees';
+import { CORE_SHADE, limb, trunkInto } from './trees';
 import type { Kit, KitBuildOptions } from './types';
 
 /**
@@ -37,86 +38,89 @@ export function fruitTree(
     },
     () => void s.cylinder(0, 0, 0.07, 0.05, 0, 0.46, palette.bark, 6),
   );
-  // V2B: near, the crown is brush dabs (`dabs.ts`) over a deeper core, its clumps shading as one
-  // mass from the crown's heart; far, the one round crown lit a little toward the sky with the
-  // dabs' tint. Blossom crowns (the cherry) keep a pink core rather than a green one.
+  // P4E: near, one lobed crown shell (crown.ts) in place of the dabs: a single soft surface whose
+  // normals lean toward the crown's heart and whose colors take one light (cool and darker below,
+  // warm on top); far, the one round crown. Bare (`thin` 0, winter): boughs and twigs, no crown.
   const seed = opts?.seed ?? 5;
-  const blobs: DabBlob[] = [
-    { center: [0, 0.7, 0], radii: [0.34, 0.27, 0.34], color: leaf },
-    { center: [0.2, 0.62, 0.1], radii: [0.2, 0.17, 0.2], color: vary(leaf, rnd) },
-    { center: [-0.16, 0.64, -0.12], radii: [0.21, 0.18, 0.21], color: vary(leaf, rnd) },
-    { center: [0.03, 0.88, 0.02], radii: [0.2, 0.15, 0.2], color: vary(leaf, rnd, 1.5) },
+  const thin = typeof opts?.params?.thin === 'number' ? opts.params.thin : 1;
+  const lobes: ClumpSpec[] = [
+    { c: [0, 0.7, 0], r: [0.34, 0.27, 0.34] },
+    { c: [0.27, 0.62, 0.12], r: [0.22, 0.18, 0.22] },
+    { c: [-0.22, 0.64, -0.14], r: [0.23, 0.19, 0.23] },
+    { c: [0.03, 0.9, 0.02], r: [0.21, 0.16, 0.21] },
   ];
+  let base = leaf;
+  let top = mixHex(leaf, 0x9ad468, 0.2);
+  let deep = mixHex(leaf, CORE_SHADE, 0.28);
   if (petals && look === 'leaf') {
-    // R3X: in leaf, a fresher clump and a deeper one, so the crown is not one flat green.
-    blobs[1]!.color = mixHex(blobs[1]!.color, 0x7da446, 0.3);
-    blobs[2]!.color = mixHex(blobs[2]!.color, 0x4f7a34, 0.3);
-    blobs[3]!.color = mixHex(blobs[3]!.color, 0xa6bd55, 0.3);
+    base = mixHex(leaf, 0x7da446, 0.7);
+    top = mixHex(base, 0xa6bd55, 0.4);
+    deep = mixHex(base, CORE_SHADE, 0.28);
   } else if (petals && look === 'autumn') {
-    // R3X: turned: crimson main mass, a russet clump, amber on top and a little green left low.
-    blobs[1]!.color = mixHex(blobs[1]!.color, 0xc47a34, 0.55);
-    blobs[2]!.color = mixHex(blobs[2]!.color, 0x7f9a3c, 0.45);
-    blobs[3]!.color = mixHex(blobs[3]!.color, 0xdcaa40, 0.55);
-  } else if (petals) {
-    // P3C: blossom is soft, not one loud pink: a deeper pink clump, a paler one near white and
-    // fresh leaves coming through low down.
-    blobs[1]!.color = mixHex(blobs[1]!.color, 0xd98fa6, 0.3);
-    blobs[2]!.color = mixHex(blobs[2]!.color, 0xa5c27a, 0.28);
-    blobs[3]!.color = mixHex(blobs[3]!.color, 0xf7efea, 0.4);
+    base = mixHex(leaf, 0xc47a34, 0.5);
+    top = mixHex(leaf, 0xdcaa40, 0.55);
+    deep = mixHex(base, 0x5a2a22, 0.4);
+  } else if (petals && look === 'blossom') {
+    base = mixHex(leaf, 0xe9b3c4, 0.7);
+    top = mixHex(0xf7efea, 0xf0c4d0, 0.3);
+    deep = mixHex(base, 0x5a3a46, 0.35);
   }
-  const shade = petals && look === 'blossom' ? 0x5a3a46 : petals && look === 'autumn' ? 0x5a2a22 : CORE_SHADE;
+  const bare = thin <= 0;
+  let shellPts: V3[] = [];
   s.levels(
     () => {
-      const crnd = seeded(seed * 7 + 2);
-      // The main clump's core round, the small ones' cheap (they hide under the dabs).
-      blobs.forEach((bl, i) => {
-        const [rx, ry, rz] = bl.radii;
-        const [cx, cy, cz] = bl.center;
-        const k = 0.82;
-        s.blob(
-          cx,
-          cy,
-          cz,
-          rx * k,
-          ry * k,
-          rz * k,
-          mixHex(bl.color, shade, 0.22),
-          i === 0 ? 1 : 0,
-          crnd,
-          0.06,
-        );
-      });
-      // P3C: more and smaller dabs (190 of 0.11, were 140 of 0.14), so close up the crown is
-      // brushwork rather than big flat facets.
-      brushDabs(s, toward(blobs, [0, 0.7, 0], 0.45), {
-        count: 190,
-        size: 0.11,
-        // P3C: blossom dabs wander more (0.38, was 0.22), so the crown reads as strokes, not paper.
-        tintSpread: petals && look === 'blossom' ? 0.38 : 0.28,
-        skyLighten: 0.5,
-        gaps: 0.02,
-        // V2X: orchard trees thin through autumn like the forest (`params.thin`, default 1).
-        thin: typeof opts?.params?.thin === 'number' ? opts.params.thin : 1,
-        seed: seed * 3 + 6,
+      if (bare) {
+        // Boughs and twigs filling the crown's volume.
+        const brnd = seeded(seed * 5 + 1);
+        for (const l of lobes.slice(0, 3)) {
+          const tip: V3 = [l.c[0] * 0.9, l.c[1] + 0.04, l.c[2] * 0.9];
+          limb(s, [0, 0.46, 0], tip, 0.03, 0.014, palette.bark, 4);
+          for (let j = 0; j < 3; j++) {
+            const a = brnd() * Math.PI * 2;
+            const to: V3 = [
+              tip[0] + Math.cos(a) * 0.14,
+              tip[1] + 0.1 + brnd() * 0.06,
+              tip[2] + Math.sin(a) * 0.14,
+            ];
+            limb(s, tip, to, 0.012, 0.006, palette.bark, 3);
+          }
+        }
+        return;
+      }
+      const shrink = 0.7 + 0.3 * thin;
+      shellPts = softCrownInto(s, {
+        lobes: lobes.map((l) => ({ c: l.c, r: [l.r[0] * shrink, l.r[1] * shrink, l.r[2] * shrink] as V3 })),
+        heart: [0, 0.7, 0],
+        radii: [0.34, 0.3, 0.34],
+        deep,
+        base,
+        top,
+        seed,
       });
     },
-    () => void s.blob(0.01, 0.7, -0.005, 0.4, 0.32, 0.4, leaf, 1, undefined, 0, dabTint(leaf, 0.6, 0.35)),
+    () =>
+      void s.blob(
+        0.01,
+        0.7,
+        -0.005,
+        0.4,
+        0.32,
+        0.4,
+        bare ? palette.bark : leaf,
+        1,
+        undefined,
+        0,
+        dabTint(leaf, 0.6, 0.35),
+      ),
   );
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2 + rnd() * 0.6;
-    const y = 0.58 + rnd() * 0.3;
-    // On the dabs, a little proud of the crown's blobs.
-    const r = (0.34 - Math.abs(y - 0.7) * 0.6) * 1.0;
-    s.blob(
-      Math.cos(a) * r,
-      y,
-      Math.sin(a) * r,
-      0.032,
-      0.032,
-      0.032,
-      mixHex(vary(dot, rnd, 0.5), leaf, 0.3),
-      0,
-    );
+  // Fruit or blossom as small beads sitting on the crown's own points (the kit material draws no cells).
+  const nBeads = bare ? 0 : petals && look === 'blossom' ? 14 : 8;
+  for (let i = 0; i < nBeads; i++) {
+    const p = shellPts[Math.floor(rnd() * shellPts.length)];
+    if (!p) break;
+    const white = petals && look === 'blossom' && i % 2 === 0;
+    const bead = white ? 0xf8f2ee : mixHex(vary(dot, rnd, 0.5), leaf, 0.2);
+    s.blob(p[0] * 1.04, (p[1] - 0.7) * 1.04 + 0.7, p[2] * 1.04, 0.03, 0.03, 0.03, bead, 0);
   }
   // P3C: no fallen petals as pink boxes round the foot all year: the ground paints petals in
   // drifts under the crowns while the blossom is out (ground.ts qGroundSeason).

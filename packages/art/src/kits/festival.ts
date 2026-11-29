@@ -583,3 +583,158 @@ export function festoonPosts(
   }
   return lights;
 }
+
+// --- The site dressed (P4G) ---------------------------------------------------------------------
+// What the festival layer puts up round a site beyond the decor the players place: the band's stage,
+// the instruments on it, a maypole with ribbons (spring), garlands and flowers (summer), sheaves and
+// pumpkins (autumn) and a ring of stones for the bonfire (winter). Local to a point on the ground.
+
+/** The band's stage: a planked platform with a striped awning behind it; the front faces +z. */
+export const BAND_STAGE = { halfW: 1.35, halfD: 0.6, deck: 0.1 } as const;
+
+export function bandStage(s: ShapeBuilder, rnd: () => number): void {
+  const { halfW: W, halfD: D, deck } = BAND_STAGE;
+  s.surface(SURFACE.timber);
+  s.rbox(-W, 0, -D, W, deck, D, vary(palette.wood, rnd, 0.4), 0.01);
+  s.nearOnly(() => {
+    for (let i = 0; i < 12; i++) {
+      const x = -W + 0.03 + i * ((2 * W - 0.06) / 12);
+      s.box(x, deck, -D + 0.01, x + 0.006, deck + 0.002, D - 0.01, palette.darkWood);
+    }
+  });
+  // Two steps at the front, the back posts and a striped awning over the players.
+  for (let i = 0; i < 2; i++)
+    s.box(-0.3, 0, D + i * 0.08, 0.3, deck * (1 - i * 0.5), D + 0.08 + i * 0.08, palette.wood);
+  for (const x of [-W + 0.08, W - 0.08]) s.cylinder(x, -D + 0.08, 0.03, 0.026, 0, 0.78, palette.timber, 6);
+  const top = 0.8;
+  const stripes = 8;
+  for (let i = 0; i < stripes; i++) {
+    const x0 = -W + (2 * W * i) / stripes;
+    const x1 = -W + (2 * W * (i + 1)) / stripes;
+    const hex = i % 2 ? 0xf4ecdd : 0xe9707a;
+    s.surface(SURFACE.cloth);
+    s.quad(
+      [x0, top, -D - 0.05],
+      [x1, top, -D - 0.05],
+      [x1, top - 0.14, 0.15],
+      [x0, top - 0.14, 0.15],
+      hex,
+      [0, 1, 0.3],
+    );
+  }
+  s.surface(SURFACE.plain);
+}
+
+/** The three players' instruments, small and in front of them: a fiddle, an accordion and a frame drum. */
+export function bandProps(s: ShapeBuilder, spots: readonly (readonly [number, number])[], y: number): void {
+  s.surface(SURFACE.plain);
+  spots.forEach(([x, z], i) => {
+    if (i === 0) {
+      // A fiddle: a little brown body and a neck, held across the chest.
+      s.blob(x - 0.02, y, z + 0.1, 0.045, 0.012, 0.06, 0x9a5a2a, 0);
+      s.box(
+        x - 0.02 - 0.006,
+        y - 0.004,
+        z + 0.1 - 0.15,
+        x - 0.02 + 0.006,
+        y + 0.004,
+        z + 0.1 - 0.05,
+        0x3b3229,
+      );
+    } else if (i === 1) {
+      // An accordion: two red ends and a pleated bellows between.
+      s.box(x - 0.1, y - 0.045, z + 0.1, x - 0.07, y + 0.045, z + 0.16, 0x8c2f2f);
+      s.box(x + 0.07, y - 0.045, z + 0.1, x + 0.1, y + 0.045, z + 0.16, 0x8c2f2f);
+      s.box(x - 0.07, y - 0.035, z + 0.105, x + 0.07, y + 0.035, z + 0.155, 0xf4ecdd);
+    } else {
+      // A frame drum: a wide shallow drum held up before them.
+      s.cylinder(x, z + 0.13, 0.07, 0.07, y - 0.07, y - 0.045, 0xd9b98a, 10);
+    }
+  });
+}
+
+/** A maypole: a tall pole, a wreath at the top and eight ribbons streaming down to the ground. */
+export function maypole(s: ShapeBuilder, rnd: () => number): void {
+  const H = 1.5;
+  s.surface(SURFACE.timber);
+  s.cylinder(0, 0, 0.04, 0.026, 0, H, vary(palette.wood, rnd, 0.3), 8);
+  s.surface(SURFACE.leaf);
+  s.blob(0, H, 0, 0.1, 0.05, 0.1, palette.leaf, 0);
+  s.surface(SURFACE.plain);
+  const colors = [0xe9707a, 0xf3d35b, 0x8fb8d9, 0x9cc38a, 0xf4ecdd, 0xd99a5e, 0xc8b0f0, 0xf2b8c6];
+  colors.forEach((hex, i) => {
+    const a = (i / colors.length) * Math.PI * 2;
+    // Each ribbon hangs from the wreath, slightly bowed outward, to a stake.
+    const p: V3[] = [];
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6;
+      p.push([
+        Math.cos(a) * (0.08 + 0.55 * t),
+        H - 0.04 - (H - 0.03) * t * (1 - 0.1 * (1 - t)),
+        Math.sin(a) * (0.08 + 0.55 * t),
+      ]);
+    }
+    for (let k = 0; k < 6; k++) beam(s, p[k]!, p[k + 1]!, 0.008, hex);
+  });
+}
+
+/** A pole at the ring's middle for the lantern strings to radiate from (summer, autumn, winter). */
+export function lanternPole(s: ShapeBuilder, h: number): V3 {
+  s.surface(SURFACE.timber);
+  s.cylinder(0, 0, 0.035, 0.026, 0, h, palette.timber, 6);
+  return [0, h, 0];
+}
+
+/** A sheaf of wheat stood up and tied: a cone of straw with a band. */
+export function sheaf(s: ShapeBuilder, rnd: () => number): void {
+  s.surface(SURFACE.plain);
+  s.cylinder(0, 0, 0.09, 0.025, 0, 0.3, vary(0xd8b25a, rnd, 0.3), 7);
+  s.cylinder(0, 0, 0.055, 0.052, 0.12, 0.14, 0x8a6a3a, 7);
+}
+
+/** A pumpkin, a squashed orange blob with a stalk. */
+export function pumpkin(s: ShapeBuilder, rnd: () => number): void {
+  s.surface(SURFACE.plain);
+  s.blob(0, 0.07, 0, 0.11, 0.08, 0.11, vary(0xe08a2e, rnd, 0.3), 0);
+  s.cylinder(0, 0, 0.012, 0.01, 0.14, 0.18, 0x6a7a3a, 5);
+}
+
+/** A garland of leaves and flowers strung from a to b (summer): it sags between. */
+export function garlandRun(s: ShapeBuilder, a: V3, b: V3, rnd: () => number): void {
+  const n = Math.max(4, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) * 3));
+  s.surface(SURFACE.leaf);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const x = a[0] + (b[0] - a[0]) * t;
+    const z = a[2] + (b[2] - a[2]) * t;
+    const y = a[1] + (b[1] - a[1]) * t - 4 * t * (1 - t) * 0.1;
+    s.blob(x, y, z, 0.045, 0.035, 0.045, vary(palette.leaf, rnd, 0.6), 0);
+    if (i % 2 === 0) {
+      s.surface(SURFACE.flowers);
+      s.blob(x, y + 0.03, z, 0.022, 0.02, 0.022, FLOWERS[i % FLOWERS.length]!, 0);
+      s.surface(SURFACE.leaf);
+    }
+  }
+  s.surface(SURFACE.plain);
+}
+
+/** A ring of fieldstones for a bonfire (the festival effects draw its flames over it). */
+export function stoneRing(s: ShapeBuilder, rnd: () => number): void {
+  s.surface(SURFACE.plain);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    s.blob(Math.cos(a) * 0.32, 0.04, Math.sin(a) * 0.32, 0.07, 0.05, 0.07, vary(0x8a8780, rnd, 0.3), 0);
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI;
+    s.box(
+      Math.cos(a) * -0.14 - 0.02,
+      0.03,
+      Math.sin(a) * -0.14 - 0.02,
+      Math.cos(a) * 0.14 + 0.02,
+      0.07,
+      Math.sin(a) * 0.14 + 0.02,
+      0x4a3a2a,
+    );
+  }
+}

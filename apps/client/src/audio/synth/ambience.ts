@@ -30,6 +30,7 @@ export type AmbienceId =
   | 'anvil'
   | 'birds'
   | 'crickets'
+  | 'crowd'
   | 'frogs'
   | 'hammer'
   | 'hearth'
@@ -45,6 +46,7 @@ export const AMBIENCE_IDS: readonly AmbienceId[] = [
   'anvil',
   'birds',
   'crickets',
+  'crowd',
   'frogs',
   'hammer',
   'hearth',
@@ -62,6 +64,7 @@ export const LOOP: Record<AmbienceId, number> = {
   anvil: 9,
   birds: 20,
   crickets: 28,
+  crowd: 16,
   frogs: 16,
   hammer: 8,
   hearth: 10,
@@ -481,46 +484,92 @@ function birds(len: number, rand: Rand): Float32Array {
   return out;
 }
 
-/** Talkers: a buzzy voice through two formants that hop between vowels a few times a second. */
-function murmur(len: number, rand: Rand): Float32Array {
+/**
+ * Talkers (P4G): no pitch at all. Each of many voices is noise through two or three broad bands (a
+ * low, a middle and a high one, where speech keeps its energy), opened in syllable-sized bursts
+ * with pauses between phrases, and every syllable picks its own bands again, so no voice holds a
+ * note and no two share a wobble. Summed, it is the sound of people talking across a green, with
+ * nothing in it to hum along to. `festive` adds a few laughs and a small cheer.
+ */
+function talkers(len: number, rand: Rand, voices: number, festive: boolean): Float32Array {
   const out = new Float32Array(len);
-  const vowels: [number, number][] = [
-    [730, 1090],
-    [530, 1840],
-    [270, 2290],
-    [570, 840],
-    [440, 1020],
-    [660, 1720],
-  ];
-  for (let v = 0; v < 10; v++) {
-    const pitch = 95 + rand() * 150;
-    const f1 = new Biquad('bandpass', 600, 4);
-    const f2 = new Biquad('bandpass', 1400, 5);
-    let phase = rand();
-    let syll = 0;
+  for (let v = 0; v < voices; v++) {
+    const bands = [
+      new Biquad('bandpass', 500, 1.4),
+      new Biquad('bandpass', 1400, 1.8),
+      new Biquad('bandpass', 2700, 2),
+    ];
+    const weight = [1, 0.5, 0.1];
+    const near = 0.35 + rand() * 0.65;
     let env = 0;
     let target = 0;
-    const far = 0.4 + rand() * 0.6;
+    let syll = 0;
+    // A phrase is a run of syllables; between phrases the speaker listens.
+    let phrase = Math.floor(rand() * 0.5 * R);
+    let talking = rand() < 0.6;
     for (let i = 0; i < len; i++) {
-      if (--syll <= 0) {
-        syll = Math.floor((0.11 + rand() * 0.2) * R);
-        const [a, b] = vowels[Math.floor(rand() * vowels.length)]!;
-        f1.set(a, 4);
-        f2.set(b, 5);
-        target = rand() < 0.25 ? 0 : 0.5 + rand() * 0.5;
+      if (--phrase <= 0) {
+        talking = !talking;
+        phrase = Math.floor((talking ? 0.8 + rand() * 2.2 : 0.4 + rand() * 2.4) * R);
+        syll = 0;
       }
-      env += (target - env) * 0.0015;
-      const f = pitch * (1 + 0.07 * Math.sin(i * 0.0007 + v));
-      phase += f / R;
-      if (phase >= 1) phase -= 1;
-      const src = phase * 2 - 1 + noise(rand) * 0.12;
-      out[i] = out[i]! + (f1.run(src) + f2.run(src) * 0.5) * env * 0.2 * far;
+      if (--syll <= 0) {
+        syll = Math.floor((0.09 + rand() * 0.16) * R);
+        const tilt = rand();
+        bands[0]!.set(260 + rand() * 380, 1.4);
+        bands[1]!.set(750 + rand() * 800 * (0.6 + tilt), 1.8);
+        bands[2]!.set(1900 + rand() * 900, 2);
+        target = talking && rand() > 0.18 ? 0.45 + rand() * 0.55 : 0;
+      }
+      env += (target - env) * (target > env ? 0.003 : 0.0018);
+      const x = noise(rand);
+      let y = 0;
+      for (let k = 0; k < 3; k++) y += bands[k]!.run(x) * weight[k]!;
+      out[i] = out[i]! + y * env * near * 0.22;
     }
   }
-  const lp = new Biquad('lowpass', 1500);
-  for (let i = 0; i < len; i++) out[i] = lp.run(out[i]!);
+  if (festive) {
+    // A laugh: three to five breathy bursts, about five to the second, the vowel a little different each.
+    const laughs = 2 + Math.floor(rand() * 2);
+    for (let k = 0; k < laughs; k++) {
+      const at = Math.floor(rand() * (len - 2 * R));
+      const pulses = 3 + Math.floor(rand() * 3);
+      const center = 700 + rand() * 500;
+      const f1 = new Biquad('bandpass', center, 2.2);
+      const f2 = new Biquad('bandpass', center * 2.6, 2.6);
+      const gap = Math.floor((0.17 + rand() * 0.05) * R);
+      const g = 0.5 + rand() * 0.3;
+      for (let p = 0; p < pulses; p++) {
+        const n = Math.floor(0.13 * R);
+        addAt(out, at + p * gap, n, (i) => {
+          const x = noise(rand);
+          return (
+            (f1.run(x) + f2.run(x) * 0.5) * g * Math.pow(Math.sin(Math.PI * (i / n)), 1.5) * (1 - p * 0.1)
+          );
+        });
+      }
+    }
+    // A small cheer: several voices swelling together on an open vowel, over about a second.
+    const at = Math.floor((0.25 + rand() * 0.4) * (len - 2 * R));
+    const n = Math.floor(1.3 * R);
+    const f1 = new Biquad('bandpass', 750, 1.6);
+    const f2 = new Biquad('bandpass', 1750, 2);
+    addAt(out, at, n, (i) => {
+      const x = noise(rand);
+      const t = i / n;
+      return (
+        (f1.run(x) + f2.run(x) * 0.6) * 0.9 * Math.pow(Math.sin(Math.PI * t), 1.3) * (0.8 + 0.2 * noise(rand))
+      );
+    });
+  }
+  const hp = new Biquad('highpass', 170);
+  const lp = new Biquad('lowpass', 3200);
+  for (let i = 0; i < len; i++) out[i] = lp.run(hp.run(out[i]!));
   return out;
 }
+
+const murmur = (len: number, rand: Rand): Float32Array => talkers(len, rand, 10, false);
+const crowd = (len: number, rand: Rand): Float32Array => talkers(len, rand, 16, true);
 
 function hammer(len: number, rand: Rand): Float32Array {
   const out = new Float32Array(len);
@@ -612,6 +661,7 @@ const RENDER: Record<AmbienceId, (len: number, rand: Rand) => Float32Array> = {
   anvil,
   birds,
   crickets,
+  crowd,
   frogs,
   hammer,
   hearth,
@@ -629,6 +679,7 @@ const LOUDNESS: Record<AmbienceId, number> = {
   anvil: -24,
   birds: -31,
   crickets: -31,
+  crowd: -24,
   frogs: -30,
   hammer: -25,
   hearth: -26,
@@ -646,6 +697,7 @@ const SEED_SLOT: Record<AmbienceId, number> = {
   anvil: 0,
   birds: 1,
   crickets: 2,
+  crowd: 13,
   frogs: 10,
   hammer: 3,
   hearth: 4,

@@ -40,7 +40,7 @@ export function GoodCard({ session, line }: { session: Session; line: MarketLine
           ×
         </button>
       </header>
-      <Thread session={session} subject={{ kind: 'good', good: line.good }} routeWhen="open" />
+      <Thread session={session} subject={{ kind: 'good', good: line.good }} routeWhen="request" />
       <PriceChart values={history} base={line.base} cap={line.cap} />
       <p class="small">
         Households wanted <b>{line.demand}</b> yesterday, with {coverText(line.cover, line.demand)}.

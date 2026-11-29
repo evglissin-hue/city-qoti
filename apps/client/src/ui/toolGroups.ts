@@ -21,7 +21,6 @@ export const toolGroups: readonly ToolGroupDef[] = [
   { id: 'decor', lens: 'hearth', label: 'Decor', order: 40, members: [['decor', 'Pieces'], ['fence', 'Fences'], ['customize', 'Dress up']] },
   { id: 'land', lens: 'ledger', label: 'Land', order: 33, members: [['terrain', 'Earthworks'], ['wall', 'Walls'], ['field', 'Fields']] },
   { id: 'nature', lens: 'hearth', label: 'Nature', order: 41, members: [['flowers', 'Flowers'], ['tree', 'Trees'], ['pond', 'Pond']] },
-  { id: 'plans', lens: 'shared', label: 'Plans', order: 72, members: [['plan', 'Plans'], ['note', 'Note'], ['layout', 'Lay it out']] },
   { id: 'roads', lens: 'ledger', label: 'Roads', order: 20, members: [['lane', 'Cart lane'], ['street', 'Street'], ['evening', 'Evening streets']] },
 ];
 

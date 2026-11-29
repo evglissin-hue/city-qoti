@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CROWD_AT_SITE,
+  CROWD_DUCK,
+  crowdReach,
   MAX_VOICES,
   emptyPresence,
   hourWindow,
@@ -111,7 +114,27 @@ describe('ambience mix', () => {
 
   it('fills with a crowd at the festival', () => {
     const lv = mixAmbience(scene(), { ...NOON, hour: 19, festival: true });
-    expect(lv.find((l) => l.id === 'murmur')?.gain).toBe(1);
+    expect(lv.find((l) => l.id === 'crowd')?.gain).toBeCloseTo(CROWD_AT_SITE, 5);
+    // Nothing pitched stands in for it: the old drone is not forced on.
+    expect(lv.find((l) => l.id === 'murmur')).toBeUndefined();
+  });
+
+  it('fades the festival crowd with the distance from the site, to nothing at 40 tiles, and ducks it under the band', () => {
+    const at = (d: number, band = false) =>
+      mixAmbience(scene(), {
+        ...NOON,
+        hour: 19,
+        festival: true,
+        festivalDistance: d,
+        bandPlaying: band,
+      }).find((l) => l.id === 'crowd')?.gain ?? 0;
+    expect(at(0)).toBeGreaterThan(at(10));
+    expect(at(10)).toBeGreaterThan(at(25));
+    expect(at(25)).toBeGreaterThan(at(38));
+    expect(at(40)).toBe(0);
+    expect(at(80)).toBe(0);
+    expect(at(5, true)).toBeCloseTo(at(5) * CROWD_DUCK, 5);
+    expect(crowdReach(0)).toBe(1);
   });
 
   it('gets quieter with distance and zoom, and windier zoomed out', () => {

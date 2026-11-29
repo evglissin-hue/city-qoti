@@ -21,6 +21,19 @@ export function setPingSender(fn: Sender | null): void {
   sender = fn;
 }
 
+type NoteAsker = (x: number, z: number) => void;
+let noteAsker: NoteAsker | null = null;
+
+/** P4D: the session registers how a note is pinned (it asks for the words, then sends `note.pin`). */
+export function setNoteAsker(fn: NoteAsker | null): void {
+  noteAsker = fn;
+}
+
+/** Leave a note at a tile: the Alt+click menu's fourth word, where the Note tool's prompt now lives. */
+export function askNote(x: number, z: number): void {
+  noteAsker?.(x, z);
+}
+
 export function sendPing(x: number, z: number, kind: PingKind): void {
   sender?.(x, z, kind);
 }
