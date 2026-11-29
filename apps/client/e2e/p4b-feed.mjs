@@ -75,7 +75,29 @@ const lines = [
 console.log(lines.join('\n'));
 appendFileSync(`${out}/p4b-${label}-feed.md`, lines.join('\n'));
 await q(() => window.__qoti.setHour(13));
+await page.waitForTimeout(1500);
+const pins = await q(() => {
+  const all = [...document.querySelectorAll('.gap-anchor')];
+  return {
+    total: all.length,
+    shown: all.filter((e) => e.style.visibility === 'visible').length,
+    withText: [...document.querySelectorAll('.gap-pin')].filter((e) => (e.textContent ?? '').trim()).length,
+  };
+});
+console.log('pins', JSON.stringify(pins));
+appendFileSync(
+  `${out}/p4b-${label}-feed.md`,
+  `Gap pins on the map at the default camera: ${pins.shown} shown of ${pins.total}; pins carrying text: ${pins.withText}.\n`,
+);
 await shot('feed-day');
+if (label === 'after') {
+  const pin = page.locator('.gap-pin').first();
+  if (await pin.count()) {
+    await pin.hover({ force: true }).catch(() => {});
+    await shot('pin-hover');
+    await page.mouse.move(700, 400);
+  }
+}
 await q(() => window.__qoti.setHour(21));
 await shot('feed-lamplight');
 if (label === 'after') {

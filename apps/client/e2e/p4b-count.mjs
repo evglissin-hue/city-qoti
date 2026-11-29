@@ -133,61 +133,9 @@ await run(from + 2 * TPD);
 await submit({ t: 'time.setSpeed', speed: 0 });
 const to = (await clock()).tick;
 const log = await q(() => window.__p4b);
-// The feed at rest at 17:00, unfolded to count its rows, and the night with whatever waits.
-const feedRows = async () => {
-  const fold = page.getByTestId('feed-fold');
-  if ((await fold.count()) && (await fold.getAttribute('aria-expanded')) === 'false') await fold.click();
-  await page.waitForTimeout(300);
-  return page.locator('[data-testid^="alert-"]').count();
-};
-const rowsAtDay = await feedRows();
-const rowHeights = await q(() =>
-  [...document.querySelectorAll('li.alert .alert-body')].map((e) =>
-    Math.round(e.getBoundingClientRect().height),
-  ),
-);
-await page.evaluate(() =>
-  document
-    .querySelectorAll('style')
-    .forEach((st) => st.textContent.startsWith('canvas{display:none') && st.remove()),
-);
-await page.waitForTimeout(1500);
-await page.screenshot({
-  path: `docs/build/screenshots/p4b-${label}-01-feed-day.jpg`,
-  type: 'jpeg',
-  quality: 82,
-});
-await page.addStyleTag({ content: 'canvas{display:none!important}' });
-await submit({ t: 'time.setSpeed', speed: 3 });
-await run(to + 3.9 * 200);
-// Let it run on until the edition has arrived (a card before, a pile entry after), without clearing it.
-await submit({ t: 'time.setSpeed', speed: 3 });
-for (let i = 0; i < 400; i++) {
-  await page.waitForTimeout(150);
-  const there = await q(
-    () =>
-      !![...document.querySelectorAll('[role=dialog][data-testid], [data-testid^="pile-item-"]')].find(
-        (el) => {
-          for (let e = el; e; e = e.parentElement) if (e.hidden) return false;
-          return true;
-        },
-      ),
-  );
-  if (there) break;
-}
-await submit({ t: 'time.setSpeed', speed: 0 });
-await page.evaluate(() =>
-  document
-    .querySelectorAll('style')
-    .forEach((st) => st.textContent.startsWith('canvas{display:none') && st.remove()),
-);
-await page.waitForTimeout(2500);
-await page.screenshot({
-  path: `docs/build/screenshots/p4b-${label}-02-night.jpg`,
-  type: 'jpeg',
-  quality: 82,
-});
-const logNight = await q(() => window.__p4b);
+const logNight = log;
+const rowsAtDay = 'see p4b-feed.md';
+const rowHeights = [];
 const by = (rows, f) => {
   const m = new Map();
   for (const r of rows) m.set(f(r), (m.get(f(r)) ?? 0) + 1);

@@ -1762,10 +1762,13 @@ ul.letter-notes {
   margin: 0;
   padding: 0;
   display: grid;
+  /* P4B: rows are one line each and never push the panel wider. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 
 li.alert {
+  min-width: 0;
   display: flex;
   align-items: stretch;
   border-radius: 8px;

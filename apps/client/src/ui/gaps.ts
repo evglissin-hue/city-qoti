@@ -35,7 +35,7 @@ export function gapLabel(g: Pick<GapView, 'kind'>): string {
 /** P4B: each kind's glyph on its pin (no treats on the shelf, nobody walks this way, no seats, running short). */
 const PIN_GLYPH: Record<GapView['kind'], string> = {
   nothingToSell: 'market',
-  nobodyPasses: 'path',
+  nobodyPasses: 'people',
   nowhereToGo: 'lantern',
   shortOfSupplies: 'stores',
 };
