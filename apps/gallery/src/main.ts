@@ -716,6 +716,7 @@ if (sceneName === 'lineup') {
     state.seed,
     q.get('rows')?.split(',') ?? undefined,
     Number(q.get('day') ?? 3),
+    q.get('lod') === 'low' ? 'low' : 'high',
   );
   holder.add(group);
   const dist = Number(q.get('dist') ?? Math.max(size[0], size[1]) * 1.7 + 2);

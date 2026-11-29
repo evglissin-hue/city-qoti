@@ -94,6 +94,17 @@ const SCENES = {
       { name: 'nightstreet', hour: 22.3, dist: 22, street: true, tilt: -0.22 },
     ],
   },
+  // P4E: trees at the opening camera (60 tiles), mid and close, by day.
+  p4etrees: {
+    fixture: 'grown',
+    look: SUMMER,
+    setup: 'grown',
+    shots: [
+      { name: 'open', hour: 11, dist: 60 },
+      { name: 'mid', hour: 11, dist: 30 },
+      { name: 'close', hour: 11, dist: 8, tilt: -0.2 },
+    ],
+  },
   // V2X: the grown village in autumn (dabs thinning from day 4) and in winter (bare woods, snow).
   grownautumn: {
     fixture: 'grown',

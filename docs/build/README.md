@@ -97,7 +97,7 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P4B Quiet news | P4 | parallel | `cycle-p4b-quiet-news.md` | P4 | in progress (worktree) |
 | P4C Signs over buildings | P4 | parallel | `cycle-p4c-signs.md` | P4 | in progress (worktree) |
 | P4D Calm tools and places | P4 | parallel | `cycle-p4d-calm-tools.md` | P4 | merged into `claude/quirky-ramanujan-j4u3ow` (from `cycle/p4d-calm-tools`; shots `p4d-*`) |
-| P4E Trees, a moonshot | P4 | parallel | `cycle-p4e-trees.md` | P4 | in progress (own session, `cycle/p4e-trees`) |
+| P4E Trees, a moonshot | P4 | parallel | `cycle-p4e-trees.md` | P4 | merged into `claude/quirky-ramanujan-j4u3ow` (from `cycle/p4e-trees`; shots `p4e-*`); a last round on autumn variety, bushes and spring blossom |
 | P4F Villagers | P4 | parallel | `cycle-p4f-villagers.md` | P4 | merged into `claude/quirky-ramanujan-j4u3ow` (from `cycle/p4f-villagers`; shots `p4f-*`) |
 | P4G The festival, sound and show | P4 | parallel | `cycle-p4g-festival.md` | P4 | merged into `claude/quirky-ramanujan-j4u3ow` (from `cycle/p4g-festival`; shots `p4g-*`) |
 | I4.0 Town contracts | I4 wave one | serial | `cycle-i4-0-contracts.md` | R3X | brief drafted (R3X); wave notes `i4-wave-notes.md` (the split into two waves waits on the owner) |

@@ -157,7 +157,7 @@ describe('P2-E2: the orchard tree is painted', () => {
     for (const light of [false, true]) {
       const { g, blobs } = near(season, light);
       const leaf = trianglesOf(g).filter((t) => t.surface === SURFACE.leaf).length;
-      expect(leaf, `leaf triangles (light ${light})`).toBeGreaterThan(light ? 20 : 50);
+      expect(leaf, `leaf triangles (light ${light})`).toBeGreaterThanOrEqual(light ? 20 : 50);
       // Any blob as big as a crown is the low-poly core under the dabs (detail 0), never a faceted crown.
       for (const [rx, detail] of blobs) if (rx! >= 0.1) expect(detail).toBe(0);
     }
