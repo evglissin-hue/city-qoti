@@ -16,6 +16,7 @@
 // foliage shader turns to bare twigs in winter. Dab vertices carry a `dab` attribute (1), so the
 // shader can keep their autumn color while the core goes to twigs.
 import { Float32BufferAttribute, type BufferGeometry } from 'three';
+import { ico, lumpRadius, scatterClumps, type ClumpSpec } from '../crown';
 import { brushDabs, dabTint, type DabBlob, type DabOptions } from '../dabs';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
@@ -79,9 +80,67 @@ interface Soft {
  * Builds trees and keeps note of the soft parts, so their normals can point out from their own
  * centers (round, painterly shading) once the geometry exists.
  */
+/** P4E: a lump of a crown: its own ellipsoid, and the crown whose light it shares. */
+interface Lump {
+  from: number;
+  to: number;
+  c: V3;
+  r: V3;
+  crownC: V3;
+  crownR: V3;
+  k: number;
+}
+
 class TreeBuilder {
   readonly s = new ShapeBuilder();
   private readonly soft: Soft[] = [];
+  /** P4E: crown lumps (spherized normals, baked crown light) and twig ranges (`dab` 3). */
+  private readonly lumps: Lump[] = [];
+  private readonly twigged: [number, number][] = [];
+  /** P4E: a tree built from lumps skips the classic height bake (the crown paints its own). */
+  bake = true;
+
+  /**
+   * P4E: one crown lump: a subdivided icosahedron (`detail` 1 is 80 triangles, 0 is 20) pushed in
+   * and out by a smooth noise of its direction (`amp`). Its normals lean from its own surface
+   * toward the crown's center by `k` (`build`), and its colors take the crown's light.
+   */
+  lump(
+    c: V3,
+    r: V3,
+    hex: number,
+    seed: number,
+    crown: { c: V3; r: V3 },
+    detail = 1,
+    amp = 0.15,
+    k = 0.82,
+  ): this {
+    const mesh = ico(detail);
+    const from = this.s.triangles * 3;
+    const pts = mesh.verts.map((d): V3 => {
+      const m = lumpRadius(d, seed, amp);
+      return [c[0] + d[0] * r[0] * m, c[1] + d[1] * r[1] * m, c[2] + d[2] * r[2] * m];
+    });
+    for (const [a, b, d] of mesh.faces) {
+      const n: V3 = [
+        mesh.verts[a]![0] + mesh.verts[b]![0] + mesh.verts[d]![0],
+        mesh.verts[a]![1] + mesh.verts[b]![1] + mesh.verts[d]![1],
+        mesh.verts[a]![2] + mesh.verts[b]![2] + mesh.verts[d]![2],
+      ];
+      this.s.triN(pts[a]!, pts[b]!, pts[d]!, n, hex, hex, hex, n);
+    }
+    this.lumps.push({ from, to: this.s.triangles * 3, c, r, crownC: crown.c, crownR: crown.r, k });
+    return this;
+  }
+
+  /** P4E: marks the triangles drawn by `fn` as twigs (`dab` 3), where winter snow can rest. */
+  twigs(fn: () => void): this {
+    const from = this.s.triangles * 3;
+    fn();
+    this.twigged.push([from, this.s.triangles * 3]);
+    return this;
+  }
+
   /** V2B: vertex ranges written as dabs (the `dab` attribute). */
   private readonly dabbed: [number, number][] = [];
 
@@ -240,9 +299,63 @@ class TreeBuilder {
 
   build(scale: number): BufferGeometry {
     this.s.scale(scale);
-    const g = this.s.build();
+    const g = this.s.build(this.bake);
     const pos = g.getAttribute('position');
     const nor = g.getAttribute('normal');
+    const col = g.getAttribute('color');
+    // P4E: crown lumps: normals spherized toward the crown's center, and the crown's own light baked
+    // in (cool and dark under and inside, warm and bright on top and out).
+    for (const l of this.lumps) {
+      const cc = l.c.map((x) => x * scale) as V3;
+      const rr = l.r.map((x) => x * scale) as V3;
+      const kc = l.crownC.map((x) => x * scale) as V3;
+      const kr = l.crownR.map((x) => x * scale) as V3;
+      for (let v = l.from; v < l.to; v++) {
+        const px = pos.getX(v);
+        const py = pos.getY(v);
+        const pz = pos.getZ(v);
+        let ex = (px - cc[0]) / (rr[0] * rr[0]);
+        let ey = (py - cc[1]) / (rr[1] * rr[1]);
+        let ez = (pz - cc[2]) / (rr[2] * rr[2]);
+        let el = Math.hypot(ex, ey, ez) || 1;
+        ex /= el;
+        ey /= el;
+        ez /= el;
+        let sx = (px - kc[0]) / (kr[0] * kr[0]);
+        let sy = (py - kc[1]) / (kr[1] * kr[1]);
+        let sz = (pz - kc[2]) / (kr[2] * kr[2]);
+        const sl = Math.hypot(sx, sy, sz) || 1;
+        sx /= sl;
+        sy /= sl;
+        sz /= sl;
+        let nx = ex + (sx - ex) * l.k;
+        let ny = ey + (sy - ey) * l.k;
+        let nz = ez + (sz - ez) * l.k;
+        el = Math.hypot(nx, ny, nz) || 1;
+        nx /= el;
+        ny /= el;
+        nz /= el;
+        nor.setXYZ(v, nx, ny, nz);
+        // Light: height in the crown, and how far out from its heart (outer lumps catch the sky).
+        const t = Math.min(1, Math.max(0, (py - (kc[1] - kr[1])) / (2 * kr[1])));
+        const out = Math.min(1, Math.hypot((px - kc[0]) / kr[0], (py - kc[1]) / kr[1], (pz - kc[2]) / kr[2]));
+        const up = Math.min(1, Math.max(0, ny * 0.5 + 0.5));
+        const s = Math.min(1, Math.max(0, 0.6 * t + 0.4 * up));
+        const sm = s * s * (3 - 2 * s);
+        const inner = 0.8 + 0.2 * Math.min(1, Math.max(0, (out - 0.2) / 0.7));
+        const r = col.getX(v);
+        const gg = col.getY(v);
+        const b = col.getZ(v);
+        // Cool and deep below, the leaf's own color in the middle, warm and bright on top.
+        const lo = sm < 0.5 ? sm * 2 : 1;
+        const hi = sm < 0.5 ? 0 : (sm - 0.5) * 2;
+        const kr0 = (0.68 + 0.32 * lo) * (1 + 0.2 * hi) * inner;
+        const kg0 = (0.8 + 0.22 * lo) * (1 + 0.14 * hi) * inner;
+        const kb0 = (0.92 + 0.08 * lo) * (1 - 0.16 * hi) * inner;
+        col.setXYZ(v, Math.min(1, r * kr0), Math.min(1, gg * kg0), Math.min(1, b * kb0));
+      }
+    }
+    col.needsUpdate = true;
     for (const p of this.soft) {
       const cx = p.c[0] * scale;
       const cy = p.c[1] * scale;
@@ -267,6 +380,7 @@ class TreeBuilder {
     for (const [a, b] of this.dabbed)
       for (let v = a; v + 2 < b; v += 3)
         dab.fill(1 + ((Math.imul(v / 3 + 1, 2654435761) >>> 0) / 4294967296) * 0.999, v, v + 3);
+    for (const [a, b] of this.twigged) dab.fill(3, a, b);
     g.setAttribute('dab', new Float32BufferAttribute(dab, 1));
     return g;
   }
@@ -375,7 +489,7 @@ export function trunkInto(
 function clumpColor(leaf: number, rnd: () => number): number {
   const roll = rnd();
   const toward = roll < 0.4 ? 0x9bb84c : roll < 0.7 ? 0x3c6a36 : 0x7a9a3c;
-  return vary(mixHex(leaf, toward, 0.15 + rnd() * 0.25), rnd, 1.8);
+  return vary(mixHex(leaf, toward, 0.08 + rnd() * 0.14), rnd, 1.2);
 }
 
 /** P1: which of a species' three mature shapes a build seed picks (the stages below keep one). */
@@ -383,68 +497,170 @@ function shapeOf(seed: number | undefined, stage: number): number {
   return stage === 3 ? Math.abs(Math.floor(seed ?? 0)) % 3 : 0;
 }
 
-interface OakShape {
-  /** Main crown: center height and radii. */
+/** P4E: a crown's ellipsoid, its clumps' size and how far out their centers sit. */
+interface CrownShape {
   y: number;
-  main: V3;
-  /** Clumps around it: how many, how far out, how low they sit, the spread above that, their radii. */
-  ring: number;
-  reach: number;
-  low: number;
-  spread: number;
-  clump: V3;
-  /** The crown on top. */
-  topY: number;
-  top: V3;
-  /** The far level's dome: radii (it must not poke out of the near crown). */
-  dome: V3;
-  domeY: number;
+  R: V3;
+  n: number;
+  size: V3;
+  shell: [number, number];
+  /** The far level: how many clumps, and their size. */
+  farN: number;
+  farSize: V3;
 }
 
-const OAK_SHAPES: readonly OakShape[] = [
-  // Round: a full ball of six clumps.
+const OAK_SHAPES: readonly CrownShape[] = [
+  // Round: a full ball of clumps.
   {
-    y: 0.98,
-    main: [0.44, 0.36, 0.44],
-    ring: 6,
-    reach: 0.32,
-    low: 0.84,
-    spread: 0.16,
-    clump: [0.28, 0.24, 0.28],
-    topY: 1.25,
-    top: [0.3, 0.22, 0.3],
-    dome: [0.74, 0.5, 0.74],
-    domeY: 0.98,
+    y: 1.0,
+    R: [0.56, 0.48, 0.56],
+    n: 8,
+    size: [0.32, 0.27, 0.32],
+    shell: [0.5, 0.78],
+    farN: 3,
+    farSize: [0.46, 0.38, 0.46],
   },
   // Broad: wide and low, spreading like an old field oak.
   {
     y: 0.92,
-    main: [0.52, 0.3, 0.52],
-    ring: 6,
-    reach: 0.44,
-    low: 0.76,
-    spread: 0.12,
-    clump: [0.3, 0.2, 0.3],
-    topY: 1.1,
-    top: [0.34, 0.2, 0.34],
-    dome: [0.86, 0.42, 0.86],
-    domeY: 0.9,
+    R: [0.78, 0.34, 0.78],
+    n: 8,
+    size: [0.33, 0.23, 0.33],
+    shell: [0.55, 0.82],
+    farN: 3,
+    farSize: [0.52, 0.3, 0.52],
   },
   // Tall: an upright, egg-shaped crown of clumps stacked up the bole.
   {
-    y: 1.02,
-    main: [0.38, 0.42, 0.38],
-    ring: 5,
-    reach: 0.24,
-    low: 0.9,
-    spread: 0.34,
-    clump: [0.25, 0.26, 0.25],
-    topY: 1.42,
-    top: [0.26, 0.26, 0.26],
-    dome: [0.58, 0.62, 0.58],
-    domeY: 1.08,
+    y: 1.04,
+    R: [0.44, 0.6, 0.44],
+    n: 7,
+    size: [0.28, 0.28, 0.28],
+    shell: [0.45, 0.72],
+    farN: 3,
+    farSize: [0.34, 0.36, 0.34],
   },
 ];
+
+/** P4E: the lumps a crown is built of, rolled the same at any thinning (the stream never branches). */
+function crownLumps(
+  rnd: () => number,
+  S: CrownShape,
+  lean: V3,
+  leaf: number,
+  stage: number,
+  far: boolean,
+): { spec: ClumpSpec; color: number; roll: number; small: boolean }[] {
+  const grow = [0.4, 0.6, 0.82, 1][stage]!;
+  const R: V3 = [S.R[0] * grow, S.R[1] * grow, S.R[2] * grow];
+  const c: V3 = [lean[0], S.y, lean[2]];
+  const n = far ? S.farN : [1, 3, 5, S.n][stage]!;
+  const sz = far ? S.farSize : S.size;
+  let specs =
+    n === 1
+      ? [{ c, r: [sz[0] * 0.85, sz[1] * 0.85, sz[2] * 0.85] as V3 }]
+      : scatterClumps(rnd, c, R, n, sz, S.shell);
+  // P4E: small lumps out on the crown's rim (leafy, broken edges at 20 triangles each).
+  const fringe = far || stage < 2 ? 0 : stage === 2 ? 3 : 6;
+  if (fringe > 0)
+    specs = specs.concat(
+      scatterClumps(rnd, c, R, fringe, [sz[0] * 0.5, sz[1] * 0.5, sz[2] * 0.5], [0.9, 1.08], false, 0.18),
+    );
+  return specs.map((spec, i) => ({
+    spec,
+    color: clumpColor(leaf, rnd),
+    roll: rnd(),
+    small: i >= n,
+  }));
+}
+
+/** P4E: a limb fork: a twig with `levels` more forks, each two thinner, shorter twigs at an angle. */
+function twig(
+  s: ShapeBuilder,
+  from: V3,
+  dir: V3,
+  len: number,
+  r: number,
+  hex: number,
+  levels: number,
+  rnd: () => number,
+): void {
+  const to: V3 = [from[0] + dir[0] * len, from[1] + dir[1] * len, from[2] + dir[2] * len];
+  limb(s, from, to, r, r * 0.5, hex, 3);
+  if (levels <= 0) return;
+  for (let i = 0; i < 2; i++) {
+    const a = (i === 0 ? 1 : -1) * (0.5 + rnd() * 0.4);
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    // Turn about a horizontal axis perpendicular to the twig, then up a little (twigs reach for light).
+    const hx = -dir[2];
+    const hz = dir[0];
+    const hl = Math.hypot(hx, hz) || 1;
+    const ax = hx / hl;
+    const az = hz / hl;
+    const dot = 0;
+    let nx = dir[0] * ca + az * dir[1] * sa;
+    let ny = dir[1] * ca + (az * dir[0] - ax * dir[2]) * -sa + dot;
+    let nz = dir[2] * ca - ax * dir[1] * sa;
+    ny += 0.25;
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    nx /= nl;
+    ny /= nl;
+    nz /= nl;
+    twig(s, to, [nx, ny, nz], len * 0.68, r * 0.5, hex, levels - 1, rnd);
+  }
+}
+
+/**
+ * P4E: the limbs of a deciduous crown: a few boughs from the trunk's top to the lowest clumps (seen
+ * between them), and, as the crown thins, twig forks off every bough's end: by winter, branches.
+ */
+function boughs(
+  t: TreeBuilder,
+  top: V3,
+  targets: V3[],
+  bark: number,
+  r0: number,
+  thin: number,
+  rnd: () => number,
+  forks: number,
+): void {
+  const bare = 1 - thin;
+  for (const tg of targets) {
+    const to: V3 = [
+      top[0] + (tg[0] - top[0]) * 0.9,
+      top[1] + (tg[1] - top[1]) * 0.9,
+      top[2] + (tg[2] - top[2]) * 0.9,
+    ];
+    limb(t.s, top, to, r0, r0 * 0.45, bark, 5);
+    const dx = to[0] - top[0];
+    const dy = to[1] - top[1];
+    const dz = to[2] - top[2];
+    const dl = Math.hypot(dx, dy, dz) || 1;
+    const nFork = bare <= 0.01 ? 0 : Math.max(1, Math.round(forks * bare));
+    t.twigs(() => {
+      for (let i = 0; i < nFork; i++) {
+        const spread = (rnd() - 0.5) * 1.4;
+        const dir: V3 = [
+          dx / dl + Math.cos(spread) * 0.35,
+          (dy / dl) * 0.6 + 0.5,
+          dz / dl + Math.sin(spread) * 0.35,
+        ];
+        const l = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+        twig(
+          t.s,
+          to,
+          [dir[0] / l, dir[1] / l, dir[2] / l],
+          0.3 + rnd() * 0.12,
+          r0 * 0.4,
+          bark,
+          bare > 0.6 ? 1 : 0,
+          rnd,
+        );
+      }
+    });
+  }
+}
 
 export const oak: Kit = {
   id: 'oak',
@@ -454,71 +670,69 @@ export const oak: Kit = {
     const leaf = vary(palette.oakLeaf, rnd);
     const stage = stageOf(opts);
     const t = new TreeBuilder();
-    // The crown leans a touch to one side, different per variant (rolled before the level, so both
-    // levels lean the same way).
+    t.bake = false;
     const la = rnd() * Math.PI * 2;
-    const lx = Math.cos(la) * 0.05;
-    const lz = Math.sin(la) * 0.05;
-    const phase = rnd() * Math.PI * 2;
-    const shape = shapeOf(opts?.seed, stage);
-    const O = OAK_SHAPES[shape]!;
-    // V2B: the crown's blobs are rolled before the level, so both levels see the same clumps and
-    // tints (the far dome is painted with their mean).
-    const blobs: DabBlob[] = [];
-    if (stage === 0) blobs.push({ center: [0, 0.85, 0], radii: [0.26, 0.24, 0.26], color: leaf });
-    else {
-      blobs.push({ center: [lx, O.y, lz], radii: O.main, color: leaf });
-      if (stage >= 2) {
-        // Fuller: clumps around the main crown, each with its own tint, and one high on top, all
-        // overlapping. The mature oaks come in three shapes (round, broad and tall).
-        const ring = stage === 3 ? O.ring : 4;
-        for (let i = 0; i < ring; i++) {
-          const a = phase + (i / ring) * Math.PI * 2 + (rnd() - 0.5) * 0.6;
-          const r = O.reach + rnd() * 0.08;
-          const c = clumpColor(leaf, rnd);
-          const y = O.low + rnd() * O.spread;
-          const k = 0.9 + rnd() * 0.2;
-          blobs.push({
-            center: [lx + Math.cos(a) * r, y, lz + Math.sin(a) * r],
-            radii: [O.clump[0] * k, O.clump[1] * k, O.clump[2] * k],
-            color: c,
-          });
-        }
-        const top = vary(mixHex(leaf, palette.birchLeaf, 0.3), rnd);
-        blobs.push({ center: [lx * 2, O.topY, lz * 2], radii: O.top, color: top });
-      } else blobs.push({ center: [lx + 0.18, 0.9, lz], radii: [0.22, 0.2, 0.22], color: vary(leaf, rnd) });
-    }
-    const sky = 0.6;
-    if (opts?.lod === 'low') {
+    const lean: V3 = [Math.cos(la) * 0.05, 0, Math.sin(la) * 0.05];
+    rnd(); // (the old phase roll: keeps the variant seeds' other rolls where they were)
+    const S = OAK_SHAPES[shapeOf(opts?.seed, stage)]!;
+    const far = opts?.lod === 'low';
+    const thin = thinOf(opts);
+    const seed = opts?.seed ?? 7;
+    const lumps = crownLumps(rnd, S, lean, leaf, stage, far);
+    const crown = { c: [lean[0], S.y, lean[2]] as V3, r: S.R };
+    const trnd = seeded(seed * 13 + 5);
+    // Winter and autumn: clumps drop out in a fixed order and the rest shrink.
+    const kept = lumps.filter((l) => thin >= 1 || l.roll < Math.pow(thin, 0.7));
+    const shrink = 0.6 + 0.4 * thin;
+    const drawLumps = (detail: number): void => {
+      kept.forEach(({ spec, color, small }, i) => {
+        const k = shrink;
+        t.lump(
+          spec.c,
+          [spec.r[0] * k, spec.r[1] * k, spec.r[2] * k],
+          color,
+          seed * 7 + i,
+          crown,
+          small ? 0 : detail,
+          small ? 0.18 : detail ? 0.2 : 0.12,
+        );
+      });
+    };
+    if (far) {
       t.s.surface(SURFACE.timber);
       t.stick(0.1, 0.07, 0.66, palette.bark);
       t.s.surface(SURFACE.leaf);
-      // The near crown's whole outline: its clumps reach about 0.6 out and 1.4 up.
-      t.paintedDome([lx, O.domeY, lz], O.dome, meanBlobColor(blobs), sky, phase, rnd);
+      drawLumps(0);
+      if (thin < 0.3) {
+        // Bare, far: a few boughs standing in for the twigs.
+        t.s.surface(SURFACE.timber);
+        for (const l of lumps.slice(0, 4))
+          limb(
+            t.s,
+            [0, 0.62, 0],
+            [l.spec.c[0] * 0.9, l.spec.c[1] + l.spec.r[1] * 0.5, l.spec.c[2] * 0.9],
+            0.05,
+            0.02,
+            palette.bark,
+            3,
+          );
+      }
       return t.build(STAGE_SCALE[stage]!);
     }
     t.s.surface(SURFACE.timber);
     if (stage === 0) t.s.cylinder(0, 0, 0.05, 0.03, 0, 0.7, palette.bark, 4);
     else {
-      t.trunk(0.12, 0.66, palette.bark, 7, opts?.seed ?? 7);
-      // A low bough reaching out under the crown.
-      t.s.cylinder(0.05, 0, 0.035, 0.025, 0.42, 0.52, palette.bark, 3);
+      t.trunk(0.12, 0.66, palette.bark, 7, seed);
+      if (stage >= 2) {
+        const low = lumps
+          .map((l) => l.spec.c)
+          .sort((a, b) => a[1] - b[1])
+          .slice(0, stage === 3 ? 4 : 2);
+        boughs(t, [0, 0.62, 0], low, palette.bark, 0.05, thin, trnd, stage === 3 ? 2 : 1);
+      }
     }
     t.s.surface(SURFACE.leaf);
-    const heart: V3 = [lx, stage === 0 ? 0.85 : O.y, lz];
-    // P3C: the main clump's core round, the others cheap, which pays for the finer dabs.
-    t.core(blobs, 0.82, (opts?.seed ?? 7) + 1, 0.55, thinOf(opts), 1, 0);
-    t.dabs(toward(blobs, heart, 0.45), {
-      // P3C: more, smaller dabs (240 of 0.2, were 180 of 0.255): close up a crown is brushwork,
-      // not a lump of big flat facets; the core shows a little more between them, as depth.
-      count: [50, 100, 170, 240][stage]!,
-      size: 0.2 / Math.sqrt(STAGE_SCALE[stage]!),
-      tintSpread: 0.22,
-      skyLighten: sky,
-      gaps: 0.12,
-      thin: thinOf(opts),
-      seed: (opts?.seed ?? 7) * 3 + 1,
-    });
+    drawLumps(1);
     return t.build(STAGE_SCALE[stage]!);
   },
 };

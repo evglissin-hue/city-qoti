@@ -11,12 +11,12 @@ import { hash2 } from '../coords';
 import { createWorldEnv, FIRST_FRAME_RADIUS, nearOf, type WorldEnv } from '../env';
 import {
   addInstance,
-  createFoliageMaterial,
   emptyScatterChunk,
   ScatterField,
   type ScatterChunk,
   type ScatterKind,
 } from '../scatter';
+import { createCrownMaterial } from '../treeMaterial';
 import { SurfaceTiles, surfaceY } from '../surface';
 import { StepCache, thinStep } from '../thin';
 import type { LayerContext, RenderLayer } from './types';
@@ -237,7 +237,7 @@ export function treesLayer(): RenderLayer {
     init(c) {
       ctx = c;
       env = c.env ?? createWorldEnv(new PerspectiveCamera());
-      material = createFoliageMaterial(env);
+      material = createCrownMaterial(env);
       // The renderer sets `env.shown` on its first frame; until then the Mirror's calendar is the
       // best guess (a debug season pin swaps once on that frame).
       const cal = calendar(c.mirror.tick.value);
