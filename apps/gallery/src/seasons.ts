@@ -39,9 +39,9 @@ const COL = 2.2;
 const ROW = 2;
 
 /** The trees layer marks evergreens per vertex (`tkind` 1); the gallery does the same. */
-function withKind(g: BufferGeometry, pine: boolean): BufferGeometry {
+function withKind(g: BufferGeometry, pine: boolean, birch = false): BufferGeometry {
   const n = g.getAttribute('position').count;
-  g.setAttribute('tkind', new Float32BufferAttribute(new Float32Array(n).fill(pine ? 1 : 0), 1));
+  g.setAttribute('tkind', new Float32BufferAttribute(new Float32Array(n).fill(pine ? 1 : birch ? 2 : 0), 1));
   return g;
 }
 
