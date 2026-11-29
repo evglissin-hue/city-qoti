@@ -12,7 +12,7 @@ const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
 await page.goto(`http://localhost:${port}/?debug&fixture=grown&quality=medium&${look}`);
 await page.waitForFunction(() => window.__qoti?.grownInfo?.(), null, { timeout: 120000 });
 await page.waitForTimeout(8000);
-await page.addStyleTag({ content: '#ui-root, .hud, #root > *:not(canvas) { display: none !important }' });
+await page.addStyleTag({ content: '.game-ui { display: none !important; }' });
 const info = await page.evaluate(() => ({ g: window.__qoti.grownInfo(), f: window.__qoti.forestEdge() }));
 const c = [(info.g.box[0] + info.g.box[2]) / 2, (info.g.box[1] + info.g.box[3]) / 2];
 const shots = [
