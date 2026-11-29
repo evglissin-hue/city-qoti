@@ -392,7 +392,7 @@ function sum(pairs: [string, number][]): number {
   return pairs.reduce((n, [, q]) => n + q, 0);
 }
 
-function signTitle(b: BuildingView): string | null {
+export function signTitle(b: BuildingView): string | null {
   const sign = b.custom?.sign;
   return typeof sign === 'string' && sign.trim() ? sign.trim() : null;
 }

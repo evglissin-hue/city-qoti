@@ -128,6 +128,82 @@ async function focus(name) {
 if (mode === 'counts') {
   await q(() => window.__qoti.setLens('hearth'));
   for (const n of ['granary', 'tavern', 'cottage', 'site', 'workshop', 'resident', 'place']) await card(n);
+} else if (mode === 'peek') {
+  // Rest the pointer on a building, then on open ground; click bare ground with a card open.
+  await q(() => window.__qoti.setLens('hearth'));
+  await q((h) => window.__qoti.setHour(h), 11);
+  await focus('granary');
+  const where = await q((id) => {
+    const b = window.__qoti.mirror().buildings.get(id);
+    return window.__qoti.screenOf(b.x + 1, b.z + 1);
+  }, subjects.granary);
+  console.log('granary at', JSON.stringify(where));
+  await page.mouse.move(where.x - 40, where.y - 40);
+  await page.mouse.move(where.x, where.y);
+  await page.waitForTimeout(1500);
+  const peeked = await q(() => document.querySelector('[data-testid="peek-card"]')?.innerText ?? null);
+  console.log('peek over building:', JSON.stringify(peeked));
+  await page.screenshot({
+    path: `${out}/${prefix}-13-peek-building.jpg`,
+    type: 'jpeg',
+    quality: 82,
+    timeout: 240000,
+  });
+  // Open ground: nothing.
+  await page.mouse.move(60, 600);
+  await page.mouse.move(64, 604);
+  await page.waitForTimeout(1500);
+  console.log('peek over ground:', await q(() => !!document.querySelector('[data-testid="peek-card"]')));
+  // Open the card, then click bare ground: the card closes.
+  await q((s) => window.__qoti.select(s), selFor('granary', subjects.granary));
+  await page.waitForTimeout(1500);
+  console.log('card open:', await q(() => !!document.querySelector('[data-testid="building-inspector"]')));
+  await page.mouse.click(64, 604);
+  await page.waitForTimeout(800);
+  console.log(
+    'card after bare-ground click:',
+    await q(() => !!document.querySelector('[data-testid="building-inspector"]')),
+  );
+  console.log('tile card after click:', await q(() => !!document.querySelector('[data-testid="inspector"]')));
+} else if (mode === 'sizes') {
+  // The granary and the resident at 1250 and 1440 px, and at 120% interface size.
+  await q(() => window.__qoti.setLens('ledger'));
+  let n = 20;
+  for (const [w, scale] of [
+    [1250, 1],
+    [1440, 1],
+    [1366, 1.2],
+  ]) {
+    await page.setViewportSize({ width: w, height: 768 });
+    await q((s) => window.__qoti.setUiScale(s), scale);
+    for (const name of ['granary', 'resident']) {
+      await q((s) => window.__qoti.select(s), selFor(name, subjects[name]));
+      await page.waitForTimeout(6000);
+      const info = await q(() => {
+        const el = document.querySelector(
+          '[data-testid="building-inspector"],[data-testid="resident-inspector"]',
+        );
+        const r = el?.getBoundingClientRect();
+        return r
+          ? {
+              w: Math.round(r.width),
+              h: Math.round(r.height),
+              bottom: Math.round(r.bottom),
+              scrollH: el.scrollHeight,
+              clientH: el.clientHeight,
+            }
+          : null;
+      });
+      console.log(`${w}px x${scale} ${name}`, JSON.stringify(info));
+      n++;
+      await page.screenshot({
+        path: `${out}/${prefix}-${n}-${name}-${w}-x${scale}.jpg`,
+        type: 'jpeg',
+        quality: 82,
+        timeout: 240000,
+      });
+    }
+  }
 } else {
   let n = 0;
   for (const name of ['granary', 'resident', 'place']) {

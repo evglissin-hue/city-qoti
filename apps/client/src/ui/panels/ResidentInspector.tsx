@@ -91,19 +91,7 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
   const band = r.moodBand;
   const moodTone = band <= 1 ? 'trouble' : band === 2 ? 'quiet' : 'ok';
   const traits = r.traits.map((t) => content.traitById.get(t)?.name ?? t);
-  const moodTip = detail ? (
-    <>
-      {MOOD_LINE[band]}
-      {detail.moodLines.map((l) => (
-        <span key={l.label} class="tip-line">
-          {NEED_LABEL[l.label] ?? l.label} {l.value >= 0 ? '+' : ''}
-          {Math.round(l.value)}
-        </span>
-      ))}
-    </>
-  ) : (
-    MOOD_LINE[band]
-  );
+  const moodTip = MOOD_LINE[band];
   const tp = detail?.tierProgress;
   const shownNeeds = detail ? detail.needs.filter(([need, value]) => needShown(need, value)) : [];
 
@@ -336,14 +324,15 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
             })}
             {detail && (
               <ul class="mood-lines">
-                {detail.needs
-                  .filter(([need, value]) => needShown(need, value))
-                  .map(([need, value]) => (
-                    <li key={need}>
-                      <span>{NEED_LABEL[need] ?? need}</span>
-                      <b>{Math.round(value)}</b>
-                    </li>
-                  ))}
+                {detail.moodLines.map((l) => (
+                  <li key={l.label}>
+                    <span>{NEED_LABEL[l.label] ?? l.label}</span>
+                    <b class={l.value >= 0 ? 'plus' : 'minus'}>
+                      {l.value >= 0 ? '+' : ''}
+                      {Math.round(l.value)}
+                    </b>
+                  </li>
+                ))}
               </ul>
             )}
           </More>

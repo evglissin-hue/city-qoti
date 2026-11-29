@@ -63,14 +63,17 @@ test('a cider followed from the orchard to the folk who drank it, its route on t
     await page.evaluate((h) => window.__qoti.setHour(h), hour);
     for (const lens of LENSES) {
       await page.getByTestId(`lens-${lens}`).click();
+      await page.evaluate(() => window.__qoti.select(null));
       await page.evaluate((id) => window.__qoti.select({ kind: 'building', id }), press);
       const thread = page.getByTestId('thread');
       await expect(thread).toContainText('This cider: fruit from');
       await expect(thread).toContainText('pressed here');
       await expect(thread).toContainText(`mugs drunk at ${placeName}`);
       await expect(thread).toContainText(/taken home by \d+ households/);
-      // Its names are links; the route is drawn while the inspector is open.
-      await expect(thread.getByRole('button')).toHaveCount(3);
+      // P4A: its names are chips that open them; the route is drawn only when asked for.
+      await expect(thread.locator('button.thread-chip')).toHaveCount(3);
+      expect(await page.evaluate(() => window.__qoti.groundHighlight())).not.toBe('thread');
+      await thread.getByTestId('thread-route').click();
       await expect.poll(() => page.evaluate(() => window.__qoti.groundHighlight())).toBe('thread');
       await shot(page, `thread-press-${lens}-${light}`);
     }

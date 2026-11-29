@@ -498,7 +498,14 @@ export function PlaceCard({
 
       <Thread session={session} subject={{ kind: 'place', id: p.id }} routeWhen="hover" />
 
-      <GlyphRow glyph="charm" tip={<span data-testid="place-draw-sum">{sum}</span>}>
+      <GlyphRow
+        glyph="charm"
+        tip={
+          <>
+            Its draw: <span data-testid="place-draw-sum">{sum}</span>
+          </>
+        }
+      >
         <MiniBar value={p.draw / 100} tone="ochre" testid="place-draw" />
         <Count n={p.draw} of={100} />
       </GlyphRow>

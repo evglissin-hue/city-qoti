@@ -10,7 +10,7 @@ import { Glyph } from './icons';
 import { MOOD_WORD } from './hamlet';
 import { placeName } from './format';
 import { Portrait } from './Portrait';
-import { buildingStatus } from './panels/BuildingInspector';
+import { buildingStatus, signTitle } from './panels/BuildingInspector';
 import { chipWords, kindGlyph } from './panels/cardWords';
 import { Count, GlyphRow, HandFigs, MiniBar, Pips, StatusChip } from './panels/parts';
 import { clearPeek, peek } from './peekState';
@@ -81,7 +81,7 @@ function BuildingPeek({ session, id }: { session: Session; id: number }) {
     <>
       <div class="peek-head">
         <Glyph id={kindGlyph(def, b.trade)} class="head-icon" />
-        <b>{placeName(b)}</b>
+        <b>{signTitle(b) ?? placeName(b)}</b>
         {level !== undefined && <Pips on={level} max={3} />}
       </div>
       {read && <StatusChip tone={read.tone} text={read.text} />}

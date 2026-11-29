@@ -26,6 +26,8 @@ const SHORT: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/^resting: no fields/i, 'No fields'],
   [/^resting till spring/i, 'Resting'],
   [/^resting: no ([a-z]+(?: [a-z]+)?)(?: this season|;|,|\.|$)/i, (m) => `Needs ${m[1]!.toLowerCase()}`],
+  [/^waiting for a builder/i, 'Needs builders'],
+  [/^waiting for (?:\d+ )?(?:more )?([a-z]+(?: [a-z]+)?)(?=[.;:]|$)/i, (m) => `Needs ${m[1]!.toLowerCase()}`],
   [/^waiting at the edge of an evening street/i, 'Waits till 21:00'],
   [/^waiting till 21:00/i, 'Waits till 21:00'],
 ];
