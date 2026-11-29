@@ -28,8 +28,8 @@ describe('residents', () => {
         expect(g.getAttribute('rig').count, sp).toBe(g.getAttribute('position').count);
         expect(g.boundingBox!.min.y, sp).toBeGreaterThanOrEqual(-0.001);
       }
-      // P4F: smooth bodies with legs, hands and faces: under 700 with a hat, simple under 160.
-      expect(tris(full), sp).toBeLessThan(680);
+      // P4F: smooth bodies with legs, hands and faces: under 900 with a hat, simple under 160.
+      expect(tris(full), sp).toBeLessThan(900);
       expect(tris(simple), sp).toBeLessThan(160);
       expect(tris(dot), sp).toBeLessThanOrEqual(16);
       // About 0.3 tile tall, more with ears and tails.

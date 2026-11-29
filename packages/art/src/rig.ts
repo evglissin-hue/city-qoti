@@ -186,7 +186,7 @@ export class RigBuilder {
     bottom = Math.PI,
   ): this {
     seg = this.slices(seg);
-    rings = this.slices(rings, 1);
+    rings = this.slices(rings, 1, true);
     this.normalAt = (p) => {
       const x = (p[0] - c[0]) / (r[0] * r[0]);
       const y = (p[1] - c[1]) / (r[1] * r[1]);
@@ -223,8 +223,12 @@ export class RigBuilder {
     return this;
   }
 
-  private slices(n: number, min = 3): number {
-    return this.segScale >= 1 ? n : Math.max(min, Math.round(n * this.segScale));
+  /** P4F: a floor for the slices of everything added after it is set (rounder hats and hems). */
+  segMin = 0;
+
+  private slices(n: number, min = 3, ring = false): number {
+    if (this.segScale >= 1) return ring ? n : Math.max(n, this.segMin);
+    return Math.max(min, Math.round(n * this.segScale));
   }
 
   /**

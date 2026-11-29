@@ -93,8 +93,8 @@ describe('art kits', () => {
           }
         }
       } else if (kit.kind === 'decor') {
-        // P4F: the resident kit is a full figure with legs, hands and a face (under 700).
-        expect(tris(kit.id, {}), kit.id).toBeLessThan(kit.id === 'resident' ? 700 : 400);
+        // P4F: the resident kit is a full figure with legs, hands and a face (under 900).
+        expect(tris(kit.id, {}), kit.id).toBeLessThan(kit.id === 'resident' ? 900 : 400);
       } else if (kit.kind === 'vehicle' || kit.kind === 'animal') {
         // Drawn by the dozen as moving parts; the assembled kit is for portraits.
         expect(tris(kit.id, {}), kit.id).toBeLessThan(kit.kind === 'vehicle' ? 2400 : 900);

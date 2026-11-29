@@ -202,6 +202,8 @@ const HEAD_C: V3 = [0, 0.215, 0.004];
 const HEAD_R: V3 = [0.058, 0.052, 0.054];
 
 /** The torso's rings from the neck down (y, x radius, z radius): round shoulders, a waist, a rounded seat. */
+/** The torso's slices, shared by everything that wraps it. */
+const TORSO_SEG = 12;
 const TORSO_ROWS: LatheRow[] = [
   { y: 0.17, rx: 0.018, rz: 0.017 },
   { y: 0.16, rx: 0.034, rz: 0.03 },
@@ -289,8 +291,8 @@ function ellipsoidRows(c: V3, r: V3, rings: number): LatheRow[] {
 /** The head: smooth fur with soft species markings. */
 function head(b: RigBuilder, sp: SpeciesId, simple = false): void {
   b.lathe({
-    rows: ellipsoidRows(HEAD_C, HEAD_R, simple ? 3 : 6),
-    seg: simple ? 7 : 14,
+    rows: ellipsoidRows(HEAD_C, HEAD_R, simple ? 3 : 7),
+    seg: simple ? 7 : 16,
     cz: HEAD_C[2],
     rig: RIG.head,
     ...(simple ? { face: () => ({ ...fur, rig: RIG.head }) } : { tint: headTint(sp) }),
@@ -340,7 +342,7 @@ function face(b: RigBuilder, sp: SpeciesId): void {
   const mz = 0.036 + len * 0.6;
   const mr: V3 = [0.025 * w, 0.019, len * 0.8 + 0.006];
   b.ellipsoid([0, 0.196, mz], mr, 8, 3, () => onRig(furLight, H));
-  b.nub([0, 0.2, mz + mr[2] * 0.95], [0.0105, 0.0085, 0.0075], fixed(art.nose, H));
+  b.ellipsoid([0, 0.2, mz + mr[2] * 0.97], [0.0066, 0.0058, 0.0056], 6, 3, () => fixed(art.nose, H));
   // A tiny smile under the muzzle.
   const my = 0.1845;
   const mouth = (x: number, y: number): V3 => {
@@ -398,16 +400,17 @@ function face(b: RigBuilder, sp: SpeciesId): void {
   }
 }
 
-/** Two arms (a sleeve on the upper arm, a mitten at the end) and two legs with shoes. */
+/** Two arms (a sleeve on the upper arm, a mitten paw at the end) and two legs with shoes. */
 function limbs(b: RigBuilder, sp: SpeciesId, simple = false): void {
-  const sock = SPECIES_ART[sp].socks;
   const SHOE = 0x56402f;
+  const sock = SPECIES_ART[sp].socks;
   for (const s of [1, -1]) {
     const arm = s > 0 ? RIG.armL : RIG.armR;
     const leg = s > 0 ? RIG.legL : RIG.legR;
-    const bare = sock !== null ? fixed(sock, arm) : onRig(fur, arm);
-    const legCh = sock !== null ? fixed(sock, leg) : onRig(fur, leg);
-    const shoeCh = fixed(sock ?? SHOE, leg);
+    // Paws and lower legs are the fur a shade darker, never black.
+    const paw: Channel = { ...fur, shade: 0.78, rig: arm };
+    const legCh: Channel = { ...fur, shade: sock !== null ? 0.62 : 1, rig: leg };
+    const shoeCh = fixed(SHOE, leg);
     if (simple) {
       b.lathe({
         rows: [
@@ -431,22 +434,23 @@ function limbs(b: RigBuilder, sp: SpeciesId, simple = false): void {
       });
       continue;
     }
-    // The arm hangs from the shoulder: sleeve, forearm, mitten.
+    // A tapered capsule: rounded shoulder, sleeve, forearm, a round paw.
     b.lathe({
       rows: [
-        { y: 0.16, rx: 0, rz: 0 },
+        { y: 0.161, rx: 0, rz: 0 },
         { y: 0.15, rx: 0.0175, rz: 0.0175 },
         { y: 0.128, rx: 0.0165, rz: 0.0165 },
-        { y: 0.104, rx: 0.0125, rz: 0.0125 },
-        { y: 0.089, rx: 0.0148, rz: 0.0125 },
-        { y: 0.075, rx: 0.0105, rz: 0.0095 },
-        { y: 0.068, rx: 0, rz: 0 },
+        { y: 0.106, rx: 0.0135, rz: 0.0135 },
+        { y: 0.085, rx: 0.0155, rz: 0.0145 },
+        { y: 0.073, rx: 0.0118, rz: 0.0112 },
+        { y: 0.064, rx: 0, rz: 0 },
       ],
-      seg: 5,
+      seg: 7,
       cx: 0.069 * s,
       cz: 0.004,
       rig: arm,
-      face: (i) => (i <= 1 ? { ...cloth, shade: i === 1 ? 0.86 : 1, rig: arm } : bare),
+      face: (i) =>
+        i <= 2 ? { ...cloth, shade: i === 2 ? 0.9 : 1, rig: arm } : i <= 4 ? { ...fur, rig: arm } : paw,
     });
     // The leg and its shoe.
     b.lathe({
@@ -460,7 +464,7 @@ function limbs(b: RigBuilder, sp: SpeciesId, simple = false): void {
       rig: leg,
       face: () => legCh,
     });
-    b.ellipsoid([0.03 * s, 0.0127, 0.012], [0.0185, 0.0125, 0.0285], 6, 2, () => shoeCh);
+    b.ellipsoid([0.03 * s, 0.0127, 0.012], [0.0185, 0.0125, 0.0285], 7, 2, () => shoeCh);
   }
 }
 
@@ -480,12 +484,12 @@ function torso(b: RigBuilder, sp: SpeciesId, simple = false): void {
   }
   b.lathe({
     rows: TORSO_ROWS,
-    seg: 10,
+    seg: TORSO_SEG,
     face: (i, _j, ang) => {
       // A vest from the shoulders to the waist with a V of light chest fur at the neck; below it
       // the round tummy in fur, a hem band between them.
       if (i === 0 || i >= 7) return undefined;
-      const front = Math.abs(ang) < 0.4;
+      const front = Math.abs(ang) < 0.35;
       if (i <= 2 && front && lightFront) return furLight;
       if (i === 6) return { ...cloth, shade: 0.8 };
       return cloth;
@@ -706,22 +710,12 @@ function apron(b: RigBuilder): void {
     const [rx, rz] = torsoAt(y);
     return { y, rx: rx + add, rz: rz + add };
   };
-  const rows = [
-    wrap(0.15, 0.0035),
-    wrap(0.128, 0.0035),
-    wrap(0.1, 0.0035),
-    wrap(0.078, 0.014),
-    wrap(0.054, 0.03),
-    wrap(0.038, 0.038),
-  ];
+  const flare = (y: number): number => 0.0035 + 0.036 * Math.pow(Math.max(0, (0.1 - y) / 0.064), 1.5);
+  const rows = [0.15, 0.128, 0.1, 0.087, 0.074, 0.062, 0.05, 0.04, 0.036].map((y) => wrap(y, flare(y)));
   b.lathe({
     rows,
-    seg: 10,
-    face: (i, _j, a) => {
-      const ang = Math.abs(a);
-      if (ang > (i < 2 ? 0.5 : 0.95)) return null;
-      return i === 4 ? { ...cloth, shade: 0.78 } : cloth;
-    },
+    seg: TORSO_SEG,
+    face: (i, _j, a) => (Math.abs(a) > (i < 2 ? 0.5 : 0.95) ? null : cloth),
   });
   // The waist tie's bow at the back.
   b.nub([0, 0.098, -0.056], [0.016, 0.008, 0.006], cloth);
@@ -734,7 +728,7 @@ function scarf(b: RigBuilder): void {
       { y: 0.166, rx: 0.046, rz: 0.041 },
       { y: 0.154, rx: 0.062, rz: 0.05 },
     ],
-    seg: 10,
+    seg: TORSO_SEG,
     face: (i) => (i === 1 ? { ...cloth, shade: 0.9 } : cloth),
   });
   b.box(0.018, 0.098, 0.04, 0.042, 0.158, 0.054, cloth);
@@ -1163,7 +1157,7 @@ function lute(b: RigBuilder): void {
 function shawl(b: RigBuilder): void {
   b.lathe({
     rows: torsoShell(0.162, 0.122, 3, 0.006),
-    seg: 10,
+    seg: TORSO_SEG,
     face: (i) => (i === 2 ? { ...cloth, shade: 0.88 } : cloth),
   });
   b.nub([0, 0.118, torsoAt(0.122)[1] + 0.008], [0.02, 0.02, 0.008], fixed(palette.mustard));
@@ -1190,17 +1184,14 @@ function sling(b: RigBuilder): void {
 
 /** C4P: a skirt flaring from the waist, so a vest becomes a dress. */
 function skirt(b: RigBuilder): void {
+  // A smooth flare from the waist to a round hem, 16 slices so the hem reads round.
   const [rx, rz] = torsoAt(0.094);
-  b.lathe({
-    rows: [
-      { y: 0.094, rx: rx + 0.003, rz: rz + 0.003 },
-      { y: 0.074, rx: 0.07, rz: 0.064 },
-      { y: 0.05, rx: 0.088, rz: 0.08 },
-      { y: 0.034, rx: 0.094, rz: 0.086 },
-    ],
-    seg: 10,
-    face: (i) => (i === 2 ? { ...cloth, shade: 0.72 } : cloth),
+  const rows = [0.094, 0.082, 0.07, 0.058, 0.046, 0.038, 0.034].map((y) => {
+    const u = (0.094 - y) / 0.06;
+    const k = Math.pow(u, 1.4);
+    return { y, rx: rx + 0.003 + (0.094 - rx - 0.003) * k, rz: rz + 0.003 + (0.086 - rz - 0.003) * k };
   });
+  b.lathe({ rows, seg: 16, face: () => cloth });
 }
 
 /** C4P: overalls: trousers over the tummy, a bib in front and straps over the shoulders. */
@@ -1208,12 +1199,12 @@ function overalls(b: RigBuilder): void {
   // Trousers over the seat and a bib on the torso, trouser legs on the legs, straps over the shoulders.
   b.lathe({
     rows: [...torsoShell(0.104, 0.066, 2, 0.0025), { y: 0.059, rx: 0, rz: 0 }],
-    seg: 10,
+    seg: TORSO_SEG,
     face: () => cloth,
   });
   b.lathe({
     rows: torsoShell(0.14, 0.104, 2, 0.003),
-    seg: 10,
+    seg: TORSO_SEG,
     face: (_i, _j, ang) => (Math.abs(ang) < 0.45 ? cloth : null),
   });
   for (const s of [1, -1]) {
@@ -1252,7 +1243,7 @@ function kerchief(b: RigBuilder): void {
       { y: 0.165, rx: 0.04, rz: 0.036 },
       { y: 0.157, rx: 0.056, rz: 0.046 },
     ],
-    seg: 10,
+    seg: TORSO_SEG,
     face: () => cloth,
   });
   b.tri([-0.03, 0.158, 0.047], [0.03, 0.158, 0.047], [0, 0.126, 0.054], cloth, [0, 0.2, 1]);
@@ -1274,6 +1265,7 @@ export function extraGeometry(kind: ExtraKind, detail: ResidentDetail = 'full'):
     b.baseRig = RIG.head;
   // The simple level of detail (far folk) keeps the silhouette with half the slices.
   if (detail !== 'full') b.segScale = 0.5;
+  else if (kind.startsWith('hat:') || kind === 'hood') b.segMin = 12;
   if (kind === 'apron') apron(b);
   else if (kind === 'bow') bow(b);
   else if (kind === 'kerchief') kerchief(b);
