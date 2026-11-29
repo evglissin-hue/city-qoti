@@ -69,14 +69,18 @@ if (scenes.includes('probe') || scenes.includes('grown')) {
     return { tick: m.tick.value, n: m.buildings.size, rows };
   });
   console.log(JSON.stringify(info));
+  const cpu = [];
+  for (let i = 0; i < 5; i++) cpu.push(await page.evaluate(() => window.__qoti.layerCpu('overlays', 400)));
+  console.log('overlays cpu ms/frame', cpu.map((x) => x.toFixed(4)).join(' '));
   if (scenes.includes('grown')) {
     const hours = Number(process.env.QOTI_WAIT ?? 0);
     if (hours > 0) {
       // Run the sim on (fast) so lasting troubles have held long enough to show.
+      const start = info.tick;
       await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 3 }));
       await page.waitForFunction(
-        (h) => window.__qoti.mirror().tick.value >= h * 200 + (window.__t0 ?? 0),
-        hours,
+        (t) => window.__qoti.mirror().tick.value >= t,
+        start + hours * 200,
         { timeout: 600000 },
       );
       await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 0 }));
