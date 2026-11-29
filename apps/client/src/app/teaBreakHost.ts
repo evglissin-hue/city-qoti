@@ -17,6 +17,7 @@ import {
   type TeaBreakPlan,
   waitingOnPlayer,
 } from '../input/teaBreak';
+import { isQuiet } from '../ui/cards';
 import { measureState } from '../ui/panels/Measure';
 import { loadSettings } from '../ui/settings';
 import { DEBUG } from './debug';
@@ -88,13 +89,14 @@ export class TeaBreakHost {
       ['selection', ui.selection.value !== null],
       ['panel', ui.panel.value !== null],
       ['dialog', ui.dialog.value !== null],
-      ['letter', ui.letter.value !== null],
-      ['storyLetter', ui.storyLetter.value !== null],
-      ['almanac', ui.almanac.value !== null],
+      // P4B: post waiting quietly in the pile is not a card on show, so it does not hold a break back.
+      ['letter', ui.letter.value !== null && !isQuiet(this.session, 'away')],
+      ['storyLetter', ui.storyLetter.value !== null && !isQuiet(this.session, 'story-letter')],
+      ['almanac', ui.almanac.value !== null && !isQuiet(this.session, 'season-card')],
       ['raidCard', ui.raidCard.value !== null],
-      ['festivalCard', ui.festivalCard.value !== null],
-      ['edition', ui.edition.value !== null],
-      ['chapter', ui.chapter.value],
+      ['festivalCard', ui.festivalCard.value !== null && !isQuiet(this.session, 'festival-result')],
+      ['edition', ui.edition.value !== null && !isQuiet(this.session, 'edition')],
+      ['chapter', ui.chapter.value && !isQuiet(this.session, 'chapter')],
       ['settingsOpen', ui.settingsOpen.value],
       ['inviteOpen', ui.inviteOpen.value],
       ['helpOpen', ui.helpOpen.value],

@@ -76,11 +76,13 @@ await q(() => {
     const ac = document.querySelector('[data-testid="alerts"] .alert-count');
     if (ac) log.feedCounts.push(Number(ac.textContent));
     document.querySelectorAll('[data-testid^="pile-item-"]').forEach((el) => {
-      const k = el.getAttribute('data-testid');
+      const k = `${el.getAttribute('data-testid')}@day${Math.floor((tick + 1200) / 4800)}`;
       if (!seen.has(k)) {
         seen.add(k);
         log.pile.push({ key: k, tick });
       }
+      const n = Number(el.closest('.post-pile')?.getAttribute('data-count') ?? 0);
+      log.pileMax = Math.max(log.pileMax ?? 0, n);
     });
   }, 100);
 });
@@ -150,6 +152,7 @@ const md = [
   `- Esc presses to clear them: ${closes}`,
   `- Toasts: ${log.toasts.length}${log.toasts.length ? ' (' + log.toasts.map((t) => JSON.stringify(t.text.slice(0, 60))).join('; ') + ')' : ''}`,
   `- Distinct feed rows shown: ${log.feed.length}; feed count in the header ranged ${Math.min(...log.feedCounts, 0)} to ${Math.max(0, ...log.feedCounts)}; rows unfolded at 17:00: ${rowsAtDay}, heights in px: ${rowHeights.join(', ') || 'none'}`,
+  `- Largest pile at once: ${log.pileMax ?? 0}`,
   `- Post pile entries seen: ${log.pile.length}${log.pile.length ? ' (' + log.pile.map((p) => p.key).join('; ') + ')' : ''}`,
   '',
   '## Feed rows, in order of first showing',

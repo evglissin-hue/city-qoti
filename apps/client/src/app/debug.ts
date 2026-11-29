@@ -38,6 +38,16 @@ import { startLampSequence, type LampSequence, type LampSequenceOptions } from '
 import { layerTriangles, runPerf, type PerfOptions } from './perf';
 import type { Session } from './session';
 import { lamplitHour, lampOverride } from '../ui/cards';
+
+/** P4B: the UiState signal behind each post card, for `setUi`. */
+const CARD_SIGNAL: Record<string, string> = {
+  away: 'letter',
+  chapter: 'chapter',
+  edition: 'edition',
+  'festival-result': 'festivalCard',
+  'season-card': 'almanac',
+  'story-letter': 'storyLetter',
+};
 import { topGroundLayer } from '../ui/groundHighlight';
 
 export interface GoldenScript {
@@ -408,6 +418,13 @@ export function installDebugHook(getSession: () => Session | null): void {
       const session = s();
       const sig = session?.ui[name as keyof Session['ui']] as { value: unknown } | undefined;
       if (sig && 'value' in sig) sig.value = value;
+      // P4B: a card set from here is one the tester asked for, so it opens rather than waiting in the pile.
+      if (session && session.ui.quiet.value.size > 0) {
+        const quiet = new Map(session.ui.quiet.value);
+        for (const panel of ['away', 'chapter', 'edition', 'festival-result', 'season-card', 'story-letter'])
+          if (CARD_SIGNAL[panel] === name) quiet.delete(panel);
+        session.ui.quiet.value = quiet;
+      }
     },
     lots: () => [...(s()?.mirror.lots.values() ?? [])],
     zoneAt: (x: number, z: number) => s()?.mirror.layers.zone[z * MAP_SIZE + x] ?? 0,

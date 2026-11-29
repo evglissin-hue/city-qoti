@@ -2,9 +2,10 @@
 // P4B: quiet news. Nothing interrupts play but a rank-up and a raid; everything else that arrives waits
 // in one corner pile. The pile, the edition rule, Esc and backdrop clicks, and the gap pins.
 import { TICKS_PER_DAY, TICKS_PER_HOUR, type EveningView } from '@qoti/sim';
-import { h } from 'preact';
+import { h, type FunctionComponent } from 'preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeAlmanac, fileAll, seasonsAfterUpdate, seasonsEscape, showAlmanac } from '../app/seasonsHook';
+import type { Session } from '../app/session';
 import type { MirrorChange } from '../state/mirror';
 import {
   CARDS,
@@ -247,7 +248,7 @@ describe('a click on the backdrop closes every card', () => {
   it('the away letter, a story letter, the rank-up, a festival result and a season page', async () => {
     const { session } = mockVillageSession();
     const ui = session.ui;
-    const cases: [string, () => void, () => unknown, Parameters<typeof h>[0]][] = [
+    const cases: [string, () => void, () => unknown, FunctionComponent<{ session: Session }>][] = [
       [
         'away',
         () => (ui.letter.value = { days: 1, stats: [], entries: [], notes: [], seat: 0 } as never),
@@ -272,7 +273,7 @@ describe('a click on the backdrop closes every card', () => {
     ];
     for (const [name, open, read, Panel] of cases) {
       open();
-      view = await mount(h(Panel as never, { session }));
+      view = await mount(h(Panel, { session }));
       expect(backdrop(view), name).toBeTruthy();
       await view.click(backdrop(view));
       expect(read(), name).toBeFalsy();
