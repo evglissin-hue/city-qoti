@@ -95,18 +95,17 @@ describe('music director with the valley context', () => {
     }
   });
 
-  it('plays the festival style while one is on, except in the morning and in winter', () => {
+  it('plays the festival style while one is on, in every season, except in the morning', () => {
     const f = ctx({ festival: true });
-    for (const season of [0, 1, 2]) {
+    for (const season of [0, 1, 2, 3]) {
       expect(styleFor(14, season, f).id).toBe('festival');
       expect(styleFor(19, season, f).id).toBe('festival');
       expect(styleFor(7, season, f).id).not.toBe('festival');
       // Festivals run to 22:00, past the evening: the dance plays on into the night.
       expect(styleFor(21.5, season, f).id).toBe('festival');
-      expect(styleFor(23, season).id).toBe('night');
+      expect(styleFor(23, season).id).toBe(season === 3 ? 'waltz' : 'night');
     }
-    expect(styleFor(14, 3, f).id).toBe('waltz');
-    expect(styleFor(19, 3, f).id).toBe('waltz');
+    expect(styleFor(14, 3).id).toBe('waltz');
   });
 
   it('lists the new styles with their grooves', () => {
@@ -114,8 +113,9 @@ describe('music director with the valley context', () => {
     expect(bossa.comp).toEqual({ inst: 'guitar', pattern: 'bossa' });
     expect(bossa.drums).toBe('bossa');
     const festival = STYLES.find((s) => s.id === 'festival')!;
-    expect(festival.mode).toBe('minor');
-    expect(festival.bass?.pattern).toBe('funk');
+    // P4G: a village dance (bright, in three beats to the bar of a jig), not the old minor funk.
+    expect(festival.mode).toBe('major');
+    expect(festival.meter).toBe(3);
     expect(STYLES.find((s) => s.id === 'waltz')!.comp.pattern).toBe('jazzwaltz');
     expect(new Set(STYLES.map((s) => s.id)).size).toBe(STYLES.length);
   });
@@ -216,14 +216,14 @@ describe('composer', () => {
         const a = compose(choice);
         expect(compose(choice)).toEqual(a);
         expect(a.seconds).toBeGreaterThan(45);
-        expect(a.seconds).toBeLessThan(150);
+        expect(a.seconds).toBeLessThan(style.id === 'festival' ? 200 : 150);
         for (const n of a.notes) {
           expect(n.time).toBeGreaterThanOrEqual(0);
           expect(n.time).toBeLessThan(a.seconds);
           expect(n.dur).toBeGreaterThan(0);
           expect(n.vel).toBeGreaterThan(0);
           expect(n.vel).toBeLessThanOrEqual(1);
-          if (n.voice !== 'drums') {
+          if (n.voice !== 'drums' && n.voice !== 'crowd') {
             expect(n.midi).toBeGreaterThanOrEqual(28);
             expect(n.midi).toBeLessThanOrEqual(100);
           }
@@ -233,7 +233,8 @@ describe('composer', () => {
   });
 
   it('keeps the melody in the key or its chords, mostly stepwise, and ends at home', () => {
-    for (const style of STYLES) {
+    // (The festival set has its own checks in festival.test.ts.)
+    for (const style of STYLES.filter((x) => x.id !== 'festival')) {
       const scale = style.mode === 'major' ? [0, 2, 4, 5, 7, 9, 11] : [0, 2, 3, 5, 7, 8, 10, 11];
       // Borrowed and chromatic chords (a Lydian II, a backdoor bVII) lend the tune their tones.
       const symbols = [style.a.open, style.a.close, style.b.open, style.b.close].flat(2).flat() as string[];
@@ -268,7 +269,7 @@ describe('composer', () => {
   });
 
   it('brings the theme back: the last A is the first A again', () => {
-    for (const style of STYLES) {
+    for (const style of STYLES.filter((x) => x.id !== 'festival')) {
       const p = compose({ style, seed: 5, key: 48 });
       const spb = 60 / p.tempo;
       // A player's looseness may put a note a few milliseconds early.
