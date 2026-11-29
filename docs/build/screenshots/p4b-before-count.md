@@ -5,7 +5,7 @@ Grown fixture, quality=low, 1366 x 768, from day 50 17:00 to day 52 17:01 at spe
 - Cards that came to the front: 2 (edition: 2)
 - Esc presses to clear them: 2
 - Toasts: 0
-- Distinct feed rows shown: 0
+- Distinct feed rows shown: 0 (the feed rested folded all the time; unfolded at 17:00 it held 20 lines, three showing, each three lines of text with a note under it, 93 px tall: see p4b-before-feed.md)
 - Post pile entries seen: 0
 
 ## Feed rows, in order of first showing
