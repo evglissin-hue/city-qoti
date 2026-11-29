@@ -237,6 +237,13 @@ export class Renderer implements RenderApi {
   private readonly target = new Vector3();
   private readonly raycaster = new Raycaster();
   private readonly ndc = new Vector2();
+  /**
+   * P4 (smoothness): the canvas's client rect, measured once and dropped on a resize. The world's
+   * labels (gap pins, blueprints, partners' names) project every frame after writing their own
+   * transforms, so measuring the canvas each time forced a full page layout per label per frame.
+   */
+  private canvasRect: DOMRect | null = null;
+  private readonly projected = new Vector3();
   private needsRender = true;
   private raf = 0;
   private last = performance.now();
@@ -394,6 +401,7 @@ export class Renderer implements RenderApi {
   }
 
   private resize(): void {
+    this.canvasRect = null;
     const w = this.container.clientWidth || 1;
     const h = this.container.clientHeight || 1;
     this.camera.aspect = w / h;
@@ -1038,8 +1046,13 @@ export class Renderer implements RenderApi {
     cam.layers.enable(MOVING_LAYER);
   }
 
+  /** The canvas's client rect, measured at most once between resizes (see `canvasRect`). */
+  private rect(): DOMRect {
+    return (this.canvasRect ??= this.three.domElement.getBoundingClientRect());
+  }
+
   private ray(clientX: number, clientY: number): boolean {
-    const rect = this.three.domElement.getBoundingClientRect();
+    const rect = this.rect();
     if (rect.width === 0 || rect.height === 0) return false;
     this.ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(this.ndc, this.camera);
@@ -1578,9 +1591,9 @@ export class Renderer implements RenderApi {
   }
 
   project(x: number, y: number, z: number): { x: number; y: number; onScreen: boolean } | null {
-    const rect = this.three.domElement.getBoundingClientRect();
+    const rect = this.rect();
     if (rect.width === 0 || rect.height === 0) return null;
-    const p = new Vector3(x, y, z).project(this.camera);
+    const p = this.projected.set(x, y, z).project(this.camera);
     const behind = p.z > 1 || p.z < -1;
     const onScreen = !behind && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1;
     // Behind the camera the projection flips; mirror it so off-screen arrows point the right way.
@@ -1593,7 +1606,7 @@ export class Renderer implements RenderApi {
   screenOf(x: number, z: number): { x: number; y: number } | null {
     const p = new Vector3(x + 0.5, levelY(this.mirror.height(x, z)), z + 0.5).project(this.camera);
     if (p.z > 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1) return null;
-    const rect = this.three.domElement.getBoundingClientRect();
+    const rect = this.rect();
     return { x: rect.left + ((p.x + 1) / 2) * rect.width, y: rect.top + ((1 - p.y) / 2) * rect.height };
   }
 
@@ -1605,7 +1618,7 @@ export class Renderer implements RenderApi {
       this.camera,
     );
     if (p.z > 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1) return null;
-    const rect = this.three.domElement.getBoundingClientRect();
+    const rect = this.rect();
     return { x: rect.left + ((p.x + 1) / 2) * rect.width, y: rect.top + ((1 - p.y) / 2) * rect.height };
   }
 
