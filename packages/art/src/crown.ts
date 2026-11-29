@@ -163,3 +163,65 @@ export function scatterClumps(
     out.push({ c: [c[0], c[1] + R[1] * 0.62, c[2]], r: [size[0] * 0.95, size[1] * 0.95, size[2] * 0.95] });
   return out;
 }
+
+export interface Shell {
+  /** One point per `ico(detail)` vertex, on the crown's single lobed surface. */
+  pts: V3[];
+  /** The surface's own normal at each (from the blended field's gradient). */
+  normals: V3[];
+}
+
+/**
+ * P4E: one continuous crown surface. The crown is the smooth union of its lobes (ellipsoids): the
+ * field is the soft minimum of each lobe's distance (`blend`: higher is sharper creases), and each
+ * vertex of a unit icosphere (`ico(detail)`) from the crown's center `c` is pushed out to where
+ * that field crosses zero, plus a little noise (`amp`). Lobes merge with rounded creases: a lumpy,
+ * billowy outline on one smooth surface, with no shells passing through each other.
+ */
+export function lobedShell(
+  lobes: readonly ClumpSpec[],
+  c: V3,
+  seed: number,
+  detail: number,
+  blend = 16,
+  amp = 0.04,
+): Shell {
+  const field = (x: number, y: number, z: number): number => {
+    let sum = 0;
+    for (const l of lobes) {
+      const k = Math.min(l.r[0], l.r[1], l.r[2]);
+      const d = (Math.hypot((x - l.c[0]) / l.r[0], (y - l.c[1]) / l.r[1], (z - l.c[2]) / l.r[2]) - 1) * k;
+      sum += Math.exp(-blend * d);
+    }
+    return -Math.log(sum + 1e-12) / blend;
+  };
+  let reach = 0.1;
+  for (const l of lobes)
+    reach = Math.max(reach, Math.hypot(l.c[0] - c[0], l.c[1] - c[1], l.c[2] - c[2]) + Math.max(...l.r));
+  const mesh = ico(detail);
+  const pts: V3[] = [];
+  const normals: V3[] = [];
+  for (const d of mesh.verts) {
+    let hi = reach * 1.1;
+    let t = hi;
+    const step = reach / 48;
+    while (t > 0.02 && field(c[0] + d[0] * t, c[1] + d[1] * t, c[2] + d[2] * t) > 0) t -= step;
+    hi = t + step;
+    let lo = t;
+    for (let i = 0; i < 9; i++) {
+      const m = (lo + hi) / 2;
+      if (field(c[0] + d[0] * m, c[1] + d[1] * m, c[2] + d[2] * m) > 0) hi = m;
+      else lo = m;
+    }
+    const r = ((lo + hi) / 2) * (1 + amp * lumpNoise(d, seed));
+    const p: V3 = [c[0] + d[0] * r, c[1] + d[1] * r, c[2] + d[2] * r];
+    pts.push(p);
+    const e = 0.012;
+    const gx = field(p[0] + e, p[1], p[2]) - field(p[0] - e, p[1], p[2]);
+    const gy = field(p[0], p[1] + e, p[2]) - field(p[0], p[1] - e, p[2]);
+    const gz = field(p[0], p[1], p[2] + e) - field(p[0], p[1], p[2] - e);
+    const gl = Math.hypot(gx, gy, gz) || 1;
+    normals.push([gx / gl, gy / gl, gz / gl]);
+  }
+  return { pts, normals };
+}

@@ -16,7 +16,7 @@
 // foliage shader turns to bare twigs in winter. Dab vertices carry a `dab` attribute (1), so the
 // shader can keep their autumn color while the core goes to twigs.
 import { Float32BufferAttribute, type BufferGeometry } from 'three';
-import { ico, lumpRadius, scatterClumps, type ClumpSpec } from '../crown';
+import { ico, lobedShell, lumpRadius, scatterClumps, type ClumpSpec } from '../crown';
 import { brushDabs, dabTint, type DabBlob, type DabOptions } from '../dabs';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
@@ -80,6 +80,11 @@ interface Soft {
  * Builds trees and keeps note of the soft parts, so their normals can point out from their own
  * centers (round, painterly shading) once the geometry exists.
  */
+/** P4E: a vertex's position as a map key (at the build's own scale, `1` before scaling). */
+function posKey(p: V3, scale: number): string {
+  return `${Math.round((p[0] / scale) * 1e4)},${Math.round((p[1] / scale) * 1e4)},${Math.round((p[2] / scale) * 1e4)}`;
+}
+
 /** P4E: a lump of a crown: its own ellipsoid, and the crown whose light it shares. */
 interface Lump {
   from: number;
@@ -89,6 +94,8 @@ interface Lump {
   crownC: V3;
   crownR: V3;
   k: number;
+  /** A shell's own surface normals, by vertex position (else the lump's ellipsoid). */
+  normals?: Map<string, V3>;
 }
 
 class TreeBuilder {
@@ -130,6 +137,69 @@ class TreeBuilder {
       this.s.triN(pts[a]!, pts[b]!, pts[d]!, n, hex, hex, hex, n);
     }
     this.lumps.push({ from, to: this.s.triangles * 3, c, r, crownC: crown.c, crownR: crown.r, k });
+    return this;
+  }
+
+  /**
+   * P4E: one continuous crown surface (`lobedShell`): the smooth union of `lobes`, an icosphere of
+   * `detail` subdivisions (2: 320 triangles, 1: 80). `colors` pick each vertex's lobe tint (the
+   * nearest lobe, a few percent of value apart); the crown's light is baked from crown space.
+   */
+  shell(
+    lobes: readonly ClumpSpec[],
+    colors: readonly number[],
+    crown: { c: V3; r: V3 },
+    seed: number,
+    detail: number,
+    k = 0.8,
+    blend = 22,
+    amp = 0.05,
+  ): this {
+    const mesh = ico(detail);
+    const sh = lobedShell(lobes, crown.c, seed, detail, blend, amp);
+    const from = this.s.triangles * 3;
+    const normals = new Map<string, V3>();
+    const tint = (p: V3): number => {
+      let best = 0;
+      let bd = Infinity;
+      lobes.forEach((l, i) => {
+        const d = Math.hypot(p[0] - l.c[0], p[1] - l.c[1], p[2] - l.c[2]) / Math.max(...l.r);
+        if (d < bd) {
+          bd = d;
+          best = i;
+        }
+      });
+      return colors[best]!;
+    };
+    for (const [a, b, d] of mesh.faces) {
+      const pa = sh.pts[a]!;
+      const pb = sh.pts[b]!;
+      const pd = sh.pts[d]!;
+      const n: V3 = [
+        sh.normals[a]![0] + sh.normals[b]![0] + sh.normals[d]![0],
+        sh.normals[a]![1] + sh.normals[b]![1] + sh.normals[d]![1],
+        sh.normals[a]![2] + sh.normals[b]![2] + sh.normals[d]![2],
+      ];
+      const hex = tint([
+        (pa[0] + pb[0] + pd[0]) / 3,
+        (pa[1] + pb[1] + pd[1]) / 3,
+        (pa[2] + pb[2] + pd[2]) / 3,
+      ]);
+      this.s.triN(pa, pb, pd, n, hex, hex, hex, n);
+      normals.set(posKey(pa, 1), sh.normals[a]!);
+      normals.set(posKey(pb, 1), sh.normals[b]!);
+      normals.set(posKey(pd, 1), sh.normals[d]!);
+    }
+    this.lumps.push({
+      from,
+      to: this.s.triangles * 3,
+      c: crown.c,
+      r: crown.r,
+      crownC: crown.c,
+      crownR: crown.r,
+      k,
+      normals,
+    });
     return this;
   }
 
@@ -321,6 +391,8 @@ class TreeBuilder {
         ex /= el;
         ey /= el;
         ez /= el;
+        const own = l.normals?.get(posKey([px, py, pz], scale));
+        if (own) [ex, ey, ez] = own;
         let sx = (px - kc[0]) / (kr[0] * kr[0]);
         let sy = (py - kc[1]) / (kr[1] * kr[1]);
         let sz = (pz - kc[2]) / (kr[2] * kr[2]);
@@ -349,9 +421,9 @@ class TreeBuilder {
         // Cool and deep below, the leaf's own color in the middle, warm and bright on top.
         const lo = sm < 0.5 ? sm * 2 : 1;
         const hi = sm < 0.5 ? 0 : (sm - 0.5) * 2;
-        const kr0 = (0.68 + 0.32 * lo) * (1 + 0.2 * hi) * inner;
-        const kg0 = (0.8 + 0.22 * lo) * (1 + 0.14 * hi) * inner;
-        const kb0 = (0.92 + 0.08 * lo) * (1 - 0.16 * hi) * inner;
+        const kr0 = (0.8 + 0.2 * lo) * (1 + 0.2 * hi) * inner;
+        const kg0 = (0.8 + 0.2 * lo) * (1 + 0.14 * hi) * inner;
+        const kb0 = (0.6 + 0.4 * lo) * (1 - 0.16 * hi) * inner;
         col.setXYZ(v, Math.min(1, r * kr0), Math.min(1, gg * kg0), Math.min(1, b * kb0));
       }
     }
@@ -489,7 +561,7 @@ export function trunkInto(
 function clumpColor(leaf: number, rnd: () => number): number {
   const roll = rnd();
   const toward = roll < 0.4 ? 0x9bb84c : roll < 0.7 ? 0x3c6a36 : 0x7a9a3c;
-  return vary(mixHex(leaf, toward, 0.08 + rnd() * 0.14), rnd, 1.2);
+  return vary(mixHex(leaf, toward, 0.03 + rnd() * 0.05), rnd, 0.35);
 }
 
 /** P1: which of a species' three mature shapes a build seed picks (the stages below keep one). */
@@ -560,6 +632,9 @@ function crownLumps(
     n === 1
       ? [{ c, r: [sz[0] * 0.85, sz[1] * 0.85, sz[2] * 0.85] as V3 }]
       : scatterClumps(rnd, c, R, n, sz, S.shell);
+  // The crown's heart: one wide lobe so the union has no hollow in the middle.
+  if (!far && n > 1)
+    specs.unshift({ c: [c[0], c[1] - R[1] * 0.1, c[2]], r: [R[0] * 0.78, R[1] * 0.74, R[2] * 0.78] });
   // P4E: small lumps out on the crown's rim (leafy, broken edges at 20 triangles each).
   const fringe = far || stage < 2 ? 0 : stage === 2 ? 3 : 6;
   if (fringe > 0)
@@ -570,11 +645,16 @@ function crownLumps(
     spec,
     color: clumpColor(leaf, rnd),
     roll: rnd(),
-    small: i >= n,
+    small: i >= n + (!far && n > 1 ? 1 : 0),
   }));
 }
 
-/** P4E: a limb fork: a twig with `levels` more forks, each two thinner, shorter twigs at an angle. */
+function unit(v: V3): V3 {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+}
+
+/** P4E: a twig with `levels` more forks, each two thinner, shorter twigs spread to either side, reaching up. */
 function twig(
   s: ShapeBuilder,
   from: V3,
@@ -589,76 +669,75 @@ function twig(
   limb(s, from, to, r, r * 0.5, hex, 3);
   if (levels <= 0) return;
   for (let i = 0; i < 2; i++) {
-    const a = (i === 0 ? 1 : -1) * (0.5 + rnd() * 0.4);
-    const ca = Math.cos(a);
-    const sa = Math.sin(a);
-    // Turn about a horizontal axis perpendicular to the twig, then up a little (twigs reach for light).
-    const hx = -dir[2];
-    const hz = dir[0];
-    const hl = Math.hypot(hx, hz) || 1;
-    const ax = hx / hl;
-    const az = hz / hl;
-    const dot = 0;
-    let nx = dir[0] * ca + az * dir[1] * sa;
-    let ny = dir[1] * ca + (az * dir[0] - ax * dir[2]) * -sa + dot;
-    let nz = dir[2] * ca - ax * dir[1] * sa;
-    ny += 0.25;
-    const nl = Math.hypot(nx, ny, nz) || 1;
-    nx /= nl;
-    ny /= nl;
-    nz /= nl;
-    twig(s, to, [nx, ny, nz], len * 0.68, r * 0.5, hex, levels - 1, rnd);
+    const a = rnd() * Math.PI * 2;
+    const child = unit([
+      dir[0] + Math.cos(a) * 0.75,
+      dir[1] + 0.3 + (rnd() - 0.5) * 0.3,
+      dir[2] + Math.sin(a) * 0.75,
+    ]);
+    twig(s, to, child, len * 0.68, r * 0.55, hex, levels - 1, rnd);
   }
 }
 
 /**
- * P4E: the limbs of a deciduous crown: a few boughs from the trunk's top to the lowest clumps (seen
- * between them), and, as the crown thins, twig forks off every bough's end: by winter, branches.
+ * P4E: the limbs of a deciduous crown: boughs from the trunk's top reaching toward `bough` lobes
+ * (seen between the clumps in summer), and as the crown thins, branches off each bough's end to the
+ * lobes round it, then twigs: by winter the bare tree fills the volume the leafy crown had.
  */
 function boughs(
   t: TreeBuilder,
   top: V3,
-  targets: V3[],
+  lobes: readonly V3[],
+  bough: readonly V3[],
   bark: number,
   r0: number,
   thin: number,
   rnd: () => number,
-  forks: number,
 ): void {
   const bare = 1 - thin;
-  for (const tg of targets) {
-    const to: V3 = [
-      top[0] + (tg[0] - top[0]) * 0.9,
-      top[1] + (tg[1] - top[1]) * 0.9,
-      top[2] + (tg[2] - top[2]) * 0.9,
+  for (const tg of bough) {
+    const tip: V3 = [
+      top[0] + (tg[0] - top[0]) * 0.5,
+      top[1] + (tg[1] - top[1]) * 0.5,
+      top[2] + (tg[2] - top[2]) * 0.5,
     ];
-    limb(t.s, top, to, r0, r0 * 0.45, bark, 5);
-    const dx = to[0] - top[0];
-    const dy = to[1] - top[1];
-    const dz = to[2] - top[2];
-    const dl = Math.hypot(dx, dy, dz) || 1;
-    const nFork = bare <= 0.01 ? 0 : Math.max(1, Math.round(forks * bare));
-    t.twigs(() => {
-      for (let i = 0; i < nFork; i++) {
-        const spread = (rnd() - 0.5) * 1.4;
-        const dir: V3 = [
-          dx / dl + Math.cos(spread) * 0.35,
-          (dy / dl) * 0.6 + 0.5,
-          dz / dl + Math.sin(spread) * 0.35,
-        ];
-        const l = Math.hypot(dir[0], dir[1], dir[2]) || 1;
-        twig(
-          t.s,
-          to,
-          [dir[0] / l, dir[1] / l, dir[2] / l],
-          0.3 + rnd() * 0.12,
-          r0 * 0.4,
-          bark,
-          bare > 0.6 ? 1 : 0,
-          rnd,
-        );
-      }
-    });
+    limb(t.s, top, tip, r0, r0 * 0.62, bark, 5);
+    if (bare <= 0.01) continue;
+    const near = lobes
+      .slice()
+      .sort(
+        (a, b) =>
+          Math.hypot(a[0] - tg[0], a[1] - tg[1], a[2] - tg[2]) -
+          Math.hypot(b[0] - tg[0], b[1] - tg[1], b[2] - tg[2]),
+      )
+      .slice(0, 3);
+    const nBranch = Math.max(1, Math.round(near.length * bare));
+    for (let i = 0; i < nBranch; i++) {
+      const lc = near[i]!;
+      const end: V3 = [
+        tip[0] + (lc[0] - tip[0]) * (1.2 + (rnd() - 0.5) * 0.3),
+        tip[1] + (lc[1] - tip[1]) * 1.25 + 0.05,
+        tip[2] + (lc[2] - tip[2]) * (1.2 + (rnd() - 0.5) * 0.3),
+      ];
+      t.twigs(() => {
+        limb(t.s, tip, end, r0 * 0.5, r0 * 0.28, bark, 4);
+        const d = unit([end[0] - tip[0], end[1] - tip[1], end[2] - tip[2]]);
+        const nTwig = bare > 0.6 ? 3 : 1;
+        for (let k = 0; k < nTwig; k++) {
+          const a = rnd() * Math.PI * 2;
+          twig(
+            t.s,
+            end,
+            unit([d[0] + Math.cos(a) * 0.6, d[1] + 0.35, d[2] + Math.sin(a) * 0.6]),
+            0.2 + rnd() * 0.06,
+            r0 * 0.26,
+            bark,
+            bare > 0.6 ? 1 : 0,
+            rnd,
+          );
+        }
+      });
+    }
   }
 }
 
@@ -679,43 +758,41 @@ export const oak: Kit = {
     const thin = thinOf(opts);
     const seed = opts?.seed ?? 7;
     const lumps = crownLumps(rnd, S, lean, leaf, stage, far);
-    const crown = { c: [lean[0], S.y, lean[2]] as V3, r: S.R };
-    const trnd = seeded(seed * 13 + 5);
-    // Winter and autumn: clumps drop out in a fixed order and the rest shrink.
-    const kept = lumps.filter((l) => thin >= 1 || l.roll < Math.pow(thin, 0.7));
-    const shrink = 0.6 + 0.4 * thin;
-    const drawLumps = (detail: number): void => {
-      kept.forEach(({ spec, color, small }, i) => {
-        const k = shrink;
-        t.lump(
-          spec.c,
-          [spec.r[0] * k, spec.r[1] * k, spec.r[2] * k],
-          color,
-          seed * 7 + i,
-          crown,
-          small ? 0 : detail,
-          small ? 0.18 : detail ? 0.2 : 0.12,
-        );
-      });
+    const grow = [0.4, 0.6, 0.82, 1][stage]!;
+    const crown = {
+      c: [lean[0], S.y, lean[2]] as V3,
+      r: [S.R[0] * grow, S.R[1] * grow, S.R[2] * grow] as V3,
     };
+    const trnd = seeded(seed * 13 + 5);
+    // Autumn: lobes drop out in a fixed order and the rest shrink; winter has no crown at all.
+    const kept = lumps.filter((l) => !l.small && (thin >= 1 || l.roll < Math.pow(thin, 0.7)));
+    const shrink = 0.6 + 0.4 * thin;
+    const shell = (detail: number): void => {
+      if (kept.length === 0) return;
+      t.shell(
+        kept.map(({ spec }) => ({ c: spec.c, r: spec.r.map((x) => x * shrink) as V3 })),
+        kept.map((l) => l.color),
+        crown,
+        seed * 7,
+        detail,
+      );
+    };
+    const all = lumps.filter((l) => !l.small).map((l) => l.spec.c);
+    // Boughs to every other lobe round the crown (by azimuth), three to four of them.
+    const bough = all
+      .slice()
+      .sort((a, b) => Math.atan2(a[2] - lean[2], a[0] - lean[0]) - Math.atan2(b[2] - lean[2], b[0] - lean[0]))
+      .filter((_, i) => i % 2 === 0)
+      .map((c): V3 => [c[0], Math.min(c[1], S.y + 0.1), c[2]]);
     if (far) {
       t.s.surface(SURFACE.timber);
       t.stick(0.1, 0.07, 0.66, palette.bark);
       t.s.surface(SURFACE.leaf);
-      drawLumps(0);
+      shell(1);
       if (thin < 0.3) {
-        // Bare, far: a few boughs standing in for the twigs.
         t.s.surface(SURFACE.timber);
-        for (const l of lumps.slice(0, 4))
-          limb(
-            t.s,
-            [0, 0.62, 0],
-            [l.spec.c[0] * 0.9, l.spec.c[1] + l.spec.r[1] * 0.5, l.spec.c[2] * 0.9],
-            0.05,
-            0.02,
-            palette.bark,
-            3,
-          );
+        for (const c of bough)
+          limb(t.s, [0, 0.62, 0], [c[0] * 0.95, c[1], c[2] * 0.95], 0.05, 0.02, palette.bark, 3);
       }
       return t.build(STAGE_SCALE[stage]!);
     }
@@ -723,68 +800,45 @@ export const oak: Kit = {
     if (stage === 0) t.s.cylinder(0, 0, 0.05, 0.03, 0, 0.7, palette.bark, 4);
     else {
       t.trunk(0.12, 0.66, palette.bark, 7, seed);
-      if (stage >= 2) {
-        const low = lumps
-          .map((l) => l.spec.c)
-          .sort((a, b) => a[1] - b[1])
-          .slice(0, stage === 3 ? 4 : 2);
-        boughs(t, [0, 0.62, 0], low, palette.bark, 0.05, thin, trnd, stage === 3 ? 2 : 1);
-      }
+      if (stage >= 2)
+        boughs(t, [0, 0.62, 0], all, bough.slice(0, stage === 3 ? 4 : 2), palette.bark, 0.055, thin, trnd);
     }
     t.s.surface(SURFACE.leaf);
-    drawLumps(1);
+    shell(2);
     return t.build(STAGE_SCALE[stage]!);
   },
 };
 
-interface BirchShape {
-  y: number;
-  main: V3;
-  ring: number;
-  reach: number;
-  low: number;
-  spread: number;
-  clump: V3;
-  dome: V3;
-  domeY: number;
-}
-
-const BIRCH_SHAPES: readonly BirchShape[] = [
+const BIRCH_SHAPES: readonly CrownShape[] = [
   // Airy: a slender crown with pale clumps round it.
   {
     y: 1.12,
-    main: [0.24, 0.38, 0.24],
-    ring: 5,
-    reach: 0.2,
-    low: 0.92,
-    spread: 0.5,
-    clump: [0.16, 0.2, 0.16],
-    dome: [0.4, 0.46, 0.4],
-    domeY: 1.08,
+    R: [0.24, 0.46, 0.24],
+    n: 6,
+    size: [0.17, 0.2, 0.17],
+    shell: [0.6, 0.9],
+    farN: 3,
+    farSize: [0.2, 0.26, 0.2],
   },
   // Weeping: wider and lower, the clumps hanging.
   {
     y: 1.04,
-    main: [0.29, 0.32, 0.29],
-    ring: 5,
-    reach: 0.27,
-    low: 0.82,
-    spread: 0.36,
-    clump: [0.18, 0.18, 0.18],
-    dome: [0.5, 0.4, 0.5],
-    domeY: 1.0,
+    R: [0.32, 0.38, 0.32],
+    n: 6,
+    size: [0.19, 0.19, 0.19],
+    shell: [0.65, 0.95],
+    farN: 3,
+    farSize: [0.26, 0.24, 0.26],
   },
   // Slim: a tall, narrow crown reaching up the trunk.
   {
     y: 1.2,
-    main: [0.19, 0.4, 0.19],
-    ring: 5,
-    reach: 0.14,
-    low: 0.98,
-    spread: 0.62,
-    clump: [0.14, 0.2, 0.14],
-    dome: [0.3, 0.52, 0.3],
-    domeY: 1.18,
+    R: [0.18, 0.52, 0.18],
+    n: 6,
+    size: [0.14, 0.2, 0.14],
+    shell: [0.55, 0.85],
+    farN: 3,
+    farSize: [0.17, 0.3, 0.17],
   },
 ];
 
@@ -796,81 +850,65 @@ export const birch: Kit = {
     const leaf = vary(palette.birchLeaf, rnd);
     const stage = stageOf(opts);
     const t = new TreeBuilder();
+    t.bake = false;
     const la = rnd() * Math.PI * 2;
-    const lx = Math.cos(la) * 0.04;
-    const lz = Math.sin(la) * 0.04;
-    const phase = rnd() * Math.PI * 2;
-    const shape = shapeOf(opts?.seed, stage);
-    const B = BIRCH_SHAPES[shape]!;
-    // V2B: the crown's blobs, rolled before the level (see the oak).
-    const blobs: DabBlob[] = [];
-    if (stage === 3) {
-      // P1: airier and lighter: a smaller main crown with five small, pale clumps hanging round
-      // it at different heights, each a shade of its own, and gaps between them.
-      const light = mixHex(leaf, 0xd9e27a, 0.14);
-      blobs.push({ center: [lx, B.y, lz], radii: B.main, color: light });
-      for (let i = 0; i < B.ring; i++) {
-        const a = phase + (i / B.ring) * Math.PI * 2 + (rnd() - 0.5) * 0.7;
-        const r = B.reach * (0.8 + rnd() * 0.4);
-        const y = B.low + rnd() * B.spread;
-        const c = vary(mixHex(light, rnd() < 0.5 ? 0xe3e88a : 0x8fb04a, 0.15 + rnd() * 0.2), rnd, 1.8);
-        const k = 0.88 + rnd() * 0.24;
-        blobs.push({
-          center: [lx + Math.cos(a) * r, y, lz + Math.sin(a) * r],
-          radii: [B.clump[0] * k, B.clump[1] * k, B.clump[2] * k],
-          color: c,
-        });
-      }
-    } else {
-      blobs.push({ center: [lx, 1.12, lz], radii: [0.27, 0.42, 0.27], color: leaf });
-      if (stage >= 1) {
-        const a = phase;
-        blobs.push({
-          center: [lx + Math.cos(a) * 0.16, 0.92, lz + Math.sin(a) * 0.16],
-          radii: [0.18, 0.24, 0.18],
-          color: vary(leaf, rnd, 1.6),
-        });
-      }
-      if (stage >= 2) {
-        const a = phase + 2.4;
-        blobs.push({
-          center: [lx * 2 + Math.cos(a) * 0.1, 1.4, lz * 2 + Math.sin(a) * 0.1],
-          radii: [0.17, 0.21, 0.17],
-          color: vary(mixHex(leaf, 0xd9e27a, 0.25), rnd, 1.4),
-        });
-        const a2 = phase + 4.1;
-        blobs.push({
-          center: [lx + Math.cos(a2) * 0.15, 1.02, lz + Math.sin(a2) * 0.15],
-          radii: [0.17, 0.22, 0.17],
-          color: vary(leaf, rnd, 1.2),
-        });
-      }
-    }
-    const sky = 0.55;
-    if (opts?.lod === 'low') {
-      t.s.surface(SURFACE.timber);
+    const lean: V3 = [Math.cos(la) * 0.04, 0, Math.sin(la) * 0.04];
+    rnd();
+    const S = BIRCH_SHAPES[shapeOf(opts?.seed, stage)]!;
+    const far = opts?.lod === 'low';
+    const thin = thinOf(opts);
+    const seed = opts?.seed ?? 11;
+    const light = mixHex(leaf, 0xd9e27a, 0.14);
+    const lumps = crownLumps(rnd, S, lean, light, stage, far);
+    const grow = [0.4, 0.6, 0.82, 1][stage]!;
+    const crown = {
+      c: [lean[0], S.y, lean[2]] as V3,
+      r: [S.R[0] * grow, S.R[1] * grow, S.R[2] * grow] as V3,
+    };
+    const trnd = seeded(seed * 13 + 5);
+    const main = lumps.filter((l) => !l.small);
+    const kept = main.filter((l) => thin >= 1 || l.roll < Math.pow(thin, 0.7));
+    const shrink = 0.6 + 0.4 * thin;
+    const all = main.map((l) => l.spec.c);
+    const bough = all
+      .slice()
+      .sort((a, b) => Math.atan2(a[2] - lean[2], a[0] - lean[0]) - Math.atan2(b[2] - lean[2], b[0] - lean[0]))
+      .filter((_, i) => i % 2 === 0)
+      .map((c): V3 => [c[0], c[1], c[2]]);
+    const shell = (detail: number): void => {
+      if (kept.length === 0) return;
+      t.shell(
+        kept.map(({ spec }) => ({ c: spec.c, r: spec.r.map((x) => x * shrink) as V3 })),
+        kept.map((l) => l.color),
+        crown,
+        seed * 7,
+        detail,
+      );
+      // A few small, separate tufts at the edge break the outline (the crown is airy).
+      if (!far && stage === 3)
+        for (const l of lumps.filter((x) => x.small).slice(0, 3))
+          if (thin >= 1 || l.roll < thin)
+            t.lump(l.spec.c, l.spec.r.map((x) => x * 0.9 * shrink) as V3, l.color, seed * 5, crown, 0, 0.16);
+    };
+    t.s.surface(SURFACE.timber);
+    if (far) {
       t.stick(0.05, 0.035, 1.0, palette.birchBark);
       t.s.surface(SURFACE.leaf);
-      const d = stage === 3 ? B.dome : ([0.38, 0.5, 0.38] as V3);
-      t.paintedDome([lx, stage === 3 ? B.domeY : 1.15, lz], d, meanBlobColor(blobs), sky, phase, rnd);
+      shell(1);
+      if (thin < 0.3) {
+        t.s.surface(SURFACE.timber);
+        for (const c of bough)
+          limb(t.s, [0, 0.95, 0], [c[0] * 0.9, c[1], c[2] * 0.9], 0.03, 0.012, palette.birchBark, 3);
+      }
       return t.build(STAGE_SCALE[stage]!);
     }
-    t.s.surface(SURFACE.timber);
-    t.trunk(0.055, 1.0, palette.birchBark, 6, opts?.seed ?? 5);
+    t.trunk(0.055, 1.0, palette.birchBark, 6, seed);
     // Dark bark marks.
     for (const y of [0.2, 0.47]) t.s.box(-0.058, y, -0.022, 0.058, y + 0.035, 0.022, palette.birchMark);
+    if (stage >= 2)
+      boughs(t, [0, 0.9, 0], all, bough.slice(0, stage === 3 ? 4 : 2), palette.birchBark, 0.028, thin, trnd);
     t.s.surface(SURFACE.leaf);
-    t.core(blobs, 0.8, (opts?.seed ?? 11) + 1, 0.42, thinOf(opts), 1, 0);
-    t.dabs(toward(blobs, [lx, stage === 3 ? B.y : 1.1, lz], 0.55), {
-      // P3C: as the oak's, more and smaller (180 of 0.17, were 138 of 0.21).
-      count: [44, 84, 132, 180][stage]!,
-      size: 0.17 / Math.sqrt(STAGE_SCALE[stage]!),
-      tintSpread: 0.35,
-      skyLighten: sky,
-      gaps: 0.2,
-      thin: thinOf(opts),
-      seed: (opts?.seed ?? 11) * 3 + 2,
-    });
+    shell(2);
     return t.build(STAGE_SCALE[stage]!);
   },
 };
