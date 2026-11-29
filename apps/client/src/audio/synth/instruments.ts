@@ -550,7 +550,7 @@ function accordion(midi: number, layer: number): Float32Array {
     let s = 0;
     for (const r of reeds) for (const p of r) s += p.run();
     // The bellows: the note speaks in a few hundredths of a second, then swells a little.
-    const env = Math.min(1, t / 0.035) * (0.9 + 0.1 * Math.min(1, t / 0.4));
+    const env = Math.min(1, t / 0.06) * (0.9 + 0.1 * Math.min(1, t / 0.4));
     const puff = t < 0.05 ? air.run(noise(rand)) * (1 - t / 0.05) * 0.25 : 0;
     out[i] = (box.run(lp.run(s)) + puff) * env;
   }
@@ -727,7 +727,7 @@ export function renderNote(inst: Instrument, midi: number, layer = 1): Float32Ar
 
 /** Mix level of each instrument, so a mezzo note on any of them sits at a similar loudness. */
 export const INSTRUMENT_LEVEL: Record<Instrument, number> = {
-  accordion: 0.5,
+  accordion: 0.3,
   bass: 0.95,
   brush: 1.0,
   celesta: 0.8,

@@ -54,6 +54,19 @@ for (const s of scenarios) {
     mL[j] += cL[j]!;
     mR[j] += cL[j]!;
   }
+  // No synthesized voice may sit louder than the recorded lead (the accordion and fiddle stay under it).
+  const level = (inst: string): number => {
+    const sub = { ...piece, notes: piece.notes.filter((n) => n.inst === inst) };
+    if (!sub.notes.length) return -Infinity;
+    const m = mixPiece(sub);
+    return db(rms(m.L.map((v, i) => (v + m.R[i]!) / 2)));
+  };
+  const leadDb = level(piece.notes.find((n) => n.voice === 'lead')!.inst);
+  for (const inst of ['accordion', 'fiddle']) {
+    const v = level(inst);
+    console.log(`  ${s.label} ${inst}: ${v.toFixed(1)} dBFS vs lead ${leadDb.toFixed(1)}`);
+    if (v > leadDb) throw new Error(`${inst} is louder than the lead`);
+  }
   const mono = L.map((v, i) => (v + R[i]!) / 2);
   const wl = room(mL, 0);
   const wr = room(mR, 0.0011);
