@@ -3,6 +3,9 @@
 // the clock, so both seats see the same dance; the sim never hears of it (as the C4P motions).
 // The agents layer asks `festivalPose` for each resident while a festival is live and plays the motion
 // it names; the audio side sets the band's beat with `setFestivalBeat` (a steady 116 without sound).
+// CLOCK: `nowSec` and `FestivalBeat.t0` are both seconds on the page's `performance.now() / 1000` clock
+// (the audio engine converts the audio context's time, with its output latency, before calling
+// `setFestivalBeat`; it passes null when the band stops).
 // The dance: folk in two rings round the middle of the site (the maypole, the bonfire), stepping and
 // turning in time with the beat, a few couples swinging, children hopping, others at the edge
 // clapping, and three in the band on the stage at the north edge.

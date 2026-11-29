@@ -385,7 +385,10 @@ export class AudioEngine implements AudioApi {
     // The dance is timed on the page's clock (seconds from performance.now), the band on the audio's.
     const key = band ? `${band.bpm}:${Math.round((band.downbeat - this.ctx.currentTime) * 10)}` : '';
     if (band) {
-      const t0 = performance.now() / 1000 + (band.downbeat - this.ctx.currentTime);
+      const t0 =
+        performance.now() / 1000 +
+        (band.downbeat - this.ctx.currentTime) +
+        (this.ctx.outputLatency || this.ctx.baseLatency || 0);
       // Only a new set moves the beat (the same downbeat re-reads a hair differently each time).
       if (!this.lastBeat.startsWith(`${band.bpm}:`) || Math.abs(this.beatT0 - t0) > 0.15) {
         this.beatT0 = t0;
