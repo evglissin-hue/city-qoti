@@ -1059,6 +1059,9 @@ export class Renderer implements RenderApi {
         this.raycaster.ray.direction,
       );
       if (r !== null) return { kind: 'resident', id: r };
+      // P4C: a sign over a roof counts as its building.
+      const sign = this.layer<OverlaysLayer>('overlays').pickSign(this.ndc.x, this.ndc.y, this.camera.aspect);
+      if (sign !== null) return { kind: 'building', id: sign };
     }
     const tile = this.pickTile(clientX, clientY);
     if (!tile) return null;
@@ -1091,6 +1094,11 @@ export class Renderer implements RenderApi {
 
   setSiteMarkers(on: boolean): void {
     this.layer<OverlaysLayer>('overlays').setSiteMarkers(on);
+  }
+
+  /** P4C: photo mode and a tea break hide the signs over buildings. */
+  setSignsQuiet(reason: 'photo' | 'teaBreak', on: boolean): void {
+    this.layer<OverlaysLayer>('overlays').setSignsQuiet(reason, on);
   }
 
   setPresence(seat: SeatId, p: { x: number; z: number; tool?: string } | null): void {
@@ -1212,6 +1220,7 @@ export class Renderer implements RenderApi {
     setPhoto: (on: boolean): void => {
       setFreeCamera(on);
       this.photoOn = on;
+      this.layer<OverlaysLayer>('overlays').setSignsQuiet('photo', on);
       if (!on) {
         this.timeOfDay = null;
         this.lean.setDepthOfField(0);

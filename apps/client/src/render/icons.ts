@@ -115,7 +115,10 @@ export const BUBBLE_ICONS: IconPainter[] = [
   },
 ];
 
-/** A status badge: a paper disc with a colored ring, then the symbol. */
+/**
+ * A status badge: a paper disc with a thin ring in a muted tone (P4C: ochre for a wait, a soft brick
+ * for a blocker, never the alarm red), then the symbol.
+ */
 function badge(
   g: CanvasRenderingContext2D,
   ring: number,
@@ -126,20 +129,22 @@ function badge(
   g.arc(c, c, 52, 0, Math.PI * 2);
   g.fillStyle = css(palette.paper);
   g.fill();
-  g.lineWidth = 9;
+  g.lineWidth = 7;
   g.strokeStyle = css(ring);
   g.stroke();
-  g.lineWidth = 3;
+  g.lineWidth = 2;
+  g.globalAlpha = 0.6;
   g.strokeStyle = css(palette.ink);
   g.beginPath();
-  g.arc(c, c, 57, 0, Math.PI * 2);
+  g.arc(c, c, 56, 0, Math.PI * 2);
   g.stroke();
+  g.globalAlpha = 1;
   g.save();
   g.lineCap = 'round';
   g.lineJoin = 'round';
   g.strokeStyle = css(palette.ink);
   g.fillStyle = css(palette.ink);
-  g.lineWidth = 6;
+  g.lineWidth = 5;
   symbol(g);
   g.restore();
 }
@@ -152,7 +157,7 @@ function line(g: CanvasRenderingContext2D, pts: [number, number][]): void {
 
 function cross(g: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   g.save();
-  g.strokeStyle = css(palette.danger);
+  g.strokeStyle = css(palette.brick);
   g.lineWidth = 7;
   line(g, [
     [x - r, y - r],
@@ -176,11 +181,11 @@ function crate(g: CanvasRenderingContext2D, x: number, y: number, s: number): vo
 /**
  * Building status icons, in BuildingStatus bit order: no workers, missing input, output full, no
  * road, no porters, paused, disrepair, waiting for materials, waiting for builders, no trees, no
- * fields. Warnings ring amber, blockers ring red.
+ * fields. Waits ring ochre, blockers a soft brick.
  */
 export const STATUS_ICONS: IconPainter[] = [
   (g) =>
-    badge(g, palette.warning, (g) => {
+    badge(g, palette.mustard, (g) => {
       g.beginPath();
       g.arc(64, 46, 13, 0, Math.PI * 2);
       g.fill();
@@ -190,14 +195,14 @@ export const STATUS_ICONS: IconPainter[] = [
       cross(g, 88, 84, 10);
     }),
   (g) =>
-    badge(g, palette.warning, (g) => {
+    badge(g, palette.mustard, (g) => {
       crate(g, 64, 70, 24);
       g.font = 'bold 34px Georgia, serif';
       g.textAlign = 'center';
       g.fillText('?', 64, 50);
     }),
   (g) =>
-    badge(g, palette.warning, (g) => {
+    badge(g, palette.mustard, (g) => {
       crate(g, 56, 80, 18);
       crate(g, 74, 52, 16);
       line(g, [
@@ -211,7 +216,7 @@ export const STATUS_ICONS: IconPainter[] = [
       ]);
     }),
   (g) =>
-    badge(g, palette.danger, (g) => {
+    badge(g, palette.brick, (g) => {
       g.lineWidth = 7;
       line(g, [
         [40, 100],
@@ -231,7 +236,7 @@ export const STATUS_ICONS: IconPainter[] = [
       ]);
     }),
   (g) =>
-    badge(g, palette.warning, (g) => {
+    badge(g, palette.mustard, (g) => {
       g.strokeRect(40, 54, 44, 24);
       g.beginPath();
       g.arc(52, 86, 8, 0, Math.PI * 2);
@@ -248,7 +253,7 @@ export const STATUS_ICONS: IconPainter[] = [
       g.fillRect(70, 40, 12, 48);
     }),
   (g) =>
-    badge(g, palette.danger, (g) => {
+    badge(g, palette.brick, (g) => {
       g.strokeRect(40, 42, 48, 44);
       line(g, [
         [62, 42],
@@ -258,7 +263,7 @@ export const STATUS_ICONS: IconPainter[] = [
       ]);
     }),
   (g) =>
-    badge(g, palette.ledger, (g) => {
+    badge(g, palette.mustard, (g) => {
       for (let i = 0; i < 3; i++) g.strokeRect(38 + i * 4, 76 - i * 14, 52, 10);
       g.beginPath();
       g.arc(90, 46, 12, 0, Math.PI * 2);
@@ -270,7 +275,7 @@ export const STATUS_ICONS: IconPainter[] = [
       ]);
     }),
   (g) =>
-    badge(g, palette.ledger, (g) => {
+    badge(g, palette.mustard, (g) => {
       g.lineWidth = 8;
       line(g, [
         [48, 92],
@@ -279,7 +284,7 @@ export const STATUS_ICONS: IconPainter[] = [
       g.fillRect(64, 34, 34, 16);
     }),
   (g) =>
-    badge(g, palette.warning, (g) => {
+    badge(g, palette.mustard, (g) => {
       g.strokeRect(50, 66, 28, 22);
       g.beginPath();
       g.ellipse(64, 66, 14, 5, 0, 0, Math.PI * 2);
@@ -287,7 +292,7 @@ export const STATUS_ICONS: IconPainter[] = [
       cross(g, 90, 46, 9);
     }),
   (g) =>
-    badge(g, palette.warning, (g) => {
+    badge(g, palette.mustard, (g) => {
       line(g, [
         [60, 96],
         [60, 40],
@@ -330,33 +335,50 @@ const VERTEX = /* glsl */ `
 attribute vec3 iPos;
 attribute float iIcon;
 attribute float iPhase;
+attribute float iAlpha;
 uniform float uTime;
+uniform float uBobAmp;
+uniform float uBobSpeed;
 uniform float uSize;
 uniform float uIcons;
 varying vec2 vUv;
+varying float vAlpha;
 void main() {
   vec4 mv = modelViewMatrix * vec4(iPos, 1.0);
   // Grow a little with distance so icons stay legible when zoomed out.
   float size = uSize * clamp(-mv.z / 30.0, 1.0, 3.0);
   mv.xy += position.xy * size;
-  mv.y += sin(uTime * 2.2 + iPhase) * 0.02 * size + size * 0.5;
+  mv.y += sin(uTime * uBobSpeed + iPhase) * uBobAmp * size + size * 0.5;
   gl_Position = projectionMatrix * mv;
   vUv = vec2((uv.x + iIcon) / uIcons, uv.y);
+  vAlpha = iAlpha;
 }
 `;
 
 const FRAGMENT = /* glsl */ `
 uniform sampler2D uMap;
 uniform float uDim;
+uniform float uSoft;
 varying vec2 vUv;
+varying float vAlpha;
 void main() {
   vec4 c = texture2D(uMap, vUv);
-  if (c.a < 0.35) discard;
-  gl_FragColor = vec4(c.rgb * uDim, 1.0);
+  // Hard sprites (bubbles, the Status overlay) cut at 0.35; soft ones (P4C's signs) blend, by their own alpha.
+  if (c.a < mix(0.35, 0.02, uSoft)) discard;
+  gl_FragColor = vec4(c.rgb * uDim, mix(1.0, c.a * vAlpha, uSoft));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
 `;
+
+/** How a batch of icons looks; the defaults are the hard, quick-bobbing bubbles and status badges. */
+export interface IconStyle {
+  /** P4C: blend by a per-icon alpha (a fade) in place of cutting the edge. */
+  soft?: boolean;
+  /** The bob's height, in icon sizes, and its angular speed (radians per second). */
+  bobAmp?: number;
+  bobSpeed?: number;
+}
 
 /** One batch of billboard icons from an atlas. Fill with `push` between `begin` and `end`. */
 export class IconSprites {
@@ -366,6 +388,7 @@ export class IconSprites {
   private pos: InstancedBufferAttribute;
   private icon: InstancedBufferAttribute;
   private phase: InstancedBufferAttribute;
+  private alpha: InstancedBufferAttribute;
   private n = 0;
 
   constructor(
@@ -374,6 +397,7 @@ export class IconSprites {
     icons: number,
     size: number,
     capacity = 64,
+    style: IconStyle = {},
   ) {
     const plane = new PlaneGeometry(1, 1);
     this.geometry.index = plane.index;
@@ -382,6 +406,7 @@ export class IconSprites {
     this.pos = this.attr(capacity, 3);
     this.icon = this.attr(capacity, 1);
     this.phase = this.attr(capacity, 1);
+    this.alpha = this.attr(capacity, 1);
     this.material = new ShaderMaterial({
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
@@ -391,7 +416,12 @@ export class IconSprites {
         uSize: { value: size },
         uIcons: { value: icons },
         uDim: { value: 0.86 },
+        uSoft: { value: style.soft ? 1 : 0 },
+        uBobAmp: { value: style.bobAmp ?? 0.02 },
+        uBobSpeed: { value: style.bobSpeed ?? 2.2 },
       },
+      transparent: style.soft === true,
+      depthWrite: style.soft !== true,
     });
     this.mesh = new Mesh(this.geometry, this.material);
     this.mesh.frustumCulled = false;
@@ -411,6 +441,7 @@ export class IconSprites {
     this.geometry.setAttribute('iPos', this.pos);
     this.geometry.setAttribute('iIcon', this.icon);
     this.geometry.setAttribute('iPhase', this.phase);
+    this.geometry.setAttribute('iAlpha', this.alpha);
   }
 
   begin(time: number): void {
@@ -418,7 +449,7 @@ export class IconSprites {
     (this.material.uniforms.uTime as { value: number }).value = time;
   }
 
-  push(x: number, y: number, z: number, icon: number, phase: number): void {
+  push(x: number, y: number, z: number, icon: number, phase: number, alpha = 1): void {
     if (this.n >= this.icon.count) {
       const grow = (a: InstancedBufferAttribute): InstancedBufferAttribute => {
         const b = this.attr(a.count * 2, a.itemSize);
@@ -428,19 +459,21 @@ export class IconSprites {
       this.pos = grow(this.pos);
       this.icon = grow(this.icon);
       this.phase = grow(this.phase);
+      this.alpha = grow(this.alpha);
       this.geometry.dispose();
     }
     const i = this.n++;
     this.pos.setXYZ(i, x, y, z);
     this.icon.setX(i, icon);
     this.phase.setX(i, phase);
+    this.alpha.setX(i, alpha);
   }
 
   end(): void {
     this.bind();
     this.geometry.instanceCount = this.n;
     this.mesh.visible = this.n > 0;
-    for (const a of [this.pos, this.icon, this.phase]) {
+    for (const a of [this.pos, this.icon, this.phase, this.alpha]) {
       a.clearUpdateRanges();
       a.addUpdateRange(0, this.n * a.itemSize);
       a.needsUpdate = true;

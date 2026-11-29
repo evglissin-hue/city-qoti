@@ -307,6 +307,8 @@ export class Session {
     });
     // C5F: photo mode tells the renderer (C5E) when it starts and ends.
     this.ui.photo.subscribe((on) => photoApi(this)?.setPhoto?.(on));
+    // P4C: the signs over buildings step back in photo mode (above) and in a tea break.
+    this.ui.teaBreak.subscribe((on) => this.renderer?.setSignsQuiet('teaBreak', on));
     startTeaBreak(this); // V4C: tea-break mode; it stops itself when the renderer goes.
   }
 

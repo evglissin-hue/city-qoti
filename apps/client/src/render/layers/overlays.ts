@@ -19,7 +19,6 @@ import { drawDef } from '../defs';
 import {
   AGENT_STRIDE,
   AgentFlags,
-  BuildingStatus,
   CHUNK_SIZE,
   CHUNKS_PER_SIDE,
   Deposit,
@@ -40,6 +39,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   ShaderMaterial,
+  Vector3,
   type Material,
 } from 'three';
 import type { Mirror } from '../../state/mirror';
@@ -48,6 +48,15 @@ import { threadPath, tileOutline, townGlints, townRoutes, townSheet } from '../o
 import { drapeGrid, drapeOutline, drapeRing, drapeTiles, groundY, mergeDrapes, type Rgba } from '../drape';
 import { iconAtlas, IconSprites, STATUS_ICONS } from '../icons';
 import { buildingGeometry, standLevel } from '../kitGeometry';
+import {
+  signIcon,
+  signsVisibility,
+  stepFade,
+  STATUS_ORDER,
+  STATUS_PRIORITY,
+  trackTroubles,
+  type SinceMap,
+} from '../signs';
 import { levelY } from '../coords';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -69,8 +78,18 @@ export type HighlightArea =
 
 export interface OverlaysLayer extends RenderLayer {
   set(kind: string | null): void;
-  /** P2-D: show the waiting-for-materials and waiting-for-builders icons over sites (the Ledger). */
+  /**
+   * P2-D: once showed the waiting icons over sites in the Ledger. P4C: a site's waits are one of the
+   * lasting troubles the signs show in every lens, so this changes nothing now (kept for its callers).
+   */
   setSiteMarkers(on: boolean): void;
+  /** P4C: photo mode and a tea break step the signs back (the interface does the same). */
+  setSignsQuiet(reason: 'photo' | 'teaBreak', on: boolean): void;
+  /**
+   * P4C: the building whose sign is under a pointer, by its normalized device position (-1 to 1) and
+   * the viewport's aspect ratio, or null. A sign counts as its building for picking.
+   */
+  pickSign(ndcX: number, ndcY: number, aspect: number): number | null;
   highlight(area: HighlightArea): void;
   /** The overlay showing now. */
   readonly kind: string | null;
@@ -102,40 +121,16 @@ const CHARM_LAYERS: Record<string, LayerName> = {
   noise: 'charmNoise',
 };
 
-/** Status bits in the order of STATUS_ICONS. */
-const STATUS_ORDER = [
-  BuildingStatus.noWorkers,
-  BuildingStatus.missingInput,
-  BuildingStatus.outputFull,
-  BuildingStatus.noRoad,
-  BuildingStatus.noPorters,
-  BuildingStatus.paused,
-  BuildingStatus.disrepair,
-  BuildingStatus.waitingMaterials,
-  BuildingStatus.waitingBuilders,
-  BuildingStatus.noTrees,
-  BuildingStatus.noFields,
-];
-/**
- * Playtest round five: statuses marked over a building even with no overlay out, because they
- * never fix themselves (a home with no road at its door).
- */
-const ALWAYS_SHOWN = BuildingStatus.noRoad;
-/** P2-D: in the Ledger the sites' waiting markers show without the Status overlay. */
-const SITE_MARKERS = BuildingStatus.waitingMaterials | BuildingStatus.waitingBuilders;
-
-/** Which status bits get an icon over a building: all with the Status overlay, else the standing few. */
-export function shownStatusBits(
-  kind: string | null,
-  siteMarkers: boolean,
-  stage: string,
-  bits: number,
-): number {
-  if (kind === 'status') return bits;
-  return bits & (ALWAYS_SHOWN | (siteMarkers && stage === 'construction' ? SITE_MARKERS : 0));
+/** Which status bits get an icon over a building with the Status overlay out: all of them. P4C: with no overlay out, `signs.ts` decides which lasting troubles show. */
+export function shownStatusBits(kind: string | null, bits: number): number {
+  return kind === 'status' ? bits : 0;
 }
-/** Which statuses to show first when a building has several (blockers before warnings). */
-const STATUS_PRIORITY = [3, 6, 0, 1, 8, 7, 4, 2, 9, 10, 5];
+
+/** P4C: a sign's size in tiles (about two thirds of the Status overlay's badge) and its slow bob. */
+const SIGN_SIZE = 0.42;
+const SIGN_BOB = { amp: 0.14, speed: 1.15 };
+const pickMid = new Vector3();
+const pickEdge = new Vector3();
 
 const TONES = { hearth: new Color(palette.hearth), ledger: new Color(palette.ledger) };
 
@@ -272,13 +267,19 @@ export function overlaysLayer(): OverlaysLayer {
   const glintMaterial = sheet.clone();
   const hlMaterial = sheet.clone();
   let status: IconSprites | null = null;
+  let signs: IconSprites | null = null;
+  /** P4C: each building's live troubles and when each began; what fades in or out over which roof. */
+  const since: SinceMap = new Map();
+  const fades = new Map<number, { icon: number; alpha: number; x: number; y: number; z: number }>();
+  const quiet = { photo: false, teaBreak: false };
+  /** The signs drawn this frame (for picking). */
+  let drawnSigns: { id: number; x: number; y: number; z: number }[] = [];
   const charmChunks: (Mesh | null)[] = new Array<Mesh | null>(CHUNKS_PER_SIDE * CHUNKS_PER_SIDE).fill(null);
   const dirtyCharm = new Set<number>();
   let highlightGroup: Group | null = null;
   let highlightArea: HighlightArea = null;
   let time = 0;
   let statusRebuild = false;
-  let siteMarkers = false;
 
   function add(geometry: BufferGeometry, material: Material = sheet, parent: Group = group): Mesh {
     const mesh = new Mesh(geometry, material);
@@ -585,9 +586,9 @@ export function overlaysLayer(): OverlaysLayer {
   function statusIcons(): void {
     if (!ctx || !status) return;
     status.begin(time);
-    {
+    if (kind === 'status') {
       for (const b of ctx.mirror.buildings.values()) {
-        const bits = shownStatusBits(kind, siteMarkers, b.stage, b.rt?.status ?? 0);
+        const bits = shownStatusBits(kind, b.rt?.status ?? 0);
         if (!bits) continue;
         const shown = STATUS_PRIORITY.filter((i) => bits & STATUS_ORDER[i]!).slice(0, 2);
         const c = centerOf(b.id);
@@ -600,6 +601,65 @@ export function overlaysLayer(): OverlaysLayer {
       }
     }
     status.end();
+  }
+
+  /** P4C: the buildings' troubles changed: start or forget their clocks, and where each sign hangs. */
+  function trackSigns(): void {
+    if (!ctx) return;
+    trackTroubles(since, ctx.mirror.buildings.values(), ctx.mirror.tick.value);
+    for (const id of since.keys()) {
+      if (fades.has(id)) continue;
+      const b = ctx.mirror.buildings.get(id);
+      const c = b && centerOf(id);
+      if (!b || !c) continue;
+      const top = buildingGeometry(b.def).boundingBox?.max.y ?? 1;
+      fades.set(id, { icon: -1, alpha: 0, x: c[0], y: c[1] + top + 0.25, z: c[2] });
+    }
+  }
+
+  /**
+   * P4C: the signs, once a frame while any is held or fading: each building's trouble that has lasted
+   * shows its one most pressing sign, easing in and out. Returns whether anything is on show (the
+   * frame must go on drawing for the bob and the fades).
+   */
+  function signFrame(dt: number): boolean {
+    if (!ctx || !signs) return false;
+    if (fades.size === 0) {
+      if (drawnSigns.length === 0) return false;
+      // The last sign left: clear the batch once.
+      drawnSigns = [];
+      signs.begin(time);
+      signs.end();
+      return true;
+    }
+    const env = ctx.env;
+    const distance = env ? env.camera.position.distanceTo(env.focus) : 0;
+    const far = signsVisibility({ distance, photo: false, teaBreak: false });
+    const hush = quiet.photo || quiet.teaBreak;
+    const tick = ctx.mirror.tick.value;
+    let moving = false;
+    drawnSigns = [];
+    signs.begin(time);
+    signs.setDim(0.95 - 0.2 * (env?.night.value ?? 0));
+    for (const [id, f] of fades) {
+      const held = since.get(id);
+      const want = signIcon(held, tick);
+      if (want >= 0) f.icon = want;
+      const before = f.alpha;
+      f.alpha = stepFade(f.alpha, want >= 0 && !hush, dt);
+      if (f.alpha !== before) moving = true;
+      if (!held && f.alpha === 0) {
+        fades.delete(id);
+        continue;
+      }
+      const a = f.alpha * far;
+      if (f.icon < 0 || a <= 0.01) continue;
+      signs.push(f.x, f.y, f.z, f.icon, id * 1.7, a);
+      if (a > 0.3) drawnSigns.push({ id, x: f.x, y: f.y, z: f.z });
+    }
+    signs.end();
+    // The bob keeps the frame drawing while a sign shows (when ambient motion is on); a fade does too.
+    return moving || (drawnSigns.length > 0 && (env?.motion ?? true));
   }
 
   // --- C4E: zones and lots, traffic, land value, needs by tier -----------------------------------
@@ -1144,13 +1204,23 @@ export function overlaysLayer(): OverlaysLayer {
     init(c) {
       ctx = c;
       c.scene.add(group);
-      status = new IconSprites(c.scene, iconAtlas(STATUS_ICONS), STATUS_ICONS.length, 0.62);
+      const atlas = iconAtlas(STATUS_ICONS);
+      status = new IconSprites(c.scene, atlas, STATUS_ICONS.length, 0.62);
       status.setDim(0.95);
+      signs = new IconSprites(c.scene, atlas, STATUS_ICONS.length, SIGN_SIZE, 64, {
+        soft: true,
+        bobAmp: SIGN_BOB.amp,
+        bobSpeed: SIGN_BOB.speed,
+      });
+      trackSigns();
     },
     update(change) {
       // Before the early return: the always-shown marks (a home with no road) follow building
       // changes with no overlay out too, or they never appeared or cleared in the Hearth.
-      if (change.buildings) statusRebuild = true;
+      if (change.buildings) {
+        statusRebuild = true;
+        trackSigns();
+      }
       if (!kind) {
         if (highlightArea && (change.full || change.rects.has('height'))) drawHighlight();
         return;
@@ -1218,6 +1288,7 @@ export function overlaysLayer(): OverlaysLayer {
         }
         dirty = true;
       }
+      if (signFrame(dt)) dirty = true;
       if (statusRebuild || kind === 'status') {
         dirty = dirty || statusRebuild || kind === 'status';
         statusRebuild = false;
@@ -1244,11 +1315,41 @@ export function overlaysLayer(): OverlaysLayer {
       kind = k;
       rebuild();
     },
-    setSiteMarkers(on) {
-      if (on === siteMarkers) return;
-      siteMarkers = on;
-      statusRebuild = true;
+    setSiteMarkers() {
+      // P4C: a site's waits are a lasting trouble like any other; the signs show them in every lens.
+    },
+    setSignsQuiet(reason, on) {
+      const key = reason === 'photo' ? 'photo' : 'teaBreak';
+      if (quiet[key] === on) return;
+      quiet[key] = on;
       ctx?.invalidate();
+    },
+    pickSign(ndcX, ndcY, aspect) {
+      const cam = ctx?.camera;
+      if (!cam || drawnSigns.length === 0) return null;
+      let best: number | null = null;
+      let bestD = Infinity;
+      for (const s of drawnSigns) {
+        // The icon's middle sits half its size above its spot, and its size grows with distance as the shader's does.
+        pickMid.set(s.x, s.y, s.z).applyMatrix4(cam.matrixWorldInverse);
+        if (pickMid.z >= 0) continue;
+        const size = SIGN_SIZE * Math.min(3, Math.max(1, -pickMid.z / 30));
+        pickMid.y += size * 0.5;
+        pickEdge.copy(pickMid);
+        pickEdge.x += size * 0.5;
+        pickMid.applyMatrix4(cam.projectionMatrix);
+        pickEdge.applyMatrix4(cam.projectionMatrix);
+        // Half-height units, so a circle stays round; a little generous, as a finger is.
+        const r = Math.abs(pickEdge.x - pickMid.x) * aspect * 1.3;
+        const dx = (ndcX - pickMid.x) * aspect;
+        const dy = ndcY - pickMid.y;
+        const d = dx * dx + dy * dy;
+        if (d <= r * r && d < bestD) {
+          bestD = d;
+          best = s.id;
+        }
+      }
+      return best;
     },
     highlight(area) {
       highlightArea = area;
@@ -1259,6 +1360,7 @@ export function overlaysLayer(): OverlaysLayer {
       group.removeFromParent();
       drawHighlight();
       status?.dispose();
+      signs?.dispose();
       sheet.dispose();
       hlMaterial.dispose();
       flowMaterial.dispose();
