@@ -3,13 +3,15 @@ import { TICKS_PER_DAY } from '@qoti/sim';
 import type { Session } from '../../app/session';
 import { useState } from 'preact/hooks';
 import { alertsForLens, computeAlerts, type Alert } from '../alerts';
+import { brief, rowTitle } from '../feedLine';
 import { Glyph } from '../icons';
 import { showPlan } from './Plans';
 import { openLetter } from './StoryLetter';
 
 /**
  * P3B: the feed shows three lines at rest, in the order the alerts come (the gaps and what the town
- * waits on first); the rest fold under "and N more", which unfolds them in place.
+ * waits on first); the rest fold under "and N more", which unfolds them in place. P4B: each line is one
+ * row, a glyph and at most eight words; the whole sentence and the hint under it are in the tooltip.
  */
 export const FEED_AT_REST = 3;
 
@@ -94,14 +96,11 @@ export function AlertsPanel({ session }: { session: Session }) {
               <button
                 type="button"
                 class="alert-body"
-                title={a.title ?? (a.note ? `${a.text}\n${a.note}` : a.text)}
+                title={rowTitle(a)}
                 onClick={() => act(session, a)}
               >
                 <Glyph id={a.icon} />
-                <span class="alert-stack">
-                  <span class="alert-line">{a.text}</span>
-                  {a.note && <small class="alert-note">{a.note}</small>}
-                </span>
+                <span class="alert-line">{a.short ?? brief(a.text)}</span>
               </button>
               <button type="button" class="dismiss" title="Got it" onClick={() => dismiss(a)}>
                 ×

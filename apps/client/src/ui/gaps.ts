@@ -32,6 +32,33 @@ export function gapLabel(g: Pick<GapView, 'kind'>): string {
   return TAG_WORDS[g.kind];
 }
 
+/** P4B: each kind's glyph on its pin (no treats on the shelf, nobody walks this way, no seats, running short). */
+const PIN_GLYPH: Record<GapView['kind'], string> = {
+  nothingToSell: 'market',
+  nobodyPasses: 'path',
+  nowhereToGo: 'lantern',
+  shortOfSupplies: 'stores',
+};
+
+export function pinGlyph(g: Pick<GapView, 'kind'>): string {
+  return PIN_GLYPH[g.kind];
+}
+
+/** The words a pin shows on hover and focus: what the gap is, and what would close it. */
+export function gapPinWords(g: Pick<GapView, 'text' | 'closes'>): string {
+  return `${g.text}\n${g.closes}`;
+}
+
+/**
+ * P4B: pins hide beyond the default camera's distance. `scale` is the pixels one tile covers on the
+ * screen at the pin; below this, the valley is too far away for a pin to say anything.
+ */
+export const PIN_MIN_SCALE = 14;
+
+export function pinSeen(scale: number): boolean {
+  return scale >= PIN_MIN_SCALE;
+}
+
 /**
  * R3X: each open gap's place in the pile of slips on its tile (0 the lowest, by id). Two gaps on one
  * tile (a well with nothing to sell and running short) drew one slip over the other and hid it (the
@@ -58,13 +85,28 @@ export function gapAlerts(m: Mirror, who: AlertContext): Alert[] {
   const both = (a: Omit<Alert, 'lens'>): void => {
     out.push({ ...a, lens: 'hearth' }, { ...a, lens: 'ledger' });
   };
+  // P4B: the evening's gaps are one line ("5 gaps this evening") that opens the evening's book; the
+  // pins on the map carry each one's words. A single gap keeps its own line.
+  if (view.open.length > 1) {
+    both({
+      key: 'gaps-open',
+      tone: view.open.some((g) => g.lane === 'ledger') ? 'warn' : 'news',
+      icon: 'lantern',
+      text: `${view.open.length} gaps this evening`,
+      short: `${view.open.length} gaps this evening`,
+      title: `${view.open.map((g) => g.text).join('\n')}\nClick to open the Town Book.`,
+      action: { kind: 'panel', panel: 'town-book' },
+    });
+  }
   for (const g of view.open) {
+    if (view.open.length > 1) break;
     const { x, z } = gapSpot(g);
     both({
       key: `gap-${g.id}`,
       tone: gapTone(g),
       icon: g.lane === 'ledger' ? 'market' : 'lantern',
       text: g.text,
+      short: gapLabel(g),
       note: g.closes,
       title: `${g.text}\n${g.closes}`,
       action: { kind: 'place', x, z },

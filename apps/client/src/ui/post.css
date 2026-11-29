@@ -1,0 +1,95 @@
+/* P4B: the post pile in the bottom left corner above the toolbar. It fades in, never shakes, and steps
+   back with the rest of the interface in photo mode and a tea break (.game-ui > * handles both). */
+.post-pile {
+  position: fixed;
+  left: 18px;
+  bottom: 96px;
+  z-index: 55;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(24rem, 60vw);
+  animation: post-in 0.6s ease-out both;
+}
+@keyframes post-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.reduced-motion .post-pile {
+  animation: none;
+}
+.post-pile .post-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 12px 6px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 2px 8px rgba(60, 40, 20, 0.18);
+  font-size: 0.9rem;
+  text-align: left;
+}
+.post-pile .post-open:hover:not(:disabled) {
+  box-shadow: 0 3px 10px rgba(60, 40, 20, 0.26);
+}
+.post-sheets {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+.post-sheets i {
+  position: absolute;
+  inset: 2px 3px;
+  border: 1.2px solid var(--ink-line);
+  border-radius: 2px;
+  background: var(--paper-light);
+}
+.post-sheets i:first-child {
+  transform: rotate(-8deg);
+}
+.post-sheets .glyph {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-line);
+}
+.post-words {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.post-count {
+  flex: none;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #fffaf0;
+  background: var(--hearth);
+}
+.post-pile .post-file {
+  flex: none;
+  padding: 2px 6px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.post-pile .post-file:hover:not(:disabled) {
+  color: var(--ink);
+}

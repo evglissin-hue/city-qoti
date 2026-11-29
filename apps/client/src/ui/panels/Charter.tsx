@@ -1,6 +1,7 @@
 import { content } from '@qoti/content';
 import type { CharterView } from '@qoti/sim';
 import type { Session } from '../../app/session';
+import { openCard } from '../cards';
 import { seatList, shortDate } from '../format';
 import { Glyph } from '../icons';
 import { RANK_WORD } from '../village';
@@ -104,7 +105,7 @@ function Board({ session, c }: { session: Session; c: CharterView }) {
                   type="button"
                   class="link"
                   data-testid="open-chapter"
-                  onClick={() => (session.ui.chapter.value = true)}
+                  onClick={() => (openCard(session.ui, 'chapter'), (session.ui.chapter.value = true))}
                 >
                   <Glyph id="chronicle" /> Read the chapter again
                 </button>

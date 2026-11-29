@@ -1783,10 +1783,11 @@ li.alert.tone-news {
 }
 
 .alert-body {
+  min-width: 0;
   flex: 1;
   display: flex;
   gap: 7px;
-  align-items: flex-start;
+  align-items: center;
   padding: 5px 6px;
   border: none;
   background: transparent;
@@ -1802,32 +1803,13 @@ li.alert.tone-news {
   box-shadow: none;
 }
 
-.alert-stack {
+.alert-line {
+  /* P4B: one row, one line: a glyph and at most eight words; the rest is in the tooltip. */
   flex: 1;
   min-width: 0;
-  display: grid;
-  gap: 1px;
-}
-
-.alert-note {
-  color: var(--ink-soft);
-  font-size: 0.78rem;
-  font-style: italic;
-  line-height: 1.2;
-  text-wrap: pretty;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
   overflow: hidden;
-}
-
-.alert-line {
-  /* P2-D: no single word alone on a last line, where the browser can help. */
-  text-wrap: pretty;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .alert-body .good-icon {

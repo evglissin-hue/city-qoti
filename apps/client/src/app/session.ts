@@ -611,15 +611,8 @@ export class Session {
         this.ui.helpOpen.value = false;
         this.ui.settingsOpen.value = false;
         this.ui.emoteOpen.value = false;
-        this.ui.letter.value = null;
-        // I2 (C4F): a story letter or the rank-up card goes first.
+        // P4B: Esc closes the card on show (any of them), one at a time; the pile is left be.
         if (seasonsEscape(this.ui)) return true;
-        if (this.ui.storyLetter.value || this.ui.rankUp.value || this.ui.chapter.value) {
-          this.ui.storyLetter.value = null;
-          this.ui.rankUp.value = null;
-          this.ui.chapter.value = false;
-          return true;
-        }
         // Esc steps back one thing at a time: an open book or the paint box first, then the tool.
         if (this.ui.panel.value || this.ui.customize.value !== null) {
           this.ui.panel.value = null;
