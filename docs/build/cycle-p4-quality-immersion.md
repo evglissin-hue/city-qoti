@@ -1,0 +1,68 @@
+# P4: Quality and immersion (the owner's playtest of R3X)
+
+**Iteration**: R3 to I4. **Wave**: serial, one master session running the build and review loop (`docs/spec/31-parallel-development.md`) with a parallel wave of executors. **Branch**: `claude/quirky-ramanujan-j4u3ow` (the master's), executors in worktrees or their own sessions on `cycle/p4<x>-<slug>`.
+**Depends on**: R3X merged (`main` at 83b3e9e8). **Runs alongside**: nothing; I4 waits until P4 is done (the owner, 2026-11-29: "I don't want to go to the next big stage of development, which is town. I want to improve quality and immersion of the game first, and smoothness of how it is running").
+
+## Input: the owner's playtest (2026-11-29)
+
+The owner reached Village rank for the first time and found the game "running more or less smoothly ... just brilliant". Then:
+
+1. **Level flags.** "When buildings progress in their levels, they have some strange flags that start appearing next to them ... it just looks really off. So we need to remove it." (R3X's level pole, `packages/art/src/kits/levelPole.ts`.)
+2. **The building card.** "More schematic and a bit less wordy. We can use icons, we can use progress bars."
+3. **Pop-ups.** "Frequently moments in the game where I would have a bunch of pop-ups open, and it will take a lot of clicking." (The evening edition opens every evening at 21:00; season cards, festival results, story letters and the chapter queue behind it.)
+4. **The grass is clickable.** "Not great." (A click on open ground opens a tile card: "Grass. Tile 120, 90. Level 3, fertility 91.")
+5. **Hover more, read less.** "A lot of information can be available when hovering, but a lot of information in the UI could be more of schematic icons, progress bars ... right now, there's a lot of text."
+6. **Villagers.** "Visually improve how they look ... the buildings right now look just brilliant, but the villagers themselves still feel a little bit unprofessional."
+7. **Trees.** "I really don't like the way trees look ... aim for a bit of a moonshot here and try to really improve how the trees look."
+8. **Festival music.** "Really strange, and I think there might be some overlays with other sounds ... strange and underwhelming."
+9. **The festival itself.** "Could be cooler in a way it's implemented. Love it conceptually though."
+10. **Places light up.** "When places are created ... it automatically starts highlighting them in some bit of a strange way, which again breaks the immersion."
+11. **Immersion and smoothness** in general: keep it, enhance it, and keep it running smoothly.
+12. **The Plan tool.** "I don't think it has a very good use ... we don't really have to do it. It takes up space."
+13. **Gentle icons over buildings, not text.** "When building doesn't have workers, or if there's some other notifications that a player should know about, we could use gentle icons over the actual buildings ... rather than doing text notifications a lot. There's a lot of text notifications ... a bit overwhelming, and it breaks the immersion."
+14. **The interface overall** "looks better, but I think it can look even better."
+
+## Design calls (the master's)
+
+- **Words move to hover; the card shows shapes.** Every inspector reads at a glance as a header (kind glyph, name, level pips), one status chip (glyph and at most three words), and rows of glyph plus bar, pips or count. The prose (what a building does, the lot it grew on, who built it, the thread's route in words) moves into tooltips and a folded "More" at the foot. Nothing a player can read today is lost; it is one hover or one click away. A short peek card follows the pointer on a building or a resident after a short rest, so most questions never need a click.
+- **Open ground is not a thing to inspect.** A click on bare ground closes whatever card is open. Roads (streets keep their names) and places keep their cards.
+- **Nothing interrupts but the moments that matter.** The evening edition, season pages, festival results, story letters, the chapter and the away letter arrive as one quiet pile of post at the corner (a glyph, a few words, a count) that opens a card on a click, and never as a stack of modal cards. Rank-up and the raid keep the middle of the screen. Esc and a click outside close any card. The evening edition replaces yesterday's instead of piling up.
+- **Signs over buildings, not lines in the feed.** A building's own lasting trouble (no hands, an input missing, no road, a site waiting for materials or builders, disrepair, full shelves, no trees or fields) shows as a small soft sign over its roof once it has lasted a couple of game hours, and fades when fixed. The feed keeps what belongs to the whole town, in short lines with glyphs, and folds the rest. The evening gaps on the map become glyph pins with their words on hover.
+- **The level pole goes.** A level shows in the building itself (R3H's looks) and as pips on its card and peek.
+- **Plans leave the bar.** The Plans group goes; a note is pinned from the Alt+click menu; Lay it out builds its pieces at once (one undo), so no flow ends in a book the bar no longer opens.
+- **Places appear without fanfare.** No overlay, outline or highlight switches itself on when a place forms or the evening starts; the ground highlight is for what the player asked to see.
+- **Trees, a moonshot.** Soft, painted crowns that read as one mass of foliage lit by the sun (normals spherized to the crown, warm tops, cool undersides, translucent rims), silhouettes by species, branching trunks, wind, the seasons, inside today's budgets.
+- **Villagers, a careful pass.** Smoother shapes and better proportions, faces that read at the default camera, clothes with a silhouette, and livelier motion, as finished as the buildings.
+- **The festival sounds and looks like a village fair.** One festival tune at a time (a folk dance: fiddle, accordion or concertina, whistle, guitar, a frame drum), the everyday music out of the way, the crowd under it, and a show to watch: bunting and lanterns, folk dancing in a ring, a band, and fireworks to close.
+
+## How it runs
+
+The master traced every item (read-only explorers for festival audio, the places highlight and the trees and villagers pipeline), took the before shots (`p4-before-*`), then briefed seven tracks:
+
+| Track | Brief | Items | Owns (summary) |
+|---|---|---|---|
+| P4A The schematic cards | `cycle-p4a-cards.md` | 2, 4, 5, 14 | inspectors, the peek card, `input/tools/inspect.ts` |
+| P4B Quiet news | `cycle-p4b-quiet-news.md` | 3, 13, 14 | the card queue and post, the feed, gap pins |
+| P4C Signs over buildings | `cycle-p4c-signs.md` | 1, 13 | status signs in the overlays layer, the level pole |
+| P4D Calm tools and places | `cycle-p4d-calm-tools.md` | 10, 11, 12 | tool groups, plans and notes, the places highlight |
+| P4E Trees | `cycle-p4e-trees.md` | 7 | the tree kits and layer, foliage shading |
+| P4F Villagers | `cycle-p4f-villagers.md` | 6 | the residents kit, the rig and the agents layer |
+| P4G The festival | `cycle-p4g-festival.md` | 8, 9 | festival music and the festival show |
+
+The master keeps smoothness (item 11): before and after numbers from `npm run bench`, Measure this laptop's smoke run and a long-task trace of a busy evening, and fixes what the trace shows. After the wave: the quality check, the dead-end hunt and the player's chair, one or two rounds.
+
+## Acceptance criteria
+
+- [ ] Each of the 14 items is fixed or built, and the As built below says how, with before and after shots (`p4-before-*`, `p4-after-*`).
+- [ ] A click on bare ground opens nothing; every card reads at a glance with its words a hover or a click away (a test walks the building defs and checks each card's prose is still reachable).
+- [ ] In a scripted grown-village day no modal card opens except rank-up and the raid; the post pile never holds two evening editions.
+- [ ] No overlay or ground highlight turns on without a player's action (a test).
+- [ ] The playability audit runs clean on its seeds, or every flag is explained; every command still has a sender.
+- [ ] Typecheck, lint, unit tests, build, bench and e2e pass; triangle and draw budgets in `docs/spec/22-quality.md` hold for the new trees and villagers.
+- [ ] The spec updated where behavior differs (`17-presentation.md` UI, Residents on screen, Audio; `19-evenings.md` gaps on the map), a CHANGELOG line, the board row.
+
+## Notes
+
+- Executors start from `main`; each brief's first step merges the master's branch.
+- Ports for parallel checkouts: P4A 5261/8871, P4B 5262/8872, P4C 5263/8873, P4D 5264/8874, P4E 5265/8875, P4F 5266/8876, P4G 5267/8877 (`QOTI_CLIENT_PORT`, `QOTI_RELAY_PORT`).
+- Screenshots in this container use SwiftShader: `quality=medium` is the closest to a laptop that still runs; shots for the owner are at 1366 x 768.
