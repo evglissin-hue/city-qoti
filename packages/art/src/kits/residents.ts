@@ -380,7 +380,7 @@ function face(b: RigBuilder, sp: SpeciesId): void {
       );
     // Round painted eyes with a catchlight up and out, as if the sun were over one shoulder.
     disc(b, 0.0245 * s, 0.224, 0.0105, 0.0128, 10, 0.0022, fixed(INK, H));
-    disc(b, 0.0275 * s, 0.2292, 0.0036, 0.0036, 5, 0.0030, fixed(GLINT, H));
+    disc(b, 0.0275 * s, 0.2292, 0.0036, 0.0036, 5, 0.003, fixed(GLINT, H));
     // Blush: a soft patch on each cheek that hugs the head.
     if (sp !== 'badger' && sp !== 'otter') {
       const [cx, cy] = [0.04 * s, 0.201];
@@ -460,7 +460,7 @@ function limbs(b: RigBuilder, sp: SpeciesId, simple = false): void {
       rig: leg,
       face: () => legCh,
     });
-    b.ellipsoid([0.03 * s, 0.0105, 0.012], [0.0185, 0.0125, 0.0285], 6, 2, () => shoeCh);
+    b.ellipsoid([0.03 * s, 0.0127, 0.012], [0.0185, 0.0125, 0.0285], 6, 2, () => shoeCh);
   }
 }
 
@@ -642,7 +642,10 @@ function spines(b: RigBuilder, simple: boolean): void {
     radial: (i, j) => (i === 0 ? 1 : 1 + ((i + j) % 2 === 0 ? 0.1 : -0.02)),
     // Only the back half (and the crown): the face stays clear.
     face: (i, _j, ang) => (i > 0 && Math.abs(ang) < 1.15 ? null : undefined),
-    tint: (_n, p) => ({ t: 0, shade: 0.8 + 0.25 * bump(Math.abs(Math.sin(p[0] * 190 + p[1] * 120)), 1, 0.9) }),
+    tint: (_n, p) => ({
+      t: 0,
+      shade: 0.8 + 0.25 * bump(Math.abs(Math.sin(p[0] * 190 + p[1] * 120)), 1, 0.9),
+    }),
   });
 }
 
@@ -703,7 +706,14 @@ function apron(b: RigBuilder): void {
     const [rx, rz] = torsoAt(y);
     return { y, rx: rx + add, rz: rz + add };
   };
-  const rows = [wrap(0.15, 0.0035), wrap(0.128, 0.0035), wrap(0.1, 0.0035), wrap(0.078, 0.014), wrap(0.054, 0.03), wrap(0.038, 0.038)];
+  const rows = [
+    wrap(0.15, 0.0035),
+    wrap(0.128, 0.0035),
+    wrap(0.1, 0.0035),
+    wrap(0.078, 0.014),
+    wrap(0.054, 0.03),
+    wrap(0.038, 0.038),
+  ];
   b.lathe({
     rows,
     seg: 10,
@@ -1260,7 +1270,8 @@ function bow(b: RigBuilder): void {
 export function extraGeometry(kind: ExtraKind, detail: ResidentDetail = 'full'): BufferGeometry {
   const b = new RigBuilder();
   // P4F: hats, goggles, bows and hoods ride the head and turn with it.
-  if (kind.startsWith('hat:') || kind === 'bow' || kind === 'goggles' || kind === 'hood') b.baseRig = RIG.head;
+  if (kind.startsWith('hat:') || kind === 'bow' || kind === 'goggles' || kind === 'hood')
+    b.baseRig = RIG.head;
   // The simple level of detail (far folk) keeps the silhouette with half the slices.
   if (detail !== 'full') b.segScale = 0.5;
   if (kind === 'apron') apron(b);

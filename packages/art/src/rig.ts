@@ -408,7 +408,8 @@ export class RigBuilder {
       for (let v = 0; v < paint.length; v++) {
         if (paint[v] === PAINT.fixed) continue;
         const pv = paint[v]!;
-        if (pv > PAINT.fur && pv < PAINT.furLight) tmp.setHex(by[2]!).lerp(mix.setHex(by[3]!), pv - PAINT.fur);
+        if (pv > PAINT.fur && pv < PAINT.furLight)
+          tmp.setHex(by[2]!).lerp(mix.setHex(by[3]!), pv - PAINT.fur);
         else tmp.setHex(by[pv]!);
         colors[v * 3] = colors[v * 3]! * tmp.r;
         colors[v * 3 + 1] = colors[v * 3 + 1]! * tmp.g;

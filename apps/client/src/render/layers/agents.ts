@@ -1018,7 +1018,9 @@ export function agentsLayer(): AgentsLayer {
       // 1 accordion, 2 drum) and `liftY` (a hop off the ground, tiles). The rig and the body motion
       // below do the rest (legs step, arms clap or play, the body hops or bows).
       let motionPhase = t.phase;
+      // eslint-disable-next-line prefer-const -- P4G assigns these at the call site above
       let motionKind: number = shown === AgentAnim.work ? look.work : 0;
+      // eslint-disable-next-line prefer-const -- P4G assigns this at the call site above
       let liftY = 0;
       t.idle = idle && t.sit <= 0;
       if (face !== null) {
@@ -1169,16 +1171,7 @@ export function agentsLayer(): AgentsLayer {
         drawn.full++;
         // Clothes take the same motion: hats turn with the head, sleeves and trousers with the limbs.
         for (let k = 0; k < look.extras.length; k++) {
-          look.extraPools[k]!.push(
-            m,
-            look.extras[k]!.color,
-            WHITE,
-            WHITE,
-            motion,
-            motionPhase,
-            seed,
-            held,
-          );
+          look.extraPools[k]!.push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held);
         }
         if (slingers.has(id))
           pool('extra:sling', () => extraGeometry('sling')).push(m, look.sling, WHITE, WHITE, 0, 0, 0);

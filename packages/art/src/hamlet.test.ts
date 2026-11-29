@@ -4,7 +4,14 @@ import { kitById } from './kits';
 import { constructionGeometry } from './kits/construction';
 import { wheatTileGeometry } from './kits/fields';
 import { bundleGeometry } from './kits/goods';
-import { EXTRA_KINDS, extraGeometry, residentGeometry, residentLook, SPECIES_IDS } from './kits/residents';
+import {
+  EXTRA_KINDS,
+  extraGeometry,
+  residentGeometry,
+  residentLook,
+  SPECIES_IDS,
+  workMotion,
+} from './kits/residents';
 
 const tris = (g: { getAttribute(n: string): { count: number } }): number =>
   g.getAttribute('position').count / 3;
@@ -21,8 +28,9 @@ describe('residents', () => {
         expect(g.getAttribute('rig').count, sp).toBe(g.getAttribute('position').count);
         expect(g.boundingBox!.min.y, sp).toBeGreaterThanOrEqual(-0.001);
       }
-      expect(tris(full), sp).toBeLessThan(380);
-      expect(tris(simple), sp).toBeLessThan(100);
+      // P4F: smooth bodies with legs, hands and faces: under 700 with a hat, simple under 160.
+      expect(tris(full), sp).toBeLessThan(680);
+      expect(tris(simple), sp).toBeLessThan(160);
       expect(tris(dot), sp).toBeLessThanOrEqual(16);
       // About 0.3 tile tall, more with ears and tails.
       expect(full.boundingBox!.max.y, sp).toBeGreaterThan(0.26);
@@ -129,5 +137,41 @@ describe('construction and runtime detail', () => {
       const a = kitById.get(id)!.anchors!({ size: d.size, entrance: d.entrance, params: { sign: 'Hello' } });
       expect(a.sign, id).toBeDefined();
     }
+  });
+});
+
+describe('villager bodies (P4F)', () => {
+  it('are smooth: nearly every body triangle carries blended vertex normals', () => {
+    for (const sp of SPECIES_IDS) {
+      const g = residentGeometry(sp, 'full');
+      const n = g.getAttribute('normal');
+      let smooth = 0;
+      const count = n.count / 3;
+      for (let t = 0; t < count; t++) {
+        const d =
+          Math.abs(n.getX(t * 3) - n.getX(t * 3 + 1)) +
+          Math.abs(n.getY(t * 3) - n.getY(t * 3 + 1)) +
+          Math.abs(n.getZ(t * 3) - n.getZ(t * 3 + 1));
+        if (d > 1e-5) smooth++;
+      }
+      expect(smooth / count, sp).toBeGreaterThan(0.85);
+    }
+  });
+
+  it('keep every outfit inside a sane box around the body, rigid or riding a limb', () => {
+    for (const kind of EXTRA_KINDS) {
+      if (kind === 'pole') continue;
+      const g = extraGeometry(kind);
+      expect(g.boundingBox!.max.y, kind).toBeLessThan(0.5);
+      expect(Math.max(Math.abs(g.boundingBox!.min.x), g.boundingBox!.max.x), kind).toBeLessThan(0.14);
+      expect(g.boundingBox!.min.y, kind).toBeGreaterThanOrEqual(-0.001);
+    }
+  });
+
+  it('give each trade a work motion', () => {
+    expect(workMotion('quarry')).toBe(0);
+    expect(workMotion('farmhouse')).toBe(1);
+    expect(workMotion('bakery')).toBe(2);
+    expect(workMotion('market-stall')).toBe(3);
   });
 });
