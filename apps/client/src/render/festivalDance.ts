@@ -95,26 +95,64 @@ export function setBandSouth(on: boolean): void {
   southSide = on;
 }
 
-/** Where the band stands and faces: three spots along the stage at the site's north (or south) edge. */
-export function bandSpots(site: FestivalSite): { x: number; z: number; heading: number }[] {
-  const at = stageAt(site);
-  // Facing the middle: south (+z) from the north edge, north (heading pi) from the south one.
-  return [-0.8, 0, 0.8].map((dx) => ({ x: site.x + dx, z: at.z, heading: southSide ? Math.PI : 0 }));
+/**
+ * P4 (the master's chair): what the festival layer found on the site's open ground (`festivalGround.ts`):
+ * where the stage stands (null: no room for one, the band stands at the ring's edge), the ring's
+ * middle, how far the ground stays open round it, and a test for a tile a dancer may stand on.
+ * Unset, the dance uses the site's own geometry (as before).
+ */
+export interface FestivalGround {
+  stage: { x: number; z: number } | null;
+  centre: { x: number; z: number };
+  radius: number;
+  open: (x: number, z: number) => boolean;
 }
 
-/** Where the stage stands: the middle of the band's three spots. */
+let ground: FestivalGround | null = null;
+
+/** Set by the festival layer each time it dresses a site; null when no festival is up. */
+export function setFestivalGround(next: FestivalGround | null): void {
+  ground = next;
+}
+
+/** Whether the band has a stage (the layer found room for one, or the site's own geometry has it). */
+export function hasStage(): boolean {
+  return !ground || ground.stage !== null;
+}
+
+/** Where the band stands and faces: three spots along the stage, or at the ring's edge with none. */
+export function bandSpots(site: FestivalSite): { x: number; z: number; heading: number }[] {
+  const centre = ringCentre(site);
+  if (ground && !ground.stage) {
+    // No stage: the three stand together on the ring's north side, facing in.
+    const r = Math.max(0.9, Math.min(1.4, ground.radius * 0.9));
+    return [-0.5, 0, 0.5].map((a) => {
+      const x = centre.x + Math.sin(Math.PI + a) * r;
+      const z = centre.z + Math.cos(Math.PI + a) * r;
+      return { x, z, heading: Math.atan2(centre.x - x, centre.z - z) };
+    });
+  }
+  const at = stageAt(site);
+  // Facing the middle: south (+z) from a stage north of it, north (heading pi) from one south of it.
+  const heading = ground ? (at.z <= centre.z ? 0 : Math.PI) : southSide ? Math.PI : 0;
+  return [-0.8, 0, 0.8].map((dx) => ({ x: at.x + dx, z: at.z, heading }));
+}
+
+/** Where the stage stands: the open spot the layer found, else the site's north (or south) edge. */
 export function stageAt(site: FestivalSite): { x: number; z: number } {
+  if (ground?.stage) return ground.stage;
   return { x: site.x, z: southSide ? site.rect[3] - 0.3 : site.rect[1] + 1.3 };
 }
 
 /** Whether the stage is on the south edge (the stage geometry turns about to face the ring). */
 export function bandOnSouth(): boolean {
+  if (ground?.stage) return ground.stage.z > ground.centre.z;
   return southSide;
 }
 
-/** The maypole, bonfire or whatever the ring dances round: the site's middle. */
+/** The maypole, bonfire or whatever the ring dances round: the site's middle, or the open ground's. */
 export function ringCentre(site: FestivalSite): { x: number; z: number } {
-  return { x: site.x, z: site.z + 0.6 };
+  return ground?.centre ?? { x: site.x, z: site.z + 0.6 };
 }
 
 // Who is at the site, as the last frame saw it, so the band (the three lowest by a hash of their id)
@@ -157,6 +195,20 @@ export function festivalPose(
   nowSec: number,
   festival: FestivalView | null,
 ): FestivalPose | null {
+  const pose = rawPose(id, x, z, nowSec, festival);
+  // P4: never into a building, the river or a tile the layer kept clear: a resident whose spot is not
+  // open ground keeps to their own walk.
+  if (pose && ground && !ground.open(pose.x, pose.z)) return null;
+  return pose;
+}
+
+function rawPose(
+  id: number,
+  x: number,
+  z: number,
+  nowSec: number,
+  festival: FestivalView | null,
+): FestivalPose | null {
   if (!festival?.live) return null;
   const site = festivalSite(festival);
   if (!site) return null;
@@ -166,7 +218,8 @@ export function festivalPose(
   const beats = beatsAt(nowSec);
   const step = frac(beats);
   const centre = ringCentre(site);
-  const reach = Math.max(2, site.radius - 1);
+  // P4: the rings keep to the open ground round the middle (a built-up site leaves less room).
+  const reach = Math.min(Math.max(2, site.radius - 1), ground ? Math.max(1, ground.radius) : Infinity);
 
   // The band.
   const slot = band.indexOf(id);

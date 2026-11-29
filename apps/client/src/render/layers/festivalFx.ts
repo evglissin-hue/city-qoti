@@ -17,6 +17,7 @@ import {
 import { audio } from '../../audio/api';
 import { setFestivalFinale } from '../festivalDance';
 import { activeSite, festivalSite, sitePosts } from '../festivalSite';
+import { lineClear, openTile } from '../festivalGround';
 import { groundY } from '../surface';
 import { decorMatrix } from '../kitGeometry';
 import type { LayerContext, RenderLayer } from './types';
@@ -190,9 +191,17 @@ export function festivalFxLayer(): FestivalFxLayer {
     flagSpots = [];
     if (!ctx || !site) return;
     const pts = sitePosts(site);
+    const mirror = ctx.mirror;
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i]!;
       const q = pts[(i + 1) % pts.length]!;
+      // P4: bunting hangs only on the strings the festival layer put up (posts on open ground, no roof under).
+      if (
+        !openTile(mirror, p[0], p[1]) ||
+        !openTile(mirror, q[0], q[1]) ||
+        !lineClear(mirror, p[0], p[1], q[0], q[1])
+      )
+        continue;
       const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
       const n = Math.max(2, Math.floor(len / FLAG_GAP));
       for (let k = 1; k < n; k++) {

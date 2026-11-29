@@ -24,7 +24,8 @@ import type { LightDisc } from '../lightMap';
 import { fpToWorld } from '../coords';
 import { decorMatrix } from '../kitGeometry';
 import { groundY } from '../surface';
-import { bandOnSouth, bandSpots, ringCentre, setBandSouth, stageAt } from '../festivalDance';
+import { bandOnSouth, bandSpots, hasStage, setFestivalGround, stageAt } from '../festivalDance';
+import { freeSpot, lineClear, nearestOpen, openRadius, openTile } from '../festivalGround';
 import { activeSite } from '../festivalSite';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -109,31 +110,49 @@ function dressSite(
 ): void {
   const rnd = seeded(site.rect[0] * 193 + site.rect[1] * 31 + season);
   const [x0, z0, x1, z1] = site.rect;
-  const centre = ringCentre(site);
-  // The band's stage at the north edge, facing the ring, with the three instruments on it; at the
-  // south edge instead if the players already put a stage up at the north.
-  setBandSouth(false);
-  const north = stageAt(site);
-  const taken = [...m.decor.values()].some(
-    (d) => d.def === 'festival-stage' && Math.hypot(fpToWorld(d.fx) - north.x, fpToWorld(d.fz) - north.z) < 3,
-  );
-  setBandSouth(taken);
-  const stage = stageAt(site);
-  stand(
-    m,
-    stage.x,
-    stage.z,
-    (s) => {
-      bandStage(s, rnd);
-      bandProps(
-        s,
-        bandSpots(site).map((p) => [p.x - stage.x, p.z - stage.z] as const),
-        BAND_STAGE.deck + 0.34,
-      );
-    },
-    parts,
-    bandOnSouth() ? Math.PI : 0,
-  );
+  // P4 (the master's chair): a site with streets and buildings on it is dressed only on its open
+  // ground. The ring's middle moves to the nearest open tile off the roads, the rings keep to the
+  // ground that stays open round it, and the stage takes a free three-by-one spot near the north
+  // edge, or a stage the players put up on the site; with neither, the band stands by the ring.
+  setFestivalGround(null);
+  const middle = { x: site.x, z: site.z + 0.6 };
+  const centre = openTile(m, middle.x, middle.z, false)
+    ? middle
+    : (nearestOpen(m, middle.x, middle.z, site.rect) ?? middle);
+  const players = [...m.decor.values()].find((d) => {
+    if (d.def !== 'festival-stage') return false;
+    const x = fpToWorld(d.fx);
+    const z = fpToWorld(d.fz);
+    return x >= x0 && x <= x1 + 1 && z >= z0 && z <= z1 + 1;
+  });
+  const stageSpot = players
+    ? { x: fpToWorld(players.fx), z: fpToWorld(players.fz) }
+    : freeSpot(m, site.rect, 3, 1, { x: centre.x, z: z0 + 1 });
+  setFestivalGround({
+    stage: stageSpot,
+    centre,
+    radius: openRadius(m, centre.x, centre.z, site.radius),
+    open: (x, z) => openTile(m, x, z),
+  });
+  // The band's stage facing the ring, with the three instruments on it (a players' stage has its own).
+  if (hasStage() && !players) {
+    const stage = stageAt(site);
+    stand(
+      m,
+      stage.x,
+      stage.z,
+      (s) => {
+        bandStage(s, rnd);
+        bandProps(
+          s,
+          bandSpots(site).map((p) => [p.x - stage.x, p.z - stage.z] as const),
+          BAND_STAGE.deck + 0.34,
+        );
+      },
+      parts,
+      bandOnSouth() ? Math.PI : 0,
+    );
+  }
   // The ring's centrepiece: a maypole in spring, a pole of lanterns otherwise (a bonfire's stones in winter).
   const poleH = 1.45;
   if (season === 0) stand(m, centre.x, centre.z, (s) => maypole(s, rnd), parts);
@@ -158,9 +177,13 @@ function dressSite(
     [x0 + 0.2, z1 + 0.8],
   ];
   const s = new ShapeBuilder();
-  corners.forEach(([cx, cz], i) =>
-    lanternString(s, [centre.x, topY, centre.z], [cx, groundY(m, cx, cz) + 0.9, cz], discs, i, 0.1),
+  const openCorner = corners.map(
+    ([cx, cz]) => openTile(m, cx, cz) && lineClear(m, centre.x, centre.z, cx, cz),
   );
+  corners.forEach(([cx, cz], i) => {
+    if (openCorner[i])
+      lanternString(s, [centre.x, topY, centre.z], [cx, groundY(m, cx, cz) + 0.9, cz], discs, i, 0.1);
+  });
   parts.push(s.build());
   // Summer: garlands of leaves and flowers along the edges. Autumn: sheaves and pumpkins by the posts.
   if (season === 1) {
@@ -172,12 +195,13 @@ function dressSite(
       [corners[3]!, corners[0]!],
     ];
     for (const [a, b] of edges)
-      garlandRun(
-        g,
-        [a[0], groundY(m, a[0], a[1]) + 0.72, a[1]],
-        [b[0], groundY(m, b[0], b[1]) + 0.72, b[1]],
-        rnd,
-      );
+      if (openTile(m, a[0], a[1]) && openTile(m, b[0], b[1]) && lineClear(m, a[0], a[1], b[0], b[1]))
+        garlandRun(
+          g,
+          [a[0], groundY(m, a[0], a[1]) + 0.72, a[1]],
+          [b[0], groundY(m, b[0], b[1]) + 0.72, b[1]],
+          rnd,
+        );
     parts.push(g.build());
   } else if (season === 2) {
     for (let i = 0; i < 14; i++) {
@@ -194,7 +218,8 @@ function dressSite(
       else [px, pz] = [x0, z1 + 1 - (d - w)];
       px += (centre.x - px) * 0.04 + (rnd() - 0.5) * 0.3;
       pz += (centre.z - pz) * 0.04 + (rnd() - 0.5) * 0.3;
-      stand(m, px, pz, (b) => (i % 3 === 0 ? sheaf(b, rnd) : pumpkin(b, rnd)), parts);
+      if (openTile(m, px, pz, false))
+        stand(m, px, pz, (b) => (i % 3 === 0 ? sheaf(b, rnd) : pumpkin(b, rnd)), parts);
     }
   }
 }
@@ -272,6 +297,9 @@ export function festivalLayer(): RenderLayer {
       for (let i = 0; i < pts.length; i++) {
         const p = pts[i]!;
         const q = pts[(i + 1) % pts.length]!;
+        // P4: posts stand on open ground and their string passes over no roof.
+        if (!openTile(m, p[0], p[1]) || !openTile(m, q[0], q[1]) || !lineClear(m, p[0], p[1], q[0], q[1]))
+          continue;
         const s = new ShapeBuilder();
         // Kit space is local to the first post; lift it onto the ground there.
         const lights = festoonPosts(s, [0, 0], [q[0] - p[0], q[1] - p[1]], rnd);
@@ -292,6 +320,7 @@ export function festivalLayer(): RenderLayer {
     // middle, and the season's centrepiece and trimmings.
     const site = activeSite(m.festival.value, m.tick.value);
     if (site) dressSite(m, site, m.clock.value.season, parts, discs);
+    else setFestivalGround(null);
     const menu = m.festival.value?.plan?.menu.map(([g]) => g) ?? [];
     if (menu.length) {
       for (const d of m.decor.values()) {
