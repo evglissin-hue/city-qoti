@@ -62,6 +62,7 @@ import { kitUniforms } from '../material';
 import { groundY } from '../surface';
 import { BUBBLE_ICONS, iconAtlas, IconSprites } from '../icons';
 import { AgentPlayback } from '../agentPlayback';
+import { festivalFinale, festivalPose, type FestivalPose } from '../festivalDance';
 import { pushEase, SeparationField } from '../separation';
 import type { CartsLayer } from './carts';
 import type { LayerContext, RenderLayer } from './types';
@@ -209,6 +210,8 @@ interface Track {
   stag: number;
   /** R3F: the lamplighter's pole, 0 carried to 1 raised to a lamp, eased. */
   reach: number;
+  /** P4G: how far into the festival's dance this figure is, 0 (where they were) to 1 (in the pose). */
+  fp: number;
 }
 
 /** R3F: the most lamplighters' lights drawn at once. */
@@ -822,6 +825,9 @@ export function agentsLayer(): AgentsLayer {
     const pushK = pushEase(dt);
 
     carryBabies();
+    // P4G: while a festival is live, residents at its site take the dance's pose (festivalDance.ts).
+    const fest = mirror.festival.value?.live ? mirror.festival.value : null;
+    const festNow = performance.now() / 1000;
 
     for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
       // C4E: carts ride in the same frames; the carts layer draws them.
@@ -874,6 +880,7 @@ export function agentsLayer(): AgentsLayer {
           sz: 0,
           stag: 0,
           reach: 0,
+          fp: 0,
         };
         tracks.set(id, t);
       }
@@ -1012,15 +1019,11 @@ export function agentsLayer(): AgentsLayer {
         });
       }
       if (canWave && t.wave > clock) motion = moving && !idle ? MOTION.wave : MOTION.waveStill;
-      // P4G: the festival's call site. A resident at a live festival takes its pose here: set `wx`, `wz`
-      // and `h` (where they stand and face), `motion` (MOTION.dance, MOTION.clap or MOTION.play),
-      // `motionPhase` (radians in the motion's cycle), `motionKind` (for play, the instrument: 0 fiddle,
-      // 1 accordion, 2 drum) and `liftY` (a hop off the ground, tiles). The rig and the body motion
-      // below do the rest (legs step, arms clap or play, the body hops or bows).
+      // The motion's phase (radians in its cycle) and kind (a trade's work motion, or for the band the
+      // instrument: 0 fiddle, 1 accordion, 2 drum), and a hop off the ground (tiles). A resident at a
+      // live festival's site takes the pose `festivalPose` gives below, which sets all three.
       let motionPhase = t.phase;
-      // eslint-disable-next-line prefer-const -- P4G assigns these at the call site above
       let motionKind: number = shown === AgentAnim.work ? look.work : 0;
-      // eslint-disable-next-line prefer-const -- P4G assigns this at the call site above
       let liftY = 0;
       t.idle = idle && t.sit <= 0;
       if (face !== null) {
@@ -1028,13 +1031,33 @@ export function agentsLayer(): AgentsLayer {
         h = t.face;
       } else t.face = h;
 
+      // P4G (festival dance, one call site): at a live festival's site a resident takes the pose
+      // `festivalPose` gives (a ring, a clap at the edge, the band), eased in so nobody jumps.
+      let fpose: FestivalPose | null = null;
+      if (fest && !look.baby) fpose = festivalPose(id, wx, wz, festNow, fest);
+      t.fp = Math.min(1, Math.max(0, t.fp + (fpose ? dt * 1.5 : -dt * 3)));
+      if (fpose && t.fp > 0) {
+        const k = ease(t.fp);
+        wx += (fpose.x - wx) * k;
+        wz += (fpose.z - wz) * k;
+        h += angleDelta(h, fpose.heading) * k;
+        t.face = h;
+        // P4 (the master's merge of P4F and P4G): the pose drives the rig P4F built for it. A dance
+        // step and a clap come once a beat (the motion's half cycle), the band's bow once a bar.
+        motion =
+          fpose.motion === 'dance' ? MOTION.dance : fpose.motion === 'clap' ? MOTION.clap : MOTION.play;
+        motionPhase = fpose.phase * (fpose.motion === 'play' ? Math.PI * 2 : Math.PI);
+        motionKind = fpose.motion === 'play' ? (fpose.instrument ?? 0) : 0;
+        liftY = fpose.lift * k;
+      } else fpose = null;
+
       // Stand on the drawn ground (smooth slopes, C3D-1), not the tile's level.
       const wy = ctx ? groundY(ctx.mirror, wx, wz) : levelY(y);
       t.wx = wx;
       t.wy = wy;
       t.wz = wz;
       // Couples and sitters are fixed obstacles for next frame's pushes, where they are drawn.
-      t.fixed = hold > 0 || sb > 0;
+      t.fixed = hold > 0 || sb > 0 || fpose !== null;
       if (t.fixed) {
         t.bx = wx;
         t.bz = wz;
@@ -1080,13 +1103,6 @@ export function agentsLayer(): AgentsLayer {
           bob *= 1.3;
           lean = 0.22;
         }
-      } else if (shown === AgentAnim.hop) {
-        const k = Math.abs(Math.sin(clock * 5.5 + seed));
-        bob = k * (dancing ? 0.06 : 0.1);
-        sy = 0.9 + 0.18 * k;
-        sxz = 1.05 - 0.07 * k;
-        // C5E: the dance turns about as it bounces, partners in step by their seed.
-        if (dancing) yaw += clock * 1.8 + seed;
       } else if (motion === MOTION.dance) {
         // P4F: a step and a hop twice a cycle, swaying side to side.
         const k = Math.abs(Math.sin(motionPhase));
@@ -1095,17 +1111,28 @@ export function agentsLayer(): AgentsLayer {
         sxz = 1.03 - 0.04 * k;
         roll = Math.sin(motionPhase) * 0.1;
         yaw += Math.sin(motionPhase * 0.5) * 0.25;
+        // P4G: at the fireworks the dancers slow and look up.
+        if (fpose && festivalFinale()) lean = -0.12;
       } else if (motion === MOTION.clap) {
         const k = 0.5 + 0.5 * Math.cos(motionPhase * 2);
         sy = 1 + 0.015 * k;
         lean = 0.03 + 0.05 * k;
         bob = Math.max(0, Math.sin(motionPhase * 4)) * 0.008;
+        // P4G: at the fireworks the clappers stop and tip their heads back to watch.
+        if (fpose && festivalFinale()) lean = -0.3;
       } else if (motion === MOTION.play) {
         // A bow over the instrument with the beat (the accordion squeezes in time, the fiddler sways).
         const k = Math.sin(motionPhase * 2);
         lean = 0.1 + 0.07 * k;
         roll = Math.sin(motionPhase) * (motionKind === 0 ? 0.08 : 0.04);
         sy = 1 - 0.015 * Math.max(0, -k);
+      } else if (shown === AgentAnim.hop) {
+        const k = Math.abs(Math.sin(clock * 5.5 + seed));
+        bob = k * (dancing ? 0.06 : 0.1);
+        sy = 0.9 + 0.18 * k;
+        sxz = 1.05 - 0.07 * k;
+        // C5E: the dance turns about as it bounces, partners in step by their seed.
+        if (dancing) yaw += clock * 1.8 + seed;
       } else if (shown === AgentAnim.work) {
         const k = Math.sin(clock * 9 + seed);
         if (look.work === 1) {

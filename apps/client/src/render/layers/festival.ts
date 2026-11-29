@@ -1,17 +1,31 @@
 import {
+  BAND_STAGE,
+  beam,
+  bandProps,
+  bandStage,
   circusGeometry,
   crateOf,
   festoonPosts,
+  garlandRun,
+  lanternPole,
+  maypole,
   mergeFlat,
+  pumpkin,
   seeded,
+  sheaf,
   ShapeBuilder,
   STALL_COUNTER,
+  stoneRing,
 } from '@qoti/art';
-import { MAP_SIZE, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
+import { MAP_SIZE } from '@qoti/sim';
 import { Mesh, type BufferGeometry } from 'three';
+import type { Mirror } from '../../state/mirror';
 import type { LightDisc } from '../lightMap';
+import { fpToWorld } from '../coords';
 import { decorMatrix } from '../kitGeometry';
 import { groundY } from '../surface';
+import { bandOnSouth, bandSpots, ringCentre, setBandSouth, stageAt } from '../festivalDance';
+import { activeSite } from '../festivalSite';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -24,28 +38,176 @@ import type { LayerContext, RenderLayer } from './types';
 /** The festoon lanterns' paper colors, as the kit paints them. */
 const FESTOON_COLORS = [0xffc977, 0xf2b8c6, 0xffd58a, 0xbfe0a0];
 
+/** Builds a piece in kit-local space and stands it on the ground at (x, z), turned by `yaw`. */
+function stand(
+  m: Mirror,
+  x: number,
+  z: number,
+  build: (s: ShapeBuilder) => void,
+  parts: BufferGeometry[],
+  yaw = 0,
+): void {
+  const s = new ShapeBuilder();
+  build(s);
+  const g = s.build();
+  if (yaw) g.rotateY(yaw);
+  g.translate(x, groundY(m, x, z), z);
+  parts.push(g);
+}
+
+/** A string of lanterns from a to b (world, height included); lights go to the light map. */
+function lanternString(
+  s: ShapeBuilder,
+  a: [number, number, number],
+  b: [number, number, number],
+  discs: LightDisc[],
+  base: number,
+  sag = 0.16,
+): void {
+  const n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) * 2.2));
+  const pts: [number, number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    pts.push([
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t - 4 * t * (1 - t) * sag,
+      a[2] + (b[2] - a[2]) * t,
+    ]);
+  }
+  for (let i = 0; i < n; i++) beam(s, pts[i]!, pts[i + 1]!, 0.004, 0x3b3229);
+  for (let i = 1; i < n; i++) {
+    const p = pts[i]!;
+    s.glow(2);
+    s.blob(
+      p[0],
+      p[1] - 0.03,
+      p[2],
+      0.026,
+      0.032,
+      0.026,
+      FESTOON_COLORS[(base + i) % FESTOON_COLORS.length]!,
+      0,
+    );
+    s.glow(0);
+    if (i % 2 === 1)
+      discs.push({
+        x: p[0],
+        z: p[2],
+        radius: 1.6,
+        color: FESTOON_COLORS[(base + i) % FESTOON_COLORS.length]!,
+        intensity: 0.45,
+      });
+  }
+}
+
+function dressSite(
+  m: Mirror,
+  site: NonNullable<ReturnType<typeof activeSite>>,
+  season: number,
+  parts: BufferGeometry[],
+  discs: LightDisc[],
+): void {
+  const rnd = seeded(site.rect[0] * 193 + site.rect[1] * 31 + season);
+  const [x0, z0, x1, z1] = site.rect;
+  const centre = ringCentre(site);
+  // The band's stage at the north edge, facing the ring, with the three instruments on it; at the
+  // south edge instead if the players already put a stage up at the north.
+  setBandSouth(false);
+  const north = stageAt(site);
+  const taken = [...m.decor.values()].some(
+    (d) => d.def === 'festival-stage' && Math.hypot(fpToWorld(d.fx) - north.x, fpToWorld(d.fz) - north.z) < 3,
+  );
+  setBandSouth(taken);
+  const stage = stageAt(site);
+  stand(
+    m,
+    stage.x,
+    stage.z,
+    (s) => {
+      bandStage(s, rnd);
+      bandProps(
+        s,
+        bandSpots(site).map((p) => [p.x - stage.x, p.z - stage.z] as const),
+        BAND_STAGE.deck + 0.34,
+      );
+    },
+    parts,
+    bandOnSouth() ? Math.PI : 0,
+  );
+  // The ring's centrepiece: a maypole in spring, a pole of lanterns otherwise (a bonfire's stones in winter).
+  const poleH = 1.45;
+  if (season === 0) stand(m, centre.x, centre.z, (s) => maypole(s, rnd), parts);
+  else
+    stand(
+      m,
+      centre.x,
+      centre.z,
+      (s) => {
+        lanternPole(s, poleH);
+        if (season === 3) stoneRing(s, rnd);
+      },
+      parts,
+    );
+  if (season === 3) discs.push({ x: centre.x, z: centre.z, radius: 4, color: 0xffa040, intensity: 0.7 });
+  // Lantern strings fanned from the top of the pole to the site's four corners and the stage.
+  const topY = groundY(m, centre.x, centre.z) + (season === 0 ? 1.5 : poleH);
+  const corners: [number, number][] = [
+    [x0 + 0.2, z0 + 0.2],
+    [x1 + 0.8, z0 + 0.2],
+    [x1 + 0.8, z1 + 0.8],
+    [x0 + 0.2, z1 + 0.8],
+  ];
+  const s = new ShapeBuilder();
+  corners.forEach(([cx, cz], i) =>
+    lanternString(s, [centre.x, topY, centre.z], [cx, groundY(m, cx, cz) + 0.9, cz], discs, i, 0.1),
+  );
+  parts.push(s.build());
+  // Summer: garlands of leaves and flowers along the edges. Autumn: sheaves and pumpkins by the posts.
+  if (season === 1) {
+    const g = new ShapeBuilder();
+    const edges: [[number, number], [number, number]][] = [
+      [corners[0]!, corners[1]!],
+      [corners[1]!, corners[2]!],
+      [corners[2]!, corners[3]!],
+      [corners[3]!, corners[0]!],
+    ];
+    for (const [a, b] of edges)
+      garlandRun(
+        g,
+        [a[0], groundY(m, a[0], a[1]) + 0.72, a[1]],
+        [b[0], groundY(m, b[0], b[1]) + 0.72, b[1]],
+        rnd,
+      );
+    parts.push(g.build());
+  } else if (season === 2) {
+    for (let i = 0; i < 14; i++) {
+      const t = (i + 0.5) / 14;
+      const per = 2 * (x1 - x0 + 1 + (z1 - z0 + 1));
+      let d = t * per;
+      let px: number;
+      let pz: number;
+      const w = x1 - x0 + 1;
+      const h = z1 - z0 + 1;
+      if (d < w) [px, pz] = [x0 + d, z0];
+      else if ((d -= w) < h) [px, pz] = [x1 + 1, z0 + d];
+      else if ((d -= h) < w) [px, pz] = [x1 + 1 - d, z1 + 1];
+      else [px, pz] = [x0, z1 + 1 - (d - w)];
+      px += (centre.x - px) * 0.04 + (rnd() - 0.5) * 0.3;
+      pz += (centre.z - pz) * 0.04 + (rnd() - 0.5) * 0.3;
+      stand(m, px, pz, (b) => (i % 3 === 0 ? sheaf(b, rnd) : pumpkin(b, rnd)), parts);
+    }
+  }
+}
+
 export function festivalLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let mesh: Mesh | null = null;
   let key = '';
   let timer = 0;
 
-  /** Today's absolute day (the sim calendar's day index). */
-  function today(): number {
-    const tick = ctx?.mirror.tick.value ?? 0;
-    return Math.floor((tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
-  }
-
   /** The festival's site as a tile rect, when it is planned for today. */
   function siteRect(): [number, number, number, number] | null {
-    const f = ctx?.mirror.festival.value;
-    const site = f?.plan?.site;
-    if (!f || !site || (f.day !== today() && !f.live)) return null;
-    if ('rect' in site) return site.rect;
-    const n = MAP_SIZE;
-    const x = site.anchor % n;
-    const z = Math.floor(site.anchor / n);
-    return [x - 3, z - 3, x + 3, z + 3];
+    return activeSite(ctx?.mirror.festival.value, ctx?.mirror.tick.value ?? 0)?.rect ?? null;
   }
 
   /** The Village Green's middle while a circus is on, or null. */
@@ -73,7 +235,8 @@ export function festivalLayer(): RenderLayer {
       .filter((d) => d.def === 'festival-stall')
       .map((d) => `${d.id}@${d.fx},${d.fz},${d.rot}`);
     const circus = circusAt();
-    return `${rect?.join(',') ?? ''}|${menu.join(',')}|${stalls.join(';')}|${circus?.join(',') ?? ''}`;
+    const season = m.clock.value.season;
+    return `${rect?.join(',') ?? ''}|${season}|${menu.join(',')}|${stalls.join(';')}|${circus?.join(',') ?? ''}`;
   }
 
   function rebuild(): void {
@@ -125,6 +288,10 @@ export function festivalLayer(): RenderLayer {
         parts.push(s.build());
       }
     }
+    // P4G: the site dressed: the band's stage and instruments, lantern strings fanned from the ring's
+    // middle, and the season's centrepiece and trimmings.
+    const site = activeSite(m.festival.value, m.tick.value);
+    if (site) dressSite(m, site, m.clock.value.season, parts, discs);
     const menu = m.festival.value?.plan?.menu.map(([g]) => g) ?? [];
     if (menu.length) {
       for (const d of m.decor.values()) {

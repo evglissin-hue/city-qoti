@@ -27,11 +27,15 @@ import {
 } from './dsp';
 
 export type Instrument =
+  | 'accordion'
   | 'bass'
   | 'brush'
   | 'celesta'
+  | 'clap'
   | 'clarinet'
+  | 'drum'
   | 'epiano'
+  | 'fiddle'
   | 'flute'
   | 'glock'
   | 'guitar'
@@ -44,14 +48,19 @@ export type Instrument =
   | 'rim'
   | 'shaker'
   | 'strings'
+  | 'tambourine'
   | 'vibes';
 
 export const INSTRUMENTS: readonly Instrument[] = [
+  'accordion',
   'bass',
   'brush',
   'celesta',
+  'clap',
   'clarinet',
+  'drum',
   'epiano',
+  'fiddle',
   'flute',
   'glock',
   'guitar',
@@ -64,19 +73,44 @@ export const INSTRUMENTS: readonly Instrument[] = [
   'rim',
   'shaker',
   'strings',
+  'tambourine',
   'vibes',
 ];
 
 /** Instruments with no pitch (the midi number picks a variation). */
-export const UNPITCHED: ReadonlySet<Instrument> = new Set(['brush', 'kick', 'ride', 'rim', 'shaker']);
+export const UNPITCHED: ReadonlySet<Instrument> = new Set([
+  'brush',
+  'clap',
+  'drum',
+  'kick',
+  'ride',
+  'rim',
+  'shaker',
+  'tambourine',
+]);
 
 /** How a note ends: sustained instruments are held and released; struck ones ring out. */
-export const SUSTAINED: ReadonlySet<Instrument> = new Set(['clarinet', 'flute', 'strings']);
+export const SUSTAINED: ReadonlySet<Instrument> = new Set([
+  'accordion',
+  'clarinet',
+  'fiddle',
+  'flute',
+  'strings',
+]);
 
 /** Seconds a note's buffer lasts at this pitch (high notes ring shorter). */
 export function noteSeconds(inst: Instrument, midi: number): number {
   const hi = Math.max(0, Math.min(1, (midi - 48) / 40));
   switch (inst) {
+    case 'accordion':
+    case 'fiddle':
+      return 3;
+    case 'clap':
+      return 0.3;
+    case 'drum':
+      return 0.45;
+    case 'tambourine':
+      return 0.5;
     case 'piano':
       return 4.2 - 2.2 * hi;
     case 'guitar':
@@ -493,22 +527,173 @@ function rim(variant: number): Float32Array {
   return fadeEdges(normalize(out, 0.5), 0.0005, 0.02);
 }
 
+// --- The festival band (P4G): accordion, fiddle, frame drum, tambourine, hand claps ----------------
+
+/** A squeezebox: two reeds a few cents apart (the musette beat), a bellows' swell, a boxy body. */
+function accordion(midi: number, layer: number): Float32Array {
+  const f = midiToHz(midi);
+  const n = len(noteSeconds('accordion', midi));
+  const out = new Float32Array(n);
+  const rand = seeded(midi * 19 + layer);
+  const reeds = [-0.0028, 0.0028].map((d) => {
+    const parts: Partial[] = [];
+    // A free reed is rich and buzzy: the harmonics fall slowly, the evens a little behind the odds.
+    for (let k = 1; k <= 14 && f * k < 6500; k++)
+      parts.push(new Partial(f * k * (1 + d), (k % 2 ? 1 : 0.7) / Math.pow(k, 0.85), 1, rand() * 6.28));
+    return parts;
+  });
+  const lp = new Biquad('lowpass', 2300 + layer * 1100, 0.7);
+  const box = new Biquad('peak', 700, 1.2, 3);
+  const air = new Biquad('bandpass', 2600, 1.5);
+  for (let i = 0; i < n; i++) {
+    const t = i / RENDER_RATE;
+    let s = 0;
+    for (const r of reeds) for (const p of r) s += p.run();
+    // The bellows: the note speaks in a few hundredths of a second, then swells a little.
+    const env = Math.min(1, t / 0.035) * (0.9 + 0.1 * Math.min(1, t / 0.4));
+    const puff = t < 0.05 ? air.run(noise(rand)) * (1 - t / 0.05) * 0.25 : 0;
+    out[i] = (box.run(lp.run(s)) + puff) * env;
+  }
+  return fadeEdges(dcBlock(normalize(out, 0.6)), 0.002, 0.08);
+}
+
+/** A bowed fiddle: a bright sawtooth through a violin's body, rosin on the attack, a late vibrato. */
+function fiddle(midi: number, layer: number): Float32Array {
+  const f = midiToHz(midi);
+  const n = len(noteSeconds('fiddle', midi));
+  const out = new Float32Array(n);
+  const rand = seeded(midi * 23 + layer);
+  const harm: number[] = [];
+  const phase: number[] = [];
+  for (let k = 1; k <= 16 && f * k < 7000; k++) {
+    harm.push(1 / Math.pow(k, 1.05));
+    phase.push(rand() * 6.28);
+  }
+  // The body: the air and wood resonances near 290 and 520 Hz, the bridge's hill around 2.6 kHz.
+  const air = new Biquad('peak', 290, 3, 4);
+  const wood = new Biquad('peak', 520, 3, 3);
+  const hill = new Biquad('peak', 2600, 1.6, 3);
+  const lp = new Biquad('lowpass', 3600 + layer * 1500, 0.6);
+  const scratch = new Biquad('bandpass', 3200, 1.1);
+  const w = (2 * Math.PI * f) / RENDER_RATE;
+  let vib = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RENDER_RATE;
+    vib += (2 * Math.PI * 5.6) / RENDER_RATE;
+    const depth = 0.005 * Math.min(1, Math.max(0, (t - 0.25) / 0.4));
+    const bend = 1 + depth * Math.sin(vib);
+    let s = 0;
+    for (let h = 0; h < harm.length; h++) {
+      phase[h] = phase[h]! + w * (h + 1) * bend;
+      s += Math.sin(phase[h]!) * harm[h]!;
+    }
+    // A bow takes a moment to grip: a scratch of rosin, then a steady draw with a little bow noise.
+    const grip = Math.min(1, t / 0.04);
+    const rosin =
+      t < 0.05 ? scratch.run(noise(rand)) * (1 - t / 0.05) * 0.5 : scratch.run(noise(rand)) * 0.03;
+    out[i] = lp.run(hill.run(wood.run(air.run(s)))) * grip + rosin * 0.4;
+  }
+  return fadeEdges(dcBlock(normalize(out, 0.6)), 0.002, 0.1);
+}
+
+/**
+ * A frame drum: 1 the centre (a low thump that falls in pitch, with the skin's slap), 2 the edge (a
+ * higher, drier tone), 3 a ghost tap, 4 a rolled hit (the thump twice, close).
+ */
+function drum(variant: number): Float32Array {
+  const rand = seeded(variant * 509);
+  const n = len(noteSeconds('drum', 0));
+  const out = new Float32Array(n);
+  const skin = new Biquad('bandpass', variant === 2 ? 2400 : 1500, 1.1);
+  const base = variant === 2 ? 170 : variant === 3 ? 120 : 82;
+  const fall = variant === 2 ? 0.03 : 0.05;
+  const hits = variant === 4 ? [0, 0.045] : [0];
+  let phase = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RENDER_RATE;
+    let s = 0;
+    for (const [h, at] of hits.entries()) {
+      const u = t - at;
+      if (u < 0) continue;
+      const f = base * (0.72 + 0.28 * Math.exp(-u / fall));
+      if (h === 0) phase += (2 * Math.PI * f) / RENDER_RATE;
+      const decay = variant === 2 ? 0.07 : variant === 3 ? 0.06 : 0.13;
+      s += Math.sin(h === 0 ? phase : phase * 1.01) * Math.exp(-u / decay) * Math.min(1, u / 0.002);
+    }
+    const slap = Math.exp(-t / (variant === 2 ? 0.02 : 0.012)) * (variant === 3 ? 0.18 : 0.45);
+    out[i] = s * (variant === 3 ? 0.5 : 1) + skin.run(noise(rand)) * slap;
+  }
+  return fadeEdges(normalize(out, 0.7), 0.001, 0.06);
+}
+
+/** A tambourine: 1 a shake (jingles in a burst that rattles to a stop), 2 a tap, 3 a soft shake. */
+function tambourine(variant: number): Float32Array {
+  const rand = seeded(variant * 613);
+  const n = len(noteSeconds('tambourine', 0));
+  const out = new Float32Array(n);
+  const jingles = [5200, 6100, 7300, 8400, 9500].map(
+    (hz, k) => new Partial(hz * (1 + rand() * 0.03), 0.18, t60Per(0.16 + 0.03 * k), rand() * 6.28),
+  );
+  const hp = new Biquad('highpass', 3800);
+  const bp = new Biquad('bandpass', 7000, 0.9);
+  for (let i = 0; i < n; i++) {
+    const t = i / RENDER_RATE;
+    let s = 0;
+    for (const j of jingles) s += j.run();
+    const rattle = variant === 2 ? Math.exp(-t / 0.03) : Math.min(1, t / 0.012) * Math.exp(-t / 0.11);
+    // A shake is a handful of little strikes spread over a tenth of a second.
+    const strikes = variant === 2 ? 1 : 0.55 + 0.45 * Math.abs(Math.sin(t * 150));
+    out[i] = hp.run(bp.run(noise(rand)) * rattle * strikes * 0.9 + s * rattle * (variant === 3 ? 0.5 : 1));
+  }
+  return fadeEdges(normalize(out, 0.5), 0.001, 0.08);
+}
+
+/** Hands clapping: a few pairs of palms a few milliseconds apart, so it is a crowd's clap, not one's. */
+function clap(variant: number): Float32Array {
+  const rand = seeded(variant * 727);
+  const n = len(noteSeconds('clap', 0));
+  const out = new Float32Array(n);
+  const hands = 3 + variant;
+  const body = new Biquad('bandpass', 1250, 1.2);
+  const snap = new Biquad('bandpass', 2600, 1.4);
+  const at = Array.from({ length: hands }, () => Math.floor(rand() * 0.022 * RENDER_RATE));
+  const level = Array.from({ length: hands }, () => 0.5 + rand() * 0.5);
+  for (let i = 0; i < n; i++) {
+    let s = 0;
+    for (let h = 0; h < hands; h++) {
+      const u = (i - at[h]!) / RENDER_RATE;
+      if (u < 0) continue;
+      s += noise(rand) * Math.exp(-u / 0.014) * level[h]!;
+    }
+    out[i] = body.run(s) + snap.run(s) * 0.5;
+  }
+  return fadeEdges(normalize(out, 0.5), 0.0005, 0.05);
+}
+
 /**
  * Renders one note. `layer` 0 is a soft touch and 1 a firm one (brighter, not just louder).
  * Unpitched instruments read `midi` as a variation (1 to 4).
  */
 export function renderNote(inst: Instrument, midi: number, layer = 1): Float32Array {
   switch (inst) {
+    case 'accordion':
+      return accordion(midi, layer);
     case 'bass':
       return bass(midi, layer);
     case 'brush':
       return brush(midi);
     case 'celesta':
       return celesta(midi, layer);
+    case 'clap':
+      return clap(midi);
     case 'clarinet':
       return flute(midi, layer, 'clarinet');
+    case 'drum':
+      return drum(midi);
     case 'epiano':
       return epiano(midi, layer);
+    case 'fiddle':
+      return fiddle(midi, layer);
     case 'flute':
       return flute(midi, layer);
     case 'glock':
@@ -533,6 +718,8 @@ export function renderNote(inst: Instrument, midi: number, layer = 1): Float32Ar
       return shaker(midi);
     case 'strings':
       return strings(midi, layer);
+    case 'tambourine':
+      return tambourine(midi);
     case 'vibes':
       return vibes(midi, layer);
   }
@@ -540,11 +727,15 @@ export function renderNote(inst: Instrument, midi: number, layer = 1): Float32Ar
 
 /** Mix level of each instrument, so a mezzo note on any of them sits at a similar loudness. */
 export const INSTRUMENT_LEVEL: Record<Instrument, number> = {
+  accordion: 0.5,
   bass: 0.95,
   brush: 1.0,
   celesta: 0.8,
+  clap: 0.8,
   clarinet: 0.55,
+  drum: 0.9,
   epiano: 0.75,
+  fiddle: 0.45,
   flute: 0.6,
   glock: 0.6,
   guitar: 1.4,
@@ -557,16 +748,21 @@ export const INSTRUMENT_LEVEL: Record<Instrument, number> = {
   rim: 0.7,
   shaker: 0.75,
   strings: 0.4,
+  tambourine: 0.6,
   vibes: 0.7,
 };
 
 /** Seconds of release when a held note ends (a damper, a lifted finger, a bow leaving). */
 export const RELEASE: Record<Instrument, number> = {
+  accordion: 0.09,
   bass: 0.12,
   brush: 0.1,
   celesta: 0.6,
+  clap: 0.05,
   clarinet: 0.15,
+  drum: 0.08,
   epiano: 0.15,
+  fiddle: 0.07,
   flute: 0.12,
   glock: 0.8,
   guitar: 0.25,
@@ -579,16 +775,21 @@ export const RELEASE: Record<Instrument, number> = {
   rim: 0.03,
   shaker: 0.05,
   strings: 0.6,
+  tambourine: 0.1,
   vibes: 0.9,
 };
 
 /** Where each instrument sits, -1 left to 1 right (pianos also spread by pitch). */
 export const INSTRUMENT_PAN: Record<Instrument, number> = {
+  accordion: -0.25,
   bass: 0,
   brush: 0.3,
   celesta: 0.35,
+  clap: 0.1,
   clarinet: 0.25,
+  drum: -0.1,
   epiano: -0.3,
+  fiddle: 0.35,
   flute: 0.3,
   glock: 0.45,
   guitar: -0.45,
@@ -601,5 +802,6 @@ export const INSTRUMENT_PAN: Record<Instrument, number> = {
   rim: 0.3,
   shaker: 0.45,
   strings: -0.3,
+  tambourine: 0.5,
   vibes: 0.4,
 };

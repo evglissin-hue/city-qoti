@@ -8,6 +8,9 @@ import type { SoundBank } from './bank';
 import { compose, type Note, type Piece, type Voice } from './composer';
 import {
   CROSSFADE_SECONDS,
+  FESTIVAL_BREATH_SECONDS,
+  FESTIVAL_STYLE_ID,
+  choosePiece,
   startDirector,
   stepDirector,
   styleFor,
@@ -35,6 +38,8 @@ const LET_FINISH = 25;
 const STYLE_FADE_SECONDS = 9;
 /** Seconds a piece waits for its recordings before the synthesized band stands in for the rest. */
 const SAMPLE_WAIT = 8;
+/** How long the evening's music takes to bow out when the festival band begins, seconds. */
+const FESTIVAL_FADE_SECONDS = 2.5;
 
 /** Each part's level in the band. */
 export const VOICE_LEVEL: Record<Voice, number> = {
@@ -44,6 +49,7 @@ export const VOICE_LEVEL: Record<Voice, number> = {
   bass: 0.9,
   pad: 0.6,
   drums: 0.9,
+  crowd: 0.6,
 };
 
 /** A note's touch: 0 soft, 1 firm, by its velocity. */
@@ -71,7 +77,7 @@ const ENERGY_TARGET = 0.12;
 const STYLE_OFFSET_DB: Record<string, number> = {
   afternoon: 2,
   autumn: 1,
-  festival: 1,
+  festival: 2.8,
   night: -2.5,
   'winter-morning': -1,
 };
@@ -82,11 +88,15 @@ const STYLE_OFFSET_DB: Record<string, number> = {
  * loudness estimate from gains alone would be off by several dB.
  */
 const SAMPLE_ENERGY: Partial<Record<string, number>> = {
+  accordion: 0.1323,
   bass: 0.0086,
   brush: 0.0033,
   celesta: 0.0225,
+  clap: 0.0004,
   clarinet: 0.1308,
+  drum: 0.0114,
   epiano: 0.0643,
+  fiddle: 0.2313,
   flute: 0.1258,
   glock: 0.0251,
   guitar: 0.0141,
@@ -97,6 +107,7 @@ const SAMPLE_ENERGY: Partial<Record<string, number>> = {
   ride: 0.0019,
   shaker: 0.0012,
   strings: 0.1681,
+  tambourine: 0.001,
   vibes: 0.0394,
 };
 /** For a synthesized instrument with no recording to measure. */
@@ -132,10 +143,12 @@ export function notePan(n: Pick<Note, 'inst' | 'midi'>): number {
  * `seconds` is how long its sound lasts (a recording's own length; the synth's by default).
  */
 export function noteRelease(
-  n: Pick<Note, 'inst' | 'dur' | 'midi'>,
+  n: Pick<Note, 'inst' | 'dur' | 'midi'> & { staccato?: boolean },
   seconds = noteSeconds(n.inst, n.midi),
 ): { at: number; tau: number } {
-  const ring = SUSTAINED.has(n.inst) ? n.dur : Math.max(n.dur, Math.min(1.2, seconds) * 0.4);
+  // A struck or plucked note rings at least about half a second, unless it is written to stop (P4G:
+  // a guitar's chick, a bass's short note), when it ends where it is written.
+  const ring = SUSTAINED.has(n.inst) || n.staccato ? n.dur : Math.max(n.dur, Math.min(1.2, seconds) * 0.4);
   return { at: Math.min(ring, seconds), tau: RELEASE[n.inst] / 3 };
 }
 
@@ -147,7 +160,16 @@ interface Playing {
   start: number;
   next: number;
   out: GainNode;
+  /** The crowd's claps in the piece (voice `crowd`) go through their own gain, to the crowd's bus. */
+  crowd: GainNode;
   pans: Map<number, StereoPannerNode>;
+  /** Audio time its fade ends, once it is fading (its notes are scheduled until then). */
+  fadeEnd?: number;
+  /** A festival set told to stop: where (seconds into the piece) the written ending begins. */
+  endAt?: number;
+  /** The ending's notes, from `endAt` on. */
+  tail?: Note[];
+  tailNext?: number;
 }
 
 export class MusicPlayer {
@@ -162,8 +184,12 @@ export class MusicPlayer {
     voices: (SampledVoice | null)[];
     since: number;
   } | null = null;
+  /** The festival band's first set, written and loading before its hour. */
+  private ahead: MusicPlayer['waiting'] = null;
   /** The key of the music now or last played (cues are tuned to it). */
   key = 48;
+  /** Its mode (cues are rendered in it). */
+  mode: 'major' | 'minor' | 'mixolydian' = 'major';
 
   constructor(
     private readonly ctx: AudioContext,
@@ -171,6 +197,8 @@ export class MusicPlayer {
     private readonly out: AudioNode,
     seed: number,
     private readonly sampler: Sampler | null = null,
+    /** Where the crowd's claps go (the music bus when not given). */
+    private readonly crowdOut: AudioNode = out,
   ) {
     this.director = startDirector(ctx.currentTime);
     this.rand = seededRand(seed);
@@ -186,16 +214,49 @@ export class MusicPlayer {
     return this.playing ? this.playing.style : '';
   }
 
+  /**
+   * While the festival band plays (its count-in, its dances and its ending): its tempo (beats a
+   * minute, a bar being two) and the audio time of the first downbeat. The dance keeps step with it.
+   */
+  band(): { bpm: number; downbeat: number } | null {
+    const p = this.playing;
+    if (!p || p.style !== 'festival') return null;
+    return { bpm: p.piece.tempo, downbeat: p.start + (2 * 60) / p.piece.tempo };
+  }
+
   /** Called a few times a second with the valley's hour and season. */
   update(hour: number, season: number, ctx?: MusicContext): void {
     const now = this.ctx.currentTime;
+    const want = styleFor(hour, season, ctx).id;
+    // P4G: the festival's band. When it begins, whatever else is playing bows out at once (a short
+    // real fade, with its notes scheduled to the end of it) and any quiet gap is cancelled, so the
+    // band is on within a couple of seconds and nothing plays over it. When the festival is over the
+    // band finishes the part it is in and plays its written ending; no new set begins.
+    if (want === 'festival') {
+      if (this.playing && this.playing.style !== 'festival') {
+        this.fadeOut(this.playing, now, FESTIVAL_FADE_SECONDS);
+        this.playing = null;
+        this.director.mode = 'quiet';
+        this.director.until = now;
+      }
+    } else if (this.playing?.style === 'festival' && this.playing.endAt === undefined) {
+      this.startEnding(this.playing, now);
+    }
+    // A piece chosen for an hour that has since turned is dropped before it starts, not cut 100 ms
+    // after it does.
+    if (this.waiting && this.waiting.piece.style !== want) {
+      this.waiting = null;
+      this.director.mode = 'quiet';
+      this.director.until = now;
+    }
     // The hour turned to a new style. Playtest round five ("the music stops abruptly"): a piece
     // near its end plays out; a longer one bows out over a slow fade, then the new style begins.
     const left = this.playing ? this.playing.start + this.playing.piece.seconds - now : 0;
     if (
       this.playing &&
+      this.playing.style !== 'festival' &&
       left > LET_FINISH &&
-      styleFor(hour, season, ctx).id !== this.playing.style &&
+      want !== this.playing.style &&
       !this.waiting
     ) {
       this.fadeOut(this.playing, now, STYLE_FADE_SECONDS);
@@ -204,6 +265,28 @@ export class MusicPlayer {
       this.director.until = now + STYLE_FADE_SECONDS / 2;
     }
     if (this.playing && now > this.playing.start + this.playing.piece.seconds) this.playing = null;
+    if (
+      this.playing?.endAt !== undefined &&
+      now > this.playing.start + this.playing.endAt + this.endingSeconds(this.playing)
+    )
+      this.playing = null;
+    // The festival band's first set is written and its sounds asked for a couple of hours ahead, so
+    // it is ready the moment 18:00 comes.
+    if (ctx?.festivalSoon && !ctx.festival && !this.ahead) {
+      const choice = choosePiece(
+        styleFor(18, season, { ...ctx, festival: true }),
+        this.rand,
+        this.director.recent,
+        ctx,
+      );
+      this.ahead = this.prepare(choice, now);
+    } else if (!ctx?.festivalSoon && !ctx?.festival && this.ahead) this.ahead = null;
+    if (!this.waiting && want === 'festival' && this.ahead) {
+      this.waiting = { ...this.ahead, since: now };
+      this.ahead = null;
+      this.director.mode = 'playing';
+      this.director.until = now + this.waiting.piece.seconds;
+    }
     if (!this.waiting) {
       const choice = stepDirector(
         this.director,
@@ -214,27 +297,60 @@ export class MusicPlayer {
         (c) => compose(c).seconds,
         ctx,
       );
-      if (choice) {
-        const piece = compose(choice);
-        const voices = piece.notes.map((n) => this.sampler?.pick(n.inst, n.midi, noteLayer(n)) ?? null);
-        piece.notes.forEach((n, i) => {
-          const v = voices[i];
-          if (v) this.sampler!.want(v.file);
-          else this.bank.want(noteJob(n));
-        });
-        this.waiting = { choice, piece, voices, since: now };
-      }
+      if (choice) this.waiting = this.prepare(choice, now);
     }
     if (this.waiting && this.ready(this.waiting, now)) {
       const { piece, voices } = this.waiting;
       this.waiting = null;
       this.playing = this.begin(piece, voices, now + 0.1);
       this.key = piece.key;
+      this.mode = piece.mode ?? 'major';
       // The director's clock starts when the sound does.
       this.director.until = this.playing.start + piece.seconds;
     }
     if (this.playing) this.schedule(this.playing, now);
-    this.fading = this.fading.filter((p) => now < p.start + p.piece.seconds && p.out.gain.value > 0.001);
+    // A fading piece keeps playing its notes under the fade, so it dies away instead of stopping.
+    for (const f of this.fading) this.schedule(f, now);
+    this.fading = this.fading.filter((p) => now < (p.fadeEnd ?? 0) && p.out.gain.value > 0.001);
+  }
+
+  /** Writes a piece and asks for every sound it needs. */
+  private prepare(choice: PieceChoice, now: number): NonNullable<MusicPlayer['waiting']> {
+    const piece = compose(choice);
+    const voices = piece.notes.map((n) => this.sampler?.pick(n.inst, n.midi, noteLayer(n)) ?? null);
+    piece.notes.forEach((n, i) => {
+      const v = voices[i];
+      if (v) this.sampler!.want(v.file);
+      else this.bank.want(noteJob(n));
+    });
+    return { choice, piece, voices, since: now };
+  }
+
+  /** How long a festival set's ending lasts. */
+  private endingSeconds(p: Playing): number {
+    return p.piece.ending?.seconds ?? 0;
+  }
+
+  /**
+   * The festival is over: the set plays on to the end of the part it is in, then its written ending
+   * (a run, a drum roll, a held chord); the next music comes after a breath.
+   */
+  private startEnding(p: Playing, now: number): void {
+    const piece = p.piece;
+    const ending = piece.ending;
+    // Notes up to LOOKAHEAD past now are already on the clock, so the ending starts after those.
+    const rel = now - p.start + LOOKAHEAD + 0.05;
+    const naturalEnd = piece.seconds - (ending?.seconds ?? 0);
+    const cut = (piece.cuts ?? []).find((c) => c >= rel) ?? naturalEnd;
+    p.endAt = Math.max(rel, Math.min(cut, naturalEnd));
+    if (cut >= naturalEnd || !ending) {
+      // The set's own ending is in its notes: nothing to splice.
+      p.endAt = naturalEnd;
+      p.tail = [];
+    } else p.tail = ending.notes.map((n) => ({ ...n, time: n.time + p.endAt! }));
+    p.tailNext = 0;
+    this.director.mode = 'quiet';
+    this.director.until = p.start + p.endAt + (ending?.seconds ?? 0) + FESTIVAL_BREATH_SECONDS;
   }
 
   /** Stops everything (the tab closed or the engine was torn down). */
@@ -266,44 +382,73 @@ export class MusicPlayer {
 
   private begin(piece: Piece, voices: (SampledVoice | null)[], start: number): Playing {
     const out = this.ctx.createGain();
-    out.gain.setValueAtTime(0, start);
-    out.gain.linearRampToValueAtTime(
-      pieceGain(piece),
-      start + (this.fading.length ? CROSSFADE_SECONDS : 0.05),
-    );
+    const crowd = this.ctx.createGain();
+    // The festival band comes in at once (the evening's music is already bowing out under it).
+    const ramp = piece.style === FESTIVAL_STYLE_ID ? 0.4 : this.fading.length ? CROSSFADE_SECONDS : 0.05;
+    for (const g of [out, crowd]) {
+      g.gain.setValueAtTime(0, start);
+      g.gain.linearRampToValueAtTime(pieceGain(piece), start + ramp);
+    }
     out.connect(this.out);
-    return { piece, voices, style: piece.style, start, next: 0, out, pans: new Map() };
+    crowd.connect(this.crowdOut);
+    return { piece, voices, style: piece.style, start, next: 0, out, crowd, pans: new Map() };
   }
 
   private fadeOut(p: Playing, now: number, seconds = CROSSFADE_SECONDS): void {
-    p.out.gain.cancelScheduledValues(now);
-    p.out.gain.setValueAtTime(p.out.gain.value, now);
-    p.out.gain.linearRampToValueAtTime(0, now + seconds);
-    // Notes already scheduled ring out under the fade; no new ones are added.
+    for (const g of [p.out, p.crowd]) {
+      g.gain.cancelScheduledValues(now);
+      g.gain.setValueAtTime(g.gain.value, now);
+      g.gain.linearRampToValueAtTime(0, now + seconds);
+    }
+    p.fadeEnd = now + seconds;
+    // Its notes keep being scheduled until the fade ends (see `update`), so it dies away.
     this.fading.push(p);
-    setTimeout(() => p.out.disconnect(), (seconds + 0.5) * 1000);
+    setTimeout(
+      () => {
+        p.out.disconnect();
+        p.crowd.disconnect();
+      },
+      (seconds + 0.5) * 1000,
+    );
   }
 
   private schedule(p: Playing, now: number): void {
     const notes = p.piece.notes;
+    // A set told to stop plays only up to its cut; one at its own ending plays its notes to the end.
+    const stop = p.tail?.length ? p.endAt : undefined;
     while (p.next < notes.length) {
       const n = notes[p.next]!;
+      if (stop !== undefined && n.time >= stop - 1e-6) break;
       const at = p.start + n.time;
       if (at > now + LOOKAHEAD) break;
+      if (p.fadeEnd !== undefined && at >= p.fadeEnd) break;
       p.next++;
       if (at < now - 0.05) continue;
       this.playNote(p, n, p.voices[p.next - 1] ?? null, at);
     }
+    // A festival set's ending, from where the band was told to stop (its notes are the same
+    // instruments and pitches as the set's own last bar, so their sounds are loaded).
+    if (p.tail && p.tailNext !== undefined) {
+      while (p.tailNext < p.tail.length) {
+        const n = p.tail[p.tailNext]!;
+        const at = p.start + n.time;
+        if (at > now + LOOKAHEAD) break;
+        p.tailNext++;
+        if (at < now - 0.05) continue;
+        const v = this.sampler?.pick(n.inst, n.midi, noteLayer(n)) ?? null;
+        this.playNote(p, n, v && this.sampler!.has(v.file) ? v : null, at);
+      }
+    }
   }
 
   /** One panner per position, shared by the notes that sit there. */
-  private panner(p: Playing, pan: number): StereoPannerNode {
-    const key = Math.round(pan * 20);
+  private panner(p: Playing, pan: number, crowd: boolean): StereoPannerNode {
+    const key = Math.round(pan * 20) + (crowd ? 1000 : 0);
     let node = p.pans.get(key);
     if (!node) {
       node = this.ctx.createStereoPanner();
-      node.pan.value = key / 20;
-      node.connect(p.out);
+      node.pan.value = Math.round(pan * 20) / 20;
+      node.connect(crowd ? p.crowd : p.out);
       p.pans.set(key, node);
     }
     return node;
@@ -322,7 +467,7 @@ export class MusicPlayer {
     const length = buffer.duration / rate;
     const rel = voice ? noteRelease(n, length) : noteRelease(n);
     g.gain.setTargetAtTime(0, t + rel.at, rel.tau);
-    src.connect(g).connect(this.panner(p, notePan(n)));
+    src.connect(g).connect(this.panner(p, notePan(n), n.voice === 'crowd'));
     src.start(t);
     src.stop(Math.min(t + length, t + rel.at + rel.tau * 8));
   }

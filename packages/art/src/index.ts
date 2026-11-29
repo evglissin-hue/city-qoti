@@ -189,7 +189,22 @@ export {
   type SurfaceMapping,
   type SurfaceName,
 } from './surface';
-export { BONFIRE_FLAME, circusGeometry, FESTIVAL_COLORS, festoonPosts, STALL_COUNTER } from './kits/festival';
+export {
+  BAND_STAGE,
+  BONFIRE_FLAME,
+  bandProps,
+  bandStage,
+  circusGeometry,
+  FESTIVAL_COLORS,
+  festoonPosts,
+  garlandRun,
+  lanternPole,
+  maypole,
+  pumpkin,
+  sheaf,
+  STALL_COUNTER,
+  stoneRing,
+} from './kits/festival';
 export { fitModules, moduleAnchors } from './kits/modules';
 export {
   BRAZIER_FIRE,
