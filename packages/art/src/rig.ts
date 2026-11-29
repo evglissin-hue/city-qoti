@@ -13,18 +13,33 @@ export const PAINT = { fixed: 0, cloth: 1, fur: 2, furLight: 3 } as const;
 export type Paint = (typeof PAINT)[keyof typeof PAINT];
 
 /** Rig groups and their pivots; the shader swings each group about its pivot. */
-export const RIG = { none: 0, armL: 1, armR: 2, footL: 3, footR: 4, ears: 5, tail: 6 } as const;
+export const RIG = {
+  none: 0,
+  armL: 1,
+  armR: 2,
+  legL: 3,
+  legR: 4,
+  /** Ears wag on the head: they follow its turn (the shader nests the two). */
+  ears: 5,
+  tail: 6,
+  /** P4F: the head (and what is worn on it) turns and nods about the neck. */
+  head: 7,
+  /** The old names of the legs (a foot was the whole leg before P4F). */
+  footL: 3,
+  footR: 4,
+} as const;
 export type Rig = (typeof RIG)[keyof typeof RIG];
 
 /** Pivots in figure space (feet at y 0, facing +z). The shader keeps a copy of these numbers. */
 export const RIG_PIVOTS: Record<Rig, V3> = {
   0: [0, 0, 0],
-  1: [0.066, 0.15, 0],
-  2: [-0.066, 0.15, 0],
-  3: [0.034, 0.03, 0.01],
-  4: [-0.034, 0.03, 0.01],
+  1: [0.068, 0.148, 0],
+  2: [-0.068, 0.148, 0],
+  3: [0.03, 0.072, 0],
+  4: [-0.03, 0.072, 0],
   5: [0, 0.255, 0.01],
   6: [0, 0.07, -0.06],
+  7: [0, 0.165, 0.004],
 };
 
 export interface Channel {
@@ -35,6 +50,44 @@ export interface Channel {
   shade?: number;
   /** V2C: the surface id (surface.ts) written for the face; 0 (plain) when absent. */
   surface?: number;
+  /** P4F: a fur face whose paint and shade come per vertex from a lathe's tint (soft markings). */
+  soft?: boolean;
+}
+
+/** P4F: one ring of a lathed body: height and the two radii (x and z) about the axis. */
+export interface LatheRow {
+  y: number;
+  rx: number;
+  rz: number;
+}
+
+/** P4F: the fur markings at a vertex: `t` blends the main fur (0) to the light fur (1); `shade` darkens. */
+export interface SoftPaint {
+  t: number;
+  shade?: number;
+}
+
+export interface LatheOptions {
+  /** Rings from top to bottom; a ring with both radii 0 is a pole. */
+  rows: LatheRow[];
+  seg: number;
+  cx?: number;
+  cz?: number;
+  rig?: Rig;
+  /** Slice 0 sits on +z at phase 0. */
+  phase?: number;
+  /** Per vertex radius factor (soft bumps, spines). */
+  radial?: (i: number, j: number) => number;
+  /** Crisp color regions per face (a vest, a hem): a channel, null to skip the face, undefined for soft fur. */
+  face?: (i: number, j: number, ang: number) => Channel | null | undefined;
+  /** Soft fur markings per vertex from its smooth normal and position. */
+  tint?: (n: V3, p: V3) => SoftPaint;
+}
+
+/** The angle (radians from the front, -pi to pi) at the middle of a lathe slice. */
+function sliceAngle(j: number, seg: number): number {
+  const a = ((j + 0.5) / seg) * Math.PI * 2;
+  return a > Math.PI ? a - Math.PI * 2 : a;
 }
 
 const ta = new Vector3();
@@ -50,6 +103,11 @@ export class RigBuilder {
   private readonly rig: number[] = [];
   private readonly surfaces: number[] = [];
   private surfaceValue = 0;
+  /** P4F: the rig group for faces whose channel names none (a hat builds on the head). */
+  baseRig: Rig = RIG.none;
+  /** P4F: scales the slices (and rings) of the lathes, ellipsoids and tubes added after it set, for far folk. */
+  segScale = 1;
+  private paintAt: ((p: V3) => SoftPaint | null) | null = null;
 
   /** While set, vertex normals come from this function (smooth shading) instead of the face. */
   private normalAt: ((p: V3) => V3 | null) | null = null;
@@ -74,17 +132,25 @@ export class RigBuilder {
       tn.negate();
     }
     tn.normalize();
-    const paint = ch.paint ?? PAINT.fixed;
-    tmp.setHex(paint === PAINT.fixed ? ch.hex : 0xffffff);
-    if (paint !== PAINT.fixed && ch.shade !== undefined) tmp.multiplyScalar(ch.shade);
     for (const p of [a, b, c]) {
+      let paint: number = ch.paint ?? PAINT.fixed;
+      let shade = ch.shade;
+      if (ch.soft && this.paintAt) {
+        const sp = this.paintAt(p);
+        if (sp) {
+          paint = PAINT.fur + sp.t;
+          shade = sp.shade;
+        }
+      }
+      tmp.setHex(paint === PAINT.fixed ? ch.hex : 0xffffff);
+      if (paint !== PAINT.fixed && shade !== undefined) tmp.multiplyScalar(shade);
       this.pos.push(p[0], p[1], p[2]);
       const n = this.normalAt?.(p);
       if (n) this.nor.push(n[0], n[1], n[2]);
       else this.nor.push(tn.x, tn.y, tn.z);
       this.col.push(tmp.r, tmp.g, tmp.b);
       this.paint.push(paint);
-      this.rig.push(ch.rig ?? RIG.none);
+      this.rig.push(ch.rig ?? this.baseRig);
       this.surfaces.push(ch.surface ?? this.surfaceValue);
     }
     return this;
@@ -119,6 +185,8 @@ export class RigBuilder {
     top = 0,
     bottom = Math.PI,
   ): this {
+    seg = this.slices(seg);
+    rings = this.slices(rings, 1);
     this.normalAt = (p) => {
       const x = (p[0] - c[0]) / (r[0] * r[0]);
       const y = (p[1] - c[1]) / (r[1] * r[1]);
@@ -155,6 +223,91 @@ export class RigBuilder {
     return this;
   }
 
+  private slices(n: number, min = 3): number {
+    return this.segScale >= 1 ? n : Math.max(min, Math.round(n * this.segScale));
+  }
+
+  /**
+   * P4F: a smooth lathed body from rings of elliptical radii (a torso, a head, a limb, a hat). Normals
+   * are averaged over the faces that share a vertex, so no facet shows; markings come per vertex
+   * (`tint`, blended in the shader between the fur tints) and crisp regions per face (`face`).
+   */
+  lathe(o: LatheOptions): this {
+    const { rows } = o;
+    const seg = this.slices(o.seg);
+    const cx = o.cx ?? 0;
+    const cz = o.cz ?? 0;
+    const phase = o.phase ?? 0;
+    const rig = o.rig ?? RIG.none;
+    const key = (p: V3): string => `${p[0].toFixed(5)},${p[1].toFixed(5)},${p[2].toFixed(5)}`;
+    const grid: V3[][] = rows.map((r, i) =>
+      Array.from({ length: seg }, (_, j) => {
+        const a = (j / seg) * Math.PI * 2 + phase;
+        const k = o.radial?.(i, j) ?? 1;
+        return [cx + r.rx * k * Math.sin(a), r.y, cz + r.rz * k * Math.cos(a)] as V3;
+      }),
+    );
+    const sums = new Map<string, Vector3>();
+    const faces: { a: V3; b: V3; c: V3; d: V3; i: number; j: number; n: V3 }[] = [];
+    const add = (p: V3, n: Vector3): void => {
+      const k = key(p);
+      const v = sums.get(k);
+      if (v) v.add(n);
+      else sums.set(k, n.clone());
+    };
+    for (let i = 0; i < rows.length - 1; i++) {
+      for (let j = 0; j < seg; j++) {
+        const j1 = (j + 1) % seg;
+        const a = grid[i]![j]!;
+        const b = grid[i]![j1]!;
+        const c = grid[i + 1]![j1]!;
+        const d = grid[i + 1]![j]!;
+        const n = new Vector3().crossVectors(
+          new Vector3(d[0] - a[0], d[1] - a[1], d[2] - a[2]),
+          new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
+        );
+        n.add(
+          new Vector3().crossVectors(
+            new Vector3(b[0] - c[0], b[1] - c[1], b[2] - c[2]),
+            new Vector3(d[0] - c[0], d[1] - c[1], d[2] - c[2]),
+          ),
+        );
+        for (const p of [a, b, c, d]) add(p, n);
+        faces.push({ a, b, c, d, i, j, n: [n.x, n.y, n.z] });
+      }
+    }
+    const normals = new Map<string, V3>();
+    for (const [k, v] of sums) {
+      v.normalize();
+      normals.set(k, [v.x, v.y, v.z]);
+    }
+    this.normalAt = (p) => normals.get(key(p)) ?? null;
+    const tint = o.tint;
+    if (tint) {
+      const tints = new Map<string, SoftPaint>();
+      for (const row of grid)
+        for (const p of row) {
+          const k = key(p);
+          const n = normals.get(k);
+          if (n && !tints.has(k)) tints.set(k, tint(n, p));
+        }
+      this.paintAt = (p) => tints.get(key(p)) ?? null;
+    }
+    const soft: Channel = { hex: 0xffffff, paint: PAINT.fur, soft: true, rig };
+    for (const f of faces) {
+      let ch: Channel | null | undefined = o.face ? o.face(f.i, f.j, sliceAngle(f.j, seg)) : undefined;
+      if (ch === null) continue;
+      ch = ch ? { ...ch, rig: ch.rig ?? rig } : soft;
+      const same = (p: V3, q: V3): boolean => key(p) === key(q);
+      if (same(f.a, f.b)) this.tri(f.a, f.c, f.d, ch, f.n);
+      else if (same(f.c, f.d)) this.tri(f.a, f.b, f.c, ch, f.n);
+      else this.quad(f.a, f.b, f.c, f.d, ch, f.n);
+    }
+    this.normalAt = null;
+    this.paintAt = null;
+    return this;
+  }
+
   /** An octahedron stretched to radii r: the cheapest rounded nub (8 faces). */
   nub(c: V3, r: V3, ch: Channel): this {
     const px: V3 = [c[0] + r[0], c[1], c[2]];
@@ -188,6 +341,7 @@ export class RigBuilder {
    * Cheap and good for curls.
    */
   tube(points: V3[], radii: number[], n: number, chs: Channel | ((i: number) => Channel)): this {
+    n = this.slices(n);
     const frames: { p: V3; u: V3; v: V3 }[] = [];
     for (let i = 0; i < points.length; i++) {
       const p = points[i]!;
@@ -250,9 +404,12 @@ export class RigBuilder {
     const paint = this.paint.slice();
     if (tints) {
       const by = [0xffffff, tints.cloth, tints.fur, tints.furLight];
+      const mix = new Color();
       for (let v = 0; v < paint.length; v++) {
         if (paint[v] === PAINT.fixed) continue;
-        tmp.setHex(by[paint[v]!]!);
+        const pv = paint[v]!;
+        if (pv > PAINT.fur && pv < PAINT.furLight) tmp.setHex(by[2]!).lerp(mix.setHex(by[3]!), pv - PAINT.fur);
+        else tmp.setHex(by[pv]!);
         colors[v * 3] = colors[v * 3]! * tmp.r;
         colors[v * 3 + 1] = colors[v * 3 + 1]! * tmp.g;
         colors[v * 3 + 2] = colors[v * 3 + 2]! * tmp.b;

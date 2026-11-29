@@ -6,7 +6,7 @@
 import type { BufferGeometry } from 'three';
 import { seeded, type V3 } from '../geometry';
 import { palette } from '../palette';
-import { PAINT, RIG, RigBuilder, type Channel, type Rig } from '../rig';
+import { PAINT, RIG, RigBuilder, type Channel, type LatheRow, type Rig, type SoftPaint } from '../rig';
 import { SURFACE } from '../surface';
 import type { Kit } from './types';
 
@@ -193,106 +193,305 @@ const fur: Channel = { hex: 0xffffff, paint: PAINT.fur };
 const furLight: Channel = { hex: 0xffffff, paint: PAINT.furLight };
 // V2C: clothes carry the cloth surface id (the resident material reads it later).
 const cloth: Channel = { hex: 0xffffff, paint: PAINT.cloth, surface: SURFACE.cloth };
-const fixed = (hex: number, rig: Rig = RIG.none): Channel => ({ hex, rig });
+const fixed = (hex: number, rig?: Rig): Channel => ({ hex, ...(rig !== undefined ? { rig } : {}) });
 const onRig = (ch: Channel, rig: Rig): Channel => ({ ...ch, rig });
 
-// Shared body numbers (figure space: feet at y 0, facing +z).
-const TORSO_C: V3 = [0, 0.105, 0];
-const TORSO_R: V3 = [0.07, 0.085, 0.062];
-const HEAD_C: V3 = [0, 0.212, 0.008];
-const HEAD_R: V3 = [0.066, 0.06, 0.06];
+// Shared body numbers (figure space: feet at y 0, facing +z). P4F: a head about 37% of the figure's
+// height on a short neck, a torso that narrows at the waist, short legs, tapered arms with mitten hands.
+const HEAD_C: V3 = [0, 0.215, 0.004];
+const HEAD_R: V3 = [0.058, 0.052, 0.054];
 
-/** The head: fur with species face markings, painted per face. */
-function head(b: RigBuilder, sp: SpeciesId): void {
-  // C4P: ten slices (was eight) so the head reads round at the default camera.
-  b.ellipsoid(HEAD_C, HEAD_R, 10, 4, (nx, _ny, nz, ring) => {
-    const front = nz > 0.55;
-    const diag = nz > 0.2 && Math.abs(nx) > 0.35 && Math.abs(nx) < 0.85;
-    switch (sp) {
-      case 'badger':
-        // White face with two dark stripes running up over the eyes, grey behind.
-        if (diag && ring <= 2) return fixed(INK);
-        return nz > -0.3 ? furLight : fur;
-      case 'fox':
-      case 'otter':
-        return front && ring >= 2 ? furLight : fur;
-      case 'hedgehog':
-        return nz > -0.1 && ring >= 1 ? furLight : fur;
-      case 'squirrel':
-      case 'mouse':
-      case 'rabbit':
-        return front && ring === 3 ? furLight : fur;
+/** The torso's rings from the neck down (y, x radius, z radius): round shoulders, a waist, a rounded seat. */
+const TORSO_ROWS: LatheRow[] = [
+  { y: 0.17, rx: 0.018, rz: 0.017 },
+  { y: 0.16, rx: 0.034, rz: 0.03 },
+  { y: 0.151, rx: 0.056, rz: 0.043 },
+  { y: 0.14, rx: 0.062, rz: 0.049 },
+  { y: 0.108, rx: 0.052, rz: 0.047 },
+  { y: 0.093, rx: 0.051, rz: 0.048 },
+  { y: 0.079, rx: 0.058, rz: 0.049 },
+  { y: 0.064, rx: 0.046, rz: 0.04 },
+  { y: 0.058, rx: 0, rz: 0 },
+];
+
+/** The torso's radii at a height (linear between rings), so clothes can wrap it. */
+export function torsoAt(y: number): [number, number] {
+  const r = TORSO_ROWS;
+  if (y >= r[0]!.y) return [r[0]!.rx, r[0]!.rz];
+  for (let i = 0; i < r.length - 1; i++) {
+    const hi = r[i]!;
+    const lo = r[i + 1]!;
+    if (y <= hi.y && y >= lo.y) {
+      const u = (y - lo.y) / (hi.y - lo.y);
+      return [lo.rx + (hi.rx - lo.rx) * u, lo.rz + (hi.rz - lo.rz) * u];
     }
+  }
+  return [0, 0];
+}
+
+/** Rings that hug the torso between two heights, `off` outside it (a vest, overalls, a shawl). */
+function torsoShell(y0: number, y1: number, n: number, off: number, flare = 0): LatheRow[] {
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const u = i / n;
+    const y = y0 + (y1 - y0) * u;
+    const [rx, rz] = torsoAt(y);
+    return { y, rx: rx + off + flare * u, rz: rz + off + flare * u };
   });
+}
+
+const ss = (a: number, b: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const bump = (x: number, c: number, w: number): number => Math.max(0, 1 - ((x - c) / w) ** 2);
+
+/** Soft light-fur markings on the head, from the smooth normal (no stepped facets). */
+function headTint(sp: SpeciesId): (n: V3) => SoftPaint {
+  return ([nx, ny, nz]) => {
+    switch (sp) {
+      case 'badger': {
+        // A white face with two dark stripes that run up over the eyes and across the crown.
+        const stripe = bump(Math.abs(nx), 0.46, 0.2) * ss(-0.35, 0.1, ny) * ss(-0.35, 0.15, nz);
+        return { t: ss(-0.5, 0.1, nz), shade: 1 - 0.88 * stripe };
+      }
+      case 'fox':
+        return {
+          t: Math.max(
+            ss(0.3, 0.7, nz) * ss(0.25, -0.25, ny),
+            ss(0.4, 0.75, Math.abs(nx)) * ss(0.1, -0.35, ny) * ss(-0.3, 0.2, nz),
+          ),
+        };
+      case 'otter':
+        return { t: ss(0.15, 0.55, nz) * ss(0.35, -0.2, ny) };
+      case 'hedgehog':
+        return { t: ss(-0.05, 0.45, nz) * ss(0.55, -0.1, ny) };
+      default:
+        return { t: ss(0.45, 0.8, nz) * ss(0.2, -0.4, ny) };
+    }
+  };
+}
+
+/** A point on the head's surface at (x, y), `lift` outside it, so strokes and patches hug it. */
+function onHead(x: number, y: number, lift = 0): V3 {
+  const u = x / HEAD_R[0];
+  const v = (y - HEAD_C[1]) / HEAD_R[1];
+  const w = Math.sqrt(Math.max(0.0001, 1 - u * u - v * v));
+  return [x, y, HEAD_C[2] + HEAD_R[2] * w + lift];
+}
+
+function ellipsoidRows(c: V3, r: V3, rings: number): LatheRow[] {
+  return Array.from({ length: rings + 1 }, (_, i) => {
+    const t = (i / rings) * Math.PI;
+    return { y: c[1] + r[1] * Math.cos(t), rx: r[0] * Math.sin(t), rz: r[2] * Math.sin(t) };
+  });
+}
+
+/** The head: smooth fur with soft species markings. */
+function head(b: RigBuilder, sp: SpeciesId, simple = false): void {
+  b.lathe({
+    rows: ellipsoidRows(HEAD_C, HEAD_R, simple ? 3 : 6),
+    seg: simple ? 7 : 14,
+    cz: HEAD_C[2],
+    rig: RIG.head,
+    ...(simple ? { face: () => ({ ...fur, rig: RIG.head }) } : { tint: headTint(sp) }),
+  });
+}
+
+/** Where each species' brows sit: inner and outer end height and how far they arch (mood: raised, level, down). */
+const BROWS: Record<SpeciesId, { inner: number; outer: number; arch: number; w: number }> = {
+  badger: { inner: -0.002, outer: 0.0, arch: 0.001, w: 0.0045 },
+  fox: { inner: -0.001, outer: 0.0025, arch: 0.0015, w: 0.0035 },
+  hedgehog: { inner: 0.0, outer: 0.0, arch: 0.002, w: 0.0035 },
+  mouse: { inner: 0.003, outer: -0.001, arch: 0.002, w: 0.003 },
+  otter: { inner: 0.001, outer: 0.001, arch: 0.003, w: 0.0035 },
+  rabbit: { inner: 0.003, outer: -0.001, arch: 0.002, w: 0.0033 },
+  squirrel: { inner: 0.002, outer: 0.0, arch: 0.003, w: 0.0033 },
+};
+
+/** A flat ellipse that hugs the head at (x, y): a painted eye, a catchlight. */
+function disc(
+  b: RigBuilder,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  n: number,
+  lift: number,
+  ch: Channel,
+): void {
+  const c = onHead(x, y, lift);
+  for (let k = 0; k < n; k++) {
+    const a0 = (k / n) * Math.PI * 2;
+    const a1 = ((k + 1) / n) * Math.PI * 2;
+    b.tri(
+      c,
+      onHead(x + Math.cos(a0) * rx, y + Math.sin(a0) * ry, lift),
+      onHead(x + Math.cos(a1) * rx, y + Math.sin(a1) * ry, lift),
+      ch,
+      [x * 6, (y - HEAD_C[1]) * 6, 1],
+    );
+  }
 }
 
 function face(b: RigBuilder, sp: SpeciesId): void {
   const art = SPECIES_ART[sp];
   const [len, w] = art.snout;
-  const mz = 0.052 + len / 2;
-  const muzzle = sp === 'badger' ? furLight : sp === 'hedgehog' ? furLight : furLight;
-  b.ellipsoid([0, 0.196, mz], [0.028 * w, 0.022, len], 6, 3, () => muzzle);
-  b.nub([0, 0.2, mz + len * 0.92], [0.011, 0.009, 0.008], fixed(art.nose));
+  const H = RIG.head;
+  const mz = 0.036 + len * 0.6;
+  const mr: V3 = [0.025 * w, 0.019, len * 0.8 + 0.006];
+  b.ellipsoid([0, 0.196, mz], mr, 8, 3, () => onRig(furLight, H));
+  b.nub([0, 0.2, mz + mr[2] * 0.95], [0.0105, 0.0085, 0.0075], fixed(art.nose, H));
+  // A tiny smile under the muzzle.
+  const my = 0.1845;
+  const mouth = (x: number, y: number): V3 => {
+    const k = Math.sqrt(Math.max(0.05, 1 - (x / mr[0]) ** 2 - ((y - 0.196) / mr[1]) ** 2));
+    return [x, y, mz + mr[2] * k + 0.0012];
+  };
+  for (const [x0, y0, x1, y1] of [
+    [-0.0075, my + 0.0012, 0, my - 0.0006],
+    [0, my - 0.0006, 0.0075, my + 0.0012],
+  ] as const)
+    b.quad(
+      mouth(x0, y0 + 0.0009),
+      mouth(x1, y1 + 0.0009),
+      mouth(x1, y1 - 0.0009),
+      mouth(x0, y0 - 0.0009),
+      fixed(INK, H),
+      [0, 0, 1],
+    );
+  const brow = BROWS[sp];
   for (const s of [1, -1]) {
-    // C4P: round eyes (were diamonds).
-    b.ellipsoid([0.026 * s, 0.226, 0.058], [0.0105, 0.013, 0.008], 6, 2, () => fixed(INK));
-    // C4P: the catchlight sits up and out, as if the sun were over one shoulder.
-    b.nub([0.029 * s, 0.231, 0.0655], [0.0036, 0.0036, 0.002], fixed(GLINT));
-    // Blush: a soft patch on each cheek, turned out with the face.
-    if (sp !== 'badger' && sp !== 'otter') {
-      const [cx, cy, cz] = [0.041 * s, 0.203, 0.0565];
-      const [ux, uz] = [0.0105 * 0.82, -0.0105 * 0.57 * s];
+    const pt = (x: number, dy: number, d: number): V3 => onHead(x * s, 0.2455 + dy, 0.0024 + d);
+    const p0 = pt(0.012, brow.inner, 0);
+    const p1 = pt(0.024, brow.arch + (brow.inner + brow.outer) / 2, 0.0004);
+    const p2 = pt(0.036, brow.outer, 0);
+    const lift = (p: V3, dy: number): V3 => [p[0], p[1] + dy, p[2]];
+    for (const [a, c] of [
+      [p0, p1],
+      [p1, p2],
+    ] as const)
       b.quad(
-        [cx - ux, cy - 0.0055, cz - uz],
-        [cx + ux, cy - 0.0055, cz + uz],
-        [cx + ux, cy + 0.0055, cz + uz],
-        [cx - ux, cy + 0.0055, cz - uz],
-        fixed(BLUSH),
-        [0.57 * s, 0, 0.82],
+        lift(a, -brow.w / 2),
+        lift(c, -brow.w / 2),
+        lift(c, brow.w / 2),
+        lift(a, brow.w / 2),
+        fixed(INK, H),
+        [0, 0, 1],
+      );
+    // Round painted eyes with a catchlight up and out, as if the sun were over one shoulder.
+    disc(b, 0.0245 * s, 0.224, 0.0105, 0.0128, 10, 0.0022, fixed(INK, H));
+    disc(b, 0.0275 * s, 0.2292, 0.0036, 0.0036, 5, 0.0030, fixed(GLINT, H));
+    // Blush: a soft patch on each cheek that hugs the head.
+    if (sp !== 'badger' && sp !== 'otter') {
+      const [cx, cy] = [0.04 * s, 0.201];
+      const hw = 0.0075;
+      const hh = 0.0048;
+      b.quad(
+        onHead(cx - hw * s, cy - hh, 0.0012),
+        onHead(cx + hw * s, cy - hh, 0.0012),
+        onHead(cx + hw * s, cy + hh, 0.0012),
+        onHead(cx - hw * s, cy + hh, 0.0012),
+        fixed(BLUSH, H),
+        [0.5 * s, 0, 0.8],
       );
     }
   }
 }
 
+/** Two arms (a sleeve on the upper arm, a mitten at the end) and two legs with shoes. */
 function limbs(b: RigBuilder, sp: SpeciesId, simple = false): void {
   const sock = SPECIES_ART[sp].socks;
+  const SHOE = 0x56402f;
   for (const s of [1, -1]) {
     const arm = s > 0 ? RIG.armL : RIG.armR;
-    const foot = s > 0 ? RIG.footL : RIG.footR;
-    const armCh = sock !== null ? fixed(sock, arm) : onRig(fur, arm);
-    const footCh = sock !== null ? fixed(sock, foot) : onRig(fur, foot);
+    const leg = s > 0 ? RIG.legL : RIG.legR;
+    const bare = sock !== null ? fixed(sock, arm) : onRig(fur, arm);
+    const legCh = sock !== null ? fixed(sock, leg) : onRig(fur, leg);
+    const shoeCh = fixed(sock ?? SHOE, leg);
     if (simple) {
-      b.nub([0.074 * s, 0.112, 0.012], [0.02, 0.04, 0.02], armCh);
+      b.lathe({
+        rows: [
+          { y: 0.158, rx: 0.016, rz: 0.016 },
+          { y: 0.07, rx: 0.014, rz: 0.014 },
+        ],
+        seg: 4,
+        cx: 0.071 * s,
+        rig: arm,
+        face: () => ({ ...cloth, rig: arm }),
+      });
+      b.lathe({
+        rows: [
+          { y: 0.07, rx: 0.019, rz: 0.019 },
+          { y: 0.012, rx: 0.016, rz: 0.017 },
+        ],
+        seg: 5,
+        cx: 0.03 * s,
+        rig: leg,
+        face: () => legCh,
+      });
       continue;
     }
-    // Arms hang from the shoulders, slightly forward; little domed feet with flat soles.
-    b.ellipsoid([0.073 * s, 0.11, 0.012], [0.021, 0.044, 0.023], 5, 3, () => armCh);
-    b.ellipsoid(
-      [0.034 * s, 0.0, 0.024],
-      [0.027, 0.03, 0.036],
-      6,
-      2,
-      () => footCh,
-      Math.PI / 6,
-      0,
-      Math.PI / 2,
-    );
+    // The arm hangs from the shoulder: sleeve, forearm, mitten.
+    b.lathe({
+      rows: [
+        { y: 0.16, rx: 0, rz: 0 },
+        { y: 0.15, rx: 0.0175, rz: 0.0175 },
+        { y: 0.128, rx: 0.0165, rz: 0.0165 },
+        { y: 0.104, rx: 0.0125, rz: 0.0125 },
+        { y: 0.089, rx: 0.0148, rz: 0.0125 },
+        { y: 0.075, rx: 0.0105, rz: 0.0095 },
+        { y: 0.068, rx: 0, rz: 0 },
+      ],
+      seg: 5,
+      cx: 0.069 * s,
+      cz: 0.004,
+      rig: arm,
+      face: (i) => (i <= 1 ? { ...cloth, shade: i === 1 ? 0.86 : 1, rig: arm } : bare),
+    });
+    // The leg and its shoe.
+    b.lathe({
+      rows: [
+        { y: 0.078, rx: 0.0185, rz: 0.0185 },
+        { y: 0.05, rx: 0.0175, rz: 0.0175 },
+        { y: 0.026, rx: 0.0145, rz: 0.0145 },
+      ],
+      seg: 6,
+      cx: 0.03 * s,
+      rig: leg,
+      face: () => legCh,
+    });
+    b.ellipsoid([0.03 * s, 0.0105, 0.012], [0.0185, 0.0125, 0.0285], 6, 2, () => shoeCh);
   }
 }
 
-function torso(b: RigBuilder, sp: SpeciesId, seg = 8, rings = 5): void {
+function torso(b: RigBuilder, sp: SpeciesId, simple = false): void {
   const lightFront = sp !== 'badger';
-  b.ellipsoid(TORSO_C, TORSO_R, seg, rings, (_nx, _ny, nz, ring) => {
-    // A little buttoned vest from the shoulders to the waist, with a V of light chest fur at the
-    // neck; below it the round tummy in fur.
-    const band = Math.floor((ring * 5) / rings);
-    if (band <= 1) return band === 1 && nz > 0.7 && lightFront ? furLight : cloth;
-    if (band === 2) return cloth;
-    return nz > 0.4 && lightFront ? furLight : fur;
-  });
-  if (seg >= 8) {
-    for (const y of [0.118, 0.094]) b.nub([0, y, 0.062], [0.006, 0.006, 0.004], fixed(palette.mustard));
+  if (simple) {
+    // Coarse rings: the vest as one band over the fur, no markings.
+    const rows: LatheRow[] = [
+      { y: 0.16, rx: 0.036, rz: 0.03 },
+      { y: 0.14, rx: 0.062, rz: 0.049 },
+      { y: 0.1, rx: 0.054, rz: 0.048 },
+      { y: 0.068, rx: 0.052, rz: 0.044 },
+      { y: 0.058, rx: 0, rz: 0 },
+    ];
+    b.lathe({ rows, seg: 6, face: (i) => (i <= 1 ? cloth : fur) });
+    return;
   }
+  b.lathe({
+    rows: TORSO_ROWS,
+    seg: 10,
+    face: (i, _j, ang) => {
+      // A vest from the shoulders to the waist with a V of light chest fur at the neck; below it
+      // the round tummy in fur, a hem band between them.
+      if (i === 0 || i >= 7) return undefined;
+      const front = Math.abs(ang) < 0.4;
+      if (i <= 2 && front && lightFront) return furLight;
+      if (i === 6) return { ...cloth, shade: 0.8 };
+      return cloth;
+    },
+    tint: ([, , nz]) => ({ t: lightFront ? ss(0.3, 0.85, nz) : 0 }),
+  });
 }
 
 function ears(b: RigBuilder, sp: SpeciesId, simple: boolean): void {
@@ -301,55 +500,55 @@ function ears(b: RigBuilder, sp: SpeciesId, simple: boolean): void {
   for (const s of [1, -1]) {
     switch (sp) {
       case 'rabbit':
-        b.ellipsoid([0.026 * s, 0.322, -0.006], [0.019, 0.072, 0.011], seg, simple ? 2 : 3, () =>
+        b.ellipsoid([0.025 * s, 0.322, -0.006], [0.019, 0.072, 0.011], seg, simple ? 2 : 4, () =>
           onRig(fur, e),
         );
         if (!simple)
-          b.ellipsoid([0.026 * s, 0.318, 0.0], [0.011, 0.054, 0.007], 4, 2, (_x, _y, nz) =>
+          b.ellipsoid([0.025 * s, 0.318, 0.0], [0.011, 0.054, 0.007], 4, 2, (_x, _y, nz) =>
             nz > 0 ? fixed(PINK, e) : null,
           );
         break;
       case 'mouse':
-        b.ellipsoid([0.052 * s, 0.274, -0.008], [0.037, 0.037, 0.011], seg, simple ? 2 : 3, () =>
+        b.ellipsoid([0.049 * s, 0.272, -0.008], [0.037, 0.037, 0.011], seg, simple ? 2 : 4, () =>
           onRig(fur, e),
         );
         if (!simple)
-          b.ellipsoid([0.052 * s, 0.272, -0.002], [0.025, 0.025, 0.007], 6, 2, (_x, _y, nz) =>
+          b.ellipsoid([0.049 * s, 0.27, -0.002], [0.025, 0.025, 0.007], 6, 2, (_x, _y, nz) =>
             nz > 0 ? fixed(PINK, e) : null,
           );
         break;
       case 'fox':
         b.tube(
           [
-            [0.034 * s, 0.25, 0],
-            [0.044 * s, 0.295, -0.003],
-            [0.052 * s, 0.33, -0.006],
+            [0.033 * s, 0.25, 0],
+            [0.043 * s, 0.295, -0.003],
+            [0.05 * s, 0.33, -0.006],
           ],
           [0.026, 0.016, 0],
-          simple ? 3 : 4,
+          simple ? 3 : 5,
           (i) => (i === 1 ? fixed(INK, e) : onRig(fur, e)),
         );
         break;
       case 'squirrel':
         b.tube(
           [
-            [0.036 * s, 0.25, -0.004],
-            [0.046 * s, 0.31, -0.008],
+            [0.035 * s, 0.25, -0.004],
+            [0.045 * s, 0.31, -0.008],
           ],
           [0.02, 0],
-          simple ? 3 : 4,
+          simple ? 3 : 5,
           onRig(fur, e),
         );
-        if (!simple) b.nub([0.047 * s, 0.315, -0.008], [0.008, 0.016, 0.008], fixed(0x5a3422, e));
+        if (!simple) b.nub([0.046 * s, 0.315, -0.008], [0.008, 0.016, 0.008], fixed(0x5a3422, e));
         break;
       case 'badger':
-        b.nub([0.05 * s, 0.258, -0.01], [0.017, 0.016, 0.009], fixed(0x3a3532, e));
+        b.ellipsoid([0.049 * s, 0.258, -0.008], [0.017, 0.017, 0.011], seg, 2, () => fixed(0x3a3532, e));
         break;
       case 'otter':
-        b.nub([0.054 * s, 0.248, -0.006], [0.012, 0.012, 0.008], onRig(fur, e));
+        b.ellipsoid([0.052 * s, 0.248, -0.006], [0.012, 0.012, 0.008], seg, 2, () => onRig(fur, e));
         break;
       case 'hedgehog':
-        b.nub([0.05 * s, 0.25, 0.012], [0.012, 0.012, 0.008], onRig(furLight, e));
+        b.ellipsoid([0.049 * s, 0.25, 0.012], [0.013, 0.013, 0.008], seg, 2, () => onRig(furLight, e));
         break;
     }
   }
@@ -357,21 +556,21 @@ function ears(b: RigBuilder, sp: SpeciesId, simple: boolean): void {
 
 function tail(b: RigBuilder, sp: SpeciesId, simple: boolean): void {
   const t = RIG.tail;
-  const n = simple ? 3 : 5;
+  const n = simple ? 3 : 6;
   switch (sp) {
     case 'rabbit':
-      b.ellipsoid([0, 0.07, -0.072], [0.028, 0.026, 0.024], simple ? 4 : 6, 2, () => onRig(furLight, t));
+      b.ellipsoid([0, 0.07, -0.062], [0.028, 0.026, 0.024], simple ? 4 : 6, 3, () => onRig(furLight, t));
       break;
     case 'badger':
-      b.nub([0, 0.06, -0.066], [0.022, 0.018, 0.03], onRig(fur, t));
+      b.ellipsoid([0, 0.06, -0.06], [0.022, 0.018, 0.03], 6, 3, () => onRig(fur, t));
       break;
     case 'hedgehog':
-      b.nub([0, 0.05, -0.07], [0.012, 0.01, 0.016], onRig(fur, t));
+      b.ellipsoid([0, 0.05, -0.062], [0.012, 0.01, 0.016], 5, 2, () => onRig(fur, t));
       break;
     case 'otter':
       b.tube(
         [
-          [0, 0.06, -0.05],
+          [0, 0.06, -0.045],
           [0, 0.035, -0.12],
           [0, 0.02, -0.18],
           [0, 0.016, -0.22],
@@ -384,7 +583,7 @@ function tail(b: RigBuilder, sp: SpeciesId, simple: boolean): void {
     case 'fox':
       b.tube(
         [
-          [0, 0.065, -0.05],
+          [0, 0.065, -0.045],
           [0, 0.07, -0.1],
           [0, 0.062, -0.16],
           [0, 0.05, -0.205],
@@ -398,13 +597,13 @@ function tail(b: RigBuilder, sp: SpeciesId, simple: boolean): void {
     case 'mouse':
       b.tube(
         [
-          [0, 0.04, -0.05],
+          [0, 0.04, -0.045],
           [0, 0.02, -0.12],
           [0.03, 0.025, -0.18],
           [0.05, 0.06, -0.2],
         ],
         [0.008, 0.007, 0.005, 0.002],
-        3,
+        4,
         fixed(PINK, t),
       );
       break;
@@ -412,11 +611,11 @@ function tail(b: RigBuilder, sp: SpeciesId, simple: boolean): void {
       // The big curl: up the back, over the top and a little forward.
       b.tube(
         [
-          [0, 0.05, -0.055],
-          [0, 0.1, -0.12],
-          [0, 0.18, -0.135],
-          [0, 0.255, -0.11],
-          [0, 0.3, -0.06],
+          [0, 0.05, -0.05],
+          [0, 0.1, -0.115],
+          [0, 0.18, -0.13],
+          [0, 0.255, -0.105],
+          [0, 0.3, -0.055],
           [0, 0.305, -0.02],
         ],
         [0.024, 0.044, 0.05, 0.046, 0.034, 0],
@@ -427,36 +626,24 @@ function tail(b: RigBuilder, sp: SpeciesId, simple: boolean): void {
   }
 }
 
-/** Hedgehog spines: a jagged dome over the back and the back of the head. */
+/** Hedgehog spines: a soft bumpy dome over the back and the back of the head, light-tipped. */
 function spines(b: RigBuilder, simple: boolean): void {
-  const c: V3 = [0, 0.158, -0.012];
-  const r: V3 = [0.086, 0.13, 0.086];
-  const rings = simple ? 3 : 5;
+  const rings = simple ? 2 : 5;
   const seg = simple ? 6 : 10;
   const t1 = Math.PI * 0.72;
-  const spike = (i: number, j: number): number => (simple ? 1.05 : (i + j) % 2 === 0 ? 1.18 : 0.98);
-  const at = (i: number, j: number): V3 => {
+  const rows: LatheRow[] = Array.from({ length: rings + 1 }, (_, i) => {
     const t = (t1 * i) / rings;
-    const p = (j / seg) * Math.PI * 2;
-    const k = i === 0 ? 1.1 : spike(i, j);
-    return [
-      c[0] + r[0] * k * Math.sin(t) * Math.sin(p),
-      c[1] + r[1] * k * Math.cos(t),
-      c[2] + r[2] * k * Math.sin(t) * Math.cos(p),
-    ];
-  };
-  for (let i = 0; i < rings; i++) {
-    for (let j = 0; j < seg; j++) {
-      const pm = ((j + 0.5) / seg) * Math.PI * 2;
-      // Only the back half (and the crown): the face stays clear.
-      if (Math.cos(pm) > 0.25 && i > 0) continue;
-      const tm = (t1 * (i + 0.5)) / rings;
-      const out: V3 = [Math.sin(tm) * Math.sin(pm), Math.cos(tm), Math.sin(tm) * Math.cos(pm)];
-      const ch = (i + j) % 3 === 0 && !simple ? fixed(0xd7c3a4) : fur;
-      if (i === 0) b.tri(at(0, j), at(1, j), at(1, j + 1), ch, out);
-      else b.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), ch, out);
-    }
-  }
+    return { y: 0.158 + 0.13 * Math.cos(t), rx: 0.086 * Math.sin(t), rz: 0.086 * Math.sin(t) };
+  });
+  b.lathe({
+    rows,
+    seg,
+    cz: -0.012,
+    radial: (i, j) => (i === 0 ? 1 : 1 + ((i + j) % 2 === 0 ? 0.1 : -0.02)),
+    // Only the back half (and the crown): the face stays clear.
+    face: (i, _j, ang) => (i > 0 && Math.abs(ang) < 1.15 ? null : undefined),
+    tint: (_n, p) => ({ t: 0, shade: 0.8 + 0.25 * bump(Math.abs(Math.sin(p[0] * 190 + p[1] * 120)), 1, 0.9) }),
+  });
 }
 
 function buildFull(sp: SpeciesId): RigBuilder {
@@ -473,18 +660,28 @@ function buildFull(sp: SpeciesId): RigBuilder {
 
 function buildSimple(sp: SpeciesId): RigBuilder {
   const b = new RigBuilder();
-  torso(b, sp, 6, 3);
-  b.ellipsoid(HEAD_C, HEAD_R, 6, 2, () => fur);
-  b.nub([0, 0.198, 0.07], [0.024, 0.02, 0.022], furLight);
+  limbs(b, sp, true);
+  torso(b, sp, true);
+  head(b, sp, true);
+  b.nub([0, 0.196, 0.066], [0.022, 0.017, 0.02], onRig(furLight, RIG.head));
   ears(b, sp, true);
   tail(b, sp, true);
   if (sp === 'hedgehog') spines(b, true);
   return b;
 }
 
+/** A small soft dot for far folk: cloth over fur, 12 triangles, never scaled up with distance. */
 function buildDot(): RigBuilder {
   const b = new RigBuilder();
-  b.ellipsoid([0, 0.14, 0], [0.075, 0.14, 0.075], 4, 2, (_x, ny) => (ny > 0 ? cloth : fur), Math.PI / 4);
+  b.lathe({
+    rows: [
+      { y: 0.3, rx: 0, rz: 0 },
+      { y: 0.14, rx: 0.07, rz: 0.07 },
+      { y: 0.0, rx: 0, rz: 0 },
+    ],
+    seg: 6,
+    face: (i) => (i === 0 ? cloth : fur),
+  });
   return b;
 }
 
@@ -501,40 +698,58 @@ export function residentGeometry(species: string, detail: ResidentDetail = 'full
 // --- Clothes worn on top: aprons, scarves and hats. All cloth-tinted, rigid. --------------------
 
 function apron(b: RigBuilder): void {
-  // A bib-and-skirt panel hanging off the chest, with a waist tie.
-  b.ellipsoid(TORSO_C, [0.0735, 0.088, 0.066], 8, 1, () => cloth, Math.PI / 8, 1.52, 1.66);
-  b.quad(
-    [-0.046, 0.15, 0.058],
-    [0.046, 0.15, 0.058],
-    [0.05, 0.03, 0.05],
-    [-0.05, 0.03, 0.05],
-    cloth,
-    [0, 0, 1],
-  );
-  b.quad(
-    [-0.046, 0.15, 0.053],
-    [0.046, 0.15, 0.053],
-    [0.05, 0.03, 0.045],
-    [-0.05, 0.03, 0.045],
-    cloth,
-    [0, 0, -1],
-  );
-  b.box(-0.05, 0.026, 0.044, 0.05, 0.034, 0.052, cloth);
-  b.box(-0.02, 0.07, 0.058, 0.02, 0.1, 0.064, cloth);
+  // A bib and skirt hugging the torso's front, flaring below the waist, bound to the torso.
+  const wrap = (y: number, add: number): LatheRow => {
+    const [rx, rz] = torsoAt(y);
+    return { y, rx: rx + add, rz: rz + add };
+  };
+  const rows = [wrap(0.15, 0.0035), wrap(0.128, 0.0035), wrap(0.1, 0.0035), wrap(0.078, 0.014), wrap(0.054, 0.03), wrap(0.038, 0.038)];
+  b.lathe({
+    rows,
+    seg: 10,
+    face: (i, _j, a) => {
+      const ang = Math.abs(a);
+      if (ang > (i < 2 ? 0.5 : 0.95)) return null;
+      return i === 4 ? { ...cloth, shade: 0.78 } : cloth;
+    },
+  });
+  // The waist tie's bow at the back.
+  b.nub([0, 0.098, -0.056], [0.016, 0.008, 0.006], cloth);
 }
 
 function scarf(b: RigBuilder): void {
-  b.ellipsoid([0, 0.172, 0.004], [0.062, 0.024, 0.06], 8, 2, () => cloth, Math.PI / 8, 0.9, 2.25);
-  b.box(0.02, 0.1, 0.05, 0.044, 0.168, 0.066, cloth);
-  b.box(0.018, 0.098, 0.05, 0.046, 0.108, 0.068, fixed(0xf7f4ec));
+  b.lathe({
+    rows: [
+      { y: 0.176, rx: 0.03, rz: 0.028 },
+      { y: 0.166, rx: 0.046, rz: 0.041 },
+      { y: 0.154, rx: 0.062, rz: 0.05 },
+    ],
+    seg: 10,
+    face: (i) => (i === 1 ? { ...cloth, shade: 0.9 } : cloth),
+  });
+  b.box(0.018, 0.098, 0.04, 0.042, 0.158, 0.054, cloth);
+  b.box(0.016, 0.096, 0.04, 0.044, 0.106, 0.056, fixed(0xf7f4ec));
 }
 
 /**
  * C5E: the raiders' storybook cloak, a cape from the shoulders to the knees, open at the front.
  */
 function cloak(b: RigBuilder): void {
-  b.ellipsoid([0, 0.13, -0.012], [0.085, 0.13, 0.078], 10, 3, () => cloth, Math.PI / 10, 0.45, 2.2);
-  b.nub([0, 0.172, 0.062], [0.01, 0.01, 0.006], fixed(BRASS));
+  // A cape behind the shoulders, clear of the arms, open at the front.
+  b.lathe({
+    rows: [
+      { y: 0.16, rx: 0.056, rz: 0.046 },
+      { y: 0.14, rx: 0.082, rz: 0.07 },
+      { y: 0.1, rx: 0.092, rz: 0.08 },
+      { y: 0.06, rx: 0.1, rz: 0.088 },
+      { y: 0.034, rx: 0.104, rz: 0.092 },
+    ],
+    seg: 12,
+    cz: -0.012,
+    face: (i, _j, ang) => (Math.abs(ang) < 2.0 ? null : i === 3 ? { ...cloth, shade: 0.8 } : cloth),
+  });
+  b.nub([0.044, 0.16, 0.03], [0.009, 0.009, 0.006], fixed(BRASS));
+  b.nub([-0.044, 0.16, 0.03], [0.009, 0.009, 0.006], fixed(BRASS));
 }
 
 /** C5E: a deep hood, pulled forward so the face shows under its rim. */
@@ -572,32 +787,35 @@ function sack(b: RigBuilder): void {
 
 /** C5E: the Watch's lantern, held out at the side on a short hook, its glass warm. */
 function lantern(b: RigBuilder): void {
-  const iron: Channel = { ...fixed(0x3b3229), surface: SURFACE.wroughtIron };
+  // Hangs from the right hand (bound to that arm, so it swings with it).
+  const arm = RIG.armR;
+  const iron: Channel = { ...fixed(0x3b3229, arm), surface: SURFACE.wroughtIron };
   b.tube(
     [
-      [-0.075, 0.12, 0.03],
-      [-0.085, 0.1, 0.045],
+      [-0.072, 0.094, 0.012],
+      [-0.074, 0.082, 0.02],
     ],
     [0.004, 0.004],
     3,
     iron,
   );
-  b.box(-0.1, 0.05, 0.03, -0.07, 0.056, 0.06, iron);
-  b.ellipsoid([-0.085, 0.072, 0.045], [0.016, 0.018, 0.016], 6, 2, () => fixed(0xffe08a));
-  b.box(-0.096, 0.088, 0.034, -0.074, 0.096, 0.056, iron);
+  b.box(-0.092, 0.056, 0.012, -0.058, 0.062, 0.042, iron);
+  b.ellipsoid([-0.075, 0.078, 0.027], [0.016, 0.018, 0.016], 6, 2, () => fixed(0xffe08a, arm));
+  b.box(-0.087, 0.094, 0.019, -0.063, 0.1, 0.035, iron);
 }
 
 /** C5E: a walking staff (or a sling's pole) in the right hand. */
 function staff(b: RigBuilder): void {
+  // Held in the left hand and bound to that arm.
   b.tube(
     [
-      [0.085, 0.0, 0.035],
-      [0.088, 0.16, 0.04],
-      [0.09, 0.34, 0.045],
+      [0.072, 0.0, 0.012],
+      [0.074, 0.16, 0.014],
+      [0.076, 0.34, 0.016],
     ],
     [0.007, 0.007, 0.009],
-    4,
-    { ...fixed(0x8a5a3a), surface: SURFACE.woodGrain },
+    5,
+    { ...fixed(0x8a5a3a, RIG.armL), surface: SURFACE.woodGrain },
   );
 }
 
@@ -861,7 +1079,7 @@ function satchel(b: RigBuilder): void {
 
 /** A long knitted scarf: wound at the neck, its tails flying out behind. */
 function longScarf(b: RigBuilder): void {
-  b.ellipsoid([0, 0.172, 0.004], [0.064, 0.026, 0.062], 8, 2, () => cloth, Math.PI / 8, 0.9, 2.25);
+  scarf(b);
   b.tube(
     [
       [0.03, 0.17, -0.05],
@@ -933,8 +1151,12 @@ function lute(b: RigBuilder): void {
 
 /** A knitted shawl round the shoulders, fringed in front. */
 function shawl(b: RigBuilder): void {
-  b.ellipsoid([0, 0.15, 0.0], [0.08, 0.05, 0.072], 10, 2, () => cloth, Math.PI / 10, 0.2, 1.7);
-  b.nub([0, 0.12, 0.07], [0.02, 0.02, 0.008], fixed(palette.mustard));
+  b.lathe({
+    rows: torsoShell(0.162, 0.122, 3, 0.006),
+    seg: 10,
+    face: (i) => (i === 2 ? { ...cloth, shade: 0.88 } : cloth),
+  });
+  b.nub([0, 0.118, torsoAt(0.122)[1] + 0.008], [0.02, 0.02, 0.008], fixed(palette.mustard));
 }
 
 /** A sling across the chest with a baby snug inside, peeking out. */
@@ -958,65 +1180,73 @@ function sling(b: RigBuilder): void {
 
 /** C4P: a skirt flaring from the waist, so a vest becomes a dress. */
 function skirt(b: RigBuilder): void {
-  b.tube(
-    [
-      [0, 0.08, 0],
-      [0, 0.058, 0.002],
-      [0, 0.032, 0.004],
+  const [rx, rz] = torsoAt(0.094);
+  b.lathe({
+    rows: [
+      { y: 0.094, rx: rx + 0.003, rz: rz + 0.003 },
+      { y: 0.074, rx: 0.07, rz: 0.064 },
+      { y: 0.05, rx: 0.088, rz: 0.08 },
+      { y: 0.034, rx: 0.094, rz: 0.086 },
     ],
-    [0.067, 0.081, 0.093],
-    10,
-    cloth,
-  );
-  // A darker hem band, so the flare reads from above.
-  b.tube(
-    [
-      [0, 0.04, 0.0035],
-      [0, 0.031, 0.004],
-    ],
-    [0.0905, 0.0945],
-    10,
-    { ...cloth, shade: 0.72 },
-  );
+    seg: 10,
+    face: (i) => (i === 2 ? { ...cloth, shade: 0.72 } : cloth),
+  });
 }
 
 /** C4P: overalls: trousers over the tummy, a bib in front and straps over the shoulders. */
 function overalls(b: RigBuilder): void {
-  b.ellipsoid(TORSO_C, [0.0728, 0.0878, 0.0648], 8, 2, () => cloth, Math.PI / 8, 1.85, Math.PI);
-  for (const [z, out] of [
-    [0.0655, 1],
-    [0.0605, -1],
-  ] as const)
-    b.quad(
-      [-0.033, 0.134, z - 0.004],
-      [0.033, 0.134, z - 0.004],
-      [0.036, 0.072, z],
-      [-0.036, 0.072, z],
-      cloth,
-      [0, 0, out],
-    );
+  // Trousers over the seat and a bib on the torso, trouser legs on the legs, straps over the shoulders.
+  b.lathe({
+    rows: [...torsoShell(0.104, 0.066, 2, 0.0025), { y: 0.059, rx: 0, rz: 0 }],
+    seg: 10,
+    face: () => cloth,
+  });
+  b.lathe({
+    rows: torsoShell(0.14, 0.104, 2, 0.003),
+    seg: 10,
+    face: (_i, _j, ang) => (Math.abs(ang) < 0.45 ? cloth : null),
+  });
   for (const s of [1, -1]) {
+    const leg = s > 0 ? RIG.legL : RIG.legR;
+    b.lathe({
+      rows: [
+        { y: 0.082, rx: 0.0215, rz: 0.0215 },
+        { y: 0.05, rx: 0.0208, rz: 0.0208 },
+        { y: 0.03, rx: 0.0185, rz: 0.0185 },
+      ],
+      seg: 6,
+      cx: 0.03 * s,
+      rig: leg,
+      face: (i) => (i === 1 ? { ...cloth, shade: 0.82 } : cloth),
+    });
     b.tube(
       [
-        [0.027 * s, 0.132, 0.06],
-        [0.042 * s, 0.168, 0.036],
-        [0.046 * s, 0.181, -0.008],
-        [0.038 * s, 0.14, -0.058],
+        [0.027 * s, 0.134, 0.053],
+        [0.044 * s, 0.157, 0.03],
+        [0.048 * s, 0.162, -0.006],
+        [0.042 * s, 0.14, -0.05],
       ],
-      [0.0065, 0.0065, 0.0065, 0.0065],
-      3,
+      [0.0062, 0.0062, 0.0062, 0.0062],
+      4,
       cloth,
     );
-    b.nub([0.026 * s, 0.128, 0.067], [0.0055, 0.0055, 0.003], fixed(palette.mustard));
+    b.nub([0.026 * s, 0.13, 0.054], [0.0055, 0.0055, 0.003], fixed(palette.mustard));
   }
 }
 
 /** C4P: a neckerchief knotted at the throat, its point down the chest. */
 function kerchief(b: RigBuilder): void {
-  b.ellipsoid([0, 0.172, 0.004], [0.06, 0.012, 0.058], 8, 1, () => cloth, Math.PI / 8, 1.2, 1.95);
-  b.tri([-0.032, 0.176, 0.056], [0.032, 0.176, 0.056], [0, 0.128, 0.069], cloth, [0, 0.2, 1]);
-  b.tri([-0.032, 0.176, 0.052], [0.032, 0.176, 0.052], [0, 0.128, 0.064], cloth, [0, -0.2, -1]);
-  b.nub([0, 0.17, 0.063], [0.008, 0.007, 0.005], cloth);
+  b.lathe({
+    rows: [
+      { y: 0.172, rx: 0.028, rz: 0.026 },
+      { y: 0.165, rx: 0.04, rz: 0.036 },
+      { y: 0.157, rx: 0.056, rz: 0.046 },
+    ],
+    seg: 10,
+    face: () => cloth,
+  });
+  b.tri([-0.03, 0.158, 0.047], [0.03, 0.158, 0.047], [0, 0.126, 0.054], cloth, [0, 0.2, 1]);
+  b.nub([0, 0.158, 0.05], [0.008, 0.007, 0.005], cloth);
 }
 
 /** C4P: a hair bow worn to one side, between the ears. */
@@ -1027,8 +1257,12 @@ function bow(b: RigBuilder): void {
 }
 
 /** Geometry for something worn on top of the body (an apron, a scarf, a hat, a satchel...). */
-export function extraGeometry(kind: ExtraKind): BufferGeometry {
+export function extraGeometry(kind: ExtraKind, detail: ResidentDetail = 'full'): BufferGeometry {
   const b = new RigBuilder();
+  // P4F: hats, goggles, bows and hoods ride the head and turn with it.
+  if (kind.startsWith('hat:') || kind === 'bow' || kind === 'goggles' || kind === 'hood') b.baseRig = RIG.head;
+  // The simple level of detail (far folk) keeps the silhouette with half the slices.
+  if (detail !== 'full') b.segScale = 0.5;
   if (kind === 'apron') apron(b);
   else if (kind === 'bow') bow(b);
   else if (kind === 'kerchief') kerchief(b);
@@ -1140,6 +1374,20 @@ export interface ResidentLook {
   /** Overall figure scale (species proportions times the child factor). */
   scale: V3;
   extras: { kind: ExtraKind; color: number }[];
+  /** P4F: the work motion for their trade (see `workMotion`). */
+  work: WorkMotion;
+}
+
+/** P4F: how a working resident moves: 0 hammer or chop, 1 dig or rake, 2 stir or knead, 3 sweep or tidy. */
+export type WorkMotion = 0 | 1 | 2 | 3;
+
+/** P4F: the work motion for a workplace (a building def id), so the trades do not all chop alike. */
+export function workMotion(job?: string): WorkMotion {
+  if (!job) return 3;
+  if (/(yard|quarry|saw|wood|forest|smith|hall|mason|stone)/.test(job)) return 0;
+  if (/(farm|field|plot|garden|orchard|clay|herb|pasture|pen|vegetable)/.test(job)) return 1;
+  if (/(bak|dairy|mill|kitchen|granary|brew|cheese)/.test(job)) return 2;
+  return 3;
 }
 
 const CHILD_SCALE = 0.7;
@@ -1278,6 +1526,7 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
     cloth,
     scale: [art.scale[0] * k, art.scale[1] * k, art.scale[2] * k],
     extras,
+    work: workMotion(input.job),
   };
 }
 

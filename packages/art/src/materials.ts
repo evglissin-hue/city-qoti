@@ -91,7 +91,7 @@ export function createEmissiveKitMaterial(night = 1): MeshStandardMaterial {
  * below 16 belong to the sim), written to the same iMotion.x: chatting, waving while walking,
  * waving while standing, sitting on a bench.
  */
-export const MOTION = { talk: 16, wave: 17, waveStill: 18, sit: 19 } as const;
+export const MOTION = { talk: 16, wave: 17, waveStill: 18, sit: 19, dance: 20, clap: 21, play: 22 } as const;
 
 /**
  * V2A: the resident's rim of lamplight, added after the kit's plain lamplight read. Needs the
@@ -136,7 +136,7 @@ export function createResidentMaterial(
       .replace('#include <common>', `#include <common>\n${RESIDENT_VERTEX_HEAD}`)
       .replace(
         '#include <beginnormal_vertex>',
-        '#include <beginnormal_vertex>\nqRigSetup();\nobjectNormal = qRot(objectNormal);',
+        '#include <beginnormal_vertex>\nqRigSetup();\nobjectNormal = qRigNormal(objectNormal);',
       )
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = qRigPoint(transformed);')
       .replace('#include <color_vertex>', RESIDENT_COLOR_VERTEX);
@@ -193,6 +193,9 @@ vec3 qShift;
 float qAx;
 float qAy;
 float qAz;
+float qHx;
+float qHy;
+float qHb;
 vec3 qRot(vec3 p) {
   float c = cos(qAx), s = sin(qAx);
   p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
@@ -201,13 +204,25 @@ vec3 qRot(vec3 p) {
   c = cos(qAy); s = sin(qAy);
   return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
 }
+// P4F: the head nods (about x) and turns (about y) at the neck; ears and hats ride it.
+vec3 qHead(vec3 p) {
+  float c = cos(qHx), s = sin(qHx);
+  p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
+  c = cos(qHy); s = sin(qHy);
+  return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
+}
 void qRigSetup() {
-  qPivot = vec3(0.0); qShift = vec3(0.0); qAx = 0.0; qAy = 0.0; qAz = 0.0;
+  qPivot = vec3(0.0); qShift = vec3(0.0); qAx = 0.0; qAy = 0.0; qAz = 0.0; qHx = 0.0; qHy = 0.0; qHb = 0.0;
   float anim = iMotion.x;
   float ph = iMotion.y;
   float seed = iMotion.z;
+  // iMotion.w: the arm held out to a partner (hold, 0 to 2) plus four times a work motion or an
+  // instrument (kind: 0 hammer, 1 dig, 2 stir, 3 sweep; for play 0 fiddle, 1 accordion, 2 drum).
+  float hold = mod(iMotion.w, 4.0);
+  float kind = floor(iMotion.w * 0.25 + 0.01);
+  float t = uTime;
   // AgentAnim from the sim below 16 (C5E draws run and dance); the client's own motions from 16
-  // (MOTION, C4P): 16 talk, 17 wave while walking, 18 wave standing, 19 sit.
+  // (MOTION): 16 talk, 17 wave while walking, 18 wave standing, 19 sit, 20 dance, 21 clap, 22 play.
   bool wave = anim > 16.5 && anim < 18.5;
   bool walk = (anim > 0.5 && anim < 2.5) || (anim > 16.5 && anim < 17.5);
   bool carry = anim > 1.5 && anim < 2.5;
@@ -215,47 +230,118 @@ void qRigSetup() {
   bool work = anim > 3.5 && anim < 4.5;
   bool talk = anim > 15.5 && anim < 16.5;
   bool sit = anim > 18.5 && anim < 19.5;
+  bool dance = anim > 19.5 && anim < 20.5;
+  bool clap = anim > 20.5 && anim < 21.5;
+  bool play = anim > 21.5 && anim < 22.5;
+  // The head, for the head itself and what rides it: it turns before the body does.
+  if (rig > 4.5 && rig < 5.5 || rig > 6.5) {
+    qHb = 1.0;
+    if (walk) { qHx = sin(ph * 2.0) * 0.045; qHy = sin(ph) * 0.07; }
+    else if (hop) { qHx = sin(t * 11.0 + seed) * 0.08; }
+    else if (work) { qHx = 0.22 + sin(t * 9.0 + seed) * 0.07 * (kind < 0.5 ? 1.0 : 0.3); qHy = sin(t * 1.3 + seed) * 0.1; }
+    else if (talk) { qHx = sin(t * 3.0 + seed) * 0.08; qHy = sin(t * 1.1 + seed) * 0.22; }
+    else if (dance) { qHx = sin(ph * 2.0) * 0.07; qHy = sin(ph) * 0.26; }
+    else if (clap) { qHx = sin(ph * 2.0) * 0.05; qHy = sin(ph * 0.5 + seed) * 0.2; }
+    else if (play) { qHx = 0.1 + sin(ph * 2.0) * 0.09; qHy = sin(ph) * 0.1; }
+    else { qHx = sin(t * 0.8 + seed) * 0.03; qHy = (sin(t * 0.45 + seed) + 0.5 * sin(t * 0.93 + seed * 2.0)) * 0.34; }
+  }
   if (rig > 0.5 && rig < 2.5) {
     float side = rig < 1.5 ? 1.0 : -1.0;
-    qPivot = vec3(0.066 * side, 0.15, 0.0);
+    qPivot = vec3(0.068 * side, 0.148, 0.0);
     // C4E: iMotion.w names an arm (1 or 2) held out to a partner's hand, swinging a little.
-    if (iMotion.w > 0.5 && abs(iMotion.w - rig) < 0.5) {
+    if (hold > 0.5 && abs(hold - rig) < 0.5) {
       qAz = side * 0.42;
       qAx = -0.22 + (walk ? sin(ph) * 0.12 : 0.0);
     } else if (wave && side < 0.0) {
       // C4P: a hand up and waving to a friend.
-      qAz = side * (2.45 + sin(uTime * 11.0 + seed) * 0.32);
+      qAz = side * (2.45 + sin(t * 11.0 + seed) * 0.32);
       qAx = -0.25;
-    } else if (carry) qAx = -1.3;
-    else if (walk) qAx = sin(ph) * 0.75 * side;
-    else if (hop) qAz = side * (2.2 + sin(uTime * 9.0 + seed) * 0.25);
-    else if (work) qAx = -1.05 + sin(uTime * 9.0 + seed) * 0.6;
-    else if (talk && side * (fract(seed * 0.37) - 0.5) > 0.0) {
+    } else if (carry) {
+      // P4F: the bundle held against the chest, both hands in to the middle.
+      qAx = -0.95 + sin(ph * 2.0) * 0.03;
+      qAy = -side * 0.72;
+      qShift = vec3(-side * 0.006, 0.0, 0.0);
+    } else if (walk) {
+      // Opposite to the same side's leg.
+      qAx = -sin(ph) * 0.7 * side;
+      qAz = side * 0.05;
+    } else if (hop) qAz = side * (2.2 + sin(t * 9.0 + seed) * 0.25);
+    else if (dance) {
+      qAz = side * (1.3 + sin(ph * 2.0 + side) * 0.45);
+      qAx = -0.2 + sin(ph) * 0.2 * side;
+    } else if (clap) {
+      float pulse = 0.5 + 0.5 * cos(ph * 2.0);
+      qAx = -1.3;
+      qAy = -side * (0.5 + 0.42 * pulse);
+    } else if (play) {
+      if (kind < 0.5) {
+        // Fiddle: the left hand holds it up at the chin, the right draws the bow.
+        if (side > 0.0) { qAx = -2.1; qAy = -0.35; }
+        else { qAx = -1.25 + sin(ph * 4.0) * 0.18; qAy = 0.5 + sin(ph * 4.0) * 0.25; }
+      } else if (kind < 1.5) {
+        // Accordion: both hands on its ends, pulling it wide and squeezing it shut.
+        qAx = -1.2;
+        qAy = -side * (0.3 + 0.32 * (0.5 + 0.5 * sin(ph * 2.0)));
+      } else {
+        // Drum: the hands strike in turn.
+        qAx = -1.05 + max(0.0, sin(ph * 4.0 + (side < 0.0 ? 3.14159 : 0.0))) * -0.5;
+        qAy = -side * 0.3;
+      }
+    } else if (work) {
+      if (kind < 0.5) { qAx = -1.2 + sin(t * 9.0 + seed) * 0.65; qAy = -side * 0.25; }
+      else if (kind < 1.5) { qAx = -0.75 + sin(t * 4.5 + seed) * 0.5; qAy = -side * 0.15; }
+      else if (kind < 2.5) { qAx = -1.0 + sin(t * 6.0 + seed) * 0.14; qAy = -side * 0.45 + cos(t * 6.0 + seed) * 0.3; }
+      else { qAx = -0.85 + sin(t * 3.6 + seed) * 0.12; qAy = -side * 0.2 + sin(t * 3.6 + seed) * 0.45; }
+    } else if (talk && side * (fract(seed * 0.37) - 0.5) > 0.0) {
       // C4P: talking with one hand, the way folk do over a fence.
-      qAx = -0.7 + sin(uTime * 3.1 + seed) * 0.35;
-      qAz = side * (0.22 + sin(uTime * 2.3 + seed * 2.0) * 0.14);
+      qAx = -0.7 + sin(t * 3.1 + seed) * 0.35;
+      qAz = side * (0.22 + sin(t * 2.3 + seed * 2.0) * 0.14);
     } else if (sit) {
       qAx = -0.55;
-      qAz = side * 0.1;
-    } else qAx = sin(uTime * 1.7 + seed) * 0.07;
+      qAy = -side * 0.35;
+      qAz = side * 0.04;
+    } else {
+      qAx = sin(t * 1.7 + seed) * 0.05;
+      qAz = side * (0.05 + 0.02 * sin(t * 1.7 + seed));
+    }
   } else if (rig > 2.5 && rig < 4.5) {
+    // P4F: legs swing at the hip and the foot lifts as it comes through, in step with the distance walked.
     float side = rig < 3.5 ? 1.0 : -1.0;
-    if (walk) qShift = vec3(0.0, max(0.0, -cos(ph) * side) * 0.03, -sin(ph) * side * 0.045);
-    else if (hop) qShift = vec3(0.0, 0.012, -0.01);
-    // C4P: seated, the feet come forward off the edge of the bench and swing a little.
-    else if (sit) qShift = vec3(0.0, -0.006, 0.05 + sin(uTime * 2.1 + seed + side) * 0.008);
+    qPivot = vec3(0.03 * side, 0.072, 0.0);
+    if (walk) {
+      qAx = sin(ph) * side * 0.62;
+      qShift = vec3(0.0, max(0.0, -cos(ph) * side) * 0.02, 0.0);
+    } else if (hop) {
+      qAx = -0.45;
+      qShift = vec3(0.0, 0.006, 0.0);
+    } else if (dance) {
+      // A step and a kick, alternating, one foot always on the ground.
+      qAx = sin(ph) * side * 0.7;
+      qShift = vec3(0.0, max(0.0, -cos(ph) * side) * 0.026, 0.0);
+    } else if (sit) {
+      // C4P: seated, the legs come forward off the edge of the bench and swing a little.
+      qAx = -1.25 + sin(t * 2.1 + seed + side) * 0.07;
+    } else if (clap) qShift = vec3(0.0, max(0.0, sin(ph * 4.0)) * 0.006, 0.0);
   } else if (rig > 4.5 && rig < 5.5) {
     qPivot = vec3(0.0, 0.255, 0.01);
     if (walk) qAx = -0.08 + sin(ph * 2.0) * 0.1;
     else if (hop) qAx = -0.35;
-    else if (talk) qAx = -0.1 + sin(uTime * 3.0 + seed) * 0.08;
-    else qAx = sin(uTime * 2.3 + seed) * 0.05 + max(0.0, sin(uTime * 0.7 + seed * 3.0) - 0.96) * 4.0;
-  } else if (rig > 5.5) {
+    else if (talk) qAx = -0.1 + sin(t * 3.0 + seed) * 0.08;
+    else qAx = sin(t * 2.3 + seed) * 0.05 + max(0.0, sin(t * 0.7 + seed * 3.0) - 0.96) * 4.0;
+  } else if (rig > 5.5 && rig < 6.5) {
     qPivot = vec3(0.0, 0.07, -0.06);
-    qAy = walk ? sin(ph) * 0.3 : sit ? sin(uTime * 1.3 + seed) * 0.1 : sin(uTime * (hop ? 12.0 : talk ? 4.0 : 2.6) + seed) * 0.22;
+    qAy = walk ? sin(ph) * 0.3 : sit ? sin(t * 1.3 + seed) * 0.1 : sin(t * (hop || dance ? 12.0 : talk ? 4.0 : 2.6) + seed) * 0.22;
   }
 }
-vec3 qRigPoint(vec3 p) { return qRot(p - qPivot) + qPivot + qShift; }
+vec3 qRigPoint(vec3 p) {
+  p = qRot(p - qPivot) + qPivot + qShift;
+  if (qHb > 0.5) p = qHead(p - vec3(0.0, 0.165, 0.004)) + vec3(0.0, 0.165, 0.004);
+  return p;
+}
+vec3 qRigNormal(vec3 n) {
+  n = qRot(n);
+  return qHb > 0.5 ? qHead(n) : n;
+}
 `;
 
 const RESIDENT_COLOR_VERTEX = /* glsl */ `
@@ -266,8 +352,8 @@ const RESIDENT_COLOR_VERTEX = /* glsl */ `
 #ifdef USE_INSTANCING_COLOR
   if (paint > 0.5 && paint < 1.5) vColor.rgb *= instanceColor.rgb;
 #endif
-  if (paint > 1.5 && paint < 2.5) vColor.rgb *= iFur;
-  else if (paint > 2.5) vColor.rgb *= iFur2;
+  // P4F: paint 2 is the main fur, 3 the light fur, and between them a soft marking.
+  if (paint > 1.5) vColor.rgb *= mix(iFur, iFur2, clamp(paint - 2.0, 0.0, 1.0));
 `;
 
 /** Translucent material for placement ghosts, tinted valid or invalid. */

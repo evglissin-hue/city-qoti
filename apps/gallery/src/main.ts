@@ -536,14 +536,32 @@ function buildFolk(): void {
 }
 
 const JOBS = ['bakery', 'farmhouse', 'fishers-hut', 'woodcutter', 'market-stall', 'builders-yard', ''];
-const ANIMS: Record<string, number> = { idle: 0, walk: 1, carry: 2, hop: 3, work: 4 };
+const ANIMS: Record<string, number> = {
+  idle: 0,
+  walk: 1,
+  carry: 2,
+  hop: 3,
+  work: 4,
+  talk: 16,
+  wave: 17,
+  wavestill: 18,
+  sit: 19,
+  dance: 20,
+  clap: 21,
+  play: 22,
+};
+/** P4F: `?ph=` freezes the walk phase for stills; `?species=` shows one species; `?kind=` picks a work motion. */
+const phParam = q.get('ph');
+const speciesParam = q.get('species');
+const kindParam = Number(q.get('kind') ?? 0);
 
 /** All seven species in a row: adults in work clothes at the front, a second outfit and a child behind. */
 function buildResidents(): void {
   for (const c of [...holder.children]) holder.remove(c);
   figures.length = 0;
-  const n = SPECIES_IDS.length;
-  SPECIES_IDS.forEach((species, i) => {
+  const list = speciesParam ? SPECIES_IDS.filter((x) => x === speciesParam) : SPECIES_IDS;
+  const n = list.length;
+  list.forEach((species, i) => {
     const x = (i - (n - 1) / 2) * 0.42;
     const rows: [number, string, number][] = [
       [0.35, 'adult', 0],
@@ -557,10 +575,16 @@ function buildResidents(): void {
       fig.group.position.set(x + (k === 1 ? 0.12 : 0), 0, z);
       holder.add(fig.group);
       const anim = animParam ? (ANIMS[animParam] ?? 0) : k === 1 ? 1 : 0;
-      figures.push({ fig, anim, speed: 2.4 + i * 0.1, phase: i });
+      figures.push({
+        fig,
+        anim,
+        speed: phParam !== null ? 0 : 2.4 + i * 0.1,
+        phase: phParam !== null ? Number(phParam) : i,
+        hold: kindParam * 4,
+      });
     }
   });
-  info.textContent = `residents: ${SPECIES_IDS.length} species`;
+  info.textContent = `residents: ${list.length} species`;
 }
 
 function applyLight(): void {
@@ -736,6 +760,11 @@ if (sceneName === 'lineup') {
   buildResidents();
   camera.position.set(0.1, 1.1, 3.6);
   controls.target.set(0, 0.12, -0.05);
+  const cam = q.get('cam')?.split(',').map(Number);
+  if (cam && cam.length === 6) {
+    camera.position.set(cam[0]!, cam[1]!, cam[2]!);
+    controls.target.set(cam[3]!, cam[4]!, cam[5]!);
+  }
   state.spin = false;
 } else rebuild();
 applyLight();
