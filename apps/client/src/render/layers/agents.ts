@@ -62,6 +62,7 @@ import { kitUniforms } from '../material';
 import { groundY } from '../surface';
 import { BUBBLE_ICONS, iconAtlas, IconSprites } from '../icons';
 import { AgentPlayback } from '../agentPlayback';
+import { festivalPose, type FestivalPose } from '../festivalDance';
 import { pushEase, SeparationField } from '../separation';
 import type { CartsLayer } from './carts';
 import type { LayerContext, RenderLayer } from './types';
@@ -188,6 +189,8 @@ interface Track {
   stag: number;
   /** R3F: the lamplighter's pole, 0 carried to 1 raised to a lamp, eased. */
   reach: number;
+  /** P4G: how far into the festival's dance this figure is, 0 (where they were) to 1 (in the pose). */
+  fp: number;
 }
 
 /** R3F: the most lamplighters' lights drawn at once. */
@@ -795,6 +798,9 @@ export function agentsLayer(): AgentsLayer {
     const pushK = pushEase(dt);
 
     carryBabies();
+    // P4G: while a festival is live, residents at its site take the dance's pose (festivalDance.ts).
+    const fest = mirror.festival.value?.live ? mirror.festival.value : null;
+    const festNow = performance.now() / 1000;
 
     for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
       // C4E: carts ride in the same frames; the carts layer draws them.
@@ -847,6 +853,7 @@ export function agentsLayer(): AgentsLayer {
           sz: 0,
           stag: 0,
           reach: 0,
+          fp: 0,
         };
         tracks.set(id, t);
       }
@@ -991,6 +998,20 @@ export function agentsLayer(): AgentsLayer {
         h = t.face;
       } else t.face = h;
 
+      // P4G (festival dance, one call site): at a live festival's site a resident takes the pose
+      // `festivalPose` gives (a ring, a clap at the edge, the band), eased in so nobody jumps.
+      let fpose: FestivalPose | null = null;
+      if (fest && !look.baby) fpose = festivalPose(id, wx, wz, festNow, fest);
+      t.fp = Math.min(1, Math.max(0, t.fp + (fpose ? dt * 1.5 : -dt * 3)));
+      if (fpose && t.fp > 0) {
+        const k = ease(t.fp);
+        wx += (fpose.x - wx) * k;
+        wz += (fpose.z - wz) * k;
+        h += angleDelta(h, fpose.heading) * k;
+        t.face = h;
+        t.fixed = true;
+      } else fpose = null;
+
       // Stand on the drawn ground (smooth slopes, C3D-1), not the tile's level.
       const wy = ctx ? groundY(ctx.mirror, wx, wz) : levelY(y);
       t.wx = wx;
@@ -1041,6 +1062,25 @@ export function agentsLayer(): AgentsLayer {
           bob *= 1.3;
           lean = 0.22;
         }
+      } else if (fpose) {
+        // P4G: the festival's motions. A dancer skips (a lift and a squash on each beat), a clapper
+        // pulses on the beat, a player sways to the tune.
+        const sw = Math.sin(Math.PI * fpose.phase);
+        if (fpose.motion === 'dance') {
+          bob = fpose.lift;
+          sy = 0.96 + 0.07 * sw;
+          sxz = 1.03 - 0.04 * sw;
+          lean = 0.08;
+          roll = Math.sin(fpose.phase * Math.PI * 2) * 0.07;
+        } else if (fpose.motion === 'clap') {
+          sy = 1 + 0.03 * Math.pow(1 - fpose.phase, 3);
+          lean = -0.05 + 0.08 * Math.pow(1 - fpose.phase, 3);
+        } else {
+          sy = 1;
+          lean = 0.05 + Math.sin(fpose.phase * Math.PI * 2) * 0.05;
+          roll = Math.sin(fpose.phase * Math.PI * 2) * 0.05;
+        }
+        yaw = h;
       } else if (shown === AgentAnim.hop) {
         const k = Math.abs(Math.sin(clock * 5.5 + seed));
         bob = k * (dancing ? 0.06 : 0.1);
