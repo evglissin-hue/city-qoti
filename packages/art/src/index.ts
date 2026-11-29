@@ -151,6 +151,7 @@ export {
   type KitMaterialHooks,
   type KitSurfaceUniforms,
   type Season,
+  residentSnowFactor,
 } from './materials';
 export {
   ACCENTS,

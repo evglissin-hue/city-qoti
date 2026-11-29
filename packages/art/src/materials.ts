@@ -127,7 +127,10 @@ export function createResidentMaterial(
   m.userData.time = time;
   m.userData.residentBinding = { surface, lamp } satisfies ResidentBinding;
   // V2A: folk move, so their surfaces are laid from the figure's own position.
-  if (surface) usePatternLocal(m);
+  if (surface) {
+    usePatternLocal(m);
+    m.defines = { ...m.defines, Q_RESIDENT_SNOW: '' };
+  }
   m.onBeforeCompile = (shader) => {
     const { surface: sf, lamp: lp } = m.userData.residentBinding as ResidentBinding;
     shader.uniforms.uTime = time;
@@ -179,6 +182,17 @@ export function bindResidentMaterial(
 ): void {
   m.userData.residentBinding = { surface, lamp } satisfies ResidentBinding;
   usePatternLocal(m);
+  m.defines = { ...m.defines, Q_RESIDENT_SNOW: '' };
+}
+
+/**
+ * P4F: how much of the kit's snow cover a figure's face takes by its paint channel: clothes (paint 1)
+ * half of it, fur (2 and 3) and fixed color (faces, eyes, noses, ears, paws) none. The resident
+ * vertex shader writes the same numbers.
+ */
+export const RESIDENT_SNOW_CLOTH = 0.5;
+export function residentSnowFactor(paint: number): number {
+  return paint > 0.5 && paint < 1.5 ? RESIDENT_SNOW_CLOTH : 0;
 }
 
 const RESIDENT_VERTEX_HEAD = /* glsl */ `
@@ -345,6 +359,10 @@ vec3 qRigNormal(vec3 n) {
 `;
 
 const RESIDENT_COLOR_VERTEX = /* glsl */ `
+#ifdef Q_RESIDENT_SNOW
+  // P4F: snow settles on clothes (hats, shoulders) at half the roofs' strength, never on fur, faces or ears.
+  vQResSnow = (paint > 0.5 && paint < 1.5) ? ${RESIDENT_SNOW_CLOTH.toFixed(2)} : 0.0;
+#endif
   vColor = vec4( 1.0 );
 #ifdef USE_COLOR
   vColor.rgb *= color.rgb;
@@ -482,6 +500,9 @@ attribute float surface;
 varying vec3 vQWPos;
 varying vec3 vQWNor;
 varying float vQSurf;
+#ifdef Q_RESIDENT_SNOW
+varying float vQResSnow;
+#endif
 uniform float uSway;
 uniform float uSwayTime;
 #ifdef Q_PATTERN_LOCAL
@@ -539,6 +560,9 @@ uniform vec3 uSeasonTint;
 varying vec3 vQWPos;
 varying vec3 vQWNor;
 varying float vQSurf;
+#ifdef Q_RESIDENT_SNOW
+varying float vQResSnow;
+#endif
 // V2A: where the pattern is laid from: world position, or (Q_PATTERN_LOCAL, moving pieces such as
 // carts and folk) the vertex's own position before the instance matrix, so wood grain and cloth
 // travel with the piece instead of sliding across it. Lighting, snow and the light map stay in
@@ -583,6 +607,9 @@ vec3 qKitSurface(vec3 c) {
   float up = smoothstep(0.3, 0.75, n.y);
   float big = textureGrad(uPat, vec3(nuv, ${NOISE_LAYER}.0), dx.xz * nk, dy.xz * nk).r;
   float cover = up * clamp(uSnow * 1.3 - (1.0 - big) * 0.3, 0.0, 1.0);
+#ifdef Q_RESIDENT_SNOW
+  cover *= vQResSnow;
+#endif
   if (plain) return mix(c, uSnowColor, cover);
   vec4 sp = uSurf[si];
   vec4 sx = uSurfExtra[si];

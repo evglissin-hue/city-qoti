@@ -6,6 +6,7 @@ import {
   createResidentMaterial,
   KIT_PATTERN_LOCAL,
   kitSurfaceUniforms,
+  residentSnowFactor,
   usePatternLocal,
   type KitLampOptions,
 } from './materials';
@@ -104,5 +105,26 @@ describe('patterns laid from local position (V2A)', () => {
     expect(s.fragmentShader).toContain('#define Q_PPOS vQPPos');
     expect(s.fragmentShader).toContain('dFdx(Q_PPOS)');
     expect(s.fragmentShader).toContain('qLamp(vQWPos.xz');
+  });
+});
+
+describe('snow on figures (P4F)', () => {
+  it('settles on clothes at half strength and never on fur, faces, ears or paws', () => {
+    expect(residentSnowFactor(0)).toBe(0); // fixed: eyes, nose, brows, shoes
+    expect(residentSnowFactor(1)).toBe(0.5); // cloth: hats, vests, sleeves
+    expect(residentSnowFactor(2)).toBe(0); // fur
+    expect(residentSnowFactor(2.6)).toBe(0); // soft light-fur markings
+    expect(residentSnowFactor(3)).toBe(0);
+    for (const p of [0, 0.4, 1, 1.4, 2, 2.5, 3]) expect(residentSnowFactor(p)).toBeLessThanOrEqual(0.5);
+  });
+
+  it('scales the kit snow cover by it in the shader', () => {
+    const u = kitSurfaceUniforms(new DataArrayTexture());
+    const m = createResidentMaterial(u, lamp);
+    expect(m.defines?.Q_RESIDENT_SNOW).toBe('');
+    const s = fake();
+    m.onBeforeCompile(s, null as never);
+    expect(s.vertexShader).toContain('vQResSnow = (paint > 0.5 && paint < 1.5) ? 0.50 : 0.0;');
+    expect(s.fragmentShader).toContain('cover *= vQResSnow;');
   });
 });
