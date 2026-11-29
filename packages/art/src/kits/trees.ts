@@ -627,7 +627,7 @@ function crownLumps(
   const R: V3 = [S.R[0] * grow, S.R[1] * grow, S.R[2] * grow];
   const c: V3 = [lean[0], S.y, lean[2]];
   const n = far ? S.farN : [1, 3, 5, S.n][stage]!;
-  const sz = far ? S.farSize : S.size;
+  const sz = far ? ([S.farSize[0] * 0.92, S.farSize[1] * 0.9, S.farSize[2] * 0.92] as V3) : S.size;
   let specs =
     n === 1
       ? [{ c, r: [sz[0] * 0.85, sz[1] * 0.85, sz[2] * 0.85] as V3 }]
