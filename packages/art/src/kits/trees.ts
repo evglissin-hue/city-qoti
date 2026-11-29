@@ -1106,16 +1106,34 @@ export const hedgerow: Kit = {
       }
       return t.build(1);
     }
-    t.core(blobs, 0.8, (opts?.seed ?? 19) + 1, 0.45, thinOf(opts), 0);
-    t.dabs(blobs, {
-      count: 66,
-      size: 0.15,
-      tintSpread: 0.28,
-      skyLighten: 0.5,
-      gaps: 0.05,
-      thin: thinOf(opts),
-      seed: (opts?.seed ?? 19) * 3 + 4,
-    });
+    // P4E: near, one lobed shell along the run (smooth normals, a baked light), where dabs over a core
+    // were; the segments' ends match, so a hedge reads as one clipped mass. Bare, a few stems.
+    const thin = thinOf(opts);
+    t.bake = false;
+    if (thin <= 0) {
+      t.s.surface(SURFACE.timber);
+      for (const { x, h } of parts)
+        for (let i = 0; i < 4; i++) {
+          const a = rnd() * Math.PI * 2;
+          const tip: V3 = [x + Math.cos(a) * 0.08, h + 0.12, Math.sin(a) * 0.08];
+          limb(t.s, [x + Math.cos(a) * 0.04, 0, Math.sin(a) * 0.04], tip, 0.012, 0.006, palette.bark, 3);
+        }
+      return t.build(1);
+    }
+    const shrink = 0.75 + 0.25 * thin;
+    t.shell(
+      parts.map(({ x, h }) => ({
+        c: [x, (h * 0.6 + 0.02) * shrink, 0] as V3,
+        r: [0.27 * shrink, h * 0.62 * shrink, 0.18 * shrink] as V3,
+      })),
+      parts.map((p) => p.c),
+      { c: [0, 0.22, 0], r: [0.52, 0.17, 0.19] },
+      (opts?.seed ?? 19) * 3 + 4,
+      1,
+      0.7,
+      22,
+      0.03,
+    );
     return t.build(1);
   },
 };

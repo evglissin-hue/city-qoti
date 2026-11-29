@@ -73,7 +73,7 @@ function treeKinds(thin: number): {
           ? null
           : new StepCache<BufferGeometry>((t) => {
               const g = kit.build({ stage, seed, params: { thin: t } });
-              markPine(g, false);
+              markKind(g, species === 2 ? 2 : 0);
               return g;
             });
         let high: BufferGeometry;
@@ -87,7 +87,7 @@ function treeKinds(thin: number): {
           ? null
           : new StepCache<BufferGeometry>((t) => {
               const g = kit.build({ stage, seed, lod: 'low', params: { thin: t } });
-              markPine(g, false);
+              markKind(g, species === 2 ? 2 : 0);
               return g;
             });
         let low: BufferGeometry;
@@ -115,8 +115,13 @@ function treeKinds(thin: number): {
 
 /** C5E: the foliage shader's `tkind` attribute (1 for an evergreen, 0 for a deciduous tree). */
 export function markPine(g: BufferGeometry, pine: boolean): void {
+  markKind(g, pine ? 1 : 0);
+}
+
+/** P4E: the crown material's `tkind`: 0 an oak (deciduous), 1 an evergreen, 2 a birch (pale autumn, wild blossom). */
+export function markKind(g: BufferGeometry, kind: number): void {
   const n = g.getAttribute('position').count;
-  g.setAttribute('tkind', new Float32BufferAttribute(new Float32Array(n).fill(pine ? 1 : 0), 1));
+  g.setAttribute('tkind', new Float32BufferAttribute(new Float32Array(n).fill(kind), 1));
 }
 
 /** Tints: warm, cool and plain, a little brighter or darker. */
