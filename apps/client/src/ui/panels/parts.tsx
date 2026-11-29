@@ -280,6 +280,8 @@ export function Tip({
       class={`tip-host ${cls ?? ''}`}
       data-testid={testid}
       tabIndex={focusable ? 0 : undefined}
+      role={focusable && typeof text === 'string' ? 'img' : undefined}
+      aria-label={focusable && typeof text === 'string' ? text : undefined}
       onMouseEnter={show}
       onMouseLeave={hide}
       onFocusIn={show}

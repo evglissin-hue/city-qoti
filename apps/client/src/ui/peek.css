@@ -43,6 +43,10 @@
   margin: 0;
 }
 
+.peek-card .status-chip {
+  justify-self: start;
+}
+
 .peek-person {
   display: flex;
   gap: 9px;
