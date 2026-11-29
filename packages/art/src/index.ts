@@ -106,12 +106,14 @@ export {
   SPECIES_ART,
   SPECIES_IDS,
   storyOutfit,
+  workMotion,
   type ExtraKind,
   type HatKind,
   type ResidentDetail,
   type ResidentLook,
   type ResidentLookInput,
   type SpeciesId,
+  type WorkMotion,
 } from './kits/residents';
 export { wheatTileGeometry } from './kits/fields';
 export { constructionGeometry, upgradeScaffold, type ConstructionOptions } from './kits/construction';
@@ -149,6 +151,7 @@ export {
   type KitMaterialHooks,
   type KitSurfaceUniforms,
   type Season,
+  residentSnowFactor,
 } from './materials';
 export {
   ACCENTS,
