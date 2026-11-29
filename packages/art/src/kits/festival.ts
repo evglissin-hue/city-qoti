@@ -589,16 +589,19 @@ export function festoonPosts(
 // the instruments on it, a maypole with ribbons (spring), garlands and flowers (summer), sheaves and
 // pumpkins (autumn) and a ring of stones for the bonfire (winter). Local to a point on the ground.
 
-/** The band's stage: a planked platform with a striped awning behind it; the front faces +z. */
-export const BAND_STAGE = { halfW: 1.35, halfD: 0.6, deck: 0.1 } as const;
+/**
+ * The band's stage: a planked platform with a striped awning behind it; the front faces +z. P4 (the
+ * master's chair): a bandstand for three, about two tiles wide, so it never outweighs a cottage.
+ */
+export const BAND_STAGE = { halfW: 1.05, halfD: 0.5, deck: 0.1 } as const;
 
 export function bandStage(s: ShapeBuilder, rnd: () => number): void {
   const { halfW: W, halfD: D, deck } = BAND_STAGE;
   s.surface(SURFACE.timber);
   s.rbox(-W, 0, -D, W, deck, D, vary(palette.wood, rnd, 0.4), 0.01);
   s.nearOnly(() => {
-    for (let i = 0; i < 12; i++) {
-      const x = -W + 0.03 + i * ((2 * W - 0.06) / 12);
+    for (let i = 0; i < 9; i++) {
+      const x = -W + 0.03 + i * ((2 * W - 0.06) / 9);
       s.box(x, deck, -D + 0.01, x + 0.006, deck + 0.002, D - 0.01, palette.darkWood);
     }
   });
@@ -607,7 +610,7 @@ export function bandStage(s: ShapeBuilder, rnd: () => number): void {
     s.box(-0.3, 0, D + i * 0.08, 0.3, deck * (1 - i * 0.5), D + 0.08 + i * 0.08, palette.wood);
   for (const x of [-W + 0.08, W - 0.08]) s.cylinder(x, -D + 0.08, 0.03, 0.026, 0, 0.78, palette.timber, 6);
   const top = 0.8;
-  const stripes = 8;
+  const stripes = 6;
   for (let i = 0; i < stripes; i++) {
     const x0 = -W + (2 * W * i) / stripes;
     const x1 = -W + (2 * W * (i + 1)) / stripes;
