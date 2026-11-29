@@ -19,10 +19,12 @@ import {
 } from '@qoti/art';
 import { MAP_SIZE } from '@qoti/sim';
 import { Mesh, type BufferGeometry } from 'three';
+import type { Mirror } from '../../state/mirror';
 import type { LightDisc } from '../lightMap';
+import { fpToWorld } from '../coords';
 import { decorMatrix } from '../kitGeometry';
 import { groundY } from '../surface';
-import { bandSpots, ringCentre, stageAt } from '../festivalDance';
+import { bandOnSouth, bandSpots, ringCentre, setBandSouth, stageAt } from '../festivalDance';
 import { activeSite } from '../festivalSite';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -38,7 +40,7 @@ const FESTOON_COLORS = [0xffc977, 0xf2b8c6, 0xffd58a, 0xbfe0a0];
 
 /** Builds a piece in kit-local space and stands it on the ground at (x, z), turned by `yaw`. */
 function stand(
-  m: Parameters<typeof groundY>[0],
+  m: Mirror,
   x: number,
   z: number,
   build: (s: ShapeBuilder) => void,
@@ -99,7 +101,7 @@ function lanternString(
 }
 
 function dressSite(
-  m: Parameters<typeof groundY>[0],
+  m: Mirror,
   site: NonNullable<ReturnType<typeof activeSite>>,
   season: number,
   parts: BufferGeometry[],
@@ -108,7 +110,14 @@ function dressSite(
   const rnd = seeded(site.rect[0] * 193 + site.rect[1] * 31 + season);
   const [x0, z0, x1, z1] = site.rect;
   const centre = ringCentre(site);
-  // The band's stage at the north edge, facing the ring, with the three instruments on it.
+  // The band's stage at the north edge, facing the ring, with the three instruments on it; at the
+  // south edge instead if the players already put a stage up at the north.
+  setBandSouth(false);
+  const north = stageAt(site);
+  const taken = [...m.decor.values()].some(
+    (d) => d.def === 'festival-stage' && Math.hypot(fpToWorld(d.fx) - north.x, fpToWorld(d.fz) - north.z) < 3,
+  );
+  setBandSouth(taken);
   const stage = stageAt(site);
   stand(
     m,
@@ -123,6 +132,7 @@ function dressSite(
       );
     },
     parts,
+    bandOnSouth() ? Math.PI : 0,
   );
   // The ring's centrepiece: a maypole in spring, a pole of lanterns otherwise (a bonfire's stones in winter).
   const poleH = 1.45;

@@ -75,16 +75,38 @@ export function beatsAt(nowSec: number): number {
   return ((nowSec - b.t0) * b.bpm) / 60;
 }
 
-/** Where the band stands and faces: three spots along the stage at the site's north edge. */
+let forceAll = false;
+
+/** Debug only: every resident takes the dance's pose wherever they stand (for screenshots). */
+export function setFestivalForce(on: boolean): void {
+  forceAll = on;
+}
+
+let southSide = false;
+
+/**
+ * Which edge the band's stage is on: the north one, or the south one when a stage the players
+ * placed already stands at the north (the layer decides; the dance reads it).
+ */
+export function setBandSouth(on: boolean): void {
+  southSide = on;
+}
+
+/** Where the band stands and faces: three spots along the stage at the site's north (or south) edge. */
 export function bandSpots(site: FestivalSite): { x: number; z: number; heading: number }[] {
-  const z = site.rect[1] + 1.3;
-  // Facing the middle (south, +z): the heading the agents layer uses is atan2(dx, dz).
-  return [-1.1, 0, 1.1].map((dx) => ({ x: site.x + dx, z, heading: 0 }));
+  const at = stageAt(site);
+  // Facing the middle: south (+z) from the north edge, north (heading pi) from the south one.
+  return [-0.8, 0, 0.8].map((dx) => ({ x: site.x + dx, z: at.z, heading: southSide ? Math.PI : 0 }));
 }
 
 /** Where the stage stands: the middle of the band's three spots. */
 export function stageAt(site: FestivalSite): { x: number; z: number } {
-  return { x: site.x, z: site.rect[1] + 1.3 };
+  return { x: site.x, z: southSide ? site.rect[3] - 0.3 : site.rect[1] + 1.3 };
+}
+
+/** Whether the stage is on the south edge (the stage geometry turns about to face the ring). */
+export function bandOnSouth(): boolean {
+  return southSide;
 }
 
 /** The maypole, bonfire or whatever the ring dances round: the site's middle. */
@@ -136,7 +158,7 @@ export function festivalPose(
   const site = festivalSite(festival);
   if (!site) return null;
   const [x0, z0, x1, z1] = site.rect;
-  if (x < x0 - 0.5 || x > x1 + 1.5 || z < z0 - 0.5 || z > z1 + 1.5) return null;
+  if (!forceAll && (x < x0 - 0.5 || x > x1 + 1.5 || z < z0 - 0.5 || z > z1 + 1.5)) return null;
   roster(id, nowSec);
   const beats = beatsAt(nowSec);
   const step = frac(beats);

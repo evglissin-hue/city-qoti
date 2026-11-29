@@ -590,7 +590,7 @@ export function festoonPosts(
 // pumpkins (autumn) and a ring of stones for the bonfire (winter). Local to a point on the ground.
 
 /** The band's stage: a planked platform with a striped awning behind it; the front faces +z. */
-export const BAND_STAGE = { halfW: 1.9, halfD: 0.85, deck: 0.1 } as const;
+export const BAND_STAGE = { halfW: 1.35, halfD: 0.6, deck: 0.1 } as const;
 
 export function bandStage(s: ShapeBuilder, rnd: () => number): void {
   const { halfW: W, halfD: D, deck } = BAND_STAGE;
@@ -604,7 +604,7 @@ export function bandStage(s: ShapeBuilder, rnd: () => number): void {
   });
   // Two steps at the front, the back posts and a striped awning over the players.
   for (let i = 0; i < 2; i++)
-    s.box(-0.35, 0, D + i * 0.08, 0.35, deck * (1 - i * 0.5), D + 0.08 + i * 0.08, palette.wood);
+    s.box(-0.3, 0, D + i * 0.08, 0.3, deck * (1 - i * 0.5), D + 0.08 + i * 0.08, palette.wood);
   for (const x of [-W + 0.08, W - 0.08]) s.cylinder(x, -D + 0.08, 0.03, 0.026, 0, 0.78, palette.timber, 6);
   const top = 0.8;
   const stripes = 8;

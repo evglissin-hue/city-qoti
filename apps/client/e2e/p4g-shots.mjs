@@ -23,7 +23,9 @@ const SHOTS = {
   'winter-dusk': ['winter', 19.4, 11, 0.5, 'festival'],
   'autumn-night': ['autumn', 21.3, 12, 0.5, 'festival'],
   fireworks: ['autumn', 21.5, 26, 0.3, 'fireworks'],
-  dance: ['summer', 19.3, 9, 0.5, 'dance'],
+  // Every resident of the grown valley dances at the site (the debug hook forces it).
+  dance: ['summer', 19.3, 6.5, 0.5, 'dance'],
+  'dance-wide': ['spring', 14, 16, 0.5, 'dance'],
 };
 
 const browser = await chromium.launch({
@@ -35,7 +37,9 @@ for (const [name, [season, hour, dist, yaw, what]] of Object.entries(SHOTS)) {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => console.log('pageerror:', e.message));
   await page.route('**/api/**', (r) => r.abort());
-  await page.goto(`${base}/?debug&fixture=hamlet&clean&fixedres&quality=medium&season=${season}&day=3`);
+  await page.goto(
+    `${base}/?debug&fixture=${what === 'dance' ? 'grown' : 'hamlet'}&clean&noguide&fixedres&quality=medium&season=${season}&day=3`,
+  );
   await page.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 240000 });
   for (const label of ['Done', 'Close', 'Later']) {
     const b = page.getByRole('button', { name: label, exact: true });
@@ -46,6 +50,11 @@ for (const [name, [season, hour, dist, yaw, what]] of Object.entries(SHOTS)) {
         .catch(() => {});
   }
   await page.addStyleTag({ content: '.game-ui { display: none !important; }' });
+  // The season's name in the URL tints the world; the festival's dressing reads the clock's, so set it too.
+  await page.evaluate((n) => {
+    const m = window.__qoti.mirror();
+    m.clock.value = { ...m.clock.value, season: n };
+  }, ['spring', 'summer', 'autumn', 'winter'].indexOf(season));
   const sc = await page.evaluate(() => window.__qoti.seasonsShowcase());
   const s = sc.spots.find((p) => p[0] === 'festival');
   const [x, z] = s ? [s[1], s[2]] : sc.center;

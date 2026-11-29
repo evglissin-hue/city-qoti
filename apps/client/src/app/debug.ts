@@ -28,6 +28,7 @@ import { roadsShowcase } from '../render/roadShowcase';
 import { audio, type SoundCueId } from '../audio/api';
 import { audioEngine } from '../audio/install';
 import { LEVEL_ROWS, villageShowcase } from '../render/showcase';
+import { setFestivalForce } from '../render/festivalDance';
 import { seasonsShowcase } from '../render/seasonsShowcase';
 import { townShowcase, type TownShowcaseOptions } from '../render/townShowcase';
 import { fakeCharm, fakeRuntime, startSyntheticResidents, type SyntheticOptions } from '../render/synthetic';
@@ -631,6 +632,17 @@ export function installDebugHook(getSession: () => Session | null): void {
     seasonsShowcase: (x?: number, z?: number) => {
       const session = s();
       return session ? seasonsShowcase(session.mirror, x, z) : null;
+    },
+    /**
+     * P4G: shows a festival live in this client's Mirror and has every resident dance at its site (for
+     * screenshots; the sim never hears of it). Off puts it back.
+     */
+    festivalLive: (on: boolean) => {
+      const m = s()?.mirror;
+      if (!m || !m.festival.value) return false;
+      m.festival.value = { ...m.festival.value, live: on };
+      setFestivalForce(on);
+      return true;
     },
     /** C5E part 2: a fireworks show over a point (or the town's middle), as for a rank-up. */
     fireworks: (x?: number, z?: number, skip?: number) => {
