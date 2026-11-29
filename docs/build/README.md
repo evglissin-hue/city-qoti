@@ -96,7 +96,7 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P4A The schematic cards | P4 | parallel | `cycle-p4a-cards.md` | P4 | in progress (worktree) |
 | P4B Quiet news | P4 | parallel | `cycle-p4b-quiet-news.md` | P4 | in progress (worktree) |
 | P4C Signs over buildings | P4 | parallel | `cycle-p4c-signs.md` | P4 | in progress (worktree) |
-| P4D Calm tools and places | P4 | parallel | `cycle-p4d-calm-tools.md` | P4 | in progress (worktree) |
+| P4D Calm tools and places | P4 | parallel | `cycle-p4d-calm-tools.md` | P4 | built, awaiting merge (`cycle/p4d-calm-tools`) |
 | P4E Trees, a moonshot | P4 | parallel | `cycle-p4e-trees.md` | P4 | in progress (own session, `cycle/p4e-trees`) |
 | P4F Villagers | P4 | parallel | `cycle-p4f-villagers.md` | P4 | in progress (own session, `cycle/p4f-villagers`) |
 | P4G The festival, sound and show | P4 | parallel | `cycle-p4g-festival.md` | P4 | in progress (own session, `cycle/p4g-festival`) |

@@ -172,6 +172,7 @@ export const copy = {
     look: 'Look here',
     help: 'Help',
     build: 'Build here',
+    note: 'Leave a note',
   },
   presence: {
     partner: 'Your partner',

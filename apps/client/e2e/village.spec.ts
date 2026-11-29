@@ -71,7 +71,7 @@ test('every village panel opens and works against a live village', async ({ page
 
   // The fixture's open plan: approve it and the bench gets built.
   const decor = (await counts(page)).decor;
-  await takeTool(page, 'plan');
+  await page.evaluate(() => window.__qoti.openPanel('plans')); // P4D: the Plans button left the bar
   const plan = (await page.evaluate(() => (window.__qoti as unknown as VillageHook).plans()))[0]!;
   await expect(page.getByTestId(`plan-${plan.id}`)).toContainText(plan.name);
   await page.getByTestId(`plan-approve-${plan.id}`).click();
@@ -107,7 +107,8 @@ test('plans round trip between two browsers', async ({ browser }) => {
   await b.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 180_000 });
 
   // A sketches a bench with the ordinary decor tool and proposes it.
-  await takeTool(a, 'plan');
+  // P4D: the Plans button left the bar; the book opens from the feed's plan line (here, the debug hook).
+  await a.evaluate(() => window.__qoti.openPanel('plans'));
   await a.getByTestId('sketch-start').click();
   await takeTool(a, 'decor');
   await a.getByTestId('variant-bench').click();
@@ -124,7 +125,7 @@ test('plans round trip between two browsers', async ({ browser }) => {
   const plans = () => b.evaluate(() => (window.__qoti as unknown as VillageHook).plans());
   await expect.poll(async () => (await plans()).length).toBe(1);
   const id = (await plans())[0]!.id;
-  await takeTool(b, 'plan');
+  await b.evaluate(() => window.__qoti.openPanel('plans'));
   await expect(b.getByTestId(`plan-${id}`)).toContainText('A bench for two');
   await expect(b.getByTestId(`plan-${id}`)).toContainText('a bench');
   await b.getByTestId(`plan-comment-${id}`).fill('Lovely. Facing the river?');

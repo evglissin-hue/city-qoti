@@ -389,11 +389,11 @@ export function PlaceCard({
     if (!tilesKey) return;
     setGroundLayer(session, 'inspector', {
       tiles: tilePairs(tilesKey.split(',').map(Number)),
-      tone: 'hearth',
+      tone: session.ui.lens.value,
       outline: true,
     });
     return () => setGroundLayer(session, 'inspector', null);
-  }, [tilesKey]);
+  }, [tilesKey, session.ui.lens.value]);
   if (!p) return null;
   const close = () => (session.ui.selection.value = null);
   const last = <T,>(a: readonly T[], zero: T): T => (a.length ? a[a.length - 1]! : zero);

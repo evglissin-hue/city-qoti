@@ -45,14 +45,14 @@ export function townSheet(mirror: Mirror, ink: TownInk, strength: InkStrength): 
       );
     }
   }
-  // Places: a pale sage fill on every tile of them.
+  // Places: one soft sage wash per place (P4D: whole tiles with no inset, so neighbors join).
   if (ink.places.length > 0) {
-    const a = 0.12 + 0.2 * strength.sage;
+    const a = 0.1 + 0.12 * strength.sage;
     sheets.push(
       drapeTiles(
         mirror,
         ink.places.map((i) => ({ ...tileXZ(i), rgba: rgba(TOWN_COLORS.sage, a) })),
-        0.1,
+        0,
       ),
     );
   }
@@ -88,7 +88,7 @@ export function townSheet(mirror: Mirror, ink: TownInk, strength: InkStrength): 
   return sheets.length > 0 ? mergeDrapes(sheets) : null;
 }
 
-/** The glints: a small pale square at each outlet that sells to the round (the layer pulses it). */
+/** The glints: a small pale square at each outlet that sells to the round (a still mark). */
 export function townGlints(mirror: Mirror, ink: TownInk): BufferGeometry | null {
   if (ink.glints.length === 0) return null;
   return drapeTiles(
@@ -220,8 +220,8 @@ export function threadPath(mirror: Mirror, tiles: readonly [number, number][]): 
 }
 
 /**
- * An inked outline round a set of tiles (a selected place), with the faintest wash inside, in place of
- * a filled block (the owner's note on P2's pale lot rectangle; the master's on the place card's).
+ * A quiet outline round a set of tiles (a selected place): a soft ink line in the lens's accent, still
+ * and with no fill inside (P4D: the owner found the breathing outline and its wash strange).
  */
 export function tileOutline(
   mirror: Mirror,
@@ -231,10 +231,8 @@ export function tileOutline(
   if (tiles.length === 0) return null;
   const set = new Set(tiles.map(([x, z]) => z * N + x));
   const has = (x: number, z: number) => x >= 0 && z >= 0 && x < N && z < N && set.has(z * N + x);
-  // The lens tone taken halfway to ink brown, so the edge reads as drawn rather than lit.
-  const inked = color.clone().lerp(new Color(0x5a4231), 0.45);
-  const ink: Rgba = [inked.r, inked.g, inked.b, 0.75];
-  const w = 0.075;
+  const ink: Rgba = [color.r, color.g, color.b, OUTLINE_ALPHA];
+  const w = 0.07;
   const inset = 0.06;
   const segments: [number, number, number, number, Rgba, number][] = [];
   for (const [x, z] of tiles) {
@@ -243,12 +241,8 @@ export function tileOutline(
     if (!has(x - 1, z)) segments.push([x + inset + w / 2, z, x + inset + w / 2, z + 1, ink, w]);
     if (!has(x + 1, z)) segments.push([x + 1 - inset - w / 2, z, x + 1 - inset - w / 2, z + 1, ink, w]);
   }
-  const line = drapeSegments(mirror, segments, 0.08);
-  const wash = drapeTiles(
-    mirror,
-    tiles.map(([x, z]) => ({ x, z, rgba: [color.r, color.g, color.b, 0.07] as Rgba })),
-    0,
-    0.06,
-  );
-  return line ? mergeDrapes([wash, line]) : wash;
+  return drapeSegments(mirror, segments, 0.08);
 }
+
+/** How strong the place outline is: a soft line, never a glare. */
+export const OUTLINE_ALPHA = 0.35;

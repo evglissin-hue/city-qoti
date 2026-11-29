@@ -6,6 +6,7 @@ import {
   SIM_VERSION,
   TILE_FP,
   calendar,
+  MAX_NOTE_CHARS,
   TICKS_PER_DAY,
   type Command,
   type InspectKind,
@@ -27,7 +28,8 @@ import { downloadBytes, valleyFileName } from './valleyFile';
 import { OnlineRoom } from '../net/online';
 import type { RenderApi } from '../render/api';
 import { Renderer } from '../render/renderer';
-import { setPingSender, type PingKind } from '../ui/pingBus';
+import { selectionGone } from './selectionGone';
+import { setNoteAsker, setPingSender, type PingKind } from '../ui/pingBus';
 import { loadProfile, profileUpdate } from './profile';
 import { Mirror, type MirrorChange } from '../state/mirror';
 import { UndoStack } from '../state/undo';
@@ -297,6 +299,15 @@ export class Session {
       ui: this.uiApi(),
     };
     setPingSender((x, z, kind) => this.sendPing(x, z, kind));
+    // P4D: Leave a note, from the Alt+click menu (the Note tool's prompt and command).
+    setNoteAsker(
+      (x, z) =>
+        void this.uiApi()
+          .prompt('Pin a note', 'Windmill here? Keep the meadow?', MAX_NOTE_CHARS)
+          .then((text) => {
+            if (text && text.trim()) this.submit({ t: 'note.pin', x, z, text: text.trim() });
+          }),
+    );
     // C5G: sound starts on the first gesture in the valley, never on the title screen.
     this.stopAudio = installAudio({ mirror: this.mirror, look: () => this.renderer?.rig.look ?? null });
     this.tools = new ToolManager(ctx, renderer, renderer.canvas, {
@@ -480,14 +491,8 @@ export class Session {
       this.ui.planFocus.value = null;
     }
     const sel = this.ui.selection.value;
-    if (sel && 'id' in sel) {
-      const gone =
-        (sel.kind === 'building' && !this.mirror.buildings.has(sel.id)) ||
-        (sel.kind === 'decor' && !this.mirror.decor.has(sel.id)) ||
-        (sel.kind === 'note' && !this.mirror.notes.has(sel.id)) ||
-        (sel.kind === 'resident' && !this.mirror.residents.has(sel.id));
-      if (gone) this.ui.selection.value = null;
-    }
+    // P4D: a place that is gone clears its card too, so one of the same id cannot bring it back.
+    if (sel && selectionGone(sel, this.mirror)) this.ui.selection.value = null;
     const following = this.ui.following.value;
     if (following !== null && change.residents && !this.mirror.residents.has(following)) {
       this.ui.following.value = null;
@@ -784,6 +789,7 @@ export class Session {
     this.connection?.close();
     this.tools?.dispose();
     setPingSender(null);
+    setNoteAsker(null);
     this.stopAudio?.();
     this.renderer?.dispose();
     this.host.terminate();

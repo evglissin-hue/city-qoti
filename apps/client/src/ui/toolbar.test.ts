@@ -104,7 +104,6 @@ describe('lens toolbars', () => {
       'group-decor',
       'group-nature',
       'move',
-      'group-plans',
       'erase',
     ]);
     await view.click('tool-group-decor');
@@ -122,9 +121,10 @@ describe('lens toolbars', () => {
     await view.click('tool-group-nature');
     expect(ids(view.get('kinds-nature'), 'tool-')).toEqual(['flowers', 'tree', 'pond']);
     await view.click('tool-group-nature');
-    await view.click('tool-group-plans');
-    expect(ids(view.get('kinds-plans'), 'tool-')).toEqual(['plan', 'note']);
-    await view.click('tool-group-plans');
+    // P4D: no Plans button; the Plan and Note tools are out of the bar.
+    expect(view.find('tool-group-plans')).toBeNull();
+    expect(view.find('tool-plan')).toBeNull();
+    expect(view.find('tool-note')).toBeNull();
     // P3B: the books open from one named Books button, each named on its shelf.
     expect(view.get('books').textContent).toContain('Books');
     expect(ids(view.root, 'book-')).toEqual([]);
@@ -168,14 +168,7 @@ describe('lens toolbars', () => {
     await view.click('lens-ledger');
     // Playtest round six: Fields waits for a grain farm (the mock valley has none). C5X: walls show
     // now that C5D opened the defense pieces (the mock valley is a Village).
-    expect(ids(view.root, 'tool-')).toEqual([
-      'group-roads',
-      'building',
-      'group-land',
-      'move',
-      'group-plans',
-      'erase',
-    ]);
+    expect(ids(view.root, 'tool-')).toEqual(['group-roads', 'building', 'group-land', 'move', 'erase']);
     await view.click('tool-group-roads');
     expect(ids(view.get('kinds-roads'), 'tool-')).toEqual(['lane', 'street', 'evening']);
     await view.click('tool-group-roads');
@@ -196,8 +189,9 @@ describe('lens toolbars', () => {
     ]);
     await view.click('books');
     await view.click('overlays');
-    // Playtest round six: the Ledger shows the soil and stone until another view is picked.
-    expect(view.get('overlays').textContent).toContain('Soil and stone');
+    // P4D: the Ledger opens on the plain valley; Soil and stone is one click away.
+    expect(view.get('overlays').textContent).not.toContain('Soil and stone');
+    expect(view.get('overlays').textContent).toContain('View');
     expect(ids(view.root, 'overlay-').filter((id) => id !== 'list')).toEqual([
       'coverage',
       'floodplain',
@@ -206,7 +200,6 @@ describe('lens toolbars', () => {
       'status',
       'threat',
       'town',
-      'clear',
     ]);
     await view.click('overlay-flows');
     expect(session.ui.overlay.value).toBe('flows');
@@ -389,6 +382,10 @@ describe('everything stays in reach (P3B)', () => {
     guard: ['panels/Watch.tsx', "'guard'"],
     inspect: ['../input/manager.ts', "'inspect'"],
     zone: ['Toolbar.tsx', "manager.select('zone')"],
+    // P4D: a note is pinned from the Alt+click menu; the Plan tool left the interface (its book is
+    // reached from the feed's plan line, below).
+    note: ['PingMenu.tsx', 'askNote'],
+    plan: ['../input/tools/plan.ts', 'hidden: () => true'],
   };
   const source = async (file: string) =>
     (await import('node:fs')).readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -450,7 +447,7 @@ describe('everything stays in reach (P3B)', () => {
     }
     // Books with no shelf place open from a key, the top bar or a tool.
     const OPENERS: Record<string, [file: string, needle: string]> = {
-      plans: ['../input/tools/plan.ts', "openPanel?.('plans')"],
+      plans: ['panels/Alerts.tsx', "'plans'"],
       trial: ['panels/Charter.tsx', "'trial'"],
     };
     for (const p of panels.filter((x) => x.side === 'book' && x.hidden)) {
@@ -509,5 +506,52 @@ describe('Escape closes what was opened last (P3B, CI)', () => {
     await view.click('overlays');
     (view.get('overlays') as HTMLElement).click();
     expect(escapeReachesGame()).toBe(true);
+  });
+});
+
+describe('calm tools (P4D)', () => {
+  it('an overlay a tool brings leaves with the tool and across a lens switch', async () => {
+    const { session: bare, calls } = mockSession();
+    const session = withTools(bare);
+    const overlays = {
+      at: (_: number) => calls.filter((c) => c.method === 'setOverlay').at(-1)?.args[0] as string | null,
+    };
+    view = await mount(h(Toolbar, { session }));
+    await view.click('lens-ledger');
+    // The Ledger opens on the plain valley.
+    expect(overlays.at(-1)).toBeNull();
+    session.tools!.select('evening');
+    await settle();
+    expect(overlays.at(-1)).toBe('town:ledger');
+    // Switching to the Hearth puts the Ledger's tool away, and its overlay with it.
+    await view.click('lens-hearth');
+    await settle();
+    expect(session.tools!.active.value).toBe('inspect');
+    expect(overlays.at(-1)).toBeNull();
+    // Putting the tool away in its own lens clears it too.
+    await view.click('lens-ledger');
+    session.tools!.select('evening');
+    await settle();
+    expect(overlays.at(-1)).toBe('town:ledger');
+    session.tools!.putAway();
+    await settle();
+    expect(overlays.at(-1)).toBeNull();
+  });
+
+  it('an overlay picked from View stays until it is put away', async () => {
+    const { session: bare, calls } = mockSession();
+    const session = withTools(bare);
+    const overlays = {
+      at: (_: number) => calls.filter((c) => c.method === 'setOverlay').at(-1)?.args[0] as string | null,
+    };
+    view = await mount(h(Toolbar, { session }));
+    await view.click('lens-ledger');
+    session.ui.overlay.value = 'flows';
+    await settle();
+    expect(overlays.at(-1)).toBe('flows');
+    session.tools!.select('evening');
+    session.tools!.putAway();
+    await settle();
+    expect(overlays.at(-1)).toBe('flows');
   });
 });

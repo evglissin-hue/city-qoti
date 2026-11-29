@@ -268,8 +268,9 @@ export function overlaysLayer(): OverlaysLayer {
     depthWrite: false,
     side: DoubleSide,
   });
-  // The glints where an outlet sells: a soft pulse, never a flash.
+  // The glints where an outlet sells: a still mark (P4D).
   const glintMaterial = sheet.clone();
+  glintMaterial.opacity = 0.8;
   const hlMaterial = sheet.clone();
   let status: IconSprites | null = null;
   const charmChunks: (Mesh | null)[] = new Array<Mesh | null>(CHUNKS_PER_SIDE * CHUNKS_PER_SIDE).fill(null);
@@ -1062,6 +1063,8 @@ export function overlaysLayer(): OverlaysLayer {
     const area = highlightArea;
     if (!area) return;
     const tone = TONES[area.tone ?? 'hearth'];
+    // P4D: a place's outline is a quiet line; the other highlights hold a steady, middling strength.
+    hlMaterial.opacity = 'tiles' in area && area.outline ? 1 : 0.62;
     const g = new Group();
     g.renderOrder = 5;
     const m = ctx.mirror;
@@ -1227,16 +1230,7 @@ export function overlaysLayer(): OverlaysLayer {
         (flowMaterial.uniforms.uTime as { value: number }).value = time;
         dirty = true;
       }
-      if (townLens(kind)) {
-        // A slow pulse, about one breath every six seconds.
-        glintMaterial.opacity = 0.65 + Math.sin(time * 1.05) * 0.25;
-        dirty = true;
-      }
-      if (highlightGroup) {
-        // A slow, gentle breathing so the area is noticed without flashing.
-        hlMaterial.opacity = 0.62 + Math.sin(time * 1.6) * 0.14;
-        dirty = true;
-      }
+      // P4D: nothing breathes. The glints and the highlight hold still (their opacities are set below).
       return dirty;
     },
     set(k) {

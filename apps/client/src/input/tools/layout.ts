@@ -1,5 +1,4 @@
 import { content } from '@qoti/content';
-import { MAX_PLAN_ITEMS, MAX_PLAN_NAME_CHARS } from '@qoti/sim';
 import { decorChoices } from '../catalog';
 import { layoutPieces, type Turn } from '../compose/layout';
 import type { ToolContext } from '../context';
@@ -8,8 +7,10 @@ import { chosenPattern as chosen, putLayoutAway } from '../layoutPick';
 import type { Tool } from '../tool';
 
 /**
- * Lay it out (Hearth): a ghost of a pattern's pieces follows the cursor. Click sketches them as
- * one plan to approve in the Plans book; R turns the layout a quarter; Esc puts it away.
+ * Lay it out (Hearth): a ghost of a pattern's pieces follows the cursor. Click builds them, each
+ * piece as its own ordinary command (P4D: no plan to approve first); R turns the layout a quarter;
+ * Esc puts it away. A piece that would be refused as things stand is skipped. The undo stack holds
+ * one step a piece (it cannot group commands of mixed kinds), so Ctrl+Z takes them back one by one.
  *
  * The renderer shows one ghost at a time and has no mixed-piece kind, so the layout shows as the
  * tiles it covers, tinted valid when every piece would be accepted on the map as it stands.
@@ -45,7 +46,7 @@ export function layoutTool(ctx: ToolContext): Tool {
     cursorHint(
       bad === 0
         ? null
-        : `${bad} of ${shown.placed.length} pieces will not fit here as things stand. The plan will skip them.`,
+        : `${bad} of ${shown.placed.length} pieces will not fit here as things stand and will be skipped.`,
       cx,
       cy,
     );
@@ -64,7 +65,7 @@ export function layoutTool(ctx: ToolContext): Tool {
     lane: 'hearth',
     icon: 'layout',
     label: 'Lay it out',
-    hint: 'Click to sketch it as a plan. R turns it, Esc puts it away',
+    hint: 'Click to lay it out. R turns it, Esc puts it away',
     order: 80,
     hidden: () => chosen.value === null,
     enter() {
@@ -85,9 +86,17 @@ export function layoutTool(ctx: ToolContext): Tool {
       at = [p.tile.x, p.tile.z];
       const shown = pieces();
       if (!shown || shown.placed.length === 0) return;
-      const items = shown.placed.slice(0, MAX_PLAN_ITEMS).map((x) => ({ cmd: x.cmd }));
-      ctx.submit({ t: 'plan.add', name: shown.def.name.slice(0, MAX_PLAN_NAME_CHARS), items });
-      ctx.ui.toast(`${shown.def.name} is sketched in as a plan. Approve it in the Plans book to build it.`);
+      const fits = shown.placed.filter((x) => !x.blocked);
+      if (fits.length === 0) {
+        ctx.ui.toast(`Nothing of ${shown.def.name} fits there as things stand.`);
+        return;
+      }
+      for (const x of fits) ctx.submit(x.cmd);
+      const skipped = shown.placed.length - fits.length;
+      ctx.ui.toast(
+        `${shown.def.name}: ${fits.length} ${fits.length === 1 ? 'piece goes' : 'pieces go'} down` +
+          (skipped ? `, ${skipped} skipped for want of room.` : '.'),
+      );
       leave();
     },
     key(e) {

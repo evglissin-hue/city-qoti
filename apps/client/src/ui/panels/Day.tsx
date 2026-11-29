@@ -1,8 +1,8 @@
 // R2D: a resident's day. Today's round as a short line of stops, the evenings need and last score
-// in words, and the round drawn on the ground (the stops' tiles and a simple Manhattan line from
+// in words, and (on a click, P4D) the round drawn on the ground (the stops' tiles and a simple Manhattan line from
 // home to each stop in order) through the highlight API.
 import { MAP_SIZE, RoundFlags, type ResidentDetail, type RoundStopKind } from '@qoti/sim';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
 import { setGroundLayer, tilePairs } from '../groundHighlight';
 import { capital, formatTime } from '../format';
@@ -91,11 +91,14 @@ export function Day({ session, detail }: { session: Session; detail: ResidentDet
   const home = session.mirror.buildings.get(detail.r.homeId);
   const homeTile = home ? home.z * MAP_SIZE + home.x : null;
   const key = round && round.length ? `${homeTile}:${round.map((s) => s.tile).join(',')}` : '';
+  // P4D: the round is drawn on the ground only when asked, in the lens accent.
+  const [shown, setShown] = useState(false);
+  const lens = session.ui.lens.value;
   useEffect(() => {
-    if (!key || !round) return;
-    setGroundLayer(session, 'inspector', { tiles: tilePairs(roundTiles(homeTile, round)), tone: 'hearth' });
+    if (!shown || !key || !round) return;
+    setGroundLayer(session, 'inspector', { tiles: tilePairs(roundTiles(homeTile, round)), tone: lens });
     return () => setGroundLayer(session, 'inspector', null);
-  }, [key]);
+  }, [shown, key, lens]);
   if (!round) return null;
   const ev = detail.evening;
   // R2X: a round from an earlier day is their last evening, not tonight's (they plan at 17:00,
@@ -123,6 +126,17 @@ export function Day({ session, detail }: { session: Session; detail: ResidentDet
             </li>
           ))}
         </ol>
+      )}
+      {round.length > 0 && (
+        <button
+          type="button"
+          class="link"
+          data-testid="day-show-round"
+          aria-pressed={shown}
+          onClick={() => setShown(!shown)}
+        >
+          {shown ? 'Hide the round' : 'Show the round'}
+        </button>
       )}
       {ev && (
         <p class="day-words" data-testid="day-words">
