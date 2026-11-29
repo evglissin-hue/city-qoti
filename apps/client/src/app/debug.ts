@@ -499,6 +499,32 @@ export function installDebugHook(getSession: () => Session | null): void {
      * its cameras: counts, rank, the high street's center (the middle of its shop lots, else of all
      * lots, else the start area) and the box around every building, in tiles.
      */
+    /**
+     * P4E: the tree-covered tile (five or more tree neighbors) nearest the start area's middle, in
+     * tiles, for forest-edge shots; null if the map shows none within 40 tiles.
+     */
+    forestEdge: (): [number, number] | null => {
+      const m = s()?.mirror;
+      if (!m) return null;
+      const [x0, z0, x1, z1] = m.meta.startArea;
+      const cx = Math.floor((x0 + x1) / 2);
+      const cz = Math.floor((z0 + z1) / 2);
+      let best: [number, number] | null = null;
+      let bd = Infinity;
+      for (let z = Math.max(1, cz - 40); z < Math.min(MAP_SIZE - 1, cz + 40); z++)
+        for (let x = Math.max(1, cx - 40); x < Math.min(MAP_SIZE - 1, cx + 40); x++) {
+          if (!m.tree(x, z)) continue;
+          let n = 0;
+          for (let dz = -1; dz <= 1; dz++)
+            for (let dx = -1; dx <= 1; dx++) if ((dx || dz) && m.tree(x + dx, z + dz)) n++;
+          const d = (x - cx) ** 2 + (z - cz) ** 2;
+          if (n >= 5 && d < bd) {
+            bd = d;
+            best = [x, z];
+          }
+        }
+      return best;
+    },
     grownInfo: () => {
       const m = s()?.mirror;
       if (!m) return null;
