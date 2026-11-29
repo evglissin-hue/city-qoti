@@ -39,6 +39,16 @@ import { startLampSequence, type LampSequence, type LampSequenceOptions } from '
 import { layerTriangles, runPerf, type PerfOptions } from './perf';
 import type { Session } from './session';
 import { lamplitHour, lampOverride } from '../ui/cards';
+
+/** P4B: the UiState signal behind each post card, for `setUi`. */
+const CARD_SIGNAL: Record<string, string> = {
+  away: 'letter',
+  chapter: 'chapter',
+  edition: 'edition',
+  'festival-result': 'festivalCard',
+  'season-card': 'almanac',
+  'story-letter': 'storyLetter',
+};
 import { topGroundLayer } from '../ui/groundHighlight';
 
 export interface GoldenScript {
@@ -361,6 +371,31 @@ export function installDebugHook(getSession: () => Session | null): void {
       if (what === 'festival') ui.festivalCard.value = mk.mockFestivalResult;
       if (what === 'raid') ui.raidCard.value = mk.mockRaidResult;
     },
+    /**
+     * P4B: sends a mock through the session's season hook as a real update would, so it arrives as quiet
+     * post in the pile ('edition', 'card', 'report', 'festival').
+     */
+    post: async (what: 'edition' | 'card' | 'report' | 'festival') => {
+      const session = s();
+      if (!session) return;
+      const mk = await import('../ui/mocks/seasons');
+      const ev = await import('../ui/mocks/evening');
+      const { seasonsAfterUpdate } = await import('./seasonsHook');
+      const change: Record<string, unknown> = { sightings: [], together: [] };
+      if (what === 'edition')
+        change.evening = {
+          tally: ev.mockTally({ day: Math.floor(session.mirror.tick.value / 4800) }),
+          lines: [
+            { text: 'The well drew a crowd, and the baker sold out by eight.', seats: [], refs: [] },
+            { text: 'Three folk stood for want of a seat.', seats: [], refs: [] },
+          ],
+          places: [],
+        };
+      if (what === 'card') change.seasonCard = session.mirror.seasonCard.value ?? mk.mockSeasonCard;
+      if (what === 'report') change.seasonReport = mk.mockSeasonReport;
+      if (what === 'festival') session.mirror.festivalResult.value = mk.mockFestivalResult;
+      seasonsAfterUpdate(session, change as never);
+    },
     /** I2 (C4F): the village mocks over the live village fixture; `charter` adds a board in progress. */
     villageMocks: async (opts?: { charter?: boolean }) => {
       const session = s();
@@ -384,6 +419,13 @@ export function installDebugHook(getSession: () => Session | null): void {
       const session = s();
       const sig = session?.ui[name as keyof Session['ui']] as { value: unknown } | undefined;
       if (sig && 'value' in sig) sig.value = value;
+      // P4B: a card set from here is one the tester asked for, so it opens rather than waiting in the pile.
+      if (session && session.ui.quiet.value.size > 0) {
+        const quiet = new Map(session.ui.quiet.value);
+        for (const panel of ['away', 'chapter', 'edition', 'festival-result', 'season-card', 'story-letter'])
+          if (CARD_SIGNAL[panel] === name) quiet.delete(panel);
+        session.ui.quiet.value = quiet;
+      }
     },
     lots: () => [...(s()?.mirror.lots.values() ?? [])],
     zoneAt: (x: number, z: number) => s()?.mirror.layers.zone[z * MAP_SIZE + x] ?? 0,

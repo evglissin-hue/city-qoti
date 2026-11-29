@@ -242,25 +242,24 @@ describe('while you were away', () => {
 });
 
 describe('alerts', () => {
-  it('Hearth hears about new wishes and pattern hints; Ledger about idle buildings', async () => {
+  it('Hearth hears about new wishes and pattern hints; Ledger no longer about one idle building', async () => {
     const { session } = mockSession();
     session.mirror.tick.value = 2 * 4800 + 100;
     view = await mount(h(AlertsPanel, { session }));
     let text = view.text();
     expect(text).toContain('News from the lanes');
     expect(text).toContain('fresh fish');
-    expect(text).toContain('3 hints in the margins of the Pattern Book');
+    // P4B: the row says it short; the whole sentence is its tooltip.
+    expect(text).toContain('3 hints in the Pattern Book');
     expect(text).not.toContain('Baker:');
     view.unmount();
 
     session.ui.lens.value = 'ledger';
     view = await mount(h(AlertsPanel, { session }));
     text = view.text();
-    expect(text).toContain('For the books');
-    expect(text).toContain('Baker: waiting for inputs.');
+    // P4B: one building's trouble is a sign over its roof, not a line here (the baker waits for inputs).
+    expect(text).not.toContain('Baker');
     expect(text).not.toContain('fresh fish');
-    await view.click(button(view.root, 'Baker'));
-    expect(session.ui.selection.value).toEqual({ kind: 'building', id: 6 });
   });
 
   it('warns about lean times and empty larders, and a dismissal sticks', async () => {

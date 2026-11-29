@@ -2426,7 +2426,7 @@ li.plan.settled p {
   font-size: 0.64rem;
 }
 
-/* --- R2D: gap tags, paper slips on the ground ----------------------------------------------- */
+/* --- R2D, P4B: gap pins, small paper pins on the ground ------------------------------------- */
 
 .gap-layer {
   position: absolute;
@@ -2444,53 +2444,89 @@ li.plan.settled p {
   will-change: transform;
 }
 
-/* A slip above its tile, tied to it by a thread and a pin. Only the slip takes the pointer. */
-button.gap-tag {
-  --slip: #fbf2d8;
-  --slip-edge: var(--ochre-deep);
+/* A round paper pin above its tile with the gap's glyph and no text. The words show on hover and
+   focus (data-tip). Pins on one tile spread sideways (--stack, from slipStack). Only the pin takes
+   the pointer. */
+button.gap-pin {
+  --pin: #fbf2d8;
+  --pin-edge: var(--ochre-deep);
   position: absolute;
   left: 0;
-  /* R3X: slips on one tile pile up, each above the one below (--stack, from slipStack). */
-  bottom: calc(10px + var(--stack, 0) * 1.7rem);
-  transform: translateX(-50%) rotate(var(--tilt, 0deg));
-  transform-origin: 50% 100%;
-  max-width: 16rem;
-  padding: 2px 9px 3px;
-  border: 1.5px solid var(--slip-edge);
-  border-radius: 3px 5px 4px 6px;
-  background: var(--slip);
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  transform: translateX(calc(-50% + var(--stack, 0) * 30px));
+  border: 1.5px solid var(--pin-edge);
+  border-radius: 50%;
+  background: var(--pin);
   color: var(--ink);
-  font-family: 'Alegreya', Georgia, serif;
-  font-size: 0.8rem;
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   box-shadow: 0 2px 5px rgba(60, 40, 20, 0.3);
   cursor: pointer;
   pointer-events: auto;
+  opacity: 0.92;
+  transition: opacity 0.2s ease;
 }
 
-button.gap-tag.lane-hearth {
-  --slip: #f9e3d9;
-  --slip-edge: var(--rose);
+button.gap-pin .glyph {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-line);
 }
 
-button.gap-tag:hover {
-  transform: translateX(-50%) rotate(0deg) translateY(-2px);
+button.gap-pin.lane-hearth {
+  --pin: #f9e3d9;
+  --pin-edge: var(--rose);
+}
+
+button.gap-pin:hover,
+button.gap-pin:focus-visible {
+  opacity: 1;
+  z-index: 2;
   box-shadow: 0 4px 8px rgba(60, 40, 20, 0.35);
 }
 
-/* The pin on the tile: a dot with a short thread up to the slip. */
+/* The words, drawn from data-tip so the pin holds no text of its own. */
+button.gap-pin::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  width: max-content;
+  max-width: 17rem;
+  padding: 4px 9px 5px;
+  transform: translateX(-50%);
+  border: 1.5px solid var(--pin-edge);
+  border-radius: 6px;
+  background: var(--pin);
+  color: var(--ink);
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: 0.82rem;
+  line-height: 1.25;
+  text-align: left;
+  white-space: pre-line;
+  box-shadow: 0 3px 8px rgba(60, 40, 20, 0.3);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+button.gap-pin:hover::after,
+button.gap-pin:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* The pin on the tile: a dot under it. */
 .gap-anchor::before {
   content: '';
   position: absolute;
-  left: -4px;
-  top: -4px;
-  width: 8px;
-  height: 8px;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--ochre-deep);
   border: 1.5px solid #fffaf0;
@@ -2501,12 +2537,12 @@ button.gap-tag:hover {
   background: var(--rose);
 }
 
-.game-ui.lamplight button.gap-tag {
-  --slip: #efdfb8;
+.game-ui.lamplight button.gap-pin {
+  --pin: #efdfb8;
 }
 
-.game-ui.lamplight button.gap-tag.lane-hearth {
-  --slip: #eccfc2;
+.game-ui.lamplight button.gap-pin.lane-hearth {
+  --pin: #eccfc2;
 }
 
 /* R3X: a gap slip never shows through the open book's page-turn row. */

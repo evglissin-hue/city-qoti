@@ -6,6 +6,7 @@ import {
   MAP_SIZE,
   BuildingStatus,
   calendar,
+  type BuildingView,
   type DemandBarView,
   type DemandKind,
   methodOf,
@@ -59,6 +60,8 @@ export interface Alert {
   text: string;
   /** The full words for the hover, when the line says it in fewer. */
   title?: string;
+  /** P4B: the row's own short form (at most eight words), when the first sentence is too long. */
+  short?: string;
   /** A second, muted line under the text (a gap says what would close it). */
   note?: string;
   action?: AlertAction;
@@ -71,7 +74,6 @@ export const FEED_SHOWN = 5;
 const FOOD_DAYS_WARN = 2;
 /** P3A: days of food under which open food jobs are the town's trouble (the jobs pass's own three). */
 const FOOD_HANDS_DAYS = 3;
-const MAX_IDLE = 4;
 /** Stone in store below which a waiting site raises the quarry alert. */
 const STONE_LOW = 10;
 
@@ -160,10 +162,11 @@ export function computeAlerts(
     });
   }
   const stockOf = new Map(stocks.map((l) => [l.good, l.stock]));
-  const short = new Map<string, string[]>();
+  // P4B: a building's own trouble is a sign over its roof (P4C draws it), not a line in the feed. Here
+  // the buildings are only counted; three or more sharing one trouble make one town line below.
   const hands = readHands(m);
-  const handsEmpty = new Set(hands.empty);
-  const idle: { id: number; own: number; name: string; words: string; count: number }[] = [];
+  const short = new Map<string, string[]>();
+  const troubled = new Map<TroubleKind, BuildingView[]>();
   for (const b of m.buildings.values()) {
     const bits = b.rt?.status ?? 0;
     if (b.stage !== 'built' || !(bits & IDLE_BITS)) continue;
@@ -178,52 +181,24 @@ export function computeAlerts(
         short.set(good, list);
       }
     }
-    // P2-D: "nobody works here yet" is one line for the town (below), not one per building.
-    const own = bits & IDLE_BITS & ~(handsEmpty.has(b.id) ? BuildingStatus.noWorkers : 0);
-    if (!own) continue;
-    const words = `${statusWords(own).join(', ').toLowerCase()}.`;
-    const name = placeName(b);
-    // Identical lines fold into one counted line ("2 Forester's lodges: no mature trees in reach.").
-    const twin = idle.find((g) => g.name === name && g.words === words);
-    if (twin) {
-      twin.count++;
-      continue;
+    for (const t of TROUBLES) {
+      if (!(bits & t.bit)) continue;
+      troubled.set(t.kind, [...(troubled.get(t.kind) ?? []), b]);
     }
-    idle.push({ id: b.id, own, name, words, count: 1 });
   }
-  const idleAlerts: Alert[] = idle.map((g) => ({
-    key: g.count > 1 ? `idle-${g.id}-${g.own}-x${g.count}` : `idle-${g.id}-${g.own}`,
-    lens: 'ledger',
-    tone: 'quiet',
-    icon: 'status',
-    text: `${g.count > 1 ? `${g.count} ${pluralName(g.name)}` : g.name}: ${g.words}`,
-    action: g.count > 1 ? { kind: 'panel', panel: 'businesses' } : { kind: 'building', id: g.id },
-  }));
 
   const sites = readSites(m);
   const materials = sitesMaterialsAlert(m, sites);
-  if (materials) out.push(materials);
   out.push(...zoneAlerts(m, 'wanted'));
-  const builders = sitesBuildersAlert(m, sites);
-  if (builders) out.push(builders);
-  const handsAlert = handsLine(m, hands);
-  if (handsAlert) out.push(handsAlert);
+  out.push(...troubleAlerts(m, troubled, short, sites, materials, hands));
 
-  for (const [good, who] of short) {
-    // R1X: "the cider makers", not "the cider maker are", when several of a kind wait.
-    const names = [...new Set(who)].map((n) => (who.filter((x) => x === n).length > 1 ? `${n}s` : n));
-    out.push({
-      key: `short-${good}`,
-      lens: 'ledger',
-      tone: 'warn',
-      icon: `good:${good}`,
-      text: `No ${goodName(good).toLowerCase()} in store. The ${names.join(' and the ')} ${who.length === 1 ? 'is' : 'are'} waiting.`,
-      action: { kind: 'panel', panel: 'balances', page: 'families' },
-    });
-  }
   // Playtest round six: a site waiting on stone, with the stone nearly gone, wants a quarry. P2-D:
   // the sites line says so itself when it names stone.
-  if (stocks.length && (stockOf.get('stone') ?? 0) < STONE_LOW && !materials?.key.includes('stone')) {
+  if (
+    stocks.length &&
+    (stockOf.get('stone') ?? 0) < STONE_LOW &&
+    !(materials && sites.waitingMaterials.length >= TOWN_TROUBLE_AT && materials.key.includes('stone'))
+  ) {
     for (const b of m.buildings.values()) {
       if (b.stage !== 'construction') continue;
       if (!content.buildingById.get(b.def)?.cost?.goods?.some(([g]) => g === 'stone')) continue;
@@ -246,18 +221,6 @@ export function computeAlerts(
   const edition = editionFeedAlerts(m, loadSettings().editionInFeed);
   out.push(...edition);
   out.push(...gaps);
-  out.push(...idleAlerts.slice(0, MAX_IDLE));
-  const hidden = idle.slice(MAX_IDLE).reduce((n, g) => n + g.count, 0);
-  if (hidden > 0) {
-    out.push({
-      key: `idle-more-${idle.length}-${hidden}`,
-      lens: 'ledger',
-      tone: 'quiet',
-      icon: 'status',
-      text: `And ${hidden} more building${hidden === 1 ? '' : 's'} standing about.`,
-      action: { kind: 'panel', panel: 'businesses' },
-    });
-  }
   out.push(...zoneAlerts(m, 'growth'));
   out.push(...specializedLevelAlerts(m));
   // P3A: a business that grew a level today is news, after the warnings so it never pushes them off.
@@ -298,6 +261,7 @@ export function computeAlerts(
       tone: 'quiet',
       icon: 'patterns',
       text: `${hints.length} hints in the margins of the Pattern Book.`,
+      short: `${hints.length} hints in the Pattern Book`,
       action: { kind: 'panel', panel: 'patterns' },
     });
   }
@@ -570,6 +534,97 @@ export function unpaidBreakfasts(m: Mirror): number {
     if (short > 0 && h.savings < short * cheapest) n++;
   }
   return n;
+}
+
+/**
+ * P4B: the troubles that belong to one building (P4C draws them as signs over its roof, so the feed no
+ * longer carries a line for each), the status bit that names each, and how a town line says it.
+ */
+export type TroubleKind = 'hands' | 'input' | 'full' | 'road' | 'porters' | 'trees' | 'fields';
+
+export const TROUBLES: readonly {
+  kind: TroubleKind;
+  bit: number;
+  icon: string;
+  tone: Alert['tone'];
+  says: string;
+}[] = [
+  { kind: 'hands', bit: BuildingStatus.noWorkers, icon: 'people', tone: 'quiet', says: 'want hands' },
+  { kind: 'input', bit: BuildingStatus.missingInput, icon: 'status', tone: 'warn', says: 'wait on inputs' },
+  { kind: 'full', bit: BuildingStatus.outputFull, icon: 'stores', tone: 'quiet', says: 'have full shelves' },
+  { kind: 'road', bit: BuildingStatus.noRoad, icon: 'road', tone: 'quiet', says: 'have no road' },
+  { kind: 'porters', bit: BuildingStatus.noPorters, icon: 'cart', tone: 'quiet', says: 'have no porters' },
+  { kind: 'trees', bit: BuildingStatus.noTrees, icon: 'tree', tone: 'quiet', says: 'find no trees' },
+  { kind: 'fields', bit: BuildingStatus.noFields, icon: 'field', tone: 'quiet', says: 'have no fields' },
+];
+
+/** Buildings (or sites) sharing one trouble before the town hears of it as one line. */
+export const TOWN_TROUBLE_AT = 3;
+
+/**
+ * P4B: the town lines for buildings in trouble. One building's trouble is its own sign; when three or
+ * more share one, one line stays ("4 workshops want hands"), a click away from the first. The long
+ * sentence is in the tooltip.
+ */
+function troubleAlerts(
+  m: Mirror,
+  troubled: ReadonlyMap<TroubleKind, readonly BuildingView[]>,
+  short: ReadonlyMap<string, readonly string[]>,
+  sites: ReturnType<typeof readSites>,
+  materials: Alert | null,
+  hands: ReturnType<typeof readHands>,
+): Alert[] {
+  const out: Alert[] = [];
+  for (const t of TROUBLES) {
+    const list = troubled.get(t.kind) ?? [];
+    if (list.length < TOWN_TROUBLE_AT) continue;
+    const names = [...new Set(list.map((b) => placeName(b)))];
+    const noun = names.length === 1 ? pluralName(names[0]!).toLowerCase() : 'workplaces';
+    const text = `${list.length} ${noun} ${t.says}`;
+    let title = `${text}. ${statusWords(t.bit)[0] ?? ''}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' and more' : ''}.`;
+    let action: AlertAction = { kind: 'building', id: list[0]!.id };
+    if (t.kind === 'hands') {
+      const full = handsLine(m, hands);
+      title = full?.title ?? full?.text ?? title;
+      // R2X: while homes wait on good evenings the line points at the gap, not at a building.
+      if (full?.action?.kind === 'place') action = full.action;
+    }
+    if (t.kind === 'input' && short.size > 0) {
+      title = [...short]
+        .map(
+          ([good, who]) =>
+            `No ${goodName(good).toLowerCase()} in store. The ${[...new Set(who)]
+              .map((n) => (who.filter((x) => x === n).length > 1 ? `${n}s` : n))
+              .join(' and the ')} ${who.length === 1 ? 'is' : 'are'} waiting.`,
+        )
+        .join('\n');
+    }
+    out.push({
+      key: `trouble-${t.kind}`,
+      lens: 'ledger',
+      tone: t.tone,
+      icon: t.icon,
+      text,
+      short: text,
+      title,
+      action,
+    });
+  }
+  const n = sites.waitingMaterials.length;
+  if (materials && n >= TOWN_TROUBLE_AT) {
+    out.push({
+      ...materials,
+      text: `${n} sites wait for materials`,
+      short: `${n} sites wait for materials`,
+      title: materials.text,
+    });
+  }
+  const builders = sitesBuildersAlert(m, sites);
+  if (builders && sites.waitingBuilders.length >= TOWN_TROUBLE_AT) {
+    const text = `${sites.waitingBuilders.length} sites wait for a builder`;
+    out.push({ ...builders, text, short: text, title: builders.text });
+  }
+  return out;
 }
 
 /** Ledger: open sites that wait on goods the stores cannot cover, and what to do about it. */

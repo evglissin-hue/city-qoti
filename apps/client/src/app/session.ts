@@ -49,6 +49,7 @@ import { audio } from '../audio/api';
 import { cueForCommand } from '../audio/cues/index';
 import { installAudio } from '../audio/install';
 import { seasonsAfterUpdate, seasonsEscape } from './seasonsHook';
+import { postQuietly } from '../ui/cards';
 import { loadSnapshots, photoApi, snapshotsAfterUpdate } from './snapshots';
 
 export interface SessionTarget {
@@ -388,7 +389,9 @@ export class Session {
     // The sim keeps what this seat saw when it last left; the letter is built from there.
     const letter = await this.host.inspect('away', this.seat);
     if (letter && 'days' in letter && letter.days >= 1 && this.mirror.tick.value >= TICKS_PER_DAY) {
+      // P4B: the away letter waits in the pile; it opens when the player asks.
       this.ui.letter.value = letter;
+      postQuietly(this.ui, 'away');
     }
   }
 
@@ -616,15 +619,8 @@ export class Session {
         this.ui.helpOpen.value = false;
         this.ui.settingsOpen.value = false;
         this.ui.emoteOpen.value = false;
-        this.ui.letter.value = null;
-        // I2 (C4F): a story letter or the rank-up card goes first.
+        // P4B: Esc closes the card on show (any of them), one at a time; the pile is left be.
         if (seasonsEscape(this.ui)) return true;
-        if (this.ui.storyLetter.value || this.ui.rankUp.value || this.ui.chapter.value) {
-          this.ui.storyLetter.value = null;
-          this.ui.rankUp.value = null;
-          this.ui.chapter.value = false;
-          return true;
-        }
         // Esc steps back one thing at a time: an open book or the paint box first, then the tool.
         if (this.ui.panel.value || this.ui.customize.value !== null) {
           this.ui.panel.value = null;
