@@ -78,11 +78,9 @@ if (scenes.includes('probe') || scenes.includes('grown')) {
       // Run the sim on (fast) so lasting troubles have held long enough to show.
       const start = info.tick;
       await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 3 }));
-      await page.waitForFunction(
-        (t) => window.__qoti.mirror().tick.value >= t,
-        start + hours * 200,
-        { timeout: 600000 },
-      );
+      await page.waitForFunction((t) => window.__qoti.mirror().tick.value >= t, start + hours * 200, {
+        timeout: 600000,
+      });
       await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 0 }));
     }
     const spot = await page.evaluate(() => {

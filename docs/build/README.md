@@ -95,7 +95,7 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P4 Quality and immersion | R3 to I4 | serial (master and a wave) | `cycle-p4-quality-immersion.md` | R3X | in progress on `claude/quirky-ramanujan-j4u3ow`: the owner's playtest of R3X (14 items); I4 waits until P4 is done |
 | P4A The schematic cards | P4 | parallel | `cycle-p4a-cards.md` | P4 | merged into `claude/quirky-ramanujan-j4u3ow` (from `cycle/p4a-cards`; shots `p4a-*`) |
 | P4B Quiet news | P4 | parallel | `cycle-p4b-quiet-news.md` | P4 | merged into `claude/quirky-ramanujan-j4u3ow` (from `cycle/p4b-quiet-news`; shots and counts `p4b-*`) |
-| P4C Signs over buildings | P4 | parallel | `cycle-p4c-signs.md` | P4 | in progress (worktree) |
+| P4C Signs over buildings | P4 | parallel | `cycle-p4c-signs.md` | P4 | built on `cycle/p4c-signs`, merged with the P4 branch, awaiting the master's merge |
 | P4D Calm tools and places | P4 | parallel | `cycle-p4d-calm-tools.md` | P4 | merged into `claude/quirky-ramanujan-j4u3ow` (from `cycle/p4d-calm-tools`; shots `p4d-*`) |
 | P4E Trees, a moonshot | P4 | parallel | `cycle-p4e-trees.md` | P4 | merged into `claude/quirky-ramanujan-j4u3ow` (from `cycle/p4e-trees`; shots `p4e-*`); a last round on autumn variety, bushes and spring blossom |
 | P4F Villagers | P4 | parallel | `cycle-p4f-villagers.md` | P4 | merged into `claude/quirky-ramanujan-j4u3ow` (from `cycle/p4f-villagers`; shots `p4f-*`) |
