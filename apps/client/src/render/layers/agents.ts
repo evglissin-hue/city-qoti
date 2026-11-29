@@ -62,7 +62,7 @@ import { kitUniforms } from '../material';
 import { groundY } from '../surface';
 import { BUBBLE_ICONS, iconAtlas, IconSprites } from '../icons';
 import { AgentPlayback } from '../agentPlayback';
-import { festivalPose, type FestivalPose } from '../festivalDance';
+import { festivalFinale, festivalPose, type FestivalPose } from '../festivalDance';
 import { pushEase, SeparationField } from '../separation';
 import type { CartsLayer } from './carts';
 import type { LayerContext, RenderLayer } from './types';
@@ -1070,11 +1070,12 @@ export function agentsLayer(): AgentsLayer {
           bob = fpose.lift;
           sy = 0.96 + 0.07 * sw;
           sxz = 1.03 - 0.04 * sw;
-          lean = 0.08;
+          lean = festivalFinale() ? -0.12 : 0.08;
           roll = Math.sin(fpose.phase * Math.PI * 2) * 0.07;
         } else if (fpose.motion === 'clap') {
           sy = 1 + 0.03 * Math.pow(1 - fpose.phase, 3);
-          lean = -0.05 + 0.08 * Math.pow(1 - fpose.phase, 3);
+          // At the fireworks they stop clapping and tip their heads back to watch.
+          lean = festivalFinale() ? -0.3 : -0.05 + 0.08 * Math.pow(1 - fpose.phase, 3);
         } else {
           sy = 1;
           lean = 0.05 + Math.sin(fpose.phase * Math.PI * 2) * 0.05;

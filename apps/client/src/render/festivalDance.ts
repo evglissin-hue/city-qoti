@@ -22,6 +22,18 @@ export function setFestivalBeat(next: FestivalBeat | null): void {
   beat = next;
 }
 
+let finale = false;
+
+/** Set by the fireworks while a show is up: the folk look up at it. */
+export function setFestivalFinale(on: boolean): void {
+  finale = on;
+}
+
+/** Whether the festival's fireworks are on (folk tip their heads back). */
+export function festivalFinale(): boolean {
+  return finale;
+}
+
 /** The band's beat, or null when no band is playing. */
 export function festivalBeat(): FestivalBeat | null {
   return beat;
