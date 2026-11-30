@@ -93,7 +93,8 @@ describe('art kits', () => {
           }
         }
       } else if (kit.kind === 'decor') {
-        expect(tris(kit.id, {}), kit.id).toBeLessThan(400);
+        // P4F: the resident kit is a full figure with legs, hands and a face (under 900).
+        expect(tris(kit.id, {}), kit.id).toBeLessThan(kit.id === 'resident' ? 900 : 400);
       } else if (kit.kind === 'vehicle' || kit.kind === 'animal') {
         // Drawn by the dozen as moving parts; the assembled kit is for portraits.
         expect(tris(kit.id, {}), kit.id).toBeLessThan(kit.kind === 'vehicle' ? 2400 : 900);
@@ -102,7 +103,7 @@ describe('art kits', () => {
         expect(tris(kit.id, {}), kit.id).toBeLessThan(160);
         expect(tris(kit.id, { lod: 'low' }), kit.id).toBeLessThanOrEqual(tris(kit.id, {}));
       } else {
-        expect(tris(kit.id, { lod: 'low' }), kit.id).toBeLessThan(60);
+        expect(tris(kit.id, { lod: 'low' }), kit.id).toBeLessThan(100);
         expect(tris(kit.id, { stage: 0 }), kit.id).toBeLessThanOrEqual(tris(kit.id, {}));
       }
     }

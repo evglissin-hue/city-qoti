@@ -7,7 +7,7 @@
 // 'out:<good>' and 'in:<good>' levels like the I1 kits; 'season' (0 spring to 3 winter, or a name)
 // dresses the fruit trees.
 import type { ShapeBuilder } from '../geometry';
-import { brushDabs, dabTint, type DabBlob } from '../dabs';
+import { dabTint, type DabBlob } from '../dabs';
 import { mixHex, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
@@ -38,7 +38,8 @@ import {
   weathervane,
 } from './props';
 import { roofPart, type RoofMaterial } from './roofs';
-import { CORE_SHADE, toward } from './trees';
+import { softCrownInto } from '../crown';
+import { CORE_SHADE } from './trees';
 import { customOf, level, roofColor, streams } from './style';
 import type { Kit, KitAnchors, KitBuildOptions } from './types';
 
@@ -130,7 +131,7 @@ export function orchardTree(
   season: number,
   rnd: () => number,
   light = false,
-  dabs = light ? 46 : 92,
+  _dabs = light ? 46 : 92,
 ): void {
   const trunk = vary(palette.bark, rnd, 0.6);
   // The far level is the crown alone, as a squat six-sided puff (orchards hold a dozen trees).
@@ -192,62 +193,36 @@ export function orchardTree(
   const crown = (): void => {
     const was = s.currentSurface;
     s.surface(SURFACE.leaf);
-    // The core under the dabs: deep green, round and dark so no facet shows through. V3B: the
-    // heart's core only (the bough blobs are inside it), a little fuller so the dabs cover it.
-    blobs.forEach((bl, i) => {
-      if (i > 0) return;
-      const [rx, ry, rz] = bl.radii;
-      const [cx, cy, cz] = bl.center;
-      s.blob(
-        cx,
-        cy,
-        cz,
-        rx * 0.88,
-        ry * 0.88,
-        rz * 0.88,
-        mixHex(bl.color, CORE_SHADE, 0.38),
-        0,
-        rnd,
-        i === 0 ? 0.04 : 0,
-      );
-    });
-    const painted = toward(blobs, heart, 0.45);
-    const seed = Math.floor(rnd() * 1e6);
-    brushDabs(s, painted, {
-      count: dabs,
-      size: (light ? 0.12 : 0.095) * k,
-      tintSpread: 0.14,
-      skyLighten: 0.5,
-      gaps: 0,
-      thin: 1,
-      seed,
+    // P4E: one lobed shell with smooth normals and a baked crown light (crown.ts), where dabs over a
+    // core were: the lots' kit material draws no cells, so the geometry carries the softness.
+    const lobes = blobs.map((bl) => ({ c: bl.center, r: bl.radii }));
+    const bough = (tint: number): number => mixHex(tint, 0xf4eee8, season === 0 ? 0.35 : 0);
+    const pts = softCrownInto(s, {
+      lobes,
+      heart,
+      radii: [0.31 * k, 0.26 * k, 0.31 * k],
+      deep: mixHex(leaf, CORE_SHADE, 0.35),
+      base: bough(leaf),
+      top: mixHex(bough(leaf), 0xb8d870, 0.2),
+      seed: Math.floor(rnd() * 1e6),
+      detail: light ? 0 : 1,
     });
     if (season === 0) {
-      // Blossom: small soft dabs, pink and white, over a part of the crown only, so green shows.
-      const blossom = painted.map((bl) => ({
-        ...bl,
-        radii: [bl.radii[0] * 1.04, bl.radii[1] * 1.04, bl.radii[2] * 1.04] as V3,
-        color: palette.blossom,
-      }));
-      brushDabs(s, blossom, {
-        count: light ? 20 : 40,
-        size: 0.062 * k,
-        tintSpread: 0.35,
-        skyLighten: 0.6,
-        gaps: 0.35,
-        thin: 0.8,
-        seed: seed + 11,
-      });
-      const white = blossom.map((bl) => ({ ...bl, color: palette.white }));
-      brushDabs(s, white, {
-        count: light ? 6 : 12,
-        size: 0.055 * k,
-        tintSpread: 0.2,
-        skyLighten: 0.3,
-        gaps: 0.5,
-        thin: 0.7,
-        seed: seed + 23,
-      });
+      // Blossom: small pink and white beads on the crown, so green shows between them.
+      for (let i = 0; i < (light ? 4 : 9); i++) {
+        const p = pts[Math.floor(rnd() * pts.length)];
+        if (!p) break;
+        s.blob(
+          x + (p[0] - x) * 1.04,
+          heart[1] + (p[1] - heart[1]) * 1.04,
+          z + (p[2] - z) * 1.04,
+          0.028 * k,
+          0.028 * k,
+          0.028 * k,
+          i % 2 ? palette.white : palette.blossom,
+          0,
+        );
+      }
     }
     s.surface(was);
     // Fruit: a few dots on the crown, small and green in summer, red and gold in autumn.

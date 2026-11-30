@@ -12,6 +12,7 @@ import { Float32BufferAttribute, Group, Mesh, PerspectiveCamera, type BufferGeom
 import { applySeasonBlend, createWorldEnv } from '../../client/src/render/env';
 import { meadowPatchMesh, stubMeadowGround } from '../../client/src/render/layers/meadow';
 import { createFoliageMaterial } from '../../client/src/render/scatter';
+import { createCrownMaterial } from '../../client/src/render/treeMaterial';
 import { seasonBlendAt } from '../../client/src/render/seasons';
 import { thinStep } from '../../client/src/render/thin';
 
@@ -31,13 +32,16 @@ const DEFAULT_ROWS = ['oak', 'birch', 'pine', 'apple-tree', 'cherry-tree', 'pear
 /** Where the meadow row's patch lies on the stub map (a meadow with a flower drift or two). */
 const PATCH = { x: 96, z: 96, w: 2, d: 2 };
 
+/** P4E: the rows drawn with the crown material (the trees layer's). */
+const CROWN_ROWS = new Set(['oak', 'birch', 'pine']);
+
 const COL = 2.2;
 const ROW = 2;
 
 /** The trees layer marks evergreens per vertex (`tkind` 1); the gallery does the same. */
-function withKind(g: BufferGeometry, pine: boolean): BufferGeometry {
+function withKind(g: BufferGeometry, pine: boolean, birch = false): BufferGeometry {
   const n = g.getAttribute('position').count;
-  g.setAttribute('tkind', new Float32BufferAttribute(new Float32Array(n).fill(pine ? 1 : 0), 1));
+  g.setAttribute('tkind', new Float32BufferAttribute(new Float32Array(n).fill(pine ? 1 : birch ? 2 : 0), 1));
   return g;
 }
 
@@ -45,6 +49,7 @@ export function buildSeasons(
   seed: number,
   rowIds: readonly string[] = DEFAULT_ROWS,
   day = 3,
+  lod: 'high' | 'low' = 'high',
 ): { group: Group; size: [number, number] } {
   const group = new Group();
   const camera = new PerspectiveCamera();
@@ -53,6 +58,7 @@ export function buildSeasons(
     const env = createWorldEnv(camera);
     applySeasonBlend(env, seasonBlendAt(col, day, 12));
     const material = createFoliageMaterial(env);
+    const crownMaterial = createCrownMaterial(env);
     const thin = thinStep(col, day);
     rows.forEach((id, row) => {
       if (id === 'meadow') {
@@ -75,8 +81,11 @@ export function buildSeasons(
       }
       const kit = kitById.get(id)!;
       const [opts, pine] = ROWS[id] ?? [{}, false];
-      const g = withKind(kit.build({ ...opts, seed: seed + row, params: { thin: pine ? 1 : thin } }), pine);
-      const mesh = new Mesh(g, material);
+      const g = withKind(
+        kit.build({ ...opts, lod, seed: seed + row, params: { thin: pine ? 1 : thin } }),
+        pine,
+      );
+      const mesh = new Mesh(g, CROWN_ROWS.has(id) ? crownMaterial : material);
       const k = id.endsWith('-tree') ? 1.6 : 1;
       mesh.scale.setScalar(k);
       mesh.position.set((col - 1.5) * COL, 0, (row - (rows.length - 1) / 2) * ROW);

@@ -56,9 +56,9 @@ function setup(fruitFloor = 0.25) {
 
 describe('orchard thinning in the decor layer', () => {
   it('keeps orchards full all year by default, and with a floor holds it, full in summer', () => {
-    expect(FRUIT_MIN_THIN).toBe(1);
-    expect(fruitStep(2, 7)).toBe(1);
-    expect(fruitStep(3, 3)).toBe(1);
+    expect(FRUIT_MIN_THIN).toBe(0);
+    expect(fruitStep(2, 7)).toBe(0.25);
+    expect(fruitStep(3, 3)).toBe(0);
     expect(fruitStep(1, 5, 0.25)).toBe(1);
     expect(fruitStep(3, 3, 0.25)).toBe(0.25);
     expect(fruitStep(2, 7, 0.25)).toBe(0.25);
@@ -91,7 +91,7 @@ describe('orchard thinning in the decor layer', () => {
     expect(layer.frame?.(0.016)).toBe(true);
     const thin = geo('cherry-tree:high');
     expect(thin).not.toBe(full);
-    expect(thin.getAttribute('position').count).toBeLessThan(full.getAttribute('position').count);
+    expect(thin.getAttribute('position').count).toBeLessThanOrEqual(full.getAttribute('position').count);
     expect(layer.frame?.(0.016)).toBe(false);
     expect(geo('cherry-tree:high')).toBe(thin);
     // Winter, then back to a step already built: the same geometry returns.

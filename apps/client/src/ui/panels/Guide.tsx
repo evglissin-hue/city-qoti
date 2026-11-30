@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
 import type { RenderApi } from '../../render/api';
 import { levelY } from '../../render/coords';
+import { cardQueue } from '../cards';
 import { fillLetter } from '../letters';
 import { guideCopy, guideShown, LANE_INK, letterParts, pointTargets, type GuideUiNow } from '../guide';
 import './guide.css';
@@ -23,12 +24,8 @@ export function GuidePanel({ session }: { session: Session }) {
   // A new valley opens its first letter; the end opens the farewell. Other letters wait on the card.
   // It waits its turn behind the invite, the away letter, a story letter and any dialog.
   const ui = session.ui;
-  const busy =
-    ui.inviteOpen.value ||
-    !!ui.letter.value ||
-    !!ui.storyLetter.value ||
-    !!ui.dialog.value ||
-    !!ui.rankUp.value;
+  // P4B: only a card actually on show holds it back; post waiting in the pile does not.
+  const busy = ui.inviteOpen.value || !!ui.dialog.value || cardQueue(session).length > 0;
   useEffect(() => {
     if (!shown || !g || busy || opened.current === g.step) return;
     opened.current = g.step;

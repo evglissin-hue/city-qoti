@@ -34,7 +34,8 @@ test('the Purse and Businesses books open, and a trade can be pinned and let go'
   await expect(pin).toHaveAttribute('aria-pressed', 'true');
   await row.locator('.business-main').click();
   await expect(page.getByTestId('building-inspector')).toBeVisible();
-  const inspectorPin = page.getByTestId('business-lines').locator('button.pin');
+  // P4A: the card's pin is one of its glyph buttons.
+  const inspectorPin = page.getByTestId('building-inspector').locator('.panel-actions button.pin');
   await expect(inspectorPin).toHaveAttribute('aria-pressed', 'true');
   await inspectorPin.click();
   await expect(inspectorPin).toHaveAttribute('aria-pressed', 'false');

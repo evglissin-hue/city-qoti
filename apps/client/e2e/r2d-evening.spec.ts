@@ -68,7 +68,8 @@ test('each player can say what the other did for theirs today', async ({ page })
     await shot(page, `town-hearth-${light}`);
     await page.getByTestId('lens-ledger').click();
     await expect(page.getByTestId('overlays')).toContainText('Town');
-    await expect(page.getByTestId('alerts')).toContainText('nothing to sell');
+    // P4B: the evening's gaps are one line; their words are the tooltip and the pins' hover.
+    await expect(page.getByTestId('alerts')).toContainText('2 gaps this evening');
     await shot(page, `town-ledger-${light}`);
     await page.getByTestId('overlays').click();
     await page.getByTestId('overlay-town').click();

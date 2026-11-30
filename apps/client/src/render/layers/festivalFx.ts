@@ -1,15 +1,24 @@
 import { BONFIRE_FLAME, seeded } from '@qoti/art';
 import {
+  BufferAttribute,
+  BufferGeometry,
   Color,
   ConeGeometry,
+  DoubleSide,
   DynamicDrawUsage,
   IcosahedronGeometry,
   InstancedMesh,
   Matrix4,
   MeshBasicMaterial,
+  MeshLambertMaterial,
   Quaternion,
   Vector3,
 } from 'three';
+import { audio } from '../../audio/api';
+import { setFestivalFinale } from '../festivalDance';
+import { activeSite, festivalSite, sitePosts } from '../festivalSite';
+import { lineClear, openTile } from '../festivalGround';
+import { groundY } from '../surface';
 import { decorMatrix } from '../kitGeometry';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -30,7 +39,14 @@ interface Rocket {
   start: number;
   color: Color;
   height: number;
+  /** P4G: the launch's whistle and the burst's report have been sounded. */
+  launched?: boolean;
+  burst?: boolean;
 }
+
+/** P4G: bunting along the site's edge, flags that flutter. */
+const FLAG_GAP = 0.38;
+const FLAG_COLORS = [0xe9707a, 0xf3d35b, 0x8fb8d9, 0x9cc38a, 0xf4ecdd, 0xd99a5e];
 
 /**
  * C5E: festival effects that move on their own (a moving layer, never cached, no sun shadows): the
@@ -55,6 +71,23 @@ export function festivalFxLayer(): FestivalFxLayer {
   let sparks: InstancedMesh | null = null;
   let rockets: Rocket[] = [];
   let time = 0;
+  /** P4G: the bunting's flags: where each hangs, its phase, and the mesh. */
+  let flags: InstancedMesh | null = null;
+  let flagSpots: { x: number; y: number; z: number; ax: number; az: number; ph: number }[] = [];
+  let flagKey = '';
+  /** P4G: the day the 21:00 finale last started on, so it runs once. */
+  let showDay = -1;
+  let siteFire: Vector3 | null = null;
+  const flagGeo = (() => {
+    const g = new BufferGeometry();
+    g.setAttribute(
+      'position',
+      new BufferAttribute(new Float32Array([-0.07, 0, 0, 0.07, 0, 0, 0, -0.14, 0]), 3),
+    );
+    g.computeVertexNormals();
+    return g;
+  })();
+  const flagMat = new MeshLambertMaterial({ side: DoubleSide });
   const flameGeo = new ConeGeometry(0.11, 0.46, 7, 1, false).translate(0, 0.23, 0);
   const emberGeo = new IcosahedronGeometry(0.012, 0);
   const sparkGeo = new IcosahedronGeometry(0.075, 0);
@@ -110,6 +143,16 @@ export function festivalFxLayer(): FestivalFxLayer {
       decorMatrix(mirror, d.fx, d.fz, d.rot, m);
       fires.push(new Vector3(...BONFIRE_FLAME).applyMatrix4(m));
     }
+    // P4G: in winter the festival's own bonfire burns at the ring's middle (its stones are the site's).
+    const site = activeSite(mirror.festival.value, mirror.tick.value);
+    siteFire = null;
+    if (site && mirror.clock.value.season === 3 && fires.length < MAX_FIRES) {
+      const cx = site.x;
+      const cz = site.z + 0.6;
+      siteFire = new Vector3(cx, groundY(mirror, cx, cz) + 0.04, cz);
+      fires.push(siteFire);
+    }
+    rebuildFlags(site);
     if (fires.length) {
       flames = new InstancedMesh(flameGeo, flameMat, fires.length * FLAMES_PER_FIRE);
       embers = new InstancedMesh(emberGeo, emberMat, fires.length * EMBERS_PER_FIRE);
@@ -126,11 +169,86 @@ export function festivalFxLayer(): FestivalFxLayer {
     ctx.invalidate();
   }
 
+  /** P4G: where a show goes: over the live festival's site, else the town's middle. */
+  function showPlace(): [number, number] {
+    const site = ctx ? festivalSite(ctx.mirror.festival.value) : null;
+    return site && ctx?.mirror.festival.value?.live ? [site.x, site.z] : townMiddle();
+  }
+
+  function clearFlags(): void {
+    if (!flags) return;
+    ctx?.scene.remove(flags);
+    flags.dispose();
+    flags = null;
+  }
+
+  /** P4G: bunting hung on the festoon strings round the site, a flag every FLAG_GAP tiles. */
+  function rebuildFlags(site: ReturnType<typeof festivalSite>): void {
+    const key = site ? `${site.rect.join(',')}` : '';
+    if (key === flagKey && (key === '' || flags)) return;
+    flagKey = key;
+    clearFlags();
+    flagSpots = [];
+    if (!ctx || !site) return;
+    const pts = sitePosts(site);
+    const mirror = ctx.mirror;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i]!;
+      const q = pts[(i + 1) % pts.length]!;
+      // P4: bunting hangs only on the strings the festival layer put up (posts on open ground, no roof under).
+      if (
+        !openTile(mirror, p[0], p[1]) ||
+        !openTile(mirror, q[0], q[1]) ||
+        !lineClear(mirror, p[0], p[1], q[0], q[1])
+      )
+        continue;
+      const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const n = Math.max(2, Math.floor(len / FLAG_GAP));
+      for (let k = 1; k < n; k++) {
+        const t = k / n;
+        const x = p[0] + (q[0] - p[0]) * t;
+        const z = p[1] + (q[1] - p[1]) * t;
+        // The string's sag, as the festoon's: 0.9 high at the posts, 0.16 lower in the middle.
+        const y = groundY(ctx.mirror, x, z) + 0.9 - 4 * t * (1 - t) * 0.16 - 0.04;
+        flagSpots.push({ x, y, z, ax: (q[0] - p[0]) / len, az: (q[1] - p[1]) / len, ph: (i * 7 + k) * 0.83 });
+      }
+    }
+    if (!flagSpots.length) return;
+    flags = new InstancedMesh(flagGeo, flagMat, flagSpots.length);
+    flags.instanceMatrix.setUsage(DynamicDrawUsage);
+    flags.frustumCulled = false;
+    flags.castShadow = false;
+    flags.renderOrder = 3;
+    for (let i = 0; i < flagSpots.length; i++)
+      flags.setColorAt(i, new Color(FLAG_COLORS[i % FLAG_COLORS.length]!));
+    ctx.scene.add(flags);
+    flutter(0, true);
+  }
+
+  const flagQ = new Quaternion();
+  const flagQ2 = new Quaternion();
+  const xAxis = new Vector3(1, 0, 0);
+  /** Sways the flags in a light wind; `calm` hangs them still. */
+  function flutter(t: number, calm = false): void {
+    if (!flags) return;
+    for (let i = 0; i < flagSpots.length; i++) {
+      const f = flagSpots[i]!;
+      flagQ.setFromAxisAngle(up, Math.atan2(-f.az, f.ax));
+      const swing = calm ? 0 : Math.sin(t * 2.6 + f.ph) * 0.4 + Math.sin(t * 1.1 + f.ph * 0.5) * 0.15;
+      flagQ2.setFromAxisAngle(xAxis, swing);
+      flagQ.multiply(flagQ2);
+      m.compose(p.set(f.x, f.y, f.z), flagQ, sc.setScalar(1));
+      flags.setMatrixAt(i, m);
+    }
+    flags.instanceMatrix.needsUpdate = true;
+  }
+
   function startShow(x: number, z: number, skip = 0): void {
     if (!ctx) return;
     const rnd = seeded(Math.floor(time * 1000) + 1);
     const y = 0;
     rockets = [];
+    setFestivalFinale(true);
     for (let i = 0; i < ROCKETS; i++) {
       rockets.push({
         at: new Vector3(x + (rnd() - 0.5) * 6, y, z + (rnd() - 0.5) * 6),
@@ -207,6 +325,16 @@ export function festivalFxLayer(): FestivalFxLayer {
       for (let r = 0; r < rockets.length; r++) {
         const rk = rockets[r]!;
         const t = time - rk.start;
+        // P4G: the show's sounds, from where each rocket goes up and bursts.
+        if (t > 0 && !rk.launched) {
+          rk.launched = true;
+          audio().cueAt?.('firework-launch', rk.at.x, rk.at.z);
+        }
+        if (t > RISE && !rk.burst) {
+          rk.burst = true;
+          audio().cueAt?.('firework-thump', rk.at.x, rk.at.z);
+          audio().cueAt?.('firework-crackle', rk.at.x, rk.at.z, 0.28);
+        }
         // The rocket: a small spark climbing, slowing as it goes.
         if (t > 0 && t < RISE) {
           const k = t / RISE;
@@ -243,6 +371,7 @@ export function festivalFxLayer(): FestivalFxLayer {
       sparks.instanceMatrix.needsUpdate = true;
       if (!live && rockets.length && time > rockets[rockets.length - 1]!.start + RISE + BURST) {
         rockets = [];
+        setFestivalFinale(false);
         ctx?.scene.remove(sparks);
         sparks.dispose();
         sparks = null;
@@ -261,14 +390,14 @@ export function festivalFxLayer(): FestivalFxLayer {
       ctx = c;
       rebuild();
       if (typeof location !== 'undefined' && /[?&]fireworks\b/.test(location.search)) {
-        const [x, z] = townMiddle();
+        const [x, z] = showPlace();
         startShow(x, z);
       }
     },
     update(change) {
       if (change.full || change.decor || change.rects.has('height')) rebuild();
       if (change.together.includes('fireworks')) {
-        const [x, z] = townMiddle();
+        const [x, z] = showPlace();
         startShow(x, z);
       }
     },
@@ -278,17 +407,41 @@ export function festivalFxLayer(): FestivalFxLayer {
         seenSupplies = ctx.mirror.supplies.value;
         if (coldKey() !== lastCold) rebuild();
       }
-      if (!flames && !sparks) return false;
+      // P4G: at nine on a festival's evening the finale goes up over the site, for a solo player too.
+      if (ctx) {
+        const f = ctx.mirror.festival.value;
+        const c = ctx.mirror.clock.value;
+        if (f?.live && c.hour >= 21 && c.hour < 22 && showDay !== f.day && !sparks) {
+          showDay = f.day;
+          const [x, z] = showPlace();
+          startShow(x, z);
+        }
+        const key = activeSite(f, ctx.mirror.tick.value);
+        if ((key ? key.rect.join(',') : '') !== flagKey) rebuildFlags(key);
+      }
+      // The bunting stirs only while the camera is near enough to see it.
+      let stirring = false;
+      if (flags && ctx) {
+        const cam = ctx.camera.position;
+        const f = flagSpots[0]!;
+        stirring = Math.hypot(cam.x - f.x, cam.z - f.z) < 60;
+        if (stirring) flutter(time);
+      }
+      if (!flames && !sparks && !stirring) return false;
       animate(dt);
       return true;
     },
     fireworks(x, z, skip) {
       if (!ctx) return;
-      const [mx, mz] = townMiddle();
+      const [mx, mz] = showPlace();
       startShow(x ?? mx, z ?? mz, skip ?? 0);
     },
     dispose() {
       clearFires();
+      clearFlags();
+      setFestivalFinale(false);
+      flagGeo.dispose();
+      flagMat.dispose();
       if (sparks) {
         ctx?.scene.remove(sparks);
         sparks.dispose();

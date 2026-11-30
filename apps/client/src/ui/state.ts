@@ -132,6 +132,13 @@ export function createUiState() {
     festivalCard: signal<FestivalResultView | null>(null),
     /** R2D: the evening edition card, while it is open. */
     edition: signal<EveningView | null>(null),
+    /**
+     * P4B: post that arrived by itself and waits in the corner pile, by card panel id. A piece is
+     * quiet while the card's current piece is the one marked here (ui/cards.ts).
+     */
+    quiet: signal<ReadonlyMap<string, unknown>>(new Map()),
+    /** P4B: season pages behind the one on the desk; each goes back to the pile in turn. */
+    almanacQueue: signal<Almanac[]>([]),
     /** A quiet note while a together moment is on, or null. */
     together: signal<string | null>(null),
     /** Photo mode: the interface hidden, the camera free. */

@@ -3,7 +3,7 @@ import { MAP_SIZE, treeSpecies, treeStage, type PlaceView, type SeatId, type Str
 import type { Session } from '../../app/session';
 import { BuildingInspector } from './BuildingInspector';
 import { decorLine } from './buildingWords';
-import { PlaceCard, pieceWord, StreetLines } from './PlaceCard';
+import { PlaceCard, StreetLines } from './PlaceCard';
 import { ResidentInspector } from './ResidentInspector';
 
 const TERRAIN_NAMES = ['Grass', 'Meadow', 'Forest floor', 'Sand', 'Rock', 'Mountain', 'Water', 'Field'];
@@ -14,6 +14,13 @@ function seatName(session: Session, seat: SeatId): string {
   if (seat === session.seat) return 'you';
   return session.mirror.seats.value.find((s) => s.seat === seat)?.name ?? `Player ${seat + 1}`;
 }
+
+/**
+ * P4D: what place a tile click landed in, noted the first time the selection is drawn. A tile that
+ * was in a place when it was clicked opens the place card (that is asking); one that a place grew
+ * over later keeps its own card, with a link to the place, so a card never turns into another.
+ */
+const askedPlace = new WeakMap<object, string | null>();
 
 /** What is selected, who made it, and a way to remove it. */
 export function InspectorPanel({ session }: { session: Session }) {
@@ -42,17 +49,8 @@ export function InspectorPanel({ session }: { session: Session }) {
     if (does) lines.push(does);
     lines.push(`Placed by hand by ${seatName(session, d.builtBy)}.`);
     remove = () => session.submit({ t: 'decor.remove', ids: [d.id] });
-    // R2D: a piece that belongs to a place opens the place's card, with its own Remove still there.
-    const place = m.placeOf(d.id);
-    if (place)
-      return (
-        <PlaceCard
-          key={place.id}
-          session={session}
-          id={place.id}
-          remove={{ label: `Remove this ${pieceWord(d.def)}`, run: remove }}
-        />
-      );
+    // P4D: a piece keeps its own card; the place it belongs to is a link on it, never a switch.
+    tilePlace = m.placeOf(d.id);
   } else if (sel.kind === 'note') {
     const n = m.notes.get(sel.id);
     if (!n) return null;
@@ -69,8 +67,11 @@ export function InspectorPanel({ session }: { session: Session }) {
     const idx = sel.z * MAP_SIZE + sel.x;
     street = m.road(sel.x, sel.z) ? m.streetAt(idx) : undefined;
     tilePlace = m.placeAt(idx);
-    // R2D: a tile inside a place opens its card (a named street keeps the plain tile and its rename).
-    if (tilePlace && !street) return <PlaceCard key={tilePlace.id} session={session} id={tilePlace.id} />;
+    // R2D: a tile inside a place opens its card when clicked (a named street keeps the plain tile and
+    // its rename). P4D: only a place that was there at the click; one that forms later is a link.
+    if (!askedPlace.has(sel)) askedPlace.set(sel, tilePlace && !street ? tilePlace.id : null);
+    if (tilePlace && !street && askedPlace.get(sel) === tilePlace.id)
+      return <PlaceCard key={tilePlace.id} session={session} id={tilePlace.id} />;
     title = TERRAIN_NAMES[m.terrain(sel.x, sel.z)] ?? 'Ground';
     lines.push(
       `Tile ${sel.x}, ${sel.z}. Level ${m.height(sel.x, sel.z)}, fertility ${m.fertility(sel.x, sel.z)}.`,

@@ -12,9 +12,11 @@
 import type { Bar, CompPattern, PieceChoice, Style } from './director';
 import { pick, seededRand, type Rand } from './rng';
 import { adaptMotif, valleyMotif, type Motif } from './motif';
+import { composeFestival } from './festival';
 import type { Instrument } from './synth/instruments';
 
-export type Voice = 'lead' | 'sparkle' | 'comp' | 'bass' | 'pad' | 'drums';
+/** `crowd` is the people at a festival clapping along: it sits on the crowd's own bus (P4G). */
+export type Voice = 'lead' | 'sparkle' | 'comp' | 'bass' | 'pad' | 'drums' | 'crowd';
 
 export interface Note {
   /** Seconds from the top of the piece. */
@@ -27,6 +29,8 @@ export interface Note {
   voice: Voice;
   /** 0 to 1. */
   vel: number;
+  /** P4G: a plucked or struck note that stops when it is written to (a guitar's chick), not ringing on. */
+  staccato?: boolean;
 }
 
 export interface Piece {
@@ -38,6 +42,12 @@ export interface Piece {
   notes: Note[];
   /** Length in seconds, including the last chord's ring. */
   seconds: number;
+  /** P4G: the mode the tune is in (the chimes take it). Absent: the style's own (major or minor). */
+  mode?: 'major' | 'minor' | 'mixolydian';
+  /** P4G, festival sets: the seconds at which the band may stop for its written ending. */
+  cuts?: number[];
+  /** P4G, festival sets: the ending to play from a cut (times from its start). */
+  ending?: { notes: Note[]; seconds: number };
 }
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -126,16 +136,16 @@ export function chordInfo(symbol: string, mode: 'major' | 'minor'): ChordInfo {
   return { degree, tones, triad };
 }
 
-const pc = (n: number): number => ((n % 12) + 12) % 12;
+export const pc = (n: number): number => ((n % 12) + 12) % 12;
 
 /** Nearest MIDI note with pitch class `p` to `near`. */
-function nearestPc(p: number, near: number): number {
+export function nearestPc(p: number, near: number): number {
   const base = near - pc(near - p);
   return near - base > 6 ? base + 12 : base;
 }
 
 /** Fits a pitch into [lo, hi] by octaves. */
-function fit(midi: number, lo: number, hi: number): number {
+export function fit(midi: number, lo: number, hi: number): number {
   let m = midi;
   while (m < lo) m += 12;
   while (m > hi) m -= 12;
@@ -433,7 +443,7 @@ function voiceTones(chord: ChordInfo, rootless: boolean): number[] {
 }
 
 /** The voicing of a chord closest to the last one, within [lo, hi]. */
-function voice(
+export function voice(
   chord: ChordInfo,
   key: number,
   prev: number[] | null,
@@ -858,6 +868,8 @@ function arrange(choice: PieceChoice): Arrangement {
 
 /** Writes the piece a director's choice names. */
 export function compose(choice: PieceChoice): Piece {
+  // P4G: the festival band writes its own kind of piece (a set of dances with a written ending).
+  if (choice.style.id === 'festival') return composeFestival(choice);
   const { key } = choice;
   const arr = arrange(choice);
   const style = arr.style;
@@ -1119,5 +1131,5 @@ export function compose(choice: PieceChoice): Piece {
     })
     .sort((a, b) => a.time - b.time || a.midi - b.midi);
   const seconds = secondsAt(bar * meter) + 2.5;
-  return { style: style.id, key, tempo, meter, bars: bar, notes, seconds };
+  return { style: style.id, key, tempo, meter, bars: bar, notes, seconds, mode: style.mode };
 }

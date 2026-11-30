@@ -41,7 +41,7 @@ export const overlays: readonly OverlayDef[] = [
   { id: 'habitats', lens: 'hearth', label: 'Habitats', icon: 'habitats', hint: 'Where the wild things like to be, each habitat in its own color' },
   { id: 'land', lens: 'ledger', label: 'Land value', icon: 'land', hint: 'Which lots folk would most like to live on', village: true },
   { id: 'needs', lens: 'ledger', label: 'Needs', icon: 'needs', hint: 'How content each home is, ringed by its tier', village: true },
-  { id: 'resources', lens: 'ledger', label: 'Soil and stone', icon: 'soilstone', hint: 'Rich soil, clay and stone across the valley (the Ledger shows it until you pick another)' },
+  { id: 'resources', lens: 'ledger', label: 'Soil and stone', icon: 'soilstone', hint: 'Rich soil, clay and stone across the valley' },
   { id: 'status', lens: 'ledger', label: 'Status', icon: 'status', hint: 'Buildings that want attention' },
   { id: 'threat', lens: 'ledger', label: 'Threat', icon: 'threat', hint: 'What the Watch can see, and where trouble is expected from' },
   { id: 'town', lens: 'hearth', label: 'Town', icon: 'town', hint: 'Where folk go of an evening, and where the goods go by day' },

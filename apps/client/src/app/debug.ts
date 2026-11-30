@@ -28,6 +28,7 @@ import { roadsShowcase } from '../render/roadShowcase';
 import { audio, type SoundCueId } from '../audio/api';
 import { audioEngine } from '../audio/install';
 import { LEVEL_ROWS, villageShowcase } from '../render/showcase';
+import { setFestivalForce } from '../render/festivalDance';
 import { seasonsShowcase } from '../render/seasonsShowcase';
 import { townShowcase, type TownShowcaseOptions } from '../render/townShowcase';
 import { fakeCharm, fakeRuntime, startSyntheticResidents, type SyntheticOptions } from '../render/synthetic';
@@ -38,6 +39,16 @@ import { startLampSequence, type LampSequence, type LampSequenceOptions } from '
 import { layerTriangles, runPerf, type PerfOptions } from './perf';
 import type { Session } from './session';
 import { lamplitHour, lampOverride } from '../ui/cards';
+
+/** P4B: the UiState signal behind each post card, for `setUi`. */
+const CARD_SIGNAL: Record<string, string> = {
+  away: 'letter',
+  chapter: 'chapter',
+  edition: 'edition',
+  'festival-result': 'festivalCard',
+  'season-card': 'almanac',
+  'story-letter': 'storyLetter',
+};
 import { topGroundLayer } from '../ui/groundHighlight';
 
 export interface GoldenScript {
@@ -360,6 +371,31 @@ export function installDebugHook(getSession: () => Session | null): void {
       if (what === 'festival') ui.festivalCard.value = mk.mockFestivalResult;
       if (what === 'raid') ui.raidCard.value = mk.mockRaidResult;
     },
+    /**
+     * P4B: sends a mock through the session's season hook as a real update would, so it arrives as quiet
+     * post in the pile ('edition', 'card', 'report', 'festival').
+     */
+    post: async (what: 'edition' | 'card' | 'report' | 'festival') => {
+      const session = s();
+      if (!session) return;
+      const mk = await import('../ui/mocks/seasons');
+      const ev = await import('../ui/mocks/evening');
+      const { seasonsAfterUpdate } = await import('./seasonsHook');
+      const change: Record<string, unknown> = { sightings: [], together: [] };
+      if (what === 'edition')
+        change.evening = {
+          tally: ev.mockTally({ day: Math.floor(session.mirror.tick.value / 4800) }),
+          lines: [
+            { text: 'The well drew a crowd, and the baker sold out by eight.', seats: [], refs: [] },
+            { text: 'Three folk stood for want of a seat.', seats: [], refs: [] },
+          ],
+          places: [],
+        };
+      if (what === 'card') change.seasonCard = session.mirror.seasonCard.value ?? mk.mockSeasonCard;
+      if (what === 'report') change.seasonReport = mk.mockSeasonReport;
+      if (what === 'festival') session.mirror.festivalResult.value = mk.mockFestivalResult;
+      seasonsAfterUpdate(session, change as never);
+    },
     /** I2 (C4F): the village mocks over the live village fixture; `charter` adds a board in progress. */
     villageMocks: async (opts?: { charter?: boolean }) => {
       const session = s();
@@ -383,6 +419,13 @@ export function installDebugHook(getSession: () => Session | null): void {
       const session = s();
       const sig = session?.ui[name as keyof Session['ui']] as { value: unknown } | undefined;
       if (sig && 'value' in sig) sig.value = value;
+      // P4B: a card set from here is one the tester asked for, so it opens rather than waiting in the pile.
+      if (session && session.ui.quiet.value.size > 0) {
+        const quiet = new Map(session.ui.quiet.value);
+        for (const panel of ['away', 'chapter', 'edition', 'festival-result', 'season-card', 'story-letter'])
+          if (CARD_SIGNAL[panel] === name) quiet.delete(panel);
+        session.ui.quiet.value = quiet;
+      }
     },
     lots: () => [...(s()?.mirror.lots.values() ?? [])],
     zoneAt: (x: number, z: number) => s()?.mirror.layers.zone[z * MAP_SIZE + x] ?? 0,
@@ -499,6 +542,32 @@ export function installDebugHook(getSession: () => Session | null): void {
      * its cameras: counts, rank, the high street's center (the middle of its shop lots, else of all
      * lots, else the start area) and the box around every building, in tiles.
      */
+    /**
+     * P4E: the tree-covered tile (five or more tree neighbors) nearest the start area's middle, in
+     * tiles, for forest-edge shots; null if the map shows none within 40 tiles.
+     */
+    forestEdge: (): [number, number] | null => {
+      const m = s()?.mirror;
+      if (!m) return null;
+      const [x0, z0, x1, z1] = m.meta.startArea;
+      const cx = Math.floor((x0 + x1) / 2);
+      const cz = Math.floor((z0 + z1) / 2);
+      let best: [number, number] | null = null;
+      let bd = Infinity;
+      for (let z = Math.max(1, cz - 40); z < Math.min(MAP_SIZE - 1, cz + 40); z++)
+        for (let x = Math.max(1, cx - 40); x < Math.min(MAP_SIZE - 1, cx + 40); x++) {
+          if (!m.tree(x, z)) continue;
+          let n = 0;
+          for (let dz = -1; dz <= 1; dz++)
+            for (let dx = -1; dx <= 1; dx++) if ((dx || dz) && m.tree(x + dx, z + dz)) n++;
+          const d = (x - cx) ** 2 + (z - cz) ** 2;
+          if (n >= 5 && d < bd) {
+            bd = d;
+            best = [x, z];
+          }
+        }
+      return best;
+    },
     grownInfo: () => {
       const m = s()?.mirror;
       if (!m) return null;
@@ -631,6 +700,17 @@ export function installDebugHook(getSession: () => Session | null): void {
     seasonsShowcase: (x?: number, z?: number) => {
       const session = s();
       return session ? seasonsShowcase(session.mirror, x, z) : null;
+    },
+    /**
+     * P4G: shows a festival live in this client's Mirror and has every resident dance at its site (for
+     * screenshots; the sim never hears of it). Off puts it back.
+     */
+    festivalLive: (on: boolean) => {
+      const m = s()?.mirror;
+      if (!m || !m.festival.value) return false;
+      m.festival.value = { ...m.festival.value, live: on };
+      setFestivalForce(on);
+      return true;
     },
     /** C5E part 2: a fireworks show over a point (or the town's middle), as for a rank-up. */
     fireworks: (x?: number, z?: number, skip?: number) => {

@@ -1,13 +1,18 @@
-// R3D: the Thread. One quiet sentence under an inspector's facts: where this thing came from and
-// where it goes. Each name in it opens that thing; its route is drawn on the ground while it is
-// open (or, on a place and a resident, while the pointer is over the sentence).
+// R3D: the Thread. Where a thing came from and where it goes, from what moved lately. P4A: a strip
+// of small glyphs (each name a chip that opens that thing, the route's stops in order, a count of
+// folk where the sentence has one), with the sentence in words on hover and a small map glyph that
+// draws the route on the ground only when asked (a second click, or closing the card, clears it).
+// A place and a resident also draw it while the pointer is over the strip.
 import type { ThreadSubject, ThreadView } from '@qoti/sim';
 import { TICKS_PER_HOUR } from '@qoti/sim';
+import { content } from '@qoti/content';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
 import { setGroundLayer, tilePairs } from '../groundHighlight';
 import { Glyph } from '../icons';
+import { kindGlyph } from './cardWords';
+import { GlyphButton, Tip } from './parts';
 import './thread.css';
 
 /**
@@ -68,6 +73,25 @@ export function threadParts(
   return out;
 }
 
+/** The glyph for a ref: a building's kind, a person, or a place. */
+function refGlyph(session: Session, ref: string): string {
+  const sep = ref.indexOf(':');
+  const kind = sep > 0 ? ref.slice(0, sep) : '';
+  const id = Number(ref.slice(sep + 1));
+  if (kind === 'building') {
+    const b = session.mirror.buildings.get(id);
+    return kindGlyph(b ? content.buildingById.get(b.def) : undefined, b?.trade);
+  }
+  if (kind === 'resident') return 'person';
+  return 'hearth';
+}
+
+/** "14" from "drunk by 14 folk": the first count of people in the sentence, or null. */
+export function folkCount(text: string): number | null {
+  const m = text.match(/\b(\d[\d,]*)\s+(?:folk|households|residents|people)\b/);
+  return m ? Number(m[1]!.replace(/,/g, '')) : null;
+}
+
 export function Thread({
   session,
   subject,
@@ -75,12 +99,14 @@ export function Thread({
 }: {
   session: Session;
   subject: ThreadSubject;
-  routeWhen: 'open' | 'hover';
+  /** `hover` also draws the route while the pointer is over the strip; either way the map glyph asks for it. */
+  routeWhen: 'request' | 'hover';
 }) {
   const view = useThread(session, subject);
   const [over, setOver] = useState(false);
+  const [asked, setAsked] = useState(false);
   const routeKey = view && view.text ? view.route.join(',') : '';
-  const show = !!routeKey && (routeWhen === 'open' || over);
+  const show = !!routeKey && (asked || (routeWhen === 'hover' && over));
   useEffect(() => {
     if (!show) return;
     setGroundLayer(session, 'thread', {
@@ -101,18 +127,48 @@ export function Thread({
       session.ui.selection.value = { kind, id };
     else session.ui.selection.value = { kind: 'place', id: ref };
   };
+  const folk = folkCount(view.text);
   return (
-    <p
-      class="thread"
+    <div
+      class="thread thread-strip"
       data-testid="thread"
-      title="Where it came from and where it goes, from what moved lately."
       onMouseEnter={() => setOver(true)}
       onMouseLeave={() => setOver(false)}
       onFocusIn={() => setOver(true)}
       onFocusOut={() => setOver(false)}
     >
-      <Glyph id="thread" />
-      {threadParts(view.text, view.refs, open)}
-    </p>
+      <Tip text={view.text} focusable class="row-glyph">
+        <Glyph id="thread" />
+      </Tip>
+      <span class="thread-chips">
+        {view.refs.map((r, i) => (
+          <span key={`${r.ref}:${i}`} class="thread-stop">
+            {i > 0 && <Glyph id="arrow" class="flow-arrow" />}
+            <Tip text={r.name}>
+              <button type="button" class="thread-chip" aria-label={r.name} onClick={() => open(r.ref)}>
+                <Glyph id={refGlyph(session, r.ref)} />
+              </button>
+            </Tip>
+          </span>
+        ))}
+        {folk !== null && (
+          <Tip text={`${folk} folk`}>
+            <span class="meta-chip">
+              <Glyph id="person" />
+              <b class="count">{folk}</b>
+            </span>
+          </Tip>
+        )}
+      </span>
+      {view.route.length > 0 && (
+        <GlyphButton
+          glyph="map"
+          label={asked ? 'Hide the route on the ground' : 'Show the route on the ground'}
+          testid="thread-route"
+          pressed={asked}
+          onClick={() => setAsked(!asked)}
+        />
+      )}
+    </div>
   );
 }

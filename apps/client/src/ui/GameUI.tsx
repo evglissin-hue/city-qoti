@@ -5,6 +5,7 @@ import { DebugOverlay, Dialogs, InviteDialog, Toasts } from './Overlays';
 import { EmoteBubbles, EmoteWheel } from './Emotes';
 import { minimapShown } from './Minimap';
 import { panels } from './panels';
+import { PostPile } from './Post';
 import { PresenceLabels } from './Presence';
 import { RemovalConfirm } from './RemovalConfirm';
 import { HelpOverlay, SettingsPanel } from './SettingsPanel';
@@ -105,6 +106,7 @@ export function GameUI({ session, onLeave }: { session: Session; onLeave: () => 
           <span>{waitingWords(queue.length - 1)}</span>
         </div>
       )}
+      <PostPile session={session} />
       {DEBUG && !CLEAN && <DebugOverlay session={session} />}
     </div>
   );

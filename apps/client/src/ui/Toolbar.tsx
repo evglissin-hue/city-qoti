@@ -39,9 +39,8 @@ export function Toolbar({ session }: { session: Session }) {
   const village = (m.charter.value?.rank ?? m.town.value?.rank ?? 'hamlet') !== 'hamlet';
   const lensOverlays =
     mode === 'standard' ? overlays.filter((o) => o.lens === lens && (village || !o.village)) : [];
-  // Playtest round six: the Ledger looks at the land unless told otherwise ('off' turns it off).
-  const fallback = lens === 'ledger' && lensOverlays.some((o) => o.id === 'resources') ? 'resources' : null;
-  const shown = overlay === 'off' ? null : lensOverlays.some((o) => o.id === overlay) ? overlay : fallback;
+  // P4D: no overlay unless asked; the Ledger opens on the plain valley.
+  const shown = overlay !== 'off' && lensOverlays.some((o) => o.id === overlay) ? overlay : null;
   // A tool may show its own overlay while it is out (the farm's reach, where clay lies).
   const out = manager?.tool(active);
   void out?.variant?.value;
@@ -49,6 +48,11 @@ export function Toolbar({ session }: { session: Session }) {
   useEffect(() => {
     session.render?.setOverlay(own ?? (shown === 'town' ? `town:${lens}` : shown));
   }, [shown, own, lens]);
+  // P4D: a tool that belongs to the other lens is put away on a lens switch, and its overlay with it.
+  useEffect(() => {
+    const t = manager?.tool(manager.active.value);
+    if (t && t.id !== 'inspect' && t.lane !== 'shared' && t.lane !== lens) manager?.putAway();
+  }, [lens]);
   // P2-D: the Ledger marks sites waiting for materials or builders without the Status overlay.
   useEffect(() => {
     session.render?.setSiteMarkers?.(lens === 'ledger');

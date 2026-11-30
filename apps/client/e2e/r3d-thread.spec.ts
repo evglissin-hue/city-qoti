@@ -24,6 +24,12 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `${SHOTS}/r3d-${name}.png`, animations: 'disabled' });
 }
 
+/** P4A: a card's words wait under its "More" fold, which stays open once a player opens it. */
+async function openMore(page: Page) {
+  const more = page.getByTestId('card-more').first();
+  if (!(await more.evaluate((d) => (d as HTMLDetailsElement).open))) await more.locator('summary').click();
+}
+
 async function open(page: Page, query: string) {
   await page.setViewportSize({ width: 1250, height: 800 });
   await page.goto(`/${query}`);
@@ -63,14 +69,17 @@ test('a cider followed from the orchard to the folk who drank it, its route on t
     await page.evaluate((h) => window.__qoti.setHour(h), hour);
     for (const lens of LENSES) {
       await page.getByTestId(`lens-${lens}`).click();
+      await page.evaluate(() => window.__qoti.select(null));
       await page.evaluate((id) => window.__qoti.select({ kind: 'building', id }), press);
       const thread = page.getByTestId('thread');
       await expect(thread).toContainText('This cider: fruit from');
       await expect(thread).toContainText('pressed here');
       await expect(thread).toContainText(`mugs drunk at ${placeName}`);
       await expect(thread).toContainText(/taken home by \d+ households/);
-      // Its names are links; the route is drawn while the inspector is open.
-      await expect(thread.getByRole('button')).toHaveCount(3);
+      // P4A: its names are chips that open them; the route is drawn only when asked for.
+      await expect(thread.locator('button.thread-chip')).toHaveCount(3);
+      expect(await page.evaluate(() => window.__qoti.groundHighlight())).not.toBe('thread');
+      await thread.getByTestId('thread-route').click();
       await expect.poll(() => page.evaluate(() => window.__qoti.groundHighlight())).toBe('thread');
       await shot(page, `thread-press-${lens}-${light}`);
     }
@@ -154,6 +163,8 @@ test('a place kept first and one let rest, each undone; the carrier buys for pla
     await page.getByTestId('lens-hearth').click();
     await page.evaluate((id) => window.__qoti.select({ kind: 'place', id }), kept!);
     await expect(page.getByTestId('place-priority')).toBeVisible();
+    // P4A: the supplies in words are the supply row's tooltip.
+    await page.getByTestId('place-supplies-block').locator('.supply-row .row-glyph').hover();
     await expect(page.getByTestId('place-supplies')).toBeVisible();
     await shot(page, `place-supplies-${light}`);
   }
@@ -221,22 +232,27 @@ test('masters, apprentices, the lamplighter, a candle and callings, in both lens
     for (const lens of LENSES) {
       await page.getByTestId(`lens-${lens}`).click();
       await page.evaluate((id) => window.__qoti.select({ kind: 'resident', id }), ids.master);
+      await openMore(page);
       await expect(page.getByTestId('resident-master')).toBeVisible();
       await shot(page, `resident-master-${lens}-${light}`);
       await page.evaluate((id) => window.__qoti.select({ kind: 'building', id }), ids.business);
+      await openMore(page);
       await expect(page.getByTestId('building-master')).toBeVisible();
       await shot(page, `building-master-${lens}-${light}`);
     }
     await page.evaluate((id) => window.__qoti.select({ kind: 'building', id }), ids.hall);
+    await openMore(page);
     await expect(page.getByTestId('building-lamplighter')).toBeVisible();
     await shot(page, `town-hall-${light}`);
     if (ids.home !== null) {
       await page.evaluate((id) => window.__qoti.select({ kind: 'building', id }), ids.home);
+      await openMore(page);
       await expect(page.getByTestId('building-candle')).toBeVisible();
       await shot(page, `home-candle-${light}`);
     }
     if (ids.apprentice !== null) {
       await page.evaluate((id) => window.__qoti.select({ kind: 'resident', id }), ids.apprentice);
+      await openMore(page);
       await expect(page.getByTestId('resident-apprentice')).toBeVisible();
     }
     await page.evaluate(() => window.__qoti.select(null));

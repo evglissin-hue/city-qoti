@@ -11,12 +11,12 @@ import { hash2 } from '../coords';
 import { createWorldEnv, FIRST_FRAME_RADIUS, nearOf, type WorldEnv } from '../env';
 import {
   addInstance,
-  createFoliageMaterial,
   emptyScatterChunk,
   ScatterField,
   type ScatterChunk,
   type ScatterKind,
 } from '../scatter';
+import { createCrownMaterial } from '../treeMaterial';
 import { SurfaceTiles, surfaceY } from '../surface';
 import { StepCache, thinStep } from '../thin';
 import type { LayerContext, RenderLayer } from './types';
@@ -48,10 +48,18 @@ const logSwaps =
 
 /** V2B: the deciduous kinds' near geometry by thinning step, per kind index (`null` for pines). */
 export type TreeStepCaches = (StepCache<BufferGeometry> | null)[];
+/** P4E: the far level by thinning step too (a far oak in winter is boughs, not a crown). */
+export type TreeLowCaches = (StepCache<BufferGeometry> | null)[];
 
-function treeKinds(thin: number): { kinds: ScatterKind[]; caches: TreeStepCaches; owned: BufferGeometry[] } {
+function treeKinds(thin: number): {
+  kinds: ScatterKind[];
+  caches: TreeStepCaches;
+  lowCaches: TreeLowCaches;
+  owned: BufferGeometry[];
+} {
   const kinds: ScatterKind[] = [];
   const caches: TreeStepCaches = [];
+  const lowCaches: TreeLowCaches = [];
   const owned: BufferGeometry[] = [];
   for (let species = 1; species <= 3; species++) {
     const kit = kitById.get(SPECIES_KIT[species]!)!;
@@ -65,7 +73,7 @@ function treeKinds(thin: number): { kinds: ScatterKind[]; caches: TreeStepCaches
           ? null
           : new StepCache<BufferGeometry>((t) => {
               const g = kit.build({ stage, seed, params: { thin: t } });
-              markPine(g, false);
+              markKind(g, species === 2 ? 2 : 0);
               return g;
             });
         let high: BufferGeometry;
@@ -75,11 +83,23 @@ function treeKinds(thin: number): { kinds: ScatterKind[]; caches: TreeStepCaches
           markPine(high, true);
           owned.push(high);
         }
-        const low: BufferGeometry = kit.build({ stage, seed, lod: 'low' });
-        // C5E: pines keep their needles (and their snow) in winter; the foliage shader reads it.
-        markPine(low, pine);
-        owned.push(low);
+        const lowCache = pine
+          ? null
+          : new StepCache<BufferGeometry>((t) => {
+              const g = kit.build({ stage, seed, lod: 'low', params: { thin: t } });
+              markKind(g, species === 2 ? 2 : 0);
+              return g;
+            });
+        let low: BufferGeometry;
+        if (lowCache) low = lowCache.get(thin);
+        else {
+          low = kit.build({ stage, seed, lod: 'low' });
+          // C5E: pines keep their needles (and their snow) in winter; the shader reads it.
+          markPine(low, true);
+          owned.push(low);
+        }
         caches.push(cache);
+        lowCaches.push(lowCache);
         kinds.push({
           id: kindId(species, stage, v),
           high,
@@ -90,13 +110,18 @@ function treeKinds(thin: number): { kinds: ScatterKind[]; caches: TreeStepCaches
       }
     }
   }
-  return { kinds, caches, owned };
+  return { kinds, caches, lowCaches, owned };
 }
 
 /** C5E: the foliage shader's `tkind` attribute (1 for an evergreen, 0 for a deciduous tree). */
 export function markPine(g: BufferGeometry, pine: boolean): void {
+  markKind(g, pine ? 1 : 0);
+}
+
+/** P4E: the crown material's `tkind`: 0 an oak (deciduous), 1 an evergreen, 2 a birch (pale autumn, wild blossom). */
+export function markKind(g: BufferGeometry, kind: number): void {
   const n = g.getAttribute('position').count;
-  g.setAttribute('tkind', new Float32BufferAttribute(new Float32Array(n).fill(pine ? 1 : 0), 1));
+  g.setAttribute('tkind', new Float32BufferAttribute(new Float32Array(n).fill(kind), 1));
 }
 
 /** Tints: warm, cool and plain, a little brighter or darker. */
@@ -211,6 +236,7 @@ export function treesLayer(): RenderLayer {
   let tiles: SurfaceTiles | null = null;
   const dirt = new ChunkDirt();
   let caches: TreeStepCaches = [];
+  let lowCaches: TreeLowCaches = [];
   let owned: BufferGeometry[] = [];
   let onScreen = 1;
 
@@ -237,13 +263,14 @@ export function treesLayer(): RenderLayer {
     init(c) {
       ctx = c;
       env = c.env ?? createWorldEnv(new PerspectiveCamera());
-      material = createFoliageMaterial(env);
+      material = createCrownMaterial(env);
       // The renderer sets `env.shown` on its first frame; until then the Mirror's calendar is the
       // best guess (a debug season pin swaps once on that frame).
       const cal = calendar(c.mirror.tick.value);
       onScreen = thinStep(cal.season, cal.day);
       const made = treeKinds(onScreen);
       caches = made.caches;
+      lowCaches = made.lowCaches;
       owned = made.owned;
       field = new ScatterField(c.scene, material, made.kinds, env);
       tiles = new SurfaceTiles(c.mirror);
@@ -277,7 +304,7 @@ export function treesLayer(): RenderLayer {
           const g = cache.get(step);
           if (cache.builds > before) built++;
           else reused++;
-          field!.setGeometry(i, g);
+          field!.setGeometry(i, g, lowCaches[i]!.get(step));
         });
         onScreen = step;
         swapped = true;
@@ -287,7 +314,7 @@ export function treesLayer(): RenderLayer {
       return swapped || redrew;
     },
     dispose() {
-      for (const cache of caches) if (cache) for (const g of cache.values()) g.dispose();
+      for (const cache of [...caches, ...lowCaches]) if (cache) for (const g of cache.values()) g.dispose();
       for (const g of owned) g.dispose();
       field?.dispose();
       material?.dispose();

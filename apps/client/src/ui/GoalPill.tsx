@@ -4,6 +4,7 @@
 // board (or the trial card).
 import { calendar, DAYS_PER_SEASON, type CharterView, type TrialView } from '@qoti/sim';
 import type { Session } from '../app/session';
+import { isQuiet, openCard } from './cards';
 import { Glyph } from './icons';
 import { RANK_WORD } from './village';
 
@@ -172,8 +173,12 @@ export function GoalPill({ session }: { session: Session }) {
       data-testid="goal-pill"
       title={`${title}\nClick for the ${line.opens === 'trial' ? 'trial' : line.opens === 'chapter' ? 'chapter' : 'Charter board'}.`}
       onClick={() => {
-        if (line.opens === 'chapter') session.ui.chapter.value = !open;
-        else session.ui.panel.value = open ? null : line.opens;
+        if (line.opens === 'chapter') {
+          // P4B: a chapter waiting in the pile opens on this click; an open one closes.
+          const waiting = isQuiet(session, 'chapter');
+          openCard(session.ui, 'chapter');
+          session.ui.chapter.value = waiting ? true : !open;
+        } else session.ui.panel.value = open ? null : line.opens;
       }}
     >
       <Glyph id={line.tone === 'trial' ? 'trial' : 'charter'} />

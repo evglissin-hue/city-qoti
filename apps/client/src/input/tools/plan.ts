@@ -22,6 +22,9 @@ export function planTool(ctx: ToolContext): Tool {
     label: 'Plans',
     hint: 'Sketch, talk it over, approve',
     order: 75,
+    // P4D: the Plans button left the bar; the tool stays registered for its tests and the book is
+    // still reached from the feed's plan line.
+    hidden: () => true,
     enter() {
       ctx.ui.openPanel?.('plans');
     },

@@ -111,3 +111,11 @@ describe('synthesized sounds', () => {
     expect(ramp.length).toBe(RENDER_RATE);
   });
 });
+
+describe('the festival crowd (P4G)', () => {
+  it('has no pitch: no spectral line stands more than a few dB over its neighbors', async () => {
+    const { tonalPeak } = await import('../../../../../tools/audio/stats');
+    for (const id of ['crowd', 'murmur'] as const) expect(tonalPeak(renderAmbience(id)), id).toBeLessThan(5);
+    expect(tonalPeak(renderCue('festival-cheer'), 80, 3500)).toBeLessThan(6);
+  });
+});

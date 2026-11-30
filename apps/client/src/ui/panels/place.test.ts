@@ -133,7 +133,7 @@ describe('the place card', () => {
 });
 
 describe('routing', () => {
-  it('opens the place card from a decor piece that belongs to a place, with its Remove', async () => {
+  it('keeps a decor piece its own card, with a link to the place (P4D)', async () => {
     const { session, submitted } = mockSession();
     session.mirror.decor.set(501, { id: 501, def: 'bench', fx: 40.5, fz: 41.5, rot: 0, builtBy: 0 });
     const bench = session.mirror.decor.get(501);
@@ -143,9 +143,12 @@ describe('routing', () => {
     });
     session.ui.selection.value = { kind: 'decor', id: bench!.id };
     view = await mount(h(InspectorPanel, { session }));
-    expect(view.find('place-card')).not.toBeNull();
-    await view.click('place-remove');
-    expect(submitted).toContainEqual({ t: 'decor.remove', ids: [bench!.id] });
+    expect(view.find('place-card')).toBeNull();
+    expect(view.get('inspector').textContent).toContain('Of an evening: the bench by the mill');
+    expect(view.get('inspector').textContent).toContain('Remove');
+    await view.click(view.get('inspector').querySelector('.place-link button')!);
+    expect(session.ui.selection.value).toEqual({ kind: 'place', id: 'seats:77' });
+    expect(submitted).toEqual([]);
   });
 
   it('opens the place card from a tile inside a place', async () => {
@@ -250,6 +253,9 @@ describe('a resident day', () => {
     expect(text).toContain('Stood, no seat left, bought a treat.');
     expect(text).toContain('Evenings: middling');
     expect(text).toContain('Last evening: a good one');
+    // P4D: nothing is drawn on the ground until the player asks for the round.
+    expect(calls.filter((c) => c.method === 'highlight')).toEqual([]);
+    await view.click('day-show-round');
     const drawn = calls.find((c) => c.method === 'highlight')?.args[0] as { tiles: [number, number][] };
     expect(drawn.tiles).toContainEqual([30, 30]);
     expect(drawn.tiles).toContainEqual([34, 33]);
