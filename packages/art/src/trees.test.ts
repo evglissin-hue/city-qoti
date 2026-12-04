@@ -181,6 +181,24 @@ describe('forest trees (P1)', () => {
     });
   });
 
+  it('P5B: the forest floor is litter lying flat and a few sprays standing in it', () => {
+    const g = kitById.get('forest-floor')!.build({ seed: 41 });
+    const card = g.getAttribute('card');
+    const pos = g.getAttribute('position');
+    let flat = 0;
+    let upright = 0;
+    for (let i = 0; i < card.count; i += 6) {
+      if (Math.abs(card.getZ(i)) === 2) {
+        flat++;
+        // On the ground, under a hand's breadth of it.
+        expect(pos.getY(i)).toBeLessThan(0.04);
+      } else if (Math.abs(card.getZ(i)) === 1) upright++;
+    }
+    expect(flat).toBeGreaterThanOrEqual(3);
+    expect(upright).toBeGreaterThanOrEqual(2);
+    expect(pos.count / 3).toBeLessThanOrEqual(16);
+  });
+
   it('P4E: a bare deciduous tree is branches with no crown, and the far level thins too', () => {
     for (const id of ['oak', 'birch']) {
       const kit = kitById.get(id)!;

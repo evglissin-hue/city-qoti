@@ -6,8 +6,9 @@ import { WIND_GLSL, windUniforms } from './wind';
 /**
  * P5B: leaf cards. A card is a quad whose six corners all sit at its center (`kits/trees.ts`); the
  * `card` attribute carries each corner's offset (xy, world units) and its place on the card (zw, -1
- * to 1). The vertex shader spreads the corners in view space, so a card always faces the camera (or
- * the sun, in the shadow pass) and a crown has a leafy outline from any side; the fragment shader
+ * to 1; 2 for a card that lies flat on the ground). The vertex shader spreads the corners in view
+ * space, so a card always faces the camera (or the sun, in the shadow pass) and a crown has a leafy
+ * outline from any side; the fragment shader
  * cuts the card to a cluster of leaves (`qLeafMask`). `QOTI_CARD_FLIP` mirrors the quad for the
  * shadow pass, which draws back faces.
  */
@@ -21,8 +22,12 @@ float qCardHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))
 const CARD_VERTEX = /* glsl */ `
 vQCard = vec3(card.zw, 0.0);
 if (abs(card.z) > 0.5) {
+  // A corner place of 2 marks a card that lies flat on the ground (the forest floor's litter).
+  float qFlat = step(1.5, abs(card.z));
+  vQCard.xy = card.zw / (1.0 + qFlat);
   vQCard.z = 1.0 + qCardHash(position);
-  mvPosition.xy += card.xy * qCardScale * vec2(QOTI_CARD_FLIP, 1.0);
+  if (qFlat > 0.5) mvPosition.xyz += (viewMatrix * vec4(card.x, 0.0, -card.y, 0.0)).xyz * qCardScale;
+  else mvPosition.xy += card.xy * qCardScale * vec2(QOTI_CARD_FLIP, 1.0);
   gl_Position = projectionMatrix * mvPosition;
 }
 `;

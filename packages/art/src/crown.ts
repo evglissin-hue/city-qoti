@@ -296,7 +296,7 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
     // The leaves: shingled down the lobe, each one triangle with its own value.
     const rad = (l.r[0] + l.r[2]) / 2;
     // By the lobe's own size (not its share of the crown), so a crown shrunk by the season sheds.
-    const n = Math.min(40, Math.max(5, Math.round((light ? 11 : 24) * Math.pow(rad / 0.24, 1.5))));
+    const n = Math.min(64, Math.max(6, Math.round((light ? 15 : 38) * Math.pow(rad / 0.24, 1.5))));
     const turn = rnd() * 6.283;
     for (let j = 0; j < n; j++) {
       const y = 1 - ((j + 0.5) / n) * 1.6 + (rnd() - 0.5) * 0.1;
@@ -309,7 +309,7 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
         l.c[1] + d[1] * l.r[1] * push,
         l.c[2] + d[2] * l.r[2] * push,
       ];
-      const len = rad * (light ? 0.62 : 0.46) * (0.8 + rnd() * 0.5);
+      const len = rad * (light ? 0.5 : 0.34) * (0.8 + rnd() * 0.5);
       const jit = rnd();
       const spin = rnd();
       const skew = (rnd() - 0.5) * 1.1;
@@ -338,7 +338,7 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
       const dir: V3 = [g[0] * ca + side[0] * sa, g[1] * ca + side[1] * sa, g[2] * ca + side[2] * sa];
       const across: V3 = [side[0] * ca - g[0] * sa, side[1] * ca - g[1] * sa, side[2] * ca - g[2] * sa];
       const m = lightAt(p, own[1]) * 0.9 + (push - 0.93) * 1.5 + (jit - 0.5) * 0.34;
-      const w = len * 0.42;
+      const w = len * 0.55;
       s.triNv(
         [
           p[0] - across[0] * w - dir[0] * len * 0.4,
@@ -351,9 +351,9 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
           p[2] + across[2] * w - dir[2] * len * 0.4,
         ],
         [
-          p[0] + dir[0] * len * 0.6 + own[0] * len * 0.3,
-          p[1] + dir[1] * len * 0.6 + own[1] * len * 0.3,
-          p[2] + dir[2] * len * 0.6 + own[2] * len * 0.3,
+          p[0] + dir[0] * len * 0.6 + own[0] * len * 0.2,
+          p[1] + dir[1] * len * 0.6 + own[1] * len * 0.2,
+          p[2] + dir[2] * len * 0.6 + own[2] * len * 0.2,
         ],
         nn,
         nn,

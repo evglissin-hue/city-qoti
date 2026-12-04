@@ -88,8 +88,8 @@ export const bush: Kit = {
     // over a core; it shrinks with the season (`params.thin`) and is a tangle of bare stems in winter.
     const lobes = [
       { c: [0, 0.16, 0] as V3, r: [0.2, 0.15, 0.19] as V3 },
-      { c: [0.14, 0.115, 0.06] as V3, r: [0.14, 0.1, 0.14] as V3 },
-      { c: [-0.13, 0.115, -0.05] as V3, r: [0.13, 0.1, 0.13] as V3 },
+      { c: [0.14, 0.095, 0.06] as V3, r: [0.14, 0.1, 0.14] as V3 },
+      { c: [-0.13, 0.095, -0.05] as V3, r: [0.13, 0.1, 0.13] as V3 },
     ];
     const flowering = rnd() < 0.6;
     const dot = rnd() < 0.5 ? 0xf1e6f0 : 0xd8556b;

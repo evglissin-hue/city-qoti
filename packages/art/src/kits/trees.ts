@@ -227,7 +227,7 @@ export class TreeBuilder {
   }
 
   /** P5B: leaf cards: each one's first vertex and half width (the `card` attribute, `build`). */
-  private readonly carded: [number, number][] = [];
+  private readonly carded: [number, number, number][] = [];
 
   /**
    * P5B: a crown of clump foliage (`crown.ts`): a dark core in each clump under leaf cards. `thin`
@@ -243,14 +243,14 @@ export class TreeBuilder {
     for (const card of leafCards(c)) {
       if (thin < 1 && card.roll > (keep(card.clump) ? thin : thin * 0.5)) continue;
       const at = this.s.points(card.p, card.n, card.color, 6);
-      this.carded.push([at, card.size]);
+      this.carded.push([at, card.size, 1]);
     }
     return this;
   }
 
   /** P5B: one leaf card (see `leafCrown`): its center, shading normal, color and half width. */
-  card(p: V3, n: V3, hex: number, size: number): this {
-    this.carded.push([this.s.points(p, n, hex, 6), size]);
+  card(p: V3, n: V3, hex: number, size: number, flat = false): this {
+    this.carded.push([this.s.points(p, n, hex, 6), size, flat ? 2 : 1]);
     return this;
   }
 
@@ -506,12 +506,13 @@ export class TreeBuilder {
     for (const [a, b] of this.twigged) dab.fill(3, a, b);
     g.setAttribute('dab', new Float32BufferAttribute(dab, 1));
     // P5B: leaf cards: each corner's offset from the card's center (xy, world units; the crown
-    // material applies it in view space) and its place on the card (zw, -1 to 1). Zero elsewhere.
+    // material applies it in view space) and its place on the card (zw, -1 to 1; -2 to 2 for a card
+    // lying flat on the ground). Zero elsewhere.
     const card = new Float32Array(pos.count * 4);
-    for (const [at, size] of this.carded)
+    for (const [at, size, place] of this.carded)
       for (let i = 0; i < 6; i++) {
         const [u, v] = CARD_CORNERS[i]!;
-        card.set([u * size * scale, v * size * scale, u, v], (at + i) * 4);
+        card.set([u * size * scale, v * size * scale, u * place, v * place], (at + i) * 4);
       }
     g.setAttribute('card', new Float32BufferAttribute(card, 4));
     return g;
@@ -1293,6 +1294,50 @@ export const hedgerow: Kit = {
       22,
       0.03,
     );
+    return t.build(1);
+  },
+};
+
+/**
+ * P5B: the forest floor under one tree: fallen-leaf litter (three or four leaf cards lying flat, in
+ * the browns and olives of last year's leaves; the crown material turns them gold with the tree's
+ * own autumn and snows them over) and two or three small sprays of understory standing in it. All
+ * leaf cards, so it needs the crown material; the forest floor layer scatters it under the canopy.
+ */
+export const forestFloor: Kit = {
+  id: 'forest-floor',
+  kind: 'nature',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 23);
+    const t = new TreeBuilder();
+    t.bake = false;
+    t.s.surface(SURFACE.leaf);
+    const litter = [0x3a4424, 0x444526, 0x354327, 0x49482a];
+    const n = 3 + Math.floor(rnd() * 2);
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * Math.PI * 2;
+      const d = 0.12 + rnd() * 0.34;
+      t.card(
+        [Math.cos(a) * d, 0.02 + i * 0.002, Math.sin(a) * d],
+        [0, 1, 0],
+        vary(litter[Math.floor(rnd() * litter.length)]!, rnd, 0.6),
+        0.2 + rnd() * 0.16,
+        true,
+      );
+    }
+    if (opts?.lod === 'low') return t.build(1);
+    const shoots = 2 + Math.floor(rnd() * 2);
+    for (let i = 0; i < shoots; i++) {
+      const a = rnd() * Math.PI * 2;
+      const d = 0.2 + rnd() * 0.3;
+      const size = 0.07 + rnd() * 0.05;
+      t.card(
+        [Math.cos(a) * d, size * 0.75, Math.sin(a) * d],
+        [Math.cos(a) * 0.3, 1, Math.sin(a) * 0.3],
+        vary(mixHex(palette.oakLeaf, 0x7da04a, rnd() * 0.6), rnd, 0.8),
+        size,
+      );
+    }
     return t.build(1);
   },
 };
