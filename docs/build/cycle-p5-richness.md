@@ -16,16 +16,16 @@ Their screenshots: the top bar at 2000 px wide with an empty middle in both rows
 
 ## The tracks
 
-| Track | What | Model | Branch | Brief |
-|---|---|---|---|---|
-| P5A | The interface, second pass: the top bar's middle, words back on the cards | Opus | `cycle/p5a-interface` | `cycle-p5a-interface.md` |
-| P5B | Trees, second round: near, mid and far | Fable | `cycle/p5b-trees` | `cycle-p5b-trees.md` |
-| P5C | Volume on flat ground, restrained | Fable | `cycle/p5c-ground` | `cycle-p5c-ground.md` |
-| P5D | Sky and light, and the one wind | Opus | `cycle/p5d-sky` | `cycle-p5d-sky.md` |
-| P5E | A living village: doings by the hour, dogs | Opus | `cycle/p5e-village-life` | `cycle-p5e-village-life.md` |
-| P5F | Homes that look lived in | Opus | `cycle/p5f-homes` | `cycle-p5f-homes.md` |
-| P5G | Moments you can see: weddings, babies, harvest supper, first snow | Opus | `cycle/p5g-moments` | `cycle-p5g-moments.md` |
-| P5H | Decor, more of it and earned | Opus | `cycle/p5h-decor` | `cycle-p5h-decor.md` |
+| Track | What | Model | Branch | Brief | Session |
+|---|---|---|---|---|---|
+| P5A | The interface, second pass: the top bar's middle, words back on the cards | Opus | `cycle/p5a-interface` | `cycle-p5a-interface.md` | `session_01PQ4wXfGMYqEr5DG9cqukCG` |
+| P5B | Trees, second round: near, mid and far | Fable | `cycle/p5b-trees` | `cycle-p5b-trees.md` | `session_01PQ4wXbeYSACL4vBERM4VFw` |
+| P5C | Volume on flat ground, restrained | Fable | `cycle/p5c-ground` | `cycle-p5c-ground.md` | `session_01PQ4wXdDJSnMrtoxMtzDsH8` |
+| P5D | Sky and light, and the one wind | Opus | `cycle/p5d-sky` | `cycle-p5d-sky.md` | `session_01PQ4wXdh4YhxEGNBPYeLpkR` |
+| P5E | A living village: doings by the hour, dogs | Opus | `cycle/p5e-village-life` | `cycle-p5e-village-life.md` | `session_01PQ4wXfMbpGx9m9CdkSWKWf` |
+| P5F | Homes that look lived in | Opus | `cycle/p5f-homes` | `cycle-p5f-homes.md` | `session_01PQ4wXcvAJkhM9U3g6d5ZXS` |
+| P5G | Moments you can see: weddings, babies, harvest supper, first snow | Opus | `cycle/p5g-moments` | `cycle-p5g-moments.md` | `session_01PQ4wXc7BZCbC7K4RXdyZaM` |
+| P5H | Decor, more of it and earned | Opus | `cycle/p5h-decor` | `cycle-p5h-decor.md` | `session_01PQ4wXfLvdHAEAvKUAGjQbu` |
 
 The owner's idea 7 (small events and earned decor) runs as two tracks, P5G and P5H.
 
