@@ -13,6 +13,7 @@ import * as Gy from './gardens';
 import * as Gn from './greens';
 import * as G from './goods';
 import * as Gr from './grown';
+import * as Hm from './homes';
 import * as Lm from './lamplight';
 import * as Md from './masterDecor';
 import * as Ms from './masterSign';
@@ -175,17 +176,26 @@ export const kits: readonly Kit[] = [
   Y.yardChairHalf,
   Y.yardChoppingBlock,
   Y.yardClothFrame,
+  Hm.yardDoorLantern,
+  Hm.yardElderBench,
+  Hm.yardHandcart,
   Y.yardLamp,
   Y.yardLoafTray,
   Y.yardNets,
+  Hm.yardPots,
   Y.yardPram,
+  Hm.yardPumpkins,
+  Hm.yardSheaf,
   Y.yardSign,
   Y.yardSillLamp,
   Y.yardSkep,
+  Hm.yardSwingFrame,
+  Hm.yardToys,
   Y.yardWashingLine,
   Y.yardWaterButt,
   Y.yardWheelbarrow,
   Y.yardWoodpile,
+  Hm.yardWreath,
 ];
 
 export const kitById: ReadonlyMap<string, Kit> = new Map(kits.map((k) => [k.id, k]));

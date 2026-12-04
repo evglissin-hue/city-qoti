@@ -15,6 +15,7 @@ import {
   resolveDressing,
   rulesFor,
   SIGN_SIZE,
+  solidAt,
   subjectKey,
   type AnchorPoint,
   type Facade,
@@ -31,6 +32,7 @@ import {
   type DressingSeason,
   type DressingStat,
   type DressingTier,
+  type DressingWeather,
 } from '@qoti/content';
 import { MAP_SIZE, START_HOUR, storageOf, TICKS_PER_DAY, TICKS_PER_HOUR, type BuildingView } from '@qoti/sim';
 import { Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
@@ -43,8 +45,10 @@ import {
   buildingMatrix,
   buildingParams,
   buildingVariantGeometry,
+  homeAge,
   standLevel,
 } from '../kitGeometry';
+import { setHomeShares } from '../homes';
 import type { LightDisc } from '../lightMap';
 import { lampColor } from '../lighting';
 import { lotsFor, yardOf, type ScreenLots, type YardRect } from '../lots';
@@ -107,7 +111,11 @@ function householdOf(mirror: Mirror, buildingId: number) {
  * both seats' Mirrors. Never a seat's own state, never `custom` or anything one seat set alone.
  * `place` is left out (R2's places are not on `main`: a gap until R2X).
  */
-export function dressingSubject(mirror: Mirror, b: BuildingView): DressingSubject {
+export function dressingSubject(
+  mirror: Mirror,
+  b: BuildingView,
+  weather: DressingWeather = 'dry',
+): DressingSubject {
   const def = drawDef(b.def);
   const season = seasonOf(mirror);
   let kind: DressingSubject['kind'] = null;
@@ -123,17 +131,25 @@ export function dressingSubject(mirror: Mirror, b: BuildingView): DressingSubjec
   const tier: DressingTier | undefined = h?.tier;
   const members = h?.members.length ?? 0;
   let births = 0;
+  // P5F: who lives here, for the household's signs (toys, a swing, a bench by the wall).
+  let children = 0;
+  let elders = 0;
   if (h) {
     const today = absoluteDay(mirror);
     for (const id of h.members) {
       const r = mirror.residents.get(id);
       if (r && r.stage === 'child' && r.bornDay !== undefined && today - r.bornDay < BIRTH_DAYS) births++;
+      if (r?.stage === 'child') children++;
+      if (r?.stage === 'elder') elders++;
     }
   }
   const capacity = def?.storage ? storageOf(b) : 0;
   const fill = capacity > 0 ? Math.min(100, Math.max(0, Math.round((sum(b.rt?.store) / capacity) * 100))) : 0;
   const stats: Partial<Record<DressingStat, number>> = {
+    age: kind === 'home' ? homeAge(b) : 0,
     births,
+    children,
+    elders,
     cloth: tier ? TIER_ORDER[tier] : 0,
     fill,
     firewood: season === 'autumn' || season === 'winter' ? members * 2 : members,
@@ -152,6 +168,9 @@ export function dressingSubject(mirror: Mirror, b: BuildingView): DressingSubjec
     season,
     // R3X: a master works here (the sim sets it while `Building.masterId` is set): the sign rule reads it.
     ...(b.master ? { master: true } : {}),
+    // P5F: the weather at a home's door (only homes have rules that read it, so a shower re-dresses
+    // only them).
+    ...(kind === 'home' && weather === 'wet' ? { weather } : {}),
     stats,
   };
 }
@@ -211,6 +230,32 @@ export function decorTilesOf(mirror: Mirror): Set<number> {
   const out = new Set<number>();
   for (const d of mirror.decor?.values() ?? [])
     out.add(Math.floor(fpToWorld(d.fz)) * MAP_SIZE + Math.floor(fpToWorld(d.fx)));
+  return out;
+}
+
+/** P5F: decor positions (world), by the tile they stand on, for keeping yard pieces off them. */
+export function decorPointsOf(mirror: Mirror): Map<number, [number, number][]> {
+  const out = new Map<number, [number, number][]>();
+  for (const d of mirror.decor?.values() ?? []) {
+    const x = fpToWorld(d.fx);
+    const z = fpToWorld(d.fz);
+    const i = Math.floor(z) * MAP_SIZE + Math.floor(x);
+    let list = out.get(i);
+    if (!list) out.set(i, (list = []));
+    list.push([x, z]);
+  }
+  return out;
+}
+
+/** P5F: the decor standing on a yard (world tiles) and the tiles round it. */
+export function decorOn(at: ReadonlyMap<number, [number, number][]>, yard: YardRect): [number, number][] {
+  const out: [number, number][] = [];
+  if (at.size === 0) return out;
+  for (let z = Math.floor(yard.z) - 1; z <= Math.ceil(yard.z + yard.d); z++)
+    for (let x = Math.floor(yard.x) - 1; x <= Math.ceil(yard.x + yard.w); x++) {
+      if (x < 0 || z < 0 || x >= MAP_SIZE || z >= MAP_SIZE) continue;
+      for (const p of at.get(z * MAP_SIZE + x) ?? []) out.push(p);
+    }
   return out;
 }
 
@@ -334,6 +379,13 @@ function variantOf(p: Placement): number {
 function geoKey(p: Placement): string {
   return `${p.kit}|${JSON.stringify(p.params ?? null)}|${variantOf(p)}`;
 }
+
+/** P5F: decor in a yard, as an obstacle: a planter's or a bench's footprint, knee high and more. */
+const DECOR_STAND: Placement = { rule: 'decor', kit: 'decor', at: [0, 0, 0], yaw: 0, scale: 1, seed: 0 };
+const DECOR_BOUNDS: PieceBounds = { x0: -0.28, z0: -0.28, x1: 0.28, z1: 0.28, height: 1.2 };
+
+/** P5F: how high a wreath's foot hangs on a door (kit-local tiles above the ground). */
+const WREATH_Y = 0.3;
 
 /** How far out past the plot's front edge a doorstep sign stands (within `FRONT_OVERHANG`). */
 const SIGN_OUT = 0.08;
@@ -509,6 +561,22 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
     return null;
   }
 
+  /**
+   * P5F: a wreath hangs on the door itself: straight back from the door anchor to the first thing
+   * standing at a wreath's height (the door leaf), at the height of a hand. Null when the door does
+   * not face the street or nothing stands behind it within a tile.
+   */
+  function fitWreath(r: Placement, door: AnchorPoint | undefined, mask: Clearance): Placement | null {
+    if (!door || door.facing[0] !== 0 || door.facing[1] <= 0) return null;
+    const x = door.at[0];
+    for (let i = 0; i <= 40; i++) {
+      const z = door.at[2] - i / 32;
+      if (solidAt(mask, [x - 0.05, z - 1 / 32, x + 0.05, z], WREATH_Y, WREATH_Y + 0.16))
+        return { ...r, at: [x, WREATH_Y, z + 0.004], yaw: 0, scale: 1 };
+    }
+    return null;
+  }
+
   /** Fits resolved pieces to the walls, the door corridor, the lot and each other, in order. */
   function fitAll(
     b: BuildingView,
@@ -517,6 +585,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
     lot: GroundBox,
     door: AnchorPoint | undefined,
     back?: AnchorRun,
+    decor: readonly (readonly [number, number])[] = [],
   ): Placement[] {
     if (raw.length === 0) return [];
     const extent: GroundBox = [
@@ -526,8 +595,15 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
       Math.max(size[1], lot[3]),
     ];
     const mask = cloneClearance(clearanceFor(b, size, extent));
+    // P5F: decor the players set in the yard (a planter, a bench) stands in the way too.
+    for (const at of decorNear(b, extent, decor)) markPlacement(mask, { ...DECOR_STAND, at }, DECOR_BOUNDS);
     const out: Placement[] = [];
     for (const r of raw) {
+      if (r.kit === 'yard-wreath') {
+        const q = fitWreath(r, door, mask);
+        if (q) out.push(q);
+        continue;
+      }
       // R3X: the master's sign hangs on the wall where the measured facade has room for it; a facade
       // with no wall to hang it on gets it on a post beside the door instead.
       if (r.kit === 'master-sign') {
@@ -596,6 +672,24 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
       if (!q) continue;
       markPlacement(mask, q, info.bounds);
       out.push(q);
+    }
+    return out;
+  }
+
+  /** P5F: decor points (world) as kit-local points on a building's ground (`extent`, kit-local). */
+  function decorNear(
+    b: BuildingView,
+    extent: GroundBox,
+    world: readonly (readonly [number, number])[],
+  ): [number, number, number][] {
+    const out: [number, number, number][] = [];
+    if (world.length === 0) return out;
+    buildingMatrix(b.def, b.x, b.z, b.rot, 0, toLocal).invert();
+    for (const [x, z] of world) {
+      corner.set(x, 0, z).applyMatrix4(toLocal);
+      if (corner.x < extent[0] - 0.4 || corner.x > extent[2] + 0.4) continue;
+      if (corner.z < extent[1] - 0.4 || corner.z > extent[3] + 0.4) continue;
+      out.push([corner.x, 0, corner.z]);
     }
     return out;
   }
@@ -687,22 +781,28 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
     viewDirty = true;
   }
 
+  /** P5F: the weather at the door, from the weather's look (the Mirror's, or a debug pin). */
+  let wet = false;
+
   function rebuild(active: readonly DressingRule[]): boolean {
     if (!ctx) return false;
     const mirror = ctx.mirror;
     let changed = false;
     const seen = new Set<number>();
     const decorTiles = decorTilesOf(mirror);
+    const decorAt = decorPointsOf(mirror);
     const screen = lotsFor(mirror);
     for (const b of mirror.buildings.values()) {
       seen.add(b.id);
-      const subject = dressingSubject(mirror, b);
+      const subject = dressingSubject(mirror, b, wet ? 'wet' : 'dry');
       const def = drawDef(b.def);
       const yard = def ? dressingYard(mirror, decorTiles, b.id, screen) : null;
       const box = yard ? lotBox(b, yard) : undefined;
       const dressed = subject.kind !== null && !!def;
       const level = dressed ? standLevel(mirror, b.def, b.x, b.z, b.rot) : 0;
-      const key = `${subjectKey(subject)}|${box ? box.join(',') : ''}|${dressed ? buildingKey(b, 'high') : ''}`;
+      // P5F: the decor on its ground keeps pieces off it, so it is part of the key.
+      const decorPts = dressed && yard ? decorOn(decorAt, yard) : [];
+      const key = `${subjectKey(subject)}|${box ? box.join(',') : ''}|${dressed ? buildingKey(b, 'high') : ''}|${decorPts.join(';')}`;
       const mkey = `${b.x},${b.z},${b.rot},${level}`;
       const hit = cache.get(b.id);
       if (hit && hit.key === key && hit.mkey === mkey && !reground) continue;
@@ -728,6 +828,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
               box ?? [0, 0, def.size[0], def.size[1]],
               anchors.door,
               anchors.walls?.[1],
+              decorPts,
             );
           }
         }
@@ -862,6 +963,17 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
         lastLevel = level;
         dirty = true;
       }
+      // P5F: boots by the door once it is properly wet, back in once it has dried (a gap between, so
+      // a passing shower's ease never flickers them).
+      const env = ctx.env;
+      if (env) {
+        const w = Math.max(env.wet.value, env.storm.value, env.snowfall.value);
+        const now = wet ? w > 0.2 : w > 0.4;
+        if (now !== wet) {
+          wet = now;
+          dirty = true;
+        }
+      }
       let changed = false;
       if (dirty) {
         dirty = false;
@@ -869,6 +981,8 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
       }
       updateView();
       syncLamps();
+      // P5F: shutters and washing by the hour and the weather (render/homes.ts), on the day shown.
+      if (env && setHomeShares(env, absoluteDay(ctx.mirror), env.shown.season)) changed = true;
       if (fed) {
         fed = false;
         changed = true;

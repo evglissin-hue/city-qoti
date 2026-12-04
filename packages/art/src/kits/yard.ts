@@ -5,6 +5,7 @@
 import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ, panel } from '../shapes';
+import { washingGlow } from '../homeCodes';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
 import { GOOD_COLORS as C } from './goods';
@@ -522,12 +523,15 @@ export const yardCat: Kit = piece('yard-cat', 59, ({ s, rnd, seed }) => {
 
 const WASHING = [0xe9e1cf, 0x7f9bb5, 0xc98a7e, 0xb5c18a, 0xd6a73e, 0xd8cde0, 0x8fa8b5] as const;
 
-export const yardWashingLine: Kit = piece('yard-washing-line', 60, ({ s, rnd, seed }) => {
+export const yardWashingLine: Kit = piece('yard-washing-line', 60, ({ s, rnd, seed, params }) => {
+  // P5F: a household with children hangs out their small things too (`params.small`): a little
+  // shirt and a pair of socks in place of the last shirt.
+  const small = params.small === true;
   const items = [
     { x: -0.3, kind: 0 },
     { x: -0.12, kind: 1 },
-    { x: 0.08, kind: 0 },
-    { x: 0.27, kind: 0 },
+    { x: 0.08, kind: small ? 2 : 0 },
+    { x: 0.27, kind: small ? 3 : 0 },
   ].map((it, i) => ({
     ...it,
     hex: vary(WASHING[(Math.abs(seed) + i * 2) % WASHING.length]!, rnd, 0.6),
@@ -535,6 +539,9 @@ export const yardWashingLine: Kit = piece('yard-washing-line', 60, ({ s, rnd, se
   }));
   const lineY = 0.44;
   const sag = (x: number): number => lineY - 0.025 * (1 - (x / 0.42) * (x / 0.42));
+  // P5F: the washing is out on its days, in fine weather and by day (render/homes.ts): the code
+  // picks which days from the seed, and the wind lifts it from the line.
+  const wash = washingGlow(Math.abs(seed) % 10, lineY);
   s.levels(
     () => {
       s.surface(SURFACE.woodGrain);
@@ -553,6 +560,7 @@ export const yardWashingLine: Kit = piece('yard-washing-line', 60, ({ s, rnd, se
           C.rope,
         );
       s.surface(SURFACE.cloth);
+      s.glow(wash);
       for (const it of items) {
         const t = sag(it.x);
         if (it.kind === 1) {
@@ -567,33 +575,60 @@ export const yardWashingLine: Kit = piece('yard-washing-line', 60, ({ s, rnd, se
           );
           continue;
         }
+        if (it.kind === 3) {
+          // A pair of socks, each a narrow strip with a foot.
+          for (const dx of [-0.025, 0.025]) {
+            panel(
+              s,
+              [it.x + dx - 0.012, t, it.z],
+              [it.x + dx + 0.012, t, it.z],
+              [it.x + dx + 0.012, t - 0.06, it.z],
+              [it.x + dx - 0.012, t - 0.06, it.z],
+              it.hex,
+            );
+            panel(
+              s,
+              [it.x + dx - 0.012, t - 0.06, it.z],
+              [it.x + dx + 0.012, t - 0.06, it.z],
+              [it.x + dx + 0.03, t - 0.08, it.z],
+              [it.x + dx + 0.008, t - 0.085, it.z],
+              it.hex,
+            );
+          }
+          continue;
+        }
+        // A shirt (kind 2: a child's, two thirds the size).
+        const k = it.kind === 2 ? 0.66 : 1;
         panel(
           s,
-          [it.x - 0.045, t, it.z],
-          [it.x + 0.045, t, it.z],
-          [it.x + 0.045, t - 0.15, it.z],
-          [it.x - 0.045, t - 0.15, it.z],
+          [it.x - 0.045 * k, t, it.z],
+          [it.x + 0.045 * k, t, it.z],
+          [it.x + 0.045 * k, t - 0.15 * k, it.z],
+          [it.x - 0.045 * k, t - 0.15 * k, it.z],
           it.hex,
         );
         for (const d of [-1, 1])
           panel(
             s,
-            [it.x + d * 0.045, t, it.z],
-            [it.x + d * 0.045, t - 0.045, it.z],
-            [it.x + d * 0.095, t - 0.1, it.z],
-            [it.x + d * 0.085, t - 0.06, it.z],
+            [it.x + d * 0.045 * k, t, it.z],
+            [it.x + d * 0.045 * k, t - 0.045 * k, it.z],
+            [it.x + d * 0.095 * k, t - 0.1 * k, it.z],
+            [it.x + d * 0.085 * k, t - 0.06 * k, it.z],
             it.hex,
           );
       }
+      s.glow(0);
     },
     () => {
       s.surface(SURFACE.woodGrain);
       for (const x of [-0.42, 0.42])
         farBox(s, x - 0.014, 0, -0.014, x + 0.014, 0.5, 0.014, palette.timber, 'bkt');
       s.surface(SURFACE.cloth);
+      s.glow(wash);
       for (const it of items) {
-        const w = it.kind === 1 ? 0.09 : 0.07;
-        const h = it.kind === 1 ? 0.2 : 0.15;
+        const k = it.kind === 2 ? 0.66 : it.kind === 3 ? 0.5 : 1;
+        const w = (it.kind === 1 ? 0.09 : 0.07) * k;
+        const h = (it.kind === 1 ? 0.2 : 0.15) * k;
         if (it.kind === 1 || it.x < 0.2)
           panel(
             s,
@@ -604,6 +639,7 @@ export const yardWashingLine: Kit = piece('yard-washing-line', 60, ({ s, rnd, se
             it.hex,
           );
       }
+      s.glow(0);
     },
   );
 });

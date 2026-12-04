@@ -315,6 +315,11 @@ export class ShapeBuilder {
     return this;
   }
 
+  /** P5F: the glow the following faces get, so a helper can restore it when done. */
+  get glowNow(): number {
+    return this.glowValue;
+  }
+
   /** Sets the glow written for the following faces (1 for window panes and flames). */
   glow(value: number): this {
     this.glowValue = value;
@@ -1019,7 +1024,7 @@ export class ShapeBuilder {
     const foot = Math.min(0.85, Math.max(0.16, maxY * 0.55));
     const occ = this.occluders;
     for (let v = 0; v < this.n; v++) {
-      if (this.glows[v]! > 0) continue;
+      if (this.glows[v]! > 0 && this.glows[v]! < 5.5) continue;
       const roof = ROOF_SURFACES.has(this.surfaces[v]!);
       const x = this.positions[v * 3]!;
       const y = this.positions[v * 3 + 1]!;
@@ -1052,7 +1057,7 @@ export class ShapeBuilder {
       for (let i = 1; i < n * 3; i += 3) maxY = Math.max(maxY, this.positions[i]!);
       const base = Math.min(0.28, maxY * 0.45);
       for (let v = 0; v < n; v++) {
-        if (this.glows[v]! > 0) continue;
+        if (this.glows[v]! > 0 && this.glows[v]! < 5.5) continue;
         const y = this.positions[v * 3 + 1]!;
         const ny = this.normals[v * 3 + 1]!;
         let k = 0.74 + 0.26 * Math.min(1, Math.max(0, y / base)); // contact darkening at the base

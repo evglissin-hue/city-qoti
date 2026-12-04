@@ -2,9 +2,10 @@
 // windows with shutters and flower boxes; doors (arched, plank, double barn); chimneys; porches;
 // dormers; hanging signs and awnings. Faces are addressed in a local frame (u along the face, y up,
 // o outward from the wall plane) so one part works on any of the four sides.
-import { ShapeBuilder, vary, type V3 } from '../geometry';
+import { mixHex, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ } from '../shapes';
+import { shutterGlow, spotHash } from '../homeCodes';
 import { SURFACE } from '../surface';
 
 import type { KitBuildOptions } from './types';
@@ -649,6 +650,59 @@ export function windowPart(
   lights?.push(facePoint(f, u, y, o + 0.05));
 }
 
+/** P5F: a window's place in the dusk (0 to 1), from where it is on its wall: the same every build. */
+function windowPhase(f: Face, u: number, y: number): number {
+  return spotHash(u, y, f.plane + FACE_DIRS.indexOf(f.dir) * 17.3);
+}
+
+const FACE_DIRS: readonly FaceDir[] = ['x+', 'x-', 'z+', 'z-'];
+
+/**
+ * P5F: a window's shutters swung shut over it: two leaves meeting in the middle, each with half a
+ * diamond cut at the inner edge, so a lit room shows through the diamond and down the seam between
+ * them. From `a` to `b` across and `bot` to `top` up, flat in front of the frame: seven triangles a
+ * leaf, so a shuttered street stays within its budget.
+ */
+function shutLeaves(
+  s: ShapeBuilder,
+  f: Face,
+  a: number,
+  b: number,
+  bot: number,
+  top: number,
+  o: number,
+  hex: number,
+  rails: readonly number[],
+): void {
+  const m = (a + b) / 2;
+  const seam = 0.005;
+  const h = top - bot;
+  // The diamond: in the upper third, a fifth of the window high.
+  const yc = top - h * 0.3;
+  const hh = Math.min(0.035, h * 0.11);
+  const hw = Math.min(0.022, (b - a) * 0.09);
+  const z = o + 0.04;
+  const out = outwardOf(f);
+  for (const side of [-1, 1] as const) {
+    const inner = m + side * seam;
+    const outer = side < 0 ? a : b;
+    const lo = Math.min(inner, outer);
+    const hi = Math.max(inner, outer);
+    // Each leaf a shade off the other, as the open ones' ledges are, so the seam reads.
+    const leaf = rails[side < 0 ? 0 : 1] === undefined ? hex : mixHex(hex, rails[side < 0 ? 0 : 1]!, 0.35);
+    faceQuad(s, f, lo, bot, hi, yc - hh, z, leaf);
+    faceQuad(s, f, lo, yc + hh, hi, top, z, leaf);
+    const tip = inner + side * hw;
+    const p = (uu: number, yy: number): V3 => facePoint(f, uu, yy, z);
+    const tris: [V3, V3, V3][] = [
+      [p(outer, yc - hh), p(inner, yc - hh), p(tip, yc)],
+      [p(tip, yc), p(inner, yc + hh), p(outer, yc + hh)],
+      [p(outer, yc - hh), p(tip, yc), p(outer, yc + hh)],
+    ];
+    for (const [t0, t1, t2] of tris) s.tri(t0, t1, t2, leaf, out);
+  }
+}
+
 function windowNear(
   s: ShapeBuilder,
   f: Face,
@@ -726,6 +780,11 @@ function windowNear(
   if (style.shutter !== null) {
     s.surface(SURFACE.timber);
     const sw = w * 0.42;
+    // P5F: the leaves are drawn open and shut; the world material shows one or the other by the
+    // hour (render/homes.ts), at this window's own phase, so a street closes up a window at a time.
+    const phase = windowPhase(f, u, y);
+    const rails: number[] = [];
+    s.glow(shutterGlow(false, phase));
     for (const [a, b] of [
       [u - w / 2 - fw - sw, u - w / 2 - fw - 0.004],
       [u + w / 2 + fw + 0.004, u + w / 2 + fw + sw],
@@ -733,9 +792,13 @@ function windowNear(
       faceBox(s, f, a, bot, o + 0.005, b, top, o + 0.026, style.shutter);
       // Ledges: two darker rails read as a ledged and braced shutter.
       const rail = vary(style.shutter, rnd, 2);
+      rails.push(rail);
       for (const ry of [bot + h * 0.2, top - h * 0.2])
         faceQuad(s, f, a, ry - 0.012, b, ry + 0.012, o + 0.028, rail);
     }
+    s.glow(shutterGlow(true, phase));
+    shutLeaves(s, f, u - w / 2 - fw, u + w / 2 + fw, bot - 0.004, top + 0.004, o, style.shutter, rails);
+    s.glow(0);
   }
   if (style.box) {
     s.surface(SURFACE.timber);

@@ -615,6 +615,8 @@ describe('roomyLot (V3A)', () => {
 
 // --- V3X: no shop-front piece is unplaceable by size alone ------------------------------------------
 
+const SEASON_IDS = ['spring', 'summer', 'autumn', 'winter'] as const;
+
 describe('dressingLayer, front and door pieces fit every plot they match (V3X)', () => {
   /** Every building (and trade look) a rule can match: def, trade at level 3, a household for a tier. */
   function candidates(rule: DressingRule): { b: BuildingView; households: Partial<HouseholdView>[] }[] {
@@ -643,7 +645,10 @@ describe('dressingLayer, front and door pieces fit every plot they match (V3X)',
                 } as Partial<HouseholdView>,
               ]
             : [];
-        if (matches(rule, dressingSubject(mirrorOf({ buildings: [b], households }), b)))
+        // P5F: a seasonal or a wet-weather rule is asked in its own season and weather.
+        const season = SEASON_IDS.indexOf(rule.who.season?.[0] ?? 'summer') as 0 | 1 | 2 | 3;
+        const weather = rule.who.weather?.[0] ?? 'dry';
+        if (matches(rule, dressingSubject(mirrorOf({ buildings: [b], households, season }), b, weather)))
           out.push({ b, households });
       }
     }
@@ -670,8 +675,10 @@ describe('dressingLayer, front and door pieces fit every plot they match (V3X)',
           const lots = squeezed
             ? [{ id: b.lot, x: b.x, z: b.z, w: def.size[0], d: def.size[1], buildingId: b.id }]
             : undefined;
-          const world: World = { buildings: [b], households, ...(lots ? { lots } : {}) };
-          const { layer, mirror } = setup(world, [sure]);
+          const season = SEASON_IDS.indexOf(rule.who.season?.[0] ?? 'summer') as 0 | 1 | 2 | 3;
+          const world: World = { buildings: [b], households, season, ...(lots ? { lots } : {}) };
+          const { layer, mirror, env } = setup(world, [sure]);
+          if (rule.who.weather?.includes('wet')) env.wet.value = 1;
           if (squeezed) {
             (mirror as { occupant: (x: number, z: number) => number }).occupant = (x, z) =>
               x < b.x || x >= b.x + def.size[0] || z < b.z || z >= b.z + def.size[1] ? 1 : 0;
