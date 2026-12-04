@@ -4,7 +4,7 @@
 // audio. Sound reads the Mirror and never touches the sim.
 import type { Mirror, MirrorChange } from '../state/mirror';
 import type { AudioApi, SoundCueId } from './api';
-import { crowdReach, mixAmbience, type EmitterLevel } from './ambience';
+import { MAX_VOICES, crowdReach, mixAmbience, type EmitterLevel } from './ambience';
 import { SoundBank } from './bank';
 import { CUE_GAP, CueLimiter } from './cues/limiter';
 import { cueForCommand, cueScene, cuesFor, type CueScene } from './cues/index';
@@ -13,6 +13,7 @@ import { setFestivalBeat } from '../render/festivalDance';
 import { festivalSite } from '../render/festivalSite';
 import type { MusicContext } from './director';
 import { buildAmbienceHighpass, buildMasterChain, buildMusicEq, buildReverb } from './mixbus';
+import { LoopLoader, LoopVoice, MusicianDirector, candidates, gainAt, loopTracks } from './musicians';
 import { MusicPlayer } from './music';
 import { Sampler } from './sampler';
 import { sampleScene } from './scene';
@@ -135,6 +136,11 @@ export class AudioEngine implements AudioApi {
   private readonly limiter = new CueLimiter();
   private readonly ambience = new Map<AmbienceId, AmbienceVoice>();
   private levels: EmitterLevel[] = [];
+  /** M1: the town's musicians (musicians.ts), played in the soundtrack's quiet gaps. */
+  private readonly loops: LoopLoader;
+  private readonly musicians = new MusicianDirector();
+  private readonly loopVoices = new Map<string, LoopVoice>();
+  private readonly loopTracks = loopTracks();
   private settings: AudioSettings;
   private source: AudioSource | null = null;
   private scene: CueScene | null = null;
@@ -196,6 +202,7 @@ export class AudioEngine implements AudioApi {
       new Sampler(ctx),
       this.crowdBus,
     );
+    this.loops = new LoopLoader(ctx);
     this.apply(settings, true);
     // Cues are short; render them all up front so the first click already has its sound.
     for (const id of Object.keys(CUE_GAP) as SoundCueId[]) this.bank.want({ kind: 'cue', id });
@@ -225,6 +232,8 @@ export class AudioEngine implements AudioApi {
     for (const fn of this.cleanup.splice(0)) fn();
     this.music.stop();
     for (const id of [...this.ambience.keys()]) this.dropVoice(id);
+    for (const v of this.loopVoices.values()) v.stop();
+    this.loopVoices.clear();
     this.bank.dispose();
     this.source = null;
   }
@@ -374,7 +383,7 @@ export class AudioEngine implements AudioApi {
     if (now - this.lastMix >= AMBIENCE_EVERY) {
       this.lastMix = now;
       // A night belongs to the day it began on, so after midnight it is still yesterday's.
-      this.mix(hour, clock.season, hour < 12 ? clock.day - 1 : clock.day);
+      this.mix(hour, clock.season, hour < 12 ? clock.day - 1 : clock.day, ctx.rank);
     }
     this.track(t0);
   }
@@ -403,7 +412,7 @@ export class AudioEngine implements AudioApi {
     }
   }
 
-  private mix(hour: number, season: number, night: number): void {
+  private mix(hour: number, season: number, night: number, rank: number): void {
     const m = this.source!.mirror;
     const look = this.source!.look();
     const f =
@@ -420,8 +429,34 @@ export class AudioEngine implements AudioApi {
       this.ctx.currentTime,
       0.3,
     );
-    const scene = sampleScene(m.layers, m.buildings.values(), f.x, f.z, f.distance);
+    const scene = sampleScene(
+      m.layers,
+      m.buildings.values(),
+      f.x,
+      f.z,
+      f.distance,
+      undefined,
+      m.patterns.values(),
+    );
+    const now = this.ctx.currentTime;
+    // M1: the town's musicians, only while the soundtrack rests and never under the festival's band.
+    const heardFrom = candidates(
+      scene,
+      { hour, season, festival: fest?.live ?? false, zoom: f.distance, yaw: f.yaw, rank },
+      this.loopTracks,
+      (t) => !this.loops.failed(t),
+    );
+    for (const c of heardFrom) this.loops.want(c.track);
+    const players = this.musicians.step(
+      now,
+      this.music.quietUntil(),
+      heardFrom,
+      fest?.live ?? false,
+      (t) => this.loops.get(t) !== undefined,
+    );
+    this.playMusicians(players.voices, now);
     this.levels = mixAmbience(scene, {
+      tavernMusic: players.tavernMusic,
       hour,
       season,
       weather: weather?.today ?? 'clear',
@@ -432,8 +467,7 @@ export class AudioEngine implements AudioApi {
       zoom: f.distance,
       yaw: f.yaw,
       night,
-    });
-    const now = this.ctx.currentTime;
+    }).slice(0, Math.max(0, MAX_VOICES - this.loopVoices.size));
     const heard = new Set<AmbienceId>();
     for (const lv of this.levels) {
       heard.add(lv.id);
@@ -456,6 +490,31 @@ export class AudioEngine implements AudioApi {
       if (this.nextThunder > 0) this.cue('thunder');
       this.nextThunder = now + 25 + Math.random() * 45;
     }
+  }
+
+  /** Sets each musician's voice to where its fade will be by the next mix; voices that are done go. */
+  private playMusicians(voices: ReturnType<MusicianDirector['step']>['voices'], now: number): void {
+    const keep = new Set<string>();
+    for (const v of voices) {
+      keep.add(v.track.id);
+      let lv = this.loopVoices.get(v.track.id);
+      if (!lv) {
+        const buffer = this.loops.get(v.track);
+        if (!buffer) continue;
+        lv = new LoopVoice(this.ctx, v.track, buffer, this.buses.ambience, this.seed + this.loopVoices.size);
+        this.loopVoices.set(v.track.id, lv);
+      }
+      lv.pump(now);
+      // A fade that ends inside this step ends on time: the ramp stops at the gap's end.
+      const at = v.until > now && v.until < now + AMBIENCE_EVERY ? v.until : now + AMBIENCE_EVERY;
+      lv.set(gainAt(v, at), v.pan, now, at);
+    }
+    for (const [id, lv] of this.loopVoices) {
+      if (keep.has(id)) continue;
+      lv.stop();
+      this.loopVoices.delete(id);
+    }
+    this.loops.trim(keep);
   }
 
   /** Starts a looping voice, silent, once its loop is rendered (it is asked for until then). */
