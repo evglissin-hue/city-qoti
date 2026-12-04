@@ -8,6 +8,7 @@ import { MOOD_WORD } from '../hamlet';
 import { gapSpot } from '../gaps';
 import { Glyph } from '../icons';
 import { toggleBook } from '../panels';
+import { festivalChipText } from '../seasons';
 import { FestivalChip, RenownChip } from '../SeasonChips';
 import { zoneInk } from '../village';
 import { FAMILY_ICON } from './families';
@@ -23,13 +24,17 @@ import {
   materialReadings,
   winterReading,
   type ChipReading,
+  type Trend,
 } from './strip';
 
 function DemandBars({ session }: { session: Session }) {
   const demand = session.mirror.demand.value;
   if (!demand) return null;
   return (
-    <div class="demand-bars" role="group" aria-label="What the town wants grown">
+    <div class="demand-bars" role="group" aria-label="What the town wants zoned">
+      <span class="demand-label" aria-hidden="true">
+        Wanted
+      </span>
       {DEMAND_KINDS.map((kind, i) => {
         const bar = demand.bars[i];
         if (!bar) return null;
@@ -97,6 +102,16 @@ function FolkChip({ session }: { session: Session }) {
   );
 }
 
+/** P5A: a tiny up or down mark beside a figure; nothing when steady or unknown. */
+function TrendMark({ t }: { t: Trend }) {
+  if (t !== 'up' && t !== 'down') return null;
+  return (
+    <svg class={`trend-mark ${t}`} viewBox="0 0 8 8" aria-hidden="true">
+      <path d={t === 'up' ? 'M4 1.2 L7 5.8 H1 Z' : 'M4 6.8 L7 2.2 H1 Z'} />
+    </svg>
+  );
+}
+
 function CoverBar({ r }: { r: Pick<ChipReading, 'fill' | 'reserveAt' | 'markAt'> }) {
   return (
     <span class="cover-bar" aria-hidden="true">
@@ -143,6 +158,7 @@ function BalanceChips({ session }: { session: Session }) {
           </span>
           <span class="chip-figures">
             <span class={`chip-amount ${r.empty ? 'warm' : ''}`}>{r.amount}</span>
+            <TrendMark t={r.trend} />
             {r.cover && <span class={`chip-second cover-days ${r.coverWarm ? 'warm' : ''}`}>{r.cover}</span>}
           </span>
           <CoverBar r={r} />
@@ -225,6 +241,10 @@ export function HearthStrip({ session }: { session: Session }) {
   const evening = eveningReading(m.town.value?.evenings);
   const gaps = m.gaps.value?.open;
   const gapsRead = gapsReading(gaps);
+  const festival = festivalChipText(m.festival.value, m.tick.value);
+  const renown = m.renown.value;
+  // P5A: each chip is a label over its figure, as the Ledger's are, so the two rows read alike and
+  // the bar keeps one height whichever lens is up.
   return (
     <div class="lens-strip hearth-strip" data-testid="hearth-strip">
       <button
@@ -239,7 +259,12 @@ export function HearthStrip({ session }: { session: Session }) {
         onClick={() => toggleBook(session, 'people')}
       >
         <span class={`mood-dot band-${band}`} aria-hidden="true" />
-        <span>{folk ? MOOD_WORD[band as MoodBand] : 'Nobody yet'}</span>
+        <span class="chip-stack">
+          <span class="chip-label">Mood</span>
+          <span class="chip-figures">
+            <span class="chip-amount">{folk ? MOOD_WORD[band as MoodBand] : 'Nobody yet'}</span>
+          </span>
+        </span>
       </button>
       <button
         type="button"
@@ -249,14 +274,19 @@ export function HearthStrip({ session }: { session: Session }) {
         onClick={() => toggleBook(session, 'wishes')}
       >
         <Glyph id="wishes" />
-        {wishes > 0 ? (
-          <>
-            <span>{wishes}</span>
-            <span class="strip-word">{wishes === 1 ? 'wish' : 'wishes'}</span>
-          </>
-        ) : (
-          <span class="strip-word">no wishes waiting</span>
-        )}
+        <span class="chip-stack">
+          <span class="chip-label">Wishes</span>
+          <span class="chip-figures">
+            {wishes > 0 ? (
+              <>
+                <span class="chip-amount">{wishes}</span>
+                <span class="chip-second strip-word">waiting</span>
+              </>
+            ) : (
+              <span class="chip-second strip-word">none waiting</span>
+            )}
+          </span>
+        </span>
       </button>
       {evening && (
         <button
@@ -267,9 +297,14 @@ export function HearthStrip({ session }: { session: Session }) {
           onClick={() => toggleBook(session, 'chronicle')}
         >
           <Glyph id="lantern" />
-          <span>{evening.out}</span>
-          <span class="strip-word">{evening.word}</span>
-          <CoverBar r={{ fill: evening.fill, reserveAt: null, markAt: null }} />
+          <span class="chip-stack">
+            <span class="chip-label">Evenings</span>
+            <span class="chip-figures">
+              <span class="chip-amount">{evening.out}</span>
+              <span class="chip-second strip-word">{evening.word}</span>
+            </span>
+            <CoverBar r={{ fill: evening.fill, reserveAt: null, markAt: null }} />
+          </span>
         </button>
       )}
       {gapsRead && gaps && (
@@ -284,12 +319,27 @@ export function HearthStrip({ session }: { session: Session }) {
           }}
         >
           <Glyph id="note" />
-          <span>{gapsRead.label}</span>
+          <span class="chip-stack">
+            <span class="chip-label">Gaps</span>
+            <span class="chip-figures">
+              <span class="chip-amount">{gapsRead.label}</span>
+            </span>
+          </span>
         </button>
       )}
       <span class="strip-end">
-        <FestivalChip session={session} />
-        <RenownChip session={session} />
+        {festival && (
+          <span class="strip-labeled">
+            <span class="chip-label">Festival</span>
+            <FestivalChip session={session} />
+          </span>
+        )}
+        {renown && (
+          <span class="strip-labeled">
+            <span class="chip-label">Renown</span>
+            <RenownChip session={session} />
+          </span>
+        )}
       </span>
     </div>
   );

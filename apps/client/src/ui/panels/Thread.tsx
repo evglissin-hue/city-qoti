@@ -83,13 +83,35 @@ function refGlyph(session: Session, ref: string): string {
     return kindGlyph(b ? content.buildingById.get(b.def) : undefined, b?.trade);
   }
   if (kind === 'resident') return 'person';
-  return 'hearth';
+  return 'lantern';
 }
 
 /** "14" from "drunk by 14 folk": the first count of people in the sentence, or null. */
 export function folkCount(text: string): number | null {
   const m = text.match(/\b(\d[\d,]*)\s+(?:folk|households|residents|people)\b/);
   return m ? Number(m[1]!.replace(/,/g, '')) : null;
+}
+
+/**
+ * P5A: the strip names its ends in words: "From the orchard, to the Hale home" or "To 14 folk". The
+ * subject's own stop tells the direction: first means outgoing, last means incoming. Null when the
+ * line has no other stop to name.
+ */
+export function threadEnds(
+  self: string | null,
+  refs: readonly { ref: string; name: string }[],
+  folk: number | null,
+): string | null {
+  const at = self === null ? -1 : refs.findIndex((r) => r.ref === self);
+  const others = refs.filter((r, i) => i !== at && r.name);
+  const to = folk !== null ? `${folk} folk` : null;
+  if (others.length === 0) return to ? `To ${to}` : null;
+  const first = others[0]!.name;
+  const last = others[others.length - 1]!.name;
+  if (at === 0) return `To ${to ?? last}`;
+  if (at === refs.length - 1 && at > 0) return `From ${first}`;
+  if (others.length === 1) return to ? `From ${first}, to ${to}` : `With ${first}`;
+  return `From ${first}, to ${to ?? last}`;
 }
 
 export function Thread({
@@ -128,6 +150,9 @@ export function Thread({
     else session.ui.selection.value = { kind: 'place', id: ref };
   };
   const folk = folkCount(view.text);
+  const self =
+    subject.kind === 'building' || subject.kind === 'resident' ? `${subject.kind}:${subject.id}` : null;
+  const ends = threadEnds(self, view.refs, folk);
   return (
     <div
       class="thread thread-strip"
@@ -140,6 +165,11 @@ export function Thread({
       <Tip text={view.text} focusable class="row-glyph">
         <Glyph id="thread" />
       </Tip>
+      {ends && (
+        <span class="thread-ends" data-testid="thread-ends">
+          {ends}
+        </span>
+      )}
       <span class="thread-chips">
         {view.refs.map((r, i) => (
           <span key={`${r.ref}:${i}`} class="thread-stop">

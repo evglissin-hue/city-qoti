@@ -73,7 +73,32 @@ export interface ChipReading {
   easy: boolean;
   /** One entry per flavor, true when on offer. */
   pips: boolean[];
+  /** P5A: which way the cover went over the last day, or null with too little history. */
+  trend: Trend;
   title: string;
+}
+
+export type Trend = 'up' | 'down' | 'flat' | null;
+
+/**
+ * P5A: the trend mark: yesterday's closing days of cover against the day before's. A move under a
+ * tenth (or under half a day) is flat, so a steady store does not flicker an arrow.
+ */
+export function coverTrend(history: readonly number[]): Trend {
+  if (history.length < 2) return null;
+  const now = history[history.length - 1]!;
+  const before = history[history.length - 2]!;
+  const delta = now - before;
+  if (Math.abs(delta) < 50 || Math.abs(delta) < Math.abs(before) * 0.1) return 'flat';
+  return delta > 0 ? 'up' : 'down';
+}
+
+/** The trend in words, for the chip's hover. */
+export function trendWords(t: Trend): string {
+  if (t === 'up') return 'Up on the day before.';
+  if (t === 'down') return 'Down on the day before.';
+  if (t === 'flat') return 'Steady on the day before.';
+  return '';
 }
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -114,7 +139,10 @@ export function chipReading(line: BalanceLine): ChipReading {
         : ''
     }.`,
     carrierSentence(line),
-  ].join(' ');
+    trendWords(coverTrend(line.history)),
+  ]
+    .filter(Boolean)
+    .join(' ');
   const empty = line.stock <= 0;
   const number = coverNumber(line);
   return {
@@ -124,6 +152,7 @@ export function chipReading(line: BalanceLine): ChipReading {
     cover: empty ? null : `${number} ${number === '1' ? 'day' : 'days'}`,
     coverWarm: !empty && days < 2,
     pips: line.flavors.map((f) => f.onOffer),
+    trend: coverTrend(line.history),
     markAt: line.mark === null ? null : clamp01(line.mark / COVER_FULL_DAYS),
     fill: clamp01(days / COVER_FULL_DAYS),
     reserveAt: clamp01(line.reserve / COVER_FULL_DAYS),

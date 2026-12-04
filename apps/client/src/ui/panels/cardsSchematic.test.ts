@@ -8,8 +8,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockBuildings } from '../mocks/hamlet';
 import { mockSession, mockView } from '../mocks/session';
 import { mount, type Mounted } from '../test/dom';
-import { statusWords } from '../hamlet';
-import { chipTone, chipWords, kindGlyph } from './cardWords';
+import { STATUS_WORDS, statusWords } from '../hamlet';
+import { CHIP_MAX_WORDS, chipTone, chipWords, kindGlyph } from './cardWords';
 import { doingLine, kindWord } from './buildingWords';
 import { InspectorPanel } from './Inspector';
 import { Tip } from './parts';
@@ -82,20 +82,24 @@ describe('every building keeps its words reachable', () => {
 });
 
 describe('the schematic parts', () => {
-  it('shortens a status sentence to at most three words and keeps the sentence', () => {
+  it('says a status as a short clause, the state and why, and keeps the sentence', () => {
     for (const [sentence, short] of [
-      ['Waiting for inputs', 'Needs inputs'],
-      ['Nobody works here yet', 'No hands'],
-      ['Resting: no grain; the carrier brings some at ten', 'Needs grain'],
-      ['Resting: the shelves are full', 'Shelves full'],
+      ['Waiting for inputs', 'Waiting for supplies'],
+      ['Nobody works here yet', 'Nobody works here yet'],
+      ['Resting: no grain; the carrier brings some at ten', 'Resting: no grain'],
+      ['Resting: no fruit, and the carrier may not bring it', 'Resting: no fruit'],
+      ['Resting: the shelves are full', 'Resting: the shelves are full'],
+      ['Waiting at the edge of an evening street until 21:00', 'Waiting till 21:00'],
+      ['No road at the door. No porters yet.', 'No road at the door'],
       ['Humming along.', 'Humming along'],
     ] as const)
       expect(chipWords(sentence)).toBe(short);
-    for (const [bit, sentence] of [
-      [1, 'Nobody works here yet'],
-      [2, 'Waiting for inputs'],
-    ] as const)
-      expect(chipWords(sentence).split(/\s+/).length, `${bit}`).toBeLessThanOrEqual(3);
+    // Every status the bits can raise reads whole, and no chip runs past its limit.
+    for (const [, sentence] of STATUS_WORDS)
+      expect(chipWords(sentence).split(/\s+/).length, sentence).toBeLessThanOrEqual(CHIP_MAX_WORDS);
+    expect(chipWords('One two three four five six seven eight nine')).toBe(
+      'One two three four five six\u2026',
+    );
     expect(chipTone('Paused', true)).toBe('quiet');
     expect(chipTone('Waiting for inputs', true)).toBe('trouble');
     expect(chipTone('Humming along.', false)).toBe('ok');

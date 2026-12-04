@@ -314,11 +314,14 @@ export function GlyphButton({
   pressed,
   danger,
   disabled,
+  word,
 }: {
   glyph: string;
   label: string;
   onClick: () => void;
   testid?: string;
+  /** P5A: a short word shown beside the glyph, where the card has room. */
+  word?: string;
   /** Makes it a switch (`aria-checked`), lit when true. */
   pressed?: boolean;
   danger?: boolean;
@@ -329,7 +332,7 @@ export function GlyphButton({
     <Tip text={label}>
       <button
         type="button"
-        class={`glyph-button ${pressed ? 'on' : ''} ${danger ? 'danger' : ''}`}
+        class={`glyph-button ${pressed ? 'on' : ''} ${danger ? 'danger' : ''} ${word ? 'worded' : ''}`}
         role={sw ? 'switch' : undefined}
         aria-checked={sw ? pressed : undefined}
         aria-label={label}
@@ -338,6 +341,7 @@ export function GlyphButton({
         onClick={onClick}
       >
         <Glyph id={glyph} />
+        {word && <span class="button-word">{word}</span>}
       </button>
     </Tip>
   );
@@ -373,25 +377,32 @@ export function StatusChip({
   );
 }
 
-/** A glyph, a shape and a number: the card's row. Its words are the glyph's tooltip. */
+/**
+ * A glyph, two or three words, then the shape and the number: the card's row (P5A put the words
+ * back: a glyph alone was a riddle). The longer sentence is the glyph's tooltip.
+ */
 export function GlyphRow({
   glyph,
+  label,
   tip,
   children,
   testid,
   class: cls,
 }: {
   glyph: string;
+  /** P5A: the row's two or three words ("Workers", "This batch", "In store"). */
+  label?: ComponentChildren;
   tip?: ComponentChildren;
   children: ComponentChildren;
   testid?: string;
   class?: string;
 }) {
   return (
-    <div class={`glyph-row ${cls ?? ''}`} data-testid={testid}>
+    <div class={`glyph-row ${label ? 'labeled' : ''} ${cls ?? ''}`} data-testid={testid}>
       <Tip text={tip} focusable class="row-glyph">
         <Glyph id={glyph} />
       </Tip>
+      {label && <span class="row-label">{label}</span>}
       <div class="row-body">{children}</div>
     </div>
   );
@@ -422,10 +433,15 @@ export function MiniBar({
   );
 }
 
-/** "366 / 2,160": a count against its room, tabular. */
-export function Count({ n, of }: { n: number; of?: number }) {
+/** "366 of 2,160": a count against its room, tabular, with an optional word after ("days"). */
+export function Count({ n, of, unit }: { n: number; of?: number; unit?: string }) {
   const f = (v: number) => Math.round(v).toLocaleString('en-US');
-  return <b class="count">{of === undefined ? f(n) : `${f(n)} / ${f(of)}`}</b>;
+  return (
+    <b class="count">
+      {of === undefined ? f(n) : `${f(n)} of ${f(of)}`}
+      {unit && <span class="count-unit"> {unit}</span>}
+    </b>
+  );
 }
 
 /** Level pips: `on` filled out of `max`. Its words are the tooltip. */
@@ -529,25 +545,37 @@ export function Hands({
   tip?: ComponentChildren;
 }) {
   return (
-    <GlyphRow glyph="people" tip={tip} testid="hands-row">
+    <GlyphRow glyph="people" label="Workers" tip={tip} testid="hands-row">
       <HandFigs jobs={jobs} filled={filled} present={present} workers={workers} onOpen={onOpen} />
       <Count n={filled} of={jobs} />
     </GlyphRow>
   );
 }
 
-/** Good chips with their numbers only: the good's icon and a count, its name a tooltip away. */
-export function GoodTally({ items, of }: { items: [string, number][]; of?: Map<string, number> }) {
+/**
+ * Good chips: the good's icon and a count, and (P5A, `named`) the good's name after it, so "2 fruit"
+ * reads without a hover. The name is always the tooltip.
+ */
+export function GoodTally({
+  items,
+  of,
+  named,
+}: {
+  items: [string, number][];
+  of?: Map<string, number>;
+  named?: boolean;
+}) {
   return (
     <span class="good-tally">
       {items.map(([g, q]) => {
         const room = of?.get(g);
         const name = goodName(g).toLowerCase();
         return (
-          <Tip key={g} text={room === undefined ? `${q} ${name}` : `${q}/${room} ${name}`} focusable>
+          <Tip key={g} text={room === undefined ? `${q} ${name}` : `${q} of ${room} ${name}`} focusable>
             <span class={`good-chip compact good-${g}`}>
               <GoodIcon good={g} />
-              <b>{room === undefined ? q : `${q} / ${room}`}</b>
+              <b>{room === undefined ? q : `${q} of ${room}`}</b>
+              {named && <span class="good-name">{name}</span>}
             </span>
           </Tip>
         );

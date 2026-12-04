@@ -13,6 +13,7 @@ const SIZES = [
   { width: 1366, height: 768 },
   { width: 1440, height: 900 },
   { width: 1728, height: 1000 },
+  { width: 2000, height: 1100 },
 ] as const;
 
 interface Problem {
@@ -57,7 +58,7 @@ for (const { width, height } of SIZES) {
           }
           if (!inside(box, barBox)) out.push({ what: label, why: 'sticks out of the top bar' });
           const holder = el.closest(
-            '.goal-pill, .balance-chip, .folk-chip, .demand-bar, .winter-reserve, .strip-chip',
+            '.goal-pill, .balance-chip, .folk-chip, .demand-bar, .winter-reserve, .strip-chip, .sky-dial-button',
           );
           if (holder && holder !== el && !inside(box, holder.getBoundingClientRect())) {
             out.push({ what: label, why: `sticks out of its ${name(holder)}` });
@@ -66,6 +67,33 @@ for (const { width, height } of SIZES) {
         return out;
       });
       expect(problems, `${width}px ${lens}: ${JSON.stringify(problems)}`).toEqual([]);
+
+      // P5A: the sky dial holds the middle of the first row: between the town's stats and the speed,
+      // on one line with them, and near the bar's center whenever the left cluster leaves room.
+      const dial = await page.evaluate(() => {
+        const r = (q: string) => document.querySelector(q)?.getBoundingClientRect() ?? null;
+        return {
+          bar: r('.topbar'),
+          dial: r('[data-testid="clock"]'),
+          stats: r('.topbar-town-stats'),
+          speed: r('.topbar-speed'),
+          menu: r('.topbar-menu'),
+          sun: !!document.querySelector('.dial-sun, .dial-moon'),
+        };
+      });
+      expect(dial.dial && dial.stats && dial.speed && dial.bar && dial.menu).toBeTruthy();
+      expect(dial.sun, 'the dial shows the sun or the moon').toBe(true);
+      expect(dial.dial!.left, 'the dial sits right of the stats').toBeGreaterThanOrEqual(dial.stats!.right);
+      expect(dial.dial!.right, 'the dial sits left of the speed').toBeLessThanOrEqual(dial.speed!.left);
+      expect(
+        Math.abs(dial.dial!.top + dial.dial!.height / 2 - (dial.speed!.top + dial.speed!.height / 2)),
+      ).toBeLessThan(8);
+      const center = dial.dial!.left + dial.dial!.width / 2;
+      const barCenter = dial.bar!.left + dial.bar!.width / 2;
+      const room = (dial.bar!.width - dial.dial!.width) / 2 - (dial.stats!.right - dial.bar!.left);
+      if (room > 60)
+        expect(Math.abs(center - barCenter), `${width}px: the dial is off center`).toBeLessThan(60);
+      await expect(page.getByTestId('weather')).toBeVisible();
 
       // The goal's words are whole: no ellipsis, nothing clipped.
       const words = page.locator('[data-testid="goal-pill"] .goal-words');

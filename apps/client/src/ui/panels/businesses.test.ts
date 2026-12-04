@@ -144,9 +144,9 @@ describe('one status for a business (R1X)', () => {
     session.mirror.businesses.set(baker.id, { ...baker, status: words });
     session.mirror.villageRevision.value++;
     view = await mount(h(BuildingInspector, { session, id: baker.id }));
-    // P4A: the chip says "Needs wool"; the same words are its tooltip.
+    // P5A: the chip says the state and why ("Resting: no wool"); the sentence is its tooltip.
     expect(view.get('building-status').querySelector('[role="tooltip"]')!.textContent).toBe(words);
-    expect(view.get('building-status').textContent).toContain('Needs wool');
+    expect(view.get('building-status').textContent).toContain('Resting: no wool');
     view.unmount();
     view = await mount(h(BusinessesPanel, { session }));
     expect(view.get(`business-${baker.id}`).querySelector('.business-status')!.textContent).toBe(words);
