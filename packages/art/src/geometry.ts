@@ -464,6 +464,40 @@ export class ShapeBuilder {
     return this;
   }
 
+  /**
+   * P5B: `count` vertices at one point, with a shading normal and a color: a leaf card's corners
+   * (`crown.ts`), which the crown material spreads in view space, so the triangles have no area of
+   * their own. Returns the first vertex's index.
+   */
+  points(p: V3, n: V3, hex: number, count: number): number {
+    const v = this.n;
+    if (this.silent) return v;
+    const l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1;
+    let rgb = linearCache.get(hex);
+    if (!rgb) {
+      tmpColor.setHex(hex);
+      rgb = [tmpColor.r, tmpColor.g, tmpColor.b];
+      linearCache.set(hex, rgb);
+    }
+    this.reserve(count);
+    for (let i = 0; i < count; i++) {
+      const o = (v + i) * 3;
+      this.positions[o] = p[0];
+      this.positions[o + 1] = p[1];
+      this.positions[o + 2] = p[2];
+      this.normals[o] = n[0] / l;
+      this.normals[o + 1] = n[1] / l;
+      this.normals[o + 2] = n[2] / l;
+      this.colors[o] = rgb[0];
+      this.colors[o + 1] = rgb[1];
+      this.colors[o + 2] = rgb[2];
+      this.glows[v + i] = this.glowValue;
+      this.surfaces[v + i] = this.surfaceValue;
+    }
+    this.n = v + count;
+    return v;
+  }
+
   tri(a: V3, b: V3, c: V3, hex: number, outward?: V3): this {
     if (this.silent) return this;
     const ux = b[0] - a[0];

@@ -143,6 +143,8 @@ export class ScatterField {
     private readonly material: Material,
     readonly kinds: readonly ScatterKind[],
     private readonly env: WorldEnv,
+    /** P5B: the depth material the sun's shadow pass draws these meshes with (leaf cards). */
+    private readonly depthMaterial?: Material,
   ) {
     this.levels = kinds.map(() => ({ high: { mesh: null, count: 0 }, low: { mesh: null, count: 0 } }));
   }
@@ -244,6 +246,7 @@ export class ScatterField {
       mesh.castShadow = shadows;
       mesh.receiveShadow = true;
       mesh.userData.qotiShadows = shadows;
+      if (this.depthMaterial) mesh.customDepthMaterial = this.depthMaterial;
       mesh.matrixAutoUpdate = false;
       this.scene.add(mesh);
       level.mesh = mesh;

@@ -4,6 +4,7 @@ import {
   Float32BufferAttribute,
   PerspectiveCamera,
   type BufferGeometry,
+  type MeshDepthMaterial,
   type MeshStandardMaterial,
 } from 'three';
 import { ChunkDirt } from '../chunkDirt';
@@ -16,7 +17,7 @@ import {
   type ScatterChunk,
   type ScatterKind,
 } from '../scatter';
-import { createCrownMaterial } from '../treeMaterial';
+import { createCrownDepthMaterial, createCrownMaterial } from '../treeMaterial';
 import { SurfaceTiles, surfaceY } from '../surface';
 import { StepCache, thinStep } from '../thin';
 import type { LayerContext, RenderLayer } from './types';
@@ -232,6 +233,7 @@ export function treesLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let field: ScatterField | null = null;
   let material: MeshStandardMaterial | null = null;
+  let depthMaterial: MeshDepthMaterial | null = null;
   let env: WorldEnv | null = null;
   let tiles: SurfaceTiles | null = null;
   const dirt = new ChunkDirt();
@@ -264,6 +266,7 @@ export function treesLayer(): RenderLayer {
       ctx = c;
       env = c.env ?? createWorldEnv(new PerspectiveCamera());
       material = createCrownMaterial(env);
+      depthMaterial = createCrownDepthMaterial();
       // The renderer sets `env.shown` on its first frame; until then the Mirror's calendar is the
       // best guess (a debug season pin swaps once on that frame).
       const cal = calendar(c.mirror.tick.value);
@@ -272,7 +275,7 @@ export function treesLayer(): RenderLayer {
       caches = made.caches;
       lowCaches = made.lowCaches;
       owned = made.owned;
-      field = new ScatterField(c.scene, material, made.kinds, env);
+      field = new ScatterField(c.scene, material, made.kinds, env, depthMaterial);
       tiles = new SurfaceTiles(c.mirror);
       dirt.markAll();
       // Trees near the start are there for the first frame; the rest stream in nearest first.
@@ -318,6 +321,7 @@ export function treesLayer(): RenderLayer {
       for (const g of owned) g.dispose();
       field?.dispose();
       material?.dispose();
+      depthMaterial?.dispose();
     },
   };
 }

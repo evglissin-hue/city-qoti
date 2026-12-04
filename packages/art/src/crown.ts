@@ -285,3 +285,200 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
     );
   return sh.pts;
 }
+
+// P5B: clump foliage. A crown is a few separate clumps on the tree's boughs, each a small dark core
+// (the shade inside the leaves) under leaf cards: quads the crown material turns to the camera and
+// cuts to a cluster of leaves, lit by a normal that leans from the clump's own surface toward the
+// whole crown's. Cards on a clump's top are light and warm, those underneath cool and deep, so every
+// clump has a lit top and a shaded belly, and the gaps between clumps show the dark cores and the
+// boughs: the value structure of a model-railway tree, with a leafy outline at any angle.
+
+export interface LeafCard {
+  /** The card's center and its shading normal. */
+  p: V3;
+  n: V3;
+  /** Half its width (world units). */
+  size: number;
+  color: number;
+  /** Its place in the thinning order (0 first to stay, 1 first to fall). */
+  roll: number;
+  /** The clump it grows on. */
+  clump: number;
+}
+
+export interface CardCrown {
+  clumps: readonly ClumpSpec[];
+  /** Each clump's own leaf color. */
+  colors: readonly number[];
+  /** The crown's heart and radii (the light it shares). */
+  heart: V3;
+  radii: V3;
+  seed: number;
+  /** Cards on a clump of the mean size, and a card's half width as a share of its clump's radius. */
+  perClump: number;
+  sizeK: number;
+  /** How far a card's normal leans from its clump's surface toward the crown's (0 to 1). */
+  lean?: number;
+  /** How far below a clump's middle cards grow (1: none underneath, 2: all the way round). */
+  wrap?: number;
+}
+
+/** The deep, cool shade inside a crown, and the warm light on top of it. */
+export const LEAF_DEEP = 0x17332b;
+export const LEAF_SUN = 0x9ad45c;
+
+/** A leaf color at a light level (0 in the crown's shade, 0.5 its own color, 1 full sun). */
+export function leafRamp(base: number, m: number): number {
+  // An S curve: the shade and the light pull apart, so a crown reads in three values, not one.
+  const u = Math.min(1, Math.max(0, m));
+  const t = u * u * (3 - 2 * u);
+  return t < 0.5
+    ? mixHex(mixHex(base, LEAF_DEEP, 0.72), base, t * 2)
+    : mixHex(base, mixHex(base, LEAF_SUN, 0.34), (t - 0.5) * 2);
+}
+
+function norm3(x: number, y: number, z: number): V3 {
+  const l = Math.hypot(x, y, z) || 1;
+  return [x / l, y / l, z / l];
+}
+
+/** How a point takes the crown's light: its clump's side (up is lit), its height and how far out. */
+function crownLight(c: CardCrown, p: V3, dirY: number): number {
+  const t = Math.min(1, Math.max(0, (p[1] - (c.heart[1] - c.radii[1])) / (2 * c.radii[1])));
+  const out = Math.min(
+    1,
+    Math.hypot(
+      (p[0] - c.heart[0]) / c.radii[0],
+      (p[1] - c.heart[1]) / c.radii[1],
+      (p[2] - c.heart[2]) / c.radii[2],
+    ),
+  );
+  return 0.6 * (dirY * 0.5 + 0.5) + 0.26 * t + 0.14 * out;
+}
+
+/** The leaf cards of a crown, the same at any thinning (a card's `roll` says when it falls). */
+export function leafCards(c: CardCrown): LeafCard[] {
+  const rnd = seededLocal(c.seed);
+  const cards: LeafCard[] = [];
+  const lean = c.lean ?? 0.3;
+  const wrap = c.wrap ?? 1.7;
+  let mean = 0;
+  for (const cl of c.clumps) mean += (cl.r[0] + cl.r[2]) / 2;
+  mean /= Math.max(1, c.clumps.length);
+  c.clumps.forEach((cl, i) => {
+    const rad = (cl.r[0] + cl.r[2]) / 2;
+    const n = Math.max(3, Math.round(c.perClump * Math.pow(rad / mean, 1.6)));
+    const turn = rnd() * 6.283;
+    for (let j = 0; j < n; j++) {
+      const y = 1 - ((j + 0.5) / n) * wrap + (rnd() - 0.5) * 0.12;
+      const ring = Math.sqrt(Math.max(0, 1 - y * y));
+      const a = turn + j * 2.399963 + (rnd() - 0.5) * 0.4;
+      const d: V3 = [Math.cos(a) * ring, y, Math.sin(a) * ring];
+      const push = 0.8 + rnd() * 0.42;
+      const p: V3 = [
+        cl.c[0] + d[0] * cl.r[0] * push,
+        cl.c[1] + d[1] * cl.r[1] * push,
+        cl.c[2] + d[2] * cl.r[2] * push,
+      ];
+      const size = c.sizeK * rad * (0.82 + rnd() * 0.36);
+      const jitter = rnd();
+      const roll = rnd();
+      // A card buried in a neighbor clump is never seen: skip it (after its rolls, so the rest stay).
+      let buried = false;
+      for (let k = 0; k < c.clumps.length && !buried; k++) {
+        if (k === i) continue;
+        const o = c.clumps[k]!;
+        buried =
+          Math.hypot((p[0] - o.c[0]) / o.r[0], (p[1] - o.c[1]) / o.r[1], (p[2] - o.c[2]) / o.r[2]) < 0.72;
+      }
+      if (buried) continue;
+      const own = norm3(d[0] / cl.r[0], d[1] / cl.r[1], d[2] / cl.r[2]);
+      const whole = norm3(
+        (p[0] - c.heart[0]) / (c.radii[0] * c.radii[0]),
+        (p[1] - c.heart[1]) / (c.radii[1] * c.radii[1]),
+        (p[2] - c.heart[2]) / (c.radii[2] * c.radii[2]),
+      );
+      const nrm = norm3(
+        own[0] * (1 - lean) + whole[0] * lean,
+        own[1] * (1 - lean) + whole[1] * lean + 0.12,
+        own[2] * (1 - lean) + whole[2] * lean,
+      );
+      // Cards standing proud of the clump catch more light than those lying close to its core,
+      // and each card has its own luck with the sun: light, middle and shaded leaves side by side.
+      const m = crownLight(c, p, own[1]) * 0.8 + (push - 1.0) * 0.9 + (jitter - 0.5) * 0.3;
+      cards.push({ p, n: nrm, size, color: leafRamp(c.colors[i]!, m), roll, clump: i });
+    }
+  });
+  return cards;
+}
+
+/**
+ * P5B: a clump's dark core into `s`: a lumpy icosphere (`detail` 0: 20 triangles; -1: an
+ * octahedron, 8, for the far level, where the cards hide its corners) at `k` of the
+ * clump's size, in the shade of its leaf color, a little lighter on top, smooth-shaded with the
+ * crown's light.
+ */
+export function clumpCoreInto(s: ShapeBuilder, c: CardCrown, i: number, k: number, detail: number): void {
+  const cl = c.clumps[i]!;
+  const mesh = detail < 0 ? OCTA : ico(detail);
+  const lean = c.lean ?? 0.3;
+  const pts: V3[] = [];
+  const nrm: V3[] = [];
+  const col: number[] = [];
+  for (const d of mesh.verts) {
+    const m = lumpRadius(d, c.seed * 3 + i * 17, 0.12) * k;
+    const p: V3 = [cl.c[0] + d[0] * cl.r[0] * m, cl.c[1] + d[1] * cl.r[1] * m, cl.c[2] + d[2] * cl.r[2] * m];
+    const own = norm3(d[0] / cl.r[0], d[1] / cl.r[1], d[2] / cl.r[2]);
+    const whole = norm3(
+      (p[0] - c.heart[0]) / (c.radii[0] * c.radii[0]),
+      (p[1] - c.heart[1]) / (c.radii[1] * c.radii[1]),
+      (p[2] - c.heart[2]) / (c.radii[2] * c.radii[2]),
+    );
+    pts.push(p);
+    nrm.push(
+      norm3(
+        own[0] * (1 - lean) + whole[0] * lean,
+        own[1] * (1 - lean) + whole[1] * lean,
+        own[2] * (1 - lean) + whole[2] * lean,
+      ),
+    );
+    // The core is the shade between the leaves: about a third down the ramp from the cards over it.
+    col.push(leafRamp(c.colors[i]!, crownLight(c, p, own[1]) * 0.42 - 0.1));
+  }
+  for (const [a, b, d] of mesh.faces)
+    s.triNv(pts[a]!, pts[b]!, pts[d]!, nrm[a]!, nrm[b]!, nrm[d]!, col[a]!, col[b]!, col[d]!);
+}
+
+/** An octahedron: the far level's clump core. */
+const OCTA: IcoMesh = {
+  verts: [
+    [0, 1, 0],
+    [1, 0, 0],
+    [0, 0, 1],
+    [-1, 0, 0],
+    [0, 0, -1],
+    [0, -1, 0],
+  ],
+  faces: [
+    [0, 2, 1],
+    [0, 3, 2],
+    [0, 4, 3],
+    [0, 1, 4],
+    [5, 1, 2],
+    [5, 2, 3],
+    [5, 3, 4],
+    [5, 4, 1],
+  ],
+};
+
+/** A small seeded stream of its own (mulberry32), so a crown's cards do not disturb the kit's rolls. */
+function seededLocal(seed: number): () => number {
+  let a = (Math.floor(seed) ^ 0x51ed270b) >>> 0;
+  return (): number => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
