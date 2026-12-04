@@ -6,7 +6,14 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { resetFestivalDance, setFestivalFinale, setFestivalForce } from './festivalDance';
 import { festivalPoses } from './festivalPoses';
 import { POSE_ORDER, POSE_PROVIDERS } from './poseProviders';
-import { poseOrder, stagedPose, type PoseFrame, type PoseProvider, type StagedPose } from './poses';
+import {
+  appendExtras,
+  poseOrder,
+  stagedPose,
+  type PoseFrame,
+  type PoseProvider,
+  type StagedPose,
+} from './poses';
 
 function provider(id: string, priority: number, answer: StagedPose | null): PoseProvider {
   return { id, priority, frame: () => true, pose: () => answer };
@@ -14,7 +21,11 @@ function provider(id: string, priority: number, answer: StagedPose | null): Pose
 
 const at = (x: number): StagedPose => ({ x, z: 0, heading: 0, motion: MOTION.talk, phase: 0 });
 const frame = (festival: unknown): PoseFrame =>
-  ({ mirror: { festival: { value: festival } }, now: 3 }) as unknown as PoseFrame;
+  ({
+    mirror: { festival: { value: festival } },
+    now: 3,
+    outdoors: new Set<number>(),
+  }) as unknown as PoseFrame;
 
 afterEach(() => {
   setFestivalFinale(false);
@@ -39,6 +50,46 @@ describe('the pose registry', () => {
     expect(order.map((p) => p.id)).toEqual(['b', 'moments', 'doings']);
     expect(stagedPose(order, 1, 0, 0, frame(null))?.x).toBe(2);
     expect(stagedPose([provider('none', 0, null)], 1, 0, 0, frame(null))).toBeNull();
+  });
+});
+
+describe('extra figures', () => {
+  const STRIDE = 8;
+  const IDLE = 7;
+  const level = (x: number, z: number) => x + z / 4;
+
+  it('appends residents the sim has indoors as standing figures, once each', () => {
+    const frame = new Float32Array([5, 1, 2, 0, 0, 1, 0, 0]);
+    const outdoors = new Set([5]);
+    const scratch = { data: new Float32Array(0) };
+    const out = appendExtras(
+      frame,
+      [
+        { id: 9, x: 10.5, z: 20.25, heading: 1 },
+        { id: 5, x: 3, z: 3, heading: 0 },
+        { id: 9, x: 11, z: 21, heading: 0 },
+      ],
+      outdoors,
+      STRIDE,
+      IDLE,
+      level,
+      scratch,
+    );
+    expect(out.length).toBe(2 * STRIDE);
+    expect([...out.subarray(0, STRIDE)]).toEqual([...frame]);
+    expect([...out.subarray(STRIDE)]).toEqual([9, 10.5, 20.25, 15, 1, IDLE, 0, 0]);
+    expect(outdoors.has(9)).toBe(true);
+  });
+
+  it('returns the frame itself when nothing is added, and reuses its scratch', () => {
+    const frame = new Float32Array([5, 1, 2, 0, 0, 1, 0, 0]);
+    const scratch = { data: new Float32Array(64) };
+    const before = scratch.data;
+    expect(appendExtras(frame, [], new Set([5]), STRIDE, IDLE, level, scratch)).toBe(frame);
+    const only = [{ id: 5, x: 0, z: 0, heading: 0 }];
+    expect(appendExtras(frame, only, new Set([5]), STRIDE, IDLE, level, scratch)).toBe(frame);
+    appendExtras(frame, [{ id: 6, x: 0, z: 0, heading: 0 }], new Set([5]), STRIDE, IDLE, level, scratch);
+    expect(scratch.data).toBe(before);
   });
 });
 

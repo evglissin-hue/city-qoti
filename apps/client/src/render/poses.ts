@@ -25,11 +25,26 @@ export interface StagedPose {
   lean?: number;
 }
 
+/**
+ * A resident the sim has indoors (so not in its agent frame) that a provider draws outdoors this
+ * frame: a doorstep chore, a moment's guests. The agents layer adds them to the frame standing at
+ * (x, z), and the same provider's `pose` stages them. Ids already outdoors are ignored.
+ */
+export interface ExtraFigure {
+  id: number;
+  /** World position (tiles) and facing (radians). */
+  x: number;
+  z: number;
+  heading: number;
+}
+
 /** What every provider reads in a frame (one object, refilled each frame). */
 export interface PoseFrame {
   mirror: Mirror;
   /** The local clock in seconds: for smooth motion only, it is not shared between the two players. */
   now: number;
+  /** The residents in the sim's agent frame (outdoors) this frame; the rest are indoors. */
+  outdoors: ReadonlySet<number>;
 }
 
 export interface PoseProvider {
@@ -44,6 +59,47 @@ export interface PoseProvider {
   frame(f: PoseFrame): boolean;
   /** The pose for one resident (never a baby) at its unstaged position this frame, or null. */
   pose(id: number, x: number, z: number, f: PoseFrame): StagedPose | null;
+  /**
+   * Residents the sim has indoors that this provider draws outdoors this frame (never a baby): push
+   * them onto `out`. Each must then get a pose from this provider's `pose`, or it stands idle.
+   */
+  extras?(f: PoseFrame, out: ExtraFigure[]): void;
+}
+
+/**
+ * The sim's agent frame (`stride` numbers a resident: id, x, z, level, heading, anim, carry, flags,
+ * ...) with the extra figures appended as standing residents, each once and never one already in
+ * `outdoors` (which gains their ids). Returns `frame` itself when nothing is added; otherwise a view
+ * into `scratch.data`, grown when too small.
+ */
+export function appendExtras(
+  frame: Float32Array,
+  extras: readonly ExtraFigure[],
+  outdoors: Set<number>,
+  stride: number,
+  idleAnim: number,
+  level: (x: number, z: number) => number,
+  scratch: { data: Float32Array },
+): Float32Array {
+  if (extras.length === 0) return frame;
+  const size = frame.length + extras.length * stride;
+  if (scratch.data.length < size) scratch.data = new Float32Array(size * 2);
+  const out = scratch.data;
+  out.set(frame);
+  let o = frame.length;
+  for (const e of extras) {
+    if (outdoors.has(e.id)) continue;
+    outdoors.add(e.id);
+    out.fill(0, o, o + stride);
+    out[o] = e.id;
+    out[o + 1] = e.x;
+    out[o + 2] = e.z;
+    out[o + 3] = level(Math.floor(e.x), Math.floor(e.z));
+    out[o + 4] = e.heading;
+    out[o + 5] = idleAnim;
+    o += stride;
+  }
+  return o === frame.length ? frame : out.subarray(0, o);
 }
 
 /** The providers in the order they are asked: by priority, then by id. */

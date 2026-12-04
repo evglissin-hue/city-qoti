@@ -63,7 +63,14 @@ import { groundY } from '../surface';
 import { BUBBLE_ICONS, iconAtlas, IconSprites } from '../icons';
 import { AgentPlayback } from '../agentPlayback';
 import { POSE_ORDER } from '../poseProviders';
-import { stagedPose, type PoseFrame, type PoseProvider, type StagedPose } from '../poses';
+import {
+  appendExtras,
+  stagedPose,
+  type ExtraFigure,
+  type PoseFrame,
+  type PoseProvider,
+  type StagedPose,
+} from '../poses';
 import { pushEase, SeparationField } from '../separation';
 import type { CartsLayer } from './carts';
 import type { LayerContext, RenderLayer } from './types';
@@ -427,9 +434,30 @@ export function agentsLayer(): AgentsLayer {
   const seatOwner = new Map<number, number>();
   const grid = new Map<number, number[]>();
   const waved = new Map<string, number>();
-  // P5: the pose providers with anyone to stage this frame, and what they read (render/poses.ts).
+  // P5: the pose providers with anyone to stage this frame, and what they read (render/poses.ts);
+  // the residents outdoors, the providers' extra figures and the frame with them appended.
   const posing: PoseProvider[] = [];
-  const poseFrame: PoseFrame = { mirror: null as unknown as PoseFrame['mirror'], now: 0 };
+  const outdoors = new Set<number>();
+  const poseFrame: PoseFrame = { mirror: null as unknown as PoseFrame['mirror'], now: 0, outdoors };
+  const extras: ExtraFigure[] = [];
+  const extended = { data: new Float32Array(0) };
+
+  /** The frame with the providers' extra figures appended (render/poses.ts `appendExtras`). */
+  function withExtras(frame: Float32Array, mirror: PoseFrame['mirror']): Float32Array {
+    outdoors.clear();
+    for (let o = 0; o + AGENT_STRIDE <= frame.length; o += AGENT_STRIDE) outdoors.add(frame[o]!);
+    extras.length = 0;
+    for (const pp of posing) pp.extras?.(poseFrame, extras);
+    return appendExtras(
+      frame,
+      extras,
+      outdoors,
+      AGENT_STRIDE,
+      AgentAnim.idle,
+      (x, z) => mirror.height(x, z),
+      extended,
+    );
+  }
   const playback = new AgentPlayback();
   let lastLatest: Float32Array | null = null;
   let serial = 0;
@@ -804,7 +832,7 @@ export function agentsLayer(): AgentsLayer {
     buildGrid();
     const sample = playback.sample();
     // Residents are drawn from the newer frame around the playback time, moved back toward the older.
-    const L = sample?.b.data ?? ag.latest;
+    const simFrame = sample?.b.data ?? ag.latest;
     const P = sample?.a.data ?? ag.latest;
     const prevIndex = sample?.a.index;
     const alpha = sample?.alpha ?? 0;
@@ -835,6 +863,8 @@ export function agentsLayer(): AgentsLayer {
     poseFrame.now = performance.now() / 1000;
     posing.length = 0;
     for (const pp of POSE_ORDER) if (pp.frame(poseFrame)) posing.push(pp);
+    // Residents the sim has indoors that a provider draws outdoors join the frame (render/poses.ts).
+    const L = posing.length > 0 ? withExtras(simFrame, mirror) : simFrame;
 
     for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
       // C4E: carts ride in the same frames; the carts layer draws them.
