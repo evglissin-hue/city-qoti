@@ -62,7 +62,8 @@ import { kitUniforms } from '../material';
 import { groundY } from '../surface';
 import { BUBBLE_ICONS, iconAtlas, IconSprites } from '../icons';
 import { AgentPlayback } from '../agentPlayback';
-import { festivalFinale, festivalPose, type FestivalPose } from '../festivalDance';
+import { POSE_ORDER } from '../poseProviders';
+import { stagedPose, type PoseFrame, type PoseProvider, type StagedPose } from '../poses';
 import { pushEase, SeparationField } from '../separation';
 import type { CartsLayer } from './carts';
 import type { LayerContext, RenderLayer } from './types';
@@ -426,6 +427,9 @@ export function agentsLayer(): AgentsLayer {
   const seatOwner = new Map<number, number>();
   const grid = new Map<number, number[]>();
   const waved = new Map<string, number>();
+  // P5: the pose providers with anyone to stage this frame, and what they read (render/poses.ts).
+  const posing: PoseProvider[] = [];
+  const poseFrame: PoseFrame = { mirror: null as unknown as PoseFrame['mirror'], now: 0 };
   const playback = new AgentPlayback();
   let lastLatest: Float32Array | null = null;
   let serial = 0;
@@ -825,9 +829,12 @@ export function agentsLayer(): AgentsLayer {
     const pushK = pushEase(dt);
 
     carryBabies();
-    // P4G: while a festival is live, residents at its site take the dance's pose (festivalDance.ts).
-    const fest = mirror.festival.value?.live ? mirror.festival.value : null;
-    const festNow = performance.now() / 1000;
+    // P5: residents staged in a scene the client draws (the festival's dance first, render/poses.ts):
+    // the providers with anyone to pose this frame, asked in their order below.
+    poseFrame.mirror = mirror;
+    poseFrame.now = performance.now() / 1000;
+    posing.length = 0;
+    for (const pp of POSE_ORDER) if (pp.frame(poseFrame)) posing.push(pp);
 
     for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
       // C4E: carts ride in the same frames; the carts layer draws them.
@@ -1031,25 +1038,23 @@ export function agentsLayer(): AgentsLayer {
         h = t.face;
       } else t.face = h;
 
-      // P4G (festival dance, one call site): at a live festival's site a resident takes the pose
-      // `festivalPose` gives (a ring, a clap at the edge, the band), eased in so nobody jumps.
-      let fpose: FestivalPose | null = null;
-      if (fest && !look.baby) fpose = festivalPose(id, wx, wz, festNow, fest);
-      t.fp = Math.min(1, Math.max(0, t.fp + (fpose ? dt * 1.5 : -dt * 3)));
-      if (fpose && t.fp > 0) {
+      // P5 (one call site for every staged scene, render/poses.ts): the first provider's pose (the
+      // festival's ring, a clap at the edge, the band; later a doing by the hour or a moment), eased
+      // in so nobody jumps; the pose drives the rig P4F built (its motion, phase, kind and lift).
+      let staged: StagedPose | null = null;
+      if (posing.length > 0 && !look.baby) staged = stagedPose(posing, id, wx, wz, poseFrame);
+      t.fp = Math.min(1, Math.max(0, t.fp + (staged ? dt * 1.5 : -dt * 3)));
+      if (staged && t.fp > 0) {
         const k = ease(t.fp);
-        wx += (fpose.x - wx) * k;
-        wz += (fpose.z - wz) * k;
-        h += angleDelta(h, fpose.heading) * k;
+        wx += (staged.x - wx) * k;
+        wz += (staged.z - wz) * k;
+        h += angleDelta(h, staged.heading) * k;
         t.face = h;
-        // P4 (the master's merge of P4F and P4G): the pose drives the rig P4F built for it. A dance
-        // step and a clap come once a beat (the motion's half cycle), the band's bow once a bar.
-        motion =
-          fpose.motion === 'dance' ? MOTION.dance : fpose.motion === 'clap' ? MOTION.clap : MOTION.play;
-        motionPhase = fpose.phase * (fpose.motion === 'play' ? Math.PI * 2 : Math.PI);
-        motionKind = fpose.motion === 'play' ? (fpose.instrument ?? 0) : 0;
-        liftY = fpose.lift * k;
-      } else fpose = null;
+        motion = staged.motion;
+        motionPhase = staged.phase;
+        motionKind = staged.kind ?? 0;
+        liftY = (staged.lift ?? 0) * k;
+      } else staged = null;
 
       // Stand on the drawn ground (smooth slopes, C3D-1), not the tile's level.
       const wy = ctx ? groundY(ctx.mirror, wx, wz) : levelY(y);
@@ -1057,7 +1062,7 @@ export function agentsLayer(): AgentsLayer {
       t.wy = wy;
       t.wz = wz;
       // Couples and sitters are fixed obstacles for next frame's pushes, where they are drawn.
-      t.fixed = hold > 0 || sb > 0 || fpose !== null;
+      t.fixed = hold > 0 || sb > 0 || staged !== null;
       if (t.fixed) {
         t.bx = wx;
         t.bz = wz;
@@ -1111,15 +1116,11 @@ export function agentsLayer(): AgentsLayer {
         sxz = 1.03 - 0.04 * k;
         roll = Math.sin(motionPhase) * 0.1;
         yaw += Math.sin(motionPhase * 0.5) * 0.25;
-        // P4G: at the fireworks the dancers slow and look up.
-        if (fpose && festivalFinale()) lean = -0.12;
       } else if (motion === MOTION.clap) {
         const k = 0.5 + 0.5 * Math.cos(motionPhase * 2);
         sy = 1 + 0.015 * k;
         lean = 0.03 + 0.05 * k;
         bob = Math.max(0, Math.sin(motionPhase * 4)) * 0.008;
-        // P4G: at the fireworks the clappers stop and tip their heads back to watch.
-        if (fpose && festivalFinale()) lean = -0.3;
       } else if (motion === MOTION.play) {
         // A bow over the instrument with the beat (the accordion squeezes in time, the fiddler sways).
         const k = Math.sin(motionPhase * 2);
@@ -1163,6 +1164,8 @@ export function agentsLayer(): AgentsLayer {
         if (idle && face === null && sb === 0) roll = Math.sin(clock * 0.55 + seed * 1.7) * 0.025;
         if (sb > 0) lean += (-0.06 - lean) * sb;
       }
+      // A staged pose's own lean wins (P4G: at the fireworks the dancers and clappers look up).
+      if (staged?.lean !== undefined) lean = staged.lean;
       const tiny = look.baby ? 0.62 : 1;
       const kx = look.scale[0] * FIGURE_SCALE * tiny;
       const ky = look.scale[1] * FIGURE_SCALE * tiny;
