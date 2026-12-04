@@ -69,7 +69,12 @@ export interface QotiHook {
   audio: {
     state(): string;
     gains(): { music: number; ambience: number; effects: number } | null;
-    playing(): { music: string; ambience: { id: string; gain: number; pan: number }[] } | null;
+    playing(): {
+      music: string;
+      track: string | null;
+      recorded: boolean;
+      ambience: { id: string; gain: number; pan: number }[];
+    } | null;
     cost(): number;
     pending(): number;
     cue(id: string): void;

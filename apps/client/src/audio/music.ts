@@ -353,7 +353,11 @@ export class MusicPlayer {
       this.director.mode = 'quiet';
       this.director.until = now + STYLE_FADE_SECONDS / 2;
     }
-    if (this.playing && this.playing.endAt === undefined && now > this.playing.start + this.playing.piece.seconds)
+    if (
+      this.playing &&
+      this.playing.endAt === undefined &&
+      now > this.playing.start + this.playing.piece.seconds
+    )
       this.playing = null;
     if (
       this.playing?.endAt !== undefined &&
@@ -368,6 +372,8 @@ export class MusicPlayer {
         this.rand,
         this.director.recent,
         ctx,
+        this.tracks,
+        this.director.recentTracks,
       );
       this.ahead = this.prepare(choice, now);
     } else if (!ctx?.festivalSoon && !ctx?.festival && this.ahead) this.ahead = null;
@@ -387,6 +393,7 @@ export class MusicPlayer {
         this.rand,
         (c) => (c.track && this.loader ? playSeconds(c.track) : compose(c).seconds),
         ctx,
+        this.tracks,
       );
       if (choice) this.waiting = this.prepare(choice, now);
     }
@@ -400,6 +407,9 @@ export class MusicPlayer {
       const w = this.waiting;
       this.waiting = null;
       this.playing = this.begin(w, now + 0.1);
+      // The festival set loaded ahead has not been through the director's step: note it as played.
+      if (w.track && this.director.recentTracks.at(-1) !== w.track.id)
+        this.director.recentTracks = [...this.director.recentTracks, w.track.id].slice(-2);
       this.key = this.playing.piece.key;
       this.mode = this.playing.piece.mode ?? 'major';
       // The director's clock starts when the sound does.

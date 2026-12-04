@@ -2,33 +2,12 @@
 // a recorded choice against a fake audio context: from lead to tail at the track's gain on its own
 // output, never through the music EQ; the fallback to a composed piece; no fade when the hour turns;
 // key, mode and beat from the track; and the festival's splice into its ending and the crowd's claps.
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { SoundBank } from './bank';
-import type { MusicContext, PieceChoice, Style } from './director';
+import type { MusicContext } from './director';
 import { MusicPlayer } from './music';
 import { RecordedLoader, MAX_DECODED } from './recorded';
 import { tonicMidi, type Track, type TrackLoader } from './tracks';
-
-// The director picks no recorded tracks in this worktree (E3 makes it); the tests give it some.
-const inject = vi.hoisted(() => ({ track: (_style: string): unknown => undefined }));
-vi.mock('./director', async (original) => {
-  const m = await original<typeof import('./director')>();
-  return {
-    ...m,
-    choosePiece: (style: Style, ...rest: unknown[]) => {
-      const c = (m.choosePiece as (...a: unknown[]) => PieceChoice)(style, ...rest);
-      const track = inject.track(style.id);
-      return track ? { ...c, track } : c;
-    },
-    stepDirector: (...a: Parameters<typeof m.stepDirector>) => {
-      const seconds = a[5];
-      a[5] = (c) => seconds({ ...c, track: inject.track(c.style.id) as Track | undefined });
-      const c = m.stepDirector(...a);
-      const track = c && inject.track(c.style.id);
-      return c && track ? { ...c, track } : c;
-    },
-  };
-});
 
 function track(over: Partial<Track> & { id: string }): Track {
   return {
@@ -287,7 +266,6 @@ describe('the recorded loader', () => {
 
 describe('a recorded piece', () => {
   it('plays from its lead to its tail at its gain on the recorded output, never through the music bus', () => {
-    inject.track = (style) => (style === 'afternoon' ? AFTERNOON : undefined);
     const s = setup();
     s.loader.load(AFTERNOON);
     s.run(8);
@@ -315,7 +293,6 @@ describe('a recorded piece', () => {
 
   it('takes its key and mode from the track', () => {
     const minor = track({ id: 'old-evening-gentle', phase: 'evening', key: 'E', mode: 'minor' });
-    inject.track = (style) => (style === 'evening' ? minor : undefined);
     const s = setup([minor]);
     s.loader.load(minor);
     s.hour = 18;
@@ -326,7 +303,6 @@ describe('a recorded piece', () => {
   });
 
   it('is ready only when its buffer is there, and asks the loader for it', () => {
-    inject.track = (style) => (style === 'afternoon' ? AFTERNOON : undefined);
     const s = setup();
     s.run(7);
     expect(s.player.trackId).toBeNull();
@@ -337,7 +313,6 @@ describe('a recorded piece', () => {
   });
 
   it('gives way to the composed piece after 8 s, keeping the file loading', () => {
-    inject.track = (style) => (style === 'afternoon' ? AFTERNOON : undefined);
     const s = setup();
     s.run(12);
     expect(s.player.trackId).toBeNull();
@@ -352,7 +327,6 @@ describe('a recorded piece', () => {
   });
 
   it('gives way at once to the composed piece when the file failed', () => {
-    inject.track = (style) => (style === 'afternoon' ? AFTERNOON : undefined);
     const s = setup();
     s.loader.bad.add(AFTERNOON.id);
     s.run(9);
@@ -362,7 +336,6 @@ describe('a recorded piece', () => {
   });
 
   it('plays on to its end when the hour turns, and lets go of its audio afterwards', () => {
-    inject.track = (style) => (style === 'afternoon' ? AFTERNOON : undefined);
     const s = setup();
     s.loader.load(AFTERNOON);
     s.run(8);
@@ -384,7 +357,6 @@ describe('a recorded piece', () => {
   });
 
   it('is faded by the festival starting, over 2.5 s', () => {
-    inject.track = (style) => (style === 'afternoon' ? AFTERNOON : style === 'festival' ? SET : undefined);
     const s = setup();
     s.loader.load(AFTERNOON, SET);
     s.run(8);
@@ -403,12 +375,11 @@ describe('a recorded piece', () => {
 
 describe('a recorded festival set', () => {
   function festival(rank = 1, set = SET) {
-    inject.track = (style) => (style === 'festival' ? set : undefined);
     const s = setup([set]);
     s.loader.load(set);
     s.hour = 19;
     s.c = { ...s.c, rank, festival: true };
-    s.run(1);
+    s.run(8);
     return s;
   }
 
@@ -472,7 +443,7 @@ describe('a recorded festival set', () => {
     s.hour = 22;
     s.run(s.at() + 0.1);
     const now = s.at();
-    const cut = bare.cuts.map((c) => c - bare.lead).find((c) => c >= now - start + 0.65)!;
+    const cut = bare.cuts!.map((c) => c - bare.lead).find((c) => c >= now - start + 0.65)!;
     expect(s.recorded().length).toBe(1);
     const events = s.recorded()[0]!.to[0]!.gain.events;
     expect(events).toContainEqual({ op: 'ramp', v: 0, t: start + cut + 4 });
@@ -491,19 +462,18 @@ describe('a recorded festival set', () => {
       gain: 0.55,
     });
     const withClip = { ...SET, id: 'old-festival-clip', outro: undefined, ending: clip.id };
-    inject.track = (style) => (style === 'festival' ? withClip : undefined);
     const s = setup([withClip, clip]);
     s.loader.load(withClip, clip);
     s.hour = 19;
     s.c = { ...s.c, festival: true };
-    s.run(1);
+    s.run(8);
     expect(s.loader.wants).toContain(clip.id);
     const start = s.recorded()[0]!.starts[0]!.at;
     s.run(start + 25);
     s.c = { ...s.c, festival: false };
     s.hour = 22;
     s.run(s.at() + 0.1);
-    const cut = withClip.cuts.map((c) => c - withClip.lead).find((c) => c >= s.at() - start + 0.65)!;
+    const cut = withClip.cuts!.map((c) => c - withClip.lead).find((c) => c >= s.at() - start + 0.65)!;
     const second = s.recorded()[1]!;
     expect(second.starts).toEqual([{ at: start + cut, offset: clip.downbeat }]);
     expect(second.stops.at(-1)).toBeCloseTo(start + cut + (clip.tail - clip.downbeat) + 0.05, 6);
