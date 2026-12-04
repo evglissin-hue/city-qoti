@@ -28,7 +28,8 @@ describe('shutters by the hour (P5F)', () => {
     expect(shutterShare(6.5)).toBeGreaterThan(0);
     expect(shutterShare(6.5)).toBeLessThan(NIGHT_SHUT);
     // Closing is steady through dusk, opening steady through dawn.
-    for (let h = 19; h < 21.5; h += 0.25) expect(shutterShare(h + 0.25)).toBeGreaterThanOrEqual(shutterShare(h));
+    for (let h = 19; h < 21.5; h += 0.25)
+      expect(shutterShare(h + 0.25)).toBeGreaterThanOrEqual(shutterShare(h));
     for (let h = 5.5; h < 8; h += 0.25) expect(shutterShare(h + 0.25)).toBeLessThanOrEqual(shutterShare(h));
   });
 
@@ -57,7 +58,9 @@ describe('washing by the hour and the weather (P5F)', () => {
     expect(washingShare(12, 1, { ...FINE, storm: 1 })).toBe(0);
     expect(washingShare(12, 1, { ...FINE, snowfall: 1 })).toBe(0);
     expect(washingShare(12, 1, { ...FINE, overcast: 1 })).toBeLessThan(washingShare(12, 1, FINE));
-    expect(washingShare(12, 1, { ...FINE, fog: 1 })).toBeLessThan(washingShare(12, 1, { ...FINE, overcast: 1 }));
+    expect(washingShare(12, 1, { ...FINE, fog: 1 })).toBeLessThan(
+      washingShare(12, 1, { ...FINE, overcast: 1 }),
+    );
     expect(washingShare(12, 3, FINE)).toBeLessThan(washingShare(12, 2, FINE));
     expect(washingShare(12, 3, FINE)).toBeGreaterThan(0);
     expect(washingShare(12, 3, FINE, 1)).toBe(0);
@@ -136,7 +139,10 @@ describe('weathering by age (P5F)', () => {
     let settled = 0;
     let old = 0;
     for (let id = 1; id <= 200; id++) {
-      const after = (n: number): BuildingView[] => [home(id), ...Array.from({ length: n }, (_, i) => shed(1000 + i))];
+      const after = (n: number): BuildingView[] => [
+        home(id),
+        ...Array.from({ length: n }, (_, i) => shed(1000 + i)),
+      ];
       expect(homeAges(after(AGE_SETTLED - 1), isHome).get(id)).toBeUndefined();
       const s = homeAges(after(AGE_SETTLED), isHome).get(id);
       const o = homeAges(after(AGE_OLD), isHome).get(id);
