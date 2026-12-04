@@ -29,6 +29,8 @@ import {
   noteSeconds,
 } from './synth/instruments';
 import { jobKey, type RenderJob } from './synth/jobs';
+import { TRACKS } from './tracks.data';
+import { playSeconds, tonicMidi, type Track, type TrackLoader } from './tracks';
 
 /** Seconds of notes scheduled ahead of the clock. */
 const LOOKAHEAD = 0.6;
@@ -40,6 +42,21 @@ const STYLE_FADE_SECONDS = 9;
 const SAMPLE_WAIT = 8;
 /** How long the evening's music takes to bow out when the festival band begins, seconds. */
 const FESTIVAL_FADE_SECONDS = 2.5;
+/** Fade at both ends of a recorded track's source, and across a splice, against clicks (seconds). */
+const EDGE_FADE = 0.02;
+const SPLICE_FADE = 0.03;
+/** A recorded set with nothing to splice into fades over this long from its cut (seconds). */
+const CUT_FADE_SECONDS = 4;
+/**
+ * The player's usual level for recorded music, on top of the track's own gain (the manifest matches
+ * loudness offline, so it is 1). The recorded path skips the music EQ, which sheds some level.
+ */
+export const RECORDED_LEVEL = 1;
+/** Festival ranks from here on have the crowd clapping (the composed band claps from rank 1). */
+const CLAP_RANK = 1;
+/** Bars of a phrase and bars from a set's outro downbeat to its final chord. */
+const PHRASE_BARS = 8;
+const OUTRO_BARS = 2;
 
 /** Each part's level in the band. */
 export const VOICE_LEVEL: Record<Voice, number> = {
@@ -152,6 +169,25 @@ export function noteRelease(
   return { at: Math.min(ring, seconds), tau: RELEASE[n.inst] / 3 };
 }
 
+/** A crowd clap's rendered sound (the four variants the composed band uses). */
+function clapJob(variant: number): RenderJob {
+  return noteJob({ inst: 'clap', midi: variant, vel: 0.6 });
+}
+
+/** The stand-in Piece for a recorded track: no notes, its length and its analysis' key and mode. */
+function recordedPiece(style: string, t: Track): Piece {
+  return {
+    style,
+    key: tonicMidi(t.key),
+    tempo: t.bpm,
+    meter: t.beatsPerBar === 3 ? 3 : 4,
+    bars: 0,
+    notes: [],
+    seconds: playSeconds(t),
+    mode: t.mode,
+  };
+}
+
 interface Playing {
   piece: Piece;
   /** Each note's recording, or null for the synthesized sound. */
@@ -170,6 +206,23 @@ interface Playing {
   /** The ending's notes, from `endAt` on. */
   tail?: Note[];
   tailNext?: number;
+  /** M1: a recorded track's state (absent for a composed piece). */
+  rec?: RecState;
+}
+
+/** What a playing recorded track needs besides the common parts. */
+interface RecState {
+  track: Track;
+  buffer: AudioBuffer;
+  /** Every source it started, to stop them when it fades. */
+  sources: { src: AudioBufferSourceNode; gain: GainNode }[];
+  /** The tracks whose decoded audio it holds (the set and, once spliced, its ending clip). */
+  held: Track[];
+  /** The crowd's claps, from the beat grid (times from the piece's start), and the next unplayed. */
+  claps: Note[];
+  clapNext: number;
+  /** Seconds the ending lasts after its cut (a spliced outro or clip, or a fade). */
+  endLen: number;
 }
 
 export class MusicPlayer {
@@ -183,9 +236,15 @@ export class MusicPlayer {
     piece: Piece;
     voices: (SampledVoice | null)[];
     since: number;
+    /** M1: the recorded track this waits for (cleared when a composed piece stands in). */
+    track?: Track;
   } | null = null;
   /** The festival band's first set, written and loading before its hour. */
   private ahead: MusicPlayer['waiting'] = null;
+  /** Tracks whose decoded audio a playing or fading piece holds, to release when it is done. */
+  private held: Track[] = [];
+  /** The valley's seed, for the crowd's claps. */
+  private seed: number;
   /** The key of the music now or last played (cues are tuned to it). */
   key = 48;
   /** Its mode (cues are rendered in it). */
@@ -199,14 +258,22 @@ export class MusicPlayer {
     private readonly sampler: Sampler | null = null,
     /** Where the crowd's claps go (the music bus when not given). */
     private readonly crowdOut: AudioNode = out,
+    /** M1: loads recorded tracks (absent: a recorded choice plays its composed style). */
+    private readonly loader: TrackLoader | null = null,
+    /** M1: where recorded music goes, past the music EQ and the room (the music bus when not given). */
+    private readonly recordedOut: AudioNode = out,
+    /** M1: every track, to find a set's ending clip. */
+    private readonly tracks: readonly Track[] = TRACKS,
   ) {
     this.director = startDirector(ctx.currentTime);
     this.rand = seededRand(seed);
+    this.seed = seed;
   }
 
   /** Seeds the piece choices from the valley (both seats share it). */
   reseed(seed: number): void {
     this.rand = seededRand(seed);
+    this.seed = seed;
   }
 
   /**
@@ -223,6 +290,16 @@ export class MusicPlayer {
     return this.playing ? this.playing.style : '';
   }
 
+  /** M1: the id of the recorded track playing now, or null. */
+  get trackId(): string | null {
+    return this.playing?.rec?.track.id ?? null;
+  }
+
+  /** M1: whether recorded audio is sounding (playing or fading out). */
+  get recorded(): boolean {
+    return !!this.playing?.rec || this.fading.some((f) => !!f.rec);
+  }
+
   /**
    * While the festival band plays (its count-in, its dances and its ending): its tempo (beats a
    * minute, a bar being two) and the audio time of the first downbeat. The dance keeps step with it.
@@ -230,6 +307,8 @@ export class MusicPlayer {
   band(): { bpm: number; downbeat: number } | null {
     const p = this.playing;
     if (!p || p.style !== 'festival') return null;
+    // A recorded set: its own tempo, and the downbeat the analysis found (counted from where it plays).
+    if (p.rec) return { bpm: p.rec.track.bpm, downbeat: p.start + (p.rec.track.downbeat - p.rec.track.lead) };
     return { bpm: p.piece.tempo, downbeat: p.start + (2 * 60) / p.piece.tempo };
   }
 
@@ -263,6 +342,7 @@ export class MusicPlayer {
     const left = this.playing ? this.playing.start + this.playing.piece.seconds - now : 0;
     if (
       this.playing &&
+      !this.playing.rec && // a recorded piece plays to its end; only the festival's start fades it
       this.playing.style !== 'festival' &&
       left > LET_FINISH &&
       want !== this.playing.style &&
@@ -273,7 +353,12 @@ export class MusicPlayer {
       this.director.mode = 'quiet';
       this.director.until = now + STYLE_FADE_SECONDS / 2;
     }
-    if (this.playing && now > this.playing.start + this.playing.piece.seconds) this.playing = null;
+    if (
+      this.playing &&
+      this.playing.endAt === undefined &&
+      now > this.playing.start + this.playing.piece.seconds
+    )
+      this.playing = null;
     if (
       this.playing?.endAt !== undefined &&
       now > this.playing.start + this.playing.endAt + this.endingSeconds(this.playing)
@@ -287,11 +372,14 @@ export class MusicPlayer {
         this.rand,
         this.director.recent,
         ctx,
+        this.tracks,
+        this.director.recentTracks,
       );
       this.ahead = this.prepare(choice, now);
     } else if (!ctx?.festivalSoon && !ctx?.festival && this.ahead) this.ahead = null;
     if (!this.waiting && want === 'festival' && this.ahead) {
-      this.waiting = { ...this.ahead, since: now };
+      // A recorded set keeps the time it has been waiting, so one that never arrived gives way at once.
+      this.waiting = { ...this.ahead, since: this.ahead.track ? this.ahead.since : now };
       this.ahead = null;
       this.director.mode = 'playing';
       this.director.until = now + this.waiting.piece.seconds;
@@ -303,28 +391,81 @@ export class MusicPlayer {
         hour,
         season,
         this.rand,
-        (c) => compose(c).seconds,
+        (c) => (c.track && this.loader ? playSeconds(c.track) : compose(c).seconds),
         ctx,
+        this.tracks,
       );
       if (choice) this.waiting = this.prepare(choice, now);
     }
+    // A recorded piece that has not arrived in time, or never will, gives way to a composed one.
+    if (this.waiting?.track && this.loader) {
+      const t = this.waiting.track;
+      if (!this.loader.get(t) && (this.loader.failed(t) || now - this.waiting.since > SAMPLE_WAIT))
+        this.waiting = this.composedStandIn(this.waiting, now);
+    }
     if (this.waiting && this.ready(this.waiting, now)) {
-      const { piece, voices } = this.waiting;
+      const w = this.waiting;
       this.waiting = null;
-      this.playing = this.begin(piece, voices, now + 0.1);
-      this.key = piece.key;
-      this.mode = piece.mode ?? 'major';
+      this.playing = this.begin(w, now + 0.1);
+      // The festival set loaded ahead has not been through the director's step: note it as played.
+      if (w.track && this.director.recentTracks.at(-1) !== w.track.id)
+        this.director.recentTracks = [...this.director.recentTracks, w.track.id].slice(-2);
+      this.key = this.playing.piece.key;
+      this.mode = this.playing.piece.mode ?? 'major';
       // The director's clock starts when the sound does.
-      this.director.until = this.playing.start + piece.seconds;
+      this.director.until = this.playing.start + this.playing.piece.seconds;
     }
     if (this.playing) this.schedule(this.playing, now);
     // A fading piece keeps playing its notes under the fade, so it dies away instead of stopping.
     for (const f of this.fading) this.schedule(f, now);
     this.fading = this.fading.filter((p) => now < (p.fadeEnd ?? 0) && p.out.gain.value > 0.001);
+    this.releaseSpent();
   }
 
-  /** Writes a piece and asks for every sound it needs. */
+  /** Lets go of recorded audio no piece plays, fades, waits for or has ahead any more. */
+  private releaseSpent(): void {
+    if (this.held.length === 0 || !this.loader) return;
+    const inUse = new Set<string>();
+    const use = (t?: Track): void => {
+      if (t) inUse.add(t.id);
+    };
+    for (const p of [this.playing, ...this.fading]) for (const t of p?.rec?.held ?? []) use(t);
+    use(this.waiting?.track);
+    use(this.ahead?.track);
+    this.held = this.held.filter((t) => {
+      if (inUse.has(t.id)) return true;
+      this.loader!.release(t);
+      return false;
+    });
+  }
+
+  /** The recorded choice's own style, written by the composer, standing in for a file that is not here. */
+  private composedStandIn(
+    w: NonNullable<MusicPlayer['waiting']>,
+    now: number,
+  ): NonNullable<MusicPlayer['waiting']> {
+    // The file keeps loading for next time. The wait already served counts, so the synth fills in at once.
+    return { ...this.prepare({ ...w.choice, track: undefined }, now), since: w.since };
+  }
+
+  /** Writes a piece and asks for every sound it needs (a recorded choice asks for its file instead). */
   private prepare(choice: PieceChoice, now: number): NonNullable<MusicPlayer['waiting']> {
+    if (choice.track && this.loader) {
+      const track = choice.track;
+      this.loader.want(track);
+      // A set's ending clip loads with it, so the splice is ready by the cut.
+      const clip = this.endingClip(track);
+      if (clip) this.loader.want(clip);
+      // The crowd's claps are rendered ahead of the festival.
+      if (track.kind === 'festival') for (let v = 1; v <= 4; v++) this.bank.want(clapJob(v));
+      return {
+        choice,
+        piece: recordedPiece(choice.style.id, track),
+        voices: [],
+        since: now,
+        track,
+      };
+    }
     const piece = compose(choice);
     const voices = piece.notes.map((n) => this.sampler?.pick(n.inst, n.midi, noteLayer(n)) ?? null);
     piece.notes.forEach((n, i) => {
@@ -337,7 +478,7 @@ export class MusicPlayer {
 
   /** How long a festival set's ending lasts. */
   private endingSeconds(p: Playing): number {
-    return p.piece.ending?.seconds ?? 0;
+    return p.rec ? p.rec.endLen : (p.piece.ending?.seconds ?? 0);
   }
 
   /**
@@ -345,6 +486,7 @@ export class MusicPlayer {
    * (a run, a drum roll, a held chord); the next music comes after a breath.
    */
   private startEnding(p: Playing, now: number): void {
+    if (p.rec) return this.startRecordedEnding(p, p.rec, now);
     const piece = p.piece;
     const ending = piece.ending;
     // Notes up to LOOKAHEAD past now are already on the clock, so the ending starts after those.
@@ -362,6 +504,90 @@ export class MusicPlayer {
     this.director.until = p.start + p.endAt + (ending?.seconds ?? 0) + FESTIVAL_BREATH_SECONDS;
   }
 
+  /**
+   * A recorded set's ending (Direction 6). It plays on to its next cut (at least the lookahead
+   * ahead), then at the cut's audio time the running source fades out over 30 ms and the ending
+   * starts: the set's own outro (a second source of the same buffer from `outro`) or its ending
+   * clip (from its downbeat), so the ending's downbeat lands on the cut's beat. With neither, the
+   * set fades over 4 s from the cut; past the last cut it plays to its own end. The crowd claps
+   * stop at the cut, and one clap lands on the ending's final downbeat.
+   */
+  private startRecordedEnding(p: Playing, rec: RecState, now: number): void {
+    const t = rec.track;
+    const rel = now - p.start + LOOKAHEAD + 0.05;
+    const own = p.piece.seconds;
+    const cut = (t.cuts ?? []).map((c) => c - t.lead).find((c) => c >= rel);
+    const clip = this.endingClip(t);
+    const clipBuffer = clip ? this.loader?.get(clip) : undefined;
+    const outroRel = t.outro === undefined ? undefined : t.outro - t.lead;
+    const bar = (60 / t.bpm) * t.beatsPerBar;
+    let endAt = own;
+    let endLen = 0;
+    // Where the ending's final downbeat falls (a clap lands on it), from the piece's start.
+    let final: number | undefined = outroRel === undefined ? undefined : outroRel + OUTRO_BARS * bar;
+    if (cut !== undefined && outroRel !== undefined && cut < outroRel) {
+      // Splice into the set's own outro: its downbeat lands on the cut's beat.
+      endAt = cut;
+      endLen = t.tail - t.outro!;
+      this.splice(p, rec, t, p.start + cut, t.outro!, 1, endLen, rec.buffer);
+      final = cut + OUTRO_BARS * bar;
+    } else if (cut !== undefined && outroRel === undefined && clip && clipBuffer) {
+      endAt = cut;
+      endLen = clip.tail - clip.downbeat;
+      this.splice(p, rec, clip, p.start + cut, clip.downbeat, clip.gain / t.gain, endLen, clipBuffer);
+      final = cut + OUTRO_BARS * clip.beatsPerBar * (60 / clip.bpm);
+    } else if (cut !== undefined && outroRel === undefined && cut + CUT_FADE_SECONDS < own) {
+      // Nothing to splice into (or the ending clip has not loaded): fade from the cut.
+      endAt = cut;
+      endLen = CUT_FADE_SECONDS;
+      const main = rec.sources[0]!;
+      const at = p.start + cut;
+      main.gain.gain.cancelScheduledValues(at);
+      main.gain.gain.setValueAtTime(1, at);
+      main.gain.gain.linearRampToValueAtTime(0, at + CUT_FADE_SECONDS);
+      main.src.stop(at + CUT_FADE_SECONDS + 0.05);
+      final = undefined;
+    }
+    rec.endLen = endLen;
+    p.endAt = endAt;
+    // No claps from the cut on; one lands on the ending's final downbeat.
+    if (rec.claps.length > 0) {
+      rec.claps = rec.claps.filter((c) => c.time < endAt);
+      if (final !== undefined)
+        rec.claps.push({ time: final, dur: 0.2, midi: 1, inst: 'clap', voice: 'crowd', vel: 0.8 });
+    }
+    this.director.mode = 'quiet';
+    this.director.until = p.start + endAt + endLen + FESTIVAL_BREATH_SECONDS;
+  }
+
+  /** Cuts the running source at `at` and starts `from` (offset `offset`) in its place. */
+  private splice(
+    p: Playing,
+    rec: RecState,
+    from: Track,
+    at: number,
+    offset: number,
+    level: number,
+    length: number,
+    buffer: AudioBuffer,
+  ): void {
+    const main = rec.sources[0]!;
+    main.gain.gain.cancelScheduledValues(at);
+    main.gain.gain.setValueAtTime(1, at);
+    main.gain.gain.linearRampToValueAtTime(0, at + SPLICE_FADE);
+    main.src.stop(at + SPLICE_FADE + 0.05);
+    const next = this.recordedSource(buffer, p.out, at, offset, SPLICE_FADE, level);
+    const end = at + length;
+    next.gain.gain.setValueAtTime(level, end - EDGE_FADE);
+    next.gain.gain.linearRampToValueAtTime(0, end);
+    next.src.stop(end + 0.05);
+    rec.sources.push(next);
+    if (!rec.held.some((t) => t.id === from.id)) {
+      rec.held.push(from);
+      if (!this.held.some((t) => t.id === from.id)) this.held.push(from);
+    }
+  }
+
   /** Stops everything (the tab closed or the engine was torn down). */
   stop(): void {
     const now = this.ctx.currentTime;
@@ -374,6 +600,12 @@ export class MusicPlayer {
    * when the recording failed, or has kept the piece waiting too long, which hands it to the synth).
    */
   private ready(w: NonNullable<MusicPlayer['waiting']>, now: number): boolean {
+    if (w.track) {
+      if (this.loader!.get(w.track)) return true;
+      // Evicted or not yet asked for: ask again (the loader ignores a file it already has coming).
+      this.loader!.want(w.track);
+      return false;
+    }
     const late = now - w.since > SAMPLE_WAIT;
     let ok = true;
     w.piece.notes.forEach((n, i) => {
@@ -389,7 +621,9 @@ export class MusicPlayer {
     return ok;
   }
 
-  private begin(piece: Piece, voices: (SampledVoice | null)[], start: number): Playing {
+  private begin(w: NonNullable<MusicPlayer['waiting']>, start: number): Playing {
+    const { piece, voices } = w;
+    if (w.track) return this.beginRecorded(w.track, w.choice, piece, start);
     const out = this.ctx.createGain();
     const crowd = this.ctx.createGain();
     // The festival band comes in at once (the evening's music is already bowing out under it).
@@ -401,6 +635,101 @@ export class MusicPlayer {
     out.connect(this.out);
     crowd.connect(this.crowdOut);
     return { piece, voices, style: piece.style, start, next: 0, out, crowd, pans: new Map() };
+  }
+
+  /** The ending clip a set splices into, when it has one the loader can load. */
+  private endingClip(t: Track): Track | undefined {
+    return t.ending ? this.tracks.find((x) => x.id === t.ending) : undefined;
+  }
+
+  /**
+   * Plays a recorded track from its lead to its tail through its own gain, to the recorded output
+   * (past the music EQ and the room). The crowd's claps, for a festival set from a village up, are
+   * scheduled from the beat grid.
+   */
+  private beginRecorded(track: Track, choice: PieceChoice, piece: Piece, start: number): Playing {
+    const buffer = this.loader!.get(track)!;
+    const out = this.ctx.createGain();
+    const crowd = this.ctx.createGain();
+    const festival = piece.style === FESTIVAL_STYLE_ID;
+    const level = track.gain * RECORDED_LEVEL;
+    const ramp = festival ? 0.4 : this.fading.length ? CROSSFADE_SECONDS : 0.05;
+    for (const g of [out, crowd]) {
+      g.gain.setValueAtTime(0, start);
+      g.gain.linearRampToValueAtTime(level, start + ramp);
+    }
+    out.connect(this.recordedOut);
+    crowd.connect(this.crowdOut);
+    const end = start + piece.seconds;
+    const play = this.recordedSource(buffer, out, start, track.lead, EDGE_FADE, 1);
+    play.gain.gain.setValueAtTime(1, end - EDGE_FADE);
+    play.gain.gain.linearRampToValueAtTime(0, end);
+    play.src.stop(end + 0.05);
+    const rank = choice.ensemble ?? track.ranks?.[0] ?? 0;
+    const claps = festival && rank >= CLAP_RANK ? this.clapsFor(track, piece.seconds) : [];
+    if (!this.held.some((t) => t.id === track.id)) this.held.push(track);
+    return {
+      piece,
+      voices: [],
+      style: piece.style,
+      start,
+      next: 0,
+      out,
+      crowd,
+      pans: new Map(),
+      rec: { track, buffer, sources: [play], held: [track], claps, clapNext: 0, endLen: 0 },
+    };
+  }
+
+  /** A source of a track's buffer, from `offset`, with a short fade in. */
+  private recordedSource(
+    buffer: AudioBuffer,
+    to: AudioNode,
+    at: number,
+    offset: number,
+    fade: number,
+    level: number,
+  ): { src: AudioBufferSourceNode; gain: GainNode } {
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(level, at + fade);
+    src.connect(gain);
+    gain.connect(to);
+    src.start(at, offset);
+    return { src, gain };
+  }
+
+  /**
+   * The crowd's claps for a recorded set: on each beat of every other 8-bar phrase (the second,
+   * fourth, ... from the first downbeat), with a little variety in touch and sound.
+   */
+  private clapsFor(track: Track, seconds: number): Note[] {
+    let k = 0;
+    for (const c of track.id) k = (k * 31 + c.charCodeAt(0)) | 0;
+    const rand = seededRand(this.seed + 977 + k);
+    const beat = 60 / track.bpm;
+    const first = track.downbeat - track.lead;
+    const perPhrase = PHRASE_BARS * track.beatsPerBar;
+    const claps: Note[] = [];
+    for (let phrase = 1; ; phrase += 2) {
+      const from = first + phrase * perPhrase * beat;
+      if (from >= seconds) break;
+      for (let j = 0; j < perPhrase; j++) {
+        const time = from + j * beat;
+        if (time >= seconds) break;
+        claps.push({
+          time,
+          dur: 0.2,
+          midi: 1 + Math.floor(rand() * 4),
+          inst: 'clap',
+          voice: 'crowd',
+          vel: 0.45 + rand() * 0.2,
+        });
+      }
+    }
+    return claps;
   }
 
   private fadeOut(p: Playing, now: number, seconds = CROSSFADE_SECONDS): void {
@@ -416,6 +745,7 @@ export class MusicPlayer {
       () => {
         p.out.disconnect();
         p.crowd.disconnect();
+        for (const s of p.rec?.sources ?? []) s.src.stop();
       },
       (seconds + 0.5) * 1000,
     );
@@ -434,6 +764,20 @@ export class MusicPlayer {
       p.next++;
       if (at < now - 0.05) continue;
       this.playNote(p, n, p.voices[p.next - 1] ?? null, at);
+    }
+    // A recorded set's claps, on its beat grid.
+    const rec = p.rec;
+    if (rec) {
+      while (rec.clapNext < rec.claps.length) {
+        const n = rec.claps[rec.clapNext]!;
+        const at = p.start + n.time;
+        if (at > now + LOOKAHEAD) break;
+        if (p.fadeEnd !== undefined && at >= p.fadeEnd) break;
+        rec.clapNext++;
+        if (at < now - 0.05) continue;
+        this.playNote(p, n, null, at);
+      }
+      return;
     }
     // A festival set's ending, from where the band was told to stop (its notes are the same
     // instruments and pitches as the set's own last bar, so their sounds are loaded).

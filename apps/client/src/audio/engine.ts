@@ -15,6 +15,7 @@ import type { MusicContext } from './director';
 import { buildAmbienceHighpass, buildMasterChain, buildMusicEq, buildReverb } from './mixbus';
 import { LoopLoader, LoopVoice, MusicianDirector, candidates, gainAt, loopTracks } from './musicians';
 import { MusicPlayer } from './music';
+import { RecordedLoader } from './recorded';
 import { Sampler } from './sampler';
 import { sampleScene } from './scene';
 import { TUNED_CUES, type CueMode } from './synth/cues';
@@ -126,6 +127,12 @@ export class AudioEngine implements AudioApi {
   private readonly master: GainNode;
   private readonly buses: Record<Bus, GainNode>;
   private readonly duckGain: GainNode;
+  /**
+   * M1: recorded music's own path. It follows the music slider and mute and ducks with the music, but
+   * skips the music EQ and the room reverb (a produced track carries its own room).
+   */
+  private readonly recordedBus: GainNode;
+  private readonly recordedDuck: GainNode;
   /** The festival crowd's claps (in the band's score) go here: the site's distance sets their level. */
   private readonly crowdBus: GainNode;
   /** The cue mode last asked for, so a new mode's chimes are rendered ahead of use. */
@@ -172,6 +179,9 @@ export class AudioEngine implements AudioApi {
     const eq = buildMusicEq(ctx);
     this.buses.music.connect(eq.input);
     eq.output.connect(this.duckGain).connect(this.master);
+    this.recordedBus = ctx.createGain();
+    this.recordedDuck = ctx.createGain();
+    this.recordedBus.connect(this.recordedDuck).connect(this.master);
     const ambienceOut = buildAmbienceHighpass(ctx);
     this.buses.ambience.connect(ambienceOut).connect(this.master);
     this.buses.effects.connect(this.master);
@@ -201,6 +211,8 @@ export class AudioEngine implements AudioApi {
       valleySeed('', ''),
       new Sampler(ctx),
       this.crowdBus,
+      new RecordedLoader(ctx),
+      this.recordedBus,
     );
     this.loops = new LoopLoader(ctx);
     this.apply(settings, true);
@@ -302,6 +314,8 @@ export class AudioEngine implements AudioApi {
     const now = this.ctx.currentTime;
     this.duckGain.gain.cancelScheduledValues(now);
     this.duckGain.gain.setTargetAtTime(on ? DUCK : 1, now, on ? 0.15 : 0.6);
+    this.recordedDuck.gain.cancelScheduledValues(now);
+    this.recordedDuck.gain.setTargetAtTime(on ? DUCK : 1, now, on ? 0.15 : 0.6);
   }
 
   /** The player's own command: place and remove sounds right away, before the turn lands. */
@@ -320,6 +334,9 @@ export class AudioEngine implements AudioApi {
       if (instant) g.value = busGain(s, bus);
       else g.setTargetAtTime(busGain(s, bus), now, 0.05);
     }
+    const music = busGain(s, 'music');
+    if (instant) this.recordedBus.gain.value = music;
+    else this.recordedBus.gain.setTargetAtTime(music, now, 0.05);
   }
 
   /** The target gain of each bus (what the sliders set). */
@@ -332,8 +349,13 @@ export class AudioEngine implements AudioApi {
   }
 
   /** What is playing, for the debug hook. */
-  playing(): { music: string; ambience: EmitterLevel[] } {
-    return { music: this.music.style, ambience: this.levels };
+  playing(): { music: string; track: string | null; recorded: boolean; ambience: EmitterLevel[] } {
+    return {
+      music: this.music.style,
+      track: this.music.trackId,
+      recorded: this.music.recorded,
+      ambience: this.levels,
+    };
   }
 
   // --- Internals --------------------------------------------------------------------------------
