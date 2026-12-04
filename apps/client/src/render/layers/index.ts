@@ -21,6 +21,7 @@ import { meadowLayer } from './meadow';
 import { natureLayer } from './nature';
 import { notesLayer } from './notes';
 import { overlaysLayer } from './overlays';
+import { petsLayer } from './pets';
 import { presenceLayer } from './presence';
 import { roadsLayer } from './roads';
 import { signsLayer } from './signs';
@@ -56,6 +57,7 @@ export const layerFactories: readonly LayerFactory[] = [
   natureLayer,
   notesLayer,
   overlaysLayer,
+  petsLayer,
   presenceLayer,
   roadsLayer,
   signsLayer,
@@ -76,5 +78,6 @@ export type { EffectsLayer } from './effects';
 export type { FestivalFxLayer } from './festivalFx';
 export type { GhostLayer } from './ghosts';
 export type { HighlightArea, OverlaysLayer } from './overlays';
+export type { PetsLayer } from './pets';
 export type { PresenceLayer } from './presence';
 export type { LayerContext, LayerFactory, RenderLayer } from './types';

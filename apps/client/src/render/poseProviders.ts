@@ -1,10 +1,12 @@
 // P5: the pose providers (render/poses.ts), one line each in alphabetical order by id. Their priority,
 // not this order, decides who is asked first.
+import { doingPoses } from './doingPoses';
 import { festivalPoses } from './festivalPoses';
 import { poseOrder, type PoseProvider } from './poses';
 
 // prettier-ignore
 export const POSE_PROVIDERS: readonly PoseProvider[] = [
+  doingPoses,
   festivalPoses,
 ];
 

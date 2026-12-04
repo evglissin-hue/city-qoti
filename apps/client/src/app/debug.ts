@@ -28,6 +28,8 @@ import { roadsShowcase } from '../render/roadShowcase';
 import { audio, type SoundCueId } from '../audio/api';
 import { audioEngine } from '../audio/install';
 import { LEVEL_ROWS, villageShowcase } from '../render/showcase';
+import { doingsState, setDoingsHour, type GameKind } from '../render/doingPoses';
+import { doingsShowcase } from '../render/doingsShowcase';
 import { setFestivalForce } from '../render/festivalDance';
 import { seasonsShowcase } from '../render/seasonsShowcase';
 import { townShowcase, type TownShowcaseOptions } from '../render/townShowcase';
@@ -278,6 +280,8 @@ export function installDebugHook(getSession: () => Session | null): void {
     /** Pins the lighting to an hour of the day (null follows the clock again). */
     setHour: (hour: number | null) => {
       s()?.renderer?.setDebugHour(hour);
+      // P5E: the doings by the hour follow it too (looks only; who the sim has out does not).
+      setDoingsHour(hour);
       // R1C: the paper follows the debug hour too, so shots by lamplight match the light.
       lampOverride.value = hour === null ? null : lamplitHour(hour);
     },
@@ -624,6 +628,84 @@ export function installDebugHook(getSession: () => Session | null): void {
         center: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] as [number, number],
       };
     },
+    /** P5E: the doings by the hour now: who is on a doorstep doing what, the games, the dogs' count. */
+    doings: () => {
+      const d = doingsState();
+      return {
+        doors: [...d.doors.values()].map((p) => [p.id, p.doing, +p.x.toFixed(2), +p.z.toFixed(2)]),
+        games: [...d.games.values()].map((g) => [g.id, g.game, g.index, g.n]),
+        outings: d.outings,
+      };
+    },
+    /**
+     * P5E: spots for the living village's shots (e2e/p5e-shots.mjs), in world tiles: the home door
+     * with open ground before it and the most other home doors within five tiles (and the camera's
+     * yaw that faces it), the bench
+     * nearest it, and where the most children are out right now (the home spot when none are).
+     */
+    p5eSpots: () => {
+      const m = s()?.mirror;
+      if (!m) return null;
+      const doors: [number, number, number, number][] = [];
+      for (const h of m.households.values()) {
+        const b = m.buildings.get(h.homeId);
+        const def = b && content.buildingById.get(b.def);
+        if (!b || !def) continue;
+        const [ex, ez] = entranceTiles(def, b.x, b.z, b.rot as Rot4).entrance;
+        const [fx, fz] = facing(b.rot as Rot4);
+        doors.push([ex + 0.5 + fx * 0.5, ez + 0.5 + fz * 0.5, fx, fz]);
+      }
+      // Open ground before the door (five tiles out, three wide), so nothing stands in front of it.
+      const open = (x: number, z: number) => !m.occupant(x, z) && !m.water(x, z);
+      const clear = doors.filter((d) => {
+        const [fx, fz] = [d[2], d[3]];
+        const tx = Math.floor(d[0] - fx * 0.25);
+        const tz = Math.floor(d[1] - fz * 0.25);
+        for (let k = 1; k <= 5; k++)
+          for (let w = -1; w <= 1; w++) if (!open(tx + fx * k - fz * w, tz + fz * k + fx * w)) return false;
+        return true;
+      });
+      let home: [number, number] = m.meta.startArea.slice(0, 2) as [number, number];
+      let homeYaw = 0.5;
+      let most = -1;
+      for (const d of clear) {
+        let n = 0;
+        for (const o of doors) if ((o[0] - d[0]) ** 2 + (o[1] - d[1]) ** 2 < 25) n++;
+        if (n > most) {
+          most = n;
+          home = [d[0], d[1]];
+          homeYaw = Math.atan2(d[2], d[3]);
+        }
+      }
+      let bench: [number, number] = home;
+      let bd = Infinity;
+      for (const d of m.decor.values()) {
+        if (d.def !== 'bench') continue;
+        const x = d.fx / TILE_FP;
+        const z = d.fz / TILE_FP;
+        const dd = (x - home[0]) ** 2 + (z - home[1]) ** 2;
+        if (dd < bd) {
+          bd = dd;
+          bench = [x, z];
+        }
+      }
+      const cells = new Map<number, [number, number, number]>();
+      const L = m.agents.latest;
+      for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
+        if (m.residents.get(L[o]!)?.stage !== 'child') continue;
+        const key = Math.floor(L[o + 1]! / 4) * 1024 + Math.floor(L[o + 2]! / 4);
+        const c = cells.get(key) ?? [0, 0, 0];
+        cells.set(key, [c[0] + 1, c[1] + L[o + 1]!, c[2] + L[o + 2]!]);
+      }
+      let play: [number, number] = home;
+      let pn = 0;
+      for (const c of cells.values())
+        if (c[0] > pn) {
+          pn = c[0];
+          play = [c[1] / c[0], c[2] / c[0]];
+        }
+      return { home, homeYaw, bench, play, children: pn };
+    },
     /**
      * V1.0: the perf run (see app/perf.ts): each preset in turn, a scripted camera path then a rest,
      * logged and returned as a Markdown table. Paste `await __qoti.perf()` in the console.
@@ -680,6 +762,23 @@ export function installDebugHook(getSession: () => Session | null): void {
       if (!session) return null;
       const r = folkShowcase(session.mirror, x, z);
       return { center: r.center, folk: r.folk };
+    },
+    /** P5E: children at play on open ground near the camera (games in turn when given), in this Mirror only. */
+    doingsShowcase: (games?: GameKind[]) => {
+      const session = s();
+      const r = session?.renderer;
+      if (!session || !r) return null;
+      const m = session.mirror;
+      const free = (x: number, z: number) => !m.occupant(x, z) && !m.water(x, z) && !m.tree(x, z);
+      for (const [x0, z0] of nearbyTiles(session, 30)) {
+        let ok = true;
+        for (let z = z0 - 1; ok && z <= z0 + 6; z++)
+          for (let x = x0 - 1; ok && x <= x0 + 9; x++) ok = free(x, z);
+        if (!ok) continue;
+        const res = doingsShowcase(m, x0 + 0.5, z0 + 0.5, games);
+        return { center: res.center, children: res.children };
+      }
+      return null;
     },
     /** C4P: a hill of paths, lanes, a street and stairs in this client's Mirror, for road art review. */
     roadsShowcase: (x?: number, z?: number) => {

@@ -1,0 +1,108 @@
+// P5E: dogs (render/layers/pets.ts). A household keeps a dog by its seed, so both players see the
+// same dogs; at home it keeps to open ground by its door (indoors in the rain); out, it trots at
+// the side of whoever of its family is out near it.
+import { DOG_VARIANTS, dogArt } from '@qoti/art';
+import { buildView, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR, type WeatherKind } from '@qoti/sim';
+import { PerspectiveCamera, Scene, Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { villageFixture } from '../../../../../packages/sim/test/fixtures/village';
+import { Mirror } from '../../state/mirror';
+import { homeDoors, standable } from '../doingPoses';
+import type { AgentsLayer } from './agents';
+import { DOG_SHARE, dogAtHome, dogOf, petsLayer } from './pets';
+import type { LayerContext } from './types';
+
+const view = buildView(villageFixture().state);
+
+function mirror(weather: WeatherKind = 'clear'): Mirror {
+  const m = new Mirror();
+  m.load(view);
+  m.weather.value = { today: weather, forecast: [], events: [], frozen: false };
+  return m;
+}
+
+describe('dogs', () => {
+  it('belong to about a third of households, the same ones for everyone', () => {
+    let kept = 0;
+    for (let h = 1; h <= 2000; h++) {
+      const d = dogOf(h);
+      expect(dogOf(h)).toBe(d);
+      if (d !== null) {
+        kept++;
+        expect(d).toBeGreaterThanOrEqual(0);
+        expect(d).toBeLessThan(DOG_VARIANTS);
+      }
+    }
+    expect(kept / 2000).toBeGreaterThan(DOG_SHARE - 0.05);
+    expect(kept / 2000).toBeLessThan(DOG_SHARE + 0.05);
+  });
+
+  it('keep to open ground by their own door: waiting, flopped in the sun, asleep at night', () => {
+    const m = mirror();
+    const modes = new Set<string>();
+    for (const home of homeDoors(m)) {
+      for (const hour of [7, 13, 23]) {
+        const at = dogAtHome(m, home, hour);
+        if (!at) continue;
+        modes.add(`${hour}:${at.mode}`);
+        expect(standable(m, at.x, at.z)).toBe(true);
+        expect(Math.hypot(at.x - home.x, at.z - home.z)).toBeLessThan(0.6);
+      }
+    }
+    expect(modes).toEqual(new Set(['7:sit', '13:flop', '23:sleep']));
+  });
+
+  it('are indoors in the rain', () => {
+    const m = mirror('rain');
+    for (const home of homeDoors(m)) expect(dogAtHome(m, home, 12)).toBeNull();
+  });
+
+  it('come in four breeds and two coats, small beside the folk', () => {
+    const breeds = new Set<number>();
+    for (let v = 0; v < DOG_VARIANTS; v++) {
+      const a = dogArt(v);
+      breeds.add(a.breed);
+      expect(a.hips).toHaveLength(4);
+      a.body.computeBoundingBox();
+      const b = a.body.boundingBox!;
+      // Shorter than a resident's waist is high, and about a third of a tile long.
+      expect(b.max.y).toBeLessThan(0.22);
+      expect(b.max.z - b.min.z).toBeGreaterThan(0.15);
+      expect(b.max.z - b.min.z).toBeLessThan(0.4);
+      for (const g of [a.body, a.head, a.leg, a.tail])
+        expect(g.getAttribute('position').count).toBeGreaterThan(0);
+    }
+    expect(breeds.size).toBe(4);
+  });
+
+  it('trot along beside one of their family who is out', () => {
+    const m = mirror();
+    m.tick.value = 10 * TICKS_PER_DAY + (13 - START_HOUR) * TICKS_PER_HOUR;
+    const home = homeDoors(m).find((h) => dogOf(h.household) !== null)!;
+    expect(home).toBeDefined();
+    const owner = m.households.get(home.household)!.members[0]!;
+    let ox = home.x + home.fx * 1.5;
+    let oz = home.z + home.fz * 1.5;
+    const agents = {
+      positionOf: (id: number) => (id === owner ? new Vector3(ox, 0, oz) : null),
+    } as unknown as AgentsLayer;
+    const layer = petsLayer();
+    const ctx: LayerContext = {
+      scene: new Scene(),
+      mirror: m,
+      material: undefined as never,
+      invalidate: () => {},
+      camera: new PerspectiveCamera(),
+    };
+    layer.init(ctx);
+    layer.setAgents(agents);
+    for (let i = 0; i < 120; i++) {
+      // The owner strolls along the street.
+      ox += home.fz * 0.01;
+      oz -= home.fx * 0.01;
+      layer.frame?.(1 / 30);
+    }
+    expect(layer.counts.dogs).toBeGreaterThan(0);
+    expect(layer.counts.out).toBeGreaterThanOrEqual(1);
+  });
+});

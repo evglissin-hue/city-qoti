@@ -1549,3 +1549,433 @@ export const resident: Kit = {
     return g.scale(look.scale[0], look.scale[1], look.scale[2]);
   },
 };
+
+// ------------------------------------------------------------------------------------ P5E: props
+
+/**
+ * P5E: what folk hold and use in their doings by the hour (docs/spec/17-presentation.md, A living
+ * village), drawn by the agents layer with the resident material. Held props sit in the figure's
+ * frame (feet at y 0, facing +z) and are bound to the arm that holds them, so they swing with it:
+ * a broom, a watering can, a pipe and a snowball in the right hand; a newspaper, laundry, a ball and
+ * an umbrella held still in front (their poses keep the hands there). Free props stand in the world
+ * on their own: a ball or a snowball in flight, a skipping rope turning, a chalked hopscotch grid,
+ * a snowman.
+ */
+export type PropKind =
+  | 'ball'
+  | 'basket'
+  | 'broom'
+  | 'can'
+  | 'chalk'
+  | 'laundry'
+  | 'paper'
+  | 'pipe'
+  | 'rope'
+  | 'snowball'
+  | 'snowman'
+  | 'umbrella';
+
+export const PROP_KINDS: readonly PropKind[] = [
+  'ball',
+  'basket',
+  'broom',
+  'can',
+  'chalk',
+  'laundry',
+  'paper',
+  'pipe',
+  'rope',
+  'snowball',
+  'snowman',
+  'umbrella',
+];
+
+/** P5E: where the right hand holds things at rest, in the figure's frame (the right arm's paw). */
+export const HAND_R: V3 = [-0.069, 0.07, 0.008];
+/** P5E: the skipping rope's loop: its ends at x -0.5 and 0.5 and its belly a unit below, in its own frame. */
+export const ROPE_SPAN = 1;
+
+/** P5E: a besom broom in the right hand, its handle down and forward to the bristles. */
+function broom(b: RigBuilder): void {
+  const arm = RIG.armR;
+  const wood: Channel = { ...fixed(0x9a7448, arm), surface: SURFACE.woodGrain };
+  const [hx, hy, hz] = HAND_R;
+  // At rest the arm hangs, so the handle runs straight down from above the hand; the sweep raises
+  // the arm about 50 degrees forward, which lays it down at the ground ahead.
+  b.tube(
+    [
+      [hx + 0.004, hy + 0.035, hz],
+      [hx + 0.006, hy - 0.06, hz],
+      [hx + 0.008, hy - 0.15, hz],
+    ],
+    [0.0055, 0.0055, 0.006],
+    4,
+    wood,
+  );
+  b.tube(
+    [
+      [hx + 0.008, hy - 0.145, hz],
+      [hx + 0.008, hy - 0.2, hz],
+      [hx + 0.008, hy - 0.215, hz],
+    ],
+    [0.017, 0.026, 0.02],
+    6,
+    fixed(0xc9a45c, arm),
+  );
+  b.nub([hx + 0.008, hy - 0.145, hz], [0.012, 0.006, 0.012], fixed(0x6b4a30, arm));
+}
+
+/** P5E: a green tin watering can in the right hand, its spout forward and down. */
+function can(b: RigBuilder): void {
+  const arm = RIG.armR;
+  const tin = fixed(0x5f8a6a, arm);
+  const [hx, hy, hz] = HAND_R;
+  b.ellipsoid([hx, hy - 0.035, hz + 0.01], [0.026, 0.028, 0.03], 8, 3, () => tin);
+  b.tube(
+    [
+      [hx, hy - 0.035, hz + 0.035],
+      [hx, hy - 0.02, hz + 0.07],
+      [hx, hy - 0.01, hz + 0.085],
+    ],
+    [0.006, 0.005, 0.008],
+    5,
+    tin,
+  );
+  b.tube(
+    [
+      [hx, hy - 0.012, hz - 0.012],
+      [hx, hy + 0.008, hz + 0.008],
+      [hx, hy - 0.012, hz + 0.028],
+    ],
+    [0.003, 0.003, 0.003],
+    3,
+    fixed(0x4a6e55, arm),
+  );
+}
+
+/** P5E: a briar pipe in the right hand, the bowl up, the stem toward the mouth. */
+function pipe(b: RigBuilder): void {
+  const arm = RIG.armR;
+  const [hx, hy, hz] = HAND_R;
+  b.tube(
+    [
+      [hx + 0.004, hy + 0.004, hz + 0.004],
+      [hx + 0.02, hy + 0.012, hz + 0.01],
+      [hx + 0.034, hy + 0.024, hz + 0.012],
+    ],
+    [0.0028, 0.0028, 0.0026],
+    4,
+    fixed(0x3b2a20, arm),
+  );
+  b.tube(
+    [
+      [hx - 0.004, hy - 0.006, hz + 0.002],
+      [hx - 0.004, hy + 0.012, hz + 0.002],
+    ],
+    [0.0085, 0.0095],
+    6,
+    fixed(0x7a4a2c, arm),
+  );
+  b.nub([hx - 0.004, hy + 0.012, hz + 0.002], [0.007, 0.002, 0.007], fixed(0xe0783a, arm));
+}
+
+/** P5E: a newspaper held open in front of the chest (sitting or standing with both hands forward). */
+function paper(b: RigBuilder): void {
+  const page = fixed(0xf1ead8);
+  const print = fixed(0xbdb5a4);
+  const y0 = 0.115;
+  const y1 = 0.205;
+  const z = 0.095;
+  // Two leaves meeting at the fold, angled toward the reader.
+  b.quad([-0.075, y0, z - 0.02], [0, y0, z], [0, y1, z + 0.01], [-0.075, y1, z - 0.01], page, [0, 0.2, 1]);
+  b.quad([0, y0, z], [0.075, y0, z - 0.02], [0.075, y1, z - 0.01], [0, y1, z + 0.01], page, [0, 0.2, 1]);
+  // A headline and columns, a shade darker, just off the page.
+  b.quad(
+    [-0.065, 0.185, z - 0.012],
+    [-0.01, 0.185, z + 0.003],
+    [-0.01, 0.196, z + 0.008],
+    [-0.065, 0.196, z - 0.007],
+    fixed(0x4a4038),
+    [0, 0.2, 1],
+  );
+  for (const x of [-0.06, 0.012]) {
+    const x1 = x + 0.05;
+    const zz = (xx: number): number => z - (Math.abs(xx) / 0.075) * 0.02 + 0.0015;
+    b.quad(
+      [x, 0.125, zz(x)],
+      [x1, 0.125, zz(x1)],
+      [x1, 0.175, zz(x1) + 0.006],
+      [x, 0.175, zz(x) + 0.006],
+      print,
+      [0, 0.2, 1],
+    );
+  }
+}
+
+/**
+ * P5E: a washing line on two props in front of the figure, a sheet being pegged out in the middle
+ * (the hands up at it, MOTION.reach) and a shirt and a pair of socks already hung beside it.
+ */
+function laundry(b: RigBuilder): void {
+  const wood: Channel = { ...fixed(0x8a6a48), surface: SURFACE.woodGrain };
+  const lineY = 0.222;
+  const z = 0.082;
+  for (const x of [-0.3, 0.3])
+    b.tube(
+      [
+        [x, 0, z],
+        [x, lineY + 0.02, z],
+      ],
+      [0.006, 0.005],
+      4,
+      wood,
+    );
+  b.tube(
+    [
+      [-0.3, lineY, z],
+      [0, lineY - 0.008, z],
+      [0.3, lineY, z],
+    ],
+    [0.0018, 0.0018, 0.0018],
+    3,
+    fixed(0xe8e0d0),
+  );
+  // Cloth hanging from the line, both faces, gently rippled.
+  const hang = (x0: number, x1: number, drop: number, hex: number, cols: number): void => {
+    for (let i = 0; i < cols; i++) {
+      const xa = x0 + ((x1 - x0) * i) / cols;
+      const xb = x0 + ((x1 - x0) * (i + 1)) / cols;
+      const za = z + Math.sin(i * 1.7) * 0.005;
+      const zb = z + Math.sin((i + 1) * 1.7) * 0.005;
+      const top = lineY - 0.004;
+      const ch = fixed(hex);
+      b.quad([xa, top - drop, za], [xb, top - drop, zb], [xb, top, zb], [xa, top, za], ch, [0, 0, 1]);
+      b.quad([xb, top - drop, zb], [xa, top - drop, za], [xa, top, za], [xb, top, zb], ch, [0, 0, -1]);
+    }
+  };
+  hang(-0.085, 0.085, 0.1, 0xf6f2e8, 6);
+  hang(-0.085, 0.085, 0.008, 0x7fa7c4, 1);
+  // A shirt: a body and two short sleeves.
+  hang(0.14, 0.215, 0.075, 0xd48a86, 2);
+  hang(0.12, 0.235, 0.022, 0xd48a86, 2);
+  // A pair of socks.
+  hang(-0.215, -0.2, 0.045, 0x5f8a6a, 1);
+  hang(-0.185, -0.17, 0.045, 0x5f8a6a, 1);
+  for (const x of [-0.07, 0.07, 0.15, 0.2, -0.207, -0.177])
+    b.box(x - 0.003, lineY - 0.008, z - 0.003, x + 0.003, lineY + 0.006, z + 0.003, wood);
+}
+
+/** P5E: a wicker laundry basket on the ground beside the figure. */
+function basket(b: RigBuilder): void {
+  const wicker: Channel = { ...fixed(0xb88a50), surface: SURFACE.woodGrain };
+  b.lathe({
+    rows: [
+      { y: 0.0, rx: 0.035, rz: 0.028 },
+      { y: 0.035, rx: 0.045, rz: 0.035 },
+      { y: 0.042, rx: 0.047, rz: 0.037 },
+    ],
+    seg: 10,
+    cx: 0.11,
+    cz: 0.04,
+    face: () => wicker,
+  });
+  b.ellipsoid(
+    [0.11, 0.04, 0.04],
+    [0.04, 0.012, 0.03],
+    8,
+    2,
+    () => fixed(0xece6d8),
+    Math.PI / 8,
+    0,
+    Math.PI / 2,
+  );
+}
+
+/** P5E: a ball, a unit across (scaled where it is drawn): red with a cream band. */
+function ball(b: RigBuilder): void {
+  b.ellipsoid([0, 0, 0], [0.5, 0.5, 0.5], 10, 5, (_x, y) =>
+    Math.abs(y) < 0.3 ? fixed(0xf0e2c0) : fixed(0xc0523e),
+  );
+}
+
+/** P5E: a snowball, a unit across. */
+function snowball(b: RigBuilder): void {
+  b.ellipsoid([0, 0, 0], [0.5, 0.47, 0.5], 8, 4, () => fixed(0xf4f6f8));
+}
+
+/** P5E: a skipping rope's loop (ROPE_SPAN): the ends at x -0.5 and 0.5, the belly at y -1. */
+function rope(b: RigBuilder): void {
+  const pts: V3[] = [];
+  for (let i = 0; i <= 10; i++) {
+    const u = i / 10;
+    pts.push([u - 0.5, -Math.sin(u * Math.PI), 0]);
+  }
+  b.tube(
+    pts,
+    pts.map(() => 0.045),
+    4,
+    fixed(0xf0dca8),
+  );
+}
+
+/** P5E: a hopscotch grid chalked on the ground, about 0.9 tiles long along +z, from z 0. */
+function chalk(b: RigBuilder): void {
+  const white = fixed(0xe9e6de);
+  const w = 0.007;
+  const y = 0.004;
+  const line = (x0: number, z0: number, x1: number, z1: number): void => {
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const l = Math.hypot(dx, dz) || 1;
+    const nx = (-dz / l) * w;
+    const nz = (dx / l) * w;
+    b.quad(
+      [x0 - nx, y, z0 - nz],
+      [x1 - nx, y, z1 - nz],
+      [x1 + nx, y, z1 + nz],
+      [x0 + nx, y, z0 + nz],
+      white,
+      [0, 1, 0],
+    );
+  };
+  const s = 0.15;
+  // One, one, two, one, two, and the round home at the top.
+  const rows: number[] = [1, 1, 2, 1, 2];
+  rows.forEach((n, i) => {
+    const z0 = i * s;
+    const z1 = z0 + s;
+    const half = (n * s) / 2;
+    line(-half, z0, half, z0);
+    line(-half, z1, half, z1);
+    line(-half, z0, -half, z1);
+    line(half, z0, half, z1);
+    if (n === 2) line(0, z0, 0, z1);
+  });
+  const top = rows.length * s;
+  for (let i = 0; i < 8; i++) {
+    const a0 = (i / 8) * Math.PI;
+    const a1 = ((i + 1) / 8) * Math.PI;
+    line(
+      Math.cos(a0) * s * 0.75,
+      top + Math.sin(a0) * s * 0.75,
+      Math.cos(a1) * s * 0.75,
+      top + Math.sin(a1) * s * 0.75,
+    );
+  }
+}
+
+/** P5E: a snowman about 0.32 tall: three balls, coal eyes, a carrot nose, twig arms and a knitted hat. */
+function snowman(b: RigBuilder): void {
+  const snow = fixed(0xf4f6f8);
+  b.ellipsoid([0, 0.07, 0], [0.085, 0.075, 0.085], 10, 5, () => snow);
+  b.ellipsoid([0, 0.175, 0], [0.062, 0.058, 0.062], 10, 5, () => snow);
+  b.ellipsoid([0, 0.26, 0], [0.045, 0.045, 0.045], 10, 5, () => snow);
+  const coal = fixed(0x2a221c);
+  for (const s of [-1, 1]) b.nub([s * 0.016, 0.27, 0.04], [0.0065, 0.0065, 0.004], coal);
+  for (const y of [0.15, 0.175, 0.2]) b.nub([0, y, 0.06], [0.006, 0.006, 0.004], coal);
+  b.tube(
+    [
+      [0, 0.258, 0.04],
+      [0, 0.256, 0.075],
+    ],
+    [0.008, 0.001],
+    5,
+    fixed(0xe0783a),
+  );
+  const twig = fixed(0x6b4a30);
+  for (const s of [-1, 1])
+    b.tube(
+      [
+        [s * 0.05, 0.19, 0],
+        [s * 0.1, 0.22, 0.01],
+        [s * 0.13, 0.25, 0.0],
+      ],
+      [0.005, 0.004, 0.003],
+      3,
+      twig,
+    );
+  b.lathe({
+    rows: [
+      { y: 0.285, rx: 0.044, rz: 0.044 },
+      { y: 0.3, rx: 0.042, rz: 0.042 },
+      { y: 0.318, rx: 0.026, rz: 0.026 },
+      { y: 0.326, rx: 0, rz: 0 },
+    ],
+    seg: 10,
+    face: () => fixed(0xc0523e),
+  });
+  b.nub([0, 0.33, 0], [0.012, 0.012, 0.012], fixed(0xf2ead8));
+}
+
+/** P5E: an umbrella held up over the head (the arm in HOLD_UP), its canopy in the instance color. */
+function umbrella(b: RigBuilder): void {
+  const top: V3 = [-0.012, 0.395, 0.035];
+  b.tube([[-0.04, 0.17, 0.085], [-0.026, 0.28, 0.06], top], [0.0035, 0.0035, 0.003], 4, fixed(0x3b3229));
+  b.tube(
+    [
+      [-0.044, 0.182, 0.088],
+      [-0.048, 0.164, 0.09],
+      [-0.04, 0.158, 0.096],
+    ],
+    [0.004, 0.004, 0.004],
+    3,
+    fixed(0x8a5a3a),
+  );
+  // Eight panels from the crown down to a scalloped rim, a little domed.
+  const n = 8;
+  const r = 0.125;
+  const rim = top[1] - 0.06;
+  const mid = top[1] - 0.025;
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2;
+    const a1 = ((i + 1) / n) * Math.PI * 2;
+    const am = (a0 + a1) / 2;
+    const p = (a: number, rr: number, y: number): V3 => [
+      top[0] + Math.sin(a) * rr,
+      y,
+      top[2] + Math.cos(a) * rr,
+    ];
+    const ch = i % 2 ? cloth : { ...cloth, shade: 0.8 };
+    b.tri(top, p(a0, r * 0.6, mid), p(a1, r * 0.6, mid), ch, [Math.sin(am), 1, Math.cos(am)]);
+    b.quad(p(a0, r * 0.6, mid), p(a0, r, rim), p(a1, r, rim), p(a1, r * 0.6, mid), ch, [
+      Math.sin(am),
+      0.6,
+      Math.cos(am),
+    ]);
+    // The underside, darker, so it is not see-through from below.
+    b.quad(
+      p(a1, r * 0.6, mid - 0.002),
+      p(a1, r, rim - 0.002),
+      p(a0, r, rim - 0.002),
+      p(a0, r * 0.6, mid - 0.002),
+      { ...cloth, shade: 0.55 },
+      [0, -1, 0],
+    );
+    b.tri(
+      top,
+      p(a1, r * 0.6, mid - 0.002),
+      p(a0, r * 0.6, mid - 0.002),
+      { ...cloth, shade: 0.55 },
+      [0, -1, 0],
+    );
+  }
+  b.nub([top[0], top[1] + 0.006, top[2]], [0.005, 0.008, 0.005], fixed(0x3b3229));
+}
+
+/** P5E: geometry for a prop (PropKind). Free props come out at a unit or their own size; see each. */
+export function propGeometry(kind: PropKind): BufferGeometry {
+  const b = new RigBuilder();
+  if (kind === 'ball') ball(b);
+  else if (kind === 'basket') basket(b);
+  else if (kind === 'broom') broom(b);
+  else if (kind === 'can') can(b);
+  else if (kind === 'chalk') chalk(b);
+  else if (kind === 'laundry') laundry(b);
+  else if (kind === 'paper') paper(b);
+  else if (kind === 'pipe') pipe(b);
+  else if (kind === 'rope') rope(b);
+  else if (kind === 'snowball') snowball(b);
+  else if (kind === 'snowman') snowman(b);
+  else umbrella(b);
+  return b.build(0.3);
+}

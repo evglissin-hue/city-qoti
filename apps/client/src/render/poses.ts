@@ -4,6 +4,7 @@
 // (`poseProviders.ts`, one line each). Providers are asked in priority order and the first pose
 // wins; the agents layer eases a resident into it and back out. Looks only: a provider reads the
 // shared Mirror, so both players see the same scene, and it never writes sim state.
+import type { PropKind } from '@qoti/art';
 import type { Mirror } from '../state/mirror';
 
 /** Where a staged resident stands and what the rig plays there. */
@@ -23,6 +24,8 @@ export interface StagedPose {
   lift?: number;
   /** A lean that replaces the motion's own (negative leans back, as the finale's look up). */
   lean?: number;
+  /** P5E (additive): something held for the scene (a broom, a pipe, laundry), drawn with the figure. */
+  prop?: PropKind;
 }
 
 /**

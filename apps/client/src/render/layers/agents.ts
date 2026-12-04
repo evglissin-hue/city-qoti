@@ -12,16 +12,19 @@ import {
   createResidentMaterial,
   EXTRA_KINDS,
   extraGeometry,
+  HOLD_UP,
   MOTION,
   POLE_CARRY,
   POLE_GRIP,
   POLE_LIFT,
   POLE_REACH,
   POLE_TIP,
+  propGeometry,
   residentGeometry,
   residentLook,
   SPECIES_IDS,
   type ExtraKind,
+  type PropKind,
   type ResidentDetail,
   wolfGeometry,
 } from '@qoti/art';
@@ -62,6 +65,7 @@ import { kitUniforms } from '../material';
 import { groundY } from '../surface';
 import { BUBBLE_ICONS, iconAtlas, IconSprites } from '../icons';
 import { AgentPlayback } from '../agentPlayback';
+import { doingFreeProps } from '../doingPoses';
 import { POSE_ORDER } from '../poseProviders';
 import {
   appendExtras,
@@ -184,12 +188,20 @@ interface Look {
   work: number;
   /** C5E: the outfit variant this look was dressed for (`dressKey`). */
   dress: number;
+  /** P5E: an elder (or about a third of grown-ups) reads or smokes a pipe on a bench: 0, 1 paper, 2 pipe. */
+  benchHabit: number;
+  /** P5E: in the rain, an umbrella (its color) rather than a hood; null for a hood. */
+  umbrella: Color | null;
 }
 
 /** C5E: raiders' cloaks: muted plum, moss, slate and russet, storybook rather than sinister. */
 const RAIDER_CLOAKS = [0x6b4a63, 0x56633f, 0x4d5866, 0x7a4a3a];
 /** C5E: knitted winter wool, warm and cheerful. */
 const WINTER_WOOL = [0xc0523e, 0xd9a441, 0x3f6e8c, 0x7a9a5a, 0xd88a8a, 0xf2ead8];
+/** P5E: umbrellas: black, oxblood, bottle green, navy, mustard and a cheerful red. */
+const UMBRELLAS = [0x2e2a28, 0x7a2e2a, 0x2f5a3c, 0x2c3e5c, 0xc99a3a, 0xc0523e].map((h) => new Color(h));
+/** P5E: the share of folk out in the rain under an umbrella (the rest pull up a hood). */
+const UMBRELLA_SHARE = 0.6;
 
 interface Track {
   x: number;
@@ -374,6 +386,8 @@ export function agentsLayer(): AgentsLayer {
   let ctx: LayerContext | null = null;
   /** C5E: snow lies (folk wrap up), set each frame from the world env. */
   let winter = false;
+  /** P5E: it rains today (the shared weather): umbrellas up, hoods on. */
+  let raining = false;
   const material = createResidentMaterial();
   const time = material.userData.time as { value: number };
   const pools = new Map<string, Pool>();
@@ -478,6 +492,10 @@ export function agentsLayer(): AgentsLayer {
   const projView = new Matrix4();
   const camPos = new Vector3();
   const zero = new Color(0, 0, 0);
+  const propAt = new Vector3();
+  const propScale = new Vector3();
+  /** P5E: free props are drawn out to the simple figures' distance (squared, set each frame). */
+  let freeD2 = 0;
 
   function pool(key: string, make: () => BufferGeometry): Pool {
     let pl = pools.get(key);
@@ -500,7 +518,11 @@ export function agentsLayer(): AgentsLayer {
 
   /** C5E: the outfit's variant (the Watch on duty, winter wraps), so a change dresses them again. */
   function dressKey(flags: number): number {
-    return (flags & (AgentFlags.watch | AgentFlags.raider | AgentFlags.cold)) | (winter ? 1 << 20 : 0);
+    return (
+      (flags & (AgentFlags.watch | AgentFlags.raider | AgentFlags.cold)) |
+      (winter ? 1 << 20 : 0) |
+      (raining ? 1 << 21 : 0)
+    );
   }
 
   /**
@@ -522,6 +544,11 @@ export function agentsLayer(): AgentsLayer {
     if (flags & AgentFlags.watch) {
       extras.push({ kind: 'lantern', color: 0x3b3229 }, { kind: 'staff', color: 0x8a5a3a });
       if (!extras.some((e) => e.kind.startsWith('hat:'))) extras.push({ kind: 'hat:felt', color: 0x4f6a3e });
+    }
+    // P5E: in the rain, those without an umbrella pull up a hood (a hat stays on).
+    if (raining && !(flags & AgentFlags.watch) && hash2(id, 29, 11) >= UMBRELLA_SHARE) {
+      if (!extras.some((e) => e.kind.startsWith('hat:') || e.kind === 'hood'))
+        extras.push({ kind: 'hood', color: 0x5a6a4a + Math.floor(hash2(id, 31, 7) * 4) * 0x0a0806 });
     }
     if (winter || flags & AgentFlags.cold) {
       const warm = WINTER_WOOL[Math.floor(hash2(id, 23, 9) * WINTER_WOOL.length)]!;
@@ -567,6 +594,16 @@ export function agentsLayer(): AgentsLayer {
       simpleExtras: [],
       work: look.work,
       dress: dressKey(flags),
+      benchHabit:
+        r && (r.stage === 'elder' || (r.stage === 'adult' && hash2(id, 37, 5) < 0.35))
+          ? hash2(id, 41, 3) < 0.5
+            ? 1
+            : 2
+          : 0,
+      umbrella:
+        raining && !(flags & (AgentFlags.watch | AgentFlags.raider)) && hash2(id, 29, 11) < UMBRELLA_SHARE
+          ? UMBRELLAS[Math.floor(hash2(id, 43, 13) * UMBRELLAS.length)]!
+          : null,
     };
     l.extraPools = l.extras.map((x) => pool(`extra:${x.kind}`, () => extraGeometry(x.kind)));
     l.extras.forEach((x, k) => {
@@ -653,6 +690,51 @@ export function agentsLayer(): AgentsLayer {
     breathLocal.compose(tipAt, breathQ.identity(), breathS.setScalar(ky));
     breathLocal.toArray(tips.instanceMatrix.array as Float32Array, tipCount * 16);
     tipCount++;
+  }
+
+  function propPool(kind: PropKind): Pool {
+    return pool(`prop:${kind}`, () => propGeometry(kind));
+  }
+
+  /**
+   * P5E: a held prop with its figure (matrix `fm`, the same motion so it swings with the arm). A solo
+   * skipper's rope turns about the figure's hips; laundry comes with its basket; a pipe smokes.
+   */
+  function pushProp(
+    kind: PropKind,
+    fm: Matrix4,
+    motion: number,
+    phase: number,
+    seed: number,
+    held: number,
+    ky: number,
+  ): void {
+    if (kind === 'rope') {
+      e.set(phase, 0, 0);
+      q.setFromEuler(e);
+      local.compose(propAt.set(0, 0.15, 0), q, propScale.set(0.24, 0.17, 0.17)).premultiply(fm);
+      propPool('rope').push(local, WHITE, WHITE, WHITE, 0, 0, 0);
+      return;
+    }
+    propPool(kind).push(fm, WHITE, WHITE, WHITE, motion, phase, seed, held);
+    if (kind === 'laundry') propPool('basket').push(fm, WHITE, WHITE, WHITE, 0, 0, seed);
+    else if (kind === 'pipe') pushBreath(fm, seed + 0.5, ky);
+  }
+
+  /** P5E: the doings' free props (a ball in flight, a turning rope, the chalk, a snowman). */
+  function drawFreeProps(): void {
+    if (!ctx) return;
+    for (const fp of doingFreeProps()) {
+      const gy = groundY(ctx.mirror, fp.x, fp.z);
+      propAt.set(fp.x, gy + fp.y, fp.z);
+      if (propAt.distanceToSquared(camPos) > freeD2) continue;
+      sphere.center.copy(propAt);
+      if (!frustum.intersectsSphere(sphere)) continue;
+      e.set(fp.roll, fp.heading, 0);
+      q.setFromEuler(e);
+      local.compose(propAt, q, propScale.set(fp.sx, fp.sy, fp.sz));
+      propPool(fp.kind).push(local, WHITE, WHITE, WHITE, 0, 0, 0);
+    }
   }
 
   function pushVisible(id: number, x: number, y: number, z: number, k: number): void {
@@ -809,6 +891,8 @@ export function agentsLayer(): AgentsLayer {
 
   function draw(dt: number): boolean {
     winter = (ctx?.env?.snow.value ?? 0) > 0.4;
+    const today0 = ctx?.mirror.weather.value?.today;
+    raining = today0 === 'rain' || today0 === 'storm';
     if (!ctx) return false;
     const mirror = ctx.mirror;
     const camera = ctx.camera as PerspectiveCamera;
@@ -853,6 +937,7 @@ export function agentsLayer(): AgentsLayer {
     const fullD2 = detail * detail;
     const simpleD2 = fullD2 * 6.25;
     const dotD2 = fullD2 * 64;
+    freeD2 = simpleD2;
     const smooth = 1 - Math.exp(-dt * 10);
     const pushK = pushEase(dt);
 
@@ -1061,6 +1146,8 @@ export function agentsLayer(): AgentsLayer {
       // live festival's site takes the pose `festivalPose` gives below, which sets all three.
       let motionPhase = t.phase;
       let motionKind: number = shown === AgentAnim.work ? look.work : 0;
+      // P5E: an old-timer on a bench reads the paper or smokes a pipe (the rig's seated kinds 1 and 2).
+      if (motion === MOTION.sit) motionKind = look.benchHabit;
       let liftY = 0;
       t.idle = idle && t.sit <= 0;
       if (face !== null) {
@@ -1084,6 +1171,12 @@ export function agentsLayer(): AgentsLayer {
         motionPhase = staged.phase;
         motionKind = staged.kind ?? 0;
         liftY = (staged.lift ?? 0) * k;
+        // P5E: a staged figure is not on a bench (a doorstep doing near one must not take its seat).
+        if (t.seat >= 0 && staged.motion !== MOTION.sit) {
+          if (seatOwner.get(t.seat) === id) seatOwner.delete(t.seat);
+          t.seat = -1;
+          t.sit = 0;
+        }
       } else staged = null;
 
       // Stand on the drawn ground (smooth slopes, C3D-1), not the tile's level.
@@ -1117,7 +1210,15 @@ export function agentsLayer(): AgentsLayer {
       let yaw = h;
       const unhappy = (flags & (AgentFlags.unhappy | AgentFlags.slow)) !== 0;
       const skating = (flags & AgentFlags.skating) !== 0;
-      if (skating) {
+      if (staged && staged.motion === AgentAnim.walk) {
+        // P5E: a staged walk or run (out of a door, a game of tag) bobs with its own steps.
+        const k = Math.abs(Math.cos(motionPhase));
+        bob = k * k * 0.045;
+        sy = 0.95 + 0.07 * k;
+        sxz = 1.03 - 0.035 * k;
+        roll = Math.sin(motionPhase) * 0.06;
+        lean = 0.1;
+      } else if (skating) {
         // C5E: skaters glide: no steps, a lean into each long stroke, swaying side to side.
         const stroke = Math.sin(clock * 1.7 + seed);
         sy = 1;
@@ -1164,19 +1265,19 @@ export function agentsLayer(): AgentsLayer {
         sxz = 1.05 - 0.07 * k;
         // C5E: the dance turns about as it bounces, partners in step by their seed.
         if (dancing) yaw += clock * 1.8 + seed;
-      } else if (shown === AgentAnim.work) {
+      } else if (motion === AgentAnim.work) {
         const k = Math.sin(clock * 9 + seed);
-        if (look.work === 1) {
+        if (motionKind === 1) {
           // Dig or rake: bent to the ground, a long slow pull.
           const pull = Math.sin(clock * 4.5 + seed);
           lean = 0.3 + pull * 0.12;
           sy = 1 - Math.max(0, -pull) * 0.04;
-        } else if (look.work === 2) {
+        } else if (motionKind === 2) {
           // Stir or knead: a steady lean over the bowl, rocking a little with the arms.
           lean = 0.16 + Math.sin(clock * 6 + seed) * 0.03;
           sy = 1;
           roll = Math.cos(clock * 6 + seed) * 0.03;
-        } else if (look.work === 3) {
+        } else if (motionKind === 3) {
           // Sweep or tidy: leaning into each stroke, swaying with the broom.
           lean = 0.12 + Math.sin(clock * 3.6 + seed) * 0.03;
           roll = Math.sin(clock * 3.6 + seed) * 0.05;
@@ -1203,7 +1304,7 @@ export function agentsLayer(): AgentsLayer {
       e.set(lean, yaw, roll);
       q.setFromEuler(e);
       // C4P: seated, the body rests on the bench instead of standing on the ground.
-      const seatLift = seat && sb > 0 ? (seat.y - SIT_DROP * ky - wy) * sb : 0;
+      const seatLift = seat && sb > 0 && !staged ? (seat.y - SIT_DROP * ky - wy) * sb : 0;
       p.set(wx, wy + bob + liftY + seatLift, wz);
       s.set(kx * sxz, ky * sy, kz * sxz);
       m.compose(p, q, s);
@@ -1215,8 +1316,18 @@ export function agentsLayer(): AgentsLayer {
         drawn.dot++;
         continue;
       }
+      // P5E: under an umbrella in the rain (the right hand up), unless the hands are busy.
+      const umbrellaUp =
+        look.umbrella !== null &&
+        hold === 0 &&
+        !staged &&
+        (motion === AgentAnim.idle || motion === AgentAnim.walk || motion === MOTION.talk);
       // The work motion or the instrument rides in the hold value (see the resident shader).
-      const held = hold + 4 * motionKind;
+      const held = (umbrellaUp ? HOLD_UP : hold) + 4 * motionKind;
+      // P5E: what the figure holds: its staged scene's prop, or on a bench the paper or a pipe.
+      const prop: PropKind | null =
+        staged?.prop ??
+        (motion === MOTION.sit && look.benchHabit ? (look.benchHabit === 1 ? 'paper' : 'pipe') : null);
       (level === 'full' ? look.full : look.simple).push(
         m,
         look.cloth,
@@ -1235,11 +1346,14 @@ export function agentsLayer(): AgentsLayer {
         }
         if (slingers.has(id))
           pool('extra:sling', () => extraGeometry('sling')).push(m, look.sling, WHITE, WHITE, 0, 0, 0);
+        if (prop) pushProp(prop, m, motion, motionPhase, seed, held, ky);
       } else {
         drawn.simple++;
         for (const [k, pl] of look.simpleExtras)
           pl.push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held);
       }
+      if (umbrellaUp)
+        propPool('umbrella').push(m, look.umbrella!, WHITE, WHITE, motion, motionPhase, seed, held);
       // R3F: the lamplighter carries his pole near and far, so his light reads from the default view.
       if (flags & AgentFlags.lamplighter) pushPole(m, t, rawAnim === AgentAnim.lightLamp, dt, ky);
       if (carry > 0) {
@@ -1265,6 +1379,7 @@ export function agentsLayer(): AgentsLayer {
       }
     }
 
+    if (posing.length > 0) drawFreeProps();
     for (const pl of pools.values()) pl.finish();
     for (const pl of bundles.values()) pl.finish();
     if (breath) {

@@ -66,7 +66,15 @@ export {
 export { MASTER_EMBLEMS } from './kits/masterSign';
 export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';
 export type { AnimalKind } from './kits/types';
-export { animalArt, standingAnimal, wolfGeometry, type AnimalArt } from './kits/animals';
+export {
+  animalArt,
+  DOG_VARIANTS,
+  dogArt,
+  standingAnimal,
+  wolfGeometry,
+  type AnimalArt,
+  type DogArt,
+} from './kits/animals';
 export {
   BED_Y,
   CARTER_SEAT,
@@ -93,6 +101,7 @@ export {
   CLOTH_COLORS,
   EXTRA_KINDS,
   extraGeometry,
+  HAND_R,
   HAT_KINDS,
   isSpecies,
   POLE_CARRY,
@@ -100,7 +109,10 @@ export {
   POLE_LIFT,
   POLE_REACH,
   POLE_TIP,
+  PROP_KINDS,
+  propGeometry,
   residentGeometry,
+  ROPE_SPAN,
   residentLook,
   SPECIES_ART,
   SPECIES_IDS,
@@ -108,6 +120,7 @@ export {
   workMotion,
   type ExtraKind,
   type HatKind,
+  type PropKind,
   type ResidentDetail,
   type ResidentLook,
   type ResidentLookInput,
@@ -140,6 +153,7 @@ export {
   KIT_FRESNEL_GLSL,
   KIT_PATTERN_LOCAL,
   kitSurfaceUniforms,
+  HOLD_UP,
   MOTION,
   patchKitShader,
   SEASON_LOOK,
