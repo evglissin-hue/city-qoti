@@ -208,8 +208,15 @@ describe('every achievement', () => {
       expect(checkAchievements(s, createTickCtx(s))).toEqual([]);
       if (a.id === 'first-footsteps' || a.id === 'porridge-no-more') s.households.push(...households);
       SETUPS.get(a.id)!(s);
+      const before = [...s.hearth.unlocked];
       const ctx = createTickCtx(s);
       expect(checkAchievements(s, ctx)).toContain(a.id);
+      // P5H: a feat's rewards open on the shelf (hearth.unlocked); a feat without any opens nothing.
+      for (const r of a.rewards ?? []) expect(s.hearth.unlocked, `${a.id} opens ${r}`).toContain(r);
+      if (!content.achievements.some((x) => x.id !== a.id && s.achievements.some((y) => y.id === x.id)))
+        expect(s.hearth.unlocked.length).toBe(
+          before.length + (a.rewards ?? []).filter((r) => !before.includes(r)).length,
+        );
       const state = s.achievements.find((x) => x.id === a.id)!;
       expect(state.seats.length).toBeGreaterThan(0);
       expect(events(ctx, 'achievement.unlocked').map((e) => e.a.id)).toContain(a.id);

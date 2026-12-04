@@ -2030,6 +2030,30 @@ li.alert .dismiss {
   font-size: 0.8rem;
 }
 
+/* P5H: a locked piece on the decor shelf is a muted swatch of itself, and its way to be earned shows
+   in one line over the shelf while it is hovered. */
+.decor-picker .card.locked .thumb img {
+  filter: grayscale(0.85) sepia(0.25) brightness(0.92);
+}
+
+.decor-picker .card.locked:hover,
+.decor-picker .card.locked:focus-visible {
+  opacity: 0.85;
+}
+
+.decor-picker .earn-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+
+.decor-picker .earn-line .glyph {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
 .field-hint {
   gap: 7px;
   font-size: 0.88rem;

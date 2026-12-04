@@ -52,6 +52,9 @@ export const INPUT_COPY = {
   /** Playtest round six: something new opened in the Build menu. */
   unlocked: (names: string[]) =>
     `New in the Build menu: ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}.`,
+  /** P5H: a piece came off the locked shelf (a feat, the Charter, a page): a quiet line in the news. */
+  shelf: (names: string[]) =>
+    `New on the decor shelf: ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}. Somewhere nice, perhaps.`,
   /** Playtest item 5: the Earthworks tool and the building tool's pointer to it. */
   earthHint: 'Drag a box. Level matches the ground where you start; Raise and Lower move one level.',
   earthStart: (kind: 'level' | 'raise' | 'lower', height: number) =>

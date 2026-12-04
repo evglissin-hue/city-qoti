@@ -11,6 +11,7 @@ import {
   DECOR_GROUP_LABEL,
   decorChoices,
   decorGroupsOf,
+  earnHow,
   GROUP_LABEL,
   groupsOf,
   lostTownHall,
@@ -578,6 +579,9 @@ function DecorPicker({
   const showing =
     group && groups.includes(group) ? group : selected ? choiceGroup(selected) : (groups[0] ?? null);
   const choices = showing ? all.filter((c) => choiceGroup(c) === showing) : all;
+  // P5H: hovering (or focusing) a locked piece says how it is earned, in one line over the shelf.
+  const [hovered, setHovered] = useState<string | null>(null);
+  const earning = choices.find((c) => c.locked && c.def.id === hovered);
   return (
     <div class="picker panel decor-picker" data-testid={linear ? 'fence-picker' : 'decor-picker'}>
       {kinds && groups.length <= 1 && (
@@ -605,7 +609,12 @@ function DecorPicker({
           {tool.hint && <span class="muted hint">{tool.hint}</span>}
         </div>
       )}
-      {showing === 'festival' && (
+      {earning && (
+        <p class="muted hint picker-hint earn-line" data-testid="earn-line">
+          <Glyph id="lock" /> <b>{earning.def.name}.</b> {earning.hint}
+        </p>
+      )}
+      {!earning && showing === 'festival' && (
         <p class="muted hint picker-hint" data-testid="festival-pieces-hint">
           Set these out on the festival site. They come down the morning after, unless you keep one.
         </p>
@@ -621,6 +630,10 @@ function DecorPicker({
               aria-disabled={locked}
               data-testid={`variant-${def.id}`}
               title={locked ? hint : def.name}
+              onMouseEnter={() => setHovered(def.id)}
+              onMouseLeave={() => setHovered((h) => (h === def.id ? null : h))}
+              onFocus={() => setHovered(def.id)}
+              onBlur={() => setHovered((h) => (h === def.id ? null : h))}
               onClick={() => (locked ? session.toast(hint) : session.tools?.select(tool.id, def.id))}
             >
               {locked && <Glyph id="lock" class="lock" />}
@@ -628,8 +641,8 @@ function DecorPicker({
               <span class="card-text">
                 <strong>{def.name}</strong>
                 {locked ? (
-                  <span class="cost muted">
-                    {def.festival ? 'With a festival plan' : 'In the Pattern Book'}
+                  <span class="cost muted earn-how" data-testid={`earn-${def.id}`}>
+                    {def.festival ? 'With a festival plan' : earnHow(m, def).label}
                   </span>
                 ) : (
                   !free && def.cost && <CostLine coins={def.cost.coins} goods={def.cost.goods} free={false} />
