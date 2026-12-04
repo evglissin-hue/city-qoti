@@ -5,6 +5,7 @@ import type { DecorDef } from './types';
 // to drop a wish in, a seat that is mostly log); sixteen more are earned, each by a feat (the
 // achievement's `rewards`), the Village Charter or the Charter's first winter, spread from the first
 // loaf to the Village's sealing. `earn` is the picker's one line on how. Art kits: art/kits/cozy.ts.
+// The 'floor' tag marks a piece that covers its ground (a deck, a blanket, water): meadow grass skips it.
 
 // --- Open from the first day ------------------------------------------------------------------
 
@@ -84,7 +85,7 @@ export const duckPond: DecorDef = {
   lane: 'hearth',
   radius: 112,
   blocksWalking: true,
-  tags: ['pond', 'water-feature', 'birds'],
+  tags: ['pond', 'water-feature', 'birds', 'floor'],
   art: { kit: 'duck-pond' },
   charm: [
     { category: 'nature', value: 5, radius: 3 },
@@ -118,7 +119,7 @@ export const gardenBridge: DecorDef = {
   lane: 'hearth',
   radius: 80,
   onRoad: true,
-  tags: ['bridge', 'stone'],
+  tags: ['bridge', 'stone', 'floor'],
   art: { kit: 'garden-bridge' },
   charm: [
     { category: 'view', value: 3, radius: 2 },
@@ -136,7 +137,7 @@ export const gazebo: DecorDef = {
   lane: 'hearth',
   radius: 120,
   blocksWalking: true,
-  tags: ['seat', 'gazebo', 'landmark'],
+  tags: ['seat', 'gazebo', 'landmark', 'floor'],
   art: { kit: 'gazebo' },
   charm: [{ category: 'comfort', value: 7, radius: 3 }],
   locked: true,
@@ -180,7 +181,7 @@ export const picnicBlanket: DecorDef = {
   name: 'Picnic blanket',
   lane: 'hearth',
   radius: 64,
-  tags: ['seat', 'picnic'],
+  tags: ['seat', 'picnic', 'floor'],
   art: { kit: 'picnic-blanket' },
   charm: [{ category: 'comfort', value: 3, radius: 2 }],
   locked: true,
