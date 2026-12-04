@@ -5,7 +5,9 @@ import {
   Color,
   DataTexture,
   LinearFilter,
+  LinearMipmapLinearFilter,
   RedFormat,
+  RepeatWrapping,
   ShaderChunk,
   ShaderLib,
   UniformsLib,
@@ -64,11 +66,13 @@ interface Key {
 const NIGHT: Omit<Key, 'hour'> = {
   sky: 0x2b3a55,
   skyTop: 0x0f1628,
-  sun: 0xa9bfe0,
-  sunI: 0.85,
+  // P5D: a clear moonlit night: the moon a cool, gentle key on roofs, treetops and water (a little
+  // more than before), the sky's fill a little less, so lit tops and dark flanks read.
+  sun: 0xa4bde6,
+  sunI: 1.1,
   hemiSky: 0x3a4b6b,
   hemiGround: 0x232a3a,
-  hemiI: 1.15,
+  hemiI: 1.0,
   fill: 0x6f86c8,
   fillI: 0.2,
   exposure: 1.3,
@@ -390,6 +394,148 @@ function ramp(x: number, a: number, b: number): number {
   return t * t * (3 - 2 * t);
 }
 
+// --- P5D: the air (render/air.ts): cloud shadows, mist, light shafts and the rainbow -----------
+
+/**
+ * P5D: the air's shared uniforms, set on the light step by the renderer (render/air.ts gives the
+ * terms), reaching every lit and fogging material through the patched chunks, as the haze's do.
+ * - `AIR`: x the low mist (0 to 1), y the light shafts, z the rainbow, w unused.
+ * - `AIR_SUN`: xyz toward the sun (the moon at night), w unused.
+ * - `CLOUD`: xy the cloud shadows' drift (in `CLOUD_MAP`'s texture units), z the share of the sun
+ *   they take at most (0: none, and the lights chunk skips them), w the share of the valley covered.
+ */
+export const AIR = { value: shared(new Vector4(0, 0, 0, 0)) };
+export const AIR_SUN = { value: shared(new Vector4(0, 1, 0, 0)) };
+export const CLOUD = { value: shared(new Vector4(0, 0, 0, 0.5)) };
+
+/** Texels a side of the cloud map (tiles once every `1 / CLOUD_SCALE` tiles of the valley). */
+export const CLOUD_MAP_SIZE = 128;
+/** The cloud map's repeats a tile: one cloud field every 95 tiles. */
+export const CLOUD_SCALE = 0.0105;
+
+/**
+ * A tiling cloud field (value noise in four octaves, 0 to 255), built once, the same on every laptop
+ * (an integer hash, no random). Its blobs are cloud shadows on the ground and wisps of mist.
+ */
+export function cloudField(size = CLOUD_MAP_SIZE): Uint8Array {
+  const out = new Uint8Array(size * size);
+  const lattice = (cells: number, salt: number): Float32Array => {
+    const v = new Float32Array(cells * cells);
+    for (let j = 0; j < cells; j++)
+      for (let i = 0; i < cells; i++) {
+        let h = Math.imul(i + 0x9e37 + salt * 131, 0x85ebca6b) ^ Math.imul(j + 0x7f4a + salt, 0xc2b2ae35);
+        h ^= h >>> 15;
+        h = Math.imul(h, 0x2c1b3c6d);
+        h ^= h >>> 12;
+        v[j * cells + i] = (h >>> 0) / 4294967296;
+      }
+    return v;
+  };
+  const octaves = [
+    { cells: 4, w: 0.5 },
+    { cells: 8, w: 0.27 },
+    { cells: 16, w: 0.15 },
+    { cells: 32, w: 0.08 },
+  ].map((o, k) => ({ ...o, v: lattice(o.cells, k + 1) }));
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      let sum = 0;
+      for (const o of octaves) {
+        const fx = (x / size) * o.cells;
+        const fy = (y / size) * o.cells;
+        const ix = Math.floor(fx);
+        const iy = Math.floor(fy);
+        let tx = fx - ix;
+        let ty = fy - iy;
+        tx = tx * tx * (3 - 2 * tx);
+        ty = ty * ty * (3 - 2 * ty);
+        const at = (i: number, j: number): number => o.v[(j % o.cells) * o.cells + (i % o.cells)]!;
+        const a0 = at(ix, iy) + (at(ix + 1, iy) - at(ix, iy)) * tx;
+        const a1 = at(ix, iy + 1) + (at(ix + 1, iy + 1) - at(ix, iy + 1)) * tx;
+        sum += (a0 + (a1 - a0) * ty) * o.w;
+      }
+      out[y * size + x] = Math.round(Math.min(1, Math.max(0, sum)) * 255);
+    }
+  return out;
+}
+
+function cloudTexture(): DataTexture {
+  const t = new DataTexture(cloudField(), CLOUD_MAP_SIZE, CLOUD_MAP_SIZE, RedFormat);
+  t.wrapS = RepeatWrapping;
+  t.wrapT = RepeatWrapping;
+  t.magFilter = LinearFilter;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return shared(t);
+}
+
+export const CLOUD_MAP = { value: cloudTexture() };
+
+// The cloud shadow on the sun's light at a view-space point: soft-edged blobs drifting downwind,
+// two layers of the field at different scales so the shapes change as they go.
+const CLOUD_PARS = /* glsl */ `
+#ifndef Q_CLOUD_DECL
+#define Q_CLOUD_DECL
+uniform vec4 qCloud;
+uniform sampler2D qCloudMap;
+#endif
+float qCloudSun( vec3 viewPos ) {
+  if ( qCloud.z <= 0.0 ) return 1.0;
+  vec3 w = ( viewPos - viewMatrix[3].xyz ) * mat3( viewMatrix );
+  float a = texture2D( qCloudMap, w.xz * ${CLOUD_SCALE.toFixed(4)} + qCloud.xy ).r;
+  float b = texture2D( qCloudMap, w.xz * ${(CLOUD_SCALE * 2.3).toFixed(4)} + qCloud.xy * 1.7 + 0.37 ).r;
+  float v = a * 0.75 + b * 0.25;
+  // The field's values spread about 0.25 to 0.75: cover picks the share under cloud.
+  float edge = 0.75 - qCloud.w * 0.5;
+  return 1.0 - smoothstep( edge - 0.06, edge + 0.06, v ) * qCloud.z;
+}
+`;
+
+/**
+ * The air in the fog chunk, after the haze: the low mist (lying on the water and the low ground,
+ * in wisps, thicker with distance), light shafts (painted streaks fanning from the sun through the
+ * haze, strongest looking toward it) and the rainbow (42 degrees round the point opposite the sun,
+ * in the far air only).
+ */
+const AIR_FOG = /* glsl */ `
+  if ( qAir.x + qAir.y + qAir.z > 0.0 ) {
+    vec3 qAirRay = vQHazeWorld - cameraPosition;
+    float qAirLen = length( qAirRay );
+    vec3 qAirDir = qAirRay / max( qAirLen, 0.001 );
+    if ( qAir.x > 0.0 ) {
+      float qLow = 1.0 - smoothstep( -0.1, 1.4, vQHazeWorld.y - qHazeTerms.y );
+      float qNear = pow( texture2D( qHazeRiver, vQHazeWorld.xz / ${MAP_SIZE.toFixed(1)} ).r, 1.5 );
+      float qWisp = texture2D( qCloudMap, vQHazeWorld.xz * 0.034 + qCloud.xy * 3.0 + vec2( 0.21, 0.63 ) ).r;
+      float qPool = clamp( qNear * 0.8 + 0.35, 0.0, 1.0 ) * smoothstep( 0.3, 0.7, qWisp * 0.8 + qNear * 0.25 );
+      float qMist = qAir.x * qLow * qPool * smoothstep( 3.0, 30.0, vFogDepth );
+      vec3 qMistCol = min( fogColor * 1.12 + vec3( 0.025 ), vec3( 1.0 ) );
+      gl_FragColor.rgb = mix( gl_FragColor.rgb, qMistCol, clamp( qMist, 0.0, 0.75 ) );
+    }
+    if ( qAir.y > 0.0 ) {
+      vec3 qS = normalize( qAirSun.xyz );
+      vec3 qU = normalize( cross( qS, vec3( 0.0, 1.0, 0.0 ) ) + vec3( 0.0, 0.0, 1e-4 ) );
+      vec3 qV = cross( qU, qS );
+      float qAng = atan( dot( qAirDir, qV ), dot( qAirDir, qU ) );
+      float qRays = texture2D( qCloudMap, vec2( qAng * 0.9, 0.5 ) ).r * 0.7 + texture2D( qCloudMap, vec2( qAng * 2.3, 0.15 ) ).r * 0.3;
+      qRays = smoothstep( 0.45, 0.72, qRays );
+      float qToward = pow( max( dot( qAirDir, qS ) * 0.5 + 0.5, 0.0 ), 3.0 );
+      float qAirK = smoothstep( 8.0, 60.0, vFogDepth ) * ( 1.0 - smoothstep( 0.5, 4.0, vQHazeWorld.y - qHazeTerms.y ) * 0.6 );
+      gl_FragColor.rgb += fogColor * vec3( 1.0, 0.86, 0.62 ) * qRays * qToward * qAirK * qAir.y * 0.22;
+    }
+    if ( qAir.z > 0.0 ) {
+      float qCos = dot( qAirDir, -normalize( qAirSun.xyz ) );
+      float qDeg = degrees( acos( clamp( qCos, -1.0, 1.0 ) ) );
+      float qX = ( qDeg - 40.4 ) / 2.2;
+      float qBand = smoothstep( 0.0, 0.18, qX ) * smoothstep( 1.0, 0.8, qX );
+      // Violet inside to red outside (a hue wheel from 0.75 down to 0).
+      vec3 qSpec = clamp( abs( fract( ( 1.0 - qX ) * 0.75 + vec3( 0.0, 2.0 / 3.0, 1.0 / 3.0 ) ) * 6.0 - 3.0 ) - 1.0, 0.0, 1.0 );
+      float qInside = ( 1.0 - smoothstep( 32.0, 40.5, qDeg ) ) * 0.05;
+      gl_FragColor.rgb += ( qSpec * qBand * 0.16 + vec3( qInside ) ) * qAir.z * smoothstep( 0.2, 0.75, fogFactor ) * fogColor * 1.6;
+    }
+  }
+`;
+
 const FOG_PARS_VERTEX = /* glsl */ `
 #ifdef USE_FOG
   varying float vFogDepth;
@@ -415,6 +561,13 @@ const FOG_PARS_FRAGMENT = /* glsl */ `
   uniform vec4 qHazeAdds;
   uniform vec4 qHazeTown;
   uniform sampler2D qHazeRiver;
+  uniform vec4 qAir;
+  uniform vec4 qAirSun;
+  #ifndef Q_CLOUD_DECL
+  #define Q_CLOUD_DECL
+  uniform vec4 qCloud;
+  uniform sampler2D qCloudMap;
+  #endif
   #ifdef FOG_EXP2
     uniform float fogDensity;
   #else
@@ -444,6 +597,7 @@ const FOG_FRAGMENT = /* glsl */ `
     }
   #endif
   gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+  ${AIR_FOG}
 #endif
 `;
 
@@ -512,20 +666,38 @@ export function installHazeChunks(): void {
   // P3C: the moon's muting, after every light is gathered (emissive is added after this chunk).
   ShaderChunk.lights_pars_begin = `${ShaderChunk.lights_pars_begin}\n${MOON_PARS}`;
   ShaderChunk.lights_fragment_end = `${ShaderChunk.lights_fragment_end}\n${MOON_END}`;
+  // P5D: cloud shadows take a share of the sun's light (the first directional light; the shadow
+  // casting one sorts first, and on Low the sun is added before the fill), never the sky's.
+  ShaderChunk.lights_pars_begin = `${ShaderChunk.lights_pars_begin}\n${CLOUD_PARS}`;
+  const dirInfo = 'getDirectionalLightInfo( directionalLight, directLight );';
+  if (!ShaderChunk.lights_fragment_begin.includes(dirInfo)) throw new Error('lights chunk changed');
+  ShaderChunk.lights_fragment_begin = ShaderChunk.lights_fragment_begin.replace(
+    dirInfo,
+    `${dirInfo}\n\t\t#if UNROLLED_LOOP_INDEX == 0\n\t\tdirectLight.color *= qCloudSun( geometryPosition );\n\t\t#endif`,
+  );
   const add = (u: Record<string, IUniform>): void => {
     u.qHazeTerms = HAZE.terms;
     u.qHazeAdds = HAZE.adds;
     u.qHazeTown = HAZE.town;
     u.qHazeRiver = HAZE.river;
+    u.qAir = AIR;
+    u.qAirSun = AIR_SUN;
+    u.qCloud = CLOUD;
+    u.qCloudMap = CLOUD_MAP;
+  };
+  const light = (u: Record<string, IUniform>): void => {
+    u.qMoon = MOON;
+    u.qCloud = CLOUD;
+    u.qCloudMap = CLOUD_MAP;
   };
   add(UniformsLib.fog as unknown as Record<string, IUniform>);
-  (UniformsLib.lights as unknown as Record<string, IUniform>).qMoon = MOON;
+  light(UniformsLib.lights as unknown as Record<string, IUniform>);
   for (const lib of Object.values(ShaderLib) as {
     uniforms: Record<string, IUniform>;
     fragmentShader: string;
   }[]) {
     if (lib.fragmentShader.includes('<fog_fragment>')) add(lib.uniforms);
-    if (lib.fragmentShader.includes('<lights_fragment_end>')) lib.uniforms.qMoon = MOON;
+    if (lib.fragmentShader.includes('<lights_fragment_end>')) light(lib.uniforms);
   }
 }
 

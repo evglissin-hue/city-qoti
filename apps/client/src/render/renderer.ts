@@ -58,7 +58,19 @@ import {
 import { GpuTimer } from './gpuTimer';
 import { INK_LEAVES_OUT, InkPass, inkScale } from './ink';
 import { layerRoot, MOVING_LAYER, STATIC_LAYER } from './layerTags';
-import { hazeFor, lightingAt } from './lighting';
+import {
+  afterShower,
+  CLOUD_SPEED,
+  pinShower,
+  cloudShadeAt,
+  mistAt,
+  rainbowAt,
+  shaftsAt,
+  sinceShower,
+  skyCoverAt,
+} from './air';
+import { AIR, AIR_SUN, CLOUD, CLOUD_SCALE, hazeFor, lightingAt } from './lighting';
+import { windAt } from './wind';
 import { LOOK_TONE_MAPPING } from './look';
 import { createWorldMaterial } from './material';
 import { pickTileFromRay } from './picking';
@@ -250,6 +262,19 @@ export class Renderer implements RenderApi {
   private frames = 0;
   private fpsWindow = performance.now();
   private lightHour = -1;
+  /**
+   * P5D, debug only: `?debug&wind=0.9` pins the wind's gustiness, and `?debug&shower=15` puts a rain
+   * day's shower end at that hour (render/air.ts), for shots of a gust and of the after-rain moments.
+   */
+  private readonly airPin = ((): { wind: number | null; shower: number | null } => {
+    const q = new URLSearchParams(location.search);
+    const num = (k: string): number | null => {
+      const v = q.has('debug') && q.has(k) ? Number(q.get(k)) : NaN;
+      return Number.isFinite(v) ? v : null;
+    };
+    return { wind: num('wind'), shower: num('shower') };
+  })();
+
   /** Debug only (?debug&hour=19): pins the light to an hour for screenshots and look checks. */
   private hourOverride = ((): number | null => {
     const q = new URLSearchParams(location.search);
@@ -284,6 +309,9 @@ export class Renderer implements RenderApi {
     // rests so the still-frame cache stays true (docs/build/v1-wave-notes.md). Set before any
     // material or layer binds it.
     this.env.staticTime = { value: 0 };
+    // P5D, debug only: the env for shot scripts (stepping the sway's clock between frames).
+    if (location.search.includes('debug')) (globalThis as { __qotiEnv?: WorldEnv }).__qotiEnv = this.env;
+    pinShower(this.airPin.shower);
     this.material = createWorldMaterial(this.env);
     // V1D: only the final pass draws to the canvas, so it needs no antialiasing, depth or stencil;
     // multisampling lives on the scene target.
@@ -445,6 +473,8 @@ export class Renderer implements RenderApi {
     const season = this.lookOverride.season ?? cal.season;
     const day = this.lookOverride.season !== null ? this.lookOverride.day : cal.day;
     const quarter = hour + Math.floor(minute / 15) / 4;
+    // P5D: the day the air's moments are seeded from (the same on both laptops).
+    this.airDay = (cal.year - 1) * 4096 + season * 128 + day;
     this.applySeason(SEASONS[season]!, season, day, quarter);
     const h = this.timeOfDay ?? this.hourOverride ?? quarter;
     this.env.shown.season = season;
@@ -471,7 +501,8 @@ export class Renderer implements RenderApi {
     // soft grey days with gentle shadows.
     const over = this.env.overcast.value;
     this.sun.intensity = l.sunIntensity * (1 - 0.7 * over);
-    this.hemi.intensity = l.hemiIntensity * (1 + 0.35 * over);
+    // P5D: by night the cloud hides the moon and the stars, so an overcast night is darker.
+    this.hemi.intensity = l.hemiIntensity * (1 + 0.35 * over * (1 - l.night) - 0.3 * over * l.night);
     this.sunDir.set(l.sunDir[0], l.sunDir[1], l.sunDir[2]).normalize();
     // The light's direction for shading. Where the shadow camera sits is set when the shadow map
     // renders (shadows.ts), along the same direction;
@@ -486,9 +517,55 @@ export class Renderer implements RenderApi {
     this.env.skyTop.value.copy(l.skyTop);
     this.env.sunDir.value.copy(this.sunDir);
     this.env.sunColor.value.copy(l.sun);
-    this.env.clouds.value = (1 - l.night) * (1 - 0.8 * this.env.overcast.value);
+    // P5D: the sun's cloud shadows (lighting.ts CLOUD) replace the old albedo shade, which ground.ts
+    // still multiplies in: it stays at 0.
+    this.env.clouds.value = 0;
     this.env.windowShare.value = l.windowShare;
+    this.applyAir(h, l.night);
     this.invalidate();
+  }
+
+  /** P5D: the day the air's moments are seeded from, and today's weather kind as shown. */
+  private airDay = 0;
+  private airKind: WeatherKind | null | undefined = null;
+
+  /**
+   * P5D: the air on the light step (render/air.ts): cloud shadows' strength and cover, the low
+   * mist, the golden hour's shafts and the rainbow. Their drift runs in the frame loop, on the
+   * clock that stops at rest.
+   */
+  private applyAir(h: number, night: number): void {
+    const e = this.env;
+    const since = sinceShower(this.airKind, this.airDay, h);
+    const over = e.overcast.value;
+    const shade = cloudShadeAt(over, night);
+    CLOUD.value.z = shade.strength;
+    CLOUD.value.w = shade.cover;
+    const sun = this.sunDir;
+    AIR_SUN.value.set(sun.x, sun.y, sun.z, 0);
+    AIR.value.set(
+      mistAt(h, e.shown.season, since, e.fog.value, e.storm.value),
+      shaftsAt(h, over),
+      Math.round(rainbowAt(this.airKind, this.airDay, h, sun.y, night) * 32) / 32,
+      skyCoverAt(over),
+    );
+  }
+
+  /** P5D: eases the wind toward the weather's and drifts the cloud shadows, while the clock runs. */
+  private stepAir(dt: number): void {
+    const e = this.env;
+    const n = this.weatherNow;
+    const w = windAt(n, this.airDay, e.shown.hour);
+    const k = this.airPin.wind !== null ? 1 : Math.min(1, dt * 0.4);
+    if (this.airPin.wind !== null) w.gust = this.airPin.wind;
+    e.windGust.value += (w.gust - e.windGust.value) * k;
+    const dir = e.windDir.value;
+    const tx = Math.cos(w.angle);
+    const tz = Math.sin(w.angle);
+    dir.set(dir.x + (tx - dir.x) * k, dir.y + (tz - dir.y) * k).normalize();
+    // The shadows drift downwind (the texture moves against the ground's coordinates).
+    CLOUD.value.x = (CLOUD.value.x - dir.x * dt * CLOUD_SPEED * CLOUD_SCALE) % 1;
+    CLOUD.value.y = (CLOUD.value.y - dir.y * dt * CLOUD_SPEED * CLOUD_SCALE) % 1;
   }
 
   private readonly sunDir = new Vector3(0, 1, 0);
@@ -516,6 +593,8 @@ export class Renderer implements RenderApi {
   /** C5E: the weather's look, eased toward today's over a few seconds. */
   private readonly weatherNow: WeatherLook = { ...CLEAR_WEATHER };
   private weatherStep = '';
+  /** P5D: how wet the ground is after a shower, eased like the look. */
+  private wetNow = 0;
 
   /** C5E: eases the weather's look and drops the still frame when a step shows. */
   private weatherAt = -1;
@@ -529,7 +608,11 @@ export class Renderer implements RenderApi {
     const pin = this.lookOverride.weather;
     const drought = pin === 'drought' || !!w?.events.some((e) => e.event === 'drought' && e.active);
     const kind = pin && pin !== 'drought' && pin !== 'frozen' ? (pin as WeatherKind) : w?.today;
-    const to = weatherLookFor(kind, drought);
+    this.airKind = kind;
+    // P5D: a rain day's shower passes in the afternoon (render/air.ts), leaving the ground wet.
+    const shower = afterShower(weatherLookFor(kind, drought), kind, this.airDay, this.env.shown.hour);
+    const to = shower.look;
+    const wetTo = shower.wet;
     const ice = w?.frozen || pin === 'frozen' ? 1 : 0;
     const f = this.env.frozen;
     let iced = false;
@@ -540,10 +623,13 @@ export class Renderer implements RenderApi {
           : f.value + Math.sign(ice - f.value) * Math.min(Math.abs(ice - f.value), dt * 0.5);
       iced = true;
     }
-    if (!easeWeather(this.weatherNow, to, dt)) return iced;
+    const wetFrom = this.wetNow;
+    this.wetNow += Math.sign(wetTo - wetFrom) * Math.min(Math.abs(wetTo - wetFrom), dt * 0.25);
+    if (!easeWeather(this.weatherNow, to, dt) && wetFrom === this.wetNow) return iced;
     const n = this.weatherNow;
     const e = this.env;
-    e.wet.value = n.rain;
+    e.wet.value = Math.max(n.rain, this.wetNow);
+    e.rainfall.value = n.rain;
     e.snowfall.value = n.snowfall;
     e.fog.value = n.fog;
     e.storm.value = n.storm;
@@ -551,7 +637,7 @@ export class Renderer implements RenderApi {
     e.dry.value = n.dry;
     this.lean.setWeather(n);
     // Static pictures read wetness, dryness and overcast: step them in twentieths.
-    const step = [n.rain, n.dry, n.overcast, n.fog].map((v) => Math.round(v * 20)).join('|');
+    const step = [e.wet.value, n.dry, n.overcast, n.fog].map((v) => Math.round(v * 20)).join('|');
     if (step !== this.weatherStep) {
       this.weatherStep = step;
       // The light depends on the overcast: recompute it (a light change redraws the still frame).
@@ -647,6 +733,8 @@ export class Renderer implements RenderApi {
       this.env.time.value += dt;
       // V1D: animation in static layers holds still while the camera rests (the cache is true).
       if (this.env.staticTime !== this.env.time && !resting) this.env.staticTime.value += dt;
+      // P5D: the wind and the cloud shadows move on the same clock (still at rest).
+      if (!resting) this.stepAir(dt);
     }
     let dirty = moved;
     for (const layer of this.layers) {

@@ -18,6 +18,7 @@ import { GROUND_AO_GLSL, groundAoFor } from '../groundAo';
 import { groundTexturesFor } from '../groundRead';
 import { LAMP_ALBEDO_GLSL, LIGHT_LOOP, LIGHT_MAP_GLSL, lightMapUniforms } from '../lightMap';
 import { SurfaceTiles, tileSurfaceY, WATER_Y } from '../surface';
+import { WIND_GLSL, windUniforms } from '../wind';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -268,6 +269,7 @@ varying float vQTip;
 ${NOISE_GLSL}
 ${GROUND_AO_GLSL}
 ${LIGHT_MAP_GLSL}
+${WIND_GLSL}
 
 // The ground between the tile's four corners: four triangles round its center (the drawn mesh's
 // cells), as the height at (u, v) and the slope there.
@@ -372,15 +374,18 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   float width = mix(mix(0.065, 0.09, qHash(root * 9.1 + 2.0)), mix(0.05, 0.075, qHash(root * 9.1 + 2.0)), longK);
   width *= 1.0 - 0.2 * mown;
 
-  // Sway on the clock that stops at rest: gusts travel across the meadow (as the foliage's grass).
-  float wind = 1.0 + uStorm * 1.6;
+  // Sway on the clock that stops at rest. P5D: the one wind (render/wind.ts): a gust rolls across
+  // the meadow as a band of blades pressed downwind, their tips lifted into the light, over a small
+  // flutter of their own; a still dawn barely stirs and a storm presses hard.
+  float g = qGust(root, uTime);
   float phase = root.x * 0.37 + root.y * 0.61;
-  float gust = 0.5 + 0.5 * sin(dot(root, vec2(0.17, 0.13)) - uTime * 1.6);
-  float patchy = 0.5 + 0.5 * sin(dot(root, vec2(-0.045, 0.06)) + uTime * 0.31);
-  float sa = (0.22 * sin(uTime * 1.7 + phase) + 0.78 * gust * (0.35 + 0.65 * patchy)) * 0.075 * wind;
-  float sb = 0.02 * cos(uTime * 2.3 + phase * 1.7) * wind;
+  float flutter = 0.2 + 0.8 * uWindGust;
+  float storm = 1.0 + uStorm * 0.8;
+  float sa = (0.2 * uWindGust + 1.5 * g) * 0.085 * storm;
+  float sf = 0.16 * sin(uTime * 1.7 + phase) * 0.075 * flutter * storm;
+  float sb = 0.02 * cos(uTime * 2.3 + phase * 1.7) * flutter * storm;
   float reach = h / 0.30;
-  vec2 tip = dir * (lean + sa * reach) + perp * sb * reach;
+  vec2 tip = dir * (lean + sf * reach) + uWindDir * (sa * reach) + perp * sb * reach;
   if (aCorner < 0.5) pos.xz -= perp * (0.5 * width);
   else if (aCorner < 1.5) pos.xz += perp * (0.5 * width);
   else pos += vec3(tip.x, h, tip.y);
@@ -424,6 +429,12 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   float lawn = max(mown, 0.0);
   vec3 foot = c * mix(mix(0.82, 0.74, longK), 0.8, lawn);
   vec3 top = c * mix(mix(1.15 + 0.06 * r2, 1.2 + 0.1 * r2, longK), 1.12 + 0.06 * r2, lawn) * vec3(1.03, 1.01, 0.95);
+  // P5D: a gust's crest bends the blades over to their paler side: a soft brightening wave.
+  // The underside is paler and a touch silvery, so the band reads as light, not as a lighter green.
+  // The band shows on any breezy day (its shape, not its strength); a still day has none.
+  float sheen = g / max(uWindGust, 0.25) * smoothstep(0.08, 0.45, uWindGust) * (0.45 + 0.55 * longK) * 0.85;
+  top = mix(top, top * vec3(1.22, 1.27, 1.2) + vec3(0.012), sheen);
+  foot *= 1.0 + 0.06 * g;
   // Wildflowers: a share of blades carry a small head at the tip in the ground's flower colors.
   // P3C: only the head (the fragment shader paints the top fifth), never the whole blade: drifts of
   // blades combed one way and colored foot to tip read as hatching, the owner's "stripes". The
@@ -458,18 +469,13 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
 const FRAGMENT_PARS = /* glsl */ `
 ${LAMP_ALBEDO_GLSL}
 uniform float uTime;
-uniform float uClouds;
 varying vec3 vQColor;
 varying vec3 vQGlow;
 varying vec2 vQXZ;
 varying vec4 vQHead;
 varying float vQTip;
 ${NOISE_GLSL}
-float qCloudShade(vec2 wp) {
-  vec2 p = wp * 0.028 + vec2(uTime * 0.006, uTime * 0.0035);
-  float c = smoothstep(0.5, 0.72, qFbm(p));
-  return 1.0 - c * 0.2 * uClouds;
-}
+// P5D: cloud shadows fall on the sun's light now (lighting.ts, the lights chunk), not the albedo.
 `;
 
 /** The carpet's material: standard and matte like the ground, the blade built in the vertex shader. */
@@ -495,8 +501,8 @@ export function createMeadowMaterial(
       uBare: env.bare,
       uSnow: env.snow,
       uDry: env.dry,
-      uClouds: env.clouds,
       uStorm: env.storm,
+      ...windUniforms(env),
       uLights: env.lights,
       uLightCount: env.lightCount,
       ...lightMapUniforms(env),
@@ -524,7 +530,7 @@ export function createMeadowMaterial(
       .replace(
         '#include <color_fragment>',
         // P3C: a flowering blade's head, the top fifth of the blade.
-        '#include <color_fragment>\ndiffuseColor.rgb = mix(vQColor, vQHead.rgb, vQHead.a * smoothstep(0.76, 0.86, vQTip)) * qCloudShade(vQXZ);',
+        '#include <color_fragment>\ndiffuseColor.rgb = mix(vQColor, vQHead.rgb, vQHead.a * smoothstep(0.76, 0.86, vQTip));',
       )
       .replace(
         '#include <emissivemap_fragment>',

@@ -93,6 +93,11 @@ export interface WorldEnv {
   windDir: { value: Vector2 };
   windGust: { value: number };
   /**
+   * P5D: rain falling now (0 to 1; the particles'), apart from `wet`, how wet the ground is, which
+   * lingers for a while after a shower passes (render/air.ts).
+   */
+  rainfall: { value: number };
+  /**
    * C5E: the season (0 spring to 3 winter), day and hour the picture shows (the calendar's, or a
    * debug or photo mode pin), for layers that change with them (critters).
    */
@@ -236,7 +241,8 @@ export function createWorldEnv(camera: PerspectiveCamera): WorldEnv {
     overcast: { value: 0 },
     dry: { value: 0 },
     windDir: { value: new Vector2(0.79, 0.61) },
-    windGust: { value: 0.6 },
+    windGust: { value: 0.5 },
+    rainfall: { value: 0 },
     frozen: { value: 0 },
     critters: 'some',
     shown: { season: 0, day: 1, hour: 12 },
