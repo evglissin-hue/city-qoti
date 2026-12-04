@@ -100,6 +100,15 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P4E Trees, a moonshot | P4 | parallel | `cycle-p4e-trees.md` | P4 | merged into `main` by P4 ([evglissin-hue/city-qoti#80](https://github.com/evglissin-hue/city-qoti/pull/80)) (from `cycle/p4e-trees`, three rounds; shots `p4e-*`) |
 | P4F Villagers | P4 | parallel | `cycle-p4f-villagers.md` | P4 | merged into `main` by P4 ([evglissin-hue/city-qoti#80](https://github.com/evglissin-hue/city-qoti/pull/80)) (from `cycle/p4f-villagers`; shots `p4f-*`) |
 | P4G The festival, sound and show | P4 | parallel | `cycle-p4g-festival.md` | P4 | merged into `main` by P4 ([evglissin-hue/city-qoti#80](https://github.com/evglissin-hue/city-qoti/pull/80)) (from `cycle/p4g-festival`; shots `p4g-*`) |
+| P5 Richness | P4 to I4 | serial (master and a wave of eight sessions) | `cycle-p5-richness.md` | P4 | in progress on `claude/quirky-ramanujan-j4u3ow` (contracts P5.0: staged poses with extra figures, one wind) |
+| P5A The interface, second pass | P5 | parallel (Opus) | `cycle-p5a-interface.md` | P5.0 | in progress (`cycle/p5a-interface`) |
+| P5B Trees, second round | P5 | parallel (Fable) | `cycle-p5b-trees.md` | P5.0 | in progress (`cycle/p5b-trees`) |
+| P5C Volume on flat ground | P5 | parallel (Fable) | `cycle-p5c-ground.md` | P5.0 | in progress (`cycle/p5c-ground`) |
+| P5D Sky and light, and the one wind | P5 | parallel (Opus) | `cycle-p5d-sky.md` | P5.0 | in progress (`cycle/p5d-sky`) |
+| P5E A living village | P5 | parallel (Opus) | `cycle-p5e-village-life.md` | P5.0 | in progress (`cycle/p5e-village-life`) |
+| P5F Homes that look lived in | P5 | parallel (Opus) | `cycle-p5f-homes.md` | P5.0 | in progress (`cycle/p5f-homes`) |
+| P5G Moments you can see | P5 | parallel (Opus) | `cycle-p5g-moments.md` | P5.0 | in progress (`cycle/p5g-moments`) |
+| P5H Decor, more of it and earned | P5 | parallel (Opus) | `cycle-p5h-decor.md` | P5.0 | in progress (`cycle/p5h-decor`) |
 | I4.0 Town contracts | I4 wave one | serial | `cycle-i4-0-contracts.md` | R3X | brief drafted (R3X); wave notes `i4-wave-notes.md` (the split into two waves waits on the owner) |
 | I4A The Town Charter, its trial, Merchants and the era | I4 wave one | parallel | `cycle-i4a-town-charter.md` | I4.0 | brief drafted (R3X) |
 | I4B Steam works, coal and smoke | I4 wave one | parallel | `cycle-i4b-steam-works.md` | I4.0 | brief drafted (R3X) |

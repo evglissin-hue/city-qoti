@@ -1,0 +1,45 @@
+# P5H: Decor, more of it and earned
+
+**Iteration**: P5 (`cycle-p5-richness.md`, read its Common rules). **Model**: Opus. **Branch**: `cycle/p5h-decor` from `claude/quirky-ramanujan-j4u3ow`. **Runs alongside**: P5A to P5G.
+
+## Goal
+
+The owner asked for more richness (2026-12-04) and picked this idea, which comes from their earlier playtest notes (`docs/spec/30-roadmap.md`, Ideas from playtests): "Decor that is cozy and varied from the start ... Start with a small set of basic pieces and combinations that are already charming, and unlock much more with ranks and achievements, with a bit of challenge in earning them."
+
+When this track is done the decor picker offers a handful of charming pieces from the first day and a visible shelf of more to earn, each with a short, warm line on how, and earning one feels like a small reward; nothing about it is a wall of text.
+
+## What exists
+
+- Decor content: `packages/content/src/{decor,fineDecor,masterDecor,natureDecor,signatureDecor,villageDecor,festivals}.ts` (about fifty pieces), their types in `content/src/types.ts` (`DecorDef`: lane, radius, tags, art kit and params, `locked`, `festival`, `supply`), validated by `content/src/validate.test.ts`.
+- Unlocking: a `locked` piece is placeable in a standard valley only once its id is in `hearth.unlocked` (`packages/sim/src/commands/decor.ts`); ids arrive from story rewards (`reward.unlock`), patterns, rank charters (`unlocks`) and achievements (`content/src/achievements.ts`, `seasonsAchievements.ts`). Sandbox valleys have everything.
+- Art: `packages/art/src/kits/{decor,fineDecor,masterDecor,props,lamplight}.ts` and friends, budgets in `packages/art/src/kits.test.ts` (decor under 400 triangles).
+- The picker: `DecorPicker` in `apps/client/src/ui/Toolbar.tsx` (variants as buttons, `variant-<id>` testids), wishes and the Pattern Book that point at decor.
+- The dead-end hunt: `npm run audit -w @qoti/bench` (no unlock may be impossible to reach).
+
+## Direction (the master's)
+
+1. **A cozy starting set** that already composes well (check what is unlocked from day one and fill the gaps: a bench with a back, a planter, a lantern post, a low fence, a small well, a bird table), and **15 to 25 new pieces to earn** in the Painted Miniature's style (`17-presentation.md`), chosen for charm and variety of use: a sundial, a dovecote, a swing seat, a hammock between posts, a reading nook, a duck pond, a rose arbor, a gazebo, a bee skep stand, a scarecrow, a garden gnome's woodland cousin, a stone bridge ornament, a weather vane, a picnic blanket set, a cart of flowers, a small shrine, a statue of the founders; fit each to the animal-folk world and its eras.
+2. **Earning them**: each locked piece arrives through the existing paths (a rank's charter, an achievement, a story's reward, a pattern), with a bit of challenge spread over the game (some early, most at Village, a few toward Town); add achievements where a piece has no natural home, as content, in the game's voice.
+3. **The picker shows the shelf**: locked pieces visible but soft (a silhouette or a muted swatch), and on hover one short line on how to earn it ("Hold a festival with every stall full."), warm and dry; a small moment when one unlocks (a quiet note in the post pile or the feed, not a pop-up).
+
+## You own
+
+- New decor and achievement content (a new file, for example `packages/content/src/cozyDecor.ts`, with one registry line each where content is registered), unlock lines in charters, achievements or stories, their validation tests
+- New kits for the pieces (a new `packages/art/src/kits/cozy.ts` or additions to the decor kits), budgets in `kits.test.ts`
+- `DecorPicker` and its locked-piece hints in `apps/client/src/ui/Toolbar.tsx` (P5A owns the rest of the interface), the unlock note
+- shots `docs/build/screenshots/p5h-*`
+
+Contracts: content changes are additive only (`docs/spec/31-parallel-development.md`); no save change (`hearth.unlocked` holds ids already). If a piece needs sim support beyond `locked`, stop and propose it to the master. No audio.
+
+## Tasks
+
+1. **Before**: the decor picker on day one and at Village in a standard valley, both lenses; a yard and a green dressed with today's pieces; Medium.
+2. Six new pieces drawn and placed in a yard and on a green (close and mid shots), the picker with locked pieces and hints; **direction check** to the master. Then the rest, the unlock paths and the note.
+3. Tests: every new piece validates (content) and fits the art budget; every locked piece is reachable (an unlock path exists and the audit finds no dead end); the picker shows locked pieces with their hint.
+4. **After**: the same shots (`p5h-after-*`), a sheet of the new pieces, the audit's result.
+
+## Acceptance criteria
+
+- [ ] Day one offers a small, charming set; 15 to 25 new pieces are earned through ranks, achievements, stories or patterns; the picker shows what is locked and how to earn it in one warm line.
+- [ ] The audit passes (no impossible unlock); content validation and the art budgets pass; no save change.
+- [ ] Typecheck, lint, unit tests, `npm run bench` and the decor e2e specs (`coop`, `village`) pass (the coop spec's 250 ms latency check fails in a software container the same way on `main`: report both).
