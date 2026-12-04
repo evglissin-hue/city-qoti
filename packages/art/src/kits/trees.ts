@@ -44,6 +44,11 @@ export function thinOf(opts: KitBuildOptions | undefined): number {
   return typeof t === 'number' ? Math.min(1, Math.max(0, t)) : 1;
 }
 
+/** P5B: whether a build asks for leaf cards (`params.cards`: the caller draws with the crown material). */
+export function cardsOf(opts: KitBuildOptions | undefined): boolean {
+  return opts?.params?.['cards'] === 1;
+}
+
 /** V2B: the deep shade of a crown's core, seen through the gaps between the dabs. */
 export const CORE_SHADE = 0x22361f;
 
@@ -116,7 +121,7 @@ const CARD_CORNERS: readonly [number, number][] = [
   [-1, 1],
 ];
 
-class TreeBuilder {
+export class TreeBuilder {
   readonly s = new ShapeBuilder();
   private readonly soft: Soft[] = [];
   /** P4E: crown lumps (spherized normals, baked crown light) and twig ranges (`dab` 3). */
@@ -841,10 +846,16 @@ function clumpCrown(
       const reach = tier.ring * (0.86 + rnd() * 0.24) * (1 + 0.16 * side);
       const k = tier.size * (0.8 + rnd() * 0.4) * (1 + 0.14 * side) * (stage === 3 ? 1 : 0.9 + 0.1 * grow);
       const y = heart[1] + R[1] * (tier.y + (rnd() - 0.5) * 0.3);
-      clumps.push({
-        c: [heart[0] + Math.cos(a) * R[0] * reach, y, heart[2] + Math.sin(a) * R[2] * reach],
-        r: [S.size[0] * k * (0.9 + rnd() * 0.2), S.size[1] * k, S.size[2] * k * (0.9 + rnd() * 0.2)],
-      });
+      const r: V3 = [S.size[0] * k * (0.9 + rnd() * 0.2), S.size[1] * k, S.size[2] * k * (0.9 + rnd() * 0.2)];
+      let out = R[0] * reach;
+      let cy = y;
+      if (far) {
+        // The far level's few large clumps stay inside the near crown's outline, so the swap never
+        // grows a tree: pulled in and down by their own size.
+        out = Math.min(out, Math.max(0, R[0] * 1.12 - r[0] * 1.2));
+        cy = Math.min(cy, heart[1] + R[1] * 1.02 - r[1] * 1.25);
+      }
+      clumps.push({ c: [heart[0] + Math.cos(a) * out, cy, heart[2] + Math.sin(a) * out], r });
       colors.push(clumpColor(leaf, rnd));
       rolls.push(rnd());
     }
@@ -1105,12 +1116,12 @@ function pineSkirt(
   // and a few lying on it, lighter than the skirt, which is their shade.
   const rim = far ? 4 : 8;
   const lie = far ? 0 : 7;
-  const size = (far ? 0.4 : 0.27) * (0.3 + rBot);
+  const size = (far ? 0.37 : 0.27) * (0.3 + rBot);
   const tip = mixHex(light, 0x7fb58a, 0.2);
   for (let i = 0; i < rim + lie; i++) {
     const onRim = i < rim;
     const a = turn + ((i + rnd() * 0.6) / (onRim ? rim : lie)) * Math.PI * 2;
-    const f = onRim ? 0.9 + rnd() * 0.12 : 0.4 + rnd() * 0.25;
+    const f = onRim ? (far ? 0.74 : 0.9) + rnd() * 0.12 : 0.4 + rnd() * 0.25;
     const r = rTop + (rBot - rTop) * f;
     const y = y1 + (y0 - y1) * f - (onRim ? droop * 0.5 : -0.02);
     const k = 0.8 + rnd() * 0.4;
@@ -1166,7 +1177,7 @@ export const pine: Kit = {
     const jit = stage === 3 ? 1 : 0;
     for (let k = 0; k < tiers; k++) {
       const f = k / Math.max(1, tiers - 1);
-      const r = (0.55 - f * 0.34) * P.width * (1 + jit * (rnd() - 0.5) * 0.2);
+      const r = (0.47 - f * 0.31) * P.width * (1 + jit * (rnd() - 0.5) * 0.2);
       const y0 = 0.22 + k * ((1.0 * P.rise) / tiers) + jit * (rnd() - 0.5) * 0.04;
       const h = (0.5 - f * 0.1) * (1 + jit * (rnd() - 0.5) * 0.16);
       const col = vary(mixHex(deepBase, mixHex(green, palette.birchLeaf, 0.25), f * 0.7), rnd, 0.6);
@@ -1224,6 +1235,29 @@ export const hedgerow: Kit = {
       normalFrom: [x, h * 0.6 - 0.22, 0],
       color: c,
     }));
+    if (cardsOf(opts)) {
+      // P5B: leaf cards over three low cores along the run; bare, the stems below.
+      const thin = thinOf(opts);
+      t.bake = false;
+      if (thin > 0) {
+        const crown: CardCrown = {
+          clumps: parts.map(({ x, h }) => ({
+            c: [x, h * 0.55 + 0.02, 0] as V3,
+            r: [0.25, h * 0.62, 0.17] as V3,
+          })),
+          colors: parts.map((p) => p.c),
+          heart: [0, 0.14, 0],
+          radii: [0.55, 0.2, 0.2],
+          seed: (opts?.seed ?? 19) * 3 + 4,
+          perClump: low ? 5 : 12,
+          sizeK: low ? 0.62 : 0.46,
+          wrap: 1.5,
+          lean: 0.5,
+        };
+        t.leafCrown(crown, [0, 0, 0], 0.75 + 0.25 * thin, 0.84, low ? -1 : 0);
+        return t.build(1);
+      }
+    }
     if (low) {
       for (const [i, { phase }] of parts.entries()) {
         const bl = blobs[i]!;

@@ -33,7 +33,9 @@ const DEFAULT_ROWS = ['oak', 'birch', 'pine', 'apple-tree', 'cherry-tree', 'pear
 const PATCH = { x: 96, z: 96, w: 2, d: 2 };
 
 /** P4E: the rows drawn with the crown material (the trees layer's). */
-const CROWN_ROWS = new Set(['oak', 'birch', 'pine']);
+const CROWN_ROWS = new Set(['oak', 'birch', 'pine', 'bush', 'hedgerow']);
+/** P5B: of those, the nature props that are built with leaf cards on request (`params.cards`). */
+const CARD_ROWS = new Set(['bush', 'hedgerow']);
 
 const COL = 2.2;
 const ROW = 2;
@@ -82,8 +84,14 @@ export function buildSeasons(
       const kit = kitById.get(id)!;
       const [opts, pine] = ROWS[id] ?? [{}, false];
       const g = withKind(
-        kit.build({ ...opts, lod, seed: seed + row, params: { thin: pine ? 1 : thin } }),
+        kit.build({
+          ...opts,
+          lod,
+          seed: seed + row,
+          params: { thin: pine ? 1 : thin, ...(CARD_ROWS.has(id) ? { cards: 1 } : {}) },
+        }),
         pine,
+        id === 'birch',
       );
       const mesh = new Mesh(g, CROWN_ROWS.has(id) ? crownMaterial : material);
       const k = id.endsWith('-tree') ? 1.6 : 1;

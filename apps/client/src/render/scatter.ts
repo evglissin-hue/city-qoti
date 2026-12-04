@@ -34,6 +34,12 @@ export interface ScatterKind {
   maxDistance?: number;
   /** Casts shadows (trees, bushes, rocks); grass and flowers do not. */
   shadows: boolean;
+  /**
+   * P5B: this kind's own material and shadow depth material, where it differs from the field's
+   * (bushes and hedgerows draw their leaf cards with the crown material among the meadow's props).
+   */
+  material?: Material;
+  depthMaterial?: Material;
 }
 
 /** Instances of one chunk: per kind, matrices (16 floats each) and tints (3 floats each). */
@@ -232,7 +238,13 @@ export class ScatterField {
     return true;
   }
 
-  private ensure(level: LevelMesh, geometry: BufferGeometry, need: number, shadows: boolean): InstancedMesh {
+  private ensure(
+    level: LevelMesh,
+    geometry: BufferGeometry,
+    need: number,
+    shadows: boolean,
+    kind?: ScatterKind,
+  ): InstancedMesh {
     let mesh = level.mesh;
     if (!mesh || mesh.instanceMatrix.count < need) {
       const capacity = Math.max(64, 1 << Math.ceil(Math.log2(Math.max(1, need))));
@@ -240,13 +252,14 @@ export class ScatterField {
         this.scene.remove(mesh);
         mesh.dispose();
       }
-      mesh = new InstancedMesh(geometry, this.material, capacity);
+      mesh = new InstancedMesh(geometry, kind?.material ?? this.material, capacity);
       mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
       mesh.frustumCulled = false;
       mesh.castShadow = shadows;
       mesh.receiveShadow = true;
       mesh.userData.qotiShadows = shadows;
-      if (this.depthMaterial) mesh.customDepthMaterial = this.depthMaterial;
+      const depth = kind?.depthMaterial ?? this.depthMaterial;
+      if (depth) mesh.customDepthMaterial = depth;
       mesh.matrixAutoUpdate = false;
       this.scene.add(mesh);
       level.mesh = mesh;
@@ -292,8 +305,8 @@ export class ScatterField {
         this.drawn.set(kind.id, { high: 0, low: 0 });
         continue;
       }
-      const high = this.ensure(lv.high, kind.high, need, kind.shadows);
-      const low = kind.low ? this.ensure(lv.low, kind.low, need, kind.shadows) : null;
+      const high = this.ensure(lv.high, kind.high, need, kind.shadows, kind);
+      const low = kind.low ? this.ensure(lv.low, kind.low, need, kind.shadows, kind) : null;
       const hm = high.instanceMatrix.array as Float32Array;
       const hc = high.instanceColor!.array as Float32Array;
       const lm = low ? (low.instanceMatrix.array as Float32Array) : null;

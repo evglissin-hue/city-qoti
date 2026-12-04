@@ -243,47 +243,129 @@ export interface SoftCrown {
 }
 
 /**
- * P4E: a small tree's crown into a ShapeBuilder as one lobed shell with a smooth normal and a
- * baked color at every vertex (the kit material draws no cells, so softness is carried by the
- * geometry): normals lean toward the crown's heart, colors cool and deep below, warm on top. Returns
- * the shell's points (for beads of fruit and blossom).
+ * P5B: a small tree's or a bush's crown into a ShapeBuilder for the kit material, which has no leaf
+ * cards: the cards' geometric cousin. Each lobe is a lumpy core in the crown's shade under pointed
+ * leaves shingled down it (one triangle each, tips lifted, each its own value from the crown's
+ * light: deep below and inside, the base color in the middle, the top color in the sun), so
+ * the outline is leafy and the crown has the forest trees' values. `detail` 0 is the light version
+ * (orchard rows: octahedron cores, fewer leaves). Returns points on the crown (for beads of fruit
+ * and blossom).
  */
 export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
-  const mesh = ico(c.detail ?? 1);
-  const sh = lobedShell(c.lobes, c.heart, c.seed, c.detail ?? 1, 22, 0.05);
-  const k = c.k ?? 0.8;
-  const lo = c.heart[1] - c.radii[1];
-  const normals = sh.pts.map((p, i): V3 => {
-    const rx = (p[0] - c.heart[0]) / (c.radii[0] * c.radii[0]);
-    const ry = (p[1] - c.heart[1]) / (c.radii[1] * c.radii[1]);
-    const rz = (p[2] - c.heart[2]) / (c.radii[2] * c.radii[2]);
-    const rl = Math.hypot(rx, ry, rz) || 1;
-    const n = sh.normals[i]!;
-    const x = n[0] * (1 - k) + (rx / rl) * k;
-    const y = n[1] * (1 - k) + (ry / rl) * k;
-    const z = n[2] * (1 - k) + (rz / rl) * k;
-    const l = Math.hypot(x, y, z) || 1;
-    return [x / l, y / l, z / l];
-  });
-  const colors = sh.pts.map((p, i) => {
-    const t = Math.min(1, Math.max(0, (p[1] - lo) / (2 * c.radii[1])));
-    const up = normals[i]![1] * 0.5 + 0.5;
-    const m = Math.min(1, Math.max(0, 0.6 * t + 0.4 * up));
-    return m < 0.5 ? mixHex(c.deep, c.base, m * 2) : mixHex(c.base, c.top, (m - 0.5) * 2);
-  });
-  for (const [a, b, d] of mesh.faces)
-    s.triNv(
-      sh.pts[a]!,
-      sh.pts[b]!,
-      sh.pts[d]!,
-      normals[a]!,
-      normals[b]!,
-      normals[d]!,
-      colors[a]!,
-      colors[b]!,
-      colors[d]!,
+  const light = (c.detail ?? 1) === 0;
+  const rnd = seededLocal(c.seed * 7 + 3);
+  const lean = 1 - (c.k ?? 0.8) * 0.6;
+  const ramp = (m: number): number => {
+    const u = Math.min(1, Math.max(0, m));
+    const t = u * u * (3 - 2 * u);
+    return t < 0.5 ? mixHex(c.deep, c.base, t * 2) : mixHex(c.base, c.top, (t - 0.5) * 2);
+  };
+  const lightAt = (p: V3, dirY: number): number => {
+    const t = Math.min(1, Math.max(0, (p[1] - (c.heart[1] - c.radii[1])) / (2 * c.radii[1])));
+    return 0.6 * (dirY * 0.5 + 0.5) + 0.4 * t;
+  };
+  const normalAt = (p: V3, own: V3): V3 => {
+    const whole = norm3(
+      (p[0] - c.heart[0]) / (c.radii[0] * c.radii[0]),
+      (p[1] - c.heart[1]) / (c.radii[1] * c.radii[1]),
+      (p[2] - c.heart[2]) / (c.radii[2] * c.radii[2]),
     );
-  return sh.pts;
+    return norm3(
+      own[0] * lean + whole[0] * (1 - lean),
+      own[1] * lean + whole[1] * (1 - lean) + 0.1,
+      own[2] * lean + whole[2] * (1 - lean),
+    );
+  };
+  const centers: V3[] = [];
+  c.lobes.forEach((l, i) => {
+    // The core: the shade between the leaves.
+    const mesh = light ? OCTA : ico(0);
+    const pts: V3[] = [];
+    const nrm: V3[] = [];
+    const col: number[] = [];
+    for (const d of mesh.verts) {
+      const m = lumpRadius(d, c.seed * 3 + i * 17, 0.1) * 0.8;
+      const p: V3 = [l.c[0] + d[0] * l.r[0] * m, l.c[1] + d[1] * l.r[1] * m, l.c[2] + d[2] * l.r[2] * m];
+      const own = norm3(d[0] / l.r[0], d[1] / l.r[1], d[2] / l.r[2]);
+      pts.push(p);
+      nrm.push(normalAt(p, own));
+      col.push(ramp(lightAt(p, own[1]) * 0.45 - 0.04));
+    }
+    for (const [a, b, d] of mesh.faces)
+      s.triNv(pts[a]!, pts[b]!, pts[d]!, nrm[a]!, nrm[b]!, nrm[d]!, col[a]!, col[b]!, col[d]!);
+    // The leaves: shingled down the lobe, each one triangle with its own value.
+    const rad = (l.r[0] + l.r[2]) / 2;
+    // By the lobe's own size (not its share of the crown), so a crown shrunk by the season sheds.
+    const n = Math.min(40, Math.max(5, Math.round((light ? 11 : 24) * Math.pow(rad / 0.24, 1.5))));
+    const turn = rnd() * 6.283;
+    for (let j = 0; j < n; j++) {
+      const y = 1 - ((j + 0.5) / n) * 1.6 + (rnd() - 0.5) * 0.1;
+      const ring = Math.sqrt(Math.max(0, 1 - y * y));
+      const a = turn + j * 2.399963 + (rnd() - 0.5) * 0.5;
+      const d: V3 = [Math.cos(a) * ring, y, Math.sin(a) * ring];
+      const push = 0.86 + rnd() * 0.14;
+      const p: V3 = [
+        l.c[0] + d[0] * l.r[0] * push,
+        l.c[1] + d[1] * l.r[1] * push,
+        l.c[2] + d[2] * l.r[2] * push,
+      ];
+      const len = rad * (light ? 0.62 : 0.46) * (0.8 + rnd() * 0.5);
+      const jit = rnd();
+      const spin = rnd();
+      const skew = (rnd() - 0.5) * 1.1;
+      let buried = false;
+      for (let k = 0; k < c.lobes.length && !buried; k++) {
+        if (k === i) continue;
+        const o = c.lobes[k]!;
+        buried =
+          Math.hypot((p[0] - o.c[0]) / o.r[0], (p[1] - o.c[1]) / o.r[1], (p[2] - o.c[2]) / o.r[2]) < 0.85;
+      }
+      if (buried) continue;
+      if (j % 3 === 0) centers.push(p);
+      const own = norm3(d[0] / l.r[0], d[1] / l.r[1], d[2] / l.r[2]);
+      const nn = normalAt(p, own);
+      // The way a leaf hangs: down along the lobe's surface (any way on its crest), turned a little.
+      const dn = -own[1];
+      let g = norm3(-own[0] * dn, -1 - own[1] * dn, -own[2] * dn);
+      if (own[1] > 0.9) g = norm3(Math.cos(spin * 6.283), -own[1] * 0.2, Math.sin(spin * 6.283));
+      const side = norm3(
+        own[1] * g[2] - own[2] * g[1],
+        own[2] * g[0] - own[0] * g[2],
+        own[0] * g[1] - own[1] * g[0],
+      );
+      const ca = Math.cos(skew);
+      const sa = Math.sin(skew);
+      const dir: V3 = [g[0] * ca + side[0] * sa, g[1] * ca + side[1] * sa, g[2] * ca + side[2] * sa];
+      const across: V3 = [side[0] * ca - g[0] * sa, side[1] * ca - g[1] * sa, side[2] * ca - g[2] * sa];
+      const m = lightAt(p, own[1]) * 0.9 + (push - 0.93) * 1.5 + (jit - 0.5) * 0.34;
+      const w = len * 0.42;
+      s.triNv(
+        [
+          p[0] - across[0] * w - dir[0] * len * 0.4,
+          p[1] - across[1] * w - dir[1] * len * 0.4,
+          p[2] - across[2] * w - dir[2] * len * 0.4,
+        ],
+        [
+          p[0] + across[0] * w - dir[0] * len * 0.4,
+          p[1] + across[1] * w - dir[1] * len * 0.4,
+          p[2] + across[2] * w - dir[2] * len * 0.4,
+        ],
+        [
+          p[0] + dir[0] * len * 0.6 + own[0] * len * 0.3,
+          p[1] + dir[1] * len * 0.6 + own[1] * len * 0.3,
+          p[2] + dir[2] * len * 0.6 + own[2] * len * 0.3,
+        ],
+        nn,
+        nn,
+        nn,
+        ramp(m),
+        ramp(m),
+        ramp(m + 0.12),
+        own,
+      );
+    }
+  });
+  return centers;
 }
 
 // P5B: clump foliage. A crown is a few separate clumps on the tree's boughs, each a small dark core
@@ -353,7 +435,7 @@ function crownLight(c: CardCrown, p: V3, dirY: number): number {
       (p[2] - c.heart[2]) / c.radii[2],
     ),
   );
-  return 0.6 * (dirY * 0.5 + 0.5) + 0.26 * t + 0.14 * out;
+  return 0.5 * (dirY * 0.5 + 0.5) + 0.38 * t + 0.12 * out;
 }
 
 /** The leaf cards of a crown, the same at any thinning (a card's `roll` says when it falls). */

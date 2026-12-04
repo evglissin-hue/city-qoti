@@ -48,6 +48,7 @@ for (const h of hours.split(',')) {
     const st = await page.evaluate(() => ({ s: window.__qoti.stats(), l: window.__qoti.layerTriangles?.() }));
     const name = `p5b-${tag}-${season}-${HOUR_NAME[h] ?? h}-${n}${quality === 'medium' ? '' : `-${quality}`}`;
     console.log(name, 'draws', st.s?.drawCalls, 'tris', st.s?.triangles, 'trees', st.l?.trees, st.s?.mode);
+    if (process.env.QOTI_LAYERS) console.log(JSON.stringify(st.l));
     await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 82 });
   }
 }
