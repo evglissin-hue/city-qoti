@@ -209,6 +209,15 @@ export class MusicPlayer {
     this.rand = seededRand(seed);
   }
 
+  /**
+   * M1: while the valley is quiet between pieces, the audio time the next piece is due; null while a
+   * piece plays, bows out under the next or waits for its sounds. The town musicians play in here.
+   */
+  quietUntil(): number | null {
+    if (this.playing || this.waiting || this.director.mode !== 'quiet') return null;
+    return this.director.until;
+  }
+
   /** The style playing now, or '' in a quiet gap. */
   get style(): string {
     return this.playing ? this.playing.style : '';

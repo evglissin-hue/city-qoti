@@ -5,6 +5,7 @@
 import { pick, type Rand } from './rng';
 import { FESTIVAL_STYLE } from './festival';
 import type { Instrument } from './synth/instruments';
+import type { Track } from './tracks';
 
 export type Phase = 'morning' | 'afternoon' | 'evening' | 'night';
 
@@ -472,6 +473,11 @@ export interface PieceChoice {
   ensemble?: number;
   /** Combined pass: the weather softens or thins the band (absent: clear). */
   weather?: string;
+  /**
+   * M1: a recorded track to play instead of a composed piece (absent: the composer writes one in
+   * `style`, which is also what plays if the track does not load in time).
+   */
+  track?: Track;
 }
 
 /** The piece a director would choose now for a context (the festival band prepares its set early). */

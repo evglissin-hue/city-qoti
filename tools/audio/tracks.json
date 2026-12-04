@@ -1,0 +1,27 @@
+{
+  "$comment": "Recorded music the owner generated with ElevenLabs on his own account (docs/build/cycle-m1-old-age-music.md, Direction 12 to 14). The master fills each entry's id, kind, era, placement and source when a take passes its checks; `npm run audio:tracks -- <downloads>` checks the download's sha256, measures it, writes `analysis` and the shipped file, and regenerates apps/client/src/audio/tracks.data.ts and the credits. Placement: a piece has phase (morning, afternoon, evening, night), energy (bright, gentle) and an optional season (0 spring to 3 winter); a festival set has ranks (0 hamlet, 1 village) and an optional ending (an ending clip's id); a loop has place (tavern, market, green, fields, windmill, cottage), hours [from, to), optional seasons and indoor. Source: service, model, flow, node, generation, prompt, requestedSeconds, asked (bpm, key, mode as prompted; the analysis decides), plan, date, license, sha256 and bytes of the download.",
+  "tracks": [
+    {
+      "id": "old-afternoon-bright",
+      "kind": "piece",
+      "era": "old",
+      "phase": "afternoon",
+      "energy": "bright",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "FzyiavLUrsTNGxsU9g5k",
+        "generation": "ObGJr5gDvz8kvMDKvJDz",
+        "prompt": "Easy-going folk with a light groove for a sunny village afternoon: a warm fiddle melody over lute and nylon guitar playing a gently syncopated rhythm, with plucked double bass and a brushed frame drum, 96 bpm, in A mixolydian, with lightly jazzy added-ninth chords. Relaxed and content, a small band enjoying itself. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 80,
+        "asked": { "bpm": 96, "key": "A", "mode": "mixolydian" },
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "4c451c0faf5ec1e8fb8969c02438c5a088940477e3e2b3614b8bbb3664d8b662",
+        "bytes": 1938706
+      }
+    }
+  ]
+}
