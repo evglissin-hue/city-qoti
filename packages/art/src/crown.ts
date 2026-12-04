@@ -409,7 +409,7 @@ export interface CardCrown {
 
 /** The deep, cool shade inside a crown, and the warm light on top of it. */
 export const LEAF_DEEP = 0x17332b;
-export const LEAF_SUN = 0x9ad45c;
+export const LEAF_SUN = 0xc6e274;
 
 /** A leaf color at a light level (0 in the crown's shade, 0.5 its own color, 1 full sun). */
 export function leafRamp(base: number, m: number): number {
@@ -418,7 +418,7 @@ export function leafRamp(base: number, m: number): number {
   const t = u * u * (3 - 2 * u);
   return t < 0.5
     ? mixHex(mixHex(base, LEAF_DEEP, 0.72), base, t * 2)
-    : mixHex(base, mixHex(base, LEAF_SUN, 0.34), (t - 0.5) * 2);
+    : mixHex(base, mixHex(base, LEAF_SUN, 0.48), (t - 0.5) * 2);
 }
 
 function norm3(x: number, y: number, z: number): V3 {
@@ -449,6 +449,17 @@ export function leafCards(c: CardCrown): LeafCard[] {
   let mean = 0;
   for (const cl of c.clumps) mean += (cl.r[0] + cl.r[2]) / 2;
   mean /= Math.max(1, c.clumps.length);
+  // Each pad's level: its height in the crown, a little for standing out from the heart, and a
+  // step of its own so neighbors differ.
+  const prnd = seededLocal(c.seed + 91);
+  const padLevel = c.clumps.map((cl) => {
+    const t = Math.min(1, Math.max(0, (cl.c[1] - (c.heart[1] - c.radii[1])) / (2 * c.radii[1])));
+    const out = Math.min(
+      1,
+      Math.hypot((cl.c[0] - c.heart[0]) / c.radii[0], (cl.c[2] - c.heart[2]) / c.radii[2]),
+    );
+    return Math.min(1, Math.max(0, 0.75 * t + 0.2 * out + (prnd() - 0.5) * 0.24));
+  });
   c.clumps.forEach((cl, i) => {
     const rad = (cl.r[0] + cl.r[2]) / 2;
     const n = Math.max(3, Math.round(c.perClump * Math.pow(rad / mean, 1.6)));
@@ -489,7 +500,16 @@ export function leafCards(c: CardCrown): LeafCard[] {
       );
       // Cards standing proud of the clump catch more light than those lying close to its core,
       // and each card has its own luck with the sun: light, middle and shaded leaves side by side.
-      const m = crownLight(c, p, own[1]) * 0.8 + (push - 1.0) * 0.9 + (jitter - 0.5) * 0.3;
+      // Value by the pad first (P5B round two: big shapes before leaves): a pad's place in the crown
+      // sets its level (high and outer pads light, low and inner ones deep), its own top is clearly
+      // lighter than its sides and its belly, and a card's own luck is only a whisper.
+      const top = Math.min(1, Math.max(0, (own[1] + 0.25) / 0.95));
+      const m =
+        0.08 +
+        0.4 * padLevel[i]! +
+        0.5 * top * top * (3 - 2 * top) +
+        (push - 1.0) * 0.35 +
+        (jitter - 0.5) * 0.1;
       cards.push({ p, n: nrm, size, color: leafRamp(c.colors[i]!, m), roll, clump: i });
     }
   });

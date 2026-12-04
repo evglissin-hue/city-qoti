@@ -33,7 +33,7 @@ if (abs(card.z) > 0.5) {
 `;
 
 /**
- * The leaf cluster a card is cut to: a spray of twelve small pointed leaves, every
+ * The leaf cluster a card is cut to: a spray of sixteen small pointed leaves, every
  * card its own (the `id` turns it and sets each leaf's length and place). x is positive inside; y is
  * positive on the leaves that stand clear of the body. `soft` (0 near to 1 far) rounds it off as the
  * card shrinks toward a few pixels, so a far crown is a soft mass and nothing sparkles. `kind` 0
@@ -45,23 +45,23 @@ vec2 qLeafMask(vec2 uv, float id, float soft, float kind) {
   float r = length(uv);
   float needle = step(0.5, kind) * (1.0 - step(1.5, kind));
   float small = step(1.5, kind);
-  // A spray: twelve leaves scattered over the card, all hanging roughly one way (each its own place,
+  // A spray: sixteen small leaves scattered over the card, all hanging roughly one way (each its own place,
   // length and turn), round a small knot that holds them together. No center to radiate from, so
   // a card never reads as a star or a flower.
-  float body = 0.3 + 0.1 * needle - length(uv - vec2(0.0, 0.12 + 0.1 * needle));
+  float body = 0.36 + 0.06 * needle - length(uv - vec2(0.0, 0.12 + 0.1 * needle));
   float m = body;
-  float wide = mix(mix(0.17, 0.09, needle), 0.13, small);
+  float wide = mix(mix(0.125, 0.07, needle), 0.1, small);
   float spread = mix(mix(2.6, 0.9, needle), 1.5, small);
-  for (int i = 0; i < 12; i++) {
+  for (int i = 0; i < 16; i++) {
     float fi = float(i);
     float h = fract(id * (7.13 + fi * 3.71) + fi * 0.618);
     float h2 = fract(h * 9.37 + id * 3.1);
     float h3 = fract(h2 * 5.71 + fi * 0.37);
-    float a = (fi + 0.9 * h) * 0.5236 + id * 6.2832;
-    vec2 at = vec2(cos(a), sin(a)) * (0.2 + 0.38 * h2) + vec2(0.0, 0.14);
+    float a = (fi + 0.9 * h) * 0.3927 + id * 6.2832;
+    vec2 at = vec2(cos(a), sin(a)) * (0.26 + 0.4 * h2) + vec2(0.0, 0.12);
     float turn = -1.5708 + (h3 - 0.5) * spread;
     vec2 d = vec2(cos(turn), sin(turn));
-    float len = 0.24 + 0.14 * h + 0.08 * needle;
+    float len = (0.17 + 0.1 * h + 0.1 * needle) * (1.0 - 0.3 * small);
     vec2 q = uv - at;
     float al = dot(q, d) / len;
     float ac = dot(q, vec2(-d.y, d.x));
@@ -127,6 +127,7 @@ export function createCrownMaterial(env: WorldEnv): MeshStandardMaterial {
           'varying vec3 vQWorld;',
           'varying vec3 vQUp;',
           'varying float vQSeed;',
+          'varying float vQGust;',
           'float qCardScale = 1.0;',
           CARD_VERTEX_PARS,
           WIND_GLSL,
@@ -156,14 +157,16 @@ export function createCrownMaterial(env: WorldEnv): MeshStandardMaterial {
           'float qSway = max(transformed.y - 0.25, 0.0);',
           'float qWind = 1.0 + uStorm * 1.6;',
           'float qG = qGust(qBase.xz, uTime);',
+          'vQGust = qG;',
           'float qOuter = 1.0 + 0.35 * vQLeaf * clamp(length(transformed.xz) * 1.4, 0.0, 1.0);',
           'float qAmp = qSway * qSway * qWind * qOuter;',
-          'vec2 qBend = uWindDir * (qG - 0.35) * 0.05 * qAmp;',
-          'qBend.x += sin(uTime * (1.3 + uStorm) + qPhase) * 0.02 * qAmp;',
-          'qBend.y += cos(uTime * (1.05 + uStorm) + qPhase * 1.3) * 0.015 * qAmp;',
+          'vec2 qBend = uWindDir * qG * 0.07 * qAmp;',
+          'float qStir = 0.25 + 0.75 * uWindGust;',
+          'qBend.x += sin(uTime * (1.3 + uStorm) + qPhase) * 0.02 * qAmp * qStir;',
+          'qBend.y += cos(uTime * (1.05 + uStorm) + qPhase * 1.3) * 0.015 * qAmp * qStir;',
           'if (abs(card.z) > 0.5) {',
           '  float qId = qCardHash(position);',
-          '  qBend += vec2(sin(uTime * 3.1 + qId * 40.0), cos(uTime * 2.6 + qId * 23.0)) * 0.012 * (0.4 + qG) * qWind;',
+          '  qBend += vec2(sin(uTime * 3.1 + qId * 40.0), cos(uTime * 2.6 + qId * 23.0)) * 0.012 * (0.3 * uWindGust + qG) * qWind;',
           '}',
           // The bend is a world direction: bring it into the tree's own frame.
           'vec3 qD = (vec4(qBend.x, 0.0, qBend.y, 0.0) * qModel).xyz;',
@@ -192,6 +195,7 @@ export function createCrownMaterial(env: WorldEnv): MeshStandardMaterial {
           'varying vec3 vQWorld;',
           'varying vec3 vQUp;',
           'varying float vQSeed;',
+          'varying float vQGust;',
           // Set per fragment in color_fragment, read by the patched direct light below.
           'float qWrap = 0.0;',
           'float qEdge = 0.0;',
@@ -242,13 +246,13 @@ export function createCrownMaterial(env: WorldEnv): MeshStandardMaterial {
           '    if (qM.x < 0.0) discard;',
           // The card's own light: upper leaves a touch lighter, its root deeper, the leaves that
           // stand clear of the cluster lightest.
-          '    float qLift = (0.1 * vQCard.y + 0.1 * smoothstep(0.0, 0.08, qM.y) - 0.04) * (1.0 - 0.7 * qSoft);',
+          '    float qLift = (0.07 * vQCard.y + 0.05 * smoothstep(0.0, 0.08, qM.y) - 0.02) * (1.0 - 0.7 * qSoft);',
           '    c *= 1.0 + qLift;',
           '  }',
           '  if (vQLeaf > 0.5) {',
           '    qWrap = 0.32;',
           '    qEdge = mix(0.25, smoothstep(0.25, 0.9, qR), qCardOn);',
-          '    c *= vec3(1.0 + 0.1 * (vQSeed - 0.5), 1.0, 1.0 - 0.16 * (vQSeed - 0.5)) * 0.94;',
+          '    c *= vec3(1.0 + 0.1 * (vQSeed - 0.5), 1.0, 1.0 - 0.16 * (vQSeed - 0.5)) * (1.0 + 0.1 * vQGust);',
           '    c *= uSeasonTint;',
           '    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));',
           '    if (decid > 0.5 && uAutumn > 0.001) {',
