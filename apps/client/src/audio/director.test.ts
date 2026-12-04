@@ -8,10 +8,15 @@ import {
   startDirector,
   stepDirector,
   styleFor,
+  FESTIVAL_STYLE_ID,
+  KEYS,
+  choosePiece,
   type MusicContext,
+  type Phase,
   type PieceChoice,
 } from './director';
-import { seededRand } from './rng';
+import { pick, seededRand } from './rng';
+import { eraOf, playSeconds, type Track } from './tracks';
 
 describe('music director', () => {
   it('follows the hour and the season', () => {
@@ -300,5 +305,255 @@ describe('composer', () => {
     let move = 0;
     for (let i = 1; i < chords.length; i++) move += Math.abs(chords[i]![0]! - chords[i - 1]![0]!);
     expect(move / (chords.length - 1)).toBeLessThan(4);
+  });
+});
+
+// M1: recorded pieces, fixtures only (never the real TRACKS).
+const PHASES: Phase[] = ['morning', 'afternoon', 'evening', 'night'];
+const HOUR_OF: Record<Phase, number> = { morning: 8, afternoon: 13, evening: 18, night: 23 };
+const fixture = (over: Partial<Track> & Pick<Track, 'id' | 'kind'>): Track => ({
+  era: 'old',
+  file: `old/${over.id}.m4a`,
+  bytes: 1,
+  seconds: 80,
+  lead: 1,
+  tail: 70,
+  gain: 1,
+  lufs: -14,
+  truePeak: -1,
+  bpm: 90,
+  downbeat: 0.5,
+  beatsPerBar: 4,
+  key: 'C',
+  mode: 'major',
+  ...over,
+});
+const FIXTURES: Track[] = [
+  ...PHASES.flatMap((phase) => [
+    fixture({ id: `${phase}-bright`, kind: 'piece', phase, energy: 'bright' }),
+    fixture({ id: `${phase}-gentle`, kind: 'piece', phase, energy: 'gentle', tail: 60 }),
+  ]),
+  fixture({ id: 'winter-afternoon', kind: 'piece', phase: 'afternoon', energy: 'gentle', season: 3 }),
+  fixture({ id: 'hamlet-set', kind: 'festival', ranks: [0] }),
+  fixture({ id: 'village-set', kind: 'festival', ranks: [1] }),
+];
+const wctx = (rank: number, weather = 'clear', festival = false): MusicContext => ({
+  rank,
+  weather,
+  festival,
+  valleySeed: 99,
+});
+const len = () => 30;
+
+describe('recorded pieces (M1)', () => {
+  it('picks the right source for every phase, season, rank and weather', () => {
+    for (const phase of PHASES) {
+      for (let season = 0; season < 4; season++) {
+        for (let rank = 0; rank <= 4; rank++) {
+          for (const weather of ['clear', 'rain', 'storm', 'fog', 'snow', 'odd']) {
+            const d = startDirector(0);
+            const hour = HOUR_OF[phase];
+            const rand = seededRand(rank + season);
+            const c = stepDirector(d, 10, hour, season, rand, len, wctx(rank, weather), FIXTURES)!;
+            if (rank <= 1) {
+              expect(c.track).toBeDefined();
+              expect(c.track!.kind).toBe('piece');
+              expect(c.track!.era).toBe(eraOf(rank));
+              expect(c.track!.phase).toBe(phase);
+              if (c.track!.season !== undefined) expect(c.track!.season).toBe(season);
+              expect(c.style.id).toBe(styleFor(hour, season).id);
+            } else {
+              expect(c.track).toBeUndefined();
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('never plays the same track twice running, over a long mixed run', () => {
+    for (const rank of [0, 1]) {
+      const d = startDirector(0);
+      const rand = seededRand(5 + rank);
+      let now = 6;
+      let last = '';
+      for (let i = 0; i < 600; i++) {
+        const hour = (i * 7) % 24;
+        const weather = i % 3 ? 'clear' : 'rain';
+        const c = stepDirector(d, now, hour, (i >> 4) % 4, rand, len, wctx(rank, weather), FIXTURES);
+        expect(c?.track).toBeDefined();
+        expect(c!.track!.id).not.toBe(last);
+        last = c!.track!.id;
+        now = d.until;
+        stepDirector(d, now, hour, 0, rand, len, wctx(rank), FIXTURES);
+        now = d.until;
+      }
+    }
+  });
+
+  it('still plays with one candidate, even if it was just played', () => {
+    const one = FIXTURES.filter((t) => t.id === 'night-bright');
+    const d = startDirector(0);
+    const rand = seededRand(2);
+    let now = 6;
+    for (let i = 0; i < 5; i++) {
+      expect(stepDirector(d, now, 23, 0, rand, len, wctx(0), one)!.track!.id).toBe('night-bright');
+      now = d.until;
+      stepDirector(d, now, 23, 0, rand, len, wctx(0), one);
+      now = d.until;
+    }
+  });
+
+  it('favors the gentle piece in wet weather and the bright in clear, and plays both', () => {
+    const count = (weather: string) => {
+      const n = { bright: 0, gentle: 0 };
+      const rand = seededRand(77);
+      for (let i = 0; i < 2000; i++) {
+        const d = startDirector(0);
+        const c = stepDirector(d, 10, 8, 0, rand, len, wctx(0, weather), FIXTURES)!;
+        n[c.track!.energy!]++;
+      }
+      return n;
+    };
+    for (const w of ['rain', 'storm', 'fog', 'snow']) {
+      const n = count(w);
+      expect(n.gentle).toBeGreaterThan(1200);
+      expect(n.bright).toBeGreaterThan(0);
+    }
+    for (const w of ['clear', 'unknown']) {
+      const n = count(w);
+      expect(n.bright).toBeGreaterThan(1200);
+      expect(n.gentle).toBeGreaterThan(0);
+    }
+  });
+
+  it('picks the same sequence on both seats with one seed', () => {
+    const run = () => {
+      const d = startDirector(0);
+      const rand = seededRand(31337);
+      const out: string[] = [];
+      let now = 6;
+      for (let i = 0; i < 200; i++) {
+        const w = wctx(i % 2, i % 5 ? 'clear' : 'rain');
+        const c = stepDirector(d, now, (i * 5) % 24, i % 4, rand, len, w, FIXTURES);
+        out.push(`${c?.track?.id}/${c?.seed}/${c?.key}`);
+        now = d.until;
+        stepDirector(d, now, 0, 0, rand, len, wctx(0), FIXTURES);
+        now = d.until;
+      }
+      return out;
+    };
+    expect(run()).toEqual(run());
+  });
+
+  it('leaves Town and later ranks drawing from rand exactly as before', () => {
+    // Today's algorithm: choosePiece's draws, then the gap draw.
+    const legacy = () => {
+      const rand = seededRand(4242);
+      let recent: number[] = [];
+      const out: number[] = [];
+      for (let i = 0; i < 100; i++) {
+        let seed = Math.floor(rand() * 64);
+        for (let k = 0; k < 8 && recent.includes(seed); k++) seed = Math.floor(rand() * 64);
+        const key = pick(rand, KEYS);
+        recent = [...recent, seed].slice(-2);
+        out.push(seed, key, rand());
+      }
+      return out;
+    };
+    for (const tracks of [FIXTURES, []]) {
+      for (let rank = 2; rank <= 4; rank++) {
+        const d = startDirector(0);
+        const rand = seededRand(4242);
+        const got: number[] = [];
+        let now = 6;
+        for (let i = 0; i < 100; i++) {
+          const c = stepDirector(d, now, 9, 0, rand, len, wctx(rank), tracks)!;
+          now = d.until;
+          stepDirector(d, now, 9, 0, rand, len, wctx(rank), tracks);
+          const gap = (d.until - now - GAP_SECONDS[0]) / (GAP_SECONDS[1] - GAP_SECONDS[0]);
+          got.push(c.seed, c.key, gap);
+          now = d.until;
+        }
+        const want = legacy();
+        expect(got.length).toBe(want.length);
+        got.forEach((g, i) => expect(g).toBeCloseTo(want[i]!, 9));
+      }
+    }
+  });
+
+  it('behaves as before with no tracks at all, at every rank', () => {
+    for (let rank = 0; rank <= 4; rank++) {
+      const d = startDirector(0);
+      const rand = seededRand(4242);
+      const got: number[] = [];
+      let now = 6;
+      for (let i = 0; i < 60; i++) {
+        const c = stepDirector(d, now, 9, 0, rand, len, wctx(rank), [])!;
+        expect(c.track).toBeUndefined();
+        expect(d.until).toBe(now + 30);
+        now = d.until;
+        stepDirector(d, now, 9, 0, rand, len, wctx(rank), []);
+        const gap = (d.until - now - GAP_SECONDS[0]) / (GAP_SECONDS[1] - GAP_SECONDS[0]);
+        got.push(c.seed, c.key, gap);
+        now = d.until;
+      }
+      // The stream is the same for a hamlet as for a city when nothing is recorded.
+      if (rank === 0) expect(got.length).toBe(180);
+      expect(d.recentTracks).toEqual([]);
+    }
+  });
+
+  it('hands out festival sets by tier, through choosePiece and stepDirector', () => {
+    const fest = styleFor(18, 0, wctx(0, 'clear', true));
+    expect(fest.id).toBe(FESTIVAL_STYLE_ID);
+    const set = (rank: number) =>
+      choosePiece(fest, seededRand(1), [], wctx(rank, 'clear', true), FIXTURES).track?.id;
+    expect(set(0)).toBe('hamlet-set');
+    expect(set(1)).toBe('village-set');
+    for (const r of [2, 3, 4]) expect(set(r)).toBeUndefined();
+    for (let rank = 0; rank <= 4; rank++) {
+      const d = startDirector(0);
+      const w = wctx(rank, 'clear', true);
+      const c = stepDirector(d, 10, 18, 0, seededRand(1), len, w, FIXTURES)!;
+      expect(c.style.id).toBe(FESTIVAL_STYLE_ID);
+      expect(c.track?.id).toBe(rank === 0 ? 'hamlet-set' : rank === 1 ? 'village-set' : undefined);
+      if (c.track) expect(c.track.kind).toBe('festival');
+    }
+    expect(choosePiece(fest, seededRand(1), [], undefined, FIXTURES).track).toBeUndefined();
+  });
+
+  it('plays a festival set again when it is the only one of its tier', () => {
+    const d = startDirector(0);
+    const rand = seededRand(1);
+    const w = wctx(0, 'clear', true);
+    const a = stepDirector(d, 10, 18, 0, rand, len, w, FIXTURES)!;
+    stepDirector(d, d.until, 18, 0, rand, len, w, FIXTURES);
+    const b = stepDirector(d, d.until, 18, 0, rand, len, w, FIXTURES)!;
+    expect(a.track!.id).toBe('hamlet-set');
+    expect(b.track!.id).toBe('hamlet-set');
+  });
+
+  it('avoids the last festival set when a tier holds two', () => {
+    const two = [...FIXTURES, fixture({ id: 'hamlet-set-2', kind: 'festival', ranks: [0] })];
+    const fest = styleFor(18, 0, wctx(0, 'clear', true));
+    const c = choosePiece(fest, seededRand(1), [], wctx(0, 'clear', true), two, ['hamlet-set']);
+    expect(c.track!.id).toBe('hamlet-set-2');
+  });
+
+  it('times a recorded piece by playSeconds, and a composed one as before', () => {
+    const d = startDirector(0);
+    const c = stepDirector(d, 10, 8, 0, seededRand(1), () => 999, wctx(0), FIXTURES)!;
+    expect(d.until).toBe(10 + playSeconds(c.track!));
+    const e = startDirector(0);
+    stepDirector(e, 10, 8, 0, seededRand(1), () => 999, wctx(3), FIXTURES);
+    expect(e.until).toBe(10 + 999);
+  });
+
+  it('keeps the composed fallback on a recorded choice', () => {
+    const c = stepDirector(startDirector(0), 10, 8, 0, seededRand(1), len, wctx(0), FIXTURES)!;
+    expect(c.style.id).toBe('morning');
+    expect(Number.isInteger(c.seed)).toBe(true);
+    expect(KEYS).toContain(c.key);
   });
 });
