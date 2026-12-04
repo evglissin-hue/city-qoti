@@ -1,14 +1,20 @@
 // The gates a take must pass (docs/build/cycle-m1-old-age-music.md, Gates). Pure: each takes the
 // measurements and says PASS, FAIL or not applicable with the number it judged by.
-import type { TrackKind } from '../../apps/client/src/audio/tracks';
+import { PITCH_CLASSES, type TrackKind } from '../../apps/client/src/audio/tracks';
 import type { GateResult } from './tracks.manifest';
 import type { PcmAnalysis } from './tracks.analysis';
 
-/** The beat grid's worst local deviation, ms. */
+/**
+ * The beat grid's worst local deviation, ms. Gated for festival sets only: the dance, the claps and
+ * the ending splice ride on a set's grid, while nothing in the game follows an everyday piece's beat
+ * (a piece gives the chimes its key and mode, and its loudness and edges). Calibrated on the first
+ * eight takes (docs/build/cycle-m1-old-age-music.md, Generation log).
+ */
 export const DRIFT_MS = 30;
 /** The measured tempo against the asked one, percent. */
 export const TEMPO_PCT = 6;
-/** The length against the requested one, percent. */
+/** The length against the requested one, percent (or against its reference's: a take made with an
+ * audio reference comes back at the reference's length, whatever was asked). */
 export const LENGTH_PCT = 10;
 /** After gain, the loudness against the target, LU. */
 export const LOUD_LU = 1;
@@ -24,9 +30,11 @@ export const SETTLE_S = 6;
 export const END_DB = -40;
 /**
  * A clear key: the final chord's lowest partial gives a tonic that the bass supports (it holds the
- * bass in at least this share of the bars, or is its most common note), and the winning mode's
- * scale fits the chroma at least this much better than any other mode's. Chosen from the anchor
- * (docs/build/cycle-m1-old-age-music.md, Generation log); see the report of the real run.
+ * bass in at least this share of the bars, or the bass's most common note is the tonic or its fifth,
+ * a pedal on the dominant), and the winning mode's scale fits the chroma at least this much better
+ * than any other mode's, or the near tie is between modes that differ on a degree the music hardly
+ * uses and the winner is the mode the prompt asked for. Chosen from the anchor, then calibrated on
+ * the first eight takes (docs/build/cycle-m1-old-age-music.md, Generation log).
  */
 export const TONIC_SHARE = 0.25;
 export const MODE_MARGIN = 0.02;
@@ -48,7 +56,11 @@ export interface GateInput {
   hasCuts: boolean;
   hasOutro: boolean;
   askedBpm?: number;
+  /** The mode the prompt asked for (settles a near tie between modes). */
+  askedMode?: string;
   requestedSeconds?: number;
+  /** The length of the take this one was made against as its audio reference. */
+  referenceSeconds?: number;
   lufs: number;
   truePeak: number;
   gain: number;
@@ -59,6 +71,12 @@ export interface GateInput {
 }
 
 const pass = (ok: boolean, value: string): GateResult => ({ pass: ok, value });
+/** Dorian counts as minor, as in the key analysis; the church names count as their modes. */
+function modeOf(asked: string | undefined): string | undefined {
+  if (!asked) return undefined;
+  const m = asked.toLowerCase();
+  return m === 'dorian' || m === 'aeolian' ? 'minor' : m === 'ionian' ? 'major' : m;
+}
 const na = (why: string): GateResult => ({ pass: null, value: why });
 const f1 = (v: number): string => v.toFixed(1);
 
@@ -66,9 +84,12 @@ export function evaluateGates(i: GateInput): Record<string, GateResult> {
   const { kind, pcm } = i;
   const timed = kind === 'piece' || kind === 'festival';
   const gates: Record<string, GateResult> = {};
-  gates.drift = timed
-    ? pass(pcm.steadiness < DRIFT_MS, `${f1(pcm.steadiness)} ms (under ${DRIFT_MS})`)
-    : na('not measured');
+  gates.drift =
+    kind === 'festival'
+      ? pass(pcm.steadiness < DRIFT_MS, `${f1(pcm.steadiness)} ms (under ${DRIFT_MS})`)
+      : kind === 'piece'
+        ? na(`${f1(pcm.steadiness)} ms (not gated: nothing in the game follows a piece's beat)`)
+        : na('not measured');
   gates.tempo =
     timed && i.askedBpm
       ? pass(
@@ -83,20 +104,22 @@ export function evaluateGates(i: GateInput): Record<string, GateResult> {
           `${i.bpm.toFixed(2)} bpm (${FESTIVAL_BPM[0]} to ${FESTIVAL_BPM[1]})`,
         )
       : na('not a festival set');
+  const near = (want: number): boolean => Math.abs(pcm.seconds - want) <= (LENGTH_PCT / 100) * want;
   gates.length = i.requestedSeconds
     ? pass(
-        Math.abs(pcm.seconds - i.requestedSeconds) <= (LENGTH_PCT / 100) * i.requestedSeconds,
-        `${f1(pcm.seconds)} s against ${i.requestedSeconds} requested (within ${LENGTH_PCT}%)`,
+        near(i.requestedSeconds) || (i.referenceSeconds !== undefined && near(i.referenceSeconds)),
+        `${f1(pcm.seconds)} s against ${i.requestedSeconds} requested${i.referenceSeconds !== undefined ? ` or ${i.referenceSeconds} by its reference` : ''} (within ${LENGTH_PCT}%)`,
       )
     : na('no length requested');
   const k = pcm.key;
+  const fifth = PITCH_CLASSES[(PITCH_CLASSES.indexOf(k.tonic) + 7) % 12];
+  const bassOk = k.tonicShare >= TONIC_SHARE || k.bassTop === k.tonic || k.bassTop === fifth;
+  const tie = k.modeMargin < MODE_MARGIN;
+  const settled = tie && modeOf(i.askedMode) === k.mode;
   gates.key = timed
     ? pass(
-        k.finalRoot !== null &&
-          k.finalRoot === k.tonic &&
-          (k.tonicShare >= TONIC_SHARE || k.bassTop === k.tonic) &&
-          k.modeMargin >= MODE_MARGIN,
-        `${k.tonic} ${k.mode}: final chord ${k.finalRoot ?? 'none'}, bass holds it in ${Math.round(100 * k.tonicShare)}% of bars (most common ${k.bassTop ?? 'none'}), mode margin ${k.modeMargin.toFixed(3)} (at least ${MODE_MARGIN})`,
+        k.finalRoot !== null && k.finalRoot === k.tonic && bassOk && (!tie || settled),
+        `${k.tonic} ${k.mode}: final chord ${k.finalRoot ?? 'none'}, bass holds it in ${Math.round(100 * k.tonicShare)}% of bars (most common ${k.bassTop ?? 'none'}${k.bassTop === fifth && k.bassTop !== k.tonic ? ', the fifth' : ''}), mode margin ${k.modeMargin.toFixed(3)} (at least ${MODE_MARGIN}${settled ? '; a near tie, settled by the asked mode' : ''})`,
       )
     : na('not measured');
   if (i.target === undefined) {

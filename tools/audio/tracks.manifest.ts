@@ -37,6 +37,8 @@ export interface ManifestSource {
   generation: string;
   prompt: string;
   requestedSeconds: number;
+  /** The id of the take used as its audio reference (it sets the band's sound and the length). */
+  reference?: string;
   /** What the prompt asked for (the analysis decides what the audio is). */
   asked?: { bpm?: number; key?: string; mode?: string };
   plan: string;

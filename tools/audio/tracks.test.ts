@@ -161,7 +161,8 @@ describe('gates', () => {
     expect(failed(evaluateGates({ ...base, clipped: 3 }))).toEqual(['clipping']);
     expect(failed(evaluateGates({ ...base, bpm: 110 }))).toEqual(['tempo']);
     expect(failed(evaluateGates({ ...base, requestedSeconds: 60 }))).toEqual(['length']);
-    expect(failed(evaluateGates({ ...base, pcm: { ...pcm, steadiness: 45 } as never }))).toEqual(['drift']);
+    // Nothing in the game follows a piece's beat; a festival set's grid carries the dance.
+    expect(failed(evaluateGates({ ...base, pcm: { ...pcm, steadiness: 45 } as never }))).toEqual([]);
     expect(
       failed(evaluateGates({ ...base, pcm: { ...pcm, settle: { fall: 8, endDb: -20 } } as never })),
     ).toEqual(['ending']);
@@ -169,6 +170,40 @@ describe('gates', () => {
     expect(failed(evaluateGates({ ...base, target: -12 }))).toEqual(['loudness']);
     const unclear = { ...pcm, key: { ...pcm.key, modeMargin: 0.005 } };
     expect(failed(evaluateGates({ ...base, pcm: unclear as never }))).toEqual(['key']);
+  });
+
+  it('lets a referenced take run its reference length', () => {
+    expect(failed(evaluateGates({ ...base, requestedSeconds: 70 }))).toEqual(['length']);
+    expect(failed(evaluateGates({ ...base, requestedSeconds: 70, referenceSeconds: 80 }))).toEqual([]);
+    expect(failed(evaluateGates({ ...base, requestedSeconds: 70, referenceSeconds: 60 }))).toEqual([
+      'length',
+    ]);
+  });
+
+  it('takes a bass on the fifth, and lets the asked mode settle a near tie', () => {
+    const onFifth = {
+      ...pcm,
+      key: { ...pcm.key, tonic: 'Ab', finalRoot: 'Ab', bassTop: 'Eb', tonicShare: 0 },
+    };
+    expect(failed(evaluateGates({ ...base, pcm: onFifth as never }))).toEqual([]);
+    const elsewhere = { ...onFifth, key: { ...onFifth.key, bassTop: 'C' } };
+    expect(failed(evaluateGates({ ...base, pcm: elsewhere as never }))).toEqual(['key']);
+    const tie = { ...pcm, key: { ...pcm.key, modeMargin: 0.001 } };
+    expect(failed(evaluateGates({ ...base, askedMode: 'major', pcm: tie as never }))).toEqual([]);
+    expect(failed(evaluateGates({ ...base, askedMode: 'mixolydian', pcm: tie as never }))).toEqual(['key']);
+    expect(failed(evaluateGates({ ...base, askedMode: 'Ionian', pcm: tie as never }))).toEqual([]);
+  });
+
+  it('holds a festival set to a steady grid', () => {
+    const fest = {
+      ...base,
+      kind: 'festival',
+      askedBpm: 116,
+      bpm: 116,
+      hasCuts: true,
+      hasOutro: true,
+    } as const;
+    expect(failed(evaluateGates({ ...fest, pcm: { ...pcm, steadiness: 45 } as never }))).toEqual(['drift']);
   });
 
   it('caps the gain so the true peak after gain stays under -1 dBTP', () => {

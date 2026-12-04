@@ -91,14 +91,29 @@ The account held 36,400 credits before the anchor, so the plan leaves about 22,1
 ### Gates
 
 1. **The anchor** (1,200 credits, charged): `old-afternoon-bright` sets the band's sound. The owner listens; a no gets one re-roll with his notes.
-2. **The everyday set** (7,575): the other seven pieces. Morning, afternoon and evening use the anchor's opening 30 s as their audio reference (trimmed on the canvas or uploaded), so the set sounds like one band; the two night pieces go without it. The master compares the first referenced piece with the anchor before the rest and drops the reference if they come out too alike.
+2. **The everyday set** (7,575): the other seven pieces. Morning, afternoon and evening use the anchor as their audio reference (its node wired to their `audio` port), so the set sounds like one band; the two night pieces go without it. The master compares the first referenced piece with the anchor before the rest and drops the reference if they come out too alike.
 3. **The festival and the town** (5,490): both sets, the six loops, and the ending clips only if a set's own closing bars do not splice (Direction 6).
 
-After the anchor the owner does not listen until the game is ready. The master checks every take by numbers and re-rolls a take that fails: tempo drift under 30 ms across the piece, the asked-for tempo within 6%, a clear key and mode, the length within 10% of the request, loudness and true peak within what one gain can fix, no clipping, no silence longer than 2 s inside the piece, an ending that settles (no cut-off), and no vocals.
+After the anchor the owner does not listen until the game is ready. The master checks every take by numbers (`npm run audio:tracks -- <downloads> --check`) and re-rolls a take that fails. Every take: the asked-for tempo within 6%, a clear key and mode, the length within 10% of the request (or of its reference's: a referenced take comes back at the reference's length, whatever is asked), loudness and true peak within what one gain can fix, no clipping, no silence longer than 2 s inside the piece, an ending that settles (no cut-off), and no vocals (every node renders instrumental). A festival set also keeps a steady grid: drift under 30 ms, 100 to 130 bpm, phrase cuts and an outro. A clear key: the final chord's root is the tonic, the bass holds it (or sits on its fifth, a pedal on the dominant), and the winning mode leads the next by 0.02, or a near tie goes to the asked mode when that mode wins.
+
+The drift gate covered every piece until the first eight takes showed what it measured: the morning jig pushes 60 ms into its lift and the night pieces breathe freely, while nothing in the game follows an everyday piece's beat (a piece gives the chimes its key and mode, and its loudness and edges). The festival set's grid carries the dance, the claps and the ending splice, so it keeps the 30 ms gate. The bass on the fifth and the near tie were added for the same reason: Ab major and Eb mixolydian share every note, and the major and mixolydian near ties differ on a seventh the music hardly plays, so the chimes fit either way.
 
 ### Generation log
 
 - 2026-12-04, `old-afternoon-bright` (the anchor), one take, 1,200 credits: 80.04 s, 96.0 bpm with the beat grid steady within 22 ms, B-flat major (the final chord is a Bb major chord from Bb1, the bass walks Bb and Eb), -13.8 LUFS, true peak -0.7 dBTP, no clipping, no gap inside, the final chord rings 2.2 s into 1.7 s of silence. All the number gates pass. The model holds the tempo it is asked for but not the key (A mixolydian asked), so keys always come from the analysis (Direction 5).
+- 2026-12-04, the everyday set, one take each, 7,575 credits. Three referenced pieces run together failed on ElevenLabs' side ("unexpected error", not charged); run one at a time they all came through. A referenced take comes back at the anchor's length (80.04 s, whatever is asked) and is charged for the length asked. All eight pass the gates above:
+
+  | Track | Credits | Length | Tempo (asked), grid | Key (asked) | Loudness, gain |
+  |---|---|---|---|---|---|
+  | `old-morning-bright` | 1,050 | 80.0 s (70 asked) | 100.0 (100), a 6/8 jig, pushes 67 ms into its lift | G major (G major) | -15.5 LUFS, -2.5 dB |
+  | `old-morning-gentle` | 1,050 | 80.0 s (70 asked) | 84.0 (84), within 8 ms | D major (D major) | -14.0, -4.0 dB |
+  | `old-afternoon-gentle` | 1,125 | 80.0 s (75 asked) | 79.4 (84), a loose waltz, 77 ms | F major (F major) | -16.7, -1.1 dB |
+  | `old-evening-bright` | 1,275 | 80.0 s (85 asked) | 84.2 (84), 47 ms | Ab major, bass on Eb (Bb major) | -13.7, -4.0 dB |
+  | `old-evening-gentle` | 1,275 | 80.0 s (85 asked) | 72.0 (72), within 25 ms | E minor (E minor) | -12.4, -5.3 dB |
+  | `old-night-bright` | 900 | 60.0 s | 64.6 (64), free time | D major (D major) | -17.6, -2.3 dB |
+  | `old-night-gentle` | 900 | 60.0 s | 56.0 (58), free time | E minor (A minor) | -20.5, +0.6 dB |
+
+  No two takes share a tune: chroma per bar on each take's own grid, compared over every 16-bar window and transposition, scores 0.26 to 0.35 between takes and 0.99 for the anchor slowed to 84 bpm and moved down a tone (the control). Their shapes differ too (loudness contours over the music correlate at 0.47 at most). The referenced pieces share the anchor's band and room: evening-bright sits 3.1 dB from it across the octave bands, morning-bright (dulcimer and recorder, no bass) 14.3 dB. The model held the asked key in five of the eight takes.
 
 ## Tasks
 

@@ -72,7 +72,25 @@ interface Processed {
   pcm: PcmAnalysis;
 }
 
-function process1(e: ManifestEntry, downloads: string, outDir: string, targets: Targets): Processed {
+/**
+ * The length a take made with an audio reference comes back at: its reference's (the model follows
+ * the reference's length, not the one asked for). Undefined for a take made without one.
+ */
+function referenceLength(e: ManifestEntry, all: readonly ManifestEntry[]): number | undefined {
+  const ref = e.source.reference;
+  if (!ref) return undefined;
+  const r = all.find((t) => t.id === ref);
+  if (!r) throw new Error(`${e.id}: its reference ${ref} is not in the manifest`);
+  return r.analysis?.seconds ?? r.source.requestedSeconds;
+}
+
+function process1(
+  e: ManifestEntry,
+  downloads: string,
+  outDir: string,
+  targets: Targets,
+  referenceSeconds?: number,
+): Processed {
   const src = join(downloads, `${e.id}.mp3`);
   let size: number;
   try {
@@ -125,7 +143,9 @@ function process1(e: ManifestEntry, downloads: string, outDir: string, targets: 
     hasCuts: !!cuts?.length,
     hasOutro: outro !== undefined,
     askedBpm: e.source.asked?.bpm,
+    askedMode: e.source.asked?.mode,
     requestedSeconds: e.source.requestedSeconds,
+    referenceSeconds,
     lufs: loud.lufs,
     truePeak: loud.truePeak,
     gain,
@@ -249,7 +269,13 @@ async function main(): Promise<void> {
   try {
     if (args.downloads) {
       for (const e of entries) {
-        const p = process1(e, args.downloads, outDir, targets as Targets);
+        const p = process1(
+          e,
+          args.downloads,
+          outDir,
+          targets as Targets,
+          referenceLength(e, manifest.tracks),
+        );
         report(p);
         done.push(p);
       }

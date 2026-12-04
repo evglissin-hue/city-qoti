@@ -1,5 +1,5 @@
 {
-  "$comment": "Recorded music the owner generated with ElevenLabs on his own account (docs/build/cycle-m1-old-age-music.md, Direction 12 to 14). The master fills each entry's id, kind, era, placement and source when a take passes its checks; `npm run audio:tracks -- <downloads>` checks the download's sha256, measures it, writes `analysis` and the shipped file, and regenerates apps/client/src/audio/tracks.data.ts and the credits. Placement: a piece has phase (morning, afternoon, evening, night), energy (bright, gentle) and an optional season (0 spring to 3 winter); a festival set has ranks (0 hamlet, 1 village) and an optional ending (an ending clip's id); a loop has place (tavern, market, green, fields, windmill, cottage), hours [from, to), optional seasons and indoor. Source: service, model, flow, node, generation, prompt, requestedSeconds, asked (bpm, key, mode as prompted; the analysis decides), plan, date, license, sha256 and bytes of the download. Optional per entry: title (for the credits), meter (beats per bar; default 4 for a piece, 2 for a festival set, a jig counting dotted quarters), overrides (downbeat, key, mode, bpm, outro: the master's corrections, which win over what was measured). `targets` is each time of day's loudness in LUFS, the composed music it replaces (`--retarget` measures it again).",
+  "$comment": "Recorded music the owner generated with ElevenLabs on his own account (docs/build/cycle-m1-old-age-music.md, Direction 12 to 14). The master fills each entry's id, kind, era, placement and source when a take passes its checks; `npm run audio:tracks -- <downloads>` checks the download's sha256, measures it, writes `analysis` and the shipped file, and regenerates apps/client/src/audio/tracks.data.ts and the credits. Placement: a piece has phase (morning, afternoon, evening, night), energy (bright, gentle) and an optional season (0 spring to 3 winter); a festival set has ranks (0 hamlet, 1 village) and an optional ending (an ending clip's id); a loop has place (tavern, market, green, fields, windmill, cottage), hours [from, to), optional seasons and indoor. Source: service, model, flow, node, generation, prompt, requestedSeconds, reference (the id of the take used as its audio reference, which sets its sound and its length), asked (bpm, key, mode as prompted; the analysis decides), plan, date, license, sha256 and bytes of the download. Optional per entry: title (for the credits), meter (beats per bar; default 4 for a piece, 2 for a festival set, a jig counting dotted quarters), overrides (downbeat, key, mode, bpm, outro: the master's corrections, which win over what was measured). `targets` is each time of day's loudness in LUFS, the composed music it replaces (`--retarget` measures it again).",
   "targets": { "morning": -18, "afternoon": -17.8, "evening": -17.7, "night": -19.9 },
   "tracks": [
     {
@@ -21,6 +21,167 @@
         "date": "2026-12-04",
         "license": "ElevenLabs Music, Starter, Indie Game",
         "sha256": "4c451c0faf5ec1e8fb8969c02438c5a088940477e3e2b3614b8bbb3664d8b662",
+        "bytes": 1938706
+      }
+    },
+    {
+      "id": "old-morning-bright",
+      "kind": "piece",
+      "era": "old",
+      "phase": "morning",
+      "energy": "bright",
+      "meter": 2,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "Kueo7lXcgExGbW8LczS2",
+        "generation": "BYhnJ4RK34F0n1PJvdwp",
+        "prompt": "Cheerful storybook folk for a village market morning: hammered dulcimer and wooden recorder trading a lilting tune in 6/8 over a strummed cittern and a light frame drum, about 100 bpm, in G major. Busy and sunny but never rushed, with a lift in the middle. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 70,
+        "asked": { "bpm": 100, "key": "G", "mode": "major" },
+        "reference": "old-afternoon-bright",
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "dea6fcda4493422506a3fd4b7eb978478c88115fc2659ef1bafce9ca1125e3d4",
+        "bytes": 1938706
+      }
+    },
+    {
+      "id": "old-morning-gentle",
+      "kind": "piece",
+      "era": "old",
+      "phase": "morning",
+      "energy": "gentle",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "wtAhhbwXEILChJv6Njfb",
+        "generation": "yf2c65npJJYb1QsZUxT0",
+        "prompt": "Gentle pastoral folk at first light: a soft tin whistle melody over fingerpicked nylon guitar and harp, 84 bpm, in D major. Fresh and hopeful, building only a little. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 70,
+        "asked": { "bpm": 84, "key": "D", "mode": "major" },
+        "reference": "old-afternoon-bright",
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "3716746947df0e77a42acc5db286f75a29ea896e16954a215a243159ba43ccda",
+        "bytes": 1938706
+      }
+    },
+    {
+      "id": "old-afternoon-gentle",
+      "kind": "piece",
+      "era": "old",
+      "phase": "afternoon",
+      "energy": "gentle",
+      "meter": 3,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "uKNlcZhulqh88McFAJK4",
+        "generation": "KpQTBsldYCj7C8kGvC2o",
+        "prompt": "A lazy folk waltz in 3/4 for a warm afternoon in the shade: harp and cello in a lilting duet over soft nylon guitar, 84 bpm, in F major. Drowsy and sweet, unhurried from start to finish. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 75,
+        "asked": { "bpm": 84, "key": "F", "mode": "major" },
+        "reference": "old-afternoon-bright",
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "9d3a8c75226dee884712c525bea6eb472c6412e8a0a89c91e9814a3e09a319e9",
+        "bytes": 1938706
+      }
+    },
+    {
+      "id": "old-evening-bright",
+      "kind": "piece",
+      "era": "old",
+      "phase": "evening",
+      "energy": "bright",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "ml5C4uevIvCKgA24ZH62",
+        "generation": "n5YCBTPcwsfCa9lpSo3L",
+        "prompt": "A gently swung folk tune at dusk: fiddle and wooden flute trading phrases over a shuffling acoustic guitar and a walking plucked double bass, light brushes on a frame drum, 84 bpm, in B-flat major, with warm jazz-tinged chords. Sociable and glowing, like lanterns coming on. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 85,
+        "asked": { "bpm": 84, "key": "Bb", "mode": "major" },
+        "reference": "old-afternoon-bright",
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "182e2545fa6f2ae07d6cebb7795b400521e406a03c930bac007ccb5086f7966b",
+        "bytes": 1938706
+      }
+    },
+    {
+      "id": "old-night-bright",
+      "kind": "piece",
+      "era": "old",
+      "phase": "night",
+      "energy": "bright",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "PudABmxxZNCZSvwoguQu",
+        "generation": "EZNzInjZi2HmIbnjPYpF",
+        "prompt": "A delicate night lullaby: solo harp with soft hammered dulcimer touches over a very quiet low drone, 64 bpm, in D major. Sparse, slow and starlit. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 60,
+        "asked": { "bpm": 64, "key": "D", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "f135ea3742f280f3a1662af090c684a01b3019ef7c43bcfb5a8822be49f52f6f",
+        "bytes": 1458322
+      }
+    },
+    {
+      "id": "old-night-gentle",
+      "kind": "piece",
+      "era": "old",
+      "phase": "night",
+      "energy": "gentle",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "teek0Jp9a8laIPci3nL1",
+        "generation": "0KpdJ5MODtBMFNwdBt1b",
+        "prompt": "Very quiet night music: a low wooden flute playing long, slow phrases over gentle guitar harmonics and a faint cello drone, 58 bpm, in A minor. Hushed, spacious and calm, like a still pond under the moon. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 60,
+        "asked": { "bpm": 58, "key": "A", "mode": "minor" },
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "d6b9ac6cf31280c5cf0f9286be3768c549bba7e28ce504c54b578b7a4608252e",
+        "bytes": 1458322
+      }
+    },
+    {
+      "id": "old-evening-gentle",
+      "kind": "piece",
+      "era": "old",
+      "phase": "evening",
+      "energy": "gentle",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "h9RTrL8ynm45w4jnYeHQ",
+        "generation": "CLXMYFsJwMkCOngMZ35J",
+        "prompt": "A tender slow folk air for an evening by the hearth: a wooden recorder melody over lute, with a soft cello drone, 72 bpm, in E minor. Wistful and warm, never sad. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 85,
+        "reference": "old-afternoon-bright",
+        "asked": { "bpm": 72, "key": "E", "mode": "minor" },
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "4433461a7ae94cc4f5eb8603d3e7d564eb3a6bd7f292ba1af583572e43b5b654",
         "bytes": 1938706
       }
     }
