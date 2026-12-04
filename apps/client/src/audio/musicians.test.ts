@@ -1,0 +1,452 @@
+import { describe, expect, it } from 'vitest';
+import {
+  emptyPlaces,
+  emptyPresence,
+  mixAmbience,
+  type AmbienceConditions,
+  type AmbienceScene,
+} from './ambience';
+import {
+  ABRUPT_FADE,
+  FADE_IN,
+  FADE_OUT,
+  INDOOR_GAIN,
+  INDOOR_LOWPASS_HZ,
+  LoopLoader,
+  LoopVoice,
+  MIN_QUIET,
+  MusicianDirector,
+  SEAM,
+  candidates,
+  envAt,
+  gainAt,
+  inHours,
+  loopSegments,
+  startInto,
+  type MusicianConditions,
+} from './musicians';
+import { seededRand } from './rng';
+import type { LoopPlace, Track } from './tracks';
+
+function loop(place: LoopPlace, hours: [number, number], over: Partial<Track> = {}): Track {
+  return {
+    id: `loop-${place}`,
+    kind: 'loop',
+    era: 'old',
+    file: `old/loop-${place}.m4a`,
+    bytes: 1,
+    place,
+    hours,
+    indoor: place === 'tavern' || place === 'cottage',
+    seconds: 30,
+    lead: 0,
+    tail: 30,
+    gain: 1,
+    lufs: -23,
+    truePeak: -3,
+    bpm: 90,
+    downbeat: 0,
+    beatsPerBar: 4,
+    key: 'G',
+    mode: 'major',
+    loopStart: 1,
+    loopEnd: 29,
+    ...over,
+  };
+}
+
+const TRACKS: Track[] = [
+  loop('tavern', [17, 23]),
+  loop('market', [9, 16]),
+  loop('green', [10, 17]),
+  loop('fields', [6, 11]),
+  loop('windmill', [8, 17]),
+  loop('cottage', [18, 22], { seasons: [2, 3] }),
+];
+const MARKET = TRACKS[1]!;
+const GREEN = TRACKS[2]!;
+
+function scene(at: Partial<Record<LoopPlace, number>> = {}): AmbienceScene {
+  const places = emptyPlaces();
+  for (const [k, n] of Object.entries(at)) places[k as LoopPlace] = { amount: n, dx: 0, dz: 0 };
+  return {
+    water: emptyPresence(),
+    forest: emptyPresence(),
+    grass: emptyPresence(),
+    height: 0,
+    hammer: emptyPresence(),
+    anvil: emptyPresence(),
+    saw: emptyPresence(),
+    market: emptyPresence(),
+    homes: emptyPresence(),
+    places,
+    radius: 30,
+  };
+}
+
+const C: MusicianConditions = { hour: 12, season: 1, festival: false, zoom: 60, yaw: 0, rank: 0 };
+const who = (s: AmbienceScene, c: Partial<MusicianConditions> = {}) =>
+  candidates(s, { ...C, ...c }, TRACKS).map((x) => x.track.place);
+
+describe('places and hours', () => {
+  it('wraps hours past midnight and excludes the end hour', () => {
+    expect(inHours(17, [17, 23])).toBe(true);
+    expect(inHours(23, [17, 23])).toBe(false);
+    expect(inHours(2, [22, 4])).toBe(true);
+    expect(inHours(5, [22, 4])).toBe(false);
+  });
+
+  it.each([
+    ['tavern', 18, 12],
+    ['market', 12, 20],
+    ['green', 12, 8],
+    ['fields', 8, 14],
+    ['windmill', 12, 20],
+  ] as const)('%s plays in its hours and not outside them', (place, inside, outside) => {
+    const s = scene({ [place]: 1 });
+    expect(who(s, { hour: inside })).toEqual([place]);
+    expect(who(s, { hour: outside })).toEqual([]);
+  });
+
+  it('plays the cottage fiddle only on autumn and winter evenings', () => {
+    const s = scene({ cottage: 3 });
+    expect(who(s, { hour: 19, season: 2 })).toEqual(['cottage']);
+    expect(who(s, { hour: 19, season: 3 })).toEqual(['cottage']);
+    expect(who(s, { hour: 19, season: 1 })).toEqual([]);
+    expect(who(s, { hour: 23, season: 3 })).toEqual([]);
+  });
+
+  it('is silent for another era, in the festival, and where nothing is', () => {
+    expect(who(scene({ market: 1 }), { rank: 2 })).toEqual([]);
+    expect(who(scene({ market: 1 }), { festival: true })).toEqual([]);
+    expect(who(scene())).toEqual([]);
+  });
+
+  it('puts the strongest first, after distance and zoom', () => {
+    const s = scene({ market: 1, green: 1 });
+    s.places!.green = { amount: 1, dx: 20, dz: 0 };
+    expect(who(s)[0]).toBe('market');
+    expect(candidates(s, { ...C, zoom: 200 }, TRACKS).every((c) => c.strength < 0.35)).toBe(true);
+  });
+
+  it('skips a file that failed', () => {
+    expect(candidates(scene({ market: 1 }), C, TRACKS, (t) => t.place !== 'market')).toEqual([]);
+  });
+
+  it('pans to the side of the place', () => {
+    const s = scene({ market: 1 });
+    s.places!.market = { amount: 1, dx: 15, dz: 0 };
+    expect(candidates(s, C, TRACKS)[0]!.pan).toBeGreaterThan(0);
+  });
+});
+
+function play(d: MusicianDirector, now: number, until: number | null, track: Track = MARKET, strength = 1) {
+  return d.step(now, until, [{ track, strength, pan: 0 }], false);
+}
+
+describe('indoor muffling', () => {
+  it('plays an indoor track 4 dB quieter than an outdoor one of the same strength', () => {
+    const a = play(new MusicianDirector(), 0, 30, TRACKS[0]!).voices[0]!;
+    const b = play(new MusicianDirector(), 0, 30, MARKET).voices[0]!;
+    expect(a.gain / b.gain).toBeCloseTo(INDOOR_GAIN, 6);
+    expect(20 * Math.log10(INDOOR_GAIN)).toBeCloseTo(-4, 6);
+  });
+
+  it('puts a 1.2 kHz lowpass on an indoor voice and none on an outdoor one', () => {
+    const indoor = fakeCtx();
+    new LoopVoice(indoor, TRACKS[0]!, fakeBuffer(), fakeNode(), 1);
+    expect(indoor.filters.map((f) => [f.type, f.frequency.value])).toEqual([['lowpass', INDOOR_LOWPASS_HZ]]);
+    const outdoor = fakeCtx();
+    new LoopVoice(outdoor, MARKET, fakeBuffer(), fakeNode(), 1);
+    expect(outdoor.filters).toEqual([]);
+  });
+});
+
+describe('only while the soundtrack rests', () => {
+  it('plays nothing while a piece plays or waits (no quiet gap)', () => {
+    const d = new MusicianDirector();
+    expect(play(d, 100, null).voices).toEqual([]);
+    expect(play(d, 101, null).voices).toEqual([]);
+  });
+
+  it('plays nothing in the festival, even in a gap', () => {
+    const d = new MusicianDirector();
+    expect(d.step(0, 40, [{ track: MARKET, strength: 1, pan: 0 }], true).voices).toEqual([]);
+  });
+
+  it('does not start with under 8 s of quiet left, and does at 8', () => {
+    expect(play(new MusicianDirector(), 0, MIN_QUIET - 0.1).voices).toEqual([]);
+    expect(play(new MusicianDirector(), 0, MIN_QUIET).voices).toHaveLength(1);
+  });
+
+  it('fades in over 2 s and is silent by the gap end, its fade out starting 3 s before', () => {
+    const v = play(new MusicianDirector(), 10, 50).voices[0]!;
+    expect(envAt(v, 10)).toBe(0);
+    expect(envAt(v, 10 + FADE_IN / 2)).toBeCloseTo(0.5, 6);
+    expect(envAt(v, 12)).toBe(1);
+    expect(envAt(v, 50 - FADE_OUT - 0.01)).toBe(1);
+    expect(envAt(v, 50 - FADE_OUT / 2)).toBeCloseTo(0.5, 6);
+    expect(envAt(v, 50)).toBe(0);
+    expect(gainAt(v, 51)).toBe(0);
+  });
+
+  it('is silent at the end of even the shortest gap it starts in', () => {
+    const v = play(new MusicianDirector(), 0, MIN_QUIET).voices[0]!;
+    expect(envAt(v, MIN_QUIET)).toBe(0);
+    expect(envAt(v, 5)).toBeCloseTo(1, 6);
+  });
+
+  it('bows out fast when the gap is cut short (a piece called early, the festival begins)', () => {
+    const d = new MusicianDirector();
+    play(d, 0, 100);
+    play(d, 10, 100);
+    const mix = play(d, 20, null);
+    expect(mix.voices).toHaveLength(1);
+    expect(envAt(mix.voices[0]!, 20 + ABRUPT_FADE)).toBeCloseTo(0, 9);
+    expect(play(d, 21, null).voices).toEqual([]);
+    // The next gap starts a fresh fade in.
+    const next = play(d, 60, 120).voices[0]!;
+    expect(envAt(next, 60)).toBe(0);
+  });
+
+  it('does not begin a second one when the gap is nearly over', () => {
+    const d = new MusicianDirector();
+    play(d, 0, 30, MARKET);
+    const mix = d.step(25, 30, [{ track: GREEN, strength: 1, pan: 0 }], false);
+    expect(mix.voices.filter((v) => v.track.place === 'green')).toHaveLength(0);
+  });
+});
+
+describe('never two at once', () => {
+  it('crossfades a change of musician over at most 2 s, then only one remains', () => {
+    const d = new MusicianDirector();
+    play(d, 0, 100, MARKET);
+    play(d, 5, 100, MARKET);
+    const mix = play(d, 6, 100, GREEN);
+    expect(mix.voices.map((v) => v.track.place)).toEqual(['market', 'green']);
+    const [out, inn] = mix.voices as [(typeof mix.voices)[0], (typeof mix.voices)[0]];
+    expect(envAt(out, 6)).toBe(1);
+    expect(envAt(out, 8)).toBe(0);
+    expect(envAt(inn, 8)).toBe(1);
+    expect(play(d, 8.1, 100, GREEN).voices.map((v) => v.track.place)).toEqual(['green']);
+  });
+
+  it('keeps the one playing unless another is clearly stronger', () => {
+    const d = new MusicianDirector();
+    play(d, 0, 100, MARKET, 0.5);
+    const mix = d.step(
+      5,
+      100,
+      [
+        { track: GREEN, strength: 0.55, pan: 0 },
+        { track: MARKET, strength: 0.5, pan: 0 },
+      ],
+      false,
+    );
+    expect(mix.voices.map((v) => v.track.id)).toEqual([MARKET.id]);
+  });
+
+  it('has the one playing and the one leaving at most, in a walk back and forth', () => {
+    const d = new MusicianDirector();
+    let most = 0;
+    const walk = [MARKET, GREEN, MARKET, GREEN];
+    for (let i = 0; i < 40; i++)
+      most = Math.max(most, play(d, i * 0.5, 100, walk[Math.floor(i / 10)]).voices.length);
+    expect(most).toBeLessThanOrEqual(2);
+  });
+
+  it('stays silent until the file is loaded', () => {
+    const d = new MusicianDirector();
+    expect(d.step(0, 50, [{ track: MARKET, strength: 1, pan: 0 }], false, () => false).voices).toEqual([]);
+  });
+});
+
+describe('the tavern murmur', () => {
+  const base: AmbienceConditions = {
+    hour: 19,
+    season: 1,
+    weather: 'clear',
+    frozen: false,
+    festival: false,
+    zoom: 60,
+    yaw: 0,
+  };
+  const withMarket = (taverns: number, market: number): AmbienceScene => {
+    const s = scene({ tavern: taverns });
+    s.market = { amount: market, dx: 0, dz: 0 };
+    return s;
+  };
+  const murmur = (c: Partial<AmbienceConditions>, s: AmbienceScene) =>
+    mixAmbience(s, { ...base, ...c }).find((l) => l.id === 'murmur')?.gain ?? 0;
+
+  it('eases down by the musicians level while they play', () => {
+    const s = withMarket(1, 2);
+    const quiet = murmur({}, s);
+    expect(quiet).toBeGreaterThan(0.03);
+    expect(murmur({ tavernMusic: 0.5 }, s)).toBeCloseTo(quiet * 0.5, 6);
+    expect(murmur({ tavernMusic: 1 }, s)).toBe(0);
+  });
+
+  it('leaves the stalls part of the murmur alone', () => {
+    const s = withMarket(1, 4);
+    expect(murmur({ tavernMusic: 1 }, s)).toBeCloseTo(murmur({}, s) * 0.5, 6);
+  });
+
+  it('is the director that reports the tavern level, eased in with the fade', () => {
+    const d = new MusicianDirector();
+    const tavern = TRACKS[0]!;
+    play(d, 0, 100, tavern);
+    expect(play(d, 1, 100, tavern).tavernMusic).toBeCloseTo(0.5, 6);
+    expect(play(d, 3, 100, tavern).tavernMusic).toBe(1);
+    expect(play(new MusicianDirector(), 3, 100, MARKET).tavernMusic).toBe(0);
+  });
+});
+
+describe('clean loops', () => {
+  const span = { loopStart: 1, loopEnd: 29, seconds: 30 };
+
+  it('starts each stretch as the last one fades, with no gap', () => {
+    const segs = loopSegments(span, 10, 100, 4);
+    expect(segs[0]).toMatchObject({ offset: 11, duration: 18, fadeIn: 0, fadeOut: SEAM });
+    for (let i = 1; i < segs.length; i++) {
+      const prev = segs[i - 1]!;
+      const seg = segs[i]!;
+      expect(seg.offset).toBe(1);
+      expect(seg.duration).toBe(28);
+      expect(seg.fadeIn).toBe(SEAM);
+      expect(seg.start).toBeCloseTo(prev.start + prev.duration - SEAM, 9);
+      expect(seg.start).toBeLessThan(prev.start + prev.duration);
+    }
+  });
+
+  it('starts somewhere in the loop, seeded, and never in the last seam', () => {
+    const starts = new Set<number>();
+    for (let s = 0; s < 20; s++) {
+      const into = startInto(span, seededRand(s));
+      expect(into).toBeGreaterThanOrEqual(0);
+      expect(into).toBeLessThanOrEqual(28 - 2 * SEAM);
+      starts.add(Math.round(into));
+    }
+    expect(starts.size).toBeGreaterThan(5);
+    expect(startInto(span, seededRand(3))).toBe(startInto(span, seededRand(3)));
+  });
+
+  it('plays overlapping sources through a voice with equal-power curves', () => {
+    const ctx = fakeCtx();
+    const v = new LoopVoice(ctx, MARKET, fakeBuffer(), fakeNode(), 5);
+    for (const t of [0, 20, 40, 60, 80]) v.pump(t);
+    expect(ctx.sources.length).toBeGreaterThanOrEqual(3);
+    for (let i = 1; i < ctx.sources.length; i++) {
+      const prev = ctx.sources[i - 1]!;
+      const s = ctx.sources[i]!;
+      expect(s.startAt).toBeLessThan(prev.startAt + prev.dur);
+      expect(s.startAt).toBeCloseTo(prev.startAt + prev.dur - SEAM, 9);
+      expect(s.offset).toBe(1);
+    }
+    const g = ctx.gains.find((x) => x.curves.length === 2)!;
+    const [fin, fout] = [g.curves[0]!.values, g.curves[1]!.values];
+    const n = fin.length;
+    for (let i = 0; i < n; i++) expect(fin[i]! ** 2 + fout[i]! ** 2).toBeCloseTo(1, 5);
+  });
+});
+
+describe('loading', () => {
+  const dec = {
+    decodeAudioData: async (d: ArrayBuffer) => ({ len: d.byteLength }) as unknown as AudioBuffer,
+  };
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+
+  it('fetches once and keeps the decoded loop', async () => {
+    const urls: string[] = [];
+    const l = new LoopLoader(dec, async (u) => {
+      urls.push(u);
+      return new ArrayBuffer(4);
+    });
+    l.want(MARKET);
+    l.want(MARKET);
+    expect(l.get(MARKET)).toBeUndefined();
+    await flush();
+    expect(l.get(MARKET)).toBeDefined();
+    l.want(MARKET);
+    expect(urls).toEqual(['/audio/music/old/loop-market.m4a']);
+  });
+
+  it('leaves silence on a failure and never retries it', async () => {
+    let n = 0;
+    const l = new LoopLoader(dec, async () => {
+      n++;
+      throw new Error('404');
+    });
+    l.want(MARKET);
+    await flush();
+    expect(l.failed(MARKET)).toBe(true);
+    expect(l.get(MARKET)).toBeUndefined();
+    l.want(MARKET);
+    await flush();
+    expect(n).toBe(1);
+    expect(candidates(scene({ market: 1 }), C, TRACKS, (x) => !l.failed(x))).toEqual([]);
+  });
+
+  it('keeps only a few decoded, never the ones in use', async () => {
+    const l = new LoopLoader(dec, async () => new ArrayBuffer(4));
+    const many = ['a', 'b', 'c', 'd', 'e', 'f'].map((n) => loop('market', [0, 24], { id: n }));
+    for (const t of many) l.want(t);
+    await flush();
+    l.trim(new Set(['a']));
+    expect(l.get(many[0]!)).toBeDefined();
+    expect(many.filter((t) => l.get(t)).length).toBeLessThanOrEqual(4);
+  });
+});
+
+// --- Fakes --------------------------------------------------------------------------------------
+
+function fakeNode(): AudioNode {
+  return { connect: (x: unknown) => x, disconnect: () => undefined } as unknown as AudioNode;
+}
+
+function fakeBuffer(): AudioBuffer {
+  return { duration: 30 } as unknown as AudioBuffer;
+}
+
+function fakeCtx() {
+  const sources: { startAt: number; offset: number; dur: number }[] = [];
+  const gains: { curves: { values: Float32Array; at: number; dur: number }[] }[] = [];
+  const filters: { type: string; frequency: { value: number } }[] = [];
+  const node = (): Record<string, unknown> => ({ connect: (x: unknown) => x, disconnect: () => undefined });
+  return {
+    sources,
+    gains,
+    filters,
+    createBufferSource() {
+      const s = node();
+      s.start = (at: number, offset: number, dur: number) => sources.push({ startAt: at, offset, dur });
+      s.stop = () => undefined;
+      return s as unknown as AudioBufferSourceNode;
+    },
+    createGain() {
+      const g = node();
+      const rec = { curves: [] as { values: Float32Array; at: number; dur: number }[] };
+      gains.push(rec);
+      g.gain = {
+        value: 1,
+        setValueCurveAtTime: (values: Float32Array, at: number, dur: number) =>
+          rec.curves.push({ values, at, dur }),
+        cancelScheduledValues: () => undefined,
+        setValueAtTime: () => undefined,
+        linearRampToValueAtTime: () => undefined,
+      };
+      return g as unknown as GainNode;
+    },
+    createBiquadFilter() {
+      const f = node();
+      f.frequency = { value: 0 };
+      filters.push(f as unknown as (typeof filters)[0]);
+      return f as unknown as BiquadFilterNode;
+    },
+    createStereoPanner() {
+      const p = node();
+      p.pan = { value: 0, setTargetAtTime: () => undefined };
+      return p as unknown as StereoPannerNode;
+    },
+  };
+}
