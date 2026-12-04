@@ -2,7 +2,6 @@ import {
   babyBunting,
   cradle,
   footprints,
-  kitById,
   lanternPost,
   mergeFlat,
   momentLanterns,
@@ -13,6 +12,7 @@ import {
   ShapeBuilder,
   snowman,
   supperTable,
+  weddingArch,
 } from '@qoti/art';
 import { TICKS_PER_HOUR } from '@qoti/sim';
 import { Mesh, type BufferGeometry } from 'three';
@@ -30,7 +30,7 @@ import type { LayerContext, RenderLayer } from './types';
  * second (as the festival layer does) and rebuilds, dropping the still frame, only when what shows
  * changes.
  */
-const BUNTING_Y = 0.5;
+const BUNTING_Y = 0.42;
 
 /** Which props show at `tick` (the layer's rebuild key and the build's guide). */
 export function propsAt(plans: readonly MomentPlan[], tick: number): string[] {
@@ -80,16 +80,28 @@ function build(
       const yaw = p.door.dx !== 0 ? Math.PI / 2 : 0;
       const ax = p.door.x + p.door.dx * 0.62;
       const az = p.door.z + p.door.dz * 0.62;
-      const arch = kitById.get('flower-arch');
-      if (arch) place(m, arch.build({ seed: 101 + (p.from % 97) }), ax, az, yaw, parts);
+      const a = new ShapeBuilder();
+      weddingArch(a, rnd);
+      place(m, a.build(), ax, az, yaw, parts);
+      // Petals left lying from the step out into the street: a soft pink drift that carries the day.
       const s = new ShapeBuilder();
-      petals(s, p.door.dx !== 0 ? 0.6 : 1, p.door.dx !== 0 ? 1 : 0.6, 70, rnd);
-      place(m, s.build(), p.door.x + p.door.dx * 0.85, p.door.z + p.door.dz * 0.85, 0, parts);
+      const across = p.door.dx !== 0;
+      petals(s, across ? 1.5 : 1.9, across ? 1.9 : 1.5, 420, rnd, 0.026);
+      place(m, s.build(), p.door.x + p.door.dx * 1.15, p.door.z + p.door.dz * 1.15, 0, parts);
     } else if (p.kind === 'baby') {
-      const [ax, az, bx, bz] = p.wall;
-      const y = Math.max(groundY(m, ax, az), groundY(m, bx, bz)) + BUNTING_Y;
+      // Pastel bunting round the front and sides of the house, a colored band that reads from the street.
       const s = new ShapeBuilder();
-      babyBunting(s, [ax, y, az], [bx, y, bz], rnd);
+      const y = Math.max(...p.run.map(([x, z]) => groundY(m, x, z))) + BUNTING_Y;
+      for (let i = 0; i + 1 < p.run.length; i++) {
+        const [ax, az] = p.run[i]!;
+        const [bx, bz] = p.run[i + 1]!;
+        babyBunting(s, [ax, y, az], [bx, y, bz], rnd);
+      }
+      // A second, higher string across the front in two swags.
+      const [fa, fb] = [p.run[1]!, p.run[2]!];
+      const mid: [number, number] = [(fa[0] + fb[0]) / 2, (fa[1] + fb[1]) / 2];
+      babyBunting(s, [fa[0], y + 0.3, fa[1]], [mid[0], y + 0.3, mid[1]], rnd, 0.09);
+      babyBunting(s, [mid[0], y + 0.3, mid[1]], [fb[0], y + 0.3, fb[1]], rnd, 0.09);
       parts.push(s.build());
       if (p.cradle && shown.has(`${p.key}:cradle`)) {
         const c = new ShapeBuilder();
@@ -138,8 +150,11 @@ function build(
         const r = seeded(sm.seed);
         const s = new ShapeBuilder();
         snowman(s, r);
-        footprints(s, 0.36, 26, r);
-        place(m, s.build(), sm.x, sm.z, r() * Math.PI * 2, parts);
+        footprints(s, 0.3, 26, r);
+        // A grown-up's height, so it reads from across the village.
+        const g = s.build();
+        g.scale(1.3, 1.3, 1.3);
+        place(m, g, sm.x, sm.z, r() * Math.PI * 2, parts);
       }
     }
   }

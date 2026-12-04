@@ -78,6 +78,8 @@ describe('static and moving layers (V1.0)', () => {
       // C5E part 2: flood water rising and falling over the floodplain.
       'flood',
       'ghosts',
+      // P5G: petals in the air round a wedding couple (hidden and frameless at rest).
+      'moment-petals',
       'notes',
       'overlays',
       'presence',

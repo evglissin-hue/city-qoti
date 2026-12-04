@@ -73,8 +73,8 @@ export interface BabyPlan {
   from: number;
   to: number;
   home: number;
-  /** The front wall's ends (world tiles, at the wall line) and the way the door faces. */
-  wall: [number, number, number, number];
+  /** Where the bunting runs: along one side, across the front and down the other (world tiles). */
+  run: [number, number][];
   door: { x: number; z: number; dx: number; dz: number };
   /** On an open tile by the door, or null when there is none. */
   cradle: Spot | null;
@@ -130,8 +130,8 @@ export const seasonOf = (day: number): number => Math.floor(day / DAYS) % 4;
 export const daySeason = (day: number): number => (day % DAYS) + 1;
 const DAYS = 6;
 
-/** A wedding walk's pace (tiles a tick: 0.6 tiles a second at 1x), its pause at the hall's door. */
-export const WALK_PER_TICK = 0.06;
+/** A wedding walk's pace (tiles a tick: 0.45 tiles a second at 1x, slower than a walk), its pause at the hall's door. */
+export const WALK_PER_TICK = 0.045;
 export const PAUSE_TICKS = Math.round(0.6 * TICKS_PER_HOUR);
 /** Longest walk staged (tiles one way): a hall farther off is too far for a stroll. */
 const MAX_WALK = 70;
@@ -399,7 +399,7 @@ function weddingPlan(
   const pz = hall.dx;
   const gather: Spot[] = [0, 1].map((i) => {
     const sx = i === 0 ? 1 : -1;
-    return { x: cx + px * 0.13 * sx, z: cz + pz * 0.13 * sx, heading: Math.atan2(-hall!.dx, -hall!.dz) };
+    return { x: cx + px * 0.11 * sx, z: cz + pz * 0.11 * sx, heading: Math.atan2(-hall!.dx, -hall!.dz) };
   });
   const n = Math.max(1, guests.length);
   guests.forEach((_, i) => {
@@ -437,17 +437,22 @@ function weddingPlan(
   };
 }
 
-/** The front wall of a building: its two ends at the wall line, a hair outside. */
-function frontWall(b: BuildingView, d: Door): [number, number, number, number] {
+/**
+ * The way a string of bunting goes round a house: from the back of one side along it, across the
+ * front and back down the other side, a hair outside the walls (world tiles).
+ */
+function buntingRun(b: BuildingView, d: Door): [number, number][] {
   const def = content.buildingById.get(b.def)!;
   const [w, dd] = footprintSize(def, b.rot as Rot4);
-  const out = 0.04;
-  if (d.dz !== 0) {
-    const z = d.dz > 0 ? b.z + dd + out : b.z - out;
-    return [b.x + 0.12, z, b.x + w - 0.12, z];
-  }
-  const x = d.dx > 0 ? b.x + w + out : b.x - out;
-  return [x, b.z + 0.12, x, b.z + dd - 0.12];
+  const out = 0.05;
+  const cx = b.x + w / 2;
+  const cz = b.z + dd / 2;
+  const hf = (d.dz !== 0 ? dd : w) / 2 + out;
+  const hp = (d.dz !== 0 ? w : dd) / 2 + out;
+  const px = Math.abs(d.dz);
+  const pz = Math.abs(d.dx);
+  const at = (f: number, s: number): [number, number] => [cx + d.dx * f + px * s, cz + d.dz * f + pz * s];
+  return [at(-hf + 0.2, hp), at(hf, hp), at(hf, -hp), at(-hf + 0.2, -hp)];
 }
 
 function babyPlan(
@@ -515,7 +520,7 @@ function babyPlan(
     from,
     to: tickAt(bornDay + BUNTING_DAYS, 0),
     home: home.id,
-    wall: frontWall(home, d),
+    run: buntingRun(home, d),
     door: { x: d.x, z: d.z, dx: d.dx, dz: d.dz },
     cradle: fine ? cradle : null,
     pram: hash2(home.id, bornDay, 12) < 0.4,

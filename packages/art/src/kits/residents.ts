@@ -20,8 +20,11 @@ export type HatKind =
  */
 export type ExtraKind =
   | 'apron'
+  | 'bouquet'
   | 'bow'
+  | 'buttonhole'
   | 'cloak'
+  | 'crown'
   | 'goggles'
   | 'hood'
   | 'kerchief'
@@ -63,8 +66,11 @@ export const HAT_KINDS: readonly HatKind[] = [
 ];
 export const EXTRA_KINDS: readonly ExtraKind[] = [
   'apron',
+  'bouquet',
   'bow',
+  'buttonhole',
   'cloak',
+  'crown',
   'goggles',
   'hood',
   'kerchief',
@@ -1257,11 +1263,59 @@ function bow(b: RigBuilder): void {
   b.nub(c, [0.006, 0.0065, 0.0065], cloth);
 }
 
+/** P5G: the wedding's flowers, in their own colors (never the cloth's tint). */
+const BRIDAL = [0xf7f1e6, 0xf2b8c6, 0xf6d36b, 0xe98fa6, 0xffffff];
+const flower = (i: number, rig?: Rig): Channel => ({
+  ...fixed(BRIDAL[i % BRIDAL.length]!, rig),
+  surface: SURFACE.flowers,
+});
+const sprig = (rig?: Rig): Channel => ({ ...fixed(0x6f9a4a, rig), surface: SURFACE.leaf });
+
+/** P5G: a crown of little flowers and leaves round the head, between the ears. */
+function crown(b: RigBuilder): void {
+  const n = 11;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const c: V3 = [Math.sin(a) * 0.05, 0.255 + Math.cos(a) * 0.006, 0.004 + Math.cos(a) * 0.048];
+    if (i % 3 === 2) b.nub(c, [0.009, 0.006, 0.009], sprig());
+    else b.nub(c, [0.012, 0.01, 0.012], flower(i));
+  }
+}
+
+/** P5G: a posy held in the right hand: a cone of stems and a dome of flowers. */
+function bouquet(b: RigBuilder): void {
+  const arm = RIG.armR;
+  b.tube(
+    [
+      [-0.07, 0.06, 0.035],
+      [-0.068, 0.09, 0.045],
+    ],
+    [0.006, 0.012],
+    5,
+    sprig(arm),
+  );
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    b.nub(
+      [-0.068 + Math.sin(a) * 0.014, 0.098, 0.047 + Math.cos(a) * 0.014],
+      [0.011, 0.009, 0.011],
+      flower(i, arm),
+    );
+  }
+  b.nub([-0.068, 0.104, 0.047], [0.012, 0.01, 0.012], flower(1, arm));
+}
+
+/** P5G: a flower in the buttonhole, high on the left of the chest. */
+function buttonhole(b: RigBuilder): void {
+  b.nub([0.03, 0.148, 0.05], [0.012, 0.012, 0.009], flower(3));
+  b.nub([0.022, 0.138, 0.052], [0.008, 0.005, 0.005], sprig());
+}
+
 /** Geometry for something worn on top of the body (an apron, a scarf, a hat, a satchel...). */
 export function extraGeometry(kind: ExtraKind, detail: ResidentDetail = 'full'): BufferGeometry {
   const b = new RigBuilder();
   // P4F: hats, goggles, bows and hoods ride the head and turn with it.
-  if (kind.startsWith('hat:') || kind === 'bow' || kind === 'goggles' || kind === 'hood')
+  if (kind.startsWith('hat:') || kind === 'bow' || kind === 'goggles' || kind === 'hood' || kind === 'crown')
     b.baseRig = RIG.head;
   // The simple level of detail (far folk) keeps the silhouette with half the slices.
   if (detail !== 'full') b.segScale = 0.5;
@@ -1284,6 +1338,9 @@ export function extraGeometry(kind: ExtraKind, detail: ResidentDetail = 'full'):
   else if (kind === 'lantern') lantern(b);
   else if (kind === 'staff') staff(b);
   else if (kind === 'pole') pole(b);
+  else if (kind === 'crown') crown(b);
+  else if (kind === 'bouquet') bouquet(b);
+  else if (kind === 'buttonhole') buttonhole(b);
   else hat(b, kind.slice(4) as HatKind);
   return b.build(0.3);
 }

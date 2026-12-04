@@ -16,16 +16,16 @@ const quality = process.env.QOTI_QUALITY ?? 'medium';
 
 // name: [moment, ticks ago, season, hour, distance, yaw, tilt, where: 'start' (the couple's door) or 'at']
 const SHOTS = {
-  'wedding-walk': ['wedding', 120, 'summer', 18.4, 6, 0.5, -0.35, 'walk'],
+  'wedding-walk': ['wedding', 150, 'summer', 18.4, 5, 0.15, -0.3, 'walk'],
   'wedding-hall': ['wedding', 'pause', 'summer', 18.8, 7.5, 0, 0.12, 'at'],
-  'wedding-mid': ['wedding', 'pause', 'summer', 17.2, 16, 0.4, 0, 'at'],
+  'wedding-mid': ['wedding', 'pause', 'summer', 17.2, 20, 0.4, 0.1, 'at'],
   'baby-day': ['baby', 0, 'spring', 11, 6, -0.3, 0.05, 'at'],
-  'baby-mid': ['baby', 0, 'spring', 16.5, 16, 0.3, 0, 'at'],
+  'baby-mid': ['baby', 0, 'spring', 16.5, 20, 0.3, 0.1, 'at'],
   'supper-dusk': ['supper', 0, 'autumn', 19.2, 7.5, 0.5, 0.05, 'at'],
   'supper-night': ['supper', 0, 'autumn', 21.5, 8.5, 0.9, 0.05, 'at'],
-  'supper-mid': ['supper', 0, 'autumn', 18.2, 16, 0.5, 0, 'at'],
+  'supper-mid': ['supper', 0, 'autumn', 18.2, 20, 0.5, 0.1, 'at'],
   'snow-morning': ['snow', 0, 'winter', 9.5, 7, 0.3, 0.1, 'at'],
-  'snow-mid': ['snow', 0, 'winter', 10, 16, 0.3, 0, 'at'],
+  'snow-mid': ['snow', 0, 'winter', 10, 20, 0.3, 0.1, 'at'],
 };
 
 const browser = await chromium.launch({
@@ -70,7 +70,7 @@ for (const [name, [kind, ago, season, hour, dist, yaw, tilt, where]] of Object.e
   if (kind === 'wedding') {
     if (ago === 'pause') back = plan.outTicks + 30;
     if (where === 'walk') {
-      let d = back * 0.06;
+      let d = back * 0.045;
       for (let i = 1; i < plan.path.length; i++) {
         const [ax, az] = plan.path[i - 1];
         const [bx, bz] = plan.path[i];

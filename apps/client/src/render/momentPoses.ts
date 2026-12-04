@@ -4,7 +4,7 @@
 // with a new baby, the farm families seated at the harvest supper, the children round the snowmen on
 // the first snow morning. Residents the sim has indoors join as extra figures where their pose is.
 // Timing is the game's tick (shared), smoothed between turns with the local clock (motion only).
-import { MOTION } from '@qoti/art';
+import { MOTION, type ExtraKind } from '@qoti/art';
 import { AgentAnim } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';
 import {
@@ -58,7 +58,32 @@ export function rolesOf(plans: readonly MomentPlan[]): Map<number, Role[]> {
 
 const facing = (x: number, z: number, tx: number, tz: number): number => Math.atan2(tx - x, tz - z);
 
+/** What the couple wear for the day: a flower crown and a posy; a buttonhole. */
+const BRIDE: readonly ExtraKind[] = ['crown', 'bouquet'];
+const GROOM: readonly ExtraKind[] = ['buttonhole'];
+
 function weddingPose(
+  p: WeddingPlan,
+  role: 'couple' | 'guest',
+  slot: number,
+  t: number,
+  now: number,
+): StagedPose | null {
+  const pose = walkPose(p, role, slot, t, now);
+  if (pose && role === 'couple') pose.wear = slot === 0 ? BRIDE : GROOM;
+  return pose;
+}
+
+/** The couple's middle and the way they face at tick `t` on the wedding walk, or null (the petals). */
+export function coupleAt(p: WeddingPlan, t: number): { x: number; z: number; pause: boolean } | null {
+  const a = walkPose(p, 'couple', 0, t, 0);
+  const b = walkPose(p, 'couple', 1, t, 0);
+  if (!a || !b) return null;
+  const e = t - p.from;
+  return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, pause: e >= p.outTicks && e < p.outTicks + p.pauseTicks };
+}
+
+function walkPose(
   p: WeddingPlan,
   role: 'couple' | 'guest',
   slot: number,
@@ -90,7 +115,7 @@ function weddingPose(
   const lag = role === 'couple' ? 0 : 0.75 + 0.45 * Math.floor(slot / 2);
   const s = along(p.path, p.cum, back ? d + lag : d - lag);
   const heading = back ? s.heading + Math.PI : s.heading;
-  const side = role === 'couple' ? (slot === 0 ? 0.13 : -0.13) : slot % 2 === 0 ? 0.16 : -0.16;
+  const side = role === 'couple' ? (slot === 0 ? 0.1 : -0.1) : slot % 2 === 0 ? 0.16 : -0.16;
   const x = s.x + Math.cos(s.heading) * side;
   const z = s.z - Math.sin(s.heading) * side;
   // Before their turn to set off (and after they are home) they wait at the door.
@@ -171,6 +196,11 @@ function rolePose(role: Role, t: number, now: number): StagedPose | null {
 let plans: MomentPlan[] = [];
 let roles = new Map<number, Role[]>();
 let tickF = 0;
+
+/** The smoothed tick the provider staged its last frame at (the petals layer follows it). */
+export function momentTick(): number {
+  return tickF;
+}
 let lastTick = -1;
 let lastAt = 0;
 

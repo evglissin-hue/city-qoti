@@ -20,7 +20,12 @@ for (const quality of ['low', 'medium']) {
     return page.evaluate(() => {
       const st = window.__qoti.stats();
       const lt = window.__qoti.layerTriangles() ?? {};
-      return { draws: st?.drawCalls, tris: st?.triangles, moments: lt.moments ?? lt['layer:moments'] ?? 0, mode: st?.mode };
+      return {
+        draws: st?.drawCalls,
+        tris: st?.triangles,
+        moments: lt.moments ?? lt['layer:moments'] ?? 0,
+        mode: st?.mode,
+      };
     });
   };
   rows.push({ quality, what: 'opening camera', ...(await measure()) });

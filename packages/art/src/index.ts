@@ -217,6 +217,7 @@ export {
   snowman,
   SUPPER_TABLE,
   supperTable,
+  weddingArch,
 } from './kits/moments';
 export { fitModules, moduleAnchors } from './kits/modules';
 export {

@@ -6,7 +6,6 @@ import { seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
-import { FLOWERS } from './style';
 
 /** The supper table's measures (tiles): the top's height and half width, the benches' offset and top. */
 export const SUPPER_TABLE = { top: 0.2, half: 0.085, bench: 0.17, seat: 0.12 } as const;
@@ -249,17 +248,103 @@ export function footprints(s: ShapeBuilder, r: number, count: number, rnd: () =>
   }
 }
 
-/** Petals scattered over a `w` x `d` patch (centered, flat on the ground). */
-export function petals(s: ShapeBuilder, w: number, d: number, count: number, rnd: () => number): void {
+/**
+ * Petals scattered over a `w` x `d` patch (centered, flat on the ground), thickest in the middle
+ * and thinning to the edge, so a carpet of them reads from a distance as a soft pink and white drift.
+ */
+export function petals(
+  s: ShapeBuilder,
+  w: number,
+  d: number,
+  count: number,
+  rnd: () => number,
+  size = 0.012,
+): void {
   s.surface(SURFACE.flowers);
+  const colors = [0xf7f1e6, 0xf2b8c6, 0xffffff, 0xe98fa6, 0xf6d36b];
   for (let i = 0; i < count; i++) {
-    const x = (rnd() - 0.5) * w;
-    const z = (rnd() - 0.5) * d;
+    // The mean of two draws: most fall near the middle.
+    const x = ((rnd() + rnd()) / 2 - 0.5) * w;
+    const z = ((rnd() + rnd()) / 2 - 0.5) * d;
     const a = rnd() * Math.PI;
-    const c = Math.cos(a) * 0.012;
-    const sn = Math.sin(a) * 0.012;
-    const hex = i % 3 === 0 ? 0xf6f0e6 : FLOWERS[Math.floor(rnd() * FLOWERS.length)]!;
-    s.tri([x + c, 0.007, z + sn], [x - sn * 0.7, 0.007, z + c * 0.7], [x - c, 0.007, z - sn], hex, [0, 1, 0]);
+    const k = size * (0.7 + rnd() * 0.6);
+    const c = Math.cos(a) * k;
+    const sn = Math.sin(a) * k;
+    const y = 0.006 + (i % 4) * 0.0008;
+    const hex = colors[i % 3 === 0 ? 0 : i % 7 === 0 ? 4 : 1 + Math.floor(rnd() * 3)]!;
+    s.quad(
+      [x + c, y, z + sn],
+      [x - sn * 0.6, y, z + c * 0.6],
+      [x - c, y, z - sn],
+      [x + sn * 0.6, y, z - c * 0.6],
+      hex,
+      [0, 1, 0],
+    );
+  }
+  s.surface(SURFACE.plain);
+}
+
+/**
+ * A wedding arch over a doorway (along x, about a door and a half wide): willow posts and a hoop
+ * thick with white, pink and gold flowers, and a satin bow at each post with its tails hanging.
+ */
+export function weddingArch(s: ShapeBuilder, rnd: () => number): void {
+  const half = 0.46;
+  const h = 0.6;
+  const rise = 0.32;
+  const at = (t: number): V3 => {
+    const a = Math.PI * t;
+    return [-Math.cos(a) * half, h + Math.sin(a) * rise, 0];
+  };
+  s.surface(SURFACE.woodGrain);
+  for (const x of [-half, half]) s.cylinder(x, 0, 0.024, 0.02, 0, h, vary(0x8a7a50, rnd, 0.3), 6);
+  for (let i = 0; i < 10; i++) beam(s, at(i / 10), at((i + 1) / 10), 0.02, vary(0x8a7a50, rnd, 0.3));
+  // Leaves along the hoop and up the posts, then the flowers, big enough to read from the street.
+  s.surface(SURFACE.leaf);
+  for (let i = 0; i <= 12; i++) {
+    const p = at(i / 12);
+    s.blob(p[0], p[1], p[2], 0.055, 0.045, 0.055, vary(0x6f9a4a, rnd, 0.5), 0, rnd, 0.2);
+  }
+  for (const x of [-half, half])
+    for (let i = 0; i < 4; i++) s.blob(x, 0.1 + i * 0.14, 0, 0.045, 0.05, 0.045, vary(0x6f9a4a, rnd, 0.5), 0);
+  s.surface(SURFACE.flowers);
+  const blooms = [0xffffff, 0xf7f1e6, 0xf2b8c6, 0xe98fa6, 0xf6d36b];
+  for (let i = 0; i < 30; i++) {
+    const p = at(rnd());
+    s.blob(
+      p[0] + (rnd() - 0.5) * 0.07,
+      p[1] + (rnd() - 0.5) * 0.06,
+      (rnd() - 0.5) * 0.1,
+      0.034,
+      0.03,
+      0.034,
+      blooms[i % blooms.length]!,
+      0,
+    );
+  }
+  for (const x of [-half, half])
+    for (let i = 0; i < 5; i++)
+      s.blob(
+        x + (rnd() - 0.5) * 0.06,
+        0.12 + i * 0.1,
+        (rnd() - 0.5) * 0.08,
+        0.028,
+        0.025,
+        0.028,
+        blooms[(i + 2) % blooms.length]!,
+        0,
+      );
+  // Satin bows at the post tops, both faces, with two tails each.
+  s.surface(SURFACE.cloth);
+  const satin = 0xf4ecf7;
+  for (const x of [-half, half]) {
+    for (const z of [0.05, -0.05]) {
+      const y = h - 0.02;
+      s.tri([x, y, z], [x - 0.07, y + 0.04, z], [x - 0.07, y - 0.04, z], satin, [0, 0, Math.sign(z)]);
+      s.tri([x, y, z], [x + 0.07, y - 0.04, z], [x + 0.07, y + 0.04, z], satin, [0, 0, Math.sign(z)]);
+      s.box(x - 0.008, h - 0.2, z - 0.003, x - 0.002, y, z + 0.003, satin);
+      s.box(x + 0.004, h - 0.24, z - 0.003, x + 0.01, y, z + 0.003, satin);
+    }
   }
   s.surface(SURFACE.plain);
 }
@@ -267,7 +352,7 @@ export function petals(s: ShapeBuilder, w: number, d: number, count: number, rnd
 /** A string of little pastel flags from a to b, for a new baby's house. */
 export function babyBunting(s: ShapeBuilder, a: V3, b: V3, rnd: () => number, sag = 0.05): void {
   const colors = [0x8fb8d9, 0xe9a0b4, 0xf3d35b, 0x9cc38a, 0xf6f0e6];
-  const n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) * 5));
+  const n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) * 4.5));
   const pts: V3[] = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n;
@@ -284,12 +369,12 @@ export function babyBunting(s: ShapeBuilder, a: V3, b: V3, rnd: () => number, sa
   for (let i = 0; i < n; i++) {
     const p = pts[i]!;
     const q = pts[i + 1]!;
-    const m: V3 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.11, (p[2] + q[2]) / 2];
+    const m: V3 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.17, (p[2] + q[2]) / 2];
     // Two faces back to back, so a flag reads from both sides (as the festival's bunting).
     const dx = q[0] - p[0];
     const dz = q[2] - p[2];
-    const pa: V3 = [p[0] + dx * 0.1, p[1], p[2] + dz * 0.1];
-    const qa: V3 = [q[0] - dx * 0.1, q[1], q[2] - dz * 0.1];
+    const pa: V3 = [p[0] + dx * 0.06, p[1], p[2] + dz * 0.06];
+    const qa: V3 = [q[0] - dx * 0.06, q[1], q[2] - dz * 0.06];
     const hex = colors[(off + i) % colors.length]!;
     s.tri(pa, qa, m, hex, [-dz, 0, dx]);
     s.tri(pa, qa, m, hex, [dz, 0, -dx]);
