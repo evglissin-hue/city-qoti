@@ -594,7 +594,8 @@ export function buildingsLayer(): RenderLayer {
     frame(dt) {
       // C4E: orchards and farm trees follow the season.
       let seasonal = false;
-      if (ctx && setDrawSeason(ctx.mirror.clock.value.season)) {
+      // P5C: the season on screen (a debug pin too), as the trees and the ground take it.
+      if (ctx && setDrawSeason(ctx.env?.shown.season ?? ctx.mirror.clock.value.season)) {
         for (const b of ctx.mirror.buildings.values()) if (isSeasonal(b.def)) place(b);
         for (const g of gardens.values()) placeGarden(g);
         seasonal = true;

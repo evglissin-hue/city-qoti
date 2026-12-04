@@ -68,9 +68,15 @@ function pile(qty: number, full: number): number {
 
 /**
  * C4E: kits whose look follows the season (fruit trees in orchards and farmsteads). Others never
- * see the season in their params, so a new season rebuilds only these.
+ * see the season in their params, so a new season rebuilds only these. P5C: the garden bed too.
  */
-const SEASONAL_KITS = new Set(['farmstead', 'orchard']);
+const SEASONAL_KITS = new Set(['farmstead', 'orchard', 'vegetable-plot']);
+/**
+ * P5C: a garden bed makes nothing (R1), so its progress never moves and it drew bare soil all year.
+ * Its crops follow the season instead: sown in spring, half grown in summer, ripe in autumn, bare
+ * under the snow.
+ */
+const BED_GROWTH = [1, 2, 3, 0] as const;
 let drawSeason = 1;
 
 /** Sets the season seasonal kits are drawn in (0 spring to 3 winter); true when it changed. */
@@ -212,7 +218,10 @@ export function buildingParams(b: BuildingView): Record<string, number | string 
     for (const [good, qty] of rt.store) p[`stock:${good}`] = pile(qty, storeFull);
     for (const [good, qty] of rt.output) p[`out:${good}`] = pile(qty, def?.outputBuffer ?? 10);
     for (const [good, qty] of rt.input) p[`in:${good}`] = pile(qty, FULL_INPUT);
-    if (def?.tags?.includes('plot')) p.growth = Math.min(3, Math.floor(rt.progress * 4));
+    if (def?.tags?.includes('plot'))
+      p.growth = def.methods?.length
+        ? Math.min(3, Math.floor(rt.progress * 4))
+        : (BED_GROWTH[drawSeason] ?? 0);
   }
   return p;
 }
