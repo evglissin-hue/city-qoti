@@ -20,15 +20,15 @@ import {
 const FINE: WashWeather = { wet: 0, storm: 0, snowfall: 0, fog: 0, overcast: 0 };
 
 describe('shutters by the hour (P5F)', () => {
-  it('are open by day, close through dusk and open after dawn', () => {
-    for (const h of [8.5, 10, 13, 17, 18.5]) expect(shutterShare(h), `${h}`).toBe(0);
-    expect(shutterShare(20)).toBeGreaterThan(0);
-    expect(shutterShare(20)).toBeLessThan(NIGHT_SHUT);
-    for (const h of [22, 23.5, 0, 3, 5]) expect(shutterShare(h), `${h}`).toBeCloseTo(NIGHT_SHUT, 6);
+  it('are open by day and through the lamplit evening, close at bedtime and open after dawn', () => {
+    for (const h of [8.5, 10, 13, 17, 18.5, 20, 21.5]) expect(shutterShare(h), `${h}`).toBe(0);
+    expect(shutterShare(23)).toBeGreaterThan(0);
+    expect(shutterShare(23)).toBeLessThan(NIGHT_SHUT);
+    for (const h of [0, 3, 5]) expect(shutterShare(h), `${h}`).toBeCloseTo(NIGHT_SHUT, 6);
     expect(shutterShare(6.5)).toBeGreaterThan(0);
     expect(shutterShare(6.5)).toBeLessThan(NIGHT_SHUT);
     // Closing is steady through dusk, opening steady through dawn.
-    for (let h = 19; h < 21.5; h += 0.25)
+    for (let h = 21.75; h < 23.75; h += 0.25)
       expect(shutterShare(h + 0.25)).toBeGreaterThanOrEqual(shutterShare(h));
     for (let h = 5.5; h < 8; h += 0.25) expect(shutterShare(h + 0.25)).toBeLessThanOrEqual(shutterShare(h));
   });
@@ -93,12 +93,12 @@ describe('setHomeShares (P5F)', () => {
     expect(u.uWashing.value).toBeGreaterThan(0.5);
     // A held hour holds still.
     expect(setHomeShares(e, 100, 1)).toBe(false);
-    // Dusk: the shutters step.
-    e.shown.hour = 20.5;
+    // Bedtime: the shutters step.
+    e.shown.hour = 23;
     expect(setHomeShares(e, 100, 1)).toBe(true);
     expect(u.uShutters.value).toBeGreaterThan(0);
     // A new day at night, nothing out: no change to see.
-    e.shown.hour = 23;
+    e.shown.hour = 2;
     setHomeShares(e, 100, 1);
     expect(setHomeShares(e, 101, 1)).toBe(false);
   });

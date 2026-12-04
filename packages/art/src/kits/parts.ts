@@ -5,7 +5,7 @@
 import { mixHex, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ } from '../shapes';
-import { shutterGlow, spotHash } from '../homeCodes';
+import { seamGlow, shutterGlow, spotHash } from '../homeCodes';
 import { SURFACE } from '../surface';
 
 import type { KitBuildOptions } from './types';
@@ -657,6 +657,9 @@ function windowPhase(f: Face, u: number, y: number): number {
 
 const FACE_DIRS: readonly FaceDir[] = ['x+', 'x-', 'z+', 'z-'];
 
+/** P5F: the seam round shut leaves by day: the dark of the gap (it glows warm at night). */
+const SEAM = 0x4a3524;
+
 /**
  * P5F: a window's shutters swung shut over it: two leaves meeting in the middle, each with half a
  * diamond cut at the inner edge, so a lit room shows through the diamond and down the seam between
@@ -796,6 +799,9 @@ function windowNear(
       for (const ry of [bot + h * 0.2, top - h * 0.2])
         faceQuad(s, f, a, ry - 0.012, b, ry + 0.012, o + 0.028, rail);
     }
+    // A seam of light round the shut leaves, warm at night while a room is up behind them.
+    s.glow(seamGlow(phase));
+    faceQuad(s, f, u - w / 2 - fw - 0.012, bot - 0.016, u + w / 2 + fw + 0.012, top + 0.016, o + 0.036, SEAM);
     s.glow(shutterGlow(true, phase));
     shutLeaves(s, f, u - w / 2 - fw, u + w / 2 + fw, bot - 0.004, top + 0.004, o, style.shutter, rails);
     s.glow(0);

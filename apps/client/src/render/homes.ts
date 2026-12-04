@@ -6,7 +6,13 @@
 // which come from the shared Mirror, so both seats see the same street. The dressing layer sets the
 // shares once a frame (`setHomeShares`) and drops the still frame only when they step, like the
 // light.
-import { GLOW_SHUTTER_OPEN, GLOW_SHUTTER_SHUT, GLOW_WASHING, WASHING_LINE_MAX } from '@qoti/art';
+import {
+  GLOW_SHUTTER_OPEN,
+  GLOW_SHUTTER_SEAM,
+  GLOW_SHUTTER_SHUT,
+  GLOW_WASHING,
+  WASHING_LINE_MAX,
+} from '@qoti/art';
 import type { BuildingView } from '@qoti/sim';
 import type { WebGLProgramParametersWithUniforms } from 'three';
 import type { WorldEnv } from './env';
@@ -42,17 +48,22 @@ function smooth(a: number, b: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/** How bright the seam round a shut window burns at full night (a pane burns 1.7). */
+export const SEAM_GLOW = 1.3;
+
 /** The most shuttered windows that shut on an ordinary night (a few night owls leave theirs open). */
 export const NIGHT_SHUT = 0.85;
 
 /**
- * The share of shuttered windows shut at an hour: open by 8:00, closing through dusk (19:00 to
- * 21:30), shut at night but for a few, opening from 5:30. A storm shuts every one, whatever the hour;
+ * The share of shuttered windows shut at an hour: open by 8:00 and through the lamplit evening,
+ * closing as each household goes to bed (22:00 to midnight), shut at night but for a few, opening
+ * from 5:30. A storm shuts every one, whatever the hour;
  * a hot afternoon shuts some against the sun.
  */
 export function shutterShare(hour: number, storm = 0, heat = 0): number {
   const h = ((hour % 24) + 24) % 24;
-  const evening = smooth(19, 21.5, h);
+  // Households go to bed from 22:00 to midnight: the evening's lit windows stay open with the lamps.
+  const evening = smooth(21.75, 24, h);
   const morning = 1 - smooth(5.5, 8, h);
   let share = NIGHT_SHUT * (h >= 12 ? evening : morning);
   // A hot afternoon: about a third shut against the sun from 12:30 to 16:30.
@@ -125,13 +136,16 @@ export function setHomeShares(env: WorldEnv, day: number, season: number): boole
  * (`qGust`, render/wind.ts) the further down the cloth, on the static clock (still at rest).
  */
 const HOMES_VERTEX = /* glsl */ `
+vHomeSeam = 0.0;
 if (glow > 5.5) {
   float qCode = floor(glow + 0.0001);
   float qF = glow - qCode;
   bool qHide = false;
-  if (qCode < ${GLOW_SHUTTER_SHUT}.5) {
+  if (qCode < ${GLOW_SHUTTER_SHUT}.5 || qCode > ${GLOW_SHUTTER_SEAM - 0.5}) {
     bool qShut = qF / 0.9 < uShutters - 0.0001;
     qHide = qCode < ${GLOW_SHUTTER_OPEN}.5 ? qShut : !qShut;
+    // The seam round a shut window: a room still up behind it shows warm at night.
+    if (qCode > ${GLOW_SHUTTER_SEAM - 0.5}) vHomeSeam = 1.0;
   } else if (qCode < ${GLOW_WASHING}.5) {
     float qWash = floor(qF * 10.0 + 0.001);
     float qLine = clamp((qF * 10.0 - qWash) / 0.89, 0.0, 1.0) * ${WASHING_LINE_MAX.toFixed(2)};
@@ -187,9 +201,15 @@ export function patchHomes(shader: WebGLProgramParametersWithUniforms, env: Worl
   shader.vertexShader = shader.vertexShader
     .replace(
       '#include <common>',
-      `#include <common>\nuniform float uShutters;\nuniform float uWashing;\nuniform float uWashDay;\nuniform float uHomeTime;\n${WIND_GLSL}`,
+      `#include <common>\nvarying float vHomeSeam;\nuniform float uShutters;\nuniform float uWashing;\nuniform float uWashDay;\nuniform float uHomeTime;\n${WIND_GLSL}`,
     )
     .replace('#include <begin_vertex>', `#include <begin_vertex>\n${HOMES_VERTEX}`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vHomeSeam;')
+    .replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.7, 0.36) * ${SEAM_GLOW.toFixed(2)} * vHomeSeam * uNight;`,
+    );
 }
 
 // --- Weathering by age --------------------------------------------------------------------------

@@ -5,6 +5,7 @@
 //
 //   6 + 0.9 * phase   an open shutter leaf (hidden once its window is shut)
 //   7 + 0.9 * phase   a closed shutter (shown once its window is shut)
+//   9 + 0.9 * phase   the seam of light round a closed shutter (shown with it, glowing at night)
 //   8 + 0.1 * wash + 0.089 * line / 0.6   washing on a line: `wash` (0 to 9) picks the days it is
 //                     out, `line` (kit-local height of the line, 0 to 0.6 tiles) where it hangs from,
 //                     so the wind lifts each cloth more the further below the line
@@ -18,6 +19,8 @@ export const GLOW_SHUTTER_OPEN = 6;
 export const GLOW_SHUTTER_SHUT = 7;
 /** Washing on a line. */
 export const GLOW_WASHING = 8;
+/** The warm seam round a closed shutter: shown with it, lit at night (a room behind it). */
+export const GLOW_SHUTTER_SEAM = 9;
 
 /** A 0 to 1 hash of three numbers (kit-local spots), stable across builds and seats. */
 export function spotHash(a: number, b: number, c: number): number {
@@ -27,6 +30,11 @@ export function spotHash(a: number, b: number, c: number): number {
   h = Math.imul(h, 0x846ca68b);
   h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
+}
+
+/** P5F: the glow code of the lit seam round a closed shutter, at the window's phase (0 to 1). */
+export function seamGlow(phase: number): number {
+  return GLOW_SHUTTER_SEAM + Math.min(Math.max(phase, 0), 0.999) * 0.9;
 }
 
 /** The glow code of a shutter: `open` leaves or the `shut` panel, at the window's phase (0 to 1). */
@@ -48,12 +56,16 @@ export function washingGlow(wash: number, line: number): number {
 /** Decodes a glow code into its kind and fields (for tests and the gallery). */
 export function decodeHomeGlow(
   glow: number,
-): { kind: 'open' | 'shut'; phase: number } | { kind: 'washing'; wash: number; line: number } | null {
+):
+  { kind: 'open' | 'shut' | 'seam'; phase: number } | { kind: 'washing'; wash: number; line: number } | null {
   if (glow < 5.5) return null;
   const code = Math.floor(glow + 1e-4);
   const f = glow - code;
-  if (code === GLOW_SHUTTER_OPEN || code === GLOW_SHUTTER_SHUT)
-    return { kind: code === GLOW_SHUTTER_SHUT ? 'shut' : 'open', phase: f / 0.9 };
+  if (code === GLOW_SHUTTER_OPEN || code === GLOW_SHUTTER_SHUT || code === GLOW_SHUTTER_SEAM)
+    return {
+      kind: code === GLOW_SHUTTER_SHUT ? 'shut' : code === GLOW_SHUTTER_SEAM ? 'seam' : 'open',
+      phase: f / 0.9,
+    };
   if (code === GLOW_WASHING) {
     const wash = Math.floor(f * 10 + 1e-4);
     return {

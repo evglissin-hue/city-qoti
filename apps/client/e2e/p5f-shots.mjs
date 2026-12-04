@@ -53,6 +53,7 @@ const CAMS = {
   mid: [119.5, 74, 0.5, 30, 20],
   lane: [120.3, 76, -0.15, 22, 9],
   yard: [128, 64.5, 1.57, 30, 5],
+  door: [120, 79, -1.57, 18, 4],
 };
 async function look(cam, hour) {
   await page.evaluate(
@@ -69,6 +70,7 @@ const HOURS = [
   ['1300', 13],
   ['dusk', 19.75],
   ['night', 22.5],
+  ['late', 23.75],
 ];
 
 if (scenes.includes('summer')) {
@@ -84,6 +86,10 @@ if (scenes.includes('seasons')) {
     await open(`fixture=grown&season=${season}&day=3`);
     await look(CAMS.close, 13);
     await shot(`${season}-close-1300`);
+    await look(CAMS.door, 13);
+    await shot(`${season}-door-1300`);
+    await look(CAMS.lane, 13);
+    await shot(`${season}-lane-1300`);
     if (season === 'autumn') {
       await look(CAMS.close, 19.75);
       await shot(`${season}-close-dusk`);
@@ -99,11 +105,15 @@ if (scenes.includes('lane')) {
   await open('fixture=grown&season=summer&day=3');
   await look(CAMS.lane, 11);
   await shot('summer-lane-1100');
+  await look(CAMS.door, 11);
+  await shot('summer-door-1100');
 }
 if (scenes.includes('wet')) {
   await open('fixture=grown&season=summer&day=3&weather=rain');
   await look(CAMS.close, 11);
   await shot('rain-close-1100', 9000);
+  await look(CAMS.door, 11);
+  await shot('rain-door-1100');
 }
 if (scenes.includes('yard')) {
   await open('fixture=grown&season=summer&day=3');
