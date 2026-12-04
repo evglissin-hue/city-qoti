@@ -10,6 +10,7 @@ import {
   footprintSize,
   MAP_SIZE,
   START_HOUR,
+  TILE_FP,
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
   type BuildingView,
@@ -29,7 +30,9 @@ export interface MomentReads extends GroundReads {
   };
   readonly weather: { readonly value: { today: string } | null };
   readonly patterns: ReadonlyMap<string, { sites: { x: number; z: number; tiles: number[] }[] }>;
-  readonly layers: { readonly fieldOwner?: ArrayLike<number> };
+  readonly layers: { readonly fieldOwner?: ArrayLike<number>; readonly tree?: ArrayLike<number> };
+  /** Decor near a point (fixed point, `TILE_FP` a tile), when the reads have it. */
+  decorNear?(fx: number, fz: number, radius: number): readonly unknown[];
 }
 
 export type MomentKind = 'wedding' | 'baby' | 'supper' | 'snow';
@@ -167,11 +170,14 @@ export function walkable(m: GroundReads, x: number, z: number): boolean {
   return m.road(tx, tz) > 0 || m.water(tx, tz) === 0;
 }
 
-/** Whether a prop may stand on the tile: open, off the roads and off the fields. */
+/** Whether a prop may stand on the tile: open, off the roads and fields, clear of trees and decor. */
 export function propTile(m: MomentReads, x: number, z: number): boolean {
   if (!openTile(m, x, z, false)) return false;
-  const owner = m.layers.fieldOwner;
-  return !owner || (owner[Math.floor(z) * MAP_SIZE + Math.floor(x)] ?? 0) === 0;
+  const tx = Math.floor(x);
+  const tz = Math.floor(z);
+  const i = tz * MAP_SIZE + tx;
+  if ((m.layers.fieldOwner?.[i] ?? 0) !== 0 || (m.layers.tree?.[i] ?? 0) !== 0) return false;
+  return !m.decorNear || m.decorNear((tx + 0.5) * TILE_FP, (tz + 0.5) * TILE_FP, 0.75 * TILE_FP).length === 0;
 }
 
 interface Door {
@@ -549,9 +555,10 @@ function blockNear(
 }
 
 /** Seats along a table's two benches (table along x), spaced `SEAT_STEP`. */
-export const SEAT_STEP = 0.24;
+export const SEAT_STEP = 0.32;
 export const BENCH_OFF = 0.17;
 export const TABLE_LEN = 2.6;
+export const SHORT_TABLE = 1.8;
 
 function supperPlan(m: MomentReads, day: number, key: string): SupperPlan | null {
   const owner = m.layers.fieldOwner;
@@ -577,35 +584,50 @@ function supperPlan(m: MomentReads, day: number, key: string): SupperPlan | null
   const families = new Set(hands.map((r) => r.householdId));
   const folk = byId(m).filter((r) => families.has(r.householdId) && !isBaby(r, day));
   const perTable = 2 * Math.floor(TABLE_LEN / SEAT_STEP);
-  const n = folk.length > perTable ? 2 : 1;
-  const w = Math.ceil(TABLE_LEN) + 1;
-  const d = n === 2 ? 3 : 2;
-  const r = 7;
-  let spot = blockNear(
-    m,
-    [Math.floor(mx) - r, Math.floor(mz) - r, Math.floor(mx) + r, Math.floor(mz) + r],
-    w,
-    d,
+  // The biggest spread that fits: two long tables, one, or one short one; by the farms, else the green.
+  const shapes = [
+    ...(folk.length > perTable ? [{ n: 2, len: TABLE_LEN }] : []),
+    { n: 1, len: TABLE_LEN },
+    { n: 1, len: SHORT_TABLE },
+  ];
+  const site = m.patterns.get('village-green')?.sites[0];
+  const near: { rect: [number, number, number, number]; at: { x: number; z: number } }[] = [
     {
-      x: mx,
-      z: mz,
+      rect: [Math.floor(mx) - 12, Math.floor(mz) - 12, Math.floor(mx) + 12, Math.floor(mz) + 12],
+      at: { x: mx, z: mz },
     },
-  );
-  if (!spot) {
-    const site = m.patterns.get('village-green')?.sites[0];
-    if (site)
-      spot = blockNear(m, [site.x - 5, site.z - 5, site.x + 5, site.z + 5], w, d, { x: site.x, z: site.z });
+    ...(site
+      ? [
+          {
+            rect: [site.x - 6, site.z - 6, site.x + 6, site.z + 6] as [number, number, number, number],
+            at: site,
+          },
+        ]
+      : []),
+  ];
+  let spot: { x: number; z: number } | null = null;
+  let shape = shapes[0]!;
+  for (const where of near) {
+    for (const sh of shapes) {
+      spot = blockNear(m, where.rect, Math.ceil(sh.len) + 1, sh.n === 2 ? 3 : 2, where.at);
+      if (spot) {
+        shape = sh;
+        break;
+      }
+    }
+    if (spot) break;
   }
   if (!spot) return null;
+  const len = shape.len;
   const tables =
-    n === 2
+    shape.n === 2
       ? [
-          { x: spot.x, z: spot.z - 0.62, len: TABLE_LEN },
-          { x: spot.x, z: spot.z + 0.62, len: TABLE_LEN },
+          { x: spot.x, z: spot.z - 0.62, len },
+          { x: spot.x, z: spot.z + 0.62, len },
         ]
-      : [{ x: spot.x, z: spot.z, len: TABLE_LEN }];
+      : [{ x: spot.x, z: spot.z, len }];
   const places: Spot[] = [];
-  const per = Math.floor(TABLE_LEN / SEAT_STEP);
+  const per = Math.floor(len / SEAT_STEP);
   for (const t of tables)
     for (let i = 0; i < per; i++) {
       const x = t.x - ((per - 1) * SEAT_STEP) / 2 + i * SEAT_STEP;
@@ -786,12 +808,22 @@ function applyForced(m: MomentReads, f: { kind: MomentKind; tick: number }, plan
       if (p) return void plans.push(p);
     }
   } else if (f.kind === 'baby') {
-    // The first home (by id) with a child in it, else the first home: a baby today, callers now.
-    const kid = byId(m).find((p) => p.stage === 'child' && homeOf(m, p));
-    const anyone = kid ?? byId(m).find((p) => homeOf(m, p));
-    const home = homeOf(m, anyone);
-    if (!home || plans.some((p) => p.kind === 'baby' && p.home === home.id)) return;
-    const p = babyPlan(m, home, day, true, 'baby:forced');
+    // The first home (by id) with a child in it and room for a cradle by the door, else any home.
+    const homes = [
+      ...new Set(
+        byId(m)
+          .filter((p) => p.stage === 'child')
+          .map((p) => homeOf(m, p)),
+      ),
+    ]
+      .filter((h): h is BuildingView => !!h && !plans.some((q) => q.kind === 'baby' && q.home === h.id))
+      .sort((a, b) => a.id - b.id);
+    let p: BabyPlan | null = null;
+    for (const h of homes) {
+      const q = babyPlan(m, h, day, true, 'baby:forced');
+      if (q && (q.cradle || !p)) p = q;
+      if (p?.cradle) break;
+    }
     if (!p) return;
     p.from = f.tick;
     p.cradleFrom = f.tick;

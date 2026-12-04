@@ -17,14 +17,14 @@ const quality = process.env.QOTI_QUALITY ?? 'medium';
 // name: [moment, ticks ago, season, hour, distance, yaw, tilt, where: 'start' (the couple's door) or 'at']
 const SHOTS = {
   'wedding-walk': ['wedding', 120, 'summer', 18.4, 6, 0.5, -0.35, 'walk'],
-  'wedding-hall': ['wedding', 'pause', 'summer', 18.8, 7.5, 0, -0.1, 'at'],
+  'wedding-hall': ['wedding', 'pause', 'summer', 18.8, 7.5, 0, 0.12, 'at'],
   'wedding-mid': ['wedding', 'pause', 'summer', 17.2, 16, 0.4, 0, 'at'],
-  'baby-day': ['baby', 0, 'spring', 11, 5.5, 0.35, -0.35, 'at'],
+  'baby-day': ['baby', 0, 'spring', 11, 6, -0.3, 0.05, 'at'],
   'baby-mid': ['baby', 0, 'spring', 16.5, 16, 0.3, 0, 'at'],
-  'supper-dusk': ['supper', 0, 'autumn', 19.2, 6.5, 0.5, -0.35, 'at'],
-  'supper-night': ['supper', 0, 'autumn', 21.5, 8, 0.8, -0.3, 'at'],
+  'supper-dusk': ['supper', 0, 'autumn', 19.2, 7.5, 0.5, 0.05, 'at'],
+  'supper-night': ['supper', 0, 'autumn', 21.5, 8.5, 0.9, 0.05, 'at'],
   'supper-mid': ['supper', 0, 'autumn', 18.2, 16, 0.5, 0, 'at'],
-  'snow-morning': ['snow', 0, 'winter', 9.5, 5.5, 0.35, -0.35, 'at'],
+  'snow-morning': ['snow', 0, 'winter', 9.5, 7, 0.3, 0.1, 'at'],
   'snow-mid': ['snow', 0, 'winter', 10, 16, 0.3, 0, 'at'],
 };
 

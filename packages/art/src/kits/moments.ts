@@ -41,9 +41,9 @@ export function supperTable(s: ShapeBuilder, len: number, rnd: () => number): vo
   s.surface(SURFACE.plain);
   s.nearOnly(() => {
     // A plate at every place, both sides.
-    const per = Math.floor(len / 0.24);
+    const per = Math.floor(len / 0.32);
     for (let i = 0; i < per; i++) {
-      const x = -((per - 1) * 0.24) / 2 + i * 0.24;
+      const x = -((per - 1) * 0.32) / 2 + i * 0.32;
       for (const z of [-0.05, 0.05]) s.cylinder(x, z, 0.026, 0.028, top + 0.004, top + 0.01, 0xf4efe6, 8);
     }
     // Down the middle: jugs, loaves, pies and bowls of apples, a sheaf in the center.
@@ -266,8 +266,8 @@ export function petals(s: ShapeBuilder, w: number, d: number, count: number, rnd
 
 /** A string of little pastel flags from a to b, for a new baby's house. */
 export function babyBunting(s: ShapeBuilder, a: V3, b: V3, rnd: () => number, sag = 0.05): void {
-  const colors = [0xbcd4e6, 0xf2c4cf, 0xf3e3a6, 0xc9e0bf, 0xf6f0e6];
-  const n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) * 9));
+  const colors = [0x8fb8d9, 0xe9a0b4, 0xf3d35b, 0x9cc38a, 0xf6f0e6];
+  const n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) * 5));
   const pts: V3[] = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n;
@@ -278,14 +278,21 @@ export function babyBunting(s: ShapeBuilder, a: V3, b: V3, rnd: () => number, sa
     ]);
   }
   s.surface(SURFACE.plain);
-  for (let i = 0; i < n; i++) beam(s, pts[i]!, pts[i + 1]!, 0.003, 0xf4ecdd);
+  for (let i = 0; i < n; i++) beam(s, pts[i]!, pts[i + 1]!, 0.005, 0xf4ecdd);
   s.surface(SURFACE.flags);
   const off = Math.floor(rnd() * colors.length);
   for (let i = 0; i < n; i++) {
     const p = pts[i]!;
     const q = pts[i + 1]!;
-    const m: V3 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.045, (p[2] + q[2]) / 2];
-    s.tri([p[0], p[1], p[2]], [q[0], q[1], q[2]], m, colors[(off + i) % colors.length]!);
+    const m: V3 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.11, (p[2] + q[2]) / 2];
+    // Two faces back to back, so a flag reads from both sides (as the festival's bunting).
+    const dx = q[0] - p[0];
+    const dz = q[2] - p[2];
+    const pa: V3 = [p[0] + dx * 0.1, p[1], p[2] + dz * 0.1];
+    const qa: V3 = [q[0] - dx * 0.1, q[1], q[2] - dz * 0.1];
+    const hex = colors[(off + i) % colors.length]!;
+    s.tri(pa, qa, m, hex, [-dz, 0, dx]);
+    s.tri(pa, qa, m, hex, [dz, 0, -dx]);
   }
   s.surface(SURFACE.plain);
 }

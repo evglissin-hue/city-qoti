@@ -29,7 +29,14 @@ import { audio, type SoundCueId } from '../audio/api';
 import { audioEngine } from '../audio/install';
 import { LEVEL_ROWS, villageShowcase } from '../render/showcase';
 import { setFestivalForce } from '../render/festivalDance';
-import { forceMoment, momentPeople, momentsAt, momentSpot, type MomentKind, type MomentReads } from '../render/moments';
+import {
+  forceMoment,
+  momentPeople,
+  momentsAt,
+  momentSpot,
+  type MomentKind,
+  type MomentReads,
+} from '../render/moments';
 import { seasonsShowcase } from '../render/seasonsShowcase';
 import { townShowcase, type TownShowcaseOptions } from '../render/townShowcase';
 import { fakeCharm, fakeRuntime, startSyntheticResidents, type SyntheticOptions } from '../render/synthetic';

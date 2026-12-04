@@ -30,7 +30,7 @@ import type { LayerContext, RenderLayer } from './types';
  * second (as the festival layer does) and rebuilds, dropping the still frame, only when what shows
  * changes.
  */
-const BUNTING_Y = 0.4;
+const BUNTING_Y = 0.5;
 
 /** Which props show at `tick` (the layer's rebuild key and the build's guide). */
 export function propsAt(plans: readonly MomentPlan[], tick: number): string[] {
