@@ -29,6 +29,7 @@ import { audio, type SoundCueId } from '../audio/api';
 import { audioEngine } from '../audio/install';
 import { LEVEL_ROWS, villageShowcase } from '../render/showcase';
 import { setFestivalForce } from '../render/festivalDance';
+import { forceMoment, momentPeople, momentsAt, momentSpot, type MomentKind, type MomentReads } from '../render/moments';
 import { seasonsShowcase } from '../render/seasonsShowcase';
 import { townShowcase, type TownShowcaseOptions } from '../render/townShowcase';
 import { fakeCharm, fakeRuntime, startSyntheticResidents, type SyntheticOptions } from '../render/synthetic';
@@ -711,6 +712,28 @@ export function installDebugHook(getSession: () => Session | null): void {
       m.festival.value = { ...m.festival.value, live: on };
       setFestivalForce(on);
       return true;
+    },
+    /**
+     * P5G: starts a moment now in this client's view (a wedding walk, a new baby's doorstep, the
+     * harvest supper, the first snow morning), for shots and e2e; null stops it. The sim never hears.
+     */
+    moment: (kind: MomentKind | null, ago = 0) => {
+      const m = s()?.mirror;
+      if (!m) return false;
+      forceMoment(kind, m.tick.value - ago);
+      return true;
+    },
+    /** P5G: the moments planned now, each with a place to look from (shots and e2e). */
+    moments: () => {
+      const m = s()?.mirror;
+      if (!m) return [];
+      return momentsAt(m as unknown as MomentReads, m.tick.value).map((p) => ({
+        kind: p.kind,
+        key: p.key,
+        at: momentSpot(p),
+        people: momentPeople(p),
+        ...(p.kind === 'wedding' ? { path: p.path, outTicks: p.outTicks } : {}),
+      }));
     },
     /** C5E part 2: a fireworks show over a point (or the town's middle), as for a rank-up. */
     fireworks: (x?: number, z?: number, skip?: number) => {

@@ -204,6 +204,20 @@ export {
   STALL_COUNTER,
   stoneRing,
 } from './kits/festival';
+export {
+  babyBunting,
+  cradle,
+  doorstepBaby,
+  footprints,
+  lanternPost,
+  momentLanterns,
+  MOMENT_LANTERNS,
+  petals,
+  pram,
+  snowman,
+  SUPPER_TABLE,
+  supperTable,
+} from './kits/moments';
 export { fitModules, moduleAnchors } from './kits/modules';
 export {
   BRAZIER_FIRE,

@@ -1,0 +1,298 @@
+// P5G: the moments' props (docs/build/cycle-p5g-moments.md): the harvest supper's long table with
+// its benches and spread, lantern strings on posts over it, a cradle and a pram for a new baby's
+// doorstep, a snowman, footprints in the snow and petals at the hall's door after a wedding. Built
+// in local space on a ShapeBuilder (the renderer places them); every face carries its surface id.
+import { seeded, ShapeBuilder, vary, type V3 } from '../geometry';
+import { palette } from '../palette';
+import { beam } from '../shapes';
+import { SURFACE } from '../surface';
+import { FLOWERS } from './style';
+
+/** The supper table's measures (tiles): the top's height and half width, the benches' offset and top. */
+export const SUPPER_TABLE = { top: 0.2, half: 0.085, bench: 0.17, seat: 0.12 } as const;
+
+/** Paper lantern colors: warm and soft. */
+export const MOMENT_LANTERNS: readonly number[] = [0xffc977, 0xf2b8c6, 0xffd58a, 0xf6e3b0];
+
+/**
+ * A long trestle table along x (`len` tiles, centered) with a bench each side, a cloth down the
+ * middle and the harvest's spread on it: plates, jugs, loaves, pies, apples and a sheaf.
+ */
+export function supperTable(s: ShapeBuilder, len: number, rnd: () => number): void {
+  const { top, half, bench, seat } = SUPPER_TABLE;
+  const hx = len / 2;
+  const wood = vary(palette.wood, rnd, 0.4);
+  s.surface(SURFACE.woodGrain);
+  s.box(-hx, top - 0.02, -half, hx, top, half, wood);
+  // Trestles every tile or so, and the benches' legs.
+  const legs = Math.max(2, Math.round(len / 0.9) + 1);
+  for (let i = 0; i < legs; i++) {
+    const x = -hx + 0.06 + ((len - 0.12) * i) / (legs - 1);
+    s.box(x - 0.012, 0, -half + 0.015, x + 0.012, top - 0.02, half - 0.015, palette.timber);
+    for (const z of [-bench, bench])
+      s.box(x - 0.01, 0, z - 0.02, x + 0.01, seat - 0.015, z + 0.02, palette.timber);
+  }
+  for (const z of [-bench, bench])
+    s.box(-hx, seat - 0.015, z - 0.035, hx, seat, z + 0.035, vary(wood, rnd, 0.3));
+  // The cloth: a runner of linen with the ends hanging over.
+  s.surface(SURFACE.cloth);
+  const linen = vary(0xf1e8d6, rnd, 0.15);
+  s.box(-hx + 0.04, top, -half * 0.75, hx - 0.04, top + 0.004, half * 0.75, linen);
+  s.surface(SURFACE.plain);
+  s.nearOnly(() => {
+    // A plate at every place, both sides.
+    const per = Math.floor(len / 0.24);
+    for (let i = 0; i < per; i++) {
+      const x = -((per - 1) * 0.24) / 2 + i * 0.24;
+      for (const z of [-0.05, 0.05]) s.cylinder(x, z, 0.026, 0.028, top + 0.004, top + 0.01, 0xf4efe6, 8);
+    }
+    // Down the middle: jugs, loaves, pies and bowls of apples, a sheaf in the center.
+    const dishes = Math.max(3, Math.round(len / 0.32));
+    for (let i = 0; i < dishes; i++) {
+      const x = -hx + 0.18 + ((len - 0.36) * i) / Math.max(1, dishes - 1);
+      const kind = i === Math.floor(dishes / 2) ? 4 : Math.floor(rnd() * 4);
+      if (kind === 0) {
+        s.cylinder(x, 0, 0.018, 0.014, top + 0.004, top + 0.05, vary(0xc98a55, rnd, 0.3), 6);
+      } else if (kind === 1) {
+        s.blob(x, top + 0.02, 0, 0.04, 0.02, 0.022, vary(0xc8955a, rnd, 0.3), 0);
+      } else if (kind === 2) {
+        s.cylinder(x, 0, 0.036, 0.04, top + 0.004, top + 0.02, 0xd9a35a, 8);
+        s.cylinder(x, 0, 0.032, 0.0, top + 0.02, top + 0.028, 0xb8763c, 8);
+      } else if (kind === 3) {
+        s.cylinder(x, 0, 0.022, 0.034, top + 0.004, top + 0.022, 0x9a7048, 8);
+        for (let k = 0; k < 3; k++)
+          s.blob(
+            x + (k - 1) * 0.014,
+            top + 0.03,
+            (rnd() - 0.5) * 0.012,
+            0.011,
+            0.011,
+            0.011,
+            palette.apple,
+            0,
+          );
+      } else {
+        // The last sheaf, tied with a red ribbon.
+        s.cylinder(x, 0, 0.012, 0.035, top + 0.004, top + 0.11, vary(0xd8b25a, rnd, 0.2), 7);
+        s.cylinder(x, 0, 0.02, 0.02, top + 0.05, top + 0.062, 0xc0463a, 7);
+      }
+    }
+  });
+}
+
+/** A lantern post `h` high at the local origin; returns the top. */
+export function lanternPost(s: ShapeBuilder, h: number): V3 {
+  s.surface(SURFACE.woodGrain);
+  s.cylinder(0, 0, 0.022, 0.017, 0, h, palette.timber, 6);
+  s.box(-0.05, h - 0.02, -0.008, 0.05, h, 0.008, palette.timber);
+  return [0, h, 0];
+}
+
+/**
+ * A sagging string of paper lanterns from a to b; returns where each lantern hangs (for the light
+ * map). The lanterns glow by night through the kit material.
+ */
+export function momentLanterns(s: ShapeBuilder, a: V3, b: V3, base: number, sag = 0.12): V3[] {
+  const n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) * 2.4));
+  const pts: V3[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    pts.push([
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t - 4 * t * (1 - t) * sag,
+      a[2] + (b[2] - a[2]) * t,
+    ]);
+  }
+  s.surface(SURFACE.plain);
+  for (let i = 0; i < n; i++) beam(s, pts[i]!, pts[i + 1]!, 0.004, 0x3b3229);
+  const lights: V3[] = [];
+  for (let i = 1; i < n; i++) {
+    const p = pts[i]!;
+    s.glow(2);
+    s.blob(
+      p[0],
+      p[1] - 0.032,
+      p[2],
+      0.024,
+      0.03,
+      0.024,
+      MOMENT_LANTERNS[(base + i) % MOMENT_LANTERNS.length]!,
+      0,
+    );
+    s.glow(0);
+    lights.push([p[0], p[1] - 0.032, p[2]]);
+  }
+  return lights;
+}
+
+/** A wooden rocking cradle with a hood and a knitted blanket, along x, about a fifth of a tile. */
+export function cradle(s: ShapeBuilder, rnd: () => number): void {
+  const wood = vary(0xb07a4a, rnd, 0.3);
+  s.surface(SURFACE.woodGrain);
+  // Rockers.
+  for (const z of [-0.045, 0.045]) {
+    const n = 5;
+    for (let i = 0; i < n; i++) {
+      const a0 = -0.9 + (1.8 * i) / n;
+      const a1 = -0.9 + (1.8 * (i + 1)) / n;
+      beam(
+        s,
+        [Math.sin(a0) * 0.1, 0.1 - Math.cos(a0) * 0.095, z],
+        [Math.sin(a1) * 0.1, 0.1 - Math.cos(a1) * 0.095, z],
+        0.008,
+        wood,
+      );
+    }
+  }
+  // The basket and its hood at one end.
+  s.box(-0.085, 0.02, -0.05, 0.085, 0.075, 0.05, wood);
+  s.box(-0.085, 0.075, -0.05, -0.03, 0.12, 0.05, vary(wood, rnd, 0.2));
+  s.surface(SURFACE.cloth);
+  const blanket = [0xbcd4e6, 0xf2c4cf, 0xf3e3a6][Math.floor(rnd() * 3)]!;
+  s.box(-0.03, 0.075, -0.042, 0.08, 0.085, 0.042, blanket);
+  s.blob(-0.045, 0.088, 0, 0.022, 0.014, 0.026, 0xf6f0e6, 0);
+  s.surface(SURFACE.plain);
+}
+
+/** A pram: a deep body on four spoked wheels, its hood up, a handle behind, along x. */
+export function pram(s: ShapeBuilder, rnd: () => number): void {
+  const body = [0x3f5a72, 0x6b3d3d, 0x4f6a4e][Math.floor(rnd() * 3)]!;
+  s.surface(SURFACE.paintedWood);
+  s.box(-0.08, 0.06, -0.045, 0.08, 0.12, 0.045, body);
+  s.surface(SURFACE.cloth);
+  // The hood, folded up over one end.
+  for (let i = 0; i < 4; i++) {
+    const a0 = (i / 4) * Math.PI * 0.5;
+    const a1 = ((i + 1) / 4) * Math.PI * 0.5;
+    s.box(
+      -0.08 + i * 0.016,
+      0.12,
+      -0.046,
+      -0.08 + (i + 1) * 0.016,
+      0.12 + 0.06 * Math.cos((a0 + a1) / 2),
+      0.046,
+      vary(body, rnd, 0.15),
+    );
+  }
+  s.box(-0.01, 0.12, -0.042, 0.075, 0.126, 0.042, 0xf6f0e6);
+  s.surface(SURFACE.wroughtIron);
+  // Handle and wheels.
+  beam(s, [0.08, 0.11, -0.035], [0.13, 0.19, -0.035], 0.006, 0x2c2a28);
+  beam(s, [0.08, 0.11, 0.035], [0.13, 0.19, 0.035], 0.006, 0x2c2a28);
+  beam(s, [0.13, 0.19, -0.04], [0.13, 0.19, 0.04], 0.008, 0x2c2a28);
+  for (const x of [-0.055, 0.055])
+    for (const z of [-0.05, 0.05]) {
+      // A wheel: a ring of eight short spars and a hub.
+      for (let k = 0; k < 8; k++) {
+        const a0 = (k / 8) * Math.PI * 2;
+        const a1 = ((k + 1) / 8) * Math.PI * 2;
+        beam(
+          s,
+          [x + Math.cos(a0) * 0.03, 0.03 + Math.sin(a0) * 0.03, z],
+          [x + Math.cos(a1) * 0.03, 0.03 + Math.sin(a1) * 0.03, z],
+          0.005,
+          0x2c2a28,
+        );
+      }
+      beam(s, [x, 0.03, z - 0.006], [x, 0.03, z + 0.006], 0.008, 0x2c2a28);
+    }
+  s.surface(SURFACE.plain);
+}
+
+/** A snowman of three rolled balls with coal eyes, a carrot, twig arms, a scarf and sometimes a hat. */
+export function snowman(s: ShapeBuilder, rnd: () => number): void {
+  const snow = palette.snow;
+  s.surface(SURFACE.plain);
+  s.blob(0, 0.075, 0, 0.09, 0.08, 0.09, snow, 1, rnd, 0.08);
+  s.blob(0, 0.19, 0, 0.065, 0.06, 0.065, snow, 1, rnd, 0.06);
+  s.blob(0, 0.28, 0, 0.046, 0.044, 0.046, snow, 1, rnd, 0.05);
+  s.nearOnly(() => {
+    // Facing +z: eyes, a carrot nose, buttons.
+    for (const x of [-0.016, 0.016]) s.blob(x, 0.292, 0.041, 0.006, 0.006, 0.006, 0x2a2624, 0);
+    beam(s, [0, 0.282, 0.04], [0.004, 0.278, 0.08], 0.007, 0xe07a2e);
+    for (const y of [0.17, 0.2, 0.23])
+      s.blob(0, y, 0.062 - Math.abs(y - 0.2) * 0.25, 0.007, 0.007, 0.007, 0x2a2624, 0);
+    // Twig arms.
+    const twig = 0x6b4a30;
+    beam(s, [0.055, 0.2, 0], [0.13, 0.25, 0.01], 0.006, twig);
+    beam(s, [0.11, 0.235, 0.008], [0.13, 0.27, 0.0], 0.004, twig);
+    beam(s, [-0.055, 0.2, 0], [-0.125, 0.235, -0.02], 0.006, twig);
+  });
+  // A scarf, and a hat on some.
+  s.surface(SURFACE.cloth);
+  const scarf = [0xc0463a, 0x3f6f9a, 0xd9a24a, 0x4f7a4e][Math.floor(rnd() * 4)]!;
+  s.cylinder(0, 0, 0.05, 0.048, 0.235, 0.25, scarf, 8);
+  s.box(0.02, 0.17, 0.035, 0.045, 0.245, 0.05, scarf);
+  if (rnd() < 0.6) {
+    s.cylinder(0, 0, 0.045, 0.045, 0.312, 0.318, 0x2a2624, 8);
+    s.cylinder(0, 0, 0.03, 0.03, 0.318, 0.37, 0x2a2624, 8);
+  }
+  s.surface(SURFACE.plain);
+}
+
+/** Footprints pressed in the snow round a ring (radius `r`), a little darker than the snow. */
+export function footprints(s: ShapeBuilder, r: number, count: number, rnd: () => number): void {
+  s.surface(SURFACE.plain);
+  const dent = 0xc6d0da;
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2 + (rnd() - 0.5) * 0.15;
+    const rr = r + (i % 2 === 0 ? -0.025 : 0.025) + (rnd() - 0.5) * 0.04;
+    const x = Math.sin(a) * rr;
+    const z = Math.cos(a) * rr;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    // A small oval, long along the way round.
+    const l = 0.022;
+    const w = 0.011;
+    const p = (u: number, v: number): V3 => [x + ca * u + sa * v, 0.006, z - sa * u + ca * v];
+    s.quad(p(-w, -l), p(w, -l), p(w, l), p(-w, l), dent, [0, 1, 0]);
+  }
+}
+
+/** Petals scattered over a `w` x `d` patch (centered, flat on the ground). */
+export function petals(s: ShapeBuilder, w: number, d: number, count: number, rnd: () => number): void {
+  s.surface(SURFACE.flowers);
+  for (let i = 0; i < count; i++) {
+    const x = (rnd() - 0.5) * w;
+    const z = (rnd() - 0.5) * d;
+    const a = rnd() * Math.PI;
+    const c = Math.cos(a) * 0.012;
+    const sn = Math.sin(a) * 0.012;
+    const hex = i % 3 === 0 ? 0xf6f0e6 : FLOWERS[Math.floor(rnd() * FLOWERS.length)]!;
+    s.tri([x + c, 0.007, z + sn], [x - sn * 0.7, 0.007, z + c * 0.7], [x - c, 0.007, z - sn], hex, [0, 1, 0]);
+  }
+  s.surface(SURFACE.plain);
+}
+
+/** A string of little pastel flags from a to b, for a new baby's house. */
+export function babyBunting(s: ShapeBuilder, a: V3, b: V3, rnd: () => number, sag = 0.05): void {
+  const colors = [0xbcd4e6, 0xf2c4cf, 0xf3e3a6, 0xc9e0bf, 0xf6f0e6];
+  const n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) * 9));
+  const pts: V3[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    pts.push([
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t - 4 * t * (1 - t) * sag,
+      a[2] + (b[2] - a[2]) * t,
+    ]);
+  }
+  s.surface(SURFACE.plain);
+  for (let i = 0; i < n; i++) beam(s, pts[i]!, pts[i + 1]!, 0.003, 0xf4ecdd);
+  s.surface(SURFACE.flags);
+  const off = Math.floor(rnd() * colors.length);
+  for (let i = 0; i < n; i++) {
+    const p = pts[i]!;
+    const q = pts[i + 1]!;
+    const m: V3 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.045, (p[2] + q[2]) / 2];
+    s.tri([p[0], p[1], p[2]], [q[0], q[1], q[2]], m, colors[(off + i) % colors.length]!);
+  }
+  s.surface(SURFACE.plain);
+}
+
+/** A whole cradle or pram, for the gallery and tests. */
+export function doorstepBaby(kind: 'cradle' | 'pram', seed = 3): ShapeBuilder {
+  const s = new ShapeBuilder();
+  (kind === 'cradle' ? cradle : pram)(s, seeded(seed));
+  return s;
+}
