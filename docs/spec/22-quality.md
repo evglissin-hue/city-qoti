@@ -21,6 +21,7 @@ Acceptance criteria for every cycle that touches the area. Reference machines: a
 | Memory | Low and Medium 800 MB per tab; High and Ultra 1.5 GB |
 | Load | interactive in 5 s cold, 2 s warm; initial JS 1.5 MB gzipped |
 | Input | ghost follows the cursor within 1 frame; online command visible within 250 ms |
+| Recorded music [M1] | an era's music files under 20 MB in all, fetched only as pieces play; at most three recorded tracks decoded at once (32 kHz stereo, about 23 MB per 90 s); audio main thread under 1.5 ms an update |
 
 **Why these numbers (V0, 2026-11-01)**: v1's 1.5 M triangles and 300 draws were a guess made before anything was measured, and a village of 130 already draws 0.8 to 1.15 M triangles (`30-roadmap.md`, I2 As built). On integrated graphics fill rate costs more than triangles: post passes, shadow map size, overdraw and the pixel ratio decide the frame long before geometry does. So the frame rate and the GPU frame time on the weaker laptop are the real criteria, triangles are a guide, and detail is spent where the camera is (levels of detail near, impostors far away). Draw calls stay low because each costs main thread time; more detail comes from batching and instancing, never from more calls.
 
