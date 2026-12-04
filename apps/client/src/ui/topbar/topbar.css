@@ -101,19 +101,17 @@ header.topbar > .topbar-middle.strip-row-slot {
   flex: 1 1 auto;
 }
 
-/* P5A: the Ledger's strip spreads across the width. Folk leads, the stores share the middle in even
-   columns, and the zoning bars close the row as one labeled group. */
+/* P5A: the Ledger's strip is one composed group: Folk, the stores in columns of one width (each at
+   most 9.5rem, so a wide screen does not stretch them apart), and the zoning bars under "Wanted",
+   centered in the row. On a laptop the columns shrink to their content and the group fills the row. */
 .ledger-strip {
-  gap: 4px;
+  gap: 4px 1rem;
+  justify-content: center;
 }
 
 .ledger-strip .balance-chips {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
-}
-
-.ledger-strip .demand-bars {
-  margin-left: auto;
 }
 
 /* --- Demand bars --------------------------------------------------------------------------- */
@@ -229,17 +227,9 @@ button.demand-bar:hover {
   align-items: center;
 }
 
-/* P5A: the stores spread in even columns across the room the row has, each bar as wide as its
-   column allows, so a wide screen reads like a ledger page and a laptop still fits. */
-.ledger-strip .balance-chips {
-  justify-content: space-between;
-  padding: 0 10px 0 2px;
-}
-
 .ledger-strip button.balance-chip {
-  flex: 1 1 0;
+  flex: 0 1 9.5rem;
   min-width: max-content;
-  max-width: 10rem;
 }
 
 .ledger-strip .balance-chip .chip-stack {
@@ -450,11 +440,23 @@ button.winter-reserve {
 
 /* R2D: it follows the Ledger's layout, a row of its own: the chips from the left, the festival
    countdown and renown at the right. */
+/* P5A: one composed group, centered, each chip a column of at most 12rem (the Ledger's rule). */
 .hearth-strip {
   flex: 1 1 auto;
-  gap: 6px;
-  justify-content: space-between;
+  gap: 6px 1rem;
+  justify-content: center;
   padding: 0 8px;
+}
+
+.hearth-strip > button.strip-chip,
+.hearth-strip .strip-labeled {
+  flex: 0 1 12rem;
+  min-width: max-content;
+}
+
+.hearth-strip .chip-stack {
+  align-items: flex-start;
+  text-align: left;
 }
 
 /* P5A: the Hearth's chips are a label over a figure, as the Ledger's are. */
@@ -878,5 +880,27 @@ button.menu-item:hover {
 
   header.topbar .speed {
     padding: 3px 5px;
+  }
+}
+
+/* P5A: the dial takes a touch more presence where the bar has the room. */
+@media (min-width: 1440px) {
+  .dial-face {
+    width: 62px;
+    height: 35px;
+  }
+
+  .sky-dial .date-chip {
+    font-size: 1.08rem;
+  }
+
+  .sky-dial .clock-time,
+  .dial-line {
+    font-size: 0.86rem;
+  }
+
+  button.sky-dial-button {
+    gap: 11px;
+    padding: 1px 16px 1px 10px;
   }
 }
