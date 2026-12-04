@@ -3,7 +3,7 @@
 **Iteration**: between P4 and I4, the first of the era music tracks (the Age of Steam set comes with I4, the Bright Age set with I5). **Wave**: serial (master and a wave of executors). **Branch**: `claude/eager-noether-8y4fvs` (this session's branch, standing in for `cycle/m1-old-age-music`).
 **Depends on**: P4 (merged). **Runs alongside**: nothing; I4.0 waits on the owner.
 
-Status: drafted 2026-12-04, waiting on the owner's sign-off. No credits spent yet.
+Status: signed off by the owner on 2026-12-04 (listening: the anchor and the final in-game listen only; evenings as written).
 
 ## Goal
 
@@ -13,7 +13,7 @@ A hamlet or a village sounds like a storybook folk village played by real-soundi
 
 - Music ages with the eras: storybook folk in the Old Age, parlour piano and a brass band in the Age of Steam ("brass band Sundays", `18-eras.md`), jazz and swing in the Bright Age ("radio evenings", "jazz on the bandstand").
 - Tracks are produced with the owner's ElevenLabs account (Starter plan) through the ElevenLabs connector. This month: the lean everyday set, the festival set and the town musicians, one take per track, with re-rolls only for the tracks he flags. The seasons' own tracks and the big moments (a title theme, rank-up and era fanfares) follow after the credits reset on 29 Dec; the Steam set comes with I4.
-- No taste test before sign-off. The owner listens at three gates during generation and once in the game before the PR.
+- No taste test before sign-off. The owner listens twice: to the anchor before the rest is generated, and in the game before the PR. Everything else passes the master's checks by numbers (Gates).
 
 ## What the master's trace found (2026-12-04)
 
@@ -24,7 +24,7 @@ A hamlet or a village sounds like a storybook folk village played by real-soundi
 - **Rank and era.** Rank reaches the music as `MusicContext.rank` (0 hamlet to 4 city, `RANKS`). The valley's era is reserved (`18-eras.md`, Data; `Era` in content types) and lands with I4; until then hamlet and village are the Old Age.
 - **Ambience.** Loops around the camera are mixed by presence, distance and side (`ambience.ts`, `scene.ts`, at most `MAX_VOICES` 8). Taverns, stalls and the trading post count as `market` (`WORK_SOUNDS`) and homes are counted; the market square, village green, well, farm, orchard and windmill exist in content.
 - **Sources rule.** "CC0 or public domain recordings only (decided after I2)" (`17-presentation.md`, Audio; `tools/audio/manifest.json`). The owner amends it for this cycle (Direction 14).
-- **ElevenLabs** (checked 2026-12-04, estimates only, nothing charged). Music v2.5 costs 25 credits a second (a 70 s track is 1,750) and takes an audio reference of up to about 30 s as a style guide. Sound Effects v3 costs 10 a second (a 30 s loop is 300) and can loop. The connector's default is 4 takes. The account has 36,400 of 40,000 credits until 29 Dec. The Starter music terms (9 Oct 2026) allow commercial use except film, TV, radio and Studio Games; an Indie Game (under $500k revenue since its first commercial release) qualifies; individual use only; no attribution; rights follow the plan at the time of generation; downloads are capped at 30 min a month, with no WAV or 192 kbps files. The container's network is unrestricted, so the signed download URLs are reachable.
+- **ElevenLabs** (checked 2026-12-04). The canvas estimates Music v2.5 at 25 credits a second, but the anchor was charged 15 a second (1,200 for 80 s, confirmed on the account), so the table below now uses 15. Music v2.5 takes an audio reference of up to about 30 s as a style guide. Sound Effects v3 costs 10 a second (a 30 s loop is 300) and can loop. The connector's default is 4 takes. The account has 36,400 of 40,000 credits until 29 Dec. The Starter music terms (9 Oct 2026) allow commercial use except film, TV, radio and Studio Games; an Indie Game (under $500k revenue since its first commercial release) qualifies; individual use only; no attribution; rights follow the plan at the time of generation; downloads are capped at 30 min a month, with no WAV or 192 kbps files. The container's network is unrestricted, so the signed download URLs are reachable.
 
 ## Read
 
@@ -50,7 +50,7 @@ Outside these paths: only small, necessary edits (e.g. a field in the `__qoti.au
 3. **Let it finish.** A recorded piece plays to its end when the hour turns; only the festival's start fades it (2.5 s, as today). Gaps stay 20 to 90 s for now and get tuned in the player's chair.
 4. **Its own sound.** A recorded piece follows the music slider, mute and ducking, but skips the music EQ and the room reverb. Loudness is matched offline (a gain in the manifest), so a recorded piece lands within 2 LU of the composed music it replaces, and night sits about 2.5 dB under day as today.
 5. **Key, mode and beat from the manifest.** The player sets `key` and `mode` from the track, so chimes stay in tune, and `band()` from its tempo and first downbeat, so dancers stay on the beat.
-6. **The festival band.** In the Old Age a hamlet gets a small band (whistle, guitar, frame drum) and a village the full village band. The set loads from 16:00 like today's first set. At 22:00 the band plays on to the next phrase end (`cuts`: every 8 bars from the first downbeat, from the analysis), and its ending clip starts on that beat (same key and tempo, generated with the set as its audio reference). The crowd claps on the beat every other phrase, on the crowd bus as today, from the beat grid (the tracks are generated without claps). If the splice sounds wrong in the player's chair, fall back to a 4 s fade from that phrase end.
+6. **The festival band.** In the Old Age a hamlet gets a small band (whistle, guitar, frame drum) and a village the full village band. The set loads from 16:00 like today's first set. At 22:00 the band plays on to the next phrase end (`cuts`: every 8 bars from the first downbeat, from the analysis), and its ending starts on that beat. The ending is the set's own closing bars (`outro`: the downbeat two bars before its final chord, through the ring-out), which share its key and tempo by construction; a separately generated ending clip (with the set as its audio reference) is made only if those do not splice cleanly, since the model does not hold a key it is asked for. The crowd claps on the beat every other phrase, on the crowd bus as today, from the beat grid (the tracks are generated without claps). If the splice sounds wrong in the player's chair, fall back to a 4 s fade from that phrase end.
 7. **Fallbacks.** A recorded piece that has not loaded within 8 s gives way to a composed piece (the file keeps loading for next time). A file that fails never stops the music.
 8. **Memory.** Recorded music is decoded at 32 kHz stereo through an `OfflineAudioContext` (the synth already renders at `RENDER_RATE`), with at most three decoded at once (playing, fading and the festival set loading ahead): about 23 MB per 90 s.
 
@@ -72,29 +72,33 @@ The master generates them through the ElevenLabs connector on one flow, one take
 
 | Id | Time of day, energy | Band | Tempo and key | Length | Credits |
 |---|---|---|---|---|---|
-| `old-morning-bright` | Morning, brighter: market morning | hammered dulcimer, recorder, cittern, frame drum | 6/8, about 100 bpm, G major | 70 s | 1,750 |
-| `old-morning-gentle` | Morning, softer: first light | tin whistle, fingerpicked nylon guitar, harp | 84 bpm, D major | 70 s | 1,750 |
-| `old-afternoon-bright` | Afternoon, brighter: the anchor | fiddle, lute, nylon guitar, plucked double bass, brushed frame drum | 96 bpm, A mixolydian | 80 s | 2,000 |
-| `old-afternoon-gentle` | Afternoon, softer: orchard shade | harp, cello, nylon guitar | 3/4, 84 bpm, F major | 75 s | 1,875 |
-| `old-evening-bright` | Evening, brighter: lanterns lit | fiddle and wooden flute, shuffling guitar, walking plucked bass, brushes | gently swung, 84 bpm, B-flat major | 85 s | 2,125 |
-| `old-evening-gentle` | Evening, softer: hearthside air | recorder, lute, cello drone | 72 bpm, E minor | 85 s | 2,125 |
-| `old-night-bright` | Night, lighter: owl light | harp, soft hammered dulcimer, low drone | 64 bpm, D major | 60 s | 1,500 |
-| `old-night-gentle` | Night, softer: still water | low wooden flute, guitar harmonics, cello drone | 58 bpm, A minor | 60 s | 1,500 |
-| `old-festival-hamlet` | Festival, hamlet | tin whistle, boom-chick guitar, frame drum | jig, 116 bpm, D major | 100 s | 2,500 |
-| `old-festival-village` | Festival, village | fiddle, whistle, dulcimer, guitar, plucked bass, bodhran, tambourine | jig into polka, 116 bpm, G major | 130 s | 3,250 |
-| `old-festival-hamlet-end`, `old-festival-village-end` | Festival endings | as their sets | as their sets | 8 s each | 400 |
-| 6 town loops | tavern, market busker, green recorder, field pipe, windmill whistler, cottage fiddle | Sound Effects v3, looping | | 30 s each | 1,800 |
-| **Total** | | | | about 14 min of music | **22,575** |
+| `old-morning-bright` | Morning, brighter: market morning | hammered dulcimer, recorder, cittern, frame drum | 6/8, about 100 bpm, G major | 70 s | 1,050 |
+| `old-morning-gentle` | Morning, softer: first light | tin whistle, fingerpicked nylon guitar, harp | 84 bpm, D major | 70 s | 1,050 |
+| `old-afternoon-bright` | Afternoon, brighter: the anchor | fiddle, lute, nylon guitar, plucked double bass, brushed frame drum | 96 bpm, A mixolydian (came back in B-flat major) | 80 s | 1,200 (charged) |
+| `old-afternoon-gentle` | Afternoon, softer: orchard shade | harp, cello, nylon guitar | 3/4, 84 bpm, F major | 75 s | 1,125 |
+| `old-evening-bright` | Evening, brighter: lanterns lit | fiddle and wooden flute, shuffling guitar, walking plucked bass, brushes | gently swung, 84 bpm, B-flat major | 85 s | 1,275 |
+| `old-evening-gentle` | Evening, softer: hearthside air | recorder, lute, cello drone | 72 bpm, E minor | 85 s | 1,275 |
+| `old-night-bright` | Night, lighter: owl light | harp, soft hammered dulcimer, low drone | 64 bpm, D major | 60 s | 900 |
+| `old-night-gentle` | Night, softer: still water | low wooden flute, guitar harmonics, cello drone | 58 bpm, A minor | 60 s | 900 |
+| `old-festival-hamlet` | Festival, hamlet | tin whistle, boom-chick guitar, frame drum | jig, 116 bpm, D major | 100 s | 1,500 |
+| `old-festival-village` | Festival, village | fiddle, whistle, dulcimer, guitar, plucked bass, bodhran, tambourine | jig into polka, 116 bpm, G major | 130 s | 1,950 |
+| `old-festival-hamlet-end`, `old-festival-village-end` | Festival endings | as their sets | as their sets | 8 s each | 240, only if needed (Direction 6) |
+| 6 town loops | tavern, market busker, green recorder, field pipe, windmill whistler, cottage fiddle | Sound Effects v3, looping | | 30 s each | 1,800 (estimate) |
+| **Total** | | | | about 14 min of music | **14,265** |
 
-That leaves 13,825 of this month's credits for re-rolls (about seven 75 s pieces). Music downloads come to about 14 min plus re-rolls, under Starter's 30 min a month.
+The account held 36,400 credits before the anchor, so the plan leaves about 22,100 this month for re-rolls (about nineteen 75 s pieces). Music downloads come to about 14 min plus re-rolls, under Starter's 30 min a month.
 
 ### Gates
 
-1. **The anchor** (2,000 credits): `old-afternoon-bright` sets the band's sound. The owner listens; a no gets one re-roll with his notes.
-2. **The everyday set** (12,625): the other seven pieces. Morning, afternoon and evening use the anchor's opening 30 s as their audio reference (trimmed on the canvas or uploaded), so the set sounds like one band; the two night pieces go without it. The master compares the first referenced piece with the anchor before the rest and drops the reference if they come out too alike. The owner flags misses; the master re-rolls them.
-3. **The festival and the town** (7,950): both sets, their endings (each with its set as the reference) and the six loops. Flags and re-rolls as before.
+1. **The anchor** (1,200 credits, charged): `old-afternoon-bright` sets the band's sound. The owner listens; a no gets one re-roll with his notes.
+2. **The everyday set** (7,575): the other seven pieces. Morning, afternoon and evening use the anchor's opening 30 s as their audio reference (trimmed on the canvas or uploaded), so the set sounds like one band; the two night pieces go without it. The master compares the first referenced piece with the anchor before the rest and drops the reference if they come out too alike.
+3. **The festival and the town** (5,490): both sets, the six loops, and the ending clips only if a set's own closing bars do not splice (Direction 6).
 
-Before each gate the master pre-screens every take: tempo drift under 30 ms across the piece, a clear key and mode, no clipping, no long silence, a clean ending, and no vocals.
+After the anchor the owner does not listen until the game is ready. The master checks every take by numbers and re-rolls a take that fails: tempo drift under 30 ms across the piece, the asked-for tempo within 6%, a clear key and mode, the length within 10% of the request, loudness and true peak within what one gain can fix, no clipping, no silence longer than 2 s inside the piece, an ending that settles (no cut-off), and no vocals.
+
+### Generation log
+
+- 2026-12-04, `old-afternoon-bright` (the anchor), one take, 1,200 credits: 80.04 s, 96.0 bpm with the beat grid steady within 22 ms, B-flat major (the final chord is a Bb major chord from Bb1, the bass walks Bb and Eb), -13.8 LUFS, true peak -0.7 dBTP, no clipping, no gap inside, the final chord rings 2.2 s into 1.7 s of silence. All the number gates pass. The model holds the tempo it is asked for but not the key (A mixolydian asked), so keys always come from the analysis (Direction 5).
 
 ## Tasks
 
