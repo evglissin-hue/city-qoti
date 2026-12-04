@@ -15,6 +15,12 @@
 // (`params.thin`, 1 full to 0 bare) drops dabs in a fixed order and leaves the core, which the
 // foliage shader turns to bare twigs in winter. Dab vertices carry a `dab` attribute (1), so the
 // shader can keep their autumn color while the core goes to twigs.
+//
+// P5B (clump foliage): oak and birch crowns are a few separate clumps on the boughs, each a small
+// dark core under leaf cards (`crown.ts`: quads the crown material turns to the camera and cuts to
+// a spray of leaves); pines keep their skirts as shade under hanging needle boughs. The far level is
+// the same tree in fewer, larger clumps inside the near outline. P4E's lobed shell and V2B's dabs
+// remain for the hedgerow's kit-material fallback.
 import { Float32BufferAttribute, type BufferGeometry } from 'three';
 import {
   clumpCoreInto,

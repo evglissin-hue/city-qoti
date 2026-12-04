@@ -3,6 +3,8 @@
 // tree kit gives every crown vertex a normal that leans from its own lump toward the whole crown's
 // center, so the crown takes the light as one soft ball while its outline stays lumpy. Pure
 // geometry helpers: no three, no randomness beyond the seeded streams handed in.
+// P5B: the forest's crowns are clump foliage of leaf cards now (below, `leafCards`); the lobed shell
+// stays for the hedgerow's fallback.
 import { mixHex, type ShapeBuilder, type V3 } from './geometry';
 
 export interface IcoMesh {
