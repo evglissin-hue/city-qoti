@@ -123,7 +123,7 @@ header.topbar > .topbar-middle.strip-row-slot {
   display: flex;
   gap: 2px;
   align-items: flex-end;
-  padding: 3px 6px 3px 8px;
+  padding: 1px 6px 1px 8px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--paper-deep) 45%, transparent);
   border: 1px dashed var(--line);
@@ -545,7 +545,7 @@ button.sky-dial-button {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  padding: 2px 12px 2px 8px;
+  padding: 1px 12px 1px 8px;
   border: 1px solid color-mix(in srgb, var(--ochre-deep) 38%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--paper-light) 70%, transparent);
@@ -561,8 +561,8 @@ button.sky-dial-button:hover {
 }
 
 .dial-face {
-  width: 60px;
-  height: 34px;
+  width: 54px;
+  height: 31px;
   flex: none;
   overflow: visible;
 }
@@ -844,7 +844,7 @@ button.menu-item:hover {
 
 /* The Ledger's second row makes the bar taller; whatever hangs under it moves down by the row. */
 .game-ui:has(> .topbar.strip-row) {
-  --strip-row: calc(54px * var(--ui-scale));
+  --strip-row: calc(56px * var(--ui-scale));
 }
 
 .game-ui:has(> .topbar.strip-row) .side {
