@@ -180,6 +180,8 @@ export const carvedHedgehog: Kit = {
       s.blob(0.03, 0.19, -0.02, 0.006, 0.005, 0.006, palette.white, 0);
     });
     s.surface(SURFACE.plain);
+    // Drawn at figurine size, then grown to read at a garden's distance.
+    s.scale(1.6);
     return s.build();
   },
 };
@@ -670,7 +672,7 @@ export const pumpkinPile: Kit = {
     s.surface(SURFACE.thatch);
     s.rbox(-0.15, 0, -0.09, 0.15, 0.12, 0.09, vary(palette.roofThatch, rnd, 0.2), 0.02);
     s.surface(SURFACE.plain);
-    const oranges = [0xe07b2a, 0xd8692a, 0xe89a3a, 0xf1e6cc, 0x7b9a4a];
+    const oranges = [0xe07b2a, 0xd8692a, 0xe89a3a, 0xe07b2a, 0xf1e6cc, 0x7b9a4a, 0xd8692a];
     const pumpkin = (x: number, y: number, z: number, r: number): void => {
       const c = vary(pick(oranges, rnd), rnd, 0.2);
       s.blob(x, y + r * 0.82, z, r, r * 0.72, r, c, 1, rnd, 0.08);
@@ -704,18 +706,26 @@ export const readingNook: Kit = {
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 527);
     const s = builder(opts);
-    // A cozy reading nook: a high-backed settle under its own little roof, a cushion, a bookcase for
-    // a side wall with the books every color of a library, and one left open on the seat.
+    // An open reading nook under a thatched roof on four posts, readable from any side: a cushioned
+    // settle with a low back, a waist-high bookcase for one end wall with its books facing both ways,
+    // a lamp hung from the ridge, a stack of books by the seat and one left open on the cushion.
     const wood = vary(palette.wood, rnd, 0.3);
     s.surface(SURFACE.woodGrain);
-    s.rbox(-0.22, 0, -0.1, 0.22, 0.13, 0.07, wood, 0.01);
-    s.rbox(-0.22, 0, 0.07, 0.22, 0.52, 0.1, vary(wood, rnd, 0.3), 0.01);
-    s.rbox(-0.25, 0, -0.12, -0.22, 0.52, 0.1, palette.darkWood, 0.008);
-    s.rbox(0.22, 0, -0.12, 0.34, 0.52, 0.1, palette.darkWood, 0.008);
+    for (const x of [-0.27, 0.27])
+      for (const z of [-0.15, 0.15])
+        s.box(x - 0.016, 0, z - 0.016, x + 0.016, 0.52, z + 0.016, palette.darkWood);
+    s.box(-0.22, 0.1, -0.02, 0.12, 0.13, 0.13, wood);
+    for (const x of [-0.22, 0.1]) s.box(x, 0, -0.01, x + 0.02, 0.1, 0.12, palette.darkWood);
+    s.box(-0.22, 0.13, 0.11, 0.12, 0.3, 0.14, vary(wood, rnd, 0.3), 'b');
     s.surface(SURFACE.thatch);
-    s.gable(-0.3, -0.18, 0.39, 0.14, 0.5, 0.64, vary(palette.roofThatch, rnd, 0.25), true);
+    s.gable(-0.33, -0.21, 0.33, 0.21, 0.5, 0.66, vary(palette.roofThatch, rnd, 0.25), true);
     s.surface(SURFACE.cloth);
-    s.rbox(-0.2, 0.13, -0.09, 0.2, 0.16, 0.07, vary(palette.teal, rnd, 0.2), 0.012);
+    s.box(-0.21, 0.13, -0.01, 0.11, 0.16, 0.11, vary(palette.teal, rnd, 0.2), 'b');
+    s.surface(SURFACE.woodGrain);
+    // The bookcase: the nook's +x end, two shelves, open to both sides.
+    s.box(0.17, 0, -0.14, 0.25, 0.02, 0.14, palette.darkWood);
+    s.box(0.17, 0.17, -0.14, 0.25, 0.185, 0.14, palette.darkWood);
+    s.box(0.17, 0.34, -0.14, 0.25, 0.355, 0.14, palette.darkWood);
     s.surface(SURFACE.plain);
     const books = [
       palette.accentRed,
@@ -725,40 +735,47 @@ export const readingNook: Kit = {
       0x6f8a4a,
       palette.plasterRose,
     ];
-    for (const y of [0.04, 0.2, 0.36]) {
-      s.box(0.225, y - 0.01, -0.125, 0.335, y, 0.1, palette.darkWood);
-      s.nearOnly(() => {
-        let z = -0.11;
-        while (z < 0.07) {
-          const t = 0.024 + rnd() * 0.012;
-          s.box(0.24, y, z, 0.33, y + 0.09 + rnd() * 0.03, z + t, pick(books, rnd));
-          z += t + 0.004;
-        }
-      });
+    for (const y of [0.02, 0.185]) {
+      s.levels(
+        () => {
+          let z = -0.13;
+          while (z < 0.11) {
+            const t = 0.03 + rnd() * 0.012;
+            s.box(0.175, y, z, 0.245, y + 0.11 + rnd() * 0.03, z + t, pick(books, rnd));
+            z += t + 0.004;
+          }
+        },
+        () => s.box(0.175, y, -0.13, 0.245, y + 0.13, 0.13, palette.accentRed),
+      );
     }
-    s.surface(SURFACE.leaf);
-    // Ivy over the back, so the nook is a pleasure from behind too.
-    for (const [x, y, r] of [
-      [-0.14, 0.3, 0.07],
-      [-0.04, 0.42, 0.06],
-      [0.1, 0.2, 0.06],
-    ] as const)
-      s.blob(x, y, 0.105, r, r, 0.02, vary(palette.leaf, rnd, 0.3), 0);
-    s.surface(SURFACE.plain);
     s.nearOnly(() => {
+      // The lamp under the ridge, a stack of books by the seat and one open on the cushion.
+      beam(s, [0, 0.64, 0], [0, 0.52, 0], 0.003, palette.ink);
+      s.box(-0.025, 0.46, -0.025, 0.025, 0.52, 0.025, palette.mustard);
+      s.box(-0.03, 0.515, -0.03, 0.03, 0.53, 0.03, palette.darkWood);
+      for (let i = 0; i < 3; i++)
+        s.box(
+          -0.04 - i * 0.004,
+          i * 0.025,
+          -0.13,
+          0.04 + i * 0.004,
+          (i + 1) * 0.025,
+          -0.07,
+          pick(books, rnd),
+        );
       s.quad(
-        [-0.08, 0.162, -0.04],
-        [0, 0.17, -0.04],
-        [0, 0.17, 0.02],
-        [-0.08, 0.162, 0.02],
+        [-0.12, 0.162, 0.02],
+        [-0.04, 0.17, 0.02],
+        [-0.04, 0.17, 0.08],
+        [-0.12, 0.162, 0.08],
         palette.paper,
         [0, 1, 0],
       );
       s.quad(
-        [0, 0.17, -0.04],
-        [0.08, 0.162, -0.04],
-        [0.08, 0.162, 0.02],
-        [0, 0.17, 0.02],
+        [-0.04, 0.17, 0.02],
+        [0.04, 0.162, 0.02],
+        [0.04, 0.162, 0.08],
+        [-0.04, 0.17, 0.08],
         palette.paper,
         [0, 1, 0],
       );

@@ -52,7 +52,7 @@ export const carvedHedgehog: DecorDef = {
   id: 'carved-hedgehog',
   name: 'Carved hedgehog',
   lane: 'hearth',
-  radius: 24,
+  radius: 32,
   onRoad: true,
   tags: ['carving', 'garden-figure'],
   art: { kit: 'carved-hedgehog' },
