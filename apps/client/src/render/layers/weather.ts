@@ -34,6 +34,8 @@ uniform float uSnowfall;
 uniform float uLeaves;
 uniform float uLeafShare;
 uniform float uStorm;
+uniform vec2 uWindDir;
+uniform float uWindGust;
 uniform float uSize;
 uniform float uNear;
 varying vec2 vUv;
@@ -57,7 +59,8 @@ void main() {
   float height = span * 0.42;
   // Fall speed in tiles a second: rain quick, snow drifting, leaves tumbling.
   float speed = vKind == 0.0 ? 9.0 + seed.z * 3.0 : vKind == 1.0 ? 0.55 + seed.z * 0.35 : 0.7 + seed.z * 0.4;
-  vec2 wind = vec2(0.6, 0.25) * (vKind == 0.0 ? 1.0 + uStorm * 2.5 : 1.0 + uStorm);
+  // P5D: the one wind (render/wind.ts): its way and its gustiness.
+  vec2 wind = uWindDir * (0.25 + 0.6 * uWindGust) * (vKind == 0.0 ? 1.0 + uStorm * 2.5 : 1.0 + uStorm);
   float t = uTime;
   float y = height - mod(seed.y * height + t * speed, height);
   vec2 drift = wind * (height - y) / max(speed, 0.1);
@@ -175,11 +178,13 @@ export function weatherLayer(): RenderLayer {
           uTime: env.time,
           uFocus: { value: focus },
           uSpan: { value: 60 },
-          uRain: env.wet,
+          uRain: env.rainfall,
           uSnowfall: env.snowfall,
           uLeaves: { value: 0 },
           uLeafShare: { value: LEAF_SHARE },
           uStorm: env.storm,
+          uWindDir: env.windDir,
+          uWindGust: env.windGust,
           uSize: { value: 1 },
           uNear: { value: 3 },
           uSky: env.sky,
@@ -201,7 +206,7 @@ export function weatherLayer(): RenderLayer {
       const leaves = env.autumn.value * (0.35 + 0.65 * Math.min(1, env.bare.value * 2));
       const snowfall = env.snowfall.value;
       u.uLeaves!.value = env.motion ? leaves : 0;
-      const any = env.motion && (env.wet.value > 0.01 || snowfall > 0.01 || leaves > 0.05);
+      const any = env.motion && (env.rainfall.value > 0.01 || snowfall > 0.01 || leaves > 0.05);
       const n = WEATHER_PARTICLES[env.critters];
       if (mesh.geometry.instanceCount !== n) {
         mesh.geometry.dispose();

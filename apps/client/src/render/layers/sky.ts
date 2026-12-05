@@ -1,7 +1,7 @@
 import { BackSide, Mesh, PerspectiveCamera, ShaderMaterial, SphereGeometry } from 'three';
 import type { Mirror } from '../../state/mirror';
 import { createWorldEnv, NOISE_GLSL, type WorldEnv } from '../env';
-import { HAZE_LIFT, HAZE_SPAN, hazeTermsAt, MOON, moonTermsAt } from '../lighting';
+import { AIR, CLOUD, HAZE_LIFT, HAZE_SPAN, hazeTermsAt, MOON, moonTermsAt } from '../lighting';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -17,6 +17,8 @@ uniform vec3 uSun;
 uniform vec3 uSunDir;
 uniform float uTime;
 uniform float uNight;
+uniform vec4 uAir;
+uniform vec4 uCloud;
 varying vec3 vDir;
 ${NOISE_GLSL}
 void main() {
@@ -26,19 +28,55 @@ void main() {
   // A warm glow around the sun near the horizon.
   float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
   col += uSun * pow(sunAmt, 12.0) * 0.25 * (1.0 - uNight);
+  // P5D: the weather's cover (uAir.w: a few fair-weather puffs on a clear day, a grey lid under rain),
+  // drifting downwind with the cloud shadows (uCloud.xy), the moon, stars on a clear night, the
+  // golden hour's shafts and the rainbow.
+  float cover = uAir.w;
+  vec3 moonDir = normalize(uSunDir);
+  float moonAmt = max(dot(d, moonDir), 0.0);
+  float nightK = smoothstep(0.6, 0.95, uNight);
   if (up > 0.0) {
     // Clouds painted on a plane high above: soft-edged puffs, lit from the sun's side.
-    vec2 p = d.xz / (up + 0.18) * 1.6 + vec2(uTime * 0.004, uTime * 0.002);
+    vec2 p = d.xz / (up + 0.18) * 1.6 + vec2(uTime * 0.004, uTime * 0.002) + uCloud.xy * 9.0;
     float c = qFbm(p * 1.3);
-    float puff = smoothstep(0.55, 0.78, c) * smoothstep(0.0, 0.25, up);
-    float rim = smoothstep(0.55, 0.65, c) - smoothstep(0.65, 0.8, c);
-    vec3 cloud = mix(uSky * 1.06 + vec3(0.05), vec3(1.0, 0.98, 0.95), 0.55) * (1.0 - uNight * 0.75);
-    cloud += uSun * rim * 0.15 * (1.0 - uNight);
+    float lo = mix(0.6, 0.22, cover);
+    float puff = smoothstep(lo, lo + 0.2 + 0.15 * cover, c) * smoothstep(0.0, 0.25, up);
+    float rim = smoothstep(lo, lo + 0.1, c) - smoothstep(lo + 0.1, lo + 0.25, c);
+    vec3 cloud = mix(uSky * 1.06 + vec3(0.05), vec3(1.0, 0.98, 0.95), 0.55 - 0.35 * cover) * (1.0 - uNight * 0.75);
+    cloud *= 1.0 - 0.22 * cover * smoothstep(0.5, 0.9, c);
+    cloud += uSun * rim * 0.15 * (1.0 - uNight) * (1.0 - cover);
+    // The moon silvers the clouds' edges at night.
+    cloud += vec3(0.55, 0.62, 0.75) * rim * nightK * pow(moonAmt, 6.0) * 0.25;
     col = mix(col, cloud, puff * 0.85);
-    // Stars at night, a sparse twinkling few.
+    // The moon: a soft pale disc and its halo, behind the clouds.
+    float disc = smoothstep(0.99955, 0.9998, moonAmt);
+    float halo = pow(moonAmt, 60.0) * 0.12 + pow(moonAmt, 8.0) * 0.04;
+    col += vec3(0.86, 0.9, 1.0) * (disc * 0.85 + halo) * nightK * (1.0 - puff * 0.9);
+    // Stars at night: a sparse twinkling few, more on a clear night, none under a lid.
     vec2 sp = d.xz / (up + 0.05) * 60.0;
-    float star = step(0.9965, qHash(floor(sp))) * (0.6 + 0.4 * sin(uTime * 2.0 + qHash(floor(sp) + 3.0) * 6.28));
-    col += vec3(0.9, 0.92, 1.0) * star * uNight * smoothstep(0.1, 0.4, up) * (1.0 - puff);
+    float rare = mix(0.9935, 0.9985, cover);
+    float star = step(rare, qHash(floor(sp))) * (0.6 + 0.4 * sin(uTime * 2.0 + qHash(floor(sp) + 3.0) * 6.28));
+    star *= 0.55 + 0.45 * qHash(floor(sp) + 7.0);
+    col += vec3(0.9, 0.92, 1.0) * star * uNight * smoothstep(0.1, 0.4, up) * (1.0 - puff) * (1.0 - cover);
+  }
+  // Shafts: soft streaks fanning from the sun through the low sky.
+  if (uAir.y > 0.0) {
+    vec3 s = normalize(uSunDir);
+    vec3 u = normalize(cross(s, vec3(0.0, 1.0, 0.0)) + vec3(0.0, 0.0, 1e-4));
+    vec3 v = cross(u, s);
+    float ang = atan(dot(d, v), dot(d, u));
+    float rays = smoothstep(0.45, 0.72, qNoise(vec2(ang * 9.0, 0.5)) * 0.7 + qNoise(vec2(ang * 23.0, 3.1)) * 0.3);
+    float toward = pow(max(dot(d, s) * 0.5 + 0.5, 0.0), 4.0);
+    col += uSky * vec3(1.0, 0.86, 0.62) * rays * toward * (1.0 - smoothstep(0.0, 0.5, up)) * uAir.y * 0.2;
+  }
+  // The rainbow: 42 degrees round the point opposite the sun, violet inside to red outside.
+  if (uAir.z > 0.0) {
+    float deg = degrees(acos(clamp(dot(d, -normalize(uSunDir)), -1.0, 1.0)));
+    float x = (deg - 40.4) / 2.2;
+    float band = smoothstep(-0.15, 0.3, x) * smoothstep(1.15, 0.7, x);
+    vec3 spec = clamp(abs(fract((1.0 - x) * 0.75 + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+    float inside = (1.0 - smoothstep(32.0, 40.5, deg)) * 0.05;
+    col += (spec * band * 0.1 + vec3(inside)) * uAir.z * uSky * 1.6 * smoothstep(-0.02, 0.06, up);
   }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -92,6 +130,8 @@ export function skyLayer(): RenderLayer {
           uSunDir: env.sunDir,
           uTime: env.staticTime,
           uNight: env.night,
+          uAir: AIR,
+          uCloud: CLOUD,
         },
         vertexShader: /* glsl */ `
           varying vec3 vDir;
@@ -122,7 +162,8 @@ export function skyLayer(): RenderLayer {
         const winter = env.shown.season === 3 ? 1 : 0;
         const t = hazeTermsAt(env.shown.hour, winter, hearths.count);
         env.haze.terms.value.set(HAZE_LIFT, 0, HAZE_SPAN, 0);
-        env.haze.adds.value.set(t.river, t.chimney, 0, 0);
+        // P5D: the river's dawn mist is the air's low mist now (lighting.ts AIR_FOG), at every zoom.
+        env.haze.adds.value.set(0, t.chimney, 0, 0);
         env.haze.town.value.set(hearths.x, hearths.z, hearths.radius, 0);
         // P3C: the moon's muting follows the light step's night (lighting.ts, MOON).
         const moon = moonTermsAt(env.night.value);

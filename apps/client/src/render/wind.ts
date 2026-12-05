@@ -2,15 +2,23 @@
 // Grass, crops, bushes and crowns bend with it and its gusts travel across them together, so a gust
 // is seen rolling over the meadow and on into the trees. A material binds `windUniforms(env)`, pastes
 // `WIND_GLSL` among its declarations and calls `qGust(xz, t)` with the world point (tiles) and its
-// own clock (`env.staticTime`, which holds still at rest): 0 in a lull, 1 at a gust's crest, the
-// way it blows in `uWindDir`. P5D owns the feel (the gusts' size, speed and how gusty a storm is) and
-// may change the bodies here; the names and signatures stay. `gustAt` is the same sum on the CPU.
+// own clock (`env.staticTime`, which holds still at rest).
+//
+// P5D's feel: a gust is a soft band some ten tiles deep, a gust front about forty tiles apart from
+// the next, rolling downwind at five tiles a second, and patchy across the wind (a front sixty tiles
+// wide, then a quieter stretch), so the eye follows one band over the meadow and into the woods
+// rather than the whole valley breathing in step. `qGust` is 0 in a lull and on a still day, and
+// rises to `uWindGust` on a crest (1 in a gale): a material bends by it on top of its own small
+// flutter (scaled by `uWindGust` too, so a still morning is still). `windAt` is how the weather and
+// the hour set the env's wind; `gustAt` is the same sum as `qGust` on the CPU.
+import { hash2 } from './coords';
 import type { WorldEnv } from './env';
 
-/** Gusts' wave numbers along and across the wind (per tile) and their speed downwind (per second). */
-export const GUST_ALONG = 0.21;
-export const GUST_ACROSS = 0.07;
-export const GUST_SPEED = 1.6;
+/** Gusts' wave number along the wind (per tile: fronts 37 tiles apart) and across it (patches). */
+export const GUST_ALONG = 0.17;
+export const GUST_ACROSS = 0.055;
+/** The fronts' phase speed (per second): GUST_SPEED / GUST_ALONG = 5 tiles a second downwind. */
+export const GUST_SPEED = 0.85;
 
 /** The uniforms `WIND_GLSL` reads, bound to the env (assign them into a shader's uniforms). */
 export function windUniforms(env: WorldEnv): {
@@ -23,24 +31,61 @@ export function windUniforms(env: WorldEnv): {
 export const WIND_GLSL = /* glsl */ `
 uniform vec2 uWindDir;
 uniform float uWindGust;
-// The gust at a world point (tiles) and time (s): 0 in a lull, 1 at a gust's crest (render/wind.ts).
+// The gust at a world point (tiles) and time (s): 0 in a lull (and on a still day), up to uWindGust
+// on a crest, rolling the way uWindDir blows (render/wind.ts).
 float qGust(vec2 xz, float t) {
   float along = dot(xz, uWindDir);
   float across = dot(xz, vec2(-uWindDir.y, uWindDir.x));
-  float wave = 0.5 + 0.5 * sin(along * ${GUST_ALONG.toFixed(3)} - t * ${GUST_SPEED.toFixed(3)} + sin(across * ${GUST_ACROSS.toFixed(3)} + t * 0.13) * 1.7);
-  float patchy = 0.5 + 0.5 * sin(across * 0.05 + along * 0.02 + t * 0.31);
-  return mix(0.5, wave * (0.35 + 0.65 * patchy), uWindGust);
+  float warp = sin(across * 0.045 + t * 0.11) * 2.2 + sin(across * 0.13 - t * 0.07) * 0.6;
+  float s = 0.5 + 0.5 * sin(along * ${GUST_ALONG.toFixed(3)} - t * ${GUST_SPEED.toFixed(3)} + warp);
+  float band = smoothstep(0.45, 1.0, s);
+  float patchy = smoothstep(0.15, 0.85, 0.5 + 0.5 * sin(across * ${GUST_ACROSS.toFixed(3)} + along * 0.017 + t * 0.19));
+  return band * (0.25 + 0.75 * patchy) * uWindGust;
 }
 `;
+
+function smooth(a: number, b: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
 
 /** `qGust` on the CPU (for a flag, a windsock or a test), with the env's wind. */
 export function gustAt(x: number, z: number, t: number, dir: { x: number; y: number }, gust: number): number {
   const along = x * dir.x + z * dir.y;
   const across = -x * dir.y + z * dir.x;
-  const wave =
-    0.5 +
-    0.5 * Math.sin(along * GUST_ALONG - t * GUST_SPEED + Math.sin(across * GUST_ACROSS + t * 0.13) * 1.7);
-  const patchy = 0.5 + 0.5 * Math.sin(across * 0.05 + along * 0.02 + t * 0.31);
-  const g = wave * (0.35 + 0.65 * patchy);
-  return 0.5 + (g - 0.5) * gust;
+  const warp = Math.sin(across * 0.045 + t * 0.11) * 2.2 + Math.sin(across * 0.13 - t * 0.07) * 0.6;
+  const s = 0.5 + 0.5 * Math.sin(along * GUST_ALONG - t * GUST_SPEED + warp);
+  const band = smooth(0.45, 1, s);
+  const patchy = smooth(0.15, 0.85, 0.5 + 0.5 * Math.sin(across * GUST_ACROSS + along * 0.017 + t * 0.19));
+  return band * (0.25 + 0.75 * patchy) * gust;
+}
+
+/** What `windAt` reads of the weather's look (render/seasons.ts `WeatherLook`). */
+export interface WindWeather {
+  storm: number;
+  rain: number;
+  fog: number;
+  overcast: number;
+}
+
+/**
+ * The day's wind for the weather's look, the absolute day and the hour (pure, the same on both
+ * laptops): how gusty (0 still to 1 a gale) and the way it blows (radians, xz; 0 is +x). A breeze
+ * most days, a little more or less by the day; still on a clear dawn and in fog, rising through the
+ * morning and settling in the evening; brisk under rain clouds and a gale in a storm. The way it
+ * blows is the valley's westerly, swung up to forty degrees either way by the day.
+ */
+export function windAt(w: WindWeather, day: number, hour: number): { gust: number; angle: number } {
+  const h = ((hour % 24) + 24) % 24;
+  const breeze = 0.42 + 0.22 * hash2(day, 17, 5);
+  // The hours: still before dawn, rising from 7 to 10, easing after 19.
+  const daily = 0.3 + 0.7 * smooth(6.5, 10, h) * (1 - 0.45 * smooth(18.5, 22, h));
+  // A clear dawn is the stillest; clouds keep some air moving at any hour.
+  const calm = daily + (1 - daily) * Math.min(1, w.overcast * 1.2);
+  let gust = breeze * calm;
+  gust += (0.72 - gust) * Math.min(1, w.rain) * 0.6;
+  gust += (1 - gust) * Math.min(1, w.storm);
+  gust *= 1 - 0.75 * Math.min(1, w.fog) * (1 - w.storm);
+  const angle = 0.66 + (hash2(day, 29, 11) - 0.5) * 1.4;
+  return { gust: Math.min(1, Math.max(0, gust)), angle };
 }
