@@ -609,3 +609,168 @@ details.more > summary:focus-visible {
     transition: none;
   }
 }
+
+/* --- P5A: words back on the cards ------------------------------------------------------------
+   The rule: a glyph, two or three words, then the number or bar. Labels sit in one column so the
+   bars and figures of a card's rows line up; a long label takes the room it needs and the shape
+   wraps under it. */
+
+.glyph-row.labeled {
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+
+.glyph-row .row-label,
+.needs-row .row-label,
+.spark-line-row .row-label {
+  flex: 0 0 auto;
+  min-width: 6.4rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink-soft);
+}
+
+.glyph-row.labeled .row-body {
+  min-width: 9rem;
+}
+
+.row-note,
+.count-unit {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.count .count-unit {
+  font-weight: 500;
+}
+
+.needs-row.labeled {
+  flex-wrap: wrap;
+}
+
+.needs-row.labeled .row-label {
+  flex-basis: 100%;
+  margin-left: 26px;
+}
+
+.good-chip .good-name {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.flow-goods {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.flow-row.store-goods {
+  margin-left: 26px;
+}
+
+/* The thread names its ends above its stops. */
+.thread-strip {
+  flex-wrap: wrap;
+}
+
+.thread-ends {
+  flex: 1 1 calc(100% - 64px);
+  min-width: 0;
+  font-size: 0.86rem;
+  color: var(--ink);
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.thread-strip .thread-chips {
+  flex: 1 1 auto;
+  margin-left: 26px;
+}
+
+/* Buttons with a word beside the glyph, where the card has room. */
+button.glyph-button.worded {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  padding: 0 10px 0 8px;
+}
+
+.button-word {
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.glyph-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.meta-word {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.bond-chip .hearts {
+  display: inline-flex;
+}
+
+.profit-word {
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+.spark-line-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+ul.want-lines {
+  display: grid;
+  gap: 3px;
+  list-style: none;
+  margin: 5px 0;
+  padding: 0;
+}
+
+ul.want-lines li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.86rem;
+  line-height: 1.25;
+}
+
+ul.want-lines .glyph {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: 1px;
+  color: var(--ochre-deep);
+}
+
+.peek-kind {
+  display: block;
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.spark-line-row {
+  margin-left: 26px;
+}
+
+.stop-chip .stop-kind {
+  color: var(--ink);
+}
+
+.stop-chip .stop-time {
+  color: var(--ink-soft);
+}

@@ -1,8 +1,11 @@
 import { BuildingSeasonLines } from './seasonParts';
 import { content } from '@qoti/content';
 import {
+  calendar,
   LEVEL_UP_DAYS,
+  PENNIES_PER_COIN,
   storageOf,
+  WORK_HOURS,
   type BuildingDetail,
   type BuildingView,
   type ResidentDetail,
@@ -14,8 +17,7 @@ import { buildingName, capital, coins, placeName, seatLabel } from '../format';
 import { rejectText } from '../messages';
 import { CONSTRUCTION_STAGES, statusWords, TIER_WORD } from '../hamlet';
 import { doingLine, homesBeside, kindWord } from './buildingWords';
-import { zoneInk } from '../village';
-import { Price } from './villageParts';
+import { priceText, zoneInk } from '../village';
 import { homeProgressLine, nextLevelLine } from './levelWords';
 import { keeperFamily, keeperLine, PinButton, businessName, statusIsTrouble, handsText } from './Businesses';
 import { Glyph } from '../icons';
@@ -61,7 +63,7 @@ export function buildingStatus(
         : statusWords(rt.status ?? 0);
   const sentence =
     biz && !site
-      ? biz.status
+      ? restReason(biz.status, rt, calendar(m.tick.value).hour)
       : status.length
         ? status.join('. ') + '.'
         : site
@@ -192,11 +194,16 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
               </li>
             ))}
           </ol>
-          <GlyphRow glyph="building" tip="Progress" testid="construction-progress">
+          <GlyphRow
+            glyph="building"
+            label="Built so far"
+            tip={`${CONSTRUCTION_STAGES[rt.construction.stage] ?? 'Going up'}: ${Math.round(rt.construction.progress * 100)}% done`}
+            testid="construction-progress"
+          >
             <MiniBar value={rt.construction.progress} tone="ochre" />
             <Count n={Math.round(rt.construction.progress * 100)} />%
           </GlyphRow>
-          <GlyphRow glyph="stores" tip="Materials">
+          <GlyphRow glyph="stores" label="Materials" tip="Delivered so far, of what the site needs">
             <Materials needs={rt.construction.needs} delivered={rt.construction.delivered} />
           </GlyphRow>
         </div>
@@ -217,29 +224,33 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
           {detail?.method && (
             <GlyphRow
               glyph="clock"
-              tip={`${detail.method.name}: a cycle every ${detail.method.hours} ${detail.method.hours === 1 ? 'hour' : 'hours'}`}
+              label="This batch"
+              tip={`${detail.method.name}: a batch every ${detail.method.hours} ${detail.method.hours === 1 ? 'hour' : 'hours'} of work`}
             >
               <MiniBar value={rt.progress} tone="sage" testid="production-progress" />
+              <span class="row-note" data-testid="batch-left">
+                {batchLeft(rt.progress, detail.method.hours, read?.tone === 'ok')}
+              </span>
             </GlyphRow>
           )}
           {(rt.input.length > 0 || rt.output.length > 0) && (
-            <div class="flow-row" data-testid="flow-row">
-              {rt.input.length > 0 && (
-                <Tip text="In" focusable>
-                  <GoodTally items={rt.input} />
-                </Tip>
-              )}
-              {rt.input.length > 0 && rt.output.length > 0 && <Glyph id="arrow" class="flow-arrow" />}
-              {rt.output.length > 0 && (
-                <Tip text="Out" focusable>
-                  <GoodTally items={rt.output} />
-                </Tip>
-              )}
-            </div>
+            <GlyphRow
+              glyph="cart"
+              label="On hand"
+              tip="Supplies in, and what is made and waiting to go"
+              testid="flow-row"
+            >
+              <span class="flow-goods">
+                {rt.input.length > 0 && <GoodTally items={rt.input} named />}
+                {rt.input.length > 0 && rt.output.length > 0 && <Glyph id="arrow" class="flow-arrow" />}
+                {rt.output.length > 0 && <GoodTally items={rt.output} named />}
+              </span>
+            </GlyphRow>
           )}
           {!!def?.storage && (
             <GlyphRow
               glyph="stores"
+              label="In store"
               tip={`Stores ${stored} of ${room}.${stored === 0 ? ' Empty shelves.' : ''}`}
               testid="store-row"
             >
@@ -248,29 +259,34 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
             </GlyphRow>
           )}
           {!!def?.storage && stored > 0 && (
-            <div class="flow-row">
-              <GoodTally items={rt.store} />
+            <div class="flow-row store-goods">
+              <GoodTally items={[...rt.store].sort((a, b) => b[1] - a[1])} named />
             </div>
           )}
           {detail?.served && (
             <GlyphRow
               glyph="coverage"
+              label="Serves"
               tip={`Serves ${detail.served.residents} of ${detail.served.capacity} residents nearby.`}
             >
               <MiniBar value={detail.served.residents / Math.max(1, detail.served.capacity)} tone="sage" />
-              <Count n={detail.served.residents} of={detail.served.capacity} />
+              <Count n={detail.served.residents} of={detail.served.capacity} unit="folk" />
             </GlyphRow>
           )}
           {rt.condition < 100 && (
-            <GlyphRow glyph="wrench" tip={`Condition ${Math.round(rt.condition)}%`}>
+            <GlyphRow glyph="wrench" label="Condition" tip={`Condition ${Math.round(rt.condition)}%`}>
               <MiniBar value={rt.condition / 100} tone={rt.condition < 70 ? 'warn' : 'sage'} />
               <Count n={Math.round(rt.condition)} />%
             </GlyphRow>
           )}
           {climbing && (
-            <GlyphRow glyph="up" tip={levelTip} testid="level-row">
+            <GlyphRow glyph="up" label={`To level ${(level ?? 0) + 1}`} tip={levelTip} testid="level-row">
               <MiniBar value={levelBar} tone="ochre" />
-              <Count n={climb ? climb.days : biz!.levelDays} of={climb ? climb.upDays : LEVEL_UP_DAYS} />
+              <Count
+                n={climb ? climb.days : biz!.levelDays}
+                of={climb ? climb.upDays : LEVEL_UP_DAYS}
+                unit="days"
+              />
             </GlyphRow>
           )}
         </>
@@ -286,6 +302,7 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
             glyph="pause"
             label={rt.paused ? 'Paused (workers stay home)' : 'Pause work here'}
             testid="pause"
+            word={rt.paused ? 'Paused' : 'Pause'}
             pressed={rt.paused}
             onClick={() => session.submit({ t: 'build.setPaused', id: b.id, paused: !rt.paused })}
           />
@@ -295,6 +312,7 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
             glyph="fast"
             label="Rush this one (porters and builders come here first)"
             testid="priority"
+            word="Rush"
             pressed={rt.construction.priority}
             onClick={() =>
               session.submit({ t: 'build.setPriority', id: b.id, priority: !rt.construction!.priority })
@@ -305,6 +323,7 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
         <GlyphButton
           glyph="customize"
           label="Customize"
+          word="Style"
           testid="customize-open"
           onClick={() => {
             session.ui.customize.value = b.id;
@@ -388,6 +407,42 @@ function BusinessLines({ session, id }: { session: Session; id: number }) {
   );
 }
 
+/** What is left of a batch, in game time: "about 20 min to go", "about 3 hours to go", or on hold. */
+export function batchLeft(progress: number, hours: number, working: boolean): string {
+  if (!working) return progress > 0 ? 'on hold' : 'not started';
+  const left = Math.max(0, 1 - progress) * hours;
+  if (left < 1) {
+    const min = Math.max(10, Math.round((left * 60) / 10) * 10);
+    return min >= 60 ? 'about an hour to go' : `about ${min} min to go`;
+  }
+  const h = Math.round(left);
+  return h === 1 ? 'about an hour to go' : `about ${h} hours to go`;
+}
+
+/**
+ * P5A: a signed sum as the cards say money: whole coins ("+69", "\u221218"), one decimal only under
+ * ten ("+4.5"). The exact figure is the tooltip's.
+ */
+export function wholeCoins(pennies: number): string {
+  const v = Math.abs(pennies) / PENNIES_PER_COIN;
+  const text = v < 10 ? String(Math.round(v * 10) / 10) : String(Math.round(v));
+  return `${pennies < 0 && text !== '0' ? '\u2212' : '+'}${text}`;
+}
+
+/** The exact figure, for the tooltip: "+69.31 coins". */
+function exactCoins(pennies: number): string {
+  return `${pennies < 0 ? '\u2212' : '+'}${priceText(Math.abs(pennies))} coins`;
+}
+
+function WholeCoins({ pennies }: { pennies: number }) {
+  return (
+    <span class={`price ${pennies >= 0 ? 'plus' : 'minus'}`} title={exactCoins(pennies)}>
+      <Glyph id="coin" />
+      {wholeCoins(pennies)}
+    </span>
+  );
+}
+
 function sum(pairs: [string, number][]): number {
   return pairs.reduce((n, [, q]) => n + q, 0);
 }
@@ -395,6 +450,21 @@ function sum(pairs: [string, number][]): number {
 export function signTitle(b: BuildingView): string | null {
   const sign = b.custom?.sign;
   return typeof sign === 'string' && sign.trim() ? sign.trim() : null;
+}
+
+/**
+ * P5A: a bare "Resting" says why when the card can tell: the hands are home for the night, or out
+ * about the town by day. Anything else is left as the sim said it.
+ */
+export function restReason(
+  status: string,
+  rt: { jobs: number; workers: number; present: number },
+  hour: number,
+): string {
+  if (status.trim().replace(/\.$/, '') !== 'Resting') return status;
+  if (rt.jobs <= 0 || rt.workers <= 0 || rt.present > 0) return status;
+  const [open, shut] = WORK_HOURS;
+  return hour >= open && hour < shut ? 'Hands out on errands' : 'Shut for the night';
 }
 
 /** Nothing is wrong. What the building does is its own line (`doingLine`), so this only says how it is. */
@@ -416,7 +486,7 @@ function Materials({ needs, delivered }: { needs: [string, number][]; delivered:
     items.push([g, got]);
     room.set(g, got + left);
   }
-  return <GoodTally items={items} of={room} />;
+  return <GoodTally items={items} of={room} named />;
 }
 
 function findHousehold(session: Session, b: BuildingView) {
@@ -500,6 +570,7 @@ function VillageDetail({
       {(tier || household) && (
         <GlyphRow
           glyph="home"
+          label={tier ? `${capital(tierWord)} home` : 'Home'}
           testid="building-tier"
           tip={[
             tier ? `A ${tierWord} home.` : '',
@@ -548,12 +619,13 @@ function VillageDetail({
       {detail.upgrade && (
         <GlyphRow
           glyph="up"
+          label={`Becoming a ${buildingName(detail.upgrade.to).toLowerCase()}`}
           testid="building-upgrade"
           tip={`Becoming a ${buildingName(detail.upgrade.to).toLowerCase()}. ${
             detail.upgrade.waiting.length ? '' : 'Everything has arrived; the builders are on it.'
           }`}
         >
-          <GoodTally items={detail.upgrade.waiting} />
+          <GoodTally items={detail.upgrade.waiting} named />
         </GlyphRow>
       )}
       {ledger && detail.profit && (
@@ -561,7 +633,9 @@ function VillageDetail({
           class={`profit-card ${detail.profit.perDay >= 0 ? 'gain' : 'loss'}`}
           data-testid="building-profit"
         >
-          <Tip text={`${detail.profit.perDay >= 0 ? 'Earns its keep' : 'Runs at a loss'}, a work day`}>
+          <Tip
+            text={`${detail.profit.perDay >= 0 ? 'Earns its keep' : 'Runs at a loss'}: ${exactCoins(detail.profit.perDay)} a work day`}
+          >
             <button
               type="button"
               class="profit-row"
@@ -569,9 +643,11 @@ function VillageDetail({
               onClick={() => setOpenProfit(!openProfit)}
             >
               <Glyph id={detail.profit.perDay >= 0 ? 'up' : 'down'} />
+              <span class="profit-word">{detail.profit.perDay >= 0 ? 'Earns' : 'Loses'}</span>
               <b class={detail.profit.perDay >= 0 ? 'plus' : 'minus'}>
-                <Price pennies={detail.profit.perDay} signed />
+                <WholeCoins pennies={detail.profit.perDay} />
               </b>
+              <span class="profit-word">a work day</span>
             </button>
           </Tip>
           {openProfit && (
@@ -580,7 +656,7 @@ function VillageDetail({
                 <p key={l.label}>
                   <span>{l.label}</span>
                   <span class={l.pennies >= 0 ? 'plus' : 'minus'}>
-                    <Price pennies={l.pennies} signed />
+                    <WholeCoins pennies={l.pennies} />
                   </span>
                 </p>
               ))}

@@ -9,6 +9,18 @@ import { capital, formatTime } from '../format';
 import { Glyph } from '../icons';
 import { GlyphRow, MiniBar, Tip } from './parts';
 
+/** P5A: a stop's kind in a word, on its chip. */
+const STOP_WORD: Record<RoundStopKind, string> = {
+  sit: 'sit',
+  eat: 'a bite',
+  view: 'the view',
+  play: 'play',
+  meet: 'meet',
+  walk: 'stroll',
+  shop: 'shop',
+  visit: 'visit',
+};
+
 const PURPOSE: Record<RoundStopKind, string> = {
   sit: 'to sit a while',
   eat: 'for a bite',
@@ -107,7 +119,11 @@ export function Day({ session, detail }: { session: Session; detail: ResidentDet
   const earlier = !!detail.roundEarlier;
   return (
     <div class="day" data-testid="resident-day">
-      <GlyphRow glyph="lantern" tip={earlier ? 'Their last evening' : 'Their evening'}>
+      <GlyphRow
+        glyph="lantern"
+        label={earlier ? 'Last evening' : 'This evening'}
+        tip={earlier ? 'Their last evening' : 'Their evening'}
+      >
         {round.length === 0 ? (
           ev && (
             <span class="day-stayed" data-testid="day-stayed">
@@ -123,7 +139,8 @@ export function Day({ session, detail }: { session: Session; detail: ResidentDet
                 text={`${capital(s.name)} ${PURPOSE[s.kind] ?? ''}. ${stopWords(s.flags, s.arrived, earlier)}`}
               >
                 <span class="stop-chip">
-                  <Glyph id={STOP_GLYPH[s.kind] ?? 'hearth'} />
+                  <Glyph id={STOP_GLYPH[s.kind] ?? 'lantern'} />
+                  <span class="stop-kind">{STOP_WORD[s.kind] ?? 'out'}</span>
                   <span class="stop-time">
                     {s.arrived >= 0 ? formatTime(s.arrived) : earlier ? '' : 'later'}
                   </span>
@@ -149,11 +166,12 @@ export function Day({ session, detail }: { session: Session; detail: ResidentDet
       {ev && (
         <GlyphRow
           glyph="chart"
+          label="Evenings out"
           testid="day-words"
           tip={`Evenings: ${needWords(ev.need)}. Last evening: ${scoreWords(ev.score)}.`}
         >
+          <span class="row-note">{needWords(ev.need)}</span>
           <MiniBar value={ev.need / 100} tone="ochre" />
-          <MiniBar value={ev.score / 100} tone="sage" />
         </GlyphRow>
       )}
     </div>
@@ -162,7 +180,7 @@ export function Day({ session, detail }: { session: Session; detail: ResidentDet
 
 /** A stop's glyph by what it is for. */
 const STOP_GLYPH: Record<RoundStopKind, string> = {
-  sit: 'hearth',
+  sit: 'people',
   eat: 'good:bread',
   view: 'flowers',
   play: 'play',

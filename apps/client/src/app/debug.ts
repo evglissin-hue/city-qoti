@@ -47,6 +47,7 @@ import { startLampSequence, type LampSequence, type LampSequenceOptions } from '
 import { layerTriangles, runPerf, type PerfOptions } from './perf';
 import type { Session } from './session';
 import { lamplitHour, lampOverride } from '../ui/cards';
+import { pinnedSkyHour } from '../ui/topbar/Clock';
 
 /** P4B: the UiState signal behind each post card, for `setUi`. */
 const CARD_SIGNAL: Record<string, string> = {
@@ -288,6 +289,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       s()?.renderer?.setDebugHour(hour);
       // R1C: the paper follows the debug hour too, so shots by lamplight match the light.
       lampOverride.value = hour === null ? null : lamplitHour(hour);
+      pinnedSkyHour.value = hour;
     },
     /** R1C: the session's UI signals (cards, panels), for e2e. */
     ui: () => s()?.ui ?? null,

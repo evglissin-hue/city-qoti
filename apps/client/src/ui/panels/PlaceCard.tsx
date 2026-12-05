@@ -267,6 +267,7 @@ function PlaceSupplies({ session, p }: { session: Session; p: PlaceView }) {
       {total > 0 && (
         <GlyphRow
           glyph="lantern"
+          label="Supplied"
           class="supply-row"
           tip={
             <span data-testid="place-supplies">
@@ -445,26 +446,28 @@ export function PlaceCard({
 
       <GlyphRow
         glyph="people"
+        label={when}
         testid="place-visitors"
         tip={`${when}: ${
           visitors === 0 ? 'Nobody came' : `${visitors} ${visitors === 1 ? 'visitor' : 'visitors'}`
         }${p.present > 0 ? `, ${p.present} here now` : ''}. ${seatsWords(p)}.`}
       >
         <MiniBar value={visitors / Math.max(1, p.seats + p.standing)} tone="ochre" />
-        <Count n={visitors} of={p.seats} />
+        <Count n={visitors} unit="came" />
+        <span class="row-note">{p.seats === 1 ? '1 seat' : `${p.seats} seats`}</span>
         {p.present > 0 && (
           <span class="meta-chip">
             <i class="presence in" />
-            {p.present}
+            {p.present} here
           </span>
         )}
       </GlyphRow>
 
       <div class="chip-row" data-testid="place-facts">
-        <Tip text={coverWords(p)} focusable>
+        <Tip text={`${coverWords(p)}. ${capital(seatsWords(p))}.`} focusable>
           <span class="meta-chip">
             <Glyph id={p.sheltered ? 'home' : p.warm ? 'warmth' : 'summer'} />
-            {p.warm ? 'Warm' : p.sheltered ? 'Roof' : 'Open'}
+            {coverWords(p)}
           </span>
         </Tip>
         {!porch && (
@@ -482,7 +485,9 @@ export function PlaceCard({
           >
             <span class="meta-chip">
               <Glyph id="market" />
-              {outlets.length}
+              {outlets.length === 0
+                ? 'No stall'
+                : `${outlets.length} ${outlets.length === 1 ? 'stall' : 'stalls'}`}
             </span>
           </Tip>
         )}
@@ -490,7 +495,7 @@ export function PlaceCard({
           <Tip text={<span data-testid="place-took">{took}</span>} focusable>
             <span class="meta-chip">
               <Glyph id="coin" />
-              {last(p.sold, 0)}
+              {last(p.sold, 0)} sold
             </span>
           </Tip>
         )}
@@ -500,6 +505,7 @@ export function PlaceCard({
 
       <GlyphRow
         glyph="charm"
+        label="Its draw"
         tip={
           <>
             Its draw: <span data-testid="place-draw-sum">{sum}</span>
@@ -513,7 +519,10 @@ export function PlaceCard({
       {p.visitors.length >= 2 && (
         <div class="visitors-row" data-testid="place-spark">
           <Tip text={`Visitors, the last ${p.visitors.length} evenings`} focusable>
-            <Sparkline values={p.visitors} width={96} />
+            <span class="spark-line-row">
+              <span class="row-label">Lately</span>
+              <Sparkline values={p.visitors} width={96} />
+            </span>
           </Tip>
         </div>
       )}
@@ -521,14 +530,11 @@ export function PlaceCard({
       <PlaceSupplies session={session} p={p} />
 
       {p.wants.length > 0 && (
-        <ul class="wants glyph-chips" data-testid="place-wants">
+        <ul class="wants want-lines" data-testid="place-wants">
           {p.wants.map((w) => (
             <li key={w}>
-              <Tip text={`${capital(w)}.`} focusable>
-                <span class="meta-chip gap-chip">
-                  <Glyph id={wantGlyph(w)} />
-                </span>
-              </Tip>
+              <Glyph id={wantGlyph(w)} />
+              <span>{capital(w)}.</span>
             </li>
           ))}
         </ul>

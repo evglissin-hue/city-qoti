@@ -11,6 +11,7 @@ import { MOOD_WORD } from './hamlet';
 import { placeName } from './format';
 import { Portrait } from './Portrait';
 import { buildingStatus, signTitle } from './panels/BuildingInspector';
+import { kindWord } from './panels/buildingWords';
 import { chipWords, kindGlyph } from './panels/cardWords';
 import { Count, GlyphRow, HandFigs, MiniBar, Pips, StatusChip } from './panels/parts';
 import { clearPeek, peek } from './peekState';
@@ -75,6 +76,7 @@ function BuildingPeek({ session, id }: { session: Session; id: number }) {
   const biz = m.businesses.get(id);
   const site = b.stage === 'construction' && rt?.construction;
   const level = biz?.trade ? biz.level : undefined;
+  const kind = site ? null : kindWord(def, b.trade);
   const stored = rt ? rt.store.reduce((n, [, q]) => n + q, 0) : 0;
   const room = storageOf(b);
   return (
@@ -85,26 +87,27 @@ function BuildingPeek({ session, id }: { session: Session; id: number }) {
         {level !== undefined && <Pips on={level} max={3} />}
       </div>
       {read && <StatusChip tone={read.tone} text={read.text} />}
+      {!site && kind && <span class="peek-kind">{kind}</span>}
       {site && rt?.construction && (
-        <GlyphRow glyph="building">
+        <GlyphRow glyph="building" label="Built so far">
           <MiniBar value={rt.construction.progress} tone="ochre" />
           <Count n={Math.round(rt.construction.progress * 100)} />%
         </GlyphRow>
       )}
       {!site && rt && rt.jobs > 0 && (
-        <GlyphRow glyph="people">
+        <GlyphRow glyph="people" label="Workers">
           <HandFigs jobs={rt.jobs} filled={rt.workers} present={rt.present} workers={[]} />
           <Count n={rt.workers} of={rt.jobs} />
         </GlyphRow>
       )}
       {!site && rt && !!def?.storage && (
-        <GlyphRow glyph="stores">
+        <GlyphRow glyph="stores" label="In store">
           <MiniBar value={stored / Math.max(1, room)} tone="river" />
           <Count n={stored} of={room} />
         </GlyphRow>
       )}
       {!site && rt && !def?.storage && rt.jobs > 0 && rt.progress > 0 && (
-        <GlyphRow glyph="clock">
+        <GlyphRow glyph="clock" label="This batch">
           <MiniBar value={rt.progress} tone="sage" />
         </GlyphRow>
       )}
