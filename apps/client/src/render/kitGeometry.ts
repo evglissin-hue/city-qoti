@@ -10,6 +10,7 @@ import {
   upgradeScaffold,
   type KitBuildOptions,
   WALL_KITS,
+  weatherGeometry,
 } from '@qoti/art';
 import { content } from '@qoti/content';
 import { drawDef } from './defs';
@@ -162,6 +163,22 @@ function waterSpan(b: BuildingView): number {
   return n;
 }
 
+/**
+ * P5F: how weathered a home is (0 crisp, 1 settled, 2 old; render/homes.ts `homeAges`). The buildings
+ * layer hands in a reader from the shared Mirror; the params carry it (and the turn, which decides
+ * which slope faces north), so an ageing home rebuilds once as it crosses a step.
+ */
+let ageAt: ((b: BuildingView) => number) | null = null;
+
+export function setAgeReader(read: ((b: BuildingView) => number) | null): void {
+  ageAt = read;
+}
+
+/** P5F: a building's weathering, 0 when it has none or no reader is set. */
+export function homeAge(b: BuildingView): number {
+  return ageAt ? ageAt(b) : 0;
+}
+
 /** C5E: wall damage as the kits draw it, from hit points left in percent (0 whole to 3 down). */
 export function damageLevel(hp: number | undefined): number {
   if (hp === undefined || hp >= 85) return 0;
@@ -206,6 +223,12 @@ export function buildingParams(b: BuildingView): Record<string, number | string 
       if (dmg) p.dmg = dmg;
     }
     if (rt.open === false) p.open = false;
+  }
+  // P5F: an older home weathers (moss on its north slope, grime at its foot, ivy when old).
+  const aged = b.stage === 'built' && def?.category === 'home' ? homeAge(b) : 0;
+  if (aged > 0) {
+    p.aged = aged;
+    p.agedRot = b.rot;
   }
   if (rt?.method) {
     // What a grown craft or farm is making, by its method's first output.
@@ -291,6 +314,12 @@ export function buildingVariantGeometry(b: BuildingView, lod: 'high' | 'low' = '
     const fitted = fitModules(g, opts);
     g.dispose();
     g = fitted;
+  }
+  // P5F: weathering, on the vertex colors of the home as built; world north (-z) in kit space.
+  const aged = opts.params?.aged;
+  if (typeof aged === 'number' && aged > 0) {
+    const a = (b.rot * Math.PI) / 2;
+    weatherGeometry(g, aged, [-Math.sin(a), -Math.cos(a)], variantSeed(b));
   }
   if (!b.rt?.upgrading) return g;
   // C4E: a home upgrade under way: scaffolding round the house as it stands.

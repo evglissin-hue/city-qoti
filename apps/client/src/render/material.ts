@@ -26,6 +26,7 @@ import type { WorldEnv } from './env';
 import type { Era } from '@qoti/content';
 import { kitLamp, lampQuality } from './lightMap';
 import { lampEra, WINDOW_HASH_GLSL } from './lighting';
+import { patchHomes } from './homes';
 import { patchWallAo } from './wallAo';
 
 /**
@@ -174,7 +175,7 @@ function patchNightGlow(
         'qWorld = modelMatrix * qWorld;',
         lit,
         // R3X: glow 5 marks a level pennant: no light, only a faint lift of its own color at night.
-        'vCloth = glow > 4.5 ? 1.0 : 0.0;',
+        'vCloth = glow > 4.5 && glow < 5.5 ? 1.0 : 0.0;',
         // R3F: a lamp the lamplighter lit (glow 3) flickers as a flame and is marked negative.
         lamp
           ? 'vFlame = glow > 1.5 && glow < 4.5 ? qFlicker(qWorld.xz) * (glow > 2.5 ? -1.0 : 1.0) : 0.0;'
@@ -274,6 +275,8 @@ export function createWorldMaterial(env: WorldEnv): MeshLambertMaterial {
       candleMask(env),
     );
     patchWallAo(shader, env);
+    // P5F: shutters and washing by the hour (render/homes.ts).
+    patchHomes(shader, env);
   };
   material.customProgramCacheKey = () => 'qoti-lean-kit-world';
   material.userData.kitHooks = { season: 'spring', snow: 0, sway: 1 } satisfies KitMaterialHooks;

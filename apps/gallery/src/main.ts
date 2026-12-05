@@ -73,7 +73,10 @@ material.onBeforeCompile = (shader) => {
   shader.uniforms.uNight = nightUniform;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = min(glow, 1.0);');
+    .replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvGlow = glow > 4.5 ? 0.0 : min(glow, 1.0);\nif (glow > 6.5 && glow < 7.95) transformed = vec3(0.0);',
+    );
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vGlow;')
     .replace(

@@ -1,4 +1,17 @@
 export { mixHex, seeded, ShapeBuilder, vary, type V3 } from './geometry';
+export {
+  decodeHomeGlow,
+  GLOW_SHUTTER_OPEN,
+  GLOW_SHUTTER_SEAM,
+  GLOW_SHUTTER_SHUT,
+  GLOW_WASHING,
+  seamGlow,
+  shutterGlow,
+  spotHash,
+  washingGlow,
+  WASHING_LINE_MAX,
+} from './homeCodes';
+export { GRIME, GRIME_HEIGHT, MOSS, weatherAmounts, weatherGeometry } from './weathering';
 export { brushDabs, type DabBlob, type DabOptions } from './dabs';
 export { CARD_SURFACE, cardOfSurface, cardSurface, LEAF_MASK_GLSL } from './leafCard';
 export {
@@ -32,6 +45,7 @@ export {
   paramsFor,
   resolveDressing,
   rulesFor,
+  solidAt,
   subjectKey,
   validateDressingRules,
   type Clearance,

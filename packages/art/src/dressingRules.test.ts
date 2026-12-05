@@ -64,11 +64,22 @@ describe('the shipped dressing table (V3A)', () => {
     expect(winter).toBeGreaterThan(summer);
   });
 
-  it('hangs washing once there is cloth, and a pram after a birth', () => {
-    expect(count(cottage(), 'home-washing')).toBe(0);
-    expect(
-      count(cottage({ tier: 'craftsfolk', stats: { members: 3, firewood: 3, cloth: 1 } }), 'home-washing'),
-    ).toBe(1);
+  it('hangs washing at most homes (small things where there are children), and a pram after a birth', () => {
+    // P5F: every household washes; the material hangs it out by the hour and the weather.
+    let plain = 0;
+    let small = 0;
+    for (let id = 1; id <= 100; id++) {
+      plain += count(cottage({ id }), 'home-washing');
+      small += count(cottage({ id }), 'home-washing-small');
+    }
+    expect(plain).toBeGreaterThan(55);
+    expect(plain).toBeLessThan(95);
+    expect(small).toBe(0);
+    const kids = cottage({ stats: { members: 4, firewood: 4, children: 2 } });
+    for (let id = 1; id <= 40; id++) expect(count({ ...kids, id }, 'home-washing')).toBe(0);
+    let kidsLines = 0;
+    for (let id = 1; id <= 40; id++) kidsLines += count({ ...kids, id }, 'home-washing-small');
+    expect(kidsLines).toBeGreaterThan(25);
     expect(count(cottage(), 'home-pram')).toBe(0);
     expect(count(cottage({ stats: { members: 3, firewood: 3, births: 1 } }), 'home-pram')).toBe(1);
   });

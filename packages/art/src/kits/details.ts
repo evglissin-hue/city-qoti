@@ -11,6 +11,7 @@ import { faceBox, facePoint, faceQuad, noteOpening, outwardOf, type Face } from 
 import { picket, wattle } from './props';
 import { roofPart, type RoofMaterial } from './roofs';
 import { FLOWERS } from './style';
+import { spotHash, washingGlow } from '../homeCodes';
 import { SURFACE } from '../surface';
 
 export const IVY = 0x47703a;
@@ -664,6 +665,9 @@ export function washingLine(
   const dz = b[1] - a[1];
   const n = 3 + Math.floor(rnd() * 2);
   const colors = [palette.white, 0x7fa7c4, palette.plasterRose, palette.mustard, 0x8fa37a];
+  // P5F: the washing is out on its days, in fine weather and by day (the client's render/homes.ts).
+  const glow = s.glowNow;
+  s.glow(washingGlow(Math.floor(spotHash(a[0], a[1], b[0] + b[1]) * 10), 0.43));
   for (let i = 0; i < n; i++) {
     const t0 = 0.12 + (i / n) * 0.78;
     const t1 = t0 + 0.12;
@@ -673,6 +677,7 @@ export function washingLine(
     const c = colors[Math.floor(rnd() * colors.length)]!;
     panel(s, p0, p1, [p1[0], p1[1] - hang, p1[2]], [p0[0], p0[1] - hang, p0[2]], c, vary(c, rnd, 1.4));
   }
+  s.glow(glow);
 }
 
 /** Vegetable rows in a bed: soil ridges with cabbages, leeks and carrot tops. */

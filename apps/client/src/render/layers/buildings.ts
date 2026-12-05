@@ -12,6 +12,7 @@ import {
 } from 'three';
 import type { Mirror } from '../../state/mirror';
 import { KeyedBatch } from '../batch';
+import { homeAges } from '../homes';
 import {
   buildingKey,
   buildingKitOptions,
@@ -19,6 +20,7 @@ import {
   buildingVariantGeometry,
   isSeasonal,
   setDrawSeason,
+  setAgeReader,
   setRowReader,
   setWallReader,
   setWaterReader,
@@ -413,6 +415,7 @@ export function buildingsLayer(): RenderLayer {
   // batch under negative ids (lot ids and building ids share the sim's counter, so they never meet, and
   // the negative id keeps even a synthetic lot out of a building's way).
   let rows = new Map<number, Record<string, string | number | boolean>>();
+  let ages = new Map<number, number>();
   let gardenSides = new Map<number, GardenSides>();
   const gardens = new Map<number, ScreenLot>();
   let lotSig = '';
@@ -472,6 +475,8 @@ export function buildingsLayer(): RenderLayer {
     // V3B: every row param and garden comes from lotsFor, once per rebuild.
     const screen = lotsFor(ctx.mirror);
     rows = rowParams(ctx.mirror, screen);
+    // P5F: how weathered each home is, from the shared Mirror (render/homes.ts).
+    ages = homeAges(ctx.mirror.buildings.values(), (def) => drawDef(def)?.category === 'home');
     gardenSides = gardenParams(ctx.mirror, screen);
     lotSig = lotSignature(ctx.mirror);
     // V1X: the sim reports building changes that leave the picture as it was (a resident moving
@@ -562,6 +567,7 @@ export function buildingsLayer(): RenderLayer {
       setDrawSeason(c.mirror.clock.value.season);
       setSoilReader((x, z) => c.mirror.fertility(x, z));
       setRowReader((b) => rows.get(b.id) ?? {});
+      setAgeReader((b) => ages.get(b.id) ?? 0);
       setWallReader((b) => wallNeighbors(c.mirror, b));
       setWaterReader((x, z) => !!c.mirror.water(x, z));
       batch = new KeyedBatch(c.scene, c.material);
