@@ -199,7 +199,8 @@ export function petsLayer(): PetsLayer {
     const tick = mirror.tick.value;
     const hour = ctx.env ? ctx.env.shown.hour : hourOfTick(tick);
     camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
-    const far = (ctx.env?.detailDistance ?? 80) * 1.2;
+    // Dogs are small: drawn out to 30 tiles (or the detail distance, if nearer), legs and tail nearer still.
+    const far = Math.min(30, (ctx.env?.detailDistance ?? 80) * 1.2);
     counts.out = 0;
     let busy = false;
     for (const d of dogs) {
