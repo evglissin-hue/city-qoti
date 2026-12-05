@@ -16,3 +16,5 @@ Shots: the same cameras, `docs/build/screenshots/p5g-after-*.jpg` and `p5g-befor
 Numbers (`apps/client/e2e/p5g-perf.mjs`, headless, draws and triangles only), Medium with a moment on at 16 tiles: wedding 157 draws and 0.71 M triangles (props 2,118, petals one draw); baby 148 and 1.04 M; supper 154 and 0.89 M (props 2,018); snow 151 and 1.03 M (862). Low at the opening camera: 124 draws, 0.67 M triangles, of which the moments layer is 518 (the fixture's real newborn's bunting); the total moves between runs with the live village (0.58 M last run). At rest the view settles to still.
 
 Edits outside my paths since round two: `render/poses.ts` (`wearTint`), `render/layers/agents.ts` (the tint, and the hat and scarf swap).
+
+Checks for round three: typecheck, lint, 4,559 unit tests and the build pass; end to end `c5e-seasons.spec.ts` and `village.spec.ts` pass (5 of 5) with the agents layer's changes.
