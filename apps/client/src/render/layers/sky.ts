@@ -28,7 +28,7 @@ void main() {
   // A warm glow around the sun near the horizon.
   float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
   col += uSun * pow(sunAmt, 12.0) * 0.25 * (1.0 - uNight);
-  // P5D: the weather's cover (uAir.w: a few fair-weather puffs on a clear day, a grey lid under rain),
+  // P5D: the weather's cover (uAir.w: a few fair-weather puffs on a clear day, a gray lid under rain),
   // drifting downwind with the cloud shadows (uCloud.xy), the moon, stars on a clear night, the
   // golden hour's shafts and the rainbow.
   float cover = uAir.w;

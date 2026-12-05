@@ -113,7 +113,7 @@ export function cloudShadeAt(overcast: number, night: number): { strength: numbe
   };
 }
 
-/** Clouds in the sky (0 a few fair-weather puffs, 1 a grey lid), from the overcast. */
+/** Clouds in the sky (0 a few fair-weather puffs, 1 a gray lid), from the overcast. */
 export function skyCoverAt(overcast: number): number {
   return Math.min(1, overcast * 1.15);
 }
