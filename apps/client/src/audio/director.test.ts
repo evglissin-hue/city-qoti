@@ -3,6 +3,7 @@ import { chordInfo, compose } from './composer';
 import {
   FESTIVAL_GAP_SECONDS,
   GAP_SECONDS,
+  SEASON_WEIGHT,
   STYLES,
   phaseOf,
   startDirector,
@@ -425,6 +426,24 @@ describe('recorded pieces (M1)', () => {
       expect(n.bright).toBeGreaterThan(1200);
       expect(n.gentle).toBeGreaterThan(0);
     }
+  });
+
+  it("favors the season's own piece, about SEASON_WEIGHT times an everyday one, only in its season", () => {
+    const count = (season: number) => {
+      const n = new Map<string, number>();
+      const rand = seededRand(4321);
+      for (let i = 0; i < 4000; i++) {
+        const d = startDirector(0);
+        const id = stepDirector(d, 10, 14, season, rand, len, wctx(0), FIXTURES)!.track!.id;
+        n.set(id, (n.get(id) ?? 0) + 1);
+      }
+      return n;
+    };
+    const winter = count(3);
+    const ratio = winter.get('winter-afternoon')! / winter.get('afternoon-gentle')!;
+    expect(ratio).toBeGreaterThan(SEASON_WEIGHT * 0.8);
+    expect(ratio).toBeLessThan(SEASON_WEIGHT * 1.25);
+    for (const season of [0, 1, 2]) expect(count(season).has('winter-afternoon')).toBe(false);
   });
 
   it('picks the same sequence on both seats with one seed', () => {

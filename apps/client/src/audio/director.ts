@@ -483,6 +483,9 @@ export interface PieceChoice {
   track?: Track;
 }
 
+/** M1: a piece written for the season counts this many times an everyday piece in the draw. */
+export const SEASON_WEIGHT = 2;
+
 /** Weight of a recorded piece by energy: clear days favor the bright, wet and gray days the gentle. */
 function energyWeight(t: Track, weather: string | undefined): number {
   const wet = weather === 'rain' || weather === 'storm' || weather === 'fog' || weather === 'snow';
@@ -493,8 +496,8 @@ function energyWeight(t: Track, weather: string | undefined): number {
 /**
  * M1: an everyday recorded piece for the hour, if the library holds one for the rank's era. Candidates
  * are the era's pieces of this time of day and season; the last two played are left out (never down
- * to nothing); one draw from `rand` picks among the rest, weighted by the weather. No candidate, no
- * draw.
+ * to nothing); one draw from `rand` picks among the rest, weighted by the weather, with the season's
+ * own pieces counting SEASON_WEIGHT times. No candidate, no draw.
  */
 export function chooseRecordedPiece(
   tracks: readonly Track[],
@@ -522,7 +525,9 @@ export function chooseRecordedPiece(
       break;
     }
   }
-  const weights = pool.map((t) => energyWeight(t, ctx.weather));
+  const weights = pool.map(
+    (t) => energyWeight(t, ctx.weather) * (t.season === undefined ? 1 : SEASON_WEIGHT),
+  );
   let r = rand() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < pool.length; i++) {
     r -= weights[i]!;

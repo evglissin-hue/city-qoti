@@ -186,6 +186,218 @@
       }
     },
     {
+      "id": "old-spring-morning",
+      "kind": "piece",
+      "era": "old",
+      "phase": "morning",
+      "season": 0,
+      "energy": "bright",
+      "meter": 2,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "WMdsB9zfirpuVBYWv54a",
+        "generation": "WFYwhGpL6zrWIeaTj74B",
+        "prompt": "Bright storybook folk for a spring morning in the village: a tin whistle and a fiddle playing a bouncy tune in 2/4 over strummed cittern and a light frame drum, 104 bpm, in A major. Fresh and sunny, like the first warm day after winter, with a playful lift in the middle. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 70,
+        "asked": { "bpm": 104, "key": "A", "mode": "major" },
+        "reference": "old-afternoon-bright",
+        "plan": "Starter",
+        "date": "2026-12-05",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "b3c06b19d9e80884bcc4fbbc95b529a3c7c430604b59ddd479b1bb2840be77e3",
+        "bytes": 1938706
+      },
+      "overrides": {
+        "key": "D",
+        "mode": "major",
+        "note": "the final chord is D major and every scale reading agrees (major leads by 0.028); the bass walks D, G, A and F#, so it rests on D in 24% of bars, a hair under the gate"
+      }
+    },
+    {
+      "id": "old-winter-night",
+      "kind": "piece",
+      "era": "old",
+      "phase": "night",
+      "season": 3,
+      "energy": "gentle",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "NDb1uiHQeglrsbcIjxlN",
+        "generation": "lpU4yHXWNX3HqndeYG14",
+        "prompt": "A hushed winter-night lullaby: a muted fiddle playing a slow, tender melody over soft harp and a faint cello drone, 60 bpm, in B minor. Still and peaceful, like snow settling on a sleeping village. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 60,
+        "asked": { "bpm": 60, "key": "B", "mode": "minor" },
+        "plan": "Starter",
+        "date": "2026-12-05",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "52d89669c489d58e9aa9ab3b4daa9fcaecea1303fb4dd30f075bb96190aeb261",
+        "bytes": 1458322
+      },
+      "overrides": {
+        "key": "B",
+        "mode": "minor",
+        "note": "a drone on F# and B under a tune on B, C#, E and F#, so the lowest note of the final chord is the drone's F# and the modes tie; B minor, as asked, puts the chimes' triad on the drone"
+      }
+    },
+    {
+      "id": "old-spring-afternoon",
+      "kind": "piece",
+      "era": "old",
+      "phase": "afternoon",
+      "season": 0,
+      "energy": "gentle",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "cKMOHPa424dwHMC74GFL",
+        "generation": "zscLnKFPmw7Wfdt5u82g",
+        "prompt": "Gentle storybook folk for a spring afternoon among the blossoms: hammered dulcimer and harp sharing a sweet, songlike melody over soft nylon guitar, 80 bpm, in C major. Light and tender, unhurried from start to finish. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 70,
+        "asked": { "bpm": 80, "key": "C", "mode": "major" },
+        "reference": "old-afternoon-bright",
+        "plan": "Starter",
+        "date": "2026-12-05",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "12ebe295317f3abfaec673f0a92c9c5c33b164285783efbfc2e6bf2a3732711f",
+        "bytes": 1938706
+      }
+    },
+    {
+      "id": "old-summer-afternoon",
+      "kind": "piece",
+      "era": "old",
+      "phase": "afternoon",
+      "season": 1,
+      "energy": "bright",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "oDsh86MD4CBQDOR7EhKE",
+        "generation": "vDMAHLQQcsK8y3dEGZNV",
+        "prompt": "Sunny storybook folk for a long summer afternoon: mandolin and wooden flute playing a bright, rolling tune over strummed guitar, plucked double bass and a light tambourine, 108 bpm, in E major. Warm and carefree, like a picnic by the river, with a call and response in the middle. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 70,
+        "asked": { "bpm": 108, "key": "E", "mode": "major" },
+        "reference": "old-afternoon-bright",
+        "plan": "Starter",
+        "date": "2026-12-05",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "0d9a5b5fe69eb4e70b12e2c69f7ecd94f42c58ea28627121eb8dfd463be571cd",
+        "bytes": 1938706
+      }
+    },
+    {
+      "id": "old-summer-evening",
+      "kind": "piece",
+      "era": "old",
+      "phase": "evening",
+      "season": 1,
+      "energy": "gentle",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "dK2JqrH8j5LCz69trGkt",
+        "generation": "03lRRxqXun88tN23H9PO",
+        "prompt": "A warm, slow folk air for a summer evening as the light lingers: a fiddle playing a sweet, singing melody over fingerpicked guitar and harp, with a soft cello underneath, 72 bpm, in G major. Golden and content, never sleepy. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 70,
+        "asked": { "bpm": 72, "key": "G", "mode": "major" },
+        "reference": "old-afternoon-bright",
+        "plan": "Starter",
+        "date": "2026-12-05",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "88d769098f9cdba654fb05954fcad25334fbbba83ac8de32e1fd8116dddf0971",
+        "bytes": 1938706
+      },
+      "overrides": {
+        "key": "G",
+        "mode": "major",
+        "note": "the final chord is an open fifth on G with the low G 23 dB under the D above it, so its loudest low partial reads as D; the bass alternates G and C throughout and the piece weighs G major (G 0.37, D 0.30, C 0.14)"
+      }
+    },
+    {
+      "id": "old-autumn-afternoon",
+      "kind": "piece",
+      "era": "old",
+      "phase": "afternoon",
+      "season": 2,
+      "energy": "gentle",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "tS8UkZvQKfOGS3UhrTp8",
+        "generation": "MjFHF7khtprCBH0hF9Lt",
+        "prompt": "Mellow storybook folk for an autumn afternoon as the leaves turn: fingerpicked nylon guitar and a low wooden flute in a wistful, gently swaying tune, with a soft cello, 70 bpm, in D minor. Warm and a little nostalgic, never sad. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 70,
+        "asked": { "bpm": 70, "key": "D", "mode": "minor" },
+        "reference": "old-afternoon-bright",
+        "plan": "Starter",
+        "date": "2026-12-05",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "e4843ee13a8319f98cd8480b6f9a15e3811ec0b162a25abf2d22f1497ca0f05c",
+        "bytes": 1938706
+      },
+      "overrides": {
+        "key": "D",
+        "mode": "major",
+        "note": "the tune never plays a seventh (no C or C#), so major and mixolydian tie on the one note that tells them apart; with F# and B it is D major, not the D minor asked, and the chimes fit either way"
+      }
+    },
+    {
+      "id": "old-autumn-evening",
+      "kind": "piece",
+      "era": "old",
+      "phase": "evening",
+      "season": 2,
+      "energy": "bright",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "c4zSt6h3R44gqQXimKii",
+        "generation": "OwzXmsQW3GRg1oACYLYw",
+        "prompt": "A hearty harvest-supper folk tune for an autumn evening: fiddle and hammered dulcimer playing a sturdy, foot-tapping melody over strummed lute, plucked double bass and a frame drum, 88 bpm, in C major. Cozy and sociable, like a full table by the fire. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 70,
+        "asked": { "bpm": 88, "key": "C", "mode": "major" },
+        "reference": "old-afternoon-bright",
+        "plan": "Starter",
+        "date": "2026-12-05",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "2d00a5ac0861cf56e5faa9a7d761fa3f0455254a858595357968e4d48134ddf9",
+        "bytes": 1938706
+      }
+    },
+    {
+      "id": "old-winter-morning",
+      "kind": "piece",
+      "era": "old",
+      "phase": "morning",
+      "season": 3,
+      "energy": "bright",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "IQCFEzrqfwrmxyXmczqW",
+        "generation": "S39FdQCwQqkBc3TcVThi",
+        "prompt": "Crisp storybook folk for a frosty winter morning: hammered dulcimer and tin whistle playing a sparkling tune over fingerpicked guitar and harp, with a light frame drum, 92 bpm, in D major. Cheerful and cozy, like breath in cold air and smoke rising from chimneys. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 70,
+        "asked": { "bpm": 92, "key": "D", "mode": "major" },
+        "reference": "old-afternoon-bright",
+        "plan": "Starter",
+        "date": "2026-12-05",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "76658f70b7e419c24145871503c04d9e19289517c6fb0a51cf641dac146584b7",
+        "bytes": 1938706
+      }
+    },
+    {
       "id": "old-festival-hamlet",
       "kind": "festival",
       "era": "old",

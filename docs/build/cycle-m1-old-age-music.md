@@ -12,7 +12,7 @@ A hamlet or a village sounds like a storybook folk village played by real-soundi
 ## The owner's direction (2026-12-04)
 
 - Music ages with the eras: storybook folk in the Old Age, parlour piano and a brass band in the Age of Steam ("brass band Sundays", `18-eras.md`), jazz and swing in the Bright Age ("radio evenings", "jazz on the bandstand").
-- Tracks are produced with the owner's ElevenLabs account (Starter plan) through the ElevenLabs connector. This month: the lean everyday set, the festival set and the town musicians, one take per track, with re-rolls only for the tracks he flags. The seasons' own tracks and the big moments (a title theme, rank-up and era fanfares) follow after the credits reset on 29 Dec; the Steam set comes with I4.
+- Tracks are produced with the owner's ElevenLabs account (Starter plan) through the ElevenLabs connector. This month: the lean everyday set, the festival set and the town musicians, one take per track, with re-rolls only for the tracks the owner flags. With the credits left over (2026-12-05), the owner added the seasons' own pieces and recorded versions of the 24 untuned sounds (the 14 ambience beds and the 10 cues that do not follow the key), the sounds last in the cycle. The big moments (a title theme, rank-up and era fanfares) follow after the credits reset on 29 Dec; the Steam set comes with I4.
 - No taste test before sign-off. The owner listens twice: to the anchor before the rest is generated, and in the game before the PR. Everything else passes the master's checks by numbers (Gates).
 
 ## What the master's trace found (2026-12-04)
@@ -46,7 +46,7 @@ Outside these paths: only small, necessary edits (e.g. a field in the `__qoti.au
 ### The soundtrack
 
 1. **Era first.** `eraOf(rank)`: hamlet and village are `old`, town and market town `steam`, city `bright` (the valley's own era replaces it when I4 lands it). The director looks for recorded pieces for the era, the time of day and the season; a piece with no season serves every season. With none it plays today's composed style, so Town and later ranks are unchanged until the Steam set.
-2. **Two per time of day, never twice running.** Each era and time of day has a brighter and a softer piece. The pick is seeded like today's (both seats pick alike) and skips the last two played. Rain, fog, snow and storms favor the softer piece and clear days the brighter one, by weight, so both still play.
+2. **Two per time of day, never twice running.** Each era and time of day has a brighter and a softer piece. The pick is seeded like today's (both seats pick alike) and skips the last two played. Rain, fog, snow and storms favor the softer piece and clear days the brighter one, by weight, so both still play. A piece written for the season counts twice an everyday piece in the draw (`SEASON_WEIGHT`), so it comes up about twice as often as each everyday piece in its season and never outside it.
 3. **Let it finish.** A recorded piece plays to its end when the hour turns; only the festival's start fades it (2.5 s, as today). Gaps stay 20 to 90 s for now and get tuned in the player's chair.
 4. **Its own sound.** A recorded piece follows the music slider, mute and ducking, but skips the music EQ and the room reverb. Loudness is matched offline (a gain in the manifest), so a recorded piece lands within 2 LU of the composed music it replaces, and night sits about 2.5 dB under day as today.
 5. **Key, mode and beat from the manifest.** The player sets `key` and `mode` from the track, so chimes stay in tune, and `band()` from its tempo and first downbeat, so dancers stay on the beat.
@@ -88,9 +88,35 @@ The master generates them through the ElevenLabs connector on one flow, one take
 
 The account held 36,400 credits before the anchor, so the plan leaves about 22,100 this month for re-rolls (about nineteen 75 s pieces). Music downloads come to about 14 min plus re-rolls, under Starter's 30 min a month.
 
+### The seasons' own pieces (added 2026-12-05)
+
+Each season gets two pieces, at the times of day it changes most. Seven use the anchor as their audio reference; the winter night goes without it, like the everyday night pieces. A piece with a season joins the draw for its time of day in that season only (Direction 2).
+
+| Id | Season, time of day, energy | Band | Tempo and key (asked) | Length | Credits |
+|---|---|---|---|---|---|
+| `old-spring-morning` | Spring morning, brighter | tin whistle, fiddle, strummed cittern, frame drum | 2/4, 104 bpm, A major | 70 s | 1,050 |
+| `old-spring-afternoon` | Spring afternoon, softer | hammered dulcimer, harp, nylon guitar | 80 bpm, C major | 70 s | 1,050 |
+| `old-summer-afternoon` | Summer afternoon, brighter | mandolin, wooden flute, strummed guitar, plucked bass, tambourine | 108 bpm, E major | 70 s | 1,050 |
+| `old-summer-evening` | Summer evening, softer | fiddle, fingerpicked guitar, harp, cello | 72 bpm, G major | 70 s | 1,050 |
+| `old-autumn-afternoon` | Autumn afternoon, softer | nylon guitar, low wooden flute, cello | 70 bpm, D minor | 70 s | 1,050 |
+| `old-autumn-evening` | Autumn evening, brighter | fiddle, hammered dulcimer, lute, plucked bass, frame drum | 88 bpm, C major | 70 s | 1,050 |
+| `old-winter-morning` | Winter morning, brighter | hammered dulcimer, tin whistle, guitar, harp, frame drum | 92 bpm, D major | 70 s | 1,050 |
+| `old-winter-night` | Winter night, softer | muted fiddle, harp, cello drone | 60 bpm, B minor | 60 s | 900 |
+| **Total** | | | | about 10 min | **8,250** |
+
+### The recorded sounds (added 2026-12-05, task E5)
+
+Some synthesized sounds do not convince (the crickets above all), so the 24 that do not follow the music's key get recorded versions from Sound Effects v3: the 14 ambience beds and the 10 untuned cues. The 9 tuned cues (`TUNED_CUES`: the chimes for placing, building, letters and the like) stay synthesized, since they play in the music's key and mode. A recording stands in for its synth sound at the synth's loudness, and the synth stays as the fallback. The master writes the prompts the way the fields loop taught: the source first and close ("someone doing X", "something making Y"), the setting as a light touch, and no wind or distance words except in the wind bed.
+
+| Id | Stands in for | Kind | Length | Credits (estimate) |
+|---|---|---|---|---|
+| `old-bed-anvil`, `old-bed-birds`, `old-bed-crickets`, `old-bed-crowd`, `old-bed-frogs`, `old-bed-hammer`, `old-bed-hearth`, `old-bed-murmur`, `old-bed-night-air`, `old-bed-owl`, `old-bed-rain`, `old-bed-river`, `old-bed-saw`, `old-bed-wind` | the ambience loop of the same name (`AMBIENCE_IDS`) | bed: a loop, loop on | 30 s each | 1,400 |
+| `old-shot-bell`, `old-shot-howl`, `old-shot-festival-cheer`, `old-shot-firework-launch`, `old-shot-firework-thump`, `old-shot-firework-crackle`, `old-shot-raid-horn`, `old-shot-skates`, `old-shot-thunder`, `old-shot-coins` | the cue of the same name (`SoundCueId`) | shot: one-off, loop off | 1 to 6 s | about 100 |
+| **Total** | | | | **about 1,500** |
+
 ### Gates
 
-1. **The anchor** (1,200 credits, charged): `old-afternoon-bright` sets the band's sound. The owner listens; a no gets one re-roll with his notes.
+1. **The anchor** (1,200 credits, charged): `old-afternoon-bright` sets the band's sound. The owner listens; a no gets one re-roll with the owner's notes.
 2. **The everyday set** (7,575): the other seven pieces. Morning, afternoon and evening use the anchor as their audio reference (its node wired to their `audio` port), so the set sounds like one band; the two night pieces go without it. The master compares the first referenced piece with the anchor before the rest and drops the reference if they come out too alike.
 3. **The festival and the town** (5,490): both sets, the six loops, and the ending clips only if a set's own closing bars do not splice (Direction 6).
 
@@ -127,6 +153,20 @@ The drift gate covered every piece until the first eight takes showed what it me
   | `old-loop-cottage` | -41.3 | +23.3 dB | 86% |
 
   The fields took five takes (500 credits). The first had a 3.65 s gap and peaky sheep bells. The second fixed the gap, but its pipe came and went, an 18 dB swing that holds it at -22.4 LUFS after its peak-limited gain. The third and fourth were breeze with no player (1.1% and 0.3% tonal) and passed every other gate, so the tonal gate was added. Prompts that lead with the distance and the wind get a wind recording; the fifth copies the green loop's shape ("someone playing a tune on" an instrument, the setting as a light touch) and passes at 87%.
+- 2026-12-05, the seasons' own pieces, one take each, 8,250 credits, no re-rolls. The referenced takes came back at the anchor's length (80.0 s) and the winter night at its 60 s. All eight pass the gates, four with the master's key override:
+
+  | Track | Credits | Tempo (asked), grid | Key (asked) | Loudness, gain |
+  |---|---|---|---|---|
+  | `old-spring-morning` | 1,050 | 103.4 (104), 2/4, within 12 ms | D major, override (A major) | -12.4 LUFS, -5.6 dB |
+  | `old-spring-afternoon` | 1,050 | 80.0 (80), within 3 ms | G major (C major) | -19.6, +1.8 dB |
+  | `old-summer-afternoon` | 1,050 | 108.0 (108), within 7 ms | F major (E major) | -12.8, -5.0 dB |
+  | `old-summer-evening` | 1,050 | 72.0 (72), within 6 ms | G major, override (G major) | -14.7, -3.0 dB |
+  | `old-autumn-afternoon` | 1,050 | 70.0 (70), within 19 ms | D major, override (D minor) | -15.1, -2.7 dB |
+  | `old-autumn-evening` | 1,050 | 88.0 (88), within 19 ms | D major, a near tie settled by the asked mode (C major) | -15.2, -2.5 dB |
+  | `old-winter-morning` | 1,050 | 92.0 (92), within 15 ms | D major, a near tie settled by the asked mode (D major) | -13.8, -4.2 dB |
+  | `old-winter-night` | 900 | 60.0 (60), within 1 ms | B minor, override (B minor) | -12.7, -7.2 dB |
+
+  Each override is a shape the key gate misreads, checked against the bass by bar and the chroma, with the reason in the manifest: a walking bass that rests on the tonic in only 24% of bars (spring morning), an open fifth whose low root sits 23 dB under its fifth, so the final chord reads as D (summer evening), a tune that never plays a seventh, so major and mixolydian tie (autumn afternoon), and a drone whose lowest note is the fifth (winter night). With the festival hamlet's, the set has five overrides. The model held the asked key in three of the eight takes, and autumn afternoon kept its tonic but came back major, so keys still come from the analysis. Every node holds one generation, yet the account read 28,255 credits used of 40,000 afterwards, 1,050 more than the takes add up to. Music downloads stand at about 26 of Starter's 30 min a month, room for two more 80 s re-rolls.
 
 ## Tasks
 
@@ -136,7 +176,16 @@ The master writes the shared types first (`apps/client/src/audio/tracks.ts`: `Tr
 2. **E2, recorded music in the engine** (`music.ts`, a new `recorded.ts`, `engine.ts` routing): loading and decoding (Direction 8), playback from the trims with the manifest's gain, fades and crossfades as today, routing past the EQ and the reverb (4), `key`, `mode` and `band()` from the manifest (5), the festival splice and the claps (6), the fallbacks (7), and `__qoti.audio.playing()` naming the track and whether it is recorded. Tests with an `OfflineAudioContext` or fakes; the e2e audio test expects a recorded track's request in a hamlet.
 3. **E3, the era-aware director** (`director.ts`): Direction 1 to 3 and the festival tiers in 6, pure and tested across times of day, seasons, ranks and weather: the expected source, never the same piece twice running, both seats with one seed picking the same sequence, and Town and later ranks unchanged.
 4. **E4, the town musicians** (`ambience.ts`, `scene.ts`, the engine's ambience voices): Direction 9 to 11, with tests for the places and hours, the quiet-gap rule, indoor muffling and the loop seam.
-5. **The master**: the generation and gates, the pre-screen, running E1's tool on the picks, integration, the spec, the board and the changelog, then the loop's checks.
+5. **E5, the recorded sounds** (the last wave; `tools/audio/` for the two kinds, `apps/client/src/audio/tracks.ts`, a new `sounds.ts`, `engine.ts`, `musicians.ts`'s `LoopVoice`, `22-quality.md` and `17-presentation.md` for what it changes):
+   - **Contract** (additive): `TrackKind` gains `bed` and `shot`, and `Track` gains `sound` (the `AmbienceId` or `SoundCueId` it stands in for). Sounds live under `/audio/sound/` (`SOUND_BASE`), so `trackUrl` picks the base by kind; the file name stays `<era>/<id>.m4a`.
+   - **The tool**: the manifest takes both kinds (license `ElevenLabs Sound Effects, Starter`). A bed is analyzed like a town loop (mono, loop points, no tonal gate); a shot gets a lead trim to its first onset and a tail trim where it has fallen 60 dB under its peak. The level is matched to the synth sound it replaces, which the tool renders (`renderAmbience`, `renderCue`, both pure) and measures the same way as the recording: integrated loudness for a bed, the loudest 400 ms (the momentary maximum) for a shot. The gain puts the recording at the synth's loudness; `overrides.trim` (dB) adjusts it from the player's chair, and the analysis records what was matched. Gates: a bed within 10% of its requested length, a shot 0.3 to 8 s after its trims; loudness within 1 LU of the synth's after the gain; true peak under -1 dBTP after the gain and the engine's own gain for it (0.8 for the bell, the raid horn and thunder, `FIREWORK_GAIN` for the fireworks, 0.4 for the rest); no clipping in the download; no gap over 2 s inside a bed (6 s for the sparse ones: anvil, hammer, owl, saw); a shot that falls away rather than stopping (at least 40 dB down at its tail trim); and the same kind of sound: its spectral centroid within an octave of the synth's, so a wind take for the crickets fails, the class of miss the fields loop found. A real recording that fails the centroid gate for a good reason gets a master's override with a note, like a key. Sounds are encoded mono like the town loops, into `apps/client/public/audio/sound/old/`, with their own generated `CREDITS.md` there; the music credits' wording changes to "on the owner's own account".
+   - **Loading** (`sounds.ts`): a `SoundLoader` fetches and decodes a sound once at `RENDER_RATE` (32 kHz mono, the synth's rate) through an `OfflineAudioContext`, scales it by the manifest's gain once (so the play paths keep their levels), keeps the shots for the session (10 of them, about 3 MB) and at most `MAX_BEDS` (8, the voice cap) beds, least recently used first and never one in play. A file that fails is marked failed for the session. `soundFor(id, era)` returns the recording for a synth sound, the valley's era first and then any era's, or none. Only Old Age recordings exist, so they serve every era until an era brings its own.
+   - **Shots**: the engine asks for all ten once the context runs. `cue()` and `cueAt()` play the recording when it is decoded and the synth otherwise, with the gains, limiter and ducking as today.
+   - **Beds**: in `mix()`, a level whose bed has a recording plays it through a `LoopVoice` (two alternating sources, the seam crossfade, a random start) at the level's gain and pan, into the ambience bus. A recording not decoded yet is asked for and nothing plays until it arrives or `BED_WAIT` (3 s) passes; then the synth loop plays. A failed file gets the synth loop. A synth voice still playing when its recording arrives hands over: it fades out the usual way while the recording fades in. `LoopVoice` gains a playback rate, fixed for the voice (the crickets chirp slower on cool nights), with its stretches timed by it; a new rate starts a fresh voice and fades the old one. A bed voice counts as its id's ambience voice, so `MAX_VOICES` is unchanged.
+   - **Inspection**: `playing()` marks each ambience level a recording plays (`recorded: true`) and lists the recorded shots ready.
+   - **Tests**: the tool on synthetic audio (a noise bed's gain matched to a target, a shot's trims, the centroid gate failing a low rumble against a high chirp); the manifest test (every bed and shot names a real `AmbienceId` or untuned `SoundCueId`, one per era at most, files present, sizes in budget, licenses allowed); the loader and engine with fakes (a shot plays its recording once decoded and the synth before, the gain applied once; a bed plays its recording once decoded, the synth after `BED_WAIT`, the synth for a failed file, the handover, the rate); and the e2e audio test run once with `/audio/sound/` blocked (ambience and cues still play, no errors).
+   - **Budgets** (`22-quality.md`): the recorded sounds under 5 MB; at most 8 beds decoded at once (about 31 MB at 32 kHz for 30 s loops).
+6. **The master**: the generation and gates, the pre-screen, running E1's tool on the picks, integration, the spec, the board and the changelog, then the loop's checks.
 
 ## Acceptance criteria
 
@@ -149,6 +198,8 @@ The master writes the shared types first (`apps/client/src/audio/tracks.ts`: `Tr
 - [ ] Every track is within 1 LU of its loudness target with true peaks under -1 dBTP after gain (the tool's check); a recorded piece lands within 2 LU of the composed music around it (preview stats).
 - [ ] A track that has not loaded in 8 s gives way to a composed piece, and a failed file never stops the music (unit, and an e2e run with the files blocked).
 - [ ] Budgets, added to `22-quality.md`: the Old Age music files under 20 MB; at most three tracks decoded at once; audio main-thread cost under 1.5 ms an update (the existing e2e check).
+- [ ] A season's own piece comes up about twice as often as each everyday piece in its season, and never outside it (unit).
+- [ ] Each of the 24 untuned sounds plays its recording once loaded, at its synth sound's loudness within 1 LU, with the synth as the fallback for a file that is slow or fails; beds loop without a seam (the tool's check, unit, and an e2e run with the sound files blocked).
 - [ ] Every file listed with its ElevenLabs provenance, `CREDITS.md` generated, and the sources rule amended in `17-presentation.md`.
 - [ ] Typecheck, lint, unit tests, build, e2e and bench pass.
 - [ ] The owner has heard the preview and played a day and a festival.
@@ -161,10 +212,10 @@ The master writes the shared types first (`apps/client/src/audio/tracks.ts`: `Tr
 
 ## Out of scope
 
-- The seasons' own tracks, a title theme, rank-up and era fanfares (after the 29 Dec reset).
+- A title theme, rank-up and era fanfares (after the 29 Dec reset).
 - The Steam set (with I4) and the Bright Age set (with I5).
 - Generating music while people play, and produced versions of each valley's own tune (the tune stays with the composer).
-- The ambience beds (night, rain, wind).
+- Recorded versions of the tuned cues: they follow the music's key and mode, which the synth does and a recording cannot.
 
 ## Notes
 
@@ -194,3 +245,38 @@ Every music prompt is instrumental (`lyrics_type` instrumental) and ends with: "
   - `old-loop-fields`: "Someone playing a lilting folk tune on a wooden flute out in the fields, with birdsong around." (The fifth take; the log says why.)
   - `old-loop-windmill`: "A miller whistling a cheerful folk tune while working, over the slow creak and rumble of a wooden windmill."
   - `old-loop-cottage`: "Inside a cottage on a cold evening: a fiddle played softly by the fireside, a slow, tender folk tune, with the crackle of the hearth."
+- The seasons' own pieces (each with the anchor as its audio reference except the winter night, which goes without, like the everyday night pieces):
+  - `old-spring-morning`: "Bright storybook folk for a spring morning in the village: a tin whistle and a fiddle playing a bouncy tune in 2/4 over strummed cittern and a light frame drum, 104 bpm, in A major. Fresh and sunny, like the first warm day after winter, with a playful lift in the middle."
+  - `old-spring-afternoon`: "Gentle storybook folk for a spring afternoon among the blossoms: hammered dulcimer and harp sharing a sweet, songlike melody over soft nylon guitar, 80 bpm, in C major. Light and tender, unhurried from start to finish."
+  - `old-summer-afternoon`: "Sunny storybook folk for a long summer afternoon: mandolin and wooden flute playing a bright, rolling tune over strummed guitar, plucked double bass and a light tambourine, 108 bpm, in E major. Warm and carefree, like a picnic by the river, with a call and response in the middle."
+  - `old-summer-evening`: "A warm, slow folk air for a summer evening as the light lingers: a fiddle playing a sweet, singing melody over fingerpicked guitar and harp, with a soft cello underneath, 72 bpm, in G major. Golden and content, never sleepy."
+  - `old-autumn-afternoon`: "Mellow storybook folk for an autumn afternoon as the leaves turn: fingerpicked nylon guitar and a low wooden flute in a wistful, gently swaying tune, with a soft cello, 70 bpm, in D minor. Warm and a little nostalgic, never sad."
+  - `old-autumn-evening`: "A hearty harvest-supper folk tune for an autumn evening: fiddle and hammered dulcimer playing a sturdy, foot-tapping melody over strummed lute, plucked double bass and a frame drum, 88 bpm, in C major. Cozy and sociable, like a full table by the fire."
+  - `old-winter-morning`: "Crisp storybook folk for a frosty winter morning: hammered dulcimer and tin whistle playing a sparkling tune over fingerpicked guitar and harp, with a light frame drum, 92 bpm, in D major. Cheerful and cozy, like breath in cold air and smoke rising from chimneys."
+  - `old-winter-night`: "A hushed winter-night lullaby: a muted fiddle playing a slow, tender melody over soft harp and a faint cello drone, 60 bpm, in B minor. Still and peaceful, like snow settling on a sleeping village."
+- The recorded sounds (Sound Effects v3, prompt influence 0.5). Beds, 30 s, loop on:
+  - `old-bed-anvil`: "A blacksmith striking hot iron on an anvil in a village forge: ringing hammer blows in short bursts with pauses between, and the low crackle of the forge fire."
+  - `old-bed-birds`: "Songbirds singing in garden trees on a fine morning: a blackbird, a robin and a few finches calling back and forth, close and clear."
+  - `old-bed-crickets`: "A chorus of field crickets chirping in long grass on a warm summer night: a steady, gentle chirping, close and clear, nothing else."
+  - `old-bed-crowd`: "A happy crowd at a village fair: many people chatting and laughing, children calling, footsteps on grass, a lively hubbub with no music."
+  - `old-bed-frogs`: "Frogs croaking around a village pond on a spring night: a gentle, rhythmic chorus of croaks and peeps, close and clear."
+  - `old-bed-hammer`: "A carpenter hammering nails into timber on a building site: steady knocks in short bursts with pauses, and the odd plank set down."
+  - `old-bed-hearth`: "A wood fire crackling and popping in a stone hearth, close up, with the soft hiss and settle of burning logs."
+  - `old-bed-murmur`: "Villagers chatting at a small market by day: a gentle murmur of voices, the odd laugh, footsteps and a cart rolling by, no music."
+  - `old-bed-night-air`: "A very quiet night outdoors: a soft, slow rustle of leaves and grass in the dark, calm and hushed."
+  - `old-bed-owl`: "An owl hooting in a tree at night: soft hoo-hoo calls with quiet pauses between, on a still, calm night."
+  - `old-bed-rain`: "Steady rain falling on a village: raindrops pattering on roof tiles, leaves and puddles, a soft, even shower."
+  - `old-bed-river`: "A small river flowing over stones: a gentle, steady babble and trickle of clear water, close up."
+  - `old-bed-saw`: "A carpenter sawing timber with a hand saw: steady back-and-forth strokes in short bursts with pauses between."
+  - `old-bed-wind`: "Wind blowing over open hills: soft gusts rising and falling, a gentle, airy whoosh with no rain."
+- Shots, loop off, with the length asked:
+  - `old-shot-bell` (5 s): "A big bronze town bell struck twice in warning, ringing out deep and resonant."
+  - `old-shot-howl` (4 s): "A lone wolf howling at night: one long, mournful howl that rises and falls away."
+  - `old-shot-festival-cheer` (3 s): "A village crowd cheering and clapping together: a short, joyful burst of cheers and whoops that settles quickly."
+  - `old-shot-firework-launch` (2 s): "A small firework rocket launching: a quick hiss and a rising whistle as it climbs."
+  - `old-shot-firework-thump` (2 s): "A firework shell bursting overhead: a single soft, deep boom."
+  - `old-shot-firework-crackle` (2 s): "Firework sparks crackling and fizzling after a burst: a short sparkle of tiny pops."
+  - `old-shot-raid-horn` (3 s): "A watchman sounding one long warning blast on a deep animal horn."
+  - `old-shot-skates` (2 s): "Ice skates gliding on a frozen pond: two long strides with a crisp scrape of the blades."
+  - `old-shot-thunder` (6 s): "A clap of thunder close by: a sharp crack that rolls away into a long, low rumble."
+  - `old-shot-coins` (1 s): "A few coins dropped into a leather purse: a bright little jingle."
