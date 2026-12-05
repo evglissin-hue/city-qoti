@@ -78,6 +78,7 @@ export const kits: readonly Kit[] = [
   D.flowerBed,
   Fd.flowerCart,
   Fd.flowerTrellis,
+  T.forestFloor,
   W.forestersLodgeKit,
   Fd.fountain,
   Df.gateKitDef,

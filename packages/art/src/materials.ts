@@ -1,4 +1,11 @@
 import {
+  KIT_CARD_DECODE,
+  KIT_CARD_FRAGMENT,
+  KIT_CARD_FRAGMENT_HEAD,
+  KIT_CARD_PROJECT,
+  KIT_CARD_VERTEX_HEAD,
+} from './leafCard';
+import {
   Color,
   MeshBasicMaterial,
   MeshLambertMaterial,
@@ -515,7 +522,8 @@ varying vec3 vQPNor;
 const KIT_SWAY_VERTEX = /* glsl */ `
 vQSurf = surface;
 {
-  float qLeafy = step(abs(surface - ${SURFACE.leaf}.0), 0.5) + step(abs(surface - ${SURFACE.flowers}.0), 0.5);
+  float qLeafy =
+    step(abs(surface - ${SURFACE.leaf}.0), 0.5) + step(abs(surface - ${SURFACE.flowers}.0), 0.5) + step(31.5, surface);
   float qH = max(transformed.y - 0.15, 0.0) * qLeafy * uSway;
   float qPh = transformed.x * 2.1 + transformed.z * 1.7;
   transformed.x += sin(uSwayTime * 1.3 + qPh) * qH * 0.02;
@@ -802,30 +810,37 @@ export function patchKitShader(
   if (lamp) Object.assign(shader.uniforms, lamp.uniforms, { uLampNight: lamp.night });
   if (rooms) shader.uniforms.uRooms = rooms;
   const up = lamp !== undefined || rooms !== undefined;
+  // P5B: leaf cards (leafCard.ts): a vertex whose surface byte is a card corner is spread in view
+  // space and cut to a spray of leaves; every real surface is untouched.
   const vertexHead = [
     KIT_VERTEX_HEAD,
+    KIT_CARD_VERTEX_HEAD,
     up ? 'varying float vQUp;' : '',
     rooms ? 'varying vec3 vQOrigin;' : '',
   ].join('\n');
-  const world = [KIT_WORLD_VERTEX, up ? 'vQUp = transformed.y;' : '', rooms ? KIT_ROOM_VERTEX : ''].join(
-    '\n',
-  );
+  const world = [
+    KIT_CARD_PROJECT,
+    KIT_WORLD_VERTEX,
+    up ? 'vQUp = transformed.y;' : '',
+    rooms ? KIT_ROOM_VERTEX : '',
+  ].join('\n');
   const fragmentHead = [
     rooms ? '#define Q_ROOMS' : '',
     KIT_FRAGMENT_HEAD,
+    KIT_CARD_FRAGMENT_HEAD,
     up ? 'varying float vQUp;' : '',
     rooms ? KIT_ROOM_FRAGMENT : '',
     lamp ? `${lamp.glsl}\n${KIT_LAMP_FRAGMENT}` : '',
   ].join('\n');
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>\n${vertexHead}`)
-    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${KIT_SWAY_VERTEX}`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${KIT_SWAY_VERTEX}\n${KIT_CARD_DECODE}`)
     .replace('#include <project_vertex>', `#include <project_vertex>\n${world}`);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\n${fragmentHead}`)
     .replace(
       '#include <color_fragment>',
-      '#include <color_fragment>\ndiffuseColor.rgb = qKitSurface(diffuseColor.rgb);',
+      `#include <color_fragment>\n${KIT_CARD_FRAGMENT}\ndiffuseColor.rgb = qKitSurface(diffuseColor.rgb);`,
     );
   if (lamp)
     shader.fragmentShader = shader.fragmentShader.replace(

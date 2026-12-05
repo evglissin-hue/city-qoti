@@ -96,6 +96,7 @@ export function fruitTree(
         base,
         top,
         seed,
+        cards: true,
       });
     },
     () =>

@@ -206,6 +206,7 @@ export function orchardTree(
       top: mixHex(bough(leaf), 0xb8d870, 0.2),
       seed: Math.floor(rnd() * 1e6),
       detail: light ? 0 : 1,
+      cards: true,
     });
     if (season === 0) {
       // Blossom: small pink and white beads on the crown, so green shows between them.

@@ -8,7 +8,14 @@
 // (any kit id, plus `meadow` for a patch of the meadow carpet), and each column's trees are built at
 // the season's dab thinning on its day (`?day=5` shows autumn's thinning part way).
 import { kitById, type KitBuildOptions } from '@qoti/art';
-import { Float32BufferAttribute, Group, Mesh, PerspectiveCamera, type BufferGeometry } from 'three';
+import {
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  PerspectiveCamera,
+  type BufferGeometry,
+  type Material,
+} from 'three';
 import { applySeasonBlend, createWorldEnv } from '../../client/src/render/env';
 import { meadowPatchMesh, stubMeadowGround } from '../../client/src/render/layers/meadow';
 import { createFoliageMaterial } from '../../client/src/render/scatter';
@@ -33,7 +40,9 @@ const DEFAULT_ROWS = ['oak', 'birch', 'pine', 'apple-tree', 'cherry-tree', 'pear
 const PATCH = { x: 96, z: 96, w: 2, d: 2 };
 
 /** P4E: the rows drawn with the crown material (the trees layer's). */
-const CROWN_ROWS = new Set(['oak', 'birch', 'pine']);
+const CROWN_ROWS = new Set(['oak', 'birch', 'pine', 'bush', 'hedgerow']);
+/** P5B: of those, the nature props that are built with leaf cards on request (`params.cards`). */
+const CARD_ROWS = new Set(['bush', 'hedgerow']);
 
 const COL = 2.2;
 const ROW = 2;
@@ -50,6 +59,8 @@ export function buildSeasons(
   rowIds: readonly string[] = DEFAULT_ROWS,
   day = 3,
   lod: 'high' | 'low' = 'high',
+  /** P5B: the kit material, for the fruit trees' leaf cards (the foliage material cannot draw them). */
+  kitMaterial?: Material,
 ): { group: Group; size: [number, number] } {
   const group = new Group();
   const camera = new PerspectiveCamera();
@@ -82,10 +93,19 @@ export function buildSeasons(
       const kit = kitById.get(id)!;
       const [opts, pine] = ROWS[id] ?? [{}, false];
       const g = withKind(
-        kit.build({ ...opts, lod, seed: seed + row, params: { thin: pine ? 1 : thin } }),
+        kit.build({
+          ...opts,
+          lod,
+          seed: seed + row,
+          params: { thin: pine ? 1 : thin, ...(CARD_ROWS.has(id) ? { cards: 1 } : {}) },
+        }),
         pine,
+        id === 'birch',
       );
-      const mesh = new Mesh(g, CROWN_ROWS.has(id) ? crownMaterial : material);
+      const mesh = new Mesh(
+        g,
+        CROWN_ROWS.has(id) ? crownMaterial : id.endsWith('-tree') && kitMaterial ? kitMaterial : material,
+      );
       const k = id.endsWith('-tree') ? 1.6 : 1;
       mesh.scale.setScalar(k);
       mesh.position.set((col - 1.5) * COL, 0, (row - (rows.length - 1) / 2) * ROW);

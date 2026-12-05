@@ -8,7 +8,7 @@ import { brushDabs } from '../dabs';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
-import { limb, thinOf } from './trees';
+import { cardsOf, limb, thinOf, TreeBuilder } from './trees';
 import type { Kit } from './types';
 
 const LEAF_DARK = 0x4f7a34;
@@ -37,6 +37,50 @@ export const bush: Kit = {
     const leaf = vary(mixHex(LEAF_DARK, palette.oakLeaf, 0.5), rnd, 1.5);
     const top = mixHex(leaf, 0xc8e070, 0.16);
     const s = new ShapeBuilder();
+    if (cardsOf(opts) && thinOf(opts) > 0) {
+      // P5B: leaf cards over three low cores (the nature layer draws it with the crown material).
+      const t = new TreeBuilder();
+      t.bake = false;
+      const far = opts?.lod === 'low';
+      const thin = thinOf(opts);
+      const k = 0.7 + 0.3 * thin;
+      const crnd = seeded((opts?.seed ?? 3) * 7 + 1);
+      const flowering = crnd() < 0.6;
+      const dot = crnd() < 0.5 ? 0xf1e6f0 : 0xd8556b;
+      const clumps = [
+        { c: [0, 0.17 * k, 0] as V3, r: [0.2 * k, 0.15 * k, 0.19 * k] as V3 },
+        { c: [0.15, 0.12 * k, 0.06] as V3, r: [0.14 * k, 0.1 * k, 0.14 * k] as V3 },
+        { c: [-0.14, 0.12 * k, -0.05] as V3, r: [0.13 * k, 0.1 * k, 0.13 * k] as V3 },
+      ];
+      t.s.surface(SURFACE.leaf);
+      t.leafCrown(
+        {
+          clumps: far ? clumps.slice(0, 2) : clumps,
+          colors: clumps.map(() => vary(leaf, crnd, 0.8)),
+          heart: [0, 0.12, 0],
+          radii: [0.26, 0.2, 0.24],
+          seed: (opts?.seed ?? 3) * 3 + 5,
+          perClump: far ? 5 : 11,
+          sizeK: far ? 0.7 : 0.5,
+          wrap: 1.3,
+          lean: 0.5,
+        },
+        [0, 0, 0],
+        1,
+        0.84,
+        far ? -1 : 0,
+      );
+      if (flowering && thin > 0.6 && !far) {
+        t.s.surface(0);
+        for (let i = 0; i < 5; i++) {
+          const a = crnd() * Math.PI * 2;
+          const y = 0.12 + crnd() * 0.16;
+          const r = 0.2 * Math.sqrt(Math.max(0.1, 1 - ((y - 0.15) / 0.17) ** 2));
+          t.s.blob(Math.cos(a) * r, y, Math.sin(a) * r, 0.022, 0.022, 0.022, dot, 0);
+        }
+      }
+      return t.build(1);
+    }
     // P3C: the bush sits on the ground (its lumps were 6 cm up, a gap under it close up).
     if (opts?.lod === 'low') {
       s.blob(0, 0.15, 0, 0.24, 0.15, 0.22, leaf, 0, rnd, 0.1, top);
@@ -45,9 +89,9 @@ export const bush: Kit = {
     // P4E: a small lobed shell (crown.ts) with smooth normals and a baked light, in place of dabs
     // over a core; it shrinks with the season (`params.thin`) and is a tangle of bare stems in winter.
     const lobes = [
-      { c: [0, 0.185, 0] as V3, r: [0.2, 0.15, 0.19] as V3 },
-      { c: [0.14, 0.14, 0.06] as V3, r: [0.14, 0.1, 0.14] as V3 },
-      { c: [-0.13, 0.14, -0.05] as V3, r: [0.13, 0.1, 0.13] as V3 },
+      { c: [0, 0.16, 0] as V3, r: [0.2, 0.15, 0.19] as V3 },
+      { c: [0.14, 0.095, 0.06] as V3, r: [0.14, 0.1, 0.14] as V3 },
+      { c: [-0.13, 0.095, -0.05] as V3, r: [0.13, 0.1, 0.13] as V3 },
     ];
     const flowering = rnd() < 0.6;
     const dot = rnd() < 0.5 ? 0xf1e6f0 : 0xd8556b;

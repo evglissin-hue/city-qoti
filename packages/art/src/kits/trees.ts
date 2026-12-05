@@ -15,8 +15,22 @@
 // (`params.thin`, 1 full to 0 bare) drops dabs in a fixed order and leaves the core, which the
 // foliage shader turns to bare twigs in winter. Dab vertices carry a `dab` attribute (1), so the
 // shader can keep their autumn color while the core goes to twigs.
+//
+// P5B (clump foliage): oak and birch crowns are a few separate clumps on the boughs, each a small
+// dark core under leaf cards (`crown.ts`: quads the crown material turns to the camera and cuts to
+// a spray of leaves); pines keep their skirts as shade under hanging needle boughs. The far level is
+// the same tree in fewer, larger clumps inside the near outline. P4E's lobed shell and V2B's dabs
+// remain for the hedgerow's kit-material fallback.
 import { Float32BufferAttribute, type BufferGeometry } from 'three';
-import { ico, lobedShell, lumpRadius, scatterClumps, type ClumpSpec } from '../crown';
+import {
+  clumpCoreInto,
+  ico,
+  leafCards,
+  lobedShell,
+  lumpRadius,
+  type CardCrown,
+  type ClumpSpec,
+} from '../crown';
 import { brushDabs, dabTint, type DabBlob, type DabOptions } from '../dabs';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
@@ -34,6 +48,11 @@ function stageOf(opts: KitBuildOptions | undefined): number {
 export function thinOf(opts: KitBuildOptions | undefined): number {
   const t = opts?.params?.['thin'];
   return typeof t === 'number' ? Math.min(1, Math.max(0, t)) : 1;
+}
+
+/** P5B: whether a build asks for leaf cards (`params.cards`: the caller draws with the crown material). */
+export function cardsOf(opts: KitBuildOptions | undefined): boolean {
+  return opts?.params?.['cards'] === 1;
 }
 
 /** V2B: the deep shade of a crown's core, seen through the gaps between the dabs. */
@@ -98,7 +117,17 @@ interface Lump {
   normals?: Map<string, V3>;
 }
 
-class TreeBuilder {
+/** P5B: a card's two triangles, counterclockwise as the camera sees them. */
+const CARD_CORNERS: readonly [number, number][] = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, -1],
+  [1, 1],
+  [-1, 1],
+];
+
+export class TreeBuilder {
   readonly s = new ShapeBuilder();
   private readonly soft: Soft[] = [];
   /** P4E: crown lumps (spherized normals, baked crown light) and twig ranges (`dab` 3). */
@@ -200,6 +229,34 @@ class TreeBuilder {
       k,
       normals,
     });
+    return this;
+  }
+
+  /** P5B: leaf cards: each one's first vertex and half width (the `card` attribute, `build`). */
+  private readonly carded: [number, number, number][] = [];
+
+  /**
+   * P5B: a crown of clump foliage (`crown.ts`): a dark core in each clump under leaf cards. `thin`
+   * (1 full to 0 bare) drops cards in their own order and shrinks the cores, and whole clumps go
+   * with it (`rolls`, one per clump); the last leaves hang on with no core behind them.
+   */
+  leafCrown(c: CardCrown, rolls: readonly number[], thin: number, coreK: number, detail: number): this {
+    const keep = (i: number): boolean => thin >= 1 || rolls[i]! < Math.pow(thin, 0.7);
+    const shrink = 0.55 + 0.45 * thin;
+    c.clumps.forEach((_, i) => {
+      if (keep(i)) clumpCoreInto(this.s, c, i, coreK * shrink, detail);
+    });
+    for (const card of leafCards(c)) {
+      if (thin < 1 && card.roll > (keep(card.clump) ? thin : thin * 0.5)) continue;
+      const at = this.s.points(card.p, card.n, card.color, 6);
+      this.carded.push([at, card.size, 1]);
+    }
+    return this;
+  }
+
+  /** P5B: one leaf card (see `leafCrown`): its center, shading normal, color and half width. */
+  card(p: V3, n: V3, hex: number, size: number, flat = false): this {
+    this.carded.push([this.s.points(p, n, hex, 6), size, flat ? 2 : 1]);
     return this;
   }
 
@@ -454,6 +511,16 @@ class TreeBuilder {
         dab.fill(1 + ((Math.imul(v / 3 + 1, 2654435761) >>> 0) / 4294967296) * 0.999, v, v + 3);
     for (const [a, b] of this.twigged) dab.fill(3, a, b);
     g.setAttribute('dab', new Float32BufferAttribute(dab, 1));
+    // P5B: leaf cards: each corner's offset from the card's center (xy, world units; the crown
+    // material applies it in view space) and its place on the card (zw, -1 to 1; -2 to 2 for a card
+    // lying flat on the ground). Zero elsewhere.
+    const card = new Float32Array(pos.count * 4);
+    for (const [at, size, place] of this.carded)
+      for (let i = 0; i < 6; i++) {
+        const [u, v] = CARD_CORNERS[i]!;
+        card.set([u * size * scale, v * size * scale, u * place, v * place], (at + i) * 4);
+      }
+    g.setAttribute('card', new Float32BufferAttribute(card, 4));
     return g;
   }
 }
@@ -569,86 +636,6 @@ function shapeOf(seed: number | undefined, stage: number): number {
   return stage === 3 ? Math.abs(Math.floor(seed ?? 0)) % 3 : 0;
 }
 
-/** P4E: a crown's ellipsoid, its clumps' size and how far out their centers sit. */
-interface CrownShape {
-  y: number;
-  R: V3;
-  n: number;
-  size: V3;
-  shell: [number, number];
-  /** The far level: how many clumps, and their size. */
-  farN: number;
-  farSize: V3;
-}
-
-const OAK_SHAPES: readonly CrownShape[] = [
-  // Round: a full ball of clumps.
-  {
-    y: 1.0,
-    R: [0.56, 0.48, 0.56],
-    n: 8,
-    size: [0.32, 0.27, 0.32],
-    shell: [0.66, 0.96],
-    farN: 3,
-    farSize: [0.46, 0.38, 0.46],
-  },
-  // Broad: wide and low, spreading like an old field oak.
-  {
-    y: 0.92,
-    R: [0.78, 0.34, 0.78],
-    n: 8,
-    size: [0.33, 0.23, 0.33],
-    shell: [0.7, 0.98],
-    farN: 3,
-    farSize: [0.52, 0.3, 0.52],
-  },
-  // Tall: an upright, egg-shaped crown of clumps stacked up the bole.
-  {
-    y: 1.04,
-    R: [0.44, 0.6, 0.44],
-    n: 7,
-    size: [0.28, 0.28, 0.28],
-    shell: [0.6, 0.9],
-    farN: 3,
-    farSize: [0.34, 0.36, 0.34],
-  },
-];
-
-/** P4E: the lumps a crown is built of, rolled the same at any thinning (the stream never branches). */
-function crownLumps(
-  rnd: () => number,
-  S: CrownShape,
-  lean: V3,
-  leaf: number,
-  stage: number,
-  far: boolean,
-): { spec: ClumpSpec; color: number; roll: number; small: boolean }[] {
-  const grow = [0.4, 0.6, 0.82, 1][stage]!;
-  const R: V3 = [S.R[0] * grow, S.R[1] * grow, S.R[2] * grow];
-  const c: V3 = [lean[0], S.y, lean[2]];
-  const n = far ? S.farN : [1, 3, 5, S.n][stage]!;
-  const sz = far ? ([S.farSize[0] * 0.92, S.farSize[1] * 0.9, S.farSize[2] * 0.92] as V3) : S.size;
-  let specs =
-    n === 1
-      ? [{ c, r: [sz[0] * 0.85, sz[1] * 0.85, sz[2] * 0.85] as V3 }]
-      : scatterClumps(rnd, c, R, n, sz, S.shell);
-  // The crown's heart: one wide lobe so the union has no hollow in the middle.
-  if (!far && n > 1)
-    specs.unshift({ c: [c[0], c[1] - R[1] * 0.1, c[2]], r: [R[0] * 0.66, R[1] * 0.66, R[2] * 0.66] });
-  // P4E: small lumps out on the crown's rim (leafy, broken edges at 20 triangles each).
-  const fringe = far || stage < 2 ? 0 : stage === 2 ? 3 : 6;
-  if (fringe > 0)
-    specs = specs.concat(
-      scatterClumps(rnd, c, R, fringe, [sz[0] * 0.5, sz[1] * 0.5, sz[2] * 0.5], [0.9, 1.08], false, 0.18),
-    );
-  return specs.map((spec, i) => ({
-    spec,
-    color: clumpColor(leaf, rnd),
-    roll: rnd(),
-    small: i >= n + (!far && n > 1 ? 1 : 0),
-  }));
-}
-
 function unit(v: V3): V3 {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];
@@ -741,6 +728,161 @@ function boughs(
   }
 }
 
+/** P5B: a ring of clumps round the crown at a height, or a few near its axis. */
+interface ClumpTier {
+  n: number;
+  /** The ring's radius and height as shares of the crown's radii, and the clumps' size (1: the shape's). */
+  ring: number;
+  y: number;
+  size: number;
+}
+
+interface ClumpShape {
+  y: number;
+  R: V3;
+  /** A clump's radii at size 1. */
+  size: V3;
+  tiers: readonly ClumpTier[];
+  /** The far level's tiers (fewer, larger clumps inside the same outline). */
+  far: readonly ClumpTier[];
+}
+
+/** P5B: a species' leaf cards: how many on a mean clump and their size, near and far, and their wrap. */
+interface CardStyle {
+  per: number;
+  sizeK: number;
+  farPer: number;
+  farSizeK: number;
+  wrap?: number;
+  lean?: number;
+}
+
+const OAK_CARDS: CardStyle = { per: 22, sizeK: 0.48, farPer: 7, farSizeK: 0.66 };
+const BIRCH_CARDS: CardStyle = { per: 13, sizeK: 0.66, farPer: 6, farSizeK: 0.8, wrap: 1.95, lean: 0.4 };
+
+const OAK_CLUMPS: readonly ClumpShape[] = [
+  // Round: a full head, five pads round a crest.
+  {
+    y: 0.96,
+    R: [0.58, 0.52, 0.58],
+    size: [0.3, 0.22, 0.3],
+    tiers: [
+      { n: 5, ring: 0.64, y: -0.42, size: 1 },
+      { n: 2, ring: 0.3, y: 0.3, size: 0.95 },
+      { n: 1, ring: 0.08, y: 0.72, size: 0.8 },
+    ],
+    far: [
+      { n: 3, ring: 0.42, y: -0.2, size: 1.45 },
+      { n: 1, ring: 0.1, y: 0.5, size: 1.3 },
+    ],
+  },
+  // Broad: wide and low, spreading like an old field oak.
+  {
+    y: 0.92,
+    R: [0.8, 0.36, 0.8],
+    size: [0.31, 0.19, 0.31],
+    tiers: [
+      { n: 6, ring: 0.7, y: -0.35, size: 1 },
+      { n: 3, ring: 0.3, y: 0.45, size: 0.95 },
+    ],
+    far: [
+      { n: 3, ring: 0.5, y: -0.15, size: 1.5 },
+      { n: 1, ring: 0.1, y: 0.4, size: 1.4 },
+    ],
+  },
+  // Tall: an upright crown, pads stacked up the bole.
+  {
+    y: 1.02,
+    R: [0.44, 0.64, 0.44],
+    size: [0.27, 0.21, 0.27],
+    tiers: [
+      { n: 3, ring: 0.62, y: -0.58, size: 1.05 },
+      { n: 3, ring: 0.55, y: 0.05, size: 0.95 },
+      { n: 1, ring: 0.1, y: 0.68, size: 0.85 },
+    ],
+    far: [
+      { n: 2, ring: 0.4, y: -0.35, size: 1.4 },
+      { n: 1, ring: 0.2, y: 0.25, size: 1.35 },
+      { n: 1, ring: 0.05, y: 0.7, size: 0.9 },
+    ],
+  },
+];
+
+/**
+ * P5B: the clumps of a crown, rolled the same at any thinning: rings of pads round the crown's
+ * ellipsoid, one side heavier than the other (`heavy`), each its own size, tint and thinning roll.
+ */
+function clumpCrown(
+  rnd: () => number,
+  S: ClumpShape,
+  lean: V3,
+  leaf: number,
+  stage: number,
+  far: boolean,
+  style: CardStyle,
+): { crown: CardCrown; rolls: number[] } {
+  const grow = [0.4, 0.6, 0.82, 1][stage]!;
+  const R: V3 = [S.R[0] * grow, S.R[1] * grow, S.R[2] * grow];
+  const heart: V3 = [lean[0], S.y, lean[2]];
+  const heavy = rnd() * Math.PI * 2;
+  const tiers: readonly ClumpTier[] =
+    stage === 3
+      ? far
+        ? S.far
+        : S.tiers
+      : stage === 0
+        ? [{ n: 1, ring: 0, y: 0, size: 1.1 }]
+        : stage === 1
+          ? [
+              { n: 2, ring: 0.45, y: -0.2, size: 1.2 },
+              { n: 1, ring: 0.1, y: 0.5, size: 1 },
+            ]
+          : [
+              { n: far ? 3 : 4, ring: 0.6, y: -0.25, size: far ? 1.4 : 1.05 },
+              { n: 1, ring: 0.1, y: 0.55, size: far ? 1.3 : 0.95 },
+            ];
+  const clumps: ClumpSpec[] = [];
+  const colors: number[] = [];
+  const rolls: number[] = [];
+  for (const tier of tiers) {
+    const turn = rnd() * Math.PI * 2;
+    for (let i = 0; i < tier.n; i++) {
+      const a = turn + (i / tier.n) * Math.PI * 2 + (rnd() - 0.5) * 0.7;
+      // The heavy side reaches farther and carries bigger pads.
+      const side = Math.cos(a - heavy);
+      const reach = tier.ring * (0.86 + rnd() * 0.24) * (1 + 0.16 * side);
+      const k = tier.size * (0.8 + rnd() * 0.4) * (1 + 0.14 * side) * (stage === 3 ? 1 : 0.9 + 0.1 * grow);
+      const y = heart[1] + R[1] * (tier.y + (rnd() - 0.5) * 0.3);
+      const r: V3 = [S.size[0] * k * (0.9 + rnd() * 0.2), S.size[1] * k, S.size[2] * k * (0.9 + rnd() * 0.2)];
+      let out = R[0] * reach;
+      let cy = y;
+      if (far) {
+        // The far level's few large clumps stay inside the near crown's outline, so the swap never
+        // grows a tree: pulled in and down by their own size.
+        out = Math.min(out, Math.max(0, R[0] * 1.12 - r[0] * 1.2));
+        cy = Math.min(cy, heart[1] + R[1] * 1.02 - r[1] * 1.25);
+      }
+      clumps.push({ c: [heart[0] + Math.cos(a) * out, cy, heart[2] + Math.sin(a) * out], r });
+      colors.push(clumpColor(leaf, rnd));
+      rolls.push(rnd());
+    }
+  }
+  return {
+    crown: {
+      clumps,
+      colors,
+      heart,
+      radii: R,
+      seed: Math.floor(rnd() * 1e6),
+      perClump: far ? style.farPer : style.per,
+      sizeK: far ? style.farSizeK : style.sizeK,
+      wrap: style.wrap,
+      lean: style.lean,
+    },
+    rolls,
+  };
+}
+
 export const oak: Kit = {
   id: 'oak',
   kind: 'tree',
@@ -752,33 +894,14 @@ export const oak: Kit = {
     t.bake = false;
     const la = rnd() * Math.PI * 2;
     const lean: V3 = [Math.cos(la) * 0.05, 0, Math.sin(la) * 0.05];
-    rnd(); // (the old phase roll: keeps the variant seeds' other rolls where they were)
-    const S = OAK_SHAPES[shapeOf(opts?.seed, stage)]!;
+    const S = OAK_CLUMPS[shapeOf(opts?.seed, stage)]!;
     const far = opts?.lod === 'low';
     const thin = thinOf(opts);
     const seed = opts?.seed ?? 7;
-    const lumps = crownLumps(rnd, S, lean, leaf, stage, far);
-    const grow = [0.4, 0.6, 0.82, 1][stage]!;
-    const crown = {
-      c: [lean[0], S.y, lean[2]] as V3,
-      r: [S.R[0] * grow, S.R[1] * grow, S.R[2] * grow] as V3,
-    };
+    const { crown, rolls } = clumpCrown(rnd, S, lean, leaf, stage, far, OAK_CARDS);
     const trnd = seeded(seed * 13 + 5);
-    // Autumn: lobes drop out in a fixed order and the rest shrink; winter has no crown at all.
-    const kept = lumps.filter((l) => !l.small && (thin >= 1 || l.roll < Math.pow(thin, 0.7)));
-    const shrink = 0.6 + 0.4 * thin;
-    const shell = (detail: number): void => {
-      if (kept.length === 0) return;
-      t.shell(
-        kept.map(({ spec }) => ({ c: spec.c, r: spec.r.map((x) => x * shrink) as V3 })),
-        kept.map((l) => l.color),
-        crown,
-        seed * 7,
-        detail,
-      );
-    };
-    const all = lumps.filter((l) => !l.small).map((l) => l.spec.c);
-    // Boughs to every other lobe round the crown (by azimuth), three to four of them.
+    const all = crown.clumps.map((c) => c.c);
+    // Boughs to every other clump round the crown (by azimuth), three to four of them.
     const bough = all
       .slice()
       .sort((a, b) => Math.atan2(a[2] - lean[2], a[0] - lean[0]) - Math.atan2(b[2] - lean[2], b[0] - lean[0]))
@@ -788,7 +911,7 @@ export const oak: Kit = {
       t.s.surface(SURFACE.timber);
       t.stick(0.1, 0.07, 0.66, palette.bark);
       t.s.surface(SURFACE.leaf);
-      shell(1);
+      t.leafCrown(crown, rolls, thin, 0.86, -1);
       if (thin < 0.3) {
         t.s.surface(SURFACE.timber);
         for (const c of bough)
@@ -804,41 +927,60 @@ export const oak: Kit = {
         boughs(t, [0, 0.62, 0], all, bough.slice(0, stage === 3 ? 4 : 2), palette.bark, 0.055, thin, trnd);
     }
     t.s.surface(SURFACE.leaf);
-    shell(2);
+    t.leafCrown(crown, rolls, thin, 0.72, 0);
     return t.build(STAGE_SCALE[stage]!);
   },
 };
 
-const BIRCH_SHAPES: readonly CrownShape[] = [
-  // Airy: a slender crown with pale clumps round it.
+const BIRCH_CLUMPS: readonly ClumpShape[] = [
+  // Airy: small sprays up a slender trunk.
   {
-    y: 1.12,
-    R: [0.24, 0.46, 0.24],
-    n: 6,
-    size: [0.17, 0.2, 0.17],
-    shell: [0.6, 0.9],
-    farN: 3,
-    farSize: [0.2, 0.26, 0.2],
+    y: 1.08,
+    R: [0.27, 0.5, 0.27],
+    size: [0.17, 0.14, 0.17],
+    tiers: [
+      { n: 3, ring: 0.8, y: -0.62, size: 1.05 },
+      { n: 3, ring: 0.72, y: -0.1, size: 1 },
+      { n: 2, ring: 0.6, y: 0.4, size: 0.9 },
+      { n: 1, ring: 0.1, y: 0.86, size: 0.75 },
+    ],
+    far: [
+      { n: 2, ring: 0.45, y: -0.4, size: 1.45 },
+      { n: 1, ring: 0.2, y: 0.2, size: 1.4 },
+      { n: 1, ring: 0.05, y: 0.75, size: 1 },
+    ],
   },
-  // Weeping: wider and lower, the clumps hanging.
+  // Weeping: wider and lower, the sprays hanging.
   {
-    y: 1.04,
-    R: [0.32, 0.38, 0.32],
-    n: 6,
-    size: [0.19, 0.19, 0.19],
-    shell: [0.65, 0.95],
-    farN: 3,
-    farSize: [0.26, 0.24, 0.26],
+    y: 1.0,
+    R: [0.35, 0.44, 0.35],
+    size: [0.18, 0.15, 0.18],
+    tiers: [
+      { n: 4, ring: 0.82, y: -0.7, size: 1.05 },
+      { n: 3, ring: 0.62, y: -0.05, size: 1 },
+      { n: 1, ring: 0.15, y: 0.7, size: 0.9 },
+    ],
+    far: [
+      { n: 3, ring: 0.5, y: -0.45, size: 1.45 },
+      { n: 1, ring: 0.1, y: 0.4, size: 1.35 },
+    ],
   },
   // Slim: a tall, narrow crown reaching up the trunk.
   {
-    y: 1.2,
-    R: [0.18, 0.52, 0.18],
-    n: 6,
-    size: [0.14, 0.2, 0.14],
-    shell: [0.55, 0.85],
-    farN: 3,
-    farSize: [0.17, 0.3, 0.17],
+    y: 1.14,
+    R: [0.2, 0.56, 0.2],
+    size: [0.15, 0.14, 0.15],
+    tiers: [
+      { n: 2, ring: 0.8, y: -0.66, size: 1.05 },
+      { n: 2, ring: 0.75, y: -0.22, size: 1 },
+      { n: 2, ring: 0.65, y: 0.25, size: 0.9 },
+      { n: 1, ring: 0.1, y: 0.8, size: 0.75 },
+    ],
+    far: [
+      { n: 2, ring: 0.4, y: -0.4, size: 1.35 },
+      { n: 1, ring: 0.2, y: 0.2, size: 1.25 },
+      { n: 1, ring: 0.05, y: 0.75, size: 0.95 },
+    ],
   },
 ];
 
@@ -853,48 +995,27 @@ export const birch: Kit = {
     t.bake = false;
     const la = rnd() * Math.PI * 2;
     const lean: V3 = [Math.cos(la) * 0.04, 0, Math.sin(la) * 0.04];
-    rnd();
-    const S = BIRCH_SHAPES[shapeOf(opts?.seed, stage)]!;
+    const S = BIRCH_CLUMPS[shapeOf(opts?.seed, stage)]!;
     const far = opts?.lod === 'low';
     const thin = thinOf(opts);
     const seed = opts?.seed ?? 11;
-    const light = mixHex(leaf, 0xd9e27a, 0.14);
-    const lumps = crownLumps(rnd, S, lean, light, stage, far);
-    const grow = [0.4, 0.6, 0.82, 1][stage]!;
-    const crown = {
-      c: [lean[0], S.y, lean[2]] as V3,
-      r: [S.R[0] * grow, S.R[1] * grow, S.R[2] * grow] as V3,
-    };
+    const light = mixHex(leaf, 0xd9e27a, 0.1);
+    const { crown, rolls } = clumpCrown(rnd, S, lean, light, stage, far, BIRCH_CARDS);
     const trnd = seeded(seed * 13 + 5);
-    const main = lumps.filter((l) => !l.small);
-    const kept = main.filter((l) => thin >= 1 || l.roll < Math.pow(thin, 0.7));
-    const shrink = 0.6 + 0.4 * thin;
-    const all = main.map((l) => l.spec.c);
+    const all = crown.clumps.map((c) => c.c);
     const bough = all
       .slice()
       .sort((a, b) => Math.atan2(a[2] - lean[2], a[0] - lean[0]) - Math.atan2(b[2] - lean[2], b[0] - lean[0]))
       .filter((_, i) => i % 2 === 0)
       .map((c): V3 => [c[0], c[1], c[2]]);
-    const shell = (detail: number): void => {
-      if (kept.length === 0) return;
-      t.shell(
-        kept.map(({ spec }) => ({ c: spec.c, r: spec.r.map((x) => x * shrink) as V3 })),
-        kept.map((l) => l.color),
-        crown,
-        seed * 7,
-        detail,
-      );
-      // A few small, separate tufts at the edge break the outline (the crown is airy).
-      if (!far && stage === 3)
-        for (const l of lumps.filter((x) => x.small).slice(0, 3))
-          if (thin >= 1 || l.roll < thin)
-            t.lump(l.spec.c, l.spec.r.map((x) => x * 0.9 * shrink) as V3, l.color, seed * 5, crown, 0, 0.16);
-    };
+    // The white trunk runs on up through the airy crown, nearly to its top.
+    const grow = [0.4, 0.6, 0.82, 1][stage]!;
+    const top = S.y + S.R[1] * grow * 0.55;
     t.s.surface(SURFACE.timber);
     if (far) {
-      t.stick(0.05, 0.035, 1.0, palette.birchBark);
+      t.stick(0.05, 0.02, top, palette.birchBark);
       t.s.surface(SURFACE.leaf);
-      shell(1);
+      t.leafCrown(crown, rolls, thin, 0.8, -1);
       if (thin < 0.3) {
         t.s.surface(SURFACE.timber);
         for (const c of bough)
@@ -903,12 +1024,13 @@ export const birch: Kit = {
       return t.build(STAGE_SCALE[stage]!);
     }
     t.trunk(0.055, 1.0, palette.birchBark, 6, seed);
+    limb(t.s, [0, 0.98, 0], [lean[0], top, lean[2]], 0.034, 0.012, palette.birchBark, 4);
     // Dark bark marks.
-    for (const y of [0.2, 0.47]) t.s.box(-0.058, y, -0.022, 0.058, y + 0.035, 0.022, palette.birchMark);
+    for (const y of [0.2, 0.47, 0.7]) t.s.box(-0.058, y, -0.022, 0.058, y + 0.035, 0.022, palette.birchMark);
     if (stage >= 2)
-      boughs(t, [0, 0.9, 0], all, bough.slice(0, stage === 3 ? 4 : 2), palette.birchBark, 0.028, thin, trnd);
+      boughs(t, [0, 0.8, 0], all, bough.slice(0, stage === 3 ? 4 : 2), palette.birchBark, 0.024, thin, trnd);
     t.s.surface(SURFACE.leaf);
-    shell(2);
+    t.leafCrown(crown, rolls, thin, 0.6, 0);
     return t.build(STAGE_SCALE[stage]!);
   },
 };
@@ -997,6 +1119,29 @@ function pineSkirt(
       );
     }
   }
+  // P5B: needle boughs: hanging sprays along the skirt's edge (they break the outline into boughs)
+  // and a few lying on it, lighter than the skirt, which is their shade.
+  const rim = far ? 4 : 8;
+  const lie = far ? 0 : 7;
+  const size = (far ? 0.37 : 0.27) * (0.3 + rBot);
+  const tip = mixHex(light, 0x7fb58a, 0.2);
+  for (let i = 0; i < rim + lie; i++) {
+    const onRim = i < rim;
+    const a = turn + ((i + rnd() * 0.6) / (onRim ? rim : lie)) * Math.PI * 2;
+    const f = onRim ? (far ? 0.74 : 0.9) + rnd() * 0.12 : 0.4 + rnd() * 0.25;
+    const r = rTop + (rBot - rTop) * f;
+    const y = y1 + (y0 - y1) * f - (onRim ? droop * 0.5 : -0.02);
+    // Boughs of their own length, and now and then one whose tips catch the sun.
+    const k = onRim ? 0.65 + rnd() * 0.8 : 0.8 + rnd() * 0.4;
+    const sunny = rnd() < 0.3 ? 0.3 : 0;
+    // Boughs on the edge hang and stay green under snow; those lying on the skirt carry it.
+    t.card(
+      [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r],
+      [Math.cos(a), onRim ? 0.12 : 0.9, Math.sin(a)],
+      mixHex(mixHex(deep, tip, onRim ? 0.3 + rnd() * 0.35 : 0.55 + rnd() * 0.4), 0xa9cf7a, sunny),
+      size * k,
+    );
+  }
   if (!far) {
     // The underside: dark, closing the skirt so nothing looks through it.
     const under = mixHex(deep, 0x14231c, 0.5);
@@ -1041,7 +1186,7 @@ export const pine: Kit = {
     const jit = stage === 3 ? 1 : 0;
     for (let k = 0; k < tiers; k++) {
       const f = k / Math.max(1, tiers - 1);
-      const r = (0.55 - f * 0.34) * P.width * (1 + jit * (rnd() - 0.5) * 0.2);
+      const r = (0.47 - f * 0.31) * P.width * (1 + jit * (rnd() - 0.5) * 0.2);
       const y0 = 0.22 + k * ((1.0 * P.rise) / tiers) + jit * (rnd() - 0.5) * 0.04;
       const h = (0.5 - f * 0.1) * (1 + jit * (rnd() - 0.5) * 0.16);
       const col = vary(mixHex(deepBase, mixHex(green, palette.birchLeaf, 0.25), f * 0.7), rnd, 0.6);
@@ -1056,8 +1201,8 @@ export const pine: Kit = {
         low ? 6 : 8,
         0.05 * (1 - f * 0.4),
         rnd,
-        mixHex(col, 0x12302e, 0.28),
-        mixHex(col, 0xbfd47a, 0.16),
+        mixHex(col, 0x12302e, 0.4),
+        mixHex(col, 0xbfd47a, 0.12),
         low,
       );
     }
@@ -1099,6 +1244,29 @@ export const hedgerow: Kit = {
       normalFrom: [x, h * 0.6 - 0.22, 0],
       color: c,
     }));
+    if (cardsOf(opts)) {
+      // P5B: leaf cards over three low cores along the run; bare, the stems below.
+      const thin = thinOf(opts);
+      t.bake = false;
+      if (thin > 0) {
+        const crown: CardCrown = {
+          clumps: parts.map(({ x, h }) => ({
+            c: [x, h * 0.55 + 0.02, 0] as V3,
+            r: [0.25, h * 0.62, 0.17] as V3,
+          })),
+          colors: parts.map((p) => p.c),
+          heart: [0, 0.14, 0],
+          radii: [0.55, 0.2, 0.2],
+          seed: (opts?.seed ?? 19) * 3 + 4,
+          perClump: low ? 5 : 12,
+          sizeK: low ? 0.62 : 0.46,
+          wrap: 1.5,
+          lean: 0.5,
+        };
+        t.leafCrown(crown, [0, 0, 0], 0.75 + 0.25 * thin, 0.84, low ? -1 : 0);
+        return t.build(1);
+      }
+    }
     if (low) {
       for (const [i, { phase }] of parts.entries()) {
         const bl = blobs[i]!;
@@ -1134,6 +1302,50 @@ export const hedgerow: Kit = {
       22,
       0.03,
     );
+    return t.build(1);
+  },
+};
+
+/**
+ * P5B: the forest floor under one tree: fallen-leaf litter (three or four leaf cards lying flat, in
+ * the browns and olives of last year's leaves; the crown material turns them gold with the tree's
+ * own autumn and snows them over) and two or three small sprays of understory standing in it. All
+ * leaf cards, so it needs the crown material; the forest floor layer scatters it under the canopy.
+ */
+export const forestFloor: Kit = {
+  id: 'forest-floor',
+  kind: 'nature',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 23);
+    const t = new TreeBuilder();
+    t.bake = false;
+    t.s.surface(SURFACE.leaf);
+    const litter = [0x3b4d26, 0x435027, 0x374b28, 0x46502a];
+    const n = 3 + Math.floor(rnd() * 2);
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * Math.PI * 2;
+      const d = 0.12 + rnd() * 0.34;
+      t.card(
+        [Math.cos(a) * d, 0.02 + i * 0.002, Math.sin(a) * d],
+        [0, 1, 0],
+        vary(litter[Math.floor(rnd() * litter.length)]!, rnd, 0.6),
+        0.2 + rnd() * 0.16,
+        true,
+      );
+    }
+    if (opts?.lod === 'low') return t.build(1);
+    const shoots = 2 + Math.floor(rnd() * 2);
+    for (let i = 0; i < shoots; i++) {
+      const a = rnd() * Math.PI * 2;
+      const d = 0.2 + rnd() * 0.3;
+      const size = 0.07 + rnd() * 0.05;
+      t.card(
+        [Math.cos(a) * d, size * 0.75, Math.sin(a) * d],
+        [Math.cos(a) * 0.3, 1, Math.sin(a) * 0.3],
+        vary(mixHex(palette.oakLeaf, 0x7da04a, rnd() * 0.6), rnd, 0.8),
+        size,
+      );
+    }
     return t.build(1);
   },
 };

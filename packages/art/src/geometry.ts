@@ -1,3 +1,4 @@
+import { CARD_TRIANGLES, cardOfSurface, cardSurface } from './leafCard';
 import { BufferGeometry, Color, Float32BufferAttribute, Uint8BufferAttribute } from 'three';
 
 export type V3 = [number, number, number];
@@ -461,6 +462,51 @@ export class ShapeBuilder {
       this.surfaces[v + i] = this.surfaceValue;
     }
     this.n = v + 3;
+    return this;
+  }
+
+  /**
+   * P5B: `count` vertices at one point, with a shading normal and a color: a leaf card's corners
+   * (`crown.ts`), which the crown material spreads in view space, so the triangles have no area of
+   * their own. Returns the first vertex's index.
+   */
+  points(p: V3, n: V3, hex: number, count: number): number {
+    const v = this.n;
+    if (this.silent) return v;
+    const l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1;
+    let rgb = linearCache.get(hex);
+    if (!rgb) {
+      tmpColor.setHex(hex);
+      rgb = [tmpColor.r, tmpColor.g, tmpColor.b];
+      linearCache.set(hex, rgb);
+    }
+    this.reserve(count);
+    for (let i = 0; i < count; i++) {
+      const o = (v + i) * 3;
+      this.positions[o] = p[0];
+      this.positions[o + 1] = p[1];
+      this.positions[o + 2] = p[2];
+      this.normals[o] = n[0] / l;
+      this.normals[o + 1] = n[1] / l;
+      this.normals[o + 2] = n[2] / l;
+      this.colors[o] = rgb[0];
+      this.colors[o + 1] = rgb[1];
+      this.colors[o + 2] = rgb[2];
+      this.glows[v + i] = this.glowValue;
+      this.surfaces[v + i] = this.surfaceValue;
+    }
+    this.n = v + count;
+    return v;
+  }
+
+  /**
+   * P5B: a leaf card for the kit material (leafCard.ts): six vertices at `p` whose surface bytes say
+   * which corner each is and the card's half width (`size`, to the nearest step).
+   */
+  kitCard(p: V3, n: V3, hex: number, size: number): this {
+    if (this.silent) return this;
+    const at = this.points(p, n, hex, 6);
+    for (let i = 0; i < 6; i++) this.surfaces[at + i] = cardSurface(CARD_TRIANGLES[i]!, size);
     return this;
   }
 
@@ -1070,6 +1116,18 @@ export class ShapeBuilder {
     g.setAttribute('surface', new Uint8BufferAttribute(this.surfaces.slice(0, n), 1));
     g.computeBoundingBox();
     g.computeBoundingSphere();
+    // P5B: leaf cards have no size of their own in the geometry (their corners sit at one point):
+    // the bounds grow by the widest card, so culling and the levels' outlines see the leaves.
+    let card = 0;
+    for (let v = 0; v < n; v++) card = Math.max(card, cardOfSurface(this.surfaces[v]!)?.size ?? 0);
+    if (card > 0) {
+      // (Not downward: a tree's foot stays on the ground.)
+      const b = g.boundingBox!;
+      b.min.x -= card;
+      b.min.z -= card;
+      b.max.addScalar(card);
+      g.boundingSphere!.radius += card;
+    }
     return g;
   }
 }
