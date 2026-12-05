@@ -36,3 +36,7 @@ The last-frame figure is noisy on Low: this run's shots caught a shadow pass in 
 **Checks**: see the end of this file.
 
 **Shots**: `p5b-after-*` and the three sheets are regenerated for round two; new `p5b-after-gallery-orchard-hedge-{close,mid}.jpg` (apple, cherry, hedgerow and bush in four seasons). In the game the orchard and a bush are in every `canopy` and `edge` shot (lower right).
+
+**Checks (round two, at the pushed head)**: typecheck clean, full lint clean, unit tests 4558 pass (3 skipped), build passes, `c5e-seasons` and `c5f-seasons` end to end 6 pass (including the resting idle-frame specs). Not run: bench, the playability audit, the full end-to-end suite, `v4-perf.mjs` after round two.
+
+**Still imperfect, in my own eye**: the cherry's summer leaf is a pale sage beside the forest's greens (its own palette in `decor.ts`, lifted for the kit material's flatter light); pines are better but still the plainest of the three; the forest floor is deliberately almost silent in summer. Stopping here as asked.
