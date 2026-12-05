@@ -108,7 +108,7 @@ export function shaftsAt(hour: number, overcast: number): number {
 export function cloudShadeAt(overcast: number, night: number): { strength: number; cover: number } {
   const k = ramp(overcast, 0.08, 0.32) * (1 - ramp(overcast, 0.7, 0.95));
   return {
-    strength: Math.round(0.55 * k * (1 - 0.6 * night) * 64) / 64,
+    strength: Math.round(0.68 * k * (1 - 0.6 * night) * 64) / 64,
     cover: Math.min(0.75, 0.3 + 0.45 * overcast),
   };
 }

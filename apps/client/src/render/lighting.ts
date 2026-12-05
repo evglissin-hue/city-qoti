@@ -410,8 +410,8 @@ export const CLOUD = { value: shared(new Vector4(0, 0, 0, 0.5)) };
 
 /** Texels a side of the cloud map (tiles once every `1 / CLOUD_SCALE` tiles of the valley). */
 export const CLOUD_MAP_SIZE = 128;
-/** The cloud map's repeats a tile: one cloud field every 95 tiles. */
-export const CLOUD_SCALE = 0.0105;
+/** The cloud map's repeats a tile: one cloud field every 140 tiles (patches some 30 to 60 across). */
+export const CLOUD_SCALE = 0.0072;
 
 /**
  * A tiling cloud field (value noise in four octaves, 0 to 255), built once, the same on every laptop
@@ -480,15 +480,20 @@ const CLOUD_PARS = /* glsl */ `
 uniform vec4 qCloud;
 uniform sampler2D qCloudMap;
 #endif
-float qCloudSun( vec3 viewPos ) {
-  if ( qCloud.z <= 0.0 ) return 1.0;
+vec3 qCloudSun( vec3 viewPos ) {
+  if ( qCloud.z <= 0.0 ) return vec3( 1.0 );
   vec3 w = ( viewPos - viewMatrix[3].xyz ) * mat3( viewMatrix );
   float a = texture2D( qCloudMap, w.xz * ${CLOUD_SCALE.toFixed(4)} + qCloud.xy ).r;
   float b = texture2D( qCloudMap, w.xz * ${(CLOUD_SCALE * 2.3).toFixed(4)} + qCloud.xy * 1.7 + 0.37 ).r;
-  float v = a * 0.75 + b * 0.25;
-  // The field's values spread about 0.25 to 0.75: cover picks the share under cloud.
+  float v = a * 0.8 + b * 0.2;
+  // The field's values spread about 0.25 to 0.75: cover picks the share under cloud. A clear step
+  // from sun to shade (a soft edge a few tiles wide), the shade a touch cool, the gaps a touch warm,
+  // so a part-cloudy valley breathes.
   float edge = 0.75 - qCloud.w * 0.5;
-  return 1.0 - smoothstep( edge - 0.06, edge + 0.06, v ) * qCloud.z;
+  float c = smoothstep( edge - 0.035, edge + 0.035, v );
+  vec3 shade = vec3( 1.0 ) - qCloud.z * vec3( 1.0, 0.97, 0.9 );
+  vec3 gap = vec3( 1.0 ) + qCloud.z * vec3( 0.1, 0.07, 0.02 );
+  return mix( gap, shade, c );
 }
 `;
 
@@ -496,7 +501,8 @@ float qCloudSun( vec3 viewPos ) {
  * The air in the fog chunk, after the haze: the low mist (lying on the water and the low ground,
  * in wisps, thicker with distance), light shafts (painted streaks fanning from the sun through the
  * haze, strongest looking toward it) and the rainbow (42 degrees round the point opposite the sun,
- * in the far air only).
+ * in the air some way out: the camera looks down on the valley, so the bow is mostly seen
+ * against the land, as from a hill).
  */
 const AIR_FOG = /* glsl */ `
   if ( qAir.x + qAir.y + qAir.z > 0.0 ) {
@@ -504,13 +510,15 @@ const AIR_FOG = /* glsl */ `
     float qAirLen = length( qAirRay );
     vec3 qAirDir = qAirRay / max( qAirLen, 0.001 );
     if ( qAir.x > 0.0 ) {
-      float qLow = 1.0 - smoothstep( -0.1, 1.4, vQHazeWorld.y - qHazeTerms.y );
-      float qNear = pow( texture2D( qHazeRiver, vQHazeWorld.xz / ${MAP_SIZE.toFixed(1)} ).r, 1.5 );
-      float qWisp = texture2D( qCloudMap, vQHazeWorld.xz * 0.034 + qCloud.xy * 3.0 + vec2( 0.21, 0.63 ) ).r;
-      float qPool = clamp( qNear * 0.8 + 0.35, 0.0, 1.0 ) * smoothstep( 0.3, 0.7, qWisp * 0.8 + qNear * 0.25 );
-      float qMist = qAir.x * qLow * qPool * smoothstep( 3.0, 30.0, vFogDepth );
-      vec3 qMistCol = min( fogColor * 1.12 + vec3( 0.025 ), vec3( 1.0 ) );
-      gl_FragColor.rgb = mix( gl_FragColor.rgb, qMistCol, clamp( qMist, 0.0, 0.75 ) );
+      float qLow = 1.0 - smoothstep( -0.1, 1.1, vQHazeWorld.y - qHazeTerms.y );
+      float qNear = texture2D( qHazeRiver, vQHazeWorld.xz / ${MAP_SIZE.toFixed(1)} ).r;
+      float qWisp = texture2D( qCloudMap, vQHazeWorld.xz * 0.045 + qCloud.xy * 3.0 + vec2( 0.21, 0.63 ) ).r;
+      float qWisp2 = texture2D( qCloudMap, vQHazeWorld.xz * 0.11 - qCloud.xy * 2.0 + vec2( 0.57, 0.11 ) ).r;
+      // Thickest over the water and its banks, wisps over the low meadows; never a sheet.
+      float qPool = ( 0.3 + 0.7 * qNear ) * smoothstep( 0.35, 0.75, qWisp * 0.65 + qWisp2 * 0.35 + qNear * 0.12 );
+      float qMist = qAir.x * qLow * qPool * smoothstep( 4.0, 40.0, vFogDepth ) * 0.42;
+      vec3 qMistCol = min( fogColor * 1.1 + vec3( 0.02 ), vec3( 1.0 ) );
+      gl_FragColor.rgb = mix( gl_FragColor.rgb, qMistCol, clamp( qMist, 0.0, 0.42 ) );
     }
     if ( qAir.y > 0.0 ) {
       vec3 qS = normalize( qAirSun.xyz );
@@ -531,7 +539,7 @@ const AIR_FOG = /* glsl */ `
       // Violet inside to red outside (a hue wheel from 0.75 down to 0).
       vec3 qSpec = clamp( abs( fract( ( 1.0 - qX ) * 0.75 + vec3( 0.0, 2.0 / 3.0, 1.0 / 3.0 ) ) * 6.0 - 3.0 ) - 1.0, 0.0, 1.0 );
       float qInside = ( 1.0 - smoothstep( 32.0, 40.5, qDeg ) ) * 0.05;
-      gl_FragColor.rgb += ( qSpec * qBand * 0.16 + vec3( qInside ) ) * qAir.z * smoothstep( 0.2, 0.75, fogFactor ) * fogColor * 1.6;
+      gl_FragColor.rgb += ( qSpec * qBand * 0.16 + vec3( qInside ) ) * qAir.z * smoothstep( 18.0, 70.0, vFogDepth ) * fogColor * 1.6;
     }
   }
 `;

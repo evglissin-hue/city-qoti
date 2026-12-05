@@ -32,6 +32,11 @@ const CAMS = {
   mid: [c[0] + 6, c[1] + 4, 26, 0.7, -0.32],
   meadow: [c[0] - 18, c[1] + 10, 18, 0.3, -0.28],
   low: [c[0], c[1], 40, 2.6, -0.12],
+  // Four quarter turns from a low, level view (turn and tilt add to the view before), to find the sky.
+  sky0: [c[0], c[1], 36, 0, -1.2],
+  sky1: [c[0], c[1], 36, 1.57, 0],
+  sky2: [c[0], c[1], 36, 1.57, 0],
+  sky3: [c[0], c[1], 36, 1.57, 0],
 };
 for (const cam of camsArg.split(',')) {
   for (const hour of hoursArg.split(',')) {
