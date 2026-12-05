@@ -46,3 +46,11 @@ Not yours: the festival's and the moments' providers, P5F's laundry lines and do
 - [ ] Both seats see the same doings (seeded from the shared Mirror; a unit test shows it); the festival and moments outrank doings.
 - [ ] The agents layer's cost within 30% of today's in the grown village; Medium within budget; Low at the opening camera within 10% of today's.
 - [ ] Typecheck, lint, unit tests pass; shots and numbers in the report.
+
+## As built
+
+- Doings by the hour: `apps/client/src/render/doingPoses.ts`, a pose provider at priority 20, seeded only from the shared Mirror (household and resident ids, the sim's tick, season, weather). Doorstep doings (`planDoorsteps`): one 45-minute slot at a time a home may send one free member out of its own door (sweep, laundry on a short line, watering the pots, a pipe at dusk), or two neighbors meet halfway for a chat; nobody at night or in the rain; about one home in eight on average. Children's games (`planGames`): tag, ball, rope, solo skip, hopscotch; snowballs and a snowman in winter. `standable` keeps everyone off buildings and water. Extras walk out of the door and back in.
+- Agents layer: held props from `StagedPose.prop` (an additive field), free props from `doingFreeProps`, staged walks bob, staged figures leave benches; old-timers on benches read or smoke (the seated rig's kinds 1 and 2); umbrellas (`HOLD_UP`) and hoods in the rain.
+- `@qoti/art`: `MOTION` reach 23 to hold 28, `HOLD_UP`, `propGeometry` and `PROP_KINDS`, `dogArt` (four breeds, two coats).
+- Dogs: `render/layers/pets.ts`, about a third of households (`dogOf`), following `positionOf` within 8 tiles, otherwise on the step by the hour; drawn out to 30 tiles.
+- Debug: `__qoti.doings()`, `__qoti.doingsShowcase(games)`, `__qoti.p5eSpots()`; shots with `apps/client/e2e/p5e-shots.mjs`. Numbers and shots in `docs/build/p5e-report.md`.

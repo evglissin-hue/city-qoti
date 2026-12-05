@@ -278,3 +278,194 @@ export function wolfGeometry(variant = 0): BufferGeometry {
   }
   return s.build(false);
 }
+
+/**
+ * P5E: a dog's parts, as the farm animals' plus a tail that wags about its root. The pets layer
+ * trots, sits, flops and sleeps it with instance matrices: the body (rump down when sitting), the
+ * head about the neck, one leg four times about its hip, the tail about `tailRoot`.
+ */
+export interface DogArt extends AnimalArt {
+  tail: BufferGeometry;
+  /** Where the tail joins the body. */
+  tailRoot: V3;
+  /** Its breed (0 terrier, 1 collie, 2 spaniel, 3 hound). */
+  breed: number;
+}
+
+interface Breed {
+  /** Body length, leg length and the body's half height, tiles. */
+  len: number;
+  leg: number;
+  girth: number;
+  head: number;
+  snout: number;
+  ears: 'prick' | 'flop' | 'long';
+  tail: 'brush' | 'thin' | 'stub';
+  /** Two coats: [coat, light (chest, muzzle), dark (saddle, ears, nose)]. */
+  coats: [number, number, number][];
+}
+
+/** P5E: four village breeds, two coats each (DOG_VARIANTS in all). */
+const BREEDS: Breed[] = [
+  // A wiry little terrier, tan with a grizzled saddle, or all grey.
+  {
+    len: 0.2,
+    leg: 0.075,
+    girth: 0.042,
+    head: 0.042,
+    snout: 0.032,
+    ears: 'prick',
+    tail: 'stub',
+    coats: [
+      [0xc49a64, 0xe8d6b4, 0x5a4a3c],
+      [0x9a948c, 0xd6d0c6, 0x4a4642],
+    ],
+  },
+  // A sheepdog, black and white or red and white, with a full brush of a tail.
+  {
+    len: 0.27,
+    leg: 0.1,
+    girth: 0.05,
+    head: 0.046,
+    snout: 0.04,
+    ears: 'prick',
+    tail: 'brush',
+    coats: [
+      [0x2e2a28, 0xf3ecdc, 0x1e1a18],
+      [0x9a5a34, 0xf3ecdc, 0x5a3420],
+    ],
+  },
+  // A spaniel, liver and white or golden, ears down.
+  {
+    len: 0.23,
+    leg: 0.085,
+    girth: 0.048,
+    head: 0.046,
+    snout: 0.034,
+    ears: 'flop',
+    tail: 'thin',
+    coats: [
+      [0x7a4a30, 0xf1e8d8, 0x5a3424],
+      [0xd9a860, 0xf3e4c4, 0x9a6a3a],
+    ],
+  },
+  // A long-eared hound, tan with a white chest, or tricolor.
+  {
+    len: 0.26,
+    leg: 0.105,
+    girth: 0.044,
+    head: 0.044,
+    snout: 0.045,
+    ears: 'long',
+    tail: 'thin',
+    coats: [
+      [0xc08a4e, 0xf3ecdc, 0x7a5030],
+      [0xb07a46, 0xf3ecdc, 0x2e2a28],
+    ],
+  },
+];
+
+/** P5E: how many dog looks there are (breeds times coats). */
+export const DOG_VARIANTS = BREEDS.length * 2;
+
+function dog(variant: number): DogArt {
+  const breedIndex = Math.floor(variant / 2) % BREEDS.length;
+  const br = BREEDS[breedIndex]!;
+  const [coat, light, dark] = br.coats[variant % 2]!;
+  const rnd = seeded(variant * 61 + 17);
+  const { len, leg, girth, head: hr, snout } = br;
+  const by = leg + girth * 0.95;
+  const body = new ShapeBuilder();
+  body.blob(0, by, 0, girth * 0.95, girth, len * 0.5, coat, 1, rnd, 0.04, vary(coat, rnd, 0.3));
+  // A deeper chest in the light color, a rump, and (for a sheepdog) a ruff at the neck.
+  body.blob(0, by - girth * 0.15, len * 0.3, girth * 0.85, girth * 1.05, len * 0.2, light, 1);
+  body.blob(0, by + girth * 0.05, -len * 0.32, girth * 0.9, girth * 0.95, len * 0.2, coat, 1);
+  if (breedIndex === 1)
+    body.blob(0, by + girth * 0.4, len * 0.42, girth * 1.05, girth * 0.95, len * 0.13, light, 1, rnd, 0.08);
+  if (breedIndex === 0 || breedIndex === 3)
+    body.blob(0, by + girth * 0.7, -len * 0.05, girth * 0.7, girth * 0.35, len * 0.32, dark, 0, rnd, 0.06);
+  const head = new ShapeBuilder();
+  const hy = by + girth * 1.7;
+  const hz = len * 0.5 + hr * 0.45;
+  head.blob(0, by + girth * 0.9, len * 0.47, girth * 0.6, girth * 0.95, girth * 0.7, coat, 1);
+  head.blob(0, hy, hz, hr, hr * 0.95, hr * 1.05, coat, 1);
+  head.blob(0, hy - hr * 0.3, hz + hr * 0.7 + snout * 0.3, hr * 0.55, hr * 0.48, snout * 0.85, light, 1);
+  head.blob(0, hy - hr * 0.12, hz + hr * 0.62 + snout, hr * 0.2, hr * 0.17, hr * 0.15, 0x231c18, 0);
+  for (const sx of [-1, 1]) {
+    head.blob(sx * hr * 0.42, hy + hr * 0.22, hz + hr * 0.78, hr * 0.13, hr * 0.15, hr * 0.08, 0x231c18, 0);
+    if (br.ears === 'prick') {
+      const bx = sx * hr * 0.55;
+      const ey = hy + hr * 0.7;
+      head.tri(
+        [bx - hr * 0.3, ey, hz - hr * 0.1],
+        [bx + hr * 0.3, ey, hz - hr * 0.1],
+        [bx, ey + hr * 0.75, hz - hr * 0.2],
+        dark,
+        [0, 0.2, 1],
+      );
+      head.tri(
+        [bx + hr * 0.3, ey, hz - hr * 0.1],
+        [bx - hr * 0.3, ey, hz - hr * 0.1],
+        [bx, ey + hr * 0.75, hz - hr * 0.2],
+        dark,
+        [0, 0.2, -1],
+      );
+    } else {
+      const long = br.ears === 'long' ? 1.45 : 1;
+      head.blob(
+        sx * hr * 0.95,
+        hy - hr * 0.2 * long,
+        hz - hr * 0.15,
+        hr * 0.28,
+        hr * 0.75 * long,
+        hr * 0.45,
+        dark,
+        1,
+      );
+    }
+  }
+  const tail = new ShapeBuilder();
+  if (br.tail === 'brush') {
+    tail.blob(0, 0.01, -0.05, 0.022, 0.026, 0.06, coat, 1, rnd, 0.08);
+    tail.blob(0, -0.01, -0.1, 0.018, 0.02, 0.03, light, 0);
+  } else if (br.tail === 'thin') {
+    tail.cylinder(0, 0, 0.01, 0.006, 0, 0.09, coat, 5);
+    tail.blob(0, 0.09, 0, 0.008, 0.012, 0.008, br.tail === 'thin' && breedIndex === 3 ? light : coat, 0);
+  } else {
+    tail.cylinder(0, 0, 0.012, 0.009, 0, 0.045, coat, 5);
+  }
+  const hipY = leg;
+  const hx = girth * 0.55;
+  const hz2 = len * 0.33;
+  return {
+    body: body.build(),
+    head: head.build(false),
+    leg: legGeometry(leg, 0.013 + girth * 0.08, coat, light),
+    tail: tail.build(false),
+    hips: [
+      [hx, hipY, hz2],
+      [-hx, hipY, hz2],
+      [hx, hipY, -hz2],
+      [-hx, hipY, -hz2],
+    ],
+    neck: [0, by + girth * 0.8, len * 0.42],
+    tailRoot: [0, by + girth * 0.55, -len * 0.48],
+    stride: len * 0.9,
+    pace: 0.5,
+    shadow: len * 0.6,
+    breed: breedIndex,
+  };
+}
+
+const dogs = new Map<number, DogArt>();
+
+/** P5E: a dog's parts in one of its looks (0 to DOG_VARIANTS - 1), cached. */
+export function dogArt(variant: number): DogArt {
+  const v = ((Math.floor(variant) % DOG_VARIANTS) + DOG_VARIANTS) % DOG_VARIANTS;
+  let a = dogs.get(v);
+  if (!a) {
+    a = dog(v);
+    dogs.set(v, a);
+  }
+  return a;
+}

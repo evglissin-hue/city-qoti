@@ -44,6 +44,7 @@ import {
   type GhostLayer,
   type HighlightArea,
   type OverlaysLayer,
+  type PetsLayer,
   type PresenceLayer,
   type RenderLayer,
 } from './layers';
@@ -347,6 +348,8 @@ export class Renderer implements RenderApi {
     this.layer<EffectsLayer>('effects').setSmoke(QUALITY_PRESETS[quality].ambientMotion);
     this.layer<AgentsLayer>('agents').setDetail(QUALITY_PRESETS[quality].residentDetail);
     this.layer<AgentsLayer>('agents').setCarts(this.layer<CartsLayer>('carts'));
+    // P5E: dogs walk with whoever of their family the agents layer draws out of doors.
+    this.layer<PetsLayer>('pets').setAgents(this.layer<AgentsLayer>('agents'));
     this.unsubscribe = mirror.onChange((change) => {
       for (const layer of this.layers) layer.update(change);
       this.invalidate();
