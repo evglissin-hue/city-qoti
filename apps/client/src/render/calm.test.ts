@@ -101,6 +101,17 @@ describe('P6A budget by distance', () => {
     expect(centerRadius(70)).toBeGreaterThanOrEqual(3);
   });
 
+  it('spends the budget only on marks in sight, so closer in shows more on screen', () => {
+    const marks = town();
+    const inSight = (m: CalmMark): boolean => m.x >= 110 && m.x <= 130 && m.z >= 110 && m.z <= 130;
+    const seen = (d: number): number =>
+      [...calmMarks(marks, { distance: d, cx: 120, cz: 120, inSight }, 4).keys()].filter((id) =>
+        inSight(marks.find((m) => m.id === id)!),
+      ).length;
+    expect(seen(30)).toBeGreaterThanOrEqual(seen(60));
+    expect(seen(12)).toBe(marks.filter(inSight).length);
+  });
+
   it('keeps the blocking troubles when the budget is tight', () => {
     const marks = town();
     const shown = calmMarks(marks, { distance: 80, cx: 0, cz: 0 }, 4);

@@ -60,6 +60,10 @@ export function GapTags({ session }: { session: Session }) {
           cz: env?.focus.z ?? 0,
           hover: spot && now - rest.at >= PIN_DWELL_MS ? spot : null,
           hoverId: pinHover.current,
+          inSight: (mk) => {
+            const y = levelY(m.height(Math.floor(mk.x), Math.floor(mk.z)));
+            return project?.(mk.x, y, mk.z)?.onScreen ?? true;
+          },
         },
         PIN_LEAST,
       );

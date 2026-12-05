@@ -626,6 +626,13 @@ export function overlaysLayer(): OverlaysLayer {
     status.end();
   }
 
+  /** P6A: whether a world point is inside the camera's frame (with a small margin). */
+  function inFrame(x: number, y: number, z: number): boolean {
+    if (!ctx) return true;
+    pickMid.set(x, y, z).project(ctx.camera);
+    return pickMid.z < 1 && Math.abs(pickMid.x) <= 1.05 && Math.abs(pickMid.y) <= 1.05;
+  }
+
   /** P4C: the buildings' troubles changed: start or forget their clocks, and where each sign hangs. */
   function trackSigns(): void {
     if (!ctx) return;
@@ -684,6 +691,7 @@ export function overlaysLayer(): OverlaysLayer {
         cz: env?.focus.z ?? 0,
         hover: rests,
         hoverId: rests?.sign ?? null,
+        inSight: (m) => inFrame(m.x, fades.get(m.id)?.y ?? 0, m.z),
       },
       SIGN_LEAST,
     );

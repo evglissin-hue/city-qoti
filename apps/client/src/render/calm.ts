@@ -25,6 +25,11 @@ export interface CalmView {
   hover?: { x: number; z: number } | null;
   /** A mark the pointer rests on (its group opens), or null. */
   hoverId?: number | null;
+  /**
+   * Whether a mark stands inside the frame. A group out of sight spends none of the budget (it would
+   * show nothing for it); with no test, every mark counts as in sight.
+   */
+  inSight?: (m: CalmMark) => boolean;
 }
 
 /** The opening camera sits about here (tiles); past it the budget holds at its least. */
@@ -110,6 +115,10 @@ export function calmMarks(marks: readonly CalmMark[], view: CalmView, least: num
       continue;
     }
     const near = d2(g.lead.x, g.lead.z, view.cx, view.cz) <= c2;
+    if (!near && view.inSight && !view.inSight(g.lead)) {
+      // Out of sight: nothing to show, so it spends nothing; it fades in when the view turns to it.
+      continue;
+    }
     if (shown < budget || near) {
       if (!near) shown++;
       out.set(g.lead.id, g.members.length);
