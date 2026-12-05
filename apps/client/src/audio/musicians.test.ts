@@ -17,7 +17,9 @@ import {
   MIN_QUIET,
   MusicianDirector,
   SEAM,
+  BASE_GAIN,
   candidates,
+  musicianGain,
   envAt,
   gainAt,
   inHours,
@@ -450,3 +452,18 @@ function fakeCtx() {
     },
   };
 }
+
+describe('musicianGain', () => {
+  it("keeps a quiet loop's own gain out of the clamp", () => {
+    // The cottage fiddle comes from the sound model at -41 LUFS and needs about +23 dB.
+    const quiet = loop('cottage', [18, 22], { gain: 13.6 });
+    expect(musicianGain({ track: quiet, strength: 1, pan: 0 })).toBeCloseTo(
+      BASE_GAIN * INDOOR_GAIN * 13.6,
+      6,
+    );
+    const near = loop('market', [9, 16], { gain: 4 });
+    expect(musicianGain({ track: near, strength: 0.5, pan: 0 })).toBeCloseTo(BASE_GAIN * 0.5 * 4, 6);
+    // The player's own part never goes past BASE_GAIN, whatever the strength.
+    expect(musicianGain({ track: near, strength: 3, pan: 0 })).toBeCloseTo(BASE_GAIN * 4, 6);
+  });
+});

@@ -90,9 +90,14 @@ export function candidates(
   return out;
 }
 
-/** The loudness a candidate plays at, a gain: the loop's own gain, its strength, 4 dB down indoors. */
+/**
+ * The loudness a candidate plays at, a gain: its strength, 4 dB down indoors, at most BASE_GAIN, times
+ * the loop's own gain. That one brings the file to its loudness (quiet loops need far more than 1;
+ * the library tool keeps its peaks under the ceiling at BASE_GAIN), so it stays out of the clamp.
+ */
 export function musicianGain(cand: Candidate): number {
-  return clamp(BASE_GAIN * cand.strength * cand.track.gain * (cand.track.indoor ? INDOOR_GAIN : 1), 0, 1);
+  const level = clamp(BASE_GAIN * cand.strength * (cand.track.indoor ? INDOOR_GAIN : 1), 0, BASE_GAIN);
+  return level * cand.track.gain;
 }
 
 /**

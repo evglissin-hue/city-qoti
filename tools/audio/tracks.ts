@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 import type { Phase } from '../../apps/client/src/audio/director';
 import { ANALYSIS_RATE, analyzePcm, festivalCuts, type PcmAnalysis } from './tracks.analysis';
 import { decodeF32, encodeAac, measureFile } from './tracks.ffmpeg';
-import { evaluateGates, failed, gainFor, CLIP_LEVEL } from './tracks.gates';
+import { evaluateGates, failed, gainFor, CLIP_LEVEL, LOOP_HEADROOM } from './tracks.gates';
 import {
   CREDITS_FILE,
   DATA_FILE,
@@ -59,9 +59,16 @@ function sha256(path: string): string {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
+/**
+ * A town musician's loudness, LUFS. The musicians' player sets it at BASE_GAIN (about 5 dB down) at
+ * full strength and 4 dB less indoors, so a musician nearby sits just under the soundtrack. The
+ * sound model makes loops anywhere from -19 to -41 LUFS, so each is brought here.
+ */
+export const LOOP_LUFS = -18;
+
 /** The loudness target for an entry's time of day (festival sets and endings use the evening's). */
-function targetFor(e: ManifestEntry, targets: Targets): number | undefined {
-  if (e.kind === 'loop') return undefined;
+function targetFor(e: ManifestEntry, targets: Targets): number {
+  if (e.kind === 'loop') return LOOP_LUFS;
   const phase: Phase = e.kind === 'piece' ? e.phase! : 'evening';
   return targets[phase];
 }
@@ -135,7 +142,7 @@ function process1(
   const cuts = e.kind === 'festival' ? festivalCuts(downbeat, (60 / bpm) * beatsPerBar, outro!) : undefined;
 
   const target = targetFor(e, targets);
-  const gain = gainFor(loud.lufs, loud.truePeak, target ?? loud.lufs);
+  const gain = gainFor(loud.lufs, loud.truePeak, target, e.kind === 'loop' ? LOOP_HEADROOM : 0);
   const gates = evaluateGates({
     kind: e.kind,
     pcm,
@@ -153,7 +160,7 @@ function process1(
     clipped,
   });
   if (overridden.includes('key') || overridden.includes('mode'))
-    gates.key = { pass: true, value: `override: ${key} ${mode}` };
+    gates.key = { pass: true, value: `override: ${key} ${mode}${ov.note ? ` (${ov.note})` : ''}` };
 
   const analysis: EntryAnalysis = {
     tool: TOOL_VERSION,

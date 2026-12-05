@@ -24,7 +24,12 @@ export const DATA_FILE = join(ROOT, 'apps', 'client', 'src', 'audio', 'tracks.da
 export const MUSIC_DIR = join(ROOT, 'apps', 'client', 'public', 'audio', 'music');
 export const CREDITS_FILE = join(MUSIC_DIR, 'CREDITS.md');
 
-export const ALLOWED_LICENSES: readonly string[] = ['ElevenLabs Music, Starter, Indie Game'];
+export const ALLOWED_LICENSES: readonly string[] = [
+  'ElevenLabs Music, Starter, Indie Game',
+  // The town musicians and the recorded sounds come from the sound-effects model, under the
+  // ElevenLabs terms for paid plans rather than the music terms.
+  'ElevenLabs Sound Effects, Starter',
+];
 
 /** The tool's version, written into each entry's analysis (bump when the measurements change). */
 export const TOOL_VERSION = 'audio:tracks 1';
@@ -56,6 +61,8 @@ export interface Overrides {
   mode?: CueMode;
   bpm?: number;
   outro?: number;
+  /** Why the master corrected the analysis (shown with the key gate). */
+  note?: string;
 }
 
 export interface GateResult {

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TRACKS } from '../../apps/client/src/audio/tracks.data';
 import { TRACK_BASE } from '../../apps/client/src/audio/tracks';
-import { evaluateGates, failed, gainFor } from './tracks.gates';
+import { evaluateGates, failed, gainFor, LOOP_HEADROOM } from './tracks.gates';
 import {
   ALLOWED_LICENSES,
   CREDITS_FILE,
@@ -192,6 +192,18 @@ describe('gates', () => {
     expect(failed(evaluateGates({ ...base, askedMode: 'major', pcm: tie as never }))).toEqual([]);
     expect(failed(evaluateGates({ ...base, askedMode: 'mixolydian', pcm: tie as never }))).toEqual(['key']);
     expect(failed(evaluateGates({ ...base, askedMode: 'Ionian', pcm: tie as never }))).toEqual([]);
+  });
+
+  it('judges a loop by the musicians: 3 LU either side, peaks at their level', () => {
+    const loopIn = { ...base, kind: 'loop', askedBpm: undefined, target: -18 } as const;
+    // -26.6 LUFS peaking at -0.2 dBTP: its gain stops where its peak meets the ceiling at BASE_GAIN.
+    const g = gainFor(-26.6, -0.2, -18, LOOP_HEADROOM);
+    expect(-0.2 + 20 * Math.log10(g) - LOOP_HEADROOM).toBeLessThan(-1);
+    expect(failed(evaluateGates({ ...loopIn, lufs: -26.6, truePeak: -0.2, gain: g }))).toEqual(['loudness']);
+    const ok = gainFor(-35.7, -17.1, -18, LOOP_HEADROOM);
+    expect(failed(evaluateGates({ ...loopIn, lufs: -35.7, truePeak: -17.1, gain: ok }))).toEqual([]);
+    expect(failed(evaluateGates({ ...loopIn, lufs: -20.5, truePeak: -10, gain: 1 }))).toEqual([]);
+    expect(failed(evaluateGates({ ...loopIn, lufs: -22, truePeak: -10, gain: 1 }))).toEqual(['loudness']);
   });
 
   it('holds a festival set to a steady grid', () => {

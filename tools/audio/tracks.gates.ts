@@ -1,5 +1,6 @@
 // The gates a take must pass (docs/build/cycle-m1-old-age-music.md, Gates). Pure: each takes the
 // measurements and says PASS, FAIL or not applicable with the number it judged by.
+import { BASE_GAIN } from '../../apps/client/src/audio/musicians';
 import { PITCH_CLASSES, type TrackKind } from '../../apps/client/src/audio/tracks';
 import type { GateResult } from './tracks.manifest';
 import type { PcmAnalysis } from './tracks.analysis';
@@ -18,6 +19,16 @@ export const TEMPO_PCT = 6;
 export const LENGTH_PCT = 10;
 /** After gain, the loudness against the target, LU. */
 export const LOUD_LU = 1;
+/**
+ * A town musician's tolerance, LU: a busker a little softer than the tavern band is natural in town,
+ * and a loop whose peaks hold its gain back may sit up to this far under its target.
+ */
+export const LOOP_LU = 3;
+/**
+ * The headroom a loop has above the file ceiling, dB: the musicians' player never plays one above
+ * BASE_GAIN, so its peak in the mix stays under PEAK_DBTP when the file peaks this much higher.
+ */
+export const LOOP_HEADROOM = -20 * Math.log10(BASE_GAIN);
 /** After gain, the true peak stays under this, dBTP. */
 export const PEAK_DBTP = -1;
 /** A decoded sample at or over this is clipping. */
@@ -42,9 +53,9 @@ export const MODE_MARGIN = 0.02;
 export const FESTIVAL_BPM: readonly [number, number] = [100, 130];
 
 /** The linear gain that brings a file to a loudness target, held under the true-peak ceiling. */
-export function gainFor(lufs: number, truePeak: number, target: number): number {
+export function gainFor(lufs: number, truePeak: number, target: number, headroom = 0): number {
   const g = Math.pow(10, (target - lufs) / 20);
-  const ceiling = Math.pow(10, (PEAK_DBTP - truePeak) / 20);
+  const ceiling = Math.pow(10, (PEAK_DBTP + headroom - truePeak) / 20);
   return Math.floor(Math.min(g, ceiling) * 10000) / 10000;
 }
 
@@ -130,12 +141,18 @@ export function evaluateGates(i: GateInput): Record<string, GateResult> {
     );
   } else {
     const after = i.lufs + 20 * Math.log10(i.gain);
+    const loop = kind === 'loop';
+    const tolerance = loop ? LOOP_LU : LOUD_LU;
     gates.loudness = pass(
-      Math.abs(after - i.target) <= LOUD_LU,
-      `${f1(after)} LUFS after gain ${i.gain.toFixed(3)}, target ${f1(i.target)} (within ${LOUD_LU} LU)`,
+      Math.abs(after - i.target) <= tolerance,
+      `${f1(after)} LUFS after gain ${i.gain.toFixed(3)}, target ${f1(i.target)} (within ${tolerance} LU)`,
     );
-    const peak = i.truePeak + 20 * Math.log10(i.gain);
-    gates.truePeak = pass(peak < PEAK_DBTP, `${f1(peak)} dBTP after gain (under ${PEAK_DBTP})`);
+    // A loop plays at most at the musicians' BASE_GAIN, so its peak is judged as it reaches the mix.
+    const peak = i.truePeak + 20 * Math.log10(i.gain) - (loop ? LOOP_HEADROOM : 0);
+    gates.truePeak = pass(
+      peak < PEAK_DBTP,
+      `${f1(peak)} dBTP after gain${loop ? " and the musicians' level" : ''} (under ${PEAK_DBTP})`,
+    );
   }
   gates.clipping = pass(i.clipped === 0, `${i.clipped} samples at or over ${CLIP_LEVEL} in the download`);
   gates.silence = pass(

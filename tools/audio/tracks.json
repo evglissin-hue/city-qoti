@@ -1,5 +1,5 @@
 {
-  "$comment": "Recorded music the owner generated with ElevenLabs on his own account (docs/build/cycle-m1-old-age-music.md, Direction 12 to 14). The master fills each entry's id, kind, era, placement and source when a take passes its checks; `npm run audio:tracks -- <downloads>` checks the download's sha256, measures it, writes `analysis` and the shipped file, and regenerates apps/client/src/audio/tracks.data.ts and the credits. Placement: a piece has phase (morning, afternoon, evening, night), energy (bright, gentle) and an optional season (0 spring to 3 winter); a festival set has ranks (0 hamlet, 1 village) and an optional ending (an ending clip's id); a loop has place (tavern, market, green, fields, windmill, cottage), hours [from, to), optional seasons and indoor. Source: service, model, flow, node, generation, prompt, requestedSeconds, reference (the id of the take used as its audio reference, which sets its sound and its length), asked (bpm, key, mode as prompted; the analysis decides), plan, date, license, sha256 and bytes of the download. Optional per entry: title (for the credits), meter (beats per bar; default 4 for a piece, 2 for a festival set, a jig counting dotted quarters), overrides (downbeat, key, mode, bpm, outro: the master's corrections, which win over what was measured). `targets` is each time of day's loudness in LUFS, the composed music it replaces (`--retarget` measures it again).",
+  "$comment": "Recorded music the owner generated with ElevenLabs on his own account (docs/build/cycle-m1-old-age-music.md, Direction 12 to 14). The master fills each entry's id, kind, era, placement and source when a take passes its checks; `npm run audio:tracks -- <downloads>` checks the download's sha256, measures it, writes `analysis` and the shipped file, and regenerates apps/client/src/audio/tracks.data.ts and the credits. Placement: a piece has phase (morning, afternoon, evening, night), energy (bright, gentle) and an optional season (0 spring to 3 winter); a festival set has ranks (0 hamlet, 1 village) and an optional ending (an ending clip's id); a loop has place (tavern, market, green, fields, windmill, cottage), hours [from, to), optional seasons and indoor. Source: service, model, flow, node, generation, prompt, requestedSeconds, reference (the id of the take used as its audio reference, which sets its sound and its length), asked (bpm, key, mode as prompted; the analysis decides), plan, date, license, sha256 and bytes of the download. Optional per entry: title (for the credits), meter (beats per bar; default 4 for a piece, 2 for a festival set, a jig counting dotted quarters), overrides (downbeat, key, mode, bpm, outro: the master's corrections, which win over what was measured; note: why). `targets` is each time of day's loudness in LUFS, the composed music it replaces (`--retarget` measures it again).",
   "targets": { "morning": -18, "afternoon": -17.8, "evening": -17.7, "night": -19.9 },
   "tracks": [
     {
@@ -183,6 +183,182 @@
         "license": "ElevenLabs Music, Starter, Indie Game",
         "sha256": "4433461a7ae94cc4f5eb8603d3e7d564eb3a6bd7f292ba1af583572e43b5b654",
         "bytes": 1938706
+      }
+    },
+    {
+      "id": "old-festival-hamlet",
+      "kind": "festival",
+      "era": "old",
+      "ranks": [0],
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "Q0Fclc1dS773ACg6POIN",
+        "generation": "yG39mwYyED4wr98Bqyrv",
+        "prompt": "A bright village dance played by a small folk band: tin whistle melody, a guitar playing a boom-chick rhythm and a frame drum, a lively jig in 6/8 at 116 dotted-quarter beats a minute, in D major, with clear eight-bar phrases, each part played twice. Starts straight away with one bar of drum, joyful and danceable, no clapping. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 100,
+        "asked": { "bpm": 116, "key": "D", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "010863b2045d45cecb566e4a5c6549f7a6dcaf82247999e6fdccf5eefef2af44",
+        "bytes": 2346514
+      },
+      "overrides": {
+        "key": "D",
+        "mode": "mixolydian",
+        "note": "no bass instrument, so the bass reading follows the frame drum (B to C); the final chord is D major and the tune sits in D mixolydian"
+      }
+    },
+    {
+      "id": "old-festival-village",
+      "kind": "festival",
+      "era": "old",
+      "ranks": [1],
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "NlhqwiYQVTWyNTVkVqIr",
+        "generation": "4dWhb7fB6ZdqRUI2DHeH",
+        "prompt": "A joyful village fair dance band: fiddle and tin whistle playing the tune together, hammered dulcimer, strummed guitar, plucked double bass, bodhran and tambourine, a lively polka in 2/4, steady at 116 beats a minute from the first bar to the last, in G major, with clear eight-bar phrases, each part played twice. Starts straight away with one bar of drum, builds as more players join, no clapping. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 130,
+        "asked": { "bpm": 116, "key": "G", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "adc1df8e4eb5c71f3767e1b94591b7f361ba145815e6e0277d9746085d21f237",
+        "bytes": 3138514
+      }
+    },
+    {
+      "id": "old-loop-tavern",
+      "kind": "loop",
+      "era": "old",
+      "place": "tavern",
+      "hours": [17, 23],
+      "indoor": true,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "nDHro92hpFb1t6uoZ0yn",
+        "generation": "kSbZeMI5csju0YrpHb6P",
+        "prompt": "Inside a cozy, busy village tavern: a fiddle and a lute play a lively folk tune over warm chatter, laughter and clinking mugs.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "2a68808b23d9a9ebad14d835d4fa10f0611ad2b1fd5ee8a6ea39e6821ae2f3da",
+        "bytes": 498240
+      }
+    },
+    {
+      "id": "old-loop-market",
+      "kind": "loop",
+      "era": "old",
+      "place": "market",
+      "hours": [9, 16],
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "QZD06C4d2HD6o6cElm00",
+        "generation": "1tbRqawjXsaaYQWrnvnp",
+        "prompt": "A lone lute player busking in a sunny medieval market square, a gentle plucked folk tune, with soft footsteps and distant voices of passers-by.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "0d8dd5b818065891c118566e84775eeb44683957e0ebce539ef436fb9d1c3e31",
+        "bytes": 498240
+      }
+    },
+    {
+      "id": "old-loop-green",
+      "kind": "loop",
+      "era": "old",
+      "place": "green",
+      "hours": [10, 17],
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "do9SN50erJsCfYalgxh7",
+        "generation": "zKeUFK2Tkt9UztdUCdWy",
+        "prompt": "Someone playing a simple, happy tune on a wooden recorder on a village green, a little distant, with birdsong around.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "4269df79742332dda7de63ba6c3599bc2e65cb8d85934fff0cd38792a6305c38",
+        "bytes": 498240
+      }
+    },
+    {
+      "id": "old-loop-fields",
+      "kind": "loop",
+      "era": "old",
+      "place": "fields",
+      "hours": [6, 11],
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "96B4KLiFDe8zCHrmnCvF",
+        "generation": "1xKdC1aYuriysC9FzUxr",
+        "prompt": "A shepherd's pipe melody drifting across open fields from far away, airy and slow, with faint sheep bells and a light breeze.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "8bcb4dee784ae31e46e4682c2a5e1b59e3532a318d2fb3b816fb74c2e01dabfb",
+        "bytes": 498240
+      }
+    },
+    {
+      "id": "old-loop-windmill",
+      "kind": "loop",
+      "era": "old",
+      "place": "windmill",
+      "hours": [8, 17],
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "LlUeOtOJWM7ebfq1K9ky",
+        "generation": "rKFj7HiCVx4oOg6QNsuS",
+        "prompt": "A miller whistling a cheerful folk tune while working, over the slow creak and rumble of a wooden windmill.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "29afe30e913c099ef4806ca377c69a21acb31478b713443f496bf74ceca362f2",
+        "bytes": 498240
+      }
+    },
+    {
+      "id": "old-loop-cottage",
+      "kind": "loop",
+      "era": "old",
+      "place": "cottage",
+      "hours": [18, 22],
+      "seasons": [2, 3],
+      "indoor": true,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "fRGpAwbI9aKgyCCPiyya",
+        "node": "TzaFlCciHJcUlghNUKCb",
+        "generation": "EM3rHIAqcR4mXD2L6lxp",
+        "prompt": "Inside a cottage on a cold evening: a fiddle played softly by the fireside, a slow, tender folk tune, with the crackle of the hearth.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-04",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "958656e264ebd0f0b40a69303f63acbfa5ee66c54c38549ff3073b7c554ec383",
+        "bytes": 498240
       }
     }
   ]
