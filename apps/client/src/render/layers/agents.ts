@@ -128,6 +128,19 @@ const SEAT_PLACES: readonly [number, number][] = [
   [-0.085, -0.012],
   [0.085, -0.012],
 ];
+/**
+ * P5H: the seat pieces folk sit on, by def: the seat's height and its places (kit space, back to
+ * +z, so they face -z as on the bench). The bench's are the C4P numbers above.
+ */
+// prettier-ignore
+const SEAT_KITS: ReadonlyMap<string, { top: number; places: readonly [number, number][] }> = new Map([
+  ['bench', { top: SEAT_TOP, places: SEAT_PLACES }],
+  ['log-seat', { top: 0.15, places: [[-0.09, 0], [0.09, 0]] }],
+  ['moon-bench', { top: 0.13, places: [[-0.09, -0.01], [0.09, -0.01]] }],
+  ['picnic-blanket', { top: 0.01, places: [[-0.13, 0.16], [0.16, -0.03], [0.03, -0.2]] }],
+  ['reading-nook', { top: 0.19, places: [[-0.18, 0.05], [0.02, 0.05]] }],
+  ['swing-seat', { top: 0.24, places: [[-0.11, 0], [0.11, 0]] }],
+]);
 /** C4P: how far below the figure's origin its seat is when sitting (figure units). */
 const SIT_DROP = 0.03;
 
@@ -720,7 +733,7 @@ export function agentsLayer(): AgentsLayer {
     }
   }
 
-  /** C4P: two seats on every bench, facing out from its back. */
+  /** C4P: two seats on every bench, facing out from its back (P5H: and on the other seat pieces). */
   function buildSeats(): void {
     seats = [];
     seatOwner.clear();
@@ -731,14 +744,15 @@ export function agentsLayer(): AgentsLayer {
     }
     if (!ctx) return;
     for (const d of ctx.mirror.decor.values()) {
-      if (d.def !== 'bench') continue;
+      const kit = SEAT_KITS.get(d.def);
+      if (!kit) continue;
       const x = fpToWorld(d.fx);
       const z = fpToWorld(d.fz);
       const a = (-d.rot * 2 * Math.PI) / DECOR_ROTATIONS;
       const c = Math.cos(a);
       const sn = Math.sin(a);
-      const y = groundY(ctx.mirror, x, z) + SEAT_TOP;
-      for (const [lx, lz] of SEAT_PLACES) {
+      const y = groundY(ctx.mirror, x, z) + kit.top;
+      for (const [lx, lz] of kit.places) {
         seats.push({ x: x + lx * c + lz * sn, z: z - lx * sn + lz * c, y, heading: Math.atan2(-sn, -c) });
       }
     }

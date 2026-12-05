@@ -314,6 +314,8 @@ export const duckPond: Kit = {
     };
     duck(-0.02, -0.04, palette.white, palette.white, 0.4);
     duck(0.14, 0.08, 0x8a7258, 0x2f6b4a, 2.6);
+    // P5H: grown to the villagers' scale.
+    s.scale(1.25);
     return s.build();
   },
 };
@@ -499,6 +501,8 @@ export const gazebo: Kit = {
       }
       s.surface(SURFACE.plain);
     });
+    // P5H: grown to the villagers' scale (they sit and stand at it).
+    s.scale(1.25);
     return s.build();
   },
 };
@@ -657,6 +661,8 @@ export const picnicBlanket: Kit = {
       ] as const)
         s.cylinder(x, z, 0.016, 0.014, 0.006, 0.04, palette.white, 6);
     });
+    // P5H: grown to the villagers' scale (they sit and stand at it).
+    s.scale(1.3);
     return s.build();
   },
 };
@@ -780,6 +786,8 @@ export const readingNook: Kit = {
         [0, 1, 0],
       );
     });
+    // P5H: grown to the villagers' scale (they sit and stand at it).
+    s.scale(1.2);
     return s.build();
   },
 };
@@ -973,6 +981,8 @@ export const swingSeat: Kit = {
       s.box(0.17, 0.2, -0.08, 0.23, 0.28, 0.07, vary(palette.mustard, rnd, 0.2));
     });
     s.surface(SURFACE.plain);
+    // P5H: grown to the villagers' scale (they sit and stand at it).
+    s.scale(1.2);
     return s.build();
   },
 };

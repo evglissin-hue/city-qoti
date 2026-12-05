@@ -21,6 +21,7 @@ import {
 import type { Selection } from '../input/context';
 import { layOut } from '../input/layoutPick';
 import { applySettings, loadSettings } from '../ui/settings';
+import { decorShowcase, type ShowcaseFolk, type ShowcasePiece } from '../render/decorShowcase';
 import { folkShowcase } from '../render/folkShowcase';
 import { fitShowcase } from '../render/fitShowcase';
 import { streetsShowcase } from '../render/streetsShowcase';
@@ -675,6 +676,13 @@ export function installDebugHook(getSession: () => Session | null): void {
       return (performance.now() - t0) / n;
     },
     /** C4P: folk sitting on benches, chatting and waving, in this client's Mirror, for art review. */
+    /** P5H: decor pieces at exact spots, with folk by them, in this client's Mirror (art review). */
+    decorShowcase: (pieces: ShowcasePiece[], folk: ShowcaseFolk[] = []) => {
+      const session = s();
+      if (!session) return null;
+      const r = decorShowcase(session.mirror, pieces, folk);
+      return { pieces: r.pieces, folk: r.folk };
+    },
     folkShowcase: (x?: number, z?: number) => {
       const session = s();
       if (!session) return null;
