@@ -289,7 +289,7 @@ export interface LoopSegment {
   start: number;
   /** Where in the file it starts, seconds. */
   offset: number;
-  /** How long it plays, seconds. */
+  /** How long it plays, seconds of audio time (the file's stretch divided by the rate). */
   duration: number;
   /** Seconds of equal-power fade in at its start (0 for the first) and fade out at its end. */
   fadeIn: number;
@@ -302,7 +302,8 @@ type LoopSpan = Pick<Track, 'loopStart' | 'loopEnd' | 'seconds'>;
  * The first stretch starts `into` seconds inside the loop (from loopStart) and plays to loopEnd;
  * every later one plays the whole loop. Each begins SEAM seconds before the last one ends, with an
  * equal-power crossfade across the overlap, so the seam is a blend of two voices whatever the codec
- * did to the file's ends: no click and no gap.
+ * did to the file's ends: no click and no gap. At a playback `rate` the file's stretch takes
+ * 1 / rate as long (`offset` stays in the file's seconds, `duration` and the seam in audio time).
  */
 export function loopSegments(
   t: LoopSpan,
@@ -310,14 +311,15 @@ export function loopSegments(
   start: number,
   count: number,
   seam = SEAM,
+  rate = 1,
 ): LoopSegment[] {
   const from = t.loopStart ?? 0;
   const to = t.loopEnd ?? t.seconds;
   const out: LoopSegment[] = [];
   let at = start;
-  let offset = from + clamp(into, 0, Math.max(0, to - from - 2 * seam));
+  let offset = from + clamp(into, 0, Math.max(0, to - from - 2 * seam * rate));
   for (let i = 0; i < count; i++) {
-    const duration = to - offset;
+    const duration = (to - offset) / rate;
     out.push({ start: at, offset, duration, fadeIn: i === 0 ? 0 : seam, fadeOut: seam });
     at += duration - seam;
     offset = from;
@@ -373,6 +375,8 @@ export class LoopVoice {
     private readonly buffer: AudioBuffer,
     dest: AudioNode,
     seed: number,
+    /** Playback speed, fixed for the voice (a recorded bed's crickets chirp slower on cool nights). */
+    readonly rate = 1,
   ) {
     this.rand = seededRand(seed);
     this.out = ctx.createGain();
@@ -396,7 +400,7 @@ export class LoopVoice {
     if (!this.next) this.next = { at: now + 0.05, into: startInto(this.track, this.rand), first: true };
     while (this.scheduledTo < now + AHEAD) {
       const n = this.next;
-      const [seg] = loopSegments(this.track, n.into, n.at, 1);
+      const [seg] = loopSegments(this.track, n.into, n.at, 1, SEAM, this.rate);
       if (!n.first) seg!.fadeIn = SEAM;
       this.schedule(seg!);
       this.scheduledTo = seg!.start + seg!.duration - SEAM;
@@ -413,7 +417,8 @@ export class LoopVoice {
     g.gain.setValueCurveAtTime(seamCurve(true), seg.start + seg.duration - seg.fadeOut, seg.fadeOut);
     src.connect(g);
     g.connect(this.out);
-    src.start(seg.start, seg.offset, seg.duration);
+    if (this.rate !== 1) src.playbackRate.value = this.rate;
+    src.start(seg.start, seg.offset, seg.duration * this.rate);
     src.stop(seg.start + seg.duration + 0.05);
     this.sources.push(src);
     if (this.sources.length > 4) this.sources.shift();

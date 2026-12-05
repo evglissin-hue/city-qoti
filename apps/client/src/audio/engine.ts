@@ -18,7 +18,9 @@ import { MusicPlayer } from './music';
 import { RecordedLoader } from './recorded';
 import { Sampler } from './sampler';
 import { sampleScene } from './scene';
-import { TUNED_CUES, type CueMode } from './synth/cues';
+import { BedPlayer, FIREWORK_GAIN, SoundLoader, shotGain, soundFor, isUntuned } from './sounds';
+import { CUE_IDS, TUNED_CUES, type CueMode } from './synth/cues';
+import { eraOf, type Era, type Track } from './tracks';
 import { busGain, valleySeed, type AudioSettings } from './settings';
 import { outdoorImpulse, type AmbienceId } from './synth/ambience';
 
@@ -39,15 +41,6 @@ export type Bus = 'music' | 'ambience' | 'effects';
 
 /** Music sits under letters, the rank-up and raids at this fraction. */
 const DUCK = 0.3;
-/**
- * How loud each firework sound plays (a gain on its rendered cue, before distance): a whistle, a dull
- * thump and a crackle, none of them louder than the band they play over.
- */
-const FIREWORK_GAIN: Partial<Record<SoundCueId, number>> = {
-  'firework-crackle': 0.16,
-  'firework-launch': 0.12,
-  'firework-thump': 0.3,
-};
 /** Seconds between ambience mixes. */
 const AMBIENCE_EVERY = 0.5;
 /** Time constant of an ambience voice's fade, seconds (about a second to settle). */
@@ -148,6 +141,10 @@ export class AudioEngine implements AudioApi {
   private readonly musicians = new MusicianDirector();
   private readonly loopVoices = new Map<string, LoopVoice>();
   private readonly loopTracks = loopTracks();
+  /** M1: the recorded sounds (sounds.ts): shots for the untuned cues, beds for the ambience loops. */
+  private readonly sounds: SoundLoader;
+  private readonly beds: BedPlayer;
+  private era: Era = 'old';
   private settings: AudioSettings;
   private source: AudioSource | null = null;
   private scene: CueScene | null = null;
@@ -215,9 +212,35 @@ export class AudioEngine implements AudioApi {
       this.recordedBus,
     );
     this.loops = new LoopLoader(ctx);
+    this.sounds = new SoundLoader(ctx);
+    this.beds = new BedPlayer(ctx, this.sounds, this.buses.ambience, Math.floor(Math.random() * 1e9));
     this.apply(settings, true);
     // Cues are short; render them all up front so the first click already has its sound.
     for (const id of Object.keys(CUE_GAP) as SoundCueId[]) this.bank.want({ kind: 'cue', id });
+    this.wantShots();
+  }
+
+  /** Asks for every recorded shot of the era (cheap: about 3 MB in all, kept for the session). */
+  private wantShots(): void {
+    for (const id of CUE_IDS) {
+      const t = isUntuned(id) ? soundFor(id, this.era, 'shot') : undefined;
+      if (t) this.sounds.want(t);
+    }
+  }
+
+  /** A cue's recording, once decoded: its buffer and the track that says where it plays from and to. */
+  private shot(id: SoundCueId): { buffer: AudioBuffer; track: Track } | undefined {
+    const track = isUntuned(id) ? soundFor(id, this.era, 'shot') : undefined;
+    if (!track) return undefined;
+    this.sounds.want(track);
+    const buffer = this.sounds.get(track);
+    return buffer ? { buffer, track } : undefined;
+  }
+
+  /** Starts a cue's source: the recording from its lead to its tail, or the rendered cue whole. */
+  private startCue(src: AudioBufferSourceNode, rec: { track: Track } | undefined, when = 0): void {
+    if (rec) src.start(when, rec.track.lead, Math.max(0.05, rec.track.tail - rec.track.lead));
+    else src.start(when);
   }
 
   /** Starts listening to a valley: music, ambience and cues. */
@@ -243,6 +266,7 @@ export class AudioEngine implements AudioApi {
     this.timer = null;
     for (const fn of this.cleanup.splice(0)) fn();
     this.music.stop();
+    this.beds.stop();
     for (const id of [...this.ambience.keys()]) this.dropVoice(id);
     for (const v of this.loopVoices.values()) v.stop();
     this.loopVoices.clear();
@@ -254,7 +278,10 @@ export class AudioEngine implements AudioApi {
 
   cue(id: SoundCueId): void {
     if (this.ctx.state !== 'running') return;
-    const buffer = this.cueBuffer(id);
+    // A recording stands in for the synth once it is decoded (at the synth's loudness, so the gains
+    // below are the same), and the synth plays until then.
+    const rec = this.shot(id);
+    const buffer = rec?.buffer ?? this.cueBuffer(id);
     // Not rendered yet (only in the first second or so): skip it rather than wait.
     if (!buffer || !this.limiter.allow(id, this.ctx.currentTime)) return;
     const src = this.ctx.createBufferSource();
@@ -262,9 +289,9 @@ export class AudioEngine implements AudioApi {
     // Musical cues are written in C major and play in the music's key and mode, so a chime never clashes.
     if (TUNED_CUES.has(id)) src.playbackRate.value = Math.pow(2, keyShift(this.music.key) / 12);
     const g = this.ctx.createGain();
-    g.gain.value = id === 'bell' || id === 'raid-horn' || id === 'thunder' ? 0.8 : 0.4;
+    g.gain.value = shotGain(id);
     src.connect(g).connect(this.buses.effects);
-    src.start();
+    this.startCue(src, rec);
     if (id === 'rank-up' || id === 'raid-horn') this.duckFor(id === 'rank-up' ? 3 : 2.5);
   }
 
@@ -280,7 +307,8 @@ export class AudioEngine implements AudioApi {
 
   cueAt(id: SoundCueId, x: number, z: number, delay = 0): void {
     if (this.ctx.state !== 'running') return;
-    const buffer = this.bank.get(this.bank.want({ kind: 'cue', id }));
+    const rec = this.shot(id);
+    const buffer = rec?.buffer ?? this.bank.get(this.bank.want({ kind: 'cue', id }));
     const look = this.source?.look() ?? null;
     const f =
       look ?? (this.focus ? { x: this.focus.x, z: this.focus.z, yaw: 0, distance: this.focus.zoom } : null);
@@ -303,7 +331,7 @@ export class AudioEngine implements AudioApi {
       Math.min(0.8, (dx * Math.cos(f.yaw) - dz * Math.sin(f.yaw)) / Math.max(8, d)),
     );
     src.connect(g).connect(pan).connect(this.buses.effects);
-    src.start(this.ctx.currentTime + Math.max(0, delay));
+    this.startCue(src, rec, this.ctx.currentTime + Math.max(0, delay));
   }
 
   setFocus(x: number, z: number, zoom: number): void {
@@ -349,12 +377,20 @@ export class AudioEngine implements AudioApi {
   }
 
   /** What is playing, for the debug hook. */
-  playing(): { music: string; track: string | null; recorded: boolean; ambience: EmitterLevel[] } {
+  playing(): {
+    music: string;
+    track: string | null;
+    recorded: boolean;
+    ambience: (EmitterLevel & { recorded: boolean })[];
+    shots: string[];
+  } {
     return {
       music: this.music.style,
       track: this.music.trackId,
       recorded: this.music.recorded,
-      ambience: this.levels,
+      // M1: each level says whether a recording plays it; `shots` lists the recorded cues ready.
+      ambience: this.levels.map((lv) => ({ ...lv, recorded: this.beds.plays(lv.id) })),
+      shots: this.sounds.readyShots,
     };
   }
 
@@ -393,6 +429,11 @@ export class AudioEngine implements AudioApi {
       festivalSoon: !!fest && !fest.live && fest.day === today && hour >= 16 && hour < 18,
       valleySeed: this.seed,
     };
+    const era = eraOf(ctx.rank);
+    if (era !== this.era) {
+      this.era = era;
+      this.wantShots();
+    }
     this.music.update(hour, clock.season, ctx);
     this.followMusic();
     // Raids keep the music low while they last.
@@ -491,7 +532,13 @@ export class AudioEngine implements AudioApi {
       night,
     }).slice(0, Math.max(0, MAX_VOICES - this.loopVoices.size));
     const heard = new Set<AmbienceId>();
+    const present = new Set<string>();
     for (const lv of this.levels) {
+      present.add(lv.id);
+      // M1: a bed with a recording plays it; the synth loop plays when it has none, its file failed,
+      // or BED_WAIT passed. A synth voice a recording takes over from is not heard, so it fades out.
+      const way = this.beds.step(lv, this.era, now, now + AMBIENCE_EVERY);
+      if (way !== 'synth') continue;
       heard.add(lv.id);
       const v = this.ambience.get(lv.id) ?? this.startVoice(lv.id);
       if (!v) continue;
@@ -500,6 +547,7 @@ export class AudioEngine implements AudioApi {
       v.pan.pan.setTargetAtTime(lv.pan, now, AMBIENCE_FADE);
       v.src.playbackRate.setTargetAtTime(lv.rate ?? 1, now, 2);
     }
+    this.beds.settle(present, now);
     for (const [id, v] of this.ambience) {
       if (heard.has(id)) continue;
       if (v.quietSince < 0) {

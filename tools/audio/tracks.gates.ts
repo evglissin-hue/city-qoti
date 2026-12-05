@@ -57,12 +57,42 @@ export const FESTIVAL_BPM: readonly [number, number] = [100, 130];
  * the musicians that worked measure 27% (a lute over footsteps and voices) to 88% (a flute).
  */
 export const LOOP_TONAL = 0.1;
+/**
+ * The recorded sounds (docs/build/cycle-m1-old-age-music.md, the recorded sounds). A bed's longest
+ * quiet stretch, seconds (the sparse ones, a smith and a carpenter and an owl, rest longer between
+ * their strikes and calls); a shot's length after its trims; how far a shot has fallen at its tail
+ * trim, dB. A bed never plays above unity (mixAmbience clamps every level to 1) and the engine runs
+ * in float, so its true peak is judged against BED_PEAK_DBTP; a bed whose matched gain would go
+ * over has its gain capped at the peak, and the loudness gate judges the result. The same kind of
+ * sound is judged by the recording's median frequency against a band the master writes in the entry
+ * (`source.asked.band`, Hz), so wind recorded for the crickets fails (the fields loop's lesson).
+ */
+export const BED_PEAK_DBTP = 0;
+export const BED_GAP_S = 2;
+export const SPARSE_GAP_S = 6;
+export const SHOT_SECONDS: readonly [number, number] = [0.3, 8];
+export const SHOT_FALL_DB = 40;
 
 /** The linear gain that brings a file to a loudness target, held under the true-peak ceiling. */
 export function gainFor(lufs: number, truePeak: number, target: number, headroom = 0): number {
   const g = Math.pow(10, (target - lufs) / 20);
   const ceiling = Math.pow(10, (PEAK_DBTP + headroom - truePeak) / 20);
   return Math.floor(Math.min(g, ceiling) * 10000) / 10000;
+}
+
+/** What the gates need to know about a bed or a shot beyond the measurements every take has. */
+export interface SoundGateInput {
+  /** The engine's own gain for it (a shot's), so the peak is judged as it reaches the mix. */
+  engineGain: number;
+  /** A sparse bed rests longer between its sounds. */
+  sparse: boolean;
+  /** A shot's length from its lead trim to its tail trim, seconds. */
+  playSeconds: number;
+  /** A shot's fall at its tail trim, dB under its peak. */
+  fall: number;
+  /** The recording's median frequency, Hz, and the band the master expects it in (absent: not gated). */
+  median: number;
+  band?: readonly [number, number];
 }
 
 export interface GateInput {
@@ -85,6 +115,8 @@ export interface GateInput {
   target?: number;
   /** Samples at or over CLIP_LEVEL in the decoded download. */
   clipped: number;
+  /** A bed or a shot. */
+  sound?: SoundGateInput;
 }
 
 const pass = (ok: boolean, value: string): GateResult => ({ pass: ok, value });
@@ -122,12 +154,19 @@ export function evaluateGates(i: GateInput): Record<string, GateResult> {
         )
       : na('not a festival set');
   const near = (want: number): boolean => Math.abs(pcm.seconds - want) <= (LENGTH_PCT / 100) * want;
-  gates.length = i.requestedSeconds
-    ? pass(
-        near(i.requestedSeconds) || (i.referenceSeconds !== undefined && near(i.referenceSeconds)),
-        `${f1(pcm.seconds)} s against ${i.requestedSeconds} requested${i.referenceSeconds !== undefined ? ` or ${i.referenceSeconds} by its reference` : ''} (within ${LENGTH_PCT}%)`,
-      )
-    : na('no length requested');
+  const snd = i.sound;
+  gates.length =
+    kind === 'shot' && snd
+      ? pass(
+          snd.playSeconds >= SHOT_SECONDS[0] && snd.playSeconds <= SHOT_SECONDS[1],
+          `${f1(snd.playSeconds)} s from its lead trim to its tail trim (${SHOT_SECONDS[0]} to ${SHOT_SECONDS[1]})`,
+        )
+      : i.requestedSeconds
+        ? pass(
+            near(i.requestedSeconds) || (i.referenceSeconds !== undefined && near(i.referenceSeconds)),
+            `${f1(pcm.seconds)} s against ${i.requestedSeconds} requested${i.referenceSeconds !== undefined ? ` or ${i.referenceSeconds} by its reference` : ''} (within ${LENGTH_PCT}%)`,
+          )
+        : na('no length requested');
   const k = pcm.key;
   const fifth = PITCH_CLASSES[(PITCH_CLASSES.indexOf(k.tonic) + 7) % 12];
   const bassOk = k.tonicShare >= TONIC_SHARE || k.bassTop === k.tonic || k.bassTop === fifth;
@@ -160,25 +199,44 @@ export function evaluateGates(i: GateInput): Record<string, GateResult> {
       Math.abs(after - i.target) <= tolerance,
       `${f1(after)} LUFS after gain ${i.gain.toFixed(3)}, target ${f1(i.target)} (within ${tolerance} LU)`,
     );
-    // A loop plays at most at the musicians' BASE_GAIN, so its peak is judged as it reaches the mix.
-    const peak = i.truePeak + 20 * Math.log10(i.gain) - (loop ? LOOP_HEADROOM : 0);
+    // A loop plays at most at the musicians' BASE_GAIN, a shot at the engine's gain for it, so the
+    // peak is judged as it reaches the mix.
+    const engine = snd && kind === 'shot' ? 20 * Math.log10(snd.engineGain) : 0;
+    const peak = i.truePeak + 20 * Math.log10(i.gain) - (loop ? LOOP_HEADROOM : 0) + engine;
+    const ceiling = kind === 'bed' ? BED_PEAK_DBTP : PEAK_DBTP;
     gates.truePeak = pass(
-      peak < PEAK_DBTP,
-      `${f1(peak)} dBTP after gain${loop ? " and the musicians' level" : ''} (under ${PEAK_DBTP})`,
+      peak < ceiling,
+      `${f1(peak)} dBTP after gain${loop ? " and the musicians' level" : ''}${engine ? ` and the engine's gain ${snd!.engineGain}` : ''} (under ${ceiling})`,
     );
   }
   gates.clipping = pass(i.clipped === 0, `${i.clipped} samples at or over ${CLIP_LEVEL} in the download`);
-  gates.silence = pass(
-    pcm.silence <= SILENCE_S,
-    `longest silence ${pcm.silence.toFixed(2)} s (under ${SILENCE_S}) between the lead and ${kind === 'loop' ? 'the tail' : 'the final chord'}`,
-  );
-  gates.ending =
-    kind === 'loop'
-      ? na('a loop')
+  const limit = snd?.sparse ? SPARSE_GAP_S : kind === 'bed' ? BED_GAP_S : SILENCE_S;
+  gates.silence =
+    kind === 'shot'
+      ? na('a shot')
       : pass(
-          pcm.settle.fall >= SETTLE_DB && pcm.settle.endDb <= END_DB,
-          `falls ${f1(pcm.settle.fall)} dB within ${SETTLE_S} s of the final chord (at least ${SETTLE_DB}); the file ends at ${f1(pcm.settle.endDb)} dBFS (under ${END_DB})`,
+          pcm.silence <= limit,
+          `longest silence ${pcm.silence.toFixed(2)} s (under ${limit}) between the lead and ${kind === 'loop' || kind === 'bed' ? 'the tail' : 'the final chord'}`,
         );
+  gates.ending =
+    kind === 'loop' || kind === 'bed'
+      ? na(kind === 'bed' ? 'a bed' : 'a loop')
+      : kind === 'shot' && snd
+        ? pass(
+            snd.fall >= SHOT_FALL_DB,
+            `falls ${f1(snd.fall)} dB by its tail trim (at least ${SHOT_FALL_DB}): it falls away, it does not stop`,
+          )
+        : pass(
+            pcm.settle.fall >= SETTLE_DB && pcm.settle.endDb <= END_DB,
+            `falls ${f1(pcm.settle.fall)} dB within ${SETTLE_S} s of the final chord (at least ${SETTLE_DB}); the file ends at ${f1(pcm.settle.endDb)} dBFS (under ${END_DB})`,
+          );
+  gates.sameKind =
+    snd?.band !== undefined
+      ? pass(
+          snd.median >= snd.band[0] && snd.median <= snd.band[1],
+          `median frequency ${Math.round(snd.median)} Hz (the band asked: ${snd.band[0]} to ${snd.band[1]} Hz)`,
+        )
+      : na(snd ? `median ${Math.round(snd.median)} Hz, no band asked` : 'not a recorded sound');
   gates.cuts =
     kind === 'festival'
       ? pass(i.hasCuts && i.hasOutro, `${i.hasCuts ? 'has' : 'no'} cuts, ${i.hasOutro ? 'has' : 'no'} outro`)

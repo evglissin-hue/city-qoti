@@ -73,7 +73,9 @@ export interface QotiHook {
       music: string;
       track: string | null;
       recorded: boolean;
-      ambience: { id: string; gain: number; pan: number }[];
+      ambience: { id: string; gain: number; pan: number; recorded: boolean }[];
+      /** The recorded shots decoded and ready. */
+      shots: string[];
     } | null;
     cost(): number;
     pending(): number;

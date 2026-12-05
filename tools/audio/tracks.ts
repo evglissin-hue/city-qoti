@@ -1,7 +1,8 @@
 // The recorded-music library tool (M1): `npm run audio:tracks -- <downloads> [--only id,id] [--check]
 // [--retarget] [--allow-fail]`. For each entry in tools/audio/tracks.json it finds <downloads>/<id>.mp3,
 // checks the sha256 and size, encodes it once to AAC (stereo 128 kbps for pieces, festival sets and
-// endings; mono for loops) into apps/client/public/audio/music/<era>/, analyzes the encoded file as
+// endings; mono for loops, beds and shots) into apps/client/public/audio/music/<era>/ (the recorded
+// sounds, beds and shots, into apps/client/public/audio/sound/<era>/), analyzes the encoded file as
 // the browser will decode it, prints the gates, and writes the analysis back to the manifest, the
 // client's table (tracks.data.ts) and the credits. `--check` prints the gates and writes nothing;
 // without `--allow-fail` a failing track stops the run before anything is written.
@@ -12,16 +13,23 @@ import { dirname, join } from 'node:path';
 import type { Phase } from '../../apps/client/src/audio/director';
 import { ANALYSIS_RATE, analyzePcm, festivalCuts, type PcmAnalysis } from './tracks.analysis';
 import { decodeF32, encodeAac, measureFile } from './tracks.ffmpeg';
-import { evaluateGates, failed, gainFor, CLIP_LEVEL, LOOP_HEADROOM } from './tracks.gates';
+import { shotGain } from '../../apps/client/src/audio/sounds';
+import { BED_PEAK_DBTP, evaluateGates, failed, gainFor, CLIP_LEVEL, LOOP_HEADROOM } from './tracks.gates';
+import { SOUND_RATE, SPARSE_BEDS, analyzeSound, matchGain, soundPcm, synthReference } from './tracks.sounds';
 import {
   CREDITS_FILE,
   DATA_FILE,
   MANIFEST_FILE,
   MUSIC_DIR,
+  SOUND_CREDITS_FILE,
+  SOUND_DIR,
   TOOL_VERSION,
   creditsText,
   dataText,
+  dirOf,
   fileOf,
+  isSoundKind,
+  soundCreditsText,
   manifestText,
   readManifest,
   titleOf,
@@ -94,7 +102,7 @@ function referenceLength(e: ManifestEntry, all: readonly ManifestEntry[]): numbe
 function process1(
   e: ManifestEntry,
   downloads: string,
-  outDir: string,
+  outDir: string | undefined,
   targets: Targets,
   referenceSeconds?: number,
 ): Processed {
@@ -111,17 +119,18 @@ function process1(
       `${e.id}: the download does not match the manifest (sha256 ${hash}, ${size} bytes; expected ${e.source.sha256}, ${e.source.bytes} bytes)`,
     );
   const file = fileOf(e);
-  const out = join(outDir, file);
+  const out = join(outDir ?? dirOf(e), file);
   mkdirSync(dirname(out), { recursive: true });
-  encodeAac(src, out, e.kind === 'loop');
+  encodeAac(src, out, e.kind === 'loop' || isSoundKind(e.kind));
 
   // The download, decoded as it is: clipping.
   const raw = decodeF32(src, 2);
   let clipped = 0;
   for (const v of raw) if (Math.abs(v) >= CLIP_LEVEL) clipped++;
+  const loud = measureFile(out);
+  if (e.kind === 'bed' || e.kind === 'shot') return processSound(e, out, loud.truePeak, clipped);
   // The shipped file, decoded as the browser will: everything else.
   const mono = decodeF32(out, 1, ANALYSIS_RATE);
-  const loud = measureFile(out);
   const beatsPerBar = e.meter ?? (e.kind === 'festival' ? 2 : 4);
   const pcm = analyzePcm(mono, ANALYSIS_RATE, { kind: e.kind, askedBpm: e.source.asked?.bpm, beatsPerBar });
 
@@ -202,7 +211,103 @@ function process1(
   return { entry: e, analysis, pcm };
 }
 
+/**
+ * A bed or a shot: measured as the browser will decode it (mono at the synth's rate), then its gain
+ * puts it at the loudness of the synth sound it stands in for (integrated for a bed, the loudest
+ * 400 ms for a shot), plus the master's `trim`.
+ */
+function processSound(e: ManifestEntry, out: string, truePeak: number, clipped: number): Processed {
+  if (!e.sound) throw new Error(`${e.id}: a ${e.kind} needs \`sound\`, the sound it stands in for`);
+  const kind = e.kind as 'bed' | 'shot';
+  const x = decodeF32(out, 1, SOUND_RATE);
+  const a = analyzeSound(x, SOUND_RATE, kind);
+  const synth = synthReference(kind, e.sound);
+  const ov = e.overrides ?? {};
+  const overridden: string[] = [];
+  if (ov.trim !== undefined) overridden.push('trim');
+  if (ov.sameKind) overridden.push('sameKind');
+  // A bed never plays above unity and the engine runs in float, so its peak may reach 0 dBTP: a gain
+  // that would go over is capped at the peak, and the loudness gate judges the result.
+  let gain = matchGain(a.level, synth.level, ov.trim ?? 0);
+  if (kind === 'bed')
+    gain = Math.min(gain, Math.floor(Math.pow(10, (BED_PEAK_DBTP - truePeak) / 20) * 10000) / 10000);
+  const pcm = soundPcm(a);
+  const gates = evaluateGates({
+    kind,
+    pcm,
+    bpm: 0,
+    hasCuts: false,
+    hasOutro: false,
+    requestedSeconds: e.source.requestedSeconds,
+    lufs: a.level,
+    truePeak,
+    gain,
+    target: synth.level,
+    clipped,
+    sound: {
+      engineGain: kind === 'shot' ? shotGain(e.sound as never) : 1,
+      sparse: SPARSE_BEDS.has(e.sound),
+      playSeconds: a.tail - a.lead,
+      fall: a.fall,
+      median: a.median,
+      band: e.source.asked?.band,
+    },
+  });
+  if (ov.sameKind)
+    gates.sameKind = {
+      pass: true,
+      value: `override: the same kind of sound${ov.note ? ` (${ov.note})` : ''}`,
+    };
+  const analysis: EntryAnalysis = {
+    tool: TOOL_VERSION,
+    file: fileOf(e),
+    bytes: statSync(out).size,
+    seconds: a.seconds,
+    lead: a.lead,
+    tail: a.tail,
+    lufs: a.level,
+    truePeak,
+    gain,
+    bpm: 0,
+    downbeat: 0,
+    beatsPerBar: 4,
+    key: 'C',
+    mode: 'major',
+    ...(kind === 'bed' ? { loopStart: a.loopStart!, loopEnd: a.loopEnd! } : {}),
+    steadiness: 0,
+    finalChord: 0,
+    evidence: { finalRoot: null, bassTop: null, tonicShare: 0, modeMargin: 0, bassByBar: '' },
+    measured: { bpm: 0, downbeat: 0, key: 'C', mode: 'major' },
+    matched: {
+      measure: kind === 'bed' ? 'integrated' : 'momentary',
+      synth: synth.level,
+      recording: a.level,
+      trim: ov.trim ?? 0,
+      median: a.median,
+    },
+    overridden,
+    gates,
+  };
+  return { entry: e, analysis, pcm };
+}
+
+function reportSound(p: Processed): void {
+  const { entry: e, analysis: a } = p;
+  const m = a.matched!;
+  console.log(`\n${e.id} (${e.kind}, stands in for ${e.sound}): ${titleOf(e)}`);
+  console.log(
+    `  ${a.file}: ${(a.bytes / 1e6).toFixed(2)} MB, ${a.seconds.toFixed(2)} s, ${e.kind === 'bed' ? `loop ${a.loopStart!.toFixed(2)} to ${a.loopEnd!.toFixed(2)} s` : `lead ${a.lead.toFixed(2)} s, tail ${a.tail.toFixed(2)} s`}`,
+  );
+  console.log(
+    `  ${m.recording.toFixed(1)} LU ${m.measure} against the synth's ${m.synth.toFixed(1)}, gain ${a.gain.toFixed(3)} (${(20 * Math.log10(a.gain)).toFixed(1)} dB${m.trim ? `, trim ${m.trim} dB` : ''}), true peak ${a.truePeak.toFixed(1)} dBTP`,
+  );
+  if (a.overridden.length) console.log(`  overrides: ${a.overridden.join(', ')}`);
+  for (const [name, g] of Object.entries(a.gates))
+    if (g.pass !== null) console.log(`  ${g.pass ? 'PASS' : 'FAIL'}  ${name.padEnd(9)} ${g.value}`);
+}
+
 function report(p: Processed): void {
+  if (p.entry.kind === 'bed' || p.entry.kind === 'shot') return reportSound(p);
   const { entry: e, analysis: a, pcm } = p;
   const where = e.phase
     ? `${e.phase}, ${e.energy}`
@@ -271,7 +376,8 @@ async function main(): Promise<void> {
     );
   }
 
-  const outDir = args.check ? mkdtempSync(join(tmpdir(), 'qoti-tracks-')) : MUSIC_DIR;
+  // A check writes to a scratch folder; otherwise each file goes to its own (music or sound).
+  const outDir = args.check ? mkdtempSync(join(tmpdir(), 'qoti-tracks-')) : undefined;
   const done: Processed[] = [];
   try {
     if (args.downloads) {
@@ -288,7 +394,7 @@ async function main(): Promise<void> {
       }
     }
   } finally {
-    if (args.check) rmSync(outDir, { recursive: true, force: true });
+    if (outDir) rmSync(outDir, { recursive: true, force: true });
   }
 
   const bad = done.filter((p) => failed(p.analysis.gates).length);
@@ -311,10 +417,14 @@ async function main(): Promise<void> {
   for (const p of done) p.entry.analysis = p.analysis;
   const next = retargeted && targets ? withTargets(manifest, targets) : manifest;
   mkdirSync(MUSIC_DIR, { recursive: true });
+  mkdirSync(SOUND_DIR, { recursive: true });
   writeFileSync(MANIFEST_FILE, await manifestText(next));
   writeFileSync(DATA_FILE, await dataText(next));
   writeFileSync(CREDITS_FILE, creditsText(next));
-  console.log(`Wrote the manifest, ${DATA_FILE.split('/').slice(-4).join('/')} and the music credits.`);
+  writeFileSync(SOUND_CREDITS_FILE, soundCreditsText(next));
+  console.log(
+    `Wrote the manifest, ${DATA_FILE.split('/').slice(-4).join('/')} and the music and sound credits.`,
+  );
 }
 
 function PHASES_TEXT(t: Targets): string {

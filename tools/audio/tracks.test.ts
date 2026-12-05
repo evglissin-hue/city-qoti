@@ -2,15 +2,21 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TRACKS } from '../../apps/client/src/audio/tracks.data';
-import { TRACK_BASE } from '../../apps/client/src/audio/tracks';
+import { SOUND_BASE, TRACK_BASE, trackUrl } from '../../apps/client/src/audio/tracks';
+import { AMBIENCE_IDS } from '../../apps/client/src/audio/synth/ambience';
+import { CUE_IDS, TUNED_CUES } from '../../apps/client/src/audio/synth/cues';
 import { evaluateGates, failed, gainFor, LOOP_HEADROOM } from './tracks.gates';
 import {
   ALLOWED_LICENSES,
   CREDITS_FILE,
   DATA_FILE,
   MANIFEST_FILE,
-  MUSIC_DIR,
+  SOUND_CREDITS_FILE,
+  SOUND_DIR,
   creditsText,
+  dirOf,
+  isSoundKind,
+  soundCreditsText,
   dataText,
   fileOf,
   manifestText,
@@ -22,6 +28,8 @@ const manifest = readManifest();
 const processed = manifest.tracks.filter((e) => e.analysis);
 const PHASES = ['morning', 'afternoon', 'evening', 'night'] as const;
 const OLD_AGE_BUDGET = 20 * 1000 * 1000;
+const SOUND_BUDGET = 5 * 1000 * 1000;
+const UNTUNED_CUES = CUE_IDS.filter((id) => !TUNED_CUES.has(id));
 
 describe('recorded music manifest', () => {
   it('lists each track once, with its placement and provenance', () => {
@@ -29,7 +37,7 @@ describe('recorded music manifest', () => {
     for (const e of manifest.tracks) {
       expect(ids.has(e.id), `${e.id} is listed twice`).toBe(false);
       ids.add(e.id);
-      expect(['piece', 'festival', 'ending', 'loop']).toContain(e.kind);
+      expect(['piece', 'festival', 'ending', 'loop', 'bed', 'shot']).toContain(e.kind);
       expect(['old', 'steam', 'bright']).toContain(e.era);
       if (e.kind === 'piece') {
         expect(PHASES, `${e.id} phase`).toContain(e.phase);
@@ -58,7 +66,7 @@ describe('recorded music manifest', () => {
     for (const e of processed) {
       const a = e.analysis!;
       expect(a.file).toBe(fileOf(e));
-      const path = join(MUSIC_DIR, a.file);
+      const path = join(dirOf(e), a.file);
       expect(existsSync(path), `${a.file} is missing`).toBe(true);
       expect(statSync(path).size, `${a.file} size`).toBe(a.bytes);
       expect(a.overridden.length === 0 || e.overrides !== undefined).toBe(true);
@@ -66,8 +74,40 @@ describe('recorded music manifest', () => {
   });
 
   it('keeps the Old Age files under 20 MB', () => {
-    const bytes = processed.filter((e) => e.era === 'old').reduce((a, e) => a + e.analysis!.bytes, 0);
+    const bytes = processed
+      .filter((e) => e.era === 'old' && !isSoundKind(e.kind))
+      .reduce((a, e) => a + e.analysis!.bytes, 0);
     expect(bytes).toBeLessThan(OLD_AGE_BUDGET);
+  });
+
+  it('keeps the recorded sounds under 5 MB', () => {
+    const bytes = processed.filter((e) => isSoundKind(e.kind)).reduce((a, e) => a + e.analysis!.bytes, 0);
+    expect(bytes).toBeLessThan(SOUND_BUDGET);
+  });
+
+  it('names a real ambience loop for each bed and an untuned cue for each shot, once per era', () => {
+    const seen = new Set<string>();
+    for (const e of manifest.tracks.filter((x) => isSoundKind(x.kind))) {
+      expect(e.sound, `${e.id} stands in for nothing`).toBeDefined();
+      expect(e.id).toBe(`${e.era}-${e.kind}-${e.sound}`);
+      if (e.kind === 'bed') expect(AMBIENCE_IDS as readonly string[], e.id).toContain(e.sound);
+      else expect(UNTUNED_CUES as readonly string[], e.id).toContain(e.sound);
+      const key = `${e.era}/${e.kind}/${e.sound}`;
+      expect(seen.has(key), `${key} is recorded twice`).toBe(false);
+      seen.add(key);
+      expect(e.source.model, e.id).toMatch(/sound|effects/i);
+      expect(e.source.license, e.id).toBe('ElevenLabs Sound Effects, Starter');
+    }
+  });
+
+  it('serves sounds from their own folder and music from its own', () => {
+    expect(trackUrl({ file: 'old/x.m4a', kind: 'bed' })).toBe(`${SOUND_BASE}old/x.m4a`);
+    expect(trackUrl({ file: 'old/x.m4a', kind: 'shot' })).toBe(`${SOUND_BASE}old/x.m4a`);
+    expect(trackUrl({ file: 'old/x.m4a', kind: 'loop' })).toBe(`${TRACK_BASE}old/x.m4a`);
+    expect(trackUrl({ file: 'old/x.m4a' })).toBe(`${TRACK_BASE}old/x.m4a`);
+    for (const t of TRACKS)
+      expect(isSoundKind(t.kind) ? SOUND_BASE : TRACK_BASE).toBe(trackUrl(t).slice(0, -t.file.length));
+    for (const e of processed) expect(dirOf(e) === SOUND_DIR).toBe(isSoundKind(e.kind));
   });
 
   it('gives every time of day a brighter and a softer piece, in each era with any piece', () => {
@@ -103,12 +143,20 @@ describe('recorded music manifest', () => {
     expect(JSON.parse(JSON.stringify(TRACKS))).toEqual(JSON.parse(JSON.stringify(tracksOf(manifest))));
     expect(readFileSync(DATA_FILE, 'utf8')).toBe(await dataText(manifest));
     for (const t of TRACKS)
-      expect(`${TRACK_BASE}${t.file}`).toBe(`/audio/music/${fileOf({ id: t.id, era: t.era })}`);
+      expect(trackUrl(t)).toBe(
+        `${isSoundKind(t.kind) ? '/audio/sound/' : '/audio/music/'}${fileOf({ id: t.id, era: t.era })}`,
+      );
   });
 
   it('keeps the credits in step with the manifest', () => {
     expect(readFileSync(CREDITS_FILE, 'utf8')).toBe(creditsText(manifest));
-    for (const e of processed) expect(creditsText(manifest)).toContain(e.source.generation);
+    expect(readFileSync(SOUND_CREDITS_FILE, 'utf8')).toBe(soundCreditsText(manifest));
+    for (const e of processed)
+      expect(isSoundKind(e.kind) ? soundCreditsText(manifest) : creditsText(manifest)).toContain(
+        e.source.generation,
+      );
+    expect(creditsText(manifest)).toContain("on the owner's own account");
+    expect(soundCreditsText(manifest)).toContain("on the owner's own account");
   });
 
   it('is written back the way it is read (a rewrite changes nothing)', async () => {

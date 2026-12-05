@@ -120,6 +120,37 @@ test('music still plays when the recorded files cannot be fetched', async ({ pag
   expect(await page.evaluate(() => window.__qoti.audio.playing()?.recorded)).toBe(false);
 });
 
+// M1 (E5): recorded sounds that cannot load never silence the valley: the synth beds and cues stand
+// in, the ambience plays and a cue plays, with no errors from the page.
+test('ambience and cues still play when the recorded sounds cannot be fetched', async ({ page }) => {
+  const errors: string[] = [];
+  // A blocked file is a failed request the browser logs itself; only the page's own errors count.
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|ERR_BLOCKED/.test(m.text()))
+      errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route('**/audio/sound/**', (r) => r.abort());
+  await page.goto(`/${DEBUG_QUERY}&audio`);
+  await page.getByTestId('new-solo').click();
+  await page.locator('details.tf-more-options').evaluate((d) => ((d as HTMLDetailsElement).open = true));
+  await page.getByTestId('seed').fill(AUDIO_SEED);
+  await page.getByTestId('found-valley').click();
+  await waitLive(page);
+  const vp = page.viewportSize()!;
+  await page.mouse.click(vp.width / 2, vp.height / 2);
+  await expect.poll(() => page.evaluate(() => window.__qoti.audio.state())).toBe('running');
+  // The ambience plays from the synth (after the recordings' few seconds of waiting, if any).
+  await expect
+    .poll(() => page.evaluate(() => window.__qoti.audio.playing()?.ambience.length ?? 0), { timeout: 20_000 })
+    .toBeGreaterThan(0);
+  await page.evaluate(() => window.__qoti.audio.cue('bell'));
+  const now = await page.evaluate(() => window.__qoti.audio.playing());
+  expect(now?.ambience.every((a) => !a.recorded)).toBe(true);
+  expect(now?.shots).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Mix and master: the master chain (glue compressor, limiter, soft clipper) holds a very loud signal
 // under -1 dBFS and passes a quiet one at about unity. Runs the real chain in an OfflineAudioContext.
 test('the master chain keeps peaks under -1 dBFS and quiet music near unity', async ({ page }) => {

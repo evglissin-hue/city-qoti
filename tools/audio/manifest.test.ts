@@ -20,10 +20,10 @@ const manifest = JSON.parse(readFileSync(join(here, 'manifest.json'), 'utf8')) a
 describe('audio manifest', () => {
   it('lists every sound file in public/audio, each CC0 or public domain with its source', () => {
     const ids = new Set(manifest.files.map((f) => f.id));
-    // The sampled instruments and the recorded music have their own folders, credits and tests
+    // The sampled instruments, the recorded music and the recorded sounds have their own folders, credits and tests
     // (apps/client/src/audio/sampler.test.ts, tools/audio/tracks.test.ts).
     const files = readdirSync(publicAudio).filter(
-      (f) => f !== 'CREDITS.md' && f !== 'samples' && f !== 'music',
+      (f) => f !== 'CREDITS.md' && f !== 'samples' && f !== 'music' && f !== 'sound',
     );
     for (const f of files) expect(ids.has(f.replace(/\.m4a$/, '')), `${f} has no manifest line`).toBe(true);
     for (const f of manifest.files) {

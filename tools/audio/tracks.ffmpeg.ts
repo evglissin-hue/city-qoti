@@ -15,7 +15,7 @@ export function decodeF32(path: string, channels: 1 | 2, rate?: number): Float32
 
 /**
  * Encodes to AAC the way the browsers decode alike: pieces, festival sets and endings at 128 kbps
- * stereo, 48 kHz; loops mono (a loop plays from one place), 64 kbps like the samples. `faststart`
+ * stereo, 48 kHz; loops, beds and shots mono (a sound plays from one place), 64 kbps like the samples. `faststart`
  * puts the index first, `bitexact` keeps the file identical run to run.
  */
 export function encodeAac(input: string, output: string, mono: boolean): void {

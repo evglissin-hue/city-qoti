@@ -5,7 +5,9 @@
 // music EQ and the room (music.ts, recorded.ts), and the town musicians play in the quiet between
 // pieces (musicians.ts). docs/build/cycle-m1-old-age-music.md, Direction.
 import type { Era } from '@qoti/content';
+import type { SoundCueId } from './api';
 import type { Phase } from './director';
+import type { AmbienceId } from './synth/ambience';
 import type { CueMode } from './synth/cues';
 
 export type { Era };
@@ -13,9 +15,11 @@ export type { Era };
 /**
  * `piece`: everyday music for a time of day. `festival`: a festival band's set. `ending`: a set's
  * separately generated ending clip (only when its own closing bars do not splice). `loop`: a town
- * musician, played from a place in the valley.
+ * musician, played from a place in the valley. `bed`: a recorded ambience loop standing in for the
+ * synthesized one of the same id. `shot`: a recorded one-off standing in for a synthesized cue
+ * (sounds.ts; docs/build/cycle-m1-old-age-music.md, the recorded sounds).
  */
-export type TrackKind = 'piece' | 'festival' | 'ending' | 'loop';
+export type TrackKind = 'piece' | 'festival' | 'ending' | 'loop' | 'bed' | 'shot';
 
 /** A time of day has a brighter and a softer piece; wet weather favors the softer. */
 export type TrackEnergy = 'bright' | 'gentle';
@@ -68,6 +72,8 @@ export interface Track {
   seasons?: readonly number[];
   /** A loop: heard through walls (muffled and a little quieter). */
   indoor?: boolean;
+  /** A bed or a shot: the ambience loop or the cue it stands in for. */
+  sound?: AmbienceId | SoundCueId;
 
   /** The file's length. */
   seconds: number;
@@ -93,16 +99,20 @@ export interface Track {
   cuts?: readonly number[];
   /** A festival set: the downbeat two bars before its final chord (its own ending starts here). */
   outro?: number;
-  /** A loop: the stretch that repeats (a short crossfade hides the seam). */
+  /** A loop or a bed: the stretch that repeats (a short crossfade hides the seam). */
   loopStart?: number;
   loopEnd?: number;
 }
 
-/** Where the files are served from. */
+/** Where the music's files are served from. */
 export const TRACK_BASE = '/audio/music/';
+/** Where the recorded sounds' files are served from (beds and shots). */
+export const SOUND_BASE = '/audio/sound/';
 
-export function trackUrl(t: Pick<Track, 'file'>): string {
-  return TRACK_BASE + t.file;
+export const isSound = (t: Pick<Track, 'kind'>): boolean => t.kind === 'bed' || t.kind === 'shot';
+
+export function trackUrl(t: Pick<Track, 'file'> & Partial<Pick<Track, 'kind'>>): string {
+  return (t.kind === 'bed' || t.kind === 'shot' ? SOUND_BASE : TRACK_BASE) + t.file;
 }
 
 /**
