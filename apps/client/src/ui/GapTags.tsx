@@ -67,6 +67,8 @@ export function GapTags({ session }: { session: Session }) {
         },
         PIN_LEAST,
       );
+      // The slips on one tile spread sideways among those on show only, so a group's pin sits on its tile.
+      const stack = slipStack(gaps.filter((g) => shown.has(g.id)));
       for (const g of gaps) {
         const el = refs.current.get(g.id);
         if (!el) continue;
@@ -89,7 +91,12 @@ export function GapTags({ session }: { session: Session }) {
           if (pin) pin.tabIndex = n > 0 ? 0 : -1;
         }
         const count = n > 1 ? String(n) : '';
-        if (el.dataset.count !== count) el.dataset.count = count;
+        const slip = String(stack.get(g.id) ?? 0);
+        const pinEl = el.firstElementChild as HTMLElement | null;
+        if (pinEl && pinEl.style.getPropertyValue('--stack') !== slip)
+          pinEl.style.setProperty('--stack', slip);
+        const badge = el.querySelector<HTMLElement>('.gap-count');
+        if (badge && badge.textContent !== count) badge.textContent = count;
         el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
       }
     };
@@ -97,7 +104,6 @@ export function GapTags({ session }: { session: Session }) {
     return () => cancelAnimationFrame(frame);
   }, [session, m, live]);
   if (!live) return null;
-  const stack = slipStack(open);
   return (
     <div class="gap-layer" aria-hidden="false" data-testid="gap-tags">
       {open.map((g) => {
@@ -119,7 +125,7 @@ export function GapTags({ session }: { session: Session }) {
               data-testid={`gap-tag-${g.id}`}
               data-tip={words}
               aria-label={words.replace(/\n/g, '. ')}
-              style={{ '--tilt': `${((g.id * 7) % 5) - 2}deg`, '--stack': stack.get(g.id) ?? 0 }}
+              style={{ '--tilt': `${((g.id * 7) % 5) - 2}deg` }}
               onMouseEnter={() => (pinHover.current = g.id)}
               onMouseLeave={() => (pinHover.current = null)}
               onClick={() => {
@@ -128,6 +134,7 @@ export function GapTags({ session }: { session: Session }) {
               }}
             >
               <Glyph id={pinGlyph(g)} />
+              <span class="gap-count" aria-hidden="true" />
             </button>
           </span>
         );

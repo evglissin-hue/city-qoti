@@ -2533,11 +2533,14 @@ button.gap-pin:focus-visible::after {
   pointer-events: none;
 }
 
-.gap-anchor[data-count]:not([data-count=''])::after {
-  content: attr(data-count);
+.gap-count:empty {
+  display: none;
+}
+
+.gap-count {
   position: absolute;
-  left: 6px;
-  bottom: 24px;
+  right: -7px;
+  top: -7px;
   min-width: 14px;
   height: 14px;
   padding: 0 3px;
