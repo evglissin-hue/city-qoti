@@ -135,7 +135,7 @@ export function forestFloorLayer(): RenderLayer {
     init(c) {
       ctx = c;
       env = c.env ?? createWorldEnv(new PerspectiveCamera());
-      material = createCrownMaterial(env);
+      material = createCrownMaterial(env, { skirt: false });
       depthMaterial = createCrownDepthMaterial();
       const made = floorKinds();
       owned = made.owned;

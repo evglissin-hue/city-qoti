@@ -391,7 +391,7 @@ export function natureLayer(): RenderLayer {
       // best guess (a debug season pin swaps once on that frame).
       const cal = calendar(c.mirror.tick.value);
       onScreen = thinStep(cal.season, cal.day);
-      crownMaterial = createCrownMaterial(env);
+      crownMaterial = createCrownMaterial(env, { skirt: false });
       crownDepth = createCrownDepthMaterial();
       const made = propKinds(onScreen, { material: crownMaterial, depthMaterial: crownDepth });
       caches = made.caches;

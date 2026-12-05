@@ -1,4 +1,5 @@
 import { MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, ShaderChunk } from 'three';
+import { LEAF_MASK_GLSL } from '@qoti/art';
 import { NOISE_GLSL, type WorldEnv } from './env';
 import { LIGHT_MAP_GLSL, lightMapUniforms } from './lightMap';
 import { WIND_GLSL, windUniforms } from './wind';
@@ -32,47 +33,9 @@ if (abs(card.z) > 0.5) {
 }
 `;
 
-/**
- * The leaf cluster a card is cut to: a spray of sixteen small pointed leaves, every
- * card its own (the `id` turns it and sets each leaf's length and place). x is positive inside; y is
- * positive on the leaves that stand clear of the body. `soft` (0 near to 1 far) rounds it off as the
- * card shrinks toward a few pixels, so a far crown is a soft mass and nothing sparkles. `kind` 0
- * broad leaves, 1 needles (thin, hanging), 2 small hanging leaves.
- */
-const CARD_FRAGMENT_PARS = /* glsl */ `
+const CARD_FRAGMENT_PARS = `
 varying vec3 vQCard;
-vec2 qLeafMask(vec2 uv, float id, float soft, float kind) {
-  float r = length(uv);
-  float needle = step(0.5, kind) * (1.0 - step(1.5, kind));
-  float small = step(1.5, kind);
-  // A spray: sixteen small leaves scattered over the card, all hanging roughly one way (each its own place,
-  // length and turn), round a small knot that holds them together. No center to radiate from, so
-  // a card never reads as a star or a flower.
-  float body = 0.36 + 0.06 * needle - length(uv - vec2(0.0, 0.12 + 0.1 * needle));
-  float m = body;
-  float wide = mix(mix(0.125, 0.07, needle), 0.1, small);
-  float spread = mix(mix(2.6, 0.9, needle), 1.5, small);
-  for (int i = 0; i < 16; i++) {
-    float fi = float(i);
-    float h = fract(id * (7.13 + fi * 3.71) + fi * 0.618);
-    float h2 = fract(h * 9.37 + id * 3.1);
-    float h3 = fract(h2 * 5.71 + fi * 0.37);
-    float a = (fi + 0.9 * h) * 0.3927 + id * 6.2832;
-    vec2 at = vec2(cos(a), sin(a)) * (0.26 + 0.4 * h2) + vec2(0.0, 0.12);
-    float turn = -1.5708 + (h3 - 0.5) * spread;
-    vec2 d = vec2(cos(turn), sin(turn));
-    float len = (0.17 + 0.1 * h + 0.1 * needle) * (1.0 - 0.3 * small);
-    vec2 q = uv - at;
-    float al = dot(q, d) / len;
-    float ac = dot(q, vec2(-d.y, d.x));
-    m = max(m, wide * (1.0 - al * al) - abs(ac));
-  }
-  // Far: an uneven lump (never a disc: a crown of coins is a pattern again).
-  float ang = atan(uv.y, uv.x);
-  float lump = 0.68 + 0.13 * sin(ang * 3.0 + id * 40.0) + 0.08 * sin(ang * 5.0 - id * 23.0) - r;
-  return vec2(mix(m, lump, soft), m - body);
-}
-`;
+${LEAF_MASK_GLSL}`;
 
 /**
  * P5B: the crown material. Trees, bushes and hedgerows draw with it (the meadow's grass keeps
@@ -93,7 +56,9 @@ vec2 qLeafMask(vec2 uv, float id, float soft, float kind) {
  * Sway follows the one wind (`wind.ts`): the crown leans downwind with the gust and its leaves
  * flutter. Everything is static between steps (`env.staticTime`), so the still frame holds.
  */
-export function createCrownMaterial(env: WorldEnv): MeshStandardMaterial {
+export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {}): MeshStandardMaterial {
+  // The skirt's shade is for trees; bushes, hedgerows and the forest floor are low all over.
+  const skirt = opts.skirt !== false ? '1.0' : '0.0';
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
@@ -128,6 +93,7 @@ export function createCrownMaterial(env: WorldEnv): MeshStandardMaterial {
           'varying vec3 vQUp;',
           'varying float vQSeed;',
           'varying float vQGust;',
+          'varying float vQHigh;',
           'float qCardScale = 1.0;',
           CARD_VERTEX_PARS,
           WIND_GLSL,
@@ -158,6 +124,8 @@ export function createCrownMaterial(env: WorldEnv): MeshStandardMaterial {
           'float qWind = 1.0 + uStorm * 1.6;',
           'float qG = qGust(qBase.xz, uTime);',
           'vQGust = qG;',
+          // How high in its tree this leaf sits (0 at the foot, about 1 at a grown crown's top).
+          'vQHigh = transformed.y / 1.5;',
           'float qOuter = 1.0 + 0.35 * vQLeaf * clamp(length(transformed.xz) * 1.4, 0.0, 1.0);',
           'float qAmp = qSway * qSway * qWind * qOuter;',
           'vec2 qBend = uWindDir * qG * 0.07 * qAmp;',
@@ -196,6 +164,7 @@ export function createCrownMaterial(env: WorldEnv): MeshStandardMaterial {
           'varying vec3 vQUp;',
           'varying float vQSeed;',
           'varying float vQGust;',
+          'varying float vQHigh;',
           // Set per fragment in color_fragment, read by the patched direct light below.
           'float qWrap = 0.0;',
           'float qEdge = 0.0;',
@@ -253,6 +222,10 @@ export function createCrownMaterial(env: WorldEnv): MeshStandardMaterial {
           '    qWrap = 0.32;',
           '    qEdge = mix(0.25, smoothstep(0.25, 0.9, qR), qCardOn);',
           '    c *= vec3(1.0 + 0.1 * (vQSeed - 0.5), 1.0, 1.0 - 0.16 * (vQSeed - 0.5)) * (1.0 + 0.1 * vQGust);',
+          // A crown's skirt sits in its own and its neighbors' shade: deeper and cooler low down, so
+          // crowns standing close part from one another (pines carry this in their skirts already).
+          `    float qSkirt = ${skirt} * (1.0 - smoothstep(0.38, 0.8, vQHigh));`,
+          '    c *= mix(vec3(1.0), vec3(0.6, 0.68, 0.78), qSkirt * (1.0 - 0.6 * vQPine));',
           '    c *= uSeasonTint;',
           '    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));',
           '    if (decid > 0.5 && uAutumn > 0.001) {',
@@ -309,7 +282,7 @@ export function createCrownMaterial(env: WorldEnv): MeshStandardMaterial {
         ].join('\n'),
       );
   };
-  m.customProgramCacheKey = () => 'qoti-crown-p5b';
+  m.customProgramCacheKey = () => `qoti-crown-p5b-${skirt}`;
   return m;
 }
 

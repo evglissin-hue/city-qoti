@@ -8,7 +8,14 @@
 // (any kit id, plus `meadow` for a patch of the meadow carpet), and each column's trees are built at
 // the season's dab thinning on its day (`?day=5` shows autumn's thinning part way).
 import { kitById, type KitBuildOptions } from '@qoti/art';
-import { Float32BufferAttribute, Group, Mesh, PerspectiveCamera, type BufferGeometry } from 'three';
+import {
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  PerspectiveCamera,
+  type BufferGeometry,
+  type Material,
+} from 'three';
 import { applySeasonBlend, createWorldEnv } from '../../client/src/render/env';
 import { meadowPatchMesh, stubMeadowGround } from '../../client/src/render/layers/meadow';
 import { createFoliageMaterial } from '../../client/src/render/scatter';
@@ -52,6 +59,8 @@ export function buildSeasons(
   rowIds: readonly string[] = DEFAULT_ROWS,
   day = 3,
   lod: 'high' | 'low' = 'high',
+  /** P5B: the kit material, for the fruit trees' leaf cards (the foliage material cannot draw them). */
+  kitMaterial?: Material,
 ): { group: Group; size: [number, number] } {
   const group = new Group();
   const camera = new PerspectiveCamera();
@@ -93,7 +102,10 @@ export function buildSeasons(
         pine,
         id === 'birch',
       );
-      const mesh = new Mesh(g, CROWN_ROWS.has(id) ? crownMaterial : material);
+      const mesh = new Mesh(
+        g,
+        CROWN_ROWS.has(id) ? crownMaterial : id.endsWith('-tree') && kitMaterial ? kitMaterial : material,
+      );
       const k = id.endsWith('-tree') ? 1.6 : 1;
       mesh.scale.setScalar(k);
       mesh.position.set((col - 1.5) * COL, 0, (row - (rows.length - 1) / 2) * ROW);

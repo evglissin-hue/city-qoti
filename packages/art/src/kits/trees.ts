@@ -1131,12 +1131,14 @@ function pineSkirt(
     const f = onRim ? (far ? 0.74 : 0.9) + rnd() * 0.12 : 0.4 + rnd() * 0.25;
     const r = rTop + (rBot - rTop) * f;
     const y = y1 + (y0 - y1) * f - (onRim ? droop * 0.5 : -0.02);
-    const k = 0.8 + rnd() * 0.4;
+    // Boughs of their own length, and now and then one whose tips catch the sun.
+    const k = onRim ? 0.65 + rnd() * 0.8 : 0.8 + rnd() * 0.4;
+    const sunny = rnd() < 0.3 ? 0.3 : 0;
     // Boughs on the edge hang and stay green under snow; those lying on the skirt carry it.
     t.card(
       [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r],
       [Math.cos(a), onRim ? 0.12 : 0.9, Math.sin(a)],
-      mixHex(deep, tip, onRim ? 0.3 + rnd() * 0.35 : 0.55 + rnd() * 0.4),
+      mixHex(mixHex(deep, tip, onRim ? 0.3 + rnd() * 0.35 : 0.55 + rnd() * 0.4), 0xa9cf7a, sunny),
       size * k,
     );
   }
@@ -1318,7 +1320,7 @@ export const forestFloor: Kit = {
     const t = new TreeBuilder();
     t.bake = false;
     t.s.surface(SURFACE.leaf);
-    const litter = [0x3a4424, 0x444526, 0x354327, 0x49482a];
+    const litter = [0x3b4d26, 0x435027, 0x374b28, 0x46502a];
     const n = 3 + Math.floor(rnd() * 2);
     for (let i = 0; i < n; i++) {
       const a = rnd() * Math.PI * 2;

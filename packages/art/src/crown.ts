@@ -242,6 +242,11 @@ export interface SoftCrown {
   detail?: number;
   /** How far a vertex's normal leans from the lobe surface toward the heart's (0 to 1). */
   k?: number;
+  /**
+   * P5B: leaf cards for the kit material (`ShapeBuilder.kitCard`, leafCard.ts) in place of the
+   * shingled leaves: the forest's foliage on a fruit or orchard tree.
+   */
+  cards?: boolean;
 }
 
 /**
@@ -278,6 +283,32 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
       own[2] * lean + whole[2] * (1 - lean),
     );
   };
+  if (c.cards) {
+    let mean = 0;
+    for (const l of c.lobes) mean += (l.r[0] + l.r[2]) / 2;
+    mean /= Math.max(1, c.lobes.length);
+    const crown: CardCrown = {
+      clumps: c.lobes,
+      colors: c.lobes.map(() => c.base),
+      heart: c.heart,
+      radii: c.radii,
+      seed: c.seed * 7 + 3,
+      // By the lobes' own size, so a crown shrunk by the season sheds.
+      perClump: Math.max(4, Math.round((light ? 7 : 14) * Math.pow(mean / 0.25, 1.5))),
+      sizeK: light ? 0.6 : 0.5,
+      wrap: 1.6,
+      lean: 0.4,
+      // A touch lifted in the shade: the kit material's light is flatter than the forest's.
+      ramp: (_i, m) => ramp(m * 0.85 + 0.1),
+    };
+    c.lobes.forEach((_, i) => clumpCoreInto(s, crown, i, 0.78, light ? -1 : 0));
+    const at: V3[] = [];
+    for (const card of leafCards(crown)) {
+      s.kitCard(card.p, card.n, card.color, card.size);
+      at.push(card.p);
+    }
+    return at;
+  }
   const centers: V3[] = [];
   c.lobes.forEach((l, i) => {
     // The core: the shade between the leaves.
@@ -405,6 +436,8 @@ export interface CardCrown {
   lean?: number;
   /** How far below a clump's middle cards grow (1: none underneath, 2: all the way round). */
   wrap?: number;
+  /** A color for clump `i` at a light level, where the crown has its own ramp (fruit trees' looks). */
+  ramp?: (i: number, m: number) => number;
 }
 
 /** The deep, cool shade inside a crown, and the warm light on top of it. */
@@ -510,7 +543,14 @@ export function leafCards(c: CardCrown): LeafCard[] {
         0.5 * top * top * (3 - 2 * top) +
         (push - 1.0) * 0.35 +
         (jitter - 0.5) * 0.1;
-      cards.push({ p, n: nrm, size, color: leafRamp(c.colors[i]!, m), roll, clump: i });
+      cards.push({
+        p,
+        n: nrm,
+        size,
+        color: c.ramp ? c.ramp(i, m) : leafRamp(c.colors[i]!, m),
+        roll,
+        clump: i,
+      });
     }
   });
   return cards;
@@ -547,7 +587,8 @@ export function clumpCoreInto(s: ShapeBuilder, c: CardCrown, i: number, k: numbe
       ),
     );
     // The core is the shade between the leaves: about a third down the ramp from the cards over it.
-    col.push(leafRamp(c.colors[i]!, crownLight(c, p, own[1]) * 0.42 - 0.1));
+    const lv = crownLight(c, p, own[1]) * 0.42 - 0.1;
+    col.push(c.ramp ? c.ramp(i, lv) : leafRamp(c.colors[i]!, lv));
   }
   for (const [a, b, d] of mesh.faces)
     s.triNv(pts[a]!, pts[b]!, pts[d]!, nrm[a]!, nrm[b]!, nrm[d]!, col[a]!, col[b]!, col[d]!);

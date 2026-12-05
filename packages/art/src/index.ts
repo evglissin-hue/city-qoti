@@ -1,5 +1,6 @@
 export { mixHex, seeded, ShapeBuilder, vary, type V3 } from './geometry';
 export { brushDabs, type DabBlob, type DabOptions } from './dabs';
+export { CARD_SURFACE, cardOfSurface, cardSurface, LEAF_MASK_GLSL } from './leafCard';
 export {
   ANCHOR_NAMES,
   anchorsFor,
