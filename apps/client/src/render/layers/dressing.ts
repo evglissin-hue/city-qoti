@@ -115,9 +115,12 @@ export function dressingSubject(
   mirror: Mirror,
   b: BuildingView,
   weather: DressingWeather = 'dry',
+  shown?: DressingSeason,
 ): DressingSubject {
   const def = drawDef(b.def);
-  const season = seasonOf(mirror);
+  // P5F: the season the picture shows (the calendar's, or a photo or debug pin), so a pinned
+  // midwinter has its wreaths; both seats on the calendar see the same.
+  const season = shown ?? seasonOf(mirror);
   let kind: DressingSubject['kind'] = null;
   if (b.stage === 'built' && def) {
     if (b.trade) kind = 'business';
@@ -781,6 +784,12 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
     viewDirty = true;
   }
 
+  /** P5F: the season the picture shows (`env.shown`), else the calendar's. */
+  function shownSeason(): DressingSeason {
+    const i = ctx?.env?.shown.season;
+    return (i !== undefined ? SEASONS[i] : undefined) ?? (ctx ? seasonOf(ctx.mirror) : 'spring');
+  }
+
   /** P5F: the weather at the door, from the weather's look (the Mirror's, or a debug pin). */
   let wet = false;
 
@@ -794,7 +803,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
     const screen = lotsFor(mirror);
     for (const b of mirror.buildings.values()) {
       seen.add(b.id);
-      const subject = dressingSubject(mirror, b, wet ? 'wet' : 'dry');
+      const subject = dressingSubject(mirror, b, wet ? 'wet' : 'dry', shownSeason());
       const def = drawDef(b.def);
       const yard = def ? dressingYard(mirror, decorTiles, b.id, screen) : null;
       const box = yard ? lotBox(b, yard) : undefined;
@@ -957,7 +966,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
       // The shipped table may be empty: nothing to resolve, nothing to draw, no cost.
       if (!ctx || rules.length === 0) return false;
       const level = ctx.env?.dressing ?? 'all';
-      const season = seasonOf(ctx.mirror);
+      const season = shownSeason();
       if (season !== lastSeason || level !== lastLevel) {
         lastSeason = season;
         lastLevel = level;

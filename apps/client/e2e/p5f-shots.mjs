@@ -53,7 +53,7 @@ const CAMS = {
   mid: [119.5, 74, 0.5, 30, 20],
   lane: [120.3, 76, -0.15, 22, 9],
   yard: [128, 64.5, 1.57, 30, 5],
-  door: 'door',
+  door: [133.4, 98.5, 1.2, 32, 4.5],
 };
 async function look(cam, hour) {
   if (cam === 'door') return lookAtDoor(hour);
@@ -91,10 +91,11 @@ async function lookAtDoor(hour) {
       const e = M.elements;
       const x = e[0] * pick.at[0] + e[8] * pick.at[2] + e[12];
       const z = e[2] * pick.at[0] + e[10] * pick.at[2] + e[14];
-      // The door faces the kit's +z: the camera stands out that way, a little to one side.
-      const fx = e[8];
-      const fz = e[10];
-      r.rig.restoreView({ x, z, yaw: Math.atan2(fx, fz) + 0.45, pitch: (20 * Math.PI) / 180, distance: 3.2 });
+      // The camera stands out in front of the door (the rig's yaw puts it on the far side of the
+      // focus from where it looks: found by looking), a little to one side.
+      const fx = -e[8];
+      const fz = -e[10];
+      r.rig.restoreView({ x, z, yaw: Math.atan2(fx, fz) + 0.45, pitch: (16 * Math.PI) / 180, distance: 3.4 });
     },
     [DOOR_HOMES, hour],
   );
@@ -155,6 +156,18 @@ if (scenes.includes('yard')) {
   for (const [tag, h] of HOURS) {
     await look(CAMS.yard, h);
     await shot(`summer-yard-${tag}`);
+  }
+}
+if (scenes.includes('doors')) {
+  // The doorstep through the year (and the wet): QOTI_SEASONS, default all four.
+  for (const season of (process.env.QOTI_SEASONS ?? 'spring,summer,autumn,winter').split(',')) {
+    await open(`fixture=grown&season=${season}&day=3`);
+    await look(CAMS.door, 13);
+    await shot(`${season}-door-1300`);
+    if (season === 'winter') {
+      await look(CAMS.door, 18.5);
+      await shot(`${season}-door-evening`);
+    }
   }
 }
 if (scenes.includes('cam')) {

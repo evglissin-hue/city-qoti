@@ -112,6 +112,8 @@ function setup(world: World, rules?: readonly DressingRule[], level: 'some' | 'a
   env.dressing = level;
   env.focus.set(11, 0, 11);
   env.shown.hour = 12;
+  // The renderer shows the calendar's season unless pinned (P5F: the dressing follows what it shows).
+  env.shown.season = world.season ?? 1;
   const scene = new Scene();
   layer.init({
     env,
@@ -270,12 +272,14 @@ describe('dressingLayer (V3.0)', () => {
   });
 
   it('re-resolves when the season turns (firewood doubles) and drops removed buildings', () => {
-    const { layer, mirror } = setup(
+    const { layer, mirror, env } = setup(
       { buildings: [building(1, 'cottage')], households: hh([1, 2]), season: 1 },
       [rule],
     );
     layer.frame?.(0.016);
     mirror.clock.value = { season: 2 } as never;
+    env.shown.season = 2;
+    env.shown.season = 2;
     expect(layer.frame?.(0.016)).toBe(true);
     expect(layer.placementCount()).toBeGreaterThan(2);
     mirror.buildings.delete(1);
