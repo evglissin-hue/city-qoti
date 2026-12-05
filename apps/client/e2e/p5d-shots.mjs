@@ -27,16 +27,19 @@ await page.waitForTimeout(8000);
 await page.addStyleTag({ content: '.game-ui { display: none !important; }' });
 const g = await page.evaluate(() => window.__qoti.grownInfo());
 const c = [(g.box[0] + g.box[2]) / 2, (g.box[1] + g.box[3]) / 2];
+// [x, z, distance, turn, raise]: each shot pins the pitch at its lowest (30 degrees down; `look`'s
+// tilt is relative and clamped), turns, then raises by `raise`, and undoes its turn after, so a
+// camera is the same whatever was shot before it.
 const CAMS = {
-  open: [c[0], c[1], 60, 0, -0.5],
-  mid: [c[0] + 6, c[1] + 4, 26, 0.7, -0.32],
-  meadow: [c[0] - 18, c[1] + 10, 18, 0.3, -0.28],
-  low: [c[0], c[1], 40, 2.6, -0.12],
-  // Four quarter turns from a low, level view (turn and tilt add to the view before), to find the sky.
-  sky0: [c[0], c[1], 36, 0, -1.2],
+  open: [c[0], c[1], 60, 0, 0.35],
+  mid: [c[0] + 6, c[1] + 4, 26, 0.7, 0.15],
+  meadow: [c[0] - 18, c[1] + 10, 18, 0.3, 0.1],
+  low: [c[0], c[1], 40, 2.6, 0],
+  // Four quarter turns from the lowest pitch, to find the sun's side or the side opposite it.
+  sky0: [c[0], c[1], 36, 0, 0],
   sky1: [c[0], c[1], 36, 1.57, 0],
-  sky2: [c[0], c[1], 36, 1.57, 0],
-  sky3: [c[0], c[1], 36, 1.57, 0],
+  sky2: [c[0], c[1], 36, 3.14, 0],
+  sky3: [c[0], c[1], 36, 4.71, 0],
 };
 for (const cam of camsArg.split(',')) {
   for (const hour of hoursArg.split(',')) {
@@ -44,16 +47,19 @@ for (const cam of camsArg.split(',')) {
     await page.evaluate(
       ([x, z, d, turn, tilt, h]) => {
         window.__qoti.setHour(+h);
-        window.__qoti.look(x, z, d, turn, tilt);
+        window.__qoti.look(x, z, d, turn, -5);
+        window.__qoti.look(x, z, d, 0, tilt);
       },
       [x, z, d, turn, tilt, hour],
     );
     await page.waitForTimeout(14000);
     const st = await page.evaluate(() => window.__qoti.stats());
     console.log(prefix, weather, cam, hour, 'draws', st?.drawCalls, 'tris', st?.triangles, 'mode', st?.mode);
-    const base = `docs/build/screenshots/p5d-${prefix}-${weather}-${cam}-${hour}`;
+    const tag = `${quality === 'medium' ? '' : `-${quality}`}${season === 'summer' ? '' : `-${season}`}`;
+    const base = `docs/build/screenshots/p5d-${prefix}-${weather}-${cam}-${hour}${tag}`;
     if (!frames) {
       await page.screenshot({ path: `${base}.jpg`, type: 'jpeg', quality: 82 });
+      await page.evaluate(([x, z, d, turn]) => window.__qoti.look(x, z, d, -turn, 0), [x, z, d, turn]);
       continue;
     }
     for (let i = 0; i < frames; i++) {
@@ -70,6 +76,7 @@ for (const cam of camsArg.split(',')) {
       await page.waitForTimeout(2500);
       await page.screenshot({ path: `${base}-f${i}.jpg`, type: 'jpeg', quality: 82 });
     }
+    await page.evaluate(([x, z, d, turn]) => window.__qoti.look(x, z, d, -turn, 0), [x, z, d, turn]);
   }
 }
 await browser.close();

@@ -73,10 +73,10 @@ void main() {
   if (uAir.z > 0.0) {
     float deg = degrees(acos(clamp(dot(d, -normalize(uSunDir)), -1.0, 1.0)));
     float x = (deg - 40.4) / 2.2;
-    float band = smoothstep(0.0, 0.18, x) * smoothstep(1.0, 0.8, x);
+    float band = smoothstep(-0.15, 0.3, x) * smoothstep(1.15, 0.7, x);
     vec3 spec = clamp(abs(fract((1.0 - x) * 0.75 + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
     float inside = (1.0 - smoothstep(32.0, 40.5, deg)) * 0.05;
-    col += (spec * band * 0.16 + vec3(inside)) * uAir.z * uSky * 1.6 * smoothstep(-0.02, 0.06, up);
+    col += (spec * band * 0.1 + vec3(inside)) * uAir.z * uSky * 1.6 * smoothstep(-0.02, 0.06, up);
   }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>

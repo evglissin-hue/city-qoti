@@ -527,19 +527,19 @@ const AIR_FOG = /* glsl */ `
       float qAng = atan( dot( qAirDir, qV ), dot( qAirDir, qU ) );
       float qRays = texture2D( qCloudMap, vec2( qAng * 0.9, 0.5 ) ).r * 0.7 + texture2D( qCloudMap, vec2( qAng * 2.3, 0.15 ) ).r * 0.3;
       qRays = smoothstep( 0.45, 0.72, qRays );
-      float qToward = pow( max( dot( qAirDir, qS ) * 0.5 + 0.5, 0.0 ), 3.0 );
+      float qToward = pow( max( dot( qAirDir, qS ) * 0.5 + 0.5, 0.0 ), 2.0 );
       float qAirK = smoothstep( 8.0, 60.0, vFogDepth ) * ( 1.0 - smoothstep( 0.5, 4.0, vQHazeWorld.y - qHazeTerms.y ) * 0.6 );
-      gl_FragColor.rgb += fogColor * vec3( 1.0, 0.86, 0.62 ) * qRays * qToward * qAirK * qAir.y * 0.22;
+      gl_FragColor.rgb += fogColor * vec3( 1.0, 0.86, 0.62 ) * qRays * qToward * qAirK * qAir.y * 0.34;
     }
     if ( qAir.z > 0.0 ) {
       float qCos = dot( qAirDir, -normalize( qAirSun.xyz ) );
       float qDeg = degrees( acos( clamp( qCos, -1.0, 1.0 ) ) );
       float qX = ( qDeg - 40.4 ) / 2.2;
-      float qBand = smoothstep( 0.0, 0.18, qX ) * smoothstep( 1.0, 0.8, qX );
+      float qBand = smoothstep( -0.15, 0.3, qX ) * smoothstep( 1.15, 0.7, qX );
       // Violet inside to red outside (a hue wheel from 0.75 down to 0).
       vec3 qSpec = clamp( abs( fract( ( 1.0 - qX ) * 0.75 + vec3( 0.0, 2.0 / 3.0, 1.0 / 3.0 ) ) * 6.0 - 3.0 ) - 1.0, 0.0, 1.0 );
       float qInside = ( 1.0 - smoothstep( 32.0, 40.5, qDeg ) ) * 0.05;
-      gl_FragColor.rgb += ( qSpec * qBand * 0.16 + vec3( qInside ) ) * qAir.z * smoothstep( 18.0, 70.0, vFogDepth ) * fogColor * 1.6;
+      gl_FragColor.rgb += ( qSpec * qBand * 0.1 + vec3( qInside ) ) * qAir.z * smoothstep( 18.0, 70.0, vFogDepth ) * fogColor * 1.6;
     }
   }
 `;
