@@ -12,6 +12,8 @@ import {
   FESTIVAL_STYLE_ID,
   KEYS,
   choosePiece,
+  festivalFlags,
+  FESTIVAL_SOON_HOUR,
   type MusicContext,
   type Phase,
   type PieceChoice,
@@ -574,5 +576,25 @@ describe('recorded pieces (M1)', () => {
     expect(c.style.id).toBe('morning');
     expect(Number.isInteger(c.seed)).toBe(true);
     expect(KEYS).toContain(c.key);
+  });
+});
+
+describe('the festival in the music context (M1)', () => {
+  const planned = { day: 5, live: false, plan: {} };
+  it('readies the band from 16:00 on a planned festival day until the festival begins', () => {
+    expect(festivalFlags(planned, 5, FESTIVAL_SOON_HOUR - 1).festivalSoon).toBe(false);
+    for (const hour of [16, 17, 18, 21])
+      expect(festivalFlags(planned, 5, hour).festivalSoon, `${hour}`).toBe(true);
+    expect(festivalFlags(planned, 5, 22).festivalSoon).toBe(false);
+  });
+  it('holds the window open across the tick between 18:00 on the clock and the festival going live', () => {
+    // The clock reads 18:00 a tick before the sim starts the festival: the set readied stays.
+    expect(festivalFlags(planned, 5, 18)).toEqual({ festival: false, festivalSoon: true });
+    expect(festivalFlags({ ...planned, live: true }, 5, 18)).toEqual({ festival: true, festivalSoon: false });
+  });
+  it('readies nothing without a plan, on another day, or with no festival view', () => {
+    expect(festivalFlags({ ...planned, plan: null }, 5, 17).festivalSoon).toBe(false);
+    expect(festivalFlags(planned, 4, 17).festivalSoon).toBe(false);
+    expect(festivalFlags(null, 5, 17)).toEqual({ festival: false, festivalSoon: false });
   });
 });

@@ -3,12 +3,15 @@
 // hamlet and a village, on an ordinary day and a festival day, with the files loading at once and
 // with none loading at all. A piece leaves the stage only by playing to its end or by fading out, so
 // two pieces never play at full level together; music keeps playing through the day; and on a
-// festival day the band's ending starts within one phrase of 22:00, at every speed.
+// festival day the band is on the moment the festival begins and its ending starts within one phrase
+// of its end, at every speed. The clock and the festival reach the player as they reach the engine:
+// the hour on the hour, the festival a tick behind it (the class of the 18:00 race the player's
+// chair found: the set readied at 16:00 dropped, and the band waiting out a gap).
 import { content } from '@qoti/content';
 import { FESTIVAL, MAX_SPEED, NIGHT_HOURS, NIGHT_HURRY, TICKS_PER_HOUR, TICKS_PER_SECOND } from '@qoti/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SoundBank } from './bank';
-import type { MusicContext } from './director';
+import { festivalFlags, type MusicContext } from './director';
 import { MusicPlayer } from './music';
 import { TRACKS } from './tracks.data';
 import type { Track, TrackLoader } from './tracks';
@@ -39,17 +42,30 @@ class Source extends Node {
   stop() {}
 }
 
-/** Every file at once, or none ever (each failing, so the composed piece stands in). */
+/** Audio seconds a file takes to fetch and decode. */
+const LOAD_SECONDS = 1;
+
+/** Every file LOAD_SECONDS after it is asked for (again after a release), or none ever (each failing). */
 class Loader implements TrackLoader {
-  constructor(private readonly loads: boolean) {}
-  want() {}
+  private readonly asked = new Map<string, number>();
+  constructor(
+    private readonly loads: boolean,
+    private readonly clock: () => number,
+  ) {}
+  want(t: Track) {
+    if (!this.asked.has(t.id)) this.asked.set(t.id, this.clock());
+  }
   get(t: Track) {
-    return this.loads ? ({ duration: t.seconds, length: t.seconds } as unknown as AudioBuffer) : undefined;
+    const at = this.asked.get(t.id);
+    if (!this.loads || at === undefined || this.clock() - at < LOAD_SECONDS) return undefined;
+    return { duration: t.seconds, length: t.seconds } as unknown as AudioBuffer;
   }
   failed() {
     return !this.loads;
   }
-  release() {}
+  release(t: Track) {
+    this.asked.delete(t.id);
+  }
 }
 
 /** What the hunt reads of the player's own state. */
@@ -67,10 +83,13 @@ interface Inner {
 }
 
 const STEP = 0.1;
+/**
+ * The festival's ending starts at the first phrase end past the notes already on the clock: the
+ * player's LOOKAHEAD (0.6 s) and its 0.05 s of margin (music.ts, startEnding).
+ */
+const ENDING_AHEAD = 0.65;
 /** Audio seconds a game hour lasts at 1x. */
 const HOUR_SECONDS = TICKS_PER_HOUR / TICKS_PER_SECOND;
-/** The engine's festivalSoon window opens two hours before the festival (engine.ts). */
-const SOON = FESTIVAL.from - 2;
 /** The game's pace at an hour: the night hurried, the dusk lingering (the sim's speed.ts). */
 function pace(h: number): number {
   if (h >= NIGHT_HOURS[0] || h < NIGHT_HOURS[1]) return NIGHT_HURRY;
@@ -80,13 +99,23 @@ function pace(h: number): number {
 
 interface Day {
   orphans: string[];
-  /** Audio seconds from 22:00 to the start of the band's ending, and the longest phrase of its set. */
+  /** Audio seconds from the festival's end to the start of the band's ending, and the longest phrase of its set. */
   ending?: { after: number; phrase: number; set: string };
   /** The share of the day with a piece playing. */
   music: number;
+  /** Audio seconds from the festival's start to the band playing. */
+  bandAfter?: number;
 }
 
-function runDay(o: { speed: number; season: number; rank: number; festival: boolean; loads: boolean }): Day {
+function runDay(o: {
+  speed: number;
+  season: number;
+  rank: number;
+  festival: boolean;
+  loads: boolean;
+  /** The festival is planned only as it begins, so no set was readied ahead. */
+  latePlan?: boolean;
+}): Day {
   let now = 0;
   const ctx = {
     get currentTime() {
@@ -109,7 +138,7 @@ function runDay(o: { speed: number; season: number; rank: number; festival: bool
     11 + o.season * 7 + o.rank * 3,
     null,
     out as never,
-    new Loader(o.loads),
+    new Loader(o.loads, () => now),
     out as never,
     TRACKS,
   );
@@ -118,21 +147,37 @@ function runDay(o: { speed: number; season: number; rank: number; festival: bool
   let hour = 6;
   let last: Piece | null = null;
   let at22: number | undefined;
+  let at18: number | undefined;
+  let liveFrom: number | undefined;
+  let liveTo: number | undefined;
   let playingSteps = 0;
   let steps = 0;
   while (hour < 30) {
     const h = hour % 24;
     now += STEP;
     hour += (STEP / HOUR_SECONDS) * o.speed * pace(h);
+    // As the engine sees it: the mirror's clock moves on the hour, and the sim starts the festival a
+    // tick after the clock reads 18:00 and ends it a tick after 22:00, a step at the least, so an
+    // update falls between (as it does at 1x and 2x, a tick every turn or two while dusk lingers).
+    const seen = Math.floor(hour);
+    const tick = Math.max(STEP, 1 / (TICKS_PER_SECOND * o.speed * pace(h)));
+    if (seen === FESTIVAL.from && liveFrom === undefined) liveFrom = now + tick;
+    if (seen === FESTIVAL.to && liveTo === undefined) liveTo = now + tick;
+    const live =
+      o.festival && liveFrom !== undefined && now >= liveFrom && !(liveTo !== undefined && now >= liveTo);
+    const planned = o.festival && (!o.latePlan || live);
+    const fest = { day: o.festival ? 0 : 5, live, plan: planned ? {} : null };
     const c: MusicContext = {
       rank: o.rank,
       weather: 'clear',
-      festival: o.festival && h >= FESTIVAL.from && h < FESTIVAL.to,
-      festivalSoon: o.festival && h >= SOON && h < FESTIVAL.from,
+      ...festivalFlags(fest, Math.floor(seen / 24), seen % 24),
       valleySeed: 4,
     };
-    player.update(hour % 24, o.season, c);
+    player.update(seen % 24, o.season, c);
     const cur = inner.playing;
+    if (live && at18 === undefined) at18 = now;
+    if (at18 !== undefined && day.bandAfter === undefined && cur?.style === 'festival')
+      day.bandAfter = now - at18;
     if (last && cur !== last) {
       const ending =
         last.endAt !== undefined
@@ -144,7 +189,7 @@ function runDay(o: { speed: number; season: number; rank: number; festival: bool
           `${last.rec?.track.id ?? last.style} left at ${(now - last.start).toFixed(1)} s of ${last.piece.seconds.toFixed(1)}`,
         );
     }
-    if (o.festival && at22 === undefined && h >= FESTIVAL.to && h < FESTIVAL.to + 1) {
+    if (o.festival && at22 === undefined && liveTo !== undefined && now >= liveTo) {
       at22 = now;
       const p = inner.playing;
       if (p?.style === 'festival' && p.endAt !== undefined) {
@@ -174,7 +219,7 @@ describe('a whole day of the Old Age library (the dead-end hunt)', () => {
 
   for (const loads of [true, false])
     for (const festival of [false, true])
-      it(`${festival ? 'a festival day' : 'an ordinary day'}, files ${loads ? 'loading at once' : 'never loading'}: no piece cut off under the next, music through the day${festival ? ', the ending within a phrase of 22:00' : ''}`, () => {
+      it(`${festival ? 'a festival day' : 'an ordinary day'}, files ${loads ? 'loading at once' : 'never loading'}: no piece cut off under the next, music through the day${festival ? ', the band on at 18:00 and its ending within a phrase of 22:00' : ''}`, () => {
         for (let speed = 1; speed <= MAX_SPEED; speed++)
           for (const rank of [0, 1])
             for (const season of [0, 1, 2, 3]) {
@@ -183,13 +228,26 @@ describe('a whole day of the Old Age library (the dead-end hunt)', () => {
               expect(d.orphans, where).toEqual([]);
               expect(d.music, where).toBeGreaterThan(0.4);
               if (festival) {
+                // The band is on the moment the festival begins, even in a gap the evening left open.
+                expect(d.bandAfter, `${where}: the band starts with the festival`).toBeLessThanOrEqual(0.5);
                 expect(d.ending, `${where}: the band is playing at 22:00 and told to end`).toBeDefined();
-                // The ending starts at the set's next phrase end (the lookahead and a step of slack).
+                // The ending starts at the set's next phrase end past the lookahead (and an update's step).
                 expect(d.ending!.after, `${where}, ${d.ending!.set}`).toBeLessThanOrEqual(
-                  d.ending!.phrase + 0.5,
+                  d.ending!.phrase + ENDING_AHEAD + STEP,
                 );
                 expect(d.ending!.after).toBeGreaterThanOrEqual(0);
               }
             }
       });
+
+  it('a festival planned as it begins: the band waits for its file, never for a gap', () => {
+    for (let speed = 1; speed <= MAX_SPEED; speed++)
+      for (const rank of [0, 1])
+        for (const season of [0, 1, 2, 3]) {
+          const d = runDay({ speed, season, rank, festival: true, loads: true, latePlan: true });
+          const where = `${speed}x, rank ${rank}, season ${season}`;
+          expect(d.orphans, where).toEqual([]);
+          expect(d.bandAfter, where).toBeLessThanOrEqual(LOAD_SECONDS + 0.5);
+        }
+  });
 });

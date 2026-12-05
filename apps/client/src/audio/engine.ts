@@ -11,7 +11,7 @@ import { cueForCommand, cueScene, cuesFor, type CueScene } from './cues/index';
 import { RANKS, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
 import { setFestivalBeat } from '../render/festivalDance';
 import { festivalSite } from '../render/festivalSite';
-import type { MusicContext } from './director';
+import { festivalFlags, type MusicContext } from './director';
 import { buildAmbienceHighpass, buildMasterChain, buildMusicEq, buildReverb } from './mixbus';
 import { LoopLoader, LoopVoice, MusicianDirector, candidates, gainAt, loopTracks } from './musicians';
 import { MusicPlayer } from './music';
@@ -424,9 +424,8 @@ export class AudioEngine implements AudioApi {
     const ctx: MusicContext = {
       rank: Math.max(0, RANKS.indexOf(town?.rank ?? 'hamlet')),
       weather: m.weather.value?.today ?? 'clear',
-      festival: fest?.live ?? false,
-      // The band's first set is written from 16:00 on the festival's day.
-      festivalSoon: !!fest && !fest.live && fest.day === today && hour >= 16 && hour < 18,
+      // The band's first set is written from 16:00 on the festival's day and kept until it begins.
+      ...festivalFlags(fest, today, hour),
       valleySeed: this.seed,
     };
     const era = eraOf(ctx.rank);

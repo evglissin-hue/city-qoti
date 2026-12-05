@@ -241,6 +241,8 @@ export class MusicPlayer {
   } | null = null;
   /** The festival band's first set, written and loading before its hour. */
   private ahead: MusicPlayer['waiting'] = null;
+  /** M1: the festival was on at the last update (its start ends any quiet gap, once). */
+  private festivalOn = false;
   /** Tracks whose decoded audio a playing or fading piece holds, to release when it is done. */
   private held: Track[] = [];
   /** The valley's seed, for the crowd's claps. */
@@ -326,9 +328,16 @@ export class MusicPlayer {
         this.playing = null;
         this.director.mode = 'quiet';
         this.director.until = now;
+      } else if (!this.playing && !this.festivalOn) {
+        // M1: a quiet gap the evening left open ends too, so the band never waits it out.
+        this.director.mode = 'quiet';
+        this.director.until = Math.min(this.director.until, now);
       }
-    } else if (this.playing?.style === 'festival' && this.playing.endAt === undefined) {
-      this.startEnding(this.playing, now);
+      this.festivalOn = true;
+    } else {
+      this.festivalOn = false;
+      if (this.playing?.style === 'festival' && this.playing.endAt === undefined)
+        this.startEnding(this.playing, now);
     }
     // A piece chosen for an hour that has since turned is dropped before it starts, not cut 100 ms
     // after it does.

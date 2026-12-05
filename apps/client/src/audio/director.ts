@@ -2,6 +2,7 @@
 // and when the valley is quiet. Pure, so it is tested without sound. docs/spec/17-presentation.md,
 // Audio: acoustic guitar, piano, upright bass and brushes; light jazz chords in the evening, a waltz
 // in winter; music that follows the hour and the season, with quiet between pieces.
+import { FESTIVAL } from '@qoti/sim';
 import { pick, type Rand } from './rng';
 import { FESTIVAL_STYLE } from './festival';
 import type { Instrument } from './synth/instruments';
@@ -52,6 +53,27 @@ export interface MusicContext {
   /** P4G: a festival begins within a couple of hours (the band's first set is written and loaded early). */
   festivalSoon?: boolean;
   valleySeed: number;
+}
+
+/** P4G: from this hour on a festival's day the band's first set is written and loaded ahead. */
+export const FESTIVAL_SOON_HOUR = 16;
+
+/**
+ * The festival's part of the music context, from the mirror's festival view, the day and the hour.
+ * The first set is readied from 16:00 on a planned festival's day and kept until the festival begins.
+ * M1: the window used to close at 18:00, but the sim starts the festival a tick after the clock reads
+ * 18:00 (and the clock only moves on the hour), so the update between dropped the set it had readied,
+ * and a band starting in a quiet gap waited the gap out. It stays open to the festival's end now.
+ */
+export function festivalFlags(
+  fest: { day: number; live: boolean; plan: unknown } | null | undefined,
+  today: number,
+  hour: number,
+): { festival: boolean; festivalSoon: boolean } {
+  const live = fest?.live ?? false;
+  const soon =
+    !!fest && !!fest.plan && !live && fest.day === today && hour >= FESTIVAL_SOON_HOUR && hour < FESTIVAL.to;
+  return { festival: live, festivalSoon: soon };
 }
 
 /** A style the composer writes in. */
