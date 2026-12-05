@@ -336,7 +336,8 @@ describe('clean loops', () => {
   it('plays overlapping sources through a voice with equal-power curves', () => {
     const ctx = fakeCtx();
     const v = new LoopVoice(ctx, MARKET, fakeBuffer(), fakeNode(), 5);
-    for (const t of [0, 20, 40, 60, 80]) v.pump(t);
+    // Pumped as often as the engine does (a stall is tested below), so no stretch is ever late.
+    for (let t = 0; t <= 80; t += 2) v.pump(t);
     expect(ctx.sources.length).toBeGreaterThanOrEqual(3);
     for (let i = 1; i < ctx.sources.length; i++) {
       const prev = ctx.sources[i - 1]!;
@@ -349,6 +350,101 @@ describe('clean loops', () => {
     const [fin, fout] = [g.curves[0]!.values, g.curves[1]!.values];
     const n = fin.length;
     for (let i = 0; i < n; i++) expect(fin[i]! ** 2 + fout[i]! ** 2).toBeCloseTo(1, 5);
+  });
+});
+
+/** A context whose gain params record events the way Web Audio does, and reject a curve over one. */
+function strictCtx(clock: { now: number }) {
+  const sources: { startAt: number; offset: number; dur: number }[] = [];
+  const node = (): Record<string, unknown> => ({ connect: (x: unknown) => x, disconnect: () => undefined });
+  return {
+    sources,
+    createBufferSource() {
+      const s = node();
+      s.start = (at: number, offset: number, dur: number) => sources.push({ startAt: at, offset, dur });
+      s.stop = () => undefined;
+      s.playbackRate = { value: 1 };
+      return s as unknown as AudioBufferSourceNode;
+    },
+    createGain() {
+      const g = node();
+      const events: { t: number; d: number }[] = [];
+      const at = (t: number, d = 0) => {
+        if (events.some((e) => e.t < t + d && t < e.t + Math.max(e.d, 1e-9) && !(d === 0 && e.d === 0))) {
+          throw new Error('NotSupportedError: overlaps another event');
+        }
+        events.push({ t, d });
+      };
+      let value = 1;
+      g.gain = {
+        get value() {
+          return value;
+        },
+        set value(v: number) {
+          value = v;
+          at(clock.now);
+        },
+        setValueCurveAtTime: (_v: Float32Array, t: number, d: number) => at(t, d),
+        cancelScheduledValues: () => undefined,
+        setValueAtTime: (_v: number, t: number) => at(t),
+        linearRampToValueAtTime: () => undefined,
+      };
+      return g as unknown as GainNode;
+    },
+    createBiquadFilter: () => ({ ...node(), frequency: { value: 0 } }) as unknown as BiquadFilterNode,
+    createStereoPanner: () =>
+      ({ ...node(), pan: { value: 0, setTargetAtTime: () => undefined } }) as unknown as StereoPannerNode,
+  };
+}
+
+describe('a loop voice after a stall', () => {
+  /** Pumps once, then again `late` seconds after the first stretch's seam ought to have begun. */
+  function stalled(late: number, rate = 1) {
+    const clock = { now: 0 };
+    const ctx = strictCtx(clock);
+    const v = new LoopVoice(ctx, MARKET, fakeBuffer(), fakeNode(), 5, rate);
+    v.pump(0);
+    const due = v.played.at(-1)!.start + v.played.at(-1)!.duration - SEAM;
+    clock.now = due + late;
+    return { v, ctx, clock, due };
+  }
+
+  it('starts a stretch that is due already at now, at the matching place in the loop', () => {
+    const { v, ctx, clock, due } = stalled(0.2);
+    expect(() => v.pump(clock.now)).not.toThrow();
+    const s = ctx.sources.at(-1)!;
+    expect(s.startAt).toBeCloseTo(clock.now, 9);
+    expect(s.offset).toBeCloseTo(1 + 0.2, 9);
+    // And it carries on: the next stretch follows its seam, never behind the clock.
+    expect(v.played.at(-1)!.start + v.played.at(-1)!.duration - SEAM).toBeGreaterThan(due);
+    for (const x of ctx.sources.slice(1)) expect(x.startAt).toBeGreaterThanOrEqual(clock.now - 1e-9);
+  });
+
+  it('keeps playing after a stall of many loops, with no source in the past', () => {
+    const { v, ctx, clock } = stalled(100);
+    const before = ctx.sources.length;
+    expect(() => v.pump(clock.now)).not.toThrow();
+    expect(ctx.sources.length).toBeGreaterThan(before);
+    for (const x of ctx.sources.slice(before)) {
+      expect(x.startAt).toBeGreaterThanOrEqual(clock.now - 1e-9);
+      expect(x.offset).toBeGreaterThanOrEqual(1);
+      expect(x.offset).toBeLessThan(29);
+    }
+  });
+
+  it('scales the place in the loop by the playback rate', () => {
+    const { v, ctx, clock } = stalled(0.2, 0.5);
+    v.pump(clock.now);
+    expect(ctx.sources.at(-1)!.offset).toBeCloseTo(1 + 0.2 * 0.5, 9);
+  });
+
+  it('schedules nothing, and ends, for a loop no longer than its seam allows', () => {
+    for (const over of [{ loopStart: 1, loopEnd: 1.2 }, { loopStart: 5, loopEnd: 5 }, { loopEnd: 0.5 }]) {
+      const ctx = strictCtx({ now: 0 });
+      const v = new LoopVoice(ctx, loop('market', [9, 16], over), fakeBuffer(), fakeNode(), 5);
+      v.pump(0);
+      expect(ctx.sources.length).toBe(0);
+    }
   });
 });
 

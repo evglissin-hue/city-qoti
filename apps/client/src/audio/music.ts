@@ -245,6 +245,8 @@ export class MusicPlayer {
   private festivalOn = false;
   /** Tracks whose decoded audio a playing or fading piece holds, to release when it is done. */
   private held: Track[] = [];
+  /** Whether the last update was in the festival's hours (its set stays loaded between sets). */
+  private festivalLive = false;
   /** The valley's seed, for the crowd's claps. */
   private seed: number;
   /** The key of the music now or last played (cues are tuned to it). */
@@ -318,6 +320,7 @@ export class MusicPlayer {
   update(hour: number, season: number, ctx?: MusicContext): void {
     const now = this.ctx.currentTime;
     const want = styleFor(hour, season, ctx).id;
+    this.festivalLive = want === 'festival';
     // P4G: the festival's band. When it begins, whatever else is playing bows out at once (a short
     // real fade, with its notes scheduled to the end of it) and any quiet gap is cancelled, so the
     // band is on within a couple of seconds and nothing plays over it. When the festival is over the
@@ -443,6 +446,8 @@ export class MusicPlayer {
     use(this.ahead?.track);
     this.held = this.held.filter((t) => {
       if (inUse.has(t.id)) return true;
+      // Each rank has one set, so the next one is this file again: no fetch and decode in the breath.
+      if (this.festivalLive && t.kind === 'festival') return true;
       this.loader!.release(t);
       return false;
     });
@@ -554,16 +559,23 @@ export class MusicPlayer {
       main.gain.gain.cancelScheduledValues(at);
       main.gain.gain.setValueAtTime(1, at);
       main.gain.gain.linearRampToValueAtTime(0, at + CUT_FADE_SECONDS);
-      main.src.stop(at + CUT_FADE_SECONDS + 0.05);
+      try {
+        main.src.stop(at + CUT_FADE_SECONDS + 0.05);
+      } catch {
+        /* it is faded to silence anyway */
+      }
       final = undefined;
     }
     rec.endLen = endLen;
     p.endAt = endAt;
     // No claps from the cut on; one lands on the ending's final downbeat.
     if (rec.claps.length > 0) {
-      rec.claps = rec.claps.filter((c) => c.time < endAt);
-      if (final !== undefined)
+      // Past the last cut the set plays on to its own outro: its claps stop at the final downbeat too.
+      rec.claps = rec.claps.filter((c) => c.time < Math.min(endAt, final ?? endAt));
+      if (final !== undefined) {
         rec.claps.push({ time: final, dur: 0.2, midi: 1, inst: 'clap', voice: 'crowd', vel: 0.8 });
+        rec.claps.sort((x, y) => x.time - y.time);
+      }
     }
     this.director.mode = 'quiet';
     this.director.until = p.start + endAt + endLen + FESTIVAL_BREATH_SECONDS;
@@ -584,7 +596,12 @@ export class MusicPlayer {
     main.gain.gain.cancelScheduledValues(at);
     main.gain.gain.setValueAtTime(1, at);
     main.gain.gain.linearRampToValueAtTime(0, at + SPLICE_FADE);
-    main.src.stop(at + SPLICE_FADE + 0.05);
+    // A second stop on a source that has one scheduled is allowed; older WebKit threw. Not mid-splice.
+    try {
+      main.src.stop(at + SPLICE_FADE + 0.05);
+    } catch {
+      /* it ends at its fade anyway */
+    }
     const next = this.recordedSource(buffer, p.out, at, offset, SPLICE_FADE, level);
     const end = at + length;
     next.gain.gain.setValueAtTime(level, end - EDGE_FADE);
@@ -718,16 +735,22 @@ export class MusicPlayer {
     let k = 0;
     for (const c of track.id) k = (k * 31 + c.charCodeAt(0)) | 0;
     const rand = seededRand(this.seed + 977 + k);
+    // A manifest whose beat never advances claps nothing (the loop below would not end).
+    if (!(track.bpm > 0 && Number.isFinite(track.bpm) && track.beatsPerBar >= 1)) return [];
     const beat = 60 / track.bpm;
     const first = track.downbeat - track.lead;
     const perPhrase = PHRASE_BARS * track.beatsPerBar;
+    // The band stops on the outro's final downbeat: no claps over the ring-out after it.
+    const final =
+      track.outro === undefined ? seconds : track.outro - track.lead + OUTRO_BARS * beat * track.beatsPerBar;
+    const end = Math.min(seconds, final);
     const claps: Note[] = [];
     for (let phrase = 1; ; phrase += 2) {
       const from = first + phrase * perPhrase * beat;
-      if (from >= seconds) break;
+      if (from >= end) break;
       for (let j = 0; j < perPhrase; j++) {
         const time = from + j * beat;
-        if (time >= seconds) break;
+        if (time > end + 1e-6) break;
         claps.push({
           time,
           dur: 0.2,
@@ -754,7 +777,13 @@ export class MusicPlayer {
       () => {
         p.out.disconnect();
         p.crowd.disconnect();
-        for (const s of p.rec?.sources ?? []) s.src.stop();
+        for (const s of p.rec?.sources ?? []) {
+          try {
+            s.src.stop();
+          } catch {
+            /* already stopped or scheduled to stop */
+          }
+        }
       },
       (seconds + 0.5) * 1000,
     );
