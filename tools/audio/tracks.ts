@@ -179,7 +179,7 @@ function process1(
     mode,
     ...(cuts ? { cuts } : {}),
     ...(outro !== undefined ? { outro } : {}),
-    ...(e.kind === 'loop' ? { loopStart: pcm.loopStart!, loopEnd: pcm.loopEnd! } : {}),
+    ...(e.kind === 'loop' ? { loopStart: pcm.loopStart!, loopEnd: pcm.loopEnd!, tonal: pcm.tonal! } : {}),
     steadiness: pcm.steadiness,
     finalChord: pcm.finalChord,
     evidence: {

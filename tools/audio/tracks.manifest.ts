@@ -32,7 +32,7 @@ export const ALLOWED_LICENSES: readonly string[] = [
 ];
 
 /** The tool's version, written into each entry's analysis (bump when the measurements change). */
-export const TOOL_VERSION = 'audio:tracks 1';
+export const TOOL_VERSION = 'audio:tracks 2';
 
 export interface ManifestSource {
   service: string;
@@ -90,6 +90,8 @@ export interface EntryAnalysis {
   outro?: number;
   loopStart?: number;
   loopEnd?: number;
+  /** A loop's share of tonal power (a town musician carries a tune). */
+  tonal?: number;
   /** Worst local deviation of the beat grid, ms. */
   steadiness: number;
   /** The final chord's onset, seconds. */

@@ -5,10 +5,22 @@ import {
   festivalCuts,
   onsetEnvelope,
   settle,
+  tonalShare,
   trims,
   windowDb,
 } from './tracks.analysis';
-import { A_MINOR, BB_MAJOR, G_MIXOLYDIAN, SR, addNote, clickTrack, song, type Chord } from './tracks.synth';
+import { seededRand } from '../../apps/client/src/audio/rng';
+import {
+  A_MINOR,
+  BB_MAJOR,
+  G_MIXOLYDIAN,
+  SR,
+  addNote,
+  clickTrack,
+  hz,
+  song,
+  type Chord,
+} from './tracks.synth';
 
 function beat(opts: Parameters<typeof clickTrack>[0], asked?: number) {
   const { x, beats } = clickTrack(opts);
@@ -123,5 +135,32 @@ describe('trims and levels', () => {
     expect(settle(db, 1).fall).toBeGreaterThan(20);
     const loud = new Float32Array(SR * 4).fill(0.3);
     expect(settle(windowDb(loud, SR), 1).fall).toBeLessThan(3);
+  });
+});
+
+describe('a tune or a noise', () => {
+  const breeze = (seconds: number, level: number): Float32Array => {
+    const rand = seededRand(7);
+    const x = new Float32Array(SR * seconds);
+    let low = 0;
+    for (let i = 0; i < x.length; i++) {
+      low += 0.2 * ((rand() * 2 - 1) * level - low);
+      x[i] = low;
+    }
+    return x;
+  };
+
+  it('finds a flute tune tonal and breeze not', () => {
+    const tune = breeze(8, 0.05);
+    const line = [74, 76, 79, 76, 74, 72, 74, 79, 81, 79, 76, 74, 72, 74, 76, 74];
+    line.forEach((m, k) => addNote(tune, 0.5 * k, 0.5, hz(m), 0.2, [1, 0.3, 0.1], 2));
+    expect(tonalShare(tune, SR)).toBeGreaterThan(0.5);
+    expect(tonalShare(breeze(8, 0.05), SR)).toBeLessThan(0.03);
+  });
+
+  it('measures a loop and leaves a piece unmeasured', () => {
+    const x = breeze(6, 0.05);
+    expect(analyzePcm(x, SR, { kind: 'loop' }).tonal).toBeLessThan(0.03);
+    expect(analyzePcm(x, SR, { kind: 'piece' }).tonal).toBeUndefined();
   });
 });

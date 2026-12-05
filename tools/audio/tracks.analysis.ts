@@ -649,6 +649,57 @@ export function analyzeKey(x: Float32Array, sr: number, o: KeyOptions): KeyResul
   };
 }
 
+// ---------------------------------------------------------------- a tune or a noise
+
+/** Where a pipe, a fiddle or a whistled tune puts its partials, Hz. */
+export const TONAL_BAND: readonly [number, number] = [250, 3000];
+/** A bin counts as a partial when it stands this far over the median of the bins around it, dB. */
+export const TONAL_DB = 12;
+
+/**
+ * The share of the band's power in narrow spectral peaks, 0 to 1: high for a played tune (a flute or
+ * a fiddle puts its power in partials), near 0 for breeze, rain or a crowd, whose spectrum is smooth.
+ * The mean over 2048-sample frames (bins of about 11 Hz at the analysis rate), each bin judged
+ * against the median of the 21 bins around it (about 225 Hz). Measured on the first loops: a lute,
+ * fiddles, a recorder, a whistler and a flute 0.27 to 0.88; breeze with no player 0.003 to 0.011.
+ */
+export function tonalShare(x: Float32Array, sr: number): number {
+  const n = 2048;
+  const hop = 1024;
+  const half = 10;
+  const bin = sr / n;
+  const a = Math.max(half, Math.ceil(TONAL_BAND[0] / bin));
+  const b = Math.min(n / 2 - 1 - half, Math.floor(TONAL_BAND[1] / bin));
+  const over = Math.pow(10, TONAL_DB / 10);
+  const re = new Float64Array(n);
+  const im = new Float64Array(n);
+  const power = new Float64Array(n / 2);
+  const around = new Float64Array(2 * half + 1);
+  let sum = 0;
+  let frames = 0;
+  for (let s = 0; s + n <= x.length; s += hop) {
+    for (let i = 0; i < n; i++) {
+      re[i] = x[s + i]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n));
+      im[i] = 0;
+    }
+    fftFast(re, im);
+    for (let k = 0; k < n / 2; k++) power[k] = re[k]! * re[k]! + im[k]! * im[k]!;
+    let tonal = 0;
+    let total = 0;
+    for (let k = a; k <= b; k++) {
+      for (let j = 0; j < around.length; j++) around[j] = power[k - half + j]!;
+      around.sort();
+      total += power[k]!;
+      if (power[k]! > around[half]! * over) tonal += power[k]!;
+    }
+    if (total > 0) {
+      sum += tonal / total;
+      frames++;
+    }
+  }
+  return frames ? sum / frames : 0;
+}
+
 // ---------------------------------------------------------------- one track, end to end
 
 export interface AnalyzeOptions {
@@ -675,6 +726,8 @@ export interface PcmAnalysis {
   cuts?: number[];
   loopStart?: number;
   loopEnd?: number;
+  /** A loop's tonal share (`tonalShare`): a town musician has to carry a tune. */
+  tonal?: number;
   key: KeyResult;
   /** The longest silence between the lead and the final chord, seconds. */
   silence: number;
@@ -718,6 +771,7 @@ export function analyzePcm(x: Float32Array, sr: number, o: AnalyzeOptions): PcmA
       finalDownbeat: 0,
       loopStart: ms(tr.lead + 0.5),
       loopEnd: ms(tr.tail - 0.5),
+      tonal: Math.round(tonalShare(x, sr) * 1000) / 1000,
       key: {
         tonic: 'C',
         mode: 'major',

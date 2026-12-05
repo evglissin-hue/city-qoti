@@ -307,13 +307,13 @@
         "model": "eleven_text_to_sound_v3",
         "flow": "fRGpAwbI9aKgyCCPiyya",
         "node": "96B4KLiFDe8zCHrmnCvF",
-        "generation": "1xKdC1aYuriysC9FzUxr",
-        "prompt": "A shepherd's pipe melody drifting across open fields from far away, airy and slow, with faint sheep bells and a light breeze.",
+        "generation": "R4FQr4jj5xFGE3JBu9uz",
+        "prompt": "Someone playing a lilting folk tune on a wooden flute out in the fields, with birdsong around.",
         "requestedSeconds": 30,
         "plan": "Starter",
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "license": "ElevenLabs Sound Effects, Starter",
-        "sha256": "8bcb4dee784ae31e46e4682c2a5e1b59e3532a318d2fb3b816fb74c2e01dabfb",
+        "sha256": "e1b8982cd384e42db933b4eb85edf8fa27f6e7e0ded62d65e22a6550511c6b6e",
         "bytes": 498240
       }
     },

@@ -3,7 +3,7 @@
 import { BASE_GAIN } from '../../apps/client/src/audio/musicians';
 import { PITCH_CLASSES, type TrackKind } from '../../apps/client/src/audio/tracks';
 import type { GateResult } from './tracks.manifest';
-import type { PcmAnalysis } from './tracks.analysis';
+import { TONAL_BAND, type PcmAnalysis } from './tracks.analysis';
 
 /**
  * The beat grid's worst local deviation, ms. Gated for festival sets only: the dance, the claps and
@@ -51,6 +51,12 @@ export const TONIC_SHARE = 0.25;
 export const MODE_MARGIN = 0.02;
 /** A festival set's tempo range (dotted quarters a minute). */
 export const FESTIVAL_BPM: readonly [number, number] = [100, 130];
+/**
+ * A town musician's least tonal share (`tonalShare`): the loop has to carry a tune, not only its
+ * setting. Two fields takes were breeze with no player (0.3% and 1.1%) and passed every other gate;
+ * the musicians that worked measure 27% (a lute over footsteps and voices) to 88% (a flute).
+ */
+export const LOOP_TONAL = 0.1;
 
 /** The linear gain that brings a file to a loudness target, held under the true-peak ceiling. */
 export function gainFor(lufs: number, truePeak: number, target: number, headroom = 0): number {
@@ -133,6 +139,13 @@ export function evaluateGates(i: GateInput): Record<string, GateResult> {
         `${k.tonic} ${k.mode}: final chord ${k.finalRoot ?? 'none'}, bass holds it in ${Math.round(100 * k.tonicShare)}% of bars (most common ${k.bassTop ?? 'none'}${k.bassTop === fifth && k.bassTop !== k.tonic ? ', the fifth' : ''}), mode margin ${k.modeMargin.toFixed(3)} (at least ${MODE_MARGIN}${settled ? '; a near tie, settled by the asked mode' : ''})`,
       )
     : na('not measured');
+  gates.tonal =
+    kind === 'loop'
+      ? pass(
+          (pcm.tonal ?? 0) >= LOOP_TONAL,
+          `${Math.round(100 * (pcm.tonal ?? 0))}% of the ${TONAL_BAND[0]} to ${TONAL_BAND[1]} Hz power in tonal peaks (at least ${100 * LOOP_TONAL}%: a musician carries a tune)`,
+        )
+      : na('not a loop');
   if (i.target === undefined) {
     gates.loudness = na('no target');
     gates.truePeak = pass(

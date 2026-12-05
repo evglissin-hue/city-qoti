@@ -195,7 +195,13 @@ describe('gates', () => {
   });
 
   it('judges a loop by the musicians: 3 LU either side, peaks at their level', () => {
-    const loopIn = { ...base, kind: 'loop', askedBpm: undefined, target: -18 } as const;
+    const loopIn = {
+      ...base,
+      kind: 'loop',
+      pcm: { ...pcm, tonal: 0.5 } as never,
+      askedBpm: undefined,
+      target: -18,
+    } as const;
     // -26.6 LUFS peaking at -0.2 dBTP: its gain stops where its peak meets the ceiling at BASE_GAIN.
     const g = gainFor(-26.6, -0.2, -18, LOOP_HEADROOM);
     expect(-0.2 + 20 * Math.log10(g) - LOOP_HEADROOM).toBeLessThan(-1);
@@ -204,6 +210,22 @@ describe('gates', () => {
     expect(failed(evaluateGates({ ...loopIn, lufs: -35.7, truePeak: -17.1, gain: ok }))).toEqual([]);
     expect(failed(evaluateGates({ ...loopIn, lufs: -20.5, truePeak: -10, gain: 1 }))).toEqual([]);
     expect(failed(evaluateGates({ ...loopIn, lufs: -22, truePeak: -10, gain: 1 }))).toEqual(['loudness']);
+  });
+
+  it('wants a tune from a town musician, not only the setting', () => {
+    const loopIn = {
+      ...base,
+      kind: 'loop',
+      askedBpm: undefined,
+      target: -18,
+      lufs: -18,
+      truePeak: -10,
+      gain: 1,
+    } as const;
+    const withTonal = (tonal: number) => ({ ...loopIn, pcm: { ...pcm, tonal } as never });
+    expect(failed(evaluateGates(withTonal(0.875)))).toEqual([]);
+    expect(failed(evaluateGates(withTonal(0.011)))).toEqual(['tonal']);
+    expect(evaluateGates(base).tonal!.pass).toBeNull();
   });
 
   it('holds a festival set to a steady grid', () => {
