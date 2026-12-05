@@ -152,17 +152,22 @@ export class SoundLoader implements SoundSource {
 
   private store(t: Track, b: AudioBuffer): void {
     if (t.gain !== 1) {
-      const d = b.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = d[i]! * t.gain;
+      // Every channel: a decoder may hand mono back as two.
+      for (let c = 0; c < b.numberOfChannels; c++) {
+        const d = b.getChannelData(c);
+        for (let i = 0; i < d.length; i++) d[i] = d[i]! * t.gain;
+      }
     }
     (t.kind === 'shot' ? this.shots : this.beds).set(t.id, b);
-    this.evict();
+    // The bed that just arrived stays, even over the cap (the levels still playing are all kept):
+    // evicting it would have the next mix fetch and decode it again. The next trim sets it right.
+    this.evict(t.id);
   }
 
-  private evict(): void {
+  private evict(spare?: string): void {
     for (const id of [...this.beds.keys()]) {
       if (this.beds.size <= MAX_BEDS) break;
-      if (!this.keep.has(id)) this.beds.delete(id);
+      if (id !== spare && !this.keep.has(id)) this.beds.delete(id);
     }
   }
 }

@@ -43,7 +43,12 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 
 function buffer(len = 4): AudioBuffer {
   const d = new Float32Array(len).fill(0.25);
-  return { length: len, duration: len, getChannelData: () => d } as unknown as AudioBuffer;
+  return {
+    length: len,
+    duration: len,
+    numberOfChannels: 1,
+    getChannelData: () => d,
+  } as unknown as AudioBuffer;
 }
 
 describe('soundFor', () => {
@@ -115,6 +120,45 @@ describe('the loader', () => {
     await flush();
     expect(fetched).toHaveLength(1);
     expect(l.get(t)).toBeUndefined();
+  });
+
+  it('scales every channel, so a mono file decoded as two is not left half loud', async () => {
+    const chans = [new Float32Array(4).fill(0.25), new Float32Array(4).fill(0.25)];
+    const l = new SoundLoader(
+      {} as BaseAudioContext,
+      async () => new ArrayBuffer(8),
+      async () =>
+        ({
+          length: 4,
+          duration: 4,
+          numberOfChannels: 2,
+          getChannelData: (c: number) => chans[c]!,
+        }) as unknown as AudioBuffer,
+    );
+    l.want(sound('shot', 'bell', { gain: 2 }));
+    await flush();
+    for (const c of chans) expect(Array.from(c)).toEqual([0.5, 0.5, 0.5, 0.5]);
+  });
+
+  it('keeps a ninth bed as it arrives while eight are in play, fetching it once', async () => {
+    const { l, fetched } = loader();
+    const beds = Array.from({ length: MAX_BEDS + 1 }, (_, i) => sound('bed', `b${i}`));
+    // Eight beds are in play (the engine's keep set); the ninth is a silent level's.
+    for (const t of beds.slice(0, MAX_BEDS)) l.want(t);
+    await flush();
+    await flush();
+    l.trim(new Set(beds.slice(0, MAX_BEDS).map((t) => t.id)));
+    // Each mix asks again until the buffer is there.
+    for (let mix = 0; mix < 4; mix++) {
+      l.want(beds[MAX_BEDS]!);
+      await flush();
+    }
+    expect(fetched.filter((u) => u.includes(`b${MAX_BEDS}.`)).length).toBe(1);
+    expect(l.get(beds[MAX_BEDS]!)).toBeDefined();
+    // Once a fading bed drops from the keep set, the cap holds again.
+    l.trim(new Set(beds.slice(1).map((t) => t.id)));
+    expect(l.decodedBeds).toBe(MAX_BEDS);
+    expect(l.get(beds[MAX_BEDS]!)).toBeDefined();
   });
 
   it('keeps the shots and at most MAX_BEDS beds, least recently used first and never one in play', async () => {
