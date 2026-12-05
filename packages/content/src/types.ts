@@ -247,6 +247,12 @@ export interface DecorDef {
    * Absent: it needs nothing. From Village rank; in a Hamlet every piece is supplied for nothing.
    */
   supply?: SupplyDef;
+  // P5 additions (P5H).
+  /**
+   * A locked piece's one line on how to earn it, for the picker (warm and short). Absent: the picker
+   * says it from the unlock path (a Pattern Book page, the Charter, a master, a festival).
+   */
+  earn?: string;
 }
 
 /**

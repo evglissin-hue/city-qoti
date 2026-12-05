@@ -14,7 +14,9 @@ import {
   buildingGroup,
   costBlock,
   decorChoices,
+  earnHow,
   lockHint,
+  shelfNews,
   teasableLater,
   buildingLock,
 } from './catalog';
@@ -115,6 +117,40 @@ describe('catalog', () => {
     const creative = mirror({ settings: { ...mockView().settings, mode: 'sandbox' } });
     expect(decorChoices(creative, 'hearth', false).every((c) => !c.locked)).toBe(true);
     expect(decorChoices(m, 'hearth', true).map((c) => c.def.id)).toContain('fence');
+  });
+
+  it('says how every locked piece is earned, in a short label and one warm line (P5H)', () => {
+    const m = mirror();
+    const how = (id: string) => earnHow(m, content.decorById.get(id)!);
+    expect(how('sundial')).toEqual({
+      label: 'A feat: Balanced Books',
+      line: content.decorById.get('sundial')!.earn,
+    });
+    expect(how('dovecote').label).toBe('With the Village Charter');
+    expect(how('birdbath').label).toBe('In the Pattern Book');
+    expect(how('birdbath').line).toBe(lockHint(m, 'birdbath'));
+    expect(how('ornamental-tree').line).toContain('master forester');
+    expect(how('brazier').line).toBe('Comes with the Village Charter.');
+    // Every locked piece outside the festival shed has a path: none says only "in time".
+    for (const d of content.decor.filter((x) => x.locked && !x.festival)) {
+      const h = how(d.id);
+      expect(h.label, d.id).not.toBe('In time');
+      expect(h.line, d.id).not.toMatch(/\u2014/);
+    }
+    const choices = decorChoices(m, 'hearth', false);
+    expect(choices.find((c) => c.def.id === 'gazebo')?.hint).toBe(content.decorById.get('gazebo')!.earn);
+    // The open three are open from the first day.
+    for (const id of ['bird-table', 'log-seat', 'wishing-well'])
+      expect(choices.find((c) => c.def.id === id)?.locked, id).toBe(false);
+  });
+
+  it('notices pieces newly off the locked shelf, but not on the first look (P5H)', () => {
+    const first = shelfNews(null, ['brazier', 'cottage']);
+    expect([...first.open]).toEqual(['brazier']);
+    expect(first.fresh).toEqual([]);
+    const next = shelfNews(first.open, ['brazier', 'cottage', 'sundial', 'bench']);
+    expect(next.fresh.map((d) => d.id)).toEqual(['sundial']);
+    expect(shelfNews(next.open, ['brazier', 'sundial']).fresh).toEqual([]);
   });
 
   it('does not tease buildings for a rank whose Charter does not exist (no Town rank dead end)', () => {

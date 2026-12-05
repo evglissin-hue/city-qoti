@@ -1,7 +1,14 @@
 // What the build and decor pickers offer in this valley: buildings its mode allows (grouped for the
 // picker), decor with its Pattern Book lock, and the client-side cost check that explains a refusal
 // before the sim has to.
-import { content, type BuildingDef, type Cost, type DecorDef, type ValleyMode } from '@qoti/content';
+import {
+  content,
+  festivalTuning,
+  type BuildingDef,
+  type Cost,
+  type DecorDef,
+  type ValleyMode,
+} from '@qoti/content';
 import { countsAsBuilt, PENNIES_PER_COIN, type Lens, type RejectReason } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';
 import { currentFestivalPlan } from '../ui/seasons';
@@ -174,7 +181,7 @@ export function decorChoices(m: Mirror, lens: Lens, linear: boolean): DecorChoic
       // season's festival is planned.
       const festival = standard && !!def.festival && planned;
       const locked = standard && !!def.locked && !unlocked.has(def.id) && !festival;
-      const hint = !locked ? '' : def.festival ? FESTIVAL_LOCK : lockHint(m, def.id);
+      const hint = !locked ? '' : def.festival ? FESTIVAL_LOCK : earnHow(m, def).line;
       return { def, locked, hint, ...(festival && { festival }) };
     })
     .sort((a, b) => Number(a.locked) - Number(b.locked));
@@ -183,6 +190,70 @@ export function decorChoices(m: Mirror, lens: Lens, linear: boolean): DecorChoic
 /** P1 (player's chair): festival pieces come out with a festival plan, not from the Pattern Book. */
 export const FESTIVAL_LOCK =
   'Out for festivals: plan one in the Festival book and these come out of the shed.';
+
+/**
+ * P5H: how a locked piece is earned, in a few words for its card ("A feat: Five Stars") and one warm
+ * line for the hover and the toast (the piece's own `earn`, else the path's words). The paths are
+ * the ones the sim opens hearth.unlocked from: a feat's rewards, a Pattern Book page, the Charter, a
+ * master, a calling, a story's reward, a commission, a festival's renown.
+ */
+export interface EarnHow {
+  /** The card's short line. */
+  label: string;
+  /** The hover's (and toast's) one line. */
+  line: string;
+}
+
+export function earnHow(m: Mirror, def: DecorDef): EarnHow {
+  const own = def.earn;
+  const feat = content.achievements.find((a) => a.rewards?.includes(def.id));
+  if (feat) return { label: `A feat: ${feat.name}`, line: own ?? `Earned with the feat ${feat.name}.` };
+  if (content.patterns.some((p) => p.unlocks.includes(def.id)))
+    return { label: 'In the Pattern Book', line: own ?? lockHint(m, def.id) };
+  const charter = content.charters.find((c) => c.unlocks.includes(def.id));
+  if (charter)
+    return {
+      label: `With the ${RANK_WORD[charter.rank]} Charter`,
+      line: own ?? `Comes with the ${RANK_WORD[charter.rank]} Charter.`,
+    };
+  const master = content.masters.find((x) => x.unlocks?.includes(def.id));
+  if (master)
+    return { label: 'With a master', line: own ?? `A ${master.title} brings it to town. Ask nicely.` };
+  if (content.callings.some((c) => c.signature === def.id))
+    return {
+      label: 'With a calling',
+      line: own ?? 'Comes with a calling, once the Town Book has pages enough.',
+    };
+  if (festivalTuning.unlocks.some(([, ids]) => ids.includes(def.id)))
+    return {
+      label: 'Festival renown',
+      line: own ?? 'Comes with renown: hold festivals the County talks about.',
+    };
+  if (content.commissions.some((c) => c.reward.unlock?.includes(def.id)))
+    return { label: 'A commission', line: own ?? 'A commission pays in this, once it is done.' };
+  if (
+    content.stories.some(
+      (a) => a.finale.unlock?.includes(def.id) || a.steps.some((st) => st.reward.unlock?.includes(def.id)),
+    )
+  )
+    return { label: "A story's gift", line: own ?? 'Somebody in a story will want to give you this.' };
+  return { label: 'In time', line: own ?? lockHint(m, def.id) };
+}
+
+/**
+ * P5H: the locked pieces a valley has opened (`unlocked`, hearth.unlocked through the town view), and
+ * those among them that `before` did not have (none when there was no `before`: the first look only
+ * takes stock). The session turns the fresh ones into a line in the Hearth's news.
+ */
+export function shelfNews(
+  before: ReadonlySet<string> | null,
+  unlocked: readonly string[],
+): { open: Set<string>; fresh: DecorDef[] } {
+  const ids = new Set(unlocked);
+  const open = new Set(content.decor.filter((d) => d.locked && ids.has(d.id)).map((d) => d.id));
+  const fresh = before ? content.decor.filter((d) => open.has(d.id) && !before.has(d.id)) : [];
+  return { open, fresh };
+}
 
 /** "Found in the Pattern Book: <hint>" for a locked piece. */
 export function lockHint(m: Mirror, id: string): string {

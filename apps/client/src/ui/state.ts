@@ -32,6 +32,8 @@ export interface Letter {
   text: string;
   at?: [number, number];
   tick: number;
+  /** P5H: a decor piece the line is about (a 'shelf' line picks it up in the Decor tool). */
+  piece?: string;
 }
 
 /** R1C: the Purse book's three tabs. */

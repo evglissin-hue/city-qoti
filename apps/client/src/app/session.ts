@@ -39,7 +39,7 @@ import { sketchWith } from '../ui/plans';
 import { posterUpText } from '../ui/seasons';
 import { copy } from '../ui/copy';
 import { INPUT_COPY } from '../input/copy';
-import { buildingChoices, buildingLock } from '../input/catalog';
+import { buildingChoices, buildingLock, shelfNews } from '../input/catalog';
 import { createUiState } from '../ui/state';
 import type { InitSource } from '../worker/messages';
 import { SimHost } from '../worker/host';
@@ -432,6 +432,28 @@ export class Session {
    */
   private openBuildings: Set<string> | null = null;
 
+  /**
+   * P5H: the locked decor pieces this valley has opened (hearth.unlocked through the town view), null
+   * until the town view first arrives. A piece opened since is a quiet line in the Hearth's news.
+   */
+  private openShelf: Set<string> | null = null;
+
+  private checkShelf(): void {
+    const town = this.mirror.town.value;
+    if (this.mirror.settings.value.mode !== 'standard' || !town) return;
+    const { open, fresh } = shelfNews(this.openShelf, town.unlocked ?? []);
+    this.openShelf = open;
+    if (!fresh.length) return;
+    const letter = {
+      key: this.nextLetter++,
+      kind: 'shelf',
+      text: INPUT_COPY.shelf(fresh.map((d) => d.name)),
+      tick: this.mirror.tick.value,
+      piece: fresh[0]!.id,
+    };
+    this.ui.letters.value = [...this.ui.letters.value.slice(-19), letter];
+  }
+
   private checkUnlocks(): void {
     if (this.mirror.settings.value.mode !== 'standard') return;
     const open = new Set(
@@ -452,6 +474,7 @@ export class Session {
     const now = Date.now();
     if (change.seats) this.syncProfile();
     if (change.buildings || change.village || change.rankUp || change.full) this.checkUnlocks();
+    this.checkShelf();
     for (const key of change.added) if (!this.debug.firstSeen.has(key)) this.debug.firstSeen.set(key, now);
     for (const r of change.rejections) {
       if (r.seat !== this.seat) continue;

@@ -179,6 +179,26 @@ describe('content', () => {
         'millstone-bench',
         'rose-arch',
         'wayside-shrine',
+        // P5H: the cozy set, three open and sixteen earned
+        'bird-table',
+        'log-seat',
+        'wishing-well',
+        'carved-hedgehog',
+        'dovecote',
+        'duck-pond',
+        'founders-statue',
+        'garden-bridge',
+        'gazebo',
+        'hammock',
+        'moon-bench',
+        'picnic-blanket',
+        'pumpkin-pile',
+        'reading-nook',
+        'scarecrow',
+        'skep-stand',
+        'sundial',
+        'swing-seat',
+        'topiary',
       ].sort(),
     );
     expect(roads.map((r) => r.id).sort()).toEqual(['lane', 'path', 'street']);
@@ -391,10 +411,28 @@ describe('I1 content', () => {
     for (const c of content.charters) for (const u of c.unlocks) unlockable.add(u);
     // R3B: a master's unlocks open pieces too (the carved stone, the ornamental trees).
     for (const m of content.masters) for (const u of m.unlocks ?? []) unlockable.add(u);
+    // P5H: a feat's rewards open pieces too (sim: achievements' unlock), each a real decor piece.
+    for (const a of achievements)
+      for (const r of a.rewards ?? []) {
+        expect(ids.decor.has(r), `${a.id} rewards ${r}`).toBe(true);
+        unlockable.add(r);
+      }
     // Festival pieces [I3] are placed by the festival planner, not unlocked by a pattern. The
     // callings' signature pieces [P1] wait, locked, for R3 to bring callings back earned.
     for (const d of decor.filter((x) => x.locked && !x.festival && !x.tags.includes('calling')))
       expect(unlockable.has(d.id), `${d.id} has an unlock`).toBe(true);
+  });
+
+  it('gives each P5H piece a warm line on how to earn it (P5H)', () => {
+    const open = ['bird-table', 'log-seat', 'wishing-well'];
+    const cozy = decor.filter((d) => d.art.kit === d.id && (d.earn || open.includes(d.id)));
+    expect(cozy.length).toBe(19);
+    for (const d of cozy) {
+      expect(!!d.locked, d.id).toBe(!open.includes(d.id));
+      if (!d.locked) continue;
+      expect(d.earn!.length, d.id).toBeLessThanOrEqual(90);
+      expect(d.earn, d.id).not.toMatch(/\u2014/);
+    }
   });
 
   it('has Chronicle templates for every I1 kind', () => {
