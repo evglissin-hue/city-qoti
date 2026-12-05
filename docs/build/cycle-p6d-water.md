@@ -42,3 +42,16 @@ Not yours: floods' logic, the ground's paint beyond the wet edge, P5C's pebbles 
 - [ ] Beside the befores, water reflects, flows, foams at its edges and catches the light by day and at night; ponds are still mirrors; ice in winter works as before.
 - [ ] Medium within budget (up to 15% more where it pays); Low at the opening camera within 10%; at rest the still frame holds (the flow may step with the light, never a full redraw every frame at rest).
 - [ ] Typecheck, lint, unit tests pass; shots and numbers in the report.
+
+## As built
+
+- **Reflection, painted**: `apps/client/src/render/standMap.ts` keeps a 768 x 768 top-down standing map (trees, buildings and bridges by height, the foliage share, the ground above the water line), painted on the CPU from the Mirror and repainted 1.2 s after a change. The water shader marches the mirrored view ray over it in eight taps and paints what it meets as a soft dark tone in the season's colors; the sky's gradient fills the rest. No second pass over the scene, no extra draws or triangles, the same moving or at rest. A mirrored render pass and a screen-space reflection of the kept picture were weighed and not built: the first doubles the scene's draws, the second exists only at rest.
+- **Flow**: `courseLine` and `courseAt` (`layers/water.ts`) give every vertex its distance downstream along the smoothed centerline and its signed distance off it (`wcourse`); pale streaks slide downstream in those coordinates. The river flows on the running clock, at rest too (it is a moving layer; the kept picture is untouched).
+- **Still water**: ponds, canals and water well off the course carry `still` 1: no flow, a faint ripple, a stronger mirror, a surface that closes over the bed.
+- **Light**: a softer highlight, a calm warm path under a low sun, small winking sparks, lamplight read at three reaches. Finer bridge foam.
+- **Cut**: drifting foam specks (litter at any size that showed); the old white glint squiggles; a wet darkening of the bank beyond what the ground already paints (the damp sand at the waterline reads well as it is).
+- **Low**: the sky's gradient and one streak layer; no map, no sparks' cost beyond a hash.
+- **Ice**: C5E's, untouched (the new terms stand down when frozen).
+- **The duck pond** (`art/kits/cozy.ts`): the kit's water surface with a deeper middle.
+- Tests: `layers/water.test.ts` (the course runs downstream and is continuous across chunks, a pond is still, the ice's gate), `standMap.test.ts` (what is painted where, the same map from the same valley, the tap budget).
+- Shots: `docs/build/screenshots/p6d-*` (script `apps/client/e2e/p6d-shots.mjs`, which paints a bridge, a pond and a few bankside trees into its own Mirror, since the grown fixture has none); the report is `docs/build/p6d-report.md`.
