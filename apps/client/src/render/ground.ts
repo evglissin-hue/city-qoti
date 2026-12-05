@@ -837,12 +837,6 @@ vec3 qGlow() {
 #endif
 }
 
-float qCloudShade(vec2 wp) {
-  vec2 p = wp * 0.028 + vec2(uTime * 0.006, uTime * 0.0035);
-  float c = smoothstep(0.5, 0.72, qFbm(p));
-  return 1.0 - c * 0.2 * uClouds;
-}
-
 // P3C: a puddle's light: the sky over it (the hour's horizon, more at a glancing look) and a lamp's
 // pool, mirrored warm. Emissive, so the moon never lights it; dark at night but for the lamps.
 vec3 qPudSheen(vec3 n, vec3 glow) {
@@ -909,7 +903,6 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshSt
       uBare: env.bare,
       uTime: env.staticTime,
       uNight: env.night,
-      uClouds: env.clouds,
       uLights: env.lights,
       uLightCount: env.lightCount,
     });
@@ -942,7 +935,6 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshSt
           'uniform float uBare;',
           'uniform float uTime;',
           'uniform float uNight;',
-          'uniform float uClouds;',
           `uniform vec4 uLights[${MAX_GROUND_LIGHTS}];`,
           'uniform int uLightCount;',
           'varying float vQSurf;',
@@ -957,7 +949,7 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshSt
       )
       .replace(
         '#include <color_fragment>',
-        '#include <color_fragment>\n#ifdef USE_FOG\ngQSky = fogColor;\n#endif\ndiffuseColor.rgb = qRim(qGround(diffuseColor.rgb)) * qCloudShade(vQWorld.xz);',
+        '#include <color_fragment>\n#ifdef USE_FOG\ngQSky = fogColor;\n#endif\ndiffuseColor.rgb = qRim(qGround(diffuseColor.rgb));',
       )
       .replace(
         '#include <roughnessmap_fragment>',

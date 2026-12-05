@@ -1,3 +1,4 @@
+import { content } from '@qoti/content';
 import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE, Terrain } from '@qoti/sim';
 import {
   BufferAttribute,
@@ -11,7 +12,7 @@ import {
 } from 'three';
 import type { Mirror } from '../../state/mirror';
 import { ChunkDirt } from '../chunkDirt';
-import { hash2 } from '../coords';
+import { fpToWorld, hash2 } from '../coords';
 import { createWorldEnv, MAX_GROUND_LIGHTS, NOISE_GLSL, type WorldEnv } from '../env';
 import { GroundTextures } from '../ground';
 import { GROUND_AO_GLSL, groundAoFor } from '../groundAo';
@@ -91,14 +92,42 @@ export function bladePatchGeometry(): InstancedBufferGeometry {
  * keeps the carpet and the shader clears the blades off the trodden middle (`qBlade`); before, the
  * path lay in a bald strip a tile and a half wide. A street's kerbs fill its tile: no carpet there.
  */
-export function keepsTile(layers: Mirror['layers'], i: number): boolean {
+export function keepsTile(layers: Mirror['layers'], i: number, floor?: ReadonlySet<number>): boolean {
   const t = layers.terrain[i]!;
   return (
     (t === Terrain.grass || t === Terrain.meadow) &&
     layers.road[i]! <= VERGE_ROAD_MAX &&
     !layers.water[i] &&
-    !layers.occupant[i]
+    !layers.occupant[i] &&
+    !floor?.has(i)
   );
+}
+
+/** P5H's floored pieces reach this much past their collision radius (their art was grown to fit folk). */
+export const FLOOR_REACH = 1.3;
+export const FLOOR_PAD = 0.3;
+
+/**
+ * P5 (the master's merge): the tiles a floored piece covers (a gazebo's deck, a picnic blanket, a
+ * duck pond, a garden bridge: decor tagged 'floor'). The carpet stops there, so no blade stands up
+ * through a floor; a tile counts when its middle is inside the piece's reach.
+ */
+export function flooredTiles(decor: Iterable<{ def: string; fx: number; fz: number }>): Set<number> {
+  const out = new Set<number>();
+  for (const d of decor) {
+    const def = content.decorById.get(d.def);
+    if (!def?.tags?.includes('floor')) continue;
+    const r = (def.radius / 256) * FLOOR_REACH + FLOOR_PAD;
+    const cx = fpToWorld(d.fx);
+    const cz = fpToWorld(d.fz);
+    for (let z = Math.max(0, Math.floor(cz - r)); z <= Math.min(MAP_SIZE - 1, Math.floor(cz + r)); z++)
+      for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(MAP_SIZE - 1, Math.floor(cx + r)); x++) {
+        const dx = x + 0.5 - cx;
+        const dz = z + 0.5 - cz;
+        if (dx * dx + dz * dz <= r * r) out.add(z * MAP_SIZE + x);
+      }
+  }
+  return out;
 }
 
 /** The widest road kind whose tile keeps a grass verge (Road.lane; a path is 1). */
@@ -137,7 +166,13 @@ export interface MeadowChunk {
 const MAX_CHUNK_FLOATS = CHUNK_SIZE * CHUNK_SIZE * FLOATS_PER_TILE;
 
 /** The instance data of a chunk's open tiles: tile, center height and the four corner heights. */
-export function buildMeadowChunk(tiles: SurfaceTiles, mirror: Mirror, cx: number, cz: number): MeadowChunk {
+export function buildMeadowChunk(
+  tiles: SurfaceTiles,
+  mirror: Mirror,
+  cx: number,
+  cz: number,
+  floor?: ReadonlySet<number>,
+): MeadowChunk {
   const L = mirror.layers;
   const x0 = cx * CHUNK_SIZE;
   const z0 = cz * CHUNK_SIZE;
@@ -146,7 +181,7 @@ export function buildMeadowChunk(tiles: SurfaceTiles, mirror: Mirror, cx: number
   tiles.cache(x0 - 2, z0 - 2, x0 + CHUNK_SIZE + 1, z0 + CHUNK_SIZE + 1);
   for (let z = z0; z < z0 + CHUNK_SIZE; z++) {
     for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
-      if (!keepsTile(L, z * MAP_SIZE + x)) continue;
+      if (!keepsTile(L, z * MAP_SIZE + x, floor)) continue;
       const o = n * FLOATS_PER_TILE;
       out[o] = x;
       out[o + 1] = z;
@@ -155,10 +190,10 @@ export function buildMeadowChunk(tiles: SurfaceTiles, mirror: Mirror, cx: number
       // Which sides border a tile without carpet (a lot, a road, water): blades shrink toward them,
       // so the carpet's edge is soft, never a tile's square.
       let edges = 0;
-      if (x === 0 || !keepsTile(L, z * MAP_SIZE + x - 1)) edges |= 1;
-      if (x === MAP_SIZE - 1 || !keepsTile(L, z * MAP_SIZE + x + 1)) edges |= 2;
-      if (z === 0 || !keepsTile(L, (z - 1) * MAP_SIZE + x)) edges |= 4;
-      if (z === MAP_SIZE - 1 || !keepsTile(L, (z + 1) * MAP_SIZE + x)) edges |= 8;
+      if (x === 0 || !keepsTile(L, z * MAP_SIZE + x - 1, floor)) edges |= 1;
+      if (x === MAP_SIZE - 1 || !keepsTile(L, z * MAP_SIZE + x + 1, floor)) edges |= 2;
+      if (z === 0 || !keepsTile(L, (z - 1) * MAP_SIZE + x, floor)) edges |= 4;
+      if (z === MAP_SIZE - 1 || !keepsTile(L, (z + 1) * MAP_SIZE + x, floor)) edges |= 8;
       out[o + 3] = edges;
       out[o + 4] = tileSurfaceY(tiles, x, z, x, z);
       out[o + 5] = tileSurfaceY(tiles, x, z, x + 1, z);
@@ -683,6 +718,22 @@ export function meadowLayer(): RenderLayer {
   /** A chunk in the filled area was rebuilt; refill when the streaming round the focus is done. */
   let pending = false;
   let worst = 0;
+  /** P5: the tiles under floored pieces (`flooredTiles`), kept in step with the Mirror's decor. */
+  let floor: Set<number> = new Set();
+
+  /** Recounts the floored tiles and marks the chunks round every tile that changed. */
+  function refloor(): void {
+    if (!ctx) return;
+    const next = flooredTiles(ctx.mirror.decor.values());
+    for (const set of [floor, next])
+      for (const i of set) {
+        if (floor.has(i) && next.has(i)) continue;
+        const x = i % MAP_SIZE;
+        const z = Math.floor(i / MAP_SIZE);
+        dirt.markRect([x - 1, z - 1, x + 1, z + 1], 1);
+      }
+    floor = next;
+  }
   const chunks = new Map<number, MeadowChunk>();
   const dirt = new ChunkDirt();
   const rule = new FillRule();
@@ -744,7 +795,10 @@ export function meadowLayer(): RenderLayer {
   function rebuild(i: number): void {
     if (!ctx || !tiles) return;
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
-    chunks.set(i, buildMeadowChunk(tiles, ctx.mirror, i % CHUNKS_PER_SIDE, Math.floor(i / CHUNKS_PER_SIDE)));
+    chunks.set(
+      i,
+      buildMeadowChunk(tiles, ctx.mirror, i % CHUNKS_PER_SIDE, Math.floor(i / CHUNKS_PER_SIDE), floor),
+    );
     if (typeof performance !== 'undefined') {
       const ms = performance.now() - t0;
       if (ms > worst && debugOn()) console.info(`[v2b] meadow chunk ${ms.toFixed(2)} ms`);
@@ -761,10 +815,12 @@ export function meadowLayer(): RenderLayer {
       ctx = c;
       env = c.env ?? createWorldEnv(new PerspectiveCamera());
       tiles = new SurfaceTiles(c.mirror);
+      floor = flooredTiles(c.mirror.decor.values());
       dirt.markAll();
     },
     update(change) {
       if (change.full) dirt.markAll();
+      if (change.full || change.decor) refloor();
       for (const layer of ['terrain', 'road', 'water', 'occupant', 'height'] as const)
         for (const rect of change.rects.get(layer) ?? []) dirt.markRect(rect, 1);
     },

@@ -16,6 +16,7 @@ import {
   FILL_MARGIN,
   FillRule,
   FLOATS_PER_TILE,
+  flooredTiles,
   keepsTile,
   VERGE_HALF,
   vergeAmount,
@@ -115,6 +116,40 @@ describe('which tiles the carpet keeps', () => {
     expect(seen.has(at(17, 17))).toBe(false);
     expect(seen.has(at(20, 20))).toBe(false);
     expect(seen.has(at(25, 25))).toBe(false);
+  });
+
+  it('stops the carpet under a floored piece (a gazebo, a pond), and only there', () => {
+    const m = mixed();
+    const fp = (t: number) => Math.round(t * 256);
+    const decor = [
+      { def: 'gazebo', fx: fp(20.5), fz: fp(20.5) },
+      { def: 'duck-pond', fx: fp(26.5), fz: fp(18.5) },
+      { def: 'bench', fx: fp(18.5), fz: fp(27.5) },
+    ];
+    const floor = flooredTiles(decor);
+    // The gazebo's own tile and its near neighbors; the pond's tile; never the bench's.
+    expect(floor.has(at(20, 20))).toBe(true);
+    expect(floor.has(at(21, 20))).toBe(true);
+    expect(floor.has(at(26, 18))).toBe(true);
+    expect(floor.has(at(18, 27))).toBe(false);
+    expect(floor.has(at(24, 20))).toBe(false);
+    const L = m.layers;
+    expect(keepsTile(L, at(20, 20))).toBe(true);
+    expect(keepsTile(L, at(20, 20), floor)).toBe(false);
+    const before = buildMeadowChunk(new SurfaceTiles(m), m, 1, 1).count;
+    const after = buildMeadowChunk(new SurfaceTiles(m), m, 1, 1, floor);
+    let inside = 0;
+    for (const i of floor) {
+      const x = i % MAP_SIZE;
+      const z = Math.floor(i / MAP_SIZE);
+      if (x >= 16 && x < 32 && z >= 16 && z < 32 && keepsTile(L, i)) inside++;
+    }
+    expect(after.count).toBe(before - inside);
+    for (let t = 0; t < after.count; t++) {
+      const x = after.data[t * FLOATS_PER_TILE]!;
+      const z = after.data[t * FLOATS_PER_TILE + 1]!;
+      expect(floor.has(at(x, z))).toBe(false);
+    }
   });
 
   it('builds nothing on a chunk of water', () => {
