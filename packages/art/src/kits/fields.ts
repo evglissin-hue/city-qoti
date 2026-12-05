@@ -18,11 +18,11 @@ const GREEN_FOOT = 0x4f8436;
 const GREEN_TIP = 0x8fba52;
 const TURN_FOOT = 0x7f9440;
 const TURN_TIP = 0xc9c462;
-const GOLD_FOOT = 0xb08f3c;
-const GOLD_TIP = 0xe6c868;
+const GOLD_FOOT = 0xa57c2e;
+const GOLD_TIP = 0xdfb25c;
 const EAR_GREEN = 0xb9c468;
-const EAR_GOLD = 0xedd27c;
-const EAR_DEEP = 0xcf9f3e;
+const EAR_GOLD = 0xedc878;
+const EAR_DEEP = 0xc48a2c;
 const STRAW = 0xd9c27a;
 const STRAW_DEEP = 0xa88a4a;
 
@@ -89,7 +89,8 @@ export function wheatTileGeometry(stage: number, lod: 'high' | 'low' = 'high'): 
         const a = turn + 1.3 + k * 2.6 + (rnd() - 0.5) * 0.8;
         const r = 0.02 + rnd() * 0.03;
         // The ear: a short fat blade standing out of the leaves, nodding over when ripe and heavy.
-        const head = vary(mixHex(look.ear, st === 3 ? EAR_DEEP : look.tip, rnd() * 0.22), rnd, 0.7);
+        // Value spread among the ears: most pale and sunlit, some a deeper gold.
+        const head = vary(mixHex(look.ear, st === 3 ? EAR_DEEP : look.tip, rnd() * rnd() * 0.6), rnd, 0.7);
         const nod = st === 3 ? 0.04 + rnd() * 0.035 : 0.014 + rnd() * 0.016;
         s.grassBlade(
           x + Math.cos(a) * r,

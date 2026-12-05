@@ -107,7 +107,8 @@ export function createCropMaterial(env: WorldEnv): MeshStandardMaterial {
           '  float qBlow = 1.0 + uStorm * 1.4;',
           // The crop leans downwind as a gust passes and stands again in the lull, with a small
           // rustle across the wind under it.
-          '  float qLean = (qGust(qAt, uTime) - 0.3) * 0.085 * qw * qBlow;',
+          // (qGust is 0 in a lull and on a still day, so the crop stands straight then.)
+          '  float qLean = qGust(qAt, uTime) * 0.1 * qw * qBlow;',
           '  float qRustle = sin(uTime * 2.1 + qAt.x * 3.1 + qAt.y * 2.3) * 0.012 * qw * qBlow;',
           '  vec2 qPush = uWindDir * qLean + vec2(-uWindDir.y, uWindDir.x) * qRustle;',
           // World push into the tile's own frame (a turn and a move, so the transpose undoes it).
