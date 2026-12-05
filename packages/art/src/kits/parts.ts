@@ -801,7 +801,7 @@ function windowNear(
     }
     // A seam of light round the shut leaves, warm at night while a room is up behind them.
     s.glow(seamGlow(phase));
-    faceQuad(s, f, u - w / 2 - fw - 0.012, bot - 0.016, u + w / 2 + fw + 0.012, top + 0.016, o + 0.036, SEAM);
+    faceQuad(s, f, u - w / 2 - fw - 0.006, bot - 0.01, u + w / 2 + fw + 0.006, top + 0.01, o + 0.036, SEAM);
     s.glow(shutterGlow(true, phase));
     shutLeaves(s, f, u - w / 2 - fw, u + w / 2 + fw, bot - 0.004, top + 0.004, o, style.shutter, rails);
     s.glow(0);

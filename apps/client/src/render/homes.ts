@@ -48,8 +48,11 @@ function smooth(a: number, b: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** How bright the seam round a shut window burns at full night (a pane burns 1.7). */
-export const SEAM_GLOW = 1.3;
+/**
+ * How bright the seam round a shut window burns at full night (a pane burns 1.7), times the share of
+ * rooms still lit at the hour (the night glow's `uWindowShare`), so seams dim as the night wears on.
+ */
+export const SEAM_GLOW = 0.55;
 
 /** The most shuttered windows that shut on an ordinary night (a few night owls leave theirs open). */
 export const NIGHT_SHUT = 0.85;
@@ -145,7 +148,7 @@ if (glow > 5.5) {
     bool qShut = qF / 0.9 < uShutters - 0.0001;
     qHide = qCode < ${GLOW_SHUTTER_OPEN}.5 ? qShut : !qShut;
     // The seam round a shut window: a room still up behind it shows warm at night.
-    if (qCode > ${GLOW_SHUTTER_SEAM - 0.5}) vHomeSeam = 1.0;
+    if (qCode > ${GLOW_SHUTTER_SEAM - 0.5}) vHomeSeam = uWindowShare;
   } else if (qCode < ${GLOW_WASHING}.5) {
     float qWash = floor(qF * 10.0 + 0.001);
     float qLine = clamp((qF * 10.0 - qWash) / 0.89, 0.0, 1.0) * ${WASHING_LINE_MAX.toFixed(2)};

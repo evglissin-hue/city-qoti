@@ -53,9 +53,10 @@ const CAMS = {
   mid: [119.5, 74, 0.5, 30, 20],
   lane: [120.3, 76, -0.15, 22, 9],
   yard: [128, 64.5, 1.57, 30, 5],
-  door: [120, 79, -1.57, 18, 4],
+  door: 'door',
 };
 async function look(cam, hour) {
+  if (cam === 'door') return lookAtDoor(hour);
   await page.evaluate(
     ([c, h]) => {
       window.__qoti.setHour(h);
@@ -65,6 +66,40 @@ async function look(cam, hour) {
     [cam, hour],
   );
 }
+/**
+ * A home's doorstep, close and low, from out in front of its door: the first home of `DOOR_HOMES`
+ * with a piece at its door this season (the wreath, the pots), else the first of them.
+ */
+const DOOR_HOMES = [1222, 1139, 1250, 1249, 1186, 1110, 1065, 1064, 1018, 1017, 804, 863];
+async function lookAtDoor(hour) {
+  await page.evaluate(
+    async ([homes, h]) => {
+      window.__qoti.setHour(h);
+      const kg = await import('/src/render/kitGeometry.ts');
+      const r = window.__qoti.renderer();
+      const d = r.layer('dressing');
+      const m = window.__qoti.mirror();
+      let pick = null;
+      for (const id of homes) {
+        const b = m.buildings.get(id);
+        if (!b) continue;
+        const door = d.placementsOf(id).find((p) => p.anchor === 'door');
+        if (door || !pick) pick = { b, at: door ? door.at : [1, 0, 2] };
+        if (door) break;
+      }
+      const M = kg.buildingMatrix(pick.b.def, pick.b.x, pick.b.z, pick.b.rot, 0);
+      const e = M.elements;
+      const x = e[0] * pick.at[0] + e[8] * pick.at[2] + e[12];
+      const z = e[2] * pick.at[0] + e[10] * pick.at[2] + e[14];
+      // The door faces the kit's +z: the camera stands out that way, a little to one side.
+      const fx = e[8];
+      const fz = e[10];
+      r.rig.restoreView({ x, z, yaw: Math.atan2(fx, fz) + 0.45, pitch: (20 * Math.PI) / 180, distance: 3.2 });
+    },
+    [DOOR_HOMES, hour],
+  );
+}
+
 const HOURS = [
   ['0800', 8],
   ['1300', 13],
