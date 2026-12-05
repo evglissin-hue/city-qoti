@@ -2,11 +2,12 @@
 // a recorded choice against a fake audio context: from lead to tail at the track's gain on its own
 // output, never through the music EQ; the fallback to a composed piece; no fade when the hour turns;
 // key, mode and beat from the track; and the festival's splice into its ending and the crowd's claps.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SoundBank } from './bank';
 import type { MusicContext } from './director';
 import { MusicPlayer } from './music';
 import { RecordedLoader, MAX_DECODED } from './recorded';
+import { TRACKS } from './tracks.data';
 import { tonicMidi, type Track, type TrackLoader } from './tracks';
 
 function track(over: Partial<Track> & { id: string }): Track {
@@ -485,6 +486,55 @@ describe('a recorded festival set', () => {
     });
   });
 
+  it('keeps its file loaded between sets on a festival evening, and lets it go after', () => {
+    const s = festival();
+    const start = s.recorded()[0]!.starts[0]!.at;
+    // The first set plays to its end, and the next begins from the same file.
+    s.run(start + SET.seconds + 4);
+    expect(s.loader.released).toEqual([]);
+    expect(s.loader.wants.filter((id) => id === SET.id).length).toBe(s.loader.wants.length);
+    const second = s.recorded().filter((r) => r.starts[0]!.at > start + SET.seconds - 5);
+    expect(second.length).toBeGreaterThan(0);
+    // The festival is over: the band ends its set, and the file is let go.
+    s.c = { ...s.c, festival: false };
+    s.hour = 22;
+    s.run(s.at() + 140);
+    expect(s.loader.released).toEqual([SET.id]);
+  });
+
+  it('still splices into its outro when stopping the running source throws', () => {
+    const s = festival();
+    const main = s.recorded()[0]!;
+    main.stop = () => {
+      throw new Error('InvalidStateError');
+    };
+    const start = main.starts[0]!.at;
+    s.run(start + 20);
+    s.c = { ...s.c, festival: false };
+    s.hour = 22;
+    expect(() => s.run(start + 40)).not.toThrow();
+    // The outro's source is playing from the set's outro offset.
+    expect(s.recorded().some((r) => r.starts[0]!.offset === SET.outro)).toBe(true);
+  });
+
+  describe('fading a recorded piece out', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('does not throw out of its timer when stopping a source throws', () => {
+      vi.useFakeTimers();
+      const s = setup();
+      s.loader.load(AFTERNOON, SET);
+      s.run(8);
+      s.recorded()[0]!.stop = () => {
+        throw new Error('InvalidStateError');
+      };
+      s.hour = 18;
+      s.c = { ...s.c, festival: true };
+      s.run(s.at() + 0.3);
+      expect(() => vi.advanceTimersByTime(4000)).not.toThrow();
+    });
+  });
+
   describe('the crowd', () => {
     const grid = (s: ReturnType<typeof setup>) => {
       const start = s.recorded()[0]!.starts[0]!.at;
@@ -520,6 +570,42 @@ describe('a recorded festival set', () => {
           (c) => c.starts[0]!.at >= first + 2 * PHRASE - 1e-6 && c.starts[0]!.at < first + 3 * PHRASE - 1e-6,
         ),
       ).toBe(false);
+    });
+
+    describe('with the real village set', () => {
+      const VILLAGE = TRACKS.find((t) => t.id === 'old-festival-village')!;
+      const finalAt = (start: number) =>
+        start + VILLAGE.outro! - VILLAGE.lead + 2 * (60 / VILLAGE.bpm) * VILLAGE.beatsPerBar;
+
+      it('stops clapping at the final downbeat when it plays to its natural end', () => {
+        const s = festival(1, VILLAGE);
+        const start = s.recorded()[0]!.starts[0]!.at;
+        s.run(start + VILLAGE.seconds + 2);
+        const times = s.claps().map((c) => c.starts[0]!.at);
+        expect(times.length).toBeGreaterThan(0);
+        expect(Math.max(...times)).toBeLessThanOrEqual(finalAt(start) + 1e-6);
+      });
+
+      it('keeps its claps in time order, the last on the final downbeat, when the ending is past the last cut', () => {
+        const s = festival(1, VILLAGE);
+        const start = s.recorded()[0]!.starts[0]!.at;
+        s.run(start + 117.5);
+        s.c = { ...s.c, festival: false };
+        s.hour = 22;
+        s.run(start + VILLAGE.seconds + 2);
+        const times = s.claps().map((c) => c.starts[0]!.at);
+        expect(times).toEqual([...times].sort((a, b) => a - b));
+        expect(times.at(-1)!).toBeCloseTo(finalAt(start), 6);
+        expect(times.filter((t) => t > finalAt(start) + 1e-6)).toEqual([]);
+      });
+    });
+
+    it('plays no claps for a manifest whose beat never advances', () => {
+      for (const bad of [{ beatsPerBar: 0 }, { bpm: 0 }, { bpm: Number.NaN }, { bpm: Infinity }]) {
+        const s = festival(1, { ...SET, ...bad });
+        s.run(s.at() + 3 * PHRASE);
+        expect(s.claps().length).toBe(0);
+      }
     });
 
     it('plays none for a hamlet', () => {
