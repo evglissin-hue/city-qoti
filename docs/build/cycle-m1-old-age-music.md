@@ -248,7 +248,7 @@ The master writes the shared types first (`apps/client/src/audio/tracks.ts`: `Tr
 - [x] A season's own piece comes up about twice as often as each everyday piece in its season, and never outside it (unit).
 - [x] Each of the 24 untuned sounds plays its recording once loaded, at its synth sound's loudness within 1 LU (a bed whose peaks cap its gain up to 2 LU under), with the synth as the fallback for a file that is slow or fails; beds loop without a seam (the tool's check, unit, and an e2e run with the sound files blocked).
 - [x] Every file listed with its ElevenLabs provenance, `CREDITS.md` generated, and the sources rule amended in `17-presentation.md`.
-- [ ] Typecheck, lint, unit tests, build, e2e and bench pass. (All pass here but the whole e2e suite, of which the audio spec passes; the whole suite runs on CI with the pull request.)
+- [x] Typecheck, lint, unit tests, build, e2e and bench pass. (All here but the whole e2e suite, of which the audio spec passes; the whole suite passes on CI with [evglissin-hue/city-qoti#81](https://github.com/evglissin-hue/city-qoti/pull/81) before the merge.)
 - [ ] The owner has heard the preview and played a day and a festival.
 
 ## The loop's checks
