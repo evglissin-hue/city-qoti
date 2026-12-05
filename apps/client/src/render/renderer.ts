@@ -28,7 +28,7 @@ import {
   type Object3D,
 } from 'three';
 import { endpaperStill } from './endpaper';
-import { CameraController, FOV, setFreeCamera } from '../input/camera';
+import { CameraController, FOLLOW_NEAR, FOV, GAZE_LIFT, setFreeCamera } from '../input/camera';
 import type { Mirror } from '../state/mirror';
 import type { CaptureOptions, EntityPick, Ghost, RenderApi, TilePick } from './api';
 import { bubblesFor, overlayKindFor } from './bubbles';
@@ -39,6 +39,7 @@ import { CLEAR_WEATHER, easeWeather, seasonBlendAt, weatherLookFor, type Weather
 import {
   layerFactories,
   type AgentsLayer,
+  type BuildingsLayer,
   type CartsLayer,
   type EffectsLayer,
   type GhostLayer,
@@ -378,6 +379,13 @@ export class Renderer implements RenderApi {
     this.layer<AgentsLayer>('agents').setCarts(this.layer<CartsLayer>('carts'));
     // P5E: dogs walk with whoever of their family the agents layer draws out of doors.
     this.layer<PetsLayer>('pets').setAgents(this.layer<AgentsLayer>('agents'));
+    // P6C: the camera keeps clear of roofs as drawn (the ground and trees it reads itself).
+    const buildings = this.layer<BuildingsLayer>('buildings');
+    if (buildings?.topOf)
+      this.rig.obstacleTop = (x, z) => {
+        const id = mirror.occupant(x, z);
+        return id ? buildings.topOf(id) : null;
+      };
     this.unsubscribe = mirror.onChange((change) => {
       for (const layer of this.layers) layer.update(change);
       this.invalidate();
@@ -655,6 +663,10 @@ export class Renderer implements RenderApi {
 
   /** Ground point the camera looks at (camera ray against the ground plane of its height). */
   private viewTarget(): Vector3 {
+    // P6C: close in, the gaze lifts toward the horizon; the focus stays the ground point the camera
+    // turns about, where the player looks.
+    const f = this.rig.focusPoint;
+    if (f.lift > 0) return this.target.set(f.x, f.y, f.z);
     const dir = this.camera.getWorldDirection(new Vector3());
     const pos = this.camera.position;
     const t = dir.y < -0.05 ? pos.y / -dir.y : 80;
@@ -677,7 +689,7 @@ export class Renderer implements RenderApi {
     this.env.focus.copy(target);
     this.lean.setViewDistance(dist);
     // C5E: fog days pull the haze in (a weather step drops the still frame); P3C: by world distance.
-    Object.assign(fog, hazeFor(dist, this.env.fog.value));
+    Object.assign(fog, hazeFor(dist, this.env.fog.value, this.rig.focusPoint.lift / GAZE_LIFT));
   }
 
   /**
@@ -1281,7 +1293,13 @@ export class Renderer implements RenderApi {
   private followId: number | null = null;
 
   follow(residentId: number | null): void {
+    const starting = residentId !== null && residentId !== this.followId;
     this.followId = residentId;
+    // P6C: a follow from a wide view comes down beside the resident (the zoom curve's street view).
+    if (starting && this.rig.look.distance > FOLLOW_NEAR * 1.4) {
+      const p = this.layer<AgentsLayer>('agents').positionOf(residentId);
+      if (p) this.rig.focus(p.x, p.z, FOLLOW_NEAR);
+    }
     this.followStep();
   }
 

@@ -364,7 +364,13 @@ export function drawnView(b: BuildingView, hall: boolean): BuildingView {
  * its pad, the flat terrace the ground is drawn to under its footprint (see `padLevel`), so no
  * foundation hangs over a slope.
  */
-export function buildingsLayer(): RenderLayer {
+/** P6C: the buildings layer, which also tells the camera how tall a building stands. */
+export interface BuildingsLayer extends RenderLayer {
+  /** The world height of the top of building `id` as drawn, or null when it is not drawn. */
+  topOf(id: number): number | null;
+}
+
+export function buildingsLayer(): BuildingsLayer {
   let batch: KeyedBatch | null = null;
   let ctx: LayerContext | null = null;
   const lods = new Map<number, Level>();
@@ -562,6 +568,7 @@ export function buildingsLayer(): RenderLayer {
 
   return {
     id: 'buildings',
+    topOf: (id) => batch?.topOf(id) ?? null,
     init(c) {
       ctx = c;
       setDrawSeason(c.mirror.clock.value.season);

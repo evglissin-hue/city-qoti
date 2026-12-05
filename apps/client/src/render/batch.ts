@@ -1,9 +1,10 @@
 // C3D: one BatchedMesh for many distinct geometries (every building with its own variant,
 // customization and stock piles) in a single draw call. Geometries are keyed and shared between
 // items with the same key; the batch grows (and compacts) as needed.
-import { BatchedMesh, Matrix4, type BufferGeometry, type Material, type Scene } from 'three';
+import { BatchedMesh, Box3, Matrix4, type BufferGeometry, type Material, type Scene } from 'three';
 
 const held = new Matrix4();
+const box = new Box3();
 
 interface Geo {
   id: number;
@@ -54,6 +55,16 @@ export class KeyedBatch {
   /** The key an item shows now. */
   keyOf(id: number): string | undefined {
     return this.items.get(id)?.key;
+  }
+
+  /** P6C: the world height of the top of item `id` (its geometry's bounds at its matrix), or null. */
+  topOf(id: number): number | null {
+    const cur = this.items.get(id);
+    const geo = cur && this.geos.get(cur.key);
+    if (!cur || !geo) return null;
+    this.mesh.getBoundingBoxAt(geo.id, box);
+    if (box.isEmpty()) return null;
+    return box.applyMatrix4(this.mesh.getMatrixAt(cur.instance, held)).max.y;
   }
 
   has(id: number): boolean {

@@ -4,12 +4,13 @@ import { levelY } from '../render/coords';
 import { WheelClassifier } from './gesture';
 
 // Camera rules from docs/spec/17-presentation.md: FOV 30, pitch 30 to 65 (default 45), free yaw,
-// distance 12 to 320 tiles, smooth damping, clamped to the valley.
+// distance 4.5 to 320 tiles (P6C: the zoom curve brings the view down to the street below 20),
+// smooth damping, clamped to the valley, never inside the ground or a roof.
 export const FOV = 30;
 const PLAY = {
   pitchMin: MathUtils.degToRad(30),
   pitchMax: MathUtils.degToRad(65),
-  distMin: 12,
+  distMin: 4.5,
   distMax: 320,
   margin: 0,
 };
@@ -22,6 +23,55 @@ const FREE = {
   margin: 48,
 };
 let limits = PLAY;
+
+/**
+ * P6C, the zoom curve: from STREET_FROM tiles in, the view comes down toward the street. The
+ * player's pitch (30 to 65 degrees) eases toward STREET_PITCH plus a share of their own tilt, so
+ * at the nearest (STREET_AT) the default 45 stands at 22 degrees and the range is 13 to 34, and
+ * the gaze lifts from the ground toward the horizon so the sky and the far valley come into view.
+ */
+export const STREET_FROM = 20;
+export const STREET_AT = PLAY.distMin;
+export const STREET_PITCH = MathUtils.degToRad(22);
+/** How much of the player's own tilt (away from 45 degrees) still shows at street level. */
+const STREET_TILT_SHARE = 0.6;
+/** The lowest a curved pitch goes (photo mode's 8 degrees, curved). */
+const STREET_PITCH_FLOOR = MathUtils.degToRad(5);
+/** At the nearest, the gaze rises by this share of the camera's height over the focus. */
+export const GAZE_LIFT = 0.55;
+/** P6C: the camera keeps this far above whatever is under it (ground, roof or tree), in tiles. */
+export const CLEARANCE = 0.35;
+/** P6C: a tree's crown, for the clearance (leaf-card trees stand up to about this, in tiles). */
+const TREE_TOP = 1.7;
+
+/** P6C: following a resident from farther out than this comes in to FOLLOW_NEAR, beside them. */
+export const FOLLOW_NEAR = 10;
+
+/** P6C: how far into the street the camera has come at `distance`: 0 from STREET_FROM out, 1 at STREET_AT. */
+export function streetShare(distance: number): number {
+  const x = MathUtils.clamp((STREET_FROM - distance) / (STREET_FROM - STREET_AT), 0, 1);
+  return x * x * (3 - 2 * x);
+}
+
+/** P6C: the pitch shown for the player's `pitch` at `distance` (the zoom curve). Pure, for tests. */
+export function curvedPitch(pitch: number, distance: number): number {
+  const street = Math.max(STREET_PITCH_FLOOR, STREET_PITCH + (pitch - ORBIT_PITCH) * STREET_TILT_SHARE);
+  return pitch + (Math.min(street, pitch) - pitch) * streetShare(distance);
+}
+
+/** P6C: the share of the camera's height over the focus the gaze rises by at `distance`. */
+export function gazeLift(distance: number): number {
+  const t = streetShare(distance);
+  return GAZE_LIFT * t * t;
+}
+
+/**
+ * P6C: the camera's height at (x, z) clear of what stands under it: the ground, and from
+ * `obstacle` (a roof's or a tree's top, absent none) whichever is higher, plus CLEARANCE.
+ */
+export function clearHeight(ground: number, obstacle: number | null): number {
+  return Math.max(ground, obstacle ?? ground) + CLEARANCE;
+}
 /** C5E: photo mode lifts the play clamp (pitch, distance and the valley's edge); off restores it. */
 export function setFreeCamera(on: boolean): void {
   limits = on ? FREE : PLAY;
@@ -44,8 +94,8 @@ const ORBIT_MAX_SPEED = (2 * Math.PI) / 60;
 
 /**
  * V4C: the pose a tea break's circle asks for, kept inside the play clamp whatever it is given (a
- * pitch of 45 degrees and a distance from 12 to 320 tiles, so the camera sits above the roofs and
- * never inside a wall), and its speed kept slow. Pure, for tests.
+ * pitch of 45 degrees and a distance from 4.5 to 320 tiles; P6C: the zoom curve and the clearance
+ * keep a close circle above the roofs and never inside a wall), and its speed kept slow. Pure, for tests.
  */
 export function orbitGoal(around: CameraOrbit): {
   x: number;
@@ -66,6 +116,15 @@ export function orbitGoal(around: CameraOrbit): {
     ),
   };
 }
+
+/** P6C: where the clearance looks round the camera: its spot and four points a third of a tile out. */
+const CLEAR_SAMPLES: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [0.35, 0.35],
+  [-0.35, 0.35],
+  [0.35, -0.35],
+  [-0.35, -0.35],
+];
 
 type Field = 'x' | 'z' | 'yaw' | 'pitch' | 'distance';
 const FIELDS: readonly Field[] = ['x', 'z', 'yaw', 'pitch', 'distance'];
@@ -162,6 +221,11 @@ export class CameraController {
   /** Follows `prefers-reduced-motion`; the settings panel may also set it. */
   reducedMotion = prefersReducedMotion();
   private groundY = 0;
+  /** P6C: how far the camera is eased up over a roof or a rise (clearance), and its velocity. */
+  private raise = 0;
+  private readonly raiseVel = { v: 0 };
+  /** P6C: the top of whatever stands on a tile (a building's roof), absent none; the renderer sets it. */
+  obstacleTop: ((x: number, z: number) => number | null) | null = null;
   private drag: { mode: 'rotate' | 'pan'; x: number; y: number; id: number } | null = null;
   private readonly keys = new Set<string>();
   private readonly cleanup: (() => void)[] = [];
@@ -242,6 +306,12 @@ export class CameraController {
     on(window, 'blur', () => this.keys.clear());
   }
 
+  /** P6C: the ground point the camera turns about (with the gaze lifted it no longer looks at it). */
+  get focusPoint(): { x: number; y: number; z: number; lift: number } {
+    const v = this.view;
+    return { x: v.x, y: this.groundY, z: v.z, lift: gazeLift(v.distance) };
+  }
+
   /** Where the camera looks, for the ambience (C5G): ground focus, yaw and distance. */
   get look(): { x: number; z: number; yaw: number; distance: number } {
     const v = this.view;
@@ -258,7 +328,7 @@ export class CameraController {
     this.smooth = SMOOTH_INPUT;
     this.around = null;
     const s = this.worldPerPixel;
-    const forwardScale = s / Math.max(0.5, Math.sin(this.view.pitch));
+    const forwardScale = s / Math.max(0.5, Math.sin(curvedPitch(this.view.pitch, this.view.distance)));
     const yaw = this.goal.yaw;
     const rightX = Math.cos(yaw);
     const rightZ = -Math.sin(yaw);
@@ -385,6 +455,8 @@ export class CameraController {
     Object.assign(this.view, this.goal);
     for (const f of FIELDS) this.vel[f].v = 0;
     this.groundY = this.targetGround();
+    this.raise = this.raiseNeeded();
+    this.raiseVel.v = 0;
     this.apply();
   }
 
@@ -435,27 +507,75 @@ export class CameraController {
     const speed = FIELDS.reduce((sum, f) => sum + Math.abs(this.vel[f].v), 0);
     const ground = this.targetGround();
     const groundDelta = Math.abs(ground - this.groundY);
-    if (delta < 0.001 && speed < 0.001 && groundDelta < 0.001) {
+    const need = this.raiseNeeded();
+    const raiseDelta = Math.abs(need - this.raise);
+    if (delta < 0.001 && speed < 0.001 && groundDelta < 0.001 && raiseDelta < 0.001) {
       for (const f of FIELDS) this.vel[f].v = 0;
+      this.raiseVel.v = 0;
       return false;
     }
     const smooth = this.reducedMotion ? SMOOTH_REDUCED : this.smooth;
     const step = Math.min(dt, 0.1);
     for (const f of FIELDS) v[f] = smoothDamp(v[f], g[f], this.vel[f], smooth, step);
     this.groundY = smoothDamp(this.groundY, ground, this.groundVel, SMOOTH_FOCUS, step);
+    // P6C: ease up over a roof or a rise (and back down past it); apply() never lets it clip.
+    this.raise = smoothDamp(this.raise, this.raiseNeeded(), this.raiseVel, SMOOTH_INPUT, step);
+    if (Math.abs(this.raise) < 1e-4 && this.raiseNeeded() === 0) this.raise = 0;
     this.apply();
     return true;
   }
 
+  /** P6C: the camera's place on its curve before any clearance: x, height over the focus, z. */
+  private pose(): { x: number; h: number; z: number } {
+    const v = this.view;
+    const pitch = curvedPitch(v.pitch, v.distance);
+    const horizontal = v.distance * Math.cos(pitch);
+    return {
+      x: v.x + Math.sin(v.yaw) * horizontal,
+      h: v.distance * Math.sin(pitch),
+      z: v.z + Math.cos(v.yaw) * horizontal,
+    };
+  }
+
+  /** P6C: the highest clear height over the camera's spot (its tile and a little round it). */
+  private clearAt(x: number, z: number): number {
+    let top = -Infinity;
+    for (const [ox, oz] of CLEAR_SAMPLES) {
+      const tx = Math.floor(x + ox);
+      const tz = Math.floor(z + oz);
+      if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) continue;
+      const ground = levelY(this.reader.height(tx, tz));
+      const roof = this.obstacleTop?.(tx, tz) ?? null;
+      const tree = this.reader.tree(tx, tz) ? ground + TREE_TOP : null;
+      top = Math.max(top, clearHeight(ground, roof === null ? tree : Math.max(roof, tree ?? roof)));
+    }
+    return top;
+  }
+
+  /** P6C: how far the camera must rise over its curve to clear what is under it (0 when clear). */
+  private raiseNeeded(): number {
+    // The wide views stand far above any roof; skip the lookups there.
+    if (this.view.distance > STREET_FROM * 1.5) return 0;
+    const p = this.pose();
+    return Math.max(0, this.clearAt(p.x, p.z) - (this.groundY + p.h));
+  }
+
   private apply(): void {
     const v = this.view;
-    const horizontal = v.distance * Math.cos(v.pitch);
-    this.camera.position.set(
-      v.x + Math.sin(v.yaw) * horizontal,
-      this.groundY + v.distance * Math.sin(v.pitch),
-      v.z + Math.cos(v.yaw) * horizontal,
-    );
-    this.camera.lookAt(v.x, this.groundY, v.z);
+    const p = this.pose();
+    // The eased raise, but never below the hard floor (a little under the clearance): no clipping.
+    const floor = Math.max(0, this.raiseNeeded() - CLEARANCE * 0.7);
+    const y = this.groundY + p.h + Math.max(this.raise, floor);
+    this.camera.position.set(p.x, y, p.z);
+    // P6C: closer in, the gaze rises off the ground toward the horizon (by a share of the curve's
+    // height, so a raise over a roof looks down at the street instead).
+    this.camera.lookAt(v.x, this.groundY + p.h * gazeLift(v.distance), v.z);
+    // P6C: the near plane comes in with the camera, so a roof just under it is never cut.
+    const near = MathUtils.clamp(v.distance * 0.06, 0.15, 0.5);
+    if (Math.abs(near - this.camera.near) > 0.005) {
+      this.camera.near = near;
+      this.camera.updateProjectionMatrix();
+    }
     this.camera.updateMatrixWorld();
   }
 
