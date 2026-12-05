@@ -49,7 +49,7 @@ interface StageLook {
 
 // prettier-ignore
 const STAGES: readonly StageLook[] = [
-  { per: 6, perLow: 4, leaves: 2, ears: 0, height: 0.07, width: 0.03, bend: 0.035, stray: 0.02, foot: GREEN_TIP, tip: SPROUT, ear: 0 },
+  { per: 8, perLow: 5, leaves: 3, ears: 0, height: 0.085, width: 0.042, bend: 0.045, stray: 0.02, foot: GREEN_TIP, tip: SPROUT, ear: 0 },
   { per: 9, perLow: 5, leaves: 3, ears: 0, height: 0.18, width: 0.058, bend: 0.085, stray: 0.045, foot: GREEN_FOOT, tip: GREEN_TIP, ear: 0 },
   { per: 9, perLow: 5, leaves: 3, ears: 1, height: 0.27, width: 0.06, bend: 0.08, stray: 0.075, foot: TURN_FOOT, tip: TURN_TIP, ear: EAR_GREEN },
   { per: 9, perLow: 5, leaves: 3, ears: 2, height: 0.3, width: 0.056, bend: 0.075, stray: 0.09, foot: GOLD_FOOT, tip: GOLD_TIP, ear: EAR_GOLD },
@@ -57,7 +57,7 @@ const STAGES: readonly StageLook[] = [
 
 /**
  * One wheat tile at a growth stage. `lod` 'low' is the cheap tile (the Low preset): fewer, broader
- * plants and straight blades, about what the old spikes cost.
+ * plants and straight blades, under half what the old spikes cost.
  */
 export function wheatTileGeometry(stage: number, lod: 'high' | 'low' = 'high'): BufferGeometry {
   const st = Math.max(0, Math.min(3, Math.round(stage)));

@@ -21,6 +21,10 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
 page.on('pageerror', (e) => console.log('pageerror', e.message));
+// A shader that fails to compile only logs: print it, or a layer can vanish unseen.
+page.on('console', (m) => {
+  if (m.type() === 'error') console.log('console.error', m.text().slice(0, 600));
+});
 await page.goto(`http://localhost:${port}/?debug&fixture=grown&quality=${quality}&${query}`);
 await page.waitForFunction(() => window.__qoti?.grownInfo?.(), null, { timeout: 120000 });
 await page.waitForTimeout(8000);
