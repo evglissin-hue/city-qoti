@@ -147,6 +147,36 @@ if (mode === 'counts' || mode === 'all') {
   await q((s) => window.__qoti.select(s), null);
 }
 
+if (mode === 'measure') {
+  // The one-row bar: at each width and lens, how much room the strip has and needs, and the bar's
+  // height. A strip that needs more than it has overflows into its neighbors.
+  const widths = (process.env.QOTI_WIDTHS ?? '1250,1366,1440,1599,1600,1699,1700,1799,1800,1899,1900,2000')
+    .split(',')
+    .map(Number);
+  for (const w of widths) {
+    await page.setViewportSize({ width: w, height: 768 });
+    for (const lens of ['ledger', 'hearth']) {
+      await q((l) => window.__qoti.setLens(l), lens);
+      await page.waitForTimeout(700);
+      const r = await q(() => {
+        const mid = document.querySelector('.topbar-middle');
+        const strip = mid?.firstElementChild;
+        const bar = document.querySelector('.topbar');
+        return {
+          room: mid?.clientWidth,
+          need: strip ? Math.ceil(strip.scrollWidth) : 0,
+          stripW: strip ? Math.round(strip.getBoundingClientRect().width) : 0,
+          barH: bar ? Math.round(bar.getBoundingClientRect().height) : 0,
+          cls: bar?.className.replace(/topbar panel one-row ?/, ''),
+        };
+      });
+      console.log(
+        `${w} ${lens}: room ${r.room} need ${r.need} (${r.need > r.room ? 'OVER' : 'ok'}) h ${r.barH} [${r.cls}]`,
+      );
+    }
+  }
+}
+
 if (mode === 'bar' || mode === 'all') {
   // The bar alone, every width, both lenses, day and lamplight; a clip of the top of the screen.
   let n = 0;

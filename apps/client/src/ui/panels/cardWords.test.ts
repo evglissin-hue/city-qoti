@@ -38,3 +38,16 @@ describe('the words back on the cards', () => {
     expect(threadEnds('building:1', [me], null)).toBeNull();
   });
 });
+
+describe('money on the cards', () => {
+  it('says a sum in whole coins, signed', async () => {
+    const { wholeCoins } = await import('./BuildingInspector');
+    expect(wholeCoins(6931)).toBe('+69');
+    expect(wholeCoins(-1260)).toBe('−13');
+    expect(wholeCoins(-1779)).toBe('−18');
+    expect(wholeCoins(450)).toBe('+4.5');
+    expect(wholeCoins(-20)).toBe('−0.2');
+    expect(wholeCoins(-2)).toBe('+0');
+    expect(wholeCoins(0)).toBe('+0');
+  });
+});

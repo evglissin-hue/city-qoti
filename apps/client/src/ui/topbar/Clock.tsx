@@ -123,13 +123,13 @@ export function Clock({ session }: { session: Session }) {
       <button type="button" class="sky-dial-button" data-testid="weather" title={title} onClick={open}>
         <Dial sky={sky} />
         <span class="dial-words">
-          <span class={`date-chip season-${cal.season}`} data-testid="season">
-            <Glyph id={SEASON_ICON[cal.season]!} />
-            <span class="date-season">{season},</span>
-            <span>day {cal.day}</span>
-          </span>
+          <span class="clock-time">{formatTime(tick)}</span>
           <span class="dial-line">
-            <span class="clock-time">{formatTime(tick)}</span>
+            <span class={`date-chip season-${cal.season}`} data-testid="season">
+              <Glyph id={SEASON_ICON[cal.season]!} />
+              <span class="date-season">{season},</span>
+              <span>day {cal.day}</span>
+            </span>
             {w && (
               <span class={`dial-weather w-${w.today}`}>
                 <WeatherGlyph kind={w.today} />

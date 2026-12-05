@@ -35,34 +35,36 @@ function DemandBars({ session }: { session: Session }) {
       <span class="demand-label" aria-hidden="true">
         Wanted
       </span>
-      {DEMAND_KINDS.map((kind, i) => {
-        const bar = demand.bars[i];
-        if (!bar) return null;
-        const info = DEMAND_BAR[kind];
-        return (
-          <button
-            key={kind}
-            type="button"
-            class={`demand-bar ${bar.lit ? 'lit' : 'quiet'}`}
-            style={{ '--zone-ink': zoneInk(info.zone) }}
-            data-testid={`demand-${kind}`}
-            title={demandTitle(kind, bar)}
-            aria-label={demandTitle(kind, bar).split('\n')[0]}
-            onClick={() => session.tools?.select('zone', info.zone)}
-          >
-            <span class="demand-well">
-              <i style={{ height: `${Math.max(6, Math.min(100, bar.value))}%` }} />
-              {bar.lit && <b class="demand-dot" aria-hidden="true" />}
-            </span>
-            <span class="demand-word" aria-hidden="true">
-              {info.label}
-            </span>
-            <span class="demand-letter" aria-hidden="true">
-              {info.letter}
-            </span>
-          </button>
-        );
-      })}
+      <span class="demand-row">
+        {DEMAND_KINDS.map((kind, i) => {
+          const bar = demand.bars[i];
+          if (!bar) return null;
+          const info = DEMAND_BAR[kind];
+          return (
+            <button
+              key={kind}
+              type="button"
+              class={`demand-bar ${bar.lit ? 'lit' : 'quiet'}`}
+              style={{ '--zone-ink': zoneInk(info.zone) }}
+              data-testid={`demand-${kind}`}
+              title={demandTitle(kind, bar)}
+              aria-label={demandTitle(kind, bar).split('\n')[0]}
+              onClick={() => session.tools?.select('zone', info.zone)}
+            >
+              <span class="demand-well">
+                <i style={{ height: `${Math.max(6, Math.min(100, bar.value))}%` }} />
+                {bar.lit && <b class="demand-dot" aria-hidden="true" />}
+              </span>
+              <span class="demand-word" aria-hidden="true">
+                {info.label}
+              </span>
+              <span class="demand-letter" aria-hidden="true">
+                {info.letter}
+              </span>
+            </button>
+          );
+        })}
+      </span>
     </div>
   );
 }
@@ -93,7 +95,8 @@ function FolkChip({ session }: { session: Session }) {
           </span>
           {r.jobs && (
             <span class={`chip-second ${r.warm ? 'warm' : ''}`} data-testid="folk-jobs">
-              {r.jobs}
+              {r.jobs.replace(/ jobs? open$/, '')}
+              <span class="jobs-word"> {hands.openJobs === 1 ? 'job' : 'jobs'}</span> open
             </span>
           )}
         </span>

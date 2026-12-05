@@ -1,7 +1,7 @@
-/* R1C: the calmer top bar. P5A: a grid of five on the first row (the town, its stats, the sky dial,
-   the speed and the menu) so the dial keeps to the middle; the lens strip is the full second row.
-   The stats and the speed take equal shares of what is left, so the dial sits on the bar's center
-   whenever the left cluster leaves room, and moves right only as far as it must. */
+/* P5A (the owner: "the fact that there's 2 rows just takes up a lot of space"): the top bar is one
+   row at every width. The town and its stats on the left, the lens strip composed in the middle,
+   the sky dial, the speed and the menu on the right. What is read least gives up its words first
+   as the bar narrows: the header carries a `show-*` class per rung of topbar/ladder.ts. */
 
 header.topbar {
   left: 10px;
@@ -9,40 +9,17 @@ header.topbar {
   transform: none;
   width: auto;
   max-width: none;
-  display: grid;
-  grid-template-columns: auto minmax(auto, 1fr) auto minmax(auto, 1fr) auto;
+  display: flex;
   align-items: center;
-  column-gap: 10px;
-  row-gap: 3px;
+  gap: 8px;
+  min-height: 46px;
+  padding: 4px 10px;
+  flex-wrap: nowrap;
   white-space: nowrap;
 }
 
-header.topbar > .topbar-town {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-header.topbar > .topbar-town-stats {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: start;
-}
-
-header.topbar > .topbar-clock {
-  grid-column: 3;
-  grid-row: 1;
-  justify-self: center;
-}
-
-header.topbar > .topbar-speed {
-  grid-column: 4;
-  grid-row: 1;
-  justify-self: end;
-}
-
-header.topbar > .topbar-menu {
-  grid-column: 5;
-  grid-row: 1;
+header.topbar > * {
+  flex: 0 0 auto;
 }
 
 header.topbar .topbar-town {
@@ -56,41 +33,54 @@ header.topbar .topbar-town .muted {
   text-overflow: ellipsis;
 }
 
+header.topbar:not(.show-valley) .valley-name {
+  display: none;
+}
+
 header.topbar .topbar-town-stats {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 header.topbar .topbar-town-stats > * {
   flex: none;
 }
 
+/* The goal is its glyph (its line on hover) until the bar has room for its words. */
 header.topbar .topbar-town-stats > .goal-pill {
-  /* The goal's words are never cut: the pill is at least as wide as they are, and the Charter's
-     name on line one is what gives way. */
   flex: 0 0 auto;
   min-width: min-content;
-  max-width: 17rem;
+  max-width: 15rem;
 }
 
-/* The lens strip: a row of its own under the first, full width. */
-header.topbar > .topbar-middle {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  min-width: 0;
-  display: flex;
-  container-type: inline-size;
-}
-
-header.topbar > .topbar-middle:not(.strip-row-slot) {
+header.topbar:not(.show-goal-words) .goal-pill .goal-body {
   display: none;
 }
 
-header.topbar > .topbar-middle.strip-row-slot {
-  padding-top: 4px;
-  border-top: 1.5px dashed var(--line);
+header.topbar:not(.show-goal-words) .goal-pill {
+  padding-left: 7px;
+  padding-right: 7px;
+}
+
+header.topbar:not(.show-rank-word) .rank-word {
+  display: none;
+}
+
+/* The lens strip takes the room between, composed in its middle. */
+header.topbar > .topbar-middle {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 4px;
+  border-left: 1.5px dashed var(--line);
+  border-right: 1.5px dashed var(--line);
+}
+
+header.topbar > .topbar-middle:empty {
+  border: 0;
 }
 
 .lens-strip {
@@ -98,43 +88,64 @@ header.topbar > .topbar-middle.strip-row-slot {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
 }
 
-/* P5A: the Ledger's strip is one composed group: Folk, the stores in columns of one width (each at
-   most 9.5rem, so a wide screen does not stretch them apart), and the zoning bars under "Wanted",
-   centered in the row. On a laptop the columns shrink to their content and the group fills the row. */
+/* The Ledger's strip: Folk, the stores in columns of one width (at most 8rem each, so a wide screen
+   does not stretch them apart) and the zoning bars under "Wanted", composed as one group. */
 .ledger-strip {
-  gap: 4px 1rem;
+  gap: 4px 0.55rem;
   justify-content: center;
 }
 
 .ledger-strip .balance-chips {
   flex: 0 1 auto;
-  min-width: 0;
+  min-width: max-content;
+}
+
+header.topbar:not(.show-good-icons) .balance-chip .good-icon {
+  display: none;
+}
+
+header.topbar:not(.show-cover-days) .balance-chip .cover-days,
+header.topbar:not(.show-flavor-pips) .balance-chip .flavor-pips,
+header.topbar:not(.show-jobs-word) .folk-chip .jobs-word {
+  display: none;
 }
 
 /* --- Demand bars --------------------------------------------------------------------------- */
 
-/* P5A: the four zoning bars read as one group, "Wanted" at its head, on a soft paper ground. */
+/* P5A: the four zoning bars read as one group: "Wanted" over four slim bars, on a soft paper ground. */
 .demand-bars {
   display: flex;
-  gap: 2px;
-  align-items: flex-end;
-  padding: 1px 6px 1px 8px;
-  border-radius: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 1px 6px 1px 7px;
+  border-radius: 9px;
   background: color-mix(in srgb, var(--paper-deep) 45%, transparent);
   border: 1px dashed var(--line);
 }
 
+.demand-row {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+}
+
 .demand-label {
-  align-self: center;
-  margin-right: 4px;
+  margin-left: 4px;
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 0.82rem;
+  font-size: 0.72rem;
   font-style: italic;
   font-weight: 700;
+  line-height: 1;
   color: var(--ink-soft);
+}
+
+header.topbar .demand-well {
+  height: 18px;
+  width: 8px;
 }
 
 button.demand-bar {
@@ -214,6 +225,14 @@ button.demand-bar:hover {
   font-weight: 700;
 }
 
+header.topbar:not(.show-demand-words) .demand-word {
+  display: none;
+}
+
+header.topbar:not(.show-demand-words) .demand-letter {
+  display: inline;
+}
+
 .demand-bar.lit .demand-word,
 .demand-bar.lit .demand-letter {
   color: var(--ink);
@@ -228,7 +247,7 @@ button.demand-bar:hover {
 }
 
 .ledger-strip button.balance-chip {
-  flex: 0 1 9.5rem;
+  flex: 0 1 8rem;
   min-width: max-content;
 }
 
@@ -450,7 +469,7 @@ button.winter-reserve {
 
 .hearth-strip > button.strip-chip,
 .hearth-strip .strip-labeled {
-  flex: 0 1 12rem;
+  flex: 0 1 10rem;
   min-width: max-content;
 }
 
@@ -563,8 +582,8 @@ button.sky-dial-button:hover {
 }
 
 .dial-face {
-  width: 54px;
-  height: 31px;
+  width: 48px;
+  height: 27px;
   flex: none;
   overflow: visible;
 }
@@ -660,7 +679,7 @@ button.sky-dial-button:hover {
   stroke-linecap: round;
 }
 
-/* The words: the date on top in the bar's serif, the time and the weather under it. */
+/* The words: the time on top in the bar's serif, the date and the weather under it. */
 .dial-words {
   display: grid;
   gap: 1px;
@@ -675,9 +694,9 @@ button.sky-dial-button:hover {
   padding: 0;
   border: 0;
   background: none;
-  font-family: 'Alegreya', Georgia, serif;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 
 .sky-dial .date-chip .glyph {
@@ -695,7 +714,8 @@ button.sky-dial-button:hover {
 }
 
 .sky-dial .clock-time {
-  font-size: 0.85rem;
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: 1.02rem;
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -711,7 +731,7 @@ button.sky-dial-button:hover {
   border-radius: 0;
   background: none;
   box-shadow: none;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
 }
 
@@ -827,11 +847,9 @@ button.menu-item:hover {
 /* --- Tight screens ------------------------------------------------------------------------ */
 
 /* The dial keeps its words at every width from 1250; only the forecast's "then" steps out first. */
-@media (max-width: 1500px) {
-  header.topbar .rank-word,
-  header.topbar .sky-dial .dial-then {
-    display: none;
-  }
+/* Tomorrow's weather is in the dial's tooltip: the bar has no room to spare for it. */
+header.topbar .sky-dial .dial-next {
+  display: none;
 }
 
 @media (max-width: 1100px) {
@@ -844,63 +862,47 @@ button.menu-item:hover {
   transition: none;
 }
 
-/* The Ledger's second row makes the bar taller; whatever hangs under it moves down by the row. */
-.game-ui:has(> .topbar.strip-row) {
-  --strip-row: calc(56px * var(--ui-scale));
+/* P5A: the speed is one compact segmented control. */
+header.topbar .topbar-speed {
+  gap: 0;
+  padding: 2px;
+  border: 1.3px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--paper-light) 60%, transparent);
 }
 
-.game-ui:has(> .topbar.strip-row) .side {
-  top: calc(35px + 35px * var(--ui-scale) + var(--strip-row));
+header.topbar .topbar-speed .speed {
+  min-width: 0;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
 }
 
-.game-ui:has(> .topbar.strip-row) .book-slot {
-  top: calc(10px + 58px * var(--ui-scale) + var(--strip-row));
-  max-height: calc(100% - 92px - 96px * var(--ui-scale) - var(--strip-row));
+header.topbar .topbar-speed .speed.effective {
+  background: var(--ink);
 }
 
-.game-ui:has(> .topbar.strip-row) .ground-note {
-  top: calc(16px + 58px * var(--ui-scale) + var(--strip-row));
+header.topbar .topbar-speed .speed.mine:not(.effective) {
+  box-shadow: inset 0 0 0 1.3px var(--ink-line);
 }
 
-/* Cards (letters, the almanac, results) sit under the taller bar, so the strip stays readable while
-   a card asks its questions (the season card asks how much to hold for winter). */
-.game-ui:has(> .topbar.strip-row) .letter-backdrop {
-  padding-top: calc(14px + 58px * var(--ui-scale) + var(--strip-row));
-  padding-bottom: 10px;
+header.topbar .topbar-speed .speed .glyph {
+  width: 1em;
+  height: 1em;
 }
 
-.game-ui:has(> .topbar.strip-row) .letter-backdrop > * {
-  max-height: calc(100vh - 44px - 58px * var(--ui-scale) - var(--strip-row));
+/* P5A: below 1440 the dial is its face and the time; the date and weather wait in its tooltip. */
+header.topbar:not(.show-dial-words) .sky-dial .dial-line {
+  display: none;
 }
 
-@media (max-width: 1400px) {
-  header.topbar {
-    gap: 8px;
-  }
-
-  header.topbar .speed {
-    padding: 3px 5px;
-  }
+header.topbar:not(.show-dial-words) .sky-dial .clock-time {
+  font-size: 1rem;
 }
 
-/* P5A: the dial takes a touch more presence where the bar has the room. */
-@media (min-width: 1440px) {
-  .dial-face {
-    width: 62px;
-    height: 35px;
-  }
-
-  .sky-dial .date-chip {
-    font-size: 1.08rem;
-  }
-
-  .sky-dial .clock-time,
-  .dial-line {
-    font-size: 0.86rem;
-  }
-
-  button.sky-dial-button {
-    gap: 11px;
-    padding: 1px 16px 1px 10px;
-  }
+header.topbar.show-dial-words .dial-face {
+  width: 54px;
+  height: 31px;
 }

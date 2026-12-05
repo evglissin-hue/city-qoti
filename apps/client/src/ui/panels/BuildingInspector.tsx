@@ -3,6 +3,7 @@ import { content } from '@qoti/content';
 import {
   calendar,
   LEVEL_UP_DAYS,
+  PENNIES_PER_COIN,
   storageOf,
   WORK_HOURS,
   type BuildingDetail,
@@ -16,8 +17,7 @@ import { buildingName, capital, coins, placeName, seatLabel } from '../format';
 import { rejectText } from '../messages';
 import { CONSTRUCTION_STAGES, statusWords, TIER_WORD } from '../hamlet';
 import { doingLine, homesBeside, kindWord } from './buildingWords';
-import { zoneInk } from '../village';
-import { Price } from './villageParts';
+import { priceText, zoneInk } from '../village';
 import { homeProgressLine, nextLevelLine } from './levelWords';
 import { keeperFamily, keeperLine, PinButton, businessName, statusIsTrouble, handsText } from './Businesses';
 import { Glyph } from '../icons';
@@ -419,6 +419,30 @@ export function batchLeft(progress: number, hours: number, working: boolean): st
   return h === 1 ? 'about an hour to go' : `about ${h} hours to go`;
 }
 
+/**
+ * P5A: a signed sum as the cards say money: whole coins ("+69", "\u221218"), one decimal only under
+ * ten ("+4.5"). The exact figure is the tooltip's.
+ */
+export function wholeCoins(pennies: number): string {
+  const v = Math.abs(pennies) / PENNIES_PER_COIN;
+  const text = v < 10 ? String(Math.round(v * 10) / 10) : String(Math.round(v));
+  return `${pennies < 0 && text !== '0' ? '\u2212' : '+'}${text}`;
+}
+
+/** The exact figure, for the tooltip: "+69.31 coins". */
+function exactCoins(pennies: number): string {
+  return `${pennies < 0 ? '\u2212' : '+'}${priceText(Math.abs(pennies))} coins`;
+}
+
+function WholeCoins({ pennies }: { pennies: number }) {
+  return (
+    <span class={`price ${pennies >= 0 ? 'plus' : 'minus'}`} title={exactCoins(pennies)}>
+      <Glyph id="coin" />
+      {wholeCoins(pennies)}
+    </span>
+  );
+}
+
 function sum(pairs: [string, number][]): number {
   return pairs.reduce((n, [, q]) => n + q, 0);
 }
@@ -609,7 +633,9 @@ function VillageDetail({
           class={`profit-card ${detail.profit.perDay >= 0 ? 'gain' : 'loss'}`}
           data-testid="building-profit"
         >
-          <Tip text={`${detail.profit.perDay >= 0 ? 'Earns its keep' : 'Runs at a loss'}, a work day`}>
+          <Tip
+            text={`${detail.profit.perDay >= 0 ? 'Earns its keep' : 'Runs at a loss'}: ${exactCoins(detail.profit.perDay)} a work day`}
+          >
             <button
               type="button"
               class="profit-row"
@@ -619,7 +645,7 @@ function VillageDetail({
               <Glyph id={detail.profit.perDay >= 0 ? 'up' : 'down'} />
               <span class="profit-word">{detail.profit.perDay >= 0 ? 'Earns' : 'Loses'}</span>
               <b class={detail.profit.perDay >= 0 ? 'plus' : 'minus'}>
-                <Price pennies={detail.profit.perDay} signed />
+                <WholeCoins pennies={detail.profit.perDay} />
               </b>
               <span class="profit-word">a work day</span>
             </button>
@@ -630,7 +656,7 @@ function VillageDetail({
                 <p key={l.label}>
                   <span>{l.label}</span>
                   <span class={l.pennies >= 0 ? 'plus' : 'minus'}>
-                    <Price pennies={l.pennies} signed />
+                    <WholeCoins pennies={l.pennies} />
                   </span>
                 </p>
               ))}
