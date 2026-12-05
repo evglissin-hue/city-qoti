@@ -481,15 +481,29 @@ function marketGarden(opts: KitBuildOptions | undefined): Built {
         // Seedlings: pale dashes along the bed.
         s.box(x0 + 0.05, 0.05, z - 0.02, xe - 0.05, 0.075, z + 0.02, 0xb4d46a);
       } else if (season === 1 || season === 2) {
-        s.box(
-          x0 + 0.04,
-          0.05,
-          z - 0.07,
-          xe - 0.04,
-          0.05 + (season === 1 ? 0.1 : 0.07),
-          z + 0.07,
-          vary(crop[r % 4]!, rnd, 0.4),
-        );
+        // P5C: a row is a run of leafy mounds, each a soft lump overlapping the next (a slab of
+        // one color read as paint), in the row's own hue with only a little light on top.
+        const hue = crop[r % 4]!;
+        const n = Math.max(1, Math.round((xe - x0 - 0.08) / 0.26));
+        for (let i = 0; i < n; i++) {
+          const x = x0 + 0.04 + ((xe - x0 - 0.08) * (i + 0.5)) / n + (rnd() - 0.5) * 0.03;
+          const k = 0.88 + rnd() * 0.24;
+          const tall = (season === 1 ? 0.07 : 0.055) * k;
+          const leaf = vary(hue, rnd, 0.6);
+          s.blob(
+            x,
+            0.05 + tall * 0.5,
+            z,
+            0.165,
+            tall,
+            0.082 * k,
+            leaf,
+            1,
+            rnd,
+            0.16,
+            mixHex(leaf, 0xffffff, 0.1),
+          );
+        }
         if (season === 2) {
           // Pumpkins where the beds have been lifted.
           for (let i = 0; i < 2; i++)

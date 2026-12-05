@@ -26,6 +26,8 @@ const FERN = 0x5e8c3e;
 const CAP_RED = 0xc4533f;
 const CAP_BROWN = 0xa8774a;
 const STEM = 0xf1e6cf;
+const PEBBLE_WARM = 0xb9a686;
+const PEBBLE_COOL = 0x9d9b90;
 
 export const bush: Kit = {
   id: 'bush',
@@ -290,6 +292,42 @@ export const rock: Kit = {
       mixHex(stone, MOSS, 0.55),
     );
     if (detail && rnd() < 0.6) s.blob(0.15, 0.045, 0.06, 0.05, 0.035, 0.045, vary(stone, rnd), 0, rnd, 0.2);
+    return s.build();
+  },
+};
+
+/**
+ * P5C: shingle for a river's sandy bank: a handful of small water-worn stones lying flat, in the
+ * sand's own warm greys and buffs so they read as the bank's texture, not as props. Centered on the
+ * origin, base at y = 0 (the nature layer sinks them a little into the sand); a far version is the
+ * two biggest.
+ */
+export const pebbles: Kit = {
+  id: 'pebbles',
+  kind: 'nature',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 12);
+    const s = new ShapeBuilder();
+    const n = opts?.lod === 'low' ? 2 : 4 + Math.floor(rnd() * 3);
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = i === 0 ? 0 : 0.06 + rnd() * 0.16;
+      const size = (i < 2 ? 0.05 : 0.028) * (0.75 + rnd() * 0.6);
+      const stone = vary(mixHex(PEBBLE_WARM, PEBBLE_COOL, rnd()), rnd, 0.9);
+      s.blob(
+        Math.cos(a) * r,
+        size * 0.62,
+        Math.sin(a) * r,
+        size * (1 + rnd() * 0.4),
+        size * 0.5,
+        size,
+        stone,
+        0,
+        rnd,
+        0.18,
+        mixHex(stone, 0xffffff, 0.07),
+      );
+    }
     return s.build();
   },
 };

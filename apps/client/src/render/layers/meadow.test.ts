@@ -17,6 +17,8 @@ import {
   FillRule,
   FLOATS_PER_TILE,
   keepsTile,
+  VERGE_HALF,
+  vergeAmount,
   meadowLayer,
   REST_FRAMES,
   selectFill,
@@ -40,7 +42,7 @@ function mixed(): Mirror {
 }
 
 describe('which tiles the carpet keeps', () => {
-  it('keeps grass and meadow, and drops roads, water, buildings, fields and forest floor', () => {
+  it('keeps grass and meadow (a path or lane through them too), and drops streets, water, buildings, fields and forest floor', () => {
     const m = new Mirror();
     const L = m.layers;
     const set = (x: number, terrain: number): void => {
@@ -49,7 +51,7 @@ describe('which tiles the carpet keeps', () => {
     set(0, Terrain.grass);
     set(1, Terrain.meadow);
     set(2, Terrain.grass);
-    L.road[at(2, 5)] = 1;
+    L.road[at(2, 5)] = 3;
     set(3, Terrain.grass);
     L.water[at(3, 5)] = Water.river;
     set(4, Terrain.grass);
@@ -58,14 +60,40 @@ describe('which tiles the carpet keeps', () => {
     set(6, Terrain.forestFloor);
     set(7, Terrain.sand);
     set(8, Terrain.rock);
-    const kept = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((x) => keepsTile(L, at(x, 5)));
-    expect(kept).toEqual([0, 1]);
+    // P5C the verge: a path's and a lane's tile keep the carpet (the shader clears the trodden band).
+    set(9, Terrain.grass);
+    L.road[at(9, 5)] = 1;
+    set(10, Terrain.meadow);
+    L.road[at(10, 5)] = 2;
+    set(11, Terrain.grass);
+    L.road[at(11, 5)] = 4;
+    const kept = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].filter((x) => keepsTile(L, at(x, 5)));
+    expect(kept).toEqual([0, 1, 9, 10]);
+  });
+
+  it('the verge: no blade on the trodden band, full height a fifth of a tile off it', () => {
+    const straight = [true, true, false, false];
+    // On the path's middle and just inside its painted edge: nothing.
+    expect(vergeAmount(0.3, 0, VERGE_HALF[0], straight)).toBe(0);
+    expect(vergeAmount(-0.4, 0.2, VERGE_HALF[0], straight)).toBe(0);
+    // Out by the tile's edge: the full blade; in between, a shorter one.
+    expect(vergeAmount(0.1, 0.46, VERGE_HALF[0], straight)).toBe(1);
+    const mid = vergeAmount(0.1, 0.33, VERGE_HALF[0], straight);
+    expect(mid).toBeGreaterThan(0.1);
+    expect(mid).toBeLessThan(0.9);
+    // A lane is wider, so the same root stands shorter beside it.
+    expect(vergeAmount(0.1, 0.4, VERGE_HALF[1], straight)).toBeLessThan(
+      vergeAmount(0.1, 0.4, VERGE_HALF[0], straight),
+    );
+    // A dead end: grass closes round the far side of the last tile.
+    expect(vergeAmount(0.45, 0, VERGE_HALF[0], [false, true, false, false])).toBe(1);
+    expect(vergeAmount(-0.45, 0, VERGE_HALF[0], [false, true, false, false])).toBe(0);
   });
 
   it('builds a chunk of only its open tiles, with the tile and its heights in each instance', () => {
     const m = mixed();
     const L = m.layers;
-    L.road[at(17, 17)] = 1;
+    L.road[at(17, 17)] = 3;
     L.occupant[at(20, 20)] = 3;
     L.water[at(25, 25)] = Water.pond;
     const c = buildMeadowChunk(new SurfaceTiles(m), m, 1, 1);

@@ -120,6 +120,7 @@ export const kits: readonly Kit[] = [
   Md.ornamentalTree,
   Df.palisadeKit,
   Gn.pearTree,
+  N.pebbles,
   Tr.pieShopKit,
   T.pine,
   Df.pitTrapKit,

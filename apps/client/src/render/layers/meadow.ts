@@ -84,15 +84,47 @@ export function bladePatchGeometry(): InstancedBufferGeometry {
   return g;
 }
 
-/** True when a tile carries the carpet: grass or meadow, no road, no water, nothing built on it. */
+/**
+ * True when a tile carries the carpet: grass or meadow, no water, nothing built on it, and no road
+ * wider than a lane. P5C the verge: a path or a lane is painted narrower than its tile, so its tile
+ * keeps the carpet and the shader clears the blades off the trodden middle (`qBlade`); before, the
+ * path lay in a bald strip a tile and a half wide. A street's kerbs fill its tile: no carpet there.
+ */
 export function keepsTile(layers: Mirror['layers'], i: number): boolean {
   const t = layers.terrain[i]!;
   return (
     (t === Terrain.grass || t === Terrain.meadow) &&
-    !layers.road[i] &&
+    layers.road[i]! <= VERGE_ROAD_MAX &&
     !layers.water[i] &&
     !layers.occupant[i]
   );
+}
+
+/** The widest road kind whose tile keeps a grass verge (Road.lane; a path is 1). */
+export const VERGE_ROAD_MAX = 2;
+/** Half a path's and a lane's painted width (`qRoadHalf`, layers/roads.ts). */
+export const VERGE_HALF = [0.21, 0.33] as const;
+
+/**
+ * P5C: how tall the verge lets a blade stand (0 on the path, 1 a fifth of a tile off its edge), as
+ * the shader works it out: `q` is the blade's root from the tile's middle, `half` the painted half
+ * width, and `joins` the sides (+x, -x, +z, -z) the path runs on to.
+ */
+export function vergeAmount(qx: number, qz: number, half: number, joins: readonly boolean[]): number {
+  let d = Math.hypot(qx, qz);
+  const sides = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ] as const;
+  sides.forEach(([bx, bz], s) => {
+    if (!joins[s]) return;
+    const t = Math.min(1, Math.max(0, qx * bx + qz * bz));
+    d = Math.min(d, Math.hypot(qx - bx * t, qz - bz * t));
+  });
+  const k = Math.min(1, Math.max(0, (d - half - 0.03) / 0.19));
+  return k * k * (3 - 2 * k);
 }
 
 export interface MeadowChunk {
@@ -325,8 +357,32 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   float terr = floor(dat.g * 255.0 + 0.5);
   float road = floor(dat.r * 255.0 + 0.5);
   float flags = floor(dat.a * 255.0 + 0.5);
-  bool blocked = terr > 1.5 || road > 0.5 || mod(flags, 2.0) >= 1.0 || mod(floor(flags / 4.0), 2.0) >= 1.0;
+  bool blocked = terr > 1.5 || road > ${VERGE_ROAD_MAX.toFixed(1)} || mod(flags, 2.0) >= 1.0 || mod(floor(flags / 4.0), 2.0) >= 1.0;
   if (blocked) return;
+  // P5C the verge: on a path's or a lane's own tile the blades stand outside the trodden band
+  // (the tile's middle and the runs to the sides the road goes on, or a door's walk comes in),
+  // short at its edge and full a fifth of a tile out (vergeAmount is the same sum on the CPU).
+  float verge = 1.0;
+  if (road > 0.5) {
+    float pathHalf = road < 1.5 ? ${VERGE_HALF[0].toFixed(2)} : ${VERGE_HALF[1].toFixed(2)};
+    vec2 q = uv - 0.5;
+    float dmin = length(q);
+    for (int s = 0; s < 4; s++) {
+      ivec2 o = s == 0 ? ivec2(1, 0) : s == 1 ? ivec2(-1, 0) : s == 2 ? ivec2(0, 1) : ivec2(0, -1);
+      float kn = floor(texelFetch(uGroundData, ti + o, 0).r * 255.0 + 0.5);
+      bool joins = kn > 0.5 && kn < 15.5;
+      if (kn > 15.5) {
+        float fr = kn - 16.0;
+        ivec2 f = fr < 0.5 ? ivec2(0, 1) : fr < 1.5 ? ivec2(-1, 0) : fr < 2.5 ? ivec2(0, -1) : ivec2(1, 0);
+        joins = f == -o;
+      }
+      if (!joins) continue;
+      vec2 b = vec2(o);
+      dmin = min(dmin, length(q - b * clamp(dot(q, b), 0.0, 1.0)));
+    }
+    verge = smoothstep(pathHalf + 0.03, pathHalf + 0.22, dmin);
+    if (verge < 0.02) return;
+  }
 
   vec2 mapUv = root / ${N};
   vec4 gd = textureLod(uGroundDetail, mapUv, 0.0);
@@ -345,7 +401,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   if (mod(floor(bits / 2.0), 2.0) >= 1.0) e = min(e, 1.0 - uv.x);
   if (mod(floor(bits / 4.0), 2.0) >= 1.0) e = min(e, uv.y);
   if (mod(floor(bits / 8.0), 2.0) >= 1.0) e = min(e, 1.0 - uv.y);
-  h *= smoothstep(0.0, 0.5, e);
+  h *= smoothstep(0.0, 0.5, e) * verge;
   float d = distance(root, uFocus.xz);
   h *= 1.0 - smoothstep(0.55 * uReach, uReach, d);
   h *= 1.0 - smoothstep(110.0, 150.0, distance(cameraPosition, uFocus));

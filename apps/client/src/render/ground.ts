@@ -129,6 +129,26 @@ export function meadowAmount(terrain: number, x: number, z: number, mown: number
   return meadow * (1 - mown);
 }
 
+/**
+ * Whether a field tile's rows run along x: along the field's longer side, measured through this
+ * tile, so every tile of a rectangular field agrees. P5C: the fields layer turns its wheat by the
+ * same rule, so the stalks stand on the ridges the ground paints.
+ */
+export function fieldRowsAlongX(terrain: ArrayLike<number>, x: number, z: number): boolean {
+  const N = MAP_SIZE;
+  const run = (dx: number, dz: number) => {
+    let n = 0;
+    for (let k = 1; k <= 12; k++) {
+      const nx = x + dx * k;
+      const nz = z + dz * k;
+      if (nx < 0 || nz < 0 || nx >= N || nz >= N || terrain[nz * N + nx] !== Terrain.field) break;
+      n++;
+    }
+    return n;
+  };
+  return run(1, 0) + run(-1, 0) >= run(0, 1) + run(0, -1);
+}
+
 /** The two ground textures, kept in step with the Mirror. */
 export class GroundTextures {
   readonly color: DataTexture;
@@ -353,19 +373,7 @@ export class GroundTextures {
     this.detailBytes[o + 3] = Math.round(meadow * 255);
 
     if (terrain === Terrain.field) {
-      // Rows run along the field's longer side, measured through this tile, so every tile of a
-      // rectangular field agrees.
-      const run = (dx: number, dz: number) => {
-        let n = 0;
-        for (let k = 1; k <= 12; k++) {
-          const nx = x + dx * k;
-          const nz = z + dz * k;
-          if (nx < 0 || nz < 0 || nx >= N || nz >= N || L.terrain[nz * N + nx] !== Terrain.field) break;
-          n++;
-        }
-        return n;
-      };
-      if (run(1, 0) + run(-1, 0) >= run(0, 1) + run(0, -1)) flags |= GroundFlag.rowsAlongX;
+      if (fieldRowsAlongX(L.terrain, x, z)) flags |= GroundFlag.rowsAlongX;
     }
     this.dataBytes[o] = road || this.door(x, z, L.occupant[i]!);
     this.dataBytes[o + 1] = terrain;
@@ -439,6 +447,11 @@ vec3 qFieldColor(vec2 wp, vec3 ground, float flags, float crop) {
   vec3 green = qSrgb(vec3(0.42, 0.62, 0.24)) * (0.9 + 0.2 * qNoise(wp * 9.0));
   vec3 gold = qSrgb(vec3(0.88, 0.73, 0.36)) * (0.88 + 0.22 * qNoise(wp * 11.0 + 4.0));
   vec3 crops = mix(green, gold, smoothstep(0.68, 0.9, g));
+  // P5C: a tall crop closes over its furrows (the standing blades do, kits/fields.ts), with the
+  // rows left as a soft shade between the ridges, so a ripe field is one mass, not stripes on soil.
+  float closed = smoothstep(0.42, 0.75, g);
+  cover = mix(cover, 1.0, closed * 0.85);
+  crops *= mix(1.0, 0.8, closed * (1.0 - smoothstep(0.1, 0.7, ridge)));
   return mix(soil, crops, cover);
 }
 
