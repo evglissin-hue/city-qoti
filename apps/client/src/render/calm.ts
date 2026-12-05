@@ -65,10 +65,7 @@ const d2 = (ax: number, az: number, bx: number, bz: number): number => (ax - bx)
 export function rankMarks(marks: readonly CalmMark[], cx: number, cz: number): CalmMark[] {
   return [...marks].sort(
     (a, b) =>
-      a.tier - b.tier ||
-      b.since - a.since ||
-      d2(a.x, a.z, cx, cz) - d2(b.x, b.z, cx, cz) ||
-      a.id - b.id,
+      a.tier - b.tier || b.since - a.since || d2(a.x, a.z, cx, cz) - d2(b.x, b.z, cx, cz) || a.id - b.id,
   );
 }
 

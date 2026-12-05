@@ -2519,6 +2519,40 @@ button.gap-pin:focus-visible::after {
   visibility: visible;
 }
 
+/* P6A: the pins the view's budget leaves out fade back (render/calm.ts); a group's pin carries a
+   small count on its shoulder. */
+.gap-anchor {
+  transition: opacity 0.5s ease;
+}
+
+.gap-anchor[data-calm='off'] {
+  opacity: 0;
+}
+
+.gap-anchor[data-calm='off'] button.gap-pin {
+  pointer-events: none;
+}
+
+.gap-anchor[data-count]:not([data-count=''])::after {
+  content: attr(data-count);
+  position: absolute;
+  left: 6px;
+  bottom: 24px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border: 1px solid var(--ink-line);
+  border-radius: 7px;
+  background: #fffaf0;
+  color: var(--ink);
+  font:
+    700 0.62rem/13px 'Alegreya',
+    Georgia,
+    serif;
+  text-align: center;
+  pointer-events: none;
+}
+
 /* The pin on the tile: a dot under it. */
 .gap-anchor::before {
   content: '';

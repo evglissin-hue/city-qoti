@@ -1200,6 +1200,18 @@ export class Renderer implements RenderApi {
     this.layer<OverlaysLayer>('overlays').setSiteMarkers(on);
   }
 
+  /** P6A: the pointer rests here (or left): the signs near it, and a group under it, open up. */
+  setHover(p: { clientX: number; clientY: number } | null): void {
+    const layer = this.layer<OverlaysLayer>('overlays');
+    if (!p) {
+      layer.setHover(null, null);
+      return;
+    }
+    const tile = this.pickTile(p.clientX, p.clientY);
+    const sign = layer.pickSign(this.ndc.x, this.ndc.y, this.camera.aspect);
+    layer.setHover(tile ? { x: tile.fx / TILE_FP, z: tile.fz / TILE_FP } : null, sign);
+  }
+
   /** P4C: photo mode and a tea break hide the signs over buildings. */
   setSignsQuiet(reason: 'photo' | 'teaBreak', on: boolean): void {
     this.layer<OverlaysLayer>('overlays').setSignsQuiet(reason, on);

@@ -8,8 +8,23 @@ import { useEffect, useRef } from 'preact/hooks';
 import type { Session } from '../app/session';
 import type { RenderApi } from '../render/api';
 import { levelY } from '../render/coords';
-import { gapPinWords, gapSpot, pinGlyph, pinSeen, slipStack } from './gaps';
+import { calmMarks } from '../render/calm';
+import {
+  gapMarks,
+  gapPinWords,
+  gapSpot,
+  PIN_DWELL_MS,
+  PIN_LEAST,
+  pinGlyph,
+  pinSeen,
+  slipStack,
+} from './gaps';
 import { Glyph } from './icons';
+
+type RenderEnv = {
+  camera: { position: { distanceTo(v: unknown): number } };
+  focus: { x: number; z: number };
+};
 
 type Project = (x: number, y: number, z: number) => { x: number; y: number; onScreen: boolean } | null;
 
@@ -18,15 +33,36 @@ export function GapTags({ session }: { session: Session }) {
   const open = m.gaps.value?.open ?? [];
   const standard = m.settings.value.mode === 'standard';
   const refs = useRef(new Map<number, HTMLElement>());
+  /** P6A: the pin the pointer rests on (its group opens while it does). */
+  const pinHover = useRef<number | null>(null);
   const live = standard && open.length > 0;
   useEffect(() => {
     if (!live) return;
     let frame = 0;
+    let rest: { spot: { x: number; z: number } | null; at: number } = { spot: null, at: 0 };
     const step = () => {
       frame = requestAnimationFrame(step);
       const api = session.renderer as unknown as Partial<RenderApi> | null;
       const project = api?.project?.bind(api) as Project | undefined;
       const gaps = m.gaps.peek()?.open ?? [];
+      // P6A: only the few gaps the view's budget allows show; the rest fade back until the camera
+      // comes in or the pointer rests over their area (a resting pointer: still a moment).
+      const env = (session.renderer as unknown as { env?: RenderEnv } | null)?.env;
+      const spot = session.hoverSpot.peek();
+      const now = performance.now();
+      const moved = !spot || !rest.spot || (spot.x - rest.spot.x) ** 2 + (spot.z - rest.spot.z) ** 2 > 2.25;
+      if (moved) rest = { spot, at: now };
+      const shown = calmMarks(
+        gapMarks(gaps),
+        {
+          distance: env ? env.camera.position.distanceTo(env.focus) : 0,
+          cx: env?.focus.x ?? 0,
+          cz: env?.focus.z ?? 0,
+          hover: spot && now - rest.at >= PIN_DWELL_MS ? spot : null,
+          hoverId: pinHover.current,
+        },
+        PIN_LEAST,
+      );
       for (const g of gaps) {
         const el = refs.current.get(g.id);
         if (!el) continue;
@@ -41,6 +77,15 @@ export function GapTags({ session }: { session: Session }) {
           continue;
         }
         if (el.style.visibility !== 'visible') el.style.visibility = 'visible';
+        const n = shown.get(g.id) ?? 0;
+        const calm = n > 0 ? 'on' : 'off';
+        if (el.dataset.calm !== calm) {
+          el.dataset.calm = calm;
+          const pin = el.firstElementChild as HTMLButtonElement | null;
+          if (pin) pin.tabIndex = n > 0 ? 0 : -1;
+        }
+        const count = n > 1 ? String(n) : '';
+        if (el.dataset.count !== count) el.dataset.count = count;
         el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
       }
     };
@@ -57,6 +102,7 @@ export function GapTags({ session }: { session: Session }) {
           <span
             key={g.id}
             class="gap-anchor"
+            data-calm="off"
             style={{ visibility: 'hidden' }}
             ref={(el) => {
               if (el) refs.current.set(g.id, el);
@@ -70,6 +116,8 @@ export function GapTags({ session }: { session: Session }) {
               data-tip={words}
               aria-label={words.replace(/\n/g, '. ')}
               style={{ '--tilt': `${((g.id * 7) % 5) - 2}deg`, '--stack': stack.get(g.id) ?? 0 }}
+              onMouseEnter={() => (pinHover.current = g.id)}
+              onMouseLeave={() => (pinHover.current = null)}
               onClick={() => {
                 const { x, z } = gapSpot(g);
                 session.render?.focus(x, z);

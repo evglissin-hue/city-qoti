@@ -30,10 +30,12 @@ for (const name of ['Done', 'Close', 'Later', 'Back to it']) {
       .catch(() => {});
 }
 // Run the sim on, with the canvas hidden so it runs fast, until the troubles have held.
-await page.addStyleTag({ content: 'canvas{visibility:hidden!important}', }).then(async (tag) => {
+await page.addStyleTag({ content: 'canvas{visibility:hidden!important}' }).then(async (tag) => {
   const start = await page.evaluate(() => window.__qoti.mirror().tick.value);
   await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 3 }));
-  await page.waitForFunction((t) => window.__qoti.mirror().tick.value >= t, start + 3 * 200, { timeout: 600000 });
+  await page.waitForFunction((t) => window.__qoti.mirror().tick.value >= t, start + 3 * 200, {
+    timeout: 600000,
+  });
   await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 0 }));
   await tag.evaluate((el) => el.remove());
 });
@@ -63,9 +65,12 @@ const count = () =>
       const u = o.material?.uniforms;
       if (!o.isMesh || !u?.uSoft || u.uSoft.value !== 1 || !o.visible) return;
       const a = o.geometry.getAttribute('iAlpha');
+      const p = o.geometry.getAttribute('iPos');
       const n = o.geometry.instanceCount;
       let k = 0;
-      for (let i = 0; i < n; i++) if (a.getX(i) > 0.3) k++;
+      // On screen only: a sign drawn past the frame's edge is no mark the player sees.
+      for (let i = 0; i < n; i++)
+        if (a.getX(i) > 0.3 && r?.project?.(p.getX(i), p.getY(i), p.getZ(i))?.onScreen) k++;
       if (o.userData.p6aCounts) groups += k;
       else signs += k;
     });
