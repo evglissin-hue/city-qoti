@@ -8,13 +8,13 @@ Asked for more quality while P5 was being merged ("I still have a bunch of token
 
 ## The tracks
 
-| Track | What | Model | Branch | Brief |
-|---|---|---|---|---|
-| P6A | Calmer world icons: the few that matter, the rest on hover or closer | Opus | `cycle/p6a-icons` | `cycle-p6a-icons.md` |
-| P6B | The land around the village: hedgerows, walls, wildflowers, tracks | Fable | `cycle/p6b-countryside` | `cycle-p6b-countryside.md` |
-| P6C | A closer camera, down to street level | Opus | `cycle/p6c-camera` | `cycle-p6c-camera.md` |
-| P6D | Water, second look: reflections, flow, foam | Fable | `cycle/p6d-water` | `cycle-p6d-water.md` |
-| P6E | Wildlife: deer, rabbits, a fox, a heron, starlings | Opus | `cycle/p6e-wildlife` | `cycle-p6e-wildlife.md` |
+| Track | What | Model | Branch | Brief | Session |
+|---|---|---|---|---|---|
+| P6A | Calmer world icons: the few that matter, the rest on hover or closer | Opus | `cycle/p6a-icons` | `cycle-p6a-icons.md` | `session_01PQ4wXbh3FSpRwWBuTjC9AX` |
+| P6B | The land around the village: hedgerows, walls, wildflowers, tracks | Fable | `cycle/p6b-countryside` | `cycle-p6b-countryside.md` | `session_01PQ4wXbppom11bN9B5a5mnD` |
+| P6C | A closer camera, down to street level | Opus | `cycle/p6c-camera` | `cycle-p6c-camera.md` | `session_01PQ4wXbvk1GgsVTGD8i2orf` |
+| P6D | Water, second look: reflections, flow, foam | Fable | `cycle/p6d-water` | `cycle-p6d-water.md` | `session_01PQ4wXbW2TcDDCVMPaaz8iT` |
+| P6E | Wildlife: deer, rabbits, a fox, a heron, starlings | Opus | `cycle/p6e-wildlife` | `cycle-p6e-wildlife.md` | `session_01PQ4wXexnNDc3GJDHudE8kF` |
 
 ## Common rules
 

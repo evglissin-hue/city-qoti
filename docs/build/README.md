@@ -114,7 +114,7 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P6B The land around the village | P6 | parallel (Fable) | `cycle-p6b-countryside.md` | P5 | in progress (`cycle/p6b-countryside`) |
 | P6C A closer camera | P6 | parallel (Opus) | `cycle-p6c-camera.md` | P5 | in progress (`cycle/p6c-camera`) |
 | P6D Water, second look | P6 | parallel (Fable) | `cycle-p6d-water.md` | P5 | in progress (`cycle/p6d-water`) |
-| P6E Wildlife | P6 | parallel (Opus) | `cycle-p6e-wildlife.md` | P5 | waits for a free slot (the usage limit) |
+| P6E Wildlife | P6 | parallel (Opus) | `cycle-p6e-wildlife.md` | P5 | in progress (`cycle/p6e-wildlife`) |
 | I4.0 Town contracts | I4 wave one | serial | `cycle-i4-0-contracts.md` | R3X | brief drafted (R3X); wave notes `i4-wave-notes.md` (the split into two waves waits on the owner) |
 | I4A The Town Charter, its trial, Merchants and the era | I4 wave one | parallel | `cycle-i4a-town-charter.md` | I4.0 | brief drafted (R3X) |
 | I4B Steam works, coal and smoke | I4 wave one | parallel | `cycle-i4b-steam-works.md` | I4.0 | brief drafted (R3X) |
