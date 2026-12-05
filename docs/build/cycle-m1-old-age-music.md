@@ -284,7 +284,7 @@ The wave ran as four executors in worktrees (E1 to E4) and a fifth for the recor
 
 **End to end.** The audio spec passes 4 of 4 (the first piece recorded in a hamlet, the sliders, the blocked music and the blocked sounds). The full suite on one worker here ran 11 of 88 in 16 minutes (10 passed; photo mode failed under the load and passes alone in 1.1 minutes) and was stopped rather than left to its 50-minute limit; CI runs the whole suite in three shards on the pull request.
 
-**Left for the owner.** The in-game listen: a day and a festival. Two beds to listen for: the hearth's biggest pop (10 LU over the synth's crackle, once every 29 s) and the owl. The music's size: 25 MB at 128 kbps, over the 20 MB first planned; the budget is now 28 MB, or 96 kbps would bring it to about 18.6 MB.
+**Left for the owner.** The in-game listen: a day and a festival. The owner chose to hear it on the live site after the merge (2026-12-05), with anything they dislike fixed or taken again in a follow-up. Two beds to listen for: the hearth's biggest pop (10 LU over the synth's crackle, once every 29 s) and the owl. The music's size: 25 MB at 128 kbps, over the 20 MB first planned (96 kbps would have made it about 18.6 MB); the owner kept 128 kbps, so the budget is 28 MB.
 
 ## Appendix: prompts
 
