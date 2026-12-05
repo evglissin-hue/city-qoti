@@ -25,7 +25,7 @@ export function doingsShowcase(
   mirror: Mirror,
   x0: number,
   z0: number,
-  games?: GameKind[],
+  games?: (GameKind | 'none')[],
 ): DoingsShowcaseResult {
   const today = Math.floor((mirror.tick.value + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
   const kids = [...mirror.residents.values()]

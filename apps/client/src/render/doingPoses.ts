@@ -112,10 +112,10 @@ export interface FreeProp {
 // ------------------------------------------------------------------------- time from the Mirror
 
 let debugHour: number | null = null;
-let gameForce: GameKind[] | null = null;
+let gameForce: (GameKind | 'none')[] | null = null;
 
 /** Debug only (the doings showcase): the groups' games in turn instead of by their seeds (null: seeded). */
-export function setGameForce(games: GameKind[] | null): void {
+export function setGameForce(games: (GameKind | 'none')[] | null): void {
   gameForce = games;
 }
 
@@ -459,6 +459,7 @@ export function planGames(
     const roll = hash2(key, slot, 107);
     let game: GameKind;
     const forced = gameForce ? gameForce[groupIndex++ % gameForce.length] : undefined;
+    if (forced === 'none') continue;
     if (forced) game = forced;
     else if (winter) game = n >= 2 && roll < 0.6 ? 'snowballs' : 'snowman';
     else if (n === 1) {

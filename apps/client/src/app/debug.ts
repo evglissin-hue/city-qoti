@@ -773,7 +773,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       return { center: r.center, folk: r.folk };
     },
     /** P5E: children at play on open ground near the camera (games in turn when given), in this Mirror only. */
-    doingsShowcase: (games?: GameKind[]) => {
+    doingsShowcase: (games?: (GameKind | 'none')[]) => {
       const session = s();
       const r = session?.renderer;
       if (!session || !r) return null;
