@@ -397,14 +397,29 @@ export class LoopVoice {
 
   /** Schedules stretches until about AHEAD seconds past `now`. */
   pump(now: number): void {
+    // A loop too short for a fade in and out (or a rate that is not a speed) would never get ahead.
+    const span = ((this.track.loopEnd ?? this.track.seconds) - (this.track.loopStart ?? 0)) / this.rate;
+    if (!(span >= 2 * SEAM) || !Number.isFinite(span)) return;
     if (!this.next) this.next = { at: now + 0.05, into: startInto(this.track, this.rand), first: true };
     while (this.scheduledTo < now + AHEAD) {
       const n = this.next;
       const [seg] = loopSegments(this.track, n.into, n.at, 1, SEAM, this.rate);
       if (!n.first) seg!.fadeIn = SEAM;
-      this.schedule(seg!);
-      this.scheduledTo = seg!.start + seg!.duration - SEAM;
-      this.next = { at: this.scheduledTo, into: 0, first: false };
+      const ends = seg!.start + seg!.duration - SEAM;
+      // After a stall (a tab in the background, a long frame) a stretch may be due already, or over:
+      // one that is over (or too near its end for a fade in) is skipped, one under way starts now,
+      // at the matching place in it.
+      if (ends - now >= SEAM) {
+        const late = now - seg!.start;
+        if (late > 0) {
+          seg!.start = now;
+          seg!.offset += late * this.rate;
+          seg!.duration -= late;
+        }
+        this.schedule(seg!);
+      }
+      this.scheduledTo = ends;
+      this.next = { at: ends, into: 0, first: false };
     }
   }
 
@@ -412,8 +427,10 @@ export class LoopVoice {
     const src = this.ctx.createBufferSource();
     src.buffer = this.buffer;
     const g = this.ctx.createGain();
-    g.gain.value = seg.fadeIn > 0 ? 0 : 1;
+    // The fade-in curve starts at silence itself; the first stretch plays at once, at full. (The
+    // `value` setter would put an event at the current time, which a curve over it rejects.)
     if (seg.fadeIn > 0) g.gain.setValueCurveAtTime(seamCurve(false), seg.start, seg.fadeIn);
+    else g.gain.setValueAtTime(1, seg.start);
     g.gain.setValueCurveAtTime(seamCurve(true), seg.start + seg.duration - seg.fadeOut, seg.fadeOut);
     src.connect(g);
     g.connect(this.out);
