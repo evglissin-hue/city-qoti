@@ -19,3 +19,27 @@ What is in: the provider (`render/doingPoses.ts`, priority 20, seeded by househo
 Next: after shots from the before cameras (the full `p5e-shots.mjs` run), a dog out walking, winter, the agents layer's cost and Low and Medium numbers, the props' look up close (the broom and pipe are small at 6 tiles).
 
 Edits outside my paths: `render/poses.ts` (an optional `prop` on `StagedPose`, additive), `render/poseProviders.ts` and `layers/index.ts` (one line each), `render/renderer.ts` (one line: the pets layer gets the agents layer), `app/debug.ts` (`setHour` also pins the doings' hour; `doings`, `doingsShowcase`, `p5eSpots`), `CHANGELOG.md`, `docs/spec/17-presentation.md`.
+
+## Done (2026-12-05)
+
+Branch `cycle/p5e-village-life`, pushed. Everything from the direction check, plus:
+
+- After shots from the before cameras (`p5e-after-{rain,0800,1300,1800,2100}-{mid,close}`, `play-*`, `bench-close`, `winter-*`, the sim's own hours, preview build of the branch) and the sheet `p5e-sheet.jpg`. At 18:00 close the same street now has three folk at their doors (a fox at the pots, one on the center step, a rabbit by the right house) where the before had one walker. The `play-*` and `bench-close` cameras are weak in both sets (the sim had no children out at that spot, the bench is behind a roof); the games are shown by `p5e-after-games.jpg` instead.
+- Dogs drawn out to 30 tiles only, so the opening camera is unchanged.
+
+Numbers (headless SwiftShader in the session container, grown fixture, base = `claude/quirky-ramanujan-j4u3ow` at 15f45726 built the same way):
+
+| | Base | Branch |
+|---|---|---|
+| Low, opening camera | 119 draws, 700,135 tris | 119 draws, 697,261 to 700,135 tris |
+| Medium, opening camera | 206 draws, 1.34 M tris | 206 draws, 1.34 M tris |
+| Medium, high street at 20 tiles, 18:15 | 165 draws, 1.08 M tris | 172 draws, 1.01 M tris (agents 1,963, pets 556) |
+| Agents layer `layerCpu`, Low / Medium, no doings running (23:00) | 0.134 / 0.217 ms | 0.158 / 0.241 ms (+18% / +11%) |
+| Agents layer with 15 doorstep figures out (18:15) | n/a | 0.33 / 0.54 ms |
+| Pets layer | n/a | 0.05 to 0.09 ms |
+
+Checks: typecheck, lint, unit tests (4,571 passed, 3 skipped; `v1contracts.test.ts` now lists `pets` among the moving layers) and the build pass. I did not run the end-to-end suite or `v4-perf.mjs` (the numbers above are from `__qoti.stats()` and `layerCpu` with the camera parked); please run them at merge.
+
+Known and left: the broom and the pipe are small at 6 tiles and hard to pick out in the shots; snowmen left after a game are local memory (a seat that loads later does not see one built before it came); `play-*` and `bench-close` cameras.
+
+Edits outside my paths (unchanged from the direction check, plus one): `render/poses.ts` (optional `prop` on `StagedPose`), `render/poseProviders.ts`, `layers/index.ts`, `render/renderer.ts` (one line each), `app/debug.ts` (`setHour` pins the doings' hour; `doings`, `doingsShowcase`, `p5eSpots`), `render/v1contracts.test.ts` (one line), `CHANGELOG.md`, `docs/spec/17-presentation.md`.
