@@ -31,8 +31,30 @@ export const LOOP_LU = 3;
 export const LOOP_HEADROOM = -20 * Math.log10(BASE_GAIN);
 /** After gain, the true peak stays under this, dBTP. */
 export const PEAK_DBTP = -1;
-/** A decoded sample at or over this is clipping. */
+/** A decoded sample at or over this is at the rail. */
 export const CLIP_LEVEL = 0.999;
+/**
+ * Clipping is a flat top: at least this many samples in a row at the rail, in one channel. A lone
+ * sample over is a lossy codec's overshoot of a sharp transient (an anvil strike), not a clip.
+ */
+export const CLIP_RUN = 2;
+
+/** The samples in flat tops (runs of CLIP_RUN or more at or over CLIP_LEVEL) of interleaved audio. */
+export function clippedSamples(inter: Float32Array, channels: number): number {
+  let total = 0;
+  for (let c = 0; c < channels; c++) {
+    let run = 0;
+    for (let i = c; i <= inter.length; i += channels) {
+      if (i < inter.length && Math.abs(inter[i]!) >= CLIP_LEVEL) {
+        run++;
+        continue;
+      }
+      if (run >= CLIP_RUN) total += run;
+      run = 0;
+    }
+  }
+  return total;
+}
 /** No silence longer than this inside the piece, seconds. */
 export const SILENCE_S = 2;
 /** The ending falls at least this far within SETTLE_S of the final chord, and the file ends under END_DB. */
@@ -68,6 +90,14 @@ export const LOOP_TONAL = 0.1;
  * (`source.asked.band`, Hz), so wind recorded for the crickets fails (the fields loop's lesson).
  */
 export const BED_PEAK_DBTP = 0;
+/**
+ * A bed whose peaks cap its gain at BED_PEAK_DBTP may sit up to this far under its target, LU (rain:
+ * its drops peak high over a quiet patter), as a town loop held back by its peaks may. Never over it,
+ * and a bed whose gain is not capped keeps LOUD_LU.
+ */
+export const BED_CAPPED_LU = 2;
+/** How close to BED_PEAK_DBTP a bed's peak after gain counts as capped, dB (the gain is floored). */
+const CAP_SLACK_DB = 0.05;
 export const BED_GAP_S = 2;
 export const SPARSE_GAP_S = 6;
 export const SHOT_SECONDS: readonly [number, number] = [0.3, 8];
@@ -113,7 +143,7 @@ export interface GateInput {
   gain: number;
   /** The loudness target for the track's phase (absent for a loop). */
   target?: number;
-  /** Samples at or over CLIP_LEVEL in the decoded download. */
+  /** Samples in flat tops in the decoded download (clippedSamples). */
   clipped: number;
   /** A bed or a shot. */
   sound?: SoundGateInput;
@@ -195,9 +225,11 @@ export function evaluateGates(i: GateInput): Record<string, GateResult> {
     const after = i.lufs + 20 * Math.log10(i.gain);
     const loop = kind === 'loop';
     const tolerance = loop ? LOOP_LU : LOUD_LU;
+    const capped = kind === 'bed' && i.truePeak + 20 * Math.log10(i.gain) >= BED_PEAK_DBTP - CAP_SLACK_DB;
+    const under = i.target - after;
     gates.loudness = pass(
-      Math.abs(after - i.target) <= tolerance,
-      `${f1(after)} LUFS after gain ${i.gain.toFixed(3)}, target ${f1(i.target)} (within ${tolerance} LU)`,
+      Math.abs(after - i.target) <= tolerance || (capped && under > 0 && under <= BED_CAPPED_LU),
+      `${f1(after)} LUFS after gain ${i.gain.toFixed(3)}, target ${f1(i.target)} (within ${tolerance} LU${capped ? `, or up to ${BED_CAPPED_LU} under: its peaks cap the gain` : ''})`,
     );
     // A loop plays at most at the musicians' BASE_GAIN, a shot at the engine's gain for it, so the
     // peak is judged as it reaches the mix.
@@ -209,7 +241,10 @@ export function evaluateGates(i: GateInput): Record<string, GateResult> {
       `${f1(peak)} dBTP after gain${loop ? " and the musicians' level" : ''}${engine ? ` and the engine's gain ${snd!.engineGain}` : ''} (under ${ceiling})`,
     );
   }
-  gates.clipping = pass(i.clipped === 0, `${i.clipped} samples at or over ${CLIP_LEVEL} in the download`);
+  gates.clipping = pass(
+    i.clipped === 0,
+    `${i.clipped} samples in flat tops (${CLIP_RUN} or more in a row at or over ${CLIP_LEVEL}) in the download`,
+  );
   const limit = snd?.sparse ? SPARSE_GAP_S : kind === 'bed' ? BED_GAP_S : SILENCE_S;
   gates.silence =
     kind === 'shot'

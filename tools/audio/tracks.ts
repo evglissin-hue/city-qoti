@@ -14,8 +14,17 @@ import type { Phase } from '../../apps/client/src/audio/director';
 import { ANALYSIS_RATE, analyzePcm, festivalCuts, type PcmAnalysis } from './tracks.analysis';
 import { decodeF32, encodeAac, measureFile } from './tracks.ffmpeg';
 import { shotGain } from '../../apps/client/src/audio/sounds';
-import { BED_PEAK_DBTP, evaluateGates, failed, gainFor, CLIP_LEVEL, LOOP_HEADROOM } from './tracks.gates';
-import { SOUND_RATE, SPARSE_BEDS, analyzeSound, matchGain, soundPcm, synthReference } from './tracks.sounds';
+import { BED_PEAK_DBTP, clippedSamples, evaluateGates, failed, gainFor, LOOP_HEADROOM } from './tracks.gates';
+import {
+  SOUND_RATE,
+  SPARSE_BEDS,
+  analyzeSound,
+  bedSilence,
+  matchGain,
+  measureOf,
+  soundPcm,
+  synthReference,
+} from './tracks.sounds';
 import {
   CREDITS_FILE,
   DATA_FILE,
@@ -125,8 +134,7 @@ function process1(
 
   // The download, decoded as it is: clipping.
   const raw = decodeF32(src, 2);
-  let clipped = 0;
-  for (const v of raw) if (Math.abs(v) >= CLIP_LEVEL) clipped++;
+  const clipped = clippedSamples(raw, 2);
   const loud = measureFile(out);
   if (e.kind === 'bed' || e.kind === 'shot') return processSound(e, out, loud.truePeak, clipped);
   // The shipped file, decoded as the browser will: everything else.
@@ -220,7 +228,8 @@ function processSound(e: ManifestEntry, out: string, truePeak: number, clipped: 
   if (!e.sound) throw new Error(`${e.id}: a ${e.kind} needs \`sound\`, the sound it stands in for`);
   const kind = e.kind as 'bed' | 'shot';
   const x = decodeF32(out, 1, SOUND_RATE);
-  const a = analyzeSound(x, SOUND_RATE, kind);
+  const measure = measureOf(kind, e.sound);
+  const a = analyzeSound(x, SOUND_RATE, kind, measure);
   const synth = synthReference(kind, e.sound);
   const ov = e.overrides ?? {};
   const overridden: string[] = [];
@@ -231,7 +240,10 @@ function processSound(e: ManifestEntry, out: string, truePeak: number, clipped: 
   let gain = matchGain(a.level, synth.level, ov.trim ?? 0);
   if (kind === 'bed')
     gain = Math.min(gain, Math.floor(Math.pow(10, (BED_PEAK_DBTP - truePeak) / 20) * 10000) / 10000);
-  const pcm = soundPcm(a);
+  // A bed's quiet stretches are judged as it plays, after its gain.
+  const pcm = soundPcm(
+    kind === 'bed' ? { ...a, silence: bedSilence(x, SOUND_RATE, gain, a.lead, a.tail) } : a,
+  );
   const gates = evaluateGates({
     kind,
     pcm,
@@ -242,7 +254,8 @@ function processSound(e: ManifestEntry, out: string, truePeak: number, clipped: 
     lufs: a.level,
     truePeak,
     gain,
-    target: synth.level,
+    // The master's trim moves the level on purpose, so the loudness gate judges against it too.
+    target: synth.level + (ov.trim ?? 0),
     clipped,
     sound: {
       engineGain: kind === 'shot' ? shotGain(e.sound as never) : 1,
@@ -279,7 +292,7 @@ function processSound(e: ManifestEntry, out: string, truePeak: number, clipped: 
     evidence: { finalRoot: null, bassTop: null, tonicShare: 0, modeMargin: 0, bassByBar: '' },
     measured: { bpm: 0, downbeat: 0, key: 'C', mode: 'major' },
     matched: {
-      measure: kind === 'bed' ? 'integrated' : 'momentary',
+      measure,
       synth: synth.level,
       recording: a.level,
       trim: ov.trim ?? 0,

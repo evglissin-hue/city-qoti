@@ -5,7 +5,7 @@ import { TRACKS } from '../../apps/client/src/audio/tracks.data';
 import { SOUND_BASE, TRACK_BASE, trackUrl } from '../../apps/client/src/audio/tracks';
 import { AMBIENCE_IDS } from '../../apps/client/src/audio/synth/ambience';
 import { CUE_IDS, TUNED_CUES } from '../../apps/client/src/audio/synth/cues';
-import { evaluateGates, failed, gainFor, LOOP_HEADROOM } from './tracks.gates';
+import { clippedSamples, evaluateGates, failed, gainFor, LOOP_HEADROOM } from './tracks.gates';
 import {
   ALLOWED_LICENSES,
   CREDITS_FILE,
@@ -27,7 +27,8 @@ import {
 const manifest = readManifest();
 const processed = manifest.tracks.filter((e) => e.analysis);
 const PHASES = ['morning', 'afternoon', 'evening', 'night'] as const;
-const OLD_AGE_BUDGET = 20 * 1000 * 1000;
+// docs/spec/22-quality.md: 20 MB until the seasonal set (eight pieces, 10 MB at 128 kbps) came in.
+const OLD_AGE_BUDGET = 28 * 1000 * 1000;
 const SOUND_BUDGET = 5 * 1000 * 1000;
 const UNTUNED_CUES = CUE_IDS.filter((id) => !TUNED_CUES.has(id));
 
@@ -73,7 +74,7 @@ describe('recorded music manifest', () => {
     }
   });
 
-  it('keeps the Old Age files under 20 MB', () => {
+  it('keeps the Old Age files under 28 MB', () => {
     const bytes = processed
       .filter((e) => e.era === 'old' && !isSoundKind(e.kind))
       .reduce((a, e) => a + e.analysis!.bytes, 0);
@@ -203,6 +204,16 @@ describe('gates', () => {
     target: -17,
     clipped: 0,
   } as const;
+
+  it('counts flat tops as clipping and a lone codec overshoot as none', () => {
+    // Stereo, interleaved: a strike's single sample over the rail in the right channel, then a flat
+    // top three samples long in the left.
+    const x = new Float32Array([0.5, 0.1, 0.6, -1.003, 0.7, -0.7, 1, 0.2, 1, 0.1, 0.9995, 0, 0.4, 0]);
+    expect(clippedSamples(x, 2)).toBe(3);
+    expect(clippedSamples(new Float32Array([0.2, -1.0028, -0.7, 0.1]), 1)).toBe(0);
+    // A run that reaches the file's end counts.
+    expect(clippedSamples(new Float32Array([0.2, 1, 1]), 1)).toBe(2);
+  });
 
   it('passes a good take and says why a bad one fails', () => {
     expect(failed(evaluateGates(base))).toEqual([]);

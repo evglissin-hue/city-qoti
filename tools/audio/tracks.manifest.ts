@@ -42,7 +42,7 @@ export const ALLOWED_LICENSES: readonly string[] = [
 ];
 
 /** The tool's version, written into each entry's analysis (bump when the measurements change). */
-export const TOOL_VERSION = 'audio:tracks 3';
+export const TOOL_VERSION = 'audio:tracks 4';
 
 export interface ManifestSource {
   service: string;

@@ -130,6 +130,10 @@ const SHOT_WINDOW = 0.01;
 const SHOT_LEAD_DB = 40;
 /** It ends where it has fallen this far under its peak. */
 const SHOT_TAIL_DB = 60;
+/** Windows at or under this level (dBFS) are digital silence: padding an encoder or an editor added. */
+const SHOT_SILENT_DB = -110;
+/** The fall is read from the loudest of this many windows ending at the tail (30 ms). */
+const SHOT_FALL_WINDOWS = 3;
 
 export interface ShotTrims {
   lead: number;
@@ -141,7 +145,9 @@ export interface ShotTrims {
 /**
  * A shot's lead trim (to its first onset, 10 ms of room before it) and tail trim (where it has
  * fallen 60 dB under its peak, 50 ms of room after), and how far it has fallen by the tail: a shot
- * the file cuts off while it is still loud has not fallen.
+ * the file cuts off while it is still loud has not fallen. When the tail runs to the file's end the
+ * fall is read where the sound itself ends, before any digital silence padded after it, so a shot
+ * cut off and then padded with zeros does not pass for one that faded away.
  */
 export function shotTrims(x: Float32Array, sr: number): ShotTrims {
   const win = SHOT_WINDOW;
@@ -153,10 +159,14 @@ export function shotTrims(x: Float32Array, sr: number): ShotTrims {
   if (first < 0) first = 0;
   let last = first;
   for (let i = 0; i < db.length; i++) if (db[i]! > peak - SHOT_TAIL_DB) last = i;
+  let end = db.length - 1;
+  while (end > last && db[end]! <= SHOT_SILENT_DB) end--;
   const lead = Math.max(0, first * win - win);
   const tail = Math.min(seconds, (last + 1) * win + 0.05);
-  const at = Math.min(db.length - 1, Math.max(0, Math.ceil(tail / win) - 1));
-  return { lead, tail, fall: peak - db[at]! };
+  const at = Math.min(end, Math.max(0, Math.ceil(tail / win) - 1));
+  let level = -Infinity;
+  for (let i = Math.max(0, at - SHOT_FALL_WINDOWS + 1); i <= at; i++) level = Math.max(level, db[i]!);
+  return { lead, tail, fall: peak - level };
 }
 
 export interface SoundAnalysis {
@@ -166,20 +176,39 @@ export interface SoundAnalysis {
   /** A bed: the stretch that repeats. */
   loopStart?: number;
   loopEnd?: number;
-  /** The longest quiet stretch inside a bed, seconds. */
+  /** The longest quiet stretch inside a bed, seconds, before any gain (the tool judges it after: bedSilence). */
   silence: number;
   /** A shot's fall at its tail trim, dB. */
   fall: number;
   /** The median frequency, Hz. */
   median: number;
-  /** A bed's integrated loudness, a shot's momentary maximum, LUFS (the level that is matched). */
+  /** The level that is matched, LUFS: integrated, or the momentary maximum (see measureOf). */
   level: number;
+}
+
+/** How a sound's level is measured to match the synth's. */
+export type SoundMeasure = 'integrated' | 'momentary';
+
+/**
+ * A shot and a sparse bed (strikes and calls with pauses between) are matched by their loudest
+ * 400 ms, since their pauses would set an integrated level: a smith who rests longer than the synth's
+ * would get louder strikes. A steady bed is matched integrated.
+ */
+export function measureOf(kind: 'bed' | 'shot', id: string): SoundMeasure {
+  return kind === 'shot' || SPARSE_BEDS.has(id) ? 'momentary' : 'integrated';
 }
 
 const ms = (v: number): number => Math.round(v * 1000) / 1000;
 
 /** Everything measured on a bed or a shot, from its mono samples at SOUND_RATE. */
-export function analyzeSound(x: Float32Array, sr: number, kind: 'bed' | 'shot'): SoundAnalysis {
+export function analyzeSound(
+  x: Float32Array,
+  sr: number,
+  kind: 'bed' | 'shot',
+  measure: SoundMeasure = kind === 'shot' ? 'momentary' : 'integrated',
+): SoundAnalysis {
+  const level = (): number =>
+    Math.round((measure === 'momentary' ? momentaryMax(x, sr) : integratedLufs(x, sr)) * 100) / 100;
   const seconds = x.length / sr;
   if (kind === 'shot') {
     const t = shotTrims(x, sr);
@@ -190,7 +219,7 @@ export function analyzeSound(x: Float32Array, sr: number, kind: 'bed' | 'shot'):
       silence: 0,
       fall: Math.round(t.fall * 10) / 10,
       median: Math.round(medianFrequency(x, sr)),
-      level: Math.round(momentaryMax(x, sr) * 100) / 100,
+      level: level(),
     };
   }
   const db = windowDb(x, sr);
@@ -204,8 +233,21 @@ export function analyzeSound(x: Float32Array, sr: number, kind: 'bed' | 'shot'):
     silence: longestSilence(db, tr.lead, tr.tail),
     fall: 0,
     median: Math.round(medianFrequency(x, sr)),
-    level: Math.round(integratedLufs(x, sr) * 100) / 100,
+    level: level(),
   };
+}
+
+/**
+ * A bed's longest quiet stretch as it plays: its windows under -50 dBFS after its gain, between its
+ * trims. A quiet take brought up to the synth's loudness is judged by what is heard, not by the file.
+ */
+export function bedSilence(x: Float32Array, sr: number, gain: number, lead: number, tail: number): number {
+  const g = 20 * Math.log10(gain);
+  return longestSilence(
+    windowDb(x, sr).map((v) => v + g),
+    lead,
+    tail,
+  );
 }
 
 /** The shape the gates read, with the music-only fields at their neutral values (as a loop's are). */
@@ -238,13 +280,14 @@ export function soundPcm(a: SoundAnalysis): PcmAnalysis {
 
 /** What a recording's loudness is matched to: the synth sound it stands in for, measured the same way. */
 export interface SynthReference {
-  /** Integrated LUFS for a bed, momentary maximum for a shot. */
+  /** LUFS, by measureOf: integrated for a steady bed, the momentary maximum for a shot or a sparse bed. */
   level: number;
 }
 
 export function synthReference(kind: 'bed' | 'shot', id: string): SynthReference {
   const x = kind === 'bed' ? renderAmbience(id as AmbienceId) : renderCue(id as SoundCueId);
-  const level = kind === 'bed' ? integratedLufs(x, SOUND_RATE) : momentaryMax(x, SOUND_RATE);
+  const level =
+    measureOf(kind, id) === 'momentary' ? momentaryMax(x, SOUND_RATE) : integratedLufs(x, SOUND_RATE);
   return { level: Math.round(level * 100) / 100 };
 }
 

@@ -8,8 +8,10 @@ import {
   SOUND_RATE,
   SPARSE_BEDS,
   analyzeSound,
+  bedSilence,
   integratedLufs,
   matchGain,
+  measureOf,
   momentaryMax,
   shotTrims,
   soundPcm,
@@ -93,6 +95,24 @@ describe('a shot', () => {
     expect(t.fall).toBeLessThan(10);
   });
 
+  it('has not fallen when it is cut off at -33 dB and the file is padded after it', () => {
+    // A bell still ringing 33 dB under its strike when the take ends, then 40 ms of zeros, or a
+    // 15 ms fade and 10 ms of zeros as an AAC encoder leaves it: the fall is read where the ring
+    // stops, not in the padding.
+    const ring = shot(0.1, 2, 2 / Math.log(Math.pow(10, 33 / 20)));
+    const padded = new Float32Array(ring.length + Math.round(0.04 * SR));
+    padded.set(ring);
+    const fade = Math.round(0.015 * SR);
+    const encoded = new Float32Array(ring.length + fade + Math.round(0.01 * SR));
+    encoded.set(ring);
+    for (let i = 0; i < fade; i++) encoded[ring.length + i] = ring[ring.length - fade + i]! * (1 - i / fade);
+    for (const x of [ring, padded, encoded]) {
+      const t = shotTrims(x, SR);
+      expect(t.fall).toBeGreaterThan(25);
+      expect(t.fall).toBeLessThan(40);
+    }
+  });
+
   it('is analyzed with its trims, fall, median frequency and momentary level', () => {
     const a = analyzeSound(shot(0.3, 3, 0.2), SR, 'shot');
     expect(a.tail - a.lead).toBeGreaterThan(1.2);
@@ -103,6 +123,32 @@ describe('a shot', () => {
 });
 
 describe('a bed', () => {
+  it('is matched by its loudest 400 ms when sparse (strikes and calls with pauses), else integrated', () => {
+    expect(measureOf('bed', 'anvil')).toBe('momentary');
+    expect(measureOf('bed', 'owl')).toBe('momentary');
+    expect(measureOf('bed', 'rain')).toBe('integrated');
+    expect(measureOf('shot', 'bell')).toBe('momentary');
+    // A strike every 4 s over the forge's quiet crackle: the loudest 400 ms is well over the
+    // integrated level (pure silence between would be gated out of the integrated level).
+    const strikes = noise(12, -30, 5);
+    const burst = noise(0.2, -12);
+    for (let s = 0; s < 12; s += 4) strikes.set(burst, s * SR);
+    const momentary = analyzeSound(strikes, SR, 'bed', 'momentary').level;
+    const integrated = analyzeSound(strikes, SR, 'bed').level;
+    expect(momentary).toBeCloseTo(Math.round(momentaryMax(strikes, SR) * 100) / 100, 2);
+    expect(integrated).toBeCloseTo(Math.round(integratedLufs(strikes, SR) * 100) / 100, 2);
+    expect(momentary - integrated).toBeGreaterThan(3);
+  });
+
+  it('is judged for quiet stretches as it plays, after its gain', () => {
+    // A soft rustle at -56 dBFS reads as silence in the file, and as a bed once brought up 20 dB.
+    const x = noise(10, -56);
+    const a = analyzeSound(x, SR, 'bed');
+    expect(bedSilence(x, SR, 1, 0, 10)).toBeGreaterThan(5);
+    expect(bedSilence(x, SR, 10, 0, 10)).toBe(0);
+    expect(a.silence).toBeGreaterThan(5);
+  });
+
   it('gets loop points half a second inside its trims and its longest quiet stretch', () => {
     const x = noise(30, -35);
     // A 3 s hole in the middle.
@@ -201,6 +247,20 @@ describe('the gates for a sound', () => {
     expect(
       failed(evaluateGates({ ...gappy, pcm: { ...gappy.pcm, silence: 7 }, sound: { ...ok, sparse: true } })),
     ).toContain('silence');
+  });
+
+  it('lets a bed whose peaks cap its gain sit up to 2 LU under its target, and no other', () => {
+    // Rain: its drops cap the gain at 0 dBTP, 1.5 LU short of the synth's loudness.
+    const base = bedInput(ok);
+    const capped = { ...base, lufs: base.lufs - 1.5, truePeak: -0.001 };
+    expect(failed(evaluateGates(capped))).not.toContain('loudness');
+    expect(failed(evaluateGates({ ...capped, lufs: base.lufs - 2.5 }))).toContain('loudness');
+    // Not capped (its peak is well under the ceiling): the 1 LU rule holds.
+    expect(failed(evaluateGates({ ...capped, truePeak: -3 }))).toContain('loudness');
+    // Capped but over its target: no allowance that way.
+    expect(failed(evaluateGates({ ...capped, lufs: base.lufs + 1.5 }))).toContain('loudness');
+    // A shot gets no allowance.
+    expect(failed(evaluateGates({ ...capped, kind: 'shot' }))).toContain('loudness');
   });
 
   it("judges a shot's peak with the engine's own gain and wants it 0.3 to 8 s and falling away", () => {
