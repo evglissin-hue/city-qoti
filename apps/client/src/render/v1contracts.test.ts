@@ -80,6 +80,8 @@ describe('static and moving layers (V1.0)', () => {
       'ghosts',
       'notes',
       'overlays',
+      // P5E: dogs trotting with their families.
+      'pets',
       'presence',
       // C5E part 2: a raid's telegraph signs (tracks, and crows that peck and wheel).
       'telegraph',
