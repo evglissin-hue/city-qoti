@@ -409,12 +409,14 @@ describe('a loop voice after a stall', () => {
     return { v, ctx, clock, due };
   }
 
-  it('starts a stretch that is due already at now, at the matching place in the loop', () => {
+  it('starts a stretch that is due already just past now, at the matching place in the loop', () => {
     const { v, ctx, clock, due } = stalled(0.2);
     expect(() => v.pump(clock.now)).not.toThrow();
     const s = ctx.sources.at(-1)!;
-    expect(s.startAt).toBeCloseTo(clock.now, 9);
-    expect(s.offset).toBeCloseTo(1 + 0.2, 9);
+    // Just past the clock (which moves on while the stretch is scheduled), never at or behind it.
+    expect(s.startAt).toBeGreaterThan(clock.now);
+    expect(s.startAt).toBeLessThanOrEqual(clock.now + 0.1);
+    expect(s.offset).toBeCloseTo(1 + (s.startAt - due), 9);
     // And it carries on: the next stretch follows its seam, never behind the clock.
     expect(v.played.at(-1)!.start + v.played.at(-1)!.duration - SEAM).toBeGreaterThan(due);
     for (const x of ctx.sources.slice(1)) expect(x.startAt).toBeGreaterThanOrEqual(clock.now - 1e-9);
@@ -433,9 +435,10 @@ describe('a loop voice after a stall', () => {
   });
 
   it('scales the place in the loop by the playback rate', () => {
-    const { v, ctx, clock } = stalled(0.2, 0.5);
+    const { v, ctx, clock, due } = stalled(0.2, 0.5);
     v.pump(clock.now);
-    expect(ctx.sources.at(-1)!.offset).toBeCloseTo(1 + 0.2 * 0.5, 9);
+    const s = ctx.sources.at(-1)!;
+    expect(s.offset).toBeCloseTo(1 + (s.startAt - due) * 0.5, 9);
   });
 
   it('schedules nothing, and ends, for a loop no longer than its seam allows', () => {

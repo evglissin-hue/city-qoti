@@ -241,11 +241,12 @@ export class MusicPlayer {
   } | null = null;
   /** The festival band's first set, written and loading before its hour. */
   private ahead: MusicPlayer['waiting'] = null;
-  /** M1: the festival was on at the last update (its start ends any quiet gap, once). */
-  private festivalOn = false;
   /** Tracks whose decoded audio a playing or fading piece holds, to release when it is done. */
   private held: Track[] = [];
-  /** Whether the last update was in the festival's hours (its set stays loaded between sets). */
+  /**
+   * M1: the festival was on at the last update. Its start ends any quiet gap (once), and its set
+   * stays loaded between sets.
+   */
   private festivalLive = false;
   /** The valley's seed, for the crowd's claps. */
   private seed: number;
@@ -320,6 +321,7 @@ export class MusicPlayer {
   update(hour: number, season: number, ctx?: MusicContext): void {
     const now = this.ctx.currentTime;
     const want = styleFor(hour, season, ctx).id;
+    const wasLive = this.festivalLive;
     this.festivalLive = want === 'festival';
     // P4G: the festival's band. When it begins, whatever else is playing bows out at once (a short
     // real fade, with its notes scheduled to the end of it) and any quiet gap is cancelled, so the
@@ -331,14 +333,12 @@ export class MusicPlayer {
         this.playing = null;
         this.director.mode = 'quiet';
         this.director.until = now;
-      } else if (!this.playing && !this.festivalOn) {
+      } else if (!this.playing && !wasLive) {
         // M1: a quiet gap the evening left open ends too, so the band never waits it out.
         this.director.mode = 'quiet';
         this.director.until = Math.min(this.director.until, now);
       }
-      this.festivalOn = true;
     } else {
-      this.festivalOn = false;
       if (this.playing?.style === 'festival' && this.playing.endAt === undefined)
         this.startEnding(this.playing, now);
     }

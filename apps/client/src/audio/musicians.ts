@@ -353,6 +353,8 @@ export interface LoopContext {
 
 /** How far ahead (seconds) the next stretch is scheduled. */
 const AHEAD = 3;
+/** A stretch due now starts this far past it (seconds), so the audio clock cannot pass its curves. */
+const START_AHEAD = 0.05;
 
 /**
  * A musician's sound: a loop played by two alternating sources through its own gain, indoor
@@ -400,19 +402,20 @@ export class LoopVoice {
     // A loop too short for a fade in and out (or a rate that is not a speed) would never get ahead.
     const span = ((this.track.loopEnd ?? this.track.seconds) - (this.track.loopStart ?? 0)) / this.rate;
     if (!(span >= 2 * SEAM) || !Number.isFinite(span)) return;
-    if (!this.next) this.next = { at: now + 0.05, into: startInto(this.track, this.rand), first: true };
+    const from = now + START_AHEAD;
+    if (!this.next) this.next = { at: from, into: startInto(this.track, this.rand), first: true };
     while (this.scheduledTo < now + AHEAD) {
       const n = this.next;
       const [seg] = loopSegments(this.track, n.into, n.at, 1, SEAM, this.rate);
       if (!n.first) seg!.fadeIn = SEAM;
       const ends = seg!.start + seg!.duration - SEAM;
       // After a stall (a tab in the background, a long frame) a stretch may be due already, or over:
-      // one that is over (or too near its end for a fade in) is skipped, one under way starts now,
-      // at the matching place in it.
-      if (ends - now >= SEAM) {
-        const late = now - seg!.start;
+      // one that is over (or too near its end for a fade in) is skipped, one under way starts just
+      // past now, at the matching place in it.
+      if (ends - from >= SEAM) {
+        const late = from - seg!.start;
         if (late > 0) {
-          seg!.start = now;
+          seg!.start = from;
           seg!.offset += late * this.rate;
           seg!.duration -= late;
         }
