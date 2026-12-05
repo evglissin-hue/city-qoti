@@ -632,7 +632,16 @@ export function installDebugHook(getSession: () => Session | null): void {
     doings: () => {
       const d = doingsState();
       return {
-        doors: [...d.doors.values()].map((p) => [p.id, p.doing, +p.x.toFixed(2), +p.z.toFixed(2)]),
+        doors: [...d.doors.values()].map((p) => [
+          p.id,
+          p.doing,
+          +p.x.toFixed(2),
+          +p.z.toFixed(2),
+          p.home.x,
+          p.home.z,
+          p.home.fx,
+          p.home.fz,
+        ]),
         games: [...d.games.values()].map((g) => [g.id, g.game, g.index, g.n]),
         outings: d.outings,
       };
