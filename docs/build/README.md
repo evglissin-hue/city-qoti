@@ -112,7 +112,7 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | V5A The Steam kit on buildings | I4 wave one (V5) | parallel | `cycle-v5a-steam-buildings.md` | I4.0 | brief drafted (R3X) |
 | V5B The era's light, smoke, pieces and moment | I4 wave one (V5) | parallel | `cycle-v5b-steam-light.md` | I4.0 | brief drafted (R3X) |
 | I4X I4 wave one integration and tuning | I4 wave one | integration | `cycle-i4x-integration.md` | I4A to I4H, V5A, V5B | brief drafted (R3X) |
-| M1 The Old Age soundtrack | between P4 and I4 | serial (master and a wave) | `cycle-m1-old-age-music.md` | P4 | in progress: signed off 2026-12-04; the 24 tracks (with the seasons' own pieces) and the 24 recorded sounds generated, checked and shipped on the branch (2026-12-05); the loop's checks and the owner's in-game listen next |
+| M1 The Old Age soundtrack | between P4 and I4 | serial (master and a wave) | `cycle-m1-old-age-music.md` | P4 | in progress: signed off 2026-12-04; the 24 tracks (with the seasons' own pieces) and the 24 recorded sounds generated, checked and shipped on the branch (2026-12-05); the loop's checks run (the dead-end hunt, the player's chair, one review round), with the festival band's late start from P4G fixed (2026-12-05); the owner's in-game listen next |
 
 Status values: waiting (dependencies not merged), ready, in progress (add the session link), PR open (add the PR link), merged.
 
