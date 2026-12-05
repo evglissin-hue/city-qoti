@@ -1,9 +1,10 @@
 // M1, the dead-end hunt: whole days of the real Old Age library through the music player, at 1x, 2x
-// and 3x (the night hurried three times, as the sim runs it), in every season, for a hamlet and a
-// village, on an ordinary day and a festival day, with the files loading at once and with none
-// loading at all. A piece leaves the stage only by playing to its end or by fading out, so two pieces
-// never play at full level together; music keeps playing through the day; and on a festival day the
-// band's ending starts within one phrase of 22:00, at every speed.
+// and 3x (the night hurried and the dusk lingering, as the sim runs them), in every season, for a
+// hamlet and a village, on an ordinary day and a festival day, with the files loading at once and
+// with none loading at all. A piece leaves the stage only by playing to its end or by fading out, so
+// two pieces never play at full level together; music keeps playing through the day; and on a
+// festival day the band's ending starts within one phrase of 22:00, at every speed.
+import { content } from '@qoti/content';
 import { FESTIVAL, MAX_SPEED, NIGHT_HOURS, NIGHT_HURRY, TICKS_PER_HOUR, TICKS_PER_SECOND } from '@qoti/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SoundBank } from './bank';
@@ -70,6 +71,12 @@ const STEP = 0.1;
 const HOUR_SECONDS = TICKS_PER_HOUR / TICKS_PER_SECOND;
 /** The engine's festivalSoon window opens two hours before the festival (engine.ts). */
 const SOON = FESTIVAL.from - 2;
+/** The game's pace at an hour: the night hurried, the dusk lingering (the sim's speed.ts). */
+function pace(h: number): number {
+  if (h >= NIGHT_HOURS[0] || h < NIGHT_HOURS[1]) return NIGHT_HURRY;
+  const p = content.places;
+  return h >= p.eveningHour && h < p.homeHour ? p.lingerPercent / 100 : 1;
+}
 
 interface Day {
   orphans: string[];
@@ -115,9 +122,8 @@ function runDay(o: { speed: number; season: number; rank: number; festival: bool
   let steps = 0;
   while (hour < 30) {
     const h = hour % 24;
-    const night = h >= NIGHT_HOURS[0] || h < NIGHT_HOURS[1];
     now += STEP;
-    hour += (STEP / HOUR_SECONDS) * o.speed * (night ? NIGHT_HURRY : 1);
+    hour += (STEP / HOUR_SECONDS) * o.speed * pace(h);
     const c: MusicContext = {
       rank: o.rank,
       weather: 'clear',
