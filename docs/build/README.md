@@ -100,21 +100,21 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P4E Trees, a moonshot | P4 | parallel | `cycle-p4e-trees.md` | P4 | merged into `main` by P4 ([evglissin-hue/city-qoti#80](https://github.com/evglissin-hue/city-qoti/pull/80)) (from `cycle/p4e-trees`, three rounds; shots `p4e-*`) |
 | P4F Villagers | P4 | parallel | `cycle-p4f-villagers.md` | P4 | merged into `main` by P4 ([evglissin-hue/city-qoti#80](https://github.com/evglissin-hue/city-qoti/pull/80)) (from `cycle/p4f-villagers`; shots `p4f-*`) |
 | P4G The festival, sound and show | P4 | parallel | `cycle-p4g-festival.md` | P4 | merged into `main` by P4 ([evglissin-hue/city-qoti#80](https://github.com/evglissin-hue/city-qoti/pull/80)) (from `cycle/p4g-festival`; shots `p4g-*`) |
-| P5 Richness | P4 to I4 | serial (master and a wave of eight sessions) | `cycle-p5-richness.md` | P4 | in progress on `claude/quirky-ramanujan-j4u3ow` (contracts P5.0: staged poses with extra figures, one wind) |
-| P5A The interface, second pass | P5 | parallel (Opus) | `cycle-p5a-interface.md` | P5.0 | in progress (`cycle/p5a-interface`) |
-| P5B Trees, second round | P5 | parallel (Fable) | `cycle-p5b-trees.md` | P5.0 | in progress (`cycle/p5b-trees`) |
-| P5C Volume on flat ground | P5 | parallel (Fable) | `cycle-p5c-ground.md` | P5.0 | in progress (`cycle/p5c-ground`) |
-| P5D Sky and light, and the one wind | P5 | parallel (Opus) | `cycle-p5d-sky.md` | P5.0 | in progress (`cycle/p5d-sky`) |
-| P5E A living village | P5 | parallel (Opus) | `cycle-p5e-village-life.md` | P5.0 | in progress (`cycle/p5e-village-life`) |
-| P5F Homes that look lived in | P5 | parallel (Opus) | `cycle-p5f-homes.md` | P5.0 | in progress (`cycle/p5f-homes`) |
-| P5G Moments you can see | P5 | parallel (Opus) | `cycle-p5g-moments.md` | P5.0 | in progress (`cycle/p5g-moments`) |
-| P5H Decor, more of it and earned | P5 | parallel (Opus) | `cycle-p5h-decor.md` | P5.0 | in progress (`cycle/p5h-decor`) |
-| P6 Quality, third round | P5 to I4 | serial (master and a wave of seven sessions) | `cycle-p6-quality.md` | P5 | in progress on `claude/quirky-ramanujan-j4u3ow` |
-| P6A Calmer world icons | P6 | parallel (Opus) | `cycle-p6a-icons.md` | P5 | in progress (`cycle/p6a-icons`) |
-| P6B The land around the village | P6 | parallel (Fable) | `cycle-p6b-countryside.md` | P5 | in progress (`cycle/p6b-countryside`) |
-| P6C A closer camera | P6 | parallel (Opus) | `cycle-p6c-camera.md` | P5 | in progress (`cycle/p6c-camera`) |
-| P6D Water, second look | P6 | parallel (Fable) | `cycle-p6d-water.md` | P5 | in progress (`cycle/p6d-water`) |
-| P6E Wildlife | P6 | parallel (Opus) | `cycle-p6e-wildlife.md` | P5 | in progress (`cycle/p6e-wildlife`) |
+| P5 Richness | P4 to I4 | serial (master and a wave of eight sessions) | `cycle-p5-richness.md` | P4 | integrated on `claude/quirky-ramanujan-j4u3ow` with P6 (all eight tracks merged, the trees' performance round in; As built in the brief); one pull request into `main` with P6, on the owner's word |
+| P5A The interface, second pass | P5 | parallel (Opus) | `cycle-p5a-interface.md` | P5.0 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`) |
+| P5B Trees, second round | P5 | parallel (Fable) | `cycle-p5b-trees.md` | P5.0 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`) |
+| P5C Volume on flat ground | P5 | parallel (Fable) | `cycle-p5c-ground.md` | P5.0 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`) |
+| P5D Sky and light, and the one wind | P5 | parallel (Opus) | `cycle-p5d-sky.md` | P5.0 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`) |
+| P5E A living village | P5 | parallel (Opus) | `cycle-p5e-village-life.md` | P5.0 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`) |
+| P5F Homes that look lived in | P5 | parallel (Opus) | `cycle-p5f-homes.md` | P5.0 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`) |
+| P5G Moments you can see | P5 | parallel (Opus) | `cycle-p5g-moments.md` | P5.0 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`) |
+| P5H Decor, more of it and earned | P5 | parallel (Opus) | `cycle-p5h-decor.md` | P5.0 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`) |
+| P6 Quality, third round | P5 to I4 | serial (master and a wave of seven sessions) | `cycle-p6-quality.md` | P5 | in progress on `claude/quirky-ramanujan-j4u3ow` (P6A to P6E merged; P6F and P6G building; `main`'s M1 soundtrack merged in) |
+| P6A Calmer world icons | P6 | parallel (Opus) | `cycle-p6a-icons.md` | P5 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`) |
+| P6B The land around the village | P6 | parallel (Fable) | `cycle-p6b-countryside.md` | P5 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`), round three in progress |
+| P6C A closer camera | P6 | parallel (Opus) | `cycle-p6c-camera.md` | P5 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`) |
+| P6D Water, second look | P6 | parallel (Fable) | `cycle-p6d-water.md` | P5 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`) |
+| P6E Wildlife | P6 | parallel (Opus) | `cycle-p6e-wildlife.md` | P5 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`) |
 | P6F Near detail | P6 | parallel (Fable) | `cycle-p6f-near-detail.md` | P5 | in progress (`cycle/p6f-near-detail`) |
 | P6G Figures up close | P6 | parallel (Fable) | `cycle-p6g-figures.md` | P5 | in progress (`cycle/p6g-figures`) |
 | I4.0 Town contracts | I4 wave one | serial | `cycle-i4-0-contracts.md` | R3X | brief drafted (R3X); wave notes `i4-wave-notes.md` (the split into two waves waits on the owner) |
