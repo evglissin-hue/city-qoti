@@ -1,10 +1,10 @@
 // P6G shots (a script, not a spec): the figures up close on the grown fixture. The sim runs from the
 // fixture's 23:00 to the morning (speed 3, the camera parked on empty ground), then pauses; each
-// spot is shot at 12, 8 and 5 tiles (photo mode's free camera, at the pitch P6C's zoom curve gives),
+// spot is shot at 12, 8 and 5 tiles with the play camera (P6C's zoom curve),
 // first with the near level off (before), then on.
 //   QOTI_CLIENT_PORT=5267 QOTI_RELAY_PORT=8877 npm run dev
 //   QOTI_CLIENT_PORT=5267 node apps/client/e2e/p6g-shots.mjs [spot ...]   (street, door, sheep, cows, cart, dog)
-// Env: QOTI_YAW and QOTI_PITCH (a view chosen by hand, radians and degrees), QOTI_HOURS (the light, "11,18.6"), QOTI_DISTS ("12,8,5"), QOTI_LEVELS ("before,after"),
+// Env: QOTI_YAW (a view chosen by hand, radians), QOTI_AT_XZ (a place chosen by hand, "x,z"), QOTI_HOURS (the light, "11,18.6"), QOTI_DISTS ("12,8,5"), QOTI_LEVELS ("before,after"),
 // QOTI_AT (the sim hour to run to, 13), QOTI_OUT, QOTI_QUALITY (medium).
 // 1366 x 768 JPEG (quality 82) into docs/build/screenshots/p6g-<before|after>-<spot>-<dist>-<hour>.jpg.
 import { chromium } from '@playwright/test';
@@ -17,7 +17,6 @@ const dists = (process.env.QOTI_DISTS ?? '12,8,5').split(',').map(Number);
 const levels = (process.env.QOTI_LEVELS ?? 'before,after').split(',');
 const at = Number(process.env.QOTI_AT ?? 13);
 const quality = process.env.QOTI_QUALITY ?? 'medium';
-const PITCH = { 12: 31, 8: 21.5, 5: 18 };
 
 // QOTI_CDP: attach to a browser a session script left open (the sim already at its hour and paused), the
 // page whose URL carries `tag=<QOTI_TAG>`; otherwise launch one and run the sim to the hour here.
@@ -92,6 +91,7 @@ const spots = await page.evaluate(() => {
   for (const k of Object.keys(beasts)) s[k] = beasts[k];
   return s;
 });
+if (process.env.QOTI_AT_XZ) spots.place = [...process.env.QOTI_AT_XZ.split(',').map(Number), 0];
 console.log(JSON.stringify(spots));
 for (const [name, spot] of Object.entries(spots)) {
   if (only.length && !only.includes(name)) continue;
@@ -160,24 +160,14 @@ for (const [name, spot] of Object.entries(spots)) {
   for (const hour of hours)
     for (const dist of dists) {
       const cur = await page.evaluate(() => window.__qoti.renderer().rig.look.yaw);
-      // Photo mode's free camera at the pitch P6C's zoom curve gives the default tilt at this distance.
+      // The play camera (P6C's zoom curve brings it down toward the street), turned to the spot's view.
       await page.evaluate(
-        ([x, z, d, yaw, h, pitch]) => {
-          const r = window.__qoti.renderer();
-          r.photo.setPhoto(true);
+        ([x, z, d, yaw, h]) => {
+          window.__qoti.renderer().photo.setPhoto(false);
           window.__qoti.setHour(h);
-          r.rig.focus(x, z, d, pitch);
-          r.rig.rotateBy(yaw, 0);
-          r.rig.snap();
+          window.__qoti.look(x - 0.5, z - 0.5, d, yaw, 0);
         },
-        [
-          spot[0],
-          spot[1],
-          dist,
-          spot[2] - cur,
-          hour,
-          Number(process.env.QOTI_PITCH ?? PITCH[dist] ?? 25) * (Math.PI / 180),
-        ],
+        [spot[0], spot[1], dist, spot[2] - cur, hour],
       );
       await page.waitForTimeout(4000);
       for (const level of levels) {
