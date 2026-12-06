@@ -4,19 +4,23 @@
 // audio. Sound reads the Mirror and never touches the sim.
 import type { Mirror, MirrorChange } from '../state/mirror';
 import type { AudioApi, SoundCueId } from './api';
-import { crowdReach, mixAmbience, type EmitterLevel } from './ambience';
+import { MAX_VOICES, crowdReach, mixAmbience, type EmitterLevel } from './ambience';
 import { SoundBank } from './bank';
 import { CUE_GAP, CueLimiter } from './cues/limiter';
 import { cueForCommand, cueScene, cuesFor, type CueScene } from './cues/index';
 import { RANKS, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
 import { setFestivalBeat } from '../render/festivalDance';
 import { festivalSite } from '../render/festivalSite';
-import type { MusicContext } from './director';
+import { festivalFlags, type MusicContext } from './director';
 import { buildAmbienceHighpass, buildMasterChain, buildMusicEq, buildReverb } from './mixbus';
+import { LoopLoader, LoopVoice, MusicianDirector, candidates, gainAt, loopTracks } from './musicians';
 import { MusicPlayer } from './music';
+import { RecordedLoader } from './recorded';
 import { Sampler } from './sampler';
 import { sampleScene } from './scene';
-import { TUNED_CUES, type CueMode } from './synth/cues';
+import { BedPlayer, FIREWORK_GAIN, SoundLoader, shotGain, soundFor, isUntuned } from './sounds';
+import { CUE_IDS, TUNED_CUES, type CueMode } from './synth/cues';
+import { eraOf, type Era, type Track } from './tracks';
 import { busGain, valleySeed, type AudioSettings } from './settings';
 import { outdoorImpulse, type AmbienceId } from './synth/ambience';
 
@@ -37,15 +41,6 @@ export type Bus = 'music' | 'ambience' | 'effects';
 
 /** Music sits under letters, the rank-up and raids at this fraction. */
 const DUCK = 0.3;
-/**
- * How loud each firework sound plays (a gain on its rendered cue, before distance): a whistle, a dull
- * thump and a crackle, none of them louder than the band they play over.
- */
-const FIREWORK_GAIN: Partial<Record<SoundCueId, number>> = {
-  'firework-crackle': 0.16,
-  'firework-launch': 0.12,
-  'firework-thump': 0.3,
-};
 /** Seconds between ambience mixes. */
 const AMBIENCE_EVERY = 0.5;
 /** Time constant of an ambience voice's fade, seconds (about a second to settle). */
@@ -125,6 +120,12 @@ export class AudioEngine implements AudioApi {
   private readonly master: GainNode;
   private readonly buses: Record<Bus, GainNode>;
   private readonly duckGain: GainNode;
+  /**
+   * M1: recorded music's own path. It follows the music slider and mute and ducks with the music, but
+   * skips the music EQ and the room reverb (a produced track carries its own room).
+   */
+  private readonly recordedBus: GainNode;
+  private readonly recordedDuck: GainNode;
   /** The festival crowd's claps (in the band's score) go here: the site's distance sets their level. */
   private readonly crowdBus: GainNode;
   /** The cue mode last asked for, so a new mode's chimes are rendered ahead of use. */
@@ -135,6 +136,15 @@ export class AudioEngine implements AudioApi {
   private readonly limiter = new CueLimiter();
   private readonly ambience = new Map<AmbienceId, AmbienceVoice>();
   private levels: EmitterLevel[] = [];
+  /** M1: the town's musicians (musicians.ts), played in the soundtrack's quiet gaps. */
+  private readonly loops: LoopLoader;
+  private readonly musicians = new MusicianDirector();
+  private readonly loopVoices = new Map<string, LoopVoice>();
+  private readonly loopTracks = loopTracks();
+  /** M1: the recorded sounds (sounds.ts): shots for the untuned cues, beds for the ambience loops. */
+  private readonly sounds: SoundLoader;
+  private readonly beds: BedPlayer;
+  private era: Era = 'old';
   private settings: AudioSettings;
   private source: AudioSource | null = null;
   private scene: CueScene | null = null;
@@ -166,6 +176,9 @@ export class AudioEngine implements AudioApi {
     const eq = buildMusicEq(ctx);
     this.buses.music.connect(eq.input);
     eq.output.connect(this.duckGain).connect(this.master);
+    this.recordedBus = ctx.createGain();
+    this.recordedDuck = ctx.createGain();
+    this.recordedBus.connect(this.recordedDuck).connect(this.master);
     const ambienceOut = buildAmbienceHighpass(ctx);
     this.buses.ambience.connect(ambienceOut).connect(this.master);
     this.buses.effects.connect(this.master);
@@ -195,10 +208,39 @@ export class AudioEngine implements AudioApi {
       valleySeed('', ''),
       new Sampler(ctx),
       this.crowdBus,
+      new RecordedLoader(ctx),
+      this.recordedBus,
     );
+    this.loops = new LoopLoader(ctx);
+    this.sounds = new SoundLoader(ctx);
+    this.beds = new BedPlayer(ctx, this.sounds, this.buses.ambience, Math.floor(Math.random() * 1e9));
     this.apply(settings, true);
     // Cues are short; render them all up front so the first click already has its sound.
     for (const id of Object.keys(CUE_GAP) as SoundCueId[]) this.bank.want({ kind: 'cue', id });
+    this.wantShots();
+  }
+
+  /** Asks for every recorded shot of the era (cheap: about 3 MB in all, kept for the session). */
+  private wantShots(): void {
+    for (const id of CUE_IDS) {
+      const t = isUntuned(id) ? soundFor(id, this.era, 'shot') : undefined;
+      if (t) this.sounds.want(t);
+    }
+  }
+
+  /** A cue's recording, once decoded: its buffer and the track that says where it plays from and to. */
+  private shot(id: SoundCueId): { buffer: AudioBuffer; track: Track } | undefined {
+    const track = isUntuned(id) ? soundFor(id, this.era, 'shot') : undefined;
+    if (!track) return undefined;
+    this.sounds.want(track);
+    const buffer = this.sounds.get(track);
+    return buffer ? { buffer, track } : undefined;
+  }
+
+  /** Starts a cue's source: the recording from its lead to its tail, or the rendered cue whole. */
+  private startCue(src: AudioBufferSourceNode, rec: { track: Track } | undefined, when = 0): void {
+    if (rec) src.start(when, rec.track.lead, Math.max(0.05, rec.track.tail - rec.track.lead));
+    else src.start(when);
   }
 
   /** Starts listening to a valley: music, ambience and cues. */
@@ -224,7 +266,10 @@ export class AudioEngine implements AudioApi {
     this.timer = null;
     for (const fn of this.cleanup.splice(0)) fn();
     this.music.stop();
+    this.beds.stop();
     for (const id of [...this.ambience.keys()]) this.dropVoice(id);
+    for (const v of this.loopVoices.values()) v.stop();
+    this.loopVoices.clear();
     this.bank.dispose();
     this.source = null;
   }
@@ -233,7 +278,10 @@ export class AudioEngine implements AudioApi {
 
   cue(id: SoundCueId): void {
     if (this.ctx.state !== 'running') return;
-    const buffer = this.cueBuffer(id);
+    // A recording stands in for the synth once it is decoded (at the synth's loudness, so the gains
+    // below are the same), and the synth plays until then.
+    const rec = this.shot(id);
+    const buffer = rec?.buffer ?? this.cueBuffer(id);
     // Not rendered yet (only in the first second or so): skip it rather than wait.
     if (!buffer || !this.limiter.allow(id, this.ctx.currentTime)) return;
     const src = this.ctx.createBufferSource();
@@ -241,9 +289,9 @@ export class AudioEngine implements AudioApi {
     // Musical cues are written in C major and play in the music's key and mode, so a chime never clashes.
     if (TUNED_CUES.has(id)) src.playbackRate.value = Math.pow(2, keyShift(this.music.key) / 12);
     const g = this.ctx.createGain();
-    g.gain.value = id === 'bell' || id === 'raid-horn' || id === 'thunder' ? 0.8 : 0.4;
+    g.gain.value = shotGain(id);
     src.connect(g).connect(this.buses.effects);
-    src.start();
+    this.startCue(src, rec);
     if (id === 'rank-up' || id === 'raid-horn') this.duckFor(id === 'rank-up' ? 3 : 2.5);
   }
 
@@ -259,7 +307,8 @@ export class AudioEngine implements AudioApi {
 
   cueAt(id: SoundCueId, x: number, z: number, delay = 0): void {
     if (this.ctx.state !== 'running') return;
-    const buffer = this.bank.get(this.bank.want({ kind: 'cue', id }));
+    const rec = this.shot(id);
+    const buffer = rec?.buffer ?? this.bank.get(this.bank.want({ kind: 'cue', id }));
     const look = this.source?.look() ?? null;
     const f =
       look ?? (this.focus ? { x: this.focus.x, z: this.focus.z, yaw: 0, distance: this.focus.zoom } : null);
@@ -282,7 +331,7 @@ export class AudioEngine implements AudioApi {
       Math.min(0.8, (dx * Math.cos(f.yaw) - dz * Math.sin(f.yaw)) / Math.max(8, d)),
     );
     src.connect(g).connect(pan).connect(this.buses.effects);
-    src.start(this.ctx.currentTime + Math.max(0, delay));
+    this.startCue(src, rec, this.ctx.currentTime + Math.max(0, delay));
   }
 
   setFocus(x: number, z: number, zoom: number): void {
@@ -293,6 +342,8 @@ export class AudioEngine implements AudioApi {
     const now = this.ctx.currentTime;
     this.duckGain.gain.cancelScheduledValues(now);
     this.duckGain.gain.setTargetAtTime(on ? DUCK : 1, now, on ? 0.15 : 0.6);
+    this.recordedDuck.gain.cancelScheduledValues(now);
+    this.recordedDuck.gain.setTargetAtTime(on ? DUCK : 1, now, on ? 0.15 : 0.6);
   }
 
   /** The player's own command: place and remove sounds right away, before the turn lands. */
@@ -311,6 +362,9 @@ export class AudioEngine implements AudioApi {
       if (instant) g.value = busGain(s, bus);
       else g.setTargetAtTime(busGain(s, bus), now, 0.05);
     }
+    const music = busGain(s, 'music');
+    if (instant) this.recordedBus.gain.value = music;
+    else this.recordedBus.gain.setTargetAtTime(music, now, 0.05);
   }
 
   /** The target gain of each bus (what the sliders set). */
@@ -323,8 +377,21 @@ export class AudioEngine implements AudioApi {
   }
 
   /** What is playing, for the debug hook. */
-  playing(): { music: string; ambience: EmitterLevel[] } {
-    return { music: this.music.style, ambience: this.levels };
+  playing(): {
+    music: string;
+    track: string | null;
+    recorded: boolean;
+    ambience: (EmitterLevel & { recorded: boolean })[];
+    shots: string[];
+  } {
+    return {
+      music: this.music.style,
+      track: this.music.trackId,
+      recorded: this.music.recorded,
+      // M1: each level says whether a recording plays it; `shots` lists the recorded cues ready.
+      ambience: this.levels.map((lv) => ({ ...lv, recorded: this.beds.plays(lv.id) })),
+      shots: this.sounds.readyShots,
+    };
   }
 
   // --- Internals --------------------------------------------------------------------------------
@@ -357,11 +424,15 @@ export class AudioEngine implements AudioApi {
     const ctx: MusicContext = {
       rank: Math.max(0, RANKS.indexOf(town?.rank ?? 'hamlet')),
       weather: m.weather.value?.today ?? 'clear',
-      festival: fest?.live ?? false,
-      // The band's first set is written from 16:00 on the festival's day.
-      festivalSoon: !!fest && !fest.live && fest.day === today && hour >= 16 && hour < 18,
+      // The band's first set is written from 16:00 on the festival's day and kept until it begins.
+      ...festivalFlags(fest, today, hour),
       valleySeed: this.seed,
     };
+    const era = eraOf(ctx.rank);
+    if (era !== this.era) {
+      this.era = era;
+      this.wantShots();
+    }
     this.music.update(hour, clock.season, ctx);
     this.followMusic();
     // Raids keep the music low while they last.
@@ -374,7 +445,7 @@ export class AudioEngine implements AudioApi {
     if (now - this.lastMix >= AMBIENCE_EVERY) {
       this.lastMix = now;
       // A night belongs to the day it began on, so after midnight it is still yesterday's.
-      this.mix(hour, clock.season, hour < 12 ? clock.day - 1 : clock.day);
+      this.mix(hour, clock.season, hour < 12 ? clock.day - 1 : clock.day, ctx.rank);
     }
     this.track(t0);
   }
@@ -403,7 +474,7 @@ export class AudioEngine implements AudioApi {
     }
   }
 
-  private mix(hour: number, season: number, night: number): void {
+  private mix(hour: number, season: number, night: number, rank: number): void {
     const m = this.source!.mirror;
     const look = this.source!.look();
     const f =
@@ -420,8 +491,34 @@ export class AudioEngine implements AudioApi {
       this.ctx.currentTime,
       0.3,
     );
-    const scene = sampleScene(m.layers, m.buildings.values(), f.x, f.z, f.distance);
+    const scene = sampleScene(
+      m.layers,
+      m.buildings.values(),
+      f.x,
+      f.z,
+      f.distance,
+      undefined,
+      m.patterns.values(),
+    );
+    const now = this.ctx.currentTime;
+    // M1: the town's musicians, only while the soundtrack rests and never under the festival's band.
+    const heardFrom = candidates(
+      scene,
+      { hour, season, festival: fest?.live ?? false, zoom: f.distance, yaw: f.yaw, rank },
+      this.loopTracks,
+      (t) => !this.loops.failed(t),
+    );
+    for (const c of heardFrom) this.loops.want(c.track);
+    const players = this.musicians.step(
+      now,
+      this.music.quietUntil(),
+      heardFrom,
+      fest?.live ?? false,
+      (t) => this.loops.get(t) !== undefined,
+    );
+    this.playMusicians(players.voices, now);
     this.levels = mixAmbience(scene, {
+      tavernMusic: players.tavernMusic,
       hour,
       season,
       weather: weather?.today ?? 'clear',
@@ -432,10 +529,15 @@ export class AudioEngine implements AudioApi {
       zoom: f.distance,
       yaw: f.yaw,
       night,
-    });
-    const now = this.ctx.currentTime;
+    }).slice(0, Math.max(0, MAX_VOICES - this.loopVoices.size));
     const heard = new Set<AmbienceId>();
+    const present = new Set<string>();
     for (const lv of this.levels) {
+      present.add(lv.id);
+      // M1: a bed with a recording plays it; the synth loop plays when it has none, its file failed,
+      // or BED_WAIT passed. A synth voice a recording takes over from is not heard, so it fades out.
+      const way = this.beds.step(lv, this.era, now, now + AMBIENCE_EVERY);
+      if (way !== 'synth') continue;
       heard.add(lv.id);
       const v = this.ambience.get(lv.id) ?? this.startVoice(lv.id);
       if (!v) continue;
@@ -444,6 +546,7 @@ export class AudioEngine implements AudioApi {
       v.pan.pan.setTargetAtTime(lv.pan, now, AMBIENCE_FADE);
       v.src.playbackRate.setTargetAtTime(lv.rate ?? 1, now, 2);
     }
+    this.beds.settle(present, now);
     for (const [id, v] of this.ambience) {
       if (heard.has(id)) continue;
       if (v.quietSince < 0) {
@@ -456,6 +559,31 @@ export class AudioEngine implements AudioApi {
       if (this.nextThunder > 0) this.cue('thunder');
       this.nextThunder = now + 25 + Math.random() * 45;
     }
+  }
+
+  /** Sets each musician's voice to where its fade will be by the next mix; voices that are done go. */
+  private playMusicians(voices: ReturnType<MusicianDirector['step']>['voices'], now: number): void {
+    const keep = new Set<string>();
+    for (const v of voices) {
+      keep.add(v.track.id);
+      let lv = this.loopVoices.get(v.track.id);
+      if (!lv) {
+        const buffer = this.loops.get(v.track);
+        if (!buffer) continue;
+        lv = new LoopVoice(this.ctx, v.track, buffer, this.buses.ambience, this.seed + this.loopVoices.size);
+        this.loopVoices.set(v.track.id, lv);
+      }
+      lv.pump(now);
+      // A fade that ends inside this step ends on time: the ramp stops at the gap's end.
+      const at = v.until > now && v.until < now + AMBIENCE_EVERY ? v.until : now + AMBIENCE_EVERY;
+      lv.set(gainAt(v, at), v.pan, now, at);
+    }
+    for (const [id, lv] of this.loopVoices) {
+      if (keep.has(id)) continue;
+      lv.stop();
+      this.loopVoices.delete(id);
+    }
+    this.loops.trim(keep);
   }
 
   /** Starts a looping voice, silent, once its loop is rendered (it is asked for until then). */

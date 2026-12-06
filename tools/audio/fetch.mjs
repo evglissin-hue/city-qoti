@@ -61,6 +61,8 @@ writeFileSync(
     "The ambience and effects are synthesized in the browser as the game plays (`apps/client/src/audio/synth`), so they have no recordings to credit. The music's piano, double bass, strings, flute, clarinet, harp and marimba are samples from the VS Chamber Orchestra: Community Edition (CC0), credited in `samples/CREDITS.md`; its other instruments are synthesized.",
     ...(lines.length ? ['', 'Recordings (CC0 or public domain):', '', ...lines] : []),
     '',
+    'The recorded music (the soundtrack by era and the town musicians) is music the owner generated with ElevenLabs on his own account, under its music terms; each track is listed with its provenance in `music/CREDITS.md`, generated from `tools/audio/tracks.json` by `npm run audio:tracks`.',
+    '',
   ].join('\n'),
 );
 console.log(`${manifest.files.length} recordings, credits written`);

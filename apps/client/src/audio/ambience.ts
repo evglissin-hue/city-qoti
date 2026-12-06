@@ -2,6 +2,7 @@
 // side. Pure, so emitter choice and loudness are tested without sound; the engine samples the
 // Mirror every half second and fades each voice toward these levels over about a second.
 import type { WeatherKind } from '@qoti/sim';
+import type { LoopPlace } from './tracks';
 import type { AmbienceId } from './synth/ambience';
 
 /** At most this many ambience voices play at once. */
@@ -33,6 +34,11 @@ export interface AmbienceScene {
   market: Presence;
   /** Homes with folk in, for the hearth's crackle on cold evenings. */
   homes: Presence;
+  /**
+   * M1: the places where the town's musicians play (musicians.ts): building counts (or pattern sites)
+   * around the focus. Omitted: none.
+   */
+  places?: Record<LoopPlace, Presence>;
   /** Tiles from the focus to the edge of the sampled square. */
   radius: number;
 }
@@ -55,6 +61,11 @@ export interface AmbienceConditions {
   festivalDistance?: number;
   /** P4G: the festival band is playing (the crowd sits a few dB under it). */
   bandPlaying?: boolean;
+  /**
+   * M1: how loudly the tavern's musicians play, 0 to 1 (musicians.ts). The tavern's share of the
+   * market murmur eases down by this much, so the room does not double up.
+   */
+  tavernMusic?: number;
 }
 
 export interface EmitterLevel {
@@ -70,7 +81,27 @@ export function emptyPresence(): Presence {
   return { amount: 0, dx: 0, dz: 0 };
 }
 
-const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
+export function emptyPlaces(): Record<LoopPlace, Presence> {
+  return {
+    cottage: emptyPresence(),
+    fields: emptyPresence(),
+    green: emptyPresence(),
+    market: emptyPresence(),
+    tavern: emptyPresence(),
+    windmill: emptyPresence(),
+  };
+}
+
+/**
+ * The part of the market murmur that comes from taverns, 0 to 1 (a tavern weighs two stalls in the
+ * scene's market presence).
+ */
+export function tavernShare(scene: AmbienceScene): number {
+  const taverns = scene.places?.tavern.amount ?? 0;
+  return scene.market.amount > 0 ? clamp((2 * taverns) / scene.market.amount, 0, 1) : 0;
+}
+
+export const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
 /** Smooth 0 to 1 window over hours [from, to), with a `ramp`-hour fade at each end; wraps past 24. */
 export function hourWindow(hour: number, from: number, to: number, ramp = 1): number {
@@ -171,7 +202,9 @@ export function mixAmbience(scene: AmbienceScene, c: AmbienceConditions): Emitte
       CROWD_AT_SITE * crowdReach(c.festivalDistance ?? 0) * (c.bandPlaying ? CROWD_DUCK : 1),
       null,
     );
-  push('murmur', level(scene.market, 0.2) * hourWindow(c.hour, 8, 20, 1) * 0.6, scene.market);
+  // M1: while the tavern's musicians play, its share of the murmur gives way to them.
+  const hush = 1 - tavernShare(scene) * clamp(c.tavernMusic ?? 0, 0, 1);
+  push('murmur', level(scene.market, 0.2) * hourWindow(c.hour, 8, 20, 1) * 0.6 * hush, scene.market);
   push('hammer', level(scene.hammer, 0.5) * work * 0.5, scene.hammer);
   // A fire in the grate, close up, on winter days and every cold evening.
   const cold = c.season === 3 ? 1 : c.season === 2 ? hourWindow(c.hour, 18, 6, 1) * 0.7 : 0;
