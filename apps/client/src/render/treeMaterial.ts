@@ -198,6 +198,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
           'varying float vQGust;',
           'varying float vQHigh;',
           // Set per fragment in color_fragment, read by the patched direct light below.
+          '#define QOTI_CROWN_SKY 0.84',
           'float qWrap = 0.0;',
           'float qEdge = 0.0;',
           'vec3 qGlow = vec3(0.0);',
@@ -208,7 +209,8 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
       )
       // A card takes the sun's shadow at its center, all of it alike, so the shadow filter's per-pixel
       // turn would stipple a card on a shadow's edge: a card turns the filter by its own id instead
-      // and sits in an even half shade.
+      // and sits in an even half shade. (Reading it once per corner in the vertex shader was tried in
+      // the performance round: no saving, the vertex taps cost what the fragment taps had.)
       .replace(
         '#include <shadowmap_pars_fragment>',
         ShaderChunk.shadowmap_pars_fragment.replace(
@@ -219,17 +221,25 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
       // Wrap light and translucency in the physical direct light (the sun, with its shadow).
       .replace(
         '#include <lights_lambert_pars_fragment>',
-        ShaderChunk.lights_lambert_pars_fragment.replace(
-          'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );\n\tvec3 irradiance = dotNL * directLight.color;',
-          [
-            'float dotNLraw = dot( geometryNormal, directLight.direction );',
-            'float dotNL = saturate( ( dotNLraw + qWrap ) / ( 1.0 + qWrap ) );',
-            'vec3 irradiance = dotNL * directLight.color;',
-            // Sun behind the leaves: the cards' edges glow.
-            'float qBack = pow( saturate( dot( geometryViewDir, - directLight.direction ) ), 4.0 );',
-            'reflectedLight.directDiffuse += qBack * qEdge * qGlow * directLight.color * 0.5;',
-          ].join('\n\t'),
-        ),
+        ShaderChunk.lights_lambert_pars_fragment
+          .replace(
+            'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );\n\tvec3 irradiance = dotNL * directLight.color;',
+            [
+              'float dotNLraw = dot( geometryNormal, directLight.direction );',
+              'float dotNL = saturate( ( dotNLraw + qWrap ) / ( 1.0 + qWrap ) );',
+              'vec3 irradiance = dotNL * directLight.color;',
+              // Sun behind the leaves: the cards' edges glow.
+              'float qBack = pow( saturate( dot( geometryViewDir, - directLight.direction ) ), 4.0 );',
+              'reflectedLight.directDiffuse += qBack * qEdge * qGlow * directLight.color * 0.5;',
+            ].join('\n\t'),
+          )
+          // The standard material gave a little of the sky's light to its (faint) specular; Lambert
+          // hands it all to the leaves, which lifted every shade side and flattened golden hour. The
+          // crown keeps the old share, so the shade under the lit tops holds its depth.
+          .replace(
+            'reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
+            'reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor ) * QOTI_CROWN_SKY;',
+          ),
       )
       .replace(
         '#include <color_fragment>',
@@ -251,7 +261,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
           '    c *= 1.0 + qLift;',
           '  }',
           '  if (vQLeaf > 0.5) {',
-          '    qWrap = 0.32;',
+          '    qWrap = 0.26;',
           '    qEdge = mix(0.25, smoothstep(0.25, 0.9, qR), qCardOn);',
           '    c *= vec3(1.0 + 0.1 * (vQSeed - 0.5), 1.0, 1.0 - 0.16 * (vQSeed - 0.5)) * (1.0 + 0.1 * vQGust);',
           // A crown's skirt sits in its own and its neighbors' shade: deeper and cooler low down, so
