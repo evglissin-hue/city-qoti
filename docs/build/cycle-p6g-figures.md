@@ -54,3 +54,12 @@ Not yours: the camera and its curve, the other levels' distances, haze and depth
 - [ ] At street level the villagers, farm animals and the dog look finely made and full of character, in the storybook family; coming in from 12 to 5 tiles no figure pops.
 - [ ] Medium at street level within 300 draws and 3 M triangles together with P6C's and P6F's near work (the figures aim for at most 30 more draws and 0.3 M more triangles there); the moving layers' cost at rest stays small; Low unchanged at the opening camera; the still frame holds.
 - [ ] Typecheck, lint, unit tests pass; the poses, doings, moments and wear look right at the near level; shots and numbers in the report.
+
+## As built
+
+- **Residents**: `ResidentDetail` gains `near` (additive). `RigBuilder.fine` makes every lathe, ellipsoid and tube twice as fine on a smooth curve through the coarse points (`refine`), so the near figure is the full one's silhouette, regions and rig; `grow` details (a vertex attribute read by the near material, `Q_RESIDENT_NEAR`) slide out of the figure with nearness and a `lid` rig group blinks. Clothes, hats and props take the near make too. About 4,300 triangles a figure.
+- **Animals, dogs and wildlife**: rebuilt as smooth skins (`RigBuilder.loft`) at two makes from the same forms, `far` at about the old weight at every distance and `near` inside the near distance. The far make changed too, so that nothing pops at the switch.
+- **The level choice**: `figureNear` per preset (Low 0, Medium 10, High 14, Ultra 16), `Renderer.setFigureNear` to every layer with a `setNear`.
+- **Cut for taste**: cheek swells, a fox's cheek ruff, whiskers. **Not built**: hens (no pen places them), ducks and songbirds, the wolf, fur sheen and cloth weave.
+- Gallery: `?scene=residents&level=near` (`&bare=1`, `&job=`, `&grow=0`) and `?scene=animals&level=near|far`. Scripts: `e2e/p6g-shots.mjs`, `p6g-perf.mjs`, `p6g-gallery-shot.mjs`. Tests: `packages/art/src/figuresNear.test.ts`, `apps/client/src/render/figureNear.test.ts`.
+- Reports and numbers: `docs/build/p6g-report.md`.

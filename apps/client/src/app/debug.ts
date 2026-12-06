@@ -71,6 +71,7 @@ export interface GoldenScript {
 }
 
 import { DEBUG } from './debugFlag';
+import { QUALITY_PRESETS } from '../render/quality';
 import { wildlifePlanned, wildlifeShown, wildlifeSkip, wildlifeSpots } from '../render/layers/wildlife';
 export { DEBUG };
 
@@ -737,6 +738,35 @@ export function installDebugHook(getSession: () => Session | null): void {
           play = [c[1] / c[0], c[2] / c[0]];
         }
       return { home, homeYaw, bench, play, children: pn };
+    },
+    /** P6G: the three-tile cell with the most folk out of doors, in world tiles (e2e/p6g-shots.mjs). */
+    p6gFolk: () => {
+      const m = s()?.mirror;
+      if (!m) return null;
+      const cells = new Map<number, [number, number, number]>();
+      const L = m.agents.latest;
+      for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
+        const key = Math.floor(L[o + 1]! / 3) * 1024 + Math.floor(L[o + 2]! / 3);
+        const c = cells.get(key) ?? [0, 0, 0];
+        cells.set(key, [c[0] + 1, c[1] + L[o + 1]!, c[2] + L[o + 2]!]);
+      }
+      let best: [number, number, number] | null = null;
+      for (const c of cells.values()) if (!best || c[0] > best[0]) best = c;
+      return best ? [best[1] / best[0], best[2] / best[0], best[0]] : null;
+    },
+    /** P6G: where the animals are for the shots: [x, z, yaw] by kind, from the layers' own lists. */
+    p6gSpots: () => {
+      const r = s()?.renderer as unknown as { layer(id: string): { spots?: () => Record<string, number[]> } };
+      const out: Record<string, number[]> = {};
+      for (const id of ['animals', 'pets', 'carts']) Object.assign(out, r?.layer(id).spots?.() ?? {});
+      return out;
+    },
+    /** P6G: the figures' near level on (the preset's distance) or off, for before and after shots. */
+    p6gNear: (on: boolean) => {
+      const r = s()?.renderer;
+      if (!r) return;
+      const quality = (r as unknown as { quality: keyof typeof QUALITY_PRESETS }).quality;
+      r.setFigureNear(on ? QUALITY_PRESETS[quality].figureNear : 0);
     },
     /**
      * V1.0: the perf run (see app/perf.ts): each preset in turn, a scripted camera path then a rest,

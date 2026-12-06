@@ -11,6 +11,7 @@ import type { Mirror } from '../../state/mirror';
 import { hash2 } from '../coords';
 import { homeDoors, hourOfTick, standable, type HomeDoor } from '../doingPoses';
 import { FramePool } from '../pool';
+import { animalNear } from './animals';
 import { groundY } from '../surface';
 import type { AgentsLayer } from './agents';
 import { blobChannel, type BlobChannel } from './blobs';
@@ -94,6 +95,10 @@ export interface PetsLayer extends RenderLayer {
   setAgents(agents: AgentsLayer | null): void;
   /** Dogs kept and dogs out with someone (debug and tests). */
   readonly counts: { dogs: number; out: number };
+  /** P6G: dogs within this many tiles are drawn in the near make; 0 turns it off. */
+  setNear(distance: number): void;
+  /** P6G: where a dog is right now, [x, z, yaw] (debug shots). */
+  spots(): Record<string, number[]>;
 }
 
 export function petsLayer(): PetsLayer {
@@ -105,6 +110,7 @@ export function petsLayer(): PetsLayer {
   let revision = -1;
   let clock = 0;
   const counts = { dogs: 0, out: 0 };
+  let near = 0;
   const pools = new Map<
     number,
     { body: FramePool; head: FramePool; leg: FramePool; tail: FramePool; art: DogArt }
@@ -118,10 +124,11 @@ export function petsLayer(): PetsLayer {
   const one = new Vector3(1, 1, 1);
   const camPos = new Vector3();
 
-  function poolsFor(variant: number) {
-    let pl = pools.get(variant);
+  function poolsFor(variant: number, close = false) {
+    const key = variant + (close ? 1000 : 0);
+    let pl = pools.get(key);
     if (!pl && ctx) {
-      const art = dogArt(variant);
+      const art = dogArt(variant, close ? 'near' : 'far');
       pl = {
         art,
         body: new FramePool(ctx.scene, art.body.clone(), ctx.material),
@@ -129,7 +136,7 @@ export function petsLayer(): PetsLayer {
         leg: new FramePool(ctx.scene, art.leg.clone(), ctx.material),
         tail: new FramePool(ctx.scene, art.tail.clone(), ctx.material),
       };
-      pools.set(variant, pl);
+      pools.set(key, pl);
     }
     return pl ?? null;
   }
@@ -250,8 +257,9 @@ export function petsLayer(): PetsLayer {
         d.z = tz;
         d.heading = face ?? d.heading;
       }
-      const art = poolsFor(d.variant)?.art;
-      const pl = poolsFor(d.variant);
+      // P6G: the near make inside its distance.
+      const pl = poolsFor(d.variant, animalNear(d.x - camPos.x, d.z - camPos.z, camPos.y, near));
+      const art = pl?.art;
       if (!pl || !art) continue;
       // Trot toward the spot (faster when far behind), then settle into the pose.
       let moved = 0;
@@ -338,6 +346,16 @@ export function petsLayer(): PetsLayer {
     id: 'pets',
     motion: 'moving',
     counts,
+    setNear(distance) {
+      near = distance;
+      ctx?.invalidate();
+    },
+    spots() {
+      const out: Record<string, number[]> = {};
+      const d = dogs.find((k) => k.placed);
+      if (d) out.dog = [d.x, d.z, 0.5];
+      return out;
+    },
     init(c) {
       ctx = c;
       blobs = blobChannel(c, 'pets');

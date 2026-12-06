@@ -39,6 +39,7 @@ import {
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
 } from '@qoti/sim';
+import type { Vector2 } from 'three';
 import {
   CanvasTexture,
   Color,
@@ -160,9 +161,23 @@ function ease(u: number): number {
   return u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
 }
 
+/**
+ * The level of detail a resident is drawn at, from its squared distance to the camera (tiles): the
+ * full figure inside `detail` (the preset's `residentDetail`), simple shapes out to 2.5 times that,
+ * dots beyond; and (P6G) the near level inside `near` (the preset's `figureNear`; 0 turns it off,
+ * and it never reaches past the full level).
+ */
+export function residentLevel(d2: number, near: number, detail: number): ResidentDetail {
+  const fullD2 = detail * detail;
+  if (d2 < Math.min(near, detail) ** 2) return 'near';
+  return d2 < fullD2 ? 'full' : d2 < fullD2 * 6.25 ? 'simple' : 'dot';
+}
+
 export interface AgentsLayer extends RenderLayer {
   /** Full detail distance in tiles (quality preset); simple shapes out to 2.5x, dots beyond. */
   setDetail(distance: number): void;
+  /** P6G: residents within this many tiles get the near level (a finer make, small details); 0 turns it off. */
+  setNear(distance: number): void;
   setBubbles(on: boolean): void;
   /** The resident nearest a ray, if any is close to it. */
   pick(origin: Vector3, dir: Vector3): number | null;
@@ -171,7 +186,7 @@ export interface AgentsLayer extends RenderLayer {
   /** Where a resident is drawn right now (world units), or null when not outdoors. */
   positionOf(id: number): Vector3 | null;
   /** Residents drawn last frame per level of detail (debug overlay and tests). */
-  readonly drawn: { full: number; simple: number; dot: number };
+  readonly drawn: { full: number; simple: number; dot: number; near: number };
 }
 
 interface Look {
@@ -194,6 +209,9 @@ interface Look {
   /** Pools resolved once, so the per-frame loop builds no keys. */
   full: Pool;
   simple: Pool;
+  /** P6G: the near level's pools, made when first drawn that close. */
+  near: Pool | null;
+  nearExtras: (Pool | undefined)[];
   extraPools: Pool[];
   /** P4F: the pieces far folk wear, as [index into extras, pool]. */
   simpleExtras: [number, Pool][];
@@ -414,6 +432,12 @@ export function agentsLayer(): AgentsLayer {
   let raining = false;
   const material = createResidentMaterial();
   const time = material.userData.time as { value: number };
+  // P6G: the near level's material (small details grow in with nearness, lids blink); pieces with
+  // no such detail keep the plain one.
+  const nearMaterial = createResidentMaterial(undefined, undefined, true);
+  const nearTime = nearMaterial.userData.time as { value: number };
+  const nearRange = nearMaterial.userData.near as { value: Vector2 };
+  let near = 0;
   const pools = new Map<string, Pool>();
   let dots: Pool | null = null;
   const bundles = new Map<number, Pool>();
@@ -500,7 +524,7 @@ export function agentsLayer(): AgentsLayer {
   let lastLatest: Float32Array | null = null;
   let serial = 0;
   let clock = 0;
-  const drawn = { full: 0, simple: 0, dot: 0 };
+  const drawn = { full: 0, simple: 0, dot: 0, near: 0 };
   /** Visible residents last frame for picking: id, x, y, z, scale. */
   let visible = new Float32Array(5 * 256);
   let visibleCount = 0;
@@ -524,7 +548,8 @@ export function agentsLayer(): AgentsLayer {
   function pool(key: string, make: () => BufferGeometry): Pool {
     let pl = pools.get(key);
     if (!pl && ctx) {
-      pl = new Pool(ctx.scene, make(), material);
+      const g = make();
+      pl = new Pool(ctx.scene, g, g.hasAttribute('grow') ? nearMaterial : material);
       pools.set(key, pl);
     }
     return pl!;
@@ -614,6 +639,8 @@ export function agentsLayer(): AgentsLayer {
       sling: SLING_COLORS[Math.floor(hash2(id, 13, 5) * SLING_COLORS.length)]!,
       full: pool(`${look.species}:full`, () => residentGeometry(look.species, 'full')),
       simple: pool(`${look.species}:simple`, () => residentGeometry(look.species, 'simple')),
+      near: null,
+      nearExtras: [],
       extraPools: [],
       simpleExtras: [],
       work: look.work,
@@ -716,8 +743,10 @@ export function agentsLayer(): AgentsLayer {
     tipCount++;
   }
 
-  function propPool(kind: PropKind): Pool {
-    return pool(`prop:${kind}`, () => propGeometry(kind));
+  function propPool(kind: PropKind, close = false): Pool {
+    return close
+      ? pool(`prop:near:${kind}`, () => propGeometry(kind, true))
+      : pool(`prop:${kind}`, () => propGeometry(kind));
   }
 
   /**
@@ -732,6 +761,7 @@ export function agentsLayer(): AgentsLayer {
     seed: number,
     held: number,
     ky: number,
+    close = false,
   ): void {
     if (kind === 'rope') {
       e.set(phase, 0, 0);
@@ -740,8 +770,8 @@ export function agentsLayer(): AgentsLayer {
       propPool('rope').push(local, WHITE, WHITE, WHITE, 0, 0, 0);
       return;
     }
-    propPool(kind).push(fm, WHITE, WHITE, WHITE, motion, phase, seed, held);
-    if (kind === 'laundry') propPool('basket').push(fm, WHITE, WHITE, WHITE, 0, 0, seed);
+    propPool(kind, close).push(fm, WHITE, WHITE, WHITE, motion, phase, seed, held);
+    if (kind === 'laundry') propPool('basket', close).push(fm, WHITE, WHITE, WHITE, 0, 0, seed);
     else if (kind === 'pipe') pushBreath(fm, seed + 0.5, ky);
   }
 
@@ -923,6 +953,7 @@ export function agentsLayer(): AgentsLayer {
     const camera = ctx.camera as PerspectiveCamera;
     clock += dt;
     time.value = clock;
+    nearTime.value = clock;
     const today = Math.floor((mirror.tick.value + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
     if (mirror.hamletRevision.value !== lookRevision || today !== babyDay) {
       lookRevision = mirror.hamletRevision.value;
@@ -952,7 +983,7 @@ export function agentsLayer(): AgentsLayer {
     breathCount = 0;
     tipCount = 0;
     visibleCount = 0;
-    drawn.full = drawn.simple = drawn.dot = 0;
+    drawn.full = drawn.simple = drawn.dot = drawn.near = 0;
     bubbles?.begin(clock);
 
     camera.updateMatrixWorld();
@@ -1221,7 +1252,9 @@ export function agentsLayer(): AgentsLayer {
       if (d2 > dotD2) continue;
       sphere.center.copy(p);
       if (!frustum.intersectsSphere(sphere)) continue;
-      const level: ResidentDetail = d2 < fullD2 ? 'full' : d2 < simpleD2 ? 'simple' : 'dot';
+      const level = residentLevel(d2, near, detail);
+      const isNear = level === 'near';
+      const close = isNear || level === 'full';
 
       // A carrier who stands still keeps both feet down.
       if (shown === AgentAnim.carry && !moving) motionPhase = 0;
@@ -1353,27 +1386,31 @@ export function agentsLayer(): AgentsLayer {
       const prop: PropKind | null =
         staged?.prop ??
         (motion === MOTION.sit && look.benchHabit ? (look.benchHabit === 1 ? 'paper' : 'pipe') : null);
-      (level === 'full' ? look.full : look.simple).push(
-        m,
-        look.cloth,
-        look.fur,
-        look.furLight,
-        motion,
-        motionPhase,
-        seed,
-        held,
-      );
-      if (level === 'full') {
-        drawn.full++;
+      (isNear
+        ? (look.near ??= pool(`${look.species}:near`, () => residentGeometry(look.species, 'near')))
+        : level === 'full'
+          ? look.full
+          : look.simple
+      ).push(m, look.cloth, look.fur, look.furLight, motion, motionPhase, seed, held);
+      if (close) {
+        if (isNear) drawn.near++;
+        else drawn.full++;
         // Clothes take the same motion: hats turn with the head, sleeves and trousers with the limbs.
         // P5G: a scene's head piece comes on in place of their hat, its scarf in place of theirs.
         for (let k = 0; k < look.extras.length; k++) {
           if (staged?.wear && replaced(staged.wear, look.extras[k]!.kind)) continue;
-          look.extraPools[k]!.push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held);
+          const kind = look.extras[k]!.kind;
+          (isNear
+            ? (look.nearExtras[k] ??= pool(`extra:near:${kind}`, () => extraGeometry(kind, 'near')))
+            : look.extraPools[k]!
+          ).push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held);
         }
         if (slingers.has(id))
-          pool('extra:sling', () => extraGeometry('sling')).push(m, look.sling, WHITE, WHITE, 0, 0, 0);
-        if (prop) pushProp(prop, m, motion, motionPhase, seed, held, ky);
+          (isNear
+            ? pool('extra:near:sling', () => extraGeometry('sling', 'near'))
+            : pool('extra:sling', () => extraGeometry('sling'))
+          ).push(m, look.sling, WHITE, WHITE, 0, 0, 0);
+        if (prop) pushProp(prop, m, motion, motionPhase, seed, held, ky, isNear);
       } else {
         drawn.simple++;
         for (const [k, pl] of look.simpleExtras) {
@@ -1385,7 +1422,7 @@ export function agentsLayer(): AgentsLayer {
       if (staged?.wear) {
         const tint = staged.wearTint === undefined ? WHITE : wearColor.setHex(staged.wearTint);
         for (const w of staged.wear) {
-          const key = level === 'full' ? `extra:${w}` : `extra:simple:${w}`;
+          const key = isNear ? `extra:near:${w}` : level === 'full' ? `extra:${w}` : `extra:simple:${w}`;
           pool(key, () => extraGeometry(w, level)).push(
             m,
             tint,
@@ -1399,7 +1436,7 @@ export function agentsLayer(): AgentsLayer {
         }
       }
       if (umbrellaUp)
-        propPool('umbrella').push(m, look.umbrella!, WHITE, WHITE, motion, motionPhase, seed, held);
+        propPool('umbrella', isNear).push(m, look.umbrella!, WHITE, WHITE, motion, motionPhase, seed, held);
       // R3F: the lamplighter carries his pole near and far, so his light reads from the default view.
       if (flags & AgentFlags.lamplighter) pushPole(m, t, rawAnim === AgentAnim.lightLamp, dt, ky);
       if (carry > 0) {
@@ -1407,8 +1444,8 @@ export function agentsLayer(): AgentsLayer {
         local.premultiply(m);
         bundlePool(carry - 1).push(local, zero, WHITE, WHITE, 0, 0, 0);
       }
-      pushShadow(wx, wy, wz, (level === 'full' ? 0.27 : 0.23) * kx);
-      if (level === 'full' && (winter || flags & AgentFlags.cold) && !look.baby) pushBreath(m, seed, ky);
+      pushShadow(wx, wy, wz, (close ? 0.27 : 0.23) * kx);
+      if (close && (winter || flags & AgentFlags.cold) && !look.baby) pushBreath(m, seed, ky);
       pushVisible(id, wx, wy + 0.15 * ky, wz, kx);
       if (bubbles && bubblesOn) {
         const icon =
@@ -1467,7 +1504,10 @@ export function agentsLayer(): AgentsLayer {
     glowing: () => tipCount > 0 && (ctx?.env?.night.value ?? 0) > 0.3,
     init(c) {
       ctx = c;
-      if (c.env) bindResidentMaterial(material, kitUniforms(c.env), kitLamp(c.env));
+      if (c.env) {
+        bindResidentMaterial(material, kitUniforms(c.env), kitLamp(c.env));
+        bindResidentMaterial(nearMaterial, kitUniforms(c.env), kitLamp(c.env));
+      }
       // Canvas textures need the DOM, so they are made here rather than in the factory.
       shadowTex = shadowTexture();
       shadowMaterial.alphaMap = shadowTex;
@@ -1485,6 +1525,12 @@ export function agentsLayer(): AgentsLayer {
     },
     setDetail(distance) {
       detail = distance;
+      ctx?.invalidate();
+    },
+    setNear(distance) {
+      near = distance;
+      // The small details are all there at two thirds of the distance and gone at its edge.
+      nearRange.value.set(distance * 0.65, Math.max(distance, 0.001));
       ctx?.invalidate();
     },
     setBubbles(on) {

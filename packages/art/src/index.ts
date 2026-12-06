@@ -86,6 +86,8 @@ export {
   DOG_VARIANTS,
   dogArt,
   standingAnimal,
+  standingDog,
+  type AnimalLevel,
   wolfGeometry,
   type AnimalArt,
   type DogArt,
