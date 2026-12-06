@@ -28,7 +28,15 @@ import {
   type Object3D,
 } from 'three';
 import { endpaperStill } from './endpaper';
-import { CameraController, FOLLOW_NEAR, FOV, GAZE_LIFT, setFreeCamera } from '../input/camera';
+import {
+  CameraController,
+  FOLLOW_NEAR,
+  FOV,
+  GAZE_LIFT,
+  setFreeCamera,
+  STREET_DETAIL_CUT,
+  streetShare,
+} from '../input/camera';
 import type { Mirror } from '../state/mirror';
 import type { CaptureOptions, EntityPick, Ghost, RenderApi, TilePick } from './api';
 import { bubblesFor, overlayKindFor } from './bubbles';
@@ -673,6 +681,26 @@ export class Renderer implements RenderApi {
     return this.target.copy(pos).addScaledVector(dir, t);
   }
 
+  /** P6C: the preset's detail distances (buildings, and decor and trees), before the street's cut. */
+  private readonly detailBase = { building: 60, decor: 80 };
+  private streetStep = -1;
+
+  /**
+   * P6C: at street level the camera stands inside the village, so the preset's detail distances
+   * (meant for views from above) would put half the town at its full level, a few pixels tall at
+   * the far end of the lane. They shrink with the zoom curve, in quarter steps (each a few swaps).
+   */
+  private applyStreetDetail(force = false): void {
+    // The preset is first applied before the camera exists.
+    const rig = this.rig as CameraController | undefined;
+    const step = Math.round(streetShare(rig ? rig.look.distance : Infinity) * 4) / 4;
+    if (!force && step === this.streetStep) return;
+    this.streetStep = step;
+    const k = 1 - STREET_DETAIL_CUT * step;
+    this.env.buildingDetail = this.detailBase.building * k;
+    this.env.detailDistance = this.detailBase.decor * k;
+  }
+
   /** Keeps the haze tight around what the camera sees (the shadow frustum is shadows.ts's). */
   private fitView(): void {
     const target = this.viewTarget();
@@ -688,6 +716,7 @@ export class Renderer implements RenderApi {
     const fog = this.scene.fog as Fog;
     this.env.focus.copy(target);
     this.lean.setViewDistance(dist);
+    this.applyStreetDetail();
     // C5E: fog days pull the haze in (a weather step drops the still frame); P3C: by world distance.
     Object.assign(fog, hazeFor(dist, this.env.fog.value, this.rig.focusPoint.lift / GAZE_LIFT));
   }
@@ -1259,11 +1288,12 @@ export class Renderer implements RenderApi {
     lamps.uLampWater.value = preset.lampWater ? 1 : 0;
     lamps.uRooms.value = preset.rooms ? 1 : 0;
     this.env.motion = preset.ambientMotion;
-    this.env.detailDistance = preset.decorDistance;
+    this.detailBase.decor = preset.decorDistance;
     this.env.critters = preset.critters;
     this.env.meadowCarpet = preset.meadowCarpet;
     this.env.dressing = preset.dressing;
-    this.env.buildingDetail = buildingDetailNow(q);
+    this.detailBase.building = buildingDetailNow(q);
+    this.applyStreetDetail(true);
     this.env.viewRevision++;
     if (shadows && this.sun.shadow.mapSize.x !== preset.shadowMap) {
       this.sun.shadow.mapSize.set(preset.shadowMap, preset.shadowMap);

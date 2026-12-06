@@ -4,15 +4,16 @@ import { waitLive } from './helpers';
 // P6C: the closer camera. The wheel, rolled in over a street of the grown village, brings the view
 // down to street level (4.5 tiles, the gaze lifted toward the horizon); the camera never goes below
 // the ground or a roof on the way in or round a full turn; the frame stays inside the budget; at
-// rest the still frame holds; and the wheel rolled out goes back to the familiar view.
+// rest the camera settles (the still frame is Medium's; p6c-shots.mjs reads it there); and the
+// wheel rolled out goes back to the familiar view.
 
 const QUERY = '?debug&clean&quality=low&noguide&fixture=grown';
 
 /** The debug hooks this spec reads, beyond the typed ones. */
 interface Hooks {
-  p5eSpots(): { home: [number, number] } | null;
+  p5eSpots(): { home: [number, number]; homeYaw: number } | null;
   look(x: number, z: number, distance: number, turn?: number, tilt?: number): void;
-  renderer(): { rig: { rotateBy(yaw: number, pitch: number): void } };
+  renderer(): { rig: { rotateBy(yaw: number, pitch: number): void; look: { yaw: number } } };
   stats(): { drawCalls: number; triangles: number; mode: string } | null;
 }
 
@@ -29,9 +30,13 @@ test('the wheel comes down to street level and back out, never inside a roof', a
   await waitLive(page);
   const spot = await page.evaluate(() => (window.__qoti as unknown as Hooks).p5eSpots());
   expect(spot).not.toBeNull();
+  // Before a home door, facing it across the open ground in front (the shots' street camera).
   await page.evaluate(
-    ([x, z]) => (window.__qoti as unknown as Hooks).look(x - 0.5, z - 0.5, 40, 0, 0),
-    spot!.home,
+    ([x, z, yaw]) => {
+      const q = window.__qoti as unknown as Hooks;
+      q.look(x - 0.5, z - 0.5, 40, yaw - q.renderer().rig.look.yaw, 0);
+    },
+    [spot!.home[0], spot!.home[1], spot!.homeYaw] as const,
   );
   const pose = () =>
     page.evaluate((): Pose => {
@@ -92,7 +97,13 @@ test('the wheel comes down to street level and back out, never inside a roof', a
   });
   expect(st.draws).toBeLessThan(300);
   expect(st.tris).toBeLessThan(3_000_000);
-  expect(['still', 'sample', 'idle']).toContain(st.mode);
+  // Low draws no still frame (it is Medium's); here the camera itself must come to rest.
+  expect(st.mode).not.toBe('');
+  const a = await pose();
+  await page.waitForTimeout(500);
+  const b2 = await pose();
+  expect(b2.y).toBe(a.y);
+  expect(b2.distance).toBe(a.distance);
   // And back out to the familiar view.
   for (let i = 0; i < 30; i++) {
     await page.mouse.wheel(0, 240);

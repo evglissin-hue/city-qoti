@@ -287,4 +287,27 @@ describe('P6C: clearance', () => {
     expect(camera.position.y).toBeGreaterThanOrEqual(ROOF + CLEARANCE - 1e-6);
     rig.dispose();
   });
+
+  it('sees over a roof between it and the focus', () => {
+    // One tall cottage on x = 108 and 109; the player looks at the lane at x = 112 from the west.
+    const lane = {
+      height: () => 0,
+      tree: () => 0,
+      occupant: (x: number) => (x === 108 || x === 109 ? 3 : 0),
+    } as unknown as MapReader;
+    const camera = new PerspectiveCamera();
+    const rig = new CameraController(camera, lane, document.createElement('div'));
+    rig.obstacleTop = (x) => (x === 108 || x === 109 ? ROOF : null);
+    rig.focus(112, 100.5, 6);
+    rig.restoreView({ ...rig.saveView(), yaw: -Math.PI / 2, pitch: ORBIT_PITCH });
+    for (let i = 0; i < 120; i++) rig.update(1 / 60);
+    const c = camera.position;
+    expect(c.x).toBeLessThan(108);
+    // Along the line from the focus to the camera, every point over the roof passes above it.
+    for (let s = 0.25; s < 1; s += 0.02) {
+      const x = 112 + (c.x - 112) * s;
+      if (x >= 108 && x < 110) expect(c.y * s).toBeGreaterThan(ROOF);
+    }
+    rig.dispose();
+  });
 });

@@ -44,6 +44,9 @@ export const CLEARANCE = 0.35;
 /** P6C: a tree's crown, for the clearance (leaf-card trees stand up to about this, in tiles). */
 const TREE_TOP = 1.7;
 
+/** P6C: at the nearest, the renderer's detail distances shrink by this share (renderer.ts). */
+export const STREET_DETAIL_CUT = 0.6;
+
 /** P6C: following a resident from farther out than this comes in to FOLLOW_NEAR, beside them. */
 export const FOLLOW_NEAR = 10;
 
@@ -125,6 +128,13 @@ const CLEAR_SAMPLES: readonly (readonly [number, number])[] = [
   [0.35, -0.35],
   [-0.35, -0.35],
 ];
+
+/** P6C: from where along the way from the focus (0) to the camera (1) a roof may block the sight line. */
+const SIGHT_FROM = 0.25;
+/** P6C: how far over a roof the sight line passes, in tiles. */
+const SIGHT_MARGIN = 0.15;
+/** P6C: at most this share of the distance in raise (the view tips to about 60 degrees at most). */
+const SIGHT_RAISE_MAX = 1.3;
 
 type Field = 'x' | 'z' | 'yaw' | 'pitch' | 'distance';
 const FIELDS: readonly Field[] = ['x', 'z', 'yaw', 'pitch', 'distance'];
@@ -357,10 +367,24 @@ export class CameraController {
     const before = this.goal.distance;
     this.zoomBy(factor);
     const ratio = this.goal.distance / before;
+    if (ratio === 1) return;
     const p = this.groundAt(clientX, clientY);
-    if (!p || ratio === 1) return;
-    this.goal.x = p.x + (this.goal.x - p.x) * ratio;
-    this.goal.z = p.z + (this.goal.z - p.z) * ratio;
+    if (!p) return;
+    let px = p.x;
+    let pz = p.z;
+    // P6C: with the gaze lifted toward the horizon, the ground under the screen's middle lies past
+    // the focus; measure the cursor from there, so zooming at the middle never drifts the view.
+    if (gazeLift(this.view.distance) > 0) {
+      const r = this.el.getBoundingClientRect();
+      const mx = p.x;
+      const mz = p.z;
+      const mid = this.groundAt(r.left + r.width / 2, r.top + r.height / 2);
+      if (!mid) return;
+      px = this.view.x + (mx - mid.x);
+      pz = this.view.z + (mz - mid.z);
+    }
+    this.goal.x = px + (this.goal.x - px) * ratio;
+    this.goal.z = pz + (this.goal.z - pz) * ratio;
     this.clamp();
   }
 
@@ -552,19 +576,48 @@ export class CameraController {
     return top;
   }
 
-  /** P6C: how far the camera must rise over its curve to clear what is under it (0 when clear). */
+  /**
+   * P6C: how far the camera must rise over its curve to clear what is under it, and to see over
+   * any roof between it and the ground point it turns about (0 when clear). Capped so a tall
+   * building right by the focus tips the view down steeply rather than flying it up.
+   */
   private raiseNeeded(): number {
+    return this.clearance().total;
+  }
+
+  /** P6C: the raise under the camera alone (`under`, a hard floor) and with the sight line (`total`). */
+  private clearance(): { under: number; total: number } {
     // The wide views stand far above any roof; skip the lookups there.
-    if (this.view.distance > STREET_FROM * 1.5) return 0;
+    const v = this.view;
+    if (v.distance > STREET_FROM * 1.5) return { under: 0, total: 0 };
     const p = this.pose();
-    return Math.max(0, this.clearAt(p.x, p.z) - (this.groundY + p.h));
+    const under = this.clearAt(p.x, p.z) - (this.groundY + p.h);
+    let need = under;
+    if (this.obstacleTop) {
+      // A sample every 0.4 tiles from a quarter of the way out (a roof right by the focus is the
+      // focus's own building) to the camera.
+      const steps = Math.ceil((Math.hypot(p.x - v.x, p.z - v.z) * (1 - SIGHT_FROM)) / 0.4);
+      for (let i = 0; i < steps; i++) {
+        const share = SIGHT_FROM + ((1 - SIGHT_FROM) * i) / steps;
+        const tx = Math.floor(v.x + (p.x - v.x) * share);
+        const tz = Math.floor(v.z + (p.z - v.z) * share);
+        if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) continue;
+        const top = this.obstacleTop(tx, tz);
+        // The sight line from the focus rises share * height by here: lift it over the roof.
+        if (top !== null) need = Math.max(need, (top + SIGHT_MARGIN - this.groundY) / share - p.h);
+      }
+    }
+    return {
+      under: Math.max(0, under),
+      total: MathUtils.clamp(need, Math.max(0, under), v.distance * SIGHT_RAISE_MAX + Math.max(0, under)),
+    };
   }
 
   private apply(): void {
     const v = this.view;
     const p = this.pose();
     // The eased raise, but never below the hard floor (a little under the clearance): no clipping.
-    const floor = Math.max(0, this.raiseNeeded() - CLEARANCE * 0.7);
+    const floor = Math.max(0, this.clearance().under - CLEARANCE * 0.7);
     const y = this.groundY + p.h + Math.max(this.raise, floor);
     this.camera.position.set(p.x, y, p.z);
     // P6C: closer in, the gaze rises off the ground toward the horizon (by a share of the curve's
