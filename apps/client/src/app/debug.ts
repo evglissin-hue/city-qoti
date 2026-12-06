@@ -71,7 +71,7 @@ export interface GoldenScript {
 }
 
 import { DEBUG } from './debugFlag';
-import { wildlifeShown, wildlifeSpots } from '../render/layers/wildlife';
+import { wildlifePlanned, wildlifeShown, wildlifeSkip, wildlifeSpots } from '../render/layers/wildlife';
 export { DEBUG };
 
 /** Tiles around the start area center, nearest first, that are on screen. */
@@ -565,6 +565,12 @@ export function installDebugHook(getSession: () => Session | null): void {
     /** P6E: how many of each wild animal the wildlife layer drew last frame. */
     wildlife: () => ({ ...wildlifeShown }),
     wildlifeSpots: () => wildlifeSpots.map((w) => [...w]),
+    wildlifePlanned: () => ({ ...wildlifePlanned }),
+    /** P6E: moves the wildlife's own clock on (shots in the slow software renderer). */
+    wildlifeSkip: (seconds: number, hold?: boolean) => {
+      wildlifeSkip.seconds += seconds;
+      if (hold !== undefined) wildlifeSkip.hold = hold;
+    },
     forestEdge: (): [number, number] | null => {
       const m = s()?.mirror;
       if (!m) return null;

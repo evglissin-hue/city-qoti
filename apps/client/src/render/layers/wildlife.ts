@@ -79,8 +79,8 @@ const RIVER = 1;
 /** Most of each kind about the focus, per preset level. */
 export const WILD_CAP: Record<'none' | 'some' | 'all', Record<WildKind, number>> = {
   none: { deer: 0, rabbit: 0, fox: 0, heron: 0, starling: 0 },
-  some: { deer: 4, rabbit: 5, fox: 1, heron: 1, starling: 48 },
-  all: { deer: 7, rabbit: 9, fox: 1, heron: 2, starling: 110 },
+  some: { deer: 4, rabbit: 5, fox: 1, heron: 1, starling: 90 },
+  all: { deer: 7, rabbit: 9, fox: 1, heron: 2, starling: 170 },
 };
 
 /** How far from the focus wildlife is placed (tiles). */
@@ -257,18 +257,18 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
     hash2(day * 13 + i, slot * 7 + Math.floor(inp.focusX / 24) * 5, salt + Math.floor(inp.focusZ / 24) * 11);
   // A fox crossing: a straight run over open ground past the focus, now and then.
   if (about.has('fox') && cap.fox > 0 && g(41) < 0.7) {
-    for (let t = 0; t < 10; t++) {
-      const sx = Math.floor(inp.focusX + (g(42, t) - 0.5) * 16);
-      const sz = Math.floor(inp.focusZ + (g(43, t) - 0.5) * 16);
+    for (let t = 0; t < 40; t++) {
+      const sx = Math.floor(inp.focusX + (g(42, t) - 0.5) * WILD_REACH * 1.6);
+      const sz = Math.floor(inp.focusZ + (g(43, t) - 0.5) * WILD_REACH * 1.6);
       const a = g(44, t) * Math.PI * 2;
-      const len = 14;
+      const len = 9 + Math.floor(g(46, t) * 6);
       const ex = sx + Math.sin(a) * len;
       const ez = sz + Math.cos(a) * len;
       let clear = true;
       for (let s = 0; s <= len && clear; s++) {
         const x = Math.floor(sx + 0.5 + Math.sin(a) * s);
         const z = Math.floor(sz + 0.5 + Math.cos(a) * s);
-        const ok = inMap(x, z) && !m.water(x, z) && !m.occupant(x, z) && !m.tree(x, z);
+        const ok = inMap(x, z) && !m.water(x, z) && !m.occupant(x, z) && !m.road(x, z) && !m.tree(x, z);
         if (!ok) clear = false;
       }
       if (!clear) continue;
@@ -406,6 +406,16 @@ interface Flight {
 
 /** Counts by kind of what the layer drew last (debug and tests). */
 export const wildlifeShown: Record<WildKind, number> = { deer: 0, rabbit: 0, fox: 0, heron: 0, starling: 0 };
+/** Debug shots: seconds to skip the wildlife's own clock ahead by, on the next frame. */
+export const wildlifeSkip = { seconds: 0, hold: false };
+/** Counts by kind of what the layer's plan holds now (some are between crossings or fled). */
+export const wildlifePlanned: Record<WildKind, number> = {
+  deer: 0,
+  rabbit: 0,
+  fox: 0,
+  heron: 0,
+  starling: 0,
+};
 /** Where each animal drawn last frame stood (debug shots): kind, x, z. */
 export const wildlifeSpots: [WildKind, number, number][] = [];
 
@@ -527,7 +537,8 @@ export function wildlifeLayer(): RenderLayer {
   function draw(dt: number): boolean {
     if (!ctx || !ctx.env) return false;
     const env = ctx.env;
-    clock += dt;
+    clock += (wildlifeSkip.hold ? 0 : dt) + wildlifeSkip.seconds;
+    wildlifeSkip.seconds = 0;
     if (dirty || clock >= nextLook) {
       const { hour, season, day } = env.shown;
       const f = env.focus;
@@ -552,6 +563,8 @@ export function wildlifeLayer(): RenderLayer {
           level: env.motion ? env.critters : 'none',
           frozen: env.frozen.value > 0.5,
         });
+        for (const k of Object.keys(wildlifePlanned) as WildKind[]) wildlifePlanned[k] = 0;
+        for (const w of wilds) wildlifePlanned[w.kind]++;
         // Flights are forgotten after a minute: whoever fled may come back on the next look.
         for (const [s, fl] of flights) if (clock - fl.at > 60) flights.delete(s);
       }
@@ -743,13 +756,13 @@ export function wildlifeLayer(): RenderLayer {
   function drawFlock(w: Wild, pl: Pools): void {
     if (!ctx) return;
     const t = clock * 0.6 + (w.seed % 1000);
-    const cx = w.x + Math.sin(t * 0.11) * 5;
-    const cz = w.z + Math.cos(t * 0.09) * 5;
-    const cy = groundY(ctx.mirror, w.x, w.z) + 6.5 + Math.sin(t * 0.2) * 1.2;
+    const cx = w.x + Math.sin(t * 0.11) * 3;
+    const cz = w.z + Math.cos(t * 0.09) * 3;
+    const cy = groundY(ctx.mirror, w.x, w.z) + 4.5 + Math.sin(t * 0.2) * 0.8;
     // The flock's shape stretches, flattens and folds; the whole turns slowly.
-    const sx = 4.5 + Math.sin(t * 0.4) * 2;
-    const sy = 1 + Math.sin(t * 0.31 + 1) * 0.7;
-    const sz = 2.2 + Math.cos(t * 0.27) * 1.2;
+    const sx = 2.8 + Math.sin(t * 0.4) * 1.2;
+    const sy = 0.7 + Math.sin(t * 0.31 + 1) * 0.4;
+    const sz = 1.5 + Math.cos(t * 0.27) * 0.7;
     const yaw = t * 0.35;
     const tilt = Math.sin(t * 0.23) * 0.35;
     const cyw = Math.cos(yaw);
@@ -766,8 +779,8 @@ export function wildlifeLayer(): RenderLayer {
       let ox = Math.cos(a) * rb * sx;
       let oy = b * r * sy;
       const oz = Math.sin(a) * rb * sz;
-      oy += Math.sin(ox * 0.6 + t * 1.4) * 0.9;
-      ox += Math.sin(oz * 0.5 + t * 0.9) * 0.6;
+      oy += Math.sin(ox * 0.9 + t * 1.4) * 0.5;
+      ox += Math.sin(oz * 0.8 + t * 0.9) * 0.35;
       // Tilt about x, then turn about y.
       const y1 = oy * ct - oz * st;
       const z1 = oy * st + oz * ct;
