@@ -567,9 +567,11 @@ export function installDebugHook(getSession: () => Session | null): void {
     wildlifeSpots: () => wildlifeSpots.map((w) => [...w]),
     wildlifePlanned: () => ({ ...wildlifePlanned }),
     /** P6E: moves the wildlife's own clock on (shots in the slow software renderer). */
-    wildlifeSkip: (seconds: number, hold?: boolean) => {
+    wildlifeSkip: (seconds: number, hold?: boolean, days?: number) => {
       wildlifeSkip.seconds += seconds;
       if (hold !== undefined) wildlifeSkip.hold = hold;
+      // Plans the wildlife as on a later day (shots that need a morning the deer are out).
+      if (days !== undefined) wildlifeSkip.days = days;
     },
     forestEdge: (): [number, number] | null => {
       const m = s()?.mirror;

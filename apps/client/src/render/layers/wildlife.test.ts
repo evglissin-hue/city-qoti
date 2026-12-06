@@ -102,10 +102,24 @@ describe('wildlife', () => {
     expect(empty).toBeGreaterThan(0);
   });
 
+  it('shows deer some mornings and not others, rabbits in a group or two', () => {
+    let deerDays = 0;
+    for (let day = 1; day <= 200; day++) {
+      const ws = planWildlife(valley(), at(6.5, { day, level: 'some', focusX: 46, focusZ: 55 }));
+      if (ws.some((w) => w.kind === 'deer')) deerDays++;
+      expect(ws.filter((w) => w.kind === 'rabbit').length).toBeLessThanOrEqual(6);
+    }
+    expect(deerDays).toBeGreaterThan(40);
+    expect(deerDays).toBeLessThan(130);
+  });
+
   it('wanders on open ground and rests most of the time', () => {
     const m = valley();
-    const w = planWildlife(m, at(6.2)).find((v) => v.kind === 'deer')!;
+    let w = planWildlife(m, at(6.2)).find((v) => v.kind === 'deer');
+    for (let day = 1; !w && day < 60; day++)
+      w = planWildlife(m, at(6.2, { day })).find((v) => v.kind === 'deer');
     expect(w).toBeDefined();
+    if (!w) return;
     let still = 0;
     for (let t = 0; t < 600; t += 0.5) {
       const p = wander(w, t, 1.6, (x, z) => openTile(m, x, z));

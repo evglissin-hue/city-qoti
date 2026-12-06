@@ -170,6 +170,15 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
   const isField = (x: number, z: number) =>
     inMap(x, z) && m.field(x, z) && !m.occupant(x, z) && !m.road(x, z);
   const rabbitShare = [1, 0.75, 0.55, 0.3][inp.season] ?? 0.5;
+  // A day's chance per stretch of land (24 tiles): deer some mornings and not others, rabbits in a
+  // group or two, the heron on most days.
+  const area = (salt: number) =>
+    hash2(day * 7 + Math.floor(inp.focusX / 24) * 13, Math.floor(inp.focusZ / 24) * 29 + day, salt);
+  const deerDay = area(71) < 0.45;
+  const rabbitDay = area(72) < 0.85 * rabbitShare;
+  const heronDay = area(73) < 0.65;
+  let herds = 0;
+  let warrens = 0;
   // Rabbits and deer keep to the half-hour: the same spots all morning, new ones each day.
   for (const [px, pz] of plots) {
     const h = (salt: number, i = 0) => hash2(px * 31 + i, pz * 17 + day * 3, salt);
@@ -177,7 +186,7 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
       px * PLOT + Math.floor(h(salt, i) * PLOT),
       pz * PLOT + Math.floor(h(salt + 1, i) * PLOT),
     ];
-    if (about.has('deer') && n.deer < cap.deer && h(11) < 0.45) {
+    if (about.has('deer') && deerDay && herds === 0 && n.deer < cap.deer && h(11) < 0.45) {
       for (let t = 0; t < 10; t++) {
         const [x, z] = tileIn(12, t);
         // A quiet edge: trees on one side, no road or building close by.
@@ -185,6 +194,7 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
         if (count(x, z, 4, (a, b) => inMap(a, b) && (m.road(a, b) > 0 || m.occupant(a, b) > 0))) continue;
         const into = pull(x, z, 3, isTree) ?? [0, 1];
         const herd = 2 + Math.floor(h(14) * 3);
+        herds++;
         for (let i = 0; i < herd && n.deer < cap.deer; i++) {
           const ox = i === 0 ? 0 : (h(15, i) - 0.5) * 2.4;
           const oz = i === 0 ? 0 : (h(16, i) - 0.5) * 2.4;
@@ -203,7 +213,7 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
         break;
       }
     }
-    if (about.has('rabbit') && n.rabbit < cap.rabbit && h(21) < 0.6 * rabbitShare) {
+    if (about.has('rabbit') && rabbitDay && warrens < 2 && n.rabbit < cap.rabbit && h(21) < 0.6) {
       for (let t = 0; t < 6; t++) {
         const [x, z] = tileIn(22, t);
         const ter = inMap(x, z) ? m.terrain(x, z) : -1;
@@ -213,6 +223,7 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
         if (!cover && ter !== T_MEADOW) continue;
         const run = cover ?? [Math.cos(h(23) * 6.283), Math.sin(h(23) * 6.283)];
         const few = 1 + Math.floor(h(24) * 3);
+        warrens++;
         for (let i = 0; i < few && n.rabbit < cap.rabbit; i++) {
           const ox = i === 0 ? 0 : (h(25, i) - 0.5) * 2;
           const oz = i === 0 ? 0 : (h(26, i) - 0.5) * 2;
@@ -231,7 +242,7 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
         break;
       }
     }
-    if (about.has('heron') && n.heron < cap.heron && h(31) < 0.5) {
+    if (about.has('heron') && heronDay && n.heron < cap.heron && h(31) < 0.5) {
       for (let t = 0; t < 10; t++) {
         const [x, z] = tileIn(32, t);
         if (!inMap(x, z) || m.water(x, z) !== RIVER) continue;
@@ -407,7 +418,7 @@ interface Flight {
 /** Counts by kind of what the layer drew last (debug and tests). */
 export const wildlifeShown: Record<WildKind, number> = { deer: 0, rabbit: 0, fox: 0, heron: 0, starling: 0 };
 /** Debug shots: seconds to skip the wildlife's own clock ahead by, on the next frame. */
-export const wildlifeSkip = { seconds: 0, hold: false };
+export const wildlifeSkip = { seconds: 0, hold: false, days: 0 };
 /** Counts by kind of what the layer's plan holds now (some are between crossings or fled). */
 export const wildlifePlanned: Record<WildKind, number> = {
   deer: 0,
@@ -540,7 +551,8 @@ export function wildlifeLayer(): RenderLayer {
     clock += (wildlifeSkip.hold ? 0 : dt) + wildlifeSkip.seconds;
     wildlifeSkip.seconds = 0;
     if (dirty || clock >= nextLook) {
-      const { hour, season, day } = env.shown;
+      const { hour, season } = env.shown;
+      const day = env.shown.day + wildlifeSkip.days;
       const f = env.focus;
       const k = [
         Math.round(f.x / 6),

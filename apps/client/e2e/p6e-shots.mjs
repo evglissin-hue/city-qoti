@@ -26,10 +26,12 @@ const SHOTS = [
   ['river-day-mid', 'river', 13.2, 20, -0.25],
   ['field-dusk-close', 'field', 19.6, 7, -0.4],
   ['field-dusk-mid', 'field', 19.7, 20, -0.15],
-  ['near-deer', 'edge', 6.9, 3.5, -0.55, 'deer'],
-  ['near-rabbit', 'meadow', 11.4, 3, -0.55, 'rabbit'],
-  ['near-heron', 'river', 13.4, 3.5, -0.5, 'heron'],
-  ['near-fox', 'field', 23.3, 4, -0.5, 'fox'],
+  ['near-deer', 'edge', 6.9, 3.5, -0.55, 'deer', 0.6, 'photo'],
+  ['near-rabbit', 'meadow', 11.4, 4.5, -0.55, 'rabbit'],
+  ['near-heron', 'river', 13.4, 4.5, -0.5, 'heron'],
+  ['near-fox', 'field', 23.3, 4.5, -0.5, 'fox'],
+  ['mid-deer', 'edge', 6.9, 16, -0.3, 'deer', 0.8],
+  ['mid-heron', 'river', 13.4, 13, -0.3, 'heron', 0.8],
 ];
 
 const browser = await chromium.launch({
@@ -86,7 +88,7 @@ const spots = await page.evaluate(() => {
   };
 });
 console.log(JSON.stringify(spots));
-for (const [name, spot, hour, dist, tilt, kind] of SHOTS) {
+for (const [name, spot, hour, dist, tilt, kind, pitch = 0.6, photo] of SHOTS) {
   if (only.length && !only.some((o) => name.startsWith(o))) continue;
   const at = spots[spot];
   if (!at) {
@@ -105,7 +107,13 @@ for (const [name, spot, hour, dist, tilt, kind] of SHOTS) {
       .waitForFunction(
         (k) => {
           // The software renderer runs at about a frame a second: move the animals' clock on.
-          if (k !== 'fox') return (window.__qoti.wildlife?.()[k] ?? 0) > 0;
+          if (k !== 'fox') {
+            if ((window.__qoti.wildlife?.()[k] ?? 0) > 0) return true;
+            // Not out today (they are rare by design): look on the next day's plan.
+            const w = (window.__p6eDays = (window.__p6eDays ?? 0) + 1);
+            window.__qoti.wildlifeSkip(0, undefined, Math.floor(w / 3));
+            return false;
+          }
           if ((window.__qoti.wildlife?.()[k] ?? 0) > 0) {
             window.__qoti.wildlifeSkip(0, true);
             return true;
@@ -115,13 +123,15 @@ for (const [name, spot, hour, dist, tilt, kind] of SHOTS) {
         },
         kind,
         {
-          timeout: kind === 'fox' ? 90000 : 15000,
+          timeout: 90000,
           polling: 500,
         },
       )
       .catch(() => {});
-    // Photo mode's free camera, below the play clamp (12 tiles): street level, as P6C brings it.
-    await page.evaluate(() => window.__qoti.renderer().photo.setPhoto(true));
+    // The play camera (P6C): down to street level, 4.5 tiles.
+    // Photo mode's free camera for a higher look over the wood's edge (it holds the moving layers
+    // still, so it comes after the animal is found).
+    if (photo) await page.evaluate(() => window.__qoti.renderer().photo.setPhoto(true));
     const near = await page.evaluate(
       ([k, x, z]) => {
         const all = (window.__qoti.wildlifeSpots?.() ?? []).filter((w) => w[0] === k);
@@ -142,12 +152,12 @@ for (const [name, spot, hour, dist, tilt, kind] of SHOTS) {
       continue;
     }
     await page.evaluate(
-      ([x, z, d]) => {
+      ([x, z, d, p]) => {
         const rig = window.__qoti.renderer().rig;
-        rig.focus(x, z, d, 0.6);
+        rig.focus(x, z, d, p);
         rig.snap();
       },
-      [near[1], near[2], dist],
+      [near[1], near[2], dist, pitch],
     );
   }
   await page.waitForTimeout(wait);
@@ -155,7 +165,13 @@ for (const [name, spot, hour, dist, tilt, kind] of SHOTS) {
   await page.screenshot({ path: file, type: 'jpeg', quality: 82, timeout: 240000 });
   const wl = await page.evaluate(() => window.__qoti.wildlife?.() ?? null);
   const pl = await page.evaluate(() => window.__qoti.wildlifePlanned?.() ?? null);
-  await page.evaluate(() => window.__qoti.wildlifeSkip?.(0, false));
+  const later = await page.evaluate(() => Math.floor((window.__p6eDays ?? 0) / 3));
+  if (later) console.log(`  (the plan of ${later} day(s) later)`);
+  await page.evaluate(() => {
+    window.__qoti.wildlifeSkip?.(0, false, 0);
+    window.__p6eDays = 0;
+  });
+  await page.evaluate(() => window.__qoti.renderer().photo.setPhoto(false));
   console.log(file, wl ? JSON.stringify(wl) : '', pl ? `planned ${JSON.stringify(pl)}` : '');
   // Back to the opening yaw for the next shot (look turns relative to the current view).
   await page.evaluate(([tl]) => window.__qoti.renderer().rig.rotateBy(0, -tl), [tilt]);
