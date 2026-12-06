@@ -90,6 +90,7 @@ export {
   type AnimalArt,
   type DogArt,
 } from './kits/animals';
+export { WILD_KINDS, wildArt, type WildArt, type WildKind } from './kits/wildlife';
 export {
   BED_Y,
   CARTER_SEAT,
