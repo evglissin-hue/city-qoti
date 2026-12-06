@@ -294,9 +294,9 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
       radii: c.radii,
       seed: c.seed * 7 + 3,
       // By the lobes' own size, so a crown shrunk by the season sheds.
-      perClump: Math.max(4, Math.round((light ? 7 : 14) * Math.pow(mean / 0.25, 1.5))),
-      sizeK: light ? 0.6 : 0.5,
-      wrap: 1.6,
+      perClump: Math.max(4, Math.round((light ? 7 : 11) * Math.pow(mean / 0.25, 1.5))),
+      sizeK: light ? 0.6 : 0.54,
+      wrap: 1.45,
       lean: 0.4,
       // A touch lifted in the shade: the kit material's light is flatter than the forest's.
       ramp: (_i, m) => ramp(m * 0.85 + 0.1),
