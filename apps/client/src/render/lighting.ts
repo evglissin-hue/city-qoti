@@ -270,7 +270,7 @@ export function lightingAt(hour: number): Lighting {
  * the same depth of air. The fog's color is the lighting's horizon (`sky`).
  */
 /** P6C: how far the haze reaches when the camera stands in the street looking out. */
-export const HORIZON_HAZE = 480;
+export const HORIZON_HAZE = 260;
 
 export function hazeFor(distance: number, fog = 0, horizon = 0): { near: number; far: number } {
   // P6C: at street level the gaze lifts to the horizon (`horizon` 0 to 1): the haze opens out so

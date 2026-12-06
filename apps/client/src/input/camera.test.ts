@@ -166,19 +166,19 @@ describe('P6C: the zoom curve', () => {
   const deg = (r: number) => (r * 180) / Math.PI;
   const rad = (d: number) => (d * Math.PI) / 180;
 
-  it('leaves the wide views alone and comes down to about 22 degrees at the nearest', () => {
+  it('leaves the wide views alone and comes down to about 18 degrees at the nearest', () => {
     for (const p of [30, 45, 65]) {
       expect(curvedPitch(rad(p), STREET_FROM)).toBeCloseTo(rad(p), 9);
       expect(curvedPitch(rad(p), 70)).toBeCloseTo(rad(p), 9);
     }
-    expect(deg(curvedPitch(ORBIT_PITCH, STREET_AT))).toBeCloseTo(22, 6);
+    expect(deg(curvedPitch(ORBIT_PITCH, STREET_AT))).toBeCloseTo(18, 6);
     // The player's own tilt still works at street level, inside a narrower range.
     const lo = deg(curvedPitch(rad(30), STREET_AT));
     const hi = deg(curvedPitch(rad(65), STREET_AT));
     expect(lo).toBeGreaterThan(5);
-    expect(lo).toBeLessThan(16);
-    expect(hi).toBeGreaterThan(30);
-    expect(hi).toBeLessThan(40);
+    expect(lo).toBeLessThan(12);
+    expect(hi).toBeGreaterThan(26);
+    expect(hi).toBeLessThan(36);
   });
 
   it('is monotone: closer never looks steeper, and a steeper tilt stays steeper', () => {

@@ -582,6 +582,11 @@ export class LeanFrame {
   }
 
   /** Exposure before tone mapping, from the light (lighting.ts). */
+  /** P6C: the tilt-shift's sharp band, centered on the screen height (0 bottom, 1 top) of the focus. */
+  setTiltCenter(v: number): void {
+    this.look.uLookTiltCenter.value = Math.min(0.8, Math.max(0.2, v));
+  }
+
   setExposure(e: number): void {
     this.look.uLookExposure.value = e;
   }

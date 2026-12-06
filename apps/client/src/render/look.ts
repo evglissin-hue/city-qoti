@@ -286,4 +286,4 @@ export function tiltFor(distance: number): number {
 }
 
 /** P6C: the tilt-shift's strength at the nearest street-level view. */
-export const STREET_TILT = 0.55;
+export const STREET_TILT = 0.45;
