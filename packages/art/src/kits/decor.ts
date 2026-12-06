@@ -64,7 +64,8 @@ export function fruitTree(
   } else if (petals && look === 'blossom') {
     base = mixHex(leaf, 0xe9b3c4, 0.7);
     top = mixHex(0xf7efea, 0xf0c4d0, 0.3);
-    deep = mixHex(base, 0x5a3a46, 0.35);
+    // The shade side stays blossom: a deeper rose, not a grey mauve (spring's best moment).
+    deep = mixHex(base, 0xb0466e, 0.75);
   }
   const bare = thin <= 0;
   let shellPts: V3[] = [];
