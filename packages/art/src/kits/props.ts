@@ -57,7 +57,7 @@ function flowerPotNear(
   s.surface(SURFACE.plain);
   const mound = vary(palette.leaf, rnd);
   s.blob(x, y + 0.095, z, 0.055, 0.045, 0.055, mound, 0);
-  leafSpray(s, x, y + 0.095, z, 0.055, 0.045, mound, 3);
+  leafSpray(s, x, y + 0.095, z, 0.055, 0.045, mound, 3, 1);
   const blooms = [palette.flowerA, palette.flowerB, palette.flowerC, palette.blossom];
   s.blob(x + 0.01, y + 0.125, z, 0.03, 0.022, 0.03, bloom ?? blooms[Math.floor(rnd() * blooms.length)]!, 0);
 }

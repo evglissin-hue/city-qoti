@@ -1340,7 +1340,8 @@ export function bloomHead(
  * P6F: leaves breaking out of a mound of green (a planter's dome, a pot's): `count` folded leaves
  * arching out and over its rim, so from close to the mound is foliage with flowers in it, not a
  * smooth dome with gems on it. Near level only; placed by the mound's own position (no draw from any
- * random stream). Two triangles a leaf.
+ * random stream). Two triangles a leaf. A piece the dressing layer fits by its near bounds passes
+ * `reach` 1, so its leaves stay inside the footprint it had.
  */
 export function leafSpray(
   s: ShapeBuilder,
@@ -1351,6 +1352,8 @@ export function leafSpray(
   h: number,
   hex: number,
   count = 6,
+  /** How far a leaf's tip may reach from the middle, in radii: 1 keeps the spray inside the mound's own footprint. */
+  reach = 1.65,
 ): void {
   s.nearOnly(() => {
     const before = s.currentSurface;
@@ -1361,7 +1364,7 @@ export function leafSpray(
       const a = turn + ((i + k * 0.6) * Math.PI * 2) / count;
       const ca = Math.cos(a);
       const sa = Math.sin(a);
-      const len = r * (0.75 + k * 0.4);
+      const len = r * (reach - 0.5) * (0.65 + k * 0.35);
       const from = r * 0.5;
       const lift = h * (0.45 + k * 0.35);
       const stem: V3 = [cx + ca * from, cy + lift, cz + sa * from];
