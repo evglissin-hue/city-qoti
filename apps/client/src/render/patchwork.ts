@@ -130,7 +130,7 @@ function splitOf(site: number): Split {
     const h = hash2(gx, gz, 704);
     const shift = (hash2(gx, gz, 705) - 0.5) * FIELD_PITCH * 0.12;
     const third = FIELD_PITCH * (0.15 + hash2(gx, gz, 706) * 0.05);
-    const wanted = h < 0.15 ? NONE : h < 0.72 ? [shift] : [shift - third, shift + third];
+    const wanted = h < 0.24 ? NONE : h < 0.82 ? [shift] : [shift - third, shift + third];
     // A cut keeps well clear of the boundary it runs along (no slivers).
     const offsets = wanted.filter((o) => Math.abs(o) < near / 2 - SLIVER);
     s = { nx: nx * c - nz * k, nz: nx * k + nz * c, offsets };
@@ -185,14 +185,23 @@ export function hayAmount(x: number, z: number): number {
 
 /**
  * A field's shade at a tile: -1 (a touch darker) to 1 (a touch lighter), easing to none at its
- * boundary. Value only, never hue: the soil's richness owns the grass's hue.
+ * boundary. Value only, never hue: the soil's richness owns the grass's hue. About one pasture in
+ * six is freshly mown, in faint stripes a tile wide along one side.
  */
 export function fieldTone(x: number, z: number): number {
   const f = fieldAt(x + 0.5, z + 0.5, scratch);
   const id = fieldId(f, x + 0.5, z + 0.5);
   // Neutral at the boundary itself, so no step shows where a hedge has given way.
   const t = Math.min(1, Math.max(0, (boundaryDistance(f, x + 0.5, z + 0.5) - 0.3) / 1.7));
-  return (hash2(id % 1024, Math.floor(id / 1024), 712) * 2 - 1) * t * t * (3 - 2 * t);
+  const ease = t * t * (3 - 2 * t);
+  const fx = id % 1024;
+  const fz = Math.floor(id / 1024);
+  const kind = hash2(fx, fz, 713);
+  if (!isHay(id) && kind < 0.17) {
+    const stripe = ((kind < 0.085 ? x : z) & 1) === 0 ? 1 : -1;
+    return (0.45 + stripe * 0.3) * ease;
+  }
+  return (hash2(fx, fz, 712) * 2 - 1) * ease;
 }
 
 /** What stands on a boundary: a hedge, or a wall in stone country (districts, as walls come in life). */

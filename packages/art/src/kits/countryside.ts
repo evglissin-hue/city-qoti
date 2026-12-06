@@ -57,19 +57,9 @@ export const fieldWall: Kit = {
     const stone = vary(FIELD_STONE, rnd, 0.8);
     const h = 0.17 + rnd() * 0.02;
     if (low) {
-      lift(
-        s,
-        -0.5,
-        0.5,
-        0,
-        0,
-        h + 0.02,
-        h + 0.02,
-        0.055,
-        0.035,
-        mixHex(stone, 0x55554c, 0.12),
-        mixHex(stone, LICHEN, 0.3),
-      );
+      // Far, pale stone with a light top: a wall reads as a thin light line, never a dark scratch.
+      const pale = mixHex(stone, 0xd8d6c8, 0.15);
+      lift(s, -0.5, 0.5, 0, 0, h + 0.03, h + 0.03, 0.07, 0.05, pale, mixHex(pale, 0xe6e3d2, 0.3));
       return s.build(false);
     }
     // The body in runs of stone, each a shade of its own and darker in its lower lift (damp, and
@@ -89,7 +79,7 @@ export const fieldWall: Kit = {
       hPrev = hNext;
     }
     // The cope: upright stones along the top, leaning a little, the odd one missing.
-    const copes = 9;
+    const copes = 8;
     for (let i = 0; i < copes; i++) {
       if (rnd() < 0.08) continue;
       const cx = -0.5 + (i + 0.5) / copes + (rnd() - 0.5) * 0.02;

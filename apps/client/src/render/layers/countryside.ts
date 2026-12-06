@@ -11,6 +11,7 @@ import type { Mirror } from '../../state/mirror';
 import { ChunkDirt } from '../chunkDirt';
 import { hash2 } from '../coords';
 import { createWorldEnv, nearOf, type WorldEnv } from '../env';
+import { patch } from '../ground';
 import { edgePieces, EdgeKind, type EdgePiece } from '../patchwork';
 import {
   addInstance,
@@ -41,8 +42,9 @@ export const CLEAR_START = 6;
 /** The share of a hedge's pieces that are gaps, and of a wall's that have tumbled. */
 const HEDGE_GAP = 0.06;
 const WALL_GAP = 0.03;
-/** One hedge piece in so many carries a hawthorn. */
-const HAWTHORN = 0.085;
+/** One hedge piece in so many carries a hawthorn, and far fewer a big old one (the hedge's tree). */
+const HAWTHORN = 0.07;
+const OLD_THORN = 0.045;
 
 interface PieceSpec {
   kit: string;
@@ -57,7 +59,7 @@ interface PieceSpec {
 const PIECES: readonly PieceSpec[] = [
   { kit: 'bush', variants: 1, max: 220, lod: 70, shadows: true, leafy: true },
   { kit: 'field-gate', variants: 1, max: 150, lod: 45, shadows: false, leafy: false },
-  { kit: 'field-wall', variants: 1, max: 240, lod: 45, shadows: true, leafy: false },
+  { kit: 'field-wall', variants: 1, max: 240, lod: 45, shadows: false, leafy: false },
   { kit: 'hedgerow', variants: 2, max: 240, lod: 60, shadows: true, leafy: true },
 ];
 
@@ -182,10 +184,12 @@ export function buildCountrysideChunk(
         const leanX = -Math.atan(rise * uz * 2);
         const leanZ = Math.atan(rise * ux * 2);
         if (kit === 'hedgerow') {
-          // A field hedge stands a little taller than a garden one, and each hedge has its own green.
-          const tone = 0.9 + hash2(p.lo, p.hi, 744) * 0.14;
+          // A field hedge stands a little taller than a garden one, each hedge its own green, and
+          // its height wanders along the run (tall stretches, laid stretches), so the line is uneven.
+          const tone = 0.97 + hash2(p.lo, p.hi, 744) * 0.13;
           const v = Math.floor(h(745) * 2);
-          const scale = 1.15 + h(746) * 0.3;
+          const wander = patch(p.k + hash2(p.lo, p.hi, 750) * 64, p.lo % 97, 5, 751);
+          const scale = 0.95 + wander * 0.6 + h(746) * 0.15;
           const kind = field.kindIndex(`hedgerow:${v}`);
           addInstance(
             chunk,
@@ -202,9 +206,12 @@ export function buildCountrysideChunk(
             tone * 0.98,
             0.4,
           );
-          if (h(747) < HAWTHORN) {
+          const thorn = h(747);
+          if (thorn < HAWTHORN + OLD_THORN) {
+            // The old thorn stands out of the line like a small tree: what makes a hedge read from a hill.
+            const old = thorn < OLD_THORN;
             const bush = field.kindIndex('bush:0');
-            const size = 1.7 + h(749) * 0.7;
+            const size = old ? 2.5 + h(749) * 0.8 : 1.6 + h(749) * 0.6;
             addInstance(
               chunk,
               bush,
@@ -215,10 +222,10 @@ export function buildCountrysideChunk(
               size,
               0,
               0,
-              tone * 0.96,
-              tone,
               tone * 0.94,
-              0.4,
+              tone * 0.98,
+              tone * 0.9,
+              1.2,
             );
           }
         } else if (kit === 'field-wall') {

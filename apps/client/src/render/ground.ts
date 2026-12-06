@@ -82,7 +82,7 @@ const MOUNTAIN = rgb(palette.mountain);
 const BED = rgb(0x8f8a62);
 const FIELD = rgb(0x8a6a48);
 /** P6B: how far a field's shade moves the grass's brightness, each way. */
-const FIELD_SHADE = 0.07;
+const FIELD_SHADE = 0.1;
 
 /** Smooth value noise over the tile grid, for patches several tiles wide. */
 export function patch(x: number, z: number, scale: number, salt: number): number {
