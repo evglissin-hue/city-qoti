@@ -75,3 +75,6 @@ All seven tracks are merged into the integration branch and done; each brief's A
 - In the software renderer a frame takes about a second, so where the path ends (and so the rest's cost) moves from run to run; the still and idle counts are the ones to read: every Medium rest now holds its still frame.
 
 **Checks** on `8d64159a`: typecheck, lint (with the new check), `npm test` (523 files, 4,939 tests, 3 skipped) and the build pass; the playability audit passes (no dead-end flags, no stuck commands, no Hearth site stalled).
+
+- **End to end** in this container: 85 passed, 2 skipped and 2 failed, the two that fail on `main` here too (the co-op latency spec, as a software frame takes about a second, and the V4A lamps' "view" restart); the guide spec passes on its known valley.
+- **`npm run bench`** cannot judge here: run back to back on the same machine, `main` and this branch each went over six sim budgets, and not the same six (the R1 growth night 2.41 ms on `main` and 3.02 here, the R1B growth night 2.55 and 1.67, the city's place pass 4.27 and 3.08), and this branch's own R1 growth night read 2.01 ms at another hour with the same sim code. The sim differs from `main` by one line (P5H's feat rewards). `main`'s CI runners have room on each budget but one: the R1B growth night is 1.98 of 2 ms there, so a slow runner can tip it on either branch.
