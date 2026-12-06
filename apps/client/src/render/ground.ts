@@ -18,6 +18,7 @@ import { drawDef } from './defs';
 import { flowerDrift } from './drifts';
 import { GROUND_AO_GLSL, groundAoFor } from './groundAo';
 import { buildWalk, RainMemory } from './groundPaths';
+import { fieldTone, hayAmount } from './patchwork';
 import { RIM_WOODS_GLSL } from './layers/horizon';
 import { DOOR_KIND, ROAD_GLSL } from './layers/roads';
 import { RIM_TILES, WATER_Y } from './surface';
@@ -80,6 +81,8 @@ const HILLSIDE: RGB = [
 const MOUNTAIN = rgb(palette.mountain);
 const BED = rgb(0x8f8a62);
 const FIELD = rgb(0x8a6a48);
+/** P6B: how far a field's shade moves the grass's brightness, each way. */
+const FIELD_SHADE = 0.1;
 
 /** Smooth value noise over the tile grid, for patches several tiles wide. */
 export function patch(x: number, z: number, scale: number, salt: number): number {
@@ -125,7 +128,8 @@ export function mownAmount(homeDist: number): number {
  */
 export function meadowAmount(terrain: number, x: number, z: number, mown: number): number {
   let meadow = terrain === Terrain.meadow ? 1 : 0;
-  if (terrain === Terrain.grass) meadow = smoothstep(0.52, 0.72, patch(x, z, 13, 71)) * 0.85;
+  // P6B: on plain grass the long grass stands in the hay meadows of the old field system.
+  if (terrain === Terrain.grass) meadow = hayAmount(x, z) * (0.7 + patch(x, z, 13, 71) * 0.2);
   return meadow * (1 - mown);
 }
 
@@ -294,6 +298,10 @@ export class GroundTextures {
     switch (terrain) {
       case Terrain.meadow:
         c = mix(MEADOW, GRASS_WARM, warm * 0.5);
+        {
+          const k = 1 + fieldTone(x, z) * FIELD_SHADE;
+          c = [c[0] * k, c[1] * k, c[2] * k];
+        }
         flowers = 0.45 + bloom * 0.55;
         break;
       case Terrain.forestFloor:
@@ -320,6 +328,11 @@ export class GroundTextures {
         c = mix(GRASS, GRASS_WARM, Math.max(0, warm - 0.35) * 0.8);
         c = mix(c, GRASS_LUSH, Math.max(0, lush - 0.55) * 0.5);
         flowers = Math.max(0, bloom - 0.62) * 1.6;
+        // P6B: each old field a shade of its own (value only; the soil below owns the hue).
+        {
+          const k = 1 + fieldTone(x, z) * FIELD_SHADE;
+          c = [c[0] * k, c[1] * k, c[2] * k];
+        }
     }
     // V1C: lawns near homes are mown short and even; meadow patches (and meadow terrain) away
     // from them grow long, paler and flowery.
