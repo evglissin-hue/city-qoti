@@ -88,3 +88,7 @@ At the 5 tile street the near level adds 7 draws and about 17,000 triangles in t
 **Still not done**: a doorstep with a child and a parent and a cart with its pony in the game shots; `layer-cost.mjs street` and a timed rest probe; hens, ducks, songbirds, the wolf, fur sheen and cloth weave (left out as agreed).
 
 Edits outside my paths since the direction check: none new beyond `render/layers/wildlife.ts` and `kits/wildlife.ts` (handed over), and the gallery's animals scene.
+
+## The deer's ears (after done)
+
+The master's later note: the deer's ears are now short leaves set a little outward, as a doe's, at both makes. `p6g-sheet-animals-near.jpg` and `-far.jpg` are reshot. The near tests pass; the full suite and the end to end specs were not rerun for this one change.

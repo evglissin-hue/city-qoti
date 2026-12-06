@@ -80,13 +80,14 @@ function deer(level: AnimalLevel): WildArt {
     });
     b.ellipsoid([0, 0.509, 0.327], [0.0105, 0.0095, 0.008], 6, 3, () => hexOf(dark));
     for (const s of [-1, 1]) {
+      // A doe's ears: short leaves, set a little outward.
       leafEar(
         b,
         near,
-        [s * 0.02, 0.548, 0.234],
-        [s * 0.05, 0.586, 0.228],
-        [s * 0.074, 0.616, 0.218],
-        0.016,
+        [s * 0.023, 0.545, 0.236],
+        [s * 0.052, 0.563, 0.231],
+        [s * 0.074, 0.576, 0.226],
+        0.021,
         0.006,
         FUR,
         0xe2c4b0,
