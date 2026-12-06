@@ -8,7 +8,7 @@ import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 
 /** The supper table's measures (tiles): the top's height and half width, the benches' offset and top. */
-export const SUPPER_TABLE = { top: 0.2, half: 0.085, bench: 0.17, seat: 0.12 } as const;
+export const SUPPER_TABLE = { top: 0.2, half: 0.13, bench: 0.25, seat: 0.12 } as const;
 
 /** Paper lantern colors: warm and soft. */
 export const MOMENT_LANTERNS: readonly number[] = [0xffc977, 0xf2b8c6, 0xffd58a, 0xf6e3b0];
@@ -23,7 +23,7 @@ export function supperTable(s: ShapeBuilder, len: number, rnd: () => number): vo
   const wood = vary(palette.wood, rnd, 0.4);
   s.surface(SURFACE.woodGrain);
   s.box(-hx, top - 0.02, -half, hx, top, half, wood);
-  // Trestles every tile or so, and the benches' legs.
+  // Trestles every tile or so, and the benches on their own legs, set out so the cloth shows between.
   const legs = Math.max(2, Math.round(len / 0.9) + 1);
   for (let i = 0; i < legs; i++) {
     const x = -hx + 0.06 + ((len - 0.12) * i) / (legs - 1);
@@ -32,51 +32,64 @@ export function supperTable(s: ShapeBuilder, len: number, rnd: () => number): vo
       s.box(x - 0.01, 0, z - 0.02, x + 0.01, seat - 0.015, z + 0.02, palette.timber);
   }
   for (const z of [-bench, bench])
-    s.box(-hx, seat - 0.015, z - 0.035, hx, seat, z + 0.035, vary(wood, rnd, 0.3));
-  // The cloth: a runner of linen with the ends hanging over.
+    s.box(-hx, seat - 0.015, z - 0.04, hx, seat, z + 0.04, vary(wood, rnd, 0.3));
+  // A white cloth over the whole top, hanging a little down every side: from above the table reads
+  // as a long white band between two rows of folk.
   s.surface(SURFACE.cloth);
-  const linen = vary(0xf1e8d6, rnd, 0.15);
-  s.box(-hx + 0.04, top, -half * 0.75, hx - 0.04, top + 0.004, half * 0.75, linen);
+  const linen = 0xf8f4ea;
+  const o = 0.018;
+  s.box(-hx - o, top, -half - o, hx + o, top + 0.005, half + o, linen);
+  for (const z of [-half - o, half + o])
+    s.box(-hx - o, top - 0.05, z - 0.003, hx + o, top + 0.004, z + 0.003, linen);
+  for (const x of [-hx - o, hx + o])
+    s.box(x - 0.003, top - 0.05, -half - o, x + 0.003, top + 0.004, half + o, linen);
   s.surface(SURFACE.plain);
+  // A plate at every place, both sides (near only).
   s.nearOnly(() => {
-    // A plate at every place, both sides.
     const per = Math.floor(len / 0.32);
     for (let i = 0; i < per; i++) {
       const x = -((per - 1) * 0.32) / 2 + i * 0.32;
-      for (const z of [-0.05, 0.05]) s.cylinder(x, z, 0.026, 0.028, top + 0.004, top + 0.01, 0xf4efe6, 8);
-    }
-    // Down the middle: jugs, loaves, pies and bowls of apples, a sheaf in the center.
-    const dishes = Math.max(3, Math.round(len / 0.32));
-    for (let i = 0; i < dishes; i++) {
-      const x = -hx + 0.18 + ((len - 0.36) * i) / Math.max(1, dishes - 1);
-      const kind = i === Math.floor(dishes / 2) ? 4 : Math.floor(rnd() * 4);
-      if (kind === 0) {
-        s.cylinder(x, 0, 0.018, 0.014, top + 0.004, top + 0.05, vary(0xc98a55, rnd, 0.3), 6);
-      } else if (kind === 1) {
-        s.blob(x, top + 0.02, 0, 0.04, 0.02, 0.022, vary(0xc8955a, rnd, 0.3), 0);
-      } else if (kind === 2) {
-        s.cylinder(x, 0, 0.036, 0.04, top + 0.004, top + 0.02, 0xd9a35a, 8);
-        s.cylinder(x, 0, 0.032, 0.0, top + 0.02, top + 0.028, 0xb8763c, 8);
-      } else if (kind === 3) {
-        s.cylinder(x, 0, 0.022, 0.034, top + 0.004, top + 0.022, 0x9a7048, 8);
-        for (let k = 0; k < 3; k++)
-          s.blob(
-            x + (k - 1) * 0.014,
-            top + 0.03,
-            (rnd() - 0.5) * 0.012,
-            0.011,
-            0.011,
-            0.011,
-            palette.apple,
-            0,
-          );
-      } else {
-        // The last sheaf, tied with a red ribbon.
-        s.cylinder(x, 0, 0.012, 0.035, top + 0.004, top + 0.11, vary(0xd8b25a, rnd, 0.2), 7);
-        s.cylinder(x, 0, 0.02, 0.02, top + 0.05, top + 0.062, 0xc0463a, 7);
-      }
+      for (const z of [-half + 0.035, half - 0.035])
+        s.cylinder(x, z, 0.03, 0.032, top + 0.005, top + 0.011, 0xe9e2d4, 8);
     }
   });
+  // Down the middle, big enough to read from the street: golden loaves, pies, jugs, apples in bowls,
+  // pumpkins, and the last sheaf in the center tied with a red ribbon.
+  const dishes = Math.max(4, Math.round(len / 0.22));
+  for (let i = 0; i < dishes; i++) {
+    const x = -hx + 0.14 + ((len - 0.28) * i) / Math.max(1, dishes - 1);
+    const z = (i % 2 === 0 ? -1 : 1) * 0.02;
+    const kind = i === Math.floor(dishes / 2) ? 5 : i % 5;
+    const y = top + 0.005;
+    if (kind === 0) {
+      s.cylinder(x, z, 0.026, 0.02, y, y + 0.075, vary(0xb8763c, rnd, 0.2), 7);
+      s.cylinder(x, z, 0.02, 0.024, y + 0.075, y + 0.085, 0x8a5a3a, 7);
+    } else if (kind === 1) {
+      s.blob(x, y + 0.025, z, 0.06, 0.03, 0.032, vary(0xd9a35a, rnd, 0.2), 0);
+    } else if (kind === 2) {
+      s.cylinder(x, z, 0.05, 0.055, y, y + 0.025, 0xe0b060, 10);
+      s.cylinder(x, z, 0.045, 0.0, y + 0.025, y + 0.037, 0xc07a3c, 10);
+    } else if (kind === 3) {
+      s.cylinder(x, z, 0.03, 0.048, y, y + 0.03, 0x9a7048, 8);
+      for (let k = 0; k < 4; k++)
+        s.blob(
+          x + (k - 1.5) * 0.018,
+          y + 0.042,
+          z + (k % 2 ? 0.01 : -0.01),
+          0.016,
+          0.016,
+          0.016,
+          palette.apple,
+          0,
+        );
+    } else if (kind === 4) {
+      s.blob(x, y + 0.03, z, 0.042, 0.032, 0.042, vary(0xe8892e, rnd, 0.15), 0);
+      s.cylinder(x, z, 0.006, 0.006, y + 0.06, y + 0.075, 0x5e7a3a, 5);
+    } else {
+      s.cylinder(x, 0, 0.016, 0.05, y, y + 0.16, vary(0xd8b25a, rnd, 0.2), 7);
+      s.cylinder(x, 0, 0.028, 0.028, y + 0.07, y + 0.088, 0xc0463a, 7);
+    }
+  }
 }
 
 /** A lantern post `h` high at the local origin; returns the top. */

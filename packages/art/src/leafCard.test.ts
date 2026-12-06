@@ -8,10 +8,56 @@ import {
   CARD_SURFACE,
   cardOfSurface,
   cardSurface,
+  LEAF_CELL,
+  LEAF_MASK_GLSL,
+  LEAF_VARIANTS,
+  leafMaskAtlas,
+  leafMaskData,
 } from './leafCard';
 import { createLeanKitMaterial, kitSurfaceUniforms } from './materials';
 import { createPatternArray } from './patterns';
 import { SURFACE, SURFACE_LAYERS } from './surface';
+
+describe('the leaf mask atlas (P5B performance round)', () => {
+  it('is the same bytes every time, a cell a spray, three kinds down', () => {
+    const a = leafMaskData();
+    const b = leafMaskData();
+    expect(a.width).toBe(LEAF_VARIANTS * LEAF_CELL);
+    expect(a.height).toBe(4 * LEAF_CELL);
+    expect(a.data.length).toBe(b.data.length);
+    expect(a.data.every((v, i) => v === b.data[i])).toBe(true);
+  });
+
+  it('every spray has leaves inside and nothing at its cell edge (mips never bleed a neighbor in)', () => {
+    const { data, width } = leafMaskData();
+    const seen = new Set<string>();
+    for (let kind = 0; kind < 3; kind++)
+      for (let v = 0; v < LEAF_VARIANTS; v++) {
+        let inside = 0;
+        let sum = 0;
+        for (let py = 0; py < LEAF_CELL; py++)
+          for (let px = 0; px < LEAF_CELL; px++) {
+            const r = data[((kind * LEAF_CELL + py) * width + v * LEAF_CELL + px) * 4]!;
+            const edge = px === 0 || py === 0 || px === LEAF_CELL - 1 || py === LEAF_CELL - 1;
+            if (edge) expect(r, `kind ${kind} variant ${v} edge`).toBeLessThan(128);
+            if (r >= 128) inside++;
+            sum = (sum * 31 + r) >>> 0;
+          }
+        // Between about a sixth and three fifths of the card is leaf: a spray, not a disc and not a twig.
+        expect(inside / (LEAF_CELL * LEAF_CELL), `kind ${kind} variant ${v}`).toBeGreaterThan(0.15);
+        expect(inside / (LEAF_CELL * LEAF_CELL), `kind ${kind} variant ${v}`).toBeLessThan(0.6);
+        seen.add(`${kind}:${sum}`);
+      }
+    // No two sprays alike.
+    expect(seen.size).toBe(3 * LEAF_VARIANTS);
+  });
+
+  it('the cut is one fetch: no loop left in the shader', () => {
+    expect(LEAF_MASK_GLSL).toContain('texture2D(uLeafAtlas');
+    expect(LEAF_MASK_GLSL).not.toContain('for (');
+    expect(leafMaskAtlas()).toBe(leafMaskAtlas());
+  });
+});
 
 describe('kit leaf cards (P5B)', () => {
   it('a card corner and its size round trip through the surface byte, past every real surface', () => {

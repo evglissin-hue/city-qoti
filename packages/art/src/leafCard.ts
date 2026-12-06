@@ -8,6 +8,8 @@
 // is in its `surface` byte: ids from `CARD_SURFACE` up, past every real surface. The kit shader
 // reads such a vertex as a leaf (`SURFACE.leaf`) and no other surface changes.
 
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, UnsignedByteType } from 'three';
+
 /** The first surface byte that means "a leaf card's corner" (real surfaces end at 24). */
 export const CARD_SURFACE = 32;
 /** A kit card's half widths: `CARD_SIZES` steps from `CARD_SIZE_MIN`, `CARD_SIZE_STEP` apart (world units). */
@@ -38,45 +40,120 @@ export function cardOfSurface(id: number): { corner: number; size: number } | nu
   return { corner: k & 3, size: CARD_SIZE_MIN + Math.floor(k / 4) * CARD_SIZE_STEP };
 }
 
+/** The mask atlas: `LEAF_VARIANTS` sprays a kind across, the three kinds down (a spare row below). */
+export const LEAF_VARIANTS = 16;
+export const LEAF_CELL = 64;
+const LEAF_ROWS = 4;
+/** How the atlas stores a distance: 0.5 at the outline, `LEAF_GAIN` (R) and `CLEAR_GAIN` (G) a unit. */
+const LEAF_GAIN = 2;
+const CLEAR_GAIN = 4;
+
+const fract = (x: number): number => x - Math.floor(x);
+
 /**
- * The leaf cluster a card is cut to: a spray of sixteen small pointed leaves, all hanging roughly
- * one way round a small knot (no center to radiate from, so a card never reads as a star or a
- * flower), every card its own (the `id` sets each leaf's place, length and turn). x is positive
- * inside; y is positive on the leaves that stand clear of the knot. `soft` (0 near to 1 far) relaxes
- * it to an uneven lump as the card shrinks toward a few pixels, so a far crown is a quiet mass and
- * nothing sparkles. `kind` 0 broad leaves, 1 needles (thin, hanging), 2 small hanging leaves.
+ * The leaf cluster a card is cut to, at a point of the card (-1 to 1): a spray of sixteen small
+ * pointed leaves, all hanging roughly one way round a small knot (no center to radiate from, so a
+ * card never reads as a star or a flower), every `id` (0 to 1) its own spray (each leaf's place,
+ * length and turn). `kind` 0 broad leaves, 1 needles (thin, hanging), 2 small hanging leaves.
+ * Returns the distance inside the outline (positive inside) and how far a point stands clear of the
+ * knot (positive on the leaves). P5B's performance round bakes this into `leafMaskAtlas` once; it
+ * ran per fragment before, sixteen leaves and four trig calls each.
+ */
+export function leafSpray(kind: number, id: number): (u: number, v: number) => [number, number] {
+  const needle = kind === 1 ? 1 : 0;
+  const small = kind === 2 ? 1 : 0;
+  const knot = 0.36 + 0.06 * needle;
+  const knotY = 0.12 + 0.1 * needle;
+  const wide = needle ? 0.07 : small ? 0.1 : 0.125;
+  const spread = needle ? 0.9 : small ? 1.5 : 2.6;
+  const leaves: [number, number, number, number, number][] = [];
+  for (let i = 0; i < 16; i++) {
+    const h = fract(id * (7.13 + i * 3.71) + i * 0.618);
+    const h2 = fract(h * 9.37 + id * 3.1);
+    const h3 = fract(h2 * 5.71 + i * 0.37);
+    const a = (i + 0.9 * h) * 0.3927 + id * 6.2832;
+    const reach = 0.26 + 0.4 * h2;
+    const turn = -1.5708 + (h3 - 0.5) * spread;
+    leaves.push([
+      Math.cos(a) * reach,
+      Math.sin(a) * reach + 0.12,
+      Math.cos(turn),
+      Math.sin(turn),
+      (0.17 + 0.1 * h + 0.1 * needle) * (1 - 0.3 * small),
+    ]);
+  }
+  return (u, v) => {
+    const body = knot - Math.hypot(u, v - knotY);
+    let m = body;
+    for (const [x, y, dx, dy, len] of leaves) {
+      const qx = u - x;
+      const qy = v - y;
+      const al = (qx * dx + qy * dy) / len;
+      const ac = -qx * dy + qy * dx;
+      m = Math.max(m, wide * (1 - al * al) - Math.abs(ac));
+    }
+    // Nothing reaches the card's edge (a long needle would): the atlas's cells end outside the
+    // outline, so no mip blends one spray into its neighbor.
+    m = Math.min(m, 0.94 - Math.max(Math.abs(u), Math.abs(v)));
+    return [m, m - body];
+  };
+}
+
+/** The atlas's bytes (RGBA: R the outline distance, G the stand-clear value), the same every time. */
+export function leafMaskData(): { data: Uint8Array; width: number; height: number } {
+  const width = LEAF_VARIANTS * LEAF_CELL;
+  const height = LEAF_ROWS * LEAF_CELL;
+  const data = new Uint8Array(width * height * 4);
+  const byte = (x: number): number => Math.min(255, Math.max(0, Math.round(x * 255)));
+  for (let kind = 0; kind < 3; kind++)
+    for (let variant = 0; variant < LEAF_VARIANTS; variant++) {
+      const at = leafSpray(kind, (variant + 0.37) / LEAF_VARIANTS);
+      for (let py = 0; py < LEAF_CELL; py++)
+        for (let px = 0; px < LEAF_CELL; px++) {
+          const [m, clear] = at(((px + 0.5) / LEAF_CELL) * 2 - 1, ((py + 0.5) / LEAF_CELL) * 2 - 1);
+          const o = ((kind * LEAF_CELL + py) * width + variant * LEAF_CELL + px) * 4;
+          data[o] = byte(0.5 + m * LEAF_GAIN);
+          data[o + 1] = byte(0.5 + clear * CLEAR_GAIN);
+          data[o + 3] = 255;
+        }
+    }
+  return { data, width, height };
+}
+
+let atlas: DataTexture | null = null;
+
+/** The baked leaf masks as one mipmapped texture, made on first use and shared by every material. */
+export function leafMaskAtlas(): DataTexture {
+  if (atlas) return atlas;
+  const { data, width, height } = leafMaskData();
+  atlas = new DataTexture(data, width, height, RGBAFormat, UnsignedByteType);
+  atlas.minFilter = LinearMipmapLinearFilter;
+  atlas.magFilter = LinearFilter;
+  atlas.generateMipmaps = true;
+  atlas.needsUpdate = true;
+  return atlas;
+}
+
+/**
+ * The cut in a fragment shader: one fetch from the atlas (`uLeafAtlas`). A card picks one of the
+ * `LEAF_VARIANTS` sprays of its kind by its `id` and may mirror it, so a crown shows thirty-two
+ * sprays a kind, overlapping at every size and turn of light. x is positive inside; y is positive
+ * on the leaves that stand clear of the knot. `soft` (0 near to 1 far) relaxes the outline to an
+ * uneven lump as the card shrinks toward a few pixels (an off-center round, its place and size from
+ * the id: never a centered disc, a crown of coins is a pattern again), and a card that small skips
+ * the fetch. Cells end outside the outline, so the mips never bleed one spray into the next.
  */
 export const LEAF_MASK_GLSL = /* glsl */ `
+uniform sampler2D uLeafAtlas;
 vec2 qLeafMask(vec2 uv, float id, float soft, float kind) {
-  float r = length(uv);
-  float ang = atan(uv.y, uv.x);
-  float lump = 0.68 + 0.13 * sin(ang * 3.0 + id * 40.0) + 0.08 * sin(ang * 5.0 - id * 23.0) - r;
-  // Far (a card of a few pixels, most of what Low and the opening camera draw): the lump alone,
-  // without the sixteen leaves.
+  vec2 off = vec2(fract(id * 5.37), fract(id * 9.71)) - 0.5;
+  float lump = 0.62 + 0.14 * fract(id * 3.19) - length(uv - off * 0.34);
   if (soft > 0.995) return vec2(lump, 0.0);
-  float needle = step(0.5, kind) * (1.0 - step(1.5, kind));
-  float small = step(1.5, kind);
-  float body = 0.36 + 0.06 * needle - length(uv - vec2(0.0, 0.12 + 0.1 * needle));
-  float m = body;
-  float wide = mix(mix(0.125, 0.07, needle), 0.1, small);
-  float spread = mix(mix(2.6, 0.9, needle), 1.5, small);
-  for (int i = 0; i < 16; i++) {
-    float fi = float(i);
-    float h = fract(id * (7.13 + fi * 3.71) + fi * 0.618);
-    float h2 = fract(h * 9.37 + id * 3.1);
-    float h3 = fract(h2 * 5.71 + fi * 0.37);
-    float a = (fi + 0.9 * h) * 0.3927 + id * 6.2832;
-    vec2 at = vec2(cos(a), sin(a)) * (0.26 + 0.4 * h2) + vec2(0.0, 0.12);
-    float turn = -1.5708 + (h3 - 0.5) * spread;
-    vec2 d = vec2(cos(turn), sin(turn));
-    float len = (0.17 + 0.1 * h + 0.1 * needle) * (1.0 - 0.3 * small);
-    vec2 q = uv - at;
-    float al = dot(q, d) / len;
-    float ac = dot(q, vec2(-d.y, d.x));
-    m = max(m, wide * (1.0 - al * al) - abs(ac));
-  }
-  // Between: toward the uneven lump (never a disc: a crown of coins is a pattern again).
-  return vec2(mix(m, lump, soft), m - body);
+  float variant = floor(fract(id * 7.31) * ${LEAF_VARIANTS}.0);
+  vec2 c = uv * 0.5 + 0.5;
+  c.x = fract(id * 13.7) < 0.5 ? c.x : 1.0 - c.x;
+  vec2 s = texture2D(uLeafAtlas, (vec2(variant, floor(kind + 0.5)) + c) / vec2(${LEAF_VARIANTS}.0, ${LEAF_ROWS}.0)).rg;
+  return vec2(mix((s.r - 0.5) / ${LEAF_GAIN}.0, lump, soft), (s.g - 0.5) / ${CLEAR_GAIN}.0);
 }
 `;
 
@@ -109,7 +186,14 @@ if (vQCard.z > 0.5) {
 #ifdef USE_BATCHING
   qCs *= length(batchingMatrix[0].xyz);
 #endif
-  mvPosition.xy += vQCard.xy * qKitCardSize * qCs;
+  // A card facing well away from the eye sits behind its own clump: it keeps no area. And a crown
+  // sheds cards with distance, each by its own rank (the crown material's rule, treeMaterial.ts).
+  float qKeep = mix(1.0, 0.36, smoothstep(15.0, 42.0, length(mvPosition.xyz)));
+  float qSize = clamp((qKeep - fract(vQCard.z)) * 10.0 + 1.0, 0.0, 1.0) * (1.0 + 0.3 * (1.0 - qKeep));
+  if (dot(normalize(transformedNormal), normalize(-mvPosition.xyz)) > -0.3)
+    mvPosition.xy += vQCard.xy * 0.92 * qKitCardSize * qSize * qCs;
+  // (The quad is cut to 0.92 of the card: its corners are always empty.)
+  vQCard.xy *= 0.92;
   gl_Position = projectionMatrix * mvPosition;
 }
 `;

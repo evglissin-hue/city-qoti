@@ -269,9 +269,15 @@ export function lightingAt(hour: number): Lighting {
  * 4.2 times the camera's distance to what it looks at), so a close street and a wide valley get
  * the same depth of air. The fog's color is the lighting's horizon (`sky`).
  */
-export function hazeFor(distance: number, fog = 0): { near: number; far: number } {
-  const near = distance * 0.93;
-  const far = distance * 4.2 + 20;
+/** P6C: how far the haze reaches when the camera stands in the street looking out. */
+export const HORIZON_HAZE = 480;
+
+export function hazeFor(distance: number, fog = 0, horizon = 0): { near: number; far: number } {
+  // P6C: at street level the gaze lifts to the horizon (`horizon` 0 to 1): the haze opens out so
+  // the far valley shows, softened, instead of a wall of haze a few dozen tiles off.
+  const h = Math.min(1, Math.max(0, horizon));
+  const near = distance * 0.93 + h * 6;
+  const far = distance * 4.2 + 20 + h * Math.max(0, HORIZON_HAZE - distance * 4.2 - 20);
   if (fog <= 0) return { near, far };
   // P3C: a fog day closes the view in world distance, not in multiples of the camera's: a street
   // close up keeps its contrast with the rooftops beyond going soft, and a wide view fills with
