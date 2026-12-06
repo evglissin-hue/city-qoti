@@ -38,3 +38,21 @@
 **Edits outside my paths**: one registry line each in `render/layers/index.ts` and `packages/art/src/kits/index.ts`; `render/ground.ts` (`meadowAmount` reads the hay fields, a field's shade in `tile()`). `meadow.ts` untouched.
 
 **Honest notes**: a hedge still ends short of a river bank or the open band (it is not allowed there), which reads as a hedge stopping at the water meadow; in winter the hedges are P5B's bare stems, a sketchy brown line; the mown stripes are faint enough that I could not pick them out in these shots.
+
+## 3. Round three (2026-12-06)
+
+Same cameras, the `p6b-after-*` singles and `p6b-sheet.jpg` reshot.
+
+1. **No four-way crossings**: the X by the forest was four old holdings meeting at almost one point. One of the four boundaries now stops a gateway short of such a meeting (`-land-11`, `-hedge-11`), and a straight cut is not made at all where its end would land on an old corner or meet a neighbor's cut head on.
+2. **Far walls**: walls and gates fade out by 105 tiles on Medium (none in `-wide-11` now); close up they are unchanged. Also, for hedges and walls alike, a run cut at both ends by the open band or by anything built no longer stands. **Not fully solved**: in `-hamlet-open-11` three pale wall strokes still show near the frame's edges. They pass the rule (one end reaches a meeting), but the rest of their enclosure is off frame or inside the start's open band. Removing them needs a real connectivity test of the network, which I did not build.
+3. **Winter hedges**: a field hedge never thins below a quarter, so it keeps a dark evergreen body with snow on top (`p6b-after-winter-hedge-11.jpg`, `-winter-land-11`); the old thorns still go bare above it.
+
+**Numbers** (opening camera, grown village): Low 88 draws, 0.446 M triangles (+4.3% on the base; the layer 18.7 k). Medium 214 to 220 draws against 205; the layer 33.1 k triangles (2.2%).
+
+**Checks**: typecheck, lint, the art and render unit tests and the build pass. Not run: the end-to-end suite, the bench, and the full unit suite since the kit budget fix.
+
+**New cost to know**: because a run can lose its anchor a whole line away, a building, road or tree change now marks countryside chunks up to 40 tiles round it for rebuild (four chunks a frame, nearest first). It is a static layer, so this is a few frames of rebuild after a build, not a steady cost; I did not measure it on a slow machine.
+
+## 4. Merged with the integration branch (2026-12-06)
+
+`origin/claude/quirky-ramanujan-j4u3ow` (at `4b69c958`) is merged into this branch with no conflicts; nothing under audio touched. Typecheck and my four test files pass on the merge; lint, the build and the wider suites were not rerun on it. I looked at the hedge again with the Lambert crown material, summer and winter, at the hedge camera (the closer camera of P6C now sits lower): it holds, matte like the trees, and the winter hedge keeps its snowy body. The committed `p6b-after-*` shots and the sheet are from before the merge (the Standard crown material, the old camera); I did not reshoot the set.
