@@ -24,7 +24,8 @@ describe('the leaf mask atlas (P5B performance round)', () => {
     const b = leafMaskData();
     expect(a.width).toBe(LEAF_VARIANTS * LEAF_CELL);
     expect(a.height).toBe(4 * LEAF_CELL);
-    expect(Buffer.from(a.data).equals(Buffer.from(b.data))).toBe(true);
+    expect(a.data.length).toBe(b.data.length);
+    expect(a.data.every((v, i) => v === b.data[i])).toBe(true);
   });
 
   it('every spray has leaves inside and nothing at its cell edge (mips never bleed a neighbor in)', () => {
