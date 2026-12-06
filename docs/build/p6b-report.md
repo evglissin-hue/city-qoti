@@ -52,3 +52,7 @@ Same cameras, the `p6b-after-*` singles and `p6b-sheet.jpg` reshot.
 **Checks**: typecheck, lint, the art and render unit tests and the build pass. Not run: the end-to-end suite, the bench, and the full unit suite since the kit budget fix.
 
 **New cost to know**: because a run can lose its anchor a whole line away, a building, road or tree change now marks countryside chunks up to 40 tiles round it for rebuild (four chunks a frame, nearest first). It is a static layer, so this is a few frames of rebuild after a build, not a steady cost; I did not measure it on a slow machine.
+
+## 4. Merged with the integration branch (2026-12-06)
+
+`origin/claude/quirky-ramanujan-j4u3ow` (at `4b69c958`) is merged into this branch with no conflicts; nothing under audio touched. Typecheck and my four test files pass on the merge; lint, the build and the wider suites were not rerun on it. I looked at the hedge again with the Lambert crown material, summer and winter, at the hedge camera (the closer camera of P6C now sits lower): it holds, matte like the trees, and the winter hedge keeps its snowy body. The committed `p6b-after-*` shots and the sheet are from before the merge (the Standard crown material, the old camera); I did not reshoot the set.
