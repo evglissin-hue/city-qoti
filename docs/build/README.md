@@ -109,14 +109,14 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P5F Homes that look lived in | P5 | parallel (Opus) | `cycle-p5f-homes.md` | P5.0 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`) |
 | P5G Moments you can see | P5 | parallel (Opus) | `cycle-p5g-moments.md` | P5.0 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`) |
 | P5H Decor, more of it and earned | P5 | parallel (Opus) | `cycle-p5h-decor.md` | P5.0 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`) |
-| P6 Quality, third round | P5 to I4 | serial (master and a wave of seven sessions) | `cycle-p6-quality.md` | P5 | in progress on `claude/quirky-ramanujan-j4u3ow` (P6A to P6F merged and done; P6G finishing; `main`'s M1 soundtrack merged in) |
+| P6 Quality, third round | P5 to I4 | serial (master and a wave of seven sessions) | `cycle-p6-quality.md` | P5 | on `claude/quirky-ramanujan-j4u3ow`, all seven tracks merged and done, `main`'s M1 soundtrack merged in; final checks, then one PR into `main` with P5 |
 | P6A Calmer world icons | P6 | parallel (Opus) | `cycle-p6a-icons.md` | P5 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`), done |
 | P6B The land around the village | P6 | parallel (Fable) | `cycle-p6b-countryside.md` | P5 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`), done |
 | P6C A closer camera | P6 | parallel (Opus) | `cycle-p6c-camera.md` | P5 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`), done |
 | P6D Water, second look | P6 | parallel (Fable) | `cycle-p6d-water.md` | P5 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`), done |
 | P6E Wildlife | P6 | parallel (Opus) | `cycle-p6e-wildlife.md` | P5 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`), done |
 | P6F Near detail | P6 | parallel (Fable) | `cycle-p6f-near-detail.md` | P5 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`), done |
-| P6G Figures up close | P6 | parallel (Fable) | `cycle-p6g-figures.md` | P5 | in progress (`cycle/p6g-figures`): direction check approved, the master's notes in hand |
+| P6G Figures up close | P6 | parallel (Fable) | `cycle-p6g-figures.md` | P5 | merged into the integration branch (`claude/quirky-ramanujan-j4u3ow`), done |
 | I4.0 Town contracts | I4 wave one | serial | `cycle-i4-0-contracts.md` | R3X | brief drafted (R3X); wave notes `i4-wave-notes.md` (the split into two waves waits on the owner) |
 | I4A The Town Charter, its trial, Merchants and the era | I4 wave one | parallel | `cycle-i4a-town-charter.md` | I4.0 | brief drafted (R3X) |
 | I4B Steam works, coal and smoke | I4 wave one | parallel | `cycle-i4b-steam-works.md` | I4.0 | brief drafted (R3X) |
