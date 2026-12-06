@@ -161,7 +161,7 @@ export function buildNearGroundChunk(
           const off = side * (half + 0.07 + h(s + 1) * 0.07);
           const px = alongX ? x + along : x + 0.5 + off;
           const pz = alongX ? z + 0.5 + off : z + along;
-          if (h(s + 2) < stony) put('grit', px, pz, s + 3, 0.34 + h(s + 4) * 0.2);
+          if (h(s + 2) < stony) put('grit', px, pz, s + 3, 0.5 + h(s + 4) * 0.3);
           else if (h(s + 2) > 0.9)
             put(h(s + 5) < 0.5 ? 'dandelion:0' : 'dandelion:1', px, pz, s + 6, 0.8 + h(s + 7) * 0.4);
         }
