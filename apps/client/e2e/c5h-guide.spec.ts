@@ -1,5 +1,6 @@
 import { expect as baseExpect, test, type Browser, type Page } from '@playwright/test';
 import { GUIDE_QUERY, takeTool } from './helpers';
+import { GUIDE_SEED } from './seeds';
 
 // C5H acceptance: a new standard valley opens the County surveyor's first letter on both seats,
 // with an arrow at the tool it is about; finishing the step (a Forester's Lodge with its door on
@@ -33,6 +34,9 @@ async function twoSeats(browser: Browser) {
   await a.goto(`/${GUIDE_QUERY}`);
   await a.getByTestId('new-online').click();
   await baseExpect(a.getByTestId('guide-new')).toBeChecked();
+  // A known valley: the Forester's Lodge step needs woods by a lane (seeds.ts says why).
+  await a.locator('details.tf-more-options').evaluate((d) => ((d as HTMLDetailsElement).open = true));
+  await a.getByTestId('seed').fill(GUIDE_SEED);
   await a.getByTestId('found-valley').click();
   await waitLive(a);
   const link = await a.getByTestId('invite-link').inputValue();
