@@ -8,7 +8,9 @@ import { Mirror } from '../../state/mirror';
 import { createWorldEnv } from '../env';
 import { ScatterField, type ScatterChunk } from '../scatter';
 import { SurfaceTiles } from '../surface';
+import { edgePieces, type EdgePiece } from '../patchwork';
 import {
+  anchored,
   buildCountrysideChunk,
   CLEAR_HOME,
   CLEAR_ROAD,
@@ -125,5 +127,27 @@ describe('the field boundaries', () => {
       expect(Math.hypot(p.x - (bx + 2.5), p.z - (bz + 0.5))).toBeGreaterThan(CLEAR_HOME - 1);
     // Decor keeps its own tiles clear too.
     expect(pieceAllowed(valley(), bx, bz, new Set([at(bx, bz)]))).toBe(false);
+  });
+
+  it('never leaves a run alone in the grass: cut at both ends, the stretch between goes too', () => {
+    const m = valley();
+    const none = new Set<number>();
+    // The longest run of one line on open land.
+    const runs = new Map<string, EdgePiece[]>();
+    for (let z = 34; z < 96; z++)
+      for (let x = 30; x < 96; x++)
+        if (pieceAllowed(m, x, z, none))
+          for (const p of edgePieces(x, z)) {
+            const key = `${p.lo}:${p.hi}`;
+            runs.set(key, [...(runs.get(key) ?? []), { ...p }]);
+          }
+    const run = [...runs.values()].sort((a, b) => b.length - a.length)[0]!.sort((a, b) => a.k - b.k);
+    expect(run.length).toBeGreaterThan(14);
+    const mid = run[Math.floor(run.length / 2)]!;
+    expect(anchored(m, mid, none)).toBe(true);
+    // A house on the line near each end: the middle is now a stroke between two open bands.
+    for (const p of [run[3]!, run[run.length - 4]!])
+      m.layers.occupant[at(Math.floor(p.x), Math.floor(p.z))] = 9;
+    expect(pieceAllowed(m, Math.floor(mid.x), Math.floor(mid.z), none) && anchored(m, mid, none)).toBe(false);
   });
 });

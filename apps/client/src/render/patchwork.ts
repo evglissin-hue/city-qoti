@@ -43,6 +43,8 @@ export interface FieldSpot {
   c: number;
   /** Tiles from the point to the boundary with field `b`. */
   edge: number;
+  /** The fourth nearest holding (set by `fieldAt`). */
+  d?: number;
 }
 
 /** The field at a point (tiles, fractional), with its nearest neighbors. */
@@ -52,9 +54,11 @@ export function fieldAt(x: number, z: number, out?: FieldSpot): FieldSpot {
   let a = -1;
   let b = -1;
   let c = -1;
+  let e = -1;
   let da = Infinity;
   let db = Infinity;
   let dc = Infinity;
+  let de = Infinity;
   for (let j = -2; j <= 2; j++)
     for (let i = -2; i <= 2; i++) {
       const id = siteId(gx + i, gz + j);
@@ -62,6 +66,8 @@ export function fieldAt(x: number, z: number, out?: FieldSpot): FieldSpot {
       const dz = siteZ(id) - z;
       const d = dx * dx + dz * dz;
       if (d < da) {
+        e = c;
+        de = dc;
         c = b;
         dc = db;
         b = a;
@@ -69,13 +75,20 @@ export function fieldAt(x: number, z: number, out?: FieldSpot): FieldSpot {
         a = id;
         da = d;
       } else if (d < db) {
+        e = c;
+        de = dc;
         c = b;
         dc = db;
         b = id;
         db = d;
       } else if (d < dc) {
+        e = c;
+        de = dc;
         c = id;
         dc = d;
+      } else if (d < de) {
+        e = id;
+        de = d;
       }
     }
   const span = Math.hypot(siteX(b) - siteX(a), siteZ(b) - siteZ(a));
@@ -83,6 +96,7 @@ export function fieldAt(x: number, z: number, out?: FieldSpot): FieldSpot {
   spot.a = a;
   spot.b = b;
   spot.c = c;
+  spot.d = e;
   spot.edge = (db - da) / (2 * span);
   return spot;
 }
@@ -100,9 +114,11 @@ const NONE: readonly number[] = [];
 /** The narrowest field a cut may leave beside the boundary it runs along, in tiles. */
 const SLIVER = 4;
 const splits = new Map<number, Split>();
+const raws = new Map<number, Split>();
+const probe: FieldSpot = { a: 0, b: 0, c: 0, edge: 0 };
 
-function splitOf(site: number): Split {
-  let s = splits.get(site);
+function rawSplit(site: number): Split {
+  let s = raws.get(site);
   if (!s) {
     const gx = (site % SPAN) - 4;
     const gz = Math.floor(site / SPAN) - 4;
@@ -134,6 +150,53 @@ function splitOf(site: number): Split {
     // A cut keeps well clear of the boundary it runs along (no slivers).
     const offsets = wanted.filter((o) => Math.abs(o) < near / 2 - SLIVER);
     s = { nx: nx * c - nz * k, nz: nx * k + nz * c, offsets };
+    raws.set(site, s);
+  }
+  return s;
+}
+
+/** Tiles kept between a cut's end and any other meeting of lines, so every meeting is a T or an old corner. */
+const MEETING = 4.5;
+
+/**
+ * Whether a cut's end is clean: where it runs into the holding's boundary there is no old corner
+ * close by, and the neighbor's own cuts (the lower site's stand, the higher's give way) do not
+ * arrive at the same spot from the other side. Otherwise the lines would cross in an X.
+ */
+function cleanEnd(site: number, split: Split, o: number, dir: number): boolean {
+  const ux = -split.nz * dir;
+  const uz = split.nx * dir;
+  const ox = siteX(site) + split.nx * o;
+  const oz = siteZ(site) + split.nz * o;
+  for (let t = 0.5; t < FIELD_PITCH * 3; t += 0.5) {
+    const x = ox + ux * t;
+    const z = oz + uz * t;
+    const f = fieldAt(x, z, probe);
+    if (f.a === site) continue;
+    // Past the boundary: `f.a` is the neighbor, and the third nearest holding tells how near a corner is.
+    const other = f.b === site ? f.c : f.b;
+    const dx = siteX(other) - siteX(site);
+    const dz = siteZ(other) - siteZ(site);
+    const corner =
+      ((x - siteX(other)) ** 2 + (z - siteZ(other)) ** 2 - (x - siteX(site)) ** 2 - (z - siteZ(site)) ** 2) /
+      (2 * Math.hypot(dx, dz));
+    if (corner < MEETING) return false;
+    if (f.a < site) {
+      const theirs = rawSplit(f.a);
+      const d = across(f.a, theirs, x, z);
+      for (const p of theirs.offsets) if (Math.abs(d - p) < MEETING) return false;
+    }
+    return true;
+  }
+  return true;
+}
+
+function splitOf(site: number): Split {
+  let s = splits.get(site);
+  if (!s) {
+    const raw = rawSplit(site);
+    const offsets = raw.offsets.filter((o) => cleanEnd(site, raw, o, 1) && cleanEnd(site, raw, o, -1));
+    s = offsets.length === raw.offsets.length ? raw : { nx: raw.nx, nz: raw.nz, offsets };
     splits.set(site, s);
   }
   return s;
@@ -239,7 +302,37 @@ export interface EdgePiece {
 }
 
 const spot: FieldSpot = { a: 0, b: 0, c: 0, edge: 0 };
-const probe: FieldSpot = { a: 0, b: 0, c: 0, edge: 0 };
+
+/**
+ * Where four holdings meet at almost one point their four boundaries would cross in an X. One of
+ * the four (the one between the highest site and the higher of its two neighbors there) stops
+ * short of the meeting, which leaves an old three-way corner and a gap like a gateway.
+ */
+/** How far short of a four-way meeting the yielding line stops: a gateway's width. */
+const GATEWAY = 2.2;
+
+function yields(lo: number, hi: number, c: number, d: number, x: number, z: number): boolean {
+  const near = (id: number): number => Math.hypot(siteX(id) - x, siteZ(id) - z);
+  // Tiles from the piece to where the fourth holding's ground begins: far means an ordinary corner.
+  const base = near(lo);
+  const span = Math.hypot(siteX(d) - siteX(lo), siteZ(d) - siteZ(lo));
+  if ((near(d) ** 2 - base ** 2) / (2 * span) > GATEWAY) return false;
+  const top = Math.max(lo, hi, c, d);
+  if (hi !== top) return false;
+  // Of the other three, the one across the meeting from the highest is the farthest from it.
+  let across = -1;
+  let far = -1;
+  for (const id of [lo, c, d]) {
+    const gap = Math.hypot(siteX(id) - siteX(top), siteZ(id) - siteZ(top));
+    if (gap > far) {
+      far = gap;
+      across = id;
+    }
+  }
+  let partner = -1;
+  for (const id of [lo, c, d]) if (id !== across) partner = Math.max(partner, id);
+  return lo === partner;
+}
 
 /**
  * The boundary pieces that stand on a tile. Pieces sit every `PIECE` tiles along each line (a
@@ -279,7 +372,7 @@ export function edgePieces(tx: number, tz: number, out: EdgePiece[] = []): EdgeP
           // holding is nearer (past the corner the line belongs to others).
           fieldAt(x, z, probe);
           const pair = (probe.a === lo && probe.b === hi) || (probe.a === hi && probe.b === lo);
-          if (!pair) continue;
+          if (!pair || yields(lo, hi, probe.c, probe.d!, x, z)) continue;
           out.push({ x, z, yaw: Math.atan2(-uz, ux), kind, lo, hi, k });
         }
       }
@@ -309,4 +402,11 @@ export function edgePieces(tx: number, tz: number, out: EdgePiece[] = []): EdgeP
     }
   }
   return out;
+}
+
+/** Whether a point further along a piece's line is still on that line (short of its end). */
+export function onLine(p: EdgePiece, x: number, z: number): boolean {
+  const f = fieldAt(x, z, probe);
+  if (p.hi < 0) return f.a === p.lo && f.edge >= 0.35;
+  return (f.a === p.lo && f.b === p.hi) || (f.a === p.hi && f.b === p.lo);
 }
