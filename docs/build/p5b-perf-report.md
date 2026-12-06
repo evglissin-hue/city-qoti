@@ -84,3 +84,9 @@ See the end of this file.
 **Numbers now** (`layer-cost.mjs village`, three runs): trees 175 to 185 ms, decor 64 to 65, nature 30 to 41, whole frame 1225 to 1264 (main 1143). One run while the machine was busy read trees 243 and decor 100; I repeated it twice and it did not recur.
 
 **Checks for this round**: typecheck clean, full lint clean, the art and client render unit tests pass (1318). Not rerun: the build, the season end-to-end specs, `v4-perf.mjs`.
+
+## After merging the integration branch at `4b69c958` (2026-12-06)
+
+The master's 01:27 note asked again for the short round; it is the section above (pushed as `d46a7e7d` before that note arrived): golden hour's depth restored, the vertex shadow tried and dropped. On top of it the integration branch is merged in (P6B's countryside; the atlas test as the integration branch has it), and I shot the merged head at the same cameras: `docs/build/screenshots/p5b-perf3-sheet.jpg` (the opening camera and the edge by day, golden hour and night; from `p5b-perf3-after-*`). The countryside's hedges and thorns draw with the crown material and take the same sky share and wrap; in the opening shots they sit in the same family as the wood's edge by day, hold their shade at golden hour and are quiet at night. The edge camera is lower on this head (another track's change), so those frames do not line up with the earlier sheets; the crowns' depth at golden hour holds there too. I did not take a dedicated close-up of a field hedge.
+
+**Checks on the merged head**: root `npm run typecheck` clean, full lint clean, the art and client render unit tests pass. Not rerun: the build, the season end-to-end specs, the layer costs (the merge adds the countryside layer, so the earlier figures are for the head before it).
