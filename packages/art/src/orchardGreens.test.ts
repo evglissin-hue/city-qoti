@@ -2,6 +2,7 @@
 // meadow the terrain paints), only the ground that is really worked, in soft patches; the orchard's
 // trees are painted with dabs like the valley's; the shed has painted surfaces; the farmhouse has a
 // window on its free gable.
+import { cardOfSurface } from './leafCard';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { ShapeBuilder, seeded } from './geometry';
@@ -177,8 +178,10 @@ describe('P2-E2: the orchard tree is painted', () => {
     }
     expect(pink).toBeGreaterThan(8);
     expect(green).toBeGreaterThan(pink);
-    // The crown is dabs: a few hundred small leaf triangles.
-    const leafTris = trianglesOf(g).filter((t) => t.surface === SURFACE.leaf).length;
+    // The crown is cores under leaf cards (P5B: a card's corners carry card surface bytes).
+    const leafTris = trianglesOf(g).filter(
+      (t) => t.surface === SURFACE.leaf || cardOfSurface(t.surface) !== null,
+    ).length;
     expect(leafTris).toBeGreaterThan(80);
   });
 

@@ -115,13 +115,16 @@ export function fruitTree(
       ),
   );
   // Fruit or blossom as small beads sitting on the crown's own points (the kit material draws no cells).
-  const nBeads = bare ? 0 : petals && look === 'blossom' ? 14 : 8;
+  // P5B: the cards carry the blossom now, so a tree in blossom has no beads at all (close up they
+  // read as gems on the crown); the fruit is rounder and a touch smaller, tucked into the leaves rather than proud of them.
+  const blossom = petals && look === 'blossom';
+  const nBeads = bare || blossom ? 0 : s.low ? 8 : 5;
   for (let i = 0; i < nBeads; i++) {
     const p = shellPts[Math.floor(rnd() * shellPts.length)];
     if (!p) break;
-    const white = petals && look === 'blossom' && i % 2 === 0;
-    const bead = white ? 0xf8f2ee : mixHex(vary(dot, rnd, 0.5), leaf, 0.2);
-    s.blob(p[0] * 1.04, (p[1] - 0.7) * 1.04 + 0.7, p[2] * 1.04, 0.03, 0.03, 0.03, bead, 0);
+    const bead = mixHex(vary(dot, rnd, 0.5), leaf, 0.2);
+    const r = 0.028;
+    s.blob(p[0] * 0.98, (p[1] - 0.7) * 0.98 + 0.7, p[2] * 0.98, r, r, r, bead, s.low ? 0 : 1);
   }
   // P3C: no fallen petals as pink boxes round the foot all year: the ground paints petals in
   // drifts under the crowns while the blossom is out (ground.ts qGroundSeason).

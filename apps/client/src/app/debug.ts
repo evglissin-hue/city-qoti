@@ -72,6 +72,7 @@ export interface GoldenScript {
 
 import { DEBUG } from './debugFlag';
 import { QUALITY_PRESETS } from '../render/quality';
+import { wildlifePlanned, wildlifeShown, wildlifeSkip, wildlifeSpots } from '../render/layers/wildlife';
 export { DEBUG };
 
 /** Tiles around the start area center, nearest first, that are on screen. */
@@ -562,6 +563,17 @@ export function installDebugHook(getSession: () => Session | null): void {
      * P4E: the tree-covered tile (five or more tree neighbors) nearest the start area's middle, in
      * tiles, for forest-edge shots; null if the map shows none within 40 tiles.
      */
+    /** P6E: how many of each wild animal the wildlife layer drew last frame. */
+    wildlife: () => ({ ...wildlifeShown }),
+    wildlifeSpots: () => wildlifeSpots.map((w) => [...w]),
+    wildlifePlanned: () => ({ ...wildlifePlanned }),
+    /** P6E: moves the wildlife's own clock on (shots in the slow software renderer). */
+    wildlifeSkip: (seconds: number, hold?: boolean, days?: number) => {
+      wildlifeSkip.seconds += seconds;
+      if (hold !== undefined) wildlifeSkip.hold = hold;
+      // Plans the wildlife as on a later day (shots that need a morning the deer are out).
+      if (days !== undefined) wildlifeSkip.days = days;
+    },
     forestEdge: (): [number, number] | null => {
       const m = s()?.mirror;
       if (!m) return null;

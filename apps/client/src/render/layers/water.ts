@@ -1,5 +1,5 @@
 import { palette } from '@qoti/art';
-import { CHUNK_SIZE, MAP_SIZE } from '@qoti/sim';
+import { CHUNK_SIZE, MAP_SIZE, Water, type Rect } from '@qoti/sim';
 import {
   BufferGeometry,
   Color,
@@ -12,6 +12,7 @@ import { ChunkedMeshes } from '../chunks';
 import { createWorldEnv, FIRST_FRAME_RADIUS, nearOf, NOISE_GLSL, type WorldEnv } from '../env';
 import { RIVER_HAZE_SIZE, setRiverHaze } from '../lighting';
 import { LIGHT_LOOP, LIGHT_MAP_GLSL, lampQuality, lightMapUniforms } from '../lightMap';
+import { STAND_GLSL, StandMap } from '../standMap';
 import { surfaceY, SurfaceTiles, WATER_Y } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -24,6 +25,14 @@ import type { LayerContext, RenderLayer } from './types';
  */
 
 const GRID = 4;
+/**
+ * The standing map's catch-up (milliseconds): a whole paint follows a change to the ground or the
+ * water by `STAND_DELAY`, never sooner than `STAND_ALL_EVERY` after the last; a partial repaint
+ * (trees, the town, a bridge) gathers `STAND_PART_DELAY` of changes into one small upload.
+ */
+const STAND_DELAY = 1200;
+const STAND_ALL_EVERY = 10000;
+const STAND_PART_DELAY = 3000;
 
 /** What the river's builders read: the water's depth per tile (0 dry). */
 export interface WaterReader {
@@ -38,7 +47,7 @@ export interface BridgeReader {
 /** How far (tiles) the flow direction looks around a point to find the river's course. */
 const FLOW_REACH = 9;
 /** Foam trails this far (tiles) downstream of a bridge tile, and this far around it. */
-const FOAM_TRAIL = 1.8;
+const FOAM_TRAIL = 1.4;
 const FOAM_AROUND = 0.5;
 
 function clampTile(v: number): number {
@@ -90,15 +99,118 @@ export function flowAt(m: WaterReader, x: number, z: number, dir: Vector2, out: 
 }
 
 /**
+ * P6D: the river's course as a smooth line with its length run up along it, so every point of the
+ * water knows how far downstream it is (`s`) and how far off the middle (`n`). Streaks and drifting
+ * foam are drawn in those two coordinates: they follow the bends and never shear.
+ */
+export interface CourseLine {
+  /** Points (x, z pairs, tiles), upstream to downstream. */
+  points: Float32Array;
+  /** Distance along the line at each point (tiles), rising. */
+  along: Float32Array;
+  /** Half the river's width at each point (tiles). */
+  half: Float32Array;
+}
+
+/** The course line of a valley's river (null with no river): `riverCourse`, rounded twice. */
+export function courseLine(reader: WaterReader, flow?: 'ns' | 'we'): CourseLine | null {
+  const c = riverCourse(reader, flow);
+  let n = c.widths.length;
+  if (n < 2) return null;
+  let px = new Float32Array(n);
+  let pz = new Float32Array(n);
+  let hw = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    px[k] = c.points[k * 2]!;
+    pz[k] = c.points[k * 2 + 1]!;
+    hw[k] = c.widths[k]! / 2;
+  }
+  // Chaikin's corner cutting, ends kept.
+  for (let pass = 0; pass < 2; pass++) {
+    const m = (n - 1) * 2 + 2;
+    const qx = new Float32Array(m);
+    const qz = new Float32Array(m);
+    const qw = new Float32Array(m);
+    qx[0] = px[0]!;
+    qz[0] = pz[0]!;
+    qw[0] = hw[0]!;
+    for (let k = 0; k < n - 1; k++) {
+      for (let h = 0; h < 2; h++) {
+        const t = h === 0 ? 0.25 : 0.75;
+        qx[1 + k * 2 + h] = px[k]! + (px[k + 1]! - px[k]!) * t;
+        qz[1 + k * 2 + h] = pz[k]! + (pz[k + 1]! - pz[k]!) * t;
+        qw[1 + k * 2 + h] = hw[k]! + (hw[k + 1]! - hw[k]!) * t;
+      }
+    }
+    qx[m - 1] = px[n - 1]!;
+    qz[m - 1] = pz[n - 1]!;
+    qw[m - 1] = hw[n - 1]!;
+    px = qx;
+    pz = qz;
+    hw = qw;
+    n = m;
+  }
+  const points = new Float32Array(n * 2);
+  const along = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    points[k * 2] = px[k]!;
+    points[k * 2 + 1] = pz[k]!;
+    if (k > 0) {
+      const ex = px[k]! - px[k - 1]!;
+      const ez = pz[k]! - pz[k - 1]!;
+      along[k] = along[k - 1]! + Math.sqrt(ex * ex + ez * ez);
+    }
+  }
+  return { points, along, half: hw };
+}
+
+/**
+ * Where (x, z) lies on the course: `out[0]` the distance downstream of the nearest point of the
+ * line, `out[1]` the signed distance off it, `out[2]`
+ * how far past the bank it is (the distance less the half width, 0 inside the river).
+ */
+export function courseAt(line: CourseLine, x: number, z: number, out: number[]): number[] {
+  const p = line.points;
+  let best = Infinity;
+  for (let k = 0; k < line.along.length - 1; k++) {
+    const ax = p[k * 2]!;
+    const az = p[k * 2 + 1]!;
+    const ex = p[k * 2 + 2]! - ax;
+    const ez = p[k * 2 + 3]! - az;
+    const len2 = ex * ex + ez * ez;
+    if (len2 < 1e-9) continue;
+    let t = ((x - ax) * ex + (z - az) * ez) / len2;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const ox = x - (ax + ex * t);
+    const oz = z - (az + ez * t);
+    const d2 = ox * ox + oz * oz;
+    if (d2 >= best) continue;
+    best = d2;
+    const d = Math.sqrt(d2);
+    out[0] = line.along[k]! + (line.along[k + 1]! - line.along[k]!) * t;
+    out[1] = ez * ox - ex * oz >= 0 ? -d : d;
+    out[2] = Math.max(0, d - (line.half[k]! + (line.half[k + 1]! - line.half[k]!) * t));
+  }
+  return out;
+}
+
+/** Past the bank by this many tiles the water is no longer the river's: it lies still. */
+const STILL_FROM = 1.5;
+const STILL_BY = 3.5;
+
+/**
  * One chunk of river surface. Per vertex: `wdepth` (water depth below it), `wflow` (the local flow
  * direction, unit length or less) and `wfoam` (0 to 1, foam around bridge tiles and trailing
  * downstream of them). `dir` is the valley's flow axis in x, z; `road` finds the bridges.
+ * P6D adds `wcourse`: the distance downstream along the course, the distance off its middle, and
+ * how still the water is there (1 a pond, a canal or water well away from the river; 0 the river).
+ * Still water has no flow. `course` is the river's line (found from the reader when left out).
  */
 export function waterGeometry(
   tiles: SurfaceTiles,
   cx: number,
   cz: number,
-  opts: { dir?: Vector2; road?: BridgeReader } = {},
+  opts: { dir?: Vector2; road?: BridgeReader; course?: CourseLine | null } = {},
 ): BufferGeometry | null {
   const m = tiles.reader;
   // The Mirror carries both: its flow axis and its road layer.
@@ -113,6 +225,11 @@ export function waterGeometry(
   const depth: number[] = [];
   const flowOut: number[] = [];
   const foamOut: number[] = [];
+  const courseOut: number[] = [];
+  const line =
+    opts.course !== undefined
+      ? opts.course
+      : courseLine(m, mirror.meta?.flow === 'we' ? 'we' : mirror.meta?.flow === 'ns' ? 'ns' : undefined);
   const d = new Float32Array((GRID + 1) * (GRID + 1));
   // Flow on the chunk's tile corners (computed once, on demand), blended across each tile.
   const L = CHUNK_SIZE + 1;
@@ -130,6 +247,41 @@ export function waterGeometry(
     lattice = out;
     return out;
   };
+  // P6D: the course coordinates on the same corners (s, n, still).
+  let courseLat: Float32Array | null = null;
+  const courseLatAt = (): Float32Array => {
+    if (courseLat) return courseLat;
+    const out = new Float32Array(L * L * 3);
+    const c = [0, 0, 0];
+    for (let j = 0; j < L; j++)
+      for (let i = 0; i < L; i++) {
+        const o = (j * L + i) * 3;
+        if (!line) {
+          out[o + 2] = 1;
+          continue;
+        }
+        courseAt(line, x0 + i, z0 + j, c);
+        out[o] = c[0]!;
+        out[o + 1] = c[1]!;
+        out[o + 2] = smooth(STILL_FROM, STILL_BY, c[2]!);
+      }
+    courseLat = out;
+    return out;
+  };
+  // Ponds and canals lie still: a tile is still water when it, or the water it borders, is.
+  const stillTile = (tx: number, tz: number): number => {
+    const own = m.water(tx, tz);
+    if (own) return own === Water.pond || own === Water.canal ? 1 : 0;
+    let still = 0;
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const w = m.water(clampTile(tx + dx), clampTile(tz + dz));
+        if (w === Water.river || w === Water.riverDeep) return 0;
+        if (w) still = 1;
+      }
+    return still;
+  };
+  let tileStill = 0;
   // Bridges near the chunk (a road tile over water), as tile corners.
   const bridges: number[] = [];
   if (road) {
@@ -145,17 +297,28 @@ export function waterGeometry(
     const lat = latticeAt();
     const u = i / GRID;
     const w = j / GRID;
+    const clat = courseLatAt();
     let fx = 0;
     let fz = 0;
+    let cs = 0;
+    let cn = 0;
+    let still = 0;
     for (let c = 0; c < 4; c++) {
       const ox = c & 1;
       const oz = c >> 1;
       const wgt = (ox ? u : 1 - u) * (oz ? w : 1 - w);
-      const o = ((tz - z0 + oz) * L + (tx - x0) + ox) * 2;
-      fx += lat[o]! * wgt;
-      fz += lat[o + 1]! * wgt;
+      const at = (tz - z0 + oz) * L + (tx - x0) + ox;
+      fx += lat[at * 2]! * wgt;
+      fz += lat[at * 2 + 1]! * wgt;
+      cs += clat[at * 3]! * wgt;
+      cn += clat[at * 3 + 1]! * wgt;
+      still += clat[at * 3 + 2]! * wgt;
     }
+    still = Math.max(still, tileStill);
+    fx *= 1 - still;
+    fz *= 1 - still;
     flowOut.push(fx, fz);
+    courseOut.push(cs, cn, still);
     const fl = Math.sqrt(fx * fx + fz * fz);
     const ux = fl > 1e-4 ? fx / fl : dir.x;
     const uz = fl > 1e-4 ? fz / fl : dir.y;
@@ -193,6 +356,7 @@ export function waterGeometry(
         }
       }
       if (!wet) continue;
+      tileStill = stillTile(tx, tz);
       for (let j = 0; j < GRID; j++) {
         for (let i = 0; i < GRID; i++) {
           // Skip cells that are entirely under the bank.
@@ -221,6 +385,7 @@ export function waterGeometry(
   g.setAttribute('wdepth', new Float32BufferAttribute(depth, 1));
   g.setAttribute('wflow', new Float32BufferAttribute(flowOut, 2));
   g.setAttribute('wfoam', new Float32BufferAttribute(foamOut, 1));
+  g.setAttribute('wcourse', new Float32BufferAttribute(courseOut, 3));
   g.computeBoundingBox();
   g.computeBoundingSphere();
   return g;
@@ -409,18 +574,42 @@ vec3 qWaterNormal(vec2 p, vec2 dir) {
  */
 const WATER_LAMP_GLSL = /* glsl */ `
 if (uLampWater > 0.5 && uNight > 0.01) {
-  vec2 qAway = vQWorld.xz - cameraPosition.xz;
-  qAway *= inversesqrt(max(dot(qAway, qAway), 1e-4));
-  vec3 qLampL = qLightMap(wp + qAway * 1.1 + wn.xz * 6.0);
+  // P6D: three reaches, each shaken a little more, so a lamp lays a long trembling streak.
+  vec3 qLampL = qLightMap(wp + qAway * 0.5 + wn.xz * 3.0) * 0.45
+    + qLightMap(wp + qAway * 1.3 + wn.xz * 6.0) * 0.35
+    + qLightMap(wp + qAway * 2.4 + wn.xz * 9.0) * 0.3;
   totalEmissiveRadiance += qLampL * (0.35 + 0.9 * fres) * (uNight * uNight) * (1.0 - uFrozen * 0.7) * 1.5;
 }
 `;
 
-function createWaterMaterial(env: WorldEnv, flow: Vector2): MeshStandardMaterial {
+/**
+ * P6D: what the water mirrors. The sky's gradient by the mirrored ray's climb (the horizon's color
+ * far off, the zenith's close by), and over it the standing map's painted reflection of the banks,
+ * trees and buildings, dark and soft, in the season's tones. None of the map on Low or on ice.
+ */
+export const WATER_MIRROR_GLSL = /* glsl */ `
+vec3 qSkyR = mix(uSky, uSkyTop, smoothstep(0.05, 0.8, refl.y));
+float qMirror = mix(0.19, 0.3, still) + fres * 0.55;
+if (QWATER_RICH && open > 0.01) {
+  float slope = viewDir.y / max(length(viewDir.xz), 0.05);
+  vec3 met = qStandReflect(wp, qAway, slope, wn.xz * mix(1.3, 0.4, still)) * open;
+  vec3 leaf = mix(vec3(0.1, 0.19, 0.07), vec3(0.32, 0.17, 0.05), uAutumn);
+  leaf = mix(leaf, vec3(0.34, 0.38, 0.42), uSnow * 0.7);
+  vec3 land = mix(vec3(0.2, 0.25, 0.09), vec3(0.42, 0.47, 0.55), uSnow);
+  vec3 tone = (leaf * met.r + vec3(0.21, 0.16, 0.13) * met.g + land * met.b) * (1.0 - 0.85 * uNight);
+  float cover = met.r + met.g + met.b;
+  qSkyR = qSkyR * (1.0 - cover * 0.92) + tone * mix(vec3(1.0), uSun, 0.3) * 1.6;
+  // What is mirrored hides the bed: the water's own color steps back under a reflection.
+  diffuseColor.rgb *= 1.0 - cover * 0.42;
+}
+totalEmissiveRadiance += qSkyR * mix(0.12 + fres * 0.55, qMirror, open) * (1.0 - uNight * 0.6);
+`;
+
+function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): MeshStandardMaterial {
   const m = new MeshStandardMaterial({
     color: 0xffffff,
     transparent: true,
-    roughness: 0.18,
+    roughness: 0.42,
     metalness: 0,
     depthWrite: false,
   });
@@ -435,6 +624,12 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2): MeshStandardMaterial
     Object.assign(shader.uniforms, {
       // V3C: the ripples run on the static clock, so they rest when the camera does.
       uTime: env.staticTime,
+      // P6D: the river flows on the running clock, at rest too (it is a moving layer: an idle frame
+      // draws it over the kept picture anyway).
+      uClock: env.time,
+      uSkyTop: env.skyTop,
+      uAutumn: env.autumn,
+      ...stand.uniforms,
       uNight: env.night,
       uSky: env.sky,
       uSun: env.sunColor,
@@ -450,11 +645,11 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2): MeshStandardMaterial
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float wdepth;\nattribute vec2 wflow;\nattribute float wfoam;\nvarying float vDepth;\nvarying vec2 vFlow;\nvarying float vFoam;\nvarying vec3 vQWorld;',
+        '#include <common>\nattribute float wdepth;\nattribute vec2 wflow;\nattribute float wfoam;\nattribute vec3 wcourse;\nvarying vec3 vCourse;\nvarying float vDepth;\nvarying vec2 vFlow;\nvarying float vFoam;\nvarying vec3 vQWorld;',
       )
       .replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\nvQWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvDepth = wdepth;\nvFlow = wflow;\nvFoam = wfoam;',
+        '#include <project_vertex>\nvQWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvDepth = wdepth;\nvFlow = wflow;\nvFoam = wfoam;\nvCourse = wcourse;',
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -462,6 +657,10 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2): MeshStandardMaterial
         [
           '#include <common>',
           'uniform float uTime;',
+          'uniform float uClock;',
+          'uniform vec3 uSkyTop;',
+          'uniform float uAutumn;',
+          'varying vec3 vCourse;',
           'uniform float uNight;',
           'uniform vec3 uSky;',
           'uniform vec3 uSun;',
@@ -481,6 +680,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2): MeshStandardMaterial
           // V3C: Low (no lamp water) draws one ripple octave.
           map ? '#define QWATER_RICH (uLampWater > 0.5)' : '#define QWATER_RICH true',
           NOISE_GLSL,
+          STAND_GLSL,
           WATER_GLSL,
         ].join('\n'),
       )
@@ -493,30 +693,49 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2): MeshStandardMaterial
           // The local course (unit length; the valley's axis where the river has none).
           'float flowLen = length(vFlow);',
           'vec2 fdir = flowLen > 0.02 ? vFlow / flowLen : normalize(uFlow);',
-          'vec3 wn = qWaterNormal(wp, vFlow);',
+          // P6D: ponds lie still (a slow breath, a faint ripple); the river is live unless frozen.
+          'float still = clamp(vCourse.z, 0.0, 1.0);',
+          'float live = (1.0 - still) * (1.0 - uFrozen);',
+          'float qPx = length(fwidth(wp));',
+          'vec3 wn = qWaterNormal(wp + still * 0.12 * vec2(sin(uClock * 0.31), cos(uClock * 0.37)), vFlow);',
           // Far away the ripples are finer than a pixel: flatten them instead of letting them shimmer.
-          'wn = normalize(mix(wn, vec3(0.0, 1.0, 0.0), clamp(length(fwidth(wp)) * 6.0 - 0.2, 0.0, 0.85)));',
+          'wn = normalize(mix(wn, vec3(0.0, 1.0, 0.0), max(clamp(qPx * 6.0 - 0.2, 0.0, 0.85), still * 0.72)));',
           // Sand-gold shallows, green-blue middle, deep pools.
           // The bed (about 0.36 deep) reads as one deep green-blue, so a tile's pool never beads the
           // course; the deepest pools darken a little more. The river darkens with the night.
           'vec3 waterCol = mix(uShallow, uMid, smoothstep(0.015, 0.14, vDepth));',
           'waterCol = mix(waterCol, uDeep, smoothstep(0.12, 0.33, vDepth));',
           'waterCol = mix(waterCol, uDeep * 0.8, smoothstep(0.4, 0.6, vDepth)) * (1.0 - 0.3 * uNight);',
-          'waterCol *= 0.94 + 0.1 * qNoise(wp * 0.8 - vFlow * uTime * 0.05);',
+          // P6D: a pond's middle is a deeper green-blue than the river's (never a swimming pool).
+          'waterCol = mix(waterCol, vec3(0.055, 0.2, 0.17) * (1.0 - 0.3 * uNight), still * smoothstep(0.05, 0.22, vDepth) * 0.85);',
+          'waterCol *= 0.94 + 0.1 * qNoise(wp * 0.8 - vFlow * uClock * 0.05);',
+          // P6D: the flow, drawn in the course's own coordinates (downstream, off the middle): long
+          // pale streaks sliding downstream and a faster, finer set beside them. (Specks of foam riding
+          // along were tried and cut: at any size that showed, they read as litter.)
+          'float streak = 0.0;',
+          'if (live > 0.01) {',
+          '  float room = live * smoothstep(0.07, 0.2, vDepth) * clamp(1.0 - qPx * 7.0, 0.0, 1.0);',
+          '  streak = smoothstep(0.56, 0.8, qNoise(vec2((vCourse.x - uClock * 0.5) * 0.3, vCourse.y * 6.0)));',
+          '  if (QWATER_RICH) {',
+          '    streak = streak * 0.6 + 0.5 * smoothstep(0.6, 0.82, qNoise(vec2((vCourse.x - uClock * 0.75) * 0.22 + 7.3, vCourse.y * 9.0 + 3.1)));',
+          '  }',
+          '  streak *= room;',
+          '}',
+          'waterCol += streak * vec3(0.07, 0.09, 0.095) * (1.0 - 0.6 * uNight);',
           // Foam: a soft band at the bank with a slow, broken pulse.
-          'float pulse = 0.5 + 0.5 * sin(uTime * 0.9 + qNoise(wp * 2.0) * 6.2831);',
+          'float pulse = 0.5 + 0.5 * sin(uClock * 0.9 + qNoise(wp * 2.0) * 6.2831);',
           'float band = 1.0 - smoothstep(0.0, 0.035 + 0.025 * pulse, vDepth);',
-          'float broken = smoothstep(0.35, 0.6, qNoise(wp * 7.0 + vFlow * uTime * 0.3));',
+          'float broken = smoothstep(0.35, 0.6, qNoise(wp * 7.0 + vFlow * uClock * 0.3));',
           'float foam = band * mix(0.55, 1.0, broken);',
-          // V3C: white water streaks trailing downstream of bridge piers, stretched along the course.
+          // V3C: white water trailing downstream of bridge piers; P6D: in fine lines along the course.
           'if (vFoam > 0.01) {',
-          '  vec2 fp = vec2(dot(wp, fdir), dot(wp, vec2(-fdir.y, fdir.x)));',
-          '  float streak = smoothstep(0.42, 0.7, qNoise(vec2(fp.x * 0.7 - uTime * 0.45, fp.y * 4.5)));',
-          '  foam = max(foam, vFoam * mix(0.3, 1.0, streak) * smoothstep(0.0, 0.05, vDepth) * (1.0 - uFrozen));',
+          '  float lines = smoothstep(0.45, 0.72, qNoise(vec2(vCourse.x * 0.9 - uClock * 0.6, vCourse.y * 7.0)));',
+          '  foam = max(foam, vFoam * mix(0.08, 0.45, lines) * smoothstep(0.0, 0.05, vDepth) * (1.0 - uFrozen));',
           '}',
           'diffuseColor.rgb = mix(waterCol, uFoam, foam * 0.85);',
           // See-through shallows over the sand; deep water nearly opaque.
-          'diffuseColor.a = mix(0.35, 0.9, smoothstep(0.0, 0.35, vDepth)) + foam * 0.4;',
+          // P6D: a pond closes over its bed sooner (a mirror, not a window).
+          'diffuseColor.a = mix(0.35, 0.9 + 0.07 * still, smoothstep(0.0, 0.35 - 0.13 * still, vDepth)) + foam * 0.4;',
           // C5E: frozen, the river is still and nearly opaque: ice, cracks, skate marks, snow.
           'if (uFrozen > 0.001) {',
           '  float fine = clamp(1.0 - length(fwidth(wp)) * 5.0, 0.0, 1.0);',
@@ -536,19 +755,32 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2): MeshStandardMaterial
           '#include <emissivemap_fragment>',
           'vec3 viewDir = normalize(cameraPosition - vQWorld);',
           'float fres = pow(1.0 - max(dot(wn, viewDir), 0.0), 3.0);',
-          'totalEmissiveRadiance += uSky * (0.12 + fres * 0.55) * (1.0 - uNight * 0.6);',
-          // Sun sparkle: tiny glints where the ripples catch the light.
           'vec3 refl = reflect(-viewDir, wn);',
-          'float glint = pow(max(dot(refl, normalize(uSunDir)), 0.0), 180.0);',
-          'float twinkle = step(0.8, qHash(floor(wp * 9.0) + floor(uTime * 3.0)));',
-          // Far away the glints are smaller than a pixel: let them go rather than shimmer.
-          'glint *= clamp(1.0 - length(fwidth(wp)) * 16.0, 0.0, 1.0);',
-          'totalEmissiveRadiance += uSun * glint * (0.25 + 1.1 * twinkle) * (1.0 - uNight) * (1.0 - uFrozen * 0.8);',
+          'vec2 qAway = -viewDir.xz * inversesqrt(max(dot(viewDir.xz, viewDir.xz), 1e-4));',
+          'float open = 1.0 - uFrozen;',
+          WATER_MIRROR_GLSL,
+          // P6D: the sun on the water. A low sun lays a broad warm path toward the viewer; in it,
+          // and under a high sun too, small sparks wink on and off where the ripples catch it.
+          'vec3 sunD = normalize(uSunDir);',
+          'float sdot = max(dot(refl, sunD), 0.0);',
+          // The path is laid on a calmer surface than the ripples: a sheet of light, gently broken.
+          'float pdot = max(dot(reflect(-viewDir, normalize(mix(wn, vec3(0.0, 1.0, 0.0), 0.7))), sunD), 0.0);',
+          'float day = (1.0 - uNight) * (1.0 - uFrozen * 0.8);',
+          'totalEmissiveRadiance += uSun * pow(pdot, 7.0) * 0.3 * (1.0 - smoothstep(0.12, 0.5, sunD.y)) * day * open;',
+          'vec2 sg = wp * 11.0;',
+          'vec2 cell = floor(sg);',
+          'float sh = qHash(cell);',
+          'float wink = step(0.72, fract(sh + floor(uClock * 2.0 + sh * 7.0) * 0.618));',
+          'float sd = length(fract(sg) - 0.5 - (vec2(qHash(cell + 3.1), qHash(cell + 7.7)) - 0.5) * 0.5);',
+          // Far away a spark is smaller than a pixel: let it go rather than shimmer.
+          'float spark = (1.0 - smoothstep(0.05, 0.2, sd)) * wink * pow(sdot, 10.0) * clamp(1.0 - qPx * 14.0, 0.0, 1.0);',
+          // By night the moon's sparks are fewer and fainter, but there.
+          'totalEmissiveRadiance += uSun * spark * 3.2 * (1.0 - 0.6 * uNight) * (1.0 - uFrozen * 0.8);',
           map ? WATER_LAMP_GLSL : '',
         ].join('\n'),
       );
   };
-  m.customProgramCacheKey = () => (map ? 'qoti-water-lightmap' : 'qoti-water');
+  m.customProgramCacheKey = () => (map ? 'qoti-water-lightmap-p6d' : 'qoti-water-p6d');
   return m;
 }
 
@@ -558,6 +790,33 @@ export function waterLayer(): RenderLayer {
   let env: WorldEnv | null = null;
   let start: readonly number[] = [0, 0, 0, 0];
   let mirror: LayerContext['mirror'] | null = null;
+  // P6D: the river's line (found again when the water changes) and what the water mirrors.
+  let course: CourseLine | null | undefined;
+  let stand: StandMap | null = null;
+  let standTiles: SurfaceTiles | null = null;
+  // What the map has to catch up with: all of it (the ground or the water changed), or only the
+  // trees in these rects, the town, the bridges in those. One catch-up serves a burst of changes.
+  let standDue = 0;
+  let standAll = false;
+  let standTown = false;
+  let standTrees: Rect[] = [];
+  let standRoads: Rect[] = [];
+  let standPainted = -Infinity;
+  const paintStand = () => {
+    if (!stand || !standTiles || !mirror) return;
+    if (standAll) {
+      const t = standTiles;
+      t.cache(0, 0, MAP_SIZE - 1, MAP_SIZE - 1);
+      stand.paint(mirror, (x, z) => surfaceY(t, x, z) - WATER_Y);
+      t.uncache();
+      standPainted = performance.now();
+    } else stand.repaint(mirror, standTrees, standTown, standRoads);
+    standDue = 0;
+    standAll = false;
+    standTown = false;
+    standTrees = [];
+    standRoads = [];
+  };
 
   return {
     id: 'water',
@@ -567,9 +826,24 @@ export function waterLayer(): RenderLayer {
       mirror = ctx.mirror;
       setRiverHaze(env.haze, riverNearness(mirror));
       const flow = ctx.mirror.meta.flow === 'ns' ? new Vector2(0, 0.35) : new Vector2(0.35, 0);
-      material = createWaterMaterial(env, flow);
+      stand = new StandMap();
+      standTiles = new SurfaceTiles(ctx.mirror);
+      standAll = true;
+      paintStand();
+      material = createWaterMaterial(env, flow, stand);
       const tiles = new SurfaceTiles(ctx.mirror);
-      chunks = new ChunkedMeshes(ctx.scene, material, (cx, cz) => waterGeometry(tiles, cx, cz), 2, true, 4);
+      const m = ctx.mirror;
+      chunks = new ChunkedMeshes(
+        ctx.scene,
+        material,
+        (cx, cz) => {
+          if (course === undefined) course = courseLine(m, m.meta.flow === 'we' ? 'we' : 'ns');
+          return waterGeometry(tiles, cx, cz, { course });
+        },
+        2,
+        true,
+        4,
+      );
       chunks.markAll();
       chunks.rebuild(Infinity, nearOf(env, ctx.mirror.meta.startArea), FIRST_FRAME_RADIUS);
       start = ctx.mirror.meta.startArea;
@@ -578,6 +852,22 @@ export function waterLayer(): RenderLayer {
       if (!chunks) return;
       if (change.full) chunks.markAll();
       let wet = change.full;
+      // The standing map follows the trees and the town a few seconds behind, repainting only round
+      // what differs; the ground or the water changing paints all of it, at most every ten seconds.
+      const all = change.full || change.rects.has('height') || change.rects.has('water');
+      const trees = change.rects.get('tree');
+      const roads = change.rects.get('road');
+      if (all || trees || roads || change.buildings) {
+        if (all) standAll = true;
+        if (trees) standTrees.push(...trees);
+        if (roads) standRoads.push(...roads);
+        if (change.buildings) standTown = true;
+        const now = performance.now();
+        const due = standAll
+          ? Math.max(now + STAND_DELAY, standPainted + STAND_ALL_EVERY)
+          : now + STAND_PART_DELAY;
+        if (!standDue || (standAll && due > standDue)) standDue = due;
+      }
       for (const layer of ['water', 'height', 'occupant', 'road'] as const) {
         // The flow reads the water a few tiles out, and foam reaches a bridge's neighbors.
         const pad = layer === 'water' ? 6 : 2;
@@ -586,15 +876,18 @@ export function waterLayer(): RenderLayer {
           if (layer === 'water') wet = true;
         }
       }
+      if (wet) course = undefined;
       if (wet && env && mirror) setRiverHaze(env.haze, riverNearness(mirror));
     },
     frame() {
+      if (standDue && performance.now() >= standDue) paintStand();
       const rebuilt = chunks ? chunks.rebuild(3, nearOf(env ?? undefined, start)) : false;
       return rebuilt || !!env?.motion;
     },
     dispose() {
       chunks?.dispose();
       material?.dispose();
+      stand?.dispose();
     },
   };
 }

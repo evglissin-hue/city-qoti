@@ -121,6 +121,8 @@ export interface WorldEnv {
    * (`QualityPreset.meadowCarpet`; 0 none, and the nature layer keeps its tufts).
    */
   meadowCarpet: number;
+  /** P6F: the active preset's near detail (`QualityPreset.nearDetail`, `render/nearDetail.ts`; 0 none). */
+  nearDetail: number;
   // V3 additions (V3.0).
   /** V3: which dressing rules draw for the active preset (`QualityPreset.dressing`). */
   dressing: 'some' | 'all';
@@ -250,6 +252,7 @@ export function createWorldEnv(camera: PerspectiveCamera): WorldEnv {
     lightMapRevision: 0,
     lightWriter: new LightMapWriter(),
     meadowCarpet: 30,
+    nearDetail: 1,
     dressing: 'all',
     endpaper: createEndpaperMap(),
     skipScene: false,

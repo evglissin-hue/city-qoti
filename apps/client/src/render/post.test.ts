@@ -27,7 +27,7 @@ function nightFrame() {
   const lean = new LeanFrame(fake.renderer, 4);
   lean.configure({ width: 400, height: 300, movingRatio: 1, stillRatio: 2, msaa: 4, stillDepth: true });
   lean.setNight(1);
-  lean.setViewDistance(0); // no tilt-shift blur, so only the bloom chain and the final pass draw
+  lean.setViewDistance(30); // no tilt-shift blur (P6C: it returns below 10 tiles), so only the bloom chain and the final pass draw
   return { lean, draws: fake.draws, picture: new WebGLRenderTarget(800, 600) };
 }
 

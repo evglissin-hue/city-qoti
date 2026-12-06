@@ -26,7 +26,9 @@
     "deploy": "npm run build && npm run deploy -w @qoti/server",
     "audio:fetch": "node tools/audio/fetch.mjs",
     "audio:preview": "tsx tools/audio/preview.ts",
-    "audio:samples": "tsx tools/audio/samples.ts"
+    "audio:old": "tsx tools/audio/old-age.ts",
+    "audio:samples": "tsx tools/audio/samples.ts",
+    "audio:tracks": "tsx tools/audio/tracks.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

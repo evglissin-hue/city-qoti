@@ -2,8 +2,9 @@
 // for water, woods and grass, and the working buildings nearby. About 300 tile reads and one pass
 // over the buildings, every half second.
 import { content } from '@qoti/content';
-import { MAP_SIZE, MAX_HEIGHT, Terrain, Water, type BuildingView } from '@qoti/sim';
-import { WORK_SOUNDS, emptyPresence, type AmbienceScene, type Presence } from './ambience';
+import { MAP_SIZE, MAX_HEIGHT, Terrain, Water, type BuildingView, type PatternView } from '@qoti/sim';
+import type { LoopPlace } from './tracks';
+import { WORK_SOUNDS, emptyPlaces, emptyPresence, type AmbienceScene, type Presence } from './ambience';
 
 /** Tiles around the focus that are heard, from the zoom. */
 export function hearingRadius(zoom: number): number {
@@ -32,6 +33,17 @@ function finish(p: Presence, total: number): void {
   if (total > 0) p.amount /= total;
 }
 
+/** The town musicians' places by building (M1, Direction 10). A windmill counts only when it is working. */
+export const MUSIC_PLACES: ReadonlyMap<string, LoopPlace> = new Map([
+  ['farmstead', 'fields'],
+  ['market-square', 'market'],
+  ['market-stall', 'market'],
+  ['tavern', 'tavern'],
+  ['trading-post', 'market'],
+  ['well', 'green'],
+  ['windmill', 'windmill'],
+]);
+
 export function sampleScene(
   layers: SceneLayers,
   buildings: Iterable<BuildingView>,
@@ -39,6 +51,7 @@ export function sampleScene(
   fz: number,
   zoom: number,
   size = MAP_SIZE,
+  patterns: Iterable<PatternView> = [],
 ): AmbienceScene {
   const radius = hearingRadius(zoom);
   const step = Math.max(1, Math.floor(radius / 8));
@@ -74,6 +87,7 @@ export function sampleScene(
   const market = emptyPresence();
   const homes = emptyPresence();
   const by = { hammer, anvil, saw, market };
+  const places = emptyPlaces();
   for (const b of buildings) {
     const dx = b.x - fx;
     const dz = b.z - fz;
@@ -83,14 +97,27 @@ export function sampleScene(
       if (present > 0) addTo(hammer, dx, dz, 1);
       continue;
     }
-    if (content.buildingById.get(b.def)?.tags?.includes('home')) addTo(homes, dx, dz, 1);
+    if (content.buildingById.get(b.def)?.tags?.includes('home')) {
+      addTo(homes, dx, dz, 1);
+      addTo(places.cottage, dx, dz, 1);
+    }
+    const place = MUSIC_PLACES.get(b.def);
+    if (place && (place !== 'windmill' || present > 0)) addTo(places[place], dx, dz, 1);
     const sound = WORK_SOUNDS.get(b.def);
     if (!sound) continue;
     // Stalls and taverns murmur when open even with nobody counted inside; workshops only at work.
     if (sound === 'market') addTo(market, dx, dz, b.def === 'tavern' || b.def === 'trading-post' ? 2 : 1);
     else if (present > 0) addTo(by[sound], dx, dz, 1);
   }
-  for (const p of [hammer, anvil, saw, market, homes]) finish(p, 1);
+  // The village green is a pattern, found at its site (the lawn's anchor tile).
+  for (const p of patterns)
+    if (p.id === 'village-green')
+      for (const site of p.sites) {
+        const dx = site.x - fx;
+        const dz = site.z - fz;
+        if (Math.abs(dx) <= radius && Math.abs(dz) <= radius) addTo(places.green, dx, dz, 1);
+      }
+  for (const p of [hammer, anvil, saw, market, homes, ...Object.values(places)]) finish(p, 1);
   return {
     water,
     forest,
@@ -101,6 +128,7 @@ export function sampleScene(
     saw,
     market,
     homes,
+    places,
     radius,
   };
 }

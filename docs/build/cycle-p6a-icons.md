@@ -38,3 +38,9 @@ When this track is done the picture at the opening camera carries only the few i
 - [ ] At the opening camera over the grown village at most a handful of marks, each worth its place; closer in, the rest appear; hovering an area shows its marks.
 - [ ] No trouble or gap becomes unreachable; the Status overlay, photo mode and the tea break behave as before; `p4c` and `p4b` tests updated, not weakened.
 - [ ] Typecheck, lint, unit tests pass; the e2e specs that read signs or gap pins pass alone.
+
+## As built
+
+- `apps/client/src/render/calm.ts` is the rule (pure, `calm.test.ts`): `markBudget`, `groupRadius`, `centerRadius`, `hoverRadius`, `rankMarks`, `groupMarks`, `calmMarks` (with an `inSight` test so only marks in the frame spend the budget). Signs use it in `render/layers/overlays.ts` (4 groups at least, blocking icons the first four of `STATUS_PRIORITY`, a second soft sprite batch for the counts from `COUNT_ICONS` in `render/icons.ts`); gap pins in `ui/GapTags.tsx` (`gapMarks`, `PIN_LEAST` 2, `PIN_DWELL_MS` in `ui/gaps.ts`; the slips on a tile spread among those on show).
+- Hover: `Session.hoverSpot` (a signal of the pointer's ground point) and `Renderer.setHover` (the ground point and the sign under the pointer, to the overlays layer, opening after 0.3 s at rest).
+- Counts over the grown fixture: 24, 14 and 6 marks at 60, 30 and 12 tiles before; 7, 9 and 6 after (`screenshots/p6a-counts.md`, `p6a-sheet.jpg`, the shots `p6a-before-*` and `p6a-after-*`, script `apps/client/e2e/p6a-shots.mjs`).

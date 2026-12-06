@@ -5,6 +5,7 @@ import { animalsLayer } from './animals';
 import { blobsLayer } from './blobs';
 import { buildingsLayer } from './buildings';
 import { cartsLayer } from './carts';
+import { countrysideLayer } from './countryside';
 import { crittersLayer } from './critters';
 import { decorLayer } from './decor';
 import { dressingLayer } from './dressing';
@@ -22,6 +23,7 @@ import { meadowLayer } from './meadow';
 import { momentPetalsLayer } from './momentPetals';
 import { momentsLayer } from './moments';
 import { natureLayer } from './nature';
+import { nearGroundLayer } from './nearGround';
 import { notesLayer } from './notes';
 import { overlaysLayer } from './overlays';
 import { petsLayer } from './pets';
@@ -36,6 +38,7 @@ import { treesLayer } from './trees';
 import type { LayerFactory } from './types';
 import { waterLayer } from './water';
 import { weatherLayer } from './weather';
+import { wildlifeLayer } from './wildlife';
 
 // prettier-ignore
 export const layerFactories: readonly LayerFactory[] = [
@@ -44,6 +47,7 @@ export const layerFactories: readonly LayerFactory[] = [
   blobsLayer,
   buildingsLayer,
   cartsLayer,
+  countrysideLayer,
   crittersLayer,
   decorLayer,
   dressingLayer,
@@ -61,6 +65,7 @@ export const layerFactories: readonly LayerFactory[] = [
   momentPetalsLayer,
   momentsLayer,
   natureLayer,
+  nearGroundLayer,
   notesLayer,
   overlaysLayer,
   petsLayer,
@@ -74,10 +79,12 @@ export const layerFactories: readonly LayerFactory[] = [
   treesLayer,
   waterLayer,
   weatherLayer,
+  wildlifeLayer,
 ];
 
 export type { AgentsLayer } from './agents';
 export type { AnimalsLayer } from './animals';
+export type { BuildingsLayer } from './buildings';
 export type { CartsLayer } from './carts';
 export type { DressingLayer } from './dressing';
 export type { EffectsLayer } from './effects';

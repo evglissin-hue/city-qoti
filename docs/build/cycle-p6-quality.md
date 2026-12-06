@@ -20,7 +20,7 @@ Later that day: "pls start another track, which is increasing quality/polygons o
 | P6D | Water, second look: reflections, flow, foam | Fable | `cycle/p6d-water` | `cycle-p6d-water.md` | `session_01PQ4wXbW2TcDDCVMPaaz8iT` |
 | P6E | Wildlife: deer, rabbits, a fox, a heron, starlings | Opus | `cycle/p6e-wildlife` | `cycle-p6e-wildlife.md` | `session_01PQ4wXexnNDc3GJDHudE8kF` |
 | P6F | Near detail: grass, plants and small details grow richer as the camera comes in | Fable | `cycle/p6f-near-detail` | `cycle-p6f-near-detail.md` | `session_01PQ4wXeQEYR4FLyCrfqijVp` |
-| P6G | Figures up close: the villagers, farm animals and the dog in finer make | Fable | `cycle/p6g-figures` | `cycle-p6g-figures.md` | (starting) |
+| P6G | Figures up close: the villagers, farm animals and the dog in finer make | Fable | `cycle/p6g-figures` | `cycle-p6g-figures.md` | `session_01PQ4wXehy93r1gPKSJJrw53` |
 
 ## Common rules
 
@@ -39,5 +39,5 @@ P5's Common rules hold (`docs/build/cycle-p5-richness.md`: start from the integr
 - P6D: the water (`render/layers/water.ts` and friends), ponds' surfaces in their kits, the wet edge of banks.
 - P6E: the wildlife (a new layer or the critters' extension, `render/layers/critters.ts`), its kits in `packages/art`.
 - P6F: the near-detail rule (a new pure module), the meadow carpet's near density and near look, the near ring of the nature scatter and the forest floor, a near-ground layer for small details, their kits. P6C keeps the camera, the residents', buildings' and trees' levels, haze and depth of field; P6B's ground paint drives the carpet.
-- P6G: the figures' art (`kits/residents.ts`, `rig.ts`, `kits/animals.ts`) and their near level in the agents, animals, pets and carts layers, a near distance per preset. P6C keeps the camera and the other levels; P5E's and P5G's poses, doings and moments stay as they are; P6E's wildlife files stay P6E's.
+- P6G: the figures' art (`kits/residents.ts`, `rig.ts`, `kits/animals.ts`) and their near level in the agents, animals, pets and carts layers, a near distance per preset. P6C keeps the camera and the other levels; P5E's and P5G's poses, doings and moments stay as they are; P6E's wildlife files pass to P6G for its last step (their near make), P6E having merged.
 - Shared files (registries, `CHANGELOG.md`, `docs/spec/17-presentation.md`): one line or paragraph each; the master resolves at merge. The board is the master's.

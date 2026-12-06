@@ -4,6 +4,7 @@ import {
   KIT_CARD_FRAGMENT_HEAD,
   KIT_CARD_PROJECT,
   KIT_CARD_VERTEX_HEAD,
+  leafMaskAtlas,
 } from './leafCard';
 import {
   Color,
@@ -928,6 +929,8 @@ export function patchKitShader(
   rooms?: { value: number },
 ): void {
   Object.assign(shader.uniforms, u);
+  // P5B: the leaf cards' baked masks (leafCard.ts).
+  shader.uniforms.uLeafAtlas = { value: leafMaskAtlas() };
   if (lamp) Object.assign(shader.uniforms, lamp.uniforms, { uLampNight: lamp.night });
   if (rooms) shader.uniforms.uRooms = rooms;
   const up = lamp !== undefined || rooms !== undefined;

@@ -30,6 +30,8 @@ Agreed by the owner (2026-11-01) and Kat (2026-11-02), with P44, P45 and P50 ame
 - Hearth: patterns such as a Tram Stop Cafe, a Picture House, a Lido, a Rooftop Garden; radio evenings; jazz on the bandstand; cardigans, cloche hats and bicycles.
 - Challenge: gentle, written in I5 planning. Candidates: storms, floods, a runaway tram; the Watch becomes a constabulary on bicycles, and bandits retire into legend (and the Chronicle).
 
+**Music** [M1, then I4 and I5]: each era has its own recorded soundtrack, produced with ElevenLabs and played by time of day (`17-presentation.md`, Audio). The Old Age is storybook folk (fiddle, lute, recorder, whistle, harp, a frame drum) with a folk band at the festival and musicians heard around the town in the quiet between pieces (M1). The Age of Steam is parlour piano and a brass band, for "brass band Sundays" (with I4). The Bright Age is jazz and swing, for "radio evenings" and "jazz on the bandstand" (with I5). Until an era's set lands, its ranks keep the composed music; until I4 lands the valley's era, the rank decides it (Hamlet and Village are the Old Age).
+
 **The cozy ceiling**: no skyscrapers, no highways, no car traffic simulation (the "Not doing" list in `01-principles.md`). Streets stay human-sized: four storeys at most outside landmarks *(tune)*. A City of 2,000 woodland folk is a small, lively town, and it should look like one.
 
 ## Rules
