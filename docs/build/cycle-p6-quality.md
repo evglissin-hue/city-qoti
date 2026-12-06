@@ -20,7 +20,7 @@ Later that day: "pls start another track, which is increasing quality/polygons o
 | P6D | Water, second look: reflections, flow, foam | Fable | `cycle/p6d-water` | `cycle-p6d-water.md` | `session_01PQ4wXbW2TcDDCVMPaaz8iT` |
 | P6E | Wildlife: deer, rabbits, a fox, a heron, starlings | Opus | `cycle/p6e-wildlife` | `cycle-p6e-wildlife.md` | `session_01PQ4wXexnNDc3GJDHudE8kF` |
 | P6F | Near detail: grass, plants and small details grow richer as the camera comes in | Fable | `cycle/p6f-near-detail` | `cycle-p6f-near-detail.md` | `session_01PQ4wXeQEYR4FLyCrfqijVp` |
-| P6G | Figures up close: the villagers, farm animals and the dog in finer make | Fable | `cycle/p6g-figures` | `cycle-p6g-figures.md` | (starting) |
+| P6G | Figures up close: the villagers, farm animals and the dog in finer make | Fable | `cycle/p6g-figures` | `cycle-p6g-figures.md` | `session_01PQ4wXehy93r1gPKSJJrw53` |
 
 ## Common rules
 
