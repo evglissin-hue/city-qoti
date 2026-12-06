@@ -230,4 +230,60 @@ describe('scene sampling', () => {
     expect(s.anvil.amount).toBe(1);
     expect(s.market.amount).toBe(1);
   });
+
+  it('finds the town musicians places: tavern, market, green, fields, a working windmill, homes', () => {
+    const size = 64;
+    const layers = {
+      terrain: new Uint8Array(size * size),
+      water: new Uint8Array(size * size),
+      tree: new Uint8Array(size * size),
+      height: new Uint8Array(size * size),
+      occupant: new Uint8Array(size * size),
+    };
+    const b = (id: number, def: string, x: number, present = 0): BuildingView =>
+      ({
+        id,
+        def,
+        x,
+        z: 32,
+        rot: 0,
+        builtBy: 0,
+        handmade: false,
+        stage: 'built',
+        foundation: false,
+        rt: { present },
+      }) as unknown as BuildingView;
+    const green = {
+      id: 'village-green',
+      discovered: true,
+      hinted: false,
+      sites: [{ x: 30, z: 32, members: [], tiles: [] }],
+    };
+    const s = sampleScene(
+      layers,
+      [
+        b(1, 'tavern', 34),
+        b(2, 'market-square', 28),
+        b(3, 'well', 33),
+        b(4, 'farmstead', 36),
+        b(5, 'windmill', 31, 0),
+        b(6, 'windmill', 29, 1),
+        b(7, 'house', 35),
+      ],
+      32,
+      32,
+      60,
+      size,
+      [green as never],
+    );
+    const p = s.places!;
+    expect(p.tavern.amount).toBe(1);
+    expect(p.tavern.dx).toBe(2);
+    expect(p.market.amount).toBe(1);
+    expect(p.green.amount).toBe(2);
+    expect(p.fields.amount).toBe(1);
+    expect(p.windmill.amount).toBe(1);
+    expect(p.windmill.dx).toBe(-3);
+    expect(p.cottage.amount).toBe(1);
+  });
 });

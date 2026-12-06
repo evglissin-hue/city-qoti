@@ -28,7 +28,15 @@ import {
   type Object3D,
 } from 'three';
 import { endpaperStill } from './endpaper';
-import { CameraController, FOV, setFreeCamera } from '../input/camera';
+import {
+  CameraController,
+  FOLLOW_NEAR,
+  FOV,
+  GAZE_LIFT,
+  setFreeCamera,
+  STREET_DETAIL_CUT,
+  streetShare,
+} from '../input/camera';
 import type { Mirror } from '../state/mirror';
 import type { CaptureOptions, EntityPick, Ghost, RenderApi, TilePick } from './api';
 import { bubblesFor, overlayKindFor } from './bubbles';
@@ -39,6 +47,7 @@ import { CLEAR_WEATHER, easeWeather, seasonBlendAt, weatherLookFor, type Weather
 import {
   layerFactories,
   type AgentsLayer,
+  type BuildingsLayer,
   type CartsLayer,
   type EffectsLayer,
   type GhostLayer,
@@ -378,6 +387,13 @@ export class Renderer implements RenderApi {
     this.layer<AgentsLayer>('agents').setCarts(this.layer<CartsLayer>('carts'));
     // P5E: dogs walk with whoever of their family the agents layer draws out of doors.
     this.layer<PetsLayer>('pets').setAgents(this.layer<AgentsLayer>('agents'));
+    // P6C: the camera keeps clear of roofs as drawn (the ground and trees it reads itself).
+    const buildings = this.layer<BuildingsLayer>('buildings');
+    if (buildings?.topOf)
+      this.rig.obstacleTop = (x, z) => {
+        const id = mirror.occupant(x, z);
+        return id ? buildings.topOf(id) : null;
+      };
     this.unsubscribe = mirror.onChange((change) => {
       for (const layer of this.layers) layer.update(change);
       this.invalidate();
@@ -655,10 +671,35 @@ export class Renderer implements RenderApi {
 
   /** Ground point the camera looks at (camera ray against the ground plane of its height). */
   private viewTarget(): Vector3 {
+    // P6C: close in, the gaze lifts toward the horizon; the focus stays the ground point the camera
+    // turns about, where the player looks.
+    const f = this.rig.focusPoint;
+    if (f.lift > 0) return this.target.set(f.x, f.y, f.z);
     const dir = this.camera.getWorldDirection(new Vector3());
     const pos = this.camera.position;
     const t = dir.y < -0.05 ? pos.y / -dir.y : 80;
     return this.target.copy(pos).addScaledVector(dir, t);
+  }
+
+  /** P6C: the preset's detail distances (buildings, and decor and trees), before the street's cut. */
+  private readonly tiltProbe = new Vector3();
+  private readonly detailBase = { building: 60, decor: 80 };
+  private streetStep = -1;
+
+  /**
+   * P6C: at street level the camera stands inside the village, so the preset's detail distances
+   * (meant for views from above) would put half the town at its full level, a few pixels tall at
+   * the far end of the lane. They shrink with the zoom curve, in quarter steps (each a few swaps).
+   */
+  private applyStreetDetail(force = false): void {
+    // The preset is first applied before the camera exists.
+    const rig = this.rig as CameraController | undefined;
+    const step = Math.round(streetShare(rig ? rig.look.distance : Infinity) * 4) / 4;
+    if (!force && step === this.streetStep) return;
+    this.streetStep = step;
+    const k = 1 - STREET_DETAIL_CUT * step;
+    this.env.buildingDetail = this.detailBase.building * k;
+    this.env.detailDistance = this.detailBase.decor * k;
   }
 
   /** Keeps the haze tight around what the camera sees (the shadow frustum is shadows.ts's). */
@@ -676,8 +717,11 @@ export class Renderer implements RenderApi {
     const fog = this.scene.fog as Fog;
     this.env.focus.copy(target);
     this.lean.setViewDistance(dist);
+    // P6C: with the gaze lifted the focus sits below the screen's middle; keep it in the sharp band.
+    this.lean.setTiltCenter((this.tiltProbe.copy(target).project(this.camera).y + 1) / 2);
+    this.applyStreetDetail();
     // C5E: fog days pull the haze in (a weather step drops the still frame); P3C: by world distance.
-    Object.assign(fog, hazeFor(dist, this.env.fog.value));
+    Object.assign(fog, hazeFor(dist, this.env.fog.value, this.rig.focusPoint.lift / GAZE_LIFT));
   }
 
   /**
@@ -1200,6 +1244,18 @@ export class Renderer implements RenderApi {
     this.layer<OverlaysLayer>('overlays').setSiteMarkers(on);
   }
 
+  /** P6A: the pointer rests here (or left): the signs near it, and a group under it, open up. */
+  setHover(p: { clientX: number; clientY: number } | null): void {
+    const layer = this.layer<OverlaysLayer>('overlays');
+    if (!p) {
+      layer.setHover(null, null);
+      return;
+    }
+    const tile = this.pickTile(p.clientX, p.clientY);
+    const sign = layer.pickSign(this.ndc.x, this.ndc.y, this.camera.aspect);
+    layer.setHover(tile ? { x: tile.fx / TILE_FP, z: tile.fz / TILE_FP } : null, sign);
+  }
+
   /** P4C: photo mode and a tea break hide the signs over buildings. */
   setSignsQuiet(reason: 'photo' | 'teaBreak', on: boolean): void {
     this.layer<OverlaysLayer>('overlays').setSignsQuiet(reason, on);
@@ -1247,11 +1303,12 @@ export class Renderer implements RenderApi {
     lamps.uLampWater.value = preset.lampWater ? 1 : 0;
     lamps.uRooms.value = preset.rooms ? 1 : 0;
     this.env.motion = preset.ambientMotion;
-    this.env.detailDistance = preset.decorDistance;
+    this.detailBase.decor = preset.decorDistance;
     this.env.critters = preset.critters;
     this.env.meadowCarpet = preset.meadowCarpet;
     this.env.dressing = preset.dressing;
-    this.env.buildingDetail = buildingDetailNow(q);
+    this.detailBase.building = buildingDetailNow(q);
+    this.applyStreetDetail(true);
     this.env.viewRevision++;
     if (shadows && this.sun.shadow.mapSize.x !== preset.shadowMap) {
       this.sun.shadow.mapSize.set(preset.shadowMap, preset.shadowMap);
@@ -1281,7 +1338,13 @@ export class Renderer implements RenderApi {
   private followId: number | null = null;
 
   follow(residentId: number | null): void {
+    const starting = residentId !== null && residentId !== this.followId;
     this.followId = residentId;
+    // P6C: a follow from a wide view comes down beside the resident (the zoom curve's street view).
+    if (starting && this.rig.look.distance > FOLLOW_NEAR * 1.4) {
+      const p = this.layer<AgentsLayer>('agents').positionOf(residentId);
+      if (p) this.rig.focus(p.x, p.z, FOLLOW_NEAR);
+    }
     this.followStep();
   }
 

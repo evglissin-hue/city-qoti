@@ -107,6 +107,8 @@ export class Session {
   };
   private container: HTMLElement | null = null;
   private pointerAt = { x: innerWidth / 2, y: innerHeight / 2 };
+  /** P6A: the ground point the pointer rests over (tiles), or null: the gap pins near it open up. */
+  readonly hoverSpot = signal<{ x: number; z: number } | null>(null);
   private presence = {
     key: '',
     sentAt: 0,
@@ -580,6 +582,8 @@ export class Session {
    */
   private pointer(p: PointerInfo): void {
     this.pointerAt = { x: p.clientX, y: p.clientY };
+    this.hoverSpot.value = p.tile ? { x: p.tile.fx / TILE_FP, z: p.tile.fz / TILE_FP } : null;
+    this.renderer?.setHover({ clientX: p.clientX, clientY: p.clientY });
     if (this.presence.away) clearTimeout(this.presence.away);
     this.presence.away = 0;
     if (!p.tile || !this.connection) return;
@@ -592,6 +596,8 @@ export class Session {
 
   /** The pointer left the valley: after a moment, tell the other seat my cursor is away. */
   private pointerLeft(): void {
+    this.hoverSpot.value = null;
+    this.renderer?.setHover(null);
     if (this.presence.away || !this.connection) return;
     this.presence.away = setTimeout(() => {
       this.presence.away = 0;

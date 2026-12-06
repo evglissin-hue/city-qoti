@@ -393,6 +393,17 @@ function angleDelta(a: number, b: number): number {
   return d;
 }
 
+/** P5G: the scene's wear tint, set per resident. */
+const wearColor = new Color();
+
+/** P5G: whether a scene's wear replaces one of the resident's own pieces (a hat, a scarf). */
+function replaced(wear: readonly ExtraKind[], own: ExtraKind): boolean {
+  const head = wear.some((w) => w === 'crown' || w.startsWith('hat:'));
+  if (head && (own.startsWith('hat:') || own === 'hood')) return true;
+  const neck = wear.includes('scarf');
+  return neck && (own === 'scarf' || own === 'longscarf' || own === 'kerchief');
+}
+
 const WHITE = new Color(1, 1, 1);
 
 export function agentsLayer(): AgentsLayer {
@@ -1355,10 +1366,9 @@ export function agentsLayer(): AgentsLayer {
       if (level === 'full') {
         drawn.full++;
         // Clothes take the same motion: hats turn with the head, sleeves and trousers with the limbs.
-        // P5G: a flower crown comes on in place of their hat.
-        const crowned = staged?.wear?.includes('crown') ?? false;
+        // P5G: a scene's head piece comes on in place of their hat, its scarf in place of theirs.
         for (let k = 0; k < look.extras.length; k++) {
-          if (crowned && look.extras[k]!.kind.startsWith('hat:')) continue;
+          if (staged?.wear && replaced(staged.wear, look.extras[k]!.kind)) continue;
           look.extraPools[k]!.push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held);
         }
         if (slingers.has(id))
@@ -1366,19 +1376,19 @@ export function agentsLayer(): AgentsLayer {
         if (prop) pushProp(prop, m, motion, motionPhase, seed, held, ky);
       } else {
         drawn.simple++;
-        const crowned = staged?.wear?.includes('crown') ?? false;
         for (const [k, pl] of look.simpleExtras) {
-          if (crowned && look.extras[k]!.kind.startsWith('hat:')) continue;
+          if (staged?.wear && replaced(staged.wear, look.extras[k]!.kind)) continue;
           pl.push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held);
         }
       }
       // P5G: what a staged scene dresses them in (a wedding's crown and bouquet), near and far.
-      if (staged?.wear)
+      if (staged?.wear) {
+        const tint = staged.wearTint === undefined ? WHITE : wearColor.setHex(staged.wearTint);
         for (const w of staged.wear) {
           const key = level === 'full' ? `extra:${w}` : `extra:simple:${w}`;
           pool(key, () => extraGeometry(w, level)).push(
             m,
-            WHITE,
+            tint,
             WHITE,
             WHITE,
             motion,
@@ -1387,6 +1397,7 @@ export function agentsLayer(): AgentsLayer {
             held,
           );
         }
+      }
       if (umbrellaUp)
         propPool('umbrella').push(m, look.umbrella!, WHITE, WHITE, motion, motionPhase, seed, held);
       // R3F: the lamplighter carries his pole near and far, so his light reads from the default view.

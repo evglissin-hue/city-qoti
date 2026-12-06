@@ -41,3 +41,10 @@ Not yours: the Field Guide and the sim's sightings, the farm animals' and the do
 - [ ] Deer, rabbits, a fox, a heron and starlings appear where and when they belong, rare enough to delight; both seats see the same.
 - [ ] The wildlife's cost small at rest and moving; Medium within budget; Low at the opening camera within 10% of today's.
 - [ ] Typecheck, lint, unit tests pass; shots and numbers in the report.
+
+## As built
+
+A new moving layer, `apps/client/src/render/layers/wildlife.ts` (one registry line), and its kit, `packages/art/src/kits/wildlife.ts` (one export line in `packages/art/src/index.ts`), with `wildlife.test.ts`. The layer plans who is where with `planWildlife`, a pure function of the Mirror's tiles (trees, water, roads, buildings, the tended fields), the shown hour, day and season, the focus and the preset, seeded with `hash2`, so both seats agree; the local clock only moves them. Deer (quiet forest edges, dawn and dusk), rabbits (meadows and grass by hedgerows or trees, by day, more in spring), a fox (a seeded run over open ground at night, seven half hours in ten), a heron (a river tile by the bank, by day) and a starling flock (over the nearest field at dusk, autumn and winter, three summer evenings in ten). Deer, rabbits and the heron flee from the sim's walkers. None on Low (it follows `QualityPreset.critters`); on Medium at most 4 deer, 5 rabbits, a fox, a heron and 90 starlings within 22 tiles of the focus. The near level is photo mode's 3.5 tiles, which P6C's street level will reach.
+
+Edits outside the owned paths: `apps/client/src/app/debug.ts` (`__qoti.wildlife`, `wildlifeSpots`, `wildlifePlanned`, `wildlifeSkip`), the layers registry line, the art index export, `CHANGELOG.md`, `docs/spec/17-presentation.md` (an As built paragraph under Critters). Shots: `apps/client/e2e/p6e-shots.mjs`; numbers and sheets in `docs/build/p6e-report.md`.
+

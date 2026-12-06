@@ -89,6 +89,8 @@ describe('static and moving layers (V1.0)', () => {
       'telegraph',
       'water',
       'weather',
+      // P6E: deer, rabbits, a fox, a heron and starlings near the view.
+      'wildlife',
     ]);
   });
 });

@@ -1,11 +1,20 @@
 // V3C: the river's data: the dawn haze map, the course for the endpaper map, the per-vertex flow
-// direction (downstream) and the foam weight around a bridge.
+// direction (downstream) and the foam weight around a bridge. P6D: the course's own coordinates
+// (downstream and continuous), still ponds, and the ice left as it was.
 import { MAP_SIZE } from '@qoti/sim';
 import { Vector2 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { RIVER_HAZE_SIZE } from '../lighting';
 import { SurfaceTiles, type SurfaceReader } from '../surface';
-import { flowAt, riverCourse, riverNearness, waterGeometry } from './water';
+import {
+  courseAt,
+  courseLine,
+  flowAt,
+  riverCourse,
+  riverNearness,
+  WATER_MIRROR_GLSL,
+  waterGeometry,
+} from './water';
 
 type WaterFn = (x: number, z: number) => number;
 
@@ -158,5 +167,81 @@ describe('river chunks', () => {
     const g = waterGeometry(new SurfaceTiles(valley(straight)), 5, 2)!;
     const foam = g.getAttribute('wfoam');
     for (let i = 0; i < foam.count; i++) expect(foam.getX(i)).toBe(0);
+  });
+});
+
+describe('P6D: the course coordinates the flow is drawn in', () => {
+  /** A river with a pond well off to the east of it. */
+  const withPond: WaterFn = (x, z) => (straight(x, z) ? 1 : x >= 120 && x < 124 && z >= 36 && z < 40 ? 3 : 0);
+
+  it('runs downstream along a slanted river: farther down the valley is farther along', () => {
+    const line = courseLine({ water: slanted })!;
+    const out = [0, 0, 0];
+    let prev = -1;
+    for (let z = 4; z < MAP_SIZE - 4; z += 2) {
+      const s = courseAt(line, 40 + 0.4 * z, z, out)[0]!;
+      expect(s).toBeGreaterThan(prev);
+      // Two tiles down the valley is about 2.15 along a course that slants 0.4 a tile.
+      if (prev >= 0) expect(s - prev).toBeLessThan(3);
+      expect(Math.abs(out[1]!)).toBeLessThan(0.8);
+      expect(out[2]).toBe(0);
+      prev = s;
+    }
+  });
+
+  it('measures across the river with a sign, and past the bank', () => {
+    const line = courseLine({ water: straight })!;
+    const a = courseAt(line, 91, 50, [0, 0, 0]).slice();
+    const b = courseAt(line, 95, 50, [0, 0, 0]).slice();
+    expect(a[1]! * b[1]!).toBeLessThan(0);
+    expect(Math.abs(a[1]!)).toBeCloseTo(2, 1);
+    expect(a[0]).toBeCloseTo(b[0]!, 3);
+    expect(courseAt(line, 103, 50, [0, 0, 0])[2]).toBeCloseTo(7, 1);
+    expect(courseLine({ water: () => 0 })).toBeNull();
+  });
+
+  it('is continuous across a chunk border: the same point gets the same coordinates from both chunks', () => {
+    const tiles = new SurfaceTiles(valley(slanted));
+    const seen = new Map<string, [number, number]>();
+    let shared = 0;
+    for (const cz of [2, 3]) {
+      const g = waterGeometry(tiles, 3, cz)!;
+      const p = g.getAttribute('position');
+      const c = g.getAttribute('wcourse');
+      for (let i = 0; i < p.count; i++) {
+        if (p.getZ(i) !== 48) continue;
+        const key = `${p.getX(i)}`;
+        const was = seen.get(key);
+        if (cz === 2) seen.set(key, [c.getX(i), c.getY(i)]);
+        else if (was) {
+          expect(c.getX(i)).toBeCloseTo(was[0], 4);
+          expect(c.getY(i)).toBeCloseTo(was[1], 4);
+          shared++;
+        }
+      }
+    }
+    expect(shared).toBeGreaterThan(10);
+  });
+
+  it('keeps the river live and a pond still: no flow on the pond', () => {
+    const tiles = new SurfaceTiles(valley(withPond));
+    const river = waterGeometry(tiles, 5, 2)!;
+    const rc = river.getAttribute('wcourse');
+    for (let i = 0; i < rc.count; i++) expect(rc.getZ(i)).toBe(0);
+    const pond = waterGeometry(tiles, 7, 2)!;
+    const pc = pond.getAttribute('wcourse');
+    const pf = pond.getAttribute('wflow');
+    expect(pc.count).toBeGreaterThan(50);
+    for (let i = 0; i < pc.count; i++) {
+      expect(pc.getZ(i)).toBe(1);
+      expect(Math.abs(pf.getX(i))).toBe(0);
+      expect(Math.abs(pf.getY(i))).toBe(0);
+    }
+  });
+
+  it('leaves the winter ice as C5E drew it: the mirror and the standing map stand down when frozen', () => {
+    // The ice keeps its old sky term, and the map's reflection is gated by the open water.
+    expect(WATER_MIRROR_GLSL).toContain('mix(0.12 + fres * 0.55, qMirror, open)');
+    expect(WATER_MIRROR_GLSL).toContain('QWATER_RICH && open > 0.01');
   });
 });

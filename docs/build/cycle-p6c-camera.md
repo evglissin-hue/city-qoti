@@ -18,7 +18,7 @@ When this track is done a player can roll the wheel in until they stand in a lan
 
 1. **A zoom curve**: distance down to about 4 to 5 tiles, the pitch easing from the player's angle toward about 20 to 25 degrees as the camera comes in (a curve, not a step), back up as it goes out; a player's own tilt still works inside the curve's range. The sky and the far valley come into view at street level.
 2. **Never inside things**: the camera stays above the ground and roofs (a clearance from the height of what is under it), and eases up rather than clipping.
-3. **Near detail where it shows**: the full resident and building levels near the camera; the meadow and props round the focus; a soft depth of field and the haze tuned so the street reads as a miniature (the Painted Miniature's tilt-shift), sharp where the player looks.
+3. **Near detail where it shows**: the full resident and building levels near the camera (the meadow and ground props round the focus moved to P6F on 2026-12-06); a soft depth of field and the haze tuned so the street reads as a miniature (the Painted Miniature's tilt-shift), sharp where the player looks.
 4. **Inputs and helpers**: the wheel and keys, the follow camera and the tea break use the new range sensibly; a double-click or a key to come down to street level at a point is welcome if it feels natural.
 
 ## You own

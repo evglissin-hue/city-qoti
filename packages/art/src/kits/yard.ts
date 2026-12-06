@@ -532,7 +532,7 @@ const LINE_GROWN: readonly WashKind[] = ['sheet', 'striped', 'dress', 'trousers'
 const LINE_SMALL: readonly WashKind[] = ['sheet', 'small', 'dress', 'socks', 'small', 'striped'];
 
 export const yardWashingLine: Kit = piece('yard-washing-line', 60, ({ s, rnd, seed, params }) => {
-  // P5F: a fuller, brighter line (the master's note: grey pieces read as rags at mid distance); a
+  // P5F: a fuller, brighter line (the master's note: gray pieces read as rags at mid distance); a
   // household with children hangs out their small things too (`params.small`).
   const kinds = params.small === true ? LINE_SMALL : LINE_GROWN;
   const width = (k: WashKind): number =>

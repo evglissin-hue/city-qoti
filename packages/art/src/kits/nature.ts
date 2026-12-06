@@ -342,7 +342,7 @@ export const rock: Kit = {
 
 /**
  * P5C: shingle for a river's sandy bank: a handful of small water-worn stones lying flat, in the
- * sand's own warm greys and buffs so they read as the bank's texture, not as props. Centered on the
+ * sand's own warm grays and buffs so they read as the bank's texture, not as props. Centered on the
  * origin, base at y = 0 (the nature layer sinks them a little into the sand); a far version is the
  * two biggest.
  */
