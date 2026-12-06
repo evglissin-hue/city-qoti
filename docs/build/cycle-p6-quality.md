@@ -1,12 +1,14 @@
 # P6: Quality, third round
 
-**Iteration**: P6 (after P5, before I4). **Shape**: the master (session `session_01PQ4wXd1aytFYL8mkcGzKZk`) and six track sessions. **Integration branch**: `claude/quirky-ramanujan-j4u3ow`; each track pushes its own `cycle/p6x-*` branch, started from it (with P5 in).
+**Iteration**: P6 (after P5, before I4). **Shape**: the master (session `session_01PQ4wXd1aytFYL8mkcGzKZk`) and seven track sessions. **Integration branch**: `claude/quirky-ramanujan-j4u3ow`; each track pushes its own `cycle/p6x-*` branch, started from it (with P5 in).
 
 ## The owner's words (2026-12-05)
 
 Asked for more quality while P5 was being merged ("I still have a bunch of tokens I need to spend ... if you feel that there are any weak links, let's do it. Also feel free to think about the new things. Again just talking about the quality. If we need to increase the triangle budget a little bit, it's fine"), the owner picked from the master's list: calmer world icons ("agreed"), the land around the village ("yes, go for it"), a closer camera ("yes!"), "yes to water as well, wildlife too".
 
 On 2026-12-06, with the closer camera under way: "when view is closer, we can increase volume of plants, grass on the ground, etc... feel free to generalise that. can add some details too. have tokens. pls make it nice and tasteful though, that;s most important", and "use fable for that" (P6F).
+
+Later that day: "pls start another track, which is increasing quality/polygons of animals/villagers/etc... feel free to use fable, make it niceeee" (P6G).
 
 ## The tracks
 
@@ -18,6 +20,7 @@ On 2026-12-06, with the closer camera under way: "when view is closer, we can in
 | P6D | Water, second look: reflections, flow, foam | Fable | `cycle/p6d-water` | `cycle-p6d-water.md` | `session_01PQ4wXbW2TcDDCVMPaaz8iT` |
 | P6E | Wildlife: deer, rabbits, a fox, a heron, starlings | Opus | `cycle/p6e-wildlife` | `cycle-p6e-wildlife.md` | `session_01PQ4wXexnNDc3GJDHudE8kF` |
 | P6F | Near detail: grass, plants and small details grow richer as the camera comes in | Fable | `cycle/p6f-near-detail` | `cycle-p6f-near-detail.md` | `session_01PQ4wXeQEYR4FLyCrfqijVp` |
+| P6G | Figures up close: the villagers, farm animals and the dog in finer make | Fable | `cycle/p6g-figures` | `cycle-p6g-figures.md` | (starting) |
 
 ## Common rules
 
@@ -36,4 +39,5 @@ P5's Common rules hold (`docs/build/cycle-p5-richness.md`: start from the integr
 - P6D: the water (`render/layers/water.ts` and friends), ponds' surfaces in their kits, the wet edge of banks.
 - P6E: the wildlife (a new layer or the critters' extension, `render/layers/critters.ts`), its kits in `packages/art`.
 - P6F: the near-detail rule (a new pure module), the meadow carpet's near density and near look, the near ring of the nature scatter and the forest floor, a near-ground layer for small details, their kits. P6C keeps the camera, the residents', buildings' and trees' levels, haze and depth of field; P6B's ground paint drives the carpet.
+- P6G: the figures' art (`kits/residents.ts`, `rig.ts`, `kits/animals.ts`) and their near level in the agents, animals, pets and carts layers, a near distance per preset. P6C keeps the camera and the other levels; P5E's and P5G's poses, doings and moments stay as they are; P6E's wildlife files stay P6E's.
 - Shared files (registries, `CHANGELOG.md`, `docs/spec/17-presentation.md`): one line or paragraph each; the master resolves at merge. The board is the master's.
