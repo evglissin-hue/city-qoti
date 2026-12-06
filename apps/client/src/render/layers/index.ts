@@ -5,6 +5,7 @@ import { animalsLayer } from './animals';
 import { blobsLayer } from './blobs';
 import { buildingsLayer } from './buildings';
 import { cartsLayer } from './carts';
+import { countrysideLayer } from './countryside';
 import { crittersLayer } from './critters';
 import { decorLayer } from './decor';
 import { dressingLayer } from './dressing';
@@ -45,6 +46,7 @@ export const layerFactories: readonly LayerFactory[] = [
   blobsLayer,
   buildingsLayer,
   cartsLayer,
+  countrysideLayer,
   crittersLayer,
   decorLayer,
   dressingLayer,
