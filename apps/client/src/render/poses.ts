@@ -26,12 +26,15 @@ export interface StagedPose {
   lean?: number;
   /**
    * P5G (additive): pieces worn for the scene on top of the resident's own clothes (a wedding's
-   * flower crown, bouquet, buttonhole), in their own colors; the rig carries them as it does
-   * the everyday extras.
+   * flower crown, bouquet, buttonhole; a child's knit hat and scarf in the snow), over or in place
+   * of their own: a head piece replaces their hat, a scarf their scarf. The rig carries them as it
+   * does the everyday extras.
    */
   wear?: readonly ExtraKind[];
   /** P5E (additive): something held for the scene (a broom, a pipe, laundry), drawn with the figure. */
   prop?: PropKind;
+  /** P5G (additive): the cloth color for `wear` (hex); pieces with colors of their own ignore it. */
+  wearTint?: number;
 }
 
 /**

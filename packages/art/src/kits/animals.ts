@@ -307,7 +307,7 @@ interface Breed {
 
 /** P5E: four village breeds, two coats each (DOG_VARIANTS in all). */
 const BREEDS: Breed[] = [
-  // A wiry little terrier, tan with a grizzled saddle, or all grey.
+  // A wiry little terrier, tan with a grizzled saddle, or all gray.
   {
     len: 0.2,
     leg: 0.075,

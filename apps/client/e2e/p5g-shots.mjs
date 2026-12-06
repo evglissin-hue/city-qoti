@@ -17,7 +17,7 @@ const quality = process.env.QOTI_QUALITY ?? 'medium';
 // name: [moment, ticks ago, season, hour, distance, yaw, tilt, where: 'start' (the couple's door) or 'at']
 const SHOTS = {
   'wedding-walk': ['wedding', 150, 'summer', 18.4, 5, 0.15, -0.3, 'walk'],
-  'wedding-hall': ['wedding', 'pause', 'summer', 18.8, 7.5, 0, 0.12, 'at'],
+  'wedding-hall': ['wedding', 'pause', 'summer', 18.8, 7.5, 0, 0.32, 'at'],
   'wedding-mid': ['wedding', 'pause', 'summer', 17.2, 20, 0.4, 0.1, 'at'],
   'baby-day': ['baby', 0, 'spring', 11, 6, -0.3, 0.05, 'at'],
   'baby-mid': ['baby', 0, 'spring', 16.5, 20, 0.3, 0.1, 'at'],

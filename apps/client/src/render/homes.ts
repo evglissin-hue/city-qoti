@@ -93,9 +93,9 @@ export function washingShare(hour: number, season: number, w: WashWeather, snow 
   const day = smooth(7.5, 9.5, h) * (1 - smooth(15.5, 18, h));
   const fine =
     (1 - Math.min(1, w.wet * 2)) * (1 - Math.min(1, w.storm * 2)) * (1 - Math.min(1, w.snowfall * 2));
-  const grey = 1 - 0.45 * w.overcast - 0.6 * w.fog;
+  const gray = 1 - 0.45 * w.overcast - 0.6 * w.fog;
   const year = season === 3 ? 0.3 * (1 - Math.min(1, snow * 2)) : season === 2 ? 0.75 : 1;
-  return Math.max(0, 0.8 * day * fine * grey * year);
+  return Math.max(0, 0.8 * day * fine * gray * year);
 }
 
 /** Today's turn of the wash days: a golden-ratio step a day, so the turns spread. */

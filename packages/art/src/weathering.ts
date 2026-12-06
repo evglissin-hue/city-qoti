@@ -8,7 +8,7 @@ import { SURFACE } from './surface';
 
 /** Moss: a damp olive green (#66733a), mixed into a roof's north faces by age. Linear, as vertex colors are. */
 export const MOSS = [0.133, 0.171, 0.042] as const;
-/** The grime at a wall's foot: a dark earthy green-grey (#4a4a3c), mixed in by age. Linear. */
+/** The grime at a wall's foot: a dark earthy green-gray (#4a4a3c), mixed in by age. Linear. */
 export const GRIME = [0.069, 0.069, 0.045] as const;
 
 const ROOFS: ReadonlySet<number> = new Set([SURFACE.tile, SURFACE.slate, SURFACE.thatch, SURFACE.zinc]);

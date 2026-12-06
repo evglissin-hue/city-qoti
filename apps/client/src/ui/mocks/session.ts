@@ -1,5 +1,6 @@
 // A session stand-in for component tests: a Mirror loaded with the hamlet mocks, UI state, a
 // recorded submit and an inspect that answers with the mock details. Cast to Session for panels.
+import { signal } from '@preact/signals';
 import {
   defaultSettings,
   type BuildingView,
@@ -180,6 +181,8 @@ export function mockSession(view: ViewSnapshot = mockView(), seat: 0 | 1 = 0): M
     undo,
     render,
     renderer: null,
+    // P6A: where the pointer rests over the valley (the gap pins near it open up).
+    hoverSpot: signal<{ x: number; z: number } | null>(null),
     tools: null,
     connection: null,
     target: { valleyId: 'mock', seat, token: 'mock', mode: 'solo' },
