@@ -82,6 +82,12 @@ export function mixHex(a: number, b: number, t: number): number {
  * a `surface` attribute (V1.0: the surface id of each face, surface.ts; 0, plain, unless set) and
  * baked vertex ambient occlusion (darker at the base and on undersides, lighter on top).
  */
+/**
+ * P6F: pass as a blob's `rnd` (with no wobble it is never drawn from) to keep a small blob on the
+ * flowers' surface a plain blob: a garland's bead or a petal on the ground, not a bloom on a stem.
+ */
+export const PLAIN_BLOB = (): number => 0;
+
 export class ShapeBuilder {
   // V1B: vertex data in growable typed arrays (`n` vertices of `cap`), so drawing a face is a few
   // stores and `build()` hands the arrays over without copying them into new ones.
