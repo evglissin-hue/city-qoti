@@ -21,6 +21,8 @@ export interface QualityPreset {
   ambientMotion: boolean;
   /** C3D addition: residents within this many tiles get full figures (docs/spec/17, Quality presets). */
   residentDetail: number;
+  /** P6G: residents and animals within this many tiles get the near level (a finer make); 0 is off. */
+  figureNear: number;
   /** C3D-1: decor and small prop detail distance in tiles (17-presentation.md, Quality presets). */
   decorDistance: number;
   // V1 additions (V1.0).
@@ -81,6 +83,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     msaa: 4,
     ambientMotion: true,
     residentDetail: 100,
+    figureNear: 14,
     decorDistance: 140,
     renderScale: 1.5,
     stillCache: true,
@@ -102,6 +105,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     msaa: 0,
     ambientMotion: false,
     residentDetail: 30,
+    figureNear: 0,
     decorDistance: 40,
     renderScale: 0.75,
     stillCache: false,
@@ -125,6 +129,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     msaa: 4,
     ambientMotion: true,
     residentDetail: 60,
+    figureNear: 10,
     decorDistance: 80,
     renderScale: 1,
     stillCache: true,
@@ -147,6 +152,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     msaa: 4,
     ambientMotion: true,
     residentDetail: 140,
+    figureNear: 16,
     decorDistance: 200,
     renderScale: 2,
     stillCache: true,

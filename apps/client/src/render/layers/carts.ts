@@ -33,6 +33,7 @@ import { hash2 } from '../coords';
 import { createWorldEnv } from '../env';
 import { createWorldMaterial } from '../material';
 import { FramePool } from '../pool';
+import { animalNear } from './animals';
 import { groundY } from '../surface';
 import { blobChannel, type BlobChannel } from './blobs';
 import type { LayerContext, RenderLayer } from './types';
@@ -70,6 +71,10 @@ export interface CartsLayer extends RenderLayer {
   readonly serial: number;
   /** The carts-only kit material (patterns laid from local position), or null before init. */
   readonly material: MeshLambertMaterial | null;
+  /** P6G: ponies and carters within this many tiles are drawn in the near make; 0 turns it off. */
+  setNear(distance: number): void;
+  /** P6G: where a cart is right now, [x, z, yaw] (debug shots). */
+  spots(): Record<string, number[]>;
 }
 
 export function cartsLayer(): CartsLayer {
@@ -82,6 +87,11 @@ export function cartsLayer(): CartsLayer {
   const bodies: FramePool[] = [];
   const ponyParts: { body: FramePool; head: FramePool; leg: FramePool; art: AnimalArt }[] = [];
   const carters: FramePool[] = [];
+  // P6G: the ponies' and the carters' near make, built when a cart first comes that close.
+  const nearPonies: ((typeof ponyParts)[number] | undefined)[] = [];
+  const nearCarters: (FramePool | undefined)[] = [];
+  let near = 0;
+  const camPos = new Vector3();
   let wheels: FramePool | null = null;
   const loads = new Map<number, FramePool>();
   let serial = 0;
@@ -95,6 +105,35 @@ export function cartsLayer(): CartsLayer {
   const e = new Euler(0, 0, 0, 'YXZ');
   const p = new Vector3();
   const one = new Vector3(1, 1, 1);
+
+  function nearPony(v: number): (typeof ponyParts)[number] {
+    let pp = nearPonies[v];
+    if (!pp) {
+      const art = animalArt('pony', v, 'near');
+      const mat = material ?? ctx!.material;
+      pp = {
+        art,
+        body: new FramePool(ctx!.scene, art.body.clone(), mat),
+        head: new FramePool(ctx!.scene, art.head.clone(), mat),
+        leg: new FramePool(ctx!.scene, art.leg.clone(), mat),
+      };
+      nearPonies[v] = pp;
+    }
+    return pp;
+  }
+
+  /** P6G: the carter at the near make (the resident kit's near figure, its small things all there). */
+  function nearCarter(i: number): FramePool {
+    let c = nearCarters[i];
+    if (!c) {
+      const g = kitById
+        .get('resident')!
+        .build({ params: { species: CARTERS[i]!, look: 41 + i * 13, level: 'near' } });
+      c = new FramePool(ctx!.scene, g.scale(1.3, 1.3, 1.3), material ?? ctx!.material);
+      nearCarters[i] = c;
+    }
+    return c;
+  }
 
   function loadPool(good: number): FramePool | null {
     if (!ctx) return null;
@@ -140,6 +179,13 @@ export function cartsLayer(): CartsLayer {
       pp.leg.begin();
     }
     for (const c of carters) c.begin();
+    for (const pp of nearPonies) {
+      pp?.body.begin();
+      pp?.head.begin();
+      pp?.leg.begin();
+    }
+    for (const c of nearCarters) c?.begin();
+    camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
     for (const pl of loads.values()) pl.begin();
     wheels.begin();
     drawn = 0;
@@ -199,7 +245,8 @@ export function cartsLayer(): CartsLayer {
       const pitch = -Math.atan2(py - cy, PONY_OFFSET[2]);
 
       const v = t.variant;
-      const pony = ponyParts[v]!;
+      const close = animalNear(t.x - camPos.x, t.z - camPos.z, camPos.y, near);
+      const pony = close ? nearPony(v) : ponyParts[v]!;
       const art = pony.art;
       t.gait += (dist / art.stride) * Math.PI * 2;
       const walking = t.speed > 0.05;
@@ -213,7 +260,8 @@ export function cartsLayer(): CartsLayer {
       bodies[v]!.push(base);
       for (const wx of [-WHEEL_X, WHEEL_X]) wheels.push(at(base, wx, WHEEL_RADIUS, 0, t.wheel, m));
       if (carry > 0) loadPool(carry - 1)?.push(base);
-      carters[Math.floor(hash2(id, 9, 3) * carters.length)]!.push(
+      const who = Math.floor(hash2(id, 9, 3) * carters.length);
+      (close ? nearCarter(who) : carters[who]!).push(
         at(base, CARTER_SEAT[0], CARTER_SEAT[1] - 0.06 + bob * 0.5, CARTER_SEAT[2], 0, m),
       );
 
@@ -252,6 +300,12 @@ export function cartsLayer(): CartsLayer {
       pp.leg.finish();
     }
     for (const c of carters) c.finish();
+    for (const pp of nearPonies) {
+      pp?.body.finish();
+      pp?.head.finish();
+      pp?.leg.finish();
+    }
+    for (const c of nearCarters) c?.finish();
     for (const pl of loads.values()) pl.finish();
     wheels.finish();
     if (serial % 120 === 0) for (const [id, t] of tracks) if (t.seen < serial - 600) tracks.delete(id);
@@ -261,6 +315,15 @@ export function cartsLayer(): CartsLayer {
   return {
     id: 'carts',
     motion: 'moving',
+    setNear(distance) {
+      near = distance;
+      ctx?.invalidate();
+    },
+    spots() {
+      const out: Record<string, number[]> = {};
+      for (const t of tracks.values()) if (t.seen >= serial - 1) out.cart ??= [t.x, t.z, t.heading + 2.2];
+      return out;
+    },
     get drawn() {
       return drawn;
     },
@@ -310,6 +373,12 @@ export function cartsLayer(): CartsLayer {
         pp.leg.dispose();
       }
       for (const c of carters) c.dispose();
+      for (const pp of nearPonies) {
+        pp?.body.dispose();
+        pp?.head.dispose();
+        pp?.leg.dispose();
+      }
+      for (const c of nearCarters) c?.dispose();
       for (const pl of loads.values()) pl.dispose();
       wheels?.dispose();
       material?.dispose();

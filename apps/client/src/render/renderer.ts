@@ -375,6 +375,7 @@ export class Renderer implements RenderApi {
     }
     this.layer<EffectsLayer>('effects').setSmoke(QUALITY_PRESETS[quality].ambientMotion);
     this.layer<AgentsLayer>('agents').setDetail(QUALITY_PRESETS[quality].residentDetail);
+    this.setFigureNear(QUALITY_PRESETS[quality].figureNear);
     this.layer<AgentsLayer>('agents').setCarts(this.layer<CartsLayer>('carts'));
     // P5E: dogs walk with whoever of their family the agents layer draws out of doors.
     this.layer<PetsLayer>('pets').setAgents(this.layer<AgentsLayer>('agents'));
@@ -390,6 +391,11 @@ export class Renderer implements RenderApi {
     this.resizeObserver.observe(container);
     this.resize();
     this.loop();
+  }
+
+  /** P6G: the figures' near level (residents, farm animals, dogs, the carts' ponies) inside `distance` tiles; 0 is off. */
+  setFigureNear(distance: number): void {
+    for (const l of this.layers as (RenderLayer & { setNear?: (d: number) => void })[]) l.setNear?.(distance);
   }
 
   private layer<T extends RenderLayer>(id: string): T {
@@ -1273,6 +1279,7 @@ export class Renderer implements RenderApi {
     (this.layers as RenderLayer[] | undefined)
       ?.find((l): l is AgentsLayer => l.id === 'agents')
       ?.setDetail(preset.residentDetail);
+    if ((this.layers as RenderLayer[] | undefined) !== undefined) this.setFigureNear(preset.figureNear);
     this.invalidate();
   }
 

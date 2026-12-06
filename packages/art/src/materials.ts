@@ -10,6 +10,7 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   MeshStandardMaterial,
+  Vector2,
   Vector3,
   type Material,
   Vector4,
@@ -153,11 +154,18 @@ interface ResidentBinding {
 export function createResidentMaterial(
   surface?: KitSurfaceUniforms,
   lamp?: KitLampOptions,
+  near = false,
 ): MeshLambertMaterial {
   // V1A: Lambert like the kit material; the old matte standard material had next to no specular.
   const m = new MeshLambertMaterial({ vertexColors: true });
   const time = { value: 0 };
   m.userData.time = time;
+  // P6G: the near level's material reads the `grow` attribute: small details grow in between the
+  // two distances of `userData.near` (all there at x, gone at y, in tiles from the camera), and
+  // eyelids blink. A define, so the other levels' program is untouched.
+  const nearRange = { value: new Vector2(RESIDENT_NEAR_FULL, RESIDENT_NEAR_GONE) };
+  m.userData.near = nearRange;
+  if (near) m.defines = { ...m.defines, Q_RESIDENT_NEAR: '' };
   m.userData.residentBinding = { surface, lamp } satisfies ResidentBinding;
   // V2A: folk move, so their surfaces are laid from the figure's own position.
   if (surface) {
@@ -167,6 +175,7 @@ export function createResidentMaterial(
   m.onBeforeCompile = (shader) => {
     const { surface: sf, lamp: lp } = m.userData.residentBinding as ResidentBinding;
     shader.uniforms.uTime = time;
+    shader.uniforms.uNear = nearRange;
     if (sf) patchKitShader(shader, sf, lp);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${RESIDENT_VERTEX_HEAD}`)
@@ -174,7 +183,10 @@ export function createResidentMaterial(
         '#include <beginnormal_vertex>',
         '#include <beginnormal_vertex>\nqRigSetup();\nobjectNormal = qRigNormal(objectNormal);',
       )
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = qRigPoint(transformed);')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>\n${RESIDENT_GROW_VERTEX}\ntransformed = qRigPoint(transformed);`,
+      )
       .replace('#include <color_vertex>', RESIDENT_COLOR_VERTEX);
     if (sf && lp)
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -184,7 +196,7 @@ export function createResidentMaterial(
   };
   m.customProgramCacheKey = () => {
     const { surface: sf, lamp: lp } = m.userData.residentBinding as ResidentBinding;
-    return `qoti-resident${sf ? '-surface' : ''}${sf && lp ? '-lamp' : ''}`;
+    return `qoti-resident${sf ? '-surface' : ''}${sf && lp ? '-lamp' : ''}${near ? '-near' : ''}`;
   };
   return m;
 }
@@ -228,7 +240,28 @@ export function residentSnowFactor(paint: number): number {
   return paint > 0.5 && paint < 1.5 ? RESIDENT_SNOW_CLOTH : 0;
 }
 
+/** P6G: the near level's small details are all there inside this distance (tiles) and gone by the next. */
+export const RESIDENT_NEAR_FULL = 6.5;
+export const RESIDENT_NEAR_GONE = 10;
+
+// P6G: a detail's vertices slide from where it grows (grow.xyz) to their place as the camera comes
+// in; an eyelid (grow.w 2) lies folded on the lid line and shuts for a moment every few seconds.
+const RESIDENT_GROW_VERTEX = /* glsl */ `
+#if defined(Q_RESIDENT_NEAR) && defined(USE_INSTANCING)
+  if (grow.w > 0.5) {
+    vec3 qAt = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    float qNear = 1.0 - smoothstep(uNear.x, uNear.y, distance(cameraPosition, qAt));
+    if (grow.w > 1.5) qNear *= 1.0 - smoothstep(0.0, 0.022, abs(fract(uTime * 0.19 + iMotion.z * 0.618) - 0.03));
+    transformed = mix(grow.xyz, transformed, qNear);
+  }
+#endif
+`;
+
 const RESIDENT_VERTEX_HEAD = /* glsl */ `
+#ifdef Q_RESIDENT_NEAR
+attribute vec4 grow;
+uniform vec2 uNear;
+#endif
 attribute float paint;
 attribute float rig;
 attribute vec3 iFur;
