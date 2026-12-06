@@ -4,6 +4,8 @@ import * as An from './animals';
 import * as B from './buildings';
 import * as Bz from './business';
 import * as Cg from './callings';
+import * as Cs from './countryside';
+import * as Cz from './cozy';
 import * as D from './decor';
 import * as Df from './defenses';
 import * as Fe from './festival';
@@ -13,10 +15,12 @@ import * as Gy from './gardens';
 import * as Gn from './greens';
 import * as G from './goods';
 import * as Gr from './grown';
+import * as Hm from './homes';
 import * as Lm from './lamplight';
 import * as Md from './masterDecor';
 import * as Ms from './masterSign';
 import * as N from './nature';
+import * as Ng from './nearGround';
 import * as R from './residents';
 import * as Sp from './specialized';
 import * as Sv from './services';
@@ -40,6 +44,7 @@ export const kits: readonly Kit[] = [
   Df.bellTowerKit,
   D.bench,
   T.birch,
+  Cz.birdTable,
   Gd.birdbath,
   D.bollard,
   Fe.bonfire,
@@ -53,6 +58,7 @@ export const kits: readonly Kit[] = [
   Tr.carpenterKit,
   Ve.cart,
   Sv.cartShedKit,
+  Cz.carvedHedgehog,
   Md.carvedStone,
   Tr.chandlerKit,
   V.cheesemakerKit,
@@ -65,6 +71,10 @@ export const kits: readonly Kit[] = [
   D.crates,
   Gd.curvedBench,
   V.dairyKit,
+  Ng.dandelion,
+  Cz.dovecote,
+  Cz.duckPond,
+  Ng.fallenLeaves,
   N.fallenLog,
   W.farmhouseKit,
   Bz.farmstead,
@@ -73,15 +83,21 @@ export const kits: readonly Kit[] = [
   Fe.festivalStage,
   Fe.festivalStall,
   Fe.festivalTable,
+  Cs.fieldGate,
+  Cs.fieldWall,
   W.fishersHutKit,
   Fe.flowerArch,
   D.flowerBed,
   Fd.flowerCart,
   Fd.flowerTrellis,
+  T.forestFloor,
   W.forestersLodgeKit,
+  Cz.foundersStatue,
   Fd.fountain,
+  Cz.gardenBridge,
   Df.gateKitDef,
   Df.gateBanner,
+  Cz.gazebo,
   G.goodsAppleCrate,
   G.goodsCandleRack,
   G.goodsChurns,
@@ -91,6 +107,7 @@ export const kits: readonly Kit[] = [
   G.goodsSacks,
   Sp.granaryKit,
   N.grassTuft,
+  Cz.hammock,
   G.handcart,
   Gd.hangingLantern,
   D.hedge,
@@ -103,6 +120,7 @@ export const kits: readonly Kit[] = [
   Fd.lampPost,
   D.lantern,
   N.lilyPads,
+  Cz.logSeat,
   Df.lookoutBench,
   D.lowWall,
   Sp.marketSquareKit,
@@ -111,7 +129,10 @@ export const kits: readonly Kit[] = [
   Fd.maypole,
   N.meadowTuft,
   Cg.millstoneBench,
+  Ng.molehill,
+  Cz.moonBench,
   Gd.mooringPost,
+  Ng.mossCushion,
   N.mushrooms,
   Df.netTrapKit,
   Fd.noticeBoard,
@@ -120,14 +141,19 @@ export const kits: readonly Kit[] = [
   Md.ornamentalTree,
   Df.palisadeKit,
   Gn.pearTree,
+  N.pebbles,
+  Cz.picnicBlanket,
   Tr.pieShopKit,
   T.pine,
+  Ng.pineLitter,
   Df.pitTrapKit,
   D.planter,
   Gd.planterWall,
   An.ponyKit,
+  Cz.pumpkinPile,
   W.quarryKit,
   Fd.rainBarrel,
+  Cz.readingNook,
   Gn.reedBed,
   N.reeds,
   R.resident,
@@ -136,6 +162,7 @@ export const kits: readonly Kit[] = [
   N.rock,
   Cg.roseArch,
   W.sawpitKit,
+  Cz.scarecrow,
   Sv.schoolKit,
   Gn.seeSaw,
   B.shed,
@@ -144,16 +171,20 @@ export const kits: readonly Kit[] = [
   Bz.shop,
   Fd.paintedShopSign,
   D.signpost,
+  Cz.skepStand,
   V.smithyKit,
   V.spinnerKit,
   Tr.stoneBridgeKit,
   Df.stoneWallKit,
   W.storehouseKit,
   D.streetLamp,
+  Cz.sundial,
   Gn.swing,
+  Cz.swingSeat,
   Tr.tailorKit,
   Sv.tavernKit,
   Fd.toolRack,
+  Cz.topiary,
   B.townHall,
   Gr.townhouse,
   Sv.tradingPostKit,
@@ -167,6 +198,7 @@ export const kits: readonly Kit[] = [
   Gd.wildflowerVerge,
   N.wildflowers,
   B.windmill,
+  Cz.wishingWell,
   W.woodcutterKit,
   Bz.workshop,
   Y.yardAwning,
@@ -175,17 +207,26 @@ export const kits: readonly Kit[] = [
   Y.yardChairHalf,
   Y.yardChoppingBlock,
   Y.yardClothFrame,
+  Hm.yardDoorLantern,
+  Hm.yardElderBench,
+  Hm.yardHandcart,
   Y.yardLamp,
   Y.yardLoafTray,
   Y.yardNets,
+  Hm.yardPots,
   Y.yardPram,
+  Hm.yardPumpkins,
+  Hm.yardSheaf,
   Y.yardSign,
   Y.yardSillLamp,
   Y.yardSkep,
+  Hm.yardSwingFrame,
+  Hm.yardToys,
   Y.yardWashingLine,
   Y.yardWaterButt,
   Y.yardWheelbarrow,
   Y.yardWoodpile,
+  Hm.yardWreath,
 ];
 
 export const kitById: ReadonlyMap<string, Kit> = new Map(kits.map((k) => [k.id, k]));

@@ -67,9 +67,9 @@ export function makeFigure(
   const meshes: InstancedMesh[] = [];
   const body = geometry(`${look.species}:${detail}`, () => residentGeometry(look.species, detail));
   meshes.push(one(body, material, look.fur, look.furLight, look.cloth));
-  if (detail === 'full') {
+  if (detail === 'full' || detail === 'near') {
     for (const e of look.extras) {
-      const g = geometry(e.kind, () => extraGeometry(e.kind as ExtraKind));
+      const g = geometry(`${e.kind}:${detail}`, () => extraGeometry(e.kind as ExtraKind, detail));
       meshes.push(one(g, material, look.fur, look.furLight, e.color));
     }
   }

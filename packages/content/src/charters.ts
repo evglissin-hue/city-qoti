@@ -59,6 +59,8 @@ export const villageCharter: CharterDef = {
     'tavern',
     'herbalist',
     'brazier',
+    // P5H: the doves read the County news first.
+    'dovecote',
     'carts',
     'street',
     'loans',

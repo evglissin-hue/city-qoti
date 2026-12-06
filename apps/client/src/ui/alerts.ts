@@ -275,9 +275,13 @@ export function computeAlerts(
         ? (LIFE_ICON[l.kind.slice(5)] ?? 'heart')
         : l.kind === 'festival'
           ? 'festival'
-          : 'letter',
+          : l.kind === 'shelf'
+            ? 'decor'
+            : 'letter',
       text: l.text,
       ...(l.at ? { action: { kind: 'place' as const, x: l.at[0], z: l.at[1] } } : {}),
+      // P5H: a new piece on the decor shelf: the line picks it up.
+      ...(l.piece ? { action: { kind: 'tool' as const, tool: 'decor', variant: l.piece } } : {}),
     });
   }
   return foldSame(out);

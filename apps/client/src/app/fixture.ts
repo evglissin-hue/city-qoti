@@ -4,6 +4,7 @@
 // a snapshot in fixtures/grown.qoti that `npm run fixture:grown -w @qoti/client` regrows. With
 // &mock, the fixture's missing history (wishes, pages, Chronicle, stocks, budget) is laid over the
 // Mirror from the UI mocks, whose ids match the fixture.
+import { content } from '@qoti/content';
 import { randomId } from '@qoti/protocol';
 import {
   base64ToBytes,
@@ -48,6 +49,17 @@ export async function createFixtureValley(
   if (new URLSearchParams(location.search).get('trial') === 'passed') {
     state.charter.rank = 'village';
     state.trial = { kind: 'winter', charter: 'village', season: 3, year: 0, status: 'passed', measured: [] };
+  }
+  // P5H: ?unlock=decor opens every decor piece, for shots of locked pieces placed.
+  // A purse to place them with (the money invariant holds: the coins come from outside).
+  if (new URLSearchParams(location.search).get('unlock') === 'decor') {
+    for (const d of content.decor)
+      if (!state.hearth.unlocked.includes(d.id)) state.hearth.unlocked.push(d.id);
+    state.economy.treasury += 100_000;
+    state.economy.external += 100_000;
+    const store = state.buildings.find((b) => b.def === 'storehouse' && b.stage === 'built' && b.rt);
+    if (store?.rt)
+      for (let g = 0; g < content.goods.length; g++) store.rt.store[g] = (store.rt.store[g] ?? 0) + 40;
   }
   state.settings.townName = townName;
   state.settings.valleyName = 'Fixture Vale';

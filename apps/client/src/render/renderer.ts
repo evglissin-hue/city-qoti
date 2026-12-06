@@ -28,7 +28,15 @@ import {
   type Object3D,
 } from 'three';
 import { endpaperStill } from './endpaper';
-import { CameraController, FOV, setFreeCamera } from '../input/camera';
+import {
+  CameraController,
+  FOLLOW_NEAR,
+  FOV,
+  GAZE_LIFT,
+  setFreeCamera,
+  STREET_DETAIL_CUT,
+  streetShare,
+} from '../input/camera';
 import type { Mirror } from '../state/mirror';
 import type { CaptureOptions, EntityPick, Ghost, RenderApi, TilePick } from './api';
 import { bubblesFor, overlayKindFor } from './bubbles';
@@ -39,11 +47,13 @@ import { CLEAR_WEATHER, easeWeather, seasonBlendAt, weatherLookFor, type Weather
 import {
   layerFactories,
   type AgentsLayer,
+  type BuildingsLayer,
   type CartsLayer,
   type EffectsLayer,
   type GhostLayer,
   type HighlightArea,
   type OverlaysLayer,
+  type PetsLayer,
   type PresenceLayer,
   type RenderLayer,
 } from './layers';
@@ -58,7 +68,19 @@ import {
 import { GpuTimer } from './gpuTimer';
 import { INK_LEAVES_OUT, InkPass, inkScale } from './ink';
 import { layerRoot, MOVING_LAYER, STATIC_LAYER } from './layerTags';
-import { hazeFor, lightingAt } from './lighting';
+import {
+  afterShower,
+  CLOUD_SPEED,
+  pinShower,
+  cloudShadeAt,
+  mistAt,
+  rainbowAt,
+  shaftsAt,
+  sinceShower,
+  skyCoverAt,
+} from './air';
+import { AIR, AIR_SUN, CLOUD, CLOUD_SCALE, hazeFor, lightingAt, STREET_AIR } from './lighting';
+import { windAt } from './wind';
 import { LOOK_TONE_MAPPING } from './look';
 import { createWorldMaterial } from './material';
 import { pickTileFromRay } from './picking';
@@ -79,6 +101,7 @@ import {
   type RefineJitter,
 } from './refine';
 import { DynamicResolution } from './resolution';
+import { shaderChecks } from './shaderChecks';
 import {
   discDirection,
   halfFor,
@@ -156,6 +179,9 @@ function dprCapFromUrl(): number | undefined {
  * them and draws only the moving layers. The sun's shadow map renders only when it has to
  * (shadows.ts), and dynamic resolution judges only moving frames (resolution.ts).
  */
+/** P6C: the paler air the far land hazes toward from the street, and how much of it (lighting.ts). */
+const PALE_AIR = new Color(0xeef2f4);
+
 export class Renderer implements RenderApi {
   readonly three: WebGLRenderer;
   readonly scene = new Scene();
@@ -250,6 +276,19 @@ export class Renderer implements RenderApi {
   private frames = 0;
   private fpsWindow = performance.now();
   private lightHour = -1;
+  /**
+   * P5D, debug only: `?debug&wind=0.9` pins the wind's gustiness, and `?debug&shower=15` puts a rain
+   * day's shower end at that hour (render/air.ts), for shots of a gust and of the after-rain moments.
+   */
+  private readonly airPin = ((): { wind: number | null; shower: number | null } => {
+    const q = new URLSearchParams(location.search);
+    const num = (k: string): number | null => {
+      const v = q.has('debug') && q.has(k) ? Number(q.get(k)) : NaN;
+      return Number.isFinite(v) ? v : null;
+    };
+    return { wind: num('wind'), shower: num('shower') };
+  })();
+
   /** Debug only (?debug&hour=19): pins the light to an hour for screenshots and look checks. */
   private hourOverride = ((): number | null => {
     const q = new URLSearchParams(location.search);
@@ -272,6 +311,8 @@ export class Renderer implements RenderApi {
   })();
   private readonly unsubscribe: () => void;
   private readonly resizeObserver: ResizeObserver;
+  /** After each drawn frame: logs any shader program that failed to link (shaderChecks.ts). */
+  private readonly checkLinks: () => void;
 
   constructor(
     private readonly container: HTMLElement,
@@ -284,6 +325,9 @@ export class Renderer implements RenderApi {
     // rests so the still-frame cache stays true (docs/build/v1-wave-notes.md). Set before any
     // material or layer binds it.
     this.env.staticTime = { value: 0 };
+    // P5D, debug only: the env for shot scripts (stepping the sway's clock between frames).
+    if (location.search.includes('debug')) (globalThis as { __qotiEnv?: WorldEnv }).__qotiEnv = this.env;
+    pinShower(this.airPin.shower);
     this.material = createWorldMaterial(this.env);
     // V1D: only the final pass draws to the canvas, so it needs no antialiasing, depth or stencil;
     // multisampling lives on the scene target.
@@ -293,6 +337,9 @@ export class Renderer implements RenderApi {
       stencil: false,
       powerPreference: 'high-performance',
     });
+    // Three's own shader check waits on the GPU process three more times per program; on a shared
+    // software GPU each wait is a frame of the other page (shaderChecks.ts). Only with ?debug&shaders.
+    this.checkLinks = shaderChecks(this.three, location.search);
     this.gpuTimer = new GpuTimer(this.three.getContext() as WebGL2RenderingContext);
     this.three.domElement.className = 'game-canvas';
     this.three.domElement.tabIndex = 0;
@@ -346,7 +393,17 @@ export class Renderer implements RenderApi {
     }
     this.layer<EffectsLayer>('effects').setSmoke(QUALITY_PRESETS[quality].ambientMotion);
     this.layer<AgentsLayer>('agents').setDetail(QUALITY_PRESETS[quality].residentDetail);
+    this.setFigureNear(QUALITY_PRESETS[quality].figureNear);
     this.layer<AgentsLayer>('agents').setCarts(this.layer<CartsLayer>('carts'));
+    // P5E: dogs walk with whoever of their family the agents layer draws out of doors.
+    this.layer<PetsLayer>('pets').setAgents(this.layer<AgentsLayer>('agents'));
+    // P6C: the camera keeps clear of roofs as drawn (the ground and trees it reads itself).
+    const buildings = this.layer<BuildingsLayer>('buildings');
+    if (buildings?.topOf)
+      this.rig.obstacleTop = (x, z) => {
+        const id = mirror.occupant(x, z);
+        return id ? buildings.topOf(id) : null;
+      };
     this.unsubscribe = mirror.onChange((change) => {
       for (const layer of this.layers) layer.update(change);
       this.invalidate();
@@ -359,6 +416,11 @@ export class Renderer implements RenderApi {
     this.resizeObserver.observe(container);
     this.resize();
     this.loop();
+  }
+
+  /** P6G: the figures' near level (residents, farm animals, dogs, the carts' ponies) inside `distance` tiles; 0 is off. */
+  setFigureNear(distance: number): void {
+    for (const l of this.layers as (RenderLayer & { setNear?: (d: number) => void })[]) l.setNear?.(distance);
   }
 
   private layer<T extends RenderLayer>(id: string): T {
@@ -445,6 +507,8 @@ export class Renderer implements RenderApi {
     const season = this.lookOverride.season ?? cal.season;
     const day = this.lookOverride.season !== null ? this.lookOverride.day : cal.day;
     const quarter = hour + Math.floor(minute / 15) / 4;
+    // P5D: the day the air's moments are seeded from (the same on both laptops).
+    this.airDay = (cal.year - 1) * 4096 + season * 128 + day;
     this.applySeason(SEASONS[season]!, season, day, quarter);
     const h = this.timeOfDay ?? this.hourOverride ?? quarter;
     this.env.shown.season = season;
@@ -459,6 +523,7 @@ export class Renderer implements RenderApi {
     this.lean.setExposure(l.exposure);
     this.three.setClearColor(l.sky);
     (this.scene.fog as Fog).color.copy(l.sky);
+    this.fogBase.copy(l.sky);
     this.three.toneMappingExposure = l.exposure;
     this.night.value = l.night;
     this.fill.color.copy(l.fill);
@@ -471,7 +536,8 @@ export class Renderer implements RenderApi {
     // soft grey days with gentle shadows.
     const over = this.env.overcast.value;
     this.sun.intensity = l.sunIntensity * (1 - 0.7 * over);
-    this.hemi.intensity = l.hemiIntensity * (1 + 0.35 * over);
+    // P5D: by night the cloud hides the moon and the stars, so an overcast night is darker.
+    this.hemi.intensity = l.hemiIntensity * (1 + 0.35 * over * (1 - l.night) - 0.3 * over * l.night);
     this.sunDir.set(l.sunDir[0], l.sunDir[1], l.sunDir[2]).normalize();
     // The light's direction for shading. Where the shadow camera sits is set when the shadow map
     // renders (shadows.ts), along the same direction;
@@ -486,9 +552,55 @@ export class Renderer implements RenderApi {
     this.env.skyTop.value.copy(l.skyTop);
     this.env.sunDir.value.copy(this.sunDir);
     this.env.sunColor.value.copy(l.sun);
-    this.env.clouds.value = (1 - l.night) * (1 - 0.8 * this.env.overcast.value);
+    // P5D: the sun's cloud shadows (lighting.ts CLOUD) replace the old albedo shade, which ground.ts
+    // still multiplies in: it stays at 0.
+    this.env.clouds.value = 0;
     this.env.windowShare.value = l.windowShare;
+    this.applyAir(h, l.night);
     this.invalidate();
+  }
+
+  /** P5D: the day the air's moments are seeded from, and today's weather kind as shown. */
+  private airDay = 0;
+  private airKind: WeatherKind | null | undefined = null;
+
+  /**
+   * P5D: the air on the light step (render/air.ts): cloud shadows' strength and cover, the low
+   * mist, the golden hour's shafts and the rainbow. Their drift runs in the frame loop, on the
+   * clock that stops at rest.
+   */
+  private applyAir(h: number, night: number): void {
+    const e = this.env;
+    const since = sinceShower(this.airKind, this.airDay, h);
+    const over = e.overcast.value;
+    const shade = cloudShadeAt(over, night);
+    CLOUD.value.z = shade.strength;
+    CLOUD.value.w = shade.cover;
+    const sun = this.sunDir;
+    AIR_SUN.value.set(sun.x, sun.y, sun.z, 0);
+    AIR.value.set(
+      mistAt(h, e.shown.season, since, e.fog.value, e.storm.value),
+      shaftsAt(h, over),
+      Math.round(rainbowAt(this.airKind, this.airDay, h, sun.y, night) * 32) / 32,
+      skyCoverAt(over),
+    );
+  }
+
+  /** P5D: eases the wind toward the weather's and drifts the cloud shadows, while the clock runs. */
+  private stepAir(dt: number): void {
+    const e = this.env;
+    const n = this.weatherNow;
+    const w = windAt(n, this.airDay, e.shown.hour);
+    const k = this.airPin.wind !== null ? 1 : Math.min(1, dt * 0.4);
+    if (this.airPin.wind !== null) w.gust = this.airPin.wind;
+    e.windGust.value += (w.gust - e.windGust.value) * k;
+    const dir = e.windDir.value;
+    const tx = Math.cos(w.angle);
+    const tz = Math.sin(w.angle);
+    dir.set(dir.x + (tx - dir.x) * k, dir.y + (tz - dir.y) * k).normalize();
+    // The shadows drift downwind (the texture moves against the ground's coordinates).
+    CLOUD.value.x = (CLOUD.value.x - dir.x * dt * CLOUD_SPEED * CLOUD_SCALE) % 1;
+    CLOUD.value.y = (CLOUD.value.y - dir.y * dt * CLOUD_SPEED * CLOUD_SCALE) % 1;
   }
 
   private readonly sunDir = new Vector3(0, 1, 0);
@@ -516,6 +628,8 @@ export class Renderer implements RenderApi {
   /** C5E: the weather's look, eased toward today's over a few seconds. */
   private readonly weatherNow: WeatherLook = { ...CLEAR_WEATHER };
   private weatherStep = '';
+  /** P5D: how wet the ground is after a shower, eased like the look. */
+  private wetNow = 0;
 
   /** C5E: eases the weather's look and drops the still frame when a step shows. */
   private weatherAt = -1;
@@ -529,7 +643,11 @@ export class Renderer implements RenderApi {
     const pin = this.lookOverride.weather;
     const drought = pin === 'drought' || !!w?.events.some((e) => e.event === 'drought' && e.active);
     const kind = pin && pin !== 'drought' && pin !== 'frozen' ? (pin as WeatherKind) : w?.today;
-    const to = weatherLookFor(kind, drought);
+    this.airKind = kind;
+    // P5D: a rain day's shower passes in the afternoon (render/air.ts), leaving the ground wet.
+    const shower = afterShower(weatherLookFor(kind, drought), kind, this.airDay, this.env.shown.hour);
+    const to = shower.look;
+    const wetTo = shower.wet;
     const ice = w?.frozen || pin === 'frozen' ? 1 : 0;
     const f = this.env.frozen;
     let iced = false;
@@ -540,10 +658,13 @@ export class Renderer implements RenderApi {
           : f.value + Math.sign(ice - f.value) * Math.min(Math.abs(ice - f.value), dt * 0.5);
       iced = true;
     }
-    if (!easeWeather(this.weatherNow, to, dt)) return iced;
+    const wetFrom = this.wetNow;
+    this.wetNow += Math.sign(wetTo - wetFrom) * Math.min(Math.abs(wetTo - wetFrom), dt * 0.25);
+    if (!easeWeather(this.weatherNow, to, dt) && wetFrom === this.wetNow) return iced;
     const n = this.weatherNow;
     const e = this.env;
-    e.wet.value = n.rain;
+    e.wet.value = Math.max(n.rain, this.wetNow);
+    e.rainfall.value = n.rain;
     e.snowfall.value = n.snowfall;
     e.fog.value = n.fog;
     e.storm.value = n.storm;
@@ -551,7 +672,7 @@ export class Renderer implements RenderApi {
     e.dry.value = n.dry;
     this.lean.setWeather(n);
     // Static pictures read wetness, dryness and overcast: step them in twentieths.
-    const step = [n.rain, n.dry, n.overcast, n.fog].map((v) => Math.round(v * 20)).join('|');
+    const step = [e.wet.value, n.dry, n.overcast, n.fog].map((v) => Math.round(v * 20)).join('|');
     if (step !== this.weatherStep) {
       this.weatherStep = step;
       // The light depends on the overcast: recompute it (a light change redraws the still frame).
@@ -566,10 +687,37 @@ export class Renderer implements RenderApi {
 
   /** Ground point the camera looks at (camera ray against the ground plane of its height). */
   private viewTarget(): Vector3 {
+    // P6C: close in, the gaze lifts toward the horizon; the focus stays the ground point the camera
+    // turns about, where the player looks.
+    const f = this.rig.focusPoint;
+    if (f.lift > 0) return this.target.set(f.x, f.y, f.z);
     const dir = this.camera.getWorldDirection(new Vector3());
     const pos = this.camera.position;
     const t = dir.y < -0.05 ? pos.y / -dir.y : 80;
     return this.target.copy(pos).addScaledVector(dir, t);
+  }
+
+  /** P6C: the preset's detail distances (buildings, and decor and trees), before the street's cut. */
+  private readonly tiltProbe = new Vector3();
+  /** P6C: the haze's color before the street's paler air (the light's sky). */
+  private readonly fogBase = new Color(0xcfe6ef);
+  private readonly detailBase = { building: 60, decor: 80 };
+  private streetStep = -1;
+
+  /**
+   * P6C: at street level the camera stands inside the village, so the preset's detail distances
+   * (meant for views from above) would put half the town at its full level, a few pixels tall at
+   * the far end of the lane. They shrink with the zoom curve, in quarter steps (each a few swaps).
+   */
+  private applyStreetDetail(force = false): void {
+    // The preset is first applied before the camera exists.
+    const rig = this.rig as CameraController | undefined;
+    const step = Math.round(streetShare(rig ? rig.look.distance : Infinity) * 4) / 4;
+    if (!force && step === this.streetStep) return;
+    this.streetStep = step;
+    const k = 1 - STREET_DETAIL_CUT * step;
+    this.env.buildingDetail = this.detailBase.building * k;
+    this.env.detailDistance = this.detailBase.decor * k;
   }
 
   /** Keeps the haze tight around what the camera sees (the shadow frustum is shadows.ts's). */
@@ -587,8 +735,15 @@ export class Renderer implements RenderApi {
     const fog = this.scene.fog as Fog;
     this.env.focus.copy(target);
     this.lean.setViewDistance(dist);
+    // P6C: with the gaze lifted the focus sits below the screen's middle; keep it in the sharp band.
+    this.lean.setTiltCenter((this.tiltProbe.copy(target).project(this.camera).y + 1) / 2);
+    this.applyStreetDetail();
     // C5E: fog days pull the haze in (a weather step drops the still frame); P3C: by world distance.
-    Object.assign(fog, hazeFor(dist, this.env.fog.value));
+    const horizon = this.rig.focusPoint.lift / GAZE_LIFT;
+    Object.assign(fog, hazeFor(dist, this.env.fog.value, horizon));
+    // P6C: from the street the far land hazes toward a paler sky (aerial perspective), not the
+    // horizon's own color at full strength, which read as a murky lid over the lane by day.
+    fog.color.copy(this.fogBase).lerp(PALE_AIR, STREET_AIR * horizon * (1 - this.night.value));
   }
 
   /**
@@ -647,6 +802,8 @@ export class Renderer implements RenderApi {
       this.env.time.value += dt;
       // V1D: animation in static layers holds still while the camera rests (the cache is true).
       if (this.env.staticTime !== this.env.time && !resting) this.env.staticTime.value += dt;
+      // P5D: the wind and the cloud shadows move on the same clock (still at rest).
+      if (!resting) this.stepAir(dt);
     }
     let dirty = moved;
     for (const layer of this.layers) {
@@ -977,6 +1134,7 @@ export class Renderer implements RenderApi {
       });
     }
     this.gpuTimer.end();
+    this.checkLinks();
     this.needsRender = false;
     this.stats.frameMs = performance.now() - start;
     this.stats.drawCalls = this.three.info.render.calls;
@@ -1109,6 +1267,18 @@ export class Renderer implements RenderApi {
     this.layer<OverlaysLayer>('overlays').setSiteMarkers(on);
   }
 
+  /** P6A: the pointer rests here (or left): the signs near it, and a group under it, open up. */
+  setHover(p: { clientX: number; clientY: number } | null): void {
+    const layer = this.layer<OverlaysLayer>('overlays');
+    if (!p) {
+      layer.setHover(null, null);
+      return;
+    }
+    const tile = this.pickTile(p.clientX, p.clientY);
+    const sign = layer.pickSign(this.ndc.x, this.ndc.y, this.camera.aspect);
+    layer.setHover(tile ? { x: tile.fx / TILE_FP, z: tile.fz / TILE_FP } : null, sign);
+  }
+
   /** P4C: photo mode and a tea break hide the signs over buildings. */
   setSignsQuiet(reason: 'photo' | 'teaBreak', on: boolean): void {
     this.layer<OverlaysLayer>('overlays').setSignsQuiet(reason, on);
@@ -1156,11 +1326,13 @@ export class Renderer implements RenderApi {
     lamps.uLampWater.value = preset.lampWater ? 1 : 0;
     lamps.uRooms.value = preset.rooms ? 1 : 0;
     this.env.motion = preset.ambientMotion;
-    this.env.detailDistance = preset.decorDistance;
+    this.detailBase.decor = preset.decorDistance;
     this.env.critters = preset.critters;
     this.env.meadowCarpet = preset.meadowCarpet;
+    this.env.nearDetail = preset.nearDetail;
     this.env.dressing = preset.dressing;
-    this.env.buildingDetail = buildingDetailNow(q);
+    this.detailBase.building = buildingDetailNow(q);
+    this.applyStreetDetail(true);
     this.env.viewRevision++;
     if (shadows && this.sun.shadow.mapSize.x !== preset.shadowMap) {
       this.sun.shadow.mapSize.set(preset.shadowMap, preset.shadowMap);
@@ -1182,6 +1354,7 @@ export class Renderer implements RenderApi {
     (this.layers as RenderLayer[] | undefined)
       ?.find((l): l is AgentsLayer => l.id === 'agents')
       ?.setDetail(preset.residentDetail);
+    if ((this.layers as RenderLayer[] | undefined) !== undefined) this.setFigureNear(preset.figureNear);
     this.invalidate();
   }
 
@@ -1190,7 +1363,13 @@ export class Renderer implements RenderApi {
   private followId: number | null = null;
 
   follow(residentId: number | null): void {
+    const starting = residentId !== null && residentId !== this.followId;
     this.followId = residentId;
+    // P6C: a follow from a wide view comes down beside the resident (the zoom curve's street view).
+    if (starting && this.rig.look.distance > FOLLOW_NEAR * 1.4) {
+      const p = this.layer<AgentsLayer>('agents').positionOf(residentId);
+      if (p) this.rig.focus(p.x, p.z, FOLLOW_NEAR);
+    }
     this.followStep();
   }
 

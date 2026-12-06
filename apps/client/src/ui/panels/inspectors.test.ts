@@ -96,8 +96,8 @@ describe('building inspector', () => {
     expect(text).toContain('Construction site');
     expect(text).toContain('Foundation');
     expect(view.get('construction-progress').textContent).toContain('35%');
-    expect(text).toContain('10/16 timber');
-    expect(text).toContain('6/6 stone');
+    expect(text).toContain('10 of 16 timber');
+    expect(text).toContain('6 of 6 stone');
     expect(text).toContain('Built by Bo');
     expect(view.root.querySelector('[data-testid="priority"]')?.getAttribute('aria-checked')).toBe('true');
     await view.click('priority');

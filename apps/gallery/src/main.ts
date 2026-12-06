@@ -15,11 +15,15 @@ import {
   patchKitShader,
   setKitMaterialHooks,
   SPECIES_IDS,
+  standingAnimal,
+  standingDog,
+  wildArt,
   type KitBuildOptions,
+  type WildKind,
   type Season,
 } from '@qoti/art';
 import { content } from '@qoti/content';
-import type { BufferGeometry } from 'three';
+import type { BufferGeometry, Vector2 } from 'three';
 import {
   CanvasTexture,
   Color,
@@ -73,7 +77,10 @@ material.onBeforeCompile = (shader) => {
   shader.uniforms.uNight = nightUniform;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = min(glow, 1.0);');
+    .replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvGlow = glow > 4.5 ? 0.0 : min(glow, 1.0);\nif (glow > 6.5 && glow < 7.95) transformed = vec3(0.0);',
+    );
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vGlow;')
     .replace(
@@ -91,6 +98,11 @@ scene.add(holder);
 const parts: { mesh: Mesh; speed: number }[] = [];
 const residentMaterial = createResidentMaterial();
 const residentTime = residentMaterial.userData.time as { value: number };
+// P6G: the near level's material (small details grow in, lids blink); `&grow=0` shows them not yet grown.
+const residentNearMaterial = createResidentMaterial(undefined, undefined, true);
+const residentNearTime = residentNearMaterial.userData.time as { value: number };
+if (q.get('grow') === '0') (residentNearMaterial.userData.near as { value: Vector2 }).value.set(0, 0.001);
+else (residentNearMaterial.userData.near as { value: Vector2 }).value.set(1000, 2000);
 /** Figures on show with their animation (AgentAnim number) and walk speed in cycles per second. */
 const figures: { fig: Figure; anim: number; speed: number; phase: number; hold?: number }[] = [];
 const sceneName = q.get('scene') ?? 'kit';
@@ -535,6 +547,50 @@ function buildFolk(): void {
   info.textContent = 'village folk: story characters, a couple, a sling, animals and a cart';
 }
 
+/**
+ * P6G: the farm animals and the dogs (?scene=animals&level=near, or far): each coat of the sheep,
+ * the cows and the ponies, and the eight dogs, standing.
+ */
+function buildAnimals(): void {
+  for (const c of [...holder.children]) holder.remove(c);
+  figures.length = 0;
+  const level = q.get('level') === 'far' ? 'far' : 'near';
+  const turn = Number(q.get('turn') ?? 0.6);
+  const put = (g: BufferGeometry, x: number, z: number): void => {
+    const mesh = new Mesh(g, material);
+    mesh.position.set(x, 0, z);
+    mesh.rotation.y = turn;
+    holder.add(mesh);
+  };
+  for (let v = 0; v < 3; v++) {
+    put(standingAnimal('sheep', v, v === 1 ? 0.6 : 0, level), -1.5 + v * 0.55, 0.5);
+    put(standingAnimal('cow', v, v === 2 ? 0.5 : 0, level), -1.5 + v * 0.95, -0.35);
+    put(standingAnimal('pony', v, 0, level), 0.35 + v * 0.75, 0.45);
+  }
+  for (let v = 0; v < 8; v++) put(standingDog(v, level), -1.45 + v * 0.42, 1.1);
+  // P6G: the wild ones (the deer's head and legs on their pivots, the fox's legs, the heron's wings out).
+  const wild = (kind: WildKind, x: number, z: number): void => {
+    const a = wildArt(kind, level);
+    put(a.body, x, z);
+    if (a.head) put(a.head, x, z);
+    if (a.leg)
+      for (const [hx, hy, hz] of a.hips) {
+        const mesh = new Mesh(a.leg, material);
+        mesh.position.set(hx, hy, hz);
+        const g = new Group();
+        g.add(mesh);
+        g.position.set(x, 0, z);
+        g.rotation.y = turn;
+        holder.add(g);
+      }
+  };
+  wild('deer', -1.3, 1.75);
+  wild('fox', -0.6, 1.75);
+  wild('rabbit', -0.1, 1.75);
+  wild('heron', 0.4, 1.75);
+  info.textContent = `animals: ${level}`;
+}
+
 const JOBS = ['bakery', 'farmhouse', 'fishers-hut', 'woodcutter', 'market-stall', 'builders-yard', ''];
 const ANIMS: Record<string, number> = {
   idle: 0,
@@ -553,6 +609,8 @@ const ANIMS: Record<string, number> = {
 /** P4F: `?ph=` freezes the walk phase for stills; `?species=` shows one species; `?kind=` picks a work motion. */
 const phParam = q.get('ph');
 const speciesParam = q.get('species');
+/** P6G: `&level=near` shows the near level (`full` by default), `&bare=1` the front row alone. */
+const levelParam = q.get('level') === 'near' ? 'near' : 'full';
 const kindParam = Number(q.get('kind') ?? 0);
 
 /** All seven species in a row: adults in work clothes at the front, a second outfit and a child behind. */
@@ -568,10 +626,16 @@ function buildResidents(): void {
       [-0.1, 'adult', 1],
       [-0.5, 'child', 2],
     ];
-    for (const [z, stage, k] of rows) {
+    for (const [z, stage, k] of q.get('bare') ? rows.slice(0, 1) : rows) {
       const look = state.seed * 31 + i * 7 + k * 3;
-      const job = k === 0 ? JOBS[i % JOBS.length]! : k === 1 ? JOBS[(i + 3) % JOBS.length]! : '';
-      const fig = makeFigure({ species, look, stage, job, tier: 'settler' }, residentMaterial, 'full', i + k);
+      const job =
+        q.get('job') ?? (k === 0 ? JOBS[i % JOBS.length]! : k === 1 ? JOBS[(i + 3) % JOBS.length]! : '');
+      const fig = makeFigure(
+        { species, look, stage, job, tier: 'settler' },
+        levelParam === 'near' ? residentNearMaterial : residentMaterial,
+        levelParam,
+        i + k,
+      );
       fig.group.position.set(x + (k === 1 ? 0.12 : 0), 0, z);
       holder.add(fig.group);
       const anim = animParam ? (ANIMS[animParam] ?? 0) : k === 1 ? 1 : 0;
@@ -717,6 +781,7 @@ if (sceneName === 'lineup') {
     q.get('rows')?.split(',') ?? undefined,
     Number(q.get('day') ?? 3),
     q.get('lod') === 'low' ? 'low' : 'high',
+    material,
   );
   holder.add(group);
   const dist = Number(q.get('dist') ?? Math.max(size[0], size[1]) * 1.7 + 2);
@@ -757,6 +822,16 @@ if (sceneName === 'lineup') {
   ground.scale.setScalar(2);
   state.spin = false;
   info.textContent = `yards, near/far triangles: ${counts.join(', ')}`;
+} else if (sceneName === 'animals') {
+  buildAnimals();
+  camera.position.set(0.1, 1.3, 3.4);
+  controls.target.set(0, 0.2, 0.3);
+  const cam = q.get('cam')?.split(',').map(Number);
+  if (cam && cam.length === 6) {
+    camera.position.set(cam[0]!, cam[1]!, cam[2]!);
+    controls.target.set(cam[3]!, cam[4]!, cam[5]!);
+  }
+  state.spin = false;
 } else if (sceneName === 'residents') {
   buildResidents();
   camera.position.set(0.1, 1.1, 3.6);
@@ -778,6 +853,7 @@ renderer.setAnimationLoop(() => {
   if (state.spin) holder.rotation.y += dt * 0.35;
   for (const p of parts) p.mesh.rotation.z += dt * p.speed;
   residentTime.value += dt;
+  residentNearTime.value = residentTime.value;
   for (const f of figures) {
     f.phase += dt * f.speed * Math.PI * 2 * (f.anim === 1 || f.anim === 2 ? 1 : 0);
     f.fig.pose(f.anim, f.phase, f.hold ?? 0);

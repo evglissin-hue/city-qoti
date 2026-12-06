@@ -71,39 +71,134 @@ describe('forest trees (P1)', () => {
     }
   });
 
-  it('P4E: crown normals point away from the crown center (spherized)', () => {
-    for (const id of ['oak', 'birch']) {
-      const g = kitById.get(id)!.build({ stage: 3, seed: seedOf(1, 0) });
-      const pos = g.getAttribute('position');
-      const nor = g.getAttribute('normal');
-      const surf = g.getAttribute('surface');
-      // The crown's middle: the mean of its leaf vertices.
-      let cx = 0;
-      let cy = 0;
-      let cz = 0;
-      let n = 0;
-      for (let i = 0; i < pos.count; i++)
-        if (surf.getX(i) === 13) {
-          cx += pos.getX(i);
-          cy += pos.getY(i);
-          cz += pos.getZ(i);
-          n++;
-        }
-      expect(n, id).toBeGreaterThan(100);
-      cx /= n;
-      cy /= n;
-      cz /= n;
-      let out = 0;
-      for (let i = 0; i < pos.count; i++) {
-        if (surf.getX(i) !== 13) continue;
-        const d =
-          (pos.getX(i) - cx) * nor.getX(i) +
-          (pos.getY(i) - cy) * nor.getY(i) +
-          (pos.getZ(i) - cz) * nor.getZ(i);
-        if (d > 0) out++;
+  /** P5B: a build's leaf cards: center, half width, shading normal and linear luminance. */
+  const cardsOf = (g: ReturnType<NonNullable<ReturnType<typeof kitById.get>>['build']>) => {
+    const pos = g.getAttribute('position');
+    const nor = g.getAttribute('normal');
+    const col = g.getAttribute('color');
+    const card = g.getAttribute('card');
+    const out: { p: [number, number, number]; size: number; n: [number, number, number]; lum: number }[] = [];
+    for (let i = 0; i + 5 < pos.count; i++) {
+      if (Math.abs(card.getZ(i)) < 0.5) continue;
+      // Six corners at one point, spread by the material: offsets are plus or minus the half width.
+      for (let k = 1; k < 6; k++) {
+        expect(pos.getX(i + k)).toBe(pos.getX(i));
+        expect(pos.getY(i + k)).toBe(pos.getY(i));
+        expect(Math.abs(card.getX(i + k))).toBeCloseTo(Math.abs(card.getX(i)), 6);
+        // The corner's place, times the card's sort: 1 a near crown's card, 3 a far crown's.
+        expect([1, 3]).toContain(Math.abs(card.getZ(i + k)));
+        expect(Math.abs(card.getZ(i + k))).toBe(Math.abs(card.getZ(i)));
       }
-      expect(out / n, `${id} outward share`).toBeGreaterThan(0.93);
+      out.push({
+        p: [pos.getX(i), pos.getY(i), pos.getZ(i)],
+        size: Math.abs(card.getX(i)),
+        n: [nor.getX(i), nor.getY(i), nor.getZ(i)],
+        lum: 0.2126 * col.getX(i) + 0.7152 * col.getY(i) + 0.0722 * col.getZ(i),
+      });
+      i += 5;
     }
+    return out;
+  };
+
+  it('P5B: crowns are leaf cards over cores, lit from the crown outward', () => {
+    SPECIES.forEach((id, i) => {
+      for (let v = 0; v < 3; v++) {
+        const g = kitById.get(id)!.build({ stage: 3, seed: seedOf(i + 1, v) });
+        const cards = cardsOf(g);
+        expect(cards.length, `${id} ${v} cards`).toBeGreaterThan(40);
+        const c = [0, 0, 0];
+        for (const k of cards) for (let a = 0; a < 3; a++) c[a]! += k.p[a]! / cards.length;
+        let out = 0;
+        for (const k of cards)
+          if ((k.p[0] - c[0]!) * k.n[0] + (k.p[1] - c[1]!) * k.n[1] + (k.p[2] - c[2]!) * k.n[2] > 0) out++;
+        expect(out / cards.length, `${id} ${v} outward share`).toBeGreaterThan(0.85);
+      }
+    });
+  });
+
+  it('P5B: a crown reads in values: sunlit cards well over twice as bright as shaded ones', () => {
+    for (const [i, id] of ['oak', 'birch'].entries()) {
+      const lum = cardsOf(kitById.get(id)!.build({ stage: 3, seed: seedOf(i + 1, 1) }))
+        .map((k) => k.lum)
+        .sort((a, b) => a - b);
+      const lo = lum[Math.floor(lum.length * 0.1)]!;
+      const hi = lum[Math.floor(lum.length * 0.9)]!;
+      expect(hi / lo, id).toBeGreaterThan(2);
+    }
+  });
+
+  it('P5B: nothing repeats: every card has its own place (its leaf spray comes from it) and size', () => {
+    SPECIES.forEach((id, i) => {
+      const cards = cardsOf(kitById.get(id)!.build({ stage: 3, seed: seedOf(i + 1, 0) }));
+      const places = new Set(cards.map((k) => k.p.map((x) => x.toFixed(4)).join(',')));
+      expect(places.size, id).toBe(cards.length);
+      const sizes = new Set(cards.map((k) => k.size.toFixed(4)));
+      expect(sizes.size, id).toBeGreaterThan(cards.length * 0.6);
+    });
+  });
+
+  it('P5B: the species keep their own silhouettes', () => {
+    const shape = (id: string, species: number) => {
+      // Over the three variants: the crown's width over its height, and how much it narrows upward.
+      let aspect = 0;
+      let taper = 0;
+      for (let v = 0; v < 3; v++) {
+        const cards = cardsOf(kitById.get(id)!.build({ stage: 3, seed: seedOf(species, v) }));
+        const ys = cards.map((k) => k.p[1]);
+        const y0 = Math.min(...ys);
+        const y1 = Math.max(...ys);
+        const reach = (lo: number, hi: number): number =>
+          Math.max(
+            0.01,
+            ...cards.filter((k) => k.p[1] >= lo && k.p[1] <= hi).map((k) => Math.hypot(k.p[0], k.p[2])),
+          );
+        aspect += (2 * reach(y0, y1)) / (y1 - y0) / 3;
+        taper += reach(y0, y0 + (y1 - y0) / 3) / reach(y1 - (y1 - y0) / 3, y1) / 3;
+      }
+      return { aspect, taper };
+    };
+    const o = shape('oak', 1);
+    const b = shape('birch', 2);
+    const p = shape('pine', 3);
+    // Oaks are broad heads, birches slender, pines cones (wide below, a point above).
+    expect(o.aspect).toBeGreaterThan(b.aspect * 1.4);
+    expect(p.taper).toBeGreaterThan(o.taper * 1.3);
+    expect(p.taper).toBeGreaterThan(b.taper * 1.3);
+  });
+
+  it('P5B: the far level is the same tree in fewer, larger cards, inside the near outline', () => {
+    SPECIES.forEach((id, i) => {
+      for (let v = 0; v < 3; v++) {
+        const o = { stage: 3, seed: seedOf(i + 1, v) };
+        const near = cardsOf(kitById.get(id)!.build(o));
+        const far = cardsOf(kitById.get(id)!.build({ ...o, lod: 'low' }));
+        expect(far.length, `${id} ${v}`).toBeGreaterThan(8);
+        expect(far.length, `${id} ${v}`).toBeLessThan(near.length / 3);
+        const reach = (cs: typeof near): number =>
+          Math.max(...cs.map((k) => Math.hypot(k.p[0], k.p[2]) + k.size));
+        const top = (cs: typeof near): number => Math.max(...cs.map((k) => k.p[1] + k.size));
+        expect(reach(far), `${id} ${v} reach`).toBeLessThanOrEqual(reach(near) + 0.12);
+        expect(top(far), `${id} ${v} top`).toBeLessThanOrEqual(top(near) + 0.12);
+      }
+    });
+  });
+
+  it('P5B: the forest floor is litter lying flat and a few sprays standing in it', () => {
+    const g = kitById.get('forest-floor')!.build({ seed: 41 });
+    const card = g.getAttribute('card');
+    const pos = g.getAttribute('position');
+    let flat = 0;
+    let upright = 0;
+    for (let i = 0; i < card.count; i += 6) {
+      if (Math.abs(card.getZ(i)) === 2) {
+        flat++;
+        // On the ground, under a hand's breadth of it.
+        expect(pos.getY(i)).toBeLessThan(0.04);
+      } else if (Math.abs(card.getZ(i)) === 1) upright++;
+    }
+    expect(flat).toBeGreaterThanOrEqual(3);
+    expect(upright).toBeGreaterThanOrEqual(2);
+    expect(pos.count / 3).toBeLessThanOrEqual(16);
   });
 
   it('P4E: a bare deciduous tree is branches with no crown, and the far level thins too', () => {
@@ -114,6 +209,7 @@ describe('forest trees (P1)', () => {
       let leaf = 0;
       for (let i = 0; i < surf.count; i++) if (surf.getX(i) === 13) leaf++;
       expect(leaf, `${id} bare leaf vertices`).toBe(0);
+      expect(cardsOf(bare).length, `${id} bare cards`).toBe(0);
       const full = kit.build({ stage: 3, seed: seedOf(1, 0) });
       // Twigs fill the volume the crown had: as wide as most of it, and as tall.
       expect(bare.boundingBox!.max.y).toBeGreaterThan(full.boundingBox!.max.y * 0.8);

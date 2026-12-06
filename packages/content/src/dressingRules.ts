@@ -30,7 +30,20 @@ export type DressingTier = 'settler' | 'craftsfolk' | 'merchant' | 'patron';
  * with where the client reads it, or the stand-in it uses where the Mirror has a gap.
  */
 export type DressingStat =
-  'births' | 'cloth' | 'fill' | 'firewood' | 'level' | 'members' | 'stock' | 'workers';
+  | 'age'
+  | 'births'
+  | 'children'
+  | 'cloth'
+  | 'elders'
+  | 'fill'
+  | 'firewood'
+  | 'level'
+  | 'members'
+  | 'stock'
+  | 'workers';
+
+/** P5F: the weather as a doorstep sees it: wet (rain, a storm, snow falling) or dry. */
+export type DressingWeather = 'wet' | 'dry';
 
 export interface DressingStatDef {
   id: DressingStat;
@@ -47,10 +60,22 @@ export interface DressingStatDef {
 /** Every stat a rule can read, alphabetical (docs/build/v3-wave-notes.md, What the sim exposes). */
 export const DRESSING_STATS: readonly DressingStatDef[] = [
   {
+    id: 'age',
+    status: 'read',
+    scope: 'shared',
+    from: "a home's weathering, 0 crisp to 2 old, by the buildings raised after it (ids only grow) and a seeded share (P5F)",
+  },
+  {
     id: 'births',
     status: 'read',
     scope: 'shared',
     from: "children in the home's household born in the last 28 days (ResidentView.bornDay)",
+  },
+  {
+    id: 'children',
+    status: 'read',
+    scope: 'shared',
+    from: "children in the home's household (ResidentView.stage 'child')",
   },
   {
     id: 'cloth',
@@ -58,6 +83,12 @@ export const DRESSING_STATS: readonly DressingStatDef[] = [
     scope: 'shared',
     from: "the household's tier above settler, 0 to 3 (HouseholdView.tier)",
     gap: "a household's cloth (or clothing) on hand",
+  },
+  {
+    id: 'elders',
+    status: 'read',
+    scope: 'shared',
+    from: "elders in the home's household (ResidentView.stage 'elder')",
   },
   {
     id: 'fill',
@@ -113,6 +144,15 @@ export interface DressingWho {
    * field, so every older rule matches as before.
    */
   master?: boolean;
+  /**
+   * P5F: stats the building must have at least (each `[stat, least]`): toys where there are
+   * children, `[['children', 1]]`. A rule without it ignores it.
+   */
+  atLeast?: readonly (readonly [DressingStat, number])[];
+  /** P5F: stats the building must have fewer than (each `[stat, bound]`). */
+  below?: readonly (readonly [DressingStat, number])[];
+  /** P5F: only in this weather (boots by the door in the wet). */
+  weather?: readonly DressingWeather[];
 }
 
 /**
@@ -213,7 +253,7 @@ export const dressingRules: readonly DressingRule[] = [
   // By household: a woodpile as big as the firewood, washing once there is cloth, a pram after a
   // birth, and the odd pair of boots, cat, water butt or chopping block. Lamps join the night.
   { id: 'home-woodpile', who: { kind: ['home'] }, anchor: 'eaves', piece: { kit: 'yard-woodpile' }, count: { base: 0.5, stat: 'firewood', perUnit: 0.5, max: 4 }, seed: 201 },
-  { id: 'home-washing', who: { kind: ['home'] }, anchor: 'yard', piece: { kit: 'yard-washing-line' }, count: { base: 0, stat: 'cloth', perUnit: 1, max: 1 }, seed: 202 },
+  { id: 'home-washing', who: { kind: ['home'], below: [['children', 1]] }, anchor: 'yard', piece: { kit: 'yard-washing-line' }, count: { base: 1, max: 1 }, seed: 202, chance: 0.75 },
   { id: 'home-pram', who: { kind: ['home'] }, anchor: 'yard', piece: { kit: 'yard-pram' }, count: { base: 0, stat: 'births', perUnit: 1, max: 1 }, seed: 203 },
   { id: 'home-boots', who: { kind: ['home'], tier: ['settler', 'craftsfolk'] }, anchor: 'door', piece: { kit: 'yard-boots' }, count: { base: 1, max: 1 }, seed: 204, chance: 0.45 },
   { id: 'home-cat', who: { kind: ['home'] }, anchor: 'yard', piece: { kit: 'yard-cat' }, count: { base: 1, max: 1 }, seed: 205, chance: 0.16 },
@@ -222,6 +262,20 @@ export const dressingRules: readonly DressingRule[] = [
   { id: 'home-barrow', who: { kind: ['home'] }, anchor: 'garden', piece: { kit: 'yard-wheelbarrow' }, count: { base: 1, max: 1 }, seed: 208, chance: 0.12 },
   { id: 'home-lamp', who: { kind: ['home'], tier: ['merchant', 'patron'] }, anchor: 'yard', piece: { kit: 'yard-lamp' }, count: { base: 1, max: 1 }, seed: 209, chance: 0.6 },
   { id: 'home-sill-lamp', who: { kind: ['home'] }, anchor: 'sills', piece: { kit: 'yard-sill-lamp' }, count: { base: 1, max: 1 }, seed: 210, chance: 0.3 },
+
+  // P5F: homes that look lived in. The doorstep through the year, the weather at the door, and the
+  // signs of who lives there. Washing and shutters follow the hour in the material (render/homes.ts).
+  { id: 'home-pots', who: { kind: ['home'], season: ['spring', 'summer'] }, anchor: 'door', piece: { kit: 'yard-pots' }, count: { base: 1, max: 1 }, seed: 601, chance: 0.55 },
+  { id: 'home-pumpkins', who: { kind: ['home'], season: ['autumn'] }, anchor: 'door', piece: { kit: 'yard-pumpkins' }, count: { base: 1, max: 1 }, seed: 602, chance: 0.6 },
+  { id: 'home-sheaf', who: { kind: ['home'], season: ['autumn'] }, anchor: 'eaves', piece: { kit: 'yard-sheaf' }, count: { base: 1, max: 1 }, seed: 603, chance: 0.35 },
+  { id: 'home-wreath', who: { kind: ['home'], season: ['winter'] }, anchor: 'door', piece: { kit: 'yard-wreath' }, count: { base: 1, max: 1 }, seed: 604, chance: 0.7 },
+  { id: 'home-lantern', who: { kind: ['home'], season: ['winter'] }, anchor: 'door', piece: { kit: 'yard-door-lantern' }, count: { base: 1, max: 1 }, seed: 605, chance: 0.4 },
+  { id: 'home-boots-wet', who: { kind: ['home'], weather: ['wet'] }, anchor: 'door', piece: { kit: 'yard-boots' }, count: { base: 1, max: 1 }, seed: 606, chance: 0.6 },
+  { id: 'home-toys', who: { kind: ['home'], atLeast: [['children', 1]] }, anchor: 'yard', piece: { kit: 'yard-toys' }, count: { base: 1, max: 1 }, seed: 607, chance: 0.8 },
+  { id: 'home-swing', who: { kind: ['home'], atLeast: [['children', 1]] }, anchor: 'yard', piece: { kit: 'yard-swing-frame' }, count: { base: 1, max: 1 }, seed: 608, chance: 0.35 },
+  { id: 'home-elder-bench', who: { kind: ['home'], atLeast: [['elders', 1]] }, anchor: 'eaves', piece: { kit: 'yard-elder-bench' }, count: { base: 1, max: 1 }, seed: 609, chance: 0.8 },
+  { id: 'home-handcart', who: { kind: ['home'], season: ['spring', 'summer', 'autumn'], atLeast: [['members', 4]] }, anchor: 'yard', piece: { kit: 'yard-handcart' }, count: { base: 1, max: 1 }, seed: 610, chance: 0.5 },
+  { id: 'home-washing-small', who: { kind: ['home'], atLeast: [['children', 1]] }, anchor: 'yard', piece: { kit: 'yard-washing-line', params: { small: true } }, count: { base: 1, max: 1 }, seed: 611, chance: 0.85 },
 
   // By level: a level 2 business hangs a painted sign and sets goods out front; level 3 adds an
   // awning (on the street trades) and a bigger yard.

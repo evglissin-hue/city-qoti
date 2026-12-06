@@ -12,16 +12,19 @@ import {
   createResidentMaterial,
   EXTRA_KINDS,
   extraGeometry,
+  HOLD_UP,
   MOTION,
   POLE_CARRY,
   POLE_GRIP,
   POLE_LIFT,
   POLE_REACH,
   POLE_TIP,
+  propGeometry,
   residentGeometry,
   residentLook,
   SPECIES_IDS,
   type ExtraKind,
+  type PropKind,
   type ResidentDetail,
   wolfGeometry,
 } from '@qoti/art';
@@ -36,6 +39,7 @@ import {
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
 } from '@qoti/sim';
+import type { Vector2 } from 'three';
 import {
   CanvasTexture,
   Color,
@@ -62,7 +66,16 @@ import { kitUniforms } from '../material';
 import { groundY } from '../surface';
 import { BUBBLE_ICONS, iconAtlas, IconSprites } from '../icons';
 import { AgentPlayback } from '../agentPlayback';
-import { festivalFinale, festivalPose, type FestivalPose } from '../festivalDance';
+import { doingFreeProps } from '../doingPoses';
+import { POSE_ORDER } from '../poseProviders';
+import {
+  appendExtras,
+  stagedPose,
+  type ExtraFigure,
+  type PoseFrame,
+  type PoseProvider,
+  type StagedPose,
+} from '../poses';
 import { pushEase, SeparationField } from '../separation';
 import type { CartsLayer } from './carts';
 import type { LayerContext, RenderLayer } from './types';
@@ -120,6 +133,19 @@ const SEAT_PLACES: readonly [number, number][] = [
   [-0.085, -0.012],
   [0.085, -0.012],
 ];
+/**
+ * P5H: the seat pieces folk sit on, by def: the seat's height and its places (kit space, back to
+ * +z, so they face -z as on the bench). The bench's are the C4P numbers above.
+ */
+// prettier-ignore
+const SEAT_KITS: ReadonlyMap<string, { top: number; places: readonly [number, number][] }> = new Map([
+  ['bench', { top: SEAT_TOP, places: SEAT_PLACES }],
+  ['log-seat', { top: 0.15, places: [[-0.09, 0], [0.09, 0]] }],
+  ['moon-bench', { top: 0.13, places: [[-0.09, -0.01], [0.09, -0.01]] }],
+  ['picnic-blanket', { top: 0.01, places: [[-0.13, 0.16], [0.16, -0.03], [0.03, -0.2]] }],
+  ['reading-nook', { top: 0.19, places: [[-0.18, 0.05], [0.02, 0.05]] }],
+  ['swing-seat', { top: 0.24, places: [[-0.11, 0], [0.11, 0]] }],
+]);
 /** C4P: how far below the figure's origin its seat is when sitting (figure units). */
 const SIT_DROP = 0.03;
 
@@ -135,9 +161,23 @@ function ease(u: number): number {
   return u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
 }
 
+/**
+ * The level of detail a resident is drawn at, from its squared distance to the camera (tiles): the
+ * full figure inside `detail` (the preset's `residentDetail`), simple shapes out to 2.5 times that,
+ * dots beyond; and (P6G) the near level inside `near` (the preset's `figureNear`; 0 turns it off,
+ * and it never reaches past the full level).
+ */
+export function residentLevel(d2: number, near: number, detail: number): ResidentDetail {
+  const fullD2 = detail * detail;
+  if (d2 < Math.min(near, detail) ** 2) return 'near';
+  return d2 < fullD2 ? 'full' : d2 < fullD2 * 6.25 ? 'simple' : 'dot';
+}
+
 export interface AgentsLayer extends RenderLayer {
   /** Full detail distance in tiles (quality preset); simple shapes out to 2.5x, dots beyond. */
   setDetail(distance: number): void;
+  /** P6G: residents within this many tiles get the near level (a finer make, small details); 0 turns it off. */
+  setNear(distance: number): void;
   setBubbles(on: boolean): void;
   /** The resident nearest a ray, if any is close to it. */
   pick(origin: Vector3, dir: Vector3): number | null;
@@ -146,7 +186,7 @@ export interface AgentsLayer extends RenderLayer {
   /** Where a resident is drawn right now (world units), or null when not outdoors. */
   positionOf(id: number): Vector3 | null;
   /** Residents drawn last frame per level of detail (debug overlay and tests). */
-  readonly drawn: { full: number; simple: number; dot: number };
+  readonly drawn: { full: number; simple: number; dot: number; near: number };
 }
 
 interface Look {
@@ -169,6 +209,9 @@ interface Look {
   /** Pools resolved once, so the per-frame loop builds no keys. */
   full: Pool;
   simple: Pool;
+  /** P6G: the near level's pools, made when first drawn that close. */
+  near: Pool | null;
+  nearExtras: (Pool | undefined)[];
   extraPools: Pool[];
   /** P4F: the pieces far folk wear, as [index into extras, pool]. */
   simpleExtras: [number, Pool][];
@@ -176,12 +219,20 @@ interface Look {
   work: number;
   /** C5E: the outfit variant this look was dressed for (`dressKey`). */
   dress: number;
+  /** P5E: an elder (or about a third of grown-ups) reads or smokes a pipe on a bench: 0, 1 paper, 2 pipe. */
+  benchHabit: number;
+  /** P5E: in the rain, an umbrella (its color) rather than a hood; null for a hood. */
+  umbrella: Color | null;
 }
 
 /** C5E: raiders' cloaks: muted plum, moss, slate and russet, storybook rather than sinister. */
 const RAIDER_CLOAKS = [0x6b4a63, 0x56633f, 0x4d5866, 0x7a4a3a];
 /** C5E: knitted winter wool, warm and cheerful. */
 const WINTER_WOOL = [0xc0523e, 0xd9a441, 0x3f6e8c, 0x7a9a5a, 0xd88a8a, 0xf2ead8];
+/** P5E: umbrellas: black, oxblood, bottle green, navy, mustard and a cheerful red. */
+const UMBRELLAS = [0x2e2a28, 0x7a2e2a, 0x2f5a3c, 0x2c3e5c, 0xc99a3a, 0xc0523e].map((h) => new Color(h));
+/** P5E: the share of folk out in the rain under an umbrella (the rest pull up a hood). */
+const UMBRELLA_SHARE = 0.6;
 
 interface Track {
   x: number;
@@ -360,14 +411,33 @@ function angleDelta(a: number, b: number): number {
   return d;
 }
 
+/** P5G: the scene's wear tint, set per resident. */
+const wearColor = new Color();
+
+/** P5G: whether a scene's wear replaces one of the resident's own pieces (a hat, a scarf). */
+function replaced(wear: readonly ExtraKind[], own: ExtraKind): boolean {
+  const head = wear.some((w) => w === 'crown' || w.startsWith('hat:'));
+  if (head && (own.startsWith('hat:') || own === 'hood')) return true;
+  const neck = wear.includes('scarf');
+  return neck && (own === 'scarf' || own === 'longscarf' || own === 'kerchief');
+}
+
 const WHITE = new Color(1, 1, 1);
 
 export function agentsLayer(): AgentsLayer {
   let ctx: LayerContext | null = null;
   /** C5E: snow lies (folk wrap up), set each frame from the world env. */
   let winter = false;
+  /** P5E: it rains today (the shared weather): umbrellas up, hoods on. */
+  let raining = false;
   const material = createResidentMaterial();
   const time = material.userData.time as { value: number };
+  // P6G: the near level's material (small details grow in with nearness, lids blink); pieces with
+  // no such detail keep the plain one.
+  const nearMaterial = createResidentMaterial(undefined, undefined, true);
+  const nearTime = nearMaterial.userData.time as { value: number };
+  const nearRange = nearMaterial.userData.near as { value: Vector2 };
+  let near = 0;
   const pools = new Map<string, Pool>();
   let dots: Pool | null = null;
   const bundles = new Map<number, Pool>();
@@ -426,11 +496,35 @@ export function agentsLayer(): AgentsLayer {
   const seatOwner = new Map<number, number>();
   const grid = new Map<number, number[]>();
   const waved = new Map<string, number>();
+  // P5: the pose providers with anyone to stage this frame, and what they read (render/poses.ts);
+  // the residents outdoors, the providers' extra figures and the frame with them appended.
+  const posing: PoseProvider[] = [];
+  const outdoors = new Set<number>();
+  const poseFrame: PoseFrame = { mirror: null as unknown as PoseFrame['mirror'], now: 0, outdoors };
+  const extras: ExtraFigure[] = [];
+  const extended = { data: new Float32Array(0) };
+
+  /** The frame with the providers' extra figures appended (render/poses.ts `appendExtras`). */
+  function withExtras(frame: Float32Array, mirror: PoseFrame['mirror']): Float32Array {
+    outdoors.clear();
+    for (let o = 0; o + AGENT_STRIDE <= frame.length; o += AGENT_STRIDE) outdoors.add(frame[o]!);
+    extras.length = 0;
+    for (const pp of posing) pp.extras?.(poseFrame, extras);
+    return appendExtras(
+      frame,
+      extras,
+      outdoors,
+      AGENT_STRIDE,
+      AgentAnim.idle,
+      (x, z) => mirror.height(x, z),
+      extended,
+    );
+  }
   const playback = new AgentPlayback();
   let lastLatest: Float32Array | null = null;
   let serial = 0;
   let clock = 0;
-  const drawn = { full: 0, simple: 0, dot: 0 };
+  const drawn = { full: 0, simple: 0, dot: 0, near: 0 };
   /** Visible residents last frame for picking: id, x, y, z, scale. */
   let visible = new Float32Array(5 * 256);
   let visibleCount = 0;
@@ -446,11 +540,16 @@ export function agentsLayer(): AgentsLayer {
   const projView = new Matrix4();
   const camPos = new Vector3();
   const zero = new Color(0, 0, 0);
+  const propAt = new Vector3();
+  const propScale = new Vector3();
+  /** P5E: free props are drawn out to the simple figures' distance (squared, set each frame). */
+  let freeD2 = 0;
 
   function pool(key: string, make: () => BufferGeometry): Pool {
     let pl = pools.get(key);
     if (!pl && ctx) {
-      pl = new Pool(ctx.scene, make(), material);
+      const g = make();
+      pl = new Pool(ctx.scene, g, g.hasAttribute('grow') ? nearMaterial : material);
       pools.set(key, pl);
     }
     return pl!;
@@ -468,7 +567,11 @@ export function agentsLayer(): AgentsLayer {
 
   /** C5E: the outfit's variant (the Watch on duty, winter wraps), so a change dresses them again. */
   function dressKey(flags: number): number {
-    return (flags & (AgentFlags.watch | AgentFlags.raider | AgentFlags.cold)) | (winter ? 1 << 20 : 0);
+    return (
+      (flags & (AgentFlags.watch | AgentFlags.raider | AgentFlags.cold)) |
+      (winter ? 1 << 20 : 0) |
+      (raining ? 1 << 21 : 0)
+    );
   }
 
   /**
@@ -490,6 +593,11 @@ export function agentsLayer(): AgentsLayer {
     if (flags & AgentFlags.watch) {
       extras.push({ kind: 'lantern', color: 0x3b3229 }, { kind: 'staff', color: 0x8a5a3a });
       if (!extras.some((e) => e.kind.startsWith('hat:'))) extras.push({ kind: 'hat:felt', color: 0x4f6a3e });
+    }
+    // P5E: in the rain, those without an umbrella pull up a hood (a hat stays on).
+    if (raining && !(flags & AgentFlags.watch) && hash2(id, 29, 11) >= UMBRELLA_SHARE) {
+      if (!extras.some((e) => e.kind.startsWith('hat:') || e.kind === 'hood'))
+        extras.push({ kind: 'hood', color: 0x5a6a4a + Math.floor(hash2(id, 31, 7) * 4) * 0x0a0806 });
     }
     if (winter || flags & AgentFlags.cold) {
       const warm = WINTER_WOOL[Math.floor(hash2(id, 23, 9) * WINTER_WOOL.length)]!;
@@ -531,10 +639,22 @@ export function agentsLayer(): AgentsLayer {
       sling: SLING_COLORS[Math.floor(hash2(id, 13, 5) * SLING_COLORS.length)]!,
       full: pool(`${look.species}:full`, () => residentGeometry(look.species, 'full')),
       simple: pool(`${look.species}:simple`, () => residentGeometry(look.species, 'simple')),
+      near: null,
+      nearExtras: [],
       extraPools: [],
       simpleExtras: [],
       work: look.work,
       dress: dressKey(flags),
+      benchHabit:
+        r && (r.stage === 'elder' || (r.stage === 'adult' && hash2(id, 37, 5) < 0.35))
+          ? hash2(id, 41, 3) < 0.5
+            ? 1
+            : 2
+          : 0,
+      umbrella:
+        raining && !(flags & (AgentFlags.watch | AgentFlags.raider)) && hash2(id, 29, 11) < UMBRELLA_SHARE
+          ? UMBRELLAS[Math.floor(hash2(id, 43, 13) * UMBRELLAS.length)]!
+          : null,
     };
     l.extraPools = l.extras.map((x) => pool(`extra:${x.kind}`, () => extraGeometry(x.kind)));
     l.extras.forEach((x, k) => {
@@ -623,6 +743,54 @@ export function agentsLayer(): AgentsLayer {
     tipCount++;
   }
 
+  function propPool(kind: PropKind, close = false): Pool {
+    return close
+      ? pool(`prop:near:${kind}`, () => propGeometry(kind, true))
+      : pool(`prop:${kind}`, () => propGeometry(kind));
+  }
+
+  /**
+   * P5E: a held prop with its figure (matrix `fm`, the same motion so it swings with the arm). A solo
+   * skipper's rope turns about the figure's hips; laundry comes with its basket; a pipe smokes.
+   */
+  function pushProp(
+    kind: PropKind,
+    fm: Matrix4,
+    motion: number,
+    phase: number,
+    seed: number,
+    held: number,
+    ky: number,
+    close = false,
+  ): void {
+    if (kind === 'rope') {
+      e.set(phase, 0, 0);
+      q.setFromEuler(e);
+      local.compose(propAt.set(0, 0.15, 0), q, propScale.set(0.24, 0.17, 0.17)).premultiply(fm);
+      propPool('rope').push(local, WHITE, WHITE, WHITE, 0, 0, 0);
+      return;
+    }
+    propPool(kind, close).push(fm, WHITE, WHITE, WHITE, motion, phase, seed, held);
+    if (kind === 'laundry') propPool('basket', close).push(fm, WHITE, WHITE, WHITE, 0, 0, seed);
+    else if (kind === 'pipe') pushBreath(fm, seed + 0.5, ky);
+  }
+
+  /** P5E: the doings' free props (a ball in flight, a turning rope, the chalk, a snowman). */
+  function drawFreeProps(): void {
+    if (!ctx) return;
+    for (const fp of doingFreeProps()) {
+      const gy = groundY(ctx.mirror, fp.x, fp.z);
+      propAt.set(fp.x, gy + fp.y, fp.z);
+      if (propAt.distanceToSquared(camPos) > freeD2) continue;
+      sphere.center.copy(propAt);
+      if (!frustum.intersectsSphere(sphere)) continue;
+      e.set(fp.roll, fp.heading, 0);
+      q.setFromEuler(e);
+      local.compose(propAt, q, propScale.set(fp.sx, fp.sy, fp.sz));
+      propPool(fp.kind).push(local, WHITE, WHITE, WHITE, 0, 0, 0);
+    }
+  }
+
   function pushVisible(id: number, x: number, y: number, z: number, k: number): void {
     if ((visibleCount + 1) * 5 > visible.length) {
       const v = new Float32Array(visible.length * 2);
@@ -688,7 +856,7 @@ export function agentsLayer(): AgentsLayer {
     }
   }
 
-  /** C4P: two seats on every bench, facing out from its back. */
+  /** C4P: two seats on every bench, facing out from its back (P5H: and on the other seat pieces). */
   function buildSeats(): void {
     seats = [];
     seatOwner.clear();
@@ -699,14 +867,15 @@ export function agentsLayer(): AgentsLayer {
     }
     if (!ctx) return;
     for (const d of ctx.mirror.decor.values()) {
-      if (d.def !== 'bench') continue;
+      const kit = SEAT_KITS.get(d.def);
+      if (!kit) continue;
       const x = fpToWorld(d.fx);
       const z = fpToWorld(d.fz);
       const a = (-d.rot * 2 * Math.PI) / DECOR_ROTATIONS;
       const c = Math.cos(a);
       const sn = Math.sin(a);
-      const y = groundY(ctx.mirror, x, z) + SEAT_TOP;
-      for (const [lx, lz] of SEAT_PLACES) {
+      const y = groundY(ctx.mirror, x, z) + kit.top;
+      for (const [lx, lz] of kit.places) {
         seats.push({ x: x + lx * c + lz * sn, z: z - lx * sn + lz * c, y, heading: Math.atan2(-sn, -c) });
       }
     }
@@ -777,11 +946,14 @@ export function agentsLayer(): AgentsLayer {
 
   function draw(dt: number): boolean {
     winter = (ctx?.env?.snow.value ?? 0) > 0.4;
+    const today0 = ctx?.mirror.weather.value?.today;
+    raining = today0 === 'rain' || today0 === 'storm';
     if (!ctx) return false;
     const mirror = ctx.mirror;
     const camera = ctx.camera as PerspectiveCamera;
     clock += dt;
     time.value = clock;
+    nearTime.value = clock;
     const today = Math.floor((mirror.tick.value + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
     if (mirror.hamletRevision.value !== lookRevision || today !== babyDay) {
       lookRevision = mirror.hamletRevision.value;
@@ -800,7 +972,7 @@ export function agentsLayer(): AgentsLayer {
     buildGrid();
     const sample = playback.sample();
     // Residents are drawn from the newer frame around the playback time, moved back toward the older.
-    const L = sample?.b.data ?? ag.latest;
+    const simFrame = sample?.b.data ?? ag.latest;
     const P = sample?.a.data ?? ag.latest;
     const prevIndex = sample?.a.index;
     const alpha = sample?.alpha ?? 0;
@@ -811,7 +983,7 @@ export function agentsLayer(): AgentsLayer {
     breathCount = 0;
     tipCount = 0;
     visibleCount = 0;
-    drawn.full = drawn.simple = drawn.dot = 0;
+    drawn.full = drawn.simple = drawn.dot = drawn.near = 0;
     bubbles?.begin(clock);
 
     camera.updateMatrixWorld();
@@ -821,13 +993,19 @@ export function agentsLayer(): AgentsLayer {
     const fullD2 = detail * detail;
     const simpleD2 = fullD2 * 6.25;
     const dotD2 = fullD2 * 64;
+    freeD2 = simpleD2;
     const smooth = 1 - Math.exp(-dt * 10);
     const pushK = pushEase(dt);
 
     carryBabies();
-    // P4G: while a festival is live, residents at its site take the dance's pose (festivalDance.ts).
-    const fest = mirror.festival.value?.live ? mirror.festival.value : null;
-    const festNow = performance.now() / 1000;
+    // P5: residents staged in a scene the client draws (the festival's dance first, render/poses.ts):
+    // the providers with anyone to pose this frame, asked in their order below.
+    poseFrame.mirror = mirror;
+    poseFrame.now = performance.now() / 1000;
+    posing.length = 0;
+    for (const pp of POSE_ORDER) if (pp.frame(poseFrame)) posing.push(pp);
+    // Residents the sim has indoors that a provider draws outdoors join the frame (render/poses.ts).
+    const L = posing.length > 0 ? withExtras(simFrame, mirror) : simFrame;
 
     for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
       // C4E: carts ride in the same frames; the carts layer draws them.
@@ -1024,6 +1202,8 @@ export function agentsLayer(): AgentsLayer {
       // live festival's site takes the pose `festivalPose` gives below, which sets all three.
       let motionPhase = t.phase;
       let motionKind: number = shown === AgentAnim.work ? look.work : 0;
+      // P5E: an old-timer on a bench reads the paper or smokes a pipe (the rig's seated kinds 1 and 2).
+      if (motion === MOTION.sit) motionKind = look.benchHabit;
       let liftY = 0;
       t.idle = idle && t.sit <= 0;
       if (face !== null) {
@@ -1031,25 +1211,29 @@ export function agentsLayer(): AgentsLayer {
         h = t.face;
       } else t.face = h;
 
-      // P4G (festival dance, one call site): at a live festival's site a resident takes the pose
-      // `festivalPose` gives (a ring, a clap at the edge, the band), eased in so nobody jumps.
-      let fpose: FestivalPose | null = null;
-      if (fest && !look.baby) fpose = festivalPose(id, wx, wz, festNow, fest);
-      t.fp = Math.min(1, Math.max(0, t.fp + (fpose ? dt * 1.5 : -dt * 3)));
-      if (fpose && t.fp > 0) {
+      // P5 (one call site for every staged scene, render/poses.ts): the first provider's pose (the
+      // festival's ring, a clap at the edge, the band; later a doing by the hour or a moment), eased
+      // in so nobody jumps; the pose drives the rig P4F built (its motion, phase, kind and lift).
+      let staged: StagedPose | null = null;
+      if (posing.length > 0 && !look.baby) staged = stagedPose(posing, id, wx, wz, poseFrame);
+      t.fp = Math.min(1, Math.max(0, t.fp + (staged ? dt * 1.5 : -dt * 3)));
+      if (staged && t.fp > 0) {
         const k = ease(t.fp);
-        wx += (fpose.x - wx) * k;
-        wz += (fpose.z - wz) * k;
-        h += angleDelta(h, fpose.heading) * k;
+        wx += (staged.x - wx) * k;
+        wz += (staged.z - wz) * k;
+        h += angleDelta(h, staged.heading) * k;
         t.face = h;
-        // P4 (the master's merge of P4F and P4G): the pose drives the rig P4F built for it. A dance
-        // step and a clap come once a beat (the motion's half cycle), the band's bow once a bar.
-        motion =
-          fpose.motion === 'dance' ? MOTION.dance : fpose.motion === 'clap' ? MOTION.clap : MOTION.play;
-        motionPhase = fpose.phase * (fpose.motion === 'play' ? Math.PI * 2 : Math.PI);
-        motionKind = fpose.motion === 'play' ? (fpose.instrument ?? 0) : 0;
-        liftY = fpose.lift * k;
-      } else fpose = null;
+        motion = staged.motion;
+        motionPhase = staged.phase;
+        motionKind = staged.kind ?? 0;
+        liftY = (staged.lift ?? 0) * k;
+        // P5E: a staged figure is not on a bench (a doorstep doing near one must not take its seat).
+        if (t.seat >= 0 && staged.motion !== MOTION.sit) {
+          if (seatOwner.get(t.seat) === id) seatOwner.delete(t.seat);
+          t.seat = -1;
+          t.sit = 0;
+        }
+      } else staged = null;
 
       // Stand on the drawn ground (smooth slopes, C3D-1), not the tile's level.
       const wy = ctx ? groundY(ctx.mirror, wx, wz) : levelY(y);
@@ -1057,7 +1241,7 @@ export function agentsLayer(): AgentsLayer {
       t.wy = wy;
       t.wz = wz;
       // Couples and sitters are fixed obstacles for next frame's pushes, where they are drawn.
-      t.fixed = hold > 0 || sb > 0 || fpose !== null;
+      t.fixed = hold > 0 || sb > 0 || staged !== null;
       if (t.fixed) {
         t.bx = wx;
         t.bz = wz;
@@ -1068,7 +1252,9 @@ export function agentsLayer(): AgentsLayer {
       if (d2 > dotD2) continue;
       sphere.center.copy(p);
       if (!frustum.intersectsSphere(sphere)) continue;
-      const level: ResidentDetail = d2 < fullD2 ? 'full' : d2 < simpleD2 ? 'simple' : 'dot';
+      const level = residentLevel(d2, near, detail);
+      const isNear = level === 'near';
+      const close = isNear || level === 'full';
 
       // A carrier who stands still keeps both feet down.
       if (shown === AgentAnim.carry && !moving) motionPhase = 0;
@@ -1082,7 +1268,15 @@ export function agentsLayer(): AgentsLayer {
       let yaw = h;
       const unhappy = (flags & (AgentFlags.unhappy | AgentFlags.slow)) !== 0;
       const skating = (flags & AgentFlags.skating) !== 0;
-      if (skating) {
+      if (staged && staged.motion === AgentAnim.walk) {
+        // P5E: a staged walk or run (out of a door, a game of tag) bobs with its own steps.
+        const k = Math.abs(Math.cos(motionPhase));
+        bob = k * k * 0.045;
+        sy = 0.95 + 0.07 * k;
+        sxz = 1.03 - 0.035 * k;
+        roll = Math.sin(motionPhase) * 0.06;
+        lean = 0.1;
+      } else if (skating) {
         // C5E: skaters glide: no steps, a lean into each long stroke, swaying side to side.
         const stroke = Math.sin(clock * 1.7 + seed);
         sy = 1;
@@ -1111,15 +1305,11 @@ export function agentsLayer(): AgentsLayer {
         sxz = 1.03 - 0.04 * k;
         roll = Math.sin(motionPhase) * 0.1;
         yaw += Math.sin(motionPhase * 0.5) * 0.25;
-        // P4G: at the fireworks the dancers slow and look up.
-        if (fpose && festivalFinale()) lean = -0.12;
       } else if (motion === MOTION.clap) {
         const k = 0.5 + 0.5 * Math.cos(motionPhase * 2);
         sy = 1 + 0.015 * k;
         lean = 0.03 + 0.05 * k;
         bob = Math.max(0, Math.sin(motionPhase * 4)) * 0.008;
-        // P4G: at the fireworks the clappers stop and tip their heads back to watch.
-        if (fpose && festivalFinale()) lean = -0.3;
       } else if (motion === MOTION.play) {
         // A bow over the instrument with the beat (the accordion squeezes in time, the fiddler sways).
         const k = Math.sin(motionPhase * 2);
@@ -1133,19 +1323,19 @@ export function agentsLayer(): AgentsLayer {
         sxz = 1.05 - 0.07 * k;
         // C5E: the dance turns about as it bounces, partners in step by their seed.
         if (dancing) yaw += clock * 1.8 + seed;
-      } else if (shown === AgentAnim.work) {
+      } else if (motion === AgentAnim.work) {
         const k = Math.sin(clock * 9 + seed);
-        if (look.work === 1) {
+        if (motionKind === 1) {
           // Dig or rake: bent to the ground, a long slow pull.
           const pull = Math.sin(clock * 4.5 + seed);
           lean = 0.3 + pull * 0.12;
           sy = 1 - Math.max(0, -pull) * 0.04;
-        } else if (look.work === 2) {
+        } else if (motionKind === 2) {
           // Stir or knead: a steady lean over the bowl, rocking a little with the arms.
           lean = 0.16 + Math.sin(clock * 6 + seed) * 0.03;
           sy = 1;
           roll = Math.cos(clock * 6 + seed) * 0.03;
-        } else if (look.work === 3) {
+        } else if (motionKind === 3) {
           // Sweep or tidy: leaning into each stroke, swaying with the broom.
           lean = 0.12 + Math.sin(clock * 3.6 + seed) * 0.03;
           roll = Math.sin(clock * 3.6 + seed) * 0.05;
@@ -1163,6 +1353,8 @@ export function agentsLayer(): AgentsLayer {
         if (idle && face === null && sb === 0) roll = Math.sin(clock * 0.55 + seed * 1.7) * 0.025;
         if (sb > 0) lean += (-0.06 - lean) * sb;
       }
+      // A staged pose's own lean wins (P4G: at the fireworks the dancers and clappers look up).
+      if (staged?.lean !== undefined) lean = staged.lean;
       const tiny = look.baby ? 0.62 : 1;
       const kx = look.scale[0] * FIGURE_SCALE * tiny;
       const ky = look.scale[1] * FIGURE_SCALE * tiny;
@@ -1170,7 +1362,7 @@ export function agentsLayer(): AgentsLayer {
       e.set(lean, yaw, roll);
       q.setFromEuler(e);
       // C4P: seated, the body rests on the bench instead of standing on the ground.
-      const seatLift = seat && sb > 0 ? (seat.y - SIT_DROP * ky - wy) * sb : 0;
+      const seatLift = seat && sb > 0 && !staged ? (seat.y - SIT_DROP * ky - wy) * sb : 0;
       p.set(wx, wy + bob + liftY + seatLift, wz);
       s.set(kx * sxz, ky * sy, kz * sxz);
       m.compose(p, q, s);
@@ -1182,31 +1374,69 @@ export function agentsLayer(): AgentsLayer {
         drawn.dot++;
         continue;
       }
+      // P5E: under an umbrella in the rain (the right hand up), unless the hands are busy.
+      const umbrellaUp =
+        look.umbrella !== null &&
+        hold === 0 &&
+        !staged &&
+        (motion === AgentAnim.idle || motion === AgentAnim.walk || motion === MOTION.talk);
       // The work motion or the instrument rides in the hold value (see the resident shader).
-      const held = hold + 4 * motionKind;
-      (level === 'full' ? look.full : look.simple).push(
-        m,
-        look.cloth,
-        look.fur,
-        look.furLight,
-        motion,
-        motionPhase,
-        seed,
-        held,
-      );
-      if (level === 'full') {
-        drawn.full++;
+      const held = (umbrellaUp ? HOLD_UP : hold) + 4 * motionKind;
+      // P5E: what the figure holds: its staged scene's prop, or on a bench the paper or a pipe.
+      const prop: PropKind | null =
+        staged?.prop ??
+        (motion === MOTION.sit && look.benchHabit ? (look.benchHabit === 1 ? 'paper' : 'pipe') : null);
+      (isNear
+        ? (look.near ??= pool(`${look.species}:near`, () => residentGeometry(look.species, 'near')))
+        : level === 'full'
+          ? look.full
+          : look.simple
+      ).push(m, look.cloth, look.fur, look.furLight, motion, motionPhase, seed, held);
+      if (close) {
+        if (isNear) drawn.near++;
+        else drawn.full++;
         // Clothes take the same motion: hats turn with the head, sleeves and trousers with the limbs.
+        // P5G: a scene's head piece comes on in place of their hat, its scarf in place of theirs.
         for (let k = 0; k < look.extras.length; k++) {
-          look.extraPools[k]!.push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held);
+          if (staged?.wear && replaced(staged.wear, look.extras[k]!.kind)) continue;
+          const kind = look.extras[k]!.kind;
+          (isNear
+            ? (look.nearExtras[k] ??= pool(`extra:near:${kind}`, () => extraGeometry(kind, 'near')))
+            : look.extraPools[k]!
+          ).push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held);
         }
         if (slingers.has(id))
-          pool('extra:sling', () => extraGeometry('sling')).push(m, look.sling, WHITE, WHITE, 0, 0, 0);
+          (isNear
+            ? pool('extra:near:sling', () => extraGeometry('sling', 'near'))
+            : pool('extra:sling', () => extraGeometry('sling'))
+          ).push(m, look.sling, WHITE, WHITE, 0, 0, 0);
+        if (prop) pushProp(prop, m, motion, motionPhase, seed, held, ky, isNear);
       } else {
         drawn.simple++;
-        for (const [k, pl] of look.simpleExtras)
+        for (const [k, pl] of look.simpleExtras) {
+          if (staged?.wear && replaced(staged.wear, look.extras[k]!.kind)) continue;
           pl.push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held);
+        }
       }
+      // P5G: what a staged scene dresses them in (a wedding's crown and bouquet), near and far.
+      if (staged?.wear) {
+        const tint = staged.wearTint === undefined ? WHITE : wearColor.setHex(staged.wearTint);
+        for (const w of staged.wear) {
+          const key = isNear ? `extra:near:${w}` : level === 'full' ? `extra:${w}` : `extra:simple:${w}`;
+          pool(key, () => extraGeometry(w, level)).push(
+            m,
+            tint,
+            WHITE,
+            WHITE,
+            motion,
+            motionPhase,
+            seed,
+            held,
+          );
+        }
+      }
+      if (umbrellaUp)
+        propPool('umbrella', isNear).push(m, look.umbrella!, WHITE, WHITE, motion, motionPhase, seed, held);
       // R3F: the lamplighter carries his pole near and far, so his light reads from the default view.
       if (flags & AgentFlags.lamplighter) pushPole(m, t, rawAnim === AgentAnim.lightLamp, dt, ky);
       if (carry > 0) {
@@ -1214,8 +1444,8 @@ export function agentsLayer(): AgentsLayer {
         local.premultiply(m);
         bundlePool(carry - 1).push(local, zero, WHITE, WHITE, 0, 0, 0);
       }
-      pushShadow(wx, wy, wz, (level === 'full' ? 0.27 : 0.23) * kx);
-      if (level === 'full' && (winter || flags & AgentFlags.cold) && !look.baby) pushBreath(m, seed, ky);
+      pushShadow(wx, wy, wz, (close ? 0.27 : 0.23) * kx);
+      if (close && (winter || flags & AgentFlags.cold) && !look.baby) pushBreath(m, seed, ky);
       pushVisible(id, wx, wy + 0.15 * ky, wz, kx);
       if (bubbles && bubblesOn) {
         const icon =
@@ -1232,6 +1462,7 @@ export function agentsLayer(): AgentsLayer {
       }
     }
 
+    if (posing.length > 0) drawFreeProps();
     for (const pl of pools.values()) pl.finish();
     for (const pl of bundles.values()) pl.finish();
     if (breath) {
@@ -1273,7 +1504,10 @@ export function agentsLayer(): AgentsLayer {
     glowing: () => tipCount > 0 && (ctx?.env?.night.value ?? 0) > 0.3,
     init(c) {
       ctx = c;
-      if (c.env) bindResidentMaterial(material, kitUniforms(c.env), kitLamp(c.env));
+      if (c.env) {
+        bindResidentMaterial(material, kitUniforms(c.env), kitLamp(c.env));
+        bindResidentMaterial(nearMaterial, kitUniforms(c.env), kitLamp(c.env));
+      }
       // Canvas textures need the DOM, so they are made here rather than in the factory.
       shadowTex = shadowTexture();
       shadowMaterial.alphaMap = shadowTex;
@@ -1291,6 +1525,12 @@ export function agentsLayer(): AgentsLayer {
     },
     setDetail(distance) {
       detail = distance;
+      ctx?.invalidate();
+    },
+    setNear(distance) {
+      near = distance;
+      // The small details are all there at two thirds of the distance and gone at its edge.
+      nearRange.value.set(distance * 0.65, Math.max(distance, 0.001));
       ctx?.invalidate();
     },
     setBubbles(on) {

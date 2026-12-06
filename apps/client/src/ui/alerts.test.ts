@@ -732,3 +732,22 @@ describe('breakfast the wages cannot pay for', () => {
     expect(line(bare)).toBeUndefined();
   });
 });
+
+describe('a new piece on the decor shelf (P5H)', () => {
+  it('is a quiet Hearth line that picks the piece up', () => {
+    const { session } = mockSession();
+    const m = session.mirror;
+    const letter = {
+      key: 7,
+      kind: 'shelf',
+      text: 'New on the decor shelf: Sundial.',
+      tick: m.tick.value,
+      piece: 'sundial',
+    };
+    const line = computeAlerts(m, [letter]).find((a) => a.key === 'letter-7')!;
+    expect(line.lens).toBe('hearth');
+    expect(line.tone).toBe('news');
+    expect(line.icon).toBe('decor');
+    expect(line.action).toEqual({ kind: 'tool', tool: 'decor', variant: 'sundial' });
+  });
+});

@@ -24,6 +24,8 @@ export const RIG = {
   tail: 6,
   /** P4F: the head (and what is worn on it) turns and nods about the neck. */
   head: 7,
+  /** P6G: an eyelid (near level): rides the head and closes over the eye on a blink (see `grow`). */
+  lid: 8,
   /** The old names of the legs (a foot was the whole leg before P4F). */
   footL: 3,
   footR: 4,
@@ -40,6 +42,7 @@ export const RIG_PIVOTS: Record<Rig, V3> = {
   5: [0, 0.255, 0.01],
   6: [0, 0.07, -0.06],
   7: [0, 0.165, 0.004],
+  8: [0, 0.165, 0.004],
 };
 
 export interface Channel {
@@ -76,6 +79,8 @@ export interface LatheOptions {
   rig?: Rig;
   /** Slice 0 sits on +z at phase 0. */
   phase?: number;
+  /** P6G: at the finer make a pole's cap keeps the coarse line (a shoulder's slope) instead of rounding out. */
+  plainCaps?: boolean;
   /** Per vertex radius factor (soft bumps, spines). */
   radial?: (i: number, j: number) => number;
   /** Crisp color regions per face (a vest, a hem): a channel, null to skip the face, undefined for soft fur. */
@@ -84,10 +89,78 @@ export interface LatheOptions {
   tint?: (n: V3, p: V3) => SoftPaint;
 }
 
+/** P6G: one ring of a lofted skin: its middle on the spine and its half sizes to the side and up. */
+export interface LoftRing {
+  p: V3;
+  rx: number;
+  ry: number;
+}
+
+export interface LoftOptions {
+  rings: LoftRing[];
+  seg: number;
+  /** The direction every ring's `rx` runs along (unit); +x by default (a spine in the yz plane). */
+  side?: V3;
+  rig?: Rig;
+  /** Radius factor at `u` along the spine (0 to 1) and the angle round it from the top (soft lumps, a flat belly). */
+  radial?: (u: number, ang: number) => number;
+  /** Crisp regions per face, as a lathe's (ring, slice, the slice's angle from the top). */
+  face?: (i: number, j: number, ang: number) => Channel | null | undefined;
+  /** Soft markings per vertex from its smooth normal and position. */
+  tint?: (n: V3, p: V3) => SoftPaint;
+}
+
 /** The angle (radians from the front, -pi to pi) at the middle of a lathe slice. */
 function sliceAngle(j: number, seg: number): number {
   const a = ((j + 0.5) / seg) * Math.PI * 2;
   return a > Math.PI ? a - Math.PI * 2 : a;
+}
+
+/** P6G: how a vertex grows (the `grow` attribute's w): not at all, in with nearness, or shut on a blink. */
+export const GROW = { none: 0, near: 1, blink: 2 } as const;
+
+/** P6G: a Catmull-Rom point between b and c (a and d their neighbors) at u. */
+function cr(a: number, b: number, c: number, d: number, u: number): number {
+  const u2 = u * u;
+  const u3 = u2 * u;
+  return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u2 + (3 * b - a - 3 * c + d) * u3);
+}
+
+/**
+ * P6G: a list of numeric tuples made `k` times finer with a smooth curve through the given ones (the
+ * originals stay in the list, every k-th; no value overshoots the two it lies between). `pole(i)` says an end tuple is a pole whose radii (the
+ * indices in `radii`) mirror through it, so a cap comes out round instead of pointed.
+ */
+export function refine(
+  rows: number[][],
+  k: number,
+  radii: number[] = [],
+  pole?: (row: number[]) => boolean,
+): number[][] {
+  if (k <= 1 || rows.length < 2) return rows;
+  const n = rows.length;
+  const ghost = (end: number[], next: number[]): number[] =>
+    pole?.(end) ? next.map((v, c) => (radii.includes(c) ? -v : v)) : end.map((v, c) => 2 * v - next[c]!);
+  const at = (i: number): number[] =>
+    i < 0 ? ghost(rows[0]!, rows[1]!) : i >= n ? ghost(rows[n - 1]!, rows[n - 2]!) : rows[i]!;
+  const out: number[][] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    for (let m = 0; m < k; m++) {
+      if (m === 0) out.push(b);
+      else
+        out.push(
+          b.map((_, x) => {
+            // Never past the two points it runs between: a corner of the coarse line (a shoulder)
+            // stays where it was instead of swelling out.
+            const v = cr(a[x]!, b[x]!, c[x]!, d[x]!, m / k);
+            return Math.min(Math.max(b[x]!, c[x]!), Math.max(Math.min(b[x]!, c[x]!), v));
+          }),
+        );
+    }
+  }
+  out.push(rows[n - 1]!);
+  return out;
 }
 
 const ta = new Vector3();
@@ -102,7 +175,16 @@ export class RigBuilder {
   private readonly paint: number[] = [];
   private readonly rig: number[] = [];
   private readonly surfaces: number[] = [];
+  private readonly grows: number[] = [];
+  private growNow: [V3 | ((p: V3) => V3), number] | null = null;
+  private grew = false;
   private surfaceValue = 0;
+  /**
+   * P6G: the near level's make: lathes, ellipsoids and tubes added while it is 2 (or 3) come out
+   * with that many times the rows and slices, on a smooth curve through the coarse ones, so the
+   * silhouette and every painted region stay the full level's.
+   */
+  fine = 1;
   /** P4F: the rig group for faces whose channel names none (a hat builds on the head). */
   baseRig: Rig = RIG.none;
   /** P4F: scales the slices (and rings) of the lathes, ellipsoids and tubes added after it set, for far folk. */
@@ -115,6 +197,27 @@ export class RigBuilder {
   /** V2A: the surface id (surface.ts) written for vertices added after this call; 0 is plain. */
   surface(id: number): this {
     this.surfaceValue = id;
+    return this;
+  }
+
+  /**
+   * P6G: vertices added after this call are a small detail of the near level that grows out of
+   * `anchor` as the camera comes in (GROW.near), or an eyelid that lies folded at `anchor` and
+   * closes on a blink (GROW.blink); null ends it. A function gives each vertex its own anchor. Written as the `grow` attribute (anchor, mode),
+   * which the near resident material reads; a geometry with no such vertex carries no attribute.
+   */
+  grow(anchor: V3 | ((p: V3) => V3) | null, mode: number = GROW.near): this {
+    this.growNow = anchor ? [anchor, mode] : null;
+    if (anchor) this.grew = true;
+    return this;
+  }
+
+  /**
+   * P6G: while set, vertices take their normal from this function (a patch laid on a smooth body
+   * shades with it, so no seam shows); null goes back to each face's own normal.
+   */
+  shadeAs(normal: ((p: V3) => V3 | null) | null): this {
+    this.normalAt = normal;
     return this;
   }
 
@@ -145,6 +248,10 @@ export class RigBuilder {
       tmp.setHex(paint === PAINT.fixed ? ch.hex : 0xffffff);
       if (paint !== PAINT.fixed && shade !== undefined) tmp.multiplyScalar(shade);
       this.pos.push(p[0], p[1], p[2]);
+      if (this.growNow) {
+        const from = typeof this.growNow[0] === 'function' ? this.growNow[0](p) : this.growNow[0];
+        this.grows.push(from[0], from[1], from[2], this.growNow[1]);
+      } else this.grows.push(p[0], p[1], p[2], 0);
       const n = this.normalAt?.(p);
       if (n) this.nor.push(n[0], n[1], n[2]);
       else this.nor.push(tn.x, tn.y, tn.z);
@@ -185,8 +292,9 @@ export class RigBuilder {
     top = 0,
     bottom = Math.PI,
   ): this {
-    seg = this.slices(seg);
-    rings = this.slices(rings, 1, true);
+    const fine = this.fine;
+    seg = this.slices(seg) * fine;
+    rings = this.slices(rings, 1, true) * fine;
     this.normalAt = (p) => {
       const x = (p[0] - c[0]) / (r[0] * r[0]);
       const y = (p[1] - c[1]) / (r[1] * r[1]);
@@ -208,7 +316,7 @@ export class RigBuilder {
         const p1 = ((j + 1) / seg) * Math.PI * 2 + phase;
         const pm = (p0 + p1) / 2;
         const out: V3 = [Math.sin(tm) * Math.sin(pm), Math.cos(tm), Math.sin(tm) * Math.cos(pm)];
-        const ch = pick(out[0], out[1], out[2], i);
+        const ch = pick(out[0], out[1], out[2], Math.floor(i / fine));
         if (!ch) continue;
         const a = at(t0, p0);
         const b = at(t0, p1);
@@ -237,8 +345,32 @@ export class RigBuilder {
    * (`tint`, blended in the shader between the fur tints) and crisp regions per face (`face`).
    */
   lathe(o: LatheOptions): this {
-    const { rows } = o;
-    const seg = this.slices(o.seg);
+    const k = this.fine;
+    const seg0 = this.slices(o.seg);
+    const seg = seg0 * k;
+    const rows: LatheRow[] =
+      k > 1
+        ? refine(
+            o.rows.map((r) => [r.y, r.rx, r.rz]),
+            k,
+            [1, 2],
+            o.plainCaps ? undefined : (r) => r[1] === 0 && r[2] === 0,
+          ).map(([y, rx, rz]) => ({ y: y!, rx: rx!, rz: rz! }))
+        : o.rows;
+    // The coarse grid's bump at a fine vertex (between its corners), so soft bumps stay where they were.
+    const radial = (i: number, j: number): number => {
+      if (!o.radial) return 1;
+      if (k === 1) return o.radial(i, j);
+      const i0 = Math.floor(i / k);
+      const j0 = Math.floor(j / k);
+      const i1 = Math.min(o.rows.length - 1, i0 + 1);
+      const j1 = (j0 + 1) % seg0;
+      const u = i / k - i0;
+      const v = j / k - j0;
+      const top = o.radial(i0, j0) * (1 - v) + o.radial(i0, j1) * v;
+      const low = o.radial(i1, j0) * (1 - v) + o.radial(i1, j1) * v;
+      return top * (1 - u) + low * u;
+    };
     const cx = o.cx ?? 0;
     const cz = o.cz ?? 0;
     const phase = o.phase ?? 0;
@@ -247,8 +379,8 @@ export class RigBuilder {
     const grid: V3[][] = rows.map((r, i) =>
       Array.from({ length: seg }, (_, j) => {
         const a = (j / seg) * Math.PI * 2 + phase;
-        const k = o.radial?.(i, j) ?? 1;
-        return [cx + r.rx * k * Math.sin(a), r.y, cz + r.rz * k * Math.cos(a)] as V3;
+        const f = radial(i, j);
+        return [cx + r.rx * f * Math.sin(a), r.y, cz + r.rz * f * Math.cos(a)] as V3;
       }),
     );
     const sums = new Map<string, Vector3>();
@@ -299,7 +431,170 @@ export class RigBuilder {
     }
     const soft: Channel = { hex: 0xffffff, paint: PAINT.fur, soft: true, rig };
     for (const f of faces) {
-      let ch: Channel | null | undefined = o.face ? o.face(f.i, f.j, sliceAngle(f.j, seg)) : undefined;
+      const fi = Math.floor(f.i / k);
+      const fj = Math.floor(f.j / k);
+      let ch: Channel | null | undefined = o.face ? o.face(fi, fj, sliceAngle(fj, seg0)) : undefined;
+      if (ch === null) continue;
+      ch = ch ? { ...ch, rig: ch.rig ?? rig } : soft;
+      const same = (p: V3, q: V3): boolean => key(p) === key(q);
+      if (same(f.a, f.b)) this.tri(f.a, f.c, f.d, ch, f.n);
+      else if (same(f.c, f.d)) this.tri(f.a, f.b, f.c, ch, f.n);
+      else this.quad(f.a, f.b, f.c, f.d, ch, f.n);
+    }
+    this.normalAt = null;
+    this.paintAt = null;
+    return this;
+  }
+
+  /**
+   * P6G: a smooth low dome sitting on a surface: its middle `c`, the surface's unit normal `n`, a
+   * unit direction `u` across it, the half sizes along `u` and across it, and its height along `n`.
+   * A bead of an eye, a button, a cheek. `rings` bands from the top to the rim (not scaled by `fine`).
+   */
+  dome(
+    c: V3,
+    n: V3,
+    u: V3,
+    ru: number,
+    rv: number,
+    h: number,
+    seg: number,
+    rings: number,
+    chs: Channel | ((ring: number) => Channel),
+  ): this {
+    const v: V3 = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+    const normals = new Map<string, V3>();
+    const key = (p: V3): string => `${p[0].toFixed(5)},${p[1].toFixed(5)},${p[2].toFixed(5)}`;
+    const at = (r: number, j: number): V3 => {
+      const t = (r / rings) * (Math.PI / 2);
+      const a = (j / seg) * Math.PI * 2;
+      const [su, sv, sn] = [Math.sin(t) * Math.cos(a), Math.sin(t) * Math.sin(a), Math.cos(t)];
+      const p: V3 = [
+        c[0] + u[0] * ru * su + v[0] * rv * sv + n[0] * h * sn,
+        c[1] + u[1] * ru * su + v[1] * rv * sv + n[1] * h * sn,
+        c[2] + u[2] * ru * su + v[2] * rv * sv + n[2] * h * sn,
+      ];
+      const [ku, kv, kn] = [su / ru, sv / rv, sn / Math.max(h, 1e-5)];
+      const nn: V3 = [
+        u[0] * ku + v[0] * kv + n[0] * kn,
+        u[1] * ku + v[1] * kv + n[1] * kn,
+        u[2] * ku + v[2] * kv + n[2] * kn,
+      ];
+      const l = Math.sqrt(nn[0] * nn[0] + nn[1] * nn[1] + nn[2] * nn[2]) || 1;
+      normals.set(key(p), [nn[0] / l, nn[1] / l, nn[2] / l]);
+      return p;
+    };
+    this.normalAt = (p) => normals.get(key(p)) ?? null;
+    for (let r = 0; r < rings; r++) {
+      const ch = typeof chs === 'function' ? chs(r) : chs;
+      for (let j = 0; j < seg; j++) {
+        const a = at(r, j);
+        const b = at(r, j + 1);
+        const cc = at(r + 1, j + 1);
+        const d = at(r + 1, j);
+        if (r === 0) this.tri(a, cc, d, ch, n);
+        else this.quad(a, b, cc, d, ch, n);
+      }
+    }
+    this.normalAt = null;
+    return this;
+  }
+
+  /**
+   * P6G: a smooth skin over rings along a spine (an animal's barrel, a neck, a leaf of an ear): each
+   * ring an ellipse about its point, `ry` along the spine's own up and `rx` to the side. The spine
+   * lies in a plane (the animal's middle, by default), so `side` is the same for every ring. Slice 0
+   * is at the top; a ring with both radii 0 is a pole. Normals, markings and regions as `lathe`.
+   */
+  loft(o: LoftOptions): this {
+    const k = this.fine;
+    const seg0 = this.slices(o.seg);
+    const seg = seg0 * k;
+    const rings: LoftRing[] =
+      k > 1
+        ? refine(
+            o.rings.map((r) => [r.p[0], r.p[1], r.p[2], r.rx, r.ry]),
+            k,
+            [3, 4],
+            (r) => r[3] === 0 && r[4] === 0,
+          ).map((r) => ({ p: [r[0]!, r[1]!, r[2]!], rx: r[3]!, ry: r[4]! }))
+        : o.rings;
+    const side = o.side ?? [1, 0, 0];
+    const n = rings.length;
+    const radial = (i: number, a: number): number => o.radial?.(i / (n - 1 || 1), a) ?? 1;
+    const grid: V3[][] = rings.map((r, i) => {
+      const q = rings[Math.min(n - 1, i + 1)]!.p;
+      const b = rings[Math.max(0, i - 1)]!.p;
+      const t = new Vector3(q[0] - b[0], q[1] - b[1], q[2] - b[2]).normalize();
+      const up = new Vector3().crossVectors(t, new Vector3(side[0], side[1], side[2])).normalize();
+      return Array.from({ length: seg }, (_, j) => {
+        const a = (j / seg) * Math.PI * 2;
+        const f = radial(i, a);
+        const cu = Math.cos(a) * r.ry * f;
+        const cs = Math.sin(a) * r.rx * f;
+        return [
+          r.p[0] + up.x * cu + side[0] * cs,
+          r.p[1] + up.y * cu + side[1] * cs,
+          r.p[2] + up.z * cu + side[2] * cs,
+        ] as V3;
+      });
+    });
+    const key = (p: V3): string => `${p[0].toFixed(5)},${p[1].toFixed(5)},${p[2].toFixed(5)}`;
+    const sums = new Map<string, Vector3>();
+    const faces: { a: V3; b: V3; c: V3; d: V3; i: number; j: number; n: V3 }[] = [];
+    for (let i = 0; i < n - 1; i++) {
+      for (let j = 0; j < seg; j++) {
+        const j1 = (j + 1) % seg;
+        const a = grid[i]![j]!;
+        const b = grid[i]![j1]!;
+        const c = grid[i + 1]![j1]!;
+        const d = grid[i + 1]![j]!;
+        const fn = new Vector3().crossVectors(
+          new Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2]),
+          new Vector3(d[0] - b[0], d[1] - b[1], d[2] - b[2]),
+        );
+        // Outward: away from the spine between the two rings.
+        const m0 = rings[i]!.p;
+        const m1 = rings[i + 1]!.p;
+        const out = new Vector3(
+          (a[0] + b[0] + c[0] + d[0]) / 4 - (m0[0] + m1[0]) / 2,
+          (a[1] + b[1] + c[1] + d[1]) / 4 - (m0[1] + m1[1]) / 2,
+          (a[2] + b[2] + c[2] + d[2]) / 4 - (m0[2] + m1[2]) / 2,
+        );
+        if (fn.dot(out) < 0) fn.negate();
+        for (const p of [a, b, c, d]) {
+          const v = sums.get(key(p));
+          if (v) v.add(fn);
+          else sums.set(key(p), fn.clone());
+        }
+        faces.push({ a, b, c, d, i, j, n: [fn.x, fn.y, fn.z] });
+      }
+    }
+    const normals = new Map<string, V3>();
+    for (const [kk, v] of sums) {
+      v.normalize();
+      normals.set(kk, [v.x, v.y, v.z]);
+    }
+    this.normalAt = (p) => normals.get(key(p)) ?? null;
+    if (o.tint) {
+      const tint = o.tint;
+      const tints = new Map<string, SoftPaint>();
+      for (const row of grid)
+        for (const p of row) {
+          const kk = key(p);
+          const nn = normals.get(kk);
+          if (nn && !tints.has(kk)) tints.set(kk, tint(nn, p));
+        }
+      this.paintAt = (p) => tints.get(key(p)) ?? null;
+    }
+    const rig = o.rig ?? RIG.none;
+    const soft: Channel = { hex: 0xffffff, paint: PAINT.fur, soft: true, rig };
+    for (const f of faces) {
+      const fi = Math.floor(f.i / k);
+      const fj = Math.floor(f.j / k);
+      let ch: Channel | null | undefined = o.face
+        ? o.face(fi, fj, ((fj + 0.5) / seg0) * Math.PI * 2)
+        : undefined;
       if (ch === null) continue;
       ch = ch ? { ...ch, rig: ch.rig ?? rig } : soft;
       const same = (p: V3, q: V3): boolean => key(p) === key(q);
@@ -314,6 +609,8 @@ export class RigBuilder {
 
   /** An octahedron stretched to radii r: the cheapest rounded nub (8 faces). */
   nub(c: V3, r: V3, ch: Channel): this {
+    // P6G: at the near make a nub is the round thing it stands for (a bobble, a clasp, a knot).
+    if (this.fine > 1) return this.ellipsoid(c, r, 4, 2, () => ch);
     const px: V3 = [c[0] + r[0], c[1], c[2]];
     const nx: V3 = [c[0] - r[0], c[1], c[2]];
     const py: V3 = [c[0], c[1] + r[1], c[2]];
@@ -345,7 +642,24 @@ export class RigBuilder {
    * Cheap and good for curls.
    */
   tube(points: V3[], radii: number[], n: number, chs: Channel | ((i: number) => Channel)): this {
-    n = this.slices(n);
+    n = this.slices(n) * this.fine;
+    // P6G: a bent or tapering tube takes the finer make along its length too.
+    const along = this.fine > 1 && (points.length > 2 || radii.some((r) => r <= 0.0001)) ? this.fine : 1;
+    if (along > 1) {
+      const fineRows = refine(
+        points.map((p, i) => [p[0], p[1], p[2], radii[i]!]),
+        along,
+        [3],
+        (r) => r[3]! <= 0.0001,
+      );
+      // A pole's mirror is for the radius alone: the path runs straight on through the tip.
+      const path = refine(
+        points.map((p) => [p[0], p[1], p[2]]),
+        along,
+      );
+      points = path.map((p) => [p[0]!, p[1]!, p[2]!] as V3);
+      radii = fineRows.map((r) => r[3]!);
+    }
     const frames: { p: V3; u: V3; v: V3 }[] = [];
     for (let i = 0; i < points.length; i++) {
       const p = points[i]!;
@@ -380,7 +694,7 @@ export class RigBuilder {
     }
     this.normalAt = (p) => normals.get(key(p)) ?? null;
     for (let i = 0; i < points.length - 1; i++) {
-      const ch = typeof chs === 'function' ? chs(i) : chs;
+      const ch = typeof chs === 'function' ? chs(Math.floor(i / along)) : chs;
       for (let k = 0; k < n; k++) {
         const a = ring(i, k);
         const b = ring(i, k + 1);
@@ -439,6 +753,8 @@ export class RigBuilder {
     // V1.0: the surface attribute, so rigged pieces merge and batch with kit geometry (geometry.ts).
     // V2C: each channel's id (0, plain, unless set); V2A: `surface(id)` sets the default for later parts.
     g.setAttribute('surface', new Uint8BufferAttribute(Uint8Array.from(this.surfaces), 1));
+    // P6G: the near level's small details (where each grows from, and how).
+    if (this.grew) g.setAttribute('grow', new Float32BufferAttribute(this.grows, 4));
     g.computeBoundingBox();
     g.computeBoundingSphere();
     return g;

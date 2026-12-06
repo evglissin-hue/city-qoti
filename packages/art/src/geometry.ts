@@ -1,4 +1,6 @@
+import { CARD_TRIANGLES, cardOfSurface, cardSurface } from './leafCard';
 import { BufferGeometry, Color, Float32BufferAttribute, Uint8BufferAttribute } from 'three';
+import { SURFACE } from './surface';
 
 export type V3 = [number, number, number];
 
@@ -80,6 +82,12 @@ export function mixHex(a: number, b: number, t: number): number {
  * a `surface` attribute (V1.0: the surface id of each face, surface.ts; 0, plain, unless set) and
  * baked vertex ambient occlusion (darker at the base and on undersides, lighter on top).
  */
+/**
+ * P6F: pass as a blob's `rnd` (with no wobble it is never drawn from) to keep a small blob on the
+ * flowers' surface a plain blob: a garland's bead or a petal on the ground, not a bloom on a stem.
+ */
+export const PLAIN_BLOB = (): number => 0;
+
 export class ShapeBuilder {
   // V1B: vertex data in growable typed arrays (`n` vertices of `cap`), so drawing a face is a few
   // stores and `build()` hands the arrays over without copying them into new ones.
@@ -315,6 +323,11 @@ export class ShapeBuilder {
     return this;
   }
 
+  /** P5F: the glow the following faces get, so a helper can restore it when done. */
+  get glowNow(): number {
+    return this.glowValue;
+  }
+
   /** Sets the glow written for the following faces (1 for window panes and flames). */
   glow(value: number): this {
     this.glowValue = value;
@@ -461,6 +474,51 @@ export class ShapeBuilder {
       this.surfaces[v + i] = this.surfaceValue;
     }
     this.n = v + 3;
+    return this;
+  }
+
+  /**
+   * P5B: `count` vertices at one point, with a shading normal and a color: a leaf card's corners
+   * (`crown.ts`), which the crown material spreads in view space, so the triangles have no area of
+   * their own. Returns the first vertex's index.
+   */
+  points(p: V3, n: V3, hex: number, count: number): number {
+    const v = this.n;
+    if (this.silent) return v;
+    const l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1;
+    let rgb = linearCache.get(hex);
+    if (!rgb) {
+      tmpColor.setHex(hex);
+      rgb = [tmpColor.r, tmpColor.g, tmpColor.b];
+      linearCache.set(hex, rgb);
+    }
+    this.reserve(count);
+    for (let i = 0; i < count; i++) {
+      const o = (v + i) * 3;
+      this.positions[o] = p[0];
+      this.positions[o + 1] = p[1];
+      this.positions[o + 2] = p[2];
+      this.normals[o] = n[0] / l;
+      this.normals[o + 1] = n[1] / l;
+      this.normals[o + 2] = n[2] / l;
+      this.colors[o] = rgb[0];
+      this.colors[o + 1] = rgb[1];
+      this.colors[o + 2] = rgb[2];
+      this.glows[v + i] = this.glowValue;
+      this.surfaces[v + i] = this.surfaceValue;
+    }
+    this.n = v + count;
+    return v;
+  }
+
+  /**
+   * P5B: a leaf card for the kit material (leafCard.ts): six vertices at `p` whose surface bytes say
+   * which corner each is and the card's half width (`size`, to the nearest step).
+   */
+  kitCard(p: V3, n: V3, hex: number, size: number): this {
+    if (this.silent) return this;
+    const at = this.points(p, n, hex, 6);
+    for (let i = 0; i < 6; i++) this.surfaces[at + i] = cardSurface(CARD_TRIANGLES[i]!, size);
     return this;
   }
 
@@ -771,6 +829,17 @@ export class ShapeBuilder {
   ): this {
     if (this.isMinor(rx * 2, ry * 2, rz * 2) && !this.silent)
       return this.nearOnly(() => this.blob(cx, cy, cz, rx, ry, rz, hex, detail, rnd, wobble, topHex));
+    // P6F: a small plain blob on the flowers' surface is a bloom (in a pot, a bed, a window box): from
+    // close to an octahedron reads as a cut gem, so the near level draws petals round an eye instead,
+    // in the same eight triangles. The low level keeps the blob.
+    if (
+      detail === 0 &&
+      !rnd &&
+      !this.low &&
+      this.surfaceValue === SURFACE.flowers &&
+      Math.max(rx, rz) <= 0.036
+    )
+      return this.bloom(cx, cy, cz, Math.max(rx, rz), ry, hex);
     const v: V3[] = [
       [1, 0, 0],
       [-1, 0, 0],
@@ -838,6 +907,55 @@ export class ShapeBuilder {
         const c = topHex !== undefined && center[1] > 0.45 ? topHex : hex;
         this.tri(place(t[0]!), place(t[1]!), place(t[2]!), c, center);
       }
+    }
+    return this;
+  }
+
+  /**
+   * P6F: a small flower in the space of a blob of radius `r` and half height `ry` about (cx, cy, cz):
+   * five petals falling a little from a raised middle, every other one a shade paler, round a warm
+   * eye. It is turned and tipped by its own place (no draw from any random stream), so two blooms
+   * side by side never sit alike. Eight triangles, as the octahedron it stands in for.
+   */
+  bloom(cx: number, cy: number, cz: number, r: number, ry: number, hex: number): this {
+    const seed = Math.abs(Math.sin(cx * 127.1 + cz * 311.7 + cy * 74.7) * 43758.5453) % 1;
+    const turn = seed * Math.PI * 2;
+    const tip = turn * 3.7;
+    const top = cy + ry * 0.5;
+    const reach = r * 1.3;
+    const pale = mixHex(hex, 0xffffff, 0.24);
+    const heart: V3 = [cx, top, cz];
+    for (let i = 0; i < 5; i++) {
+      const a = turn + (i * Math.PI * 2) / 5;
+      const edge = (da: number): V3 => {
+        const b = a + da;
+        // The whole flower leans a touch one way, so it is a face turned to the light, not a lid.
+        const lean = Math.cos(b - tip) * r * 0.32;
+        return [cx + Math.cos(b) * reach, top - ry * 0.42 + lean, cz + Math.sin(b) * reach];
+      };
+      this.tri(heart, edge(-0.46), edge(0.46), i % 2 ? pale : hex, [
+        Math.cos(a) * 0.35,
+        1,
+        Math.sin(a) * 0.35,
+      ]);
+    }
+    // The eye: gold, or a brown one in a flower that is itself yellow.
+    const red = (hex >> 16) & 255;
+    const green = (hex >> 8) & 255;
+    const blue = hex & 255;
+    const eye = red > 190 && green > 150 && blue < 130 ? 0x8a5a2b : 0xf0c64a;
+    const apex: V3 = [cx, top + r * 0.3, cz];
+    for (let i = 0; i < 3; i++) {
+      const a0 = turn + 0.5 + (i * Math.PI * 2) / 3;
+      const a1 = turn + 0.5 + ((i + 1) * Math.PI * 2) / 3;
+      const mid = (a0 + a1) / 2;
+      this.tri(
+        apex,
+        [cx + Math.cos(a0) * r * 0.36, top - ry * 0.05, cz + Math.sin(a0) * r * 0.36],
+        [cx + Math.cos(a1) * r * 0.36, top - ry * 0.05, cz + Math.sin(a1) * r * 0.36],
+        eye,
+        [Math.cos(mid), 0.8, Math.sin(mid)],
+      );
     }
     return this;
   }
@@ -1019,7 +1137,7 @@ export class ShapeBuilder {
     const foot = Math.min(0.85, Math.max(0.16, maxY * 0.55));
     const occ = this.occluders;
     for (let v = 0; v < this.n; v++) {
-      if (this.glows[v]! > 0) continue;
+      if (this.glows[v]! > 0 && this.glows[v]! < 5.5) continue;
       const roof = ROOF_SURFACES.has(this.surfaces[v]!);
       const x = this.positions[v * 3]!;
       const y = this.positions[v * 3 + 1]!;
@@ -1052,7 +1170,7 @@ export class ShapeBuilder {
       for (let i = 1; i < n * 3; i += 3) maxY = Math.max(maxY, this.positions[i]!);
       const base = Math.min(0.28, maxY * 0.45);
       for (let v = 0; v < n; v++) {
-        if (this.glows[v]! > 0) continue;
+        if (this.glows[v]! > 0 && this.glows[v]! < 5.5) continue;
         const y = this.positions[v * 3 + 1]!;
         const ny = this.normals[v * 3 + 1]!;
         let k = 0.74 + 0.26 * Math.min(1, Math.max(0, y / base)); // contact darkening at the base
@@ -1070,6 +1188,18 @@ export class ShapeBuilder {
     g.setAttribute('surface', new Uint8BufferAttribute(this.surfaces.slice(0, n), 1));
     g.computeBoundingBox();
     g.computeBoundingSphere();
+    // P5B: leaf cards have no size of their own in the geometry (their corners sit at one point):
+    // the bounds grow by the widest card, so culling and the levels' outlines see the leaves.
+    let card = 0;
+    for (let v = 0; v < n; v++) card = Math.max(card, cardOfSurface(this.surfaces[v]!)?.size ?? 0);
+    if (card > 0) {
+      // (Not downward: a tree's foot stays on the ground.)
+      const b = g.boundingBox!;
+      b.min.x -= card;
+      b.min.z -= card;
+      b.max.addScalar(card);
+      g.boundingSphere!.radius += card;
+    }
     return g;
   }
 }

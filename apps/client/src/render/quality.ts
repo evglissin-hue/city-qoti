@@ -21,6 +21,8 @@ export interface QualityPreset {
   ambientMotion: boolean;
   /** C3D addition: residents within this many tiles get full figures (docs/spec/17, Quality presets). */
   residentDetail: number;
+  /** P6G: residents and animals within this many tiles get the near level (a finer make); 0 is off. */
+  figureNear: number;
   /** C3D-1: decor and small prop detail distance in tiles (17-presentation.md, Quality presets). */
   decorDistance: number;
   // V1 additions (V1.0).
@@ -57,6 +59,11 @@ export interface QualityPreset {
    * none (Low keeps the tufts).
    */
   meadowCarpet: number;
+  /**
+   * P6F: near detail (`render/nearDetail.ts`): finer grass, plants and small things on the ground
+   * close to the eye. 0 is none (Low), 1 Medium's disc, more reaches wider and stands denser.
+   */
+  nearDetail: number;
   // V3 additions (V3.0).
   /**
    * V3: the dressing layer's pieces (`layers/dressing.ts`): 'some' draws only signs and stock
@@ -81,6 +88,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     msaa: 4,
     ambientMotion: true,
     residentDetail: 100,
+    figureNear: 14,
     decorDistance: 140,
     renderScale: 1.5,
     stillCache: true,
@@ -92,6 +100,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     rooms: true,
     lampWater: true,
     meadowCarpet: 45,
+    nearDetail: 1.3,
     dressing: 'all',
     endpaperSize: 2048,
     refineSamples: 16,
@@ -102,6 +111,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     msaa: 0,
     ambientMotion: false,
     residentDetail: 30,
+    figureNear: 0,
     decorDistance: 40,
     renderScale: 0.75,
     stillCache: false,
@@ -113,6 +123,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     rooms: false,
     lampWater: false,
     meadowCarpet: 0,
+    nearDetail: 0,
     dressing: 'some',
     endpaperSize: 1024,
     refineSamples: 0,
@@ -125,6 +136,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     msaa: 4,
     ambientMotion: true,
     residentDetail: 60,
+    figureNear: 10,
     decorDistance: 80,
     renderScale: 1,
     stillCache: true,
@@ -136,6 +148,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     rooms: true,
     lampWater: true,
     meadowCarpet: 30,
+    nearDetail: 1,
     dressing: 'all',
     endpaperSize: 2048,
     refineSamples: 8,
@@ -147,6 +160,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     msaa: 4,
     ambientMotion: true,
     residentDetail: 140,
+    figureNear: 16,
     decorDistance: 200,
     renderScale: 2,
     stillCache: true,
@@ -158,6 +172,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     rooms: true,
     lampWater: true,
     meadowCarpet: 60,
+    nearDetail: 1.6,
     dressing: 'all',
     endpaperSize: 2048,
     refineSamples: 32,

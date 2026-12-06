@@ -18,6 +18,7 @@ import { drawDef } from './defs';
 import { flowerDrift } from './drifts';
 import { GROUND_AO_GLSL, groundAoFor } from './groundAo';
 import { buildWalk, RainMemory } from './groundPaths';
+import { fieldTone, hayAmount } from './patchwork';
 import { RIM_WOODS_GLSL } from './layers/horizon';
 import { DOOR_KIND, ROAD_GLSL } from './layers/roads';
 import { RIM_TILES, WATER_Y } from './surface';
@@ -80,6 +81,8 @@ const HILLSIDE: RGB = [
 const MOUNTAIN = rgb(palette.mountain);
 const BED = rgb(0x8f8a62);
 const FIELD = rgb(0x8a6a48);
+/** P6B: how far a field's shade moves the grass's brightness, each way. */
+const FIELD_SHADE = 0.1;
 
 /** Smooth value noise over the tile grid, for patches several tiles wide. */
 export function patch(x: number, z: number, scale: number, salt: number): number {
@@ -125,8 +128,29 @@ export function mownAmount(homeDist: number): number {
  */
 export function meadowAmount(terrain: number, x: number, z: number, mown: number): number {
   let meadow = terrain === Terrain.meadow ? 1 : 0;
-  if (terrain === Terrain.grass) meadow = smoothstep(0.52, 0.72, patch(x, z, 13, 71)) * 0.85;
+  // P6B: on plain grass the long grass stands in the hay meadows of the old field system.
+  if (terrain === Terrain.grass) meadow = hayAmount(x, z) * (0.7 + patch(x, z, 13, 71) * 0.2);
   return meadow * (1 - mown);
+}
+
+/**
+ * Whether a field tile's rows run along x: along the field's longer side, measured through this
+ * tile, so every tile of a rectangular field agrees. P5C: the fields layer turns its wheat by the
+ * same rule, so the stalks stand on the ridges the ground paints.
+ */
+export function fieldRowsAlongX(terrain: ArrayLike<number>, x: number, z: number): boolean {
+  const N = MAP_SIZE;
+  const run = (dx: number, dz: number) => {
+    let n = 0;
+    for (let k = 1; k <= 12; k++) {
+      const nx = x + dx * k;
+      const nz = z + dz * k;
+      if (nx < 0 || nz < 0 || nx >= N || nz >= N || terrain[nz * N + nx] !== Terrain.field) break;
+      n++;
+    }
+    return n;
+  };
+  return run(1, 0) + run(-1, 0) >= run(0, 1) + run(0, -1);
 }
 
 /** The two ground textures, kept in step with the Mirror. */
@@ -274,6 +298,10 @@ export class GroundTextures {
     switch (terrain) {
       case Terrain.meadow:
         c = mix(MEADOW, GRASS_WARM, warm * 0.5);
+        {
+          const k = 1 + fieldTone(x, z) * FIELD_SHADE;
+          c = [c[0] * k, c[1] * k, c[2] * k];
+        }
         flowers = 0.45 + bloom * 0.55;
         break;
       case Terrain.forestFloor:
@@ -300,6 +328,11 @@ export class GroundTextures {
         c = mix(GRASS, GRASS_WARM, Math.max(0, warm - 0.35) * 0.8);
         c = mix(c, GRASS_LUSH, Math.max(0, lush - 0.55) * 0.5);
         flowers = Math.max(0, bloom - 0.62) * 1.6;
+        // P6B: each old field a shade of its own (value only; the soil below owns the hue).
+        {
+          const k = 1 + fieldTone(x, z) * FIELD_SHADE;
+          c = [c[0] * k, c[1] * k, c[2] * k];
+        }
     }
     // V1C: lawns near homes are mown short and even; meadow patches (and meadow terrain) away
     // from them grow long, paler and flowery.
@@ -353,19 +386,7 @@ export class GroundTextures {
     this.detailBytes[o + 3] = Math.round(meadow * 255);
 
     if (terrain === Terrain.field) {
-      // Rows run along the field's longer side, measured through this tile, so every tile of a
-      // rectangular field agrees.
-      const run = (dx: number, dz: number) => {
-        let n = 0;
-        for (let k = 1; k <= 12; k++) {
-          const nx = x + dx * k;
-          const nz = z + dz * k;
-          if (nx < 0 || nz < 0 || nx >= N || nz >= N || L.terrain[nz * N + nx] !== Terrain.field) break;
-          n++;
-        }
-        return n;
-      };
-      if (run(1, 0) + run(-1, 0) >= run(0, 1) + run(0, -1)) flags |= GroundFlag.rowsAlongX;
+      if (fieldRowsAlongX(L.terrain, x, z)) flags |= GroundFlag.rowsAlongX;
     }
     this.dataBytes[o] = road || this.door(x, z, L.occupant[i]!);
     this.dataBytes[o + 1] = terrain;
@@ -439,6 +460,11 @@ vec3 qFieldColor(vec2 wp, vec3 ground, float flags, float crop) {
   vec3 green = qSrgb(vec3(0.42, 0.62, 0.24)) * (0.9 + 0.2 * qNoise(wp * 9.0));
   vec3 gold = qSrgb(vec3(0.88, 0.73, 0.36)) * (0.88 + 0.22 * qNoise(wp * 11.0 + 4.0));
   vec3 crops = mix(green, gold, smoothstep(0.68, 0.9, g));
+  // P5C: a tall crop closes over its furrows (the standing blades do, kits/fields.ts), with the
+  // rows left as a soft shade between the ridges, so a ripe field is one mass, not stripes on soil.
+  float closed = smoothstep(0.42, 0.75, g);
+  cover = mix(cover, 1.0, closed * 0.85);
+  crops *= mix(1.0, 0.8, closed * (1.0 - smoothstep(0.1, 0.7, ridge)));
   return mix(soil, crops, cover);
 }
 
@@ -824,12 +850,6 @@ vec3 qGlow() {
 #endif
 }
 
-float qCloudShade(vec2 wp) {
-  vec2 p = wp * 0.028 + vec2(uTime * 0.006, uTime * 0.0035);
-  float c = smoothstep(0.5, 0.72, qFbm(p));
-  return 1.0 - c * 0.2 * uClouds;
-}
-
 // P3C: a puddle's light: the sky over it (the hour's horizon, more at a glancing look) and a lamp's
 // pool, mirrored warm. Emissive, so the moon never lights it; dark at night but for the lamps.
 vec3 qPudSheen(vec3 n, vec3 glow) {
@@ -896,7 +916,6 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshSt
       uBare: env.bare,
       uTime: env.staticTime,
       uNight: env.night,
-      uClouds: env.clouds,
       uLights: env.lights,
       uLightCount: env.lightCount,
     });
@@ -929,7 +948,6 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshSt
           'uniform float uBare;',
           'uniform float uTime;',
           'uniform float uNight;',
-          'uniform float uClouds;',
           `uniform vec4 uLights[${MAX_GROUND_LIGHTS}];`,
           'uniform int uLightCount;',
           'varying float vQSurf;',
@@ -944,7 +962,7 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshSt
       )
       .replace(
         '#include <color_fragment>',
-        '#include <color_fragment>\n#ifdef USE_FOG\ngQSky = fogColor;\n#endif\ndiffuseColor.rgb = qRim(qGround(diffuseColor.rgb)) * qCloudShade(vQWorld.xz);',
+        '#include <color_fragment>\n#ifdef USE_FOG\ngQSky = fogColor;\n#endif\ndiffuseColor.rgb = qRim(qGround(diffuseColor.rgb));',
       )
       .replace(
         '#include <roughnessmap_fragment>',

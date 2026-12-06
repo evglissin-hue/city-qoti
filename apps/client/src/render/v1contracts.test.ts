@@ -78,13 +78,19 @@ describe('static and moving layers (V1.0)', () => {
       // C5E part 2: flood water rising and falling over the floodplain.
       'flood',
       'ghosts',
+      // P5G: petals in the air round a wedding couple (hidden and frameless at rest).
+      'moment-petals',
       'notes',
       'overlays',
+      // P5E: dogs trotting with their families.
+      'pets',
       'presence',
       // C5E part 2: a raid's telegraph signs (tracks, and crows that peck and wheel).
       'telegraph',
       'water',
       'weather',
+      // P6E: deer, rabbits, a fox, a heron and starlings near the view.
+      'wildlife',
     ]);
   });
 });

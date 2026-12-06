@@ -34,6 +34,12 @@ export interface ScatterKind {
   maxDistance?: number;
   /** Casts shadows (trees, bushes, rocks); grass and flowers do not. */
   shadows: boolean;
+  /**
+   * P5B: this kind's own material and shadow depth material, where it differs from the field's
+   * (bushes and hedgerows draw their leaf cards with the crown material among the meadow's props).
+   */
+  material?: Material;
+  depthMaterial?: Material;
 }
 
 /** Instances of one chunk: per kind, matrices (16 floats each) and tints (3 floats each). */
@@ -50,6 +56,14 @@ export interface ScatterChunk {
   /** Height range of the chunk's instances, for culling. */
   minY: number;
   maxY: number;
+}
+
+/** Whether two lists hold the same numbers (both absent counts as the same). */
+function sameNumbers(a: readonly number[] | undefined, b: readonly number[] | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 export function emptyScatterChunk(kinds: number): ScatterChunk {
@@ -126,8 +140,11 @@ export class ScatterField {
   private lod = 1;
   /** V1C: instances marked farOnly keep their low level at any distance (Low and Medium). */
   private forest = false;
-  /** Chunks drawn at the last fill: a rebuild elsewhere waits for the camera instead of a frame. */
-  private readonly shown = new Set<number>();
+  /**
+   * Chunks drawn at the last fill, with how near the camera they were (the nearest an instance can
+   * be): a rebuild elsewhere waits for the camera instead of a frame.
+   */
+  private readonly shown = new Map<number, number>();
   /** V1C: share of the swap distance either side of it within which an instance keeps its level. */
   static readonly HYSTERESIS = 0.1;
   /**
@@ -143,6 +160,8 @@ export class ScatterField {
     private readonly material: Material,
     readonly kinds: readonly ScatterKind[],
     private readonly env: WorldEnv,
+    /** P5B: the depth material the sun's shadow pass draws these meshes with (leaf cards). */
+    private readonly depthMaterial?: Material,
   ) {
     this.levels = kinds.map(() => ({ high: { mesh: null, count: 0 }, low: { mesh: null, count: 0 } }));
   }
@@ -174,24 +193,54 @@ export class ScatterField {
   setChunk(index: number, chunk: ScatterChunk | null): void {
     const old = this.chunks[index];
     this.chunks[index] = chunk;
-    // V2B: a chunk built empty before (no instances, so never `shown`) counts as new: trees planted
-    // into it (a showcase, a grove) refill at once instead of waiting for the camera to move.
-    const wasEmpty = !old || old.maxY < old.minY;
-    if (this.shown.has(index) || this.shown.size === 0 || (wasEmpty && chunk && this.nearView(index)))
-      this.dirty = true;
+    const at = this.shown.get(index);
+    // P6: nor does a rebuild that changes nothing drawn from where the camera stood (the meadow's
+    // tufts in a far chunk, past their reach, after a quality change moved the carpet): a view to
+    // the horizon has most of the map in view, and the chunks streaming in behind it would draw
+    // the still frame again every frame.
+    if (at !== undefined) {
+      if (!this.drawsSame(old ?? null, chunk, at)) this.dirty = true;
+      return;
+    }
+    // V2B: a chunk the last fill did not draw (built empty then, say) counts as new: trees planted
+    // into it (a showcase, a grove) refill at once instead of waiting for the camera to move. P6:
+    // when they are near enough to draw (a chunk of small things far off may be built first).
+    if (this.shown.size === 0 || (chunk && this.nearView(index))) this.dirty = true;
   }
 
-  /** A chunk the last fill did not draw, but whose sphere is in the current frustum. */
+  /**
+   * P6: whether two builds of a chunk draw the same from `dist` away (the nearest an instance can
+   * be): each kind within its reach there has the same instances, tints and far marks.
+   */
+  private drawsSame(a: ScatterChunk | null, b: ScatterChunk | null, dist: number): boolean {
+    if (!a || !b) return false;
+    for (let k = 0; k < this.kinds.length; k++) {
+      if (dist >= (this.kinds[k]!.maxDistance ?? Infinity) * this.lod) continue;
+      if (!sameNumbers(a.matrices[k], b.matrices[k]) || !sameNumbers(a.colors[k], b.colors[k])) return false;
+      if (this.forest && !sameNumbers(a.farOnly?.[k], b.farOnly?.[k])) return false;
+    }
+    return true;
+  }
+
+  /**
+   * A chunk the last fill did not draw, but whose sphere is in the current frustum, and near
+   * enough for one of its kinds to draw (P6: a far chunk of small things waits for the camera).
+   */
   private nearView(index: number): boolean {
     const c = this.chunks[index];
     if (!c || c.maxY < c.minY) return false;
+    const reach = Math.hypot(CHUNK_SIZE * 0.71, (c.maxY - c.minY) / 2);
     this.sphere.center.set(
       (index % CHUNKS_PER_SIDE) * CHUNK_SIZE + CHUNK_SIZE / 2,
       (c.minY + c.maxY) / 2,
       Math.floor(index / CHUNKS_PER_SIDE) * CHUNK_SIZE + CHUNK_SIZE / 2,
     );
-    this.sphere.radius = Math.hypot(CHUNK_SIZE * 0.71, (c.maxY - c.minY) / 2) + 4;
-    return this.frustum.intersectsSphere(this.sphere);
+    this.sphere.radius = reach + 4;
+    if (!this.frustum.intersectsSphere(this.sphere)) return false;
+    const dist = this.lastPos.distanceTo(this.sphere.center) - reach;
+    return this.kinds.some(
+      (kind, k) => (c.matrices[k]?.length ?? 0) > 0 && dist < (kind.maxDistance ?? Infinity) * this.lod,
+    );
   }
 
   /**
@@ -230,7 +279,13 @@ export class ScatterField {
     return true;
   }
 
-  private ensure(level: LevelMesh, geometry: BufferGeometry, need: number, shadows: boolean): InstancedMesh {
+  private ensure(
+    level: LevelMesh,
+    geometry: BufferGeometry,
+    need: number,
+    shadows: boolean,
+    kind?: ScatterKind,
+  ): InstancedMesh {
     let mesh = level.mesh;
     if (!mesh || mesh.instanceMatrix.count < need) {
       const capacity = Math.max(64, 1 << Math.ceil(Math.log2(Math.max(1, need))));
@@ -238,12 +293,14 @@ export class ScatterField {
         this.scene.remove(mesh);
         mesh.dispose();
       }
-      mesh = new InstancedMesh(geometry, this.material, capacity);
+      mesh = new InstancedMesh(geometry, kind?.material ?? this.material, capacity);
       mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
       mesh.frustumCulled = false;
       mesh.castShadow = shadows;
       mesh.receiveShadow = true;
       mesh.userData.qotiShadows = shadows;
+      const depth = kind?.depthMaterial ?? this.depthMaterial;
+      if (depth) mesh.customDepthMaterial = depth;
       mesh.matrixAutoUpdate = false;
       this.scene.add(mesh);
       level.mesh = mesh;
@@ -269,9 +326,10 @@ export class ScatterField {
       this.sphere.center.set(cx, cy, cz);
       this.sphere.radius = Math.hypot(CHUNK_SIZE * 0.71, halfY) + margin;
       if (!this.frustum.intersectsSphere(this.sphere)) continue;
-      this.shown.add(i);
+      const dist = cam.distanceTo(this.sphere.center) - this.sphere.radius + margin;
+      this.shown.set(i, dist);
       visible.push(c);
-      dists.push(cam.distanceTo(this.sphere.center) - this.sphere.radius + margin);
+      dists.push(dist);
     }
     for (let k = 0; k < this.kinds.length; k++) {
       const kind = this.kinds[k]!;
@@ -289,8 +347,8 @@ export class ScatterField {
         this.drawn.set(kind.id, { high: 0, low: 0 });
         continue;
       }
-      const high = this.ensure(lv.high, kind.high, need, kind.shadows);
-      const low = kind.low ? this.ensure(lv.low, kind.low, need, kind.shadows) : null;
+      const high = this.ensure(lv.high, kind.high, need, kind.shadows, kind);
+      const low = kind.low ? this.ensure(lv.low, kind.low, need, kind.shadows, kind) : null;
       const hm = high.instanceMatrix.array as Float32Array;
       const hc = high.instanceColor!.array as Float32Array;
       const lm = low ? (low.instanceMatrix.array as Float32Array) : null;

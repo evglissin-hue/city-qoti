@@ -7,3 +7,10 @@
  * has recordings, so that first piece fetches none. src/audio/music.test.ts checks this seed.
  */
 export const AUDIO_SEED = 'first-gesture';
+
+/**
+ * c5h-guide.spec.ts: a valley (founded online with the guide) whose start has woods within reach of
+ * its lanes, so a Forester's Lodge fits with its door on one. About one random valley in twenty has
+ * no such spot near the start, and the spec failed on those.
+ */
+export const GUIDE_SEED = 'first-letter';

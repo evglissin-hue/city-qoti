@@ -39,6 +39,8 @@ export function checkAchievements(state: WorldState, ctx: TickCtx): string[] {
 function unlock(state: WorldState, ctx: TickCtx, def: AchievementDef): void {
   const seats = creditFor(state, def.condition);
   state.achievements.push({ id: def.id, tick: state.tick, seats });
+  // P5H: a feat's rewards (decor for the shelf) open in hearth.unlocked, as a story's unlocks do.
+  for (const r of def.rewards ?? []) if (!state.hearth.unlocked.includes(r)) state.hearth.unlocked.push(r);
   chronicle(state, ctx, 'achievement', {
     text: [
       ['achievement', def.name],

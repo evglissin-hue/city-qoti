@@ -1,6 +1,7 @@
 import { createPatternArray, lastPatternMs, SEASON_LOOK, type Season } from '@qoti/art';
 import {
   Color,
+  Vector2,
   Vector3,
   Vector4,
   type DataArrayTexture,
@@ -86,6 +87,17 @@ export interface WorldEnv {
   overcast: { value: number };
   dry: { value: number };
   /**
+   * P5 (the master's contract, render/wind.ts): the one wind over the valley, the way it blows
+   * (xz, unit) and how gusty it is (0 still to 1 a gale's gusts). Plants bend with it in their shaders.
+   */
+  windDir: { value: Vector2 };
+  windGust: { value: number };
+  /**
+   * P5D: rain falling now (0 to 1; the particles'), apart from `wet`, how wet the ground is, which
+   * lingers for a while after a shower passes (render/air.ts).
+   */
+  rainfall: { value: number };
+  /**
    * C5E: the season (0 spring to 3 winter), day and hour the picture shows (the calendar's, or a
    * debug or photo mode pin), for layers that change with them (critters).
    */
@@ -109,6 +121,8 @@ export interface WorldEnv {
    * (`QualityPreset.meadowCarpet`; 0 none, and the nature layer keeps its tufts).
    */
   meadowCarpet: number;
+  /** P6F: the active preset's near detail (`QualityPreset.nearDetail`, `render/nearDetail.ts`; 0 none). */
+  nearDetail: number;
   // V3 additions (V3.0).
   /** V3: which dressing rules draw for the active preset (`QualityPreset.dressing`). */
   dressing: 'some' | 'all';
@@ -228,6 +242,9 @@ export function createWorldEnv(camera: PerspectiveCamera): WorldEnv {
     storm: { value: 0 },
     overcast: { value: 0 },
     dry: { value: 0 },
+    windDir: { value: new Vector2(0.79, 0.61) },
+    windGust: { value: 0.5 },
+    rainfall: { value: 0 },
     frozen: { value: 0 },
     critters: 'some',
     shown: { season: 0, day: 1, hour: 12 },
@@ -235,6 +252,7 @@ export function createWorldEnv(camera: PerspectiveCamera): WorldEnv {
     lightMapRevision: 0,
     lightWriter: new LightMapWriter(),
     meadowCarpet: 30,
+    nearDetail: 1,
     dressing: 'all',
     endpaper: createEndpaperMap(),
     skipScene: false,
