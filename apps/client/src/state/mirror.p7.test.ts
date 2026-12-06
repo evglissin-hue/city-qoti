@@ -39,7 +39,7 @@ describe('the Mirror keeps the P7 slices', () => {
       x: 4,
       z: 5,
       rot: 0 as const,
-      startedBy: 0,
+      startedBy: 0 as const,
       stage: 0,
       workDay: -1,
       calledBy: -1 as const,

@@ -1,6 +1,9 @@
 // P7.0: the snapshot carries the project, the finished projects and the show.
 import { describe, expect, it } from 'vitest';
 import { createWorld, defaultSettings } from '../../src/state/create';
+import { base64ToBytes } from '../../src/state/base64';
+import { deserialize } from '../../src/state/serialize';
+import v9 from '../golden/v9-ember-day84.json';
 import { buildView } from '../../src/view';
 import { projectsDoneView, projectView, showView } from '../../src/view/community';
 
@@ -14,9 +17,8 @@ describe('the P7 views', () => {
   });
 
   it('projectView reads the site, and is null when the site is gone', () => {
-    const s = createWorld('p7-views', { ...defaultSettings(), mode: 'sandbox' });
-    const site = s.buildings[0];
-    if (!site) throw new Error('a fresh valley has a building');
+    const s = deserialize(base64ToBytes(v9.save));
+    const site = s.buildings[0]!;
     s.projects.active = {
       def: 'x',
       siteId: site.id,
