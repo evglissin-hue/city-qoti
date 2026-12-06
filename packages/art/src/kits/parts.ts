@@ -1314,3 +1314,72 @@ export function awningPart(
   }
   s.surface(SURFACE.plain);
 }
+
+/**
+ * P6F: a flower's head in the space of a blob of radius `r` and half height `ry`: petals round an eye
+ * (`ShapeBuilder.bloom`), the one bloom every planter, bed, border and window box shares. A kit that
+ * sets a small plain blob on the flowers' surface gets the same head at its near level without
+ * calling this; call it where a bloom is wanted at every level.
+ */
+export function bloomHead(
+  s: ShapeBuilder,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  ry: number,
+  hex: number,
+): void {
+  const before = s.currentSurface;
+  s.surface(SURFACE.flowers);
+  s.bloom(x, y, z, r, ry, hex);
+  s.surface(before);
+}
+
+/**
+ * P6F: leaves breaking out of a mound of green (a planter's dome, a pot's): `count` folded leaves
+ * arching out and over its rim, so from close to the mound is foliage with flowers in it, not a
+ * smooth dome with gems on it. Near level only; placed by the mound's own position (no draw from any
+ * random stream). Two triangles a leaf. A piece the dressing layer fits by its near bounds passes
+ * `reach` 1, so its leaves stay inside the footprint it had.
+ */
+export function leafSpray(
+  s: ShapeBuilder,
+  cx: number,
+  cy: number,
+  cz: number,
+  r: number,
+  h: number,
+  hex: number,
+  count = 6,
+  /** How far a leaf's tip may reach from the middle, in radii: 1 keeps the spray inside the mound's own footprint. */
+  reach = 1.65,
+): void {
+  s.nearOnly(() => {
+    const before = s.currentSurface;
+    s.surface(SURFACE.leaf);
+    const turn = (Math.abs(Math.sin(cx * 91.3 + cz * 47.9 + cy * 13.1) * 43758.5453) % 1) * Math.PI * 2;
+    for (let i = 0; i < count; i++) {
+      const k = Math.abs(Math.sin((i + 1) * 12.9898 + turn) * 43758.5453) % 1;
+      const a = turn + ((i + k * 0.6) * Math.PI * 2) / count;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const len = r * (reach - 0.5) * (0.65 + k * 0.35);
+      const from = r * 0.5;
+      const lift = h * (0.45 + k * 0.35);
+      const stem: V3 = [cx + ca * from, cy + lift, cz + sa * from];
+      const tip: V3 = [cx + ca * (from + len), cy + lift - h * (0.35 + k * 0.5), cz + sa * (from + len)];
+      const mx = cx + ca * (from + len * 0.45);
+      const mz = cz + sa * (from + len * 0.45);
+      const my = cy + lift - h * 0.02;
+      const w = len * 0.3;
+      const left: V3 = [mx - sa * w, my - h * 0.14, mz + ca * w];
+      const right: V3 = [mx + sa * w, my - h * 0.14, mz - ca * w];
+      const tone = i % 2 ? mixHex(hex, 0xffffff, 0.1) : hex;
+      const up: V3 = [ca * 0.5, 1, sa * 0.5];
+      s.tri(stem, left, tip, mixHex(tone, 0x000000, 0.12), up);
+      s.tri(stem, tip, right, mixHex(tone, 0xffffff, 0.08), up);
+    }
+    s.surface(before);
+  });
+}

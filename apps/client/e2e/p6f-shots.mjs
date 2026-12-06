@@ -1,6 +1,6 @@
 // P6F: the near ground's cameras, the same ones before and after: a lawn by a cottage, a meadow, a
-// lane's verge, a woodland edge and a wall's foot, each at 12, 8 and 5 tiles with the view lowering
-// toward the horizon as it comes in.
+// lane's verge, a woodland edge, a wall's foot, a flower bed and the high street's door, each at 12,
+// 8 and 5 tiles with the play camera (P6C's curve lowers the view toward the horizon as it comes in).
 //   QOTI_CLIENT_PORT=5395 QOTI_CHROMIUM=/opt/pw-browsers/chromium node apps/client/e2e/p6f-shots.mjs <prefix> [query] [hours] [scenes] [dists] [quality]
 // e.g. ... p6f-before-summer "season=summer&day=3&weather=clear" 11,18.6 lawn,meadow 12,8,5 medium
 // saves docs/build/screenshots/<prefix>-<scene>-<dist>-<hour>.jpg (QOTI_OUT for another folder).
@@ -16,8 +16,6 @@ const [
 const port = process.env.QOTI_CLIENT_PORT ?? 5173;
 const out = process.env.QOTI_OUT ?? 'docs/build/screenshots';
 const wait = Number(process.env.QOTI_WAIT ?? 9000);
-/** The view's pitch (degrees) at a distance: the play camera's 30 at 12 tiles, down to P6C's 22 at 5. */
-const pitchAt = (d) => Math.max(22, Math.min(30, 22 + ((d - 5) * 8) / 7));
 const browser = await chromium.launch({
   executablePath: process.env.QOTI_CHROMIUM,
   args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'],
@@ -32,8 +30,6 @@ await page.goto(`http://localhost:${port}/?debug&fixture=grown&quality=${quality
 await page.waitForFunction(() => window.__qoti?.grownInfo?.(), null, { timeout: 240000 });
 await page.waitForTimeout(8000);
 await page.addStyleTag({ content: '.game-ui { display: none !important; }' });
-// Photo mode's free camera: the play camera stops at 12 tiles until P6C's closer one lands.
-await page.evaluate(() => window.__qoti.renderer().photo.setPhoto(true));
 // The spots, found in the valley itself so the cameras hold if the fixture moves.
 const spots = await page.evaluate(() => {
   const q = window.__qoti;
@@ -102,7 +98,23 @@ const spots = await page.evaluate(() => {
     return trees >= 9;
   });
   const g = q.grownInfo();
+  // The flower bed nearest the start, and the high street's door (pots, window boxes, signs).
+  let bed = null;
+  let bd = Infinity;
+  for (const d of m.decor.values()) {
+    if (d.def !== 'flower-bed') continue;
+    const dx = d.fx / 256 - cx;
+    const dz = d.fz / 256 - cz;
+    if (dx * dx + dz * dz < bd) {
+      bd = dx * dx + dz * dz;
+      bed = [d.fx / 256 - 0.5, d.fz / 256 - 0.5];
+    }
+  }
   return {
+    bed: bed ?? g.center,
+    // The master's street-level spot: a home's door with its pots and window boxes.
+    home: q.p5eSpots?.()?.home ?? g.center,
+    street: g.door ? [g.door.x, g.door.z] : g.center,
     lawn: lawnWall ? [lawnWall[0], lawnWall[1] + 2.2] : g.center,
     meadow: meadow ?? g.center,
     verge: verge ?? g.center,
@@ -116,17 +128,17 @@ for (const scene of scenes.split(',')) {
   for (const dist of dists.split(',').map(Number)) {
     for (const hour of hours.split(',')) {
       await page.evaluate(
-        ([x, z, d, p, h]) => {
+        ([x, z, d, h]) => {
           const q = window.__qoti;
           q.setHour(+h);
           const r = q.renderer();
           r.focus(x, z, d);
-          r.rig.goal.pitch = (p * Math.PI) / 180;
+          r.rig.goal.pitch = Math.PI / 4;
           r.rig.goal.yaw = 0;
           r.rig.snap();
           r.invalidate();
         },
-        [at[0], at[1], dist, pitchAt(dist), hour],
+        [at[0], at[1], dist, hour],
       );
       await page.waitForTimeout(wait);
       const st = await page.evaluate(() => ({

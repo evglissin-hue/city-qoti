@@ -1,5 +1,6 @@
 import { CARD_TRIANGLES, cardOfSurface, cardSurface } from './leafCard';
 import { BufferGeometry, Color, Float32BufferAttribute, Uint8BufferAttribute } from 'three';
+import { SURFACE } from './surface';
 
 export type V3 = [number, number, number];
 
@@ -81,6 +82,12 @@ export function mixHex(a: number, b: number, t: number): number {
  * a `surface` attribute (V1.0: the surface id of each face, surface.ts; 0, plain, unless set) and
  * baked vertex ambient occlusion (darker at the base and on undersides, lighter on top).
  */
+/**
+ * P6F: pass as a blob's `rnd` (with no wobble it is never drawn from) to keep a small blob on the
+ * flowers' surface a plain blob: a garland's bead or a petal on the ground, not a bloom on a stem.
+ */
+export const PLAIN_BLOB = (): number => 0;
+
 export class ShapeBuilder {
   // V1B: vertex data in growable typed arrays (`n` vertices of `cap`), so drawing a face is a few
   // stores and `build()` hands the arrays over without copying them into new ones.
@@ -822,6 +829,17 @@ export class ShapeBuilder {
   ): this {
     if (this.isMinor(rx * 2, ry * 2, rz * 2) && !this.silent)
       return this.nearOnly(() => this.blob(cx, cy, cz, rx, ry, rz, hex, detail, rnd, wobble, topHex));
+    // P6F: a small plain blob on the flowers' surface is a bloom (in a pot, a bed, a window box): from
+    // close to an octahedron reads as a cut gem, so the near level draws petals round an eye instead,
+    // in the same eight triangles. The low level keeps the blob.
+    if (
+      detail === 0 &&
+      !rnd &&
+      !this.low &&
+      this.surfaceValue === SURFACE.flowers &&
+      Math.max(rx, rz) <= 0.036
+    )
+      return this.bloom(cx, cy, cz, Math.max(rx, rz), ry, hex);
     const v: V3[] = [
       [1, 0, 0],
       [-1, 0, 0],
@@ -889,6 +907,55 @@ export class ShapeBuilder {
         const c = topHex !== undefined && center[1] > 0.45 ? topHex : hex;
         this.tri(place(t[0]!), place(t[1]!), place(t[2]!), c, center);
       }
+    }
+    return this;
+  }
+
+  /**
+   * P6F: a small flower in the space of a blob of radius `r` and half height `ry` about (cx, cy, cz):
+   * five petals falling a little from a raised middle, every other one a shade paler, round a warm
+   * eye. It is turned and tipped by its own place (no draw from any random stream), so two blooms
+   * side by side never sit alike. Eight triangles, as the octahedron it stands in for.
+   */
+  bloom(cx: number, cy: number, cz: number, r: number, ry: number, hex: number): this {
+    const seed = Math.abs(Math.sin(cx * 127.1 + cz * 311.7 + cy * 74.7) * 43758.5453) % 1;
+    const turn = seed * Math.PI * 2;
+    const tip = turn * 3.7;
+    const top = cy + ry * 0.5;
+    const reach = r * 1.3;
+    const pale = mixHex(hex, 0xffffff, 0.24);
+    const heart: V3 = [cx, top, cz];
+    for (let i = 0; i < 5; i++) {
+      const a = turn + (i * Math.PI * 2) / 5;
+      const edge = (da: number): V3 => {
+        const b = a + da;
+        // The whole flower leans a touch one way, so it is a face turned to the light, not a lid.
+        const lean = Math.cos(b - tip) * r * 0.32;
+        return [cx + Math.cos(b) * reach, top - ry * 0.42 + lean, cz + Math.sin(b) * reach];
+      };
+      this.tri(heart, edge(-0.46), edge(0.46), i % 2 ? pale : hex, [
+        Math.cos(a) * 0.35,
+        1,
+        Math.sin(a) * 0.35,
+      ]);
+    }
+    // The eye: gold, or a brown one in a flower that is itself yellow.
+    const red = (hex >> 16) & 255;
+    const green = (hex >> 8) & 255;
+    const blue = hex & 255;
+    const eye = red > 190 && green > 150 && blue < 130 ? 0x8a5a2b : 0xf0c64a;
+    const apex: V3 = [cx, top + r * 0.3, cz];
+    for (let i = 0; i < 3; i++) {
+      const a0 = turn + 0.5 + (i * Math.PI * 2) / 3;
+      const a1 = turn + 0.5 + ((i + 1) * Math.PI * 2) / 3;
+      const mid = (a0 + a1) / 2;
+      this.tri(
+        apex,
+        [cx + Math.cos(a0) * r * 0.36, top - ry * 0.05, cz + Math.sin(a0) * r * 0.36],
+        [cx + Math.cos(a1) * r * 0.36, top - ry * 0.05, cz + Math.sin(a1) * r * 0.36],
+        eye,
+        [Math.cos(mid), 0.8, Math.sin(mid)],
+      );
     }
     return this;
   }

@@ -3,7 +3,7 @@
 // shopfronts with display panes, washing lines, vegetable rows, flower borders, hens, a pump, a
 // water trough and post-and-rail fencing. Kit-local coordinates, like the rest of the part library.
 import { brushDabs, type DabBlob } from '../dabs';
-import { mixHex, vary, type ShapeBuilder, type V3 } from '../geometry';
+import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ, panel } from '../shapes';
 import type { GardenEdge } from './district';
@@ -31,11 +31,12 @@ export function ivyPart(
 
 function ivyNear(s: ShapeBuilder, f: Face, u0: number, u1: number, top: number, rnd: () => number): void {
   const n = Math.max(4, Math.round((u1 - u0) * 9 + top * 7));
-  // V2B: each leaf blob is a small flattened ellipsoid against the wall, its dabs shaded from a
-  // point behind the wall so the patch reads as one mass facing out. Same draws per leaf as ever:
-  // t, the u jitter, r, the color pick and `vary`'s two.
-  const out = outwardOf(f);
-  const blobs: DabBlob[] = [];
+  // P6F: ivy is leaves. Each of the old leaf blobs (the same draws from the stream as ever: t, the u
+  // jitter, r, the color pick and `vary`'s two) is now a spray of two or three leaves shingled on the
+  // wall: a pointed shield folded along its midrib, tip down and tipped a little out, so each half
+  // takes the light its own way and the patch reads as foliage from the street. (V2B laid brush dabs
+  // here: flat dark triangles from close to.)
+  const spots: { u: number; y: number; r: number; color: number }[] = [];
   let seed = 0;
   for (let i = 0; i < n; i++) {
     const t = rnd();
@@ -44,28 +45,50 @@ function ivyNear(s: ShapeBuilder, f: Face, u0: number, u1: number, top: number, 
     const y = 0.04 + Math.sqrt(t) * top;
     const spread = (1 - (y / top) * 0.6) * (u1 - u0);
     const u = u0 + (u1 - u0) * 0.5 + (rnd() - 0.5) * spread;
-    const p = facePoint(f, u, y, 0.03);
     const r = 0.045 + rnd() * 0.04;
     const color = vary(rnd() < 0.5 ? IVY : IVY_LIGHT, rnd, 0.8);
-    const flat = 1.5 * r;
-    const deep = 0.7 * r;
-    blobs.push({
-      center: p,
-      radii: [out[0] !== 0 ? deep : flat, flat, out[2] !== 0 ? deep : flat],
-      normalFrom: facePoint(f, u, y, -0.3),
-      color,
-    });
+    spots.push({ u, y, r, color });
   }
-  brushDabs(s, blobs, {
-    count: Math.round(n * 4.8),
-    size: 0.068,
-    tintSpread: 0.3,
-    skyLighten: 0.4,
-    gaps: 0,
-    thin: 1,
-    seed,
-    lift: -1,
-  });
+  // The leaves draw from a stream of their own, so the kit's stream is as it always was.
+  const own = seeded(seed + 7);
+  const out = outwardOf(f);
+  const before = s.currentSurface;
+  s.surface(SURFACE.leaf);
+  // Lower leaves first, so the ones above overlap them like shingles.
+  spots.sort((a, b) => a.y - b.y);
+  for (const spot of spots) {
+    // Two or three a spot: about the triangles the dabs took (the near budgets are tight).
+    const leaves = 2 + (own() < 0.4 ? 1 : 0);
+    for (let k = 0; k < leaves; k++) {
+      const a = own() * Math.PI * 2;
+      const d = Math.sqrt(own()) * spot.r * 1.5;
+      const u = spot.u + Math.cos(a) * d;
+      const y = Math.max(0.03, spot.y + Math.sin(a) * d);
+      const size = 0.06 + own() * 0.035;
+      // The way the tip points along the wall: down, swung up to forty degrees either side.
+      const swing = (own() - 0.5) * 1.4;
+      const du = Math.sin(swing);
+      const dy = -Math.cos(swing);
+      const lift = 0.014 + own() * 0.022;
+      const at = (along: number, across: number, off: number): V3 =>
+        facePoint(
+          f,
+          u + du * along * size - dy * across * size,
+          y + dy * along * size + du * across * size,
+          off,
+        );
+      const stem = at(-0.45, 0, lift + 0.012);
+      const tip = at(0.6, 0, lift + 0.03);
+      const left = at(-0.12, -0.46, lift);
+      const right = at(-0.12, 0.46, lift);
+      // Higher leaves catch more sky; each half of a leaf its own shade.
+      const lit = mixHex(spot.color, IVY_LIGHT, 0.25 + 0.35 * Math.min(1, y / Math.max(top, 0.1)));
+      const base = own() < 0.3 ? mixHex(lit, IVY, 0.5) : lit;
+      s.tri(stem, left, tip, mixHex(base, 0x000000, 0.1), out);
+      s.tri(stem, tip, right, mixHex(base, 0xffffff, 0.08), out);
+    }
+  }
+  s.surface(before);
 }
 
 /** A lean-to shed against a wall face: posts or boards, a sloping roof, logs or tools inside. */

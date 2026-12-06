@@ -3,7 +3,7 @@
 // and a flower arch; plus the circus tent and its wagons, and the festival's festoon lanterns, which
 // the renderer places itself. Decor is centered on the origin (linear pieces run along +x across
 // one tile). Every face carries its surface id; the far level keeps the outline and the colors.
-import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
+import { mixHex, seeded, ShapeBuilder, vary, type V3, PLAIN_BLOB } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
@@ -383,7 +383,7 @@ export const festivalTable: Kit = {
       s.cylinder(-0.08, -0.02, 0.015, 0.02, 0.205, 0.25, 0x9fb7c9, 6);
       s.surface(SURFACE.flowers);
       for (let i = 0; i < 3; i++)
-        s.blob(-0.08 + (i - 1) * 0.015, 0.27, -0.02, 0.018, 0.016, 0.018, FLOWERS[i]!, 0);
+        s.blob(-0.08 + (i - 1) * 0.015, 0.27, -0.02, 0.018, 0.016, 0.018, FLOWERS[i]!, 0, PLAIN_BLOB);
       s.surface(SURFACE.plain);
     });
     return s.build();
@@ -433,6 +433,7 @@ export const flowerArch: Kit = {
             0.025,
             clothOf(FLOWERS[Math.floor(rnd() * FLOWERS.length)]!, opts),
             0,
+            PLAIN_BLOB,
           );
         }
       },
@@ -714,7 +715,7 @@ export function garlandRun(s: ShapeBuilder, a: V3, b: V3, rnd: () => number): vo
     s.blob(x, y, z, 0.045, 0.035, 0.045, vary(palette.leaf, rnd, 0.6), 0);
     if (i % 2 === 0) {
       s.surface(SURFACE.flowers);
-      s.blob(x, y + 0.03, z, 0.022, 0.02, 0.022, FLOWERS[i % FLOWERS.length]!, 0);
+      s.blob(x, y + 0.03, z, 0.022, 0.02, 0.022, FLOWERS[i % FLOWERS.length]!, 0, PLAIN_BLOB);
       s.surface(SURFACE.leaf);
     }
   }
