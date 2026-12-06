@@ -71,7 +71,7 @@ const spots = await page.evaluate(() => {
     }
   q.paintLayer('road', bx0 - 2, bz, bx1 + 2, bz, roadKind);
   const bridge = [(bx0 + bx1 + 1) / 2, bz + 0.5];
-  const pond = nearest((i, x, z) => {
+  const pond = nearest((i) => {
     for (let dz = -3; dz <= 3; dz++)
       for (let dx = -4; dx <= 4; dx++) {
         const j = i + dz * N + dx;
