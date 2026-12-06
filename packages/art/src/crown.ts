@@ -293,6 +293,9 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
     for (const l of c.lobes) mean += (l.r[0] + l.r[2]) / 2;
     mean /= Math.max(1, c.lobes.length);
     const brnd = seededLocal(c.seed * 11 + 5);
+    // The cores' dark keeps the crown's own hue (a rose-brown under blossom, a green-black under
+    // leaves): shade between the sprays, not a dark object inside them.
+    const coreDark = mixHex(c.deep, 0x2a2622, 0.62);
     const crown: CardCrown = {
       clumps: c.lobes,
       colors: c.lobes.map(() => c.base),
@@ -320,8 +323,8 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
       // The cores are the shade inside the crown, whatever the leaves' color (a blossom crown's
       // cores showed between the cards as smooth lilac balloons up close): deep, toward the dark of
       // boughs and leaf shadow, smaller and lumpier than the forest's.
-      coreRamp: (_i, m) => mixHex(ramp(m * 0.5), 0x222a1e, 0.78),
-      coreAmp: 0.24,
+      coreRamp: (_i, m) => mixHex(ramp(m * 0.5), coreDark, 0.6),
+      coreAmp: 0.34,
     };
     // Cards from the top down, then the cores (see `TreeBuilder.leafCrown`: less overdraw).
     const at: V3[] = [];
@@ -329,7 +332,7 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
       s.kitCard(card.p, card.n, card.color, card.size);
       at.push(card.p);
     }
-    c.lobes.forEach((_, i) => clumpCoreInto(s, crown, i, 0.7, light ? -1 : 0));
+    c.lobes.forEach((_, i) => clumpCoreInto(s, crown, i, 0.6, light ? -1 : 0));
     return at;
   }
   const centers: V3[] = [];
