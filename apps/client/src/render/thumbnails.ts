@@ -1,7 +1,8 @@
 // Picker portraits: each building and decor piece drawn from its own art kit, a little diorama on a
-// round patch of meadow, in the same warm light as the valley. Drawn once per piece on a small
-// offscreen canvas of its own (so the valley's renderer never waits), a few per frame, then cached
-// as image URLs for the session. The offscreen context is released when the queue runs dry.
+// round patch of meadow, in the same warm light as the valley. Drawn once per piece on an offscreen
+// canvas of its own (so the valley's renderer never waits), a few per frame into the cells of one
+// sheet, which is read back once when it is full or the queue runs dry (thumbSheet.ts says why),
+// then cached as image URLs for the session. The offscreen context is released when the queue runs dry.
 import { createKitMaterial, palette } from '@qoti/art';
 import { signal, type Signal } from '@preact/signals';
 import {
@@ -23,9 +24,13 @@ import {
   type BufferGeometry,
 } from 'three';
 import { buildingGeometry, decorGeometry } from './kitGeometry';
+import { shaderChecks } from './shaderChecks';
+import { cellPixels, cellRect, type SheetShape } from './thumbSheet';
 
-/** Canvas size in pixels; cards show it at about half, so it stays crisp on Retina screens. */
+/** Portrait size in pixels; cards show it at about half, so it stays crisp on Retina screens. */
 const SIZE = 128;
+/** The offscreen canvas: sixteen portraits' cells, read back together. */
+const SHEET: SheetShape = { cols: 4, rows: 4, size: SIZE };
 /** Portraits drawn per animation frame. */
 const PER_FRAME = 3;
 /** The camera looks down at the valley's default angle, a little closer. */
@@ -44,6 +49,12 @@ let base: Mesh | null = null;
 let scheduled = false;
 let failed = false;
 let releaseTimer: ReturnType<typeof setTimeout> | null = null;
+/** After each portrait: logs a program that failed to link (three's own check is off, shaderChecks.ts). */
+let checkLinks: (() => void) | null = null;
+/** The sheet's cells drawn since the last read, in order, and whether each drew. */
+const sheet: { key: string; drew: boolean }[] = [];
+/** A small 2D canvas (in memory, no GPU) that turns a cell's pixels into a PNG. */
+let png: CanvasRenderingContext2D | null = null;
 
 /**
  * The portrait of a building or decor def as an image URL, or null until it is drawn (or when the
@@ -79,8 +90,10 @@ function setup(): boolean {
     queue.length = 0;
     return false;
   }
+  checkLinks = shaderChecks(renderer, location.search);
   renderer.setPixelRatio(1);
-  renderer.setSize(SIZE, SIZE, false);
+  renderer.setSize(SHEET.cols * SIZE, SHEET.rows * SIZE, false);
+  renderer.setScissorTest(true);
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.25;
@@ -114,8 +127,9 @@ function geometryOf(kind: ThumbnailKind, id: string): BufferGeometry {
   return kind === 'building' ? buildingGeometry(id) : decorGeometry(id);
 }
 
-function draw(kind: ThumbnailKind, id: string): string | null {
-  if (!renderer || !scene || !camera || !material || !base) return null;
+/** Draws one portrait into the sheet's cell `index`; false when there was nothing to draw with. */
+function draw(kind: ThumbnailKind, id: string, index: number): boolean {
+  if (!renderer || !scene || !camera || !material || !base) return false;
   const g = geometryOf(kind, id);
   g.computeBoundingBox();
   const box = g.boundingBox ?? new Box3(new Vector3(), new Vector3(1, 1, 1));
@@ -142,9 +156,56 @@ function draw(kind: ThumbnailKind, id: string): string | null {
   camera.near = Math.max(0.01, dist - sphere.radius * 2);
   camera.far = dist + sphere.radius * 2;
   camera.updateProjectionMatrix();
+  const cell = cellRect(SHEET, index);
+  renderer.setViewport(cell.x, cell.y, SIZE, SIZE);
+  renderer.setScissor(cell.x, cell.y, SIZE, SIZE);
   renderer.render(scene, camera);
+  checkLinks?.();
   scene.remove(piece, base);
-  return renderer.domElement.toDataURL('image/png');
+  return true;
+}
+
+/** Reads the sheet back in one go and hands each drawn cell's portrait to its card. */
+function readSheet(): void {
+  if (!sheet.length) return;
+  let pixels: Uint8Array | null = null;
+  if (renderer) {
+    const gl = renderer.getContext();
+    pixels = new Uint8Array(SHEET.cols * SHEET.rows * SIZE * SIZE * 4);
+    try {
+      gl.readPixels(0, 0, SHEET.cols * SIZE, SHEET.rows * SIZE, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    } catch {
+      pixels = null;
+    }
+  }
+  for (let i = 0; i < sheet.length; i++) {
+    const { key, drew } = sheet[i]!;
+    let url: string | null = null;
+    if (drew && pixels) {
+      try {
+        url = encode(cellPixels(SHEET, pixels, i));
+      } catch {
+        url = null;
+      }
+    }
+    const s = cache.get(key);
+    if (s) s.value = url;
+  }
+  sheet.length = 0;
+}
+
+/** A cell's pixels (rows from the top, straight alpha) as a PNG data URL. */
+function encode(pixels: Uint8ClampedArray<ArrayBuffer>): string {
+  if (!png) {
+    const canvas = document.createElement('canvas');
+    canvas.width = SIZE;
+    canvas.height = SIZE;
+    // Read often: the browser keeps it in memory, so the PNG needs no trip to the GPU.
+    png = canvas.getContext('2d', { willReadFrequently: true });
+    if (!png) throw new Error('no 2D canvas');
+  }
+  png.putImageData(new ImageData(pixels, SIZE, SIZE), 0, 0);
+  return png.canvas.toDataURL('image/png');
 }
 
 function drain(): void {
@@ -153,15 +214,16 @@ function drain(): void {
   if (!setup()) return;
   for (let i = 0; i < PER_FRAME && queue.length; i++) {
     const job = queue.shift()!;
-    let url: string | null;
+    let drew: boolean;
     try {
-      url = draw(job.kind, job.id);
+      drew = draw(job.kind, job.id, sheet.length);
     } catch {
-      url = null;
+      drew = false;
     }
-    const s = cache.get(job.key);
-    if (s) s.value = url;
+    sheet.push({ key: job.key, drew });
+    if (sheet.length === SHEET.cols * SHEET.rows) readSheet();
   }
+  if (!queue.length) readSheet();
   if (queue.length) schedule();
   else {
     if (releaseTimer) clearTimeout(releaseTimer);
@@ -179,6 +241,7 @@ function release(): void {
   renderer.dispose();
   renderer.forceContextLoss();
   renderer = null;
+  checkLinks = null;
   scene = null;
   camera = null;
   material = null;

@@ -1,7 +1,8 @@
 // Bench scenario for threats and raids (C5D): the threat fixture grown to 150 residents with an
 // eight-strong Watch, a Large raid of 12 raiders run from dusk, timing the raids and defenses
 // systems' share of each tick (budget 0.5 ms), and the daily threat pass (pressure, deterrence,
-// the schedule) with the Watch roster (budget 1 ms). The rest of the tick is the village scenario's.
+// the schedule) with the Watch roster (budget 1 ms, the median of forty days after forty of warm-up).
+// The rest of the tick is the village scenario's.
 import { createTickCtx, runTick, type Household, type Resident, type WorldState } from '@qoti/sim';
 import { threatFixture } from '../../../packages/sim/test/fixtures/threat';
 import { withoutSystems } from '../../../packages/sim/src/systems';
@@ -18,6 +19,14 @@ const RAIDERS = 12;
 const WATCH = 8;
 /** Ticks of the raid timed (three in-game hours from dusk, the busy part). */
 const TICKS = 600;
+/** Threat days timed, after days of warm-up (the pass runs once a day, so the JIT needs a few). */
+const DAYS = 40;
+const WARM_DAYS = 40;
+
+function median(values: number[]): number {
+  const s = [...values].sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)]!;
+}
 
 /** Grows a town to `n` residents with households of three copied from its own. */
 function grow(state: WorldState, n: number): void {
@@ -67,21 +76,26 @@ export function raidsBench(): { lines: string[]; failures: string[]; report: Rec
   s.strength = RAIDERS;
   s.band = 'large';
 
-  // The daily threat pass and the roster.
-  // The worst case: the network changed every day, so the raiders' reach is flooded afresh (one
-  // pass first, untimed, so the timing is not the JIT's).
+  // The daily threat pass and the roster, timed a day at a time; the median is held to the budget, as
+  // the other benches' are. The worst case every day: the network changed, so the raiders' reach is
+  // flooded afresh, and the pressure rose, so the threat view goes out (left to rise, it tops out
+  // within thirty days and the view stops going). Days of warm-up come first, untimed, so the timing
+  // is not the JIT's: one day was too few, the twenty after it ran at up to eight times the warm
+  // cost, and their average was the reading.
   const dctx = createTickCtx(state);
-  const days = 20;
-  threatDay(state, dctx);
-  rosterDay(state, dctx);
-  let t0 = performance.now();
-  for (let i = 0; i < days; i++) {
+  const pressure = state.threats.pressure;
+  const dayMs: number[] = [];
+  for (let i = 0; i < WARM_DAYS + DAYS; i++) {
     state.networkVersion += 1;
+    state.threats.pressure = pressure;
+    const t0 = performance.now();
     threatDay(state, dctx);
     rosterDay(state, dctx);
+    if (i >= WARM_DAYS) dayMs.push(performance.now() - t0);
     dctx.events.length = 0;
   }
-  const perDay = (performance.now() - t0) / days;
+  const perDay = median(dayMs);
+  const worstDay = Math.max(...dayMs);
   state.threats.scheduled = s;
   state.threats.pressure = 2000;
   state.watch.members = adults.map((r) => r.id).sort((a, b) => a - b);
@@ -96,7 +110,7 @@ export function raidsBench(): { lines: string[]; failures: string[]; report: Rec
     for (let i = 0; i < TICKS; i++) {
       runTick(state, ctx);
       state.tick -= 1;
-      t0 = performance.now();
+      const t0 = performance.now();
       raids.tick(state, ctx);
       defenses.tick(state, ctx);
       raidMs += performance.now() - t0;
@@ -110,12 +124,13 @@ export function raidsBench(): { lines: string[]; failures: string[]; report: Rec
   const perTick = raidMs / ticks;
   const failures: string[] = [];
   if (perTick > RAID_TICK_BUDGET_MS) failures.push(`raid tick ${perTick.toFixed(3)} ms`);
-  if (perDay > THREAT_DAY_BUDGET_MS) failures.push(`threat day ${perDay.toFixed(3)} ms`);
+  if (perDay > THREAT_DAY_BUDGET_MS) failures.push(`threat day ${perDay.toFixed(3)} ms median`);
   return {
     lines: [
       `raids           ${state.residents.length} residents, ${maxRaiders} raiders, ${WATCH} Watch: ` +
         `${perTick.toFixed(3)} ms a tick for raids and defenses (budget ${RAID_TICK_BUDGET_MS} ms), ` +
-        `${perDay.toFixed(3)} ms the daily threat pass and roster (budget ${THREAT_DAY_BUDGET_MS} ms)  ` +
+        `${perDay.toFixed(3)} ms the daily threat pass and roster median, ${worstDay.toFixed(3)} worst over ` +
+        `${DAYS} days after ${WARM_DAYS} warm (budget ${THREAT_DAY_BUDGET_MS} ms)  ` +
         (failures.length ? 'OVER BUDGET' : 'ok'),
     ],
     failures,
@@ -124,6 +139,7 @@ export function raidsBench(): { lines: string[]; failures: string[]; report: Rec
       raiders: maxRaiders,
       msPerRaidTick: perTick,
       msPerThreatDay: perDay,
+      worstMsPerThreatDay: worstDay,
     },
   };
 }

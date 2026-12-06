@@ -19,7 +19,9 @@ interface Hooks {
 
 interface Pose {
   distance: number;
+  x: number;
   y: number;
+  z: number;
   clear: number;
   below: number;
 }
@@ -58,7 +60,9 @@ test('the wheel comes down to street level and back out, never inside a roof', a
       const below = (Math.asin(c.matrixWorld.elements[9]!) * 180) / Math.PI;
       return {
         distance: r.rig.look.distance,
+        x: c.position.x,
         y: c.position.y,
+        z: c.position.z,
         clear: Math.max(ground, roof ?? ground),
         below,
       };
@@ -97,13 +101,31 @@ test('the wheel comes down to street level and back out, never inside a roof', a
   });
   expect(st.draws).toBeLessThan(300);
   expect(st.tris).toBeLessThan(3_000_000);
-  // Low draws no still frame (it is Medium's); here the camera itself must come to rest.
+  // Low draws no still frame (it is Medium's); here the camera itself must come to rest. The turns
+  // above come faster than a software renderer draws (a frame there takes about a second, and the
+  // camera eases a tenth of a second a frame at most), so the camera may still be gliding round:
+  // it is looked at every half second until it has held still for four seconds (three frames or
+  // more there), and kept clear of every roof all the while. Two looks half a second apart passed
+  // whenever no frame fell between them, gliding or not.
   expect(st.mode).not.toBe('');
-  const a = await pose();
-  await page.waitForTimeout(500);
-  const b2 = await pose();
-  expect(b2.y).toBe(a.y);
-  expect(b2.distance).toBe(a.distance);
+  let rest = await pose();
+  let restSince = Date.now();
+  let lowest = rest.y - rest.clear;
+  await expect
+    .poll(
+      async () => {
+        const p = await pose();
+        lowest = Math.min(lowest, p.y - p.clear);
+        if (p.x !== rest.x || p.z !== rest.z || p.y !== rest.y || p.distance !== rest.distance) {
+          rest = p;
+          restSince = Date.now();
+        }
+        return Date.now() - restSince;
+      },
+      { timeout: 120_000, intervals: [500] },
+    )
+    .toBeGreaterThan(4000);
+  expect(lowest).toBeGreaterThan(0.05);
   // And back out to the familiar view.
   for (let i = 0; i < 30; i++) {
     await page.mouse.wheel(0, 240);

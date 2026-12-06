@@ -101,6 +101,7 @@ import {
   type RefineJitter,
 } from './refine';
 import { DynamicResolution } from './resolution';
+import { shaderChecks } from './shaderChecks';
 import {
   discDirection,
   halfFor,
@@ -310,6 +311,8 @@ export class Renderer implements RenderApi {
   })();
   private readonly unsubscribe: () => void;
   private readonly resizeObserver: ResizeObserver;
+  /** After each drawn frame: logs any shader program that failed to link (shaderChecks.ts). */
+  private readonly checkLinks: () => void;
 
   constructor(
     private readonly container: HTMLElement,
@@ -334,6 +337,9 @@ export class Renderer implements RenderApi {
       stencil: false,
       powerPreference: 'high-performance',
     });
+    // Three's own shader check waits on the GPU process three more times per program; on a shared
+    // software GPU each wait is a frame of the other page (shaderChecks.ts). Only with ?debug&shaders.
+    this.checkLinks = shaderChecks(this.three, location.search);
     this.gpuTimer = new GpuTimer(this.three.getContext() as WebGL2RenderingContext);
     this.three.domElement.className = 'game-canvas';
     this.three.domElement.tabIndex = 0;
@@ -1128,6 +1134,7 @@ export class Renderer implements RenderApi {
       });
     }
     this.gpuTimer.end();
+    this.checkLinks();
     this.needsRender = false;
     this.stats.frameMs = performance.now() - start;
     this.stats.drawCalls = this.three.info.render.calls;

@@ -2,6 +2,7 @@ import { CloseCode, type C2S, type S2C } from '@qoti/protocol';
 import { SIM_VERSION, type SeatId } from '@qoti/sim';
 import { backoffMs } from './backoff';
 import { BaseConnection } from './base';
+import { SilenceClock, TICK_MS } from './silence';
 
 export interface OnlineOptions {
   valleyId: string;
@@ -19,9 +20,6 @@ const FINAL_CLOSES = new Set<number>([
   CloseCode.oldValley,
 ]);
 
-/** The room sends a turn every 100 ms; this long without a frame means the socket is gone (sleep, lost wifi). */
-export const SILENCE_MS = 5000;
-
 /**
  * RoomConnection over a WebSocket to the relay (the dev server locally, a Durable Object online).
  * It heals itself: a dropped or silent socket is replaced with exponential backoff, and each new
@@ -31,7 +29,8 @@ export class OnlineRoom extends BaseConnection {
   private ws: WebSocket | null = null;
   private closed = false;
   private attempt = 0;
-  private lastFrameAt = 0;
+  /** When the socket last spoke, and whether it has been quiet too long (`silence.ts`). */
+  private readonly silence = new SilenceClock(Date.now());
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly watchdog: ReturnType<typeof setInterval>;
   /** Retry right away when the network or the tab comes back. */
@@ -43,7 +42,7 @@ export class OnlineRoom extends BaseConnection {
   };
   private readonly onVisibility = () => {
     if (document.visibilityState !== 'visible') return;
-    this.checkSilence();
+    this.checkSilence(false);
     this.wake();
   };
 
@@ -51,7 +50,7 @@ export class OnlineRoom extends BaseConnection {
     super(opts.seat);
     addEventListener('online', this.wake);
     document.addEventListener('visibilitychange', this.onVisibility);
-    this.watchdog = setInterval(() => this.checkSilence(), 1000);
+    this.watchdog = setInterval(() => this.checkSilence(true), TICK_MS);
     this.connect();
   }
 
@@ -63,10 +62,10 @@ export class OnlineRoom extends BaseConnection {
       `${proto}//${location.host}/api/valleys/${encodeURIComponent(this.opts.valleyId)}/ws`,
     );
     this.ws = ws;
-    this.lastFrameAt = Date.now();
+    this.silence.frame(Date.now());
     ws.addEventListener('open', () => {
       if (this.ws !== ws) return;
-      this.lastFrameAt = Date.now();
+      this.silence.frame(Date.now());
       // The token travels in the first message, never in the URL.
       this.send({
         k: 'hello',
@@ -78,7 +77,7 @@ export class OnlineRoom extends BaseConnection {
     });
     ws.addEventListener('message', (e: MessageEvent<string>) => {
       if (this.ws !== ws) return;
-      this.lastFrameAt = Date.now();
+      this.silence.frame(Date.now());
       let msg: S2C;
       try {
         msg = JSON.parse(e.data) as S2C;
@@ -105,10 +104,16 @@ export class OnlineRoom extends BaseConnection {
     }, backoffMs(this.attempt++));
   }
 
-  /** A socket that went quiet is replaced; the browser may take minutes to notice on its own. */
-  private checkSilence(): void {
+  /**
+   * A socket that went quiet is replaced; the browser may take minutes to notice on its own. On the
+   * watchdog's tick the clock judges the silence it could have heard, a freeze of the page counting
+   * for two seconds at most (`silence.ts`); when the tab comes back into view, at once.
+   */
+  private checkSilence(tick: boolean): void {
+    const now = Date.now();
+    const silent = tick ? this.silence.tick(now) : this.silence.silent(now);
     const ws = this.ws;
-    if (!ws || this.closed || Date.now() - this.lastFrameAt <= SILENCE_MS) return;
+    if (!ws || this.closed || !silent) return;
     this.ws = null;
     try {
       ws.close(CloseCode.normal, 'Silent');
