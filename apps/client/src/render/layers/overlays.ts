@@ -46,7 +46,8 @@ import type { Mirror } from '../../state/mirror';
 import { inkStrength, routeEdges, townInk, townLens } from '../overlayTown';
 import { threadPath, tileOutline, townGlints, townRoutes, townSheet } from '../overlayTownDraw';
 import { drapeGrid, drapeOutline, drapeRing, drapeTiles, groundY, mergeDrapes, type Rgba } from '../drape';
-import { iconAtlas, IconSprites, STATUS_ICONS } from '../icons';
+import { COUNT_ICONS, countIcon, iconAtlas, IconSprites, STATUS_ICONS } from '../icons';
+import { calmMarks, type CalmMark } from '../calm';
 import { buildingGeometry, standLevel } from '../kitGeometry';
 import {
   signIcon,
@@ -90,6 +91,13 @@ export interface OverlaysLayer extends RenderLayer {
    * the viewport's aspect ratio, or null. A sign counts as its building for picking.
    */
   pickSign(ndcX: number, ndcY: number, aspect: number): number | null;
+  /**
+   * P6A: where the pointer rests over the valley (tiles), or null when it left, and the building whose
+   * sign it rests on, if any: the signs near it (and a group under it) open up.
+   */
+  setHover(spot: { x: number; z: number } | null, signId: number | null): void;
+  /** P6A: the signs on show and the counts on their groups' marks (for the shots and tests). */
+  signsShown(): { signs: number; groups: number };
   highlight(area: HighlightArea): void;
   /** The overlay showing now. */
   readonly kind: string | null;
@@ -129,6 +137,14 @@ export function shownStatusBits(kind: string | null, bits: number): number {
 /** P4C: a sign's size in tiles (about two thirds of the Status overlay's badge) and its slow bob. */
 const SIGN_SIZE = 0.42;
 const SIGN_BOB = { amp: 0.14, speed: 1.15 };
+/** P6A: the fewest groups of signs on show at the opening camera (more as it comes in). */
+const SIGN_LEAST = 4;
+/** P6A: the count tab's cell against the sign's, so its number reads at the opening camera. */
+const COUNT_SCALE = 1.5;
+/** P6A: the first four of `STATUS_PRIORITY` (no road, disrepair, no hands, an input missing) block. */
+const BLOCKING_ICONS = new Set(STATUS_PRIORITY.slice(0, 4));
+/** P6A: seconds the pointer rests over an area before its signs open (a pass across does not). */
+const HOVER_DWELL = 0.3;
 const pickMid = new Vector3();
 const pickEdge = new Vector3();
 
@@ -269,9 +285,19 @@ export function overlaysLayer(): OverlaysLayer {
   const hlMaterial = sheet.clone();
   let status: IconSprites | null = null;
   let signs: IconSprites | null = null;
+  /** P6A: the counts on a group's mark, drawn over its sign's shoulder. */
+  let counts: IconSprites | null = null;
+  /** P6A: where the pointer rests, since when (layer time), and the sign it rests on. */
+  let hover: { x: number; z: number; at: number; sign: number | null } | null = null;
+  let shownCounts = 0;
+  /** P6A: the signs the rule showed last frame (they hold their place a little longer). */
+  let lastShown: ReadonlySet<number> = new Set();
   /** P4C: each building's live troubles and when each began; what fades in or out over which roof. */
   const since: SinceMap = new Map();
-  const fades = new Map<number, { icon: number; alpha: number; x: number; y: number; z: number }>();
+  const fades = new Map<
+    number,
+    { icon: number; alpha: number; x: number; y: number; z: number; count: number }
+  >();
   const quiet = { photo: false, teaBreak: false };
   /** The signs drawn this frame (for picking). */
   let drawnSigns: { id: number; x: number; y: number; z: number }[] = [];
@@ -604,6 +630,13 @@ export function overlaysLayer(): OverlaysLayer {
     status.end();
   }
 
+  /** P6A: whether a world point is inside the camera's frame (with a small margin). */
+  function inFrame(x: number, y: number, z: number): boolean {
+    if (!ctx) return true;
+    pickMid.set(x, y, z).project(ctx.camera);
+    return pickMid.z < 1 && Math.abs(pickMid.x) <= 1.05 && Math.abs(pickMid.y) <= 1.05;
+  }
+
   /** P4C: the buildings' troubles changed: start or forget their clocks, and where each sign hangs. */
   function trackSigns(): void {
     if (!ctx) return;
@@ -614,7 +647,7 @@ export function overlaysLayer(): OverlaysLayer {
       const c = b && centerOf(id);
       if (!b || !c) continue;
       const top = buildingGeometry(b.def).boundingBox?.max.y ?? 1;
-      fades.set(id, { icon: -1, alpha: 0, x: c[0], y: c[1] + top + 0.25, z: c[2] });
+      fades.set(id, { icon: -1, alpha: 0, x: c[0], y: c[1] + top + 0.25, z: c[2], count: 1 });
     }
   }
 
@@ -631,6 +664,9 @@ export function overlaysLayer(): OverlaysLayer {
       drawnSigns = [];
       signs.begin(time);
       signs.end();
+      counts?.begin(time);
+      counts?.end();
+      shownCounts = 0;
       return true;
     }
     const env = ctx.env;
@@ -639,15 +675,48 @@ export function overlaysLayer(): OverlaysLayer {
     const hush = quiet.photo || quiet.teaBreak;
     const tick = ctx.mirror.tick.value;
     let moving = false;
-    drawnSigns = [];
-    signs.begin(time);
-    signs.setDim(0.95 - 0.2 * (env?.night.value ?? 0));
+    // P6A: the troubles that have held, ranked and grouped; only the few the view's budget allows show.
+    const marks: CalmMark[] = [];
+    const wants = new Map<number, number>();
     for (const [id, f] of fades) {
       const held = since.get(id);
       const want = signIcon(held, tick);
+      wants.set(id, want);
+      if (want < 0) continue;
+      const bit = STATUS_ORDER[want]!;
+      marks.push({ id, x: f.x, z: f.z, tier: BLOCKING_ICONS.has(want) ? 0 : 1, since: held?.get(bit) ?? 0 });
+    }
+    const rests = hover && time - hover.at >= HOVER_DWELL ? hover : null;
+    const shown = calmMarks(
+      marks,
+      {
+        distance,
+        cx: env?.focus.x ?? 0,
+        cz: env?.focus.z ?? 0,
+        hover: rests,
+        hoverId: rests?.sign ?? null,
+        inSight: (m) => inFrame(m.x, fades.get(m.id)?.y ?? 0, m.z),
+        showing: lastShown,
+      },
+      SIGN_LEAST,
+    );
+    lastShown = new Set(shown.keys());
+    drawnSigns = [];
+    shownCounts = 0;
+    const dim = 0.95 - 0.2 * (env?.night.value ?? 0);
+    signs.begin(time);
+    signs.setDim(dim);
+    counts?.begin(time);
+    counts?.setDim(dim);
+    for (const [id, f] of fades) {
+      const held = since.get(id);
+      const want = wants.get(id) ?? -1;
       if (want >= 0) f.icon = want;
+      const n = shown.get(id) ?? 0;
+      // The count holds while its mark fades out, so the number never changes under a vanishing sign.
+      if (n > 0) f.count = n;
       const before = f.alpha;
-      f.alpha = stepFade(f.alpha, want >= 0 && !hush, dt);
+      f.alpha = stepFade(f.alpha, want >= 0 && n > 0 && !hush, dt);
       if (f.alpha !== before) moving = true;
       if (!held && f.alpha === 0) {
         fades.delete(id);
@@ -656,11 +725,18 @@ export function overlaysLayer(): OverlaysLayer {
       const a = f.alpha * far;
       if (f.icon < 0 || a <= 0.01) continue;
       signs.push(f.x, f.y, f.z, f.icon, id * 1.7, a);
+      if (f.count > 1) {
+        counts?.push(f.x, f.y, f.z, countIcon(f.count), id * 1.7, a);
+        if (a > 0.3) shownCounts++;
+      }
       if (a > 0.3) drawnSigns.push({ id, x: f.x, y: f.y, z: f.z });
     }
     signs.end();
-    // The bob keeps the frame drawing while a sign shows (when ambient motion is on); a fade does too.
-    return moving || (drawnSigns.length > 0 && (env?.motion ?? true));
+    counts?.end();
+    // The bob keeps the frame drawing while a sign shows (when ambient motion is on); a fade does too,
+    // and so does a pointer that has come to rest but not yet rested long enough (P6A).
+    const dwelling = hover !== null && time - hover.at < HOVER_DWELL + 0.05;
+    return moving || dwelling || (drawnSigns.length > 0 && (env?.motion ?? true));
   }
 
   // --- C4E: zones and lots, traffic, land value, needs by tier -----------------------------------
@@ -1215,6 +1291,20 @@ export function overlaysLayer(): OverlaysLayer {
         bobAmp: SIGN_BOB.amp,
         bobSpeed: SIGN_BOB.speed,
       });
+      counts = new IconSprites(
+        c.scene,
+        iconAtlas(COUNT_ICONS),
+        COUNT_ICONS.length,
+        SIGN_SIZE * COUNT_SCALE,
+        16,
+        {
+          soft: true,
+          bobAmp: SIGN_BOB.amp,
+          bobSpeed: SIGN_BOB.speed,
+        },
+      );
+      counts.mesh.renderOrder = 9;
+      counts.mesh.userData.p6aCounts = true;
       trackSigns();
     },
     update(change) {
@@ -1345,6 +1435,20 @@ export function overlaysLayer(): OverlaysLayer {
       }
       return best;
     },
+    setHover(spot, signId) {
+      if (!spot) {
+        if (hover) ctx?.invalidate();
+        hover = null;
+        return;
+      }
+      // A small drift keeps the rest's clock; a move to another area starts it again.
+      const still = hover && (hover.x - spot.x) ** 2 + (hover.z - spot.z) ** 2 < 1.5 * 1.5;
+      hover = { x: spot.x, z: spot.z, at: still ? hover!.at : time, sign: signId };
+      if (fades.size > 0) ctx?.invalidate();
+    },
+    signsShown() {
+      return { signs: drawnSigns.length, groups: shownCounts };
+    },
     highlight(area) {
       highlightArea = area;
       drawHighlight();
@@ -1355,6 +1459,7 @@ export function overlaysLayer(): OverlaysLayer {
       drawHighlight();
       status?.dispose();
       signs?.dispose();
+      counts?.dispose();
       sheet.dispose();
       hlMaterial.dispose();
       flowMaterial.dispose();
