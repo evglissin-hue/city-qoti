@@ -120,6 +120,69 @@ describe('ScatterField.setChunk (V2B)', () => {
   });
 });
 
+describe('ScatterField.setChunk (P6, the still frame holds while far chunks stream)', () => {
+  /** A field of small things (seen within 10) and big ones (seen from anywhere), and a far camera. */
+  function farField() {
+    const scene = new Scene();
+    const env = createWorldEnv(new PerspectiveCamera());
+    const field = new ScatterField(
+      scene,
+      new MeshBasicMaterial(),
+      [
+        { id: 'small', high: new BoxGeometry(1, 1, 1), maxDistance: 10, shadows: false },
+        { id: 'big', high: new BoxGeometry(1, 1, 1), shadows: false },
+      ],
+      env,
+    );
+    const camera = new PerspectiveCamera(60, 1, 0.1, 500);
+    camera.position.set(8, 30, 60);
+    camera.lookAt(8, 0, 8);
+    const chunk = (small: [number, number][], big: [number, number][]) => {
+      const c = emptyScatterChunk(2);
+      for (const [x, z] of small) addInstance(c, 0, x, 0, z, 0, 1, 0, 0, 1, 1, 1, 1);
+      for (const [x, z] of big) addInstance(c, 1, x, 0, z, 0, 1, 0, 0, 1, 1, 1, 1);
+      return c;
+    };
+    return { field, camera, chunk };
+  }
+
+  it('refills for a rebuild that changes what is drawn, not for one that only moves things out of reach', () => {
+    const { field, camera, chunk } = farField();
+    field.setChunk(0, chunk([[6, 6]], [[8, 8]]));
+    expect(field.update(camera)).toBe(true);
+    expect(field.drawn.get('small')!.high).toBe(0);
+    expect(field.update(camera)).toBe(false);
+    // The small things moved (a quality change moved the carpet): too far off to see, no refill.
+    field.setChunk(0, chunk([[7, 7]], [[8, 8]]));
+    expect(field.update(camera)).toBe(false);
+    // A big one moved: that shows from here.
+    field.setChunk(0, chunk([[7, 7]], [[9, 8]]));
+    expect(field.update(camera)).toBe(true);
+    expect(field.update(camera)).toBe(false);
+    // Nearer, the small things are within reach, and a rebuild that moves them refills at once.
+    camera.position.set(8, 3, 14);
+    camera.lookAt(8, 0, 8);
+    expect(field.update(camera)).toBe(true);
+    expect(field.drawn.get('small')!.high).toBe(1);
+    field.setChunk(0, chunk([[6, 7]], [[9, 8]]));
+    expect(field.update(camera)).toBe(true);
+  });
+
+  it('waits for the camera on a first build of small things far off, but not on a big one', () => {
+    const { field, camera, chunk } = farField();
+    // A neighbor with a big thing, so the field has drawn something; chunk 0 starts empty.
+    field.setChunk(1, chunk([], [[24, 8]]));
+    field.setChunk(0, emptyScatterChunk(2));
+    expect(field.update(camera)).toBe(true);
+    expect(field.update(camera)).toBe(false);
+    field.setChunk(0, chunk([[8, 8]], []));
+    expect(field.update(camera)).toBe(false);
+    field.setChunk(0, chunk([[8, 8]], [[8, 8]]));
+    expect(field.update(camera)).toBe(true);
+    expect(field.drawn.get('big')!.high).toBe(2);
+  });
+});
+
 describe('cherryLook (R3X)', () => {
   it('blossoms on spring days 1 to 4, as the woods do', () => {
     for (const d of [1, 2, 3, 4]) expect(cherryLook(0, d)).toBe('blossom');
