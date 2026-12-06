@@ -301,12 +301,13 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
       // A touch lifted in the shade: the kit material's light is flatter than the forest's.
       ramp: (_i, m) => ramp(m * 0.85 + 0.1),
     };
-    c.lobes.forEach((_, i) => clumpCoreInto(s, crown, i, 0.78, light ? -1 : 0));
+    // Cards from the top down, then the cores (see `TreeBuilder.leafCrown`: less overdraw).
     const at: V3[] = [];
-    for (const card of leafCards(crown)) {
+    for (const card of leafCards(crown).sort((a, b) => b.p[1] - a.p[1])) {
       s.kitCard(card.p, card.n, card.color, card.size);
       at.push(card.p);
     }
+    c.lobes.forEach((_, i) => clumpCoreInto(s, crown, i, 0.78, light ? -1 : 0));
     return at;
   }
   const centers: V3[] = [];
