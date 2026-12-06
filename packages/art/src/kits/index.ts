@@ -20,6 +20,7 @@ import * as Lm from './lamplight';
 import * as Md from './masterDecor';
 import * as Ms from './masterSign';
 import * as N from './nature';
+import * as Ng from './nearGround';
 import * as R from './residents';
 import * as Sp from './specialized';
 import * as Sv from './services';
@@ -70,8 +71,10 @@ export const kits: readonly Kit[] = [
   D.crates,
   Gd.curvedBench,
   V.dairyKit,
+  Ng.dandelion,
   Cz.dovecote,
   Cz.duckPond,
+  Ng.fallenLeaves,
   N.fallenLog,
   W.farmhouseKit,
   Bz.farmstead,
@@ -126,8 +129,10 @@ export const kits: readonly Kit[] = [
   Fd.maypole,
   N.meadowTuft,
   Cg.millstoneBench,
+  Ng.molehill,
   Cz.moonBench,
   Gd.mooringPost,
+  Ng.mossCushion,
   N.mushrooms,
   Df.netTrapKit,
   Fd.noticeBoard,
@@ -140,6 +145,7 @@ export const kits: readonly Kit[] = [
   Cz.picnicBlanket,
   Tr.pieShopKit,
   T.pine,
+  Ng.pineLitter,
   Df.pitTrapKit,
   D.planter,
   Gd.planterWall,

@@ -57,6 +57,11 @@ export interface QualityPreset {
    * none (Low keeps the tufts).
    */
   meadowCarpet: number;
+  /**
+   * P6F: near detail (`render/nearDetail.ts`): finer grass, plants and small things on the ground
+   * close to the eye. 0 is none (Low), 1 Medium's disc, more reaches wider and stands denser.
+   */
+  nearDetail: number;
   // V3 additions (V3.0).
   /**
    * V3: the dressing layer's pieces (`layers/dressing.ts`): 'some' draws only signs and stock
@@ -92,6 +97,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     rooms: true,
     lampWater: true,
     meadowCarpet: 45,
+    nearDetail: 1.3,
     dressing: 'all',
     endpaperSize: 2048,
     refineSamples: 16,
@@ -113,6 +119,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     rooms: false,
     lampWater: false,
     meadowCarpet: 0,
+    nearDetail: 0,
     dressing: 'some',
     endpaperSize: 1024,
     refineSamples: 0,
@@ -136,6 +143,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     rooms: true,
     lampWater: true,
     meadowCarpet: 30,
+    nearDetail: 1,
     dressing: 'all',
     endpaperSize: 2048,
     refineSamples: 8,
@@ -158,6 +166,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     rooms: true,
     lampWater: true,
     meadowCarpet: 60,
+    nearDetail: 1.6,
     dressing: 'all',
     endpaperSize: 2048,
     refineSamples: 32,
