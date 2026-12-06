@@ -479,6 +479,7 @@ function limbs(b: RigBuilder, sp: SpeciesId, simple = false): void {
       cx: 0.069 * s,
       cz: 0.004,
       rig: arm,
+      plainCaps: true,
       face: (i) =>
         i <= 2 ? { ...cloth, shade: i === 2 ? 0.9 : 1, rig: arm } : i <= 4 ? { ...fur, rig: arm } : paw,
     });
@@ -1068,22 +1069,23 @@ function tufts(b: RigBuilder): void {
   const c: V3 = [0, 0.158, -0.012];
   const fine = b.fine;
   b.fine = 1;
-  const tip: Channel = { hex: 0xffffff, paint: (PAINT.fur + 0.3) as Paint };
-  const rows = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6];
+  const tip: Channel = { hex: 0xffffff, paint: (PAINT.fur + 0.18) as Paint };
+  const rows = [0.14, 0.29, 0.44, 0.58];
   rows.forEach((tf, r) => {
     const t = tf * Math.PI;
-    const n = 5 + r + (r > 1 ? 1 : 0);
+    const n = 3 + r;
     for (let k = 0; k < n; k++) {
       // Round the back from one side of the face to the other, each row a half step from the last.
-      const from = 1.3 + 0.07 * r;
+      // Over the back of the head and down the back only: the face, cheeks and ears stay clear.
+      const from = 2.2 - 0.08 * r;
       const a = from + ((k + (r % 2 ? 0.5 : 0)) / (n - 0.5)) * (Math.PI * 2 - 2 * from);
       const on = (tt: number, lift: number): V3 => [
         c[0] + Math.sin(tt) * Math.sin(a) * (0.086 + lift),
         c[1] + Math.cos(tt) * (0.13 + lift),
         c[2] + Math.sin(tt) * Math.cos(a) * (0.086 + lift),
       ];
-      b.grow(on(t, -0.006));
-      b.tube([on(t, -0.006), on(t + 0.17, -0.001), on(t + 0.34, 0.003)], [0.02, 0.0145, 0], 5, (i) =>
+      b.grow(on(t, -0.012));
+      b.tube([on(t, -0.012), on(t + 0.2, -0.008), on(t + 0.4, -0.005)], [0.02, 0.0135, 0], 6, (i) =>
         i === 0 ? { ...fur, shade: 0.92 } : tip,
       );
     }

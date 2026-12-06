@@ -182,9 +182,9 @@ const SHEEP_COATS: [wool: number, face: number][] = [
   [0x6b5e50, 0x2a2420],
 ];
 const COW_COATS: [base: number, patch: number, nose: number][] = [
-  [0xf3ecdc, 0x8a4f2e, 0xe0a49a],
-  [0xf3ecdc, 0x2e2a28, 0xd8a8a0],
-  [0xc28a54, 0xa06a3c, 0xe8c8b0],
+  [0xf3ecdc, 0x8a4f2e, 0xdcb4a8],
+  [0xf3ecdc, 0x2e2a28, 0xd6b2a8],
+  [0xc28a54, 0xa06a3c, 0xe2c8b4],
 ];
 const PONY_COATS: [coat: number, mane: number][] = [
   [0x8a5a3a, 0x3b2a20],
@@ -194,8 +194,9 @@ const PONY_COATS: [coat: number, mane: number][] = [
 
 /** A fleece's lumps at a place on the barrel: along it (0 to 1) and round it, -1 to 1. */
 function fleece(u: number, a: number): number {
+  // A few broad soft lumps, as felted wool: three or so along the back and round each side.
   return (
-    0.62 * Math.cos(u * 17 + 0.6) * Math.cos(a * 5 + 0.4) + 0.38 * Math.cos(u * 9 + 2) * Math.cos(a * 3 + 1.3)
+    0.7 * Math.cos(u * 10.5 + 0.6) * Math.cos(a * 3 + 0.4) + 0.3 * Math.cos(u * 6 + 2) * Math.cos(a * 2 + 1.3)
   );
 }
 
@@ -205,7 +206,7 @@ function sheep(variant: number, level: AnimalLevel): AnimalArt {
   const tints: Tints = { fur: face, light: wool };
   const body = part(level, tints, (b, near) => {
     // The barrel in curly fleece: soft lumps all over, a shade deeper in the folds between them.
-    const lumps = near ? 0.075 : 0.05;
+    const lumps = near ? 0.1 : 0.085;
     b.loft({
       rings: [
         { p: [0, 0.205, -0.2], rx: 0, ry: 0 },
@@ -361,8 +362,8 @@ function cow(variant: number, level: AnimalLevel): AnimalArt {
         { p: [0, 0.4, 0.292], rx: 0.062, ry: 0.066 },
         { p: [0, 0.392, 0.34], rx: 0.07, ry: 0.073 },
         { p: [0, 0.37, 0.39], rx: 0.058, ry: 0.058 },
-        { p: [0, 0.35, 0.425], rx: 0.058, ry: 0.048 },
-        { p: [0, 0.34, 0.452], rx: 0.056, ry: 0.044 },
+        { p: [0, 0.352, 0.425], rx: 0.05, ry: 0.043 },
+        { p: [0, 0.343, 0.45], rx: 0.047, ry: 0.039 },
         { p: [0, 0.336, 0.474], rx: 0, ry: 0 },
       ],
       seg: 10,
@@ -399,7 +400,7 @@ function cow(variant: number, level: AnimalLevel): AnimalArt {
       if (near) {
         // A lash line over the eye and a nostril.
         b.dome(
-          [s * 0.021, 0.349, 0.4655],
+          [s * 0.018, 0.351, 0.4635],
           unit([s * 0.35, 0.3, 1]),
           [1, 0, 0],
           0.0075,

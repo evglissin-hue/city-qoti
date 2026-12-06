@@ -79,6 +79,8 @@ export interface LatheOptions {
   rig?: Rig;
   /** Slice 0 sits on +z at phase 0. */
   phase?: number;
+  /** P6G: at the finer make a pole's cap keeps the coarse line (a shoulder's slope) instead of rounding out. */
+  plainCaps?: boolean;
   /** Per vertex radius factor (soft bumps, spines). */
   radial?: (i: number, j: number) => number;
   /** Crisp color regions per face (a vest, a hem): a channel, null to skip the face, undefined for soft fur. */
@@ -126,7 +128,7 @@ function cr(a: number, b: number, c: number, d: number, u: number): number {
 
 /**
  * P6G: a list of numeric tuples made `k` times finer with a smooth curve through the given ones (the
- * originals stay in the list, every k-th). `pole(i)` says an end tuple is a pole whose radii (the
+ * originals stay in the list, every k-th; no value overshoots the two it lies between). `pole(i)` says an end tuple is a pole whose radii (the
  * indices in `radii`) mirror through it, so a cap comes out round instead of pointed.
  */
 export function refine(
@@ -149,8 +151,10 @@ export function refine(
       else
         out.push(
           b.map((_, x) => {
+            // Never past the two points it runs between: a corner of the coarse line (a shoulder)
+            // stays where it was instead of swelling out.
             const v = cr(a[x]!, b[x]!, c[x]!, d[x]!, m / k);
-            return radii.includes(x) ? Math.max(0, v) : v;
+            return Math.min(Math.max(b[x]!, c[x]!), Math.max(Math.min(b[x]!, c[x]!), v));
           }),
         );
     }
@@ -350,7 +354,7 @@ export class RigBuilder {
             o.rows.map((r) => [r.y, r.rx, r.rz]),
             k,
             [1, 2],
-            (r) => r[1] === 0 && r[2] === 0,
+            o.plainCaps ? undefined : (r) => r[1] === 0 && r[2] === 0,
           ).map(([y, rx, rz]) => ({ y: y!, rx: rx!, rz: rz! }))
         : o.rows;
     // The coarse grid's bump at a fine vertex (between its corners), so soft bumps stay where they were.
