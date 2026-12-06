@@ -249,8 +249,11 @@ export const duckPond: Kit = {
     const s = builder(opts);
     // A small round pond with a rim of mossy stones, lily pads (one in flower), a clump of reeds,
     // and two ducks out on it: a white one and a mallard.
-    s.surface(SURFACE.plain);
+    // P6D: the water is the water surface (it takes the light as the river does), clear at the rim
+    // and deeper toward the middle.
+    s.surface(SURFACE.water);
     s.cylinder(0, 0, 0.36, 0.36, 0, 0.03, vary(palette.waterShallow, rnd, 0.2), 12);
+    s.cylinder(0.01, -0.01, 0.26, 0.26, 0.03, 0.0315, vary(palette.waterDeep, rnd, 0.15), 12);
     s.surface(SURFACE.stone);
     const n = 11;
     for (let i = 0; i < n; i++) {

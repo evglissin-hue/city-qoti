@@ -4,7 +4,7 @@ import {
   PerspectiveCamera,
   type BufferGeometry,
   type MeshDepthMaterial,
-  type MeshStandardMaterial,
+  type MeshLambertMaterial,
 } from 'three';
 import { ChunkDirt } from '../chunkDirt';
 import { hash2 } from '../coords';
@@ -105,7 +105,7 @@ export function buildFloorChunk(
 export function forestFloorLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let field: ScatterField | null = null;
-  let material: MeshStandardMaterial | null = null;
+  let material: MeshLambertMaterial | null = null;
   let depthMaterial: MeshDepthMaterial | null = null;
   let env: WorldEnv | null = null;
   let tiles: SurfaceTiles | null = null;

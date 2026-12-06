@@ -13,7 +13,7 @@ export {
 } from './homeCodes';
 export { GRIME, GRIME_HEIGHT, MOSS, weatherAmounts, weatherGeometry } from './weathering';
 export { brushDabs, type DabBlob, type DabOptions } from './dabs';
-export { CARD_SURFACE, cardOfSurface, cardSurface, LEAF_MASK_GLSL } from './leafCard';
+export { CARD_SURFACE, cardOfSurface, cardSurface, LEAF_MASK_GLSL, leafMaskAtlas } from './leafCard';
 export {
   ANCHOR_NAMES,
   anchorsFor,
@@ -90,6 +90,7 @@ export {
   type AnimalArt,
   type DogArt,
 } from './kits/animals';
+export { WILD_KINDS, wildArt, type WildArt, type WildKind } from './kits/wildlife';
 export {
   BED_Y,
   CARTER_SEAT,

@@ -4,6 +4,7 @@ import * as An from './animals';
 import * as B from './buildings';
 import * as Bz from './business';
 import * as Cg from './callings';
+import * as Cs from './countryside';
 import * as Cz from './cozy';
 import * as D from './decor';
 import * as Df from './defenses';
@@ -82,6 +83,8 @@ export const kits: readonly Kit[] = [
   Fe.festivalStage,
   Fe.festivalStall,
   Fe.festivalTable,
+  Cs.fieldGate,
+  Cs.fieldWall,
   W.fishersHutKit,
   Fe.flowerArch,
   D.flowerBed,

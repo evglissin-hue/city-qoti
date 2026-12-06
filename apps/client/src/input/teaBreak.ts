@@ -92,8 +92,11 @@ export class IdleTimer {
   }
 }
 
-/** A tea break's follow camera: this far out, a little lower than the play camera's 45 degrees. */
-export const FOLLOW_DISTANCE = 26;
+/**
+ * A tea break's follow camera: this far out, a little lower than the play camera's 45 degrees. P6C:
+ * close enough that the zoom curve brings it down beside them, a walk along the street.
+ */
+export const FOLLOW_DISTANCE = 10;
 /** A tea break's circle: this far out from the busiest place, at the play camera's pitch. */
 export const ORBIT_DISTANCE = 34;
 /** A full turn about the busiest place takes about two minutes. */

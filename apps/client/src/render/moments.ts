@@ -561,7 +561,8 @@ function blockNear(
 
 /** Seats along a table's two benches (table along x), spaced `SEAT_STEP`. */
 export const SEAT_STEP = 0.32;
-export const BENCH_OFF = 0.17;
+/** The bench's offset from the table's middle (`SUPPER_TABLE.bench` in the kit). */
+export const BENCH_OFF = 0.25;
 export const TABLE_LEN = 2.6;
 export const SHORT_TABLE = 1.8;
 
@@ -795,6 +796,20 @@ export function momentsAt(m: MomentReads, tick: number, revision = 0): MomentPla
   return plans;
 }
 
+/** Trees within four tiles in front of a door and two either side (for picking a shot). */
+function treesInFront(m: MomentReads, d: { x: number; z: number; dx: number; dz: number }): number {
+  const tree = m.layers.tree;
+  if (!tree) return 0;
+  let n = 0;
+  for (let f = 1; f <= 4; f++)
+    for (let k = -2; k <= 2; k++) {
+      const x = Math.floor(d.x + d.dx * f + Math.abs(d.dz) * k);
+      const z = Math.floor(d.z + d.dz * f + Math.abs(d.dx) * k);
+      if (x >= 0 && z >= 0 && x < MAP_SIZE && z < MAP_SIZE && (tree[z * MAP_SIZE + x] ?? 0) !== 0) n++;
+    }
+  return n;
+}
+
 /** Debug: the forced moment starts at its tick, whatever the clock and the calendar say. */
 function applyForced(m: MomentReads, f: { kind: MomentKind; tick: number }, plans: MomentPlan[]): void {
   const day = dayOf(f.tick);
@@ -813,7 +828,8 @@ function applyForced(m: MomentReads, f: { kind: MomentKind; tick: number }, plan
       if (p) return void plans.push(p);
     }
   } else if (f.kind === 'baby') {
-    // The first home (by id) with a child in it and room for a cradle by the door, else any home.
+    // A home with a child in it, room for a cradle by the door and the fewest trees in front of it
+    // (so the shot sees the bunting), ties by id; else any of them.
     const homes = [
       ...new Set(
         byId(m)
@@ -824,10 +840,12 @@ function applyForced(m: MomentReads, f: { kind: MomentKind; tick: number }, plan
       .filter((h): h is BuildingView => !!h && !plans.some((q) => q.kind === 'baby' && q.home === h.id))
       .sort((a, b) => a.id - b.id);
     let p: BabyPlan | null = null;
+    let best = Infinity;
     for (const h of homes) {
       const q = babyPlan(m, h, day, true, 'baby:forced');
-      if (q && (q.cradle || !p)) p = q;
-      if (p?.cradle) break;
+      if (!q) continue;
+      const score = (q.cradle ? 0 : 100) + treesInFront(m, q.door);
+      if (score < best) [best, p] = [score, q];
     }
     if (!p) return;
     p.from = f.tick;

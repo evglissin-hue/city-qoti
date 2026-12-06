@@ -2,9 +2,12 @@
 // and when the valley is quiet. Pure, so it is tested without sound. docs/spec/17-presentation.md,
 // Audio: acoustic guitar, piano, upright bass and brushes; light jazz chords in the evening, a waltz
 // in winter; music that follows the hour and the season, with quiet between pieces.
+import { FESTIVAL } from '@qoti/sim';
 import { pick, type Rand } from './rng';
 import { FESTIVAL_STYLE } from './festival';
 import type { Instrument } from './synth/instruments';
+import { eraOf, playSeconds, type Track } from './tracks';
+import { TRACKS } from './tracks.data';
 
 export type Phase = 'morning' | 'afternoon' | 'evening' | 'night';
 
@@ -50,6 +53,27 @@ export interface MusicContext {
   /** P4G: a festival begins within a couple of hours (the band's first set is written and loaded early). */
   festivalSoon?: boolean;
   valleySeed: number;
+}
+
+/** P4G: from this hour on a festival's day the band's first set is written and loaded ahead. */
+export const FESTIVAL_SOON_HOUR = 16;
+
+/**
+ * The festival's part of the music context, from the mirror's festival view, the day and the hour.
+ * The first set is readied from 16:00 on a planned festival's day and kept until the festival begins.
+ * M1: the window used to close at 18:00, but the sim starts the festival a tick after the clock reads
+ * 18:00 (and the clock only moves on the hour), so the update between dropped the set it had readied,
+ * and a band starting in a quiet gap waited the gap out. It stays open to the festival's end now.
+ */
+export function festivalFlags(
+  fest: { day: number; live: boolean; plan: unknown } | null | undefined,
+  today: number,
+  hour: number,
+): { festival: boolean; festivalSoon: boolean } {
+  const live = fest?.live ?? false;
+  const soon =
+    !!fest && !!fest.plan && !live && fest.day === today && hour >= FESTIVAL_SOON_HOUR && hour < FESTIVAL.to;
+  return { festival: live, festivalSoon: soon };
 }
 
 /** A style the composer writes in. */
@@ -454,11 +478,13 @@ export interface DirectorState {
   style: string;
   /** The last two piece seeds, never played again straight away. */
   recent: number[];
+  /** M1: the last two recorded track ids played, never picked again straight away. */
+  recentTracks: string[];
 }
 
 export function startDirector(now: number): DirectorState {
   // A short breath before the first piece, so the valley is heard first.
-  return { mode: 'quiet', until: now + 6, style: '', recent: [] };
+  return { mode: 'quiet', until: now + 6, style: '', recent: [], recentTracks: [] };
 }
 
 /** A piece to play: its style, seed and key. */
@@ -472,10 +498,91 @@ export interface PieceChoice {
   ensemble?: number;
   /** Combined pass: the weather softens or thins the band (absent: clear). */
   weather?: string;
+  /**
+   * M1: a recorded track to play instead of a composed piece (absent: the composer writes one in
+   * `style`, which is also what plays if the track does not load in time).
+   */
+  track?: Track;
 }
 
-/** The piece a director would choose now for a context (the festival band prepares its set early). */
-export function choosePiece(style: Style, rand: Rand, recent: number[], ctx?: MusicContext): PieceChoice {
+/** M1: a piece written for the season counts this many times an everyday piece in the draw. */
+export const SEASON_WEIGHT = 2;
+
+/** Weight of a recorded piece by energy: clear days favor the bright, wet and gray days the gentle. */
+function energyWeight(t: Track, weather: string | undefined): number {
+  const wet = weather === 'rain' || weather === 'storm' || weather === 'fog' || weather === 'snow';
+  if (t.energy === 'bright') return wet ? 0.25 : 0.7;
+  return wet ? 0.75 : 0.3;
+}
+
+/**
+ * M1: an everyday recorded piece for the hour, if the library holds one for the rank's era. Candidates
+ * are the era's pieces of this time of day and season; the last two played are left out (never down
+ * to nothing); one draw from `rand` picks among the rest, weighted by the weather, with the season's
+ * own pieces counting SEASON_WEIGHT times. No candidate, no draw.
+ */
+export function chooseRecordedPiece(
+  tracks: readonly Track[],
+  ctx: MusicContext,
+  hour: number,
+  season: number,
+  rand: Rand,
+  recentTracks: readonly string[],
+): Track | undefined {
+  const era = eraOf(ctx.rank);
+  const phase = phaseOf(hour);
+  const all = tracks.filter(
+    (t) =>
+      t.kind === 'piece' &&
+      t.era === era &&
+      t.phase === phase &&
+      (t.season === undefined || t.season === season),
+  );
+  if (all.length === 0) return undefined;
+  let pool = all;
+  for (const drop of [recentTracks.slice(-2), recentTracks.slice(-1)]) {
+    const rest = all.filter((t) => !drop.includes(t.id));
+    if (rest.length > 0) {
+      pool = rest;
+      break;
+    }
+  }
+  const weights = pool.map(
+    (t) => energyWeight(t, ctx.weather) * (t.season === undefined ? 1 : SEASON_WEIGHT),
+  );
+  let r = rand() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < pool.length; i++) {
+    r -= weights[i]!;
+    if (r < 0) return pool[i];
+  }
+  return pool[pool.length - 1];
+}
+
+/** M1: the festival set for a rank (the last played is avoided when there is another). */
+function chooseFestivalTrack(
+  tracks: readonly Track[],
+  rank: number,
+  recentTracks: readonly string[],
+): Track | undefined {
+  const sets = tracks.filter(
+    (t) => t.kind === 'festival' && t.era === eraOf(rank) && t.ranks?.includes(rank),
+  );
+  const last = recentTracks[recentTracks.length - 1];
+  return sets.find((t) => t.id !== last) ?? sets[0];
+}
+
+/**
+ * The piece a director would choose now for a context (the festival band prepares its set early).
+ * With a context and a festival style, a recorded festival set of the rank rides along on `track`.
+ */
+export function choosePiece(
+  style: Style,
+  rand: Rand,
+  recent: number[],
+  ctx?: MusicContext,
+  tracks: readonly Track[] = TRACKS,
+  recentTracks: readonly string[] = [],
+): PieceChoice {
   let seed = Math.floor(rand() * 64);
   for (let i = 0; i < 8 && recent.includes(seed); i++) seed = Math.floor(rand() * 64);
   const choice: PieceChoice = { style, seed, key: pick(rand, KEYS) };
@@ -483,6 +590,10 @@ export function choosePiece(style: Style, rand: Rand, recent: number[], ctx?: Mu
     choice.valleySeed = ctx.valleySeed;
     choice.ensemble = ctx.rank;
     choice.weather = ctx.weather;
+    if (style.id === FESTIVAL_STYLE_ID) {
+      const track = chooseFestivalTrack(tracks, ctx.rank, recentTracks);
+      if (track) choice.track = track;
+    }
   }
   return choice;
 }
@@ -490,6 +601,8 @@ export function choosePiece(style: Style, rand: Rand, recent: number[], ctx?: Mu
 /**
  * Moves the director on: when a piece ends, a quiet gap of GAP_SECONDS; when a gap ends, a new
  * piece in the hour's style that is not one of the last two. Returns the piece to start, if any.
+ * M1: with a context, a recorded piece of the hour goes on `choice.track` when the library holds
+ * one (the composed style stays as the fallback), and the piece's length is `playSeconds(track)`.
  */
 export function stepDirector(
   d: DirectorState,
@@ -499,6 +612,7 @@ export function stepDirector(
   rand: Rand,
   pieceSeconds: (choice: PieceChoice) => number,
   ctx?: MusicContext,
+  tracks: readonly Track[] = TRACKS,
 ): PieceChoice | null {
   if (now < d.until) return null;
   if (d.mode === 'playing') {
@@ -508,11 +622,17 @@ export function stepDirector(
     return null;
   }
   const style = styleFor(hour, season, ctx);
-  const choice = choosePiece(style, rand, d.recent, ctx);
+  const recentTracks = d.recentTracks ?? [];
+  const choice = choosePiece(style, rand, d.recent, ctx, tracks, recentTracks);
+  if (ctx && style.id !== FESTIVAL_STYLE_ID) {
+    const track = chooseRecordedPiece(tracks, ctx, hour, season, rand, recentTracks);
+    if (track) choice.track = track;
+  }
   const seed = choice.seed;
   d.recent = [...d.recent, seed].slice(-2);
+  if (choice.track) d.recentTracks = [...recentTracks, choice.track.id].slice(-2);
   d.mode = 'playing';
   d.style = style.id;
-  d.until = now + pieceSeconds(choice);
+  d.until = now + (choice.track ? playSeconds(choice.track) : pieceSeconds(choice));
   return choice;
 }

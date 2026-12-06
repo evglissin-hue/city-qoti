@@ -7,6 +7,7 @@
 import { MOTION, type ExtraKind } from '@qoti/art';
 import { AgentAnim } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';
+import { hash2 } from './coords';
 import {
   along,
   momentsAt,
@@ -57,6 +58,11 @@ export function rolesOf(plans: readonly MomentPlan[]): Map<number, Role[]> {
 }
 
 const facing = (x: number, z: number, tx: number, tz: number): number => Math.atan2(tx - x, tz - z);
+
+/** The children's knit hat and scarf in the snow, in a bright wool that reads on white. */
+const WINTER: readonly ExtraKind[] = ['hat:knit', 'scarf'];
+const WOOLS = [0xd8433a, 0x2f6fb0, 0xe8b12e, 0x3f8f5a, 0xc2468a, 0xe0752e];
+const winterTint = (id: number): number => WOOLS[(hash2(id, 7, 51) * WOOLS.length) | 0]!;
 
 /** What the couple wear for the day: a flower crown and a posy; a buttonhole. */
 const BRIDE: readonly ExtraKind[] = ['crown', 'bouquet'];
@@ -169,6 +175,8 @@ function rolePose(role: Role, t: number, now: number): StagedPose | null {
           motion: AgentAnim.walk,
           phase: ((a * k.r) / STRIDE) * TAU * 1.4,
           lift: 0.02 * Math.abs(Math.sin(a * 6)),
+          wear: WINTER,
+          wearTint: winterTint(k.id),
         };
       }
       // A little way off, turned to the others, an arm up to throw now and then.
@@ -180,6 +188,8 @@ function rolePose(role: Role, t: number, now: number): StagedPose | null {
         heading: facing(x, z, k.x, k.z),
         motion: MOTION.waveStill,
         phase: (now * 2.5 + role.kid) % TAU,
+        wear: WINTER,
+        wearTint: winterTint(k.id),
       };
     }
     case 'watch': {
