@@ -526,12 +526,12 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   float clump = qNoise(root * 1.7 + 11.0) * 0.62 + qNoise(root * 4.9 + 2.0) * 0.38;
   float roll = qHash(root * 37.1 + 0.7);
   if (roll > mix(0.2 + 1.25 * clump, 1.0, mown * 0.85) || roll > verge * 1.2) return;
-  h *= mix(0.55 + 0.8 * clump, 0.9 + 0.2 * clump, mown) * 0.92;
-  // What it is, by the ground: seed heads over a meadow (a few bents in rough grass), flowers where
+  h *= mix(0.55 + 0.8 * clump, 1.12 + 0.24 * clump, mown) * 0.92;
+  // What it is, by the ground: seed heads over a meadow (sparse in summer, more as the year ripens), flowers where
   // the ground's own drifts bloom and a daisy or two in the lawn's patches, clover in short grass.
   float kr = aRank.y;
   float lawnDaisy = smoothstep(0.58, 0.76, qNoise(root * 0.55 + 70.0)) * (1.0 - meadowK);
-  float pSeed = (0.15 * meadowK + 0.015 * (1.0 - meadowK)) * (1.0 - mown) * (1.0 - 0.6 * uBare);
+  float pSeed = ((0.075 + 0.085 * uAutumn) * meadowK) * (1.0 - mown) * (1.0 - 0.6 * uBare);
   float pFlower = ((0.02 + 0.07 * meadowK) * smoothstep(0.02, 0.5, gc.a) + 0.022 * lawnDaisy) * growing;
   float pClover = 0.5 * smoothstep(0.6, 0.7, qNoise(root * 0.33 + 40.0) * 0.8 + qNoise(root * 1.9 + 3.0) * 0.2) * (1.0 - meadowK) * (1.0 - 0.7 * uBare);
   float kind = kr < pSeed ? 1.0 : kr < pSeed + pFlower ? 2.0 : kr < pSeed + pFlower + pClover ? 3.0 : 0.0;
@@ -701,14 +701,17 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   }
 #ifdef Q_NEAR
   // Close to, the pile has depth: the feet stand in their own shade and the tips catch the light.
-  foot *= mix(0.84, 0.9, lawn);
-  top *= 1.05;
+  // A mown lawn most of all: a short pile whose tips catch the light, in soft patches of a tone
+  // (never stripes), or it is felt.
+  float pile = 0.94 + 0.12 * qNoise(root * 0.45 + 51.0);
+  foot *= mix(0.84, 0.8 * pile, lawn);
+  top *= mix(1.05, 1.2 * pile, lawn);
   if (kind > 0.5 && kind < 1.5) {
     // A seed head: straw over the summer green, buff and russet by autumn.
     vec3 straw = mix(qSrgb(vec3(0.83, 0.77, 0.52)), qSrgb(vec3(0.74, 0.58, 0.38)), uAutumn);
     // From the near disc's fringe a head is still a green blade: it ripens as the eye comes close,
     // so the fringe never shows as a band of straw flecks.
-    vQHead = vec4(mix(straw, top, 0.3) * (0.9 + 0.2 * r2) * (0.55 + 0.45 * ao), 0.9 * smoothstep(0.2, 0.7, nearK));
+    vQHead = vec4(mix(straw, top, 0.3 + 0.22 * (1.0 - uAutumn)) * (0.9 + 0.2 * r2) * (0.55 + 0.45 * ao), 0.9 * smoothstep(0.2, 0.7, nearK));
   }
 #endif
   if (snowK > 0.0) {

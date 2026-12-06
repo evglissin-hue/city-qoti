@@ -51,3 +51,35 @@ So close range costs 6 to 8 draws and 100,000 to 175,000 triangles, about a tent
 **Not done, said plainly**: the nearest grass swaying at rest (the still frame holds instead); a fuller near level for the nature scatter's ferns and reeds and for the forest floor's own terrain (no carpet stands there, so the wood's floor is as flat up close as before); mushrooms (the nature layer has them); between flags. A cottage's wall foot on its plot gets nothing from me (plots are P5F's): moss and dandelions stand only where a wall meets open ground, so the wall shots show the lawn's change, not moss. I did not get a clean close shot of moss, a dandelion or the reshaped molehill (the molehill's first shape read as a stone and was rebuilt as a low cone of earth; that version is unit tested but not looked at in a shot).
 
 **Edits outside my paths**: `render/quality.ts`, `render/env.ts`, `render/renderer.ts` (the additive `nearDetail` preset field); `render/layers/index.ts`, `packages/art/src/kits/index.ts` (registry lines); `docs/spec/17-presentation.md` (an As built paragraph, one preset row); `CHANGELOG.md`.
+
+## Second round, after the master's notes (2026-12-06)
+
+Merged the integration branch (`4b69c958`, P6C's camera and P6B's countryside in; one conflict in `17-presentation.md`, both paragraphs kept). **All befores and afters were reshot with the play camera** (45 degrees, P6C's curve) from the same spots: the befores from `4b69c958` itself, the afters from this branch. The photo-mode shots of the first round are gone; the `p6f-dir-*` shots remain as the direction check's record.
+
+**The master's notes**
+1. *The lawn read as felt*: the fine lawn blades stand a little taller, their feet darker and their tips about a fifth lighter, in soft patches of tone (a low noise, no stripes). See `p6f-after-summer-lawn-5-11.jpg`.
+2. *The summer meadow washed yellow*: seed heads are half as many in summer (7.5% of fine things over meadow, rising to 16% by autumn) and greener until autumn; the pale bents in rough grass are cut (from ground level they stood out as shards). See `p6f-after-summer-meadow-5-11.jpg`: green leads.
+3. *`nearDetail.ts` stable for P6G*: its exports are `nearAmount`, `nearGrow`, `nearDisc`, `nearShare`, `nearEnd`, `nearDensity`, `nearDiscMaxTiles`, `NEAR_GLSL` and the constants; I will not rename them. `nearUniforms.ts` binds them to a view for any layer.
+4. *Moving and idle numbers*: below.
+
+**The village's own plants** (the added scope)
+- *Flowers in pots, beds, window boxes and every other kit that set a bloom as a small plain blob on the flowers' surface*: `ShapeBuilder.blob` now draws such a blob (near level only, radius up to 0.036, no wobble stream) as a bloom: five petals falling from a raised middle, every other one paler, round a gold eye (brown in a yellow flower), turned and tipped by its own place. Eight triangles, exactly the octahedron's count, so no kit's budget moved; it draws nothing from any random stream, so nothing else in a kit changed; the low level keeps the blob. One edit in `packages/art/src/geometry.ts` covers all thirty-odd sites.
+- *Ivy*: `ivyNear` (`kits/details.ts`) lays two or three leaves a spot where V2B laid brush dabs: a pointed shield folded along its midrib, tip down and tipped out from the wall, shingled from the bottom up, lighter toward the top. The kit's own stream is drawn exactly as before (the leaves use a stream of their own), the far level is unchanged (its recorded checksum still passes), and the count is about the dabs' (the near budget of 4,000 held only after I cut the leaves from four or five a spot). `v2bDetails.test.ts` looked for ivy by its dab size; that line now checks the hedge's dabs and that no ivy dabs are laid.
+- **Not seen**: the fixture has no aged home in the frames I shot, so I have not looked at the new ivy in the game. It is tested for budget, stream and far level only. The blooms are seen in `p6f-after-summer-street-5-11.jpg` (the beds at the right) and `p6f-after-summer-ground-level-3-11.jpg` (photo mode, 3 tiles, level with the grass); from 5 tiles they read as small petal stars, not gems, though they are still few pixels across.
+
+**Numbers** (Medium, 1366 x 768, the lawn's camera, software renderer; the clock stopped):
+
+| Camera | Moving: draws, triangles | At rest: draws, triangles | Meadow layer moving, at rest | Near ground |
+|---|---|---|---|---|
+| Opening | | 224, 1.50 M | 8,400 (as before) | 0 |
+| 12 tiles | 123, 0.79 M | 187, 1.11 M | 277,000, 213,000 | 498, 150 |
+| 8 tiles | 144, 0.82 M | 211, 1.14 M | 274,000, 213,000 | 511, 256 |
+| 5 tiles | 142, 0.70 M | 207, 0.93 M | 258,000, 203,000 | 418, 236 |
+
+Before and after at rest from the shot logs, the same cameras: lawn at 5 tiles 207 draws and 0.89 M to 214 and 1.05 M; meadow at 5 tiles 180 and 0.68 M to 188 and 0.83 M; verge at 5 tiles 174 and 0.69 M to 182 and 0.88 M; the high street at 5 tiles 206 and 0.93 M to 212 and 1.09 M. So 6 to 8 draws and 150,000 to 190,000 triangles at street level, where the frame now sits near 1 M of the 3 M (P6C's street detail trims the rest). Low: no meadow and no near ground at the opening camera or at 12, 8 and 5 tiles, moving or at rest. At rest the frame reads `sample` then `still` (the picture developing, nothing moving).
+
+**Checks**: typecheck and lint pass and the art tests pass (726); the full unit run and the build were cut off by the account limit and are rerun in round three below.
+
+**Still not done**: the nearest grass swaying at rest; near levels for ferns, reeds and the forest floor; a look at the ivy, moss, dandelion and the reshaped molehill in a clean close shot.
+
+**Edits outside my paths, added this round**: `packages/art/src/geometry.ts` (the bloom, and the three lines in `blob` that call it), `packages/art/src/kits/details.ts` (`ivyNear`), `packages/art/src/v2bDetails.test.ts` (the ivy detection).
