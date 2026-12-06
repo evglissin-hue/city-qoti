@@ -5,6 +5,7 @@ import {
   type BufferGeometry,
   type Material,
   type MeshDepthMaterial,
+  type MeshLambertMaterial,
   type MeshStandardMaterial,
 } from 'three';
 import type { Mirror } from '../../state/mirror';
@@ -246,7 +247,7 @@ export function countrysideLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let field: ScatterField | null = null;
   let material: MeshStandardMaterial | null = null;
-  let crownMaterial: MeshStandardMaterial | null = null;
+  let crownMaterial: MeshLambertMaterial | null = null;
   let crownDepth: MeshDepthMaterial | null = null;
   let env: WorldEnv | null = null;
   let tiles: SurfaceTiles | null = null;
