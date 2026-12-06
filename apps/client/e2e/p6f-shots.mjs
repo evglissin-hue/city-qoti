@@ -112,6 +112,8 @@ const spots = await page.evaluate(() => {
   }
   return {
     bed: bed ?? g.center,
+    // The master's street-level spot: a home's door with its pots and window boxes.
+    home: q.p5eSpots?.()?.home ?? g.center,
     street: g.door ? [g.door.x, g.door.z] : g.center,
     lawn: lawnWall ? [lawnWall[0], lawnWall[1] + 2.2] : g.center,
     meadow: meadow ?? g.center,

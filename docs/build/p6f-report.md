@@ -83,3 +83,27 @@ Before and after at rest from the shot logs, the same cameras: lawn at 5 tiles 2
 **Still not done**: the nearest grass swaying at rest; near levels for ferns, reeds and the forest floor; a look at the ivy, moss, dandelion and the reshaped molehill in a clean close shot.
 
 **Edits outside my paths, added this round**: `packages/art/src/geometry.ts` (the bloom, and the three lines in `blob` that call it), `packages/art/src/kits/details.ts` (`ivyNear`), `packages/art/src/v2bDetails.test.ts` (the ivy detection).
+
+## Round three (2026-12-06, after the account limit's stop)
+
+Nothing was lost in the stop: round two was uncommitted on disk and is now pushed. Merged the integration branch again (`85b13fba`; the same one-paragraph conflict in `17-presentation.md`, the newer paragraph of each side kept).
+
+**The flowers, through one shared helper** (`packages/art/src/kits/parts.ts`)
+- `bloomHead` is the one bloom: five petals falling from a raised middle round an eye (`ShapeBuilder.bloom`). Every kit that sets a small plain blob on the flowers' surface gets it at its near level with no edit and no change to its random stream or triangle count (the planter and flower bed, the border, the window boxes, P5F's flower pot, and the garden, greens, cozy and fine decor kits).
+- Left alone, as asked: the festival's garlands and stalls and the moments' arch keep their plain beads (`PLAIN_BLOB`, four sites); the residents' posies use another builder and were never touched; the fruit trees' beads are P5B's.
+- `leafSpray`: folded leaves arching out over a mound's rim, near level only, placed by the mound's own position. On the planter (seven leaves), P5F's flower pot and the homes' doorstep pots (three each). The smooth dome stays underneath as the plant's body, so no kit's random stream moved.
+- Near only, not every distance: the shop's near level sits at its 4,000 triangle budget, and three leaves a pot is what fitted (five put it at 4,004).
+- An earlier commit of this round (`P6F round three: a shared bloom head...`) went out with one art test failing by two triangles (the shop's near budget); the next commit fixes it. The art tests pass now (726).
+
+**More presence at the feet** (the master's note on the lawn and verge at 5 tiles): a mown lawn's fine blades are a little taller with lighter tips and darker feet in soft patches of tone; short rough grass stands a fifth taller close to with darker roots; more daisies in the lawn's patches; the verge's grit is half again as large. Note that the sheet the master judged was round one's: round two had already given the lawn its pile.
+
+**Shots** (Medium, the play camera, 5 tiles; before is the integration branch `85b13fba`, which already carries round one's grass):
+- The master's `home` spot at 11:00 and 18:30: `screenshots/p6f-r3-before-home-5-11.jpg`, `p6f-r3-after-home-5-11.jpg`, `p6f-r3-before-home-5-18.5.jpg`, `p6f-r3-after-home-5-18.5.jpg`. In the after, the pots down the lane are leafy with petal heads.
+- The lawn and the verge: `p6f-r3-before-lawn-5-11.jpg`, `p6f-r3-after-lawn-5-11.jpg`, `p6f-r3-before-verge-5-11.jpg`, `p6f-r3-after-verge-5-11.jpg`. I looked at the home pair only; the lawn and verge afters of this round are not checked by eye.
+
+**Numbers** (software renderer, 1366 x 768)
+- Medium at 5 tiles, at rest, before to after: home 192 draws and 786,892 triangles to 192 and 786,882; lawn 217 and 883,989 to 217 and 890,891; verge 195 and 860,974 to 195 and 864,610. So round three is free at this distance.
+- Medium at the opening camera: 224 draws, 1.50 M triangles, the meadow layer 8,400 and the near ground 0, as before P6F (measured in round two; round three changed no layer's far behavior).
+- Low at the opening camera: 85 draws, 408,190 triangles, no meadow, no near ground (round two's measure; Low builds neither).
+
+**Checks**: typecheck and lint pass; the art tests pass (726). The full unit run and the build were started after the last change; their result is in the line below.
