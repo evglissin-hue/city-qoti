@@ -9,6 +9,8 @@ import {
   Mesh,
   MeshStandardMaterial,
   PerspectiveCamera,
+  Vector3,
+  Vector4,
 } from 'three';
 import type { Mirror } from '../../state/mirror';
 import { ChunkDirt } from '../chunkDirt';
@@ -17,6 +19,15 @@ import { createWorldEnv, MAX_GROUND_LIGHTS, NOISE_GLSL, type WorldEnv } from '..
 import { GroundTextures } from '../ground';
 import { GROUND_AO_GLSL, groundAoFor } from '../groundAo';
 import { groundTexturesFor } from '../groundRead';
+import {
+  NEAR_FULL,
+  NEAR_GLSL,
+  nearDensity,
+  nearDisc,
+  nearEnd,
+  nearShare,
+  type NearDisc,
+} from '../nearDetail';
 import { LAMP_ALBEDO_GLSL, LIGHT_LOOP, LIGHT_MAP_GLSL, lightMapUniforms } from '../lightMap';
 import { SurfaceTiles, tileSurfaceY, WATER_Y } from '../surface';
 import { WIND_GLSL, windUniforms } from '../wind';
@@ -83,6 +94,52 @@ export function bladePatchGeometry(): InstancedBufferGeometry {
   g.setAttribute('normal', new BufferAttribute(normal, 3));
   g.setAttribute('aBlade', new BufferAttribute(blade, 4));
   g.setAttribute('aCorner', new BufferAttribute(corner, 1));
+  return g;
+}
+
+/** P6F: the fine things a tile's near patch holds (blades, seed heads, flowers, clover), by rank. */
+export const NEAR_PER_TILE = 240;
+/** Triangles each takes: a blade is a strip of three (foot, middle, tip); a flower's disc the same five points. */
+export const NEAR_TRIANGLES = 3;
+
+/**
+ * P6F the near patch: one tile's fine things for the near disc (`render/nearDetail.ts`), each a strip
+ * of five points the vertex shader shapes into a curved blade, a seed head on its stalk, or a small
+ * disc (a flower, a clover leaf) by the ground it stands on. They are ordered by rank on a
+ * low-discrepancy sequence, so any first share of them covers the tile evenly: the layer draws only
+ * the share the camera's distance can show, and the shader grows each in by its rank.
+ */
+export function nearPatchGeometry(): InstancedBufferGeometry {
+  const g = new InstancedBufferGeometry();
+  const n = NEAR_PER_TILE * 5;
+  const blade = new Float32Array(n * 4);
+  const corner = new Float32Array(n);
+  const rank = new Float32Array(n * 2);
+  const index = new Uint16Array(NEAR_PER_TILE * NEAR_TRIANGLES * 3);
+  for (let e = 0; e < NEAR_PER_TILE; e++) {
+    // The R2 sequence: every prefix is spread evenly over the tile.
+    const u = (0.5 + (e + 1) * 0.7548776662466927) % 1;
+    const v = (0.5 + (e + 1) * 0.5698402909980532) % 1;
+    const r1 = hash2(e, 5, 311);
+    const r2 = hash2(e, 6, 312);
+    const kind = hash2(e, 7, 313);
+    for (let k = 0; k < 5; k++) {
+      const o = e * 5 + k;
+      blade.set([u, v, r1, r2], o * 4);
+      corner[o] = k;
+      rank[o * 2] = (e + 0.5) / NEAR_PER_TILE;
+      rank[o * 2 + 1] = kind;
+    }
+    index.set([e * 5, e * 5 + 1, e * 5 + 2, e * 5 + 1, e * 5 + 3, e * 5 + 2, e * 5 + 2, e * 5 + 3, e * 5 + 4], e * 9);
+  }
+  const normal = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) normal[i * 3 + 1] = 1;
+  g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3));
+  g.setAttribute('normal', new BufferAttribute(normal, 3));
+  g.setAttribute('aBlade', new BufferAttribute(blade, 4));
+  g.setAttribute('aCorner', new BufferAttribute(corner, 1));
+  g.setAttribute('aRank', new BufferAttribute(rank, 2));
+  g.setIndex(new BufferAttribute(index, 1));
   return g;
 }
 
@@ -333,7 +390,14 @@ varying vec2 vQXZ;
 // P3C: a flowering blade's head (rgb, and a 1 when it flowers) and how far up the blade a fragment is.
 varying vec4 vQHead;
 varying float vQTip;
+#ifdef Q_NEAR
+// P6F the near patch: a thing's rank and the roll that picks its kind; a disc's own plane (xy) and
+// what it is (z: 1 a flower, 2 a clover leaf, 0 a blade).
+attribute vec2 aRank;
+varying vec3 vQDisc;
+#endif
 ${NOISE_GLSL}
+${NEAR_GLSL}
 ${GROUND_AO_GLSL}
 ${LIGHT_MAP_GLSL}
 ${WIND_GLSL}
@@ -375,7 +439,15 @@ float qGlowSum(vec3 p) {
 // root is not open grass, or that has faded or been flattened away, collapses to a point.
 void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz) {
   vQHead = vec4(0.0);
+#ifdef Q_NEAR
+  // The strip's five points: the foot's two, the middle's two, the tip.
+  float qT = aCorner < 1.5 ? 0.0 : aCorner < 3.5 ? 0.55 : 1.0;
+  float qSide = aCorner > 3.5 ? 0.0 : mod(aCorner, 2.0) < 0.5 ? -1.0 : 1.0;
+  vQTip = qT;
+  vQDisc = vec3(0.0);
+#else
   vQTip = aCorner > 1.5 ? 1.0 : 0.0;
+#endif
   vec2 shift = vec2(qHash(aTile.xy * 1.31), qHash(aTile.yx * 0.77 + 3.7));
   vec2 uv = fract(aBlade.xy + shift);
   vec2 root = aTile.xy + uv;
@@ -388,6 +460,13 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   nrm = normalize(vec3(-grad.x, 1.0, -grad.y));
   col = vec3(0.0);
   glow = vec3(0.0);
+  // P6F: how much near detail this root carries (render/nearDetail.ts): a fine thing grows in by
+  // its rank, and the carpet's own broad blades slim down as the fine ones come up among them.
+  float nearK = qNearAmount(vec3(root.x, gy, root.y));
+#ifdef Q_NEAR
+  float qGrow = qNearGrow(aRank.x, nearK);
+  if (qGrow < 0.02) return;
+#endif
 
   ivec2 ti = ivec2(aTile.xy);
   vec4 dat = texelFetch(uGroundData, ti, 0);
@@ -428,6 +507,26 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   float r1 = fract(aBlade.z + qHash(aTile.xy * 2.3 + aBlade.xy * 5.0));
   float r2 = fract(aBlade.w + qHash(aTile.yx * 1.9 + 7.3));
   float h = mix(mix(0.13, 0.30, meadowK), 0.07, mown) * (0.7 + 0.6 * r1);
+  vec4 gc = textureLod(uGroundColor, mapUv, 0.0);
+  float growing = (1.0 - uAutumn) * (1.0 - uBare);
+#ifdef Q_NEAR
+  // The near grass stands in soft clumps with thin places between, never an even pile; a mown lawn
+  // stays short and level, and the trodden edge of a path is sparse.
+  float clump = qNoise(root * 1.7 + 11.0) * 0.62 + qNoise(root * 4.9 + 2.0) * 0.38;
+  float roll = qHash(root * 37.1 + 0.7);
+  if (roll > mix(0.2 + 1.25 * clump, 1.0, mown * 0.85) || roll > verge * 1.2) return;
+  h *= mix(0.55 + 0.8 * clump, 0.9 + 0.2 * clump, mown) * 0.92;
+  // What it is, by the ground: seed heads over a meadow (a few bents in rough grass), flowers where
+  // the ground's own drifts bloom and a daisy or two in the lawn's patches, clover in short grass.
+  float kr = aRank.y;
+  float lawnDaisy = smoothstep(0.58, 0.76, qNoise(root * 0.55 + 70.0)) * (1.0 - meadowK);
+  float pSeed = (0.15 * meadowK + 0.015 * (1.0 - meadowK)) * (1.0 - mown) * (1.0 - 0.6 * uBare);
+  float pFlower = ((0.02 + 0.07 * meadowK) * smoothstep(0.02, 0.5, gc.a) + 0.022 * lawnDaisy) * growing;
+  float pClover = 0.5 * smoothstep(0.6, 0.7, qNoise(root * 0.33 + 40.0) * 0.8 + qNoise(root * 1.9 + 3.0) * 0.2) * (1.0 - meadowK) * (1.0 - 0.7 * uBare);
+  float kind = kr < pSeed ? 1.0 : kr < pSeed + pFlower ? 2.0 : kr < pSeed + pFlower + pClover ? 3.0 : 0.0;
+  if (kind == 1.0) h = h * 1.3 + 0.03;
+#endif
+  float h0 = h;
   // How long the blade grows (before any fade): long grass keeps a deep pile, short grass and
   // lawns a gentle texture with little contrast, so they never read as dark stipple.
   float longK = smoothstep(0.12, 0.26, h);
@@ -464,6 +563,18 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   float lean = mix(0.35, 0.65, qHash(root * 17.3)) * h;
   float width = mix(mix(0.065, 0.09, qHash(root * 9.1 + 2.0)), mix(0.05, 0.075, qHash(root * 9.1 + 2.0)), longK);
   width *= 1.0 - 0.2 * mown;
+#ifdef Q_NEAR
+  // Everything that shrinks the carpet's blades here (an edge, a path, the reach, snow) and the
+  // thing's own growing in.
+  float live = h / max(h0, 0.0001) * qGrow;
+  h *= qGrow;
+  lean = mix(0.3, 0.75, qHash(root * 17.3)) * h;
+  // A fine blade keeps a blade's proportions whatever its height (short grass with wide blades reads as teeth).
+  width = clamp(h0 * mix(0.1, 0.16, qHash(root * 9.1 + 2.0)), 0.013, 0.034) * (0.6 + 0.4 * qGrow);
+#else
+  // Short grass most of all: its broad blades are teeth from close to.
+  width *= 1.0 - mix(0.62, 0.4, longK) * nearK;
+#endif
 
   // Sway on the clock that stops at rest. P5D: the one wind (render/wind.ts): a gust rolls across
   // the meadow as a band of blades pressed downwind, their tips lifted into the light, over a small
@@ -477,12 +588,43 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   float sb = 0.02 * cos(uTime * 2.3 + phase * 1.7) * flutter * storm;
   float reach = h / 0.30;
   vec2 tip = dir * (lean + sf * reach) + uWindDir * (sa * reach) + perp * sb * reach;
+#ifdef Q_NEAR
+  if (kind < 1.5) {
+    // A blade curves over to its tip (the bend grows with the square of the way up); a seed head
+    // is a hair of a stalk that swells into a spindle near the top and nods a little further.
+    float wAt = qT < 0.3 ? 1.0 : 0.62;
+    float up = qT;
+    if (kind > 0.5) {
+      wAt = qT < 0.3 ? 0.3 : 1.15;
+      up = qT < 0.3 ? 0.0 : qT < 0.8 ? 0.74 : 1.0;
+      vQTip = qT < 0.3 ? 0.0 : qT < 0.8 ? 0.9 : 1.0;
+      tip *= 1.25;
+    }
+    pos.xz += perp * (0.5 * width * wAt * qSide) + tip * (up * up);
+    pos.y += h * up * (1.12 - 0.12 * up);
+  } else {
+    // A disc: five points round a middle, a touch off level, riding the grass top (a flower) or
+    // low among the blades (a clover leaf).
+    float ix = aCorner < 0.5 ? 0.0 : aCorner < 1.5 ? 1.0 : aCorner < 2.5 ? 4.0 : aCorner < 3.5 ? 2.0 : 3.0;
+    float a = ix * 1.2566 + r2 * 6.2832;
+    vec2 lp = vec2(cos(a), sin(a));
+    bool flower = kind < 2.5;
+    float rad = flower ? mix(0.02, 0.031, r1) * (1.0 - 0.15 * mown) : mix(0.036, 0.054, r1);
+    float hh = flower ? max(0.045, h0 * mix(0.8, 1.05, r2)) : 0.016 + 0.022 * r1;
+    rad *= live;
+    hh *= live;
+    vec2 ride = flower ? tip * (hh / max(h, 0.02)) * 0.8 : vec2(0.0);
+    pos += vec3(lp.x * rad + ride.x, hh + dot(lp, dir) * rad * (flower ? 0.3 : 0.18), lp.y * rad + ride.y);
+    vQDisc = vec3(lp, flower ? 1.0 : 2.0);
+    vQTip = 0.0;
+  }
+#else
   if (aCorner < 0.5) pos.xz -= perp * (0.5 * width);
   else if (aCorner < 1.5) pos.xz += perp * (0.5 * width);
   else pos += vec3(tip.x, h, tip.y);
+#endif
 
   // Color: the ground's at the root, with its low-frequency looks repeated (ground.ts qGround).
-  vec4 gc = textureLod(uGroundColor, mapUv, 0.0);
   vec3 c = gc.rgb;
   float m1 = qFbm(root * 0.42);
   float m2 = qNoise(root * 1.3 + 3.0);
@@ -493,7 +635,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   c = mix(c, c * vec3(1.1, 1.07, 0.82), meadowK * smoothstep(0.45, 0.85, comb) * 0.55);
   c *= 1.0 - meadowK * 0.06 * (1.0 - comb);
   c = mix(c, c * vec3(0.8, 0.9, 0.7), meadowK * (1.0 - smoothstep(0.2, 0.5, comb)) * 0.35);
-  float grow = (1.0 - uAutumn) * (1.0 - uBare);
+  float grow = growing;
   float v1 = qNoise(root * 0.55 + 17.0);
   float v2 = qNoise(root * 1.7 + 5.0);
   c = mix(c, c * mix(vec3(0.93, 1.05, 0.89), vec3(1.08, 1.03, 0.8), v1), meadowK * grow * 0.55);
@@ -531,18 +673,51 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   // blades combed one way and colored foot to tip read as hatching, the owner's "stripes". The
   // night takes them as it takes the rest (lighting.ts, the moon's muting); they half close too.
   float bloom = gc.a;
+#ifdef Q_NEAR
+  // Among the fine blades fewer carry a head: the flowers there are discs of their own.
+  if (kind < 0.5 && bloom > 0.01 && qHash(root * 91.7) < 0.07 * bloom) {
+#else
   if (bloom > 0.01 && qHash(root * 91.7) < 0.3 * bloom) {
+#endif
     float pick = qHash(root * 53.1);
     vec3 fc = pick < 0.3 ? qSrgb(vec3(0.93, 0.66, 0.72)) : pick < 0.55 ? qSrgb(vec3(0.95, 0.85, 0.45))
       : pick < 0.8 ? qSrgb(vec3(0.72, 0.65, 0.88)) : qSrgb(vec3(0.95, 0.94, 0.9));
     vQHead = vec4(fc, 1.0 - 0.5 * uNight);
   }
+#ifdef Q_NEAR
+  // Close to, the pile has depth: the feet stand in their own shade and the tips catch the light.
+  foot *= mix(0.84, 0.9, lawn);
+  top *= 1.05;
+  if (kind > 0.5 && kind < 1.5) {
+    // A seed head: straw over the summer green, buff and russet by autumn.
+    vec3 straw = mix(qSrgb(vec3(0.83, 0.77, 0.52)), qSrgb(vec3(0.74, 0.58, 0.38)), uAutumn);
+    // From the near disc's fringe a head is still a green blade: it ripens as the eye comes close,
+    // so the fringe never shows as a band of straw flecks.
+    vQHead = vec4(mix(straw, top, 0.3) * (0.9 + 0.2 * r2) * (0.55 + 0.45 * ao), 0.9 * smoothstep(0.2, 0.7, nearK));
+  }
+#endif
   if (snowK > 0.0) {
     vec3 white = qSrgb(vec3(0.95, 0.94, 0.91));
     foot = mix(foot, white * 0.9, snowK);
     top = mix(top, white, min(1.0, snowK * 1.1));
   }
+#ifdef Q_NEAR
+  col = mix(foot, top, qT);
+  if (kind > 2.5) {
+    // Clover: a cooler, deeper green than the grass round it, leaf by leaf a little apart.
+    col = mix(foot, top, 0.5) * vec3(0.8, 0.97, 0.78) * (0.92 + 0.16 * r2);
+  } else if (kind > 1.5) {
+    // A flower in the ground's own flower colors (the lawn's are daisies); half shut by night.
+    float pick = qHash(root * 53.1);
+    vec3 fc = pick < 0.3 ? qSrgb(vec3(0.93, 0.66, 0.72)) : pick < 0.55 ? qSrgb(vec3(0.95, 0.85, 0.45))
+      : pick < 0.8 ? qSrgb(vec3(0.72, 0.65, 0.88)) : qSrgb(vec3(0.95, 0.94, 0.9));
+    if (meadowK < 0.5 && gc.a < 0.3) fc = qSrgb(vec3(0.95, 0.94, 0.9));
+    col = mix(top, fc * (0.6 + 0.4 * ao), 1.0 - 0.5 * uNight);
+    if (snowK > 0.3) col = top;
+  }
+#else
   col = aCorner > 1.5 ? top : foot;
+#endif
 
   // Night: the ground's own lamplight at the root, so blade and ground read as one lit mass (V2X:
   // the shared curve, qLamp, as ground.ts's qGlow; the 32-light loop only with ?debug&lights=loop).
@@ -565,19 +740,40 @@ varying vec3 vQGlow;
 varying vec2 vQXZ;
 varying vec4 vQHead;
 varying float vQTip;
+#ifdef Q_NEAR
+varying vec3 vQDisc;
+#endif
 ${NOISE_GLSL}
 // P5D: cloud shadows fall on the sun's light now (lighting.ts, the lights chunk), not the albedo.
 `;
 
-/** The carpet's material: standard and matte like the ground, the blade built in the vertex shader. */
+/** P6F: the near rule's uniforms (`NEAR_GLSL`), shared by the carpet and its near patch. */
+export interface NearUniforms {
+  /** (NEAR_FULL, the level's end, the level's density, 0). */
+  uNear: { value: Vector4 };
+  /** The near disc (x, z, r). */
+  uNearDisc: { value: Vector3 };
+}
+
+export function nearUniforms(): NearUniforms {
+  return { uNear: { value: new Vector4() }, uNearDisc: { value: new Vector3() } };
+}
+
+/**
+ * The carpet's material: standard and matte like the ground, the blade built in the vertex shader.
+ * P6F: with `fine` it is the near patch's (`nearPatchGeometry`), the same ground colors on finer things.
+ */
 export function createMeadowMaterial(
   env: WorldEnv,
   tex: GroundTextures,
   reach: { value: number },
+  near: NearUniforms = nearUniforms(),
+  fine = false,
 ): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ roughness: 0.95, metalness: 0, side: DoubleSide });
   // V2X: the light map, as the ground reads it, unless ?debug&lights=loop keeps the loop.
   if (!LIGHT_LOOP) m.defines = { ...m.defines, Q_LIGHT_MAP: '' };
+  if (fine) m.defines = { ...m.defines, Q_NEAR: '' };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       uGroundColor: { value: tex.color },
@@ -593,6 +789,7 @@ export function createMeadowMaterial(
       uSnow: env.snow,
       uDry: env.dry,
       uStorm: env.storm,
+      ...near,
       ...windUniforms(env),
       uLights: env.lights,
       uLightCount: env.lightCount,
@@ -621,7 +818,24 @@ export function createMeadowMaterial(
       .replace(
         '#include <color_fragment>',
         // P3C: a flowering blade's head, the top fifth of the blade.
-        '#include <color_fragment>\ndiffuseColor.rgb = mix(vQColor, vQHead.rgb, vQHead.a * smoothstep(0.76, 0.86, vQTip));',
+        [
+          '#include <color_fragment>',
+          'diffuseColor.rgb = mix(vQColor, vQHead.rgb, vQHead.a * smoothstep(0.76, 0.86, vQTip));',
+          '#ifdef Q_NEAR',
+          // P6F: a disc is cut to its shape: a flower's five petals round a warm eye, a clover's three leaves.
+          'if (vQDisc.z > 0.5) {',
+          '  float qR = length(vQDisc.xy);',
+          '  float qA = atan(vQDisc.y, vQDisc.x);',
+          '  if (vQDisc.z > 1.5) {',
+          '    if (qR > 0.8 * (0.4 + 0.6 * abs(cos(1.5 * qA)))) discard;',
+          '    diffuseColor.rgb *= 0.86 + 0.3 * smoothstep(0.1, 0.6, qR);',
+          '  } else {',
+          '    if (qR > 0.8 * (0.74 + 0.26 * abs(cos(2.5 * qA)))) discard;',
+          '    diffuseColor.rgb = mix(vec3(0.82, 0.56, 0.1), diffuseColor.rgb, smoothstep(0.2, 0.34, qR));',
+          '  }',
+          '}',
+          '#endif',
+        ].join('\n'),
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -629,7 +843,7 @@ export function createMeadowMaterial(
         '#include <emissivemap_fragment>\n{ totalEmissiveRadiance += qLampAlbedo(diffuseColor.rgb) * vQGlow * 1.3 + vQGlow * 0.035; }',
       );
   };
-  m.customProgramCacheKey = () => 'qoti-meadow';
+  m.customProgramCacheKey = () => (fine ? 'qoti-meadow-near' : 'qoti-meadow');
   return m;
 }
 
@@ -702,6 +916,13 @@ export function stubMeadowGround(x0: number, z0: number, w: number, d: number): 
 
 // ---------------------------------------------------------------------------------------------
 
+/** A set of tile instances: the geometry they draw, their buffer and how many it holds. */
+interface TileFill {
+  geometry: InstancedBufferGeometry | null;
+  buffer: InstancedInterleavedBuffer | null;
+  capacity: number;
+}
+
 const debugOn = (): boolean => typeof location !== 'undefined' && location.search.includes('debug');
 
 export function meadowLayer(): RenderLayer {
@@ -711,9 +932,16 @@ export function meadowLayer(): RenderLayer {
   let mesh: Mesh | null = null;
   let geometry: InstancedBufferGeometry | null = null;
   let material: MeshStandardMaterial | null = null;
-  let buffer: InstancedInterleavedBuffer | null = null;
-  let capacity = 0;
   let shown = true;
+  /** The carpet's instances, and P6F's near patch's (the same tiles, within the near disc). */
+  const carpet: TileFill = { geometry: null, buffer: null, capacity: 0 };
+  const fine: TileFill = { geometry: null, buffer: null, capacity: 0 };
+  let fineMesh: Mesh | null = null;
+  let fineMaterial: MeshStandardMaterial | null = null;
+  let fineShown = false;
+  const fineRule = new FillRule();
+  const nearU = nearUniforms();
+  const disc: NearDisc = { x: 0, z: 0, r: 0 };
   let refill = false;
   /** A chunk in the filled area was rebuilt; refill when the streaming round the focus is done. */
   let pending = false;
@@ -743,53 +971,110 @@ export function meadowLayer(): RenderLayer {
   function build(tex: GroundTextures): void {
     if (!ctx || !env) return;
     geometry = bladePatchGeometry();
-    ensureCapacity(256);
-    material = createMeadowMaterial(env, tex, reachU);
-    mesh = new Mesh(geometry, material);
-    mesh.frustumCulled = false;
+    carpet.geometry = geometry;
+    ensureCapacity(carpet, 256);
+    material = createMeadowMaterial(env, tex, reachU, nearU);
+    mesh = dress(new Mesh(geometry, material), 'meadow');
+    ctx.scene.add(mesh);
+    // P6F the near patch: the fine grass and its small company, drawn only inside the near disc.
+    fine.geometry = nearPatchGeometry();
+    ensureCapacity(fine, 256);
+    fine.geometry.instanceCount = 0;
+    fineMaterial = createMeadowMaterial(env, tex, reachU, nearU, true);
+    fineMesh = dress(new Mesh(fine.geometry, fineMaterial), 'meadow-near');
+    fineMesh.visible = false;
+    ctx.scene.add(fineMesh);
+  }
+
+  function dress(m: Mesh, name: string): Mesh {
+    m.frustumCulled = false;
     // The layer is shadowless (V2A's change): its refills never re-render the shadow map.
-    mesh.castShadow = false;
+    m.castShadow = false;
     // The renderer sets every solid static mesh casting when the shadow map renders
     // (`updateShadowFlags`) unless it opts out: blades shadowing the ground under them read as
     // dark stipple, and would put the whole carpet into every shadow pass.
-    mesh.userData.qotiShadows = false;
-    mesh.receiveShadow = true;
-    mesh.name = 'meadow';
-    ctx.scene.add(mesh);
+    m.userData.qotiShadows = false;
+    m.receiveShadow = true;
+    m.name = name;
+    return m;
   }
 
-  function ensureCapacity(count: number): void {
-    if (!geometry || count <= capacity) return;
-    let cap = Math.max(256, capacity);
+  function ensureCapacity(c: TileFill, count: number): void {
+    if (!c.geometry || count <= c.capacity) return;
+    let cap = Math.max(256, c.capacity);
     while (cap < count) cap *= 2;
-    buffer = new InstancedInterleavedBuffer(new Float32Array(cap * FLOATS_PER_TILE), FLOATS_PER_TILE, 1);
-    buffer.setUsage(35048); // DynamicDrawUsage
-    geometry.setAttribute('aTile', new InterleavedBufferAttribute(buffer, 4, 0));
-    geometry.setAttribute('aHeights', new InterleavedBufferAttribute(buffer, 4, 4));
-    capacity = cap;
+    c.buffer = new InstancedInterleavedBuffer(new Float32Array(cap * FLOATS_PER_TILE), FLOATS_PER_TILE, 1);
+    c.buffer.setUsage(35048); // DynamicDrawUsage
+    c.geometry.setAttribute('aTile', new InterleavedBufferAttribute(c.buffer, 4, 0));
+    c.geometry.setAttribute('aHeights', new InterleavedBufferAttribute(c.buffer, 4, 4));
+    c.capacity = cap;
     // Three fixes the draw's instance limit from the first instanced attribute it binds and keeps it;
     // clearing it lets the new, larger buffer set it again.
-    (geometry as { _maxInstanceCount?: number })._maxInstanceCount = undefined;
+    (c.geometry as { _maxInstanceCount?: number })._maxInstanceCount = undefined;
   }
 
-  function doFill(fx: number, fz: number, reach: number): void {
-    if (!geometry) return;
-    const F = rule.radius(reach);
-    let n = buffer ? selectFill(chunks, fx, fz, F, buffer.array as Float32Array) : -1;
+  /** Fills a set of instances with the tiles within `F` of (fx, fz). */
+  function fillTiles(c: TileFill, fx: number, fz: number, F: number): void {
+    if (!c.geometry) return;
+    let n = c.buffer ? selectFill(chunks, fx, fz, F, c.buffer.array as Float32Array) : -1;
     if (n < 0) {
       // Count first, then grow to the next power of two.
       const probe = new Float32Array(CHUNKS_PER_SIDE * CHUNKS_PER_SIDE * MAX_CHUNK_FLOATS);
       const total = selectFill(chunks, fx, fz, F, probe);
-      ensureCapacity(total);
-      n = selectFill(chunks, fx, fz, F, buffer!.array as Float32Array);
+      ensureCapacity(c, total);
+      n = selectFill(chunks, fx, fz, F, c.buffer!.array as Float32Array);
     }
-    if (buffer) {
-      buffer.clearUpdateRanges();
-      buffer.addUpdateRange(0, Math.max(1, n * FLOATS_PER_TILE));
-      buffer.needsUpdate = true;
+    if (c.buffer) {
+      c.buffer.clearUpdateRanges();
+      c.buffer.addUpdateRange(0, Math.max(1, n * FLOATS_PER_TILE));
+      c.buffer.needsUpdate = true;
     }
-    geometry.instanceCount = n;
+    c.geometry.instanceCount = n;
+  }
+
+  function doFill(fx: number, fz: number, reach: number): void {
+    fillTiles(carpet, fx, fz, rule.radius(reach));
     rule.filled(fx, fz, reach);
+  }
+
+  /**
+   * P6F: the near patch round the near disc (`nearDisc`): shown only when the camera is close enough
+   * for any of it to stand, filled like the carpet (with the margin while the view moves, trimmed at
+   * rest), and drawn only as far up its ranks as this camera can show. Returns true when it changed.
+   */
+  function nearFrame(want: boolean, refilled: boolean): boolean {
+    if (!env || !fineMesh || !fine.geometry) return false;
+    const cam = env.camera.position;
+    const f = env.focus;
+    const level = want ? env.nearDetail : 0;
+    nearDisc(cam.x, cam.y, cam.z, f.x, f.y, f.z, level, disc);
+    nearU.uNear.value.set(NEAR_FULL, nearEnd(level), nearDensity(level), 0);
+    nearU.uNearDisc.value.set(disc.x, disc.z, disc.r);
+    // The nearest ground is about the camera's height away (a little less on a rise).
+    const share = nearShare((cam.y - f.y) * 0.8, level);
+    if (disc.r < 0.5 || share <= 0) {
+      fineRule.due(disc.x, disc.z, 0);
+      if (!fineShown) return false;
+      fineMesh.visible = false;
+      fineShown = false;
+      fineRule.reset();
+      return true;
+    }
+    let changed = false;
+    if (!fineShown) {
+      fineMesh.visible = true;
+      fineShown = true;
+      changed = true;
+    }
+    fine.geometry.setDrawRange(0, Math.ceil(share * NEAR_PER_TILE) * NEAR_TRIANGLES * 3);
+    // The radius in half tiles, so a slow zoom does not refill every frame.
+    const r = Math.ceil(disc.r * 2) / 2;
+    if ((fineRule.due(disc.x, disc.z, r) && !(pending && fineRule.resting)) || refilled || changed) {
+      fillTiles(fine, disc.x, disc.z, fineRule.radius(r));
+      fineRule.filled(disc.x, disc.z, r);
+      changed = true;
+    }
+    return changed;
   }
 
   function rebuild(i: number): void {
@@ -839,7 +1124,7 @@ export function meadowLayer(): RenderLayer {
           changed = true;
         }
         rule.due(f.x, f.z, 0);
-        return changed;
+        return nearFrame(false, false) || changed;
       }
       if (!mesh) {
         const tex = groundTexturesFor(env).value;
@@ -868,19 +1153,25 @@ export function meadowLayer(): RenderLayer {
       }
       // At rest a trim waits for the streaming to finish, so a rest costs the carpet one refill.
       if (rule.due(f.x, f.z, reach) && !(pending && rule.resting)) refill = true;
+      let refilled = false;
       if (refill) {
         doFill(f.x, f.z, reach);
         reachU.value = reach;
         refill = false;
+        refilled = true;
         changed = true;
       }
-      return changed;
+      return nearFrame(true, refilled) || changed;
     },
     dispose() {
       if (mesh) ctx?.scene.remove(mesh);
+      if (fineMesh) ctx?.scene.remove(fineMesh);
       geometry?.dispose();
       material?.dispose();
+      fine.geometry?.dispose();
+      fineMaterial?.dispose();
       mesh = null;
+      fineMesh = null;
     },
   };
 }

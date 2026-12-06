@@ -1250,6 +1250,7 @@ export class Renderer implements RenderApi {
     this.env.detailDistance = preset.decorDistance;
     this.env.critters = preset.critters;
     this.env.meadowCarpet = preset.meadowCarpet;
+    this.env.nearDetail = preset.nearDetail;
     this.env.dressing = preset.dressing;
     this.env.buildingDetail = buildingDetailNow(q);
     this.env.viewRevision++;
