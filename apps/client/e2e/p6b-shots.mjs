@@ -26,7 +26,10 @@ page.on('console', (m) => {
   if (m.type() === 'error') console.log('console.error', m.text().slice(0, 600));
 });
 await page.goto(`http://localhost:${port}/?debug&fixture=${fixture}&quality=${quality}&${query}`);
-await page.waitForFunction(() => window.__qoti?.mirror?.()?.meta?.startArea?.[2] > 0, null, { timeout: 120000 }); await page.waitForTimeout(5000);
+await page.waitForFunction(() => window.__qoti?.mirror?.()?.meta?.startArea?.[2] > 0, null, {
+  timeout: 120000,
+});
+await page.waitForTimeout(5000);
 await page.waitForTimeout(8000);
 await page.addStyleTag({ content: '.game-ui { display: none !important; }' });
 // The spots, found in the valley itself: the village's middle, and the tile with the most hedge
