@@ -148,7 +148,14 @@ export type Command =
   | { t: 'place.rename'; id: string; name: string }
   // R3 (R3.0). docs/spec/20-architecture.md, "R3 contracts"; docs/spec/19-evenings.md, Supplies.
   /** Keep a place first, take it as it comes, or let it rest, when supplies are short (its PlaceId). */
-  | { t: 'place.setPriority'; id: string; priority: PlacePriority };
+  | { t: 'place.setPriority'; id: string; priority: PlacePriority }
+  // P7 (P7.0). docs/build/cycle-p7-voice-and-village.md; P7I writes the handlers (cycle-p7i-projects.md).
+  /** Starts a Village project: its site placed as its building (x, z = footprint min corner). */
+  | { t: 'project.start'; def: string; x: number; z: number; rot: Rot4 }
+  /** Calls a work day on the project under way, for the next day. */
+  | { t: 'project.workDay' }
+  /** Cancels the project under way; what was delivered goes back to the stores. */
+  | { t: 'project.cancel' };
 
 /**
  * Customization fields (all optional; null clears a field back to the kit default). Swatch values

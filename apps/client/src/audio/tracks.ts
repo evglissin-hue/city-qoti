@@ -5,7 +5,7 @@
 // music EQ and the room (music.ts, recorded.ts), and the town musicians play in the quiet between
 // pieces (musicians.ts). docs/build/cycle-m1-old-age-music.md, Direction.
 import type { Era } from '@qoti/content';
-import type { SoundCueId } from './api';
+import type { SoundCueId, StingerId } from './api';
 import type { Phase } from './director';
 import type { AmbienceId } from './synth/ambience';
 import type { CueMode } from './synth/cues';
@@ -18,8 +18,15 @@ export type { Era };
  * musician, played from a place in the valley. `bed`: a recorded ambience loop standing in for the
  * synthesized one of the same id. `shot`: a recorded one-off standing in for a synthesized cue
  * (sounds.ts; docs/build/cycle-m1-old-age-music.md, the recorded sounds).
+ *
+ * P7 (P7.0; docs/build/cycle-p7-voice-and-village.md): `spot`: the sound of a thing the player can
+ * see, played from where it is (render/soundSpots.ts, audio/spots.ts); it loops when it has
+ * `loopStart` and `loopEnd`, and matches no synth. `stinger`: a moment's fanfare (`stinger()`).
+ * `theme`: the title's theme (the title path, never the valley's soundtrack). `moment`: a piece for
+ * one of the village's moments, played as live music from where it happens.
  */
-export type TrackKind = 'piece' | 'festival' | 'ending' | 'loop' | 'bed' | 'shot';
+export type TrackKind =
+  'piece' | 'festival' | 'ending' | 'loop' | 'bed' | 'shot' | 'spot' | 'stinger' | 'theme' | 'moment';
 
 /** A time of day has a brighter and a softer piece; wet weather favors the softer. */
 export type TrackEnergy = 'bright' | 'gentle';
@@ -74,6 +81,8 @@ export interface Track {
   indoor?: boolean;
   /** A bed or a shot: the ambience loop or the cue it stands in for. */
   sound?: AmbienceId | SoundCueId;
+  /** P7.0: a stinger, the moment it plays for. */
+  stinger?: StingerId;
 
   /** The file's length. */
   seconds: number;
@@ -109,10 +118,12 @@ export const TRACK_BASE = '/audio/music/';
 /** Where the recorded sounds' files are served from (beds and shots). */
 export const SOUND_BASE = '/audio/sound/';
 
-export const isSound = (t: Pick<Track, 'kind'>): boolean => t.kind === 'bed' || t.kind === 'shot';
+/** P7.0: a spot is a sound too (served beside the beds and shots). */
+export const isSound = (t: Pick<Track, 'kind'>): boolean =>
+  t.kind === 'bed' || t.kind === 'shot' || t.kind === 'spot';
 
 export function trackUrl(t: Pick<Track, 'file'> & Partial<Pick<Track, 'kind'>>): string {
-  return (t.kind === 'bed' || t.kind === 'shot' ? SOUND_BASE : TRACK_BASE) + t.file;
+  return (t.kind !== undefined && isSound({ kind: t.kind }) ? SOUND_BASE : TRACK_BASE) + t.file;
 }
 
 /**

@@ -159,6 +159,10 @@ describe('I0 contracts', () => {
       | 'place.rename'
       // R3 (R3.0)
       | 'place.setPriority'
+      // P7 (P7.0)
+      | 'project.start'
+      | 'project.workDay'
+      | 'project.cancel'
     >();
     expectTypeOf<SeatedCommand>().toEqualTypeOf<{ seat: SeatId; seq: number; cmd: Command }>();
     expectTypeOf<Turn>().toEqualTypeOf<{ t: number; cmds: SeatedCommand[] }>();
@@ -363,6 +367,10 @@ describe('I0 contracts', () => {
       // R3 (R3.0)
       | 'supplies.updated'
       | 'townBook.updated'
+      // P7 (P7.0)
+      | 'project.updated'
+      | 'project.done'
+      | 'show.judged'
     >();
     expectTypeOf<keyof LayerPatch>().toEqualTypeOf<'layer' | 'rect' | 'data'>();
   });

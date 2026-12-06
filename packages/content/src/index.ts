@@ -78,9 +78,11 @@ import type {
   NeedsBasket,
   NeighborDef,
   PatternDef,
+  ProjectDef,
   RenownDef,
   RoadDef,
   SeasonDef,
+  ShowDef,
   SpeciesDef,
   SpecialtyDef,
   StoryArc,
@@ -757,6 +759,13 @@ export const callings: readonly CallingDef[] = [
   Cl.pilgrimsRest,
 ];
 
+/** P7 (P7.0): Village projects, one line each in id order (P7I writes them). */
+// prettier-ignore
+export const projects: readonly ProjectDef[] = [];
+
+/** P7 (P7.0): the County Show (P7J writes it); null until then. */
+export const show: ShowDef | null = null;
+
 /** APPEND-ONLY: in the sim's GAP_KINDS order (R2.0). */
 // prettier-ignore
 export const gaps: readonly GapDef[] = [
@@ -849,4 +858,7 @@ export const content: Content = {
   townBook: TB.TOWN_BOOK,
   callings,
   callingById: byId(callings),
+  projects,
+  projectById: byId(projects),
+  show,
 };
