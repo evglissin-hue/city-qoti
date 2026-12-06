@@ -605,6 +605,8 @@ export class RigBuilder {
 
   /** An octahedron stretched to radii r: the cheapest rounded nub (8 faces). */
   nub(c: V3, r: V3, ch: Channel): this {
+    // P6G: at the near make a nub is the round thing it stands for (a bobble, a clasp, a knot).
+    if (this.fine > 1) return this.ellipsoid(c, r, 4, 2, () => ch);
     const px: V3 = [c[0] + r[0], c[1], c[2]];
     const nx: V3 = [c[0] - r[0], c[1], c[2]];
     const py: V3 = [c[0], c[1] + r[1], c[2]];

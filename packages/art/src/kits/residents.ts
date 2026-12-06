@@ -281,8 +281,10 @@ function headTint(sp: SpeciesId): (n: V3) => SoftPaint {
     switch (sp) {
       case 'badger': {
         // A white face with two dark stripes that run up over the eyes and across the crown.
-        const stripe = bump(Math.abs(nx), 0.46, 0.2) * ss(-0.35, 0.1, ny) * ss(-0.35, 0.15, nz);
-        return { t: ss(-0.5, 0.1, nz), shade: 1 - 0.88 * stripe };
+        // P6G: wide enough to show round the eyes, drawing in toward the nose and out toward the ears.
+        const stripe =
+          ss(0, 0.55, bump(Math.abs(nx), 0.47 + 0.14 * ny, 0.3)) * ss(-0.62, -0.2, ny) * ss(-0.35, 0.15, nz);
+        return { t: ss(-0.5, 0.1, nz), shade: 1 - 0.8 * stripe };
       }
       case 'fox':
         return {
@@ -884,22 +886,6 @@ function faceNear(b: RigBuilder, sp: SpeciesId): void {
     // Blush, round this time.
     if (sp !== 'badger' && sp !== 'otter')
       disc(b, 0.04 * s, 0.201, 0.0078, 0.005, 10, 0.0012, fixed(BLUSH, H));
-    const cc = onHead(0.04 * s, 0.1985, -0.0035);
-    b.grow(cc);
-    if (sp === 'fox') {
-      // A fox's cheek ruff: a soft point of pale fur, out and a little down.
-      b.tube(
-        [
-          [cc[0] - 0.008 * s, cc[1] + 0.001, cc[2] - 0.006],
-          [cc[0] + 0.009 * s, cc[1] - 0.003, cc[2] - 0.01],
-          [cc[0] + 0.018 * s, cc[1] - 0.008, cc[2] - 0.016],
-        ],
-        [0.0115, 0.008, 0],
-        6,
-        onRig(furLight, H),
-      );
-    }
-    b.grow(null);
   }
 }
 
@@ -1202,6 +1188,20 @@ function scarf(b: RigBuilder): void {
     seg: TORSO_SEG,
     face: (i) => (i === 1 ? { ...cloth, shade: 0.9 } : cloth),
   });
+  if (nearMake) {
+    // P6G: the hanging end as soft cloth, a little wider toward its fringe.
+    b.loft({
+      rings: [
+        { p: [0.03, 0.16, 0.044], rx: 0.011, ry: 0.006 },
+        { p: [0.03, 0.135, 0.05], rx: 0.0125, ry: 0.0062 },
+        { p: [0.03, 0.108, 0.05], rx: 0.0135, ry: 0.0058 },
+        { p: [0.03, 0.097, 0.049], rx: 0.014, ry: 0.0052 },
+      ],
+      seg: 6,
+      face: (i) => (i === 2 ? fixed(0xf7f4ec) : cloth),
+    });
+    return;
+  }
   b.box(0.018, 0.098, 0.04, 0.042, 0.158, 0.054, cloth);
   b.box(0.016, 0.096, 0.04, 0.044, 0.106, 0.056, fixed(0xf7f4ec));
 }
@@ -2504,8 +2504,10 @@ function umbrella(b: RigBuilder): void {
 }
 
 /** P5E: geometry for a prop (PropKind). Free props come out at a unit or their own size; see each. */
-export function propGeometry(kind: PropKind): BufferGeometry {
+export function propGeometry(kind: PropKind, near = false): BufferGeometry {
   const b = new RigBuilder();
+  // P6G: the near level's make for what is held up close.
+  if (near) b.fine = 2;
   if (kind === 'ball') ball(b);
   else if (kind === 'basket') basket(b);
   else if (kind === 'broom') broom(b);

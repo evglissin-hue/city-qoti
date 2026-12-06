@@ -39,8 +39,7 @@ import {
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
 } from '@qoti/sim';
-import type {
-  Vector2} from 'three';
+import type { Vector2 } from 'three';
 import {
   CanvasTexture,
   Color,
@@ -744,8 +743,10 @@ export function agentsLayer(): AgentsLayer {
     tipCount++;
   }
 
-  function propPool(kind: PropKind): Pool {
-    return pool(`prop:${kind}`, () => propGeometry(kind));
+  function propPool(kind: PropKind, close = false): Pool {
+    return close
+      ? pool(`prop:near:${kind}`, () => propGeometry(kind, true))
+      : pool(`prop:${kind}`, () => propGeometry(kind));
   }
 
   /**
@@ -760,6 +761,7 @@ export function agentsLayer(): AgentsLayer {
     seed: number,
     held: number,
     ky: number,
+    close = false,
   ): void {
     if (kind === 'rope') {
       e.set(phase, 0, 0);
@@ -768,8 +770,8 @@ export function agentsLayer(): AgentsLayer {
       propPool('rope').push(local, WHITE, WHITE, WHITE, 0, 0, 0);
       return;
     }
-    propPool(kind).push(fm, WHITE, WHITE, WHITE, motion, phase, seed, held);
-    if (kind === 'laundry') propPool('basket').push(fm, WHITE, WHITE, WHITE, 0, 0, seed);
+    propPool(kind, close).push(fm, WHITE, WHITE, WHITE, motion, phase, seed, held);
+    if (kind === 'laundry') propPool('basket', close).push(fm, WHITE, WHITE, WHITE, 0, 0, seed);
     else if (kind === 'pipe') pushBreath(fm, seed + 0.5, ky);
   }
 
@@ -1408,7 +1410,7 @@ export function agentsLayer(): AgentsLayer {
             ? pool('extra:near:sling', () => extraGeometry('sling', 'near'))
             : pool('extra:sling', () => extraGeometry('sling'))
           ).push(m, look.sling, WHITE, WHITE, 0, 0, 0);
-        if (prop) pushProp(prop, m, motion, motionPhase, seed, held, ky);
+        if (prop) pushProp(prop, m, motion, motionPhase, seed, held, ky, isNear);
       } else {
         drawn.simple++;
         for (const [k, pl] of look.simpleExtras) {
@@ -1434,7 +1436,7 @@ export function agentsLayer(): AgentsLayer {
         }
       }
       if (umbrellaUp)
-        propPool('umbrella').push(m, look.umbrella!, WHITE, WHITE, motion, motionPhase, seed, held);
+        propPool('umbrella', isNear).push(m, look.umbrella!, WHITE, WHITE, motion, motionPhase, seed, held);
       // R3F: the lamplighter carries his pole near and far, so his light reads from the default view.
       if (flags & AgentFlags.lamplighter) pushPole(m, t, rawAnim === AgentAnim.lightLamp, dt, ky);
       if (carry > 0) {

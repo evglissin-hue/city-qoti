@@ -655,13 +655,13 @@ function animalKit(id: AnimalKind): Kit {
   return {
     id,
     kind: 'animal',
-    // P6G: portraits and the gallery see the near make; `lod: 'low'` the far one.
+    // P6G: `lod: 'high'` gives the near make; portraits and far views the far one.
     build: (opts) =>
       standingAnimal(
         id,
         Math.floor(opts?.seed ?? 0),
         id === 'sheep' ? 0.5 : 0,
-        opts?.lod === 'low' ? 'far' : 'near',
+        opts?.lod === 'high' ? 'near' : 'far',
       ),
   };
 }
