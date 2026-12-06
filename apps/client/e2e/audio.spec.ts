@@ -2,6 +2,16 @@ import { expect, test } from '@playwright/test';
 import { DEBUG_QUERY, waitLive } from './helpers';
 import { AUDIO_SEED } from './seeds';
 import type * as Mixbus from '../src/audio/mixbus';
+import { phaseOf } from '../src/audio/director';
+import { START_HOUR } from '@qoti/sim';
+import { eraOf } from '../src/audio/tracks';
+import { TRACKS } from '../src/audio/tracks.data';
+
+// The starting valley is a hamlet at START_HOUR: its first piece is recorded when the library has
+// one for that era and time of day.
+const OPENS_RECORDED = TRACKS.some(
+  (t) => t.kind === 'piece' && t.era === eraOf(0) && t.phase === phaseOf(START_HOUR),
+);
 
 // C5G acceptance: the title screen loads no audio; the first click in the valley starts the
 // context; the sliders change the bus gains; nothing complains in the console.
@@ -83,9 +93,61 @@ test('sound starts on the first gesture and follows the sliders', async ({ page 
   await expect
     .poll(() => page.evaluate(() => window.__qoti.audio.playing()?.music ?? ''), { timeout: 40_000 })
     .not.toBe('');
-  expect(audioRequests.some((u) => /\/audio\/samples\/\w+\/[\w-]+\.m4a/.test(u))).toBe(true);
+  if (OPENS_RECORDED) expect(audioRequests.some((u) => /\/audio\/music\/.+\.m4a/.test(u))).toBe(true);
+  else expect(audioRequests.some((u) => /\/audio\/samples\/\w+\/[\w-]+\.m4a/.test(u))).toBe(true);
   // Main-thread audio work stays far under its 0.3 ms a frame (it runs ten times a second).
   expect(await page.evaluate(() => window.__qoti.audio.cost())).toBeLessThan(1.5);
+  expect(errors).toEqual([]);
+});
+
+// M1: a recorded piece that cannot load never stops the music: a composed piece plays in its place.
+test('music still plays when the recorded files cannot be fetched', async ({ page }) => {
+  test.skip(!OPENS_RECORDED, 'no recorded piece for the starting hour yet');
+  await page.route('**/audio/music/**', (r) => r.abort());
+  await page.goto(`/${DEBUG_QUERY}&audio`);
+  await page.getByTestId('new-solo').click();
+  await page.locator('details.tf-more-options').evaluate((d) => ((d as HTMLDetailsElement).open = true));
+  await page.getByTestId('seed').fill(AUDIO_SEED);
+  await page.getByTestId('found-valley').click();
+  await waitLive(page);
+  const vp = page.viewportSize()!;
+  await page.mouse.click(vp.width / 2, vp.height / 2);
+  await expect.poll(() => page.evaluate(() => window.__qoti.audio.state())).toBe('running');
+  // The file fails at once, so the composed piece stands in after the opening breath.
+  await expect
+    .poll(() => page.evaluate(() => window.__qoti.audio.playing()?.music ?? ''), { timeout: 40_000 })
+    .not.toBe('');
+  expect(await page.evaluate(() => window.__qoti.audio.playing()?.recorded)).toBe(false);
+});
+
+// M1 (E5): recorded sounds that cannot load never silence the valley: the synth beds and cues stand
+// in, the ambience plays and a cue plays, with no errors from the page.
+test('ambience and cues still play when the recorded sounds cannot be fetched', async ({ page }) => {
+  const errors: string[] = [];
+  // A blocked file is a failed request the browser logs itself; only the page's own errors count.
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|ERR_BLOCKED/.test(m.text()))
+      errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route('**/audio/sound/**', (r) => r.abort());
+  await page.goto(`/${DEBUG_QUERY}&audio`);
+  await page.getByTestId('new-solo').click();
+  await page.locator('details.tf-more-options').evaluate((d) => ((d as HTMLDetailsElement).open = true));
+  await page.getByTestId('seed').fill(AUDIO_SEED);
+  await page.getByTestId('found-valley').click();
+  await waitLive(page);
+  const vp = page.viewportSize()!;
+  await page.mouse.click(vp.width / 2, vp.height / 2);
+  await expect.poll(() => page.evaluate(() => window.__qoti.audio.state())).toBe('running');
+  // The ambience plays from the synth (after the recordings' few seconds of waiting, if any).
+  await expect
+    .poll(() => page.evaluate(() => window.__qoti.audio.playing()?.ambience.length ?? 0), { timeout: 20_000 })
+    .toBeGreaterThan(0);
+  await page.evaluate(() => window.__qoti.audio.cue('bell'));
+  const now = await page.evaluate(() => window.__qoti.audio.playing());
+  expect(now?.ambience.every((a) => !a.recorded)).toBe(true);
+  expect(now?.shots).toEqual([]);
   expect(errors).toEqual([]);
 });
 
