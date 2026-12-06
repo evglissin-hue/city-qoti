@@ -6,6 +6,7 @@ import { setupStandardStart } from '../systems/economy/start';
 import { emptyHamletSlices } from './hamlet';
 import { emptySeasonsSlices, markFloodplain, startGuide } from './seasons';
 import { emptyVillageSlices } from './village';
+import { emptyCommunitySlices } from './community';
 import { emptyEveningsSlices } from './evenings';
 import { emptyMastersSlices } from './masters';
 import { emptyZonesSlices } from './zones';
@@ -53,6 +54,7 @@ export function createWorld(seed: string, settings: ValleySettings): WorldState 
     ...emptyZonesSlices(),
     ...emptyEveningsSlices(),
     ...emptyMastersSlices(),
+    ...emptyCommunitySlices(),
   };
   // I3 (C5.0): every valley knows its floodplain; new standard valleys open the first days guide.
   markFloodplain(state.map);
