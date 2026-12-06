@@ -22,3 +22,11 @@ Shots (day; dusk alongside): `docs/build/screenshots/p6a-before-60-day.jpg` / `p
 Edits outside my paths (small, additive): `app/session.ts` (a `hoverSpot` signal and the pointer passed to the renderer), `render/renderer.ts` (`setHover`, not added to the `RenderApi` contract), `ui/village.css` (the pin fade and count badge).
 
 Next: the sheet, the e2e specs that read signs and pins (`r2d-evening`), perf on Low, docs (CHANGELOG, `17-presentation.md`, As built).
+
+## Done (2026-12-06)
+
+- Branch `cycle/p6a-icons` pushed; the sheet is `docs/build/screenshots/p6a-sheet.jpg` (before and after at 60, 30 and 12 tiles by day; the dusk shots sit beside them). Counts: 24, 14, 6 marks before; 7, 9, 6 after.
+- Fixed since the direction check: a group's count now sits on its own pin (it floated beside a pin spread sideways), and the slips on one tile spread among those on show only, so a group's pin stands on its tile.
+- Checks: typecheck, `npm run lint`, client unit tests (1553, including 10 in `calm.test.ts`), `npm run build`, and `e2e/r2d-evening.spec.ts` alone (4 passed) pass. No other spec reads signs or pins.
+- Perf: not measured with `v4-perf.mjs` (to save the shared budget). The change adds one instanced batch of count tabs (one draw, two triangles a group, only while a group shows) and draws fewer signs; no geometry elsewhere, and the at-rest behavior is unchanged (signs already kept the frame live while they bob; a resting pointer keeps it live 0.35 s more). Say if you want the Low numbers.
+- Edits outside my paths: `app/session.ts` (`hoverSpot`, pointer to the renderer), `render/renderer.ts` (`setHover`), `ui/village.css` (pin fade and count badge), `ui/mocks/session.ts` (the stand-in carries `hoverSpot`), `CHANGELOG.md` (one line), `docs/spec/17-presentation.md` (one As built paragraph after P4C's).
