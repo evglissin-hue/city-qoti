@@ -486,6 +486,15 @@ void main() {
   // Aerial perspective toward the sky's own color (blue-grey by day, warm at golden hour): the
   // land goes paler and greyer with distance, never a saturated smear.
   float far = clamp(haze + (1.0 - haze) * 0.45 * smoothstep(140.0, 560.0, vDist), 0.0, 1.0);
+  // P6C: seen from low (the street-level camera, looking across rather than down at them), the
+  // hills stand against the sky: soft, pale and cool, each ridge hazier than the one before it,
+  // and the woods at the valley's edge melt into the ground's own haze. From above (the opening
+  // camera looks down at them steeply) this is zero and nothing changes.
+  float rise = (vWorld.y - cameraPosition.y) / max(vDist, 1.0);
+  float low = smoothstep(-0.22, 0.0, rise);
+  // At the valley's edge (about 130 tiles from the street) this meets the scene's own haze there
+  // (lighting.ts hazeFor with HORIZON_HAZE) at one paleness, so no seam.
+  far = max(far, low * (0.3 + 0.55 * smoothstep(20.0, 300.0, vDist)));
   float luma = dot(lit, vec3(0.2126, 0.7152, 0.0722));
   lit = mix(lit, vec3(luma) * mix(vec3(1.0), uSky / max(dot(uSky, vec3(0.2126, 0.7152, 0.0722)), 0.05), 0.6), far * 0.75);
   vec3 outc = mix(lit, uSky, far);

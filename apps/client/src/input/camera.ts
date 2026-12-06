@@ -27,12 +27,12 @@ let limits = PLAY;
 /**
  * P6C, the zoom curve: from STREET_FROM tiles in, the view comes down toward the street. The
  * player's pitch (30 to 65 degrees) eases toward STREET_PITCH plus a share of their own tilt, so
- * at the nearest (STREET_AT) the default 45 stands at 22 degrees and the range is 13 to 34, and
+ * at the nearest (STREET_AT) the default 45 stands at 18 degrees and the range is 9 to 30, and
  * the gaze lifts from the ground toward the horizon so the sky and the far valley come into view.
  */
 export const STREET_FROM = 20;
 export const STREET_AT = PLAY.distMin;
-export const STREET_PITCH = MathUtils.degToRad(22);
+export const STREET_PITCH = MathUtils.degToRad(18);
 /** How much of the player's own tilt (away from 45 degrees) still shows at street level. */
 const STREET_TILT_SHARE = 0.6;
 /** The lowest a curved pitch goes (photo mode's 8 degrees, curved). */

@@ -682,6 +682,7 @@ export class Renderer implements RenderApi {
   }
 
   /** P6C: the preset's detail distances (buildings, and decor and trees), before the street's cut. */
+  private readonly tiltProbe = new Vector3();
   private readonly detailBase = { building: 60, decor: 80 };
   private streetStep = -1;
 
@@ -716,6 +717,8 @@ export class Renderer implements RenderApi {
     const fog = this.scene.fog as Fog;
     this.env.focus.copy(target);
     this.lean.setViewDistance(dist);
+    // P6C: with the gaze lifted the focus sits below the screen's middle; keep it in the sharp band.
+    this.lean.setTiltCenter((this.tiltProbe.copy(target).project(this.camera).y + 1) / 2);
     this.applyStreetDetail();
     // C5E: fog days pull the haze in (a weather step drops the still frame); P3C: by world distance.
     Object.assign(fog, hazeFor(dist, this.env.fog.value, this.rig.focusPoint.lift / GAZE_LIFT));
