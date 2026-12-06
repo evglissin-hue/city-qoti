@@ -37,8 +37,10 @@ export const STREET_PITCH = MathUtils.degToRad(18);
 const STREET_TILT_SHARE = 0.6;
 /** The lowest a curved pitch goes (photo mode's 8 degrees, curved). */
 const STREET_PITCH_FLOOR = MathUtils.degToRad(5);
-/** At the nearest, the gaze rises by this share of the camera's height over the focus. */
-export const GAZE_LIFT = 0.55;
+/** At the nearest, the gaze rises by up to this share of the camera's height over the focus. */
+export const GAZE_LIFT = 0.65;
+/** P6C: the focus stays at most this far under the middle of the view (radians; half the view is 15 degrees). */
+const FOCUS_BELOW = MathUtils.degToRad(11);
 /** P6C: the camera keeps this far above whatever is under it (ground, roof or tree), in tiles. */
 export const CLEARANCE = 0.35;
 /** P6C: a tree's crown, for the clearance (leaf-card trees stand up to about this, in tiles). */
@@ -613,6 +615,20 @@ export class CameraController {
     };
   }
 
+  /**
+   * P6C: how high over the focus the gaze aims: a share of the camera's height (as it stands, a
+   * raise over a roof or a crown included, so the horizon keeps its place), but never so high that
+   * the focus drops further than FOCUS_BELOW under the middle of the view.
+   */
+  private liftHeight(p: { x: number; z: number }, height: number): number {
+    const share = gazeLift(this.view.distance);
+    if (share <= 0 || height <= 0) return 0;
+    const across = Math.max(0.5, Math.hypot(p.x - this.view.x, p.z - this.view.z));
+    const focus = Math.atan(height / across);
+    const gaze = Math.max(Math.atan((height * (1 - share)) / across), focus - FOCUS_BELOW);
+    return height - across * Math.tan(gaze);
+  }
+
   private apply(): void {
     const v = this.view;
     const p = this.pose();
@@ -622,7 +638,7 @@ export class CameraController {
     this.camera.position.set(p.x, y, p.z);
     // P6C: closer in, the gaze rises off the ground toward the horizon (by a share of the curve's
     // height, so a raise over a roof looks down at the street instead).
-    this.camera.lookAt(v.x, this.groundY + p.h * gazeLift(v.distance), v.z);
+    this.camera.lookAt(v.x, this.groundY + this.liftHeight(p, y - this.groundY), v.z);
     // P6C: the near plane comes in with the camera, so a roof just under it is never cut.
     const near = MathUtils.clamp(v.distance * 0.06, 0.15, 0.5);
     if (Math.abs(near - this.camera.near) > 0.005) {

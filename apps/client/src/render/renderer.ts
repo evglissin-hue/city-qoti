@@ -79,7 +79,7 @@ import {
   sinceShower,
   skyCoverAt,
 } from './air';
-import { AIR, AIR_SUN, CLOUD, CLOUD_SCALE, hazeFor, lightingAt } from './lighting';
+import { AIR, AIR_SUN, CLOUD, CLOUD_SCALE, hazeFor, lightingAt, STREET_AIR } from './lighting';
 import { windAt } from './wind';
 import { LOOK_TONE_MAPPING } from './look';
 import { createWorldMaterial } from './material';
@@ -178,6 +178,9 @@ function dprCapFromUrl(): number | undefined {
  * them and draws only the moving layers. The sun's shadow map renders only when it has to
  * (shadows.ts), and dynamic resolution judges only moving frames (resolution.ts).
  */
+/** P6C: the paler air the far land hazes toward from the street, and how much of it (lighting.ts). */
+const PALE_AIR = new Color(0xeef2f4);
+
 export class Renderer implements RenderApi {
   readonly three: WebGLRenderer;
   readonly scene = new Scene();
@@ -508,6 +511,7 @@ export class Renderer implements RenderApi {
     this.lean.setExposure(l.exposure);
     this.three.setClearColor(l.sky);
     (this.scene.fog as Fog).color.copy(l.sky);
+    this.fogBase.copy(l.sky);
     this.three.toneMappingExposure = l.exposure;
     this.night.value = l.night;
     this.fill.color.copy(l.fill);
@@ -683,6 +687,8 @@ export class Renderer implements RenderApi {
 
   /** P6C: the preset's detail distances (buildings, and decor and trees), before the street's cut. */
   private readonly tiltProbe = new Vector3();
+  /** P6C: the haze's color before the street's paler air (the light's sky). */
+  private readonly fogBase = new Color(0xcfe6ef);
   private readonly detailBase = { building: 60, decor: 80 };
   private streetStep = -1;
 
@@ -721,7 +727,11 @@ export class Renderer implements RenderApi {
     this.lean.setTiltCenter((this.tiltProbe.copy(target).project(this.camera).y + 1) / 2);
     this.applyStreetDetail();
     // C5E: fog days pull the haze in (a weather step drops the still frame); P3C: by world distance.
-    Object.assign(fog, hazeFor(dist, this.env.fog.value, this.rig.focusPoint.lift / GAZE_LIFT));
+    const horizon = this.rig.focusPoint.lift / GAZE_LIFT;
+    Object.assign(fog, hazeFor(dist, this.env.fog.value, horizon));
+    // P6C: from the street the far land hazes toward a paler sky (aerial perspective), not the
+    // horizon's own color at full strength, which read as a murky lid over the lane by day.
+    fog.color.copy(this.fogBase).lerp(PALE_AIR, STREET_AIR * horizon * (1 - this.night.value));
   }
 
   /**

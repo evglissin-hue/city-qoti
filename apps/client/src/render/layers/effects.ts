@@ -6,6 +6,7 @@ import {
   type KitBuildOptions,
   type KitPart,
 } from '@qoti/art';
+import { streetShare } from '../../input/camera';
 import { drawDef } from '../defs';
 import {
   DoubleSide,
@@ -96,6 +97,8 @@ uniform float uTime;
 uniform float uCold;
 uniform float uStorm;
 uniform float uNight;
+uniform float uNear;
+uniform vec2 uWindDir;
 ${LIGHT_MAP_GLSL}
 varying vec2 vUv;
 varying float vFade;
@@ -120,10 +123,14 @@ void main() {
   vUv = vec2(position.x + 0.5, t);
   vec3 base = chimney.xyz;
   // Winter: every hearth is lit, so smoke is fuller, slower and climbs less before it spreads.
-  float climb = (1.45 - uCold * 0.3) * (0.85 + 0.3 * fract(seed * 7.13));
+  // P6C: seen from the street (uNear, the zoom curve's share) a column a tile and a half tall
+  // fills the frame and reads as rain: close in it climbs half as high, as wider puffs that lean
+  // further down the valley's one wind (P5D). From the wide views it is as it was.
+  float climb = (1.45 - uCold * 0.3) * (0.85 + 0.3 * fract(seed * 7.13)) * (1.0 - 0.5 * uNear);
   float gust = 0.8 + 0.2 * sin(uTime * 0.27 + seed * 9.0);
-  float lean = (1.0 + uStorm * 1.6) * gust;
-  vec2 wind = normalize(vec2(0.92, 0.39));
+  float lean = (1.0 + uStorm * 1.6) * gust * (1.0 + 0.6 * uNear);
+  vec2 still = normalize(vec2(0.92, 0.39));
+  vec2 wind = normalize(mix(still, uWindDir, uNear) + vec2(1e-4, 0.0));
   vec3 c = qSmokeAt(t, base, seed, climb, lean, wind);
   vec3 view = cameraPosition - c;
   // P2-F: the strip turns about the vertical to face the camera, so it never twists however the
@@ -132,7 +139,8 @@ void main() {
   vec3 side = vec3(-view.z, 0.0, view.x) / max(length(view.xz), 1e-4);
   // P2-F: the column widens through its first two thirds, then thins back out so the top
   // breaks up into wisps instead of ending as a wide flat band.
-  float width = (0.08 + t * 0.34) * (1.0 - 0.62 * smoothstep(0.62, 1.0, t)) * (1.0 + uCold * 0.45);
+  float width =
+    (0.08 + t * 0.34) * (1.0 - 0.62 * smoothstep(0.62, 1.0, t)) * (1.0 + uCold * 0.45) * (1.0 + 0.9 * uNear);
   vec3 p = c + side * position.x * width;
   // Seen from nearly overhead the strip is edge on and would read as a thin bright line: it
   // fades out as the camera climbs past about 70 degrees.
@@ -152,6 +160,7 @@ const SMOKE_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uCold;
 uniform float uNight;
+uniform float uNear;
 uniform vec3 uSky;
 uniform vec3 uSunColor;
 uniform vec3 uSmoke;
@@ -168,7 +177,8 @@ void main() {
   float n1 = 0.5 + 0.5 * sin(vUv.y * 10.0 - uTime * 1.3 + vSeed * 6.0 + vUv.x * 2.0);
   float n2 = 0.5 + 0.5 * sin(vUv.y * 17.0 - uTime * 2.1 + vSeed * 11.0 - vUv.x * 3.0);
   float broken = smoothstep(0.12, 0.72, n1 * 0.6 + n2 * 0.5);
-  float wisp = mix(0.85, broken, smoothstep(0.1, 0.7, vUv.y));
+  // P6C: close in it breaks into puffs sooner and is a little fainter (softer, not a streak).
+  float wisp = mix(0.85, broken, smoothstep(0.1 - 0.1 * uNear, 0.7 - 0.3 * uNear, vUv.y)) * (1.0 - 0.25 * uNear);
   // By day about a quarter opaque at its strongest, a little fuller in the cold.
   float a = across * wisp * vFade * (0.25 + uCold * 0.08) * mix(1.0, 1.15, uNight);
   if (a < 0.01) discard;
@@ -210,6 +220,7 @@ function smokeMaterial(): ShaderMaterial {
       {
         uTime: { value: 0 },
         uCold: { value: 0 },
+        uNear: { value: 0 },
         uSmoke: { value: new Vector3(0.9, 0.87, 0.82) },
       },
     ]),
@@ -228,6 +239,7 @@ function bindSmoke(m: ShaderMaterial, env: WorldEnv): void {
   m.uniforms.uSky = env.sky;
   m.uniforms.uSunColor = env.sunColor;
   m.uniforms.uStorm = env.storm;
+  m.uniforms.uWindDir = env.windDir;
   Object.assign(m.uniforms, lightMapUniforms(env));
 }
 
@@ -349,6 +361,9 @@ export function effectsLayer(): EffectsLayer {
     frame(dt) {
       if (spinners.length === 0 && !(smoke && smokeOn)) return false;
       animate(dt);
+      // P6C: the street-level shape, from the camera's distance to the focus.
+      const env = ctx?.env;
+      if (env) material.uniforms.uNear!.value = streetShare(env.camera.position.distanceTo(env.focus));
       return true;
     },
     setSmoke(on) {
