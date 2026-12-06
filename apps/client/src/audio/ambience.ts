@@ -5,8 +5,8 @@ import type { WeatherKind } from '@qoti/sim';
 import type { LoopPlace } from './tracks';
 import type { AmbienceId } from './synth/ambience';
 
-/** At most this many ambience voices play at once. */
-export const MAX_VOICES = 8;
+/** At most this many loop voices play at once: ambience, the town musicians and sound spots share it (P7.0: 12, was 8). */
+export const MAX_VOICES = 12;
 /** Voices quieter than this are dropped. */
 export const MIN_GAIN = 0.03;
 

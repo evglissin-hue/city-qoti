@@ -243,6 +243,8 @@ export class LoopLoader {
       if (!res.ok) throw new Error(`${res.status} ${url}`);
       return res.arrayBuffer();
     },
+    /** P7.0: decoded loops kept by `trim` (the spot player keeps up to the voice cap). */
+    private readonly keepAtMost = KEEP,
   ) {}
 
   want(t: Track): void {
@@ -273,9 +275,9 @@ export class LoopLoader {
   }
 
   /** Lets the oldest decoded loops go, beyond what is kept (never one in `keep`). */
-  trim(keep: ReadonlySet<string>): void {
+  trim(keep: ReadonlySet<string>, _owner?: string): void {
     for (const id of [...this.buffers.keys()]) {
-      if (this.buffers.size <= KEEP) break;
+      if (this.buffers.size <= this.keepAtMost) break;
       if (!keep.has(id)) this.buffers.delete(id);
     }
   }

@@ -5,7 +5,9 @@ import {
   BED_WAIT,
   BedPlayer,
   FIREWORK_GAIN,
-  MAX_BEDS,
+  MAX_LOOPS,
+  MAX_ONE_OFFS_DECODED,
+  isLoopSound,
   SoundLoader,
   isUntuned,
   shotGain,
@@ -142,38 +144,108 @@ describe('the loader', () => {
 
   it('keeps a ninth bed as it arrives while eight are in play, fetching it once', async () => {
     const { l, fetched } = loader();
-    const beds = Array.from({ length: MAX_BEDS + 1 }, (_, i) => sound('bed', `b${i}`));
+    const beds = Array.from({ length: MAX_LOOPS + 1 }, (_, i) => sound('bed', `b${i}`));
     // Eight beds are in play (the engine's keep set); the ninth is a silent level's.
-    for (const t of beds.slice(0, MAX_BEDS)) l.want(t);
+    for (const t of beds.slice(0, MAX_LOOPS)) l.want(t);
     await flush();
     await flush();
-    l.trim(new Set(beds.slice(0, MAX_BEDS).map((t) => t.id)));
+    l.trim(new Set(beds.slice(0, MAX_LOOPS).map((t) => t.id)));
     // Each mix asks again until the buffer is there.
     for (let mix = 0; mix < 4; mix++) {
-      l.want(beds[MAX_BEDS]!);
+      l.want(beds[MAX_LOOPS]!);
       await flush();
     }
-    expect(fetched.filter((u) => u.includes(`b${MAX_BEDS}.`)).length).toBe(1);
-    expect(l.get(beds[MAX_BEDS]!)).toBeDefined();
+    expect(fetched.filter((u) => u.includes(`b${MAX_LOOPS}.`)).length).toBe(1);
+    expect(l.get(beds[MAX_LOOPS]!)).toBeDefined();
     // Once a fading bed drops from the keep set, the cap holds again.
     l.trim(new Set(beds.slice(1).map((t) => t.id)));
-    expect(l.decodedBeds).toBe(MAX_BEDS);
-    expect(l.get(beds[MAX_BEDS]!)).toBeDefined();
+    expect(l.decodedBeds).toBe(MAX_LOOPS);
+    expect(l.get(beds[MAX_LOOPS]!)).toBeDefined();
   });
 
-  it('keeps the shots and at most MAX_BEDS beds, least recently used first and never one in play', async () => {
+  it('keeps the shots and at most MAX_LOOPS beds, least recently used first and never one in play', async () => {
     const { l } = loader();
-    const beds = Array.from({ length: MAX_BEDS + 3 }, (_, i) => sound('bed', `b${i}`));
+    const beds = Array.from({ length: MAX_LOOPS + 3 }, (_, i) => sound('bed', `b${i}`));
     const shots = [sound('shot', 'bell'), sound('shot', 'coins')];
     // The first bed is in play (the engine's keep set), so it is never the one let go.
     l.trim(new Set([beds[0]!.id]));
     for (const t of [...shots, ...beds]) l.want(t);
     await flush();
     await flush();
-    expect(l.decodedBeds).toBe(MAX_BEDS);
+    expect(l.decodedBeds).toBe(MAX_LOOPS);
     expect(l.get(beds[0]!)).toBeDefined();
     expect(l.get(beds[1]!)).toBeUndefined();
     for (const s of shots) expect(l.get(s)).toBeDefined();
+  });
+});
+
+describe('spot sounds in the loader (P7.0)', () => {
+  const spot = (id: string, over: Partial<Track> = {}): Track =>
+    sound('shot', id, { id: `old-spot-${id}`, kind: 'spot', file: `old/old-spot-${id}.m4a`, ...over });
+  const loopSpot = (id: string) => spot(id, { loopStart: 0.5, loopEnd: 5 });
+  function make() {
+    const fetched: string[] = [];
+    const l = new SoundLoader(
+      {} as BaseAudioContext,
+      async (url) => {
+        fetched.push(url);
+        return new ArrayBuffer(8);
+      },
+      async () => buffer(),
+    );
+    return { l, fetched };
+  }
+
+  it('tells a spot loop from a spot one-off by its loop points, and fetches both from the sound folder', async () => {
+    const { l, fetched } = make();
+    expect(isLoopSound(loopSpot('cows'))).toBe(true);
+    expect(isLoopSound(spot('moo'))).toBe(false);
+    expect(isLoopSound(sound('bed', 'rain'))).toBe(true);
+    expect(isLoopSound(sound('shot', 'bell'))).toBe(false);
+    l.want(loopSpot('cows'));
+    l.want(spot('moo'));
+    await flush();
+    expect(fetched.every((u) => u.startsWith(SOUND_BASE))).toBe(true);
+    expect(l.get(loopSpot('cows'))).toBeDefined();
+    expect(l.get(spot('moo'))).toBeDefined();
+    expect(l.decodedBeds).toBe(1);
+    expect(l.decodedShots).toBe(1);
+  });
+
+  it('keeps at most 12 loops and 24 one-offs decoded, least recently used first, never one in play', async () => {
+    const { l } = make();
+    const loops = Array.from({ length: MAX_LOOPS + 4 }, (_, i) =>
+      i % 2 ? loopSpot(`l${i}`) : sound('bed', `b${i}`),
+    );
+    const offs = Array.from({ length: MAX_ONE_OFFS_DECODED + 5 }, (_, i) =>
+      i % 2 ? spot(`o${i}`) : sound('shot', `s${i}`),
+    );
+    // Two owners keep their own: the bed player the first loop, the spot player the second.
+    l.trim(new Set([loops[0]!.id]), 'beds');
+    l.trim(new Set([loops[1]!.id]), 'spots');
+    for (const t of [...loops, ...offs]) l.want(t);
+    await flush();
+    await flush();
+    expect(l.decodedBeds).toBe(MAX_LOOPS);
+    expect(l.decodedShots).toBe(MAX_ONE_OFFS_DECODED);
+    expect(l.get(loops[0]!)).toBeDefined();
+    expect(l.get(loops[1]!)).toBeDefined();
+    expect(l.get(loops[2]!)).toBeUndefined();
+    expect(l.get(offs[0]!)).toBeUndefined();
+    expect(l.get(offs[offs.length - 1]!)).toBeDefined();
+  });
+
+  it('keeps the bed player and the spot player from trimming each other away', async () => {
+    const { l } = make();
+    const loops = Array.from({ length: MAX_LOOPS + 1 }, (_, i) => loopSpot(`l${i}`));
+    l.trim(new Set([loops[0]!.id]), 'spots');
+    for (const t of loops) l.want(t);
+    await flush();
+    await flush();
+    // The bed player's own trim (with no beds in play) does not release the spot loop in play.
+    l.trim(new Set(), 'beds');
+    expect(l.get(loops[0]!)).toBeDefined();
+    expect(l.decodedBeds).toBe(MAX_LOOPS);
   });
 });
 
