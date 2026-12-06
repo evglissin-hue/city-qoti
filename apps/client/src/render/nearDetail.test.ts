@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DISC_RIM,
   NEAR_END,
   NEAR_FULL,
   NEAR_MAX_END,
@@ -59,7 +60,7 @@ describe('P6F the near-detail rule', () => {
     expect(nearAmount(12, 1.6)).toBeGreaterThan(nearAmount(12, 1));
   });
 
-  it('the disc lies ahead of the camera and its area is bounded however close the view comes', () => {
+  it('the disc lies from the camera forward and its area is bounded however close the view comes', () => {
     for (const level of [1, 1.3, 1.6]) {
       const max = nearDiscMaxTiles(level);
       for (let dist = 3; dist <= 60; dist += 1.5)
@@ -72,8 +73,9 @@ describe('P6F the near-detail rule', () => {
           // Ahead of the camera's feet, toward the focus.
           expect(d.x).toBeCloseTo(100, 9);
           expect(d.z).toBeLessThan(cz);
-          // Every point of it is within the level's reach of the eye along the ground, or its rim is.
-          expect(cz - d.z - d.r).toBeGreaterThan(0);
+          // The camera's feet are inside the part that does not fade, and it ends within the reach.
+          expect(cz - d.z).toBeLessThan(d.r * DISC_RIM);
+          expect(cz - d.z + d.r).toBeLessThanOrEqual(nearEnd(level));
         }
     }
     // Medium's disc: about 250 tiles at the most.

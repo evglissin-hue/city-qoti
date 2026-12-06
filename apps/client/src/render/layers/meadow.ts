@@ -9,8 +9,6 @@ import {
   Mesh,
   MeshStandardMaterial,
   PerspectiveCamera,
-  Vector3,
-  Vector4,
 } from 'three';
 import type { Mirror } from '../../state/mirror';
 import { ChunkDirt } from '../chunkDirt';
@@ -19,15 +17,8 @@ import { createWorldEnv, MAX_GROUND_LIGHTS, NOISE_GLSL, type WorldEnv } from '..
 import { GroundTextures } from '../ground';
 import { GROUND_AO_GLSL, groundAoFor } from '../groundAo';
 import { groundTexturesFor } from '../groundRead';
-import {
-  NEAR_FULL,
-  NEAR_GLSL,
-  nearDensity,
-  nearDisc,
-  nearEnd,
-  nearShare,
-  type NearDisc,
-} from '../nearDetail';
+import { NEAR_GLSL } from '../nearDetail';
+import { nearUniforms, nearView, updateNear, type NearUniforms } from '../nearUniforms';
 import { LAMP_ALBEDO_GLSL, LIGHT_LOOP, LIGHT_MAP_GLSL, lightMapUniforms } from '../lightMap';
 import { SurfaceTiles, tileSurfaceY, WATER_Y } from '../surface';
 import { WIND_GLSL, windUniforms } from '../wind';
@@ -130,7 +121,10 @@ export function nearPatchGeometry(): InstancedBufferGeometry {
       rank[o * 2] = (e + 0.5) / NEAR_PER_TILE;
       rank[o * 2 + 1] = kind;
     }
-    index.set([e * 5, e * 5 + 1, e * 5 + 2, e * 5 + 1, e * 5 + 3, e * 5 + 2, e * 5 + 2, e * 5 + 3, e * 5 + 4], e * 9);
+    index.set(
+      [e * 5, e * 5 + 1, e * 5 + 2, e * 5 + 1, e * 5 + 3, e * 5 + 2, e * 5 + 2, e * 5 + 3, e * 5 + 4],
+      e * 9,
+    );
   }
   const normal = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) normal[i * 3 + 1] = 1;
@@ -506,6 +500,23 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   float meadowK = gd.a;
   float r1 = fract(aBlade.z + qHash(aTile.xy * 2.3 + aBlade.xy * 5.0));
   float r2 = fract(aBlade.w + qHash(aTile.yx * 1.9 + 7.3));
+#ifdef Q_NEAR
+  // Grass grows in tufts: each fine thing is drawn in toward the nearest tuft's heart (six a tile's
+  // side, each a little off its place) and its blades fan out from it, taller at the heart. An even
+  // scatter of single upright blades reads as stubble; a mown lawn stays level.
+  vec2 qCell = floor(uv * 6.0);
+  vec2 qCid = aTile.xy * 6.0 + qCell;
+  vec2 qHeart = (qCell + 0.5 + (vec2(qHash(qCid * 0.37 + 1.1), qHash(qCid.yx * 0.53 + 4.7)) - 0.5) * 0.7) / 6.0;
+  vec2 qOut = (uv - qHeart) * 6.0;
+  // Long meadow grass keeps its combed flow, with only a hint of the tuft.
+  float qTuft = 0.66 * (1.0 - mown) * (1.0 - 0.78 * meadowK);
+  uv = mix(uv, qHeart, qTuft);
+  root = aTile.xy + uv;
+  xz = root;
+  gy = qTileHeight(uv, grad);
+  pos = vec3(root.x, gy - 0.008 - 0.05 * min(1.0, length(grad)), root.y);
+  nrm = normalize(vec3(-grad.x, 1.0, -grad.y));
+#endif
   float h = mix(mix(0.13, 0.30, meadowK), 0.07, mown) * (0.7 + 0.6 * r1);
   vec4 gc = textureLod(uGroundColor, mapUv, 0.0);
   float growing = (1.0 - uAutumn) * (1.0 - uBare);
@@ -568,7 +579,11 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   // thing's own growing in.
   float live = h / max(h0, 0.0001) * qGrow;
   h *= qGrow;
-  lean = mix(0.3, 0.75, qHash(root * 17.3)) * h;
+  float qFar = min(1.3, length(qOut) * 1.6);
+  dir = normalize(mix(dir, normalize(qOut + vec2(0.0001)), 0.6 * qTuft / 0.66));
+  perp = vec2(-dir.y, dir.x);
+  h *= mix(1.0, 1.18 - 0.4 * qFar, qTuft / 0.66);
+  lean = mix(0.3, 0.6, qHash(root * 17.3)) * h * mix(1.0, 0.55 + 0.9 * qFar, qTuft / 0.66);
   // A fine blade keeps a blade's proportions whatever its height (short grass with wide blades reads as teeth).
   width = clamp(h0 * mix(0.1, 0.16, qHash(root * 9.1 + 2.0)), 0.013, 0.034) * (0.6 + 0.4 * qGrow);
 #else
@@ -746,18 +761,6 @@ varying vec3 vQDisc;
 ${NOISE_GLSL}
 // P5D: cloud shadows fall on the sun's light now (lighting.ts, the lights chunk), not the albedo.
 `;
-
-/** P6F: the near rule's uniforms (`NEAR_GLSL`), shared by the carpet and its near patch. */
-export interface NearUniforms {
-  /** (NEAR_FULL, the level's end, the level's density, 0). */
-  uNear: { value: Vector4 };
-  /** The near disc (x, z, r). */
-  uNearDisc: { value: Vector3 };
-}
-
-export function nearUniforms(): NearUniforms {
-  return { uNear: { value: new Vector4() }, uNearDisc: { value: new Vector3() } };
-}
 
 /**
  * The carpet's material: standard and matte like the ground, the blade built in the vertex shader.
@@ -941,7 +944,7 @@ export function meadowLayer(): RenderLayer {
   let fineShown = false;
   const fineRule = new FillRule();
   const nearU = nearUniforms();
-  const disc: NearDisc = { x: 0, z: 0, r: 0 };
+  const near = nearView();
   let refill = false;
   /** A chunk in the filled area was rebuilt; refill when the streaming round the focus is done. */
   let pending = false;
@@ -1044,15 +1047,8 @@ export function meadowLayer(): RenderLayer {
    */
   function nearFrame(want: boolean, refilled: boolean): boolean {
     if (!env || !fineMesh || !fine.geometry) return false;
-    const cam = env.camera.position;
-    const f = env.focus;
-    const level = want ? env.nearDetail : 0;
-    nearDisc(cam.x, cam.y, cam.z, f.x, f.y, f.z, level, disc);
-    nearU.uNear.value.set(NEAR_FULL, nearEnd(level), nearDensity(level), 0);
-    nearU.uNearDisc.value.set(disc.x, disc.z, disc.r);
-    // The nearest ground is about the camera's height away (a little less on a rise).
-    const share = nearShare((cam.y - f.y) * 0.8, level);
-    if (disc.r < 0.5 || share <= 0) {
+    const { disc, share, on } = updateNear(nearU, near, env, want);
+    if (!on) {
       fineRule.due(disc.x, disc.z, 0);
       if (!fineShown) return false;
       fineMesh.visible = false;

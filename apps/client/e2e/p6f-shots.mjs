@@ -97,7 +97,8 @@ const spots = await page.evaluate(() => {
   const wood = nearest((x, z) => {
     if (!free(z * N + x) || !openSouth(x, z, 4)) return false;
     let trees = 0;
-    for (let dz = 1; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (L.tree[(z - dz) * N + x + dx]) trees++;
+    for (let dz = 1; dz <= 3; dz++)
+      for (let dx = -3; dx <= 3; dx++) if (L.tree[(z - dz) * N + x + dx]) trees++;
     return trees >= 9;
   });
   const g = q.grownInfo();

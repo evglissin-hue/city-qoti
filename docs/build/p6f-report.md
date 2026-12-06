@@ -23,3 +23,31 @@ The ones to look at first: `p6f-dir-summer-meadow-5-11.jpg` and `-8-` (a hay mea
 **Next**: the plants' near level (tufts, ferns, reeds, the verge), then the small details by habitat (pebbles and leaves on a path's edge, needles and a mushroom under trees, moss and a dandelion at a wall's foot), each kept or cut by its shots; tests; the afters and the sheet.
 
 Edits outside my paths so far: `render/quality.ts`, `render/env.ts`, `render/renderer.ts` (the additive `nearDetail` field, one line each plus its doc).
+
+## Done (2026-12-06)
+
+**What a player sees coming in from 12 to 5 tiles**: the lawn thickens into short level grass with a clover mat here and there and a daisy or two; rough grass stands in tufts (the carpet's broad blades, which were teeth from close to, slim as the fine ones come up); the meadow rises into a combed hay field with seed heads that ripen to straw as you approach and small five-petal flowers riding the grass top in the ground's own drifts; a path's edge carries grit in stony stretches and the odd dandelion; in autumn the heads turn buff and leaves lie out from under the broadleaves; cones by the pines, moss at a wall's foot and in the wood, a run of molehills in a quiet corner. Nothing switches: each thing grows in by its rank as the eye nears.
+
+**Since the direction check**: the near disc now starts behind the camera's feet (the first one faded exactly where the eye was closest: the bottom of every close frame was thin; a test holds it); fine blades stand in tufts in short grass (an even scatter read as stubble at 3.5 tiles) while long meadow keeps its flow; seed heads are green at the disc's fringe and ripen with the near amount (they showed as a band of straw flecks at 12 tiles); the near-ground layer and its five kits; grit in stretches, not an even sprinkle (P5C's dotted-line lesson).
+
+**Shots** (Medium, the same cameras): `screenshots/p6f-sheet.jpg` (ten before and after pairs), `p6f-before-*` and `p6f-after-*` (summer at 11:00 for lawn, meadow, verge, wood and wall at 12, 8 and 5 tiles; golden hour for lawn and meadow at 5; autumn for meadow, wood and verge at 5). The `p6f-dir-*` shots are the direction check's and are older than the tufts and the disc fix.
+
+**Numbers** (software renderer, 1366 x 768, Medium, at rest; before to after):
+
+| Camera | Draws | Triangles | Meadow layer | Near ground |
+|---|---|---|---|---|
+| Opening | 208 | 1.49 M | 8,400 (unchanged) | 0 |
+| 35 tiles, 45 degrees | 191 | 1.30 M | 154,850 (unchanged) | 0 |
+| Lawn, 12 tiles | 176 to 184 | 1.21 M to 1.34 M | 70,000 to 188,000 | 446 |
+| Lawn, 5 tiles | 174 to 181 | 1.32 M to 1.46 M | 71,000 to 247,000 | 418 |
+| Meadow, 5 tiles | 154 to 158 | 1.03 M to 1.17 M | 54,500 to 191,000 | 532 |
+| Verge, 5 tiles | 156 to 164 | 0.94 M to 1.11 M | 88,600 to 260,000 | 1,512 |
+| Wall, 12 tiles | 174 to 181 | 1.46 M to 1.61 M | 122,000 to 295,000 | 390 |
+
+So close range costs 6 to 8 draws and 100,000 to 175,000 triangles, about a tenth of the 1.5 M of headroom under 3 M (the carpet's counts include the moving margin when a shot caught it before the trim at rest). `layer-cost.mjs street` (12 tiles, 45 degrees, each layer alone): meadow 20 ms, 70,650 triangles, 1 draw before; 27 ms, 103,347 triangles, 2 draws after; near ground under 2 ms; the whole frame 1493 ms before and 1453 ms after (noise: the terrain's 500 ms dominates). Low: no meadow and no near ground at any distance (0 triangles, nothing built, measured at the opening camera and at 35, 12, 8 and 5 tiles). At rest `mode` settles to `still` at 12, 8 and 5 tiles on Medium (the shots that logged `sample` were caught mid development). I did not run `v4-perf.mjs`: the per-camera counts above and the layer cost stand in for it.
+
+**Checks**: typecheck, lint, unit tests (507 files, 4,691 passed) and the build pass. End to end on free ports: `v1-quality.spec.ts` passes; `v4a-refine.spec.ts` passes three of four. The fourth ("folds lamps lighting at rest into the developed picture without ever restarting it") fails here, and fails the same way on this branch's starting commit `6fc8b317` without any of my work, so it is not from this track; I left it alone.
+
+**Not done, said plainly**: the nearest grass swaying at rest (the still frame holds instead); a fuller near level for the nature scatter's ferns and reeds and for the forest floor's own terrain (no carpet stands there, so the wood's floor is as flat up close as before); mushrooms (the nature layer has them); between flags. A cottage's wall foot on its plot gets nothing from me (plots are P5F's): moss and dandelions stand only where a wall meets open ground, so the wall shots show the lawn's change, not moss. I did not get a clean close shot of moss, a dandelion or the reshaped molehill (the molehill's first shape read as a stone and was rebuilt as a low cone of earth; that version is unit tested but not looked at in a shot).
+
+**Edits outside my paths**: `render/quality.ts`, `render/env.ts`, `render/renderer.ts` (the additive `nearDetail` preset field); `render/layers/index.ts`, `packages/art/src/kits/index.ts` (registry lines); `docs/spec/17-presentation.md` (an As built paragraph, one preset row); `CHANGELOG.md`.

@@ -18,9 +18,15 @@ export const NEAR_FULL = 6;
 export const NEAR_END = 18;
 /** The farthest any level reaches: nothing new is drawn from a camera this far out. */
 export const NEAR_MAX_END = 26;
-/** The disc of near ground: its radius, and how far ahead of the camera its middle lies, as shares of the reach. */
+/**
+ * The disc of near ground: its radius, and how far ahead of the camera's feet its middle lies, as
+ * shares of the reach. The feet stay inside the part that does not fade (DISC_RIM of the radius):
+ * the ground nearest the eye is the ground that most needs it.
+ */
 export const DISC_RADIUS = 0.5;
-export const DISC_AHEAD = 0.6;
+export const DISC_AHEAD = 0.36;
+/** From this share of the radius out, detail fades to nothing at the disc's rim. */
+export const DISC_RIM = 0.78;
 /** The share of a ranked set (blades, props) that Medium draws at most; a higher level draws it all. */
 export const MEDIUM_SHARE = 0.72;
 
@@ -74,7 +80,7 @@ export interface NearDisc {
 
 /**
  * The ground that can carry near detail from a camera at (cx, cy, cz) looking toward the focus
- * (fx, fy, fz): a disc ahead of the camera's feet, within the level's reach of the eye. It shrinks
+ * (fx, fy, fz): a disc from the camera's feet forward, within the level's reach of the eye. It shrinks
  * to nothing as the camera rises to the reach, and its area never passes `nearDiscMaxTiles`, so the
  * total stays bounded however close the view comes.
  */
@@ -142,7 +148,7 @@ float qNearAmount(vec3 p) {
   if (uNear.y <= 0.0 || uNearDisc.z <= 0.0) return 0.0;
   float eye = max(distance(cameraPosition, p), 0.001);
   float t = clamp((1.0 / eye - 1.0 / uNear.y) / (1.0 / uNear.x - 1.0 / uNear.y), 0.0, 1.0);
-  float rim = 1.0 - smoothstep(0.78 * uNearDisc.z, uNearDisc.z, distance(p.xz, uNearDisc.xy));
+  float rim = 1.0 - smoothstep(${DISC_RIM.toFixed(2)} * uNearDisc.z, uNearDisc.z, distance(p.xz, uNearDisc.xy));
   return t * t * (3.0 - 2.0 * t) * rim;
 }
 float qNearGrow(float rank, float amount) {
