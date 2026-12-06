@@ -494,10 +494,13 @@ void main() {
   float low = smoothstep(-0.22, 0.0, rise);
   // At the valley's edge (about 130 tiles from the street) this meets the scene's own haze there
   // (lighting.ts hazeFor with HORIZON_HAZE) at one paleness, so no seam.
-  far = max(far, low * (0.3 + 0.55 * smoothstep(20.0, 300.0, vDist)));
+  far = max(far, low * (0.45 + 0.5 * smoothstep(20.0, 300.0, vDist)));
   float luma = dot(lit, vec3(0.2126, 0.7152, 0.0722));
   lit = mix(lit, vec3(luma) * mix(vec3(1.0), uSky / max(dot(uSky, vec3(0.2126, 0.7152, 0.0722)), 0.05), 0.6), far * 0.75);
-  vec3 outc = mix(lit, uSky, far);
+  // P6C: from low, by day, the air they fade into is paler than the horizon's color (as the
+  // scene's haze at street level, renderer.ts PALE_AIR and lighting.ts STREET_AIR).
+  vec3 air = mix(uSky, vec3(0.855, 0.89, 0.91), 0.3 * low * (1.0 - uNight));
+  vec3 outc = mix(lit, air, far);
   gl_FragColor = vec4(outc, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

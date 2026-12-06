@@ -13,7 +13,7 @@ import { ChunkDirt } from '../chunkDirt';
 import { hash2 } from '../coords';
 import { createWorldEnv, nearOf, type WorldEnv } from '../env';
 import { patch } from '../ground';
-import { edgePieces, EdgeKind, type EdgePiece } from '../patchwork';
+import { edgePieces, EdgeKind, onLine, PIECE, type EdgePiece } from '../patchwork';
 import {
   addInstance,
   createFoliageMaterial,
@@ -40,6 +40,9 @@ export const CLEAR_HOME = 6;
 export const CLEAR_ROAD = 3;
 export const CLEAR_START = 6;
 
+/** How far a change can matter: a run cut at one end may lose its anchor a whole line away. */
+const REACH = 40;
+
 /** The share of a hedge's pieces that are gaps, and of a wall's that have tumbled. */
 const HEDGE_GAP = 0.06;
 const WALL_GAP = 0.03;
@@ -55,13 +58,15 @@ interface PieceSpec {
   shadows: boolean;
   /** Foliage of leaf cards that thins with the season (the hedge and the hawthorn). */
   leafy: boolean;
+  /** The least it thins to: a field hedge keeps a body of holly and ivy through the winter. */
+  keep?: number;
 }
 
 const PIECES: readonly PieceSpec[] = [
   { kit: 'bush', variants: 1, max: 220, lod: 70, shadows: true, leafy: true },
-  { kit: 'field-gate', variants: 1, max: 150, lod: 45, shadows: false, leafy: false },
-  { kit: 'field-wall', variants: 1, max: 240, lod: 45, shadows: false, leafy: false },
-  { kit: 'hedgerow', variants: 2, max: 240, lod: 60, shadows: true, leafy: true },
+  { kit: 'field-gate', variants: 1, max: 105, lod: 45, shadows: false, leafy: false },
+  { kit: 'field-wall', variants: 1, max: 105, lod: 45, shadows: false, leafy: false },
+  { kit: 'hedgerow', variants: 2, max: 240, lod: 60, shadows: true, leafy: true, keep: 0.25 },
 ];
 
 export function countrysideKinds(
@@ -79,7 +84,9 @@ export function countrysideKinds(
       const carded = crown !== undefined && p.leafy;
       const cards: Record<string, number> = carded ? { cards: 1 } : {};
       const cache = p.leafy
-        ? new StepCache<BufferGeometry>((t) => kit.build({ seed, params: { thin: t, ...cards } }))
+        ? new StepCache<BufferGeometry>((t) =>
+            kit.build({ seed, params: { thin: Math.max(t, p.keep ?? 0), ...cards } }),
+          )
         : null;
       const high = cache ? cache.get(thin) : kit.build({ seed });
       if (!cache) owned.push(high);
@@ -145,6 +152,36 @@ export function pieceAllowed(
   return true;
 }
 
+/**
+ * Whether a piece belongs to a run that goes somewhere: followed either way along its line, the
+ * run reaches the line's own end (a meeting with other lines), a wood or the water before the open
+ * band or anything built cuts it. A run cut at both ends would stand alone in the grass as a
+ * stroke, so it does not stand at all.
+ */
+export function anchored(mirror: Mirror, p: EdgePiece, decorTiles: ReadonlySet<number>): boolean {
+  const L = mirror.layers;
+  const ux = Math.cos(p.yaw) * PIECE;
+  const uz = -Math.sin(p.yaw) * PIECE;
+  for (const dir of [1, -1])
+    for (let n = 1; n < 60; n++) {
+      const x = p.x + ux * dir * n;
+      const z = p.z + uz * dir * n;
+      if (!onLine(p, x, z)) return true;
+      const tx = Math.floor(x);
+      const tz = Math.floor(z);
+      if (pieceAllowed(mirror, tx, tz, decorTiles)) continue;
+      if (tx < 1 || tz < 1 || tx >= MAP_SIZE - 1 || tz >= MAP_SIZE - 1) return true;
+      // A wood or the water is a fair place for a hedge to end; the open band is not.
+      for (let dz = -1; dz <= 1; dz++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const j = (tz + dz) * MAP_SIZE + tx + dx;
+          if (L.tree[j] || L.water[j]) return true;
+        }
+      break;
+    }
+  return false;
+}
+
 /** What a boundary's piece is: its kit, or null for a gap. Each line has one gateway. */
 export function pieceKit(p: EdgePiece): 'hedgerow' | 'field-wall' | 'field-gate' | null {
   const gateway = Math.round((hash2(p.lo, p.hi, 741) - 0.5) * 8);
@@ -173,7 +210,7 @@ export function buildCountrysideChunk(
       if (!pieceAllowed(mirror, x, z, decorTiles)) continue;
       for (const p of pieces) {
         const kit = pieceKit(p);
-        if (!kit) continue;
+        if (!kit || !anchored(mirror, p, decorTiles)) continue;
         const h = (salt: number) => hash2(p.lo * 31 + p.k, p.hi, salt);
         // The piece lies along the ground: its ends at the ground's height, tilted to the slope.
         const ux = Math.cos(p.yaw) * 0.5;
@@ -318,9 +355,9 @@ export function countrysideLayer(): RenderLayer {
     update(change) {
       if (change.full) dirt.markAll();
       for (const layer of ['tree', 'height', 'water', 'terrain'] as const)
-        for (const rect of change.rects.get(layer) ?? []) dirt.markRect(rect, 2);
-      for (const rect of change.rects.get('occupant') ?? []) dirt.markRect(rect, CLEAR_HOME + 1);
-      for (const rect of change.rects.get('road') ?? []) dirt.markRect(rect, CLEAR_ROAD + 1);
+        for (const rect of change.rects.get(layer) ?? []) dirt.markRect(rect, REACH);
+      for (const rect of change.rects.get('occupant') ?? []) dirt.markRect(rect, CLEAR_HOME + REACH);
+      for (const rect of change.rects.get('road') ?? []) dirt.markRect(rect, CLEAR_ROAD + REACH);
       if (change.decor || change.full) readDecor();
     },
     frame() {

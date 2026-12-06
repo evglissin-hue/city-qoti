@@ -8,7 +8,7 @@ const [tag, season = 'summer', hours = '11', quality = 'medium', cams = 'open,vi
   process.argv.slice(2);
 const port = process.env.QOTI_CLIENT_PORT ?? 5173;
 const out = process.env.QOTI_OUT ?? 'docs/build/screenshots';
-const HOUR_NAME = { 11: 'day', 18.5: 'golden', 23: 'night' };
+const HOUR_NAME = { 9: 'morning', 11: 'day', 18.5: 'golden', 23: 'night' };
 const browser = await chromium.launch({
   executablePath: process.env.QOTI_CHROMIUM ?? '/opt/pw-browsers/chromium',
   args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'],
@@ -25,12 +25,17 @@ await page.addStyleTag({ content: '.game-ui { display: none !important; }' });
 const info = await page.evaluate(() => ({ g: window.__qoti.grownInfo(), f: window.__qoti.forestEdge() }));
 const c = [(info.g.box[0] + info.g.box[2]) / 2, (info.g.box[1] + info.g.box[3]) / 2];
 const f = info.f ?? c;
+// The street-level camera (P6C: down to 4.5 tiles) at a home's door.
+const spots = await page.evaluate(() => window.__qoti.p5eSpots?.() ?? null);
+const home = spots?.home ?? c;
 // name: [at, distance, turn, tilt]
 const CAMS = {
   open: [c, 60, 0, -0.5],
   village: [c, 30, 0, -0.35],
   edge: [f, 11, 0, -0.25],
   close: [f, 6, 0, -0.2],
+  street: [home, 5, 0, 0],
+  street2: [home, 5, 0, -0.6],
   // The owner's close-up: right over the canopy, looking down into the crowns.
   canopy: [[f[0] + 1, f[1] - 2], 3.2, 0, 0.1],
 };

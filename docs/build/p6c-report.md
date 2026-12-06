@@ -72,3 +72,17 @@ Low, opening camera: 525,648 triangles before, 527,656 after (noise; nothing cha
 - **Scope**: I did not touch `render/layers/meadow.ts` or `render/layers/nature.ts`. Note for P6F: `env.detailDistance`, which nature, trees, decor, dressing, animals, pets and street read, now shrinks by up to 60% at street level (`renderer.ts` `applyStreetDetail`); P6F's near ring should key off the camera's distance, not that value, or take this into account.
 
 **Numbers** (Medium, street, 11:00): 5 tiles default 138 draws, 0.46 M at rest; 5 tiles low tilt 138, 0.46 M; 70 tiles 188, 1.16 M (before 190, 1.11 M; noise). **Checks**: the client's 1,549 unit tests, lint and format pass; `p6c-camera.spec.ts` passes alone (1.7 min). The tea break spec passed 15 of 15 before this round; this round changes nothing it reads.
+
+## Round three (2026-12-06)
+
+Merged `origin/claude/quirky-ramanujan-j4u3ow` (4b69c958) first; nothing under audio touched. Same camera before and after: the `home` street spot, 5 tiles, default tilt, summer, 11:00, 18:30 and 22:00 (`p6c-r3-before-street-5-*.jpg`, `p6c-r3-after-street-5-*.jpg`).
+
+1. **The band at the top.** Two causes. The camera at this spot stands raised over a cherry crown, and the gaze lift was a share of the height *before* the raise, so a raise tipped the view down and the band was all hazed land. And far land and hills hazed toward the horizon's own color at under half strength, so they stayed grey-green, khaki or teal. Now:
+   - The gaze lifts by up to 65% of the camera's height as it stands, a raise included, capped so the focus stays within 11 degrees under the middle of the view (`camera.ts` `liftHeight`). The horizon keeps its place and a band of sky shows.
+   - At street level by day the scene's haze color leans 30% toward a pale air (`renderer.ts` `PALE_AIR`, `lighting.ts` `STREET_AIR`), and the haze reaches its full depth at 200 tiles (was 260). The rim hills seen from low fade toward the same pale air and more strongly (0.45 plus up to 0.5 with distance). Golden hour stays warm, because the pale air is mixed into the sky's own warm color. At night nothing is mixed in: the far land takes the night sky's color, darker than before but still blue-green. A darker night silhouette for the hills would be a further step if wanted.
+2. **Chimney smoke** (`layers/effects.ts`): from the zoom curve's share (`streetShare` of the camera's distance to the focus), close in the smoke climbs half as high, is up to 1.9 times as wide, leans 1.6 times as far, follows P5D's one wind (`env.windDir`; the wide views keep their fixed direction), breaks into puffs sooner and is a quarter fainter. From the wide views it is unchanged.
+3. Near crowns left as they are.
+
+**Numbers** (Medium, street, 5 tiles; before then after, at rest): 11:00 147 draws and 0.466 M triangles, then the same; 18:30 151 and 0.507 M, then the same; 22:00 141 and 0.490 M, then 142 and 0.488 M. Nothing new is drawn.
+
+**Checks**: the client's render and input unit tests (755) and lint pass; `p6c-camera.spec.ts` passes alone (1.7 min).

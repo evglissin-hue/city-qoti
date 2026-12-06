@@ -2,7 +2,7 @@
 // blobs, a few parts each that the wildlife layer moves with instance matrices. Facing +z,
 // standing on y 0, in tile units. A roe deer is about 0.55 long (its head and its legs swing about
 // the neck and the hips), a rabbit 0.16 (one piece: it hops and sits up whole), a fox 0.45 with a
-// full brush (the body in one piece, the legs swing), a grey heron 0.55 tall (one piece standing,
+// full brush (the body in one piece, the legs swing), a gray heron 0.55 tall (one piece standing,
 // and a wing that flaps about the shoulder in flight), a starling a small dark dart.
 import type { BufferGeometry } from 'three';
 import { seeded, ShapeBuilder, vary, type V3 } from '../geometry';
@@ -31,7 +31,9 @@ export interface WildArt {
 
 function leg(len: number, r: number, hex: number, hoof: number): BufferGeometry {
   const s = new ShapeBuilder();
-  s.cylinder(0, 0, r * 0.7, r, -len, 0, hex, 5);
+  // A thicker thigh to the knee, then a slim shank.
+  s.cylinder(0, 0, r * 0.95, r * 1.5, -len * 0.45, 0, hex, 6);
+  s.cylinder(0, 0, r * 0.7, r * 0.95, -len, -len * 0.45, hex, 5);
   s.cylinder(0, 0, r * 0.75, r * 0.7, -len, -len + len * 0.14, hoof, 5);
   return s.build(false);
 }
@@ -42,8 +44,12 @@ function deer(): WildArt {
   const dark = 0x3a2a20;
   const rnd = seeded(611);
   const body = new ShapeBuilder();
-  body.blob(0, 0.33, 0, 0.085, 0.09, 0.2, coat, 1, rnd, 0.05, vary(coat, rnd, 0.5));
-  body.blob(0, 0.3, 0.01, 0.07, 0.06, 0.15, pale, 0);
+  const back = vary(coat, rnd, 0.35);
+  // A rounder barrel: chest, belly and haunch overlapping, a darker back and a pale belly.
+  body.blob(0, 0.34, 0.08, 0.08, 0.085, 0.1, coat, 1, rnd, 0.03, back);
+  body.blob(0, 0.335, -0.02, 0.085, 0.088, 0.12, coat, 1, rnd, 0.03, back);
+  body.blob(0, 0.345, -0.12, 0.08, 0.085, 0.09, coat, 1, rnd, 0.03, back);
+  body.blob(0, 0.29, 0.0, 0.06, 0.045, 0.14, pale, 1);
   // The white rump and a scut of a tail.
   body.blob(0, 0.35, -0.19, 0.06, 0.06, 0.03, 0xf4efe4, 0);
   body.blob(0, 0.39, -0.21, 0.018, 0.022, 0.015, coat, 0);
@@ -52,7 +58,7 @@ function deer(): WildArt {
   head.blob(0, 0.41, 0.19, 0.034, 0.06, 0.038, coat, 1);
   head.blob(0, 0.47, 0.22, 0.027, 0.05, 0.03, coat, 1);
   head.blob(0, 0.525, 0.25, 0.034, 0.036, 0.048, coat, 1);
-  head.blob(0, 0.51, 0.295, 0.021, 0.022, 0.03, vary(coat, rnd, 0.6), 0);
+  head.blob(0, 0.505, 0.295, 0.021, 0.021, 0.03, pale, 0);
   head.blob(0, 0.51, 0.325, 0.011, 0.01, 0.008, dark, 0);
   for (const sx of [-1, 1]) {
     const a: V3 = [sx * 0.018, 0.545, 0.24];
@@ -61,7 +67,7 @@ function deer(): WildArt {
     const mid: V3 = [sx * 0.05, 0.575, 0.245];
     head.tri(a, mid, tip, coat, [0, 0.3, 1]).tri(a, tip, b, coat, [0, 0.3, 1]);
     head.tri(mid, a, tip, dark, [0, 0.2, -1]).tri(tip, a, b, dark, [0, 0.2, -1]);
-    head.blob(sx * 0.024, 0.535, 0.28, 0.007, 0.008, 0.005, dark, 0);
+    head.blob(sx * 0.026, 0.535, 0.275, 0.008, 0.009, 0.006, 0x14100e, 0);
   }
   return {
     body: body.build(),
@@ -135,25 +141,25 @@ function fox(): WildArt {
 }
 
 function heron(): WildArt {
-  const grey = 0x9aa0a6;
+  const gray = 0x9aa0a6;
   const pale = 0xe8e6e0;
   const dark = 0x2a2a2e;
   const legHex = 0x8a7a50;
   const rnd = seeded(947);
   const s = new ShapeBuilder();
-  // Long legs, a hunched grey body, the neck in an S, a dagger of a bill.
+  // Long legs, a hunched gray body, the neck in an S, a dagger of a bill.
   for (const sx of [-1, 1]) s.cylinder(sx * 0.02, 0, 0.007, 0.009, 0, 0.24, legHex, 4);
-  s.blob(0, 0.31, -0.02, 0.06, 0.07, 0.11, grey, 1, rnd, 0.05, vary(grey, rnd, 0.4));
-  s.blob(0, 0.28, -0.13, 0.035, 0.03, 0.06, vary(grey, rnd, 0.6), 0);
+  s.blob(0, 0.31, -0.02, 0.06, 0.07, 0.11, gray, 1, rnd, 0.05, vary(gray, rnd, 0.4));
+  s.blob(0, 0.28, -0.13, 0.035, 0.03, 0.06, vary(gray, rnd, 0.6), 0);
   s.blob(0, 0.37, 0.07, 0.025, 0.06, 0.025, pale, 0);
   s.blob(0, 0.45, 0.05, 0.022, 0.05, 0.022, pale, 0);
   s.blob(0, 0.5, 0.075, 0.026, 0.024, 0.032, pale, 1);
   s.blob(0, 0.515, 0.07, 0.027, 0.01, 0.028, dark, 0);
   s.tri([-0.009, 0.5, 0.1], [0.009, 0.5, 0.1], [0, 0.493, 0.19], 0xd8a838, [0, 1, 0]);
   s.tri([0.009, 0.5, 0.1], [-0.009, 0.5, 0.1], [0, 0.488, 0.1], 0xb08828, [0, -1, 0]);
-  // The wing: a broad grey plank with dark flight feathers at the tip, hinged at x 0.
+  // The wing: a broad gray plank with dark flight feathers at the tip, hinged at x 0.
   const w = new ShapeBuilder();
-  w.box(0, -0.008, -0.07, 0.2, 0.008, 0.07, grey);
+  w.box(0, -0.008, -0.07, 0.2, 0.008, 0.07, gray);
   w.box(0.2, -0.007, -0.06, 0.34, 0.007, 0.06, dark);
   return {
     body: s.build(),

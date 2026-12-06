@@ -64,3 +64,40 @@ See the end of this file.
 ## Outside my paths
 
 `packages/art/src/leafCard.ts` and its test (mine from round two), `packages/art/src/materials.ts` (one uniform line in `patchKitShader`), `packages/art/src/index.ts` (the export line), `packages/art/src/kits/decor.ts` (the bead loop in `fruitTree`).
+
+**Checks at `37e76c73`** (the head the master merged): full lint clean; unit tests 4681 pass (3 skipped); build passes; `c5e-seasons` and `c5f-seasons` end to end 6 pass. **Typecheck failed there**: `leafCard.test.ts` used `Buffer`, and the art package has no node types (two TS2591 errors). Fixed in the next commit (`P5B: the atlas test without Buffer`); take that commit with the merge.
+
+## Short round after the merge (2026-12-06)
+
+1. **Golden hour's depth is back.** The cause was not the wrap: the standard material gives a share of the sky's light to its specular term and Lambert hands all of it to the leaves, which lifted every shade side. The crown material now scales its sky light by 0.84 (`QOTI_CROWN_SKY`) and the wrap is eased from 0.32 to 0.26. The same crop of the edge shot (crowns, lower left), luminance at the 10th / 50th / 90th percentile:
+
+   | Hour | P5 head | After the perf round | Now |
+   |---|---|---|---|
+   | Day | 20 / 56 / 117 | 22 / 61 / 120 | 21 / 58 / 117 |
+   | Golden | 21 / 46 / 82 | 23 / 50 / 92 | 20 / 45 / 85 |
+   | Night | 5 / 22 / 48 | 6 / 24 / 48 | 6 / 24 / 48 |
+
+   Sheet: `docs/build/screenshots/p5b-perf2-sheet.jpg` (three columns: the P5 head, after the perf round, now; edge by day, golden hour and night, and the village at golden hour), from `p5b-perf2-after-summer-{day,golden,night}-{open,village,edge}.jpg`. I ruled out the away-facing cull first (switching it off changed nothing in the picture).
+2. **The shadow per card in the vertex shader: tried, not kept.** First an upper bound: with shadow receiving switched off for the whole trees layer (cards, cores and trunks) the layer went from 172 to 145 ms, so 16% is the most any shadow trick could save. Then the real thing (the same five filtered taps, turned by the card's id, read once per corner after `shadowmap_vertex`, and an early return for cards in the fragment's filter): 179 ms against 172 to 185 without it. No saving: six corners a card times five taps cost what the fragment taps had. Removed; a comment in `treeMaterial.ts` records it.
+3. Decor fruit trees at the street: left as they are, as asked.
+
+**Numbers now** (`layer-cost.mjs village`, three runs): trees 175 to 185 ms, decor 64 to 65, nature 30 to 41, whole frame 1225 to 1264 (main 1143). One run while the machine was busy read trees 243 and decor 100; I repeated it twice and it did not recur.
+
+**Checks for this round**: typecheck clean, full lint clean, the art and client render unit tests pass (1318). Not rerun: the build, the season end-to-end specs, `v4-perf.mjs`.
+
+## After merging the integration branch at `4b69c958` (2026-12-06)
+
+The master's 01:27 note asked again for the short round; it is the section above (pushed as `d46a7e7d` before that note arrived): golden hour's depth restored, the vertex shadow tried and dropped. On top of it the integration branch is merged in (P6B's countryside; the atlas test as the integration branch has it), and I shot the merged head at the same cameras: `docs/build/screenshots/p5b-perf3-sheet.jpg` (the opening camera and the edge by day, golden hour and night; from `p5b-perf3-after-*`). The countryside's hedges and thorns draw with the crown material and take the same sky share and wrap; in the opening shots they sit in the same family as the wood's edge by day, hold their shade at golden hour and are quiet at night. The edge camera is lower on this head (another track's change), so those frames do not line up with the earlier sheets; the crowns' depth at golden hour holds there too. I did not take a dedicated close-up of a field hedge.
+
+**Checks on the merged head**: root `npm run typecheck` clean, full lint clean, the art and client render unit tests pass. Not rerun: the build, the season end-to-end specs, the layer costs (the merge adds the countryside layer, so the earlier figures are for the head before it).
+
+## Blossom up close (2026-12-06, after P6C's street camera merged)
+
+3. **No beads on a tree in blossom.** The cherry's cards were already blossom colored, so its beads are simply gone. The orchard's apple trees had green cards with pink and white beads as the blossom: now 40% of their cards are blossom (pink or white, lighter toward the light; `SoftCrown.blossom`), and the beads are gone there too (their rolls are still drawn, so the rest of an orchard lot's rolls stay where they were). Apples and pears are as they were after the last round (five round fruit).
+4. **The cores are shade, not pads.** A kit crown's cores took the crown's own ramp, so a blossom crown's were lilac and smooth between the cards. They now take the ramp's dark end mixed 45% toward the dark of boughs and leaf shadow (`CardCrown.coreRamp`), are twice as lumpy (`coreAmp` 0.24, was 0.12) and smaller (0.7 of the lobe, was 0.78). Near and far alike: the far level of these trees is one blob with no cores, so there was nothing cheaper to do near only. The forest's cores are unchanged (they were dark green already).
+
+Shots at 5 tiles from the `home` spot, before and after, spring 9:00 and summer 18:30: `docs/build/screenshots/p5b-street-sheet.jpg`, from `p5b-street-{before,after}-{spring-morning,summer-golden}-{street,street2}.jpg` (`street`: the rig's own tilt; `street2`: tilted down 0.6). What I see: the lilac balloons are gone and a blossom crown has a dark inside under pale clusters; in summer the fruit trees' shade is a little deeper under the lit tops. The shade-side blossom cards read grey-mauve, which is their baked shade; say if you want it warmer.
+
+**Numbers**: last-frame triangles at these cameras are level (spring `street` 563 k before, 559 k after: the beads are gone). I did not rerun the layer costs for this round; nothing here adds cards.
+
+**Checks**: root `npm run typecheck` clean, full lint clean, the art and client render unit tests pass (1359; `orchardGreens.test.ts` now counts card surfaces as the crown's leaves). Not rerun: the build, the season end-to-end specs.
