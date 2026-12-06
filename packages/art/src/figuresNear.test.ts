@@ -3,6 +3,7 @@
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { animalArt, DOG_VARIANTS, dogArt } from './kits/animals';
+import { wildArt } from './kits/wildlife';
 import { EXTRA_KINDS, extraGeometry, residentGeometry, SPECIES_IDS } from './kits/residents';
 import { GROW, RIG, RIG_PIVOTS, refine, type Rig } from './rig';
 
@@ -213,5 +214,34 @@ describe('the animals near make', () => {
       expect(farTris).toBeLessThanOrEqual(430);
       expect(tris(near.body) + tris(near.head) + tris(near.tail) + 4 * tris(near.leg)).toBeLessThan(2400);
     }
+  });
+});
+
+describe('the wildlife near make', () => {
+  it('deer, rabbit, fox and heron: two makes about the same pivots; the starling one', () => {
+    for (const kind of ['deer', 'rabbit', 'fox', 'heron'] as const) {
+      const far = wildArt(kind, 'far');
+      const near = wildArt(kind, 'near');
+      expect(near.hips).toEqual(far.hips);
+      expect(near.neck).toEqual(far.neck);
+      expect(near.shoulder).toEqual(far.shoulder);
+      expect(near.stride).toBe(far.stride);
+      expect(!!near.head).toBe(!!far.head);
+      expect(!!near.leg).toBe(!!far.leg);
+      expect(!!near.wing).toBe(!!far.wing);
+      const count = (a: typeof far): number =>
+        tris(a.body) +
+        (a.head ? tris(a.head) : 0) +
+        (a.leg ? 4 * tris(a.leg) : 0) +
+        (a.wing ? 2 * tris(a.wing) : 0);
+      expect(count(far), `${kind} far`).toBeLessThan(520);
+      expect(count(near), `${kind} near`).toBeLessThan(3000);
+      expect(count(near)).toBeGreaterThan(count(far) * 2);
+      far.body.computeBoundingBox();
+      near.body.computeBoundingBox();
+      expect(near.body.boundingBox!.min.y).toBeGreaterThan(-0.01);
+      expect(Math.abs(near.body.boundingBox!.max.y - far.body.boundingBox!.max.y)).toBeLessThan(0.02);
+    }
+    expect(wildArt('starling', 'near')).toBe(wildArt('starling', 'far'));
   });
 });

@@ -17,7 +17,9 @@ import {
   SPECIES_IDS,
   standingAnimal,
   standingDog,
+  wildArt,
   type KitBuildOptions,
+  type WildKind,
   type Season,
 } from '@qoti/art';
 import { content } from '@qoti/content';
@@ -566,6 +568,26 @@ function buildAnimals(): void {
     put(standingAnimal('pony', v, 0, level), 0.35 + v * 0.75, 0.45);
   }
   for (let v = 0; v < 8; v++) put(standingDog(v, level), -1.45 + v * 0.42, 1.1);
+  // P6G: the wild ones (the deer's head and legs on their pivots, the fox's legs, the heron's wings out).
+  const wild = (kind: WildKind, x: number, z: number): void => {
+    const a = wildArt(kind, level);
+    put(a.body, x, z);
+    if (a.head) put(a.head, x, z);
+    if (a.leg)
+      for (const [hx, hy, hz] of a.hips) {
+        const mesh = new Mesh(a.leg, material);
+        mesh.position.set(hx, hy, hz);
+        const g = new Group();
+        g.add(mesh);
+        g.position.set(x, 0, z);
+        g.rotation.y = turn;
+        holder.add(g);
+      }
+  };
+  wild('deer', -1.3, 1.75);
+  wild('fox', -0.6, 1.75);
+  wild('rabbit', -0.1, 1.75);
+  wild('heron', 0.4, 1.75);
   info.textContent = `animals: ${level}`;
 }
 

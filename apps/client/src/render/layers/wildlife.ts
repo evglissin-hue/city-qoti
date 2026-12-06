@@ -4,6 +4,7 @@ import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { hash2 } from '../coords';
 import { FramePool } from '../pool';
 import { groundY, WATER_Y } from '../surface';
+import { animalNear } from './animals';
 import { blobChannel, type BlobChannel } from './blobs';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -438,11 +439,13 @@ interface Pools {
   wing?: FramePool;
 }
 
-export function wildlifeLayer(): RenderLayer {
+export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void } {
   let ctx: LayerContext | null = null;
   let blobs: BlobChannel | null = null;
   let wilds: Wild[] = [];
-  const pools = new Map<WildKind, Pools>();
+  const pools = new Map<string, Pools>();
+  /** P6G: animals within this many tiles are drawn in the near make (kits/wildlife.ts); 0 is off. */
+  let figureNear = 0;
   const flights = new Map<number, Flight>();
   let key = '';
   let dirty = true;
@@ -459,15 +462,16 @@ export function wildlifeLayer(): RenderLayer {
   const one = new Vector3(1, 1, 1);
   const camPos = new Vector3();
 
-  function poolsFor(kind: WildKind): Pools | null {
+  function poolsFor(kind: WildKind, close = false): Pools | null {
     if (!ctx) return null;
-    let pl = pools.get(kind);
+    const key = close && kind !== 'starling' ? `${kind}:near` : kind;
+    let pl = pools.get(key);
     if (!pl) {
-      const art = wildArt(kind);
+      const art = wildArt(kind, close ? 'near' : 'far');
       const make = (g: typeof art.body | undefined) =>
         g ? new FramePool(ctx!.scene, g, ctx!.material) : undefined;
       pl = { art, body: make(art.body)!, head: make(art.head), leg: make(art.leg), wing: make(art.wing) };
-      pools.set(kind, pl);
+      pools.set(key, pl);
     }
     return pl;
   }
@@ -594,7 +598,7 @@ export function wildlifeLayer(): RenderLayer {
     wildlifeSpots.length = 0;
     camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
     for (const w of wilds) {
-      const pl = poolsFor(w.kind);
+      const pl = poolsFor(w.kind, animalNear(w.x - camPos.x, w.z - camPos.z, camPos.y, figureNear));
       if (!pl) continue;
       const near = (w.x - camPos.x) ** 2 + (w.z - camPos.z) ** 2 < 45 * 45;
       const fl = flights.get(w.seed);
@@ -811,6 +815,10 @@ export function wildlifeLayer(): RenderLayer {
   return {
     id: 'wildlife',
     motion: 'moving',
+    setNear(distance) {
+      figureNear = distance;
+      ctx?.invalidate();
+    },
     init(c) {
       ctx = c;
       blobs = blobChannel(c, 'wildlife');

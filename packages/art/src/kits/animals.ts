@@ -30,21 +30,21 @@ export interface AnimalArt {
 /** P6G: an animal's two makes: `far` as the camera's opening view sees it, `near` the same forms finer, with a face. */
 export type AnimalLevel = 'far' | 'near';
 
-interface Tints {
+export interface Tints {
   fur: number;
   light: number;
 }
 
-const FUR: Channel = { hex: 0xffffff, paint: PAINT.fur };
-const LIGHT: Channel = { hex: 0xffffff, paint: PAINT.furLight };
-const hexOf = (hex: number): Channel => ({ hex });
+export const FUR: Channel = { hex: 0xffffff, paint: PAINT.fur };
+export const LIGHT: Channel = { hex: 0xffffff, paint: PAINT.furLight };
+export const hexOf = (hex: number): Channel => ({ hex });
 const EYE = 0x1e1815;
 const GLINT = 0xfbf8f0;
-const ss = (a: number, b: number, x: number): number => {
+export const ss = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-const unit = (v: V3): V3 => {
+export const unit = (v: V3): V3 => {
   const l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];
 };
@@ -54,7 +54,7 @@ const unit = (v: V3): V3 => {
  * colors for the plain kit material. The near make has twice the rings and slices of the builder's
  * own; the far one four fifths of its slices and none of the small things.
  */
-function part(
+export function part(
   level: AnimalLevel,
   tints: Tints,
   make: (b: RigBuilder, near: boolean) => void,
@@ -67,7 +67,7 @@ function part(
 }
 
 /** A leg from the pivot at y 0 down to -len: a soft taper with a knee's hint, and a hoof or paw. */
-function legPart(
+export function legPart(
   level: AnimalLevel,
   tints: Tints,
   len: number,
@@ -117,7 +117,7 @@ function legPart(
 }
 
 /** An eye: up close a dark bead with a catchlight (on a paler ring where the face is dark); far off a dot. */
-function eye(b: RigBuilder, near: boolean, c: V3, normal: V3, r: number, ring?: number): void {
+export function eye(b: RigBuilder, near: boolean, c: V3, normal: V3, r: number, ring?: number): void {
   const n = unit(normal);
   if (!near) {
     b.nub(c, [r, r, r], hexOf(ring ?? EYE));
@@ -136,7 +136,7 @@ function eye(b: RigBuilder, near: boolean, c: V3, normal: V3, r: number, ring?: 
 }
 
 /** A leaf of an ear out to the side: from its root to its tip, flat, a pink inside up close. */
-function leafEar(
+export function leafEar(
   b: RigBuilder,
   near: boolean,
   root: V3,

@@ -46,3 +46,7 @@ Low at the opening camera: 85 draws and 404,077 triangles on this branch, agains
 - End to end specs are not run yet. Typecheck passes after the merge; the art tests (745) and the client's unit tests passed before it.
 
 Edits outside my paths: `render/renderer.ts` (`setFigureNear`, two call sites), `app/debug.ts` (`p6gFolk`, `p6gSpots`, `p6gNear`), `packages/art/src/index.ts` (exports), `docs/spec/17-presentation.md`, `CHANGELOG.md`.
+
+## Wildlife (2026-12-06, after the direction check)
+
+The deer, the rabbit, the fox and the heron are rebuilt in the same family at the same two makes (`wildArt(kind, level)`), and the wildlife layer picks the make by the same near distance; its placement, timing and flight are untouched, and the starlings are as they were. They stand in the gallery's animals scene with the rest: `p6g-sheet-animals-near.jpg` and `p6g-sheet-animals-far.jpg` are reshot with them in. Not shot in the game (they are rare by design). Unit tests cover the pivots and the weights at both makes.
