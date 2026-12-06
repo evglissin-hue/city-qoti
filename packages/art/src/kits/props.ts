@@ -1,6 +1,7 @@
 // Small props that dress the hamlet buildings: barrels, benches, pots, hay bales, sawhorses,
 // ladders, a chopping block, a scarecrow, a rowboat, drying racks, fences and dirt yards.
 // All in kit-local coordinates on the ground (y is the base height).
+import { leafSpray } from './parts';
 import { vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ, panel } from '../shapes';
@@ -54,7 +55,9 @@ function flowerPotNear(
   s.surface(SURFACE.terracotta);
   s.cylinder(x, z, 0.04, 0.055, y, y + 0.07, vary(palette.roofTerracotta, rnd, 0.6), 6);
   s.surface(SURFACE.plain);
-  s.blob(x, y + 0.095, z, 0.055, 0.045, 0.055, vary(palette.leaf, rnd), 0);
+  const mound = vary(palette.leaf, rnd);
+  s.blob(x, y + 0.095, z, 0.055, 0.045, 0.055, mound, 0);
+  leafSpray(s, x, y + 0.095, z, 0.055, 0.045, mound, 3);
   const blooms = [palette.flowerA, palette.flowerB, palette.flowerC, palette.blossom];
   s.blob(x + 0.01, y + 0.125, z, 0.03, 0.022, 0.03, bloom ?? blooms[Math.floor(rnd() * blooms.length)]!, 0);
 }

@@ -173,33 +173,6 @@ describe('V2B ivy and hedge dabs', () => {
 });
 
 describe('V2B grown homes with ivy and a hedge', () => {
-  const SIZES: [number, number][] = [
-    [3, 3],
-    [2, 3],
-    [3, 2],
-    [2, 2],
-  ];
-  /** A home whose near build lays both ivy dabs (size 0.068) and hedge dabs (size 0.09). */
-  function find(): { id: string; seed: number; size: [number, number]; style: string } | null {
-    for (const id of ['cottage', 'townhouse']) {
-      for (const style of ['stone', 'timber']) {
-        for (const size of SIZES) {
-          for (let seed = 1; seed < 300; seed++) {
-            dabCalls.length = 0;
-            kitById
-              .get(id)!
-              .build({ seed, lod: 'high', size, entrance: [1, size[1] - 1], params: { style } });
-            const ivy = dabCalls.some((c) => c.size === 0.068);
-            const hedge = dabCalls.some((c) => c.size === 0.09);
-            dabCalls.length = 0;
-            if (ivy && hedge) return { id, seed, size, style };
-          }
-        }
-      }
-    }
-    return null;
-  }
-
   it('builds at both levels with the same attributes, and the far level is unchanged', () => {
     // Found once with `find()` (a stone-district cottage with ivy and a garden hedge).
     const id = 'cottage';
@@ -225,7 +198,13 @@ describe('V2B grown homes with ivy and a hedge', () => {
       count: far.getAttribute('position').count,
       sum: Math.round(sum * 1000) / 1000,
     }).toEqual(FAR_SNAPSHOT);
-    expect(find()).toEqual({ id, seed, size, style });
+    // The near build still lays the garden hedge in dabs (size 0.09). P6F: its ivy is leaves of its
+    // own now (`ivyNear`), no longer dabs of size 0.068, so the hedge alone is looked for here.
+    dabCalls.length = 0;
+    kit.build({ ...opts, lod: 'high' });
+    expect(dabCalls.some((c) => c.size === 0.09)).toBe(true);
+    expect(dabCalls.some((c) => c.size === 0.068)).toBe(false);
+    dabCalls.length = 0;
   });
 });
 

@@ -4,6 +4,7 @@
 // the yard's (yard.ts): centered on the origin, base at y 0, in tile units, facing +z, the back (-z)
 // against the wall they stand at, with a near level and a far one. Random draws come before the
 // levels so both match.
+import { leafSpray } from './parts';
 import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, panel } from '../shapes';
@@ -82,6 +83,7 @@ export const yardPots: Kit = piece('yard-pots', 701, ({ s, rnd, seed }) => {
         );
         s.surface(SURFACE.leaf);
         s.blob(p.x, p.h + p.r * 0.55, p.z, p.r * 1.15, p.r * 0.8, p.r * 1.15, p.leaf, 1);
+        leafSpray(s, p.x, p.h + p.r * 0.55, p.z, p.r * 1.15, p.r * 0.8, p.leaf, 3);
         s.surface(SURFACE.flowers);
         for (let k = 0; k < 4; k++) {
           const a = (k / 4) * Math.PI * 2 + p.x * 9;

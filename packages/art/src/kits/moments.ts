@@ -2,7 +2,7 @@
 // its benches and spread, lantern strings on posts over it, a cradle and a pram for a new baby's
 // doorstep, a snowman, footprints in the snow and petals at the hall's door after a wedding. Built
 // in local space on a ShapeBuilder (the renderer places them); every face carries its surface id.
-import { seeded, ShapeBuilder, vary, type V3 } from '../geometry';
+import { seeded, ShapeBuilder, vary, type V3, PLAIN_BLOB } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
@@ -333,6 +333,7 @@ export function weddingArch(s: ShapeBuilder, rnd: () => number): void {
       0.034,
       blooms[i % blooms.length]!,
       0,
+      PLAIN_BLOB,
     );
   }
   for (const x of [-half, half])
