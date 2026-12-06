@@ -247,6 +247,11 @@ export interface SoftCrown {
    * shingled leaves: the forest's foliage on a fruit or orchard tree.
    */
   cards?: boolean;
+  /**
+   * With `cards`: blossom carried by the cards themselves, a share of them in these colors (lighter
+   * toward the light), so no beads sit on the crown.
+   */
+  blossom?: { colors: readonly number[]; share: number };
 }
 
 /**
@@ -287,6 +292,7 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
     let mean = 0;
     for (const l of c.lobes) mean += (l.r[0] + l.r[2]) / 2;
     mean /= Math.max(1, c.lobes.length);
+    const brnd = seededLocal(c.seed * 11 + 5);
     const crown: CardCrown = {
       clumps: c.lobes,
       colors: c.lobes.map(() => c.base),
@@ -299,7 +305,21 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
       wrap: 1.45,
       lean: 0.4,
       // A touch lifted in the shade: the kit material's light is flatter than the forest's.
-      ramp: (_i, m) => ramp(m * 0.85 + 0.1),
+      ramp: (_i, m) => {
+        const b = c.blossom;
+        if (b && brnd() < b.share)
+          return mixHex(
+            b.colors[Math.floor(brnd() * b.colors.length)]!,
+            0xfbf3ee,
+            Math.min(1, Math.max(0, m)) * 0.45,
+          );
+        return ramp(m * 0.85 + 0.1);
+      },
+      // The cores are the shade inside the crown, whatever the leaves' color (a blossom crown's
+      // cores showed between the cards as smooth lilac balloons up close): deep, toward the dark of
+      // boughs and leaf shadow, smaller and lumpier than the forest's.
+      coreRamp: (_i, m) => mixHex(ramp(m * 0.5), 0x222a1e, 0.45),
+      coreAmp: 0.24,
     };
     // Cards from the top down, then the cores (see `TreeBuilder.leafCrown`: less overdraw).
     const at: V3[] = [];
@@ -307,7 +327,7 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
       s.kitCard(card.p, card.n, card.color, card.size);
       at.push(card.p);
     }
-    c.lobes.forEach((_, i) => clumpCoreInto(s, crown, i, 0.78, light ? -1 : 0));
+    c.lobes.forEach((_, i) => clumpCoreInto(s, crown, i, 0.7, light ? -1 : 0));
     return at;
   }
   const centers: V3[] = [];
@@ -439,6 +459,9 @@ export interface CardCrown {
   wrap?: number;
   /** A color for clump `i` at a light level, where the crown has its own ramp (fruit trees' looks). */
   ramp?: (i: number, m: number) => number;
+  /** The cores' own color at a light level (else `ramp`), and how lumpy they are (0.12). */
+  coreRamp?: (i: number, m: number) => number;
+  coreAmp?: number;
 }
 
 /** The deep, cool shade inside a crown, and the warm light on top of it. */
@@ -571,7 +594,7 @@ export function clumpCoreInto(s: ShapeBuilder, c: CardCrown, i: number, k: numbe
   const nrm: V3[] = [];
   const col: number[] = [];
   for (const d of mesh.verts) {
-    const m = lumpRadius(d, c.seed * 3 + i * 17, 0.12) * k;
+    const m = lumpRadius(d, c.seed * 3 + i * 17, c.coreAmp ?? 0.12) * k;
     const p: V3 = [cl.c[0] + d[0] * cl.r[0] * m, cl.c[1] + d[1] * cl.r[1] * m, cl.c[2] + d[2] * cl.r[2] * m];
     const own = norm3(d[0] / cl.r[0], d[1] / cl.r[1], d[2] / cl.r[2]);
     const whole = norm3(
@@ -589,7 +612,8 @@ export function clumpCoreInto(s: ShapeBuilder, c: CardCrown, i: number, k: numbe
     );
     // The core is the shade between the leaves: about a third down the ramp from the cards over it.
     const lv = crownLight(c, p, own[1]) * 0.42 - 0.1;
-    col.push(c.ramp ? c.ramp(i, lv) : leafRamp(c.colors[i]!, lv));
+    const coreRamp = c.coreRamp ?? c.ramp;
+    col.push(coreRamp ? coreRamp(i, lv) : leafRamp(c.colors[i]!, lv));
   }
   for (const [a, b, d] of mesh.faces)
     s.triNv(pts[a]!, pts[b]!, pts[d]!, nrm[a]!, nrm[b]!, nrm[d]!, col[a]!, col[b]!, col[d]!);

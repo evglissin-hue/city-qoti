@@ -197,7 +197,7 @@ export function orchardTree(
     // core were: the lots' kit material draws no cells, so the geometry carries the softness.
     const lobes = blobs.map((bl) => ({ c: bl.center, r: bl.radii }));
     const bough = (tint: number): number => mixHex(tint, 0xf4eee8, season === 0 ? 0.35 : 0);
-    const pts = softCrownInto(s, {
+    softCrownInto(s, {
       lobes,
       heart,
       radii: [0.31 * k, 0.26 * k, 0.31 * k],
@@ -207,23 +207,12 @@ export function orchardTree(
       seed: Math.floor(rnd() * 1e6),
       detail: light ? 0 : 1,
       cards: true,
+      ...(season === 0 ? { blossom: { colors: [palette.blossom, palette.white], share: 0.4 } } : {}),
     });
     if (season === 0) {
-      // Blossom: small pink and white beads on the crown, so green shows between them.
-      for (let i = 0; i < (light ? 4 : 9); i++) {
-        const p = pts[Math.floor(rnd() * pts.length)];
-        if (!p) break;
-        s.blob(
-          x + (p[0] - x) * 1.04,
-          heart[1] + (p[1] - heart[1]) * 1.04,
-          z + (p[2] - z) * 1.04,
-          0.028 * k,
-          0.028 * k,
-          0.028 * k,
-          i % 2 ? palette.white : palette.blossom,
-          0,
-        );
-      }
+      // Blossom is carried by the crown's cards (`blossom` above; beads read as gems up close). The
+      // rolls the beads took are still drawn, so the rest of the lot's rolls stay where they were.
+      for (let i = 0; i < (light ? 4 : 9); i++) rnd();
     }
     s.surface(was);
     // Fruit: a few dots on the crown, small and green in summer, red and gold in autumn.
