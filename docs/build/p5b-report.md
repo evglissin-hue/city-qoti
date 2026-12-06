@@ -40,3 +40,7 @@ The last-frame figure is noisy on Low: this run's shots caught a shadow pass in 
 **Checks (round two, at the pushed head)**: typecheck clean, full lint clean, unit tests 4558 pass (3 skipped), build passes, `c5e-seasons` and `c5f-seasons` end to end 6 pass (including the resting idle-frame specs). Not run: bench, the playability audit, the full end-to-end suite, `v4-perf.mjs` after round two.
 
 **Still imperfect, in my own eye**: the cherry's summer leaf is a pale sage beside the forest's greens (its own palette in `decor.ts`, lifted for the kit material's flatter light); pines are better but still the plainest of the three; the forest floor is deliberately almost silent in summer. Stopping here as asked.
+
+## The blossom's shade, warmed (2026-12-06, pushed as `e7eab25f`)
+
+Nothing was lost to the usage limit: the work was finished and pushed before this note. The shade side of a blossom crown is a deeper rose instead of grey-mauve (the cherry's deep color taken 75% toward `0xb0466e`; the orchard's blossom cards the same way below the middle of the light), the lit side is unchanged, and the cores stay dark. Before and after at the spring 9:00 street cameras: `docs/build/screenshots/p5b-street-after-spring-morning-street.jpg` and `p5b-street-rose-spring-morning-street.jpg` (sheet: `p5b-street-rose-sheet.jpg`). Checks: root typecheck clean, full lint clean, the art and client render unit tests pass (1359). Details and the earlier rounds of the day are in `p5b-perf-report.md`.
