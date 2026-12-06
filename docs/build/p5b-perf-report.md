@@ -101,3 +101,9 @@ Shots at 5 tiles from the `home` spot, before and after, spring 9:00 and summer 
 **Numbers**: last-frame triangles at these cameras are level (spring `street` 563 k before, 559 k after: the beads are gone). I did not rerun the layer costs for this round; nothing here adds cards.
 
 **Checks**: root `npm run typecheck` clean, full lint clean, the art and client render unit tests pass (1359; `orchardGreens.test.ts` now counts card surfaces as the crown's leaves). Not rerun: the build, the season end-to-end specs.
+
+## The blossom's shade, warmed (2026-12-06)
+
+The shade side of a blossom crown is a deeper rose now, not grey-mauve: the cherry's deep color is its base taken 75% toward a saturated rose (`0xb0466e`; it was 35% toward a brown-mauve), and the orchard's blossom cards go the same way below the middle of the light (up to 70%), lighter toward white above it. The lit side is as it was. The cores stay dark whatever the crown's color (78% toward the bough-and-leaf dark, was 45%; the first try let the rose into them and they read crimson). Sheet at the spring 9:00 street cameras, the last round beside this one: `docs/build/screenshots/p5b-street-rose-sheet.jpg` (from `p5b-street-rose-spring-morning-{street,street2}.jpg`). Some pale outer cards still read grey where they stand in another crown's shadow: that is the light, not their color.
+
+**Checks**: root `npm run typecheck` clean, full lint clean, the art and client render unit tests pass. Not rerun: the build, the season end-to-end specs, the layer costs (colors only).

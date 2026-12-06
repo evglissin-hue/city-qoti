@@ -307,18 +307,20 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
       // A touch lifted in the shade: the kit material's light is flatter than the forest's.
       ramp: (_i, m) => {
         const b = c.blossom;
-        if (b && brnd() < b.share)
-          return mixHex(
-            b.colors[Math.floor(brnd() * b.colors.length)]!,
-            0xfbf3ee,
-            Math.min(1, Math.max(0, m)) * 0.45,
-          );
+        if (b && brnd() < b.share) {
+          // Lighter toward the light, a deeper rose in the shade (never grey).
+          const petal = b.colors[Math.floor(brnd() * b.colors.length)]!;
+          const u = Math.min(1, Math.max(0, m));
+          return u < 0.55
+            ? mixHex(petal, 0xb0466e, Math.min(0.7, (0.55 - u) * 1.6))
+            : mixHex(petal, 0xfbf3ee, (u - 0.55) * 0.9);
+        }
         return ramp(m * 0.85 + 0.1);
       },
       // The cores are the shade inside the crown, whatever the leaves' color (a blossom crown's
       // cores showed between the cards as smooth lilac balloons up close): deep, toward the dark of
       // boughs and leaf shadow, smaller and lumpier than the forest's.
-      coreRamp: (_i, m) => mixHex(ramp(m * 0.5), 0x222a1e, 0.45),
+      coreRamp: (_i, m) => mixHex(ramp(m * 0.5), 0x222a1e, 0.78),
       coreAmp: 0.24,
     };
     // Cards from the top down, then the cores (see `TreeBuilder.leafCrown`: less overdraw).
