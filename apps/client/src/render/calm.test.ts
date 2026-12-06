@@ -140,3 +140,39 @@ describe('P6A nothing lost', () => {
     expect(counted).toBeLessThanOrEqual(marks.length);
   });
 });
+
+describe('P6A steadiness', () => {
+  /** Changes in what shows (marks and counts) while the view drifts back and forth by a tile and a half. */
+  const flips = (cx: number, hold: boolean): number => {
+    const marks = town();
+    let showing = new Set<number>();
+    let last = '';
+    let changes = 0;
+    for (let step = 0; step <= 40; step++) {
+      const view = { distance: 50, cx: cx + (step % 2) * 1.5, cz: 120, showing: hold ? showing : undefined };
+      const shown = calmMarks(marks, view, 4);
+      const key = [...shown].sort((a, b) => a[0] - b[0]).join(';');
+      if (last && key !== last) changes++;
+      last = key;
+      showing = new Set(shown.keys());
+    }
+    return changes;
+  };
+
+  it('holds what shows while the view drifts (it flickered on every step without the hold)', () => {
+    let without = 0;
+    for (let cx = 100; cx <= 140; cx += 2) {
+      without = Math.max(without, flips(cx, false));
+      expect(flips(cx, true)).toBeLessThanOrEqual(1);
+    }
+    expect(without).toBeGreaterThan(10);
+  });
+
+  it('holds a mark near the middle a little past its reach', () => {
+    const marks = [...town(), mark(99, 300, 300, 1, -1)];
+    const r = centerRadius(70);
+    const view = { distance: 70, cx: 300 + r * 1.2, cz: 300 };
+    expect(calmMarks(marks, view, 4).has(99)).toBe(false);
+    expect(calmMarks(marks, { ...view, showing: new Set([99]) }, 4).has(99)).toBe(true);
+  });
+});

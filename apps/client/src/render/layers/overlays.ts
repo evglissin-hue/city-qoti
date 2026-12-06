@@ -139,6 +139,8 @@ const SIGN_SIZE = 0.42;
 const SIGN_BOB = { amp: 0.14, speed: 1.15 };
 /** P6A: the fewest groups of signs on show at the opening camera (more as it comes in). */
 const SIGN_LEAST = 4;
+/** P6A: the count tab's cell against the sign's, so its number reads at the opening camera. */
+const COUNT_SCALE = 1.5;
 /** P6A: the first four of `STATUS_PRIORITY` (no road, disrepair, no hands, an input missing) block. */
 const BLOCKING_ICONS = new Set(STATUS_PRIORITY.slice(0, 4));
 /** P6A: seconds the pointer rests over an area before its signs open (a pass across does not). */
@@ -288,6 +290,8 @@ export function overlaysLayer(): OverlaysLayer {
   /** P6A: where the pointer rests, since when (layer time), and the sign it rests on. */
   let hover: { x: number; z: number; at: number; sign: number | null } | null = null;
   let shownCounts = 0;
+  /** P6A: the signs the rule showed last frame (they hold their place a little longer). */
+  let lastShown: ReadonlySet<number> = new Set();
   /** P4C: each building's live troubles and when each began; what fades in or out over which roof. */
   const since: SinceMap = new Map();
   const fades = new Map<
@@ -692,9 +696,11 @@ export function overlaysLayer(): OverlaysLayer {
         hover: rests,
         hoverId: rests?.sign ?? null,
         inSight: (m) => inFrame(m.x, fades.get(m.id)?.y ?? 0, m.z),
+        showing: lastShown,
       },
       SIGN_LEAST,
     );
+    lastShown = new Set(shown.keys());
     drawnSigns = [];
     shownCounts = 0;
     const dim = 0.95 - 0.2 * (env?.night.value ?? 0);
@@ -1285,11 +1291,18 @@ export function overlaysLayer(): OverlaysLayer {
         bobAmp: SIGN_BOB.amp,
         bobSpeed: SIGN_BOB.speed,
       });
-      counts = new IconSprites(c.scene, iconAtlas(COUNT_ICONS), COUNT_ICONS.length, SIGN_SIZE, 16, {
-        soft: true,
-        bobAmp: SIGN_BOB.amp,
-        bobSpeed: SIGN_BOB.speed,
-      });
+      counts = new IconSprites(
+        c.scene,
+        iconAtlas(COUNT_ICONS),
+        COUNT_ICONS.length,
+        SIGN_SIZE * COUNT_SCALE,
+        16,
+        {
+          soft: true,
+          bobAmp: SIGN_BOB.amp,
+          bobSpeed: SIGN_BOB.speed,
+        },
+      );
       counts.mesh.renderOrder = 9;
       counts.mesh.userData.p6aCounts = true;
       trackSigns();

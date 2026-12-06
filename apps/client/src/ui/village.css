@@ -2539,17 +2539,17 @@ button.gap-pin:focus-visible::after {
 
 .gap-count {
   position: absolute;
-  right: -7px;
-  top: -7px;
-  min-width: 14px;
-  height: 14px;
-  padding: 0 3px;
+  right: -8px;
+  top: -8px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
   border: 1px solid var(--ink-line);
-  border-radius: 7px;
+  border-radius: 8px;
   background: #fffaf0;
   color: var(--ink);
   font:
-    700 0.62rem/13px 'Alegreya',
+    700 0.72rem/15px 'Alegreya',
     Georgia,
     serif;
   text-align: center;

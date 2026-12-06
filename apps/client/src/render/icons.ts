@@ -322,23 +322,23 @@ export const COUNT_MAX = 9;
 export const COUNT_ICONS: IconPainter[] = Array.from({ length: COUNT_MAX }, (_, i) => (g) => {
   const n = i + 2;
   const label = n > COUNT_MAX ? `${COUNT_MAX}+` : String(n);
-  const cx = 104;
-  const cy = 22;
-  const w = label.length > 1 ? 30 : 20;
+  const cx = 98;
+  const cy = 30;
+  const w = label.length > 1 ? 30 : 27;
   g.beginPath();
-  g.roundRect(cx - w, cy - 20, w * 2, 40, 20);
+  g.roundRect(cx - w, cy - 27, w * 2, 54, 27);
   g.fillStyle = css(palette.paper);
   g.fill();
-  g.lineWidth = 4;
+  g.lineWidth = 5;
   g.strokeStyle = css(palette.ink);
-  g.globalAlpha = 0.75;
+  g.globalAlpha = 0.8;
   g.stroke();
   g.globalAlpha = 1;
   g.fillStyle = css(palette.ink);
-  g.font = 'bold 30px Georgia, serif';
+  g.font = `bold ${label.length > 1 ? 36 : 44}px Georgia, serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(label, cx, cy + 2);
+  g.fillText(label, cx, cy + 3);
 });
 
 /** P6A: the count cell for a group of `n` marks (n at least 2). */

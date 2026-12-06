@@ -30,7 +30,16 @@ export interface CalmView {
    * show nothing for it); with no test, every mark counts as in sight.
    */
   inSight?: (m: CalmMark) => boolean;
+  /**
+   * The marks showing last time. A group with one of them keeps showing one place past the budget's
+   * edge and a little past the middle's reach, so a mark that shows keeps showing until it is clearly
+   * out. Ranking and grouping never read it (that would let two views chase each other).
+   */
+  showing?: ReadonlySet<number>;
 }
+
+/** How much farther (as a factor of the reach) a showing mark stays counted as near the middle. */
+export const CALM_HOLD = 1.4;
 
 /** The opening camera sits about here (tiles); past it the budget holds at its least. */
 export const CALM_FAR = 60;
@@ -114,12 +123,13 @@ export function calmMarks(marks: readonly CalmMark[], view: CalmView, least: num
       for (const m of g.members) out.set(m.id, 1);
       continue;
     }
-    const near = d2(g.lead.x, g.lead.z, view.cx, view.cz) <= c2;
+    const held = view.showing !== undefined && g.members.some((m) => view.showing!.has(m.id));
+    const near = d2(g.lead.x, g.lead.z, view.cx, view.cz) <= c2 * (held ? CALM_HOLD * CALM_HOLD : 1);
     if (!near && view.inSight && !view.inSight(g.lead)) {
       // Out of sight: nothing to show, so it spends nothing; it fades in when the view turns to it.
       continue;
     }
-    if (shown < budget || near) {
+    if (near || shown < budget || (held && shown < budget + 1)) {
       if (!near) shown++;
       out.set(g.lead.id, g.members.length);
     }

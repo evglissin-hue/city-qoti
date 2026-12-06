@@ -39,6 +39,7 @@ export function GapTags({ session }: { session: Session }) {
   useEffect(() => {
     if (!live) return;
     let frame = 0;
+    let lastShown: ReadonlySet<number> = new Set();
     let rest: { spot: { x: number; z: number } | null; at: number } = { spot: null, at: 0 };
     const step = () => {
       frame = requestAnimationFrame(step);
@@ -60,6 +61,7 @@ export function GapTags({ session }: { session: Session }) {
           cz: env?.focus.z ?? 0,
           hover: spot && now - rest.at >= PIN_DWELL_MS ? spot : null,
           hoverId: pinHover.current,
+          showing: lastShown,
           inSight: (mk) => {
             const y = levelY(m.height(Math.floor(mk.x), Math.floor(mk.z)));
             return project?.(mk.x, y, mk.z)?.onScreen ?? true;
@@ -67,6 +69,7 @@ export function GapTags({ session }: { session: Session }) {
         },
         PIN_LEAST,
       );
+      lastShown = new Set(shown.keys());
       // The slips on one tile spread sideways among those on show only, so a group's pin sits on its tile.
       const stack = slipStack(gaps.filter((g) => shown.has(g.id)));
       for (const g of gaps) {
