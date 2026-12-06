@@ -17,7 +17,7 @@ On 2026-12-06, with the closer camera under way: "when view is closer, we can in
 | P6C | A closer camera, down to street level | Opus | `cycle/p6c-camera` | `cycle-p6c-camera.md` | `session_01PQ4wXbvk1GgsVTGD8i2orf` |
 | P6D | Water, second look: reflections, flow, foam | Fable | `cycle/p6d-water` | `cycle-p6d-water.md` | `session_01PQ4wXbW2TcDDCVMPaaz8iT` |
 | P6E | Wildlife: deer, rabbits, a fox, a heron, starlings | Opus | `cycle/p6e-wildlife` | `cycle-p6e-wildlife.md` | `session_01PQ4wXexnNDc3GJDHudE8kF` |
-| P6F | Near detail: grass, plants and small details grow richer as the camera comes in | Fable | `cycle/p6f-near-detail` | `cycle-p6f-near-detail.md` | (starting) |
+| P6F | Near detail: grass, plants and small details grow richer as the camera comes in | Fable | `cycle/p6f-near-detail` | `cycle-p6f-near-detail.md` | `session_01PQ4wXeQEYR4FLyCrfqijVp` |
 
 ## Common rules
 
