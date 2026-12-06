@@ -374,6 +374,27 @@ describe('lens toolbars', () => {
   });
 });
 
+describe('the decor shelf (P5H)', () => {
+  it('shows an earned piece locked, says how on hover, and toasts the same line on a click', async () => {
+    const toasts: string[] = [];
+    const session = withTools(mockSession().session, toasts);
+    session.tools!.select('decor');
+    view = await mount(h(Toolbar, { session }));
+    await view.click('decor-group-seats');
+    const gazebo = view.get('variant-gazebo');
+    expect(gazebo.getAttribute('aria-disabled')).toBe('true');
+    expect(view.get('earn-gazebo').textContent).toBe('A feat: Five Stars');
+    expect(view.root.querySelector('[data-testid=earn-line]')).toBeNull();
+    gazebo.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }));
+    await settle();
+    const line = view.get('earn-line').textContent!;
+    expect(line).toContain('Gazebo.');
+    expect(line).toContain(content.decorById.get('gazebo')!.earn!);
+    await view.click(gazebo);
+    expect(toasts[0]).toBe(content.decorById.get('gazebo')!.earn);
+  });
+});
+
 describe('everything stays in reach (P3B)', () => {
   // Tools that wait for something in the world (a grain farm, a chosen layout) are shown here as
   // if it were there; the ones that never have a button open from somewhere else, named below.

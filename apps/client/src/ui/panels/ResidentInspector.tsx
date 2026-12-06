@@ -94,6 +94,12 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
   const moodTip = MOOD_LINE[band];
   const tp = detail?.tierProgress;
   const shownNeeds = detail ? detail.needs.filter(([need, value]) => needShown(need, value)) : [];
+  // P5A: the weakest need in words, so the row of small meters is not a riddle.
+  const weakest = shownNeeds.reduce<[string, number] | null>(
+    (lo, n) => (lo === null || n[1] < lo[1] ? [n[0], n[1]] : lo),
+    null,
+  );
+  const lowest = weakest && weakest[1] < 60 ? (NEED_LABEL[weakest[0]] ?? weakest[0]).toLowerCase() : null;
 
   return (
     <Frame
@@ -155,12 +161,16 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
         </div>
       </div>
 
-      <GlyphRow glyph="smile" tip={moodTip} testid="mood-row">
+      <GlyphRow glyph="smile" label="Mood" tip={moodTip} testid="mood-row">
         <MiniBar value={(detail?.mood ?? 0) / 100} tone="rose" />
         {detail && <Count n={detail.mood} />}
       </GlyphRow>
       {shownNeeds.length > 0 && (
-        <div class="needs-row" data-testid="needs-row">
+        <div class="needs-row labeled" data-testid="needs-row">
+          <span class="row-label">
+            Needs
+            {lowest && <span class="row-note"> (lowest: {lowest})</span>}
+          </span>
           {shownNeeds.map(([need, value]) => (
             <Tip key={need} text={`${NEED_LABEL[need] ?? need} ${Math.round(value)}`} focusable>
               <span class="need-meter">
@@ -174,6 +184,11 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
       {(r.tier !== 'settler' || tp) && (
         <GlyphRow
           glyph="rank"
+          label={
+            tp && tp.needed > 0
+              ? `${TIER_WORD[r.tier] ?? r.tier}, to ${TIER_WORD[tp.next] ?? tp.next}`
+              : (TIER_WORD[r.tier] ?? r.tier)
+          }
           testid="resident-tier"
           tip={`Living as ${TIER_WORD[r.tier] ?? r.tier}${
             tp && tp.days > 0
@@ -182,7 +197,7 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
           }`}
         >
           <MiniBar value={tp && tp.needed > 0 ? tp.days / tp.needed : 1} tone="sage" />
-          {tp && tp.needed > 0 && <Count n={tp.days} of={tp.needed} />}
+          {tp && tp.needed > 0 && <Count n={tp.days} of={tp.needed} unit="days" />}
         </GlyphRow>
       )}
       <div class="chip-row">
@@ -190,18 +205,22 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
           <Tip text="Family savings" focusable>
             <span class="meta-chip">
               <Glyph id="coin" />
+              <span class="meta-word">Savings</span>
               {coins(detail.savings)}
             </span>
           </Tip>
         )}
         <Tip text="Fondness for the town" focusable>
-          <Hearts level={r.bond} />
+          <span class="meta-chip bond-chip">
+            <span class="meta-word">Fondness</span>
+            <Hearts level={r.bond} />
+          </span>
         </Tip>
         {traits.length > 0 && (
-          <Tip text={traits.join(', ')} focusable>
+          <Tip text="Their ways (the fold says more)" focusable>
             <span class="meta-chip">
               <Glyph id="charm" />
-              {traits.length}
+              {traits.join(', ')}
             </span>
           </Tip>
         )}
@@ -242,6 +261,7 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
             following ? 'Following. The camera keeps them in view' : 'Follow: the camera keeps them in view'
           }
           testid="follow"
+          word={following ? 'Following' : 'Follow'}
           pressed={following}
           onClick={follow}
         />
@@ -258,6 +278,7 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
             onClick={() => setTab('today')}
           >
             <Glyph id="smile" />
+            <span class="button-word">Feelings</span>
           </button>
         </Tip>
         <Tip text="Their story">
@@ -271,6 +292,7 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
             onClick={() => setTab('story')}
           >
             <Glyph id="chronicle" />
+            <span class="button-word">Story</span>
           </button>
         </Tip>
       </div>

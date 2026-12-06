@@ -5,6 +5,7 @@ import { animalsLayer } from './animals';
 import { blobsLayer } from './blobs';
 import { buildingsLayer } from './buildings';
 import { cartsLayer } from './carts';
+import { countrysideLayer } from './countryside';
 import { crittersLayer } from './critters';
 import { decorLayer } from './decor';
 import { dressingLayer } from './dressing';
@@ -14,13 +15,18 @@ import { festivalLayer } from './festival';
 import { festivalFxLayer } from './festivalFx';
 import { fieldsLayer } from './fields';
 import { floodLayer } from './flood';
+import { forestFloorLayer } from './forestFloor';
 import { ghostsLayer } from './ghosts';
 import { horizonLayer } from './horizon';
 import { lightsLayer } from './lights';
 import { meadowLayer } from './meadow';
+import { momentPetalsLayer } from './momentPetals';
+import { momentsLayer } from './moments';
 import { natureLayer } from './nature';
+import { nearGroundLayer } from './nearGround';
 import { notesLayer } from './notes';
 import { overlaysLayer } from './overlays';
+import { petsLayer } from './pets';
 import { presenceLayer } from './presence';
 import { roadsLayer } from './roads';
 import { signsLayer } from './signs';
@@ -32,6 +38,7 @@ import { treesLayer } from './trees';
 import type { LayerFactory } from './types';
 import { waterLayer } from './water';
 import { weatherLayer } from './weather';
+import { wildlifeLayer } from './wildlife';
 
 // prettier-ignore
 export const layerFactories: readonly LayerFactory[] = [
@@ -40,6 +47,7 @@ export const layerFactories: readonly LayerFactory[] = [
   blobsLayer,
   buildingsLayer,
   cartsLayer,
+  countrysideLayer,
   crittersLayer,
   decorLayer,
   dressingLayer,
@@ -49,13 +57,18 @@ export const layerFactories: readonly LayerFactory[] = [
   festivalFxLayer,
   fieldsLayer,
   floodLayer,
+  forestFloorLayer,
   ghostsLayer,
   horizonLayer,
   lightsLayer,
   meadowLayer,
+  momentPetalsLayer,
+  momentsLayer,
   natureLayer,
+  nearGroundLayer,
   notesLayer,
   overlaysLayer,
+  petsLayer,
   presenceLayer,
   roadsLayer,
   signsLayer,
@@ -66,15 +79,18 @@ export const layerFactories: readonly LayerFactory[] = [
   treesLayer,
   waterLayer,
   weatherLayer,
+  wildlifeLayer,
 ];
 
 export type { AgentsLayer } from './agents';
 export type { AnimalsLayer } from './animals';
+export type { BuildingsLayer } from './buildings';
 export type { CartsLayer } from './carts';
 export type { DressingLayer } from './dressing';
 export type { EffectsLayer } from './effects';
 export type { FestivalFxLayer } from './festivalFx';
 export type { GhostLayer } from './ghosts';
 export type { HighlightArea, OverlaysLayer } from './overlays';
+export type { PetsLayer } from './pets';
 export type { PresenceLayer } from './presence';
 export type { LayerContext, LayerFactory, RenderLayer } from './types';

@@ -1,5 +1,19 @@
 export { mixHex, seeded, ShapeBuilder, vary, type V3 } from './geometry';
+export {
+  decodeHomeGlow,
+  GLOW_SHUTTER_OPEN,
+  GLOW_SHUTTER_SEAM,
+  GLOW_SHUTTER_SHUT,
+  GLOW_WASHING,
+  seamGlow,
+  shutterGlow,
+  spotHash,
+  washingGlow,
+  WASHING_LINE_MAX,
+} from './homeCodes';
+export { GRIME, GRIME_HEIGHT, MOSS, weatherAmounts, weatherGeometry } from './weathering';
 export { brushDabs, type DabBlob, type DabOptions } from './dabs';
+export { CARD_SURFACE, cardOfSurface, cardSurface, LEAF_MASK_GLSL, leafMaskAtlas } from './leafCard';
 export {
   ANCHOR_NAMES,
   anchorsFor,
@@ -31,6 +45,7 @@ export {
   paramsFor,
   resolveDressing,
   rulesFor,
+  solidAt,
   subjectKey,
   validateDressingRules,
   type Clearance,
@@ -66,7 +81,18 @@ export {
 export { MASTER_EMBLEMS } from './kits/masterSign';
 export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';
 export type { AnimalKind } from './kits/types';
-export { animalArt, standingAnimal, wolfGeometry, type AnimalArt } from './kits/animals';
+export {
+  animalArt,
+  DOG_VARIANTS,
+  dogArt,
+  standingAnimal,
+  standingDog,
+  type AnimalLevel,
+  wolfGeometry,
+  type AnimalArt,
+  type DogArt,
+} from './kits/animals';
+export { WILD_KINDS, wildArt, type WildArt, type WildKind } from './kits/wildlife';
 export {
   BED_Y,
   CARTER_SEAT,
@@ -93,6 +119,7 @@ export {
   CLOTH_COLORS,
   EXTRA_KINDS,
   extraGeometry,
+  HAND_R,
   HAT_KINDS,
   isSpecies,
   POLE_CARRY,
@@ -100,7 +127,10 @@ export {
   POLE_LIFT,
   POLE_REACH,
   POLE_TIP,
+  PROP_KINDS,
+  propGeometry,
   residentGeometry,
+  ROPE_SPAN,
   residentLook,
   SPECIES_ART,
   SPECIES_IDS,
@@ -108,13 +138,14 @@ export {
   workMotion,
   type ExtraKind,
   type HatKind,
+  type PropKind,
   type ResidentDetail,
   type ResidentLook,
   type ResidentLookInput,
   type SpeciesId,
   type WorkMotion,
 } from './kits/residents';
-export { wheatTileGeometry } from './kits/fields';
+export { stookGeometry, stubbleTileGeometry, WHEAT_ROWS, wheatTileGeometry } from './kits/fields';
 export { constructionGeometry, upgradeScaffold, type ConstructionOptions } from './kits/construction';
 export { ACCENT_SWATCHES, ROOF_MATERIALS, ROOF_SWATCHES, WALL_SWATCHES } from './kits/style';
 export {
@@ -140,6 +171,7 @@ export {
   KIT_FRESNEL_GLSL,
   KIT_PATTERN_LOCAL,
   kitSurfaceUniforms,
+  HOLD_UP,
   MOTION,
   patchKitShader,
   SEASON_LOOK,
@@ -204,6 +236,21 @@ export {
   STALL_COUNTER,
   stoneRing,
 } from './kits/festival';
+export {
+  babyBunting,
+  cradle,
+  doorstepBaby,
+  footprints,
+  lanternPost,
+  momentLanterns,
+  MOMENT_LANTERNS,
+  petals,
+  pram,
+  snowman,
+  SUPPER_TABLE,
+  supperTable,
+  weddingArch,
+} from './kits/moments';
 export { fitModules, moduleAnchors } from './kits/modules';
 export {
   BRAZIER_FIRE,

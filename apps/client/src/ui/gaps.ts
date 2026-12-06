@@ -2,6 +2,7 @@
 // line per open gap, in both lenses: what it reads like, and under it what would close it. A gap
 // closed today shows once, quiet, crediting whoever built the piece that closed it.
 import { MAP_SIZE, TICKS_PER_DAY, type GapView } from '@qoti/sim';
+import type { CalmMark } from '../render/calm';
 import type { Mirror } from '../state/mirror';
 import type { Alert, AlertContext } from './alerts';
 import { seatList } from './format';
@@ -57,6 +58,24 @@ export const PIN_MIN_SCALE = 14;
 
 export function pinSeen(scale: number): boolean {
   return scale >= PIN_MIN_SCALE;
+}
+
+/** P6A: the fewest groups of gap pins on show at the opening camera (more as it comes in). */
+export const PIN_LEAST = 2;
+/** P6A: milliseconds the pointer rests over an area before its pins open (a pass across does not). */
+export const PIN_DWELL_MS = 300;
+
+/**
+ * P6A: the open gaps as marks for the calm rule (`render/calm.ts`). They rank by what the player can
+ * do about them now: the Ledger's (goods short or nothing on the shelf, closed by making and carrying)
+ * before the Hearth's (a street nobody walks, nowhere to go, closed by building a place), then the
+ * newest evening first.
+ */
+export function gapMarks(gaps: readonly Pick<GapView, 'id' | 'tile' | 'lane' | 'openedDay'>[]): CalmMark[] {
+  return gaps.map((g) => {
+    const { x, z } = gapSpot(g);
+    return { id: g.id, x, z, tier: g.lane === 'ledger' ? 0 : 1, since: g.openedDay };
+  });
 }
 
 /**

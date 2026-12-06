@@ -50,7 +50,8 @@ describe('the sky layer (V3C haze driver)', () => {
       null as never,
       null as never,
     );
-    expect(env.haze.adds.value.x).toBeGreaterThan(0);
+    // P5D: the river's dawn mist moved to the air's low mist (lighting.ts AIR, render/air.ts).
+    expect(env.haze.adds.value.x).toBe(0);
     expect(env.haze.terms.value.x).toBeGreaterThan(0);
     expect(env.haze.town.value.x).toBe(50);
     layer.dispose();

@@ -12,6 +12,7 @@ import {
   type DressingSeason,
   type DressingStat,
   type DressingTier,
+  type DressingWeather,
 } from '@qoti/content';
 import type { BufferGeometry } from 'three';
 import { ANCHOR_NAMES, type GroundBox } from './anchors';
@@ -37,6 +38,8 @@ export interface DressingSubject {
   season: DressingSeason;
   /** R3X: a master works here (`BuildingView.master`); only rules with `who.master` read it. */
   master?: boolean;
+  /** P5F: the weather at the door (wet or dry); absent reads as dry. */
+  weather?: DressingWeather;
   /** The stats a rule may scale with (`DRESSING_STATS`); a missing one reads as 0. */
   stats: Readonly<Partial<Record<DressingStat, number>>>;
 }
@@ -110,6 +113,10 @@ export function matches(rule: DressingRule, s: DressingSubject): boolean {
   if (w.season && !w.season.includes(s.season)) return false;
   // R3X: a rule that names `master` dresses only a building with one; the rest never read the field.
   if (w.master && !s.master) return false;
+  // P5F: the household's signs, by its stats; the doorstep in the wet.
+  for (const [stat, least] of w.atLeast ?? []) if ((s.stats[stat] ?? 0) < least) return false;
+  for (const [stat, bound] of w.below ?? []) if ((s.stats[stat] ?? 0) >= bound) return false;
+  if (w.weather && !w.weather.includes(s.weather ?? 'dry')) return false;
   return true;
 }
 
@@ -230,7 +237,7 @@ function placeAt(
 export function subjectKey(s: DressingSubject): string {
   let stats = '';
   for (const d of DRESSING_STATS) stats += `${s.stats[d.id] ?? 0},`;
-  return `${s.def}|${s.kind ?? '-'}|${s.trade ?? ''}|${s.level}|${s.place ?? ''}|${s.tier ?? ''}|${s.season}|${s.master ? 'm' : ''}|${stats}`;
+  return `${s.def}|${s.kind ?? '-'}|${s.trade ?? ''}|${s.level}|${s.place ?? ''}|${s.tier ?? ''}|${s.season}|${s.master ? 'm' : ''}|${s.weather ?? ''}|${stats}`;
 }
 
 /** The rules a preset draws: Low ('some') keeps only signs and stock piles (`low`), the rest all. */
@@ -275,6 +282,11 @@ export function validateDressingRules(
       errors.push(`${at}: master must be true when set`);
     if (r.who.minLevel !== undefined && !(r.who.minLevel >= 1 && r.who.minLevel <= 3))
       errors.push(`${at}: minLevel ${r.who.minLevel}`);
+    // P5F: the stat bounds name known stats.
+    for (const [stat] of [...(r.who.atLeast ?? []), ...(r.who.below ?? [])])
+      if (!stats.has(stat)) errors.push(`${at}: no stat ${stat}`);
+    for (const w of r.who.weather ?? [])
+      if (w !== 'wet' && w !== 'dry') errors.push(`${at}: no weather ${w}`);
   }
   return errors;
 }
@@ -428,6 +440,16 @@ function hits(c: Clearance, box: GroundBox, mask: number): boolean {
     for (let ix = Math.max(0, ix0); ix <= Math.min(c.nx - 1, ix1); ix++)
       if ((c.cells[iz * c.nx + ix]! & mask) !== 0) return true;
   return false;
+}
+
+/**
+ * P5F: true when the kit's geometry (or a placed piece) fills any cell under `box` between heights
+ * `y0` and `y1` (a door or a wall, for a wreath to hang on).
+ */
+export function solidAt(c: Clearance, box: GroundBox, y0: number, y1: number): boolean {
+  const lo = Math.floor(y0 / CLEAR_BAND + 1e-6);
+  const hi = Math.floor(y1 / CLEAR_BAND - 1e-6);
+  return hits(c, box, bandMask(lo, Math.max(lo, hi)));
 }
 
 /** Marks a placed piece's footprint into a (per-plot) clearance grid, so later pieces keep off it. */

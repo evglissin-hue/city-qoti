@@ -21,6 +21,7 @@ import {
 import type { Selection } from '../input/context';
 import { layOut } from '../input/layoutPick';
 import { applySettings, loadSettings } from '../ui/settings';
+import { decorShowcase, type ShowcaseFolk, type ShowcasePiece } from '../render/decorShowcase';
 import { folkShowcase } from '../render/folkShowcase';
 import { fitShowcase } from '../render/fitShowcase';
 import { streetsShowcase } from '../render/streetsShowcase';
@@ -28,7 +29,17 @@ import { roadsShowcase } from '../render/roadShowcase';
 import { audio, type SoundCueId } from '../audio/api';
 import { audioEngine } from '../audio/install';
 import { LEVEL_ROWS, villageShowcase } from '../render/showcase';
+import { doingsState, setDoingsHour, type GameKind } from '../render/doingPoses';
+import { doingsShowcase } from '../render/doingsShowcase';
 import { setFestivalForce } from '../render/festivalDance';
+import {
+  forceMoment,
+  momentPeople,
+  momentsAt,
+  momentSpot,
+  type MomentKind,
+  type MomentReads,
+} from '../render/moments';
 import { seasonsShowcase } from '../render/seasonsShowcase';
 import { townShowcase, type TownShowcaseOptions } from '../render/townShowcase';
 import { fakeCharm, fakeRuntime, startSyntheticResidents, type SyntheticOptions } from '../render/synthetic';
@@ -39,6 +50,7 @@ import { startLampSequence, type LampSequence, type LampSequenceOptions } from '
 import { layerTriangles, runPerf, type PerfOptions } from './perf';
 import type { Session } from './session';
 import { lamplitHour, lampOverride } from '../ui/cards';
+import { pinnedSkyHour } from '../ui/topbar/Clock';
 
 /** P4B: the UiState signal behind each post card, for `setUi`. */
 const CARD_SIGNAL: Record<string, string> = {
@@ -59,6 +71,8 @@ export interface GoldenScript {
 }
 
 import { DEBUG } from './debugFlag';
+import { QUALITY_PRESETS } from '../render/quality';
+import { wildlifePlanned, wildlifeShown, wildlifeSkip, wildlifeSpots } from '../render/layers/wildlife';
 export { DEBUG };
 
 /** Tiles around the start area center, nearest first, that are on screen. */
@@ -278,8 +292,11 @@ export function installDebugHook(getSession: () => Session | null): void {
     /** Pins the lighting to an hour of the day (null follows the clock again). */
     setHour: (hour: number | null) => {
       s()?.renderer?.setDebugHour(hour);
+      // P5E: the doings by the hour follow it too (looks only; who the sim has out does not).
+      setDoingsHour(hour);
       // R1C: the paper follows the debug hour too, so shots by lamplight match the light.
       lampOverride.value = hour === null ? null : lamplitHour(hour);
+      pinnedSkyHour.value = hour;
     },
     /** R1C: the session's UI signals (cards, panels), for e2e. */
     ui: () => s()?.ui ?? null,
@@ -546,6 +563,17 @@ export function installDebugHook(getSession: () => Session | null): void {
      * P4E: the tree-covered tile (five or more tree neighbors) nearest the start area's middle, in
      * tiles, for forest-edge shots; null if the map shows none within 40 tiles.
      */
+    /** P6E: how many of each wild animal the wildlife layer drew last frame. */
+    wildlife: () => ({ ...wildlifeShown }),
+    wildlifeSpots: () => wildlifeSpots.map((w) => [...w]),
+    wildlifePlanned: () => ({ ...wildlifePlanned }),
+    /** P6E: moves the wildlife's own clock on (shots in the slow software renderer). */
+    wildlifeSkip: (seconds: number, hold?: boolean, days?: number) => {
+      wildlifeSkip.seconds += seconds;
+      if (hold !== undefined) wildlifeSkip.hold = hold;
+      // Plans the wildlife as on a later day (shots that need a morning the deer are out).
+      if (days !== undefined) wildlifeSkip.days = days;
+    },
     forestEdge: (): [number, number] | null => {
       const m = s()?.mirror;
       if (!m) return null;
@@ -624,6 +652,122 @@ export function installDebugHook(getSession: () => Session | null): void {
         center: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] as [number, number],
       };
     },
+    /** P5E: the doings by the hour now: who is on a doorstep doing what, the games, the dogs' count. */
+    doings: () => {
+      const d = doingsState();
+      return {
+        doors: [...d.doors.values()].map((p) => [
+          p.id,
+          p.doing,
+          +p.x.toFixed(2),
+          +p.z.toFixed(2),
+          p.home.x,
+          p.home.z,
+          p.home.fx,
+          p.home.fz,
+        ]),
+        games: [...d.games.values()].map((g) => [g.id, g.game, g.index, g.n]),
+        outings: d.outings,
+      };
+    },
+    /**
+     * P5E: spots for the living village's shots (e2e/p5e-shots.mjs), in world tiles: the home door
+     * with open ground before it and the most other home doors within five tiles (and the camera's
+     * yaw that faces it), the bench
+     * nearest it, and where the most children are out right now (the home spot when none are).
+     */
+    p5eSpots: () => {
+      const m = s()?.mirror;
+      if (!m) return null;
+      const doors: [number, number, number, number][] = [];
+      for (const h of m.households.values()) {
+        const b = m.buildings.get(h.homeId);
+        const def = b && content.buildingById.get(b.def);
+        if (!b || !def) continue;
+        const [ex, ez] = entranceTiles(def, b.x, b.z, b.rot as Rot4).entrance;
+        const [fx, fz] = facing(b.rot as Rot4);
+        doors.push([ex + 0.5 + fx * 0.5, ez + 0.5 + fz * 0.5, fx, fz]);
+      }
+      // Open ground before the door (five tiles out, three wide), so nothing stands in front of it.
+      const open = (x: number, z: number) => !m.occupant(x, z) && !m.water(x, z);
+      const clear = doors.filter((d) => {
+        const [fx, fz] = [d[2], d[3]];
+        const tx = Math.floor(d[0] - fx * 0.25);
+        const tz = Math.floor(d[1] - fz * 0.25);
+        for (let k = 1; k <= 5; k++)
+          for (let w = -1; w <= 1; w++) if (!open(tx + fx * k - fz * w, tz + fz * k + fx * w)) return false;
+        return true;
+      });
+      let home: [number, number] = m.meta.startArea.slice(0, 2) as [number, number];
+      let homeYaw = 0.5;
+      let most = -1;
+      for (const d of clear) {
+        let n = 0;
+        for (const o of doors) if ((o[0] - d[0]) ** 2 + (o[1] - d[1]) ** 2 < 25) n++;
+        if (n > most) {
+          most = n;
+          home = [d[0], d[1]];
+          homeYaw = Math.atan2(d[2], d[3]);
+        }
+      }
+      let bench: [number, number] = home;
+      let bd = Infinity;
+      for (const d of m.decor.values()) {
+        if (d.def !== 'bench') continue;
+        const x = d.fx / TILE_FP;
+        const z = d.fz / TILE_FP;
+        const dd = (x - home[0]) ** 2 + (z - home[1]) ** 2;
+        if (dd < bd) {
+          bd = dd;
+          bench = [x, z];
+        }
+      }
+      const cells = new Map<number, [number, number, number]>();
+      const L = m.agents.latest;
+      for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
+        if (m.residents.get(L[o]!)?.stage !== 'child') continue;
+        const key = Math.floor(L[o + 1]! / 4) * 1024 + Math.floor(L[o + 2]! / 4);
+        const c = cells.get(key) ?? [0, 0, 0];
+        cells.set(key, [c[0] + 1, c[1] + L[o + 1]!, c[2] + L[o + 2]!]);
+      }
+      let play: [number, number] = home;
+      let pn = 0;
+      for (const c of cells.values())
+        if (c[0] > pn) {
+          pn = c[0];
+          play = [c[1] / c[0], c[2] / c[0]];
+        }
+      return { home, homeYaw, bench, play, children: pn };
+    },
+    /** P6G: the three-tile cell with the most folk out of doors, in world tiles (e2e/p6g-shots.mjs). */
+    p6gFolk: () => {
+      const m = s()?.mirror;
+      if (!m) return null;
+      const cells = new Map<number, [number, number, number]>();
+      const L = m.agents.latest;
+      for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
+        const key = Math.floor(L[o + 1]! / 3) * 1024 + Math.floor(L[o + 2]! / 3);
+        const c = cells.get(key) ?? [0, 0, 0];
+        cells.set(key, [c[0] + 1, c[1] + L[o + 1]!, c[2] + L[o + 2]!]);
+      }
+      let best: [number, number, number] | null = null;
+      for (const c of cells.values()) if (!best || c[0] > best[0]) best = c;
+      return best ? [best[1] / best[0], best[2] / best[0], best[0]] : null;
+    },
+    /** P6G: where the animals are for the shots: [x, z, yaw] by kind, from the layers' own lists. */
+    p6gSpots: () => {
+      const r = s()?.renderer as unknown as { layer(id: string): { spots?: () => Record<string, number[]> } };
+      const out: Record<string, number[]> = {};
+      for (const id of ['animals', 'pets', 'carts']) Object.assign(out, r?.layer(id).spots?.() ?? {});
+      return out;
+    },
+    /** P6G: the figures' near level on (the preset's distance) or off, for before and after shots. */
+    p6gNear: (on: boolean) => {
+      const r = s()?.renderer;
+      if (!r) return;
+      const quality = (r as unknown as { quality: keyof typeof QUALITY_PRESETS }).quality;
+      r.setFigureNear(on ? QUALITY_PRESETS[quality].figureNear : 0);
+    },
     /**
      * V1.0: the perf run (see app/perf.ts): each preset in turn, a scripted camera path then a rest,
      * logged and returned as a Markdown table. Paste `await __qoti.perf()` in the console.
@@ -675,11 +819,35 @@ export function installDebugHook(getSession: () => Session | null): void {
       return (performance.now() - t0) / n;
     },
     /** C4P: folk sitting on benches, chatting and waving, in this client's Mirror, for art review. */
+    /** P5H: decor pieces at exact spots, with folk by them, in this client's Mirror (art review). */
+    decorShowcase: (pieces: ShowcasePiece[], folk: ShowcaseFolk[] = []) => {
+      const session = s();
+      if (!session) return null;
+      const r = decorShowcase(session.mirror, pieces, folk);
+      return { pieces: r.pieces, folk: r.folk };
+    },
     folkShowcase: (x?: number, z?: number) => {
       const session = s();
       if (!session) return null;
       const r = folkShowcase(session.mirror, x, z);
       return { center: r.center, folk: r.folk };
+    },
+    /** P5E: children at play on open ground near the camera (games in turn when given), in this Mirror only. */
+    doingsShowcase: (games?: (GameKind | 'none')[]) => {
+      const session = s();
+      const r = session?.renderer;
+      if (!session || !r) return null;
+      const m = session.mirror;
+      const free = (x: number, z: number) => !m.occupant(x, z) && !m.water(x, z) && !m.tree(x, z);
+      for (const [x0, z0] of nearbyTiles(session, 30)) {
+        let ok = true;
+        for (let z = z0 - 1; ok && z <= z0 + 6; z++)
+          for (let x = x0 - 1; ok && x <= x0 + 9; x++) ok = free(x, z);
+        if (!ok) continue;
+        const res = doingsShowcase(m, x0 + 0.5, z0 + 0.5, games);
+        return { center: res.center, children: res.children };
+      }
+      return null;
     },
     /** C4P: a hill of paths, lanes, a street and stairs in this client's Mirror, for road art review. */
     roadsShowcase: (x?: number, z?: number) => {
@@ -711,6 +879,28 @@ export function installDebugHook(getSession: () => Session | null): void {
       m.festival.value = { ...m.festival.value, live: on };
       setFestivalForce(on);
       return true;
+    },
+    /**
+     * P5G: starts a moment now in this client's view (a wedding walk, a new baby's doorstep, the
+     * harvest supper, the first snow morning), for shots and e2e; null stops it. The sim never hears.
+     */
+    moment: (kind: MomentKind | null, ago = 0) => {
+      const m = s()?.mirror;
+      if (!m) return false;
+      forceMoment(kind, m.tick.value - ago);
+      return true;
+    },
+    /** P5G: the moments planned now, each with a place to look from (shots and e2e). */
+    moments: () => {
+      const m = s()?.mirror;
+      if (!m) return [];
+      return momentsAt(m as unknown as MomentReads, m.tick.value).map((p) => ({
+        kind: p.kind,
+        key: p.key,
+        at: momentSpot(p),
+        people: momentPeople(p),
+        ...(p.kind === 'wedding' ? { path: p.path, outTicks: p.outTicks } : {}),
+      }));
     },
     /** C5E part 2: a fireworks show over a point (or the town's middle), as for a rank-up. */
     fireworks: (x?: number, z?: number, skip?: number) => {

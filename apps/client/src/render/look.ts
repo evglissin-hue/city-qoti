@@ -280,5 +280,10 @@ export function bloomFor(night: number): { strength: number; threshold: number }
  * gentler blur, starting at 45 tiles and full from about 160, so the village keeps its rooftops.
  */
 export function tiltFor(distance: number): number {
-  return Math.min(1, Math.max(0, (distance - 45) / 115)) * 0.8;
+  // P6C: a street-level view is a miniature too: the lens softens again from 10 tiles in.
+  const near = Math.min(1, Math.max(0, (10 - distance) / (10 - 4.5))) * STREET_TILT;
+  return Math.max(near, Math.min(1, Math.max(0, (distance - 45) / 115)) * 0.8);
 }
+
+/** P6C: the tilt-shift's strength at the nearest street-level view. */
+export const STREET_TILT = 0.45;

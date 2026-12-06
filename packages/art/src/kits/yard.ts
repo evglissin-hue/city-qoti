@@ -5,6 +5,7 @@
 import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ, panel } from '../shapes';
+import { washingGlow } from '../homeCodes';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
 import { GOOD_COLORS as C } from './goods';
@@ -520,30 +521,136 @@ export const yardCat: Kit = piece('yard-cat', 59, ({ s, rnd, seed }) => {
 
 // --- 10. washing line ----------------------------------------------------------------------------
 
-const WASHING = [0xe9e1cf, 0x7f9bb5, 0xc98a7e, 0xb5c18a, 0xd6a73e, 0xd8cde0, 0x8fa8b5] as const;
+/** P5F: washing that reads from across the street: clean whites, a red, a blue, a yellow, a green. */
+const WASHING = [0xf4efe4, 0xc8423a, 0x3f6fa8, 0xe8b84a, 0x6a9a4a, 0xe08aa0, 0xf4efe4] as const;
+const STRIPE = 0x2f4f8a;
 
-export const yardWashingLine: Kit = piece('yard-washing-line', 60, ({ s, rnd, seed }) => {
-  const items = [
-    { x: -0.3, kind: 0 },
-    { x: -0.12, kind: 1 },
-    { x: 0.08, kind: 0 },
-    { x: 0.27, kind: 0 },
-  ].map((it, i) => ({
-    ...it,
-    hex: vary(WASHING[(Math.abs(seed) + i * 2) % WASHING.length]!, rnd, 0.6),
-    z: (rnd() - 0.5) * 0.02,
-  }));
-  const lineY = 0.44;
-  const sag = (x: number): number => lineY - 0.025 * (1 - (x / 0.42) * (x / 0.42));
+type WashKind = 'sheet' | 'shirt' | 'striped' | 'dress' | 'trousers' | 'towel' | 'small' | 'socks';
+
+/** What hangs on a line, left to right: a grown household's, or one with children (`small`). */
+const LINE_GROWN: readonly WashKind[] = ['sheet', 'striped', 'dress', 'trousers', 'shirt'];
+const LINE_SMALL: readonly WashKind[] = ['sheet', 'small', 'dress', 'socks', 'small', 'striped'];
+
+export const yardWashingLine: Kit = piece('yard-washing-line', 60, ({ s, rnd, seed, params }) => {
+  // P5F: a fuller, brighter line (the master's note: gray pieces read as rags at mid distance); a
+  // household with children hangs out their small things too (`params.small`).
+  const kinds = params.small === true ? LINE_SMALL : LINE_GROWN;
+  const width = (k: WashKind): number =>
+    k === 'sheet'
+      ? 0.2
+      : k === 'dress'
+        ? 0.11
+        : k === 'trousers'
+          ? 0.1
+          : k === 'socks'
+            ? 0.07
+            : k === 'small'
+              ? 0.08
+              : 0.11;
+  const total = kinds.reduce((n, k) => n + width(k) + 0.025, -0.025);
+  let x = -total / 2;
+  const items = kinds.map((kind, i) => {
+    const w = width(kind);
+    const it = {
+      kind,
+      x: x + w / 2,
+      w,
+      hex:
+        kind === 'sheet'
+          ? WASHING[0]
+          : kind === 'dress'
+            ? WASHING[1]
+            : WASHING[1 + ((Math.abs(seed) + i * 3) % (WASHING.length - 1))]!,
+      z: (rnd() - 0.5) * 0.02,
+    };
+    x += w + 0.025;
+    return it;
+  });
+  const lineY = 0.46;
+  const half = Math.max(0.42, total / 2 + 0.04);
+  const sag = (x: number): number => lineY - 0.025 * (1 - (x / half) * (x / half));
+  const wash = washingGlow(Math.abs(seed) % 10, lineY);
+  /** One piece hung at the line's height `t`, on both faces. */
+  const hang = (it: (typeof items)[number], t: number, far: boolean): void => {
+    const { x, w, z, hex } = it;
+    const h2 = w / 2;
+    const rect = (x0: number, y0: number, x1: number, y1: number, c: number, dz = 0): void =>
+      panel(s, [x0, y0, z + dz], [x1, y0, z + dz], [x1, y1, z + dz], [x0, y1, z + dz], c);
+    if (far) {
+      // Far off each piece is one cloth of its color and about its size (the far budget).
+      const drop =
+        it.kind === 'sheet' ? 0.24 : it.kind === 'socks' ? 0.07 : it.kind === 'small' ? 0.11 : 0.18;
+      rect(
+        x - h2 * (it.kind === 'dress' ? 0.8 : 1),
+        t,
+        x + h2 * (it.kind === 'dress' ? 0.8 : 1),
+        t - drop,
+        hex,
+      );
+      return;
+    }
+    switch (it.kind) {
+      case 'sheet':
+        rect(x - h2, t, x + h2, t - 0.24, hex);
+        if (!far) rect(x - h2, t - 0.2, x + h2, t - 0.215, 0xd8cdb8, 0.002);
+        return;
+      case 'towel':
+        rect(x - h2, t, x + h2, t - 0.14, hex);
+        return;
+      case 'dress':
+        // A sleeveless summer dress: narrow at the shoulders, flared at the hem.
+        panel(s, [x - 0.03, t, z], [x + 0.03, t, z], [x + 0.055, t - 0.2, z], [x - 0.055, t - 0.2, z], hex);
+        return;
+      case 'trousers':
+        rect(x - h2, t, x + h2, t - 0.05, hex);
+        rect(x - h2, t - 0.05, x - 0.005, t - 0.2, hex);
+        rect(x + 0.005, t - 0.05, x + h2, t - 0.2, hex);
+        return;
+      case 'socks':
+        for (const dx of [-0.02, 0.02]) {
+          rect(x + dx - 0.01, t, x + dx + 0.01, t - 0.06, hex);
+          if (!far)
+            panel(
+              s,
+              [x + dx - 0.01, t - 0.06, z],
+              [x + dx + 0.01, t - 0.06, z],
+              [x + dx + 0.028, t - 0.08, z],
+              [x + dx + 0.006, t - 0.085, z],
+              hex,
+            );
+        }
+        return;
+      default: {
+        // A shirt (a child's when small), with stripes across when striped.
+        const k = it.kind === 'small' ? 0.7 : 1;
+        rect(x - 0.045 * k, t, x + 0.045 * k, t - 0.16 * k, hex);
+        for (const d of [-1, 1])
+          panel(
+            s,
+            [x + d * 0.045 * k, t, z],
+            [x + d * 0.045 * k, t - 0.045 * k, z],
+            [x + d * 0.095 * k, t - 0.1 * k, z],
+            [x + d * 0.085 * k, t - 0.06 * k, z],
+            hex,
+          );
+        if (it.kind === 'striped')
+          for (let j = 0; j < (far ? 2 : 3); j++) {
+            const y = t - 0.035 - j * 0.045;
+            rect(x - 0.045, y, x + 0.045, y - 0.016, STRIPE, 0.002);
+            rect(x - 0.045, y, x + 0.045, y - 0.016, STRIPE, -0.002);
+          }
+      }
+    }
+  };
   s.levels(
     () => {
       s.surface(SURFACE.woodGrain);
-      for (const x of [-0.42, 0.42]) {
-        beam(s, [x, 0, 0], [x, 0.5, 0], 0.014, palette.timber);
+      for (const x of [-half, half]) {
+        beam(s, [x, 0, 0], [x, lineY + 0.06, 0], 0.014, palette.timber);
         beam(s, [x, 0.01, 0], [x * 0.88, 0.01, 0.1], 0.008, palette.timber);
       }
       s.surface(SURFACE.plain);
-      const xs = [-0.42, -0.14, 0.14, 0.42];
+      const xs = [-half, -half / 3, half / 3, half];
       for (let i = 0; i < 3; i++)
         beam(
           s,
@@ -553,57 +660,18 @@ export const yardWashingLine: Kit = piece('yard-washing-line', 60, ({ s, rnd, se
           C.rope,
         );
       s.surface(SURFACE.cloth);
-      for (const it of items) {
-        const t = sag(it.x);
-        if (it.kind === 1) {
-          // A sheet, sagging in the middle.
-          panel(
-            s,
-            [it.x - 0.09, t, it.z],
-            [it.x + 0.09, t, it.z],
-            [it.x + 0.09, t - 0.2, it.z + 0.012],
-            [it.x - 0.09, t - 0.2, it.z + 0.012],
-            it.hex,
-          );
-          continue;
-        }
-        panel(
-          s,
-          [it.x - 0.045, t, it.z],
-          [it.x + 0.045, t, it.z],
-          [it.x + 0.045, t - 0.15, it.z],
-          [it.x - 0.045, t - 0.15, it.z],
-          it.hex,
-        );
-        for (const d of [-1, 1])
-          panel(
-            s,
-            [it.x + d * 0.045, t, it.z],
-            [it.x + d * 0.045, t - 0.045, it.z],
-            [it.x + d * 0.095, t - 0.1, it.z],
-            [it.x + d * 0.085, t - 0.06, it.z],
-            it.hex,
-          );
-      }
+      s.glow(wash);
+      for (const it of items) hang(it, sag(it.x), false);
+      s.glow(0);
     },
     () => {
       s.surface(SURFACE.woodGrain);
-      for (const x of [-0.42, 0.42])
-        farBox(s, x - 0.014, 0, -0.014, x + 0.014, 0.5, 0.014, palette.timber, 'bkt');
+      for (const x of [-half, half])
+        farBox(s, x - 0.014, 0, -0.014, x + 0.014, lineY + 0.06, 0.014, palette.timber, 'bkt');
       s.surface(SURFACE.cloth);
-      for (const it of items) {
-        const w = it.kind === 1 ? 0.09 : 0.07;
-        const h = it.kind === 1 ? 0.2 : 0.15;
-        if (it.kind === 1 || it.x < 0.2)
-          panel(
-            s,
-            [it.x - w, lineY, it.z],
-            [it.x + w, lineY, it.z],
-            [it.x + w, lineY - h, it.z],
-            [it.x - w, lineY - h, it.z],
-            it.hex,
-          );
-      }
+      s.glow(wash);
+      for (const it of items) hang(it, lineY, true);
+      s.glow(0);
     },
   );
 });

@@ -7,6 +7,8 @@ import { Clock } from './topbar/Clock';
 import { TopMenu } from './topbar/Menu';
 import { HearthStrip, LedgerStrip } from './topbar/Strips';
 import { RANK_WORD } from './village';
+import { barLadder, ladderClass } from './topbar/ladder';
+import { useEffect, useState } from 'preact/hooks';
 import './topbar/topbar.css';
 
 const SPEEDS: { speed: Speed; icon: string; title: string }[] = [
@@ -30,18 +32,18 @@ export function TopBar({ session, onLeave }: { session: Session; onLeave: () => 
   const note = speedNote(seats, speed, session.seat, settings.togetherOnly);
   const standard = settings.mode === 'standard';
   const lens = session.ui.lens.value;
-  // R2D: the lens strip (the Ledger's folk, stores and demand; the Hearth's mood, wishes, evenings
-  // and gaps) has its own slim row under the rest of the bar.
-  const ledgerRow = standard;
+  // P5A: one row. The lens strip sits in the middle, composed; what is read least gives up its
+  // words first as the bar narrows (topbar/ladder.ts).
+  const ladder = ladderClass(barLadder(useViewWidth(), uiScale()));
 
   return (
-    <header class={`topbar panel ${ledgerRow ? 'strip-row' : ''}`}>
-      <div class="topbar-town">
+    <header class={`topbar panel one-row ${ladder}`}>
+      <div class="topbar-town" title={`${settings.townName}, in ${settings.valleyName}`}>
         <strong>{settings.townName}</strong>
-        <span class="muted">{settings.valleyName}</span>
+        <span class="muted valley-name">{settings.valleyName}</span>
       </div>
       {standard && <TownStats session={session} />}
-      <div class={`topbar-middle ${ledgerRow ? 'strip-row-slot' : ''}`}>
+      <div class="topbar-middle">
         {standard &&
           (lens === 'hearth' ? <HearthStrip session={session} /> : <LedgerStrip session={session} />)}
       </div>
@@ -144,4 +146,23 @@ function RankChip({ session }: { session: Session }) {
       <span class="rank-word">{RANK_WORD[rank]}</span>
     </button>
   );
+}
+
+/** The window's width, kept current on resize. */
+function useViewWidth(): number {
+  const read = () => (typeof window === 'undefined' ? 1366 : window.innerWidth);
+  const [w, setW] = useState(read);
+  useEffect(() => {
+    const on = () => setW(read());
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return w;
+}
+
+/** The interface size (the `--ui-scale` the settings set on the page), 1 when unset. */
+function uiScale(): number {
+  if (typeof document === 'undefined') return 1;
+  const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale'));
+  return Number.isFinite(v) && v > 0 ? v : 1;
 }

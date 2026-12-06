@@ -12,6 +12,7 @@ import {
 } from 'three';
 import type { Mirror } from '../../state/mirror';
 import { KeyedBatch } from '../batch';
+import { homeAges } from '../homes';
 import {
   buildingKey,
   buildingKitOptions,
@@ -19,6 +20,7 @@ import {
   buildingVariantGeometry,
   isSeasonal,
   setDrawSeason,
+  setAgeReader,
   setRowReader,
   setWallReader,
   setWaterReader,
@@ -362,7 +364,13 @@ export function drawnView(b: BuildingView, hall: boolean): BuildingView {
  * its pad, the flat terrace the ground is drawn to under its footprint (see `padLevel`), so no
  * foundation hangs over a slope.
  */
-export function buildingsLayer(): RenderLayer {
+/** P6C: the buildings layer, which also tells the camera how tall a building stands. */
+export interface BuildingsLayer extends RenderLayer {
+  /** The world height of the top of building `id` as drawn, or null when it is not drawn. */
+  topOf(id: number): number | null;
+}
+
+export function buildingsLayer(): BuildingsLayer {
   let batch: KeyedBatch | null = null;
   let ctx: LayerContext | null = null;
   const lods = new Map<number, Level>();
@@ -413,6 +421,7 @@ export function buildingsLayer(): RenderLayer {
   // batch under negative ids (lot ids and building ids share the sim's counter, so they never meet, and
   // the negative id keeps even a synthetic lot out of a building's way).
   let rows = new Map<number, Record<string, string | number | boolean>>();
+  let ages = new Map<number, number>();
   let gardenSides = new Map<number, GardenSides>();
   const gardens = new Map<number, ScreenLot>();
   let lotSig = '';
@@ -472,6 +481,8 @@ export function buildingsLayer(): RenderLayer {
     // V3B: every row param and garden comes from lotsFor, once per rebuild.
     const screen = lotsFor(ctx.mirror);
     rows = rowParams(ctx.mirror, screen);
+    // P5F: how weathered each home is, from the shared Mirror (render/homes.ts).
+    ages = homeAges(ctx.mirror.buildings.values(), (def) => drawDef(def)?.category === 'home');
     gardenSides = gardenParams(ctx.mirror, screen);
     lotSig = lotSignature(ctx.mirror);
     // V1X: the sim reports building changes that leave the picture as it was (a resident moving
@@ -557,11 +568,13 @@ export function buildingsLayer(): RenderLayer {
 
   return {
     id: 'buildings',
+    topOf: (id) => batch?.topOf(id) ?? null,
     init(c) {
       ctx = c;
       setDrawSeason(c.mirror.clock.value.season);
       setSoilReader((x, z) => c.mirror.fertility(x, z));
       setRowReader((b) => rows.get(b.id) ?? {});
+      setAgeReader((b) => ages.get(b.id) ?? 0);
       setWallReader((b) => wallNeighbors(c.mirror, b));
       setWaterReader((x, z) => !!c.mirror.water(x, z));
       batch = new KeyedBatch(c.scene, c.material);
@@ -594,7 +607,8 @@ export function buildingsLayer(): RenderLayer {
     frame(dt) {
       // C4E: orchards and farm trees follow the season.
       let seasonal = false;
-      if (ctx && setDrawSeason(ctx.mirror.clock.value.season)) {
+      // P5C: the season on screen (a debug pin too), as the trees and the ground take it.
+      if (ctx && setDrawSeason(ctx.env?.shown.season ?? ctx.mirror.clock.value.season)) {
         for (const b of ctx.mirror.buildings.values()) if (isSeasonal(b.def)) place(b);
         for (const g of gardens.values()) placeGarden(g);
         seasonal = true;

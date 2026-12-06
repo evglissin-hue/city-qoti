@@ -37,7 +37,7 @@ import {
   vegRows,
   washingLine,
 } from './details';
-import { districtLook, VILLAGE_MIX, type DistrictLook } from './district';
+import { agedOf, districtLook, VILLAGE_MIX, type DistrictLook } from './district';
 import { fitRow, ROW_NATIVE_STOREYS, rowOf, STOREY_H, storeyLift, storeysOf, type Row } from './rows';
 import { orchardTree, seasonOf } from './village';
 import { crateOf, GOOD_COLORS, pileOf } from './goods';
@@ -99,7 +99,7 @@ export function homeLook(opts: KitBuildOptions | undefined, salt: number): Distr
     windowBoxes: ch.c.windowBoxes ?? true,
     shutters: ch.c.shutters ?? true,
     chimney: ch.c.chimney ?? true,
-    ivy: false,
+    ivy: agedOf(opts) >= 2,
     porch: ch.porch,
     leanTo: false,
     dormer: ch.look() < 0.4,

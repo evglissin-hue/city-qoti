@@ -1,6 +1,13 @@
 import { kitById } from '@qoti/art';
 import { calendar, CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE, Terrain, TILE_FP, Water } from '@qoti/sim';
-import { PerspectiveCamera, type BufferGeometry, type MeshStandardMaterial } from 'three';
+import {
+  PerspectiveCamera,
+  type BufferGeometry,
+  type Material,
+  type MeshDepthMaterial,
+  type MeshLambertMaterial,
+  type MeshStandardMaterial,
+} from 'three';
 import type { Mirror } from '../../state/mirror';
 import { ChunkDirt } from '../chunkDirt';
 import { hash2 } from '../coords';
@@ -17,6 +24,7 @@ import {
 } from '../scatter';
 import { SurfaceTiles, surfaceY, WATER_Y } from '../surface';
 import { StepCache, thinStep } from '../thin';
+import { createCrownDepthMaterial, createCrownMaterial } from '../treeMaterial';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -45,6 +53,7 @@ const PROPS: readonly PropSpec[] = [
   { kit: 'lily-pads', variants: 3, max: 90, lod: 45, shadows: false },
   { kit: 'meadow-tuft', variants: 3, max: 72, lod: 40, shadows: false },
   { kit: 'mushrooms', variants: 2, max: 40, shadows: false },
+  { kit: 'pebbles', variants: 3, max: 60, lod: 30, shadows: false },
   { kit: 'reeds', variants: 2, max: 80, shadows: false },
   { kit: 'rock', variants: 2, max: 140, lod: 60, shadows: true },
   { kit: 'wildflowers', variants: 5, max: 76, shadows: false },
@@ -55,6 +64,42 @@ const TUFT_TRIES = 6;
 
 const PROP_BY_KIT = new Map(PROPS.map((p) => [p.kit, p]));
 
+const SIDES: readonly (readonly [number, number])[] = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+
+/** P5C: the soft noise (`patch`) above which a river reach is reedy: about a third of the bank. */
+export const REEDY = 0.58;
+/** P5C: the chance a spot on an earth bank's sand carries shingle. */
+export const PEBBLE_CHANCE = 0.4;
+/** P5C: reeds a shade deeper and more olive than the lawn's tufts, so a clump sits in the bank. */
+const REED_TINT: [number, number, number] = [0.84, 0.88, 0.76];
+
+/**
+ * P5C: how far from a bank point (tiles, towards the water at (dx, dz)) the ground meets the water
+ * surface, or null when it does not within a tile (a cliff, a quay).
+ */
+export function waterline(
+  tiles: SurfaceTiles,
+  px: number,
+  pz: number,
+  dx: number,
+  dz: number,
+): number | null {
+  let prev = surfaceY(tiles, px, pz);
+  if (prev <= WATER_Y) return null;
+  for (let step = 1; step <= 10; step++) {
+    const t = step / 10;
+    const y = surfaceY(tiles, px + dx * t, pz + dz * t);
+    if (y <= WATER_Y) return t - 0.1 * ((WATER_Y - y) / Math.max(1e-4, prev - y));
+    prev = y;
+  }
+  return null;
+}
+
 /** V2B: the deciduous props, whose near geometry thins with the season (their kits read `params.thin`). */
 const DECIDUOUS_PROPS = new Set(['bush', 'hedgerow', 'reeds']);
 
@@ -62,7 +107,13 @@ const DECIDUOUS_PROPS = new Set(['bush', 'hedgerow', 'reeds']);
 const logSwaps =
   typeof location !== 'undefined' && (import.meta.env?.DEV === true || location.search.includes('debug'));
 
-function propKinds(thin: number): {
+/** P5B: the props that are foliage of leaf cards (`params.cards`), drawn with the crown material. */
+const CARD_PROPS = new Set(['bush', 'hedgerow']);
+
+export function propKinds(
+  thin: number,
+  crown?: { material: Material; depthMaterial: Material },
+): {
   kinds: ScatterKind[];
   caches: (StepCache<BufferGeometry> | null)[];
   owned: BufferGeometry[];
@@ -74,14 +125,16 @@ function propKinds(thin: number): {
     const kit = kitById.get(p.kit)!;
     for (let v = 0; v < p.variants; v++) {
       const seed = 101 + v * 13;
+      const carded = crown !== undefined && CARD_PROPS.has(p.kit);
+      const cards: Record<string, number> = carded ? { cards: 1 } : {};
       const cache = DECIDUOUS_PROPS.has(p.kit)
-        ? new StepCache<BufferGeometry>((t) => kit.build({ seed, params: { thin: t } }))
+        ? new StepCache<BufferGeometry>((t) => kit.build({ seed, params: { thin: t, ...cards } }))
         : null;
       // V2B: each wildflower variant is one drift color (`driftHue`).
       const hue = p.kit === 'wildflowers' ? { params: { hue: v } } : {};
       const high = cache ? cache.get(thin) : kit.build({ seed, ...hue });
       if (!cache) owned.push(high);
-      const low = p.lod !== undefined ? kit.build({ seed, lod: 'low' }) : undefined;
+      const low = p.lod !== undefined ? kit.build({ seed, lod: 'low', params: cards }) : undefined;
       if (low) owned.push(low);
       caches.push(cache);
       kinds.push({
@@ -90,6 +143,7 @@ function propKinds(thin: number): {
         ...(low ? { low, lodDistance: p.lod } : {}),
         maxDistance: p.max,
         shadows: p.shadows,
+        ...(carded ? crown : {}),
       });
     }
   }
@@ -220,6 +274,46 @@ export function buildNatureChunk(
             place.put('reeds', px, pz, 30 + k, 0.85 + h(40 + k) * 0.4);
         }
         if (h(50) < 0.12) place.put('rock', ...spot(51), 52, 0.5 + h(53) * 0.4, 0.2);
+        // P5C the river's edge: on an earth bank (not the town's dressed stone), shingle lies on
+        // the sand just above the water, and here and there along a reach the reeds stand in a
+        // clump at the waterline itself; most of the bank stays bare.
+        const town = mownAmount(homeDistance(L.occupant, x, z)) > 0.3;
+        const reedy = !pond && patch(x, z, 5, 170) > REEDY;
+        // Shingle comes in stretches too, so runs of plain sand stay between them.
+        const shingly = patch(x, z, 4, 180) > 0.42;
+        if (!town)
+          for (let side = 0; side < 4; side++) {
+            const [dx, dz] = SIDES[side]!;
+            if (!inMap(x + dx, z + dz) || !L.water[at(x + dx, z + dz)]) continue;
+            for (let k = 0; k < 3; k++) {
+              const salt = 500 + side * 30 + k * 7;
+              const along = (k + 0.15 + h(salt) * 0.7) / 3 - 0.5;
+              const line = waterline(tiles, x + 0.5 + dz * along, z + 0.5 + dx * along, dx, dz);
+              if (line === null) continue;
+              const wx = x + 0.5 + dz * along + dx * line;
+              const wz = z + 0.5 + dx * along + dz * line;
+              if (reedy && h(salt + 1) < 0.8)
+                place.put(
+                  'reeds',
+                  wx + dx * 0.03,
+                  wz + dz * 0.03,
+                  salt + 2,
+                  0.8 + h(salt + 3) * 0.45,
+                  0,
+                  REED_TINT,
+                );
+              if (shingly && h(salt + 4) < PEBBLE_CHANCE) {
+                const back = 0.07 + h(salt + 5) * 0.14;
+                const px = wx - dx * back;
+                const pz = wz - dz * back;
+                const y = surfaceY(tiles, px, pz);
+                if (y > WATER_Y + 0.02 && y < WATER_Y + 0.17)
+                  place.put('pebbles', px, pz, salt + 6, 0.8 + h(salt + 7) * 0.6, 0, [1, 1, 1], {
+                    y: y - 0.014,
+                  });
+              }
+            }
+          }
       }
 
       if (forest) {
@@ -237,7 +331,9 @@ export function buildNatureChunk(
         const bx = x + 0.5 + (tx / len) * 0.3 + (h(80) - 0.5) * 0.3;
         const bz = z + 0.5 + (tz / len) * 0.3 + (h(81) - 0.5) * 0.3;
         if (h(82) < 0.55) place.put('bush', bx, bz, 83, 0.75 + h(84) * 0.5);
-        if (h(85) < 0.3) place.put('fern', ...spot(86), 87, 0.8 + h(88) * 0.4);
+        // P5C: no ferns on a mown lawn (a lone bright fern by an orchard tree read as litter).
+        if (h(85) < 0.3 && mownAmount(homeDistance(L.occupant, x, z)) < 0.3)
+          place.put('fern', ...spot(86), 87, 0.8 + h(88) * 0.4);
       }
 
       switch (terrain) {
@@ -313,6 +409,8 @@ export function natureLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let field: ScatterField | null = null;
   let material: MeshStandardMaterial | null = null;
+  let crownMaterial: MeshLambertMaterial | null = null;
+  let crownDepth: MeshDepthMaterial | null = null;
   let env: WorldEnv | null = null;
   let tiles: SurfaceTiles | null = null;
   const dirt = new ChunkDirt();
@@ -373,7 +471,9 @@ export function natureLayer(): RenderLayer {
       // best guess (a debug season pin swaps once on that frame).
       const cal = calendar(c.mirror.tick.value);
       onScreen = thinStep(cal.season, cal.day);
-      const made = propKinds(onScreen);
+      crownMaterial = createCrownMaterial(env, { skirt: false });
+      crownDepth = createCrownDepthMaterial();
+      const made = propKinds(onScreen, { material: crownMaterial, depthMaterial: crownDepth });
       caches = made.caches;
       owned = made.owned;
       carpet = env.meadowCarpet;
@@ -437,6 +537,8 @@ export function natureLayer(): RenderLayer {
       for (const g of owned) g.dispose();
       field?.dispose();
       material?.dispose();
+      crownMaterial?.dispose();
+      crownDepth?.dispose();
     },
   };
 }

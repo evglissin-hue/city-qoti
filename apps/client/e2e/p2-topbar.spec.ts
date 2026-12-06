@@ -9,10 +9,10 @@ const SHOTS = fileURLToPath(new URL('../../../docs/build/screenshots', import.me
 const QUERY = '?debug&quality=low&fixture=hamlet';
 const SIZES = [
   { width: 1250, height: 680 },
-  { width: 1280, height: 800 },
   { width: 1366, height: 768 },
   { width: 1440, height: 900 },
   { width: 1728, height: 1000 },
+  { width: 2000, height: 1100 },
 ] as const;
 
 interface Problem {
@@ -57,7 +57,7 @@ for (const { width, height } of SIZES) {
           }
           if (!inside(box, barBox)) out.push({ what: label, why: 'sticks out of the top bar' });
           const holder = el.closest(
-            '.goal-pill, .balance-chip, .folk-chip, .demand-bar, .winter-reserve, .strip-chip',
+            '.goal-pill, .balance-chip, .folk-chip, .demand-bar, .winter-reserve, .strip-chip, .sky-dial-button',
           );
           if (holder && holder !== el && !inside(box, holder.getBoundingClientRect())) {
             out.push({ what: label, why: `sticks out of its ${name(holder)}` });
@@ -67,16 +67,58 @@ for (const { width, height } of SIZES) {
       });
       expect(problems, `${width}px ${lens}: ${JSON.stringify(problems)}`).toEqual([]);
 
+      // P5A: one row. Every part of the bar sits on one line (their vertical centers agree), the bar
+      // stays slim, and the parts keep their order without touching: town, stats, the lens strip,
+      // the dial, the speed and the menu.
+      const row = await page.evaluate(() => {
+        const bar = document.querySelector('.topbar')!.getBoundingClientRect();
+        const parts = [...document.querySelectorAll('.topbar > *')]
+          .map((el) => ({ name: el.className, r: el.getBoundingClientRect() }))
+          .filter((p) => p.r.width > 0 && p.r.height > 0);
+        const strip = document.querySelector('.topbar-middle > *');
+        const mid = document.querySelector('.topbar-middle');
+        return {
+          height: bar.height,
+          barMid: bar.top + bar.height / 2,
+          parts: parts.map((p) => ({
+            name: p.name,
+            left: p.r.left,
+            right: p.r.right,
+            mid: p.r.top + p.r.height / 2,
+          })),
+          stripOver: strip && mid ? strip.scrollWidth - mid.clientWidth : 0,
+          sun: !!document.querySelector('.dial-sun, .dial-moon'),
+        };
+      });
+      expect(row.height, `${width}px ${lens}: the bar is one slim row`).toBeLessThanOrEqual(60);
+      for (const p of row.parts)
+        expect(Math.abs(p.mid - row.barMid), `${width}px ${lens}: ${p.name} is off the row`).toBeLessThan(6);
+      for (let i = 1; i < row.parts.length; i++)
+        expect(
+          row.parts[i]!.left,
+          `${width}px ${lens}: ${row.parts[i]!.name} overlaps ${row.parts[i - 1]!.name}`,
+        ).toBeGreaterThanOrEqual(row.parts[i - 1]!.right - 1);
+      expect(
+        row.stripOver,
+        `${width}px ${lens}: the lens strip needs more room than it has`,
+      ).toBeLessThanOrEqual(0);
+      expect(row.sun, 'the dial shows the sun or the moon').toBe(true);
+      await expect(page.getByTestId('weather')).toBeVisible();
+
       // The goal's words are whole: no ellipsis, nothing clipped.
       const words = page.locator('[data-testid="goal-pill"] .goal-words');
-      await expect(words).toBeVisible();
-      const fit = await words.evaluate((el) => ({
-        text: el.textContent ?? '',
-        clipped: el.scrollWidth > el.clientWidth + 1,
-        cut: getComputedStyle(el).textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth,
-      }));
-      expect(fit.text.length).toBeGreaterThan(0);
-      expect(fit.clipped || fit.cut, `the goal "${fit.text}" is cut at ${width}px`).toBe(false);
+      const goalShown = await page.locator('.topbar.show-goal-words').count();
+      if (goalShown) await expect(words).toBeVisible();
+      else await expect(words).toBeHidden();
+      if (goalShown) {
+        const fit = await words.evaluate((el) => ({
+          text: el.textContent ?? '',
+          clipped: el.scrollWidth > el.clientWidth + 1,
+          cut: getComputedStyle(el).textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth,
+        }));
+        expect(fit.text.length).toBeGreaterThan(0);
+        expect(fit.clipped || fit.cut, `the goal "${fit.text}" is cut at ${width}px`).toBe(false);
+      }
 
       // Nothing else on screen sits under the bar: the left feed, the right side, a book and the
       // minimap all start below it, whichever lens made it taller.
@@ -97,8 +139,9 @@ for (const { width, height } of SIZES) {
       expect(covered, `${width}px ${lens}: the top bar overlaps ${covered.join(', ')}`).toEqual([]);
 
       if (lens === 'ledger') {
-        // Amounts first: every chip shows its name and a figure, Folk leads, and the strip has its
-        // own row (full width, under the main row) with the demand bars and their words.
+        // Amounts first: every chip shows its name and a figure, Folk leads, and the strip shares the
+        // bar's one row with the demand bars (their words, or their letters where room is short).
+        const shows = async (rung: string) => (await page.locator(`.topbar.show-${rung}`).count()) > 0;
         await expect(page.getByTestId('folk-chip')).toBeVisible();
         await expect(page.getByTestId('folk-amount')).toHaveText(/^\d/);
         for (const [id, name] of [
@@ -113,11 +156,15 @@ for (const { width, height } of SIZES) {
           await expect(chip).toBeVisible();
           await expect(chip.locator('.chip-label')).toHaveText(name);
           await expect(chip.locator('.chip-amount')).toHaveText(/^\d[\d.]*k?( of \d[\d.]*k?)?$/);
-          await expect(chip.locator('.good-icon')).toBeVisible();
+          if (await shows('good-icons')) await expect(chip.locator('.good-icon')).toBeVisible();
         }
-        await expect(page.getByTestId('balance-food').locator('.cover-days')).toHaveText(/^\d+\+? days?$/);
+        if (await shows('cover-days'))
+          await expect(page.getByTestId('balance-food').locator('.cover-days')).toHaveText(/^\d+\+? days?$/);
+        const words = await shows('demand-words');
         for (const kind of ['homes', 'shops', 'workshops', 'farmland']) {
-          await expect(page.getByTestId(`demand-${kind}`).locator('.demand-word')).toBeVisible();
+          await expect(
+            page.getByTestId(`demand-${kind}`).locator(words ? '.demand-word' : '.demand-letter'),
+          ).toBeVisible();
         }
         const rows = await page.evaluate(() => {
           const rect = (q: string) => document.querySelector(q)?.getBoundingClientRect();
@@ -127,8 +174,8 @@ for (const { width, height } of SIZES) {
             goal: rect('[data-testid="goal-pill"]'),
           };
         });
-        // The strip sits wholly under the goal pill's row, inside the bar.
-        expect(rows.strip && rows.goal && rows.strip.top >= rows.goal.bottom - 1).toBe(true);
+        // The strip sits on the goal pill's row, right of it, inside the bar.
+        expect(rows.strip && rows.goal && rows.strip.left >= rows.goal.right - 1).toBe(true);
         expect(
           rows.bar && rows.strip && rows.strip.left >= rows.bar.left && rows.strip.right <= rows.bar.right,
         ).toBe(true);

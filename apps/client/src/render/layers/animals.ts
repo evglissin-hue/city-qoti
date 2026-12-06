@@ -3,7 +3,7 @@
 // animals in them, purely for looks: they graze with their heads down, wander a few steps at an
 // unhurried pace with their legs in step with the ground covered, look up now and then, and lie
 // down for the night. Placement is seeded by building, so both players see the same flock.
-import { animalArt, artKitId, kitById, type AnimalArt, type AnimalKind } from '@qoti/art';
+import { animalArt, artKitId, kitById, type AnimalArt, type AnimalKind, type AnimalLevel } from '@qoti/art';
 import type { BuildingView } from '@qoti/sim';
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { hash2 } from '../coords';
@@ -43,8 +43,22 @@ function angleDelta(a: number, b: number): number {
   return d;
 }
 
+/**
+ * P6G: whether an animal `dx`, `dz` tiles from the camera (the camera `height` above the ground) is
+ * within the near make's distance. Pure, for the animals, pets and carts layers and their tests.
+ */
+export function animalNear(dx: number, dz: number, height: number, near: number): boolean {
+  return near > 0 && dx * dx + dz * dz + height * height < near * near;
+}
+
 export interface AnimalsLayer extends RenderLayer {
   readonly count: number;
+  /** P6G: animals within this many tiles are drawn in the near make (kits/animals.ts); 0 turns it off. */
+  setNear(distance: number): void;
+  /** P6G: animals drawn in the near make last frame (tests). */
+  readonly nearCount: number;
+  /** P6G: where one animal of each kind stands, [x, z, yaw] (debug shots). */
+  spots(): Record<string, number[]>;
 }
 
 export function animalsLayer(): AnimalsLayer {
@@ -54,6 +68,8 @@ export function animalsLayer(): AnimalsLayer {
   const pools = new Map<string, { body: FramePool; head: FramePool; leg: FramePool; art: AnimalArt }>();
   let dirty = true;
   let clock = 0;
+  let near = 0;
+  let nearCount = 0;
   const m = new Matrix4();
   const base = new Matrix4();
   const part = new Matrix4();
@@ -67,12 +83,13 @@ export function animalsLayer(): AnimalsLayer {
   function poolsFor(
     kind: AnimalKind,
     variant: number,
+    level: AnimalLevel,
   ): { body: FramePool; head: FramePool; leg: FramePool; art: AnimalArt } | null {
     if (!ctx) return null;
-    const key = `${kind}:${variant}`;
+    const key = `${kind}:${variant}:${level}`;
     let pl = pools.get(key);
     if (!pl) {
-      const art = animalArt(kind, variant);
+      const art = animalArt(kind, variant, level);
       pl = {
         art,
         body: new FramePool(ctx.scene, art.body.clone(), ctx.material),
@@ -221,8 +238,12 @@ export function animalsLayer(): AnimalsLayer {
     const night = (ctx.env?.night.value ?? 0) > 0.7;
     camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
     const far = (ctx.env?.detailDistance ?? 80) * 1.5;
+    nearCount = 0;
     for (const b of beasts) {
-      const pl = poolsFor(b.kind, b.variant);
+      // P6G: the near make inside its distance (the same forms, finer, with a face).
+      const close = near > 0 && animalNear(b.x - camPos.x, b.z - camPos.z, camPos.y, near);
+      if (close) nearCount++;
+      const pl = poolsFor(b.kind, b.variant, close ? 'near' : 'far');
       if (!pl) continue;
       const art = pl.art;
       const moved = step(b, art, dt, night);
@@ -285,6 +306,18 @@ export function animalsLayer(): AnimalsLayer {
     motion: 'moving',
     get count() {
       return beasts.length;
+    },
+    get nearCount() {
+      return nearCount;
+    },
+    setNear(distance) {
+      near = distance;
+      ctx?.invalidate();
+    },
+    spots() {
+      const out: Record<string, number[]> = {};
+      for (const b of beasts) out[b.kind === 'cow' ? 'cows' : b.kind] ??= [b.x, b.z, 0.5];
+      return out;
     },
     init(c) {
       ctx = c;

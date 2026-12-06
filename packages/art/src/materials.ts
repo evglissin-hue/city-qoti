@@ -1,8 +1,17 @@
 import {
+  KIT_CARD_DECODE,
+  KIT_CARD_FRAGMENT,
+  KIT_CARD_FRAGMENT_HEAD,
+  KIT_CARD_PROJECT,
+  KIT_CARD_VERTEX_HEAD,
+  leafMaskAtlas,
+} from './leafCard';
+import {
   Color,
   MeshBasicMaterial,
   MeshLambertMaterial,
   MeshStandardMaterial,
+  Vector2,
   Vector3,
   type Material,
   Vector4,
@@ -91,7 +100,33 @@ export function createEmissiveKitMaterial(night = 1): MeshStandardMaterial {
  * below 16 belong to the sim), written to the same iMotion.x: chatting, waving while walking,
  * waving while standing, sitting on a bench.
  */
-export const MOTION = { talk: 16, wave: 17, waveStill: 18, sit: 19, dance: 20, clap: 21, play: 22 } as const;
+export const MOTION = {
+  talk: 16,
+  wave: 17,
+  waveStill: 18,
+  sit: 19,
+  dance: 20,
+  clap: 21,
+  play: 22,
+  /** P5E: both hands up and forward (pegging out laundry), the head tipped up. */
+  reach: 23,
+  /** P5E: a throw over the shoulder with the right hand (a ball, a snowball), once a cycle. */
+  throw: 24,
+  /** P5E: skipping: the hands low at the sides turning a rope, the feet tucked on each jump. */
+  skip: 25,
+  /** P5E: a pipe: the right hand comes up to the mouth now and then. */
+  puff: 26,
+  /** P5E: turning a long rope with the right hand, a big circle once a cycle. */
+  turn: 27,
+  /** P5E: both hands in front of the chest, holding something (a ball, a newspaper) or ready to catch. */
+  hold: 28,
+} as const;
+
+/**
+ * P5E: the arm held up (the right one) when `iMotion.w`'s hold value is this: an umbrella's handle,
+ * held still over the head while walking or standing. Couples' hands are 1 and 2.
+ */
+export const HOLD_UP = 3;
 
 /**
  * V2A: the resident's rim of lamplight, added after the kit's plain lamplight read. Needs the
@@ -120,11 +155,18 @@ interface ResidentBinding {
 export function createResidentMaterial(
   surface?: KitSurfaceUniforms,
   lamp?: KitLampOptions,
+  near = false,
 ): MeshLambertMaterial {
   // V1A: Lambert like the kit material; the old matte standard material had next to no specular.
   const m = new MeshLambertMaterial({ vertexColors: true });
   const time = { value: 0 };
   m.userData.time = time;
+  // P6G: the near level's material reads the `grow` attribute: small details grow in between the
+  // two distances of `userData.near` (all there at x, gone at y, in tiles from the camera), and
+  // eyelids blink. A define, so the other levels' program is untouched.
+  const nearRange = { value: new Vector2(RESIDENT_NEAR_FULL, RESIDENT_NEAR_GONE) };
+  m.userData.near = nearRange;
+  if (near) m.defines = { ...m.defines, Q_RESIDENT_NEAR: '' };
   m.userData.residentBinding = { surface, lamp } satisfies ResidentBinding;
   // V2A: folk move, so their surfaces are laid from the figure's own position.
   if (surface) {
@@ -134,6 +176,7 @@ export function createResidentMaterial(
   m.onBeforeCompile = (shader) => {
     const { surface: sf, lamp: lp } = m.userData.residentBinding as ResidentBinding;
     shader.uniforms.uTime = time;
+    shader.uniforms.uNear = nearRange;
     if (sf) patchKitShader(shader, sf, lp);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${RESIDENT_VERTEX_HEAD}`)
@@ -141,7 +184,10 @@ export function createResidentMaterial(
         '#include <beginnormal_vertex>',
         '#include <beginnormal_vertex>\nqRigSetup();\nobjectNormal = qRigNormal(objectNormal);',
       )
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = qRigPoint(transformed);')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>\n${RESIDENT_GROW_VERTEX}\ntransformed = qRigPoint(transformed);`,
+      )
       .replace('#include <color_vertex>', RESIDENT_COLOR_VERTEX);
     if (sf && lp)
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -151,7 +197,7 @@ export function createResidentMaterial(
   };
   m.customProgramCacheKey = () => {
     const { surface: sf, lamp: lp } = m.userData.residentBinding as ResidentBinding;
-    return `qoti-resident${sf ? '-surface' : ''}${sf && lp ? '-lamp' : ''}`;
+    return `qoti-resident${sf ? '-surface' : ''}${sf && lp ? '-lamp' : ''}${near ? '-near' : ''}`;
   };
   return m;
 }
@@ -195,7 +241,28 @@ export function residentSnowFactor(paint: number): number {
   return paint > 0.5 && paint < 1.5 ? RESIDENT_SNOW_CLOTH : 0;
 }
 
+/** P6G: the near level's small details are all there inside this distance (tiles) and gone by the next. */
+export const RESIDENT_NEAR_FULL = 6.5;
+export const RESIDENT_NEAR_GONE = 10;
+
+// P6G: a detail's vertices slide from where it grows (grow.xyz) to their place as the camera comes
+// in; an eyelid (grow.w 2) lies folded on the lid line and shuts for a moment every few seconds.
+const RESIDENT_GROW_VERTEX = /* glsl */ `
+#if defined(Q_RESIDENT_NEAR) && defined(USE_INSTANCING)
+  if (grow.w > 0.5) {
+    vec3 qAt = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    float qNear = 1.0 - smoothstep(uNear.x, uNear.y, distance(cameraPosition, qAt));
+    if (grow.w > 1.5) qNear *= 1.0 - smoothstep(0.0, 0.022, abs(fract(uTime * 0.19 + iMotion.z * 0.618) - 0.03));
+    transformed = mix(grow.xyz, transformed, qNear);
+  }
+#endif
+`;
+
 const RESIDENT_VERTEX_HEAD = /* glsl */ `
+#ifdef Q_RESIDENT_NEAR
+attribute vec4 grow;
+uniform vec2 uNear;
+#endif
 attribute float paint;
 attribute float rig;
 attribute vec3 iFur;
@@ -247,6 +314,18 @@ void qRigSetup() {
   bool dance = anim > 19.5 && anim < 20.5;
   bool clap = anim > 20.5 && anim < 21.5;
   bool play = anim > 21.5 && anim < 22.5;
+  // P5E: the doings' motions (MOTION.reach to MOTION.hold).
+  bool reach = anim > 22.5 && anim < 23.5;
+  bool throwing = anim > 23.5 && anim < 24.5;
+  bool skip = anim > 24.5 && anim < 25.5;
+  bool puff = anim > 25.5 && anim < 26.5;
+  bool turnRope = anim > 26.5 && anim < 27.5;
+  bool holding = anim > 27.5 && anim < 28.5;
+  // The pipe's draw: up to the mouth for a few seconds in every ten or so.
+  // Seated (MOTION.sit), kind 1 reads a newspaper held up in both hands and kind 2 smokes a pipe.
+  bool reading = sit && kind > 0.5 && kind < 1.5;
+  bool sitPipe = sit && kind > 1.5 && kind < 2.5;
+  float draw = (puff || sitPipe) ? smoothstep(0.35, 0.7, sin(t * 0.55 + seed)) : 0.0;
   // The head, for the head itself and what rides it: it turns before the body does.
   if (rig > 4.5 && rig < 5.5 || rig > 6.5) {
     qHb = 1.0;
@@ -257,15 +336,59 @@ void qRigSetup() {
     else if (dance) { qHx = sin(ph * 2.0) * 0.07; qHy = sin(ph) * 0.26; }
     else if (clap) { qHx = sin(ph * 2.0) * 0.05; qHy = sin(ph * 0.5 + seed) * 0.2; }
     else if (play) { qHx = 0.1 + sin(ph * 2.0) * 0.09; qHy = sin(ph) * 0.1; }
+    else if (reach) { qHx = -0.28 + sin(t * 1.6 + seed) * 0.05; qHy = sin(t * 0.7 + seed) * 0.12; }
+    else if (throwing) { qHx = -0.05; qHy = sin(ph) * 0.12; }
+    else if (skip) { qHx = 0.12 + sin(ph * 2.0) * 0.05; }
+    else if (reading) { qHx = 0.2 + sin(t * 0.25 + seed) * 0.03; qHy = sin(t * 0.6 + seed) * 0.12; }
+    else if (puff) { qHx = -0.06 - draw * 0.08; qHy = (sin(t * 0.4 + seed) * 0.3) * (1.0 - draw); }
+    else if (turnRope) { qHx = 0.04; qHy = sin(t * 0.9 + seed) * 0.15; }
+    else if (holding) { qHx = 0.14 + sin(t * 0.8 + seed) * 0.03; qHy = sin(t * 0.5 + seed) * 0.08; }
     else { qHx = sin(t * 0.8 + seed) * 0.03; qHy = (sin(t * 0.45 + seed) + 0.5 * sin(t * 0.93 + seed * 2.0)) * 0.34; }
   }
   if (rig > 0.5 && rig < 2.5) {
     float side = rig < 1.5 ? 1.0 : -1.0;
     qPivot = vec3(0.068 * side, 0.148, 0.0);
     // C4E: iMotion.w names an arm (1 or 2) held out to a partner's hand, swinging a little.
-    if (hold > 0.5 && abs(hold - rig) < 0.5) {
+    if (hold > 0.5 && hold < 2.5 && abs(hold - rig) < 0.5) {
       qAz = side * 0.42;
       qAx = -0.22 + (walk ? sin(ph) * 0.12 : 0.0);
+    } else if (hold > 2.5 && side < 0.0) {
+      // P5E: an umbrella's handle held up in front of the shoulder, steady while walking.
+      qAx = -1.45;
+      qAy = 0.35;
+      qAz = -0.12;
+    } else if (reach) {
+      // P5E: both hands up at a line, working along it a little.
+      qAx = -2.35 + sin(t * 1.6 + seed + side) * 0.1;
+      qAy = -side * 0.25;
+      qAz = side * 0.1;
+    } else if (throwing) {
+      // P5E: the right arm winds back over the shoulder and snaps forward; the left points the way.
+      float u = fract(ph / 6.28318);
+      float wind = smoothstep(0.0, 0.45, u) * (1.0 - smoothstep(0.55, 0.68, u));
+      if (side < 0.0) { qAx = mix(-1.1, -2.9, wind); qAz = -0.15; }
+      else { qAx = -1.1 + wind * 0.5; qAz = 0.2; }
+    } else if (skip) {
+      // P5E: hands low and out at the sides, the wrists turning the rope round.
+      qAz = side * 0.55;
+      qAx = -0.35 + sin(ph) * 0.22;
+      qAy = cos(ph) * 0.18 * side;
+    } else if (reading) {
+      // P5E: the paper held up open before the face, a page turned now and then.
+      qAx = -1.25 + max(0.0, sin(t * 0.3 + seed) - 0.9) * 2.0 * side;
+      qAy = -side * 0.55;
+    } else if ((puff || sitPipe) && side < 0.0) {
+      // P5E: the pipe to the mouth, then down to the chest.
+      qAx = mix(-0.75, -2.05, draw);
+      qAy = mix(0.35, 0.62, draw);
+    } else if (turnRope && side < 0.0) {
+      // P5E: a big turn of the rope's end, out to the side.
+      qAx = -1.05 + sin(ph) * 0.55;
+      qAz = -0.3 - cos(ph) * 0.35;
+    } else if (holding) {
+      // P5E: both hands in front of the chest.
+      qAx = -1.05 + sin(t * 0.8 + seed) * 0.04;
+      qAy = -side * 0.62;
     } else if (wave && side < 0.0) {
       // C4P: a hand up and waving to a friend.
       qAz = side * (2.45 + sin(t * 11.0 + seed) * 0.32);
@@ -336,6 +459,12 @@ void qRigSetup() {
       // C4P: seated, the legs come forward off the edge of the bench and swing a little.
       qAx = -1.25 + sin(t * 2.1 + seed + side) * 0.07;
     } else if (clap) qShift = vec3(0.0, max(0.0, sin(ph * 4.0)) * 0.006, 0.0);
+    else if (skip) {
+      // P5E: the feet tuck up on each jump (the body's lift is in the instance matrix).
+      float up = max(0.0, sin(ph));
+      qAx = -0.5 * up;
+      qShift = vec3(0.0, up * 0.012, 0.0);
+    } else if (throwing && side < 0.0) qAx = -0.25;
   } else if (rig > 4.5 && rig < 5.5) {
     qPivot = vec3(0.0, 0.255, 0.01);
     if (walk) qAx = -0.08 + sin(ph * 2.0) * 0.1;
@@ -515,7 +644,8 @@ varying vec3 vQPNor;
 const KIT_SWAY_VERTEX = /* glsl */ `
 vQSurf = surface;
 {
-  float qLeafy = step(abs(surface - ${SURFACE.leaf}.0), 0.5) + step(abs(surface - ${SURFACE.flowers}.0), 0.5);
+  float qLeafy =
+    step(abs(surface - ${SURFACE.leaf}.0), 0.5) + step(abs(surface - ${SURFACE.flowers}.0), 0.5) + step(31.5, surface);
   float qH = max(transformed.y - 0.15, 0.0) * qLeafy * uSway;
   float qPh = transformed.x * 2.1 + transformed.z * 1.7;
   transformed.x += sin(uSwayTime * 1.3 + qPh) * qH * 0.02;
@@ -799,33 +929,42 @@ export function patchKitShader(
   rooms?: { value: number },
 ): void {
   Object.assign(shader.uniforms, u);
+  // P5B: the leaf cards' baked masks (leafCard.ts).
+  shader.uniforms.uLeafAtlas = { value: leafMaskAtlas() };
   if (lamp) Object.assign(shader.uniforms, lamp.uniforms, { uLampNight: lamp.night });
   if (rooms) shader.uniforms.uRooms = rooms;
   const up = lamp !== undefined || rooms !== undefined;
+  // P5B: leaf cards (leafCard.ts): a vertex whose surface byte is a card corner is spread in view
+  // space and cut to a spray of leaves; every real surface is untouched.
   const vertexHead = [
     KIT_VERTEX_HEAD,
+    KIT_CARD_VERTEX_HEAD,
     up ? 'varying float vQUp;' : '',
     rooms ? 'varying vec3 vQOrigin;' : '',
   ].join('\n');
-  const world = [KIT_WORLD_VERTEX, up ? 'vQUp = transformed.y;' : '', rooms ? KIT_ROOM_VERTEX : ''].join(
-    '\n',
-  );
+  const world = [
+    KIT_CARD_PROJECT,
+    KIT_WORLD_VERTEX,
+    up ? 'vQUp = transformed.y;' : '',
+    rooms ? KIT_ROOM_VERTEX : '',
+  ].join('\n');
   const fragmentHead = [
     rooms ? '#define Q_ROOMS' : '',
     KIT_FRAGMENT_HEAD,
+    KIT_CARD_FRAGMENT_HEAD,
     up ? 'varying float vQUp;' : '',
     rooms ? KIT_ROOM_FRAGMENT : '',
     lamp ? `${lamp.glsl}\n${KIT_LAMP_FRAGMENT}` : '',
   ].join('\n');
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>\n${vertexHead}`)
-    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${KIT_SWAY_VERTEX}`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${KIT_SWAY_VERTEX}\n${KIT_CARD_DECODE}`)
     .replace('#include <project_vertex>', `#include <project_vertex>\n${world}`);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\n${fragmentHead}`)
     .replace(
       '#include <color_fragment>',
-      '#include <color_fragment>\ndiffuseColor.rgb = qKitSurface(diffuseColor.rgb);',
+      `#include <color_fragment>\n${KIT_CARD_FRAGMENT}\ndiffuseColor.rgb = qKitSurface(diffuseColor.rgb);`,
     );
   if (lamp)
     shader.fragmentShader = shader.fragmentShader.replace(

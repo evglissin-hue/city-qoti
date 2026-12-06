@@ -311,6 +311,41 @@ export const STATUS_ICONS: IconPainter[] = [
     }),
 ];
 
+/** P6A: the largest count a group's mark spells out; more reads as this with a plus. */
+export const COUNT_MAX = 9;
+
+/**
+ * P6A: the small counts on a group's mark (2 to 9, then 9+), one cell each, drawn as a paper tab in
+ * the upper right of an otherwise clear cell so it sits on the sign's own shoulder when the two share
+ * a spot and a size.
+ */
+export const COUNT_ICONS: IconPainter[] = Array.from({ length: COUNT_MAX }, (_, i) => (g) => {
+  const n = i + 2;
+  const label = n > COUNT_MAX ? `${COUNT_MAX}+` : String(n);
+  const cx = 98;
+  const cy = 30;
+  const w = label.length > 1 ? 30 : 27;
+  g.beginPath();
+  g.roundRect(cx - w, cy - 27, w * 2, 54, 27);
+  g.fillStyle = css(palette.paper);
+  g.fill();
+  g.lineWidth = 5;
+  g.strokeStyle = css(palette.ink);
+  g.globalAlpha = 0.8;
+  g.stroke();
+  g.globalAlpha = 1;
+  g.fillStyle = css(palette.ink);
+  g.font = `bold ${label.length > 1 ? 36 : 44}px Georgia, serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(label, cx, cy + 3);
+});
+
+/** P6A: the count cell for a group of `n` marks (n at least 2). */
+export function countIcon(n: number): number {
+  return Math.min(COUNT_MAX + 1, n) - 2;
+}
+
 /** Paints icons side by side into one atlas texture. */
 export function iconAtlas(icons: IconPainter[]): CanvasTexture {
   const canvas = document.createElement('canvas');

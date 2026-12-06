@@ -1,0 +1,147 @@
+P5A visible words on each card at rest (Hearth lens, grown fixture, 1366 x 768; apps/client/e2e/p5a-shots.mjs counts).
+P4A's own counts before P4A: granary 109, a resident 125, a place 104.
+
+card       before (P4A)  after (P5A)
+granary              12           33
+cider                 9           28
+tavern               16           40
+cottage              12           19
+site                  9           21
+workshop              5           20
+resident             12           33
+place                25           37
+
+--- after, line by line ---
+=== granary: 33 words, 346px
+  | Granary
+  | ×
+  | Shut for the night
+  | Workers
+  | 1 of 4
+  | In store
+  | 366 of 2,160
+  | 249
+  | fish
+  | 90
+  | smoked fish
+  | 17
+  | cheese
+  | 10
+  | butter
+  | From the fishery, to 8 folk
+  | 8
+  | Pause
+  | Style
+  | MORE
+=== cider: 28 words, 321px
+  | Cider maker
+  | ×
+  | Waiting for hands
+  | Workers
+  | 0 of 1
+  | This batch
+  | not started
+  | On hand
+  | 2
+  | fruit
+  | From the Crabtree orchard, to 2 folk
+  | 2
+  | Pause
+  | Style
+  | MORE
+=== tavern: 40 words, 384px
+  | Tavern
+  | ×
+  | Humming along
+  | the Corner Cafe by the Greenwold cottage
+  | Workers
+  | 2 of 2
+  | This batch
+  | about 30 min to go
+  | On hand
+  | 11
+  | cider
+  | Serves
+  | 29 of 100 folk
+  | From the Crabtree orchard, to Hall Lane
+  | Pause
+  | Style
+  | MORE
+=== cottage: 19 words, 281px
+  | Cottage
+  | ×
+  | All in order
+  | the Kitchen Garden by the Nettlefold cottage
+  | Settler home
+  | With the market stall
+  | Style
+  | MORE
+=== site: 21 words, 280px
+  | Cottage
+  | ×
+  | Waiting for 3 stone
+  | Built so far
+  | 77
+  | %
+  | Materials
+  | 10 of 10
+  | timber
+  | 0 of 3
+  | stone
+  | Rush
+  | Style
+  | MORE
+=== workshop: 20 words, 294px
+  | Orchard
+  | ×
+  | Shut for the night
+  | Workers
+  | 3 of 3
+  | This batch
+  | on hold
+  | With the Fernhill shop
+  | Pause
+  | Style
+  | MORE
+=== resident: 33 words, 573px
+  | Bay Reedbeck
+  | ×
+  | Glowing
+  | Asleep
+  | Townhouse
+  | Storehouse
+  | Mood
+  | 87
+  | Needs (lowest: evenings out)
+  | Craftsfolk
+  | Savings
+  | 3 coins
+  | Fondness
+  | Green-Fingered, Bookish
+  | With the storehouse
+  | This evening
+  | sit
+  | later
+  | Evenings out
+  | thin
+  | Follow
+  | Feelings
+  | Story
+  | MORE
+=== place: 37 words, 285px
+  | The third Tree Place by the Reedbeck cottage
+  | ×
+  | Last evening
+  | 7 came
+  | 6 seats
+  | Open air
+  | 2 stalls
+  | Its draw
+  | 79 of 100
+  | Lately
+  | Keep first
+  | As it comes
+  | Let it rest
+  | Supplied
+  | 0 of 8
+  | MORE

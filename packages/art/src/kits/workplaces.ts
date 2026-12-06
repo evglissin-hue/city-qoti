@@ -816,64 +816,88 @@ function vegetablePlot(opts: KitBuildOptions | undefined): Built {
   wattle(s, [w - 0.08, 0.08], [w - 0.08, d - 0.08], rnd);
   wattle(s, [0.08, d - 0.08], [gate - 0.22, d - 0.08], rnd);
   wattle(s, [gate + 0.22, d - 0.08], [w - 0.08, d - 0.08], rnd);
-  // Three mounded rows: cabbages, carrots and pumpkins, by growth stage.
+  // P5C: three mounded rows with body, by growth stage: beans on pole wigwams at the back (the
+  // poles stand all year), cabbages in the middle, squash sprawling at the front with pumpkins lying
+  // out when ripe. Growth 0 is bare soil and bare poles.
   const rows = [0.42, 0.88, 1.34];
+  const g = growth / 3;
   rows.forEach((z, r) => {
     s.rbox(0.22, 0, z - 0.14, w - 0.22, 0.06, z + 0.14, vary(bed, rnd, 0.4), 0.04);
-    // V1B: far off, a row of crops is one green block on its bed (sprouts drop out).
+    if (r === 0) {
+      // Wigwams: three poles tied at the top, and the vine a leafy cone climbing them.
+      const n = 3;
+      for (let i = 0; i < n; i++) {
+        const x = 0.42 + ((w - 1.3) * i) / (n - 1);
+        const top = 0.46 + rnd() * 0.05;
+        s.nearOnly(() => {
+          for (let k = 0; k < 3; k++) {
+            const a = (k / 3) * Math.PI * 2 + 0.5;
+            beam(
+              s,
+              [x + Math.cos(a) * 0.09, 0.04, z + Math.sin(a) * 0.09],
+              [x, top, z],
+              0.008,
+              palette.timber,
+            );
+          }
+        });
+        if (growth === 0) continue;
+        const climb = top * (0.3 + 0.62 * g) * lush;
+        const leaf = vary(growth === 3 ? 0x6f9a3e : 0x5f9a3e, rnd, 0.9);
+        // Two lumpy masses, the lower one broad, so the poles' tips stand clear of the leaves.
+        const girth = 0.085 * (0.65 + 0.35 * g);
+        s.blob(x, 0.06 + climb * 0.3, z, girth, climb * 0.34, girth, leaf, 1, rnd, 0.25);
+        if (growth >= 2)
+          s.blob(
+            x,
+            0.06 + climb * 0.66,
+            z,
+            girth * 0.62,
+            climb * 0.26,
+            girth * 0.62,
+            vary(0x79b04a, rnd, 0.8),
+            0,
+            rnd,
+            0.25,
+          );
+      }
+      return;
+    }
+    if (growth === 0) return;
+    // V1B: far off, a row of crops is its heads alone (the outer leaves and the vines drop out).
     const crops = (b: ShapeBuilder): void => {
       const n = 5;
       for (let i = 0; i < n; i++) {
-        const x = 0.36 + ((w - 0.72) * i) / (n - 1);
-        const k = (0.85 + rnd() * 0.3) * lush;
-        if (growth === 0) {
-          if ((i + r) % 2 === 0) b.blob(x, 0.07, z, 0.018, 0.02, 0.018, palette.birchLeaf, 0);
-          continue;
-        }
-        const g = growth / 3;
-        if (r === 0) {
-          b.blob(
-            x,
-            0.07,
-            z,
-            0.06 * g * k + 0.02,
-            0.04 * g * k + 0.015,
-            0.06 * g * k + 0.02,
-            vary(0x7fae4e, rnd, 0.8),
-            growth >= 2 ? 1 : 0,
-          );
-          if (growth === 3) b.blob(x, 0.1, z, 0.04 * k, 0.035, 0.04 * k, 0xa9d07a, 0);
-        } else if (r === 1) {
-          for (const dz of [-0.05, 0.05])
-            b.cylinder(
-              x + dz * 0.4,
-              z + dz,
-              0.03 * g + 0.01,
-              0,
-              0.06,
-              0.08 + 0.1 * g * k,
-              vary(0x5f9a3e, rnd, 0.8),
-              4,
-            );
-          if (growth === 3) b.cylinder(x, z, 0.022, 0.03, 0.04, 0.07, 0xe2803a, 6);
+        const x = 0.38 + ((w - 0.76) * i) / (n - 1) + (rnd() - 0.5) * 0.04;
+        const k = (0.88 + rnd() * 0.24) * lush;
+        if (r === 1) {
+          // Cabbages: a dark rosette of outer leaves, and from half grown a pale heart in it.
+          const rr = (0.04 + 0.075 * g) * k;
+          b.blob(x, 0.065 + rr * 0.35, z, rr, rr * 0.55, rr, vary(0x5c9440, rnd, 0.8), growth >= 2 ? 1 : 0);
+          if (growth >= 2)
+            b.blob(x, 0.07 + rr * 0.62, z, rr * 0.58, rr * 0.5, rr * 0.58, vary(0xa9d07a, rnd, 0.6), 0);
         } else {
-          b.blob(x, 0.07, z, 0.07 * g, 0.02 + 0.02 * g, 0.07 * g, vary(0x6f9a46, rnd, 0.8), 0);
-          if (growth >= 2 && i % 2 === 0)
+          // Squash: broad leaves sprawling over the bed, and pumpkins lying among them when ripe.
+          const rr = (0.05 + 0.07 * g) * k;
+          const dz = (i % 2 === 0 ? 1 : -1) * 0.04;
+          b.blob(x, 0.075, z + dz, rr * 1.15, 0.022 + 0.02 * g, rr, vary(0x5f8f40, rnd, 0.8), 0);
+          if (growth >= 2 && i % 2 === 0) {
+            const pr = (growth === 3 ? 0.07 : 0.04) * k;
             b.blob(
-              x + 0.04,
-              0.08,
-              z + 0.03,
-              0.05 * g * k,
-              0.04 * g * k,
-              0.05 * g * k,
-              growth === 3 ? 0xe08a2e : 0x9fb050,
-              1,
+              x + 0.1,
+              0.06 + pr * 0.8,
+              z - dz * 1.6,
+              pr,
+              pr * 0.8,
+              pr,
+              vary(growth === 3 ? 0xe08a2e : 0x9fb050, rnd, 0.6),
+              growth === 3 ? 1 : 0,
             );
+          }
         }
       }
     };
-    if (growth === 0) s.nearOnly(() => crops(s));
-    else s.proxy(crops);
+    s.proxy(crops);
   });
   scarecrow(s, w - 0.3, 0.3, c.accent ?? vary(palette.navy, rnd, 0.5));
   wateringCan(s, gate - 0.32, 0, d - 0.25);

@@ -9,6 +9,8 @@ export const fieldNotes: AchievementDef = {
   description: 'Ten species in the Field Guide, each one met in person.',
   lane: 'hearth',
   condition: { count: { what: 'fieldGuide', atLeast: 10 } },
+  // P5H: a piece for the shelf.
+  rewards: ['garden-bridge'],
 };
 
 export const fiveStars: AchievementDef = {
@@ -17,6 +19,8 @@ export const fiveStars: AchievementDef = {
   description: 'A festival so good the town still talks about the cheese.',
   lane: 'shared',
   condition: { count: { what: 'festivalStars', atLeast: 5 } },
+  // P5H: a piece for the shelf.
+  rewards: ['gazebo'],
 };
 
 export const theGateHeld: AchievementDef = {
@@ -33,6 +37,8 @@ export const theRiverRunsClean: AchievementDef = {
   description: 'A kingfisher fished the river, which is the river saying thank you.',
   lane: 'hearth',
   condition: { count: { what: 'sighted', ref: 'kingfisher', atLeast: 1 } },
+  // P5H: a piece for the shelf.
+  rewards: ['duck-pond'],
 };
 
 // P1 (playtest item 13): the plaque the County's letter promises when the first winter is weathered.
@@ -42,6 +48,8 @@ export const theFirstWinter: AchievementDef = {
   description: 'The Village stood its first winter, and the County sealed the Charter with a plaque.',
   lane: 'shared',
   condition: { code: 'trialPassed', ref: 'village' },
+  // P5H: a piece for the shelf.
+  rewards: ['founders-statue'],
 };
 
 export const warmHearths: AchievementDef = {
@@ -50,6 +58,8 @@ export const warmHearths: AchievementDef = {
   description: 'A whole winter and not one cold household.',
   lane: 'ledger',
   condition: { count: { what: 'warmWinters', atLeast: 1 } },
+  // P5H: a piece for the shelf.
+  rewards: ['topiary'],
 };
 
 // R1 (R1D): the carrier's winter (docs/spec/15-progression.md, Achievements, the [R1] note).
