@@ -46,3 +46,16 @@ At rest: the still frame is not redrawn by the water (it was already an idle-dra
 **Edits outside my paths**: `packages/art/src/kits/cozy.ts` (the duck pond's surface, mine by the brief), one line in `CHANGELOG.md`, one paragraph in `docs/spec/17-presentation.md`, the As built section of my brief. New files: `render/standMap.ts` and its test, `e2e/p6d-shots.mjs`.
 
 **Checks**: typecheck, lint (ESLint and Prettier), unit tests (506 files, 4,688 passed, 3 skipped) and the build pass. Not run: the end-to-end suite and the bench (no spec touches the water's look; the suite runs on Low, where the water adds no draw or triangle), and `v4-perf.mjs` (minutes a scene in software, and its timings mean nothing here). Not verified by a run: that `stats().mode` settles to `idle` on Medium; it is read from the code (the water returned true from `frame` before and after, and no static layer changed).
+
+## 2. Round two (2026-12-06, after the master's review)
+
+1. **The standing map repaints only what changed.** It now keeps what it painted from (the tree layer's bytes, each building's box) and `StandMap.repaint` clears and repaints only the nine tiles round a tree whose byte differs, a building's box that came, went or changed, and a bridge's rect (`paintStandRect`; a rect paints the same bytes a whole paint would). Changes are gathered for 3 s into one catch-up. The ground or the water changing still paints all of it, 1.2 s after the change and never sooner than 10 s after the last whole paint.
+   - Times, Node on this container, a busy synthetic valley (trees on half the land, 600 buildings): a whole paint **10.6 ms** (as you measured); one tree changed inside a dirty chunk rect, with the town's diff, **0.27 ms** (144 texels repainted); twelve trees changed with every chunk marked dirty and the town's diff, **2.8 ms**.
+   - **The upload is still the whole 2.4 MB texture**: a partial upload is awkward in three, so I took your second option for that half (one upload per 3 s burst at most, none when nothing differed). If it still shows on the weaker laptop the next step is a region copy through the renderer.
+   - Test: `standMap.test.ts`, "repaints only round a tree that changed": no repaint when nothing differs, 9 tiles of texels for one tree, every changed texel within 1.5 tiles of it, and the result equal to a whole paint.
+2. **The summer pond is a deeper green-blue in the middle**, the pale rim kept (`p6d-after-pond-11.jpg`, sheet 2 rebuilt). Still water's mirror is a little weaker (0.3 from 0.42), so the dusk pond is a shade darker than the one you liked, still a lilac mirror (`p6d-after-pond-19.jpg`); say if you want the old strength back at dusk only. `pond-22` reshot too. The other afters are from round one; ponds in their distance are the old color.
+3. Noted: you run the end-to-end suite on Low.
+
+Also: the session hook says this branch is 33 commits behind `origin/main` (M1's soundtrack merged there). I have not merged or rebased; that is yours at integration.
+
+**Checks, round two**: typecheck, lint, unit tests (506 files, 4,689 passed, 3 skipped) and the build pass. Not run by me: the end-to-end suite, the bench, a GPU timing.

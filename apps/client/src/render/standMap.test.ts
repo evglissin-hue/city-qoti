@@ -8,6 +8,7 @@ import {
   STAND_TAPS,
   STAND_TEXELS,
   STAND_TOP,
+  StandMap,
   type StandReader,
 } from './standMap';
 
@@ -57,5 +58,32 @@ describe('the standing map', () => {
     expect(STAND_SIZE).toBeLessThanOrEqual(1024);
     expect(STAND_TAPS).toBeLessThanOrEqual(8);
     expect(STAND_GLSL.match(/texture\(/g)?.length).toBe(1);
+  });
+
+  it('repaints only round a tree that changed, and ends with the map a whole paint would give', () => {
+    const trees = new Map<number, number>([[40 * MAP_SIZE + 80, 3]]);
+    const live: StandReader = { tree: (x, z) => trees.get(z * MAP_SIZE + x) ?? 0, buildings: new Map() };
+    const map = new StandMap();
+    map.paint(live, ground);
+    // Nothing differs: nothing is repainted, whatever the rect says.
+    expect(map.repaint(live, [[64, 32, 95, 47]], true)).toBe(0);
+    expect(map.repaints).toBe(0);
+    const before = map.bytes.slice();
+    trees.set(40 * MAP_SIZE + 84, 2);
+    // One tree in a whole chunk's rect: its tile and the ring round it, nine tiles of texels.
+    expect(map.repaint(live, [[64, 32, 95, 47]], false)).toBe(9 * STAND_TEXELS * STAND_TEXELS);
+    expect(map.repaints).toBe(1);
+    expect(map.paints).toBe(1);
+    let changed = 0;
+    for (let o = 0; o < before.length; o += 4) {
+      if (before[o] === map.bytes[o] && before[o + 1] === map.bytes[o + 1]) continue;
+      changed++;
+      const px = (o / 4) % STAND_SIZE;
+      const pz = Math.floor(o / 4 / STAND_SIZE);
+      expect(Math.abs(px / STAND_TEXELS - 84.5)).toBeLessThan(1.5);
+      expect(Math.abs(pz / STAND_TEXELS - 40.5)).toBeLessThan(1.5);
+    }
+    expect(changed).toBeGreaterThan(0);
+    expect(map.bytes).toEqual(paintStandMap(live, ground));
   });
 });

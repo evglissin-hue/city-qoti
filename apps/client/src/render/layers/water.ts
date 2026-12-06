@@ -1,5 +1,5 @@
 import { palette } from '@qoti/art';
-import { CHUNK_SIZE, MAP_SIZE, Water } from '@qoti/sim';
+import { CHUNK_SIZE, MAP_SIZE, Water, type Rect } from '@qoti/sim';
 import {
   BufferGeometry,
   Color,
@@ -25,8 +25,14 @@ import type { LayerContext, RenderLayer } from './types';
  */
 
 const GRID = 4;
-/** Milliseconds between a change to the town or the trees and the standing map's repaint. */
+/**
+ * The standing map's catch-up (milliseconds): a whole paint follows a change to the ground or the
+ * water by `STAND_DELAY`, never sooner than `STAND_ALL_EVERY` after the last; a partial repaint
+ * (trees, the town, a bridge) gathers `STAND_PART_DELAY` of changes into one small upload.
+ */
 const STAND_DELAY = 1200;
+const STAND_ALL_EVERY = 10000;
+const STAND_PART_DELAY = 3000;
 
 /** What the river's builders read: the water's depth per tile (0 dry). */
 export interface WaterReader {
@@ -583,7 +589,7 @@ if (uLampWater > 0.5 && uNight > 0.01) {
  */
 export const WATER_MIRROR_GLSL = /* glsl */ `
 vec3 qSkyR = mix(uSky, uSkyTop, smoothstep(0.05, 0.8, refl.y));
-float qMirror = mix(0.19, 0.42, still) + fres * 0.55;
+float qMirror = mix(0.19, 0.3, still) + fres * 0.55;
 if (QWATER_RICH && open > 0.01) {
   float slope = viewDir.y / max(length(viewDir.xz), 0.05);
   vec3 met = qStandReflect(wp, qAway, slope, wn.xz * mix(1.3, 0.4, still)) * open;
@@ -700,6 +706,8 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'vec3 waterCol = mix(uShallow, uMid, smoothstep(0.015, 0.14, vDepth));',
           'waterCol = mix(waterCol, uDeep, smoothstep(0.12, 0.33, vDepth));',
           'waterCol = mix(waterCol, uDeep * 0.8, smoothstep(0.4, 0.6, vDepth)) * (1.0 - 0.3 * uNight);',
+          // P6D: a pond's middle is a deeper green-blue than the river's (never a swimming pool).
+          'waterCol = mix(waterCol, vec3(0.055, 0.2, 0.17) * (1.0 - 0.3 * uNight), still * smoothstep(0.05, 0.22, vDepth) * 0.85);',
           'waterCol *= 0.94 + 0.1 * qNoise(wp * 0.8 - vFlow * uClock * 0.05);',
           // P6D: the flow, drawn in the course's own coordinates (downstream, off the middle): long
           // pale streaks sliding downstream and a faster, finer set beside them. (Specks of foam riding
@@ -786,14 +794,28 @@ export function waterLayer(): RenderLayer {
   let course: CourseLine | null | undefined;
   let stand: StandMap | null = null;
   let standTiles: SurfaceTiles | null = null;
+  // What the map has to catch up with: all of it (the ground or the water changed), or only the
+  // trees in these rects, the town, the bridges in those. One catch-up serves a burst of changes.
   let standDue = 0;
+  let standAll = false;
+  let standTown = false;
+  let standTrees: Rect[] = [];
+  let standRoads: Rect[] = [];
+  let standPainted = -Infinity;
   const paintStand = () => {
     if (!stand || !standTiles || !mirror) return;
-    const t = standTiles;
-    t.cache(0, 0, MAP_SIZE - 1, MAP_SIZE - 1);
-    stand.paint(mirror, (x, z) => surfaceY(t, x, z) - WATER_Y);
-    t.uncache();
+    if (standAll) {
+      const t = standTiles;
+      t.cache(0, 0, MAP_SIZE - 1, MAP_SIZE - 1);
+      stand.paint(mirror, (x, z) => surfaceY(t, x, z) - WATER_Y);
+      t.uncache();
+      standPainted = performance.now();
+    } else stand.repaint(mirror, standTrees, standTown, standRoads);
     standDue = 0;
+    standAll = false;
+    standTown = false;
+    standTrees = [];
+    standRoads = [];
   };
 
   return {
@@ -806,6 +828,7 @@ export function waterLayer(): RenderLayer {
       const flow = ctx.mirror.meta.flow === 'ns' ? new Vector2(0, 0.35) : new Vector2(0.35, 0);
       stand = new StandMap();
       standTiles = new SurfaceTiles(ctx.mirror);
+      standAll = true;
       paintStand();
       material = createWaterMaterial(env, flow, stand);
       const tiles = new SurfaceTiles(ctx.mirror);
@@ -829,13 +852,22 @@ export function waterLayer(): RenderLayer {
       if (!chunks) return;
       if (change.full) chunks.markAll();
       let wet = change.full;
-      // The standing map follows the town and the trees, a moment after they change.
-      const stood =
-        change.rects.has('tree') ||
-        change.rects.has('height') ||
-        change.rects.has('water') ||
-        change.rects.has('road');
-      if (!standDue && (change.full || change.buildings || stood)) standDue = performance.now() + STAND_DELAY;
+      // The standing map follows the trees and the town a few seconds behind, repainting only round
+      // what differs; the ground or the water changing paints all of it, at most every ten seconds.
+      const all = change.full || change.rects.has('height') || change.rects.has('water');
+      const trees = change.rects.get('tree');
+      const roads = change.rects.get('road');
+      if (all || trees || roads || change.buildings) {
+        if (all) standAll = true;
+        if (trees) standTrees.push(...trees);
+        if (roads) standRoads.push(...roads);
+        if (change.buildings) standTown = true;
+        const now = performance.now();
+        const due = standAll
+          ? Math.max(now + STAND_DELAY, standPainted + STAND_ALL_EVERY)
+          : now + STAND_PART_DELAY;
+        if (!standDue || (standAll && due > standDue)) standDue = due;
+      }
       for (const layer of ['water', 'height', 'occupant', 'road'] as const) {
         // The flow reads the water a few tiles out, and foam reaches a bridge's neighbors.
         const pad = layer === 'water' ? 6 : 2;
