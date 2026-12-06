@@ -83,7 +83,7 @@ export const yardPots: Kit = piece('yard-pots', 701, ({ s, rnd, seed }) => {
         );
         s.surface(SURFACE.leaf);
         s.blob(p.x, p.h + p.r * 0.55, p.z, p.r * 1.15, p.r * 0.8, p.r * 1.15, p.leaf, 1);
-        leafSpray(s, p.x, p.h + p.r * 0.55, p.z, p.r * 1.15, p.r * 0.8, p.leaf, 3);
+        leafSpray(s, p.x, p.h + p.r * 0.55, p.z, p.r * 1.15, p.r * 0.8, p.leaf, 3, 1);
         s.surface(SURFACE.flowers);
         for (let k = 0; k < 4; k++) {
           const a = (k / 4) * Math.PI * 2 + p.x * 9;
