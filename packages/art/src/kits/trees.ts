@@ -243,14 +243,20 @@ export class TreeBuilder {
   leafCrown(c: CardCrown, rolls: readonly number[], thin: number, coreK: number, detail: number): this {
     const keep = (i: number): boolean => thin >= 1 || rolls[i]! < Math.pow(thin, 0.7);
     const shrink = 0.55 + 0.45 * thin;
+    // Drawn from the top down, cores last: the camera looks down on a crown, so the cards it sees
+    // are mostly drawn first and those beneath them fail the depth test before they are shaded.
+    const cards = leafCards(c).filter(
+      (card) => thin >= 1 || card.roll <= (keep(card.clump) ? thin : thin * 0.5),
+    );
+    cards.sort((a, b) => b.p[1] - a.p[1]);
+    for (const card of cards) {
+      const at = this.s.points(card.p, card.n, card.color, 6);
+      // A far crown's cards (the octahedron cores' level) never thin with distance (place 3).
+      this.carded.push([at, card.size, detail < 0 ? 3 : 1]);
+    }
     c.clumps.forEach((_, i) => {
       if (keep(i)) clumpCoreInto(this.s, c, i, coreK * shrink, detail);
     });
-    for (const card of leafCards(c)) {
-      if (thin < 1 && card.roll > (keep(card.clump) ? thin : thin * 0.5)) continue;
-      const at = this.s.points(card.p, card.n, card.color, 6);
-      this.carded.push([at, card.size, 1]);
-    }
     return this;
   }
 
@@ -512,8 +518,8 @@ export class TreeBuilder {
     for (const [a, b] of this.twigged) dab.fill(3, a, b);
     g.setAttribute('dab', new Float32BufferAttribute(dab, 1));
     // P5B: leaf cards: each corner's offset from the card's center (xy, world units; the crown
-    // material applies it in view space) and its place on the card (zw, -1 to 1; -2 to 2 for a card
-    // lying flat on the ground). Zero elsewhere.
+    // material applies it in view space) and its place on the card (zw, -1 to 1, times the card's
+    // sort: 1 a near crown's, 2 lying flat on the ground, 3 a far crown's). Zero elsewhere.
     const card = new Float32Array(pos.count * 4);
     for (const [at, size, place] of this.carded)
       for (let i = 0; i < 6; i++) {
@@ -753,12 +759,22 @@ interface CardStyle {
   sizeK: number;
   farPer: number;
   farSizeK: number;
+  /** The far level's wrap (the camera looks down on a far crown: few cards under its pads). */
+  farWrap?: number;
   wrap?: number;
   lean?: number;
 }
 
-const OAK_CARDS: CardStyle = { per: 22, sizeK: 0.48, farPer: 7, farSizeK: 0.66 };
-const BIRCH_CARDS: CardStyle = { per: 13, sizeK: 0.66, farPer: 6, farSizeK: 0.8, wrap: 1.95, lean: 0.4 };
+const OAK_CARDS: CardStyle = { per: 22, sizeK: 0.48, farPer: 4, farSizeK: 0.6, farWrap: 1.2 };
+const BIRCH_CARDS: CardStyle = {
+  per: 13,
+  sizeK: 0.66,
+  farPer: 4,
+  farSizeK: 0.72,
+  farWrap: 1.5,
+  wrap: 1.95,
+  lean: 0.4,
+};
 
 const OAK_CLUMPS: readonly ClumpShape[] = [
   // Round: a full head, five pads round a crest.
@@ -876,7 +892,7 @@ function clumpCrown(
       seed: Math.floor(rnd() * 1e6),
       perClump: far ? style.farPer : style.per,
       sizeK: far ? style.farSizeK : style.sizeK,
-      wrap: style.wrap,
+      wrap: far ? (style.farWrap ?? style.wrap) : style.wrap,
       lean: style.lean,
     },
     rolls,
@@ -911,7 +927,7 @@ export const oak: Kit = {
       t.s.surface(SURFACE.timber);
       t.stick(0.1, 0.07, 0.66, palette.bark);
       t.s.surface(SURFACE.leaf);
-      t.leafCrown(crown, rolls, thin, 0.86, -1);
+      t.leafCrown(crown, rolls, thin, 0.94, -1);
       if (thin < 0.3) {
         t.s.surface(SURFACE.timber);
         for (const c of bough)
@@ -1015,7 +1031,7 @@ export const birch: Kit = {
     if (far) {
       t.stick(0.05, 0.02, top, palette.birchBark);
       t.s.surface(SURFACE.leaf);
-      t.leafCrown(crown, rolls, thin, 0.8, -1);
+      t.leafCrown(crown, rolls, thin, 0.9, -1);
       if (thin < 0.3) {
         t.s.surface(SURFACE.timber);
         for (const c of bough)

@@ -85,7 +85,9 @@ describe('forest trees (P1)', () => {
         expect(pos.getX(i + k)).toBe(pos.getX(i));
         expect(pos.getY(i + k)).toBe(pos.getY(i));
         expect(Math.abs(card.getX(i + k))).toBeCloseTo(Math.abs(card.getX(i)), 6);
-        expect(Math.abs(card.getZ(i + k))).toBe(1);
+        // The corner's place, times the card's sort: 1 a near crown's card, 3 a far crown's.
+        expect([1, 3]).toContain(Math.abs(card.getZ(i + k)));
+        expect(Math.abs(card.getZ(i + k))).toBe(Math.abs(card.getZ(i)));
       }
       out.push({
         p: [pos.getX(i), pos.getY(i), pos.getZ(i)],

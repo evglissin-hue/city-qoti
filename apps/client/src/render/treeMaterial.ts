@@ -1,5 +1,5 @@
-import { MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, ShaderChunk } from 'three';
-import { LEAF_MASK_GLSL } from '@qoti/art';
+import { MeshDepthMaterial, MeshLambertMaterial, RGBADepthPacking, ShaderChunk } from 'three';
+import { LEAF_MASK_GLSL, leafMaskAtlas } from '@qoti/art';
 import { NOISE_GLSL, type WorldEnv } from './env';
 import { LIGHT_MAP_GLSL, lightMapUniforms } from './lightMap';
 import { WIND_GLSL, windUniforms } from './wind';
@@ -23,12 +23,40 @@ float qCardHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))
 const CARD_VERTEX = /* glsl */ `
 vQCard = vec3(card.zw, 0.0);
 if (abs(card.z) > 0.5) {
-  // A corner place of 2 marks a card that lies flat on the ground (the forest floor's litter).
-  float qFlat = step(1.5, abs(card.z));
-  vQCard.xy = card.zw / (1.0 + qFlat);
-  vQCard.z = 1.0 + qCardHash(position);
-  if (qFlat > 0.5) mvPosition.xyz += (viewMatrix * vec4(card.x, 0.0, -card.y, 0.0)).xyz * qCardScale;
-  else mvPosition.xy += card.xy * qCardScale * vec2(QOTI_CARD_FLIP, 1.0);
+  // The corner's place says what the card is: 1 a near crown's card, 2 one lying flat on the ground
+  // (the forest floor's litter), 3 a far crown's card.
+  float qPlace = abs(card.z);
+  vQCard.xy = card.zw / qPlace;
+  float qRank = qCardHash(position);
+  vQCard.z = 1.0 + qRank;
+  if (qPlace > 1.5 && qPlace < 2.5) {
+    mvPosition.xyz += (viewMatrix * vec4(card.x, 0.0, -card.y, 0.0)).xyz * qCardScale;
+  } else {
+    // A card whose leaves face well away from the eye sits behind its own clump: it keeps no area.
+    vec3 qCn = normal;
+#ifdef USE_INSTANCING
+    qCn = mat3(instanceMatrix) * qCn;
+#endif
+    qCn = normalize(normalMatrix * qCn);
+    bool qPersp = isPerspectiveMatrix(projectionMatrix);
+    vec3 qCv = qPersp ? normalize(-mvPosition.xyz) : vec3(0.0, 0.0, 1.0);
+    // A near crown sheds cards with distance (each by its own rank, shrinking away over a short
+    // band, the rest a little larger): past about 42 tiles a third remain, where a card is a few
+    // pixels and a crown's cards were drawn many deep. Every card's whole quad is paid for, cut
+    // or not, so this is where the frame's time went. A far crown's few cards do the same from
+    // 42 tiles out.
+    float qFarOff = length(mvPosition.xyz);
+    float qKeep = !qPersp ? 1.0 : qPlace < 1.5
+        ? mix(1.0, 0.36, smoothstep(15.0, 42.0, qFarOff))
+        : mix(1.0, 0.5, smoothstep(42.0, 90.0, qFarOff));
+    float qSize = clamp((qKeep - qRank) * 10.0 + 1.0, 0.0, 1.0) * (1.0 + 0.3 * (1.0 - qKeep));
+    // The quad is cut close to the spray (its corners were paid for and always empty): to 0.92 of
+    // the card near, 0.8 far, where the outline is the lump or nearly.
+    float qQuad = qPlace > 2.5 ? 0.8 : 0.92;
+    vQCard.xy *= qQuad;
+    if (dot(qCn, qCv) > QOTI_CARD_AWAY)
+      mvPosition.xy += card.xy * qQuad * qSize * qCardScale * vec2(QOTI_CARD_FLIP, 1.0);
+  }
   gl_Position = projectionMatrix * mvPosition;
 }
 `;
@@ -56,10 +84,12 @@ ${LEAF_MASK_GLSL}`;
  * Sway follows the one wind (`wind.ts`): the crown leans downwind with the gust and its leaves
  * flutter. Everything is static between steps (`env.staticTime`), so the still frame holds.
  */
-export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {}): MeshStandardMaterial {
+export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {}): MeshLambertMaterial {
   // The skirt's shade is for trees; bushes, hedgerows and the forest floor are low all over.
   const skirt = opts.skirt !== false ? '1.0' : '0.0';
-  const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
+  // Lambert (P5B's performance round): leaves were all but matte under the standard material
+  // (roughness 0.92), and a crown's cards are drawn several deep, so each fragment's cost counts.
+  const m = new MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       uTime: env.staticTime,
@@ -72,6 +102,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
       uNight: env.night,
       ...lightMapUniforms(env),
       ...windUniforms(env),
+      uLeafAtlas: { value: leafMaskAtlas() },
     });
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -79,6 +110,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
         [
           '#include <common>',
           '#define QOTI_CARD_FLIP 1.0',
+          '#define QOTI_CARD_AWAY -0.3',
           'uniform float uTime;',
           'uniform float uStorm;',
           'attribute float surface;',
@@ -186,9 +218,9 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
       )
       // Wrap light and translucency in the physical direct light (the sun, with its shadow).
       .replace(
-        '#include <lights_physical_pars_fragment>',
-        ShaderChunk.lights_physical_pars_fragment.replace(
-          'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );\n\n\tvec3 irradiance = dotNL * directLight.color;',
+        '#include <lights_lambert_pars_fragment>',
+        ShaderChunk.lights_lambert_pars_fragment.replace(
+          'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );\n\tvec3 irradiance = dotNL * directLight.color;',
           [
             'float dotNLraw = dot( geometryNormal, directLight.direction );',
             'float dotNL = saturate( ( dotNLraw + qWrap ) / ( 1.0 + qWrap ) );',
@@ -282,7 +314,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
         ].join('\n'),
       );
   };
-  m.customProgramCacheKey = () => `qoti-crown-p5b-${skirt}`;
+  m.customProgramCacheKey = () => `qoti-crown-p5b-lambert-${skirt}`;
   return m;
 }
 
@@ -294,12 +326,14 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
 export function createCrownDepthMaterial(): MeshDepthMaterial {
   const m = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
   m.onBeforeCompile = (shader) => {
+    shader.uniforms.uLeafAtlas = { value: leafMaskAtlas() };
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         [
           '#include <common>',
           '#define QOTI_CARD_FLIP -1.0',
+          '#define QOTI_CARD_AWAY -0.3',
           'attribute float tkind;',
           'varying float vQKind;',
           'float qCardScale = 1.0;',
