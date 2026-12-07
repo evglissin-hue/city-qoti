@@ -500,7 +500,7 @@ describe('the spot player', () => {
     expect(p.voices).toBe(0);
   });
 
-  it('plays a registered synthesized sound once rendered, cached by key and mode', async () => {
+  it("plays a registered synthesized sound once rendered, in the valley's seed, cached by seed, key and mode", async () => {
     const { ctx } = fakeAudio();
     const rendered: string[] = [];
     unregister.push(
@@ -518,21 +518,27 @@ describe('the spot player', () => {
       [],
     );
     const chime = spot('hall:chime', { sound: 'town-chime', play: 'once' });
-    const m: SynthMusic = { key: 50, mode: 'minor', seed: 9 };
+    // The player's own seed (9) is not the valley's (4): the chime renders in the valley's.
+    const m: SynthMusic = { key: 50, mode: 'minor', seed: 4 };
     const run = (t: number, music = m) => p.step(LOOK, t, music, { band: false, loopCap: 2, spots: [chime] });
     expect(run(0).fire).toEqual([]);
     await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
     expect(run(0.5).fire.map((f) => f.key)).toEqual(['hall:chime']);
-    expect(rendered).toEqual(['50:minor:9']);
+    expect(rendered).toEqual(['50:minor:4']);
     // The same key and mode again renders nothing; a new mode renders afresh.
     run(100);
     expect(rendered.length).toBe(1);
-    run(101, { key: 50, mode: 'major', seed: 9 });
+    run(101, { key: 50, mode: 'major', seed: 4 });
     await Promise.resolve();
     await Promise.resolve();
-    expect(rendered).toEqual(['50:minor:9', '50:major:9']);
+    expect(rendered).toEqual(['50:minor:4', '50:major:4']);
+    // Another valley (a new seed) renders its own tune.
+    run(102, { key: 50, mode: 'major', seed: 5 });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(rendered).toEqual(['50:minor:4', '50:major:4', '50:major:5']);
   });
 
   it('ignores a sound it does not know, and publishes spots through the registry', () => {
