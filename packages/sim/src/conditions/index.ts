@@ -305,9 +305,25 @@ export function countOf(state: WorldState, what: string, ref?: string): number {
       return pagesTogether(state);
     case 'callings':
       return callingsCount(state, ref);
+    // P7 (P7J): the County Show's measures.
+    case 'foodProduced':
+      return foodProduced(state, ref);
     default:
       return 0;
   }
+}
+
+/** P7J: units of Food ever produced; `ref` 'raw' or 'made' keeps those. */
+function foodProduced(state: WorldState, ref: string | undefined): number {
+  const ever = state.economy.everProduced;
+  let n = 0;
+  for (let i = 0; i < content.goods.length; i++) {
+    const g = content.goods[i]!;
+    if (!isFood(i)) continue;
+    if ((ref === 'raw' && !g.raw) || (ref === 'made' && g.raw)) continue;
+    n += ever[i] ?? 0;
+  }
+  return n;
 }
 
 /** Built buildings whose def id or one of whose tags is `ref`; with `byWater`, only those within 3 tiles of open water. */

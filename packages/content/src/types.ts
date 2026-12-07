@@ -783,7 +783,10 @@ export type CountWhat =
   /** Town Book pages credited to two seats (Made Together). */
   | 'pagesTogether'
   /** Callings earned; `ref` a calling id counts 1 once it is earned. */
-  | 'callings';
+  | 'callings'
+  // P7 (P7J): the County Show's measures.
+  /** Units of Food ever produced; `ref` 'raw' keeps what came from the land, 'made' what a kitchen or workshop made. */
+  | 'foodProduced';
 
 // --- Hearth content ---------------------------------------------------------------------------
 
