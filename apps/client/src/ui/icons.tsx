@@ -87,6 +87,7 @@ const ICONS: Record<string, () => JSX.Element> = {
   play: () => svg([<path key="a" d="M8 5.5v13l10.5-6.5z" />]),
   policies: () => svg([<path key="q" d="M19.5 4c-5 1-8.5 5-9.5 10l1.5 1.5c5-1 9-4.5 10-9.5z" />, <path key="n" d="M10 14 5.5 18.5" />, <path key="l" d="M4 20.5h7" />, <path key="v" d="M14 9.5l-3.5 3.5" />]),
   pond: () => svg([<ellipse key="p" cx="12" cy="14.5" rx="8" ry="4.5" />, <path key="r" d="M9 14q1.5-1 3 0t3 0" />, <path key="g" d="M17.5 10V5.5M19.5 10.5V7M15.8 10.4V8" />]),
+  project: () => svg([<path key="p" d="M6 20.5V6M18 20.5V6" />, <path key="r" d="M4.5 9.5h15M4.5 14.5h15" />, <path key="b" d="m6 14.5 12-5" />, <path key="f" d="M3.5 20.5h17" />]),
   rank: () => svg([<path key="f" d="M6.5 20.5V4" />, <path key="b" d="M6.5 4.5h11l-2.5 3.5 2.5 3.5h-11" />, <path key="g" d="M4.5 20.5h4" />]),
   reports: () => svg([<path key="b" d="M5.5 4.5h10l3 3v12h-13z" />, <path key="c" d="M8.5 16.5v-3M11.5 16.5v-6M14.5 16.5v-4.5" />, <path key="l" d="M8 8h4" />]),
   requests: () => svg([<path key="b" d="M4.5 5.5h10v7h-5L6.5 15v-2.5h-2z" />, <path key="r" d="M14.5 9.5h5v6.5h-1.5V18.5L15 16h-4.5v-1.5" />, <path key="q" d="M8 8h3.5M8 10h2" />]),

@@ -164,6 +164,7 @@ export {
 export { LANTERN_LIGHT } from './kits/instruments';
 export { stookGeometry, stubbleTileGeometry, WHEAT_ROWS, wheatTileGeometry } from './kits/fields';
 export { constructionGeometry, upgradeScaffold, type ConstructionOptions } from './kits/construction';
+export { beaconFlameGeometry, projectPennantGeometry } from './kits/projects';
 export { ACCENT_SWATCHES, ROOF_MATERIALS, ROOF_SWATCHES, WALL_SWATCHES } from './kits/style';
 export {
   clampStoreys,

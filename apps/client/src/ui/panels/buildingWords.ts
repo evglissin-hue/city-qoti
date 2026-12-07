@@ -127,6 +127,10 @@ const DOING_WORDS: Record<string, (d: BuildingDef) => string> = {
   apiary: () => 'Honey comes in as fast as the flowers around it allow, so plant some.',
   'bath-house': () =>
     'Hot water and gossip, in that order. It looks after health in reach, and in winter the households there feel the cold far less.',
+  bandstand: () =>
+    'A roof, a rail and room for the whole band to argue about tempo. The festival band plays from here.',
+  beacon: () =>
+    'Lit on festival nights and whenever trouble is on the road, so the whole valley knows. Dramatic, and it has earned it.',
   brickworks: () => 'Fires brick from the clay under it, burning firewood.',
   fishery: () => 'Brings in fish from the water at its door.',
   granary: (d) =>
@@ -138,6 +142,7 @@ const DOING_WORDS: Record<string, (d: BuildingDef) => string> = {
     "The town's heart. Its builders work from here, and it lends a good deal of comfort to the streets around it.",
   'trading-post': () =>
     "The carrier's depot by the valley road: more carried each day, and better terms. It keeps goods too, with porters of its own.",
+  'village-sign': () => "The valley's name, carved and painted, so visitors know where they have arrived.",
 };
 
 /** The "what it does now" line for a built building. Null only when the data says nothing (tested). */

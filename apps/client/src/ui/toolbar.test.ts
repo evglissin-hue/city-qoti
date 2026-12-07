@@ -136,6 +136,8 @@ describe('lens toolbars', () => {
       'town-book',
       // R3G: the storybook, a shared book, beside the Town Book on both shelves.
       'storybook',
+      // P7I: the Village projects book, shared, after the Storybook.
+      'projects',
       'field-guide',
       'chronicle',
       'letters',
@@ -183,6 +185,8 @@ describe('lens toolbars', () => {
       'purse',
       'town-book',
       'storybook',
+      // P7I: the Village projects book, shared, after the Storybook.
+      'projects',
       'businesses',
       'watch',
       'notebook',
@@ -407,6 +411,8 @@ describe('everything stays in reach (P3B)', () => {
     // reached from the feed's plan line, below).
     note: ['PingMenu.tsx', 'askNote'],
     plan: ['../input/tools/plan.ts', 'hidden: () => true'],
+    // P7I: the Projects book's Start picks the site tool.
+    project: ['panels/Projects.tsx', "select('project'"],
   };
   const source = async (file: string) =>
     (await import('node:fs')).readFileSync(new URL(file, import.meta.url), 'utf8');

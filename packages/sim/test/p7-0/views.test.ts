@@ -40,6 +40,9 @@ describe('the P7 views', () => {
       workDay: 5,
       calledBy: 0,
       volunteers: 3,
+      // P7I (additive): who they are.
+      hands: 0,
+      volunteerIds: [3, 4, 9],
     });
     s.projects.active.siteId = 999_999;
     expect(projectView(s)).toBeNull();
