@@ -783,7 +783,17 @@ export type CountWhat =
   /** Town Book pages credited to two seats (Made Together). */
   | 'pagesTogether'
   /** Callings earned; `ref` a calling id counts 1 once it is earned. */
-  | 'callings';
+  | 'callings'
+  // P7 (P7J): the County Show's measures.
+  /** Units of Food ever produced; `ref` 'raw' keeps what came from the land, 'made' what a kitchen or workshop made. */
+  | 'foodProduced'
+  /** Decor pieces standing, not counting linear runs (a fence or verge is many pieces) or unkept festival pieces; `ref` a tag or def id keeps those. */
+  | 'decor'
+  /**
+   * Rosette points (1 highly commended to 4 first) at the latest County Show. A show class measured by
+   * it is judged on the points of the classes listed before it at the same show (Best Village).
+   */
+  | 'showPoints';
 
 // --- Hearth content ---------------------------------------------------------------------------
 

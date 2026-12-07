@@ -37,6 +37,7 @@ import { PursePanel } from './Purse';
 import { RaidPanel } from './Raid';
 import { RankUpPanel } from './RankUp';
 import { SeasonCardPanel } from './SeasonCard';
+import { ShowResultsPanel } from './ShowResults';
 import { StoryLetterPanel } from './StoryLetter';
 import { StorybookPanel } from './Storybook';
 import { TownBookPanel } from './TownBook';
@@ -103,6 +104,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'raid', side: 'overlay', component: RaidPanel },
   { id: 'rankup', side: 'overlay', component: RankUpPanel },
   { id: 'season-card', side: 'overlay', component: SeasonCardPanel },
+  { id: 'show-results', side: 'overlay', component: ShowResultsPanel },
   { id: 'story-letter', side: 'overlay', component: StoryLetterPanel },
   { id: 'storybook', side: 'book', component: StorybookPanel, lens: 'shared', label: 'Storybook', icon: 'chronicle', modes: STANDARD, order: 22, wide: true },
   { id: 'together', side: 'overlay', component: TogetherNote },

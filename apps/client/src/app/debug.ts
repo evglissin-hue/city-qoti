@@ -398,6 +398,26 @@ export function installDebugHook(getSession: () => Session | null): void {
       if (what === 'raid') ui.raidCard.value = mk.mockRaidResult;
     },
     /**
+     * P7J: stages the County Show's judge today in this client's view, as at `hour` (null stops it):
+     * the plan (path, stops, crowds) for the camera.
+     */
+    judge: async (hour: number | null) => {
+      const session = s();
+      if (!session) return null;
+      const { forceJudge } = await import('../render/showPoses');
+      const p = forceJudge(session.mirror, hour);
+      session.renderer?.invalidate?.();
+      return p;
+    },
+    /** P7J: the County Show's results card, from the valley's latest show or a made-up one. */
+    showCard: async () => {
+      const session = s();
+      if (!session) return;
+      const { mockShowResult } = await import('../ui/mocks/show');
+      const list = session.mirror.show.value;
+      session.ui.showCard.value = list[list.length - 1] ?? mockShowResult;
+    },
+    /**
      * P4B: sends a mock through the session's season hook as a real update would, so it arrives as quiet
      * post in the pile ('edition', 'card', 'report', 'festival').
      */

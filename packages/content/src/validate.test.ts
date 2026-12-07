@@ -206,6 +206,9 @@ describe('content', () => {
         'sundial',
         'swing-seat',
         'topiary',
+        // P7J: the County Show's prizes for Best Village
+        'county-cup',
+        'prize-marrow',
       ].sort(),
     );
     expect(roads.map((r) => r.id).sort()).toEqual(['lane', 'path', 'street']);
@@ -419,6 +422,8 @@ describe('I1 content', () => {
     for (const c of content.charters) for (const u of c.unlocks) unlockable.add(u);
     // R3B: a master's unlocks open pieces too (the carved stone, the ornamental trees).
     for (const m of content.masters) for (const u of m.unlocks ?? []) unlockable.add(u);
+    // P7J: the County Show's Best Village prizes.
+    for (const p of content.show?.prizes ?? []) unlockable.add(p);
     // P5H: a feat's rewards open pieces too (sim: achievements' unlock), each a real decor piece.
     for (const a of achievements)
       for (const r of a.rewards ?? []) {
@@ -461,7 +466,10 @@ describe('I1 content', () => {
 
   it('gives each P5H piece a warm line on how to earn it (P5H)', () => {
     const open = ['bird-table', 'log-seat', 'wishing-well'];
-    const cozy = decor.filter((d) => d.art.kit === d.id && (d.earn || open.includes(d.id)));
+    // P7J's show prizes are not P5H's set.
+    const cozy = decor.filter(
+      (d) => d.art.kit === d.id && (d.earn || open.includes(d.id)) && !d.tags.includes('prize'),
+    );
     // P7H: and the two story pieces (the honey stand, the street clock).
     expect(cozy.length).toBe(21);
     for (const d of cozy) {

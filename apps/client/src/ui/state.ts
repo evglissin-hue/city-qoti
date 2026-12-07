@@ -12,6 +12,7 @@ import type {
   RankId,
   SeasonCardView,
   SeasonReportView,
+  ShowResultView,
 } from '@qoti/sim';
 import type { Selection } from '../input/context';
 
@@ -135,6 +136,8 @@ export function createUiState() {
     raidCard: signal<RaidResultView | null>(null),
     /** The festival's result card, while it is open. */
     festivalCard: signal<FestivalResultView | null>(null),
+    /** P7J: the County Show's results card, while it is open. */
+    showCard: signal<ShowResultView | null>(null),
     /** R2D: the evening edition card, while it is open. */
     edition: signal<EveningView | null>(null),
     /**

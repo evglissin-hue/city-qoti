@@ -22,6 +22,7 @@ import { GapTags } from './GapTags';
 import { mockTally, overlayEveningMocks } from './mocks/evening';
 import { mockFestivalResult, mockRaidResult, mockSeasonCard, mockSeasonReport } from './mocks/seasons';
 import { mockSession, mockVillageSession } from './mocks/session';
+import { mockShowResult } from './mocks/show';
 import { mockLetters } from './mocks/village';
 import { AwayLetterPanel } from './panels/AwayLetter';
 import { EditionPanel } from './panels/Edition';
@@ -60,6 +61,7 @@ describe('moments and post', () => {
       'edition',
       'festival-result',
       'season-card',
+      'show-results',
       'story-letter',
     ]);
   });
@@ -230,6 +232,7 @@ describe('Esc closes the card on show', () => {
       raid: () => (ui.raidCard.value = mockRaidResult),
       rankup: () => (ui.rankUp.value = { rank: 'village', text: '' }),
       'season-card': () => (ui.almanac.value = { kind: 'card', view: mockSeasonCard }),
+      'show-results': () => (ui.showCard.value = mockShowResult),
       'story-letter': () => (ui.storyLetter.value = mockLetters[0]!),
     };
     for (const c of CARDS) {

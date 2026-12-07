@@ -10,6 +10,7 @@ function fakeSession() {
     letter: signal<unknown>(null),
     chapter: signal(false),
     festivalCard: signal<unknown>(null),
+    showCard: signal<unknown>(null),
     raidCard: signal<unknown>(null),
     rankUp: signal<unknown>(null),
     almanac: signal<unknown>(null),

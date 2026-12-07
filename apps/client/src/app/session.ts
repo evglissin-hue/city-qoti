@@ -51,6 +51,7 @@ import { installAudio } from '../audio/install';
 import { announceRankUp, stingersAfterUpdate } from './stingersHook';
 import { projectsAfterUpdate } from './projectsHook';
 import { seasonsAfterUpdate, seasonsEscape } from './seasonsHook';
+import { showAfterUpdate } from './showHook';
 import { postQuietly } from '../ui/cards';
 import { loadSnapshots, photoApi, snapshotsAfterUpdate } from './snapshots';
 
@@ -520,6 +521,7 @@ export class Session {
     seasonsAfterUpdate(this, change);
     stingersAfterUpdate(this, change);
     projectsAfterUpdate(this, change);
+    showAfterUpdate(this, change);
     snapshotsAfterUpdate(this, change);
     const focus = this.ui.planFocus.value;
     if (focus !== null && change.village && this.mirror.plans.get(focus)?.status !== 'open') {

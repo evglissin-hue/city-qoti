@@ -305,9 +305,46 @@ export function countOf(state: WorldState, what: string, ref?: string): number {
       return pagesTogether(state);
     case 'callings':
       return callingsCount(state, ref);
+    // P7 (P7J): the County Show's measures.
+    case 'foodProduced':
+      return foodProduced(state, ref);
+    case 'decor':
+      return decorCount(state, ref);
+    case 'showPoints': {
+      const last = state.show.results[state.show.results.length - 1];
+      let n = 0;
+      if (last) for (const c of last.classes) n += c.rosette;
+      return n;
+    }
     default:
       return 0;
   }
+}
+
+/** P7J: units of Food ever produced; `ref` 'raw' or 'made' keeps those. */
+function foodProduced(state: WorldState, ref: string | undefined): number {
+  const ever = state.economy.everProduced;
+  let n = 0;
+  for (let i = 0; i < content.goods.length; i++) {
+    const g = content.goods[i]!;
+    if (!isFood(i)) continue;
+    if ((ref === 'raw' && !g.raw) || (ref === 'made' && g.raw)) continue;
+    n += ever[i] ?? 0;
+  }
+  return n;
+}
+
+/** P7J: decor standing, not linear runs or unkept festival pieces; `ref` a tag or def id keeps those. */
+function decorCount(state: WorldState, ref: string | undefined): number {
+  let n = 0;
+  for (const d of state.decor) {
+    if (d.festival && !d.festival.kept) continue;
+    const def = content.decorById.get(d.def);
+    if (!def || def.linear) continue;
+    if (ref !== undefined && d.def !== ref && !def.tags.includes(ref)) continue;
+    n++;
+  }
+  return n;
 }
 
 /** Built buildings whose def id or one of whose tags is `ref`; with `byWater`, only those within 3 tiles of open water. */

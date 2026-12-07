@@ -52,6 +52,10 @@ describe('the Chronicle', () => {
     achievement: ['achievement', 'description', 'credit'],
     'first-of': ['good'],
     founding: ['season', 'founders'],
+    // P7J: the County Show.
+    show: ['show', 'rosettes', 'firsts'],
+    'show-best': ['show', 'rosettes', 'firsts', 'prize'],
+    'show-none': ['show'],
     'threat-dial': ['who', 'dial'],
     'household-arrived': ['family', 'place'],
     'household-left': ['family', 'place'],
