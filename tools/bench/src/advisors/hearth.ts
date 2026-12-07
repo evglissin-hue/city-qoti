@@ -45,6 +45,19 @@ function treeNear(w: WorldState, b: Building, r: number, stage: number): boolean
   return false;
 }
 
+/** The wishes the Hearth answered before P7G, whatever the treasury. */
+const STAPLES: readonly string[] = [
+  'a-garden-plot',
+  'a-proper-path',
+  'a-second-well',
+  'a-well-closer',
+  'flowers-on-the-lane',
+  'lantern-on-my-way-home',
+  'river-bench',
+  'somewhere-to-sit',
+  'tree-by-my-window',
+];
+
 /** Hours a Hearth site may sit stocked and unworked before the Hearth raises it (see nudgeSites). */
 const NUDGE_AFTER_HOURS = 4;
 
@@ -216,6 +229,10 @@ class Hearth implements Advisor {
         return false;
       };
       let ok = false;
+      // P7G: the seasonal extras wait while the town is in the red (a player in debt buys no swing);
+      // the staples, as before, do not.
+      const extra = !STAPLES.includes(wish.template);
+      if (extra && p.coins() < 0) continue;
       switch (wish.template) {
         case 'somewhere-to-sit':
           ok = this.place('bench', p.decorSpot('bench', hx, hz, 2), 'for a wish');
