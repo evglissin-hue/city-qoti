@@ -192,7 +192,7 @@ Two things the rerun turned up, both in the bench:
 
 ### Checks
 
-Typecheck and lint pass. `npm test`: 535 files, 5,067 passed and 3 skipped (run after the parts and the event; the golden year did not move). The audit passes as above; the bench's own tests (`audit.test.ts`, the advisors' order, the fingerprint, the golden year, the autoplayer's runs) are rerun after the two bench fixes, result in the commit that follows this one if anything fails.
+Typecheck and lint pass. `npm test`: 535 files, 5,067 passed and 3 skipped (run after the parts and the event; the golden year did not move). The audit passes as above; the bench's own tests (`audit.test.ts`, the advisors' order, the fingerprint, the golden year, the autoplayer's runs) and the client's UI tests pass after the two bench fixes (73 files, 683 tests).
 
 ### Edits outside my files, added in this pass
 
