@@ -40,6 +40,8 @@ import {
   type MomentKind,
   type MomentReads,
 } from '../render/moments';
+import { musicPlanOf } from '../render/musicianPoses';
+import { buskersAt, carolAt, musicTick, setMusiciansHour } from '../render/musicians';
 import { seasonsShowcase } from '../render/seasonsShowcase';
 import { townShowcase, type TownShowcaseOptions } from '../render/townShowcase';
 import { fakeCharm, fakeRuntime, startSyntheticResidents, type SyntheticOptions } from '../render/synthetic';
@@ -294,6 +296,8 @@ export function installDebugHook(getSession: () => Session | null): void {
       s()?.renderer?.setDebugHour(hour);
       // P5E: the doings by the hour follow it too (looks only; who the sim has out does not).
       setDoingsHour(hour);
+      // P7C: and the musicians' plan (who is out at that hour; looks and their sound spots).
+      setMusiciansHour(hour);
       // R1C: the paper follows the debug hour too, so shots by lamplight match the light.
       lampOverride.value = hour === null ? null : lamplitHour(hour);
       pinnedSkyHour.value = hour;
@@ -889,6 +893,25 @@ export function installDebugHook(getSession: () => Session | null): void {
       if (!m) return false;
       forceMoment(kind, m.tick.value - ago);
       return true;
+    },
+    /** P7C: the musicians out now and the carolers (shots and e2e): place or 'street', who, where. */
+    musicians: () => {
+      const m = s()?.mirror;
+      if (!m) return [];
+      const plan = musicPlanOf(m);
+      const t = musicTick(m.tick.value);
+      const out: { place: string; who: number[]; x: number; z: number; heading?: number; stops?: number }[] =
+        buskersAt(plan, t).map((b) => ({ place: b.place, who: [b.who], x: b.x, z: b.z, heading: b.heading }));
+      const at = plan.carol ? carolAt(plan.carol, t) : null;
+      if (plan.carol && at)
+        out.push({
+          place: 'street',
+          who: plan.carol.singers,
+          x: at.x,
+          z: at.z,
+          stops: plan.carol.stops.length,
+        });
+      return out;
     },
     /** P5G: the moments planned now, each with a place to look from (shots and e2e). */
     moments: () => {

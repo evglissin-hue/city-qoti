@@ -1381,7 +1381,8 @@ export function agentsLayer(): AgentsLayer {
         !staged &&
         (motion === AgentAnim.idle || motion === AgentAnim.walk || motion === MOTION.talk);
       // The work motion or the instrument rides in the hold value (see the resident shader).
-      const held = (umbrellaUp ? HOLD_UP : hold) + 4 * motionKind;
+      // P7C: a caroler's lantern rides a pole in the same raised hand.
+      const held = (umbrellaUp || staged?.prop === 'lantern' ? HOLD_UP : hold) + 4 * motionKind;
       // P5E: what the figure holds: its staged scene's prop, or on a bench the paper or a pipe.
       const prop: PropKind | null =
         staged?.prop ??
