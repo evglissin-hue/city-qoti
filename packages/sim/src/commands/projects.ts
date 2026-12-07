@@ -13,6 +13,7 @@ import { worldIndex } from '../state/worldIndex';
 import { chronicle } from '../systems/chronicle/api';
 import { seatName } from '../systems/chronicle/text';
 import { chargePlacement, matureTreesUnder } from '../systems/economy/api';
+import { emitBuilding } from '../systems/economy/emit';
 import { activeSite, materialsIn, projectDef, startBlocked, workDayFromNow } from '../systems/projects/api';
 import { emitProject, pieceName } from '../systems/projects/index';
 import { remove } from './build';
@@ -60,6 +61,8 @@ export const start: HandlerFor<'project.start'> = {
     }
     // Fields under it go, and cleared trees become timber toward the stage (no coins: no cost).
     chargePlacement(state, ctx, b, def, trees);
+    // The site went out with the def's empty needs: send it again with the stage's.
+    emitBuilding(state, ctx, b);
     state.projects.active = {
       def: project.id,
       siteId: b.id,

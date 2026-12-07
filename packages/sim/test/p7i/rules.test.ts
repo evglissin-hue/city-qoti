@@ -157,3 +157,14 @@ describe('one at a time, the same for both', () => {
     expect(dayIndex(a.tick)).toBe(dayIndex(c.tick));
   }, 30_000);
 });
+
+describe('the clients', () => {
+  it('see the site with its first stage needs at once', () => {
+    const state = stockedVillage();
+    const ctx = run(state, { t: 'project.start', def: 'village-sign', ...SIGN_AT }, 0);
+    const updates = ctx.events.filter((e) => e.e === 'building.updated' || e.e === 'building.added');
+    const last = updates.at(-1) as
+      { b: { rt?: { construction?: { needs: [string, number][] } } } } | undefined;
+    expect(last?.b.rt?.construction?.needs).toEqual([['stone', 4]]);
+  });
+});
