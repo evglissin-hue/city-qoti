@@ -36,6 +36,7 @@ import { telegraphLayer } from './telegraph';
 import { terrainLayer } from './terrain';
 import { treesLayer } from './trees';
 import type { LayerFactory } from './types';
+import { watchmanLayer } from './watchman';
 import { waterLayer } from './water';
 import { weatherLayer } from './weather';
 import { wildlifeLayer } from './wildlife';
@@ -77,6 +78,7 @@ export const layerFactories: readonly LayerFactory[] = [
   telegraphLayer,
   terrainLayer,
   treesLayer,
+  watchmanLayer,
   waterLayer,
   weatherLayer,
   wildlifeLayer,

@@ -87,6 +87,8 @@ describe('static and moving layers (V1.0)', () => {
       'presence',
       // C5E part 2: a raid's telegraph signs (tracks, and crows that peck and wheel).
       'telegraph',
+      // P7D: the night watchman on his round.
+      'watchman',
       'water',
       'weather',
       // P6E: deer, rabbits, a fox, a heron and starlings near the view.

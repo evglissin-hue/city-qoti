@@ -6,6 +6,8 @@ import type { Mirror, MirrorChange } from '../state/mirror';
 import type { AudioApi, DuckReason, SoundCueId, StingerId } from './api';
 import { MAX_VOICES, crowdReach, mixAmbience, type EmitterLevel } from './ambience';
 import { SoundBank } from './bank';
+// P7D: the town hall's chime registers its synthesized sounds with the spot player.
+import './bellSynth';
 import { CUE_GAP, CueLimiter } from './cues/limiter';
 import { cueForCommand, cueScene, cuesFor, type CueScene } from './cues/index';
 import { RANKS, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
