@@ -119,6 +119,11 @@ describe('content', () => {
         'townhouse',
         'watch-house',
         'watchtower',
+        // P7I: the Village projects' finished pieces (never hand-placed)
+        'bandstand',
+        'beacon',
+        'great-barn',
+        'village-sign',
       ].sort(),
     );
     expect(decor.map((d) => d.id).sort()).toEqual(

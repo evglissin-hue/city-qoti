@@ -31,6 +31,7 @@ import * as N from './neighbors';
 import * as Na from './nature';
 import * as ND from './natureDecor';
 import * as P from './patterns';
+import * as Pj from './projects';
 import { PLACES } from './places';
 import * as R from './roads';
 import * as SA from './seasonsAchievements';
@@ -115,7 +116,9 @@ export * from './dressingRules';
 // prettier-ignore
 export const buildings: readonly BuildingDef[] = [
   SB.apiary,
+  Pj.bandstandBuilding,
   SB.bathHouse,
+  Pj.beaconBuilding,
   SB.bellTower,
   VB.brickworks,
   B.buildersYard,
@@ -128,6 +131,7 @@ export const buildings: readonly BuildingDef[] = [
   B.gardenBed,
   SB.gate,
   B.granary,
+  Pj.greatBarnBuilding,
   VB.herbalist,
   He.herbalistsCottage,
   B.house,
@@ -148,6 +152,7 @@ export const buildings: readonly BuildingDef[] = [
   B.townHall,
   VB.townhouse,
   VB.tradingPost,
+  Pj.villageSignBuilding,
   SB.watchHouse,
   SB.watchtower,
   B.well,
@@ -406,6 +411,9 @@ export const chronicle: readonly ChronicleTemplate[] = [
   Ma.masterMade,
   Ma.masterStory,
   C.patternDiscovered,
+  Pj.projectCancelled,
+  Pj.projectDone,
+  Pj.projectStarted,
   Th.raidHeld,
   Th.raidLost,
   Th.raidRepelled,
@@ -761,7 +769,12 @@ export const callings: readonly CallingDef[] = [
 
 /** P7 (P7.0): Village projects, one line each in id order (P7I writes them). */
 // prettier-ignore
-export const projects: readonly ProjectDef[] = [];
+export const projects: readonly ProjectDef[] = [
+  Pj.bandstand,
+  Pj.barnRaising,
+  Pj.beacon,
+  Pj.villageSign,
+];
 
 /** P7 (P7.0): the County Show (P7J writes it); null until then. */
 export const show: ShowDef | null = null;

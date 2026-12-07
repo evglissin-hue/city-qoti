@@ -11,7 +11,8 @@
 // same offset) and 79 gaps (21:00, after the evening is scored); docs/build/r2-wave-notes.md has where
 // each R2 system runs in the day. R3 slots (R3.0): 41 threads (midnight), 57 supplies (every half hour:
 // the settling at 17:30, the lamps out at 07:00), 81 townbook (21:20, after the gaps), 87 masters
-// (23:45, after the levels) and 88 callings (15:00, its old slot); docs/build/r3-wave-notes.md.
+// (23:45, after the levels) and 88 callings (15:00, its old slot); docs/build/r3-wave-notes.md. P7I:
+// 48 projects (hourly, before the residents think: the work day's 09:00 and 16:00).
 import type { System } from '../contracts';
 import { achievements } from './achievements';
 import { carrier } from './carrier';
@@ -45,6 +46,7 @@ import { wages } from './market/wages';
 import { movement } from './movement';
 import { plans } from './plans';
 import { production } from './production';
+import { projects } from './projects';
 import { raids } from './raids';
 import { renown } from './renown';
 import { requests } from './requests';
@@ -100,6 +102,7 @@ export const systems: readonly System[] = [
   places,
   plans,
   production,
+  projects,
   raids,
   renown,
   requests,
