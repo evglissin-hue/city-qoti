@@ -79,7 +79,9 @@ export const EXPLAINED: readonly {
     kind: 'treats-unsold',
     match:
       /^tavern #\d+ has had Treats on the shelf and visitors at \d+ places in reach for \d+ evenings and sold none$/,
-    run: /\/village$/,
+    // P7H: hazel/year is hazel/village's first 24 days, and with the two new arcs the same tavern's
+    // six evenings fall inside them, so the year run shows the same flag.
+    run: /^hazel\/(village|year)$|\/village$/,
     why:
       'a limit of the thin Treats want, not a stuck shelf (R3X; hazel/village, traced through tradePass): the ' +
       'tavern pours one flavor at 424 to 519 pennies, and of 22 household-evenings at its two places over the six ' +

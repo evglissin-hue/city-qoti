@@ -13,6 +13,7 @@ import {
   placeableNow,
   storyBinding,
   TILE_FP,
+  townStock,
   type Building,
   type WorldState,
 } from '@qoti/sim';
@@ -182,6 +183,11 @@ class StoryFolk implements Advisor {
     const cx = b.x + Math.floor(size[0] / 2);
     const cz = b.z + Math.floor(size[1] / 2);
     for (let k = 0; k < more; k++) {
+      // A piece costs coins and goods on the spot: with either short the letter waits (birch sent a
+      // weathervane and a sundial six days running into a town with no stone).
+      if (this.p.coins() < (def.cost?.coins ?? 0)) return;
+      for (const [g, q] of def.cost?.goods ?? [])
+        if ((townStock(w)[content.goodIndex.get(g)!] ?? 0) < q) return;
       const spot = this.p.decorSpot(
         def.id,
         cx,

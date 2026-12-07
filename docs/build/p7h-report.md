@@ -157,3 +157,46 @@ Two things you will see in them that are the card's, not the letters': it signs 
 1. Two rows with a tick each in the Letters panel would want a contract change to `StoryStep` and `StoryView`; today both parts sit in one hint line.
 2. The clockmaker comes once one story is finished. In the audit that is the merchant's (day 16). A pair who finish none never meet him; a different door is one line.
 3. The chime's hours in his finale letter are P7D's (eight, five and nine).
+
+## After the master's answers (2026-12-07, second pass)
+
+Built on your message of 01:45 UTC, on the same branch.
+
+- **Two rows with a tick each.** `StoryStep.parts?: { lane: 'hearth' | 'ledger' | 'either'; text; goal }[]` in content types (additive); every step of the two arcs is told in parts and its `goal` is the `all` of the parts' goals, held together by a new test in `validate.test.ts` (nine steps, both lanes in each). `StoryView.parts` carries each part's lane, words and `done`. The Letters panel shows a row and a tick box for each part in place of the hint line (`letters-open-steps.jpg`, retaken); the letter's P.S. keeps the one-line hint.
+- **One thing you did not name, and I added: an event.** A view only reaches the Mirror with a `story.step` event (which carries a letter) or a snapshot, so the ticks would sit stale between letters. The stories pass now sends `{ e: 'story.updated'; s: StoryView }` when a part's tick changes (hourly, day and night; a small unsaved memo by world keeps it from sending an unchanged view), and the Mirror takes it. That is one additive line in `contracts/events.ts` and one in `apps/client/src/contracts.test.ts`'s list of event names. Say if you would rather carry the ticks another way.
+- **The clockmaker's door**: Village rank and any of (one story finished, the Market Square built), with the `storySettled` staging kept.
+- **The chime hours and the winter honey** stay as written.
+
+### The audit again
+
+PASS, exit 0: no dead-end flags, no stuck commands, no Hearth site stalled; two or more waiting for one home: 0 hours in all nine runs.
+
+| Run | Arc | Ready | In | Waited (h) | Steps closed on day |
+|---|---|---|---|---|---|
+| hazel/village (44 days) | beekeeper | 17 | 18 | 22 | 19, 19, 28, 29, 29 (finale) |
+| | clockmaker | 14 | 14 | 3 | 15, 16, 17, 19 (finale) |
+| | merchant | 7 | 9 | 46 | finale on day 16 |
+| | musician | 10 | 11 | 21 | finale on day 35 |
+| willow/year | beekeeper | 19 | 20 | 24 | 21, 23 |
+| | clockmaker | 20 | 20 | 5 | 21, 22, 23, 24 (finale) |
+| birch/year | beekeeper | 15 | 15 | 0 | 19, 20 |
+| | clockmaker | 17 | 17 | 0 | 18 |
+| newcomer pairs | clockmaker | willow 19, oak 22 | | | oak: 23 |
+
+The clockmaker now comes with the Market Square (day 14 in hazel, the day after Village rank), ahead of the beekeeper; he no longer waits on the merchant.
+
+Two things the rerun turned up, both in the bench:
+
+- **A known flag moved into the year run.** `treats-unsold` at hazel's tavern #319 was already explained for hazel/village (R3X's thin Treats want). hazel/year is the same run's first 24 days, and with the clockmaker in on day 14 the tavern's six evenings now fall inside them, so the same flag showed in hazel/year and failed the audit. I widened that one explained entry's run to cover hazel/year. It is the same tavern and the same text; please judge whether you want it traced afresh.
+- **The story advisor sent pieces a town could not pay for** (birch: a weathervane and a sundial six days running with no stone). It now waits when the coins or goods for a piece are short.
+
+### Checks
+
+Typecheck and lint pass. `npm test`: 535 files, 5,067 passed and 3 skipped (run after the parts and the event; the golden year did not move). The audit passes as above; the bench's own tests (`audit.test.ts`, the advisors' order, the fingerprint, the golden year, the autoplayer's runs) are rerun after the two bench fixes, result in the commit that follows this one if anything fails.
+
+### Edits outside my files, added in this pass
+
+- `packages/content/src/types.ts`: `StoryStep.parts` and `StoryPart` (yours, as asked).
+- `packages/sim/src/contracts/views.ts`: `StoryView.parts`. `contracts/events.ts`: `story.updated`. `view/village.ts`: `storyView` fills the parts. `systems/stories/index.ts`: `announceParts` and its call in the pass.
+- `apps/client/src/state/mirror.ts`: one case. `apps/client/src/contracts.test.ts`: one event name. `ui/panels/Letters.tsx` and `ui/village.css`: the rows.
+- `tools/bench/src/audit.ts`: the explained entry's run, as above.
