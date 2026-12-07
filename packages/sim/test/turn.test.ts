@@ -147,6 +147,7 @@ describe('systems and views', () => {
       ['places', 73],
       ['plans', 97],
       ['production', 30],
+      ['projects', 48],
       ['raids', 84],
       ['renown', 91],
       ['requests', 98],

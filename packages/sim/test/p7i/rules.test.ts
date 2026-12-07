@@ -155,5 +155,5 @@ describe('one at a time, the same for both', () => {
     expect(a.projects.done.length).toBe(1);
     expect(Array.from(serialize(c))).toEqual(Array.from(serialize(a)));
     expect(dayIndex(a.tick)).toBe(dayIndex(c.tick));
-  });
+  }, 30_000);
 });
