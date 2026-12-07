@@ -435,8 +435,9 @@ export class SpotPlayer {
     return undefined;
   }
 
+  /** A synthesized sound is the valley's own (its seed) in the music's key and mode. */
   private synthKey(id: string): string {
-    return `${id}|${this.music.key}|${this.music.mode}`;
+    return `${id}|${this.music.seed}|${this.music.key}|${this.music.mode}`;
   }
 
   private want(id: string): void {
@@ -450,7 +451,8 @@ export class SpotPlayer {
     if (this.cache.has(k) || this.rendering.has(k) || this.bad.has(k)) return;
     this.rendering.add(k);
     const render = synths.get(id)!;
-    render(this.ctx as unknown as BaseAudioContext, { ...this.music, seed: this.seed })
+    // The valley's seed (the music's), not this player's own: the chime plays this valley's tune.
+    render(this.ctx as unknown as BaseAudioContext, { ...this.music })
       .then((b) => {
         this.cache.set(k, b);
       })
