@@ -9,6 +9,7 @@ import type { Building } from '../contracts';
 import { tilesRect } from '../map/layers';
 import { canPlaceBuilding } from '../rules/building';
 import { canPlaceDecor } from '../rules/decor';
+import { decorClosed } from '../rules/reach';
 import { footprintTiles } from '../rules/footprint';
 import { isInt } from '../rules/geometry';
 import { movedReaches, readerWithout, staysPut } from '../rules/without';
@@ -19,6 +20,7 @@ import { emitBuilding } from '../systems/economy/emit';
 import { markCharmDirty, markCharmSoon } from '../systems/hearth/charm/dirty';
 import { doorTile } from '../systems/movement/api';
 import { buildingView, decorView } from '../view';
+import { shutsDoor } from './decor';
 import { type HandlerFor, tilesChangedFor, worldChanged } from './util';
 import { bumpPlaceInputs } from '../systems/places/inputs';
 
@@ -43,7 +45,8 @@ export const moveDecor: HandlerFor<'decor.move'> = {
       cmd.fz,
       cmd.rot,
     );
-    return result.ok ? null : (result.reason ?? 'INVALID');
+    if (!result.ok) return result.reason ?? 'INVALID';
+    return shutsDoor(state, [{ def: d.def, fx: cmd.fx, fz: cmd.fz }], [d]) ? 'CUT_OFF' : null;
   },
   apply(state, _seat, cmd, ctx) {
     const d = findById(state.decor, cmd.id)!;
@@ -87,7 +90,10 @@ export const moveBuilding: HandlerFor<'build.move'> = {
       rot,
     );
     if (!placement.ok) return placement.reason ?? 'INVALID';
-    if (isStandard(state) && !movedReaches(worldIndex(state).reader, state.buildings, b, cmd.x, cmd.z, rot))
+    if (
+      isStandard(state) &&
+      !movedReaches(worldIndex(state).reader, state.buildings, b, cmd.x, cmd.z, rot, decorClosed(state.decor))
+    )
       return 'CUT_OFF';
     return null;
   },

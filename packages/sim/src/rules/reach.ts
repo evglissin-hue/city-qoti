@@ -5,7 +5,7 @@
 // ghost says so before the click. The same steps as the walk grid: buildings and water block
 // (roads cross water as bridges), and a step of two levels or more is a cliff.
 import { content } from '@qoti/content';
-import { MAP_SIZE } from '../constants';
+import { MAP_SIZE, TILE_FP } from '../constants';
 import type { MapReader, Rot4 } from '../contracts';
 import { entranceTiles, footprintSize } from './footprint';
 
@@ -39,16 +39,35 @@ export function townSources(buildings: Iterable<ReachBuilding>): number[] {
   return out;
 }
 
+/**
+ * The tiles the walk grid closes for decor: those holding a piece whose def blocks walking (the tile
+ * at floor(fx / TILE_FP), floor(fz / TILE_FP), in bounds). The same math as movement/grid.ts.
+ */
+export function decorClosed(decor: Iterable<{ def: string; fx: number; fz: number }>): Set<number> {
+  const out = new Set<number>();
+  for (const d of decor) {
+    if (!content.decorById.get(d.def)?.blocksWalking) continue;
+    const x = Math.floor(d.fx / TILE_FP);
+    const z = Math.floor(d.fz / TILE_FP);
+    if (x < 0 || z < 0 || x >= MAP_SIZE || z >= MAP_SIZE) continue;
+    out.add(z * MAP_SIZE + x);
+  }
+  return out;
+}
+
 /** Reachable tiles (1) from `sources` (tile indexes), walking as residents do. */
 export function townReach(
   reader: MapReader,
   sources: readonly number[],
   /** I3 (C5D): occupied tiles walkers pass anyway (gates; a closed gate opens again). */
   through?: ReadonlySet<number>,
+  /** Tiles the flood never enters (decor that blocks walking); sources are still seeded. */
+  closed?: ReadonlySet<number>,
 ): Uint8Array {
   const S = MAP_SIZE;
   const out = new Uint8Array(S * S);
   const open = (x: number, z: number) =>
+    !(closed !== undefined && closed.has(z * S + x)) &&
     (!reader.occupant(x, z) || (through !== undefined && through.has(z * S + x))) &&
     (reader.road(x, z) > 0 || reader.water(x, z) === 0);
   const queue: number[] = [];

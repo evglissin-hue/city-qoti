@@ -5,9 +5,12 @@ import {
   Flags,
   SHOW_YEARS_KEPT,
   defaultSettings,
+  decorClosed,
+  decorShutsDoor,
   doorReached,
   gateTiles,
   inBounds,
+  placedReaches,
   townReach,
   townSources,
   type Rot4,
@@ -297,7 +300,15 @@ export class Mirror implements MapReader {
   agents: AgentFrames = { prev: EMPTY_FRAME, prevAt: 0, latest: EMPTY_FRAME, latestAt: 0, t: 0 };
   /** Bumps on every layer patch and snapshot, for caches derived from the map (the town's reach). */
   layerRevision = 0;
-  private reachCache: { rev: number; buildings: number; reach: Uint8Array } | null = null;
+  /** Bumps whenever decor is added, removed or moved (a move arrives as remove then add). */
+  decorRevision = 0;
+  private reachCache: {
+    rev: number;
+    decorRev: number;
+    buildings: number;
+    reach: Uint8Array;
+    closed: Set<number>;
+  } | null = null;
   /** Pad levels by building id, until the map or the buildings change. */
   private pads = new Map<EntityId, number>();
   private padsRev = -1;
@@ -326,6 +337,7 @@ export class Mirror implements MapReader {
   load(view: ViewSnapshot): void {
     for (const name of LAYER_NAMES) this.layers[name] = view.layers[name];
     this.layerRevision++;
+    this.decorRevision++;
     this.buildings.clear();
     this.decor.clear();
     this.notes.clear();
@@ -442,6 +454,7 @@ export class Mirror implements MapReader {
           break;
         case 'decor.added':
           this.decor.set(e.d.id, e.d);
+          this.decorRevision++;
           this.grid.add(e.d);
           change.decor = true;
           change.added.push(`decor:${e.d.id}`);
@@ -450,6 +463,7 @@ export class Mirror implements MapReader {
           const d = this.decor.get(e.id);
           if (d) this.grid.remove(d);
           this.decor.delete(e.id);
+          this.decorRevision++;
           change.decor = true;
           break;
         }
@@ -912,18 +926,56 @@ export class Mirror implements MapReader {
    * cannot, as CUT_OFF). The flood is cached until the map or the buildings change.
    */
   townReaches(b: { def: string; x: number; z: number; rot: Rot4 }): boolean {
-    const n = this.buildings.size;
-    if (!this.reachCache || this.reachCache.rev !== this.layerRevision || this.reachCache.buildings !== n) {
-      const sources = townSources(this.buildings.values());
-      this.reachCache = {
-        rev: this.layerRevision,
-        buildings: n,
-        reach: townReach(this, sources, gateTiles(this.buildings.values())),
-      };
-    }
-    const reach = this.reachCache.reach;
+    const reach = this.reachState().reach;
     if (!reach.some((v) => v === 1)) return true;
     return doorReached(reach, this, b);
+  }
+
+  /** The tiles decor that blocks walking closes (the sim's decorClosed), cached with the reach. */
+  decorClosedTiles(): ReadonlySet<number> {
+    return this.reachState().closed;
+  }
+
+  /** The town's current reach, as the sim's reachOf has it (decor that blocks walking is closed). */
+  currentReach(): Uint8Array {
+    return this.reachState().reach;
+  }
+
+  /**
+   * As townReaches, for a building about to stand: decor that blocks walking counts and its own
+   * footprint is no way in (the sim's placedReaches; build.place and project.start say CUT_OFF).
+   */
+  placedReaches(b: { def: string; x: number; z: number; rot: Rot4 }): boolean {
+    return placedReaches(this, [...this.buildings.values()], b.def, b.x, b.z, b.rot, this.decorClosedTiles());
+  }
+
+  /**
+   * True when these decor pieces would shut in a door the town walks to now (the sim says CUT_OFF).
+   * `removing` are pieces leaving, for a move. Standard valleys only.
+   */
+  decorShutsDoor(
+    adding: readonly { def: string; fx: number; fz: number }[],
+    removing?: readonly { def: string; fx: number; fz: number }[],
+  ): boolean {
+    if (this.settings.value.mode !== 'standard') return false;
+    const s = this.reachState();
+    return decorShutsDoor(this, [...this.buildings.values()], this.decor.values(), adding, removing, s.reach);
+  }
+
+  private reachState() {
+    const n = this.buildings.size;
+    const c = this.reachCache;
+    if (c && c.rev === this.layerRevision && c.decorRev === this.decorRevision && c.buildings === n) return c;
+    const closed = decorClosed(this.decor.values());
+    const sources = townSources(this.buildings.values());
+    this.reachCache = {
+      rev: this.layerRevision,
+      decorRev: this.decorRevision,
+      buildings: n,
+      reach: townReach(this, sources, gateTiles(this.buildings.values()), closed),
+      closed,
+    };
+    return this.reachCache;
   }
 
   /**

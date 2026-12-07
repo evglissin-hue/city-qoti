@@ -75,6 +75,11 @@ export function checkSpot(
     const at = { x: tile.x, z: tile.z, fx: tile.fx, fz: tile.fz };
     if (!def) return { ok: false, reason: 'INVALID', at };
     const r = canPlaceDecor(readerWithout(m, { decor: picked.id }), def, tile.fx, tile.fz, rot);
+    if (r.ok) {
+      const old = m.decor.get(picked.id);
+      if (m.decorShutsDoor([{ def: picked.def, fx: tile.fx, fz: tile.fz }], old ? [old] : undefined))
+        return { ok: false, reason: 'CUT_OFF', at };
+    }
     return { ok: r.ok, ...(r.reason && { reason: r.reason }), at };
   }
   const def = content.buildingById.get(picked.def);
@@ -88,7 +93,15 @@ export function checkSpot(
   if (!r.ok) return { ok: false, ...(r.reason && { reason: r.reason }), at };
   if (
     m.settings.value.mode === 'standard' &&
-    !movedReaches(m, [...m.buildings.values()], { id: picked.id, def: picked.def }, x, z, rot4)
+    !movedReaches(
+      m,
+      [...m.buildings.values()],
+      { id: picked.id, def: picked.def },
+      x,
+      z,
+      rot4,
+      m.decorClosedTiles(),
+    )
   )
     return { ok: false, reason: 'CUT_OFF', at };
   return { ok: true, at };
