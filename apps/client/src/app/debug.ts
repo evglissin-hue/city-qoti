@@ -510,6 +510,8 @@ export function installDebugHook(getSession: () => Session | null): void {
     /** Interface size, 0.8 to 1.4, as the settings slider sets it. */
     setUiScale: (scale: number) => applySettings({ ...loadSettings(), uiScale: scale }),
     awayLetter: async () => (await s()?.inspect('away', s()!.seat)) ?? null,
+    /** P7F: a resident's inspect detail (their round, friends), for the walk's shots and specs. */
+    residentDetail: async (id: number) => (await s()?.inspect('resident', id)) ?? null,
     /** C3D: n synthetic residents wandering near the start area; returns false without a session. */
     synthResidents: (n: number, opts?: SyntheticOptions) => {
       const session = s();

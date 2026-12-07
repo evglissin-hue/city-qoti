@@ -1,5 +1,14 @@
 import type { Season } from '@qoti/art';
-import { calendar, MAP_SIZE, TILE_FP, type SeatId, type WeatherKind } from '@qoti/sim';
+import {
+  AGENT_STRIDE,
+  AgentAnim,
+  AgentField,
+  calendar,
+  MAP_SIZE,
+  TILE_FP,
+  type SeatId,
+  type WeatherKind,
+} from '@qoti/sim';
 import {
   Color,
   DirectionalLight,
@@ -37,6 +46,16 @@ import {
   STREET_DETAIL_CUT,
   streetShare,
 } from '../input/camera';
+import { WalkTracker, type SimWay, type WalkPhase } from '../input/walk';
+
+/** P7F: the agent frame's gaits that count as on the move, for the walk. */
+const WALK_ANIMS: ReadonlySet<number> = new Set([
+  AgentAnim.walk,
+  AgentAnim.carry,
+  AgentAnim.hop,
+  AgentAnim.cart,
+  AgentAnim.run,
+]);
 import type { Mirror } from '../state/mirror';
 import type { CaptureOptions, EntityPick, Ghost, RenderApi, TilePick } from './api';
 import { bubblesFor, overlayKindFor } from './bubbles';
@@ -788,7 +807,7 @@ export class Renderer implements RenderApi {
     const now = performance.now();
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
-    this.followStep();
+    this.followStep(dt);
     // V1D: any change to the camera counts, including jumps made outside the controller's glide
     // (a snap, a focus from the interface), or the still-frame cache would show the old view.
     const glided = this.rig.update(dt);
@@ -1364,23 +1383,81 @@ export class Renderer implements RenderApi {
 
   follow(residentId: number | null): void {
     const starting = residentId !== null && residentId !== this.followId;
+    if (this.walk) this.walkWith(null);
     this.followId = residentId;
     // P6C: a follow from a wide view comes down beside the resident (the zoom curve's street view).
     if (starting && this.rig.look.distance > FOLLOW_NEAR * 1.4) {
       const p = this.layer<AgentsLayer>('agents').positionOf(residentId);
       if (p) this.rig.focus(p.x, p.z, FOLLOW_NEAR);
     }
-    this.followStep();
+    this.followStep(0);
+  }
+
+  // --- P7F: walking with a villager (input/walk.ts). ------------------------------------------
+
+  private walk: WalkTracker | null = null;
+
+  /**
+   * P7F: walks with a resident (null stops): the camera comes down behind them and walks their way
+   * (`WalkTracker`), on the follow's close-up path. Per seat; sends nothing. The caller keeps the
+   * player's view to put back (`rig.saveView` / `restoreView`).
+   */
+  walkWith(residentId: number | null): void {
+    if (residentId === null) {
+      if (this.walk) this.followId = null;
+      this.walk = null;
+      this.rig.walkTo(null);
+      return;
+    }
+    if (this.walk && this.followId === residentId) return;
+    // A hand over keeps the heading the view already has, so the glide to them turns no further than it must.
+    this.walk = new WalkTracker(this.rig.look.yaw);
+    this.followId = residentId;
+    this.followStep(0);
+  }
+
+  /** P7F: the walk under way, for the interface: who, the phase, how long in it, where last seen. */
+  get walking(): {
+    id: number;
+    phase: WalkPhase;
+    inPhase: number;
+    at: { x: number; z: number } | null;
+  } | null {
+    const w = this.walk;
+    if (!w || this.followId === null) return null;
+    return { id: this.followId, phase: w.phase, inPhase: w.inPhase, at: w.lastSeen };
+  }
+
+  /** P7F: the sim's heading and gait for a resident out of doors (the latest agent frame), or null. */
+  private simWay(id: number): SimWay | null {
+    const L = this.mirror.agents.latest;
+    for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
+      if (L[o + AgentField.id] !== id) continue;
+      const anim = L[o + AgentField.anim]!;
+      return { heading: L[o + AgentField.heading]!, moving: WALK_ANIMS.has(anim) };
+    }
+    return null;
   }
 
   /** Keeps the camera gliding after the followed resident (it waits at the door while they are inside). */
-  private followStep(): void {
+  private followStep(dt: number): void {
     if (this.followId === null) return;
     if (!this.mirror.residents.has(this.followId) && this.mirror.residents.size > 0) {
       this.followId = null;
+      if (this.walk) this.walkWith(null);
       return;
     }
     const p = this.layer<AgentsLayer>('agents').positionOf(this.followId);
+    if (this.walk) {
+      const pose = this.walk.step(
+        p ? { x: p.x, z: p.z } : null,
+        dt,
+        this.rig.reducedMotion,
+        p ? this.simWay(this.followId) : null,
+      );
+      if (pose) this.rig.walkTo(pose);
+      return;
+    }
     if (p) this.rig.focus(p.x, p.z);
   }
 

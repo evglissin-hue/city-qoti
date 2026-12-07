@@ -7,7 +7,9 @@ import { buildingName, coins, dayDate, placeName } from '../format';
 import { HISTORY_WORD, MOOD_LINE, MOOD_WORD, NEED_LABEL, STAGE_WORD, TIER_WORD } from '../hamlet';
 import { lettersOf, stepWord } from '../letters';
 import { openLetter } from './StoryLetter';
-import { Day } from './Day';
+import { Day, STOP_GLYPH } from './Day';
+import { stopWalk, toggleWalk, walkUi } from '../../app/walk';
+import { nextStop } from './walkWords';
 import { Thread } from './Thread';
 import { Glyph } from '../icons';
 import { Portrait } from '../Portrait';
@@ -76,11 +78,16 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
     session.ui.selection.value = { kind: 'building', id: b.id };
     session.render?.focus(b.x, b.z);
   };
+  const walking = walkUi.value?.id === id;
   const follow = () => {
-    const next = following ? null : id;
+    // P7F: a follow takes over from a walk where the camera stands.
+    if (walkUi.value) stopWalk(session, false);
+    const next = following && !walking ? null : id;
     session.ui.following.value = next;
     session.render?.follow?.(next);
   };
+  // P7F: where they are going next on tonight's round, as one small line.
+  const next = detail ? nextStop(detail.round, !!detail.roundEarlier, m.clock.value.hour) : null;
   const ageLine = [
     species?.name ?? r.species,
     STAGE_WORD[r.stage] ?? r.stage,
@@ -254,16 +261,39 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
 
       {detail?.story && <StoryThread session={session} detail={detail} />}
 
+      {next && (
+        <div class="walk-next" data-testid="walk-next">
+          <Glyph id={STOP_GLYPH[next.kind] ?? 'lantern'} />
+          <span>
+            Next: <b>{next.name}</b>
+          </span>
+        </div>
+      )}
+
       <div class="panel-actions glyph-actions">
         <GlyphButton
           glyph="eye"
           label={
-            following ? 'Following. The camera keeps them in view' : 'Follow: the camera keeps them in view'
+            following && !walking
+              ? 'Following. The camera keeps them in view'
+              : 'Follow: the camera keeps them in view'
           }
           testid="follow"
-          word={following ? 'Following' : 'Follow'}
-          pressed={following}
+          word={following && !walking ? 'Following' : 'Follow'}
+          pressed={following && !walking}
           onClick={follow}
+        />
+        <GlyphButton
+          glyph="path"
+          label={
+            walking
+              ? 'Walking with them. Any key or a touch on the valley gives your view back'
+              : 'Walk with them: down at street level, along their way'
+          }
+          testid="walk"
+          word={walking ? 'Walking' : 'Walk with them'}
+          pressed={walking}
+          onClick={() => toggleWalk(session, id)}
         />
       </div>
 
