@@ -17,7 +17,7 @@ Each take is gated with `npm run audio:tracks -- <downloads> --check` before it 
 
 ## Results (2026-12-07)
 
-The owner listened to M1 and said go. Every take but the watchman's is in: 71 sounds and pieces, gated clean with `npm run audio:tracks -- <downloads> --check` and written by the tool on the integration branch (`claude/determined-wozniak-rqd08o`). The tracks are merged there, so no track session needed the files. 7,924 credits in all, 1,262 of them on 23 takes the gates turned away; two more failed at the service and were not charged.
+The owner listened to M1 and said go. Every take is in: 83 sounds, pieces and spoken calls, gated clean with `npm run audio:tracks -- <downloads> --check` and written by the tool on the integration branch (`claude/determined-wozniak-rqd08o`). The tracks are merged there, so no track session needed the files. 8,357 credits in all, 1,290 of them on 24 takes the gates turned away; two more failed at the service and were not charged.
 
 | Order | Track | Kept | Taken again | Credits |
 |---|---|---|---|---|
@@ -26,7 +26,7 @@ The owner listened to M1 and said go. Every take but the watchman's is in: 71 so
 | 3 | P7E | `stork-clatter`, `swallows`, `geese` (P7E built no rooks) | none | 83 |
 | 4 | P7J | `show-cheer`, `show-scribble` | none | 24 |
 | 5 | P7D | `bell-strike`, four moments, nine moment sounds | none | 2,184 |
-| 6 | P7D | the watchman's calls: the voice is designed with three previews, and the calls wait for the owner's pick | | |
+| 6 | P7D | the watchman's twelve calls, Text to Speech (`eleven_v4`) in the voice the owner picked of three previews (saved as "City Qoti: the watchman", `mXUaRybke3Net35susXD`) | `watch-02` once: a click 40 ms from its end, after the voice had fallen away | 433 |
 | 7 | P7C | twelve town tunes, two hums | 7 takes: `old-loop-market-3` three times, `-fields-3` twice, `-windmill-2` and `-cottage-2` once, each for a player buried under the place | 2,100 |
 | 8 | P7I | `project-work`, `barn-dance` | none | 167 |
 
@@ -38,4 +38,5 @@ What changed on the way:
 - **Two gate rules for struck sounds** (commit 2b77ed12, with tests). A spot whose peaks cap its gain stops at the ceiling and may sit up to 12 LU under its target. A struck loop's seam is judged on the steadier of 250 ms and 1 s each side, so one footfall by the seam does not fail a steady walk.
 - **`sameKind` overrides with notes** on twelve sounds whose median sits outside the asked band for a reason the note gives with its numbers: low thumps and rumble the ear barely hears (wingbeats, a cart, snow thumps, footsteps on wood and snow), voices (a cow's low, laughter, murmuring), or a few percent past an edge (a stork's bill, the clogs).
 - **A dated piece.** The manifest takes `day` (1 to 6, with a season), so `moment-first-snow` plays on winter's day 2 only.
-- **The Old Age budget is 32 MB** (it was 28): the twelve town tunes, two hums and the barn dance bring the everyday music to 29.33 MB. Sounds use 6.33 of 12 MB and events 3.91 of 6 MB.
+- **The watchman's calls are spoken lines.** The tool takes the Text to Speech license, and a spoken line asks for no length; each call is a one-off spot gated like the others (band 200 to 2500 Hz, all at the spot target).
+- **The Old Age budget is 32 MB** (it was 28): the twelve town tunes, two hums and the barn dance bring the everyday music to 29.33 MB. Sounds use 6.65 of 12 MB and events 3.91 of 6 MB.

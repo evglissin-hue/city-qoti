@@ -532,6 +532,102 @@ Ambience beds and one-off sounds the owner generated with ElevenLabs Sound Effec
 - Generation: flow 1QriqeVfjgqvkEpxXRzc, node clbUar7NQGRqPoBaVlMq, generation fCt7k5uqHYcpCPcDyR6f
 - Prompt: Wet cloth twisted and wrung out by hand over a wooden tub, a squeeze and a short gush of water, close. Ends cleanly, falling away into silence.
 
+## Watch 00
+
+- File: `old/watch-00.m4a` (spot, old era)
+- Made with: ElevenLabs, model eleven_v4, 2026-12-07
+- Plan and license: Starter, ElevenLabs Text to Speech, Starter
+- Generation: flow 1QriqeVfjgqvkEpxXRzc, node cN5l97nIXxIKnbcJAH6h, generation HLatV7vMOS2GnNw1txaX
+- Prompt: Midnight, and all's well.
+
+## Watch 00 wet
+
+- File: `old/watch-00-wet.m4a` (spot, old era)
+- Made with: ElevenLabs, model eleven_v4, 2026-12-07
+- Plan and license: Starter, ElevenLabs Text to Speech, Starter
+- Generation: flow 1QriqeVfjgqvkEpxXRzc, node 9AXI0G6UScaLcSGeaSba, generation 3xGzr65xutmWllkr3wqS
+- Prompt: Midnight, and all's well, more or less.
+
+## Watch 01
+
+- File: `old/watch-01.m4a` (spot, old era)
+- Made with: ElevenLabs, model eleven_v4, 2026-12-07
+- Plan and license: Starter, ElevenLabs Text to Speech, Starter
+- Generation: flow 1QriqeVfjgqvkEpxXRzc, node 6VjmXh6a38FYSQMzlLdZ, generation L0DRioJWiXSgPLx77a8Y
+- Prompt: One o'clock, and all's well.
+
+## Watch 01 wet
+
+- File: `old/watch-01-wet.m4a` (spot, old era)
+- Made with: ElevenLabs, model eleven_v4, 2026-12-07
+- Plan and license: Starter, ElevenLabs Text to Speech, Starter
+- Generation: flow 1QriqeVfjgqvkEpxXRzc, node PoJ7tG2Y3sITSrShxrWr, generation Ybpts2GNgcZDsIOkpwqa
+- Prompt: One o'clock, and all's mostly well.
+
+## Watch 02
+
+- File: `old/watch-02.m4a` (spot, old era)
+- Made with: ElevenLabs, model eleven_v4, 2026-12-07
+- Plan and license: Starter, ElevenLabs Text to Speech, Starter
+- Generation: flow 1QriqeVfjgqvkEpxXRzc, node aBkTdgwz0FjjPTOU51Rj, generation DKfNcMXy7b3xUTmGcSPe
+- Prompt: Two o'clock, and all's well.
+
+## Watch 02 wet
+
+- File: `old/watch-02-wet.m4a` (spot, old era)
+- Made with: ElevenLabs, model eleven_v4, 2026-12-07
+- Plan and license: Starter, ElevenLabs Text to Speech, Starter
+- Generation: flow 1QriqeVfjgqvkEpxXRzc, node m332CWZXq5mntO89qRKp, generation 98dQy1S3IStL0KDr2jpA
+- Prompt: Two o'clock. All's well. Mind the puddles.
+
+## Watch 03
+
+- File: `old/watch-03.m4a` (spot, old era)
+- Made with: ElevenLabs, model eleven_v4, 2026-12-07
+- Plan and license: Starter, ElevenLabs Text to Speech, Starter
+- Generation: flow 1QriqeVfjgqvkEpxXRzc, node 9MLucYNNUmR8QQ4JlHic, generation 6tObt0ao56rJBlJxq7pn
+- Prompt: Three o'clock, and all's well.
+
+## Watch 03 wet
+
+- File: `old/watch-03-wet.m4a` (spot, old era)
+- Made with: ElevenLabs, model eleven_v4, 2026-12-07
+- Plan and license: Starter, ElevenLabs Text to Speech, Starter
+- Generation: flow 1QriqeVfjgqvkEpxXRzc, node QRzAOj4CN3knFnNs3hYm, generation WAmKEaBBAHbYCN653YGe
+- Prompt: Three o'clock, and all's well enough.
+
+## Watch 22
+
+- File: `old/watch-22.m4a` (spot, old era)
+- Made with: ElevenLabs, model eleven_v4, 2026-12-07
+- Plan and license: Starter, ElevenLabs Text to Speech, Starter
+- Generation: flow 1QriqeVfjgqvkEpxXRzc, node T6fWKIQMFjXLg8lFQDI5, generation Z061fB1qIiIyLbl8aoKP
+- Prompt: Ten o'clock, and all's well.
+
+## Watch 22 wet
+
+- File: `old/watch-22-wet.m4a` (spot, old era)
+- Made with: ElevenLabs, model eleven_v4, 2026-12-07
+- Plan and license: Starter, ElevenLabs Text to Speech, Starter
+- Generation: flow 1QriqeVfjgqvkEpxXRzc, node u10msPtIgKTkXdBqK2LY, generation 04xxHFvKVKiFgXQbkPPG
+- Prompt: Ten o'clock, and all's mostly well.
+
+## Watch 23
+
+- File: `old/watch-23.m4a` (spot, old era)
+- Made with: ElevenLabs, model eleven_v4, 2026-12-07
+- Plan and license: Starter, ElevenLabs Text to Speech, Starter
+- Generation: flow 1QriqeVfjgqvkEpxXRzc, node rYt1nYo2FdBewX6GfdWZ, generation qOEZtC8q14qetII4RKFr
+- Prompt: Eleven o'clock, and all's well.
+
+## Watch 23 wet
+
+- File: `old/watch-23-wet.m4a` (spot, old era)
+- Made with: ElevenLabs, model eleven_v4, 2026-12-07
+- Plan and license: Starter, ElevenLabs Text to Speech, Starter
+- Generation: flow 1QriqeVfjgqvkEpxXRzc, node cnVJls4dcxWfeCObjXQU, generation jq0KDoAValEgjfFOeb9w
+- Prompt: Eleven o'clock, and all's well. Damp, but well.
+
 ## Watering can
 
 - File: `old/watering-can.m4a` (spot, old era)
