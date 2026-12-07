@@ -102,3 +102,63 @@ birch    3 village  2nd  3310/5566   1st   298/334    2nd    13/13     2nd    19
 ### Next
 
 Shots of the judge's walk, the crowd, the results card and the rosettes; the e2e spec; the audit's rosettes by year (the dry run as a bench test: a decent village earns at least one rosette); a nobody-walks-through-walls test on the walk; the docs.
+
+## Done (2026-12-07)
+
+Branch `cycle/p7j-county-show` at the commit that adds this section. Thanks for the answers: `showBar` and `showDefend` stay beside `ShowDef`; **`foodProduced` reads `economy.everProduced`, which the sim already saves, so there is no save change** (nothing for `migrate10`).
+
+### What is built
+
+As the brief's As built section says (`docs/build/cycle-p7j-county-show.md`), with what changed since the direction check:
+
+- **The judge is drawn.** The first id (0x3ffffff0) did not survive the agents layer's Float32Array frame, so the judge was planned but never drawn; `JUDGE_ID` is now 16,777,000 (under 2^24), with a test.
+- **The walk** takes one of each kind first (the busiest evening place, a market stall, a field, a garden), then more places, in nearest-first order while the walking and a quarter-hour look at each fit before 20:30, at a tile a game second (0.12 tiles a tick). Market stalls are found by the `market` tag (storehouses are outlets too, and one stood on the hall's doorstep). On the grown fixture: a place, a garden, the stall, then the hall; in a storm, the stall and the hall.
+- **The results card arrives as post, not a moment.** P4B's rule (and its test) is that only the rank-up and the raid open by themselves, so the card goes to the corner pile as the `rosette` stinger ends. One line in `ui/cards.ts` turns it into a moment if you want it front and center; `quietNews.test.ts` lists the post kinds and would need the same change.
+- **The catalog** labels the two prizes "The County Show".
+
+### Shots (`docs/build/screenshots/p7j-*.jpg`, `apps/client/e2e/p7j-shots.mjs`, grown fixture, summer day 4)
+
+- `p7j-judge-walk.jpg`: the judge (a hedgehog today: the species comes from the id's hash) in the green top hat, with a paper, arriving at the stores.
+- `p7j-judge-stop.jpg`, `p7j-judge-garden.jpg`, `p7j-judge-mid.jpg`: at the first place and the garden, residents gathered.
+- `p7j-hall-results.jpg`: on the hall's step at 20:45, the crowd in front.
+- `p7j-hall-rosettes.jpg`, `p7j-hall-rosettes-dusk.jpg`: the year's rosettes beside the door and the plaque on the other side.
+- `p7j-storm-walk.jpg`: the storm's short walk.
+- `p7j-card.jpg`: the results card.
+
+The debug camera frames the subject below the middle of the shot at these distances; the judge and crowd are in the lower half of the stop shots.
+
+### The audit's rosettes by year (`npm run show -w @qoti/bench`, gardens retuned)
+
+```
+seed    yr rank     harvest          bake             stall            trades           gardens          evenings         naturalist       village
+willow   1 hamlet   3rd   202/202      -     0/0      2nd     8/8      3rd     6/6      2nd    23/23     3rd     6/6        -     0/0      3rd    12/12
+willow   2 village  2nd  2815/3017    HC    44/44     3rd    12/12      HC    11/11     2nd   121/144    1st    20/26     2nd    17/17     2nd    17/17
+willow   3 village  1st  3539/6556   2nd   206/250    3rd    11/11     2nd    18/18       -    23/167    3rd    15/41       -     4/21     3rd    14/14
+hazel    1 hamlet   2nd   309/309      -     0/0      3rd     7/7      2nd     7/7      2nd    20/20     2nd     8/8        -     0/0      2nd    14/14
+hazel    2 village  3rd  1970/2279    HC    48/48     2nd    13/13     3rd    14/14     1st   327/347    2nd    16/24     1st    21/21     2nd    19/19
+hazel    3 village  1st  4239/6518   3rd   110/158    3rd    12/12     1st    25/25      HC   199/546    1st    20/44       -     6/27     2nd    17/17
+oak      1 hamlet    HC   142/142      -     0/0       HC     4/4      2nd     8/8      2nd    20/20     3rd     5/5        -     0/0      3rd    10/10
+oak      2 hamlet   1st  1304/1446    HC     8/8      3rd     7/7      1st    12/12     1st    36/56     2nd     8/13       -     0/0      1st    18/18     county-cup
+oak      3 village  3rd  2420/3866   3rd   128/136    2nd    13/13     1st    20/20     1st   309/365    2nd    18/31     1st    23/23     1st    22/22     prize-marrow
+birch    1 hamlet   2nd   295/295      -     0/0      3rd     6/6      3rd     5/5      3rd    17/17     1st     9/9        -     0/0      3rd    13/13
+birch    2 village  3rd  1961/2256     -    36/36      HC    10/10     3rd    14/14     1st   262/279    2nd    19/28     2nd    17/17     3rd    15/15
+birch    3 village  2nd  3310/5566   1st   298/334    2nd    13/13     2nd    19/19      HC   143/422    1st    20/48       -     4/21     2nd    18/18
+```
+
+Every show judged, every village earns rosettes (five or six in its first show, a first at most), every show has classes with nothing, and Best Village's first comes to one seed in two of its three years.
+
+### Checks (in the container)
+
+- Typecheck, lint and the build pass.
+- `npm test`: 537 files. Mine and the tests they touched pass after fixes (the slot list in `turn.test.ts`, the card lists in `cards.test.ts` and `quietNews.test.ts`, the prizes in the catalog, the layer's shadow opt-out, the two kits inside 400 triangles). **`r1-year` is regenerated** (`packages/sim/test/golden/r1-year.json`, hash `214dfbacba278ff4`): the Show's Chronicle entry moves the ids and the `misc` stream. Other wave-two tracks that change the sim will regenerate it too; take the last one at merge. **One failure is not mine**: `autoplay.test.ts`, "grows on as a Village with its loans in hand (oak)", fails the same way on P7.0's base (`431d82e6`, run in a worktree): oak is still a hamlet on day 27.
+- The playability audit passes: no dead-end flags, no stuck commands, no Hearth site stalled (three wish-never-granted warnings, P7G's area).
+- The bench: two lines over, both outside the Show (the r1 carrier day 0.77 ms against 0.5, the r3 specialized day 0.536 ms against 0.5), the container's known noise. The Show runs once a year and its plan once a day on the client.
+- End to end: `p7j-show.spec.ts` passes (the judge planned, the card's eight classes and letter, closing).
+
+### Files outside my paths (one line or a small, necessary edit each)
+
+`content/src/index.ts` (the import, two decor lines, three Chronicle lines, the show line, the export line), `content/src/types.ts` (three `CountWhat` members), `sim/src/conditions/index.ts` (their cases), `sim/src/systems/index.ts` (the registry line and a comment), `art/src/kits/index.ts` (two kits) and `art/src/index.ts` (one export), `client/render/poseProviders.ts`, `render/layers/index.ts`, `ui/panels/index.ts`, `ui/cards.ts` (one line each), `ui/state.ts` (the `showCard` signal), `app/session.ts` (the hook), `app/seasonsHook.ts` (the card's case in `closeCard`), `app/debug.ts` (`judge`, `showCard`), `input/catalog.ts` (the prizes' earn label), `ui/panels/SeasonCard.tsx` (the summer card's section), the tests that list slots, cards and decor, `tools/bench/package.json` (`show`), `docs/spec/12-hearth.md` (an As built paragraph), `CHANGELOG.md`.
+
+### Sounds (unchanged, accepted)
+
+`show-cheer` and `show-scribble`, as in the direction check; the spots are silent until they land.
