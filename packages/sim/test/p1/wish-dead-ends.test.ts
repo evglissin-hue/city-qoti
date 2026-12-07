@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluate } from '../../src/conditions';
 import { lanternRoute } from '../../src/conditions/code';
 import { findRoute } from '../../src/conditions/route';
-import { MAP_SIZE, TICKS_PER_DAY } from '../../src/constants';
+import { DAYS_PER_SEASON, MAP_SIZE, TICKS_PER_DAY } from '../../src/constants';
 import type { WorldState } from '../../src/contracts';
 import { findById, removeById } from '../../src/state/entities';
 import { seasonAt } from '../../src/state/seasons';
@@ -157,30 +157,35 @@ describe('lanterns over bridges and through gates', () => {
   });
 });
 
+// P7G: the two season checks are data now (`WishTemplate.seasons`); test/p7g/wishes.test.ts holds
+// the rules. These say the two wishes keep to the seasons their conditions used to check.
 describe('fresh fish and the frozen river', () => {
-  it('is not offered while the river is frozen', () => {
+  it('is not offered in winter, when the river freezes', () => {
     const f = hamletFixture();
     const s = f.state;
-    s.weather.river.frozen = true;
+    expect(wish('fresh-fish').seasons).toEqual([0, 1, 2]);
+    s.tick = 3 * DAYS_PER_SEASON * TICKS_PER_DAY + 1;
+    expect(seasonAt(s.tick).season).toBe(3);
     expect(generateWishes(s, createTickCtx(s), [wish('fresh-fish')])).toBe(0);
-    s.weather.river.frozen = false;
+    s.tick = 1;
     expect(generateWishes(s, createTickCtx(s), [wish('fresh-fish')])).toBeGreaterThanOrEqual(1);
   });
 });
 
 describe('neighbors wait for the warm months', () => {
   it('is offered in spring and summer only', () => {
-    const f = hamletFixture();
-    const s = f.state;
-    const seen = new Map<number, boolean>();
-    const home = findById(s.buildings, f.b.cottages[0])!;
-    for (let d = 0; d < 400 && seen.size < 4; d++) {
-      s.tick = d * TICKS_PER_DAY + 1;
-      const season = seasonAt(s.tick).season;
-      if (seen.has(season)) continue;
-      seen.set(season, evaluate(s, wish('neighbors').when, { home: home.id, residentId: 0 }));
+    const seen: [number, boolean][] = [];
+    for (let season = 0; season < 4; season++) {
+      const f = hamletFixture();
+      const s = f.state;
+      s.tick = season * DAYS_PER_SEASON * TICKS_PER_DAY + 1;
+      expect(seasonAt(s.tick).season).toBe(season);
+      // Every home in the hamlet has neighbors; one out on its own wants some.
+      const far = build(s, 'cottage', 140, 140);
+      findById(s.households, f.households[2])!.homeId = far.id;
+      seen.push([season, generateWishes(s, createTickCtx(s), [wish('neighbors')]) > 0]);
     }
-    expect([...seen.entries()].sort()).toEqual([
+    expect(seen).toEqual([
       [0, true],
       [1, true],
       [2, false],

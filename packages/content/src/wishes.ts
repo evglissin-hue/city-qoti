@@ -6,7 +6,6 @@ import type { WishTemplate } from './types';
 // Placeholders: {name} (given name), {family}, {place} (their home, "cottage"), {work} (their
 // workplace, "bakery"), {species}. Thank-you letters are signed by the sim, so they end without a
 // name. Digest phrases finish the Chronicle's weekly sentence "this week ... came true: ...".
-
 //
 // P7 (P7G): the repertoire, about three times the thirteen, and the seasons in data. A template with
 // `seasons` is heard only then, and a wish of it still open when its last season ends leaves with
@@ -17,6 +16,9 @@ const HAS_HOME = { not: { resident: { noHome: true } } } as const;
 const HAS_JOB = { resident: { hasJob: true } } as const;
 /** A market stall or square within a walk of home, for wishes about what the stalls carry. */
 const MARKET_NEAR = { near: { buildingTag: 'market', of: 'home', within: 40 } } as const;
+
+/** How far a household will walk to a Village building it wished for (the tavern, the bath house). */
+const VILLAGE_WALK = 16;
 
 const SPRING = 0;
 const SUMMER = 1;
@@ -47,6 +49,99 @@ export const aBirdTable: WishTemplate = {
   ],
   weight: 3,
   seasons: [WINTER],
+};
+
+export const aDovecote: WishTemplate = {
+  id: 'a-dovecote',
+  name: 'A Dovecote',
+  lane: 'hearth',
+  text: [
+    '{name} thinks a village this size ought to have doves. A dovecote within sight of the {place}, please.',
+    '{name} has seen doves on the roofs with nowhere proper to go home to. A dovecote would be only polite.',
+    '{name} would like a dovecote nearby. Something white should circle the rooftops at teatime.',
+  ],
+  when: HAS_HOME,
+  target: { near: { tag: 'dovecote', of: 'home', within: 8 } },
+  reward: { mood: 18, bond: 1 },
+  thanks: [
+    'The doves moved in before the paint was dry. They have opinions about the neighborhood, all favorable.',
+    'There is cooing at dawn now. I thought I would mind. I do not mind at all.',
+    'Thank you for the dovecote. Teatime has a flypast.',
+  ],
+  digest: ['a dovecote near {name}', 'doves over the {family} roof', "{name}'s dovecote"],
+  weight: 2,
+};
+
+export const aGardenPlot: WishTemplate = {
+  id: 'a-garden-plot',
+  name: 'A Garden Plot',
+  lane: 'hearth',
+  text: [
+    '{name} would like a garden plot near the {place}. Something to fuss over that fusses back.',
+    '{name} has been reading seed catalogues again. A garden plot within a short stroll would do.',
+    '{name} has strong opinions about carrots and nowhere to put them. A plot near home, please.',
+    '{name} keeps a trowel by the door, just in case. A garden plot would give it a purpose.',
+  ],
+  when: HAS_HOME,
+  target: {
+    any: [
+      { near: { building: 'garden-bed', of: 'home', within: 3 } },
+      { near: { tag: 'herb', of: 'home', within: 3 } },
+    ],
+  },
+  reward: { mood: 15, bond: 1 },
+  thanks: [
+    'The first radish was small, crooked and perfect. I have saved you the second one.',
+    'I have been out in the garden since dawn and I have never been happier to have mud on my sleeves.',
+    'Thank you for the plot. The slugs also send their thanks, though I did not ask them to.',
+  ],
+  digest: ['a garden plot for {name}', 'somewhere for {name} to grow things', "{name}'s garden plot"],
+  weight: 3,
+};
+
+export const aHedge: WishTemplate = {
+  id: 'a-hedge',
+  name: 'A Bit of Hedge',
+  lane: 'hearth',
+  text: [
+    '{name} likes the neighbors very much and would like to see slightly less of them. A bit of hedge by the {place}.',
+    '{name} hangs out the washing in full view of the lane and has feelings about it. A hedge or two, please.',
+    '{name} would like some hedge by the door. A home wants an edge, and a wren wants somewhere to shout from.',
+  ],
+  when: HAS_HOME,
+  target: { near: { tag: 'hedge', of: 'home', within: 2, atLeast: 2 } },
+  reward: { mood: 12, bond: 1 },
+  thanks: [
+    'The hedge is in. I waved at the neighbors over it, which is the proper way.',
+    'My washing and I thank you for the privacy.',
+    'A wren has taken the hedge and is very loud about it. Exactly as hoped.',
+  ],
+  digest: ['a bit of hedge for {name}', 'a hedge by the {family} door', "somewhere for {name}'s wren"],
+  weight: 2,
+};
+
+export const aHotBath: WishTemplate = {
+  id: 'a-hot-bath',
+  name: 'A Hot Bath',
+  lane: 'ledger',
+  text: [
+    '{name} has not been properly warm since the leaves fell. A bath house within a walk of the {place}, please.',
+    '{name} washes in a basin by the fire, one quarter at a time. A bath house nearby would be civilization.',
+    '{name} would like somewhere to sit in hot water up to the chin and say nothing. A bath house, in short.',
+  ],
+  when: HAS_HOME,
+  target: { near: { building: 'bath-house', of: 'home', within: VILLAGE_WALK } },
+  // A building takes a while to raise: longer than a bench.
+  expiryDays: 9,
+  reward: { mood: 18, bond: 1 },
+  thanks: [
+    'I went in at four and came out at six, pink and at peace with everyone.',
+    'Hot water up to the chin. I said nothing for an hour. Thank you.',
+    'The bath house is a marvel. I can feel all of my toes, and I have counted them to be sure.',
+  ],
+  digest: ['a bath house within a walk of {name}', 'a hot bath for {name}', 'warm toes for the {family}s'],
+  weight: 2,
+  seasons: [AUTUMN, WINTER],
 };
 
 export const aLampAtTheWell: WishTemplate = {
@@ -82,55 +177,6 @@ export const aLampAtTheWell: WishTemplate = {
   seasons: [AUTUMN, WINTER],
 };
 
-export const aGardenPlot: WishTemplate = {
-  id: 'a-garden-plot',
-  name: 'A Garden Plot',
-  lane: 'hearth',
-  text: [
-    '{name} would like a garden plot near the {place}. Something to fuss over that fusses back.',
-    '{name} has been reading seed catalogues again. A garden plot within a short stroll would do.',
-    '{name} has strong opinions about carrots and nowhere to put them. A plot near home, please.',
-    '{name} keeps a trowel by the door, just in case. A garden plot would give it a purpose.',
-  ],
-  when: HAS_HOME,
-  target: {
-    any: [
-      { near: { building: 'garden-bed', of: 'home', within: 3 } },
-      { near: { tag: 'herb', of: 'home', within: 3 } },
-    ],
-  },
-  reward: { mood: 15, bond: 1 },
-  thanks: [
-    'The first radish was small, crooked and perfect. I have saved you the second one.',
-    'I have been out in the garden since dawn and I have never been happier to have mud on my sleeves.',
-    'Thank you for the plot. The slugs also send their thanks, though I did not ask them to.',
-  ],
-  digest: ['a garden plot for {name}', 'somewhere for {name} to grow things', "{name}'s garden plot"],
-  weight: 3,
-};
-
-export const aSwing: WishTemplate = {
-  id: 'a-swing',
-  name: 'A Swing',
-  lane: 'hearth',
-  text: [
-    '{name} thinks the long evenings want a swing. Somewhere near the {place}, for anyone under ninety.',
-    '{name} has been eyeing a sturdy branch and a length of rope. A proper swing nearby would be safer.',
-    '{name} holds that a village is not finished until something in it goes back and forth. A swing, please.',
-  ],
-  when: HAS_HOME,
-  target: { near: { tag: 'play', of: 'home', within: 5 } },
-  reward: { mood: 15, bond: 1 },
-  thanks: [
-    'I had one go on the swing to test it. Then eleven more, to be thorough.',
-    'The swing is up and there is already a queue. I am in it.',
-    'Thank you for the swing. I had forgotten my feet could leave the ground on purpose.',
-  ],
-  digest: ['a swing near {name}', 'a swing for the long evenings', "{name}'s swing"],
-  weight: 2,
-  seasons: [SPRING, SUMMER],
-};
-
 export const aProperPath: WishTemplate = {
   id: 'a-proper-path',
   name: 'A Proper Path',
@@ -150,6 +196,56 @@ export const aProperPath: WishTemplate = {
   ],
   digest: ['a path to work for {name}', 'dry boots for {name}', "{name}'s path to the door"],
   weight: 3,
+};
+
+export const aRainBarrel: WishTemplate = {
+  id: 'a-rain-barrel',
+  name: 'A Rain Barrel',
+  lane: 'hearth',
+  text: [
+    'It has rained on {name} all week and none of it has been kept. A rain barrel by the {place}, please.',
+    '{name} dislikes waste, and the gutter has been pouring good water into the lane. A barrel would catch it.',
+    '{name} would like a rain barrel by the door. The weather may as well make itself useful.',
+  ],
+  when: HAS_HOME,
+  target: { near: { tag: 'rain', of: 'home', within: 2 } },
+  reward: { mood: 12, bond: 1 },
+  thanks: [
+    'The barrel filled overnight. I have never been so pleased by bad weather.',
+    'I watered the pots from the barrel and felt extremely clever. Thank you.',
+    'Rain on the roof sounds different now that I am keeping it.',
+  ],
+  digest: ['a rain barrel for {name}', 'a barrel by the {family} door', 'the rain put to work for {name}'],
+  weight: 2,
+  seasons: [SPRING, AUTUMN],
+};
+
+export const aSeatAtTheTavern: WishTemplate = {
+  id: 'a-seat-at-the-tavern',
+  name: 'A Seat Outside the Tavern',
+  lane: 'hearth',
+  text: [
+    'The tavern is warm inside, which in this weather is the trouble. {name} would like a seat by its door.',
+    '{name} likes a summer evening, a cool mug and the swifts overhead. The tavern has no seat outside.',
+    '{name} has been standing outside the tavern with a mug, like a signpost. Somewhere to sit there, please.',
+  ],
+  when: { all: [HAS_HOME, { near: { building: 'tavern', of: 'home', within: 24 } }] },
+  target: {
+    near: { building: 'tavern', of: 'home', within: 24, also: { target: { tag: 'seat' }, within: 2 } },
+  },
+  reward: { mood: 15, bond: 1 },
+  thanks: [
+    'I sat outside the tavern until the stars came out. Nobody hurried me. Thank you.',
+    'A seat by the tavern door. I have met more neighbors in one evening than in a year.',
+    'The swifts, the mug and the seat. I want for nothing until autumn.',
+  ],
+  digest: [
+    'a seat outside the tavern for {name}',
+    'summer evenings at the tavern door',
+    "{name}'s seat by the tavern",
+  ],
+  weight: 2,
+  seasons: [SUMMER],
 };
 
 /**
@@ -177,6 +273,28 @@ export const aSecondWell: WishTemplate = {
   weight: 2,
 };
 
+export const aSwing: WishTemplate = {
+  id: 'a-swing',
+  name: 'A Swing',
+  lane: 'hearth',
+  text: [
+    '{name} thinks the long evenings want a swing. Somewhere near the {place}, for anyone under ninety.',
+    '{name} has been eyeing a sturdy branch and a length of rope. A proper swing nearby would be safer.',
+    '{name} holds that a village is not finished until something in it goes back and forth. A swing, please.',
+  ],
+  when: HAS_HOME,
+  target: { near: { tag: 'play', of: 'home', within: 5 } },
+  reward: { mood: 15, bond: 1 },
+  thanks: [
+    'I had one go on the swing to test it. Then eleven more, to be thorough.',
+    'The swing is up and there is already a queue. I am in it.',
+    'Thank you for the swing. I had forgotten my feet could leave the ground on purpose.',
+  ],
+  digest: ['a swing near {name}', 'a swing for the long evenings', "{name}'s swing"],
+  weight: 2,
+  seasons: [SPRING, SUMMER],
+};
+
 export const aWellCloser: WishTemplate = {
   id: 'a-well-closer',
   name: 'A Well Closer',
@@ -198,6 +316,74 @@ export const aWellCloser: WishTemplate = {
   ],
   digest: ['a well near {name}', 'a well by the {family} door', 'water closer to home for {name}'],
   weight: 3,
+};
+
+export const aWinterFire: WishTemplate = {
+  id: 'a-winter-fire',
+  name: 'A Winter Fire',
+  lane: 'hearth',
+  text: [
+    '{name} would like a fire on the corner these cold evenings. Somewhere to stop, warm both hands and hear the news.',
+    'The walk home is long and the wind knows it. {name} would like a brazier lit near the {place}.',
+    '{name} says winter is bearable with a fire in sight of the door. There is none in sight of this one.',
+  ],
+  when: HAS_HOME,
+  target: { near: { tag: 'fire', of: 'home', within: 6 } },
+  reward: { mood: 18, bond: 1 },
+  thanks: [
+    'I warmed my hands at the brazier and stayed for the gossip. Both were excellent.',
+    'There is a fire on the corner and half the lane around it. Winter has improved.',
+    'Thank you for the fire. I walk home toward it now, which is a different thing entirely.',
+  ],
+  digest: ['a winter fire near {name}', 'a brazier on the corner for {name}', 'warm hands for the {family}s'],
+  weight: 3,
+  seasons: [WINTER],
+};
+
+export const aWoodpile: WishTemplate = {
+  id: 'a-woodpile',
+  name: 'A Full Woodpile',
+  lane: 'ledger',
+  text: [
+    '{name} has looked at the woodpile, then at the sky, then at the woodpile again. Firewood put by at the {place}, please.',
+    '{name} likes to face winter with wood stacked to the windowsill. The stack at the {place} is nowhere near.',
+    "{name} would like the household's firewood in before the frost has the same idea as everybody else.",
+  ],
+  // Asked while the town's own pile is low; households put firewood by each autumn morning once
+  // there is some to take (systems/warmth), so this is a wish for the forester's lodge to get chopping.
+  when: { all: [HAS_HOME, { not: { stock: { good: 'firewood', atLeast: 12 } } }] },
+  target: { code: 'pantryHolds', ref: 'firewood', params: [['atLeast', 4]] },
+  reward: { mood: 15, bond: 1 },
+  thanks: [
+    'The woodpile is up to the windowsill. Let it snow.',
+    'I carried in an armful and stacked it twice, for the pleasure of it.',
+    'The wood is in. I have stopped counting logs in my sleep.',
+  ],
+  digest: ['firewood put by for {name}', 'a full woodpile for {name}', 'logs for the {family} hearth'],
+  weight: 2,
+  seasons: [AUTUMN],
+};
+
+export const applesByTheDoor: WishTemplate = {
+  id: 'apples-by-the-door',
+  name: 'Apples by the Door',
+  lane: 'hearth',
+  text: [
+    '{name} believes autumn is not autumn without windfalls. An apple tree near the {place}, please.',
+    "{name} would like a fruit tree by the door, for apples within arm's reach and wasps within reason.",
+    '{name} has a pie in mind and no tree to start it. Something that fruits, near home.',
+  ],
+  when: HAS_HOME,
+  target: { near: { tag: 'fruit', of: 'home', within: 4 } },
+  reward: { mood: 15, bond: 1 },
+  thanks: [
+    'One apple so far. I have polished it and put it on the mantel.',
+    'The tree is in. I have explained to it what is expected by next autumn.',
+    'A fruit tree of my own. The blackbirds and I are negotiating shares.',
+  ],
+  digest: ['an apple tree by the {family} door', 'windfalls for {name}', "{name}'s fruit tree"],
+  weight: 3,
+  seasons: [AUTUMN],
 };
 
 export const bakeryNearby: WishTemplate = {
@@ -233,6 +419,30 @@ export const bakeryNearby: WishTemplate = {
   ],
   digest: ['a bakery within sniffing distance of {name}', 'warm bread for {name}', "{name}'s nearby bakery"],
   weight: 2,
+};
+
+export const beesForTheGarden: WishTemplate = {
+  id: 'bees-for-the-garden',
+  name: 'Bees for the Garden',
+  lane: 'hearth',
+  text: [
+    "The beans are in flower and nobody has come to see them. {name} would like an apiary within a bee's errand of home.",
+    '{name} finds the garden too quiet this year. A few hives nearby would put the hum back.',
+    '{name} has planted for the bees and would now like the bees. An apiary not too far off, please.',
+  ],
+  when: HAS_HOME,
+  target: { near: { building: 'apiary', of: 'home', within: VILLAGE_WALK } },
+  // A building takes a while to raise: longer than a bench.
+  expiryDays: 9,
+  reward: { mood: 18, bond: 1 },
+  thanks: [
+    'The bees found my beans within the hour. We are all very busy now.',
+    'The garden hums. I had not known what was missing until it came back.',
+    'Thank you for the hives. A bee sat on my sleeve this morning, and I took it as a visit.',
+  ],
+  digest: ["bees for {name}'s garden", 'an apiary near the {family}s', "the hum back in {name}'s garden"],
+  weight: 2,
+  seasons: [SPRING, SUMMER],
 };
 
 export const blossomByTheDoor: WishTemplate = {
@@ -287,6 +497,31 @@ export const candlesForTheDark: WishTemplate = {
   seasons: [AUTUMN, WINTER],
 };
 
+export const cheeseOnTheStall: WishTemplate = {
+  id: 'cheese-on-the-stall',
+  name: 'Cheese on the Stall',
+  lane: 'ledger',
+  text: [
+    '{name} holds that a supper without cheese is a snack. The market has none within reach.',
+    '{name} can describe six cheeses from memory and would like to meet one. Cheese at the market, please.',
+    '{name} has bread, an appetite and a strong sense that something is missing. It is cheese.',
+  ],
+  when: { all: [HAS_HOME, MARKET_NEAR] },
+  target: { code: 'shelfInReach', ref: 'cheese' },
+  reward: { mood: 15, bond: 1 },
+  thanks: [
+    'Cheese at the stall. I bought a sensible amount, and then the rest of it.',
+    'Supper was bread and cheese, and I would not have swapped it for a banquet.',
+    'Thank you for the cheese. I have cut it very thin so that it lasts until Thursday.',
+  ],
+  digest: [
+    'cheese at the market for {name}',
+    "{name}'s bread and cheese",
+    'a proper supper for the {family}s',
+  ],
+  weight: 2,
+};
+
 export const ciderForTheEvenings: WishTemplate = {
   id: 'cider-for-the-evenings',
   name: 'Cider for the Evenings',
@@ -307,6 +542,32 @@ export const ciderForTheEvenings: WishTemplate = {
   digest: ['cider at the market for {name}', 'a mug of cider for {name}', 'cider on the stalls'],
   weight: 2,
   seasons: [AUTUMN],
+};
+
+export const clothForWinter: WishTemplate = {
+  id: 'cloth-for-winter',
+  name: 'Cloth for Winter',
+  lane: 'ledger',
+  text: [
+    "{name}'s coat has reached the age where it lets the weather in to look around. Cloth at the market, please.",
+    '{name} has patched the patches. A bolt of cloth on a stall within reach would start something new.',
+    '{name} would like cloth at the market before the cold does any more of the tailoring.',
+  ],
+  when: { all: [HAS_HOME, MARKET_NEAR] },
+  target: { code: 'shelfInReach', ref: 'cloth' },
+  reward: { mood: 15, bond: 1 },
+  thanks: [
+    'I am warm at the elbows for the first time since the harvest. Thank you.',
+    'The new cloth is cut and pinned. The old coat has been retired to the scarecrow, with honors.',
+    'Cloth at the stall. I bought enough for a coat and, I am told, far too much for a scarf.',
+  ],
+  digest: [
+    'cloth at the market for {name}',
+    'a winter coat in the making for {name}',
+    'warm elbows for the {family}s',
+  ],
+  weight: 2,
+  seasons: [AUTUMN, WINTER],
 };
 
 export const flowersOnTheLane: WishTemplate = {
@@ -360,6 +621,28 @@ export const freshFish: WishTemplate = {
   weight: 2,
 };
 
+export const fruitInSeason: WishTemplate = {
+  id: 'fruit-in-season',
+  name: 'Fruit in Season',
+  lane: 'ledger',
+  text: [
+    'It is high summer and {name} has yet to eat anything that drips. Fruit at the market, please.',
+    '{name} can smell an orchard somewhere on the wind and takes it personally. Fruit on a stall within reach.',
+    '{name} would like summer fruit at the market: enough for a bowl, a pie and the walk home.',
+  ],
+  when: { all: [HAS_HOME, MARKET_NEAR] },
+  target: { code: 'shelfInReach', ref: 'fruit' },
+  reward: { mood: 15, bond: 1 },
+  thanks: [
+    'I ate the first one over the sink and the second one on the step. Thank you.',
+    'Fruit at the stall. My shirt will never recover and I do not care.',
+    'A bowl of fruit on the table, and summer has finally come indoors.',
+  ],
+  digest: ['summer fruit at the market for {name}', 'a bowl of fruit for {name}', 'fruit on the stalls'],
+  weight: 2,
+  seasons: [SUMMER],
+};
+
 export const honeyForTheToast: WishTemplate = {
   id: 'honey-for-the-toast',
   name: 'Honey for the Toast',
@@ -407,6 +690,33 @@ export const lanternOnMyWayHome: WishTemplate = {
     'lanterns on the way home for {name}',
     'a lit walk home for {name}',
     "light on {name}'s evening walk",
+  ],
+  weight: 2,
+};
+
+export const marketNearerHome: WishTemplate = {
+  id: 'market-nearer-home',
+  name: 'A Market Nearer Home',
+  lane: 'ledger',
+  text: [
+    'By the time {name} gets the shopping home, it is time to go back for more. A stall nearer the {place}, please.',
+    "{name}'s basket is heavy and the market is in the next parish, or feels it. A stall closer to home.",
+    '{name} would like a market stall within an easy walk. So would whatever is at the bottom of the basket.',
+  ],
+  when: {
+    all: [HAS_HOME, { not: { near: { buildingTag: 'market', of: 'home', within: 14 } } }],
+  },
+  target: { near: { buildingTag: 'market', of: 'home', within: 14 } },
+  reward: { mood: 18, bond: 1 },
+  thanks: [
+    'I went to market and was home before the kettle boiled. I went again, to be sure.',
+    'A stall round the corner. My basket and my back send their regards.',
+    'Thank you for the stall. Nothing I bought today was broken by the time I got it home.',
+  ],
+  digest: [
+    'a market stall nearer {name}',
+    'a shorter walk with the basket for {name}',
+    'a stall near the {family}s',
   ],
   weight: 2,
 };
@@ -529,6 +839,34 @@ export const skatingLantern: WishTemplate = {
   seasons: [WINTER],
 };
 
+export const somethingForTheCough: WishTemplate = {
+  id: 'something-for-the-cough',
+  name: 'Something for the Cough',
+  lane: 'ledger',
+  text: [
+    '{name} has had the same cold since the first frost and has run out of things to call it. A herbalist within a walk, please.',
+    '{name} has been dosing a cough with hot water and hope. A herbalist nearby would know better.',
+    '{name} sneezed so hard the kettle jumped. A herbalist within a walk of the {place} would calm them both.',
+  ],
+  when: HAS_HOME,
+  target: { near: { building: 'herbalist', of: 'home', within: VILLAGE_WALK } },
+  // A building takes a while to raise: longer than a bench.
+  expiryDays: 9,
+  reward: { mood: 18, bond: 1 },
+  thanks: [
+    'The herbalist gave me something brown in a bottle. It tastes of hedge and it works.',
+    'I can breathe through both sides of my nose. I had forgotten there were two.',
+    'Thank you for the herbalist. The cough is gone and the kettle has settled.',
+  ],
+  digest: [
+    'a herbalist within a walk of {name}',
+    "something for {name}'s cough",
+    'a remedy for the {family}s',
+  ],
+  weight: 2,
+  seasons: [WINTER, SPRING],
+};
+
 export const somewhereToSit: WishTemplate = {
   id: 'somewhere-to-sit',
   name: 'Somewhere to Sit',
@@ -576,6 +914,62 @@ export const springGreens: WishTemplate = {
   seasons: [SPRING],
 };
 
+export const theFiddle: WishTemplate = {
+  id: 'the-fiddle',
+  name: 'Somewhere to Hear the Fiddle',
+  lane: 'hearth',
+  text: [
+    '{name} hears there is a fiddle in the valley and nowhere for it to be played. A tavern within a walk of the {place}, please.',
+    'The evenings are long and {name} has told all the household stories twice. A tavern nearby, with a tune in it.',
+    '{name} would like somewhere warm to tap a foot of an evening. A tavern within a walk would do nicely.',
+  ],
+  when: HAS_HOME,
+  target: { near: { building: 'tavern', of: 'home', within: VILLAGE_WALK } },
+  // A building takes a while to raise: longer than a bench.
+  expiryDays: 9,
+  reward: { mood: 18, bond: 1 },
+  thanks: [
+    'I heard the fiddle from the lane and was inside before I had decided to go. Thank you.',
+    'Three tunes, two I knew and one I pretended to. A fine evening.',
+    'The tavern is warm and loud and I walked home humming. My neighbors may write to you separately.',
+  ],
+  digest: [
+    'a tavern within a walk of {name}',
+    'somewhere for {name} to hear the fiddle',
+    'a tune of an evening for the {family}s',
+  ],
+  weight: 2,
+  seasons: [AUTUMN, WINTER],
+};
+
+export const theSchoolBell: WishTemplate = {
+  id: 'the-school-bell',
+  name: 'A School in Walking Distance',
+  lane: 'ledger',
+  text: [
+    'The harvest is in and the young ones are underfoot again. {name} would like a school within a walk of the {place}.',
+    '{name} was asked this morning why the sky is up, and had no answer ready. A school nearby, please.',
+    "{name} thinks the valley's children should learn their letters somewhere with a roof. A school within a walk.",
+  ],
+  when: HAS_HOME,
+  target: { near: { building: 'school', of: 'home', within: 20 } },
+  // A building takes a while to raise: longer than a bench.
+  expiryDays: 9,
+  reward: { mood: 18, bond: 1 },
+  thanks: [
+    'The school bell rang this morning and the lane went quiet. I drank a whole cup of tea while it was hot.',
+    'Somebody small explained fractions to me at supper. Thank you, I think.',
+    'A school in walking distance. I now know why the sky is up, and it was worth the wait.',
+  ],
+  digest: [
+    'a school within a walk of {name}',
+    'a school bell for the {family}s',
+    'letters and sums near {name}',
+  ],
+  weight: 2,
+  seasons: [AUTUMN, WINTER],
+};
+
 export const treeByMyWindow: WishTemplate = {
   id: 'tree-by-my-window',
   name: 'Tree by My Window',
@@ -608,17 +1002,29 @@ export const treeByMyWindow: WishTemplate = {
 export const wishFarewells: readonly (readonly [template: string, phrases: readonly string[]])[] = [
   [
     'a-bird-table',
-    ['the sparrows saw themselves through to spring', 'the bird table wish flew with the frost'],
+    ['the sparrows saw themselves through to spring', 'the bird table wish flew off with the frost'],
   ],
+  ['a-hot-bath', ['the wish for a hot bath cooled as the days warmed']],
   ['a-lamp-at-the-well', ['the wish for a lamp at the well left as the evenings grew light']],
+  ['a-rain-barrel', ['the rain barrel wish dried up with the weather']],
+  ['a-seat-at-the-tavern', ['the wish for a seat outside the tavern went in when the evenings did']],
   ['a-swing', ['the swing wish went in with the long evenings']],
+  ['a-winter-fire', ['the wish for a winter fire burned down with the season']],
+  ['a-woodpile', ['the woodpile wish was put by until next autumn']],
+  ['apples-by-the-door', ['the apple wish dropped with the last leaves']],
+  ['bees-for-the-garden', ['the wish for bees went quiet with the garden']],
   ['blossom-by-the-door', ['the blossom wish fell with the petals']],
   ['candles-for-the-dark', ['the candle wish went out as the days grew long']],
   ['cider-for-the-evenings', ['the cider wish went the way of the last apples']],
+  ['cloth-for-winter', ['the wish for winter cloth was folded away with the cold']],
   ['fresh-fish', ['the fish wish was put on ice with the river']],
+  ['fruit-in-season', ['the wish for summer fruit went over with the season']],
   ['honey-for-the-toast', ['the honey wish closed up with the hives']],
   ['neighbors', ['the wish for neighbors will keep until the roads reopen']],
   ['shade-at-the-market', ['the wish for shade cooled off with the weather']],
   ['skating-lantern', ['the skating wish went out with the thaw']],
+  ['something-for-the-cough', ['the cough, and the wish with it, cleared up in the warm']],
   ['spring-greens', ['the wish for spring greens went to seed']],
+  ['the-fiddle', ['the wish for a fiddle of an evening faded as the evenings did']],
+  ['the-school-bell', ['the wish for a school was held over until next autumn']],
 ];

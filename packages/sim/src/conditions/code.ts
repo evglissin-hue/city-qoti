@@ -29,7 +29,7 @@ import { guideFarmland, guideFoodWorked, guideHomes, guideInBlack, guideLane } f
 // R1 (R1D): the story arcs' goals.
 import { seasonDeal, stallFlavors } from '../systems/stories/predicates';
 // R1 (R1D): wishes that name a trade or a good on a shelf.
-import { shelfInReach, tradeCouldOpen } from '../systems/hearth/wishes/predicates';
+import { pantryHolds, shelfInReach, tradeCouldOpen } from '../systems/hearth/wishes/predicates';
 // P1 (playtest): water wishes ask what the water need itself measures.
 import { waterServedCode, wellInReach } from '../systems/residents/needs';
 
@@ -128,6 +128,7 @@ export const codePredicates: ReadonlyMap<string, CodePredicate> = new Map<string
   ['lanternRoute', lanternRoute],
   ['lodgeByRiver', lodgeByRiver],
   ['marketDay', marketDay],
+  ['pantryHolds', pantryHolds],
   ['pathRoute', pathRoute],
   ['porridgeNoMore', porridgeNoMore],
   ['portersBusy', portersBusy],

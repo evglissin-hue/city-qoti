@@ -16,13 +16,14 @@ import {
   TICKS_PER_HOUR,
   TILE_FP,
   townReachesDoor,
+  placeableNow,
   townStock,
   treeStage,
   worldIndex,
   type Building,
   type WorldState,
 } from '@qoti/sim';
-import type { Planner } from '../planner';
+import { costOf, type Planner } from '../planner';
 import { walledIn } from '../rows';
 import { count, G, idx, S, sites } from '../town';
 import { candlesAllow } from './lamps';
@@ -126,6 +127,29 @@ class Hearth implements Advisor {
     if (!b) return null;
     const door = doorTile(b);
     return [door % S, Math.floor(door / S)];
+  }
+
+  /**
+   * P7G: a building a wish asked for, within `r` tiles of the door, as a want the planner weighs
+   * like any other: only when the town can place it, holds its materials (a site that waits on
+   * brick nobody makes is a dead end) and no other of its kind is going up.
+   */
+  private buildNear(def: string, hx: number, hz: number, r: number): boolean {
+    const w = this.w;
+    const d = content.buildingById.get(def);
+    if (!d || !placeableNow(w, d) || sites(w) >= 2) return false;
+    if (w.buildings.some((b) => b.def === def && b.stage !== 'built')) return false;
+    const cost = costOf(def, 60);
+    const stock = townStock(w);
+    for (const [g, q] of cost.goods) if (stock[G(g)]! < q) return false;
+    return !!this.p.propose({
+      def,
+      priority: 2,
+      cost,
+      pressing: false,
+      essential: false,
+      only: (x, z) => Math.abs(x - hx) <= r && Math.abs(z - hz) <= r,
+    });
   }
 
   private place(def: string, at: [number, number] | null, why: string): boolean {
@@ -263,6 +287,55 @@ class Hearth implements Advisor {
         }
         case 'skating-lantern':
           ok = this.place('lantern', p.decorSpot('lantern', hx, hz, 10, nearWater), 'by the river');
+          break;
+        case 'a-dovecote':
+          if (w.hearth.unlocked.includes('dovecote'))
+            ok = this.place('dovecote', p.decorSpot('dovecote', hx, hz, 5), 'for a wish');
+          break;
+        case 'a-hedge':
+          for (let k = 0; k < 2; k++)
+            ok = this.place('hedge', p.decorSpot('hedge', hx, hz, 2), 'for a wish') || ok;
+          break;
+        case 'a-rain-barrel':
+          ok = this.place('rain-barrel', p.decorSpot('rain-barrel', hx, hz, 2), 'for a wish');
+          break;
+        case 'a-winter-fire':
+          if (w.hearth.unlocked.includes('brazier'))
+            ok = this.place('brazier', p.decorSpot('brazier', hx, hz, 4), 'for a wish');
+          break;
+        case 'apples-by-the-door':
+          ok = this.place('apple-tree', p.decorSpot('apple-tree', hx, hz, 3), 'for a wish');
+          break;
+        case 'a-seat-at-the-tavern': {
+          const tavern = w.buildings.find(
+            (b) =>
+              b.stage === 'built' &&
+              b.def === 'tavern' &&
+              Math.abs(b.x - home.x) <= 20 &&
+              Math.abs(b.z - home.z) <= 20,
+          );
+          const at = tavern ? this.doorOf(tavern.id) : null;
+          if (at) ok = this.place('bench', p.decorSpot('bench', at[0], at[1], 1), 'outside the tavern');
+          break;
+        }
+        // A Village building within a walk of the home that asked, when the town can afford one.
+        case 'a-hot-bath':
+          ok = this.buildNear('bath-house', hx, hz, 12);
+          break;
+        case 'bees-for-the-garden':
+          ok = this.buildNear('apiary', hx, hz, 12);
+          break;
+        case 'market-nearer-home':
+          ok = this.buildNear('market-stall', hx, hz, 10);
+          break;
+        case 'something-for-the-cough':
+          ok = this.buildNear('herbalist', hx, hz, 12);
+          break;
+        case 'the-fiddle':
+          ok = this.buildNear('tavern', hx, hz, 12);
+          break;
+        case 'the-school-bell':
+          ok = this.buildNear('school', hx, hz, 14);
           break;
         default:
           break;

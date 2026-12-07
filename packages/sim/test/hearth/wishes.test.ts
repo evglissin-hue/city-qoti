@@ -2,7 +2,7 @@
 // letters and the system's daily schedule.
 import { content, type WishTemplate } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { MAP_SIZE, ResidentFlags, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
+import { DAYS_PER_SEASON, MAP_SIZE, ResidentFlags, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
 import type { Building, Household, Wish, WorldState } from '../../src/contracts';
 import { evaluate } from '../../src/conditions';
 import { findRoute } from '../../src/conditions/route';
@@ -38,7 +38,118 @@ interface Case {
   grant: (f: HamletFixture, w: Wish) => void;
 }
 
+/** A flat valley holds Village rank, for the wishes that wait for the Charter. */
+function village(f: HamletFixture): void {
+  f.state.charter.rank = 'village';
+}
+
+/** No stall holds the good, so a wish for it on a shelf is wanted. */
+function shelvesBare(f: HamletFixture, good: string): void {
+  const g = content.goodIndex.get(good)!;
+  for (const b of f.state.buildings) if (b.rt) b.rt.store[g] = 0;
+}
+
+/** A stall beside the wisher's home with the good on it (fish, honey, candles...). */
+function stocked(good: string): Case {
+  return {
+    setup: (f) => shelvesBare(f, good),
+    grant: (f, w) => {
+      const h = homeOf(f.state, w);
+      const stall = build(f.state, 'market-stall', h.x, h.z + 3);
+      stall.rt!.store[content.goodIndex.get(good)!] = 3;
+    },
+  };
+}
+
+/** A decor piece just north of the wisher's home; `unlock` first for a locked one. */
+function piece(def: string, n = 1, unlock = false): Case {
+  return {
+    ...(unlock && { setup: (f: HamletFixture) => void f.state.hearth.unlocked.push(def) }),
+    grant: (f, w) => {
+      const h = homeOf(f.state, w);
+      for (let i = 0; i < n; i++) decor(f.state, def, h.x + i, h.z - 1);
+    },
+  };
+}
+
+/** A Village building a short walk north of the wisher's home. */
+function raised(def: string): Case {
+  return {
+    setup: village,
+    grant: (f, w) => build(f.state, def, homeOf(f.state, w).x, homeOf(f.state, w).z - 12),
+  };
+}
+
 const CASES: Record<string, Case> = {
+  // P7G: the seasonal repertoire. The loop below moves the calendar into each template's season.
+  'a-bird-table': piece('bird-table'),
+  'a-dovecote': piece('dovecote', 1, true),
+  'a-hedge': piece('hedge', 2),
+  'a-hot-bath': raised('bath-house'),
+  'a-lamp-at-the-well': {
+    // A home out on its own with a well and no light by it (the hamlet's well has its lanterns).
+    setup: (f) => {
+      rehouse(f, f.households[2], 140, 140);
+      build(f.state, 'well', 140, 136);
+      for (const h of [f.households[0], f.households[1]])
+        for (const id of findById(f.state.households, h)!.members) findById(f.state.residents, id)!.bond = 5;
+    },
+    grant: (f) => decor(f.state, 'lantern', 140, 135),
+  },
+  'a-rain-barrel': piece('rain-barrel'),
+  'a-seat-at-the-tavern': {
+    setup: (f) => {
+      rehouse(f, f.households[2], 140, 140);
+      build(f.state, 'tavern', 140, 130);
+      for (const h of [f.households[0], f.households[1]])
+        for (const id of findById(f.state.households, h)!.members) findById(f.state.residents, id)!.bond = 5;
+    },
+    grant: (f) => decor(f.state, 'bench', 140, 129),
+  },
+  'a-swing': piece('swing'),
+  'a-winter-fire': piece('brazier', 1, true),
+  'a-woodpile': {
+    setup: (f) => {
+      const g = content.goodIndex.get('firewood')!;
+      for (const b of f.state.buildings) if (b.rt) b.rt.store[g] = b.rt.output[g] = 0;
+    },
+    grant: (f, w) => {
+      const r = findById(f.state.residents, w.residentId)!;
+      findById(f.state.households, r.householdId)!.pantry[content.goodIndex.get('firewood')!] = 4;
+    },
+  },
+  'apples-by-the-door': piece('apple-tree'),
+  'bees-for-the-garden': raised('apiary'),
+  'blossom-by-the-door': piece('cherry-tree'),
+  'candles-for-the-dark': stocked('candles'),
+  'cheese-on-the-stall': stocked('cheese'),
+  'cider-for-the-evenings': stocked('cider'),
+  'cloth-for-winter': stocked('cloth'),
+  'fruit-in-season': stocked('fruit'),
+  'honey-for-the-toast': stocked('honey'),
+  'market-nearer-home': {
+    setup: (f) => {
+      rehouse(f, f.households[2], 140, 140);
+    },
+    grant: (f) => build(f.state, 'market-stall', 140, 144),
+  },
+  'shade-at-the-market': {
+    grant: (f, w) => {
+      const stall = findById(f.state.buildings, w.market)!;
+      tree(f.state, stall.x, stall.z - 1, 1);
+      tree(f.state, stall.x + 1, stall.z - 1, 1);
+    },
+  },
+  'skating-lantern': {
+    setup: (f) => {
+      rehouse(f, f.households[1], 90, 40);
+    },
+    grant: (f) => decor(f.state, 'lantern', 98, 42),
+  },
+  'something-for-the-cough': raised('herbalist'),
+  'spring-greens': stocked('vegetables'),
+  'the-fiddle': raised('tavern'),
+  'the-school-bell': raised('school'),
   'a-garden-plot': {
     // A garden bed beside the home.
     grant: (f, w) => plot(f.state, homeOf(f.state, w).x, homeOf(f.state, w).z - 4),
@@ -154,8 +265,8 @@ const CASES: Record<string, Case> = {
 describe('every template', () => {
   it('has a test case', () => {
     for (const t of content.wishes) expect(CASES[t.id], t.id).toBeDefined();
-    // The twelve I1 wishes and P1's A Second Well.
-    expect(content.wishes).toHaveLength(13);
+    // The twelve I1 wishes, P1's A Second Well and P7G's twenty-six.
+    expect(content.wishes).toHaveLength(39);
   });
 
   for (const t of content.wishes) {
@@ -163,6 +274,8 @@ describe('every template', () => {
       const f = hamletFixture();
       const s = f.state;
       const c = CASES[t.id]!;
+      // P7G: 06:00 on the first day of the template's first season (tick 0 is spring).
+      if (t.seasons) s.tick = t.seasons[0]! * DAYS_PER_SEASON * TICKS_PER_DAY;
       c.setup?.(f);
       const ctx = createTickCtx(s);
       expect(generateWishes(s, ctx, [t])).toBeGreaterThanOrEqual(1);
@@ -206,7 +319,7 @@ describe('generation', () => {
     expect(f.state.wishes).toHaveLength(2);
   });
 
-  it('never wishes for what is already there, or twice at one home', () => {
+  it('never wishes for what is already there, and one template is open once in town', () => {
     const f = hamletFixture();
     const s = f.state;
     const sit = content.wishById.get('somewhere-to-sit')!;
@@ -217,9 +330,11 @@ describe('generation', () => {
     expect(generateWishes(s, createTickCtx(s), [sit])).toBe(0);
     const garden = content.wishById.get('a-garden-plot')!;
     const ctx = createTickCtx(s);
-    expect(generateWishes(s, ctx, [garden])).toBe(2);
-    const homes = s.wishes.map((w) => w.home);
-    expect(new Set(homes).size).toBe(2);
+    // P7G: a template is open at one home at a time, so nine open wishes are nine different things.
+    expect(generateWishes(s, ctx, [garden])).toBe(1);
+    expect(generateWishes(s, createTickCtx(s), [garden])).toBe(0);
+    expect(generateWishes(s, createTickCtx(s), [garden, content.wishById.get('a-hedge')!])).toBe(1);
+    expect(s.wishes.map((w) => w.template).sort()).toEqual(['a-garden-plot', 'a-hedge']);
   });
 
   it('skips residents at bond 5, with a wish, or leaving', () => {

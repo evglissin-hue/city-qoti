@@ -99,6 +99,8 @@ import type {
 
 export { callingPhrases } from './callings';
 export { chroniclePhrases } from './chronicle';
+// P7G: the kind word for a seasonal wish that leaves with its season, by template id.
+export { wishFarewells } from './wishes';
 export { MASTERY, masterWords } from './masters';
 export { festivalTuning } from './festivals';
 export { PLACES } from './places';
@@ -312,27 +314,43 @@ export const traits: readonly TraitDef[] = [
 // prettier-ignore
 export const wishes: readonly WishTemplate[] = [
   W.aBirdTable,
+  W.aDovecote,
   W.aGardenPlot,
+  W.aHedge,
+  W.aHotBath,
   W.aLampAtTheWell,
   W.aProperPath,
+  W.aRainBarrel,
+  W.aSeatAtTheTavern,
   W.aSecondWell,
   W.aSwing,
   W.aWellCloser,
+  W.aWinterFire,
+  W.aWoodpile,
+  W.applesByTheDoor,
   W.bakeryNearby,
+  W.beesForTheGarden,
   W.blossomByTheDoor,
   W.candlesForTheDark,
+  W.cheeseOnTheStall,
   W.ciderForTheEvenings,
+  W.clothForWinter,
   W.flowersOnTheLane,
   W.freshFish,
+  W.fruitInSeason,
   W.honeyForTheToast,
   W.lanternOnMyWayHome,
+  W.marketNearerHome,
   W.neighbors,
   W.quietPlease,
   W.riverBench,
   W.shadeAtTheMarket,
   W.skatingLantern,
+  W.somethingForTheCough,
   W.somewhereToSit,
   W.springGreens,
+  W.theFiddle,
+  W.theSchoolBell,
   W.treeByMyWindow,
 ];
 
