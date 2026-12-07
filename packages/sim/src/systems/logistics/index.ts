@@ -472,8 +472,17 @@ function findRelay(
   // nearer along the fewest hops; that one's porters carry them on (oak's Village: four sites at the
   // north end waited up to 28 days for timber while the town's store of it climbed from 139 to 695,
   // all of it two storehouses away).
+  // Whether this storehouse's range holds any of a good, asked once a good: a relay needs a source
+  // in range, and most needs it cannot serve fail here before the costlier search for the hops.
+  const inRange = new Map<number, boolean>();
   for (const need of needs) {
     if (need.want <= 0 || need.good < 0 || within(reach, need.dest.door)) continue;
+    let any = inRange.get(need.good);
+    if (any === undefined) {
+      any = spots.some((s) => within(reach, s.door) && sourceAvail(s.b, s.def, need.good) > 0);
+      inRange.set(need.good, any);
+    }
+    if (!any) continue;
     const hops = relayHops(spots, reaches, reach, need);
     if (!hops) continue;
     const dest = relayStore(spots, hops.next, need.good, need.want);
