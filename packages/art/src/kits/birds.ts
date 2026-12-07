@@ -277,14 +277,17 @@ export function kiteArt(color: number): BufferGeometry {
     (Math.round(((color >> 8) & 255) * k) << 8) |
     Math.round((color & 255) * k);
   const shade = dim(0.82);
-  s.tri(topP, l, mid, color, [0, 0, 1]);
-  s.tri(topP, mid, r, shade, [0, 0, 1]);
-  s.tri(l, foot, mid, shade, [0, 0, 1]);
-  s.tri(mid, foot, r, color, [0, 0, 1]);
-  s.tri(topP, mid, l, shade, [0, 0, -1]);
-  s.tri(topP, r, mid, shade, [0, 0, -1]);
-  s.tri(l, mid, foot, shade, [0, 0, -1]);
-  s.tri(mid, r, foot, shade, [0, 0, -1]);
+  // Paper lets the light through: both faces shade as one that looks up the line at the sky.
+  const lit: V3 = [0, 0.35, 0.94];
+  for (const face of [1, -1]) {
+    const f: V3 = [0, 0, face];
+    const k = face > 0 ? color : dim(0.9);
+    const k2 = face > 0 ? shade : dim(0.75);
+    s.triN(topP, l, mid, lit, k, k, k, f);
+    s.triN(topP, mid, r, lit, k2, k2, k2, f);
+    s.triN(l, foot, mid, lit, k2, k2, k2, f);
+    s.triN(mid, foot, r, lit, k, k, k, f);
+  }
   beam(s, topP, foot, 0.004, 0x6b5137);
   beam(s, l, r, 0.004, 0x6b5137);
   // The tail: a string and three bows.

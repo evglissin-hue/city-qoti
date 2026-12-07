@@ -14,6 +14,8 @@ const prefix = process.env.QOTI_PREFIX ?? 'p7e-after';
 const wait = Number(process.env.QOTI_WAIT ?? 5000);
 const quality = process.env.QOTI_QUALITY ?? 'medium';
 const noShot = !!process.env.QOTI_NOSHOT;
+// QOTI_PLAIN=1: the numbers' cameras, the same on any build: no prepare step, one shot a group and the opening camera.
+const plain = !!process.env.QOTI_PLAIN;
 
 // A shot: [name, spot, hour, distance, turn, tilt, prepare]. `prepare` names a step run in the page
 // before the picture (after shots: bring a bird out, hold a kite up).
@@ -32,12 +34,12 @@ const GROUPS = [
     [
       ['autumn-sky', 'meadow', 7.6, 45, 0, 0, 'geese'],
       ['night-full', 'meadow', 23.5, 6, 0, -0.3, 'moon'],
-      ['night-harvest', 'meadow', 20.8, 6, 0, -0.3, 'moon'],
+      ['night-harvest', 'meadow', 21.6, 6, 0, -0.3, 'moon'],
       ['night-harvest-wide', 'hall', 20.75, 9, 0, -0.25, 'moon'],
     ],
   ],
   ['&season=autumn&day=6&weather=clear', [['night-waning', 'meadow', 3, 6, 0, -0.3, 'moon']]],
-  ['&season=summer&day=5&weather=clear', [['night-crescent', 'meadow', 20, 6, 0, -0.3, 'moon']]],
+  ['&season=summer&day=6&weather=clear', [['night-crescent', 'meadow', 20.3, 6, 0, -0.3, 'moon']]],
   ['&season=summer&day=3&weather=clear', [['night-new', 'meadow', 23, 6, 0, -0.3, 'star']]],
   ['&season=spring&day=1&weather=clear', [['night-quarter', 'meadow', 21.5, 6, 0, -0.3, 'moon']]],
   ['&season=spring&day=3&weather=clear', [['night-silver', 'meadow', 23.5, 6, 0, -0.3, 'moon']]],
@@ -46,6 +48,7 @@ const GROUPS = [
     [
       ['windy-green', 'meadow', 14, 9, 0, -0.3, 'kites'],
       ['windy-hall', 'hall', 14.5, 7, 0, -0.3],
+      ['hall-clock', 'hall', 15.25, 5.5, 0, -0.3, 'hallFront'],
     ],
   ],
   [
@@ -117,7 +120,19 @@ for (const [query, shots] of GROUPS) {
     };
   });
   console.log(query, JSON.stringify(spots));
-  for (const [name, spot, hour, dist, turn, tilt, prepare] of mine) {
+  if (plain) {
+    await page.evaluate(() => window.__qoti.focusStart());
+    await page.waitForTimeout(wait);
+    const o = await page.evaluate(() => window.__qoti.stats());
+    console.log(
+      prefix,
+      quality,
+      `opening${query}`,
+      JSON.stringify({ draws: o.drawCalls, tris: o.triangles, mode: o.mode }),
+    );
+  }
+  for (const [name, spot, hour, dist, turn, tilt, prepareStep] of plain ? mine.slice(0, 1) : mine) {
+    const prepare = plain ? undefined : prepareStep;
     const at = spots[spot];
     if (!at) {
       console.log('no spot for', name);
@@ -186,6 +201,13 @@ for (const [query, shots] of GROUPS) {
           [...view, dist, tilt, prepare],
         );
       else console.log('no clear view for', name);
+    } else if (prepare === 'hallFront') {
+      // In front of the town hall, looking at its clock face.
+      await page.evaluate(() => {
+        const hall = [...window.__qoti.mirror().buildings.values()].find((b) => b.def === 'town-hall');
+        const a = (-hall.rot * Math.PI) / 2;
+        window.__qoti.face(-Math.sin(a), -Math.cos(a));
+      });
     } else if (prepare === 'geese') {
       // The skein crosses on some autumn days, morning or dusk: find the hour it is over the valley.
       let found = null;
@@ -198,12 +220,30 @@ for (const [query, shots] of GROUPS) {
           break;
         }
       }
-      if (found)
+      if (found) {
+        // The software renderer is slow to show a new hour: read where they are once it has.
+        await page.waitForTimeout(3000);
+        found = (await page.evaluate(() => window.__qoti.birds().geese)) ?? found;
+        // They fly high: look at the ground behind them along the view, so the skein is mid picture.
         await page.evaluate(
           ([x, z, d, tn, tl]) => window.__qoti.look(x, z, d, tn, tl),
-          [found[0], found[1] - found[2], dist, turn, tilt],
+          [found[0], found[1], dist, turn, tilt],
         );
-      else console.log('no geese on this day');
+        await page.waitForTimeout(800);
+        await page.evaluate(
+          ([x, z, y, d]) => {
+            const r = window.__qoti.renderer();
+            const c = r.camera.position;
+            const f = r.env.focus;
+            const hx = f.x - c.x;
+            const hz = f.z - c.z;
+            const h = Math.hypot(hx, hz) || 1;
+            const back = (y * h) / Math.max(1, c.y - f.y);
+            window.__qoti.look(x + (hx / h) * back - 0.5, z + (hz / h) * back - 0.5, d, 0, 0);
+          },
+          [found[0], found[1], found[2], dist],
+        );
+      } else console.log('no geese on this day');
     } else if (prepare === 'kites') {
       // The doings showcase stands children on open ground by the view and has them all fly kites.
       await page.evaluate(() => {
