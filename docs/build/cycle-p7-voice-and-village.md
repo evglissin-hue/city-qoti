@@ -125,6 +125,21 @@ Review each direction check and each finished track with taste and the owner's n
 - **The player's chair**: the title and a new hamlet's first hour; the Village Charter's day in the town (solo and together); a wedding, the harvest supper and the first snow with their music; a winter evening with the carolers and the watchman; the street at dusk walking with a villager; a work day on a project and its finish; a County Show; the wishes over a year; a rainy day, a storm and a letter's duck. Read every new line of text in place.
 - One or two rounds of fixes, then one pull request into `main`, merged on the owner's word.
 
+### Merge notes (kept as the tracks report)
+
+- **Stingers**: P7I's `projectsHook` and P7J's `showHook` play `project` and `rosette` themselves, since each card waits on its own stinger's seconds (as P7B's Charter card waits on `charter`). P7B's `stingersFor` drops those two, both waits go through P7B's `cardWait`, and P7J plays `rosette` only from third place (`ROSETTE_FROM`).
+- **Shared files**:
+  - `audio/engine.ts`: P7C's `musicians` in `playing()`, P7D's `bellSynth` import and `day` in `MusicContext`.
+  - `render/layers/agents.ts`: P7A and P7H.
+  - The bench's advisors and their order test: P7G's Hearth, P7H's story advisor, P7I's projects advisor.
+  - `tools/bench/src/audit.ts`: P7G and P7H.
+  - `conditions/code.ts`: P7G and P7H.
+  - The counts in `validate.test.ts`.
+  - The additive contracts: P7G's `WishTemplate.gone` and `TownStats.digestGone`; P7H's `StoryStep.parts`, `StoryView.parts` and `story.updated`; P7I's `volunteerIds`, `losing` and `hands`.
+  - Record `test/golden/r1-year.json` once, after all of them.
+- **On the joined branch**: trace `treats-unsold` in hazel's Village run (P7G saw it at the Market Square, and P7H widened the tavern's explained entry to the year run). Run the bench without the round's other sessions on the machine. Put P7F's lane frames (0 to 23% more draws than following, single samples) in the perf table; if they are over, drop `STREET_DETAIL_CUT` a step while walking. Look for stored version 10 saves without `digestGone`.
+- **At the player's chair**: P7C's far-busker log on a fine morning; P7I's great barn and its finish card after a real stinger; P7F's offer at the door after 4 s.
+
 ## Out of scope
 
 - Each festival its own music ("not yet"), the Age of Steam set and the era fanfares (I4), the Bright Age (I5).
