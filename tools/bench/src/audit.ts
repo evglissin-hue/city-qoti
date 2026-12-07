@@ -83,11 +83,15 @@ export const EXPLAINED: readonly {
     // six evenings fall inside them, so the year run shows the same flag.
     run: /^hazel\/(village|year)$|\/village$/,
     why:
-      'a limit of the thin Treats want, not a stuck shelf (R3X; hazel/village, traced through tradePass): the ' +
-      'tavern pours one flavor at 424 to 519 pennies, and of 22 household-evenings at its two places over the six ' +
-      'evenings every one owed under one Treat (at most 90 hundredths) and 12 also held a purse under the price; ' +
-      'several had bought at another stop. A household buys about every third evening; buying at the tavern began ' +
-      'the evening owed reached one Treat.',
+      'a limit of the thin Treats want, not a stuck shelf (R3X; hazel/village, traced through tradePass, again at the P7 merge): the ' +
+      'tavern pours one flavor at 486 to 544 pennies, and of 14 household-evenings at its three places over the six ' +
+      'evenings (11 at the tavern itself, 3 at the pond garden, none at the lantern walk) every one owed under one ' +
+      'Treat (at most 80 hundredths, a line accruing 10 to 20 hundredths a day), 1 also held a purse under the ' +
+      'price (129 to 242 pennies after the 18:00 shop, and it owed 20), and none had bought at another stop. Purses ' +
+      'otherwise ran 825 to 2,126 pennies, so the price was not the limit here. The shelf was stocked and the stops ' +
+      'were reached (11 of the 14 got there before 21:00; the other 3 owed under one Treat too). A household buys ' +
+      'about every fifth to tenth evening; on the festival evening (day 41), when 13 households owed a full Treat ' +
+      'at the festival place the tavern serves, 12 bought (the one that did not had a purse of 8 pennies).',
   },
 ];
 
