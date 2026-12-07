@@ -1,10 +1,22 @@
 // P7 merge, found by the dead-end hunt: findSpot never offers a spot whose door the walk grid shuts
 // out, and the planner sets none down whichever advisor chose it. The sim's CUT_OFF check
-// (townReachesDoor) ignores decor, so the beekeeper's second apiary (P7H's story) went down with its
-// door in the cherry trees the story had set round Juniper's home on an earlier day, and stood at 0
-// of 600 work with two builders free (the audit's builders-idle on hazel/year and hazel/village).
+// (townReachesDoor) ignored decor then, so the beekeeper's second apiary (P7H's story) went down with
+// its door in the cherry trees the story had set round Juniper's home on an earlier day, and stood at
+// 0 of 600 work with two builders free (the audit's builders-idle on hazel/year and hazel/village).
+// Since P7's door rule the sim refuses such a site too (the town's reach counts decor that blocks
+// walking, and build.place closes the building's own footprint first); the planner's guard stays.
 import { content } from '@qoti/content';
-import { doorTile, TICKS_PER_HOUR, TILE_FP, townReachesDoor, type Building, type Rot4 } from '@qoti/sim';
+import {
+  applyTurn,
+  createTickCtx,
+  doorTile,
+  TICKS_PER_HOUR,
+  TILE_FP,
+  townReachesDoor,
+  type Building,
+  type Command,
+  type Rot4,
+} from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { command, doorShut, doorWalkable, findSpot, runTicks, startingTown, type Hamlet } from './hamlet';
 import { Planner } from './planner';
@@ -44,6 +56,14 @@ function plant(h: Hamlet, tiles: Iterable<number>): boolean {
   return command(h, cmds).every(Boolean);
 }
 
+/** The sim's answer to one command: its reject reason, or null when it is taken. */
+function answer(h: Hamlet, cmd: Command): string | null {
+  const ctx = createTickCtx(h.world);
+  applyTurn(h.world, { t: h.world.lastTurn + 1, cmds: [{ seat: 0, seq: 1, cmd }] }, ctx);
+  const e = ctx.events.find((ev) => ev.e === 'command.rejected');
+  return e && e.e === 'command.rejected' ? e.reason : null;
+}
+
 describe('a spot for a building', { timeout: 60_000 }, () => {
   it('is never one whose every way to its door is in the trees', () => {
     const h = town();
@@ -61,9 +81,9 @@ describe('a spot for a building', { timeout: 60_000 }, () => {
         if (!inside(t) && !w.map.occupant[t]) trees.add(t);
     }
     expect(plant(h, trees)).toBe(true);
-    // The sim's check still passes every turn; the walk grid shuts them all.
+    // The sim's check refuses every turn (the town's reach counts the trees), as the walk grid does.
     for (let rot = 0; rot < 4; rot++) {
-      expect(townReachesDoor(w, { def: DEF, x, z, rot: rot as Rot4 })).toBe(true);
+      expect(townReachesDoor(w, { def: DEF, x, z, rot: rot as Rot4 })).toBe(false);
       expect(doorShut(w, DEF, x, z, rot as Rot4)).toBe(true);
       expect(doorWalkable(w, DEF, x, z, rot as Rot4)).toBe(false);
     }
@@ -87,7 +107,10 @@ describe('a spot for a building', { timeout: 60_000 }, () => {
     const ways = [door + 1, door - 1, door + S, door - S].filter((t) => !inside(t) && !w.map.occupant[t]);
     expect(ways.length).toBeGreaterThan(0);
     expect(plant(h, ways)).toBe(true);
+    // The door's own step is free, so the town's reach gets to it across the bed's own footprint;
+    // build.place closes the footprint first (placedReaches) and says CUT_OFF.
     expect(townReachesDoor(w, { def: bed, x, z, rot })).toBe(true);
+    expect(answer(h, { t: 'build.place', def: bed, x, z, rot })).toBe('CUT_OFF');
     expect(doorShut(w, bed, x, z, rot)).toBe(true);
     const p = new Planner(h);
     expect(p.buildAt('a garden bed in the trees', bed, x, z, rot)).toBeNull();
