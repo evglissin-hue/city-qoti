@@ -179,7 +179,7 @@ export function Day({ session, detail }: { session: Session; detail: ResidentDet
 }
 
 /** A stop's glyph by what it is for. */
-const STOP_GLYPH: Record<RoundStopKind, string> = {
+export const STOP_GLYPH: Record<RoundStopKind, string> = {
   sit: 'people',
   eat: 'good:bread',
   view: 'flowers',
