@@ -245,3 +245,71 @@ describe('P7F: the walking camera stays clear of roofs and trees', () => {
     rig.dispose();
   });
 });
+
+describe('P7F: the walk reads the sim and picks its side', () => {
+  it('takes the gait from the sim over its own speed: standing while the frame drifts is standing', () => {
+    const t = new WalkTracker(0);
+    for (let s = 0; s < LINGER_AFTER + 1; s += DT)
+      t.step({ x: 100 + s * 2, z: 100 }, DT, false, { heading: 0, moving: false });
+    expect(t.phase).toBe('linger');
+    // And walking on the sim's heading, however slowly the frames come.
+    const u = new WalkTracker(yawBehind(0));
+    for (let s = 0; s < 6; s += 0.5)
+      u.step({ x: 100, z: 100 + s * 0.01 }, 0.5, false, { heading: Math.PI / 2, moving: true });
+    expect(u.phase).toBe('walk');
+    expect(u.heading).toBeGreaterThan(1);
+  });
+
+  it('moves to a clearer side of the lane, and keeps it without dithering', () => {
+    const t = new WalkTracker(yawBehind(0));
+    walkAlong(t, [
+      [100, 100],
+      [100, 104],
+    ]);
+    const behind = yawBehind(t.heading, 0);
+    // Cottages stand on the side the camera walks; the other side is open.
+    const raise = (yaw: number) => (unwrapNear(yaw, behind) > behind + 0.1 ? 3 : 0);
+    t.consider(raise);
+    const poses = walkAlong(t, [
+      [100, 104],
+      [100, 112],
+    ]);
+    const yaw = unwrapNear(poses.at(-1)!.yaw, behind);
+    expect(yaw).toBeLessThan(behind + 0.05);
+    // A small difference does not move it back.
+    t.consider((y) => (unwrapNear(y, behind) > behind + 0.1 ? 0 : 0.3));
+    walkAlong(t, [
+      [100, 112],
+      [100, 118],
+    ]);
+    expect(unwrapNear(yawBehind(t.heading, 0), behind)).toBeCloseTo(behind, 1);
+  });
+
+  it('starts the half circle from the clearest way round', () => {
+    const t = new WalkTracker(yawBehind(0));
+    walkAlong(t, [
+      [100, 100],
+      [100, 104],
+    ]);
+    for (let s = 0; s < LINGER_AFTER + 2; s += DT) t.step({ x: 100, z: 104 }, DT);
+    expect(t.phase).toBe('linger');
+    // Only due east of them (yaw pi/2) is open.
+    const open = Math.PI / 2;
+    t.consider((yaw) => (Math.abs(unwrapNear(yaw, open) - open) < 0.5 ? 0 : 4));
+    const pose = t.step({ x: 100, z: 104 }, DT, true)!;
+    expect(Math.abs(unwrapNear(pose.yaw, open) - open)).toBeLessThan(0.5);
+  });
+});
+
+describe('P7F: a walk begun indoors', () => {
+  it('waits at the seed (their door) and walks on once they come out', () => {
+    const t = new WalkTracker(0);
+    expect(t.step(null, DT)).toBeNull();
+    t.seed(40, 50);
+    const pose = t.step(null, DT)!;
+    expect(pose.x).toBe(40);
+    expect(t.phase).toBe('door');
+    t.step({ x: 41, z: 50 }, DT);
+    expect(t.phase).toBe('walk');
+  });
+});

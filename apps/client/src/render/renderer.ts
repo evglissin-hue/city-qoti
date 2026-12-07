@@ -1396,13 +1396,15 @@ export class Renderer implements RenderApi {
   // --- P7F: walking with a villager (input/walk.ts). ------------------------------------------
 
   private walk: WalkTracker | null = null;
+  private walkConsider = 0;
 
   /**
    * P7F: walks with a resident (null stops): the camera comes down behind them and walks their way
-   * (`WalkTracker`), on the follow's close-up path. Per seat; sends nothing. The caller keeps the
+   * (`WalkTracker`), on the follow's close-up path; `seed` is where to wait should they be indoors
+   * (their home). Per seat; sends nothing. The caller keeps the
    * player's view to put back (`rig.saveView` / `restoreView`).
    */
-  walkWith(residentId: number | null): void {
+  walkWith(residentId: number | null, seed?: { x: number; z: number } | null): void {
     if (residentId === null) {
       if (this.walk) this.followId = null;
       this.walk = null;
@@ -1412,6 +1414,7 @@ export class Renderer implements RenderApi {
     if (this.walk && this.followId === residentId) return;
     // A hand over keeps the heading the view already has, so the glide to them turns no further than it must.
     this.walk = new WalkTracker(this.rig.look.yaw);
+    if (seed) this.walk.seed(seed.x, seed.z);
     this.followId = residentId;
     this.followStep(0);
   }
@@ -1456,6 +1459,13 @@ export class Renderer implements RenderApi {
         p ? this.simWay(this.followId) : null,
       );
       if (pose) this.rig.walkTo(pose);
+      // Twice a second the walk looks for its clearest side (a few lookups along three sight lines).
+      this.walkConsider += dt;
+      if (this.walkConsider >= 0.5) {
+        this.walkConsider = 0;
+        const f = this.walk.focusPoint;
+        if (f) this.walk.consider((yaw, distance) => this.rig.raiseFor({ x: f.x, z: f.z, yaw, distance }));
+      }
       return;
     }
     if (p) this.rig.focus(p.x, p.z);

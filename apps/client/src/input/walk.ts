@@ -30,6 +30,12 @@ export const LINGER_DISTANCE = 7.5;
 export const DOOR_WAIT = 4;
 /** Reduced motion: the camera cuts to a new framing only when they walk this far from the last one. */
 export const STILL_BOX = 3;
+/** The sides the walking camera may take (radians off straight behind). */
+const WALK_SIDES = [WALK_SIDE, -WALK_SIDE, 0] as const;
+/** Another side (or start round a place) must need this much less raise (tiles) to be taken. */
+const SIDE_KEEP = 0.6;
+/** The half circle waits while the next step round would lift it this much more (tiles). */
+const ORBIT_BLOCK = 1;
 /** A friend this close (tiles) counts as met, for the hand over. */
 export const MEET_RANGE = 2.5;
 
@@ -88,10 +94,32 @@ export class WalkTracker {
   private still = 0;
   /** Reduced motion: the framed point, kept until they leave its box. */
   private framed: WalkPose | null = null;
+  /** Which side of them the camera walks (radians off straight behind), chosen and as eased. */
+  private side = WALK_SIDE;
+  private sideNow = WALK_SIDE;
+  /** The half circle's way round (+1 or -1), whether it waits out a blocked arc, and whether its start is still to choose. */
+  private orbitDir = 1;
+  private orbitHeld = false;
+  private orbitFresh = false;
+  /** The last pose's ground point, for `consider`. */
+  private focus: { x: number; z: number } | null = null;
+
+  /** The present focus (the ground point the pose looks about), for `consider`'s caller. */
+  get focusPoint(): { x: number; z: number } | null {
+    return this.focus ? { ...this.focus } : null;
+  }
 
   /** `yaw` is the camera's yaw when the walk begins, so the first heading is the view's own. */
   constructor(yaw: number) {
     this.heading = yaw - Math.PI - WALK_SIDE;
+  }
+
+  /**
+   * Where to wait when the walk begins with them indoors (their home's door, near enough), until
+   * they are first seen. No effect once they have been.
+   */
+  seed(x: number, z: number): void {
+    if (!this.last) this.last = { x, z };
   }
 
   /** Where they were last seen (the door, once they go in). */
@@ -120,7 +148,7 @@ export class WalkTracker {
       this.inPhase += d;
       this.vx = this.vz = 0;
       if (!this.last) return null;
-      return this.pose(this.last, WALK_DISTANCE, yawBehind(this.heading), reduced, true);
+      return this.pose(this.last, WALK_DISTANCE, yawBehind(this.heading, this.sideNow), reduced, true);
     }
     if (this.phase === 'door') this.setPhase('walk');
     if (this.last && d > 0) {
@@ -147,19 +175,72 @@ export class WalkTracker {
       if (this.phase === 'linger') this.setPhase('walk');
     } else if (this.phase === 'walk' && this.still >= LINGER_AFTER) {
       this.setPhase('linger');
-      this.orbitYaw = yawBehind(this.heading);
+      this.orbitYaw = yawBehind(this.heading, this.sideNow);
       this.orbitLeft = Math.PI;
+      this.orbitDir = 1;
+      this.orbitHeld = false;
+      this.orbitFresh = true;
     }
     this.inPhase += d;
+    // A change of side eases over, never faster than the turn cap allows.
+    const sideCap = WALK_TURN_MAX * 0.5 * d;
+    this.sideNow += MathUtils.clamp(this.side - this.sideNow, -sideCap, sideCap);
     if (this.phase === 'linger') {
-      if (!reduced && this.orbitLeft > 0) {
+      if (!reduced && !this.orbitHeld && this.orbitLeft > 0) {
         const turn = Math.min(this.orbitLeft, LINGER_SPEED * d);
-        this.orbitYaw += turn;
+        this.orbitYaw += turn * this.orbitDir;
         this.orbitLeft -= turn;
       }
       return this.pose(at, LINGER_DISTANCE, this.orbitYaw, reduced, false);
     }
-    return this.pose(at, WALK_DISTANCE, yawBehind(this.heading), reduced, false);
+    return this.pose(at, WALK_DISTANCE, yawBehind(this.heading, this.sideNow), reduced, false);
+  }
+
+  /**
+   * Picks the clearest framing, given `raise` (how far the camera would have to rise over its
+   * street curve at a yaw and distance about the present focus; the rig's `raiseFor`). Walking, it
+   * keeps to one of three sides (behind, or WALK_SIDE either way), moving only for a clearly lower
+   * one; at a place, the half circle starts from the clearest of eight ways round, turns toward the
+   * clearer neighbor, and waits while the arc ahead would lift it more than a tile. Call it a couple
+   * of times a second; the yaw it settles on eases over through `step`.
+   */
+  consider(raise: (yaw: number, distance: number) => number): void {
+    if (!this.focus) return;
+    if (this.phase === 'walk') {
+      const cost = (side: number) => raise(yawBehind(this.heading, side), WALK_DISTANCE);
+      let best = this.side;
+      let bestCost = cost(this.side) - SIDE_KEEP;
+      for (const side of WALK_SIDES) {
+        if (side === this.side) continue;
+        const c = cost(side);
+        if (c < bestCost) {
+          best = side;
+          bestCost = c;
+        }
+      }
+      this.side = best;
+      return;
+    }
+    if (this.phase !== 'linger') return;
+    if (this.orbitFresh) {
+      this.orbitFresh = false;
+      let best = this.orbitYaw;
+      let bestCost = raise(best, LINGER_DISTANCE) - SIDE_KEEP;
+      for (let k = 1; k < 8; k++) {
+        const yaw = this.orbitYaw + (k * Math.PI) / 4;
+        const c = raise(yaw, LINGER_DISTANCE);
+        if (c < bestCost) {
+          best = yaw;
+          bestCost = c;
+        }
+      }
+      this.orbitYaw = best;
+      this.orbitDir =
+        raise(best + Math.PI / 4, LINGER_DISTANCE) <= raise(best - Math.PI / 4, LINGER_DISTANCE) ? 1 : -1;
+      return;
+    }
+    const here = raise(this.orbitYaw, LINGER_DISTANCE);
+    this.orbitHeld = raise(this.orbitYaw + this.orbitDir * 0.35, LINGER_DISTANCE) > here + ORBIT_BLOCK;
   }
 
   private setPhase(p: WalkPhase): void {
@@ -184,6 +265,7 @@ export class WalkTracker {
       yaw,
       distance,
     };
+    this.focus = { x: pose.x, z: pose.z };
     if (!reduced) return pose;
     const f = this.framed;
     if (f && Math.hypot(at.x - f.x, at.z - f.z) < STILL_BOX) return f;

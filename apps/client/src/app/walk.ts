@@ -9,7 +9,7 @@ import { AGENT_STRIDE, AgentField, MAP_SIZE } from '@qoti/sim';
 import { signal } from '@preact/signals';
 import type { CameraView } from '../input/camera';
 import { DOOR_WAIT, handOverCandidates, someoneElse, type OutdoorFolk, type WalkPhase } from '../input/walk';
-import { DEBUG } from './debug';
+import { DEBUG } from './debugFlag';
 import type { Session } from './session';
 
 /** What the walk shows the player: who, where they are in it, who to hand over to, who is offered. */
@@ -54,7 +54,9 @@ class WalkHost {
     const r = this.session.renderer;
     if (!r || !this.session.mirror.residents.has(id)) return;
     if (!this.saved) this.saved = r.rig.saveView();
-    r.walkWith(id);
+    // Indoors when the walk begins: wait at their home's door until they come out.
+    const home = this.session.mirror.buildings.get(this.session.mirror.residents.get(id)!.homeId);
+    r.walkWith(id, home ? { x: home.x, z: home.z } : null);
     this.session.ui.following.value = id;
     walkUi.value = { id, phase: 'walk', handOver: [], offer: null };
     this.listen();
@@ -194,6 +196,11 @@ export function toggleWalk(session: Session, id: number): void {
 /** Hands the walk over to `id` (the chip), gliding to them. */
 export function handOverWalk(session: Session, id: number): void {
   hostOf(session).handOver(id);
+}
+
+/** Minds the walk now (its own timer does, a few times a second): the hand over and the offer. */
+export function checkWalk(session: Session): void {
+  hosts.get(session)?.check();
 }
 
 /** Ends any walk; `restore` puts the player's view back (a follow taking over keeps the view). */

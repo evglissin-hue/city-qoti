@@ -503,6 +503,37 @@ export class CameraController {
     return this.walking;
   }
 
+  /**
+   * P7F: how far (tiles) the camera would have to rise over its street curve to stand clear and see
+   * the focus, were it at `pose` (the walk's sight line: roofs and crowns). The walk asks this of a
+   * few yaws to pick the clearest side. Leaves the camera as it was.
+   */
+  raiseFor(pose: { x: number; z: number; yaw: number; distance: number }): number {
+    const v = this.view;
+    const keep = {
+      x: v.x,
+      z: v.z,
+      yaw: v.yaw,
+      distance: v.distance,
+      ground: this.groundY,
+      walking: this.walking,
+    };
+    v.x = pose.x;
+    v.z = pose.z;
+    v.yaw = pose.yaw;
+    v.distance = pose.distance;
+    this.groundY = this.targetGround();
+    this.walking = true;
+    const need = this.clearance().total;
+    v.x = keep.x;
+    v.z = keep.z;
+    v.yaw = keep.yaw;
+    v.distance = keep.distance;
+    this.groundY = keep.ground;
+    this.walking = keep.walking;
+    return need;
+  }
+
   /** V4C: whether a tea break's circle is turning. */
   get orbiting(): boolean {
     return this.around !== null;
