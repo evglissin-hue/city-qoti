@@ -49,6 +49,7 @@ import { audio } from '../audio/api';
 import { cueForCommand } from '../audio/cues/index';
 import { installAudio } from '../audio/install';
 import { seasonsAfterUpdate, seasonsEscape } from './seasonsHook';
+import { showAfterUpdate } from './showHook';
 import { postQuietly } from '../ui/cards';
 import { loadSnapshots, photoApi, snapshotsAfterUpdate } from './snapshots';
 
@@ -515,6 +516,7 @@ export class Session {
       updateRecent(this.target.valleyId, { rank: change.rankUp.rank });
     }
     seasonsAfterUpdate(this, change);
+    showAfterUpdate(this, change);
     snapshotsAfterUpdate(this, change);
     const focus = this.ui.planFocus.value;
     if (focus !== null && change.village && this.mirror.plans.get(focus)?.status !== 'open') {
