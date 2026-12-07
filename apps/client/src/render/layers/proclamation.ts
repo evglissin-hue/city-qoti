@@ -23,7 +23,11 @@ export function flagRun(s: ShapeBuilder, a: V3, b: V3, rnd: () => number, sag = 
   const pts: V3[] = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n;
-    pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 4 * t * (1 - t) * sag, a[2] + (b[2] - a[2]) * t]);
+    pts.push([
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t - 4 * t * (1 - t) * sag,
+      a[2] + (b[2] - a[2]) * t,
+    ]);
   }
   s.surface(SURFACE.plain);
   for (let i = 0; i < n; i++) beam(s, pts[i]!, pts[i + 1]!, 0.006, 0xf4ecdd);

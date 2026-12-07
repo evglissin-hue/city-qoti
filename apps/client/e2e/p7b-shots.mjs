@@ -44,7 +44,9 @@ for (const [name, [hour, dist, yaw, tilt, ago, card]] of Object.entries(SHOTS)) 
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => console.log('pageerror:', e.message));
   await page.route('**/api/**', (r) => r.abort());
-  await page.goto(`${base}/?debug&fixture=grown&clean&noguide&fixedres&quality=${quality}&season=summer&day=3`);
+  await page.goto(
+    `${base}/?debug&fixture=grown&clean&noguide&fixedres&quality=${quality}&season=summer&day=3`,
+  );
   await page.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 240000 });
   for (const label of ['Done', 'Close', 'Later']) {
     const b = page.getByRole('button', { name: label, exact: true });
@@ -59,7 +61,8 @@ for (const [name, [hour, dist, yaw, tilt, ago, card]] of Object.entries(SHOTS)) 
     ([b, a]) => {
       const q = window.__qoti;
       const plan = !b && q.proclaim ? q.proclaim(a) : null;
-      if (plan) return { x: plan.at[0], z: plan.at[1], turn: plan.at[2], folk: plan.folk.length, spans: plan.spans };
+      if (plan)
+        return { x: plan.at[0], z: plan.at[1], turn: plan.at[2], folk: plan.folk.length, spans: plan.spans };
       const id = q.buildingsOf('town-hall')[0];
       const h = id === undefined ? null : q.mirror().buildings.get(id);
       return h ? { x: h.x + 1.5, z: h.z + 1.5, turn: 0 } : null;

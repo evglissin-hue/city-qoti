@@ -257,7 +257,8 @@ const cache: { key: string; plan: ProclamationPlan | null } = { key: '', plan: n
 
 /** The claim on show at `tick` (the latest `rank-up` whose bunting is still up), or null. */
 function claimAt(m: MomentReads, tick: number): { id: number; tick: number } | null {
-  if (forced !== null && tick >= forced && tick < gatherWindow(forced).bunting) return { id: -1, tick: forced };
+  if (forced !== null && tick >= forced && tick < gatherWindow(forced).bunting)
+    return { id: -1, tick: forced };
   const list = m.chronicle.value;
   for (let i = list.length - 1; i >= 0; i--) {
     const e = list[i]!;
@@ -331,7 +332,12 @@ export function planFor(m: MomentReads, e: { id: number; tick: number }): Procla
   rest.forEach((c, i) => {
     const spot = spots[i];
     if (!spot) return;
-    folk.push({ id: c.id, spot, delay: Math.floor(hash2(c.id, salt, 29) * STAGGER), door: doorFront(c.home) });
+    folk.push({
+      id: c.id,
+      spot,
+      delay: Math.floor(hash2(c.id, salt, 29) * STAGGER),
+      door: doorFront(c.home),
+    });
   });
   return {
     key: `proclamation:${e.id}@${e.tick}`,
@@ -350,11 +356,7 @@ export function planFor(m: MomentReads, e: { id: number; tick: number }): Procla
 
 /** Where to look at the gathering from: the crowd's middle and the way the crier faces. */
 export function gatheringSpot(p: ProclamationPlan): [number, number, number] {
-  return [
-    p.crierSpot.x + p.door.dx * 1.6,
-    p.crierSpot.z + p.door.dz * 1.6,
-    p.crierSpot.heading,
-  ];
+  return [p.crierSpot.x + p.door.dx * 1.6, p.crierSpot.z + p.door.dz * 1.6, p.crierSpot.heading];
 }
 
 // --- The walk ------------------------------------------------------------------------------------
@@ -371,7 +373,12 @@ interface Route {
 }
 
 function route(m: MomentReads, from: [number, number], to: Spot, t0: number, indoors: boolean): Route {
-  const raw = findPath(m, [Math.floor(from[0]), Math.floor(from[1])], [Math.floor(to.x), Math.floor(to.z)], 3000);
+  const raw = findPath(
+    m,
+    [Math.floor(from[0]), Math.floor(from[1])],
+    [Math.floor(to.x), Math.floor(to.z)],
+    3000,
+  );
   const path: [number, number][] = raw && raw.length > 1 ? raw.slice(1, -1) : [];
   path.unshift(from);
   path.push([to.x, to.z]);
@@ -392,7 +399,11 @@ function along(r: Route, d: number): Spot {
   const b = r.path[i + 1] ?? a;
   const seg = r.cum[i + 1]! - r.cum[i]! || 1;
   const t = (dd - r.cum[i]!) / seg;
-  return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, heading: Math.atan2(b[0] - a[0], b[1] - a[1]) };
+  return {
+    x: a[0] + (b[0] - a[0]) * t,
+    z: a[1] + (b[1] - a[1]) * t,
+    heading: Math.atan2(b[0] - a[0], b[1] - a[1]),
+  };
 }
 
 /**

@@ -1,6 +1,7 @@
 // Sim events to sounds (C5G). The client watches the Mirror; each cue below says, from the scene
 // before and after an update, whether it should play. One line per cue, sorted by id. Place,
-// remove, ping and emote come from the session (the player's own hand), not from here. Other
+// remove, ping and emote come from the session (the player's own hand), not from here; P7B: the
+// pattern and the rank-up are stingers now (app/stingersHook.ts, the cue as their fallback). Other
 // tracks call `audio().cue(id)` only for things with no event.
 import type { Mirror, MirrorChange } from '../../state/mirror';
 import type { SoundCueId } from '../api';
@@ -42,9 +43,7 @@ export const CUE_RULES: readonly CueRule[] = [
   },
   { id: 'howl', when: (a, b) => b.wolves && b.hour >= 20 && (a.hour < 20 || !a.wolves) },
   { id: 'letter', when: (_a, _b, c) => c.letters.length > 0 || c.notices.some((n) => n.kind === 'letter') },
-  { id: 'pattern', when: (a, b) => b.patterns > a.patterns },
   { id: 'raid-horn', when: (a, b) => b.raid && !a.raid },
-  { id: 'rank-up', when: (_a, _b, c) => c.rankUp !== null },
   { id: 'thunder', when: (a, b) => b.storm && !a.storm },
 ];
 

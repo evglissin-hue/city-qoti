@@ -45,11 +45,9 @@ describe('cues', () => {
     expect(cuesFor(base, { ...base, raid: true }, change())).toEqual(['raid-horn']);
     expect(cuesFor(base, { ...base, raid: true, bell: true }, change())).toEqual(['bell', 'raid-horn']);
     expect(cuesFor(base, { ...base, wolves: true, hour: 20 }, change())).toEqual(['howl']);
-    expect(cuesFor(base, { ...base, achievements: 1, patterns: 1 }, change())).toEqual([
-      'achievement',
-      'pattern',
-    ]);
-    expect(cuesFor(base, base, change({ rankUp: { rank: 'village', text: '' } }))).toEqual(['rank-up']);
+    // P7B: a pattern found and the rank-up are stingers (app/stingersHook.ts), not cue rules.
+    expect(cuesFor(base, { ...base, achievements: 1, patterns: 1 }, change())).toEqual(['achievement']);
+    expect(cuesFor(base, base, change({ rankUp: { rank: 'village', text: '' } }))).toEqual([]);
     expect(cuesFor(base, base, change({ notices: [{ kind: 'letter', text: '' }] }))).toEqual(['letter']);
   });
 

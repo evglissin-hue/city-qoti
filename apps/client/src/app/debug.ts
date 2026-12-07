@@ -900,7 +900,15 @@ export function installDebugHook(getSession: () => Session | null): void {
       if (!m) return null;
       forceProclamation(ago === null ? null : m.tick.value - ago);
       const p = proclamationAt(m as unknown as MomentReads, m.tick.value);
-      return p ? { at: gatheringSpot(p), folk: p.folk.map((f) => f.id), spans: p.spans.length, from: p.from, to: p.to } : null;
+      return p
+        ? {
+            at: gatheringSpot(p),
+            folk: p.folk.map((f) => f.id),
+            spans: p.spans.length,
+            from: p.from,
+            to: p.to,
+          }
+        : null;
     },
     /** P5G: the moments planned now, each with a place to look from (shots and e2e). */
     moments: () => {
