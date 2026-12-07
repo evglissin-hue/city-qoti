@@ -139,6 +139,8 @@ const CLEAR_SAMPLES: readonly (readonly [number, number])[] = [
 const SIGHT_FROM = 0.25;
 /** P6C: how far over a roof the sight line passes, in tiles. */
 const SIGHT_MARGIN = 0.15;
+/** P7F: walking, the sight line is checked from this share of the way out (a villager has no roof of their own). */
+const WALK_SIGHT_FROM = 0.1;
 /** P7F: walking with someone, the sight line is this wide either side (tiles). */
 const SIGHT_BAND = 0.25;
 /** P6C: at most this share of the distance in raise (the view tips to about 60 degrees at most). */
@@ -672,12 +674,14 @@ export class CameraController {
       // focus's own building) to the camera. P7F: walking with someone, every 0.2 tiles and a band
       // a quarter tile either side of the line, so an eave's corner never clips them.
       const len = Math.hypot(p.x - v.x, p.z - v.z);
-      const steps = Math.ceil((len * (1 - SIGHT_FROM)) / (this.walking ? 0.2 : 0.4));
+      // P7F: walking, the focus is the villager, not a building: look from much nearer them.
+      const from = this.walking ? WALK_SIGHT_FROM : SIGHT_FROM;
+      const steps = Math.ceil((len * (1 - from)) / (this.walking ? 0.2 : 0.4));
       const wide = this.walking && len > 0 ? SIGHT_BAND / len : 0;
       const sx = (p.z - v.z) * wide;
       const sz = -(p.x - v.x) * wide;
       for (let i = 0; i < steps; i++) {
-        const share = SIGHT_FROM + ((1 - SIGHT_FROM) * i) / steps;
+        const share = from + ((1 - from) * i) / steps;
         const cx = v.x + (p.x - v.x) * share;
         const cz = v.z + (p.z - v.z) * share;
         for (let side = wide > 0 ? -1 : 0; side <= (wide > 0 ? 1 : 0); side++) {

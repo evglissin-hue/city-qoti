@@ -44,3 +44,40 @@ Frame cost walking (Medium, same valley): 188 to 193 draws, 0.57 M to 0.63 M tri
 - **No sounds or pieces** needed: the walk hears P7A's street-level mix as the camera does; nothing extra.
 - **This container's sim runs at 0.2 to 1 tick a second** under the software renderer (the local room's turn timer shares the main thread with the frames), so a live evening cannot be shot here at game speed. I shoot evening saves made headlessly (`r2x-evening-save.ts`) at the times the After needs, and the tracker reads the sim's gait so its decisions do not depend on frame rate.
 - **Small edits outside my paths**: `app/debug.ts` (one hook, `residentDetail`), `ui/panels/Day.tsx` (`STOP_GLYPH` exported), `ui/panels/index.ts` (one registry line, `walk`). New files: `app/walk.ts`, `input/walk.ts` and its test, `ui/panels/WalkChip.tsx`, `walk.css`, `walkWords.ts`.
+
+## Done (2026-12-07)
+
+Everything in the direction check, plus the two changes it promised, and one more the After shots asked for.
+
+### Since the direction check
+
+1. **The walk picks its side** (`WalkTracker.consider`, `CameraController.raiseFor`): twice a second it asks the rig how high three yaws (behind, or 0.32 rad either side) would have to stand, and moves to one that needs 0.6 tiles less, easing over at half the turn cap. The half circle starts from the clearest of eight ways round, turns toward the clearer neighbor and waits out an arc that would lift it more than a tile. On Basil's lane the camera now stands 2.7 to 4.2 tiles up (5 to 8 before).
+2. **The walk's sight line starts a tenth of the way out** (P6C starts at a quarter, since there the focus is often a building's own ground). The first After shot at a place had Basil hidden behind a cottage gable inside that quarter; walking, the focus is the villager, who has no roof of their own.
+3. **A walk begun with them indoors** waits at their home (the strip says they have gone in, and offers someone else after 4 s) and walks on when they come out.
+
+### After: one villager's evening
+
+Basil Saltmarsh (86), the grown fixture run on headlessly to each time (`r2x-evening-save.ts`), Medium, 1366 x 768:
+
+- `p7f-after-walk-18.98-01`: out of the door at 19:03, behind him on the lantern lane, at street level.
+- `p7f-after-walk-19.15-01`: on the lane toward the market stall, 19:10.
+- `p7f-after-walk-20.75-02`: at his second stop, "enjoying the view of the water", the half circle under way at 7.5 tiles, between a cottage and a hedge. The tightest spot of the evening: he is in view, a bush in front of his knees.
+- `p7f-after-walk-21.3-01`: walking home at 21:18.
+- `p7f-after-walk-21.8-01`: indoors at 21:48, the camera waiting at his door.
+
+Frame cost, walking against following at the same moments (Medium; one sample each, the container's software renderer):
+
+| Moment | Walking: draws, triangles | Following: draws, triangles |
+|---|---|---|
+| 19:03 out of the door | 202, 0.67 M | 164, 0.63 M |
+| 19:10 the lane | 191, 0.58 M | 170, 0.54 M |
+| 20:45 at a place | 140 to 145, 0.50 to 0.58 M | 148, 0.55 M |
+| 21:18 walking home | 157, 0.77 M | 155, 0.60 M |
+| 21:48 indoors | 108, 0.41 M | 205, 1.58 M (follow had nothing to frame and stayed at 60 tiles) |
+
+Walking is on the same close-up quality path as following. Down at the street a lane facing a row of lit houses shows more of them than following's higher camera does, so draws are 0 to 23% up and triangles 0 to 28% up on the lane, inside P6's 15% at the place and indoors, and far inside 300 draws and 3 M triangles everywhere. **This is the one acceptance line I cannot say is met outright**: the lane frames run over P6's 15% against following at these moments. These are single samples on a software renderer, and the cameras differ (that is the feature). The master's perf table on real hardware decides; if it needs to come down, the walk can drop the street detail cut (`STREET_DETAIL_CUT`) a step while walking.
+
+### Checks
+
+- Typecheck and lint pass. Unit tests: `input/walk.test.ts` (15: framing, turning under the cap, the half circle, the door, reduced motion's cuts, the hand over, the offer, the sim's gait, the side choice, a route with roofs and trees kept off the line), `app/walk.test.ts` (5: input on the valley gives the view back and the interface's buttons do not, a key and a wheel too, the offer after a stay indoors, the hand over at the same place, nothing sent), `ui/panels/walkWords.test.ts` (3: the next stop line). Full suite, build and e2e results below.
+- Not done here: the door's offer shows after 4 s of frame time, and this container's frames come seconds apart (the renderer's frame time is capped at 0.1 s), so the live offer did not appear in the 21:48 shot within the run; the host test covers it.
