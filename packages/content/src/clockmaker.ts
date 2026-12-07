@@ -38,7 +38,6 @@ export const clockmaker: StoryArc = {
     'I do not mean it unkindly. Your Town Hall has a fine bell, and it knows the first few notes of a very good tune. Then it stops, like a guest who has forgotten the end of a story. I should like to teach it the rest. First the valley must learn to keep time, and that is a job for both of you: one to make the hours pleasant, one to make them run.',
     'I will write again at a reasonable hour.',
     'Punctually,',
-    'A. Pendle',
   ].join('\n'),
   steps: [
     {
@@ -47,7 +46,6 @@ export const clockmaker: StoryArc = {
         'I stood at the market this morning from first light. I did not know when the stall would open, because nothing in the street said so, and by the time it did there were six of us pretending we had not been waiting.',
         'A market one can be on time for is a promise kept daily, and it wants two things. From the Ledger: shelves worth being early for, with five kinds of goods across the markets of the valley. Folk are punctual for cheese. From the Hearth: a lantern within two tiles of the stall nearest my door, so that the early can see the shelves and the shelves can see the early. On a winter morning the sun is late, and I have told it so.',
         'I shall be there tomorrow. I shall try not to look as though I am checking.',
-        'A. Pendle',
       ].join('\n'),
       goal: {
         all: [
@@ -76,7 +74,6 @@ export const clockmaker: StoryArc = {
         'Thank you. I was early again, and this time I could see what I was early for.',
         'Now. A clock is a private opinion until the town can check it. Every valley wants one place where anybody may look up and know the hour, and yours should be the Town Hall, since the bell lives there. I enclose the pattern for a sundial, if you have not one already: either of you may set it within three tiles of the Hall. A sundial is right all day when the sun is out, which is more than most people manage.',
         'Hearth, two seats beside it, within three tiles of the Hall. People will come to check the time and stay to discuss it. Ledger, a brass weathervane in the same place. The sun gives the hour and the wind gives the afternoon, and a town that reads both is seldom caught out.',
-        'A. Pendle',
       ].join('\n'),
       goal: {
         all: [
@@ -125,7 +122,6 @@ export const clockmaker: StoryArc = {
         "The Hall's clock keeps fair time for a clock that lives so near the ground. It deserves better, and so does the bell. Height is everything: a clock in a tower is seen from the fields, and a bell in a tower is heard past the last farm.",
         'Hearth, the Town Hall will take a Tower on its top. It is your sort of work, stone and a view, and I will see to what goes inside. Ledger, what goes inside is brass, and there is no brass in these hills. I have looked. A Trading Post will fetch springs and wheels from the towns that make them, along with everything else a valley cannot dig up for itself.',
         'I have sixty-one small parts laid out on my table in order. Please do not let anyone sneeze.',
-        'A. Pendle',
       ].join('\n'),
       goal: {
         all: [
@@ -155,7 +151,6 @@ export const clockmaker: StoryArc = {
         'Hearth, four lanterns within four tiles of the Town Hall, so the hands can be read after dark and people can find their way home from under them.',
         'Ledger, a Cart Shed. The brass came up from the south in a pony cart, and I had a word with the carter: you will find the plans in your notebook, if they were not there already. Goods that go by cart go in fewer trips, and at dusk the cart goes home like everybody else. A porter at midnight is the loudest thing in any valley, and I include the owls.',
         'Then I will climb the tower with my oil can, and we shall see what the bell remembers.',
-        'A. Pendle',
       ].join('\n'),
       goal: {
         all: [
@@ -201,7 +196,6 @@ export const clockmaker: StoryArc = {
       '{town} keeps time now: a market one can be early for, a sundial with company, a tower, lamps lit when they should be. I did very little. I wound things. The two of you did the rest, and I notice you did it together, and on time.',
       'I have left you the drawings for a street clock, for wherever people wait. And I am staying, naturally. A clock that is not wound is only furniture.',
       'Yours, to the minute,',
-      'Ansel Pendle',
     ].join('\n'),
     unlock: ['street-clock'],
     coins: 40,

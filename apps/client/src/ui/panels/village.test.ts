@@ -106,6 +106,38 @@ describe('letters', () => {
     expect(session.ui.selection.value).toEqual({ kind: 'resident', id: mockLetters[0]!.residentId });
     expect(session.ui.storyLetter.value).toBeNull();
   });
+  // P7H: the card signs under a letter's own closing, and adds "Yours," only where there is none.
+  it('signs under the closing a letter brings, with no second "Yours,"', async () => {
+    const { session } = mockVillageSession();
+    const base = mockLetters[mockLetters.length - 1]!;
+    session.ui.storyLetter.value = {
+      ...base,
+      text: ['Dear hearts,', 'There is no rush.', 'Slowly, and gratefully,'].join('\n'),
+    };
+    view = await mount(h(StoryLetterPanel, { session }));
+    const sign = view.get('story-letter').querySelector('.letter-signoff')!.textContent ?? '';
+    expect(sign).toContain('Slowly, and gratefully,');
+    expect(sign).toContain(base.from);
+    expect(sign).not.toContain('Yours,');
+    const text = view.get('story-letter').textContent ?? '';
+    expect(text.split('Slowly, and gratefully,')).toHaveLength(2);
+    expect(text.split(base.from)).toHaveLength(2);
+  });
+
+  it('signs "Yours," under a letter with no closing, and never repeats a name the letter wrote', async () => {
+    const { session } = mockVillageSession();
+    const base = mockLetters[mockLetters.length - 1]!;
+    const given = base.from.split(' ')[0]!;
+    session.ui.storyLetter.value = {
+      ...base,
+      text: ['Dear both,', 'Please do not let anyone sneeze.', given].join('\n'),
+    };
+    view = await mount(h(StoryLetterPanel, { session }));
+    const el = view.get('story-letter');
+    expect(el.querySelector('.letter-signoff')!.textContent).toBe(`Yours,${base.from}`);
+    // The letter's own name line is not a paragraph of the body.
+    expect([...el.querySelectorAll('p')].some((p) => p.textContent === given)).toBe(false);
+  });
 });
 
 describe('requests', () => {

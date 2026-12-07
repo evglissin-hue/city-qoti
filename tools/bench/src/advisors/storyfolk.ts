@@ -4,7 +4,9 @@
 // it counts (a second apiary) and fits a module (the Town Hall's Tower); the Ledger sets its own
 // pieces (a weathervane) and builds what a part counts of its lane (a Trading Post). Businesses,
 // stock and shelves are left to the advisors that already mind them. And when a character has waited
-// a day for a home in a town with none empty, the Ledger puts up a cottage for them.
+// a day for a home in a town with none empty, the Ledger puts up a cottage for them. Of the older
+// arcs it reads a counted building and three first steps (`first`): a windmill for Pippa's baker, a
+// garden bed by Mother Thornbury's door, charm round Juniper's home.
 import { content, type Condition } from '@qoti/content';
 import {
   evaluate,
@@ -60,11 +62,56 @@ class StoryFolk implements Advisor {
       for (const part of parts(goal)) {
         if (evaluate(w, part, bind)) continue;
         // The arcs written for both lanes (every step an `all` of parts) have every part read; of
-        // the older arcs only a counted building (Odette's Trading Post, which Ansel asks for too).
+        // the older arcs a counted building (Odette's Trading Post, which Ansel asks for too) and
+        // three first steps: Pippa's baker, Mother Thornbury's garden bed, Juniper's charm.
         if ('all' in goal || ('count' in part && part.count.what === 'buildings'))
           this.part(part, bind.market ?? 0);
+        else if (s.step === 0) this.first(part, findById(w.buildings, bind.home ?? 0));
       }
     }
+  }
+
+  /**
+   * A first step of the older arcs, as a player reading the letter would meet it: a trade that wants
+   * a specialized building's reach gets that building (a baker's windmill; the baker then opens on
+   * Workshops land in its reach by its own choice), a building asked for by the character's door is
+   * built there (a garden bed), and charm round their home is flowers, a tree and a seat, a few a day.
+   */
+  private first(part: Condition, home: Building | undefined): void {
+    const w = this.w;
+    if ('count' in part && part.count.what === 'businesses' && part.count.ref) {
+      const reach = content.tradeById.get(part.count.ref)?.wants.reach;
+      const def = reach ? content.buildingById.get(reach) : undefined;
+      if (!def || !placeableNow(w, def) || w.buildings.some((b) => b.def === def.id)) return;
+      this.p.propose({ def: def.id, priority: 5, cost: costOf(def.id), pressing: true, essential: true });
+      return;
+    }
+    if (!home) return;
+    if ('near' in part && part.near.of === 'home' && 'building' in part.near) {
+      const n = part.near;
+      const def = content.buildingById.get(n.building);
+      if (!def || def.grows || !placeableNow(w, def)) return;
+      if (w.buildings.some((b) => b.def === def.id && b.stage === 'construction')) return;
+      const reach = n.within;
+      const rect = this.rect(home);
+      this.p.build(def.id, (x, z, bw, bd) => {
+        const gx = Math.max(0, rect[0] - (x + bw - 1), x - rect[2]);
+        const gz = Math.max(0, rect[1] - (z + bd - 1), z - rect[3]);
+        return gx * gx + gz * gz <= reach * reach;
+      });
+      return;
+    }
+    if ('charm' in part && part.charm.of === 'home') {
+      const r = part.charm.radius ?? 3;
+      this.set(['flower-bed', 'cherry-tree', 'bench', 'planter'][this.p.runDay % 4]!, home, r, 2);
+    }
+  }
+
+  /** A building's footprint: [x0, z0, x1, z1]. */
+  private rect(b: Building): [number, number, number, number] {
+    const def = content.buildingById.get(b.def)!;
+    const [sw, sd] = b.rot % 2 === 0 ? def.size : [def.size[1], def.size[0]];
+    return [b.x, b.z, b.x + sw - 1, b.z + sd - 1];
   }
 
   /** A cottage for a character who has waited a day with no home empty and none going up. */

@@ -200,3 +200,66 @@ Typecheck and lint pass. `npm test`: 535 files, 5,067 passed and 3 skipped (run 
 - `packages/sim/src/contracts/views.ts`: `StoryView.parts`. `contracts/events.ts`: `story.updated`. `view/village.ts`: `storyView` fills the parts. `systems/stories/index.ts`: `announceParts` and its call in the pass.
 - `apps/client/src/state/mirror.ts`: one case. `apps/client/src/contracts.test.ts`: one event name. `ui/panels/Letters.tsx` and `ui/village.css`: the rows.
 - `tools/bench/src/audit.ts`: the explained entry's run, as above.
+
+## After check-in two (2026-12-07, third pass)
+
+Built on your message of 11:25 UTC. Pushed, and I stop here.
+
+1. **`story.updated`'s memo.** It is a `WeakMap<WorldState, Map<arc, string>>` in `systems/stories/index.ts` (`partsSeen`), keyed by the world object, so two worlds on one page (tests, the replay check) each have their own and a dropped world's goes with it. Nothing in it reaches the state: `announceParts` reads the state, writes only the memo and pushes events. Proof in the tests: the full unit suite's golden replays and `p7-0`'s "leaves the state alone" hash test pass with it, and `test/p7h` walks the same fixture twice to the same hash.
+
+2. **The double sign-off, fixed in the card for every arc** (`ui/letters.ts` `letterEnding`, used by `ui/panels/StoryLetter.tsx`).
+   - As you asked: a letter whose last line is a closing (a short line ending in a comma) is signed under it with the name alone, and the card adds no "Yours,". A letter with no closing keeps "Yours,".
+   - One thing more, because the five earlier arcs do not end on their closing: they end on a name line under it ("Hungrily," then "Pippa"; "Mother T."; "B. Ashcombe"). So the card first takes off a last line that is the writer's own name (in full, the given name, or with an initial), then applies your rule. Pippa's letter now ends "Hungrily, / Pippa Quill"; Barnaby's, which has no closing, "Yours, / Barnaby Ashcombe". I did not touch the five arcs' text.
+   - The name lines are gone from my two arcs' letters; their hellos and finales close in their own words ("Slowly yours,", "Punctually,", "Yours, to the minute,") and their step letters, which have no closing, get the card's "Yours,".
+   - Tests: `ui/letters.test.ts` (each case, and every letter of every arc in content never signs twice) and two card tests in `ui/panels/village.test.ts` (signed under its own closing with no second "Yours,"; "Yours," where there is none, and a written name line never repeated). Shots retaken.
+
+3. **The story advisor reads three more first steps** (`storyfolk.ts` `first`, opt-in as before): a windmill where the inventor's baker wants one in reach, a garden bed within three tiles of the herbalist's door, and flowers, a tree and a seat round the musician's home for her charm.
+
+### The audit's story table again
+
+`npm run audit -w @qoti/bench`: **PASS**, exit 0: no dead-end flags, no stuck commands, no Hearth site stalled; two or more waiting for one home: 0 hours in all nine runs.
+
+| Run | Arc | Ready | In | Waited (h) | Steps closed on day |
+|---|---|---|---|---|---|
+| hazel/village (44 days) | inventor | 4 | 5 | 23 | 17, 18, then none (3 left) |
+| | merchant | 7 | 9 | 46 | 10, 10, 12, 32, 33, then none (1 left) |
+| | musician | 10 | 11 | 21 | 35, 36, 36, 37, 41 (finale) |
+| | herbalist | 37 | 37 | 8 | none of 5 |
+| | stonemason | never | never | 0 | |
+| | beekeeper | 32 | 32 | 3 | 33, 34, 41, 42, 42 (finale) |
+| | clockmaker | 32 | 32 | 2 | 33, 33, 34, 36 (finale) |
+| willow/year (24 days) | inventor | 5 | 5 | 8 | 21, 22, 23, 24, 24 (finale) |
+| | merchant | 8 | 9 | 31 | 10, then none |
+| | musician | 10 | 11 | 22 | 18, 19, then none |
+| | beekeeper | 19 | 19 | 1 | none yet |
+| | clockmaker | 19 | 20 | 17 | 21, 21, 23, 24 (finale) |
+| birch/year | inventor | 2 | 3 | 22 | none of 5 |
+| | merchant | 6 | 7 | 26 | 8, 14, 15, 18, 21, 22 (finale) |
+| | musician | 9 | 10 | 23 | 14, 15, then none |
+| | herbalist | 14 | 14 | 0 | 15, 15, 18, then none |
+| | beekeeper | 16 | 16 | 0 | 19, 20 |
+| | clockmaker | 18 | 18 | 1 | 19 |
+| hazel/year | inventor | 4 | 5 | 23 | 17, 18 |
+| | merchant | 7 | 9 | 46 | 10, 10, 12 |
+| | the rest | never (still a Hamlet on day 24) | | | |
+| oak/year | inventor, merchant, musician | in on days 5, 10, 12 | | | none (still a Hamlet) |
+| newcomer pairs | clockmaker | willow 19, oak 22 | | | oak: 23 |
+
+What it says, and what sticks (listed, not fixed, as you asked):
+
+- **Six of seven arcs arrive and are walked** in the grown village's run; the stonemason needs a raid and the audit plays Peaceful. Both new arcs arrive and finish there (the beekeeper on day 42, the clockmaker on day 36), and the musician finishes too.
+- **Teaching the first steps moved hazel a good deal**: the windmill for the baker goes up early, hazel is still a Hamlet on day 24 (it was a Village on day 13) and reaches Village rank about day 31, so everything Village-gated in that run starts later. It ends larger (159 residents, 121 before). This is the opt-in advisor's doing in the audit only; the tuned tests and the golden year do not play it.
+- **The inventor** sticks on her third step in hazel (a Forester's Lodge within three tiles of the river) and on her first in birch and oak (no baker opened: a windmill alone does not make one where no Workshops land is in its reach or the town does not want bread yet).
+- **The herbalist** sticks on her first step in hazel's Village run: she arrives on day 37 and no garden bed is up by day 44 (no free spot within three tiles of her door in a grown street, or it waits its turn; I did not trace it). In birch she closes three steps and sticks on the fourth (two lodges and a hundred firewood).
+- **The merchant** sticks on her last step in hazel (a neighbor's deal on the season card) and on her second in willow (a pattern site with pieces from each seat).
+- **The musician** sticks on her third step in willow and birch (a wedding) inside the year; in the 44-day run she finishes.
+
+4. **Left as you said**: the widened `treats-unsold` entry stays for you to trace on the joined branch. The golden year on this branch is the one I recorded in the first pass (it did not move in the second or third, since the tuned runs do not play the advisor); record it once at merge as you plan.
+
+### Checks for this pass
+
+Typecheck and lint pass. The affected suites pass (content, `sim/test/p7h` and `lives`, the client's UI tests, the bench's audit, advisors, golden year and fingerprint tests: 87 files, 847 tests). The audit passes as above. I did not repeat the full 5,000-test run, the build, the bench or the end-to-end spec in this pass: the changes are the letter card, its tests, the two arcs' sign-off lines and the opt-in advisor.
+
+### Edits outside my files, added in this pass
+
+- `apps/client/src/ui/letters.ts` (`letterEnding`), `ui/panels/StoryLetter.tsx` (the signature), `ui/letters.test.ts` (new), `ui/panels/village.test.ts` (two tests).

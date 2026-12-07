@@ -34,7 +34,6 @@ export const beekeeper: StoryArc = {
     'My name is Myrtle Applewhite. I am a squirrel who does not hurry, and I am told that is unusual. I came because somebody in {town} has set up hives, and hives are a promise: you have told forty thousand small persons that there will be flowers. I have come to help the two of you keep it.',
     'There is no rush. There is never any rush. The bees do the rushing and we do the thinking.',
     'Slowly yours,',
-    'Myrtle Applewhite',
   ].join('\n'),
   steps: [
     {
@@ -43,7 +42,6 @@ export const beekeeper: StoryArc = {
         'A bee will fly a long way for a flower, but she would rather not, and neither would I. So the first thing is the nearest thing. This part is for whoever keeps the Hearth: three beds of flowers within three tiles of an apiary. Honey comes in only as fast as the flowers around the hives allow, and at present they allow very little.',
         'This part is for whoever keeps the Ledger: an orchard on the Farmland. Blossom in spring is the best breakfast a hive ever had, and the bees pay for it in fruit. It is the only bargain I know where both sides come out ahead and nobody had to raise their voice.',
         'Flowers from one of you, fruit trees from the other. I asked the bees which should come first, and they said both.',
-        'Myrtle',
       ].join('\n'),
       goal: {
         all: [
@@ -86,7 +84,6 @@ export const beekeeper: StoryArc = {
         'There is an old custom called telling the bees. A wedding, a new baby, a change of price at the market: somebody goes and tells the hives, quietly, or they sulk. I do not know that it is true. I do know that I have never had a sulking hive, and I have told mine everything since I was a kit.',
         'It is easier on the knees with a seat. Hearth, a bench within two tiles of an apiary, if you would. Anybody may use it. The bees are discreet.',
         'Ledger, the bees want a drink. They will fly to the river for it, and some of them will not fly back. A rain barrel within three tiles of an apiary, please, the plain sort you keep by the storehouses. I will float a few corks in it so that nobody drowns, and they will stand on them like very small ferrymen.',
-        'Myrtle',
       ].join('\n'),
       goal: {
         all: [
@@ -115,7 +112,6 @@ export const beekeeper: StoryArc = {
         'One hive is a household. Two is a neighborhood, and neighborhoods get things done. Hearth, a second apiary, please, a little way from the first, so they need not queue at the same flowers. Bees are polite about queues, but they remember.',
         'Ledger, I should like to see a dozen jars of honey in store at once. Not sold, not yet turned into candles: put by. Farmland among the flowers will keep hives of its own if you give it room, and that is honey by the crock instead of the spoon. Mind that the bees rest in winter, as all sensible creatures would if they were let. What you hold at the first frost is what you have until spring, and the lanterns want their candles out of the same crock.',
         'Two apiaries and a dozen jars. Then I think we may show our faces at the market.',
-        'Myrtle',
       ].join('\n'),
       goal: {
         all: [
@@ -144,7 +140,6 @@ export const beekeeper: StoryArc = {
         'Market day. I am not nervous. I have simply walked round the stall four times to see it from every side.',
         'Ledger, honey on the market stall nearest my door, two jars or more, where folk can see it and want it. Honey is a Treat. Nobody needs it, and that is exactly why it sells.',
         'Hearth, a bee skep on a stand within three tiles of that stall. I have shown you how they are made. It tells people whose honey it is, and it tells the bees they are getting the credit, which matters to them more than you would think.',
-        'Myrtle',
       ].join('\n'),
       goal: {
         all: [
@@ -173,7 +168,6 @@ export const beekeeper: StoryArc = {
         'Last thing, and it is hardly a lesson. Honey is good alone and better in company: on fruit, beside a pie, in a mug of cider on a cold night. A town with one Treat has a habit. A town with two has a choice, and choosing is half the pleasure.',
         'Ledger, a second Treat on offer beside the honey: cider, or whatever the valley presses and pots best. Hearth, somewhere to enjoy it: a seat among the fruit trees, within three tiles of an orchard, where a person can sit with something sweet and watch the bees do all the work.',
         'I have been practicing that last part for years. I am very good at it.',
-        'Myrtle',
       ].join('\n'),
       goal: {
         all: [
@@ -204,7 +198,6 @@ export const beekeeper: StoryArc = {
       'So here is mine. I have drawn you a Honey Stand for the roadside: jars on a shelf and a box for the coins, with nobody minding it. In a town that keeps its promises, nobody needs to. And I notice folk have begun calling me the master beekeeper. I have not corrected them. The bees do all the work, but they have never wanted the title.',
       'I am staying. I have told the bees. They said they had assumed so.',
       'Slowly, and gratefully,',
-      'Myrtle Applewhite',
     ].join('\n'),
     unlock: ['honey-stand'],
     coins: 40,
