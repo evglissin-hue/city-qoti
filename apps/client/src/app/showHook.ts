@@ -19,6 +19,12 @@ const timers = new WeakMap<UiState, ReturnType<typeof setTimeout>>();
 /** The tick of the newest result, or -1. */
 const newest = (list: readonly ShowResultView[]): number => list[list.length - 1]?.tick ?? -1;
 
+/** Third place or better in some class: the show earns the rosette stinger. */
+export const ROSETTE_FROM = 2;
+export function fanfare(r: ShowResultView): boolean {
+  return r.classes.some((c) => c.rosette >= ROSETTE_FROM);
+}
+
 export function showAfterUpdate(s: Hooked, change: MirrorChange): void {
   const list = s.mirror.show.value;
   const tick = newest(list);
@@ -31,7 +37,9 @@ export function showAfterUpdate(s: Hooked, change: MirrorChange): void {
   const r = list[list.length - 1];
   if (!r) return;
   // The stinger first, then the card into the pile as it ends (at once when the cue played instead).
-  const wait = audio().stinger?.('rosette') ?? 0;
+  // Only for a rosette proper, third or better in some class (P7B's rule): a card with highly
+  // commended at best, or nothing, arrives with no fanfare.
+  const wait = fanfare(r) ? (audio().stinger?.('rosette') ?? 0) : 0;
   clearTimeout(timers.get(s.ui));
   const post = (): void => {
     s.ui.showCard.value = r;

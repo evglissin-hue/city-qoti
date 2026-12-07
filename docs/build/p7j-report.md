@@ -162,3 +162,7 @@ Every show judged, every village earns rosettes (five or six in its first show, 
 ### Sounds (unchanged, accepted)
 
 `show-cheer` and `show-scribble`, as in the direction check; the spots are silent until they land.
+
+### After check-in two (2026-12-07)
+
+The `rosette` stinger stays in `app/showHook.ts` and now plays only for a rosette proper: third or better in some class (`ROSETTE_FROM = 2`, P7B's rule). A results card with highly commended at best, or nothing, goes to the pile at once with no fanfare. Tests are in `app/showHook.test.ts`: a third or better plays the stinger and posts the card when it ends, highly commended only or nothing posts at once with no stinger, and a full load sends nothing. The wait is ready to point at P7B's `cardWait` at merge.
