@@ -2110,9 +2110,11 @@ export type PropKind =
   | 'broom'
   | 'can'
   | 'chalk'
+  | 'hammer'
   | 'laundry'
   | 'paper'
   | 'pipe'
+  | 'plank'
   | 'rope'
   | 'snowball'
   | 'snowman'
@@ -2124,9 +2126,11 @@ export const PROP_KINDS: readonly PropKind[] = [
   'broom',
   'can',
   'chalk',
+  'hammer',
   'laundry',
   'paper',
   'pipe',
+  'plank',
   'rope',
   'snowball',
   'snowman',
@@ -2220,6 +2224,41 @@ function pipe(b: RigBuilder): void {
     fixed(0x7a4a2c, arm),
   );
   b.nub([hx - 0.004, hy + 0.012, hz + 0.002], [0.007, 0.002, 0.007], fixed(0xe0783a, arm));
+}
+
+/**
+ * P7I: a carpenter's hammer in the right hand, the shaft forward from the fist and the iron head at
+ * its end (a raised arm swings it up and over, as the work motion does for a chop).
+ */
+function hammer(b: RigBuilder): void {
+  const arm = RIG.armR;
+  const [hx, hy, hz] = HAND_R;
+  const wood: Channel = { ...fixed(0xa5784a, arm), surface: SURFACE.woodGrain };
+  b.tube(
+    [
+      [hx, hy - 0.004, hz - 0.012],
+      [hx, hy - 0.002, hz + 0.04],
+      [hx, hy, hz + 0.088],
+    ],
+    [0.0042, 0.0038, 0.0034],
+    4,
+    wood,
+  );
+  const iron = fixed(0x55595f, arm);
+  b.box(hx - 0.012, hy - 0.012, hz + 0.08, hx + 0.012, hy + 0.012, hz + 0.1, iron);
+  // The claw, a little tail of iron behind the head.
+  b.nub([hx, hy + 0.004, hz + 0.076], [0.005, 0.006, 0.012], iron);
+}
+
+/** P7I: a plank carried in both hands in front of the chest (the hands forward), bare pale wood. */
+function plank(b: RigBuilder): void {
+  const wood: Channel = { ...fixed(0xdcb682), surface: SURFACE.woodGrain };
+  const end = fixed(0xb98a58);
+  b.box(-0.2, 0.125, 0.085, 0.2, 0.142, 0.135, wood);
+  // A second board under it, shorter, so it reads as timber and not a ruler.
+  b.box(-0.17, 0.108, 0.088, 0.17, 0.125, 0.132, { ...wood, shade: 0.9 });
+  b.box(-0.202, 0.108, 0.088, -0.2, 0.142, 0.135, end);
+  b.box(0.2, 0.108, 0.088, 0.202, 0.142, 0.135, end);
 }
 
 /** P5E: a newspaper held open in front of the chest (sitting or standing with both hands forward). */
@@ -2515,9 +2554,11 @@ export function propGeometry(kind: PropKind, near = false): BufferGeometry {
   else if (kind === 'broom') broom(b);
   else if (kind === 'can') can(b);
   else if (kind === 'chalk') chalk(b);
+  else if (kind === 'hammer') hammer(b);
   else if (kind === 'laundry') laundry(b);
   else if (kind === 'paper') paper(b);
   else if (kind === 'pipe') pipe(b);
+  else if (kind === 'plank') plank(b);
   else if (kind === 'rope') rope(b);
   else if (kind === 'snowball') snowball(b);
   else if (kind === 'snowman') snowman(b);

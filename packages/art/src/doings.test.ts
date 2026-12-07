@@ -33,7 +33,7 @@ describe('the doings', () => {
       expect(tris, kind).toBeLessThan(700);
       const rig = g.getAttribute('rig').array as ArrayLike<number>;
       const onArm = Array.from(rig).some((r) => r === RIG.armR);
-      expect(onArm, kind).toBe(['broom', 'can', 'pipe'].includes(kind));
+      expect(onArm, kind).toBe(['broom', 'can', 'hammer', 'pipe'].includes(kind));
     }
   });
 });
