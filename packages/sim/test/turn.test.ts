@@ -153,6 +153,7 @@ describe('systems and views', () => {
       ['residents', 50],
       ['seasons', 12],
       ['services', 56],
+      ['show', 89],
       ['stories', 96],
       ['supplies', 57],
       ['threads', 41],

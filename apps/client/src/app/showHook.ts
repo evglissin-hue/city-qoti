@@ -1,9 +1,11 @@
 // P7J: the County Show's results card (docs/build/cycle-p7j-county-show.md). When a new result comes in
-// (the sim's `show.judged` at 21:00), the rosette stinger plays and the card opens as it ends; a
-// valley loaded after the judging does not open it again.
+// (the sim's `show.judged` at 21:00), the rosette stinger plays and the card arrives as it ends, as post
+// in the corner pile (P4B: only the rank-up and the raid open by themselves); a valley loaded after the
+// judging does not send it again.
 import type { ShowResultView } from '@qoti/sim';
 import { audio } from '../audio/api';
 import type { MirrorChange } from '../state/mirror';
+import { postQuietly } from '../ui/cards';
 import type { UiState } from '../ui/state';
 
 interface Hooked {
@@ -28,13 +30,13 @@ export function showAfterUpdate(s: Hooked, change: MirrorChange): void {
   seen.set(s.ui, tick);
   const r = list[list.length - 1];
   if (!r) return;
-  // The stinger first, then the card as it ends (at once when the cue played instead).
+  // The stinger first, then the card into the pile as it ends (at once when the cue played instead).
   const wait = audio().stinger?.('rosette') ?? 0;
   clearTimeout(timers.get(s.ui));
-  if (wait <= 0) s.ui.showCard.value = r;
-  else
-    timers.set(
-      s.ui,
-      setTimeout(() => (s.ui.showCard.value = r), wait * 1000),
-    );
+  const post = (): void => {
+    s.ui.showCard.value = r;
+    postQuietly(s.ui, 'show-results');
+  };
+  if (wait <= 0) post();
+  else timers.set(s.ui, setTimeout(post, wait * 1000));
 }

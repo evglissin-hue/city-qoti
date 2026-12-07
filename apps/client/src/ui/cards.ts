@@ -44,7 +44,7 @@ export const CARDS: readonly CardKind[] = [
   { panel: 'raid', kind: 'moment', glyph: 'threat', ref: (s) => s.ui.raidCard.value, ownsTurn: true },
   { panel: 'rankup', kind: 'moment', glyph: 'rank', ref: (s) => s.ui.rankUp.value },
   { panel: 'season-card', kind: 'post', glyph: 'spring', ref: (s) => s.ui.almanac.value },
-  { panel: 'show-results', kind: 'moment', glyph: 'festival', ref: (s) => s.ui.showCard.value },
+  { panel: 'show-results', kind: 'post', glyph: 'festival', ref: (s) => s.ui.showCard.value },
   { panel: 'story-letter', kind: 'post', glyph: 'letter', ref: (s) => s.ui.storyLetter.value },
 ];
 

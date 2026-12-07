@@ -30,13 +30,12 @@ export const countyCup: Kit = {
     s.box(-0.07, 0.15, 0.15, 0.07, 0.23, 0.156, mixHex(palette.metal, palette.mustard, 0.55));
     // The cup: a foot, a stem with a knop, a bowl widening to the lip, two loop handles and a lid.
     const silver = SILVER;
-    s.cylinder(0, 0, 0.075, 0.06, 0.35, 0.38, silver, 12);
-    s.cylinder(0, 0, 0.022, 0.018, 0.38, 0.46, silver, 10);
+    s.cylinder(0, 0, 0.075, 0.06, 0.35, 0.38, silver, 8);
+    s.cylinder(0, 0, 0.022, 0.018, 0.38, 0.46, silver, 8);
     s.blob(0, 0.465, 0, 0.032, 0.02, 0.032, silver, 1);
-    s.cylinder(0, 0, 0.04, 0.085, 0.48, 0.6, silver, 14);
-    s.cylinder(0, 0, 0.085, 0.1, 0.6, 0.66, silver, 14);
-    s.cylinder(0, 0, 0.095, 0.05, 0.66, 0.68, mixHex(silver, palette.white, 0.2), 14);
-    s.blob(0, 0.7, 0, 0.018, 0.022, 0.018, silver, 1);
+    s.cylinder(0, 0, 0.04, 0.085, 0.48, 0.6, silver, 8);
+    s.cylinder(0, 0, 0.085, 0.1, 0.6, 0.66, silver, 8);
+    s.cylinder(0, 0, 0.095, 0.05, 0.66, 0.68, mixHex(silver, palette.white, 0.2), 8);
     for (const side of [-1, 1]) {
       beam(s, [side * 0.09, 0.64, 0], [side * 0.15, 0.62, 0], 0.012, silver);
       beam(s, [side * 0.15, 0.62, 0], [side * 0.14, 0.52, 0], 0.012, silver);
@@ -44,7 +43,7 @@ export const countyCup: Kit = {
     }
     // A blue ribbon tied round the stem (near-only).
     s.nearOnly(() => {
-      s.cylinder(0, 0, 0.026, 0.026, 0.41, 0.43, palette.navy, 10);
+      s.cylinder(0, 0, 0.026, 0.026, 0.41, 0.43, palette.navy, 8);
       beam(s, [0.02, 0.42, 0.01], [0.05, 0.36, 0.03], 0.008, palette.navy);
     });
     return s.build();
@@ -63,7 +62,7 @@ export const prizeMarrow: Kit = {
     const wood = vary(palette.wood, rnd, 0.15);
     s.rbox(-0.3, 0.1, -0.16, 0.3, 0.14, 0.16, wood, 0.01);
     for (const z of [-0.18, 0.18]) {
-      s.cylinder(0, z, 0.1, 0.1, 0, 0.02, mixHex(wood, palette.foundation, 0.4), 12);
+      s.cylinder(0, z, 0.1, 0.1, 0, 0.02, mixHex(wood, palette.foundation, 0.4), 6);
     }
     for (const side of [-1, 1]) {
       // Wheels: thick discs standing on edge, faked by a short fat cylinder along z.

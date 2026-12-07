@@ -82,6 +82,7 @@ export function showLayer(): RenderLayer {
     mesh.matrixAutoUpdate = false;
     mesh.updateMatrix();
     mesh.castShadow = false;
+    mesh.userData.noCast = true;
     ctx!.scene.add(mesh);
     meshes.push(mesh);
   }
