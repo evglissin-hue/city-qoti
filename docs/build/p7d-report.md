@@ -116,3 +116,46 @@ Credits (estimate): four pieces, 135 s at 15 a second, about 2,000; ten sounds a
 2. The moments' spots and music (tests: once per approach, gives way, no two tunes over a simulated day).
 3. The watchman (plan, layer, calls; tests: Village only, night only, not in a storm, same on both seats).
 4. After: the listening log again, and a clip list for the owner.
+
+## 2. Done (2026-12-07)
+
+Everything in the brief is built and pushed on `cycle/p7d-valley-tune`. The As built notes are at the end of the brief and in `docs/spec/17-presentation.md` (Audio), with a `CHANGELOG.md` line.
+
+### After: the listening log
+
+Same script, valley, camera and speed as the Before log (`p7d-listen.mjs day`), day 3:
+
+| Clock | Soundtrack | Live | Ducks | Spots |
+|---|---|---|---|---|
+| 07:00 | `old-spring-morning` | - | - | - |
+| 08:04 to 08:20 | quiet gap | `bells:chime:50:8` | live | `bells:chime:open:8` |
+| 08:21 on | `old-morning-gentle` (the piece waited for the bell) | - | - | - |
+| 11:02, 14:05, 16:04 | `old-morning-bright`, `old-spring-afternoon`, `old-afternoon-bright` | - | - | - |
+| 17:00 to 17:08 | `old-afternoon-bright` ducks out under the bell, then a gap | `bells:chime:50:17` | live | `bells:chime:open:5` |
+| 17:42 on | `old-evening-gentle`, `old-evening-bright` | - | - | - |
+| 21:06 to 21:29 | quiet gap | `bells:chime:50:21` | live | `bells:chime:open:9` |
+| 21:57 | `old-night-gentle` | - | - | - |
+
+The bell rings three times; the soundtrack gives way and comes back each time (at 17:00 it ducked a playing piece, at 08:00 and 21:00 it filled a gap). The moments and the watchman's calls publish their spots (seen in the 23:00 check: `watchman:call:49:23`), and will be heard once their takes land.
+
+### Clips for the owner's ears
+
+On the grown village (`?debug&fixture=grown&audio`), camera over the town hall (130, 93), game speed 3:
+
+1. **08:00**: the chime (the motif's opening and eight strokes), then the morning piece starts at about 08:21.
+2. **17:00**: the afternoon piece fades under the bell (five strokes) and the evening piece follows at 17:42.
+3. **21:00**: the bedtime chime (nine strokes) in a quiet gap.
+4. Any time: `__qoti.audio.chime()` (the opening) and `__qoti.audio.chime(true)` (the whole motif, as after the clockmaker's story).
+5. **23:00**, near the watchman (he is out as the fixture loads, about (139, 87.5)): his round and lantern now; his call once `watch-23` lands.
+6. After the takes: `__qoti.moment('wedding')`, `('supper')`, `('baby')` and `('snow')` with the camera at `__qoti.moments()[i].at`.
+
+### Checks
+
+Typecheck, lint, the build, client unit tests (200 files, 1,790 tests) and the audio e2e spec (4 of 4) pass. The providers are cheap: the bell's runs a few comparisons a mix, and the moments' reuses the plans the layer has cached. The watchman's round is planned once a night.
+
+### Still with the master
+
+1. The synth sound's seed in `SpotPlayer.want` (the chime plays a random valley's tune until it gets the music's seed).
+2. The takes listed in the direction check, and the first snow's dated piece in the director.
+3. `import './bellSynth';` in `audio/engine.ts` (added on my branch; move it if you like).
+4. Strokes: the full hour now (8, 5, 9); `STRIKE_CAP = 4` if you prefer the brief's "a few".
