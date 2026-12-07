@@ -34,6 +34,8 @@ describe('the advisors', () => {
       'townBook',
       // I3 (C5C)
       'nature',
+      // P7I: the Hearth's Village projects
+      'projects',
       'together',
       'guide',
     ]);

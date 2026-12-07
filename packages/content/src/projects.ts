@@ -177,7 +177,7 @@ export const projectStarted: ChronicleTemplate = {
   text: [
     'A site for {project} has been paced out by {credit}. Pegs went in, and so did the first opinions.',
     'Work begins on {project}, on the word of {credit}. The town has already started arguing about the paint.',
-    'A notice went up on the town hall: {project}, volunteers wanted. {credit} signed it first, in large letters.',
+    'A notice went up on the town hall: {project}, volunteers wanted. The first name on it, in large letters, was {credit}.',
   ],
 };
 
@@ -204,6 +204,6 @@ export const projectCancelled: ChronicleTemplate = {
   text: [
     'Work on {project} has been called off. The materials went back to the stores, and the pegs went back to being pegs.',
     'Work on {project} is stopped, by {credit}. Everyone agrees it was a good idea, for another year.',
-    'Called off by {credit}: {project}. The stacks were carried back, and the site is a field again, with opinions.',
+    'Work on {project} is off, on the word of {credit}. The stacks were carried back, and the site is a field again, with opinions.',
   ],
 };
