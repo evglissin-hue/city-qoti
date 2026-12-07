@@ -461,24 +461,123 @@ function findRelay(
     for (const other of reaches) {
       if (other.b === reach.b || !staffed(other) || !within(reach, other.door)) continue;
       if (!within(other, need.dest.door)) continue;
-      const dest = spots.find((s) => s.b === other.b);
-      if (!dest || !takes(dest.def, g) || storageSpace(dest.b, dest.rt) <= 0) continue;
-      if (dest.rt.store[g]! + dest.rt.reservedIn[g]! - dest.rt.reservedOut[g]! >= need.want) continue;
-      let src: Spot | null = null;
-      let bestD = Infinity;
-      for (const s of spots) {
-        if (s === dest || s === need.dest || sourceAvail(s.b, s.def, g) <= 0 || !within(reach, s.door))
-          continue;
-        const d = tileDistance(from, s.door);
-        if (d < bestD) {
-          bestD = d;
-          src = s;
-        }
-      }
+      const dest = relayStore(spots, other, g, need.want);
+      if (!dest) continue;
+      const src = relaySource(spots, reach, need, dest, g, from, null);
       if (src) return { need, src, dest, good: g };
     }
   }
+  // P7 (merge): more than one hop. A need whose own storehouses hold none of the good and reach no
+  // source of it, beyond every storehouse in this one's range, gets the goods carried one storehouse
+  // nearer along the fewest hops; that one's porters carry them on (oak's Village: four sites at the
+  // north end waited up to 28 days for timber while the town's store of it climbed from 139 to 695,
+  // all of it two storehouses away).
+  for (const need of needs) {
+    if (need.want <= 0 || need.good < 0 || within(reach, need.dest.door)) continue;
+    const hops = relayHops(spots, reaches, reach, need);
+    if (!hops) continue;
+    const dest = relayStore(spots, hops.next, need.good, need.want);
+    if (!dest) continue;
+    const src = relaySource(spots, reach, need, dest, need.good, from, hops.dist);
+    if (src) return { need, src, dest, good: need.good };
+  }
   return null;
+}
+
+/** The storehouse's spot when it takes the good, has room and holds less than `want` of it (on its way in counts). */
+function relayStore(spots: readonly Spot[], other: Reach, g: number, want: number): Spot | null {
+  const dest = spots.find((s) => s.b === other.b);
+  if (!dest || !takes(dest.def, g) || storageSpace(dest.b, dest.rt) <= 0) return null;
+  if (dest.rt.store[g]! + dest.rt.reservedIn[g]! - dest.rt.reservedOut[g]! >= want) return null;
+  return dest;
+}
+
+/**
+ * The source in range nearest the porter for a relay to `dest`. With `dist` (a relay of more than one
+ * hop), a storehouse no farther from the need in hops than the destination is never a source, so
+ * goods only ever move nearer the need.
+ */
+function relaySource(
+  spots: readonly Spot[],
+  reach: Reach,
+  need: Need,
+  dest: Spot,
+  g: number,
+  from: number,
+  dist: ReadonlyMap<Building, number> | null,
+): Spot | null {
+  let src: Spot | null = null;
+  let bestD = Infinity;
+  const cap = dist?.get(dest.b) ?? 0;
+  for (const s of spots) {
+    if (s === dest || s === need.dest || sourceAvail(s.b, s.def, g) <= 0 || !within(reach, s.door)) continue;
+    if (dist && (dist.get(s.b) ?? Infinity) <= cap) continue;
+    const d = tileDistance(from, s.door);
+    if (d < bestD) {
+      bestD = d;
+      src = s;
+    }
+  }
+  return src;
+}
+
+/**
+ * P7 (merge): for a relay of more than one hop, the storehouse in `reach`'s range that is the next
+ * step on the fewest hops (staffed storehouses that take the good, each in the last one's range) to a
+ * storehouse whose range takes in the need, with every storehouse's hops from those; ties go to id
+ * order. Null when no relay is called for: a storehouse in range reaches the need (one hop does), or
+ * a storehouse that reaches it already holds the good or reaches a source of it (its porters bring it).
+ */
+function relayHops(
+  spots: readonly Spot[],
+  reaches: readonly Reach[],
+  reach: Reach,
+  need: Need,
+): { next: Reach; dist: Map<Building, number> } | null {
+  const g = need.good;
+  const ends: Reach[] = [];
+  for (const r of reaches) {
+    if (!staffed(r) || !within(r, need.dest.door)) continue;
+    if (r !== reach && within(reach, r.door)) return null;
+    ends.push(r);
+  }
+  if (ends.length === 0) return null;
+  for (const r of ends)
+    for (const s of spots)
+      if (s !== need.dest && within(r, s.door) && sourceAvail(s.b, s.def, g) > 0) return null;
+  // Hops from the ends, out through the storehouses whose range takes in the last.
+  const hop: Reach[] = [];
+  for (const r of reaches) {
+    if (r === reach || !staffed(r) || !takes(defOf(r.b), g)) continue;
+    hop.push(r);
+  }
+  const dist = new Map<Building, number>();
+  const queue: Reach[] = [];
+  for (const r of ends) {
+    if (!takes(defOf(r.b), g)) continue;
+    dist.set(r.b, 0);
+    queue.push(r);
+  }
+  for (let i = 0; i < queue.length; i++) {
+    const cur = queue[i]!;
+    const d = dist.get(cur.b)! + 1;
+    for (const r of hop) {
+      if (dist.has(r.b) || !within(r, cur.door)) continue;
+      dist.set(r.b, d);
+      queue.push(r);
+    }
+  }
+  let next: Reach | null = null;
+  let best = Infinity;
+  for (const r of hop) {
+    const d = dist.get(r.b);
+    if (d === undefined || d >= best || !within(reach, r.door)) continue;
+    best = d;
+    next = r;
+  }
+  if (!next) return null;
+  dist.set(reach.b, best + 1);
+  return { next, dist };
 }
 
 function nearestStorehouse(spots: readonly Spot[], reach: Reach, src: Spot, good: number): Spot | null {
