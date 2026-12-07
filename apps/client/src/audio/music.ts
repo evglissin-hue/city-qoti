@@ -40,6 +40,8 @@ const LET_FINISH = 25;
 const STYLE_FADE_SECONDS = 9;
 /** Seconds a piece waits for its recordings before the synthesized band stands in for the rest. */
 const SAMPLE_WAIT = 8;
+/** P7.0: under a live tune the quiet gap is kept at least this long ahead (seconds), under the musicians' MIN_QUIET. */
+const LIVE_GAP = 4;
 /** How long the evening's music takes to bow out when the festival band begins, seconds. */
 const FESTIVAL_FADE_SECONDS = 2.5;
 /** Fade at both ends of a recorded track's source, and across a splice, against clicks (seconds). */
@@ -250,6 +252,11 @@ export class MusicPlayer {
   private festivalLive = false;
   /** The valley's seed, for the crowd's claps. */
   private seed: number;
+  /**
+   * P7.0: a live tune is playing from the world (spots.ts): no new piece starts while it lasts, the gap
+   * just goes on; a piece already playing keeps its time under the duck. The festival's band ignores it.
+   */
+  private livePause = false;
   /** The key of the music now or last played (cues are tuned to it). */
   key = 48;
   /** Its mode (cues are rendered in it). */
@@ -288,6 +295,11 @@ export class MusicPlayer {
   quietUntil(): number | null {
     if (this.playing || this.waiting || this.director.mode !== 'quiet') return null;
     return this.director.until;
+  }
+
+  /** P7.0: holds new pieces back while a live tune plays (and lets them go again). */
+  hold(on: boolean): void {
+    this.livePause = on;
   }
 
   /** The style playing now, or '' in a quiet gap. */
@@ -396,7 +408,11 @@ export class MusicPlayer {
       this.director.mode = 'playing';
       this.director.until = now + this.waiting.piece.seconds;
     }
-    if (!this.waiting) {
+    // P7.0: under a live tune the gap lasts (a short rolling gap, so no musician starts in it either).
+    const paused = this.livePause && want !== 'festival';
+    if (paused && !this.playing && this.director.mode === 'quiet')
+      this.director.until = Math.max(this.director.until, now + LIVE_GAP);
+    if (!this.waiting && !paused) {
       const choice = stepDirector(
         this.director,
         now,
@@ -415,7 +431,7 @@ export class MusicPlayer {
       if (!this.loader.get(t) && (this.loader.failed(t) || now - this.waiting.since > SAMPLE_WAIT))
         this.waiting = this.composedStandIn(this.waiting, now);
     }
-    if (this.waiting && this.ready(this.waiting, now)) {
+    if (this.waiting && !paused && this.ready(this.waiting, now)) {
       const w = this.waiting;
       this.waiting = null;
       this.playing = this.begin(w, now + 0.1);

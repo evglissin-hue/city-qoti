@@ -11,8 +11,16 @@ import { TUNED_CUES } from './synth/cues';
 import { TRACKS } from './tracks.data';
 import { trackUrl, type Era, type Track } from './tracks';
 
-/** Beds decoded at once (the ambience voice cap; a 30 s bed is about 4 MB at 32 kHz mono). */
-export const MAX_BEDS = 8;
+/**
+ * P7.0: loops decoded at once, beds and spot loops together (a 30 s loop is about 4 MB at 32 kHz
+ * mono), and one-offs, shots and spot one-offs together (short, about 0.3 MB each). The least
+ * recently used that is not playing goes first.
+ */
+export const MAX_LOOPS = 12;
+export const MAX_ONE_OFFS_DECODED = 24;
+/** Where a spot's recording is a loop (it has loop points); any other spot is a one-off. */
+export const isLoopSound = (t: Pick<Track, 'kind' | 'loopStart' | 'loopEnd'>): boolean =>
+  t.kind === 'bed' || (t.kind === 'spot' && t.loopStart !== undefined && t.loopEnd !== undefined);
 /** Seconds a bed waits for its recording before the synth loop plays in its place. */
 export const BED_WAIT = 3;
 /** Seconds a bed voice fades out for before it is let go (the ambience's own fade). */
@@ -83,23 +91,25 @@ export interface SoundSource {
   want(t: Track): void;
   get(t: Track): AudioBuffer | undefined;
   failed(t: Track): boolean;
-  /** Lets the oldest decoded beds go beyond MAX_BEDS, never one in `keep`. */
-  trim(keep: ReadonlySet<string>): void;
+  /** Lets the oldest decoded loops go beyond MAX_LOOPS, never one in `keep`. */
+  trim(keep: ReadonlySet<string>, owner?: string): void;
 }
 
 /**
  * Loads and decodes the recorded sounds, once each, at 32 kHz mono, and scales each by its manifest
- * gain once, in place, so the play paths use the cue's and the level's own gains as before. The
- * shots stay for the session (10 of them, about 3 MB); the beds are least recently used out beyond
- * MAX_BEDS. A file that fails is marked failed for the session and the synth plays instead.
+ * gain once, in place, so the play paths use the cue's and the level's own gains as before. Loops
+ * (beds and spot loops) are least recently used out beyond MAX_LOOPS and one-offs (shots and spot
+ * one-offs) beyond MAX_ONE_OFFS_DECODED, never one in a `keep` set (each owner, the bed player and
+ * the spot player, keeps its own). A file that fails is marked failed for the session and the synth
+ * plays instead.
  */
 export class SoundLoader implements SoundSource {
-  /** Insertion order is recency: `get` moves a bed to the end. */
+  /** Insertion order is recency: `get` moves a loop or a one-off to the end. */
   private readonly beds = new Map<string, AudioBuffer>();
   private readonly shots = new Map<string, AudioBuffer>();
   private readonly loading = new Set<string>();
   private readonly bad = new Set<string>();
-  private keep: ReadonlySet<string> = new Set();
+  private readonly keeps = new Map<string, ReadonlySet<string>>();
 
   constructor(
     ctx: BaseAudioContext,
@@ -118,11 +128,11 @@ export class SoundLoader implements SoundSource {
   }
 
   get(t: Track): AudioBuffer | undefined {
-    if (t.kind === 'shot') return this.shots.get(t.id);
-    const b = this.beds.get(t.id);
+    const map = this.mapOf(t);
+    const b = map.get(t.id);
     if (b) {
-      this.beds.delete(t.id);
-      this.beds.set(t.id, b);
+      map.delete(t.id);
+      map.set(t.id, b);
     }
     return b;
   }
@@ -131,14 +141,19 @@ export class SoundLoader implements SoundSource {
     return this.bad.has(t.id);
   }
 
-  trim(keep: ReadonlySet<string>): void {
-    this.keep = keep;
+  trim(keep: ReadonlySet<string>, owner = 'beds'): void {
+    this.keeps.set(owner, keep);
     this.evict();
   }
 
-  /** How many beds are decoded now (the memory budget). */
+  /** How many loops (beds and spot loops) are decoded now (the memory budget). */
   get decodedBeds(): number {
     return this.beds.size;
+  }
+
+  /** How many one-offs (shots and spot one-offs) are decoded now. */
+  get decodedShots(): number {
+    return this.shots.size;
   }
 
   /** The ids of the shots decoded and ready, sorted (for inspection). */
@@ -146,8 +161,17 @@ export class SoundLoader implements SoundSource {
     return [...this.shots.keys()].sort();
   }
 
+  private mapOf(t: Track): Map<string, AudioBuffer> {
+    return isLoopSound(t) ? this.beds : this.shots;
+  }
+
   private has(t: Track): boolean {
-    return (t.kind === 'shot' ? this.shots : this.beds).has(t.id);
+    return this.mapOf(t).has(t.id);
+  }
+
+  private kept(id: string): boolean {
+    for (const k of this.keeps.values()) if (k.has(id)) return true;
+    return false;
   }
 
   private store(t: Track, b: AudioBuffer): void {
@@ -158,16 +182,21 @@ export class SoundLoader implements SoundSource {
         for (let i = 0; i < d.length; i++) d[i] = d[i]! * t.gain;
       }
     }
-    (t.kind === 'shot' ? this.shots : this.beds).set(t.id, b);
-    // The bed that just arrived stays, even over the cap (the levels still playing are all kept):
+    this.mapOf(t).set(t.id, b);
+    // The sound that just arrived stays, even over the cap (the ones still playing are all kept):
     // evicting it would have the next mix fetch and decode it again. The next trim sets it right.
     this.evict(t.id);
   }
 
   private evict(spare?: string): void {
-    for (const id of [...this.beds.keys()]) {
-      if (this.beds.size <= MAX_BEDS) break;
-      if (id !== spare && !this.keep.has(id)) this.beds.delete(id);
+    for (const [map, cap] of [
+      [this.beds, MAX_LOOPS],
+      [this.shots, MAX_ONE_OFFS_DECODED],
+    ] as const) {
+      for (const id of [...map.keys()]) {
+        if (map.size <= cap) break;
+        if (id !== spare && !this.kept(id)) map.delete(id);
+      }
     }
   }
 }

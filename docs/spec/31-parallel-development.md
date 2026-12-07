@@ -54,7 +54,7 @@ Contracts are the shared types every track codes against:
 - `packages/sim/src/contracts/**`
 - `packages/protocol/src/messages.ts`
 - `packages/content/src/types.ts`
-- `apps/client/src/render/api.ts`, `src/input/tool.ts`, `src/net/connection.ts`, `src/worker/messages.ts`, `src/audio/api.ts` (from C5.0)
+- `apps/client/src/render/api.ts`, `src/input/tool.ts`, `src/net/connection.ts`, `src/worker/messages.ts`, `src/audio/api.ts` (from C5.0), `src/render/soundSpots.ts` (from P7.0: layers publish the sounds of what they draw)
 
 Rules:
 
