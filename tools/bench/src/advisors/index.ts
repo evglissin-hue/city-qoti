@@ -13,6 +13,7 @@ import { money } from './money';
 import { nature } from './nature';
 import { places } from './places';
 import { plan } from './plan';
+import { projects } from './projects';
 import { shops } from './shops';
 import { supplies } from './supplies';
 import { together } from './together';
@@ -36,6 +37,7 @@ export const advisors: readonly AdvisorDef[] = [
   nature,
   places,
   plan,
+  projects,
   shops,
   supplies,
   together,

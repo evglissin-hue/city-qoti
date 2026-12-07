@@ -210,3 +210,29 @@ export function planVolunteers(state: WorldState, stage: ProjectStage, day: numb
   const losing = [...taken].sort((a, b) => a[0] - b[0]);
   return { ids, losing, willing: pool.length };
 }
+
+// --- The barn dance --------------------------------------------------------------------------------
+
+/** Once a year, on an autumn evening, the town dances in the great barn (barn-raising's gift). */
+export const BARN_DANCE = { season: 2, day: 3, from: 19, to: 22 } as const;
+
+/** The finished great barn, if the town has raised one and it still stands. */
+export function greatBarn(state: WorldState): Building | null {
+  for (const d of state.projects.done) {
+    if (d.def !== 'barn-raising') continue;
+    const b = findById(state.buildings, d.siteId);
+    if (b && b.stage === 'built') return b;
+  }
+  return null;
+}
+
+/** True on the barn dance's day (the evening's hours are BARN_DANCE.from to .to). */
+export function barnDanceDay(day: number): boolean {
+  const season = Math.floor(day / DAYS_PER_SEASON) % SEASONS_PER_YEAR;
+  return season === BARN_DANCE.season && (day % DAYS_PER_SEASON) + 1 === BARN_DANCE.day;
+}
+
+/** A third of the town comes (any age, in a fair mood), by a hash of id and day. */
+export function barnDanceGuest(r: Resident, day: number): boolean {
+  return r.mood >= 40 && queueKey(r.id, day) % 3 === 0;
+}

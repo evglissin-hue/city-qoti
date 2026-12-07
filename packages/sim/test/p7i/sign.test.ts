@@ -4,8 +4,8 @@
 // stands, the Chronicle writes it down and the other three projects open.
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';
-import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
-import type { Event, WorldState } from '../../src/contracts';
+import { TICKS_PER_DAY } from '../../src/constants';
+import type { SimEvent as Event, WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import { createTickCtx, runTick } from '../../src/turn';
 import { dayIndex, hourOf } from '../../src/systems/economy/time';
@@ -101,13 +101,8 @@ describe('the village sign, end to end', () => {
     expect(state.chronicle.some((c) => c.kind === 'project-done')).toBe(true);
     for (const id of ['barn-raising', 'bandstand', 'beacon']) expect(startBlocked(state, id)).toBeNull();
     expect(startBlocked(state, 'village-sign')).toBe('NOT_READY');
-    console.log(
-      'work days',
-      days,
-      'finished on day',
-      dayIndex(state.tick),
-      'started',
-      dayIndex(p.startedTick),
-    );
+    expect(days).toEqual([1, 2, 3]);
+    expect(dayIndex(state.tick)).toBe(3);
+    expect(dayIndex(p.startedTick)).toBe(0);
   });
 });

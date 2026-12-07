@@ -4,7 +4,7 @@ import type { BuildingDef, ChronicleTemplate, ProjectDef } from './types';
 // Village rank. Each stage's goods come in through the construction path (haulers, as for any site),
 // then the Hearth calls a work day and volunteers raise the stage. The village sign is the small
 // first one: its `unlocks` open the other three. Goods are ones a Village makes (timber, stone,
-// brick, firewood), so every project can finish in a reachable town.
+// brick), so every project can finish in a reachable town (firewood is left to the hearths).
 //
 // The buildings are never in the build menu (`modes: []`): only a project puts one up.
 
@@ -149,7 +149,7 @@ export const beacon: ProjectDef = {
       ],
       volunteers: 5,
     },
-    { name: 'First wood', goods: [['firewood', 12]], volunteers: 4 },
+    { name: 'First wood', goods: [['timber', 10]], volunteers: 4 },
   ],
 };
 
@@ -175,7 +175,7 @@ export const villageSign: ProjectDef = {
 export const projectStarted: ChronicleTemplate = {
   kind: 'project-started',
   text: [
-    '{credit} has paced out a site for {project}. Pegs went in, and so did the first opinions.',
+    'A site for {project} has been paced out by {credit}. Pegs went in, and so did the first opinions.',
     'Work begins on {project}, on the word of {credit}. The town has already started arguing about the paint.',
     'A notice went up on the town hall: {project}, volunteers wanted. {credit} signed it first, in large letters.',
   ],
@@ -190,11 +190,20 @@ export const projectDone: ChronicleTemplate = {
   ],
 };
 
+export const barnDance: ChronicleTemplate = {
+  kind: 'barn-dance',
+  text: [
+    'The great barn held its autumn dance. The hay was swept into corners, and so, briefly, were the grudges.',
+    'A barn dance tonight: two fiddles, one accordion, and a caller who knew most of the steps.',
+    'The whole of {town} seemed to fit in the great barn for the dance, which says something about the barn and something about the dancing.',
+  ],
+};
+
 export const projectCancelled: ChronicleTemplate = {
   kind: 'project-cancelled',
   text: [
     'Work on {project} has been called off. The materials went back to the stores, and the pegs went back to being pegs.',
     'Work on {project} is stopped, by {credit}. Everyone agrees it was a good idea, for another year.',
-    '{credit} has called off {project}. The stacks were carried back, and the site is a field again, with opinions.',
+    'Called off by {credit}: {project}. The stacks were carried back, and the site is a field again, with opinions.',
   ],
 };

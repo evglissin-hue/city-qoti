@@ -7,7 +7,7 @@
 // anyone not on `supplies.lamplighters`, since every override costs every resident a call.
 import type { Activity, Resident, WorldState } from '../../contracts';
 import { lamplighterRound } from '../supplies/lamplighter';
-import { PROJECT_PRIORITY, volunteerAtSite } from '../projects/override';
+import { BARN_DANCE_PRIORITY, barnDance, PROJECT_PRIORITY, volunteerAtSite } from '../projects/override';
 import { FESTIVAL_PRIORITY, festivalGuest } from '../festivals/override';
 import { skating } from '../seasons/river';
 import { bellIndoors, watchDuty, watchTurnOut } from '../watch/overrides';
@@ -24,6 +24,7 @@ export interface ScheduleOverride {
 // Registry: one line per override, alphabetical by id.
 // prettier-ignore
 export const scheduleOverrides: readonly ScheduleOverride[] = [
+  { id: 'barn-dance', priority: BARN_DANCE_PRIORITY, pick: barnDance },
   { id: 'bell', priority: 100, pick: bellIndoors },
   { id: 'festival', priority: FESTIVAL_PRIORITY, pick: festivalGuest },
   { id: 'lamplighter', priority: 60, pick: lamplighterRound },

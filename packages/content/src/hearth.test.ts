@@ -99,6 +99,7 @@ describe('the Chronicle', () => {
     // P3A
     'business-grew': ['business', 'level', 'hands'],
     // P7I: Village projects
+    'barn-dance': [],
     'project-cancelled': ['project', 'credit'],
     'project-done': ['project', 'hands'],
     'project-started': ['project', 'credit'],

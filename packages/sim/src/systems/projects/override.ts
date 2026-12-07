@@ -1,15 +1,47 @@
 // The work day's schedule override (P7I; the schedule hook, priority 45: under the festival and
 // storms, over Watch duty, skating and the day table). The day's volunteers stand round the site
-// from 09:00 to 16:00 instead of going to work or out; an errand under way is finished first.
+// from 09:00 to 16:00 instead of going to work or out; an errand under way is finished first. And the
+// barn dance (priority 47): once a year on an autumn evening, a third of the town at the great barn.
 import type { Activity, Resident, WorldState } from '../../contracts';
 import { footprintSize } from '../../rules/footprint';
 import { MAP_SIZE } from '../../constants';
 import { dayIndex } from '../economy/time';
 import { standTile } from '../festivals/site';
 import { defOf } from '../logistics/stores';
-import { activeSite, WORK_FROM, WORK_TO } from './api';
+import { activeSite, BARN_DANCE, barnDanceDay, barnDanceGuest, greatBarn, WORK_FROM, WORK_TO } from './api';
+import type { Building } from '../../contracts';
 
 export const PROJECT_PRIORITY = 45;
+/** The barn dance: under the festival (a different day) and storms, over the work day. */
+export const BARN_DANCE_PRIORITY = 47;
+
+/** On the barn dance's evening, a third of the town stands round the great barn. */
+export function barnDance(state: WorldState, r: Resident, hour: number): Activity | null {
+  if (hour < BARN_DANCE.from || hour >= BARN_DANCE.to || state.projects.done.length === 0) return null;
+  const day = dayIndex(state.tick);
+  if (!barnDanceDay(day) || !barnDanceGuest(r, day) || r.activity.kind === 'shop') return null;
+  const barn = greatBarn(state);
+  if (!barn) return null;
+  const tile = ringTile(state, barn, 3, r.id);
+  return tile < 0 ? null : { kind: 'leisure', tile };
+}
+
+/** A free tile within `pad` tiles of a building's footprint, picked by `seed`. */
+function ringTile(state: WorldState, b: Building, pad: number, seed: number): number {
+  const def = defOf(b);
+  if (!def) return -1;
+  const [w, d] = footprintSize(def, b.rot);
+  return standTile(
+    state,
+    [
+      Math.max(0, b.x - pad),
+      Math.max(0, b.z - pad),
+      Math.min(MAP_SIZE - 1, b.x + w + pad - 1),
+      Math.min(MAP_SIZE - 1, b.z + d + pad - 1),
+    ],
+    seed,
+  );
+}
 
 export function volunteerAtSite(state: WorldState, r: Resident, hour: number): Activity | null {
   const p = state.projects.active;
@@ -17,16 +49,8 @@ export function volunteerAtSite(state: WorldState, r: Resident, hour: number): A
   if (p.workDay !== dayIndex(state.tick) || !hasId(p.volunteers, r.id)) return null;
   if (r.activity.kind === 'shop') return null;
   const site = activeSite(state);
-  const def = site && defOf(site);
-  if (!site || !def) return null;
-  const [w, d] = footprintSize(def, site.rot);
-  const ring: [number, number, number, number] = [
-    Math.max(0, site.x - 2),
-    Math.max(0, site.z - 2),
-    Math.min(MAP_SIZE - 1, site.x + w + 1),
-    Math.min(MAP_SIZE - 1, site.z + d + 1),
-  ];
-  const tile = standTile(state, ring, r.id);
+  if (!site) return null;
+  const tile = ringTile(state, site, 2, r.id);
   return tile < 0 ? null : { kind: 'leisure', tile };
 }
 

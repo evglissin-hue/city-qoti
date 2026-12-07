@@ -390,6 +390,7 @@ export const chronicle: readonly ChronicleTemplate[] = [
   C.achievement,
   Th.banditHome,
   Th.banditSent,
+  Pj.barnDance,
   L.birth,
   C.businessGrew,
   Cl.calling,

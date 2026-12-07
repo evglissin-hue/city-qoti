@@ -17,6 +17,9 @@ import { defOf } from '../logistics/stores';
 import { doorTile } from '../movement/api';
 import {
   activeSite,
+  BARN_DANCE,
+  barnDanceDay,
+  greatBarn,
   handsSoFar,
   nextWorkDay,
   planVolunteers,
@@ -34,6 +37,8 @@ export const projects: System = {
   offset: 0,
   tick(state, ctx) {
     if (!isStandard(state)) return;
+    if (hourOf(state.tick) === BARN_DANCE.from && barnDanceDay(dayIndex(state.tick)))
+      barnDanceBegins(state, ctx);
     const p = state.projects.active;
     if (!p) return;
     const site = activeSite(state);
@@ -194,6 +199,19 @@ function endWithoutSite(state: WorldState, ctx: TickCtx): void {
     seats: [p.startedBy],
   });
   emitProject(state, ctx);
+}
+
+/** 19:00 on the barn dance's day: a line in the Chronicle and a note, if the barn stands. */
+function barnDanceBegins(state: WorldState, ctx: TickCtx): void {
+  const barn = greatBarn(state);
+  if (!barn) return;
+  chronicle(state, ctx, 'barn-dance', { text: [], refs: [barn.id] });
+  ctx.events.push({
+    e: 'notify',
+    kind: 'project',
+    text: 'The barn dance is on tonight. Somebody has found a fiddle, and somebody else is regretting it.',
+    at: at(barn),
+  });
 }
 
 function capitalize(s: string): string {
