@@ -1,7 +1,7 @@
 // P7 chair (the master's; a script, not a spec): three live checks the tracks could not make in
 // their own runs, on the grown fixture with the sound on.
 //   QOTI_CLIENT_PORT=5291 QOTI_RELAY_PORT=8891 npm run dev
-//   QOTI_CLIENT_PORT=5291 node apps/client/e2e/p7-chair.mjs [finish|door|busker ...]
+//   QOTI_CLIENT_PORT=5291 node apps/client/e2e/p7-chair.mjs [finish|door|busker|lane ...]
 // finish: the village sign's last work day under way (`?project=sign:work2`, noon), the sim at 3x to
 //   16:00. When the project is done the `project` stinger plays from its recording, and the finish
 //   card opens as its last chord lands (P7B's cardWait: the stinger's seconds less 2, at most 10).
@@ -9,6 +9,9 @@
 //   after 4 s of frame time (DOOR_WAIT) the strip offers someone who is out.
 // busker: the market's player out (the plan pinned at 10:30), the sim paused on a fine morning, the
 //   listener 12 tiles off until the band's piece ends; in the gap, the busker heard at 6, 12 and 18.
+// lane: P7F's frame cost, walking against following (Medium): the sim paused at dusk, the same
+//   grown-ups out on their way, each walked with and then followed, five samples of draws and
+//   triangles a camera (`__qoti.stats()`), the medians printed as a table.
 // Prints a log; QOTI_SHOTS=1 also writes 1366 x 768 JPEGs to docs/build/screenshots/p7-chair-*.jpg.
 import { chromium } from '@playwright/test';
 
@@ -34,7 +37,7 @@ const t0 = Date.now();
 const secs = () => ((Date.now() - t0) / 1000).toFixed(1).padStart(6);
 const log = (...a) => console.log(secs(), ...a);
 
-async function open(query, sound = true) {
+async function open(query, sound = true, quality = 'low') {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => log('pageerror:', e.message));
   page.on('console', (m) => {
@@ -42,7 +45,7 @@ async function open(query, sound = true) {
   });
   await page.route('**/api/**', (r) => r.abort());
   await page.goto(
-    `${base}/?debug&fixture=grown&clean&noguide&quality=low&weather=clear${sound ? '&audio' : ''}${query}`,
+    `${base}/?debug&fixture=grown&clean&noguide&quality=${quality}&weather=clear${sound ? '&audio' : ''}${query}`,
   );
   await page.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 480000 });
   for (const label of ['Done', 'Close', 'Later', 'Thank you', 'Back to it']) {
@@ -222,6 +225,78 @@ if (want('busker')) {
       }
     } else log('no gap long enough in the run');
   }
+  await page.close();
+}
+
+if (want('lane')) {
+  log('lane: walking against following, the same villagers at dusk (Medium)');
+  const page = await open('&fixedres', false, 'medium');
+  await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 3 }));
+  for (let i = 0; i < 600; i++) {
+    const c = await clockOf(page);
+    if (c.hour >= 19 && c.hour < 21) break;
+    if (i % 20 === 0) log('waiting for the evening', c.at);
+    await page.waitForTimeout(500);
+  }
+  await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 0 }));
+  log('paused at', (await clockOf(page)).at);
+  const adults = await page.evaluate(() => {
+    const q = window.__qoti;
+    const m = q.mirror();
+    return q.residentIds().filter((r) => ['adult', 'elder'].includes(m.residents.get(r)?.stage));
+  });
+  const settle = async (near) => {
+    let last = -1;
+    for (let i = 0; i < 60; i++) {
+      await page.waitForTimeout(1000);
+      const d = await page.evaluate(() => window.__qoti.renderer().rig.look.distance);
+      if (d < near && Math.abs(d - last) < 0.05) return d;
+      last = d;
+    }
+    return last;
+  };
+  const sample = async () => {
+    const draws = [];
+    const tris = [];
+    for (let i = 0; i < 5; i++) {
+      await page.waitForTimeout(1500);
+      const st = await page.evaluate(() => window.__qoti.stats());
+      draws.push(st.drawCalls);
+      tris.push(st.triangles);
+    }
+    const mid = (a) => [...a].sort((x, y) => x - y)[2];
+    return { draws: mid(draws), tris: mid(tris), range: `${Math.min(...draws)} to ${Math.max(...draws)}` };
+  };
+  const rows = [];
+  for (const id of adults) {
+    if (rows.length >= 4) break;
+    await page.evaluate((r) => window.__qoti.select({ kind: 'resident', id: r }), id);
+    const walk = page.getByTestId('walk');
+    if (!(await walk.count())) continue;
+    await walk.click();
+    await page.waitForTimeout(1500);
+    const phase = await page.evaluate(() => window.__qotiWalk?.walking()?.phase ?? null);
+    if (phase === 'door' || phase === null) {
+      await page.evaluate(() => window.__qotiWalk?.stop());
+      continue;
+    }
+    const wd = await settle(8);
+    const walking = await sample();
+    await page.getByTestId('follow').click();
+    const fd = await settle(12);
+    const following = await sample();
+    await page.getByTestId('follow').click();
+    rows.push({ id, phase, wd, walking, fd, following });
+    log('villager', id, phase, JSON.stringify({ walking, following }));
+  }
+  console.log(
+    '| Villager | Walking: distance, draws (range), triangles | Following: distance, draws (range), triangles | Draws |',
+  );
+  console.log('|---|---|---|---|');
+  for (const r of rows)
+    console.log(
+      `| ${r.id} (${r.phase}) | ${r.wd.toFixed(1)}, ${r.walking.draws} (${r.walking.range}), ${(r.walking.tris / 1e6).toFixed(2)} M | ${r.fd.toFixed(1)}, ${r.following.draws} (${r.following.range}), ${(r.following.tris / 1e6).toFixed(2)} M | ${(((r.walking.draws - r.following.draws) / r.following.draws) * 100).toFixed(0)}% |`,
+    );
   await page.close();
 }
 
