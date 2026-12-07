@@ -135,6 +135,7 @@ describe('content', () => {
         'hanging-lantern',
         'hedge',
         'herb-planter',
+        'honey-stand',
         'lantern',
         'low-wall',
         'mooring-post',
@@ -196,6 +197,7 @@ describe('content', () => {
         'reading-nook',
         'scarecrow',
         'skep-stand',
+        'street-clock',
         'sundial',
         'swing-seat',
         'topiary',
@@ -417,6 +419,10 @@ describe('I1 content', () => {
         expect(ids.decor.has(r), `${a.id} rewards ${r}`).toBe(true);
         unlockable.add(r);
       }
+    // P7H: a story's rewards open pieces too (the honey stand, the street clock).
+    for (const s of content.stories)
+      for (const r of [...s.steps.map((x) => x.reward), s.finale])
+        for (const u of r.unlock ?? []) unlockable.add(u);
     // Festival pieces [I3] are placed by the festival planner, not unlocked by a pattern. The
     // callings' signature pieces [P1] wait, locked, for R3 to bring callings back earned.
     for (const d of decor.filter((x) => x.locked && !x.festival && !x.tags.includes('calling')))
@@ -426,7 +432,8 @@ describe('I1 content', () => {
   it('gives each P5H piece a warm line on how to earn it (P5H)', () => {
     const open = ['bird-table', 'log-seat', 'wishing-well'];
     const cozy = decor.filter((d) => d.art.kit === d.id && (d.earn || open.includes(d.id)));
-    expect(cozy.length).toBe(19);
+    // P7H: and the two story pieces (the honey stand, the street clock).
+    expect(cozy.length).toBe(21);
     for (const d of cozy) {
       expect(!!d.locked, d.id).toBe(!open.includes(d.id));
       if (!d.locked) continue;

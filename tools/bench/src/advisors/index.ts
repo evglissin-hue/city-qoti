@@ -14,6 +14,7 @@ import { nature } from './nature';
 import { places } from './places';
 import { plan } from './plan';
 import { shops } from './shops';
+import { storyfolk } from './storyfolk';
 import { supplies } from './supplies';
 import { together } from './together';
 import { townBook } from './townBook';
@@ -37,6 +38,7 @@ export const advisors: readonly AdvisorDef[] = [
   places,
   plan,
   shops,
+  storyfolk,
   supplies,
   together,
   townBook,

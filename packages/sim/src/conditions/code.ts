@@ -28,6 +28,8 @@ import { bridgeBuilt, dressedWall, raidSeen, watchPosted } from '../systems/thre
 import { guideFarmland, guideFoodWorked, guideHomes, guideInBlack, guideLane } from '../systems/guide/goals';
 // R1 (R1D): the story arcs' goals.
 import { seasonDeal, stallFlavors } from '../systems/stories/predicates';
+// P7 (P7H): the clockmaker's and the beekeeper's goals and their staged arrivals.
+import { decorBy, fitted, storiesFinished, storySettled } from '../systems/stories/predicates';
 // R1 (R1D): wishes that name a trade or a good on a shelf.
 import { shelfInReach, tradeCouldOpen } from '../systems/hearth/wishes/predicates';
 // P1 (playtest): water wishes ask what the water need itself measures.
@@ -115,9 +117,11 @@ export function trialPassed(
 // prettier-ignore
 export const codePredicates: ReadonlyMap<string, CodePredicate> = new Map<string, CodePredicate>([
   ['bridgeBuilt', bridgeBuilt],
+  ['decorBy', decorBy],
   ['desireLines', desireLines],
   ['dressedWall', dressedWall],
   ['festivalByWater', festivalByWater],
+  ['fitted', fitted],
   ['festivalMenu', festivalMenu],
   ['festivalPieces', festivalPieces],
   ['guideFarmland', guideFarmland],
@@ -140,6 +144,8 @@ export const codePredicates: ReadonlyMap<string, CodePredicate> = new Map<string
   ['shelfInReach', shelfInReach],
   ['stallFlavors', stallFlavors],
   ['stoneRate', stoneRate],
+  ['storiesFinished', storiesFinished],
+  ['storySettled', storySettled],
   ['storyStep', storyStep],
   ['timberRate', timberRate],
   ['tradeCouldOpen', tradeCouldOpen],
