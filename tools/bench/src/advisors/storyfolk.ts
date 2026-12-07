@@ -6,7 +6,16 @@
 // stock and shelves are left to the advisors that already mind them. And when a character has waited
 // a day for a home in a town with none empty, the Ledger puts up a cottage for them.
 import { content, type Condition } from '@qoti/content';
-import { evaluate, findById, hasTag, storyBinding, TILE_FP, type Building, type WorldState } from '@qoti/sim';
+import {
+  evaluate,
+  findById,
+  hasTag,
+  placeableNow,
+  storyBinding,
+  TILE_FP,
+  type Building,
+  type WorldState,
+} from '@qoti/sim';
 import { costOf, type Planner } from '../planner';
 import { count, storyWaiting, vacantHomes } from '../town';
 import type { Advisor, AdvisorDef, Visit } from './types';
@@ -82,6 +91,7 @@ class StoryFolk implements Advisor {
       // Hand-placed buildings only (a business grows on its zone; the land advisors mind those).
       if (
         !def ||
+        !placeableNow(w, def) ||
         def.grows ||
         def.tags?.includes('wall') ||
         w.buildings.some((b) => b.def === def.id && b.stage === 'construction')

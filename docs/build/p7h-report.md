@@ -87,3 +87,71 @@ The beekeeper has five steps and the clockmaker four. Nothing is asked for befor
 3. **The clockmaker's arrival.** "One story finished" means a pair who finish none never meet him. In the audit it is the beekeeper who opens the door. If you would rather he came on something a player does on purpose (the Market Square, say), it is one line.
 4. **No sounds or music asked for.** The chime is P7D's; the finale letter says the bell plays at eight, at five and at nine, as P7D's brief has it. Tell me if those hours move.
 5. **Honey is a winter problem**: honey's season factor is 0 in winter, so steps 3 and 4 of the beekeeper can wait for spring in a valley that starts her in late autumn. Her third letter says so. I think that is right for her, but say if not.
+
+## Done (2026-12-07)
+
+Everything in the brief is built and pushed on `cycle/p7h-stories`. What changed since the direction check, the audit's table, the checks, and what I leave with you.
+
+### What changed since the direction check
+
+- **Every part is now something a player sets down on purpose.** A real player cannot make a farmstead take up Hives or a workshop turn chandler (the pin only keeps a trade it already has), and a town running its lanterns near its candle supply never holds twelve candles. So:
+  - the beekeeper's second step asks the Ledger for a **rain barrel within 3 tiles of an apiary** (bees want a drink; her letter floats corks in it), not a Hives farmstead; her third letter still tells the Ledger that Farmland among flowers keeps hives;
+  - the clockmaker's fourth step asks the Ledger for a **Cart Shed**, not candles, and his third step's reward gives the **Carts innovation** if the town has not earned it (as Pippa's river letter gives the Water Wheel), so the shed can always be built.
+- **Myrtle brews no mead.** She is an elder, elders keep no job, and a master makes the master's good only at work in their trade. Her finale no longer promises it: she is a master beekeeper by title (`mastery: 'hives'`, which counts for Master of the House), and "a treat to go with it" is her last step (a second Treat on offer beside the honey, and a seat in the orchard to enjoy it). If you want mead from her hands, she would have to be an adult with a job at a Hives farmstead, and the story system would need a hook to seat her there.
+- **Salutations.** The letter card puts "Dear {reader}," above any letter that does not open with "Dear", so mine open with their own: "Dear hearts," (Myrtle) and "Dear both, at 7:50," (Ansel).
+- **The story advisor is opt-in** (`storyfolk: true`; the audit's tuned runs ask for it). Playing in every run it moved the tuned numbers: oak's 70-day Village run ended at 96 residents where `autoplay.test.ts` wants more than 102 (145 without it).
+
+### After: the audit's story table
+
+`npm run audit -w @qoti/bench` (run days; `.` not yet; the last step is the finale). **PASS**: no dead-end flags, no stuck commands, no Hearth site stalled; two or more waiting for one home: **0 hours in all nine runs**.
+
+| Run | Arc | Ready | In | Waited (h) | Steps closed on day |
+|---|---|---|---|---|---|
+| hazel/village (44 days) | inventor | 4 | 5 | 23 | none |
+| | merchant | 7 | 9 | 46 | 10, 10, 12, 14, 15, 16 (finale) |
+| | musician | 10 | 11 | 21 | none |
+| | herbalist | 13 | 13 | 3 | none |
+| | stonemason | never | never | 0 | |
+| | **beekeeper** | 17 | 18 | 22 | 19, 19, 27, 28, **28 (finale)** |
+| | **clockmaker** | 16 | 16 | 1 | 17, 17, 18, **30 (finale)** |
+| willow/year (24 days) | beekeeper | 19 | 20 | 24 | 21, 23 |
+| | clockmaker | 21 | 21 | 10 | 22, 23, 24 |
+| hazel/year | beekeeper | 17 | 18 | 22 | 19, 19 |
+| | clockmaker | 16 | 16 | 1 | 17, 17, 18 |
+| birch/year | beekeeper | 15 | 15 | 0 | 20, 21 |
+| | clockmaker | 20 | 20 | 1 | 21 |
+| oak/year (still a Hamlet) | both | never | never | 0 | |
+| newcomer pairs | beekeeper | never (no apiary) | | | |
+| | clockmaker | willow 24, oak 22, else never | | | oak: 23 |
+
+Against the Before table: the merchant now finishes (the story advisor builds her Trading Post), which is what brings the clockmaker; both new arcs arrive at Village rank and finish in the 44-day run.
+
+**Not all seven arrive.** The stonemason still never comes in any audit run: his arrival wants a raid telegraphed and the audit plays with the threat dial at Peaceful. That is the audit's settings, not his arc. The inventor (a baker in a windmill's reach), the herbalist (a garden bed by her door) and, in most runs, the musician (charm 25 round her home) sit on their first steps because the autoplayer does not read those goals; the advisor reads the two new arcs' parts and any arc's counted building, no more. Teaching it the rest is a bench change of a few lines per goal shape; say if you want it in this round.
+
+### Shots (1366 x 768, `docs/build/screenshots/p7h-*.jpg`, script `apps/client/e2e/p7h-shots.mjs`)
+
+Letters in place on the village fixture, with the story views and letters laid into the Mirror from content as the sim's `story.step` events carry them: `letter-beekeeper-hello`, `letter-beekeeper-step4`, `letter-beekeeper-finale`, `letter-clockmaker-hello`, `letter-clockmaker-step2`, `letter-clockmaker-finale`, and the Hearth's letter box with both stories open (`letters-open-steps`) and finished (`letters-finished`). I took "the Storybook" to mean the Letters panel, where each character's story stands; the print storybook (R3G) lists story folk from households and needed no change.
+
+Two things you will see in them that are the card's, not the letters': it signs every letter "Yours, {full name}" under the letter's own sign-off (as it does for the five earlier arcs), and the stamp borrows a neighbor's face of the right species in these shots.
+
+### Checks (in this container)
+
+- Typecheck and lint pass. Unit tests: the full run before the last changes had 3 failures of 5,068, all in `tools/bench` and all from the advisor playing in every run (the advisors' order list, oak's Village run, the golden year); with the advisor opt-in, the order list updated and the golden year recorded again, those three files pass, and the full run is repeated last (result in the line below).
+- The fingerprint test (`r1xEvents.test.ts`) passes with no change to its lists: nothing new unlocks at the Charter (both pieces come from finales).
+- The playability audit passes (above). `audit.test.ts` passes.
+- The build, the bench and one end-to-end spec: see the line below.
+
+### Edits outside my files (all small; please check at merge)
+
+- `packages/sim/src/conditions/code.ts`: four registry lines and one import. `systems/stories/predicates.ts`: the four predicates. `packages/sim/src/index.ts`: one export (`storyBinding`).
+- `packages/art/src/kits/residents.ts`: `storyOutfit(species, arc?)` and `ResidentLookInput.story` widened to `boolean | string`. `apps/client/src/render/layers/agents.ts`: the arc passed from the Mirror's story views (a few lines; P7A also touches this layer).
+- `packages/art/src/kits/storyDecor.ts` (new) and two lines in `kits/index.ts`.
+- `packages/content/src/validate.test.ts` (two decor ids, story rewards as an unlock, the earn-line count), `packages/sim/test/lives/stories.test.ts` (the arc list; the two new arcs are walked in `test/p7h`), `tools/bench/src/advisors/index.test.ts` (the order list).
+- `packages/sim/test/golden/r1-year.json`: recorded again (`npm run golden:year -w @qoti/bench`); other tracks that change what the autoplayer's hazel year plays will need to do the same at merge.
+- `docs/spec/11-residents.md` (two table rows and an As built paragraph), `CHANGELOG.md` (one line).
+
+### Still open for you (from the direction check)
+
+1. Two rows with a tick each in the Letters panel would want a contract change to `StoryStep` and `StoryView`; today both parts sit in one hint line.
+2. The clockmaker comes once one story is finished. In the audit that is the merchant's (day 16). A pair who finish none never meet him; a different door is one line.
+3. The chime's hours in his finale letter are P7D's (eight, five and nine).
