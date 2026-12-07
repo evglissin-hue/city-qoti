@@ -788,7 +788,12 @@ export type CountWhat =
   /** Units of Food ever produced; `ref` 'raw' keeps what came from the land, 'made' what a kitchen or workshop made. */
   | 'foodProduced'
   /** Decor pieces standing (festival pieces only once kept); `ref` a tag or def id keeps those. */
-  | 'decor';
+  | 'decor'
+  /**
+   * Rosette points (1 highly commended to 4 first) at the latest County Show. A show class measured by
+   * it is judged on the points of the classes listed before it at the same show (Best Village).
+   */
+  | 'showPoints';
 
 // --- Hearth content ---------------------------------------------------------------------------
 

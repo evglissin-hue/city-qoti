@@ -310,6 +310,12 @@ export function countOf(state: WorldState, what: string, ref?: string): number {
       return foodProduced(state, ref);
     case 'decor':
       return decorCount(state, ref);
+    case 'showPoints': {
+      const last = state.show.results[state.show.results.length - 1];
+      let n = 0;
+      if (last) for (const c of last.classes) n += c.rosette;
+      return n;
+    }
     default:
       return 0;
   }
