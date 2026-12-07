@@ -526,6 +526,8 @@ export const GAME_SOUNDS: Record<GameKind, string> = {
   hopscotch: 'children-hopscotch',
   snowballs: 'children-snow',
   snowman: 'children-snow',
+  // P7 (merge): P7E's kites are a running game; they borrow tag's loop until they have their own.
+  kite: 'children-tag',
 };
 
 /** P7A: seconds a door's latch is heard about after someone steps out (or turns back in). */
