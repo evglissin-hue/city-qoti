@@ -49,10 +49,10 @@ describe('recorded music manifest', () => {
         expect(['bright', 'gentle'], `${e.id} energy`).toContain(e.energy);
       }
       if (e.kind === 'festival') expect(e.ranks?.length, `${e.id} ranks`).toBeGreaterThan(0);
-      if (e.kind === 'loop') {
-        expect(e.place, `${e.id} place`).toBeDefined();
-        expect(e.hours, `${e.id} hours`).toHaveLength(2);
-      }
+      // A town musician's loop has its place and hours; a loop played by name (P7: the carolers'
+      // hums, the great barn's dance) has neither, its caller decides where and when.
+      if (e.kind === 'loop' && e.place !== undefined) expect(e.hours, `${e.id} hours`).toHaveLength(2);
+      if (e.kind === 'loop' && e.place === undefined) expect(e.hours, `${e.id} hours`).toBeUndefined();
       const s = e.source;
       expect(s.service).toBe('ElevenLabs');
       expect(s.model).toMatch(/^eleven_/);
@@ -78,7 +78,7 @@ describe('recorded music manifest', () => {
     }
   });
 
-  it('keeps the Old Age files under 28 MB', () => {
+  it('keeps the Old Age files under 32 MB', () => {
     const bytes = processed
       .filter((e) => e.era === 'old' && !isSoundKind(e.kind) && !isEventKind(e.kind))
       .reduce((a, e) => a + e.analysis!.bytes, 0);

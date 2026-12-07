@@ -31,7 +31,7 @@ export const SOUND_CREDITS_FILE = join(SOUND_DIR, 'CREDITS.md');
 
 /** Beds, shots and spots are recorded sounds (their own folder, credits and budget). */
 export const isSoundKind = (kind: TrackKind): boolean => kind === 'bed' || kind === 'shot' || kind === 'spot';
-/** The stingers, the title's theme and the moments' pieces: music outside an era's everyday 28 MB. */
+/** The stingers, the title's theme and the moments' pieces: music outside an era's everyday 32 MB. */
 export const isEventKind = (kind: TrackKind): boolean =>
   kind === 'stinger' || kind === 'theme' || kind === 'moment';
 /** Every kind the manifest knows. */
@@ -58,8 +58,13 @@ const STINGER_SET: Record<StingerId, true> = {
 };
 export const STINGER_IDS: readonly string[] = Object.keys(STINGER_SET);
 
-/** Budgets, bytes (docs/spec/22-quality.md). */
-export const OLD_AGE_BUDGET = 28 * 1000 * 1000;
+/**
+ * Budgets, bytes (docs/spec/22-quality.md). An era's everyday music: M1's pieces and sets (20 MB),
+ * the seasons' own pieces (about 5 MB), and P7's town tunes, the carolers' hums, the barn dance and
+ * the first snow's piece (about 4.3 MB: fifteen mono half-minute loops, each fetched only when its
+ * musician is within hearing).
+ */
+export const OLD_AGE_BUDGET = 32 * 1000 * 1000;
 /** Beds, shots and spots in all (M1's was 5 MB). */
 export const SOUND_BUDGET = 12 * 1000 * 1000;
 /** The theme, the stingers and the moment pieces together, outside an era's everyday music. */
@@ -187,6 +192,8 @@ export interface ManifestEntry {
   title?: string;
   phase?: Phase;
   season?: number;
+  /** A dated piece (P7D): the day of its season it plays on, 1 to 6 (needs a season). */
+  day?: number;
   energy?: TrackEnergy;
   ranks?: number[];
   /** A festival set's separate ending clip. */
@@ -256,6 +263,7 @@ export function trackFromEntry(e: ManifestEntry): Track {
   };
   if (e.phase) t.phase = e.phase;
   if (e.season !== undefined) t.season = e.season;
+  if (e.day !== undefined) t.day = e.day;
   if (e.energy) t.energy = e.energy;
   if (e.ranks) t.ranks = e.ranks;
   if (e.ending) t.ending = e.ending;
@@ -398,6 +406,8 @@ export function manifestProblems(m: Manifest): string[] {
     } else if (e.stinger !== undefined) bad.push(`${e.id}: only a stinger has \`stinger\``);
     if (e.kind === 'theme' && ++themes > 1) bad.push(`${e.id}: there is one title theme in all`);
     if (e.kind === 'spot' && e.sound) bad.push(`${e.id}: a spot matches no synth, so it has no \`sound\``);
+    if (e.day !== undefined && (e.kind !== 'piece' || e.season === undefined || !(e.day >= 1 && e.day <= 6)))
+      bad.push(`${e.id}: \`day\` dates a piece in its season (1 to 6), and needs a season`);
   }
   return bad;
 }

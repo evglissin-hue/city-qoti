@@ -29,6 +29,7 @@ import {
   manifestProblems,
   soundCreditsText,
   tracksOf,
+  trackFromEntry,
   SOUND_DIR,
   MUSIC_DIR,
   type EntryAnalysis,
@@ -220,7 +221,9 @@ describe('a spot', () => {
     expect(failed(thump)).toEqual([]);
     expect(thump.seam!.value).toContain('4.2 dB between the 250 ms');
     // A struck loop whose level itself changes across the seam fails both readings.
-    expect(failed(evaluateGates({ ...struck, sound: spotSound({ seam: 13, seamWide: 9 }) }))).toEqual(['seam']);
+    expect(failed(evaluateGates({ ...struck, sound: spotSound({ seam: 13, seamWide: 9 }) }))).toEqual([
+      'seam',
+    ]);
   });
 
   it('measures the seam as a level step between the loop end and the loop start', () => {
@@ -440,6 +443,28 @@ describe('the manifest of the P7 kinds', () => {
     expect(band([400, 400])).toHaveLength(1);
     expect(band([0, 400])).toHaveLength(1);
     expect(band([400, 2000])).toEqual([]);
+  });
+
+  it('dates a piece by a day of its season, and nothing else', () => {
+    const piece = (over: Partial<ManifestEntry>): ManifestEntry => ({
+      id: 'old-moment-first-snow',
+      kind: 'piece',
+      era: 'old',
+      phase: 'morning',
+      energy: 'gentle',
+      source: source('music'),
+      ...over,
+    });
+    expect(manifestProblems(manifestOf(piece({ season: 3, day: 2 })))).toEqual([]);
+    expect(manifestProblems(manifestOf(piece({ day: 2 })))[0]).toMatch(/needs a season/);
+    expect(manifestProblems(manifestOf(piece({ season: 3, day: 7 })))).toHaveLength(1);
+    expect(manifestProblems(manifestOf(piece({ season: 3, day: 0 })))).toHaveLength(1);
+    expect(manifestProblems(manifestOf(spot('s', { day: 2 })))).toHaveLength(1);
+    const dated = {
+      ...piece({ season: 3, day: 2 }),
+      analysis: analysis(400, 'old/old-moment-first-snow.m4a'),
+    };
+    expect(trackFromEntry(dated).day).toBe(2);
   });
 
   it('keeps the provenance and the license of every kind', () => {

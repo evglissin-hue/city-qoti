@@ -14,3 +14,28 @@ The sounds and pieces the tracks have asked for, in the order the master generat
 | 8 | P7I | `project-work` (a few hammers on timber and a handsaw, unhurried, outdoors; a 20 s loop, 500 Hz to 3 kHz) and `barn-dance` (a lively fiddle-led reel by M1's band, heard from the great barn on its dance evening; a 30 s loop, kind `loop` with no `place`, played as live music) | spot, loop | `docs/build/p7i-report.md` on `cycle/p7i-projects` (section 3, and the barn dance's prompt asked 11:25) | 500 |
 
 Each take is gated with `npm run audio:tracks -- <downloads> --check` before it is committed to the integration branch; a take that fails its gates is taken again by the master. The tracks are told by message when their files are in.
+
+## Results (2026-12-07)
+
+The owner listened to M1 and said go. Every take but the watchman's is in: 71 sounds and pieces, gated clean with `npm run audio:tracks -- <downloads> --check` and written by the tool on the integration branch (`claude/determined-wozniak-rqd08o`). The tracks are merged there, so no track session needed the files. 7,924 credits in all, 1,262 of them on 23 takes the gates turned away; two more failed at the service and were not charged.
+
+| Order | Track | Kept | Taken again | Credits |
+|---|---|---|---|---|
+| 1 | P7B | `title-theme` (90 s), six stingers | `stinger-pattern` once: its dulcimer's peaks capped the gain 1.5 LU under the target | 2,220 |
+| 2 | P7A | 29 sounds | 15 takes on eight sounds: the three children's games (two each), `deer-bolt` (two), `steps-stone` (four), `broom-sweep`, `washing-wring` and `ducks-quack` (one each) | 1,146 |
+| 3 | P7E | `stork-clatter`, `swallows`, `geese` (P7E built no rooks) | none | 83 |
+| 4 | P7J | `show-cheer`, `show-scribble` | none | 24 |
+| 5 | P7D | `bell-strike`, four moments, nine moment sounds | none | 2,184 |
+| 6 | P7D | the watchman's calls: the voice is designed with three previews, and the calls wait for the owner's pick | | |
+| 7 | P7C | twelve town tunes, two hums | 7 takes: `old-loop-market-3` three times, `-fields-3` twice, `-windmill-2` and `-cottage-2` once, each for a player buried under the place | 2,100 |
+| 8 | P7I | `project-work`, `barn-dance` | none | 167 |
+
+What changed on the way:
+
+- **The title theme has no reference.** With the anchor wired in (an uploaded AAC file, where M1 referenced an MP3 generation) the service failed the generation twice, uncharged. The theme was asked at 90 s with no reference, as the stingers and moments were.
+- **Town tunes ask for the player close.** Takes asked "hushed", "in a minor key" or with a busy place around the player came back with the place on top (2 to 8% tonal) or near silent. The kept prompts put the player close and clear; `old-loop-market-3` is "a wistful, lilting plucked folk song" (27% tonal).
+- **The stone steps are wooden clogs on cobbles.** Five takes of shoes on stone sat at 484 to 969 Hz as the ear weighs them, under the band of 1000 to 5000 Hz, or failed the seam. The clogs' bright hollow clack is kept with a `sameKind` override and a note.
+- **Two gate rules for struck sounds** (commit 2b77ed12, with tests). A spot whose peaks cap its gain stops at the ceiling and may sit up to 12 LU under its target. A struck loop's seam is judged on the steadier of 250 ms and 1 s each side, so one footfall by the seam does not fail a steady walk.
+- **`sameKind` overrides with notes** on twelve sounds whose median sits outside the asked band for a reason the note gives with its numbers: low thumps and rumble the ear barely hears (wingbeats, a cart, snow thumps, footsteps on wood and snow), voices (a cow's low, laughter, murmuring), or a few percent past an edge (a stork's bill, the clogs).
+- **A dated piece.** The manifest takes `day` (1 to 6, with a season), so `moment-first-snow` plays on winter's day 2 only.
+- **The Old Age budget is 32 MB** (it was 28): the twelve town tunes, two hums and the barn dance bring the everyday music to 29.33 MB. Sounds use 6.33 of 12 MB and events 3.91 of 6 MB.

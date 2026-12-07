@@ -205,11 +205,9 @@ describe('the musicians of the day', () => {
   it('play a different tune of the place each day, and stage the player with the instrument', () => {
     const m = world();
     const day = dayIn(1, 3);
-    setTuneBook([
-      ...TRACKS,
-      { id: 'old-loop-market-2', kind: 'loop', era: 'old', place: 'market' },
-      { id: 'old-loop-market-3', kind: 'loop', era: 'old', place: 'market' },
-    ]);
+    // The library's own three market tunes (P7's takes), so three days running hear all three.
+    setTuneBook(TRACKS);
+    expect(tunesOf(TRACKS, 'old', 'market').length).toBe(3);
     const heard = new Set<string>();
     for (let d = day; d < day + 3; d++) {
       resetMusicians();
