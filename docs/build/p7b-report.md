@@ -72,7 +72,7 @@ Everything in the brief is built and on the branch; the recordings are the maste
 
 ### Checks
 
-- `npm run typecheck`, `npm run lint`: pass.
+- `npm run typecheck`, `npm run lint`, `npm run build`: pass.
 - Unit tests: the client project, 200 files and 1,799 tests, pass. New: `render/proclamation.test.ts` (11: the window, both seats alike in either arrival order, everyone in sight on open ground, poles on the road, the bunting through the next day, the gathering cleared by 21:00 and by its end, the provider's rank, a forced claim that comes and goes), `app/stingersHook.test.ts` (6: each moment once, none on a full load, a rosette from third place, the card waits for the fanfare, opens on a click, opens at once on the cue), `app/title/theme.test.ts` (7: only after a gesture, nothing woken or fetched while muted or with no theme listed, unmuting starts it, the 20 s rest, the 3 s fade and the engine told to wait, nothing after the title has gone). "No stinger over the band" is P7.0's `stingerWay` (its tests).
 - End to end, one at a time: `p7b-proclamation` (new: a claim gathers the village with bunting, the card's "Go and look" glides the camera there and closes it) 1 of 1; `audio` 4 of 4 (it now keeps its "nothing until a gesture in the valley" check only while no theme is listed); `r1c-title` 1 of 1; `p3d-menu` 5 of 6 in a run with the others, its sixth ("Continue opens the most recent valley...") then passed alone in 48 s, a slow run, not this change.
 
