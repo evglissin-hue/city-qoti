@@ -20,14 +20,18 @@ import { setTuneBook, tunesOf, turnOf } from '../audio/tunes';
 import { BUSKER_RANGE, humOf, musicSpots } from './layers/musicians';
 import { tickAt, walkable } from './moments';
 import { musicianPoses, poseOf, rolesOf } from './musicianPoses';
+import { chipWords } from '../ui/panels/cardWords';
 import {
   buskersAt,
   carolAt,
   CAROL_HOURS,
   CAROL_PACE,
+  CAROLING,
   MIN_STOP,
   MUSIC_HOURS,
+  musicianDoing,
   planMusicians,
+  PLAYING,
   resetMusicians,
   setMusiciansHour,
   type MusicReads,
@@ -174,6 +178,22 @@ describe('the musicians of the day', () => {
     }
   });
 
+  it('tell the card what they are doing in their hours, as the sim has them at home', () => {
+    const m = world();
+    const day = dayIn(1, 3);
+    const plan = planMusicians(m, tickAt(day, 10));
+    expect(plan.buskers.length).toBe(4);
+    for (const b of plan.buskers) {
+      expect(musicianDoing(plan, b.from, b.who)).toBe(PLAYING[b.place]);
+      expect(musicianDoing(plan, b.from - 1, b.who)).toBeNull();
+      expect(musicianDoing(plan, b.to, b.who)).toBeNull();
+    }
+    const idle = [...m.residents.keys()].find((id) => !plan.buskers.some((b) => b.who === id))!;
+    expect(musicianDoing(plan, tickAt(day, 12), idle)).toBeNull();
+    // Each says it whole on the card's chip.
+    for (const w of [...Object.values(PLAYING), CAROLING]) expect(chipWords(w)).toBe(w);
+  });
+
   it('stay in for rain, snow, storms and the festival; the miller keeps his door but not in a storm', () => {
     const m = world();
     const t = tickAt(dayIn(1, 3), 10);
@@ -270,6 +290,17 @@ describe('the carolers', () => {
     expect(carolAt(carol, carol.to)).toBeNull();
     m.festival.value = { live: true };
     expect(evening(m).carol).toBeNull();
+  });
+
+  it('are out caroling on the card while the round lasts, and their listeners are at home', () => {
+    const plan = evening(world());
+    const c = plan.carol!;
+    for (const id of c.singers) {
+      expect(musicianDoing(plan, c.from, id)).toBe(CAROLING);
+      expect(musicianDoing(plan, c.to - 1, id)).toBe(CAROLING);
+      expect(musicianDoing(plan, c.to, id)).toBeNull();
+    }
+    for (const l of c.stops[0]!.listeners) expect(musicianDoing(plan, c.stops[0]!.from, l.id)).toBeNull();
   });
 
   it('are four or five grown villagers on a round of six to ten homes, each sung at for a while', () => {

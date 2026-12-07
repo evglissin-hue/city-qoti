@@ -9,6 +9,7 @@ import { lettersOf, stepWord } from '../letters';
 import { openLetter } from './StoryLetter';
 import { Day, STOP_GLYPH } from './Day';
 import { stopWalk, toggleWalk, walkUi } from '../../app/walk';
+import { stagedMusicianDoing } from '../../render/musicianPoses';
 import { nextStop } from './walkWords';
 import { Thread } from './Thread';
 import { Glyph } from '../icons';
@@ -88,6 +89,8 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
   };
   // P7F: where they are going next on tonight's round, as one small line.
   const next = detail ? nextStop(detail.round, !!detail.roundEarlier, m.clock.value.hour) : null;
+  // P7C: a musician the sim has at home is out playing, as far as anyone can see.
+  const doing = stagedMusicianDoing(id) ?? detail?.doing;
   const ageLine = [
     species?.name ?? r.species,
     STAGE_WORD[r.stage] ?? r.stage,
@@ -129,9 +132,7 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
                 tip={`${MOOD_WORD[band]}. ${MOOD_LINE[band]}`}
               />
             </span>
-            {detail?.doing && (
-              <StatusChip tone="quiet" glyph="clock" text={chipWords(detail.doing)} tip={detail.doing} />
-            )}
+            {doing && <StatusChip tone="quiet" glyph="clock" text={chipWords(doing)} tip={doing} />}
           </div>
           <div class="chip-row">
             {home ? (
@@ -331,7 +332,7 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
         <div class="tab-body">
           {!detail && <Empty>Asking around...</Empty>}
           <More>
-            {detail?.doing && <p class="doing">{detail.doing}</p>}
+            {doing && <p class="doing">{doing}</p>}
             {detail && <ResidentMasterLines session={session} detail={detail} />}
             {detail && <ResidentSeasonLines detail={detail} />}
             <dl class="facts">

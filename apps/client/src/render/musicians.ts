@@ -505,6 +505,23 @@ export function buskersAt(plan: MusicPlan, tick: number): Busker[] {
   return plan.buskers.filter((b) => tick >= b.from && tick < b.to);
 }
 
+/** The card's words for a player at their place (the sim has them at home all the while). */
+export const PLAYING: Readonly<Record<OutdoorPlace, string>> = {
+  fields: 'Playing the reed pipe by the farmstead',
+  green: 'Playing the recorder on the green',
+  market: 'Playing the lute at the market',
+  windmill: 'Whistling at the mill door',
+};
+export const CAROLING = 'Out caroling, door to door';
+
+/** What a resident is doing in the plan at `tick` as the card says it, or null when the plan has them nowhere. */
+export function musicianDoing(plan: MusicPlan, tick: number, id: number): string | null {
+  for (const b of buskersAt(plan, tick)) if (b.who === id) return PLAYING[b.place];
+  const c = plan.carol;
+  if (c && tick >= c.from && tick < c.to && c.singers.includes(id)) return CAROLING;
+  return null;
+}
+
 export function resetMusicians(): void {
   cached = null;
   hourOverride = null;

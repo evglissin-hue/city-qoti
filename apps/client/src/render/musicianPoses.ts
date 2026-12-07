@@ -7,10 +7,12 @@
 import { MOTION } from '@qoti/art';
 import { AgentAnim } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';
+import { inMoment } from './momentPoses';
 import { along } from './moments';
 import {
   buskersAt,
   carolAt,
+  musicianDoing,
   musicTick,
   planMusicians,
   type Busker,
@@ -158,6 +160,16 @@ function smoothTick(m: Mirror, now: number): number {
 /** The plan and the smoothed tick the provider staged its last frame at (the layer follows them). */
 export function musicNow(): { plan: MusicPlan | null; tick: number } {
   return { plan, tick: tickF };
+}
+
+/**
+ * What a resident staged as a musician is doing, as of the last frame, in the card's words: the sim
+ * has them at home, so the card would say so while they play at the market. Null when the plan has
+ * them nowhere, or a moment (a wedding, a supper) stages them instead.
+ */
+export function stagedMusicianDoing(id: number): string | null {
+  if (!plan || inMoment(id)) return null;
+  return musicianDoing(plan, tickF, id);
 }
 
 /** The plan for a Mirror now, as the provider and the layer both read it. */

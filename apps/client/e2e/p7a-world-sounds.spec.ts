@@ -46,6 +46,12 @@ test('the street is heard, and silent without its files, with no errors', async 
     .toContainEqual(expect.stringMatching(/^steps:/));
   const now = await page.evaluate(() => window.__qoti.audio.playing());
   expect(now?.ambience.every((a) => !a.recorded)).toBe(true);
-  expect(await page.evaluate(() => window.__qoti.audio.cost())).toBeLessThan(1.5);
+  // The cost is the mean of the engine's last 60 updates. The first mix at a new spot pays once for
+  // what runs or is asked for there the first time (about 6 ms on SwiftShader; a second street costs
+  // under 2.5 ms), and a starved headless page runs only about 2.5 updates a second where a browser
+  // runs 10, so the window holds the arrival for a while. Read it once the street has settled.
+  await expect
+    .poll(() => page.evaluate(() => window.__qoti.audio.cost()), { timeout: 60_000, intervals: [3000] })
+    .toBeLessThan(1.5);
   expect(errors).toEqual([]);
 });

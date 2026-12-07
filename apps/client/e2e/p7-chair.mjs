@@ -197,6 +197,11 @@ if (want('busker')) {
   const busker = out.find((m) => m.place === 'market') ?? out.find((m) => m.place !== 'street');
   if (!busker) log('no busker out');
   else {
+    // Their card says what anyone can see (the sim has them at home).
+    await page.evaluate((id) => window.__qoti.select({ kind: 'resident', id }), busker.who[0]);
+    const card = page.getByTestId('resident-inspector').locator('.chip-row').first();
+    log('card:', (await card.innerText({ timeout: 5000 }).catch(() => '(no card)')).replace(/\s+/g, ' '));
+    await page.evaluate(() => window.__qoti.select(null));
     const at = (d) =>
       page.evaluate(
         ([x, z, d]) => {

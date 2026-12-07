@@ -29,6 +29,8 @@ async function open(page: Page) {
  * The well or stall nearest the start, and a tile of its place beside the building (not under it).
  * R2X: on real data a host's tiles include its own footprint, so the tile is neither road nor
  * building, and the one nearest the camera (the largest z), so the building's model cannot hide it.
+ * P7C: by day a busker may play there, and a click on a resident opens theirs, so a tile out of the
+ * players' way is taken first.
  */
 async function aPlace(page: Page) {
   return page.evaluate((n) => {
@@ -38,7 +40,13 @@ async function aPlace(page: Page) {
       const z = Math.floor(t / n);
       return window.__qoti.roadAt(x, z) === 0 && window.__qoti.occupantAt(x, z) === 0;
     });
-    const tile = free.sort((a, b) => b - a)[0] ?? p.tile;
+    // P7C's hook (beyond the typed ones): who is out playing now, where.
+    const hook = window.__qoti as unknown as { musicians(): { x: number; z: number }[] };
+    const players = hook.musicians();
+    const clear = free.filter((t) =>
+      players.every((b) => Math.hypot((t % n) + 0.5 - b.x, Math.floor(t / n) + 0.5 - b.z) > 1.5),
+    );
+    const tile = clear.sort((a, b) => b - a)[0] ?? free.sort((a, b) => b - a)[0] ?? p.tile;
     return { id: p.id, name: p.name, x: tile % n, z: Math.floor(tile / n) };
   }, N);
 }
