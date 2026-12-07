@@ -45,6 +45,7 @@ import { townShowcase, type TownShowcaseOptions } from '../render/townShowcase';
 import { fakeCharm, fakeRuntime, startSyntheticResidents, type SyntheticOptions } from '../render/synthetic';
 import { SimHost } from '../worker/host';
 import { overlayMocks, overlayVillageMocks } from './fixture';
+import { forceProclamation, gatheringSpot, proclamationAt } from '../render/proclamation';
 import type { GroundAo } from '../render/groundAo';
 import { startLampSequence, type LampSequence, type LampSequenceOptions } from '../render/lampSequence';
 import { layerTriangles, runPerf, type PerfOptions } from './perf';
@@ -889,6 +890,25 @@ export function installDebugHook(getSession: () => Session | null): void {
       if (!m) return false;
       forceMoment(kind, m.tick.value - ago);
       return true;
+    },
+    /**
+     * P7B: a Charter claimed `ago` ticks ago in this client's view (the gathering at the town hall and
+     * the bunting), for shots and e2e; null stops it. The sim never hears. Returns the plan's crowd.
+     */
+    proclaim: (ago: number | null = 0) => {
+      const m = s()?.mirror;
+      if (!m) return null;
+      forceProclamation(ago === null ? null : m.tick.value - ago);
+      const p = proclamationAt(m as unknown as MomentReads, m.tick.value);
+      return p
+        ? {
+            at: gatheringSpot(p),
+            folk: p.folk.map((f) => f.id),
+            spans: p.spans.length,
+            from: p.from,
+            to: p.to,
+          }
+        : null;
     },
     /** P5G: the moments planned now, each with a place to look from (shots and e2e). */
     moments: () => {
