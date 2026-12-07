@@ -74,7 +74,7 @@ describe('the repertoire', () => {
       expect(t.thanks.length, t.id).toBeLessThanOrEqual(3);
       expect(t.digest?.length, t.id).toBeGreaterThanOrEqual(2);
       for (const line of [...t.text, ...t.thanks, ...(t.digest ?? [])])
-        expect(line, t.id).not.toMatch(/—|  /);
+        expect(line, t.id).not.toMatch(/\u2014| {2}/);
       for (const line of t.text) expect(line, t.id).toContain('{name}');
     }
   });
@@ -184,6 +184,16 @@ describe('seasons', () => {
     expect(checkWishes(s, ctx)).toEqual([0, 0]);
     expect(s.wishes).toHaveLength(0);
     expect(events(ctx, 'wish.expired').map((e) => e.id)).toEqual([w.id]);
+    // The kind word, at the home.
+    const home = findById(s.buildings, w.home)!;
+    expect(events(ctx, 'notify')).toEqual([
+      {
+        e: 'notify',
+        kind: 'wish',
+        text: 'The swing wish went in with the long evenings.',
+        at: [home.x, home.z],
+      },
+    ]);
     expect(r.wishId).toBe(0);
     expect(r.mood).toBe(mood);
     expect(r.modifiers).toHaveLength(0);

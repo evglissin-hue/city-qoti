@@ -18,23 +18,39 @@ import { findRoute } from '../../../conditions/route';
 import { doorTileOf } from '../../movement/api';
 import { achievable } from './achievable';
 import { liveBinding } from './index';
-import { shelfInReach } from './predicates';
+import { pantryHolds, shelfInReach } from './predicates';
 import { waterServedCode, wellInReach } from '../../residents/needs';
 
 const S = MAP_SIZE;
 
+/** A decor tag as the Wishes book says it: [tag, one, many]. P7G added the seasonal repertoire's. */
+const TAG_WORDS: readonly (readonly [string, string, string])[] = [
+  ['bench', 'bench', 'benches'],
+  ['birds', 'bird table', 'bird tables'],
+  ['blossom', 'blossom tree', 'blossom trees'],
+  ['dovecote', 'dovecote', 'dovecotes'],
+  ['fire', 'brazier', 'braziers'],
+  ['flower', 'flower', 'flowers'],
+  ['fruit', 'fruit tree', 'fruit trees'],
+  ['hedge', 'hedge', 'hedges'],
+  ['herb', 'herb planter', 'herb planter'],
+  ['light', 'lantern', 'lanterns'],
+  ['play', 'swing', 'swings'],
+  ['rain', 'rain barrel', 'rain barrels'],
+  ['seat', 'seat', 'seats'],
+];
+
 function word(t: Target, n: number): string {
   const plural = n !== 1;
-  if ('tag' in t)
-    return (
-      { flower: plural ? 'flowers' : 'flower', bench: plural ? 'benches' : 'bench', herb: 'herb planter' }[
-        t.tag
-      ] ?? t.tag
-    );
+  if ('tag' in t) {
+    for (const [tag, one, many] of TAG_WORDS) if (tag === t.tag) return plural ? many : one;
+    return t.tag;
+  }
   if ('decor' in t) return (content.decorById.get(t.decor)?.name ?? t.decor).toLowerCase();
   if ('building' in t) return (content.buildingById.get(t.building)?.name ?? t.building).toLowerCase();
   if ('buildingTag' in t) {
     // R1: a trade by its name ("a market garden", not "a market-garden").
+    if (t.buildingTag === 'market') return plural ? 'market stalls' : 'market stall';
     return content.tradeById.get(t.buildingTag)?.name.toLowerCase() ?? t.buildingTag;
   }
   if ('buildingCategory' in t) return t.buildingCategory;
@@ -64,8 +80,20 @@ function nearText(
     n.also,
   );
   if (have >= need) return null;
-  const where = n.of === 'home' ? 'the home' : n.of === 'work' ? 'work' : 'there';
-  const also = n.also ? ` (each within ${n.also.within} steps of ${word(n.also.target, 1)})` : '';
+  const where =
+    n.of === 'home'
+      ? 'the home'
+      : n.of === 'work'
+        ? 'work'
+        : n.of === 'nearestMarket'
+          ? 'the market'
+          : 'there';
+  // P7G: "a well ... (with a lantern within 2 steps of it)"; water reads as it did.
+  const also = !n.also
+    ? ''
+    : 'water' in n.also.target
+      ? ` (each within ${n.also.within} steps of water)`
+      : ` (with a ${word(n.also.target, 1)} within ${n.also.within} steps of it)`;
   return need === 1
     ? `a ${word(n, 1)} within ${n.within} steps of ${where}${also}`
     : `${have} of ${need} ${word(n, need)} within ${n.within} steps of ${where}${also}`;
@@ -174,6 +202,13 @@ function explain(state: WorldState, cond: Condition, bind: Binding): string | nu
     if (shelfInReach(state, bind, cond.params ?? [], cond.ref)) return null;
     const good = (content.goodById.get(cond.ref)?.name ?? cond.ref).toLowerCase();
     return `${good} in stock at a market stall whose reach covers the home`;
+  }
+  // P7G: A Full Woodpile reads the household's own pantry.
+  if ('code' in cond && cond.code === 'pantryHolds' && cond.ref) {
+    if (pantryHolds(state, bind, cond.params ?? [], cond.ref)) return null;
+    const good = (content.goodById.get(cond.ref)?.name ?? cond.ref).toLowerCase();
+    const want = cond.params?.find(([k]) => k === 'atLeast')?.[1] ?? 1;
+    return `${want} ${good} put by at the home (households stock up each morning while the town has some to take)`;
   }
   if ('charm' in cond && cond.charm.atMost !== undefined) {
     const place = placeRect(state, cond.charm.of, bind);

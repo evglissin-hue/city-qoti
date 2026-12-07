@@ -286,6 +286,10 @@ describe('every template', () => {
       expect(events(ctx, 'wish.added')[0]!.w.text).toContain(r.given);
       expect(evaluate(s, t.target, wishBinding(w))).toBe(false);
       expect(checkWishes(s, ctx)).toEqual([0, 0]);
+      // The Wishes book says what it still wants, in words (no bare tag: "a birds", "a play").
+      const wants = wishProgress(s).find((p) => p.id === w.id)?.wants ?? '';
+      expect(wants.length, t.id).toBeGreaterThan(10);
+      expect(wants, t.id).not.toMatch(/\ba (birds|play|light|fire|rain|fruit|blossom|market) /);
 
       c.grant(f, w);
       const bond = r.bond;

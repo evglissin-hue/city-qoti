@@ -10,7 +10,7 @@
 // template is open at one home at a time, and once granted, let go or gone with its season it rests
 // town-wide (`rest` days, default one season). At the pick, a template not heard for a while weighs
 // more, up to double after two seasons. The town's memory of all this is `state.wishMemory`.
-import { chroniclePhrases, type Condition, content, type WishTemplate } from '@qoti/content';
+import { chroniclePhrases, type Condition, content, wishFarewells, type WishTemplate } from '@qoti/content';
 import {
   DAYS_PER_SEASON,
   MAX_WISHES,
@@ -336,9 +336,11 @@ export function checkWishes(state: WorldState, ctx: TickCtx): [number, number] {
       grantWish(state, ctx, w, r, t);
       granted++;
     } else if (!inSeason(t, state.tick) && inSeason(t, w.createdTick)) {
-      // P7G: its season is over. It leaves kindly: nothing counted against the town, and it rests.
+      // P7G: its season is over. It leaves kindly: nothing counted against the town, a word to say
+      // so, and it rests.
       endWish(state, ctx, w, r, true);
       rest(state, t);
+      sayFarewell(state, ctx, w, t);
     } else if (state.tick >= w.expiresTick) {
       endWish(state, ctx, w, r);
       rest(state, t);
@@ -346,6 +348,25 @@ export function checkWishes(state: WorldState, ctx: TickCtx): [number, number] {
     }
   }
   return [granted, expired];
+}
+
+/**
+ * P7G: the kind word as a seasonal wish leaves ("The skating wish went out with the thaw."), a quiet
+ * notice at the home. The phrase is picked by the wish's id, so no roll is spent on it.
+ */
+function sayFarewell(state: WorldState, ctx: TickCtx, w: Wish, t: WishTemplate): void {
+  let phrases: readonly string[] | undefined;
+  for (const [id, list] of wishFarewells) if (id === t.id) phrases = list;
+  const phrase = phrases?.[w.id % Math.max(1, phrases.length)];
+  if (!phrase) return;
+  const note: Extract<SimEvent, { e: 'notify' }> = {
+    e: 'notify',
+    kind: 'wish',
+    text: `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}.`,
+  };
+  const home = findById(state.buildings, w.home);
+  if (home) note.at = [home.x, home.z];
+  ctx.events.push(note);
 }
 
 function endWish(
