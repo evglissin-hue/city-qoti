@@ -267,6 +267,10 @@ describe('I0 contracts', () => {
       // R3 (R3.0)
       | 'supplies'
       | 'townBook'
+      // P7 (P7.0)
+      | 'project'
+      | 'projectsDone'
+      | 'show'
     >();
     expectTypeOf<ViewSnapshot['meta']>().toEqualTypeOf<WorldState['meta']>();
     expectTypeOf<keyof ClockView>().toEqualTypeOf<

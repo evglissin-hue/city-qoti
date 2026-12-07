@@ -238,7 +238,7 @@ export interface WorldState {
   plans: Plan[];
   /** Sorted by id. */
   requests: SeatRequest[];
-  /** One per content story arc, sorted by arc id. */
+  /** One per content story arc, sorted by arc id; the stories pass adds a row for an arc added to content later. */
   stories: StoryState[];
   village: VillageStats;
   // I3 slices (C5.0). docs/spec/20-architecture.md, "I3 contracts". Sandbox valleys keep them

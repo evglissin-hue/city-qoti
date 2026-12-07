@@ -3,6 +3,7 @@ import { content } from '@qoti/content';
 import {
   DecorGrid,
   Flags,
+  SHOW_YEARS_KEPT,
   defaultSettings,
   doorReached,
   gateTiles,
@@ -28,7 +29,10 @@ import {
   type RaidResultView,
   type RaidView,
   type RenownView,
+  type FinishedProjectView,
+  type ProjectView,
   type SeasonCardView,
+  type ShowResultView,
   type SeasonReportView,
   type SuppliesView,
   type ThreatView,
@@ -236,6 +240,10 @@ export class Mirror implements MapReader {
   // R3 (R3D): tonight's supplies and the Town Book, from the snapshot and their events.
   readonly supplies = signal<SuppliesView | null>(null);
   readonly townBook = signal<TownBookView | null>(null);
+  // P7 (P7.0): the Village project under way, the finished ones and the County Show's results.
+  readonly project = signal<ProjectView | null>(null);
+  readonly projectsDone = signal<FinishedProjectView[]>([]);
+  readonly show = signal<ShowResultView[]>([]);
   readonly lots = new Map<EntityId, LotView>();
   readonly innovations = new Map<string, InnovationView>();
   readonly plans = new Map<EntityId, PlanView>();
@@ -356,6 +364,9 @@ export class Mirror implements MapReader {
     this.charter.value = view.charter ?? null;
     this.supplies.value = view.supplies ?? null;
     this.townBook.value = view.townBook ?? null;
+    this.project.value = view.project ?? null;
+    this.projectsDone.value = view.projectsDone ?? [];
+    this.show.value = view.show ?? [];
     this.lots.clear();
     this.innovations.clear();
     this.plans.clear();
@@ -565,6 +576,21 @@ export class Mirror implements MapReader {
         case 'townBook.updated':
           this.townBook.value = e.t;
           break;
+        // P7 (P7.0)
+        case 'project.updated':
+          this.project.value = e.p;
+          break;
+        case 'project.done':
+          this.projectsDone.value = [...this.projectsDone.value, e.d];
+          break;
+        case 'show.judged': {
+          // One result a year: a new judging replaces its year's; the newest eight are kept, oldest first.
+          const kept = this.show.value.filter((r) => r.year !== e.r.year);
+          kept.push(e.r);
+          kept.sort((a, b) => a.year - b.year);
+          this.show.value = kept.slice(-SHOW_YEARS_KEPT);
+          break;
+        }
         case 'rank.up':
           change.rankUp = { rank: e.rank, text: e.text };
           break;
