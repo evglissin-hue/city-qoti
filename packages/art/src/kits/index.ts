@@ -21,6 +21,7 @@ import * as Md from './masterDecor';
 import * as Ms from './masterSign';
 import * as N from './nature';
 import * as Ng from './nearGround';
+import * as Pj from './projects';
 import * as R from './residents';
 import * as Sp from './specialized';
 import * as Sv from './services';
@@ -39,8 +40,10 @@ export const kits: readonly Kit[] = [
   Gn.arborSeat,
   Gy.backGarden,
   W.bakeryKit,
+  Pj.bandstandKit,
   D.barrels,
   Tr.bathHouseKit,
+  Pj.beaconKit,
   Df.bellTowerKit,
   D.bench,
   T.birch,
@@ -107,6 +110,7 @@ export const kits: readonly Kit[] = [
   G.goodsSacks,
   Sp.granaryKit,
   N.grassTuft,
+  Pj.greatBarnKit,
   Cz.hammock,
   G.handcart,
   Gd.hangingLantern,
@@ -189,6 +193,7 @@ export const kits: readonly Kit[] = [
   Gr.townhouse,
   Sv.tradingPostKit,
   W.vegetablePlotKit,
+  Pj.villageSignKit,
   Df.watchHouseKit,
   Df.watchtowerKit,
   Cg.waysideShrine,
