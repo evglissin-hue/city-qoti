@@ -23,9 +23,9 @@ import type { LayerContext, RenderLayer } from './types';
  * and calls the hour. His place follows the game tick, so he stands still when the game is paused
  * and both seats see him at the same spot.
  */
-const COAT = 0x3a4150;
-const CAPE = 0x2c313c;
-const HAT = 0x2a2420;
+const COAT = 0x56607a;
+const CAPE = 0x3d4556;
+const HAT = 0x3a3028;
 const FACE = 0xc9a483;
 const STAFF = 0x6b4a2e;
 const LANTERN = 0xf2c36b;
@@ -43,9 +43,9 @@ function figure(): ShapeBuilder {
   // A staff in his left hand, the lantern held out in his right.
   s.cylinder(-0.09, 0.03, 0.009, 0.009, 0, 0.38, STAFF, 5);
   s.box(0.06, 0.15, 0.02, 0.085, 0.17, 0.05, COAT);
-  s.box(0.08, 0.1, 0.04, 0.12, 0.155, 0.08, 0x2b2b2b);
+  s.box(0.085, 0.165, 0.03, 0.105, 0.18, 0.12, 0x2b2b2b);
   s.glow(2);
-  s.box(0.085, 0.105, 0.045, 0.115, 0.15, 0.075, LANTERN);
+  s.blob(0.095, 0.125, 0.1, 0.028, 0.036, 0.028, LANTERN, 1);
   s.glow(0);
   return s;
 }
