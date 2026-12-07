@@ -94,6 +94,7 @@ for (const [name, place, hour, dist, query] of SITUATIONS) {
     },
     [at[0], at[1], dist, hour, query.includes('winter') ? 3 : 0],
   );
+  await page.evaluate(() => (window.__spotCost = {}));
   await page.waitForTimeout(settle);
   const log = await page.evaluate(() => {
     const p = window.__qoti.audio.playing();
@@ -104,6 +105,13 @@ for (const [name, place, hour, dist, query] of SITUATIONS) {
       music: p ? `${p.music} ${p.track ?? '-'}` : null,
       live: p?.live,
       cost: Math.round(window.__qoti.audio.cost() * 100) / 100,
+      // A temporary probe (not committed in soundSpots.ts): the providers' mean ms per mix.
+      providers: Object.fromEntries(
+        Object.entries(window.__spotCost ?? {}).map(([k, v]) => [
+          k,
+          Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 1000) / 1000,
+        ]),
+      ),
     };
   });
   console.log(`## ${name} (${place} ${at.join(',')}, hour ${hour}, distance ${dist})`);
