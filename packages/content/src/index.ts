@@ -311,18 +311,28 @@ export const traits: readonly TraitDef[] = [
 
 // prettier-ignore
 export const wishes: readonly WishTemplate[] = [
+  W.aBirdTable,
   W.aGardenPlot,
+  W.aLampAtTheWell,
   W.aProperPath,
   W.aSecondWell,
+  W.aSwing,
   W.aWellCloser,
   W.bakeryNearby,
+  W.blossomByTheDoor,
+  W.candlesForTheDark,
+  W.ciderForTheEvenings,
   W.flowersOnTheLane,
   W.freshFish,
+  W.honeyForTheToast,
   W.lanternOnMyWayHome,
   W.neighbors,
   W.quietPlease,
   W.riverBench,
+  W.shadeAtTheMarket,
+  W.skatingLantern,
   W.somewhereToSit,
+  W.springGreens,
   W.treeByMyWindow,
 ];
 

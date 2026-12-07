@@ -120,6 +120,14 @@ class Hearth implements Advisor {
     return ok;
   }
 
+  /** A building's door tile as [x, z], or null when it is gone. */
+  private doorOf(id: number): [number, number] | null {
+    const b = findById(this.w.buildings, id);
+    if (!b) return null;
+    const door = doorTile(b);
+    return [door % S, Math.floor(door / S)];
+  }
+
   private place(def: string, at: [number, number] | null, why: string): boolean {
     if (!at) return false;
     // R3X: a player does not keep asking for a priced piece the town cannot pay for; it waits until
@@ -222,6 +230,39 @@ class Hearth implements Advisor {
             count(w, 'well') <= w.residents.length / 10
           )
             ok = !!wellFor(p, hx, hz);
+          break;
+        // P7G: the seasonal repertoire. Decor by the door, the market or the well, as each asks.
+        case 'a-bird-table':
+          ok = this.place('bird-table', p.decorSpot('bird-table', hx, hz, 2), 'for a wish');
+          break;
+        case 'a-swing':
+          ok = this.place('swing', p.decorSpot('swing', hx, hz, 3), 'for a wish');
+          break;
+        case 'blossom-by-the-door':
+          ok = this.place('cherry-tree', p.decorSpot('cherry-tree', hx, hz, 3), 'for a wish');
+          break;
+        case 'shade-at-the-market': {
+          const at = this.doorOf(wish.market);
+          if (at)
+            for (let k = 0; k < 2; k++)
+              ok =
+                this.place('cherry-tree', p.decorSpot('cherry-tree', at[0], at[1], 2), 'at the market') || ok;
+          break;
+        }
+        case 'a-lamp-at-the-well': {
+          const well = w.buildings.find(
+            (b) =>
+              b.stage === 'built' &&
+              b.def === 'well' &&
+              Math.abs(b.x - home.x) <= 10 &&
+              Math.abs(b.z - home.z) <= 10,
+          );
+          const at = well ? this.doorOf(well.id) : null;
+          if (at) ok = this.place('lantern', p.decorSpot('lantern', at[0], at[1], 1), 'at the well');
+          break;
+        }
+        case 'skating-lantern':
+          ok = this.place('lantern', p.decorSpot('lantern', hx, hz, 10, nearWater), 'by the river');
           break;
         default:
           break;
