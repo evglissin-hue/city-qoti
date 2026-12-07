@@ -145,6 +145,7 @@ export {
   type SpeciesId,
   type WorkMotion,
 } from './kits/residents';
+export { LANTERN_LIGHT } from './kits/instruments';
 export { stookGeometry, stubbleTileGeometry, WHEAT_ROWS, wheatTileGeometry } from './kits/fields';
 export { constructionGeometry, upgradeScaffold, type ConstructionOptions } from './kits/construction';
 export { ACCENT_SWATCHES, ROOF_MATERIALS, ROOF_SWATCHES, WALL_SWATCHES } from './kits/style';

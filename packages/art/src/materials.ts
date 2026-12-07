@@ -298,7 +298,8 @@ void qRigSetup() {
   float ph = iMotion.y;
   float seed = iMotion.z;
   // iMotion.w: the arm held out to a partner (hold, 0 to 2) plus four times a work motion or an
-  // instrument (kind: 0 hammer, 1 dig, 2 stir, 3 sweep; for play 0 fiddle, 1 accordion, 2 drum).
+  // instrument (kind: 0 hammer, 1 dig, 2 stir, 3 sweep; for play 0 fiddle, 1 accordion, 2 drum, and P7C's
+  // 3 lute, 4 pipe, 5 whistling).
   float hold = mod(iMotion.w, 4.0);
   float kind = floor(iMotion.w * 0.25 + 0.01);
   float t = uTime;
@@ -419,10 +420,23 @@ void qRigSetup() {
         // Accordion: both hands on its ends, pulling it wide and squeezing it shut.
         qAx = -1.2;
         qAy = -side * (0.3 + 0.32 * (0.5 + 0.5 * sin(ph * 2.0)));
-      } else {
+      } else if (kind < 2.5) {
         // Drum: the hands strike in turn.
         qAx = -1.05 + max(0.0, sin(ph * 4.0 + (side < 0.0 ? 3.14159 : 0.0))) * -0.5;
         qAy = -side * 0.3;
+      } else if (kind < 3.5) {
+        // P7C, a lute: the left hand up the neck, the right strumming over the bowl.
+        if (side > 0.0) { qAx = -1.3 + sin(ph * 2.0) * 0.04; qAy = -0.2; qAz = 0.12; }
+        else { qAx = -0.92 + sin(ph * 4.0) * 0.1; qAy = 0.78 + sin(ph * 4.0) * 0.12; }
+      } else if (kind < 4.5) {
+        // P7C, a recorder or a shepherd's pipe: both hands on it before the mouth, the fingers at work.
+        qAx = (side > 0.0 ? -1.5 : -1.28) + sin(ph * 6.0 + side) * 0.03;
+        qAy = -side * 0.74;
+      } else {
+        // P7C, whistling: the hands in the pockets, rocking on the heels.
+        qAx = 0.12;
+        qAz = side * 0.02;
+        qAy = -side * 0.18;
       }
     } else if (work) {
       if (kind < 0.5) { qAx = -1.2 + sin(t * 9.0 + seed) * 0.65; qAy = -side * 0.25; }

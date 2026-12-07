@@ -19,6 +19,7 @@ import {
   type SoftPaint,
 } from '../rig';
 import { SURFACE } from '../surface';
+import { lantern as poleLantern, lute as heldLute, recorder, reedPipe } from './instruments';
 import type { Kit } from './types';
 
 export type SpeciesId = 'badger' | 'fox' | 'hedgehog' | 'mouse' | 'otter' | 'rabbit' | 'squirrel';
@@ -2110,9 +2111,13 @@ export type PropKind =
   | 'broom'
   | 'can'
   | 'chalk'
+  | 'lantern'
   | 'laundry'
+  | 'lute'
   | 'paper'
   | 'pipe'
+  | 'recorder'
+  | 'reedpipe'
   | 'rope'
   | 'snowball'
   | 'snowman'
@@ -2124,9 +2129,13 @@ export const PROP_KINDS: readonly PropKind[] = [
   'broom',
   'can',
   'chalk',
+  'lantern',
   'laundry',
+  'lute',
   'paper',
   'pipe',
+  'recorder',
+  'reedpipe',
   'rope',
   'snowball',
   'snowman',
@@ -2515,9 +2524,13 @@ export function propGeometry(kind: PropKind, near = false): BufferGeometry {
   else if (kind === 'broom') broom(b);
   else if (kind === 'can') can(b);
   else if (kind === 'chalk') chalk(b);
+  else if (kind === 'lantern') poleLantern(b);
   else if (kind === 'laundry') laundry(b);
+  else if (kind === 'lute') heldLute(b);
   else if (kind === 'paper') paper(b);
   else if (kind === 'pipe') pipe(b);
+  else if (kind === 'recorder') recorder(b);
+  else if (kind === 'reedpipe') reedPipe(b);
   else if (kind === 'rope') rope(b);
   else if (kind === 'snowball') snowball(b);
   else if (kind === 'snowman') snowman(b);

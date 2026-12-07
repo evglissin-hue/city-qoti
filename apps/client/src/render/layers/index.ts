@@ -22,6 +22,7 @@ import { lightsLayer } from './lights';
 import { meadowLayer } from './meadow';
 import { momentPetalsLayer } from './momentPetals';
 import { momentsLayer } from './moments';
+import { musiciansLayer } from './musicians';
 import { natureLayer } from './nature';
 import { nearGroundLayer } from './nearGround';
 import { notesLayer } from './notes';
@@ -65,6 +66,7 @@ export const layerFactories: readonly LayerFactory[] = [
   meadowLayer,
   momentPetalsLayer,
   momentsLayer,
+  musiciansLayer,
   natureLayer,
   nearGroundLayer,
   notesLayer,

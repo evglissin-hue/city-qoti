@@ -43,3 +43,14 @@ Not yours: the live-music plumbing (the master's), the soundtrack, the festival 
 - [ ] Three tunes at each of the six places.
 - [ ] Carolers on winter evenings, door to door, with their hum.
 - [ ] Medium and Low budgets and the still frame hold; audio under 1.5 ms; typecheck, lint, unit tests and the audio e2e spec pass.
+
+## As built (P7C, 2026-12-07)
+
+The spec's paragraph is `docs/spec/17-presentation.md`, As built (P7C); the reports, prompts, logs and numbers are in `docs/build/p7c-report.md`.
+
+- **The plan** (`render/musicians.ts`, pure): one player a place a day at the market, the green, the fields and the windmill for the hours of M1's loops, at the most open of the place's buildings in turn, on open ground beside it; a grown resident by a hash of their id (a farm hand for the pipe, the mill's worker for the whistle, Juniper Reed on the green when she lives here); in on festival days and in wet weather, and off the green and the fields in winter. No visiting player.
+- **Seen**: a pose provider (`render/musicianPoses.ts`, priority 15), the rig's play kinds 3 to 5, and a held lute, recorder, shepherd's pipe and pole lantern (`packages/art/src/kits/instruments.ts`, `PropKind`).
+- **Heard**: the musicians layer publishes each player as a live music spot (12 tiles); M1's gap musicians read the same plan (`audio/tunes.ts`), so a place is heard from where its player stands and only while they are out; one tune a place a day, by turn.
+- **The carolers**: winter, 18:00 to 21:00, four or five villagers on a round of up to ten doors (seven on the grown fixture), lanterns that glow and one pool of light by night, the household on its step; the hum is a live music spot that follows them.
+- **Owed by the master's takes**: `old-loop-<place>-2` and `-3` for the six places and `carol-hum-1` and `-2`. Nothing in the code changes when they land: the picker finds them by id.
+- **Not done**: a silhouette in the tavern's and the cottage's windows (the windows are lit by the evening's own rules); a seated recorder player (the rig's seat is a bench's height); a listening log on a real morning (the grown fixture wakes to rain).

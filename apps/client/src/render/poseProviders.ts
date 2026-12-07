@@ -3,6 +3,7 @@
 import { doingPoses } from './doingPoses';
 import { festivalPoses } from './festivalPoses';
 import { momentPoses } from './momentPoses';
+import { musicianPoses } from './musicianPoses';
 import { poseOrder, type PoseProvider } from './poses';
 import { proclamationPoses } from './proclamation';
 
@@ -11,6 +12,7 @@ export const POSE_PROVIDERS: readonly PoseProvider[] = [
   doingPoses,
   festivalPoses,
   momentPoses,
+  musicianPoses,
   proclamationPoses,
 ];
 
