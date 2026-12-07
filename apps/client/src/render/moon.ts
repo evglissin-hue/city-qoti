@@ -22,8 +22,8 @@ export const FIRST_FULL = 3;
 /** The harvest moon's day of the year: midnight after autumn's day 3. */
 export const HARVEST_AT = 2 * DAYS_PER_SEASON + 3;
 /** The moon's highest stand over the horizon (degrees): everyday, and the harvest moon's. */
-export const MOON_TOP = 8.5;
-export const HARVEST_TOP = 6.5;
+export const MOON_TOP = 5.4;
+export const HARVEST_TOP = 4.6;
 
 export interface Moon {
   /** 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter. */

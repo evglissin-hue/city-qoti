@@ -2,6 +2,7 @@
 // materials and renderOrder, not from this list.
 import { agentsLayer } from './agents';
 import { animalsLayer } from './animals';
+import { birdsLayer } from './birds';
 import { blobsLayer } from './blobs';
 import { buildingsLayer } from './buildings';
 import { cartsLayer } from './carts';
@@ -44,6 +45,7 @@ import { wildlifeLayer } from './wildlife';
 export const layerFactories: readonly LayerFactory[] = [
   agentsLayer,
   animalsLayer,
+  birdsLayer,
   blobsLayer,
   buildingsLayer,
   cartsLayer,

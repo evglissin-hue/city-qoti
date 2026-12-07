@@ -18,31 +18,43 @@ const noShot = !!process.env.QOTI_NOSHOT;
 // A shot: [name, spot, hour, distance, turn, tilt, prepare]. `prepare` names a step run in the page
 // before the picture (after shots: bring a bird out, hold a kite up).
 const GROUPS = [
-  ['', [
-    ['spring-roofs', 'roofs', 7.5, 13, 0, -0.45, 'stork'],
-    ['spring-stork-near', 'stork', 7.5, 5, 0, -0.3, 'stork'],
-  ]],
-  ['&season=summer&day=3&weather=clear', [
-    ['summer-meadow-dusk', 'meadow', 19.4, 14, 0, -0.45, 'swallows'],
-  ]],
-  ['&season=autumn&day=3&weather=clear', [
-    ['autumn-sky', 'meadow', 7.6, 24, 0, -0.6, 'geese'],
-    ['night-full', 'meadow', 23.5, 6, 0, -0.3, 'moon'],
-    ['night-harvest', 'meadow', 19.6, 6, 0, -0.3, 'moon'],
-    ['night-harvest-wide', 'hall', 20.75, 9, 0, -0.25, 'moon'],
-  ]],
-  ['&season=autumn&day=6&weather=clear', [['night-waning', 'meadow', 4, 6, 0, -0.3, 'moon']]],
-  ['&season=summer&day=5&weather=clear', [['night-crescent', 'meadow', 20.8, 6, 0, -0.3, 'moon']]],
+  [
+    '',
+    [
+      ['spring-roofs', 'roofs', 7.5, 13, 0, -0.45, 'stork'],
+      ['spring-stork-near', 'stork', 9, 4.5, 0, -0.3, 'stork'],
+      ['spring-stork-dawn', 'stork', 6.25, 4.5, 0, -0.3, 'clatter'],
+    ],
+  ],
+  ['&season=summer&day=3&weather=clear', [['summer-meadow-dusk', 'meadow', 19.4, 14, 0, -0.45, 'swallows']]],
+  [
+    '&season=autumn&day=3&weather=clear',
+    [
+      ['autumn-sky', 'meadow', 7.6, 24, 0, -0.6, 'geese'],
+      ['night-full', 'meadow', 23.5, 6, 0, -0.3, 'moon'],
+      ['night-harvest', 'meadow', 20.8, 6, 0, -0.3, 'moon'],
+      ['night-harvest-wide', 'hall', 20.75, 9, 0, -0.25, 'moon'],
+    ],
+  ],
+  ['&season=autumn&day=6&weather=clear', [['night-waning', 'meadow', 3, 6, 0, -0.3, 'moon']]],
+  ['&season=summer&day=5&weather=clear', [['night-crescent', 'meadow', 20, 6, 0, -0.3, 'moon']]],
   ['&season=summer&day=3&weather=clear', [['night-new', 'meadow', 23, 6, 0, -0.3, 'star']]],
   ['&season=spring&day=1&weather=clear', [['night-quarter', 'meadow', 21.5, 6, 0, -0.3, 'moon']]],
-  ['&season=spring&day=4&weather=clear&wind=0.9', [
-    ['windy-green', 'hall', 14, 11, 0, -0.35, 'kites'],
-    ['windy-hall-near', 'hall', 14.5, 5, 0, -0.3],
-  ]],
-  ['&season=winter&day=5&weather=frozen', [
-    ['frost-street', 'door', 9, 4.5, 0, 0],
-    ['frost-street-mid', 'door', 9.2, 22, 0, 0],
-  ]],
+  ['&season=spring&day=3&weather=clear', [['night-silver', 'meadow', 23.5, 6, 0, -0.3, 'moon']]],
+  [
+    '&season=spring&day=4&weather=clear&wind=0.9',
+    [
+      ['windy-green', 'hall', 14, 11, 0, -0.35, 'kites'],
+      ['windy-hall-near', 'hall', 14.5, 5, 0, -0.3],
+    ],
+  ],
+  [
+    '&season=winter&day=5&weather=frozen',
+    [
+      ['frost-street', 'door', 9, 4.5, 0, 0],
+      ['frost-street-mid', 'door', 9.2, 22, 0, 0],
+    ],
+  ],
 ];
 
 const browser = await chromium.launch({
@@ -99,7 +111,8 @@ for (const [query, shots] of GROUPS) {
       hall: hall ? [hall.x + 1, hall.z + 1] : info.center,
       door: info.door ? [info.door.x, info.door.z] : info.street,
       meadow: nearest(
-        (x, z) => m.terrain(x, z) === 1 && around(x, z, 2, (a, b) => m.terrain(a, b) === 1 && open(a, b)) >= 18,
+        (x, z) =>
+          m.terrain(x, z) === 1 && around(x, z, 2, (a, b) => m.terrain(a, b) === 1 && open(a, b)) >= 18,
       ),
     };
   });
@@ -117,17 +130,85 @@ for (const [query, shots] of GROUPS) {
       },
       [at[0], at[1], dist, turn, tilt, hour],
     );
-    if (prepare === 'moon')
-      await page.evaluate(() => {
-        const [x, , z] = window.__qoti.moon().at;
-        window.__qoti.face(x, z);
-      });
-    else if (prepare) {
-      const to = await page.evaluate((p) => window.__qoti.birdsShow?.(p) ?? null, prepare);
+    if (prepare === 'moon' || prepare === 'star') {
+      // A clear view toward the moon (or, for the star, the bearing the page gives): open ground
+      // under the camera and ahead of it, roofs a little way off for the skyline.
+      const view = await page.evaluate(
+        ([kind, d]) => {
+          const q = window.__qoti;
+          const m = q.mirror();
+          const [mx, , mz] = kind === 'star' ? (q.starBearing?.() ?? [0, 0, 1]) : q.moon().at;
+          const len = Math.hypot(mx, mz) || 1;
+          const dx = mx / len;
+          const dz = mz / len;
+          const c = q.grownInfo().center;
+          const clear = (x, z) => {
+            const tx = Math.floor(x);
+            const tz = Math.floor(z);
+            return (
+              tx > 2 &&
+              tz > 2 &&
+              tx < 189 &&
+              tz < 189 &&
+              !m.tree(tx, tz) &&
+              !m.occupant(tx, tz) &&
+              !m.water(tx, tz)
+            );
+          };
+          let best = null;
+          let score = -1;
+          for (let z = c[1] - 40; z <= c[1] + 40; z += 2)
+            for (let x = c[0] - 40; x <= c[0] + 40; x += 2) {
+              let ok = true;
+              for (let s = -d - 2; s <= 9 && ok; s++)
+                for (const w of [-2, 0, 2]) if (!clear(x + dx * s - dz * w, z + dz * s + dx * w)) ok = false;
+              if (!ok) continue;
+              let roofs = 0;
+              for (let s = 10; s <= 26; s += 2)
+                for (const w of [-6, -3, 0, 3, 6])
+                  if (m.occupant(Math.floor(x + dx * s - dz * w), Math.floor(z + dz * s + dx * w))) roofs++;
+              if (roofs > score) {
+                score = roofs;
+                best = [x, z];
+              }
+            }
+          return best ? [best[0], best[1], dx, dz] : null;
+        },
+        [prepare, dist],
+      );
+      if (view)
+        await page.evaluate(
+          ([x, z, dx, dz, d, tl]) => {
+            window.__qoti.look(x, z, d, 0, tl);
+            window.__qoti.face(dx, dz);
+          },
+          [...view, dist, tilt],
+        );
+      else console.log('no clear view for', name);
+    } else if (prepare) {
+      if (prepare === 'clatter')
+        await page
+          .waitForFunction(
+            () => {
+              if (window.__qoti.birds().clatter) {
+                window.__qoti.birdsSkip(0.6, true);
+                return true;
+              }
+              window.__qoti.birdsSkip(0.5);
+              return false;
+            },
+            null,
+            { timeout: 60000, polling: 400 },
+          )
+          .catch(() => console.log('no clatter'));
+      const to = await page.evaluate(
+        (p) => window.__qoti.birdsShow?.(p === 'clatter' ? 'stork' : p) ?? null,
+        prepare,
+      );
       if (to)
         await page.evaluate(
           ([x, z, d, tn, tl]) => window.__qoti.look(x, z, d, tn, tl),
-          [to[0], to[1], to[2] ?? dist, to[3] ?? turn, to[4] ?? tilt],
+          [to[0], to[1], dist, turn, tilt],
         );
     }
     await page.waitForTimeout(wait);

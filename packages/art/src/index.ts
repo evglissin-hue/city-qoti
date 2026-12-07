@@ -92,6 +92,18 @@ export {
   type AnimalArt,
   type DogArt,
 } from './kits/animals';
+export {
+  flierArt,
+  KITE_COLORS,
+  kiteArt,
+  NEST_HEIGHT,
+  NEST_RADIUS,
+  storkArt,
+  storkNest,
+  type FlierArt,
+  type FlierKind,
+  type StorkArt,
+} from './kits/birds';
 export { WILD_KINDS, wildArt, type WildArt, type WildKind } from './kits/wildlife';
 export {
   BED_Y,
