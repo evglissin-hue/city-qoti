@@ -137,6 +137,20 @@ Review each direction check and each finished track with taste and the owner's n
   - The counts in `validate.test.ts`.
   - The additive contracts: P7G's `WishTemplate.gone` and `TownStats.digestGone`; P7H's `StoryStep.parts`, `StoryView.parts` and `story.updated`; P7I's `volunteerIds`, `losing` and `hands`.
   - Record `test/golden/r1-year.json` once, after all of them.
+- **Text conflicts** (a dry run between every pair of branches, 11:30):
+  - `CHANGELOG.md` on every branch.
+  - `docs/spec/17-presentation.md`: P7A, P7C, P7D.
+  - `r1-year.json`: P7G to P7J; recorded once.
+  - `render/poseProviders.ts`: P7B, P7C, P7I, P7J.
+  - `app/session.ts`: P7B, P7I, P7J.
+  - `app/debug.ts`: P7B, P7C.
+  - `render/layers/index.ts`: P7B, P7I.
+  - `render/doingPoses.ts`: P7A, P7E.
+  - `kits/residents.ts`: P7C, P7I.
+  - `systems/index.ts`: P7I, P7J.
+  - `validate.test.ts`: P7H, P7J.
+  - `audit.ts`: P7G, P7H.
+  - `audio/engine.ts` and `render/layers/agents.ts` merge clean. Merge wave one in order (A to F), then wave two (G to J).
 - **On the joined branch**: trace `treats-unsold` in hazel's Village run (P7G saw it at the Market Square, and P7H widened the tavern's explained entry to the year run). Run the bench without the round's other sessions on the machine. Put P7F's lane frames (0 to 23% more draws than following, single samples) in the perf table; if they are over, drop `STREET_DETAIL_CUT` a step while walking. Look for stored version 10 saves without `digestGone`.
 - **At the player's chair**: P7C's far-busker log on a fine morning; P7I's great barn and its finish card after a real stinger; P7F's offer at the door after 4 s.
 
