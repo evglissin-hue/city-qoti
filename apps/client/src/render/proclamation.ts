@@ -90,7 +90,7 @@ let forced: number | null = null;
  */
 export function forceProclamation(tick: number | null): void {
   forced = tick;
-  cache.key = '';
+  cache.key = STALE;
 }
 
 // --- Time ----------------------------------------------------------------------------------------
@@ -253,7 +253,9 @@ export function buntingSpans(m: MomentReads, door: Door): [[number, number], [nu
 
 // --- The plan ------------------------------------------------------------------------------------
 
-const cache: { key: string; plan: ProclamationPlan | null } = { key: '', plan: null };
+/** A cache key no claim ever has, so the next call plans afresh. */
+const STALE = '\u0000';
+const cache: { key: string; plan: ProclamationPlan | null } = { key: STALE, plan: null };
 
 /** The claim on show at `tick` (the latest `rank-up` whose bunting is still up), or null. */
 function claimAt(m: MomentReads, tick: number): { id: number; tick: number } | null {
@@ -270,11 +272,19 @@ function claimAt(m: MomentReads, tick: number): { id: number; tick: number } | n
   return null;
 }
 
+/** The Mirror's change counters, when the reads have them (a plan is made again when they move). */
+interface Revisions {
+  revision?: { value: number };
+  hamletRevision?: { value: number };
+}
+
 /**
  * The proclamation on at `tick` (the gathering, or only the bunting), planned from the Mirror and
  * cached by what it depends on, so a frame's call is cheap.
  */
-export function proclamationAt(m: MomentReads, tick: number, revision = 0): ProclamationPlan | null {
+export function proclamationAt(m: MomentReads, tick: number): ProclamationPlan | null {
+  const r = m as MomentReads & Revisions;
+  const revision = (r.revision?.value ?? 0) * 100003 + (r.hamletRevision?.value ?? 0);
   const e = claimAt(m, tick);
   const key = e ? `${e.id}@${e.tick}|${revision}` : '';
   if (key === cache.key) return cache.plan;
@@ -526,15 +536,19 @@ export const proclamationPoses: PoseProvider = {
   frame(f: PoseFrame): boolean {
     const m = f.mirror;
     tickF = smoothTick(m, f.now);
-    const next = proclamationAt(
-      m as unknown as MomentReads,
-      m.tick.value,
-      m.revision.value * 100003 + m.hamletRevision.value,
-    );
+    const next = proclamationAt(m as unknown as MomentReads, m.tick.value);
     if (next !== plan) {
+      // Planned again (the village changed): a folk keeps their walk while their place is the same.
+      const kept = new Map<number, Route>();
+      for (const x of next?.folk ?? []) {
+        const was = folkById.get(x.id);
+        const r = routes.get(x.id);
+        if (r && was && next?.key === plan?.key && was.spot.x === x.spot.x && was.spot.z === x.spot.z)
+          kept.set(x.id, r);
+      }
       plan = next;
       folkById = new Map((plan?.folk ?? []).map((x) => [x.id, x]));
-      routes = new Map();
+      routes = kept;
     }
     routesLeft = ROUTES_A_FRAME;
     return !!plan && plan.folk.length > 0 && tickF >= plan.from && tickF < plan.to;
@@ -561,7 +575,7 @@ export const proclamationPoses: PoseProvider = {
 
 /** Tests: forget the cached plan and routes. */
 export function resetProclamation(): void {
-  cache.key = '';
+  cache.key = STALE;
   cache.plan = null;
   plan = null;
   folkById = new Map();

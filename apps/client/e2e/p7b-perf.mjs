@@ -23,17 +23,30 @@ for (const quality of ['low', 'medium']) {
   });
   const measure = async () => {
     await page.evaluate(([x, z]) => window.__qoti.look(x, z, 14, 0, 0), at);
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(9000);
     return page.evaluate(() => {
       const s = window.__qoti.stats();
       const layers = window.__qoti.layerTriangles?.() ?? {};
-      return { draws: s.drawCalls, triangles: s.triangles, proclamation: layers.proclamation ?? 0 };
+      return {
+        draws: s.drawCalls,
+        triangles: s.triangles,
+        agents: layers.agents ?? 0,
+        proclamation: layers.proclamation ?? 0,
+      };
     });
   };
+  const rankUps = await page.evaluate(() => ({
+    tick: window.__qoti.mirror().tick.value,
+    rankUps: window.__qoti
+      .mirror()
+      .chronicle.value.filter((e) => e.kind === 'rank-up')
+      .map((e) => e.tick),
+  }));
+  await measure();
   const before = await measure();
   await page.evaluate(() => window.__qoti.proclaim(260));
   const after = await measure();
-  console.log(quality, JSON.stringify({ before, after }));
+  console.log(quality, JSON.stringify({ rankUps, before, after }));
   await page.close();
 }
 await browser.close();

@@ -79,11 +79,7 @@ export function proclamationLayer(): RenderLayer {
     if (!ctx) return;
     const m = ctx.mirror;
     const tick = m.tick.value;
-    const p = proclamationAt(
-      m as unknown as MomentReads,
-      tick,
-      m.revision.value * 100003 + m.hamletRevision.value,
-    );
+    const p = proclamationAt(m as unknown as MomentReads, tick);
     const up = p && p.spans.length > 0 && tick >= p.claim && tick < p.buntingTo ? p : null;
     const k = up ? up.key : '';
     if (k === key && !force) return;

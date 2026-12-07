@@ -17,6 +17,7 @@ import { lineClear } from './festivalGround';
 import { dayOf, tickAt, walkable, type MomentReads } from './moments';
 import { POSE_ORDER } from './poseProviders';
 import {
+  forceProclamation,
   GATHER_TICKS,
   gatherWindow,
   MAX_SPANS,
@@ -203,6 +204,14 @@ describe('the plan', () => {
     expect(p?.claim).toBe(CLAIM);
     expect(proclamationAt(w, CLAIM + 30 * TICKS_PER_HOUR)?.key).toBe(p?.key);
     expect(proclamationAt(w, tickAt(32, 0))).toBeNull();
+  });
+
+  it('a forced claim (debug) comes and goes', () => {
+    const w = world();
+    forceProclamation(CLAIM);
+    expect(proclamationAt(w, CLAIM + 10)?.entry).toBe(-1);
+    forceProclamation(null);
+    expect(proclamationAt(w, CLAIM + 10)).toBeNull();
   });
 
   it('needs a town hall', () => {

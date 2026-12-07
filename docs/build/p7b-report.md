@@ -58,3 +58,48 @@ The prototype stands (`render/proclamation.ts`, `render/layers/proclamation.ts`,
 - The bunting: 28 spans on poles in a zigzag across the four streets that meet the hall, with flags a little bigger than the festival's, so the street reads at the mid camera.
 
 Changed from the first part: the gathering is 2.5 game hours, not 2 (the walk there and back fits); homes within 24 tiles, the nearer more likely to come.
+
+## Done (2026-12-07)
+
+Everything in the brief is built and on the branch; the recordings are the master's to make (the prompts are in the direction check above). Until they land, every stinger plays its synth cue and the title stays silent, exactly as before, and the card opens at once.
+
+### What is built
+
+- **The proclamation** (`render/proclamation.ts`, `render/layers/proclamation.ts`): the gathering and the bunting from the `rank-up` Chronicle entry, the same on both seats. See the As built section at the end of the brief for the numbers.
+- **The card** (`ui/panels/RankUp.tsx`, `app/stingersHook.ts`): the hall's bell (the recorded `bell` shot from the hall, softly, until P7D's chime), the `charter` stinger, the card when it ends or on any click or key, and "Go and look".
+- **The stingers**: season, pattern, master, project and rosette (`app/stingersHook.ts`), never on a full load. The `pattern` and `rank-up` cue rules came out of `audio/cues/index.ts` (the fallback plays them), so the synth chord never sounds under a fanfare.
+- **The title theme** (`app/title/theme.ts`, the title path in `audio/install.ts`).
+
+### Checks
+
+- `npm run typecheck`, `npm run lint`: pass.
+- Unit tests: the client project, 200 files and 1,799 tests, pass. New: `render/proclamation.test.ts` (11: the window, both seats alike in either arrival order, everyone in sight on open ground, poles on the road, the bunting through the next day, the gathering cleared by 21:00 and by its end, the provider's rank, a forced claim that comes and goes), `app/stingersHook.test.ts` (6: each moment once, none on a full load, a rosette from third place, the card waits for the fanfare, opens on a click, opens at once on the cue), `app/title/theme.test.ts` (7: only after a gesture, nothing woken or fetched while muted or with no theme listed, unmuting starts it, the 20 s rest, the 3 s fade and the engine told to wait, nothing after the title has gone). "No stinger over the band" is P7.0's `stingerWay` (its tests).
+- End to end, one at a time: `p7b-proclamation` (new: a claim gathers the village with bunting, the card's "Go and look" glides the camera there and closes it) 1 of 1; `audio` 4 of 4 (it now keeps its "nothing until a gesture in the valley" check only while no theme is listed); `r1c-title` 1 of 1; `p3d-menu` 5 of 6 in a run with the others, its sixth ("Continue opens the most recent valley...") then passed alone in 48 s, a slow run, not this change.
+
+### Cost of the gathering and the bunting
+
+The grown fixture at the gathering's camera (14 tiles out), 260 ticks after a claim, against the same camera without one (`apps/client/e2e/p7b-perf.mjs`, swiftshader):
+
+| | draws | triangles | agents layer | bunting |
+|---|---|---|---|---|
+| Low, before | 129 | 355,286 | 4,702 | 0 |
+| Low, during | 141 (+9%) | 381,573 (+7%) | 26,273 | 4,396 |
+| Medium, before | 193 | 1,063,143 | 4,738 | 0 |
+| Medium, during | 207 (+7%) | 1,076,623 (+1%) | 27,313 | 4,396 |
+
+The bunting is one draw and 4.4k triangles for its day and a half; the rest is 25 more figures on screen (the crowd) for the gathering's 50 s at 1x. Both inside P6's budgets (Low within 10%, Medium within 15%, far under 300 draws and 3 M triangles). The bunting rebuilds only when it goes up or comes down; the agents layer asks for frames only while folk move, as it does for any walker.
+
+### Shots
+
+`docs/build/screenshots/p7b-after-*.jpg`: by day (`day-mid`, `day-close`, `day-walk` 70 ticks in, `day-card` with "Go and look") and at dusk (`dusk-mid`, `dusk-close`); the `p7b-before-*` set from the same cameras.
+
+### Listening log
+
+Not possible yet: the theme and the stingers have no recordings. With them merged, the log to take is the title from the first click into a new hamlet (`__qoti.audio.playing()` before the click, after it, at the valley's opening, 3 s later), and a forced claim's stinger. I will take it when the master's takes land, if the master wants it from me.
+
+### Left and notes for the master
+
+- The seven takes (the prompts above). When the theme lands, `audio.spec.ts` takes its other branch (the title's click wakes the context, the valley's engine starts on its own after the fade); I have not been able to run that branch.
+- P7D: the bell call is in `announceRankUp` (`app/stingersHook.ts`, one `cueAt('bell', ...)` line) for the chime to take.
+- P7I and P7J: their moments play `project` and `rosette` from here, off `projectsDone` and `show`; they should not call `stinger()` themselves.
+- A claim between 21:00 and 06:00 is read out at 08:00 the next morning: the card, the bell and the fanfare come at the claim, the crowd in the morning (the bunting is up from the claim).
