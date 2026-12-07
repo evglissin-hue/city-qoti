@@ -22,6 +22,8 @@ import {
   bedSilence,
   matchGain,
   measureOf,
+  spotMeasure,
+  spotTarget,
   soundPcm,
   synthReference,
 } from './tracks.sounds';
@@ -38,6 +40,7 @@ import {
   dirOf,
   fileOf,
   isSoundKind,
+  manifestProblems,
   soundCreditsText,
   manifestText,
   readManifest,
@@ -136,7 +139,8 @@ function process1(
   const raw = decodeF32(src, 2);
   const clipped = clippedSamples(raw, 2);
   const loud = measureFile(out);
-  if (e.kind === 'bed' || e.kind === 'shot') return processSound(e, out, loud.truePeak, clipped);
+  if (e.kind === 'bed' || e.kind === 'shot' || e.kind === 'spot')
+    return processSound(e, out, loud.truePeak, clipped);
   // The shipped file, decoded as the browser will: everything else.
   const mono = decodeF32(out, 1, ANALYSIS_RATE);
   const beatsPerBar = e.meter ?? (e.kind === 'festival' ? 2 : 4);
@@ -225,12 +229,15 @@ function process1(
  * 400 ms for a shot), plus the master's `trim`.
  */
 function processSound(e: ManifestEntry, out: string, truePeak: number, clipped: number): Processed {
-  if (!e.sound) throw new Error(`${e.id}: a ${e.kind} needs \`sound\`, the sound it stands in for`);
-  const kind = e.kind as 'bed' | 'shot';
+  const kind = e.kind as 'bed' | 'shot' | 'spot';
+  // A spot has no synth: it is matched to a target by whether it loops (spotTarget).
+  const loops = kind === 'bed' || (kind === 'spot' && e.loop === true);
+  if (kind !== 'spot' && !e.sound)
+    throw new Error(`${e.id}: a ${e.kind} needs \`sound\`, the sound it stands in for`);
   const x = decodeF32(out, 1, SOUND_RATE);
-  const measure = measureOf(kind, e.sound);
-  const a = analyzeSound(x, SOUND_RATE, kind, measure);
-  const synth = synthReference(kind, e.sound);
+  const measure = kind === 'spot' ? spotMeasure(loops) : measureOf(kind, e.sound!);
+  const a = analyzeSound(x, SOUND_RATE, kind, measure, loops);
+  const synth = kind === 'spot' ? { level: spotTarget(loops) } : synthReference(kind, e.sound!);
   const ov = e.overrides ?? {};
   const overridden: string[] = [];
   if (ov.trim !== undefined) overridden.push('trim');
@@ -259,11 +266,12 @@ function processSound(e: ManifestEntry, out: string, truePeak: number, clipped: 
     clipped,
     sound: {
       engineGain: kind === 'shot' ? shotGain(e.sound as never) : 1,
-      sparse: SPARSE_BEDS.has(e.sound),
+      sparse: e.sound !== undefined && SPARSE_BEDS.has(e.sound),
       playSeconds: a.tail - a.lead,
       fall: a.fall,
       median: a.median,
       band: e.source.asked?.band,
+      ...(kind === 'spot' && loops ? { seam: a.seam } : {}),
     },
   });
   if (ov.sameKind)
@@ -286,7 +294,7 @@ function processSound(e: ManifestEntry, out: string, truePeak: number, clipped: 
     beatsPerBar: 4,
     key: 'C',
     mode: 'major',
-    ...(kind === 'bed' ? { loopStart: a.loopStart!, loopEnd: a.loopEnd! } : {}),
+    ...(loops ? { loopStart: a.loopStart!, loopEnd: a.loopEnd! } : {}),
     steadiness: 0,
     finalChord: 0,
     evidence: { finalRoot: null, bassTop: null, tonicShare: 0, modeMargin: 0, bassByBar: '' },
@@ -307,12 +315,12 @@ function processSound(e: ManifestEntry, out: string, truePeak: number, clipped: 
 function reportSound(p: Processed): void {
   const { entry: e, analysis: a } = p;
   const m = a.matched!;
-  console.log(`\n${e.id} (${e.kind}, stands in for ${e.sound}): ${titleOf(e)}`);
+  console.log(`\n${e.id} (${e.kind}${e.sound ? `, stands in for ${e.sound}` : ''}): ${titleOf(e)}`);
   console.log(
-    `  ${a.file}: ${(a.bytes / 1e6).toFixed(2)} MB, ${a.seconds.toFixed(2)} s, ${e.kind === 'bed' ? `loop ${a.loopStart!.toFixed(2)} to ${a.loopEnd!.toFixed(2)} s` : `lead ${a.lead.toFixed(2)} s, tail ${a.tail.toFixed(2)} s`}`,
+    `  ${a.file}: ${(a.bytes / 1e6).toFixed(2)} MB, ${a.seconds.toFixed(2)} s, ${a.loopStart !== undefined ? `loop ${a.loopStart!.toFixed(2)} to ${a.loopEnd!.toFixed(2)} s` : `lead ${a.lead.toFixed(2)} s, tail ${a.tail.toFixed(2)} s`}`,
   );
   console.log(
-    `  ${m.recording.toFixed(1)} LU ${m.measure} against the synth's ${m.synth.toFixed(1)}, gain ${a.gain.toFixed(3)} (${(20 * Math.log10(a.gain)).toFixed(1)} dB${m.trim ? `, trim ${m.trim} dB` : ''}), true peak ${a.truePeak.toFixed(1)} dBTP`,
+    `  ${m.recording.toFixed(1)} LU ${m.measure} against ${e.kind === 'spot' ? 'the spot target' : "the synth's"} ${m.synth.toFixed(1)}, gain ${a.gain.toFixed(3)} (${(20 * Math.log10(a.gain)).toFixed(1)} dB${m.trim ? `, trim ${m.trim} dB` : ''}), true peak ${a.truePeak.toFixed(1)} dBTP`,
   );
   if (a.overridden.length) console.log(`  overrides: ${a.overridden.join(', ')}`);
   for (const [name, g] of Object.entries(a.gates))
@@ -320,13 +328,17 @@ function reportSound(p: Processed): void {
 }
 
 function report(p: Processed): void {
-  if (p.entry.kind === 'bed' || p.entry.kind === 'shot') return reportSound(p);
+  if (p.analysis.matched) return reportSound(p);
   const { entry: e, analysis: a, pcm } = p;
   const where = e.phase
     ? `${e.phase}, ${e.energy}`
     : e.kind === 'loop'
       ? e.place
-      : `ranks ${e.ranks?.join(', ')}`;
+      : e.kind === 'stinger'
+        ? `the ${e.stinger} stinger`
+        : e.kind === 'theme' || e.kind === 'moment'
+          ? e.era
+          : `ranks ${e.ranks?.join(', ')}`;
   console.log(`\n${e.id} (${e.kind}, ${where}): ${titleOf(e)}`);
   console.log(
     `  ${a.file}: ${(a.bytes / 1e6).toFixed(2)} MB, ${a.seconds.toFixed(2)} s, lead ${a.lead.toFixed(2)} s, tail ${a.tail.toFixed(2)} s`,
@@ -364,6 +376,8 @@ function withTargets(m: Manifest, targets: Targets): Manifest {
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const manifest = readManifest();
+  const problems = manifestProblems(manifest);
+  if (problems.length) throw new Error(`the manifest has problems:\n  ${problems.join('\n  ')}`);
   const log = (s: string): void => console.log(s);
 
   let targets = manifest.targets;
