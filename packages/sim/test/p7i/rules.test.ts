@@ -69,10 +69,14 @@ describe('cancelling', () => {
 });
 
 describe('the calendar', () => {
-  it('never holds a work day on the festival day', () => {
-    for (let d = 0; d < 48; d++) expect(restDay(d)).toBe(d % 6 === 5);
+  it('never holds a work day on the festival day or the County Show', () => {
+    // P7J: the Show's day (summer, its fourth day: 9 in each year of 24) rests too.
+    const show = content.show!;
+    const showDay = (d: number) => Math.floor(d / 6) % 4 === show.season && (d % 6) + 1 === show.day;
+    for (let d = 0; d < 48; d++) expect(restDay(d)).toBe(d % 6 === 5 || showDay(d));
     expect(nextWorkDay(4)).toBe(6);
     expect(nextWorkDay(3)).toBe(4);
+    expect(nextWorkDay(8)).toBe(10);
   });
 
   it('a work day called the day before the festival falls the day after it', () => {
