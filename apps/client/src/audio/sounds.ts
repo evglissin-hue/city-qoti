@@ -98,10 +98,11 @@ export interface SoundSource {
 /**
  * Loads and decodes the recorded sounds, once each, at 32 kHz mono, and scales each by its manifest
  * gain once, in place, so the play paths use the cue's and the level's own gains as before. Loops
- * (beds and spot loops) are least recently used out beyond MAX_LOOPS and one-offs (shots and spot
- * one-offs) beyond MAX_ONE_OFFS_DECODED, never one in a `keep` set (each owner, the bed player and
- * the spot player, keeps its own). A file that fails is marked failed for the session and the synth
- * plays instead.
+ * (beds and spot loops) are least recently used out beyond MAX_LOOPS and spot one-offs beyond
+ * MAX_ONE_OFFS_DECODED (shots counted in it), never one in a `keep` set (each owner, the bed player
+ * and the spot player, keeps its own). The shots stay for the session (about 3 MB), as in M1, so a
+ * busy street never sends the raid bell back to its synth. A file that fails is marked failed for
+ * the session and the synth plays instead.
  */
 export class SoundLoader implements SoundSource {
   /** Insertion order is recency: `get` moves a loop or a one-off to the end. */
@@ -110,6 +111,8 @@ export class SoundLoader implements SoundSource {
   private readonly loading = new Set<string>();
   private readonly bad = new Set<string>();
   private readonly keeps = new Map<string, ReadonlySet<string>>();
+  /** The shots' ids: never let go. */
+  private readonly pinned = new Set<string>();
 
   constructor(
     ctx: BaseAudioContext,
@@ -183,6 +186,7 @@ export class SoundLoader implements SoundSource {
       }
     }
     this.mapOf(t).set(t.id, b);
+    if (t.kind === 'shot') this.pinned.add(t.id);
     // The sound that just arrived stays, even over the cap (the ones still playing are all kept):
     // evicting it would have the next mix fetch and decode it again. The next trim sets it right.
     this.evict(t.id);
@@ -195,7 +199,7 @@ export class SoundLoader implements SoundSource {
     ] as const) {
       for (const id of [...map.keys()]) {
         if (map.size <= cap) break;
-        if (id !== spare && !this.kept(id)) map.delete(id);
+        if (id !== spare && !this.pinned.has(id) && !this.kept(id)) map.delete(id);
       }
     }
   }

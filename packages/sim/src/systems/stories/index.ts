@@ -56,14 +56,19 @@ export const stories: System = {
  * needed for a new arc. A no-op when every row is present.
  */
 export function ensureStoryRows(state: WorldState): void {
-  const have = new Set(state.stories.map((s) => s.arc));
   let added = false;
   for (const arc of content.stories) {
-    if (have.has(arc.id)) continue;
+    if (hasStoryRow(state, arc.id)) continue;
     state.stories.push({ arc: arc.id, residentId: 0, step: -1, stepTick: 0 });
     added = true;
   }
   if (added) state.stories.sort((a, b) => (a.arc < b.arc ? -1 : a.arc > b.arc ? 1 : 0));
+}
+
+/** Whether the arc has its row (a plain scan: it runs every tick, so it allocates nothing). */
+function hasStoryRow(state: WorldState, arc: string): boolean {
+  for (const s of state.stories) if (s.arc === arc) return true;
+  return false;
 }
 
 /** One pass over the arcs: at most one letter goes out. Returns the arc that moved, or null. */

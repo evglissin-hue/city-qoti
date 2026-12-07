@@ -89,6 +89,22 @@ describe('the duck stack', () => {
     expect(d.held()).toEqual(['letter', 'raid']);
   });
 
+  it('lowers live music for every reason but its own: a stinger over a tune takes it down and gives it back', () => {
+    const d = new DuckStack();
+    d.hold('live');
+    expect(d.target().level).toBe(0);
+    expect(d.liveTarget()).toEqual({ level: 1, tau: DUCKS.card.release });
+    d.holdFor('stinger', 6, 10);
+    // The soundtrack is already out (no change there); the tune goes down at the stinger's attack.
+    expect(d.target().level).toBe(0);
+    expect(d.liveTarget()).toEqual({ level: DUCKS.stinger.level, tau: DUCKS.stinger.attack });
+    d.step(16);
+    expect(d.liveTarget()).toEqual({ level: 1, tau: DUCKS.stinger.release });
+    expect(d.target().level).toBe(0);
+    d.release('live');
+    expect(d.target()).toEqual({ level: 1, tau: DUCKS.live.release });
+  });
+
   it('has the levels and time constants the brief gives', () => {
     for (const r of ['card', 'letter', 'rank-up', 'raid'] as const)
       expect(DUCKS[r]).toEqual({ level: 0.3, attack: 0.15, release: 0.6 });

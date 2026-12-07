@@ -212,7 +212,7 @@ describe('spot sounds in the loader (P7.0)', () => {
     expect(l.decodedShots).toBe(1);
   });
 
-  it('keeps at most 12 loops and 24 one-offs decoded, least recently used first, never one in play', async () => {
+  it('keeps at most 12 loops and 24 one-offs decoded, least recently used first, never one in play or a shot', async () => {
     const { l } = make();
     const loops = Array.from({ length: MAX_LOOPS + 4 }, (_, i) =>
       i % 2 ? loopSpot(`l${i}`) : sound('bed', `b${i}`),
@@ -231,8 +231,11 @@ describe('spot sounds in the loader (P7.0)', () => {
     expect(l.get(loops[0]!)).toBeDefined();
     expect(l.get(loops[1]!)).toBeDefined();
     expect(l.get(loops[2]!)).toBeUndefined();
-    expect(l.get(offs[0]!)).toBeUndefined();
+    // The shots stay for the session (M1): the oldest spot one-offs go instead.
+    expect(l.get(offs[0]!)).toBeDefined();
+    expect(l.get(offs[1]!)).toBeUndefined();
     expect(l.get(offs[offs.length - 1]!)).toBeDefined();
+    expect(l.readyShots.filter((id) => id.startsWith('old-shot-'))).toHaveLength(Math.ceil(offs.length / 2));
   });
 
   it('keeps the bed player and the spot player from trimming each other away', async () => {

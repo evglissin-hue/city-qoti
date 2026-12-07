@@ -341,6 +341,8 @@ export class SpotPlayer {
   private music: SynthMusic = { key: 48, mode: 'major', seed: 0 };
   private seq = 0;
   private plan: SpotPlan = { loops: [], fire: [], drop: [], live: null, heard: [] };
+  /** Music spots play through this, so they follow the soundtrack's ducks but their own (`duck`). */
+  private readonly liveBus: GainNode;
 
   constructor(
     private readonly ctx: SpotContext & Pick<BaseAudioContext, 'sampleRate'>,
@@ -358,6 +360,8 @@ export class SpotPlayer {
     tracks: readonly Track[] = TRACKS,
   ) {
     this.byId = new Map(tracks.map((t) => [t.id, t]));
+    this.liveBus = ctx.createGain();
+    this.liveBus.connect(dest);
     this.mixer = new SpotMixer({
       want: (id) => this.want(id),
       ready: (id) => this.ready(id),
@@ -404,6 +408,12 @@ export class SpotPlayer {
     this.plan = plan;
     this.apply(plan, now);
     return plan;
+  }
+
+  /** Lowers or restores the music spots (the duck stack's live target: a stinger, a letter, a raid). */
+  duck(level: number, tau: number, now: number): void {
+    this.liveBus.gain.cancelScheduledValues(now);
+    this.liveBus.gain.setTargetAtTime(level, now, tau);
   }
 
   stop(): void {
@@ -529,12 +539,13 @@ export class SpotPlayer {
 
   private startSlot(h: HeardSpot, b: { buffer: AudioBuffer; track?: Track }): LoopSlot {
     const nodes: AudioNode[] = [];
-    let dest: AudioNode = this.dest;
+    const out: AudioNode = h.music ? this.liveBus : this.dest;
+    let dest: AudioNode = out;
     if (h.indoor) {
       const lp = this.ctx.createBiquadFilter();
       lp.type = 'lowpass';
       lp.frequency.value = INDOOR_LOWPASS;
-      lp.connect(this.dest);
+      lp.connect(out);
       nodes.push(lp);
       dest = lp;
     }
@@ -579,13 +590,14 @@ export class SpotPlayer {
     pan.pan.value = h.pan;
     const nodes: AudioNode[] = [gain, pan];
     src.connect(gain).connect(pan);
+    const out: AudioNode = h.music ? this.liveBus : this.dest;
     if (h.indoor) {
       const lp = this.ctx.createBiquadFilter();
       lp.type = 'lowpass';
       lp.frequency.value = INDOOR_LOWPASS;
-      pan.connect(lp).connect(this.dest);
+      pan.connect(lp).connect(out);
       nodes.push(lp);
-    } else pan.connect(this.dest);
+    } else pan.connect(out);
     const t = b.track;
     const seconds = t && t.tail > 0 ? playSeconds(t) : b.buffer.duration;
     if (t && t.tail > 0) src.start(0, t.lead, Math.max(0.05, seconds));

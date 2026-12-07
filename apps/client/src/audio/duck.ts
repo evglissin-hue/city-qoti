@@ -35,12 +35,16 @@ export class DuckStack {
   private readonly timed: { reason: DuckReason; until: number }[] = [];
   /** The time constant of the latest change: the attack going down, the release coming back up. */
   private tau = DUCKS.card.release;
+  /** The same for live music, which follows every reason but its own. */
+  private liveTau = DUCKS.card.release;
 
   /** Holds a reason (counted: each hold needs its own release). */
   hold(reason: DuckReason): void {
     const before = this.level();
+    const liveBefore = this.level('live');
     this.counts.set(reason, (this.counts.get(reason) ?? 0) + 1);
     if (this.level() < before) this.tau = DUCKS[reason].attack;
+    if (this.level('live') < liveBefore) this.liveTau = DUCKS[reason].attack;
   }
 
   /** Lets one hold of a reason go (clamped at zero: a stray release does nothing). */
@@ -48,9 +52,11 @@ export class DuckStack {
     const n = this.counts.get(reason) ?? 0;
     if (n <= 0) return;
     const before = this.level();
+    const liveBefore = this.level('live');
     if (n === 1) this.counts.delete(reason);
     else this.counts.set(reason, n - 1);
     if (this.level() > before) this.tau = DUCKS[reason].release;
+    if (this.level('live') > liveBefore) this.liveTau = DUCKS[reason].release;
   }
 
   /** Holds a reason until audio time `now + seconds`; `step` lets it go. */
@@ -72,15 +78,24 @@ export class DuckStack {
     return any;
   }
 
-  private level(): number {
+  private level(except?: DuckReason): number {
     let level = 1;
-    for (const r of this.counts.keys()) level = Math.min(level, DUCKS[r].level);
+    for (const r of this.counts.keys()) if (r !== except) level = Math.min(level, DUCKS[r].level);
     return level;
   }
 
   /** The level (the minimum over held reasons, 1 when none) and the time constant to get there. */
   target(): DuckTarget {
     return { level: this.level(), tau: this.tau };
+  }
+
+  /**
+   * Where live music in the world sits: the minimum over every held reason but `live` itself, so a
+   * stinger, a letter or a raid lowers a nearby tune as it lowers the soundtrack, and two tunes are
+   * never both up at once.
+   */
+  liveTarget(): DuckTarget {
+    return { level: this.level('live'), tau: this.liveTau };
   }
 
   /** The reasons held now, sorted (for the debug hook). */

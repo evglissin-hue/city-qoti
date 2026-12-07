@@ -158,6 +158,8 @@ export class AudioEngine implements AudioApi {
   /** P7.0: why the soundtrack is lowered (duck.ts), and the level its gains were last set to. */
   private readonly ducks = new DuckStack();
   private duckLevel = 1;
+  /** The level the live music (music spots) was last set to: the ducks but its own. */
+  private liveLevel = 1;
   private raidDuck = false;
   private liveDuck = false;
   /** P7.0: sound spots and live music (spots.ts). */
@@ -478,15 +480,24 @@ export class AudioEngine implements AudioApi {
     this.applyDuck();
   }
 
-  /** Sets the soundtrack's gains to the duck stack's level when it changed. */
+  /**
+   * Sets the soundtrack's gains to the duck stack's level when it changed, and the live music's to
+   * its own target (every reason but `live`), so a stinger or a letter lowers a nearby tune too.
+   */
   private applyDuck(): void {
-    const { level, tau } = this.ducks.target();
-    if (level === this.duckLevel) return;
-    this.duckLevel = level;
     const now = this.ctx.currentTime;
-    for (const g of [this.duckGain, this.recordedDuck]) {
-      g.gain.cancelScheduledValues(now);
-      g.gain.setTargetAtTime(level, now, tau);
+    const { level, tau } = this.ducks.target();
+    if (level !== this.duckLevel) {
+      this.duckLevel = level;
+      for (const g of [this.duckGain, this.recordedDuck]) {
+        g.gain.cancelScheduledValues(now);
+        g.gain.setTargetAtTime(level, now, tau);
+      }
+    }
+    const live = this.ducks.liveTarget();
+    if (live.level !== this.liveLevel) {
+      this.liveLevel = live.level;
+      this.spots.duck(live.level, live.tau, now);
     }
   }
 
