@@ -399,7 +399,8 @@ Every template is wished for and then granted in a unit test (`test/hearth/wishe
 
 ### Checks
 
-- Typecheck: pass. Unit tests: 5116 passed, 3 skipped (the whole suite, `npm test`). Lint, build and bench: see the last line of this report.
+- Typecheck: pass. Unit tests: 5116 passed, 3 skipped (the whole suite, `npm test`). Lint: pass. Build: pass. Bench: fails in this container on timing budgets, see below.
+- **Bench (`npm run bench`) exits 1 here, on budgets no wish code runs in.** Two runs on this branch: `r1 carrier day` 0.66 and 0.68 ms (budget 0.5), `r3 specialized day` 0.80 and 0.84 ms (budget 0.5), `lots after a stroke` 8.8 and 7.4 ms (budget 6). One run of the integration branch before my changes (431d82e6), same container: the carrier 0.70 ms and the specialized day 0.78 ms over budget as well, the lots stroke 4.5 ms and within it. The lots bench times the lot planner alone (`lots.bench.ts`), so I read its two misses as the shared machine (the other sessions' load), but that is a reading, not a measurement: it wants one run on a quiet machine. No bench times the wishes system itself; the morning pick now walks 39 templates instead of 13 for each resident it tries.
 - New tests: `packages/sim/test/p7g/wishes.test.ts` (the repertoire's shape, seasons in data, never out of season, the two-day rule and the capped expiry, leaving without a penalty, the rest and its return, no rest for an orphan, the memory sorted, the freshness weight as written and as picked, the Village wishes held until the Charter, every target achievable in a Village, goods on a stall only when makeable, the same seed the same wishes). The two moved checks are in `test/p1/wish-dead-ends.test.ts`.
 - `packages/sim/test/golden/r1-year.json` is recorded again (`npm run golden:year -w @qoti/bench`): the autoplayer's year changed with the pick rules.
 - **Not passing: `npm run audit -w @qoti/bench` exits 1 on one flag.** hazel/village, 44 days: `treats-unsold: market-square #493 has had Treats on the shelf and visitors at 2 places in reach for 6 evenings and sold none`. On the integration branch before my changes the same run raises the same kind on `tavern #316`, which `EXPLAINED` covers by name (the thin Treats want, R3X). The town is on a different path now (133 residents at day 44, 108 before) and the outlet that shows it is the Market Square. I have not traced it through `tradePass`, so I did not add it to `EXPLAINED` (not my list): it needs either that trace or the master's call. No wish dead end, stuck command or stalled Hearth site in any run.
@@ -415,6 +416,6 @@ Every template is wished for and then granted in a unit test (`test/hearth/wishe
 ### Still open, for the master
 
 1. The digest sentence (question 1 of the direction check). The notice stands in until you say.
-2. The `treats-unsold` flag above.
+2. The `treats-unsold` flag above, and a bench run on a quiet machine.
 3. One open wish of a template town-wide, and `fresh-fish` leaving at winter (questions 2 and 3), if you want either otherwise.
 4. Reading the lines in place: thirty-nine templates' worth is in `wishes.ts`; the ten of the direction check are quoted above as they stand (one farewell changed a word: the bird table wish "flew off with the frost").
