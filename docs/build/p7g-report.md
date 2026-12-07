@@ -419,3 +419,20 @@ Every template is wished for and then granted in a unit test (`test/hearth/wishe
 2. The `treats-unsold` flag above, and a bench run on a quiet machine.
 3. One open wish of a template town-wide, and `fresh-fish` leaving at winter (questions 2 and 3), if you want either otherwise.
 4. Reading the lines in place: thirty-nine templates' worth is in `wishes.ts`; the ten of the direction check are quoted above as they stand (one farewell changed a word: the bird table wish "flew off with the frost").
+
+## After the master's answers (01:45 UTC)
+
+1. **The kind word is in the digest now**, and the notice is gone. The pieces, each as asked:
+   - content `types.ts`: `WishTemplate.gone?: string[]` (additive). `wishFarewells` is moved into it (one `gone` list on each of the 24 seasonal templates) and its export removed.
+   - content `chronicle.ts`: two phrase tables in `chroniclePhrases`, `digestGone` (the sentence after a week's granted wishes: "Meanwhile, {gone}.", "Elsewhere, {gone}.", "And, for the record, {gone}.") and `digestGoneOnly` (the whole entry in a week with no grants: "A quiet week for wishes in {town}. For the record, {gone}." and two more). New lines for you to read in place.
+   - sim contracts `hamlet.ts`: `TownStats.digestGone: [EntityId, string][]`. A new game starts it empty (`state/hamlet.ts`); `migrate9to10` adds it empty to the stats where absent and reads no system code or content.
+   - `packages/sim/test/p7-0/saves.test.ts`: the real version 9 valley has no `digestGone`, lands with it empty, and nothing else changes.
+   - `systems/chronicle/api.ts`: two additive `ChronicleParams` fields, `lines` (variants to use instead of the kind's own) and `after` (a finished sentence set after the text). I needed them to keep the entry's kind `wishes-digest`, so the client's Chronicle labels it as it does today with no client change.
+   - `systems/chronicle/index.ts`, `writeDigest`: names up to three departed wishes (one word for two of the same template), written even with no grants, and empties the list.
+   - Tests in `test/p7g/wishes.test.ts` (the kind word in the digest, three cases).
+   - Saved shape: version 10 still, as you said. A version 10 save written before this commit (only on the integration branch) has no `digestGone`; `migrate9to10` does not run on it, so `writeDigest` would throw on such a save. Say if you want a guard.
+2. One open wish town-wide: kept. The staples rest three days (the oak Village run, above). The year runs after the change, from the full audit: willow 83 residents at day 24, hazel 73, oak 46, birch 48, all at Village rank. I did not record the Charter day or wishes granted by day 24 for each seed against the baseline; the autoplayer's year tests (Charter by day 37, growth, no lean times) pass for all four.
+3. Fresh Fish: as is.
+4. Lanes: as you say; that is how they stand.
+
+Checks after this change: typecheck and lint pass; the sim and content suites pass (2260 tests); the golden year replays unchanged (so the autoplayer's runs are as they were, and I did not rerun the long bench tests, the audit or the build); the audit's own test passes. The two items not passing above (the `treats-unsold` flag, bench's timing budgets here) stand as they were.

@@ -816,6 +816,11 @@ export interface WishTemplate {
    * go or gone with its season. Absent: one season (DAYS_PER_SEASON).
    */
   rest?: number;
+  /**
+   * P7 (P7G): the kind word when a wish of a seasonal template leaves with its season, for the
+   * Chronicle's weekly digest. Each finishes a sentence ("the skating wish went out with the thaw").
+   */
+  gone?: string[];
 }
 
 // --- P7 content (P7.0): Village projects (P7I) and the County Show (P7J) ------------------------

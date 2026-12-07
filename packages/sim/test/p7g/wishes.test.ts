@@ -1,6 +1,6 @@
 // P7G: wishes, more and rotating (docs/build/cycle-p7g-wishes.md). The seasons in data, leaving
 // with the season, the town-wide rest, the freshness weight, and every target reachable.
-import { content, wishFarewells, type WishTemplate } from '@qoti/content';
+import { content, type WishTemplate } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { DAYS_PER_SEASON, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
 import type { WorldState } from '../../src/contracts';
@@ -19,6 +19,7 @@ import {
   WISH_MIN_SEASON_DAYS,
   wishMemoryOf,
 } from '../../src/systems/hearth/wishes';
+import { writeDigest } from '../../src/systems/chronicle';
 import { achievable, goodAvailable } from '../../src/systems/hearth/wishes/achievable';
 import { createTickCtx } from '../../src/turn';
 import { hamletFixture } from '../fixtures/hamlet';
@@ -79,19 +80,19 @@ describe('the repertoire', () => {
     }
   });
 
-  it('names seasons as sorted runs of 0 to 3, and has a farewell for every seasonal template', () => {
-    const farewell = new Map(wishFarewells);
-    expect(wishFarewells.map(([id]) => id)).toEqual([...farewell.keys()].sort());
+  it('names seasons as sets of 0 to 3, and has a kind word for every seasonal template', () => {
     for (const t of content.wishes) {
       if (!t.seasons) {
-        expect(farewell.has(t.id), t.id).toBe(false);
+        expect(t.gone, t.id).toBeUndefined();
         continue;
       }
       expect(t.seasons.length, t.id).toBeGreaterThan(0);
       expect(t.seasons.length, t.id).toBeLessThan(4);
       for (const season of t.seasons) expect([0, 1, 2, 3], t.id).toContain(season);
       expect(new Set(t.seasons).size, t.id).toBe(t.seasons.length);
-      expect(farewell.get(t.id)?.length, t.id).toBeGreaterThanOrEqual(1);
+      expect(t.gone?.length, t.id).toBeGreaterThanOrEqual(1);
+      // Each finishes a sentence: lowercase start, no full stop, no placeholder.
+      for (const line of t.gone ?? []) expect(line, t.id).toMatch(/^[a-z][^{}.]*$/);
     }
   });
 
@@ -184,16 +185,9 @@ describe('seasons', () => {
     expect(checkWishes(s, ctx)).toEqual([0, 0]);
     expect(s.wishes).toHaveLength(0);
     expect(events(ctx, 'wish.expired').map((e) => e.id)).toEqual([w.id]);
-    // The kind word, at the home.
-    const home = findById(s.buildings, w.home)!;
-    expect(events(ctx, 'notify')).toEqual([
-      {
-        e: 'notify',
-        kind: 'wish',
-        text: 'The swing wish went in with the long evenings.',
-        at: [home.x, home.z],
-      },
-    ]);
+    // The kind word waits for the week's digest; nothing is said on the spot.
+    expect(events(ctx, 'notify')).toHaveLength(0);
+    expect(s.stats.digestGone).toEqual([[r.id, t.id]]);
     expect(r.wishId).toBe(0);
     expect(r.mood).toBe(mood);
     expect(r.modifiers).toHaveLength(0);
@@ -212,6 +206,66 @@ describe('seasons', () => {
     decor(s, 'swing', home.x, home.z - 1);
     s.tick = w.expiresTick - 1;
     expect(checkWishes(s, createTickCtx(s))).toEqual([1, 0]);
+  });
+});
+
+describe('the kind word in the digest', () => {
+  it('adds a sentence to the week of granted wishes', () => {
+    const f = hamletFixture();
+    const s = f.state;
+    const ids = s.residents.map((r) => r.id);
+    s.stats.digest = [[ids[0]!, 'somewhere-to-sit']];
+    s.stats.digestGone = [
+      [ids[1]!, 'skating-lantern'],
+      [ids[3]!, 'a-swing'],
+    ];
+    writeDigest(s, createTickCtx(s));
+    const entry = s.chronicle.at(-1)!;
+    expect(entry.kind).toBe('wishes-digest');
+    expect(entry.text).toMatch(/one wish/);
+    expect(entry.text).toMatch(
+      /(Meanwhile|Elsewhere|And, for the record), the skating wish went out with the thaw and the swing wish went in with the long evenings\.$/,
+    );
+    expect(entry.text).not.toMatch(/[{}]/);
+    expect(entry.refs).toEqual([ids[0], ids[1], ids[3]]);
+    expect(s.stats.digest).toHaveLength(0);
+    expect(s.stats.digestGone).toHaveLength(0);
+  });
+
+  it('writes the entry in a week when no wish came true', () => {
+    const f = hamletFixture();
+    const s = f.state;
+    s.stats.digestGone = [[s.residents[0]!.id, 'skating-lantern']];
+    const digests = (): number => s.chronicle.filter((c) => c.kind === 'wishes-digest').length;
+    writeDigest(s, createTickCtx(s));
+    expect(digests()).toBe(1);
+    const entry = s.chronicle.at(-1)!;
+    expect(entry.kind).toBe('wishes-digest');
+    expect(entry.text).toMatch(/the skating wish went out with the thaw\.$/);
+    expect(entry.text).not.toMatch(/[{}]|came true: /);
+    expect(s.stats.digestGone).toHaveLength(0);
+    // And nothing at all in a week with neither.
+    writeDigest(s, createTickCtx(s));
+    expect(digests()).toBe(1);
+  });
+
+  it('says a word once for two wishes of one template, and names three at most', () => {
+    const f = hamletFixture();
+    const s = f.state;
+    const id = s.residents[0]!.id;
+    s.stats.digestGone = [
+      [id, 'skating-lantern'],
+      [id, 'skating-lantern'],
+      [id, 'a-swing'],
+      [id, 'cider-for-the-evenings'],
+      [id, 'spring-greens'],
+    ];
+    writeDigest(s, createTickCtx(s));
+    const text = s.chronicle.at(-1)!.text;
+    expect(text.match(/skating wish/g)).toHaveLength(1);
+    expect(text).toMatch(/swing wish/);
+    expect(text).toMatch(/cider wish/);
+    expect(text).not.toMatch(/spring greens/);
   });
 });
 

@@ -9,7 +9,7 @@ import type { WishTemplate } from './types';
 //
 // P7 (P7G): the repertoire, about three times the thirteen, and the seasons in data. A template with
 // `seasons` is heard only then, and a wish of it still open when its last season ends leaves with
-// it; `wishFarewells` holds the kind word for each. Every template rests town-wide once it is
+// it; `gone` holds the kind word the weekly digest says for it. Every template rests town-wide once it is
 // granted, let go or gone (`rest` days, default one season).
 
 const HAS_HOME = { not: { resident: { noHome: true } } } as const;
@@ -55,6 +55,7 @@ export const aBirdTable: WishTemplate = {
   ],
   weight: 3,
   seasons: [WINTER],
+  gone: ['the sparrows saw themselves through to spring', 'the bird table wish flew off with the frost'],
 };
 
 export const aDovecote: WishTemplate = {
@@ -149,6 +150,7 @@ export const aHotBath: WishTemplate = {
   digest: ['a bath house within a walk of {name}', 'a hot bath for {name}', 'warm toes for the {family}s'],
   weight: 2,
   seasons: [AUTUMN, WINTER],
+  gone: ['the wish for a hot bath cooled as the days warmed'],
 };
 
 export const aLampAtTheWell: WishTemplate = {
@@ -182,6 +184,7 @@ export const aLampAtTheWell: WishTemplate = {
   ],
   weight: 2,
   seasons: [AUTUMN, WINTER],
+  gone: ['the wish for a lamp at the well left as the evenings grew light'],
 };
 
 export const aProperPath: WishTemplate = {
@@ -225,6 +228,7 @@ export const aRainBarrel: WishTemplate = {
   digest: ['a rain barrel for {name}', 'a barrel by the {family} door', 'the rain put to work for {name}'],
   weight: 2,
   seasons: [SPRING, AUTUMN],
+  gone: ['the rain barrel wish dried up with the weather'],
 };
 
 export const aSeatAtTheTavern: WishTemplate = {
@@ -253,6 +257,7 @@ export const aSeatAtTheTavern: WishTemplate = {
   ],
   weight: 2,
   seasons: [SUMMER],
+  gone: ['the wish for a seat outside the tavern went in when the evenings did'],
 };
 
 /**
@@ -301,6 +306,7 @@ export const aSwing: WishTemplate = {
   digest: ['a swing near {name}', 'a swing for the long evenings', "{name}'s swing"],
   weight: 2,
   seasons: [SPRING, SUMMER],
+  gone: ['the swing wish went in with the long evenings'],
 };
 
 export const aWellCloser: WishTemplate = {
@@ -347,6 +353,7 @@ export const aWinterFire: WishTemplate = {
   digest: ['a winter fire near {name}', 'a brazier on the corner for {name}', 'warm hands for the {family}s'],
   weight: 3,
   seasons: [WINTER],
+  gone: ['the wish for a winter fire burned down with the season'],
 };
 
 export const aWoodpile: WishTemplate = {
@@ -371,6 +378,7 @@ export const aWoodpile: WishTemplate = {
   digest: ['firewood put by for {name}', 'a full woodpile for {name}', 'logs for the {family} hearth'],
   weight: 2,
   seasons: [AUTUMN],
+  gone: ['the woodpile wish was put by until next autumn'],
 };
 
 export const applesByTheDoor: WishTemplate = {
@@ -393,6 +401,7 @@ export const applesByTheDoor: WishTemplate = {
   digest: ['an apple tree by the {family} door', 'windfalls for {name}', "{name}'s fruit tree"],
   weight: 3,
   seasons: [AUTUMN],
+  gone: ['the apple wish dropped with the last leaves'],
 };
 
 export const bakeryNearby: WishTemplate = {
@@ -452,6 +461,7 @@ export const beesForTheGarden: WishTemplate = {
   digest: ["bees for {name}'s garden", 'an apiary near the {family}s', "the hum back in {name}'s garden"],
   weight: 2,
   seasons: [SPRING, SUMMER],
+  gone: ['the wish for bees went quiet with the garden'],
 };
 
 export const blossomByTheDoor: WishTemplate = {
@@ -478,6 +488,7 @@ export const blossomByTheDoor: WishTemplate = {
   ],
   weight: 3,
   seasons: [SPRING],
+  gone: ['the blossom wish fell with the petals'],
 };
 
 export const candlesForTheDark: WishTemplate = {
@@ -504,6 +515,7 @@ export const candlesForTheDark: WishTemplate = {
   ],
   weight: 2,
   seasons: [AUTUMN, WINTER],
+  gone: ['the candle wish went out as the days grew long'],
 };
 
 export const cheeseOnTheStall: WishTemplate = {
@@ -551,6 +563,7 @@ export const ciderForTheEvenings: WishTemplate = {
   digest: ['cider at the market for {name}', 'a mug of cider for {name}', 'cider on the stalls'],
   weight: 2,
   seasons: [AUTUMN],
+  gone: ['the cider wish went the way of the last apples'],
 };
 
 export const clothForWinter: WishTemplate = {
@@ -577,6 +590,7 @@ export const clothForWinter: WishTemplate = {
   ],
   weight: 2,
   seasons: [AUTUMN, WINTER],
+  gone: ['the wish for winter cloth was folded away with the cold'],
 };
 
 export const flowersOnTheLane: WishTemplate = {
@@ -629,6 +643,7 @@ export const freshFish: WishTemplate = {
   ],
   digest: ['fish at the market for {name}', "{name}'s fish supper", 'a well-stocked stall for {name}'],
   weight: 2,
+  gone: ['the fish wish was put on ice with the river'],
 };
 
 export const fruitInSeason: WishTemplate = {
@@ -651,6 +666,7 @@ export const fruitInSeason: WishTemplate = {
   digest: ['summer fruit at the market for {name}', 'a bowl of fruit for {name}', 'fruit on the stalls'],
   weight: 2,
   seasons: [SUMMER],
+  gone: ['the wish for summer fruit went over with the season'],
 };
 
 export const honeyForTheToast: WishTemplate = {
@@ -677,6 +693,7 @@ export const honeyForTheToast: WishTemplate = {
   ],
   weight: 2,
   seasons: [SUMMER, AUTUMN],
+  gone: ['the honey wish closed up with the hives'],
 };
 
 export const lanternOnMyWayHome: WishTemplate = {
@@ -753,6 +770,7 @@ export const neighbors: WishTemplate = {
   ],
   digest: ['new neighbors for {name}', 'someone next door for {name}', 'a friendly wave for {name}'],
   weight: 2,
+  gone: ['the wish for neighbors will keep until the roads reopen'],
 };
 
 export const quietPlease: WishTemplate = {
@@ -819,6 +837,7 @@ export const shadeAtTheMarket: WishTemplate = {
   digest: ['shade at the market for {name}', 'trees by the stalls', 'somewhere cool for {name} to haggle'],
   weight: 2,
   seasons: [SUMMER],
+  gone: ['the wish for shade cooled off with the weather'],
 };
 
 export const skatingLantern: WishTemplate = {
@@ -847,6 +866,7 @@ export const skatingLantern: WishTemplate = {
   ],
   weight: 3,
   seasons: [WINTER],
+  gone: ['the skating wish went out with the thaw'],
 };
 
 export const somethingForTheCough: WishTemplate = {
@@ -875,6 +895,7 @@ export const somethingForTheCough: WishTemplate = {
   ],
   weight: 2,
   seasons: [WINTER, SPRING],
+  gone: ['the cough, and the wish with it, cleared up in the warm'],
 };
 
 export const somewhereToSit: WishTemplate = {
@@ -923,6 +944,7 @@ export const springGreens: WishTemplate = {
   ],
   weight: 2,
   seasons: [SPRING],
+  gone: ['the wish for spring greens went to seed'],
 };
 
 export const theFiddle: WishTemplate = {
@@ -951,6 +973,7 @@ export const theFiddle: WishTemplate = {
   ],
   weight: 2,
   seasons: [AUTUMN, WINTER],
+  gone: ['the wish for a fiddle of an evening faded as the evenings did'],
 };
 
 export const theSchoolBell: WishTemplate = {
@@ -979,6 +1002,7 @@ export const theSchoolBell: WishTemplate = {
   ],
   weight: 2,
   seasons: [AUTUMN, WINTER],
+  gone: ['the wish for a school was held over until next autumn'],
 };
 
 export const treeByMyWindow: WishTemplate = {
@@ -1006,37 +1030,3 @@ export const treeByMyWindow: WishTemplate = {
   weight: 4,
   rest: STAPLE_REST,
 };
-
-/**
- * P7G: the kind word when a seasonal wish leaves with its season, by template id (sorted). Each
- * finishes a sentence in the Chronicle's voice ("...; the skating wish went out with the thaw").
- */
-export const wishFarewells: readonly (readonly [template: string, phrases: readonly string[]])[] = [
-  [
-    'a-bird-table',
-    ['the sparrows saw themselves through to spring', 'the bird table wish flew off with the frost'],
-  ],
-  ['a-hot-bath', ['the wish for a hot bath cooled as the days warmed']],
-  ['a-lamp-at-the-well', ['the wish for a lamp at the well left as the evenings grew light']],
-  ['a-rain-barrel', ['the rain barrel wish dried up with the weather']],
-  ['a-seat-at-the-tavern', ['the wish for a seat outside the tavern went in when the evenings did']],
-  ['a-swing', ['the swing wish went in with the long evenings']],
-  ['a-winter-fire', ['the wish for a winter fire burned down with the season']],
-  ['a-woodpile', ['the woodpile wish was put by until next autumn']],
-  ['apples-by-the-door', ['the apple wish dropped with the last leaves']],
-  ['bees-for-the-garden', ['the wish for bees went quiet with the garden']],
-  ['blossom-by-the-door', ['the blossom wish fell with the petals']],
-  ['candles-for-the-dark', ['the candle wish went out as the days grew long']],
-  ['cider-for-the-evenings', ['the cider wish went the way of the last apples']],
-  ['cloth-for-winter', ['the wish for winter cloth was folded away with the cold']],
-  ['fresh-fish', ['the fish wish was put on ice with the river']],
-  ['fruit-in-season', ['the wish for summer fruit went over with the season']],
-  ['honey-for-the-toast', ['the honey wish closed up with the hives']],
-  ['neighbors', ['the wish for neighbors will keep until the roads reopen']],
-  ['shade-at-the-market', ['the wish for shade cooled off with the weather']],
-  ['skating-lantern', ['the skating wish went out with the thaw']],
-  ['something-for-the-cough', ['the cough, and the wish with it, cleared up in the warm']],
-  ['spring-greens', ['the wish for spring greens went to seed']],
-  ['the-fiddle', ['the wish for a fiddle of an evening faded as the evenings did']],
-  ['the-school-bell', ['the wish for a school was held over until next autumn']],
-];

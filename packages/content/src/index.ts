@@ -99,8 +99,6 @@ import type {
 
 export { callingPhrases } from './callings';
 export { chroniclePhrases } from './chronicle';
-// P7G: the kind word for a seasonal wish that leaves with its season, by template id.
-export { wishFarewells } from './wishes';
 export { MASTERY, masterWords } from './masters';
 export { festivalTuning } from './festivals';
 export { PLACES } from './places';
