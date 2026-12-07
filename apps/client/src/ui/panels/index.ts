@@ -31,6 +31,8 @@ import { PatternBookPanel } from './PatternBook';
 import { PeoplePanel } from './People';
 import { PhotoStrip, TogetherNote } from './Photo';
 import { PlansPanel } from './Plans';
+import { ProjectDonePanel } from './ProjectDone';
+import { ProjectsPanel } from './Projects';
 import { PursePanel } from './Purse';
 import { RaidPanel } from './Raid';
 import { RankUpPanel } from './RankUp';
@@ -94,6 +96,8 @@ export const panels: readonly PanelDef[] = [
   { id: 'people', side: 'book', component: PeoplePanel, lens: 'shared', label: 'Townsfolk', icon: 'people', key: 'k', modes: STANDARD, hidden: true },
   { id: 'photo', side: 'overlay', component: PhotoStrip },
   { id: 'plans', side: 'book', component: PlansPanel, lens: 'shared', label: 'Plans', icon: 'plan', hidden: true },
+  { id: 'project-done', side: 'overlay', component: ProjectDonePanel, modes: STANDARD },
+  { id: 'projects', side: 'book', component: ProjectsPanel, lens: 'shared', label: 'Projects', icon: 'project', modes: STANDARD, order: 23 },
   { id: 'purse', side: 'book', component: PursePanel, lens: 'ledger', label: 'Purse', icon: 'coin', key: 'p', modes: STANDARD, order: 20 },
   { id: 'raid', side: 'overlay', component: RaidPanel },
   { id: 'rankup', side: 'overlay', component: RankUpPanel },
