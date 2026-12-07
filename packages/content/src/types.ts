@@ -1158,6 +1158,21 @@ export interface StoryStep {
   reward: Reward;
   /** Shown in the story panel while the step is open. */
   hint: string;
+  /**
+   * P7 (P7H, additive): the step's goal told as parts, one a lane, for arcs written for both players.
+   * `goal` stays the `all` of the parts' goals (a content test holds the two together); the story
+   * view carries each part's words and whether it is done, so the Letters panel shows a row and a
+   * tick for each. Absent: the step is one goal and one hint.
+   */
+  parts?: StoryPart[];
+}
+
+/** One lane's part of a story step (P7H). `either` is a shared piece: whichever seat sets it. */
+export interface StoryPart {
+  lane: 'hearth' | 'ledger' | 'either';
+  /** What to do, without the lane's name: "three flower beds within three tiles of an apiary". */
+  text: string;
+  goal: Condition;
 }
 
 export interface StoryArc {

@@ -116,6 +116,8 @@ export type SimEvent =
   | { e: 'request.updated'; r: RequestView }
   /** A story arc moved on (arrival, a step done, the finale), with the letter to show. */
   | { e: 'story.step'; s: StoryView; letter: LetterView }
+  /** P7 (P7H): a part of an arc's open step was done (or undone): the view again, with no letter. */
+  | { e: 'story.updated'; s: StoryView }
   /** Couples, weddings, births, apprenticeships, retiring, moving to the seaside. */
   | { e: 'life.event'; kind: LifeEventKind; residents: EntityId[]; text: string }
   // I3 (C5.0). docs/build/i3-wave-notes.md lists who emits each.

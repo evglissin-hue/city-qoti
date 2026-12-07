@@ -607,6 +607,12 @@ export function agentsLayer(): AgentsLayer {
     }
   }
 
+  /** P7H: the arc a story character belongs to, so two of a species dress apart (art's storyOutfit). */
+  function storyArcOf(id: number): string | undefined {
+    for (const st of ctx?.mirror.stories.values() ?? []) if (st.residentId === id) return st.arc;
+    return undefined;
+  }
+
   function lookOf(id: number, flags: number): Look {
     let l = looks.get(id);
     if (l && l.dress === dressKey(flags)) return l;
@@ -618,7 +624,7 @@ export function agentsLayer(): AgentsLayer {
       stage: r?.stage ?? (flags & AgentFlags.child ? 'child' : 'adult'),
       ...(r?.tier && { tier: r.tier }),
       ...(job && { job }),
-      ...((r?.flags ?? 0) & ResidentFlags.story ? { story: true } : {}),
+      ...((r?.flags ?? 0) & ResidentFlags.story ? { story: storyArcOf(id) ?? true } : {}),
     });
     dress(id, flags, look.extras);
     // Raiders read by their cloaks from afar too (the simple figure and the dot take the vest color).

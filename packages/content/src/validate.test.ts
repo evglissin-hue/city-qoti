@@ -135,6 +135,7 @@ describe('content', () => {
         'hanging-lantern',
         'hedge',
         'herb-planter',
+        'honey-stand',
         'lantern',
         'low-wall',
         'mooring-post',
@@ -196,6 +197,7 @@ describe('content', () => {
         'reading-nook',
         'scarecrow',
         'skep-stand',
+        'street-clock',
         'sundial',
         'swing-seat',
         'topiary',
@@ -418,16 +420,45 @@ describe('I1 content', () => {
         expect(ids.decor.has(r), `${a.id} rewards ${r}`).toBe(true);
         unlockable.add(r);
       }
+    // P7H: a story's rewards open pieces too (the honey stand, the street clock).
+    for (const s of content.stories)
+      for (const r of [...s.steps.map((x) => x.reward), s.finale])
+        for (const u of r.unlock ?? []) unlockable.add(u);
     // Festival pieces [I3] are placed by the festival planner, not unlocked by a pattern. The
     // callings' signature pieces [P1] wait, locked, for R3 to bring callings back earned.
     for (const d of decor.filter((x) => x.locked && !x.festival && !x.tags.includes('calling')))
       expect(unlockable.has(d.id), `${d.id} has an unlock`).toBe(true);
   });
 
+  it('keeps a story step told in parts and its goal together (P7H)', () => {
+    let told = 0;
+    for (const arc of content.stories)
+      for (const step of arc.steps) {
+        if (!step.parts) continue;
+        told++;
+        // The goal is the `all` of the parts' goals, in order, and nothing else.
+        expect(step.goal, `${arc.id}: ${step.hint}`).toEqual({ all: step.parts.map((p) => p.goal) });
+        expect(step.parts.length).toBeGreaterThanOrEqual(2);
+        // Both lanes have a part, and the hint says the same words.
+        for (const lane of ['hearth', 'ledger'] as const)
+          expect(
+            step.parts.some((p) => p.lane === lane),
+            `${arc.id} ${lane}`,
+          ).toBe(true);
+        for (const p of step.parts) {
+          expect(p.text).not.toMatch(/\u2014|\.$/);
+          expect(p.text.length).toBeLessThanOrEqual(90);
+        }
+      }
+    // The beekeeper's five steps and the clockmaker's four.
+    expect(told).toBe(9);
+  });
+
   it('gives each P5H piece a warm line on how to earn it (P5H)', () => {
     const open = ['bird-table', 'log-seat', 'wishing-well'];
     const cozy = decor.filter((d) => d.art.kit === d.id && (d.earn || open.includes(d.id)));
-    expect(cozy.length).toBe(19);
+    // P7H: and the two story pieces (the honey stand, the street clock).
+    expect(cozy.length).toBe(21);
     for (const d of cozy) {
       expect(!!d.locked, d.id).toBe(!open.includes(d.id));
       if (!d.locked) continue;

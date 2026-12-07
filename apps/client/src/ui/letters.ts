@@ -14,6 +14,28 @@ export function fillLetter(text: string, town: string, reader: string): string {
   return text.split('{town}').join(town).split('{seat}').join(reader);
 }
 
+/**
+ * P7H: how a letter ends, for the card's signature. A last line that is the writer's own name (in
+ * full, the given name alone, or with an initial: "Pippa", "B. Ashcombe", "Mother T.") is taken off,
+ * since the card signs for them; then a closing of the writer's own (a short last line ending in a
+ * comma: "Slowly yours,") is taken off too and returned, so the card signs under it and adds no
+ * "Yours," of its own. A letter with no closing gets the card's.
+ */
+export function letterEnding(
+  lines: readonly string[],
+  from: string,
+): { body: string[]; closing: string | null } {
+  const body = [...lines];
+  const [given = '', ...rest] = from.split(' ');
+  const family = rest.join(' ');
+  const names = new Set([from, given, `${given.slice(0, 1)}. ${family}`, `${given} ${family.slice(0, 1)}.`]);
+  if (body.length > 1 && names.has(body[body.length - 1]!)) body.pop();
+  const last = body[body.length - 1];
+  if (body.length > 1 && last !== undefined && last.endsWith(',') && last.length <= 60)
+    return { body: body.slice(0, -1), closing: last };
+  return { body, closing: null };
+}
+
 /** Every letter of a story so far, oldest first. */
 export function lettersOf(m: Mirror, s: StoryView, reader: string): LetterView[] {
   const arc = content.storyById.get(s.arc);

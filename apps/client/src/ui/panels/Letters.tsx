@@ -75,6 +75,9 @@ export function LettersPanel({ session }: { session: Session }) {
   );
 }
 
+/** P7H: whose part it is, as the letters name the two of you. */
+const PART_LANE = { hearth: 'The Hearth:', ledger: 'The Ledger:', either: 'Either of you:' } as const;
+
 function StoryCard({ session, s }: { session: Session; s: StoryView }) {
   const m = session.mirror;
   const r = m.residents.get(s.residentId);
@@ -110,10 +113,27 @@ function StoryCard({ session, s }: { session: Session; s: StoryView }) {
           )}
         </div>
       </header>
-      {s.hint && !finished && (
-        <p class="story-hint">
-          <Glyph id="wishes" /> {s.hint}
-        </p>
+      {/* P7H: a step told in parts shows a row and a tick for each lane's part; the rest, the hint. */}
+      {s.parts && !finished ? (
+        <ul class="story-parts" data-testid={`story-parts-${s.arc}`}>
+          {s.parts.map((p, i) => (
+            <li key={i} class={p.done ? 'done' : ''} data-lane={p.lane}>
+              <span class="story-tick" role="img" aria-label={p.done ? 'Done' : 'Still to do'}>
+                {p.done ? '\u2713' : ''}
+              </span>
+              <span>
+                <b>{PART_LANE[p.lane]}</b> {p.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        s.hint &&
+        !finished && (
+          <p class="story-hint">
+            <Glyph id="wishes" /> {s.hint}
+          </p>
+        )
       )}
       <ul class="envelopes">
         {[...letters].reverse().map((l) => {

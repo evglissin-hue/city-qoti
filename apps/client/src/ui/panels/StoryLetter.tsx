@@ -1,7 +1,7 @@
 import type { LetterView } from '@qoti/sim';
 import type { Session } from '../../app/session';
 import { shortDate } from '../format';
-import { fillLetter, letterKey, stepWord } from '../letters';
+import { fillLetter, letterEnding, letterKey, stepWord } from '../letters';
 import { Portrait } from '../Portrait';
 
 /**
@@ -23,6 +23,8 @@ export function StoryLetterPanel({ session }: { session: Session }) {
     .filter(Boolean);
   // A letter that opens with its own "Dear ..." keeps it; the rest get one.
   const salutation = lines[0] && /^dear\b/i.test(lines[0]) ? lines.shift()! : `Dear ${reader},`;
+  // P7H: a letter that closes in its own words is signed under them; the rest get "Yours,".
+  const { body, closing } = letterEnding(lines, letter.from);
   const close = () => {
     session.ui.storyLetter.value = null;
   };
@@ -56,11 +58,11 @@ export function StoryLetterPanel({ session }: { session: Session }) {
           {letter.tick >= 0 && <span>, {shortDate(letter.tick)}</span>}
         </p>
         <p class="letter-salutation">{salutation}</p>
-        {lines.map((l, i) => (
+        {body.map((l, i) => (
           <p key={i}>{l}</p>
         ))}
         <p class="letter-signoff">
-          Yours,
+          {closing ?? 'Yours,'}
           <br />
           <span class="signature">{letter.from}</span>
         </p>

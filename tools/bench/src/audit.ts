@@ -30,8 +30,11 @@ import {
   achievable,
   BUILD_HOURS,
   calendar,
+  evaluate,
   rankAtLeast,
   setPlaceVerify,
+  START_HOUR,
+  TICKS_PER_DAY,
   TICKS_PER_HOUR,
   type HealthIssue,
   type WorldState,
@@ -76,7 +79,9 @@ export const EXPLAINED: readonly {
     kind: 'treats-unsold',
     match:
       /^tavern #\d+ has had Treats on the shelf and visitors at \d+ places in reach for \d+ evenings and sold none$/,
-    run: /\/village$/,
+    // P7H: hazel/year is hazel/village's first 24 days, and with the two new arcs the same tavern's
+    // six evenings fall inside them, so the year run shows the same flag.
+    run: /^hazel\/(village|year)$|\/village$/,
     why:
       'a limit of the thin Treats want, not a stuck shelf (R3X; hazel/village, traced through tradePass): the ' +
       'tavern pours one flavor at 424 to 519 pennies, and of 22 household-evenings at its two places over the six ' +
@@ -107,6 +112,19 @@ export interface WishStat {
   gone: number;
 }
 
+/** P7H: one story arc in one run, in run days (1 is the first day; 0 is not yet). */
+export interface StoryStat {
+  arc: string;
+  /** The day the arrival condition first held. */
+  ready: number;
+  /** The day the character moved in. */
+  arrived: number;
+  /** The day each step closed, in order (the last one is the finale). */
+  steps: number[];
+  /** Hours the character waited for a home with the arrival condition holding. */
+  waitHours: number;
+}
+
 export interface AuditRun {
   seed: string;
   label: string;
@@ -114,6 +132,10 @@ export interface AuditRun {
   residents: number;
   rank: string;
   wishes: WishStat[];
+  /** P7H: the story table, one row an arc in content order. */
+  stories: StoryStat[];
+  /** P7H: hours two or more characters waited for a home at once (the one empty home fought over). */
+  storyContested: number;
   issues: HealthIssue[];
   /** R2E: commands the autoplayer kept sending and the sim kept refusing (a stuck player, not a dead end in the game). */
   stuck: StuckCommand[];
@@ -254,13 +276,53 @@ class WishLedger {
   }
 }
 
+/** P7H: watches the story rows at each hourly look: when each arc was ready, moved in and closed its steps. */
+export class StoryLedger {
+  private readonly stats = new Map<string, StoryStat>();
+  private lastHour = -1;
+  contested = 0;
+
+  look(w: WorldState): void {
+    const hour = Math.floor(w.tick / TICKS_PER_HOUR);
+    if (hour === this.lastHour) return;
+    this.lastHour = hour;
+    const day = Math.floor((w.tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY) + 1;
+    let waiting = 0;
+    for (const arc of content.stories) {
+      let st = this.stats.get(arc.id);
+      if (!st) this.stats.set(arc.id, (st = { arc: arc.id, ready: 0, arrived: 0, steps: [], waitHours: 0 }));
+      const s = w.stories.find((x) => x.arc === arc.id);
+      if (!s) continue;
+      if (!s.residentId) {
+        if (!evaluate(w, arc.arrival, {})) continue;
+        if (!st.ready) st.ready = day;
+        st.waitHours++;
+        waiting++;
+        continue;
+      }
+      if (!st.ready) st.ready = day;
+      if (!st.arrived) st.arrived = day;
+      while (st.steps.length < Math.min(s.step, arc.steps.length)) st.steps.push(day);
+    }
+    if (waiting >= 2) this.contested++;
+  }
+
+  result(): StoryStat[] {
+    return content.stories.map(
+      (a) => this.stats.get(a.id) ?? { arc: a.id, ready: 0, arrived: 0, steps: [], waitHours: 0 },
+    );
+  }
+}
+
 function playOne(seed: string, days: number, label: string, opts: AutoplayOptions): AuditRun {
   const ledger = new WishLedger();
   const hearthSites = new HearthSites();
+  const storyLedger = new StoryLedger();
   const run = autoplay(seed, days, {
     ...opts,
     onHour: (w) => {
       ledger.look(w);
+      storyLedger.look(w);
       hearthSites.look(w);
     },
   });
@@ -272,6 +334,8 @@ function playOne(seed: string, days: number, label: string, opts: AutoplayOption
     residents: last.residents,
     rank: last.rank,
     wishes: ledger.result(),
+    stories: storyLedger.result(),
+    storyContested: storyLedger.contested,
     issues: run.health,
     stuck: [...stuckCommands(run.decisions), ...heldActions(run.actions)],
     hearthStalled: hearthSites.stalled,
@@ -294,7 +358,8 @@ export function audit(
   for (const s of seeds) plan.push([s, days, 'newcomer']);
   for (const [seed, d, label] of plan) {
     const t0 = performance.now();
-    const r = playOne(seed, d, label, label === 'newcomer' ? { newcomer: true } : {});
+    // P7H: the tuned pair also reads the story characters' letters (a newcomer pair does not).
+    const r = playOne(seed, d, label, label === 'newcomer' ? { newcomer: true } : { storyfolk: true });
     runs.push(r);
     log(
       `${seed.padEnd(7)} ${label.padEnd(7)} ${String(d).padStart(2)} days  ${String(r.residents).padStart(3)} residents  ${r.rank.padEnd(8)} ` +
@@ -364,6 +429,29 @@ export function formatSeasons(title: string, wishes: readonly WishStat[]): strin
   return lines;
 }
 
+/** P7H: the story table: per run and arc, the day it was ready, moved in and closed each step (. is not yet). */
+export function formatStories(runs: readonly AuditRun[]): string[] {
+  const d = (n: number | undefined) => (n ? String(n) : '.').padStart(3);
+  const lines = [
+    '',
+    'Stories (run days; the last step is the finale)',
+    'run              arc         ready  in wait(h) steps',
+  ];
+  for (const run of runs) {
+    for (const s of run.stories) {
+      const total = content.storyById.get(s.arc)?.steps.length ?? 0;
+      const steps = Array.from({ length: total }, (_, i) => d(s.steps[i])).join('');
+      lines.push(
+        `${`${run.seed}/${run.label}`.padEnd(16)} ${s.arc.padEnd(11)} ${d(s.ready)}  ${d(s.arrived)} ${String(s.waitHours).padStart(7)} ${steps}`,
+      );
+    }
+    lines.push(
+      `${`${run.seed}/${run.label}`.padEnd(16)} two or more waiting for one home: ${run.storyContested} h`,
+    );
+  }
+  return lines;
+}
+
 export function formatSummary(r: AuditResult): string {
   const lines: string[] = [
     '',
@@ -377,6 +465,7 @@ export function formatSummary(r: AuditResult): string {
   lines.push(...formatSeasons('all runs', r.wishes));
   for (const run of r.runs)
     if (run.label === 'village') lines.push(...formatSeasons(`${run.seed}/${run.label}`, run.wishes));
+  lines.push(...formatStories(r.runs));
   lines.push('', 'Summary', 'run              days residents rank     flags');
   for (const run of r.runs)
     lines.push(

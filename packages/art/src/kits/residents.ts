@@ -1832,7 +1832,22 @@ function wear(b: RigBuilder, kind: ExtraKind): void {
  * with a satchel of tools, Odette Fenwick the merchant (fox) in a wide hat with a ledger bag,
  * Juniper Reed the musician (rabbit) in a beret and a long scarf with a lute, and the later cast.
  */
-export function storyOutfit(species: string): { kind: ExtraKind; color: number }[] {
+export function storyOutfit(species: string, arc?: string): { kind: ExtraKind; color: number }[] {
+  // P7H: two characters share a species with an earlier one, so their arcs dress them: Ansel Pendle
+  // the clockmaker (a mouse, as Pippa is) in a bowler, a bow tie and a workbench apron, and Myrtle
+  // Applewhite the beekeeper (a squirrel) in a straw hat, a pale smock apron and a honey kerchief.
+  if (arc === 'clockmaker')
+    return [
+      { kind: 'hat:bowler', color: 0x2f2b2a },
+      { kind: 'bow', color: palette.accentRed },
+      { kind: 'apron', color: 0x7a5a3c },
+    ];
+  if (arc === 'beekeeper')
+    return [
+      { kind: 'hat:straw', color: 0xd9b96a },
+      { kind: 'apron', color: 0xf3ead8 },
+      { kind: 'kerchief', color: 0xd9952b },
+    ];
   switch (species) {
     case 'mouse':
       return [
@@ -1902,8 +1917,8 @@ export interface ResidentLookInput {
   tier?: string;
   /** Building def id of the workplace, for work clothes. */
   job?: string;
-  /** C4E: a story character, dressed in their signature outfit. */
-  story?: boolean;
+  /** C4E: a story character, dressed in their signature outfit. P7H: their arc id, when it is known. */
+  story?: boolean | string;
 }
 
 export interface ResidentLook {
@@ -2058,7 +2073,7 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
   dressUp(extras, input, outfit, accent, second);
   if (input.story && !child) {
     extras.length = 0;
-    extras.push(...storyOutfit(sp));
+    extras.push(...storyOutfit(sp, typeof input.story === 'string' ? input.story : undefined));
   }
   return {
     species: sp,

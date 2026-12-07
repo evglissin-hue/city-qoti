@@ -4,10 +4,12 @@
 // (R1.0 started it afresh with the sixteen goods of docs/spec/13-ledger.md).
 import * as A from './achievements';
 import * as Ba from './baskets';
+import * as Bk from './beekeeper';
 import * as B from './buildings';
 import * as Cl from './callings';
 import * as Ca from './carts';
 import * as Ch from './charters';
+import * as Ck from './clockmaker';
 import * as C from './chronicle';
 import * as CD from './cozyDecor';
 import * as D from './decor';
@@ -191,6 +193,7 @@ export const decor: readonly DecorDef[] = [
   D.hangingLantern,
   D.hedge,
   D.herbPlanter,
+  Bk.honeyStand,
   VD.lampPost,
   D.lantern,
   CD.logSeat,
@@ -217,6 +220,7 @@ export const decor: readonly DecorDef[] = [
   ND.seeSaw,
   D.signpost,
   CD.skepStand,
+  Ck.streetClock,
   CD.sundial,
   ND.swing,
   CD.swingSeat,
@@ -533,6 +537,9 @@ export const stories: readonly StoryArc[] = [
   // I3 (C5.0)
   He.herbalist,
   Sm.stonemason,
+  // P7 (P7H)
+  Bk.beekeeper,
+  Ck.clockmaker,
 ];
 
 // prettier-ignore
