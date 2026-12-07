@@ -53,6 +53,8 @@ export interface MusicContext {
   /** P4G: a festival begins within a couple of hours (the band's first set is written and loaded early). */
   festivalSoon?: boolean;
   valleySeed: number;
+  /** P7D: the day of the season (1 to 6), for dated pieces; absent, no dated piece plays. */
+  day?: number;
 }
 
 /** P4G: from this hour on a festival's day the band's first set is written and loaded ahead. */
@@ -536,9 +538,13 @@ export function chooseRecordedPiece(
       t.kind === 'piece' &&
       t.era === era &&
       t.phase === phase &&
-      (t.season === undefined || t.season === season),
+      (t.season === undefined || t.season === season) &&
+      (t.day === undefined || t.day === ctx.day),
   );
   if (all.length === 0) return undefined;
+  // P7D: a dated piece is the phase's first piece on its day (once: then it is a recent track).
+  const dated = all.find((t) => t.day !== undefined && !recentTracks.includes(t.id));
+  if (dated) return dated;
   let pool = all;
   for (const drop of [recentTracks.slice(-2), recentTracks.slice(-1)]) {
     const rest = all.filter((t) => !drop.includes(t.id));

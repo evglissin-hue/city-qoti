@@ -123,8 +123,9 @@ describe("the moments' music and sounds", () => {
   it('never plays two tunes at once over a simulated day with the bell, at 1x and 3x', () => {
     const hall = { id: 1, def: 'town-hall', x: 70, z: 64, rot: 0, stage: 'built' } as BuildingView;
     for (const speed of [1, 3]) {
+      const clock = { value: 0 };
       const reads: BellReads = {
-        tick: { value: 0 },
+        tick: clock,
         buildings: new Map([[1, hall]]),
         stories: new Map(),
         weather: { value: null },
@@ -154,7 +155,7 @@ describe("the moments' music and sounds", () => {
       let now = 0;
       for (let tick = start; tick < end; tick += 5 * speed) {
         now += 0.5;
-        reads.tick.value = tick;
+        clock.value = tick;
         const h = 7 + (tick - start) / TICKS_PER_HOUR;
         const [x, z] = camAt(h);
         const spots = [...bell.spots(reads, { x, z, now }), ...momentSpots(PLANS, tick)];

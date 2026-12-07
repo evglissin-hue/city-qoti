@@ -530,6 +530,8 @@ export class AudioEngine implements AudioApi {
       // The band's first set is written from 16:00 on the festival's day and kept until it begins.
       ...festivalFlags(fest, today, hour),
       valleySeed: this.seed,
+      // P7D: the day of the season, for dated pieces (the first snow's).
+      day: clock.day,
     };
     const era = eraOf(ctx.rank);
     if (era !== this.era) {

@@ -159,3 +159,14 @@ Typecheck, lint, the build, client unit tests (200 files, 1,790 tests) and the a
 2. The takes listed in the direction check, and the first snow's dated piece in the director.
 3. `import './bellSynth';` in `audio/engine.ts` (added on my branch; move it if you like).
 4. Strokes: the full hour now (8, 5, 9); `STRIKE_CAP = 4` if you prefer the brief's "a few".
+
+## 3. After the master's answers (2026-12-07)
+
+- Merged the integration branch (the synth seed fix, `52f15239`, and `p7-takes.md`). Strokes stay the full hour; `import './bellSynth'` stays in `engine.ts`.
+- **The first snow's dated piece**, one line or block each in the master's files:
+  - `audio/tracks.ts`: `Track.day?: number`, the day of its season (1 to 6) a dated piece plays on.
+  - `audio/director.ts`: `MusicContext.day?: number`; in `chooseRecordedPiece` a piece with a `day` is a candidate only on that day, and a dated candidate not in `recentTracks` is chosen outright, so it is the phase's first piece that day.
+  - `audio/engine.ts`: the music context carries `day: clock.day`.
+  - Test: `audio/director.dated.test.ts` (winter day 2's first morning piece is it, then the others; no other day, season or phase plays it).
+  - **For the library entry** (the master's tool): `moment-first-snow` lands as `kind: 'piece'`, `era: 'old'`, `season: 3`, `phase: 'morning'`, `day: 2`, not as a `moment`.
+- Checks: typecheck, lint, the audio unit tests (19 files, 243 tests) and the moments' tests pass.
