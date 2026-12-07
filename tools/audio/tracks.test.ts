@@ -61,7 +61,8 @@ describe('recorded music manifest', () => {
       expect(s.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       for (const f of ['flow', 'node', 'generation', 'prompt'] as const)
         expect(s[f], `${e.id} ${f}`).toBeTruthy();
-      expect(s.requestedSeconds).toBeGreaterThan(0);
+      if (s.license.includes('Text to Speech')) expect(s.requestedSeconds).toBeUndefined();
+      else expect(s.requestedSeconds).toBeGreaterThan(0);
       expect(s.sha256).toMatch(/^[0-9a-f]{64}$/);
       expect(s.bytes).toBeGreaterThan(0);
     }

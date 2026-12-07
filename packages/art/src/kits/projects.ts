@@ -279,7 +279,7 @@ export const bandstandKit: Kit = kitOf('bandstand', [3, 3], [1, 2], (s, _o, rnd)
 
 // --- The beacon ---------------------------------------------------------------------------------
 
-/** Where the beacon's fire sits, from the plinth's centre. */
+/** Where the beacon's fire sits, from the plinth's center. */
 export const BEACON_FIRE: V3 = [1, 1.8, 1];
 
 /**

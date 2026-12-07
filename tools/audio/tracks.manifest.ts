@@ -78,6 +78,8 @@ export const ALLOWED_LICENSES: readonly string[] = [
   // The town musicians and the recorded sounds come from the sound-effects model, under the
   // ElevenLabs terms for paid plans rather than the music terms.
   'ElevenLabs Sound Effects, Starter',
+  // The watchman's calls are spoken lines in a designed voice, under the same paid-plan terms.
+  'ElevenLabs Text to Speech, Starter',
 ];
 
 /** The tool's version, written into each entry's analysis (bump when the measurements change). */
@@ -90,7 +92,8 @@ export interface ManifestSource {
   node: string;
   generation: string;
   prompt: string;
-  requestedSeconds: number;
+  /** The length asked for; absent for a spoken line (Text to Speech takes no length). */
+  requestedSeconds?: number;
   /** The id of the take used as its audio reference (it sets the band's sound and the length). */
   reference?: string;
   /** What the prompt asked for (the analysis decides what the audio is). */
