@@ -52,7 +52,8 @@ import type { Session } from './session';
 import { lamplitHour, lampOverride } from '../ui/cards';
 import { pinnedSkyHour } from '../ui/topbar/Clock';
 import { SKY_MOON, SKY_MOON_LOOK } from '../render/moon';
-import { birdsShown, birdsSkip, birdsSpots } from '../render/layers/birds';
+import { birdsShown, birdsSkip, birdsSpots, starForce } from '../render/layers/birds';
+import { windToysShown } from '../render/layers/windToys';
 
 /** P4B: the UiState signal behind each post card, for `setUi`. */
 const CARD_SIGNAL: Record<string, string> = {
@@ -958,6 +959,12 @@ export function installDebugHook(getSession: () => Session | null): void {
           : what === 'geese'
             ? birdsSpots.geese
             : null,
+    /** P7E: the weathervanes, clocks and kites drawn on the last frame, and where the first kite flies. */
+    windToys: () => ({ ...windToysShown }),
+    /** P7E, shots: holds a shooting star part way across the sky toward (dx, dz), or lets it go (no arguments). */
+    star: (dx?: number, dz?: number) => {
+      starForce.bearing = dx === undefined || dz === undefined ? null : Math.atan2(dx, dz);
+    },
     /** P7E: moves the birds' clock on (the software renderer crawls). */
     birdsSkip: (seconds: number, hold?: boolean) => {
       birdsSkip.seconds += seconds;

@@ -10,12 +10,24 @@ import {
   type FlierKind,
   type StorkArt,
 } from '@qoti/art';
-import { calendar, MAP_SIZE, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_SECOND } from '@qoti/sim';
-import { Euler, Matrix4, Mesh, Quaternion, Vector3, type BufferGeometry } from 'three';
+import { MAP_SIZE, TICKS_PER_HOUR, TICKS_PER_SECOND } from '@qoti/sim';
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  DoubleSide,
+  Euler,
+  Matrix4,
+  Mesh,
+  Quaternion,
+  ShaderMaterial,
+  Vector3,
+} from 'three';
 import {
   dayNumber,
   geeseAt,
   planSwallows,
+  shootingStarAt,
   skeinSlot,
   storkAt,
   storkChimney,
@@ -23,6 +35,7 @@ import {
   swallowAt,
   swallowsAbout,
   type Chimney,
+  type ShootingStar,
   type Skein,
   type StorkState,
   type SwallowFlock,
@@ -31,6 +44,7 @@ import { drawDef } from '../defs';
 import { horizonSeed } from './horizon';
 import { buildingKitOptions, buildingMatrix, standLevel } from '../kitGeometry';
 import { FramePool } from '../pool';
+import { shownTime, type ShownTime } from '../shownTime';
 import { registerSoundSpots, type SoundSpot } from '../soundSpots';
 import { groundY } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
@@ -67,6 +81,10 @@ export const birdsSpots: {
 };
 /** Debug: moves the birds' clock on by seconds (the software renderer crawls). */
 export const birdsSkip = { seconds: 0, hold: false };
+/** Debug: shows the night's star held part way across the sky, toward a bearing (radians), for shots. */
+export const starForce: { bearing: number | null } = { bearing: null };
+/** The far edge of the land the horizon paints (its haze curtain), in tiles beyond the map. */
+const CURTAIN_OUT = 230;
 
 interface FlierPools {
   art: FlierArt;
@@ -125,6 +143,12 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
   let skein: Skein | null = null;
   let clatterOn = false;
   let unregister: (() => void) | null = null;
+  let star: Mesh<BufferGeometry, ShaderMaterial> | null = null;
+  let starPos: BufferAttribute | null = null;
+  let starOn = false;
+  const head = new Vector3();
+  const tail = new Vector3();
+  const side = new Vector3();
   const m = new Matrix4();
   const base = new Matrix4();
   const part = new Matrix4();
@@ -340,24 +364,72 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     birdsSpots.geese = [s.x, s.z, s.y];
   }
 
-  /** The hour the birds keep: the Mirror's own clock, or a pinned hour when the picture shows another. */
-  function hours(): { year: number; season: number; day: number; hour: number } {
-    const env = ctx!.env!;
+  /** A point on the sky at a bearing and height (radians), in front of the horizon's haze curtain. */
+  function skyPoint(bearing: number, elevation: number, out: Vector3): Vector3 {
+    const cam = ctx!.env!.camera.position;
+    const dx = Math.sin(bearing);
+    const dz = Math.cos(bearing);
+    // How far the curtain stands along the bearing (a square, CURTAIN_OUT beyond the map).
+    const tx =
+      dx > 0 ? (MAP_SIZE + CURTAIN_OUT - cam.x) / dx : dx < 0 ? (-CURTAIN_OUT - cam.x) / dx : Infinity;
+    const tz =
+      dz > 0 ? (MAP_SIZE + CURTAIN_OUT - cam.z) / dz : dz < 0 ? (-CURTAIN_OUT - cam.z) / dz : Infinity;
+    // Well in front of it: the kept still frame's depth is too coarse out there to tell them apart.
+    const d = Math.min(tx, tz) * 0.6;
+    return out.set(cam.x + dx * d, cam.y + Math.tan(elevation) * d, cam.z + dz * d);
+  }
+
+  /** The shooting star: a short bright streak across the low sky, for about a second. */
+  function drawStar(now: ShownTime): boolean {
+    if (!ctx?.env || !star || !starPos) return false;
+    const env = ctx.env;
+    let s: ShootingStar | null = null;
+    let u = -1;
+    if (starForce.bearing !== null) {
+      s = { tick: 0, bearing: starForce.bearing, elevation: 0.112, across: 0.16, down: 0.02, life: 1 };
+      u = 0.62;
+    } else if (!now.pinned && env.overcast.value < 0.6) {
+      s = shootingStarAt(dayNumber(now.year, now.season, now.day), now.hour, seed);
+      if (s) {
+        const speed = Math.max(1, ctx.mirror.clock.value.speed || 1);
+        const hourStart = Math.floor(now.hour);
+        u =
+          ((now.hour - hourStart) * (TICKS_PER_HOUR / TICKS_PER_SECOND) - s.tick / TICKS_PER_SECOND) /
+          (s.life * speed);
+      }
+    }
+    if (!s || u < 0 || u > 1) {
+      star.visible = false;
+      return false;
+    }
+    // The head runs the whole way; the tail follows a third behind and catches up as it dies.
+    const hu = u;
+    const tu = Math.max(0, u - 0.5 * (1 - u * u));
+    skyPoint(s.bearing + s.across * hu, s.elevation - s.down * hu, head);
+    skyPoint(s.bearing + s.across * tu, s.elevation - s.down * tu, tail);
+    const cam = env.camera.position;
+    side
+      .subVectors(head, tail)
+      .cross(p.subVectors(head, cam))
+      .normalize()
+      .multiplyScalar(head.distanceTo(cam) * 0.0016);
+    const a = starPos.array as Float32Array;
+    tail.toArray(a, 0);
+    tail.toArray(a, 3);
+    p.addVectors(head, side).toArray(a, 6);
+    p.subVectors(head, side).toArray(a, 9);
+    starPos.needsUpdate = true;
+    star.material.uniforms.uFade!.value = Math.min(1, u * 8) * (1 - u * u) * env.night.value;
+    star.visible = true;
+    return true;
+  }
+
+  /** The hour the birds keep: the Mirror's own clock (eased between turns), or a pinned hour. */
+  function hours(): ShownTime {
     const tick = ctx!.mirror.tick.value;
-    const cal = calendar(tick);
-    const exact =
-      ((((tick + START_HOUR * TICKS_PER_HOUR) % TICKS_PER_DAY) + TICKS_PER_DAY) % TICKS_PER_DAY) /
-      TICKS_PER_HOUR;
-    const pinned =
-      Math.abs(exact - env.shown.hour) > 0.26 || cal.season !== env.shown.season || cal.day !== env.shown.day;
-    return {
-      year: cal.year,
-      season: env.shown.season,
-      day: env.shown.day,
-      hour: pinned
-        ? env.shown.hour
-        : exact + (clock - tick / TICKS_PER_SECOND) / (TICKS_PER_HOUR / TICKS_PER_SECOND),
-    };
+    const t = shownTime(tick, ctx!.env!.shown);
+    if (!t.pinned) t.hour += (clock - tick / TICKS_PER_SECOND) / (TICKS_PER_HOUR / TICKS_PER_SECOND);
+    return t;
   }
 
   function draw(dt: number): boolean {
@@ -437,7 +509,8 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       pl.body.finish();
       pl.wing.finish();
     }
-    const drawn = birdsShown.stork + birdsShown.swallow + birdsShown.goose > 0;
+    starOn = drawStar(now);
+    const drawn = starOn || birdsShown.stork + birdsShown.swallow + birdsShown.goose > 0;
     const changed = drawn || lastDrawn;
     lastDrawn = drawn;
     return changed;
@@ -489,9 +562,47 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       figureNear = distance;
       ctx?.invalidate();
     },
+    glowing() {
+      return starOn;
+    },
     init(c) {
       ctx = c;
       seed = horizonSeed(c.mirror.meta);
+      const g = new BufferGeometry();
+      starPos = new BufferAttribute(new Float32Array(12), 3);
+      g.setAttribute('position', starPos);
+      g.setAttribute('along', new BufferAttribute(new Float32Array([0, 0, 1, 1]), 1));
+      g.setIndex([0, 2, 3, 0, 3, 1]);
+      star = new Mesh(
+        g,
+        new ShaderMaterial({
+          uniforms: { uFade: { value: 0 } },
+          vertexShader: /* glsl */ `
+            attribute float along;
+            varying float vAlong;
+            void main() {
+              vAlong = along;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: /* glsl */ `
+            uniform float uFade;
+            varying float vAlong;
+            void main() {
+              gl_FragColor = vec4(vec3(0.92, 0.96, 1.0) * vAlong * vAlong * uFade * 1.6, 1.0);
+            }
+          `,
+          blending: AdditiveBlending,
+          transparent: true,
+          depthWrite: false,
+          side: DoubleSide,
+          fog: false,
+        }),
+      );
+      star.frustumCulled = false;
+      star.visible = false;
+      star.renderOrder = 4;
+      c.scene.add(star);
       chimneyDirty = true;
       unregister = registerSoundSpots('birds', spots);
     },
@@ -508,6 +619,11 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       for (const pl of fliers.values()) {
         pl.body.dispose();
         pl.wing.dispose();
+      }
+      if (star) {
+        ctx?.scene.remove(star);
+        star.geometry.dispose();
+        star.material.dispose();
       }
       if (nest) ctx?.scene.remove(nest);
       for (const g of nestGeo.values()) g.dispose();

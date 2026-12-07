@@ -31,6 +31,7 @@ import {
 } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';
 import { hash2 } from './coords';
+import { kiteFlyer, KITES_PER_GROUP, kiteWeather } from './kites';
 import type { ExtraFigure, PoseFrame, PoseProvider, StagedPose } from './poses';
 
 /** Doings by the hour come after the festival (0) and the moments (10). */
@@ -53,7 +54,7 @@ const STRIDE = 0.36;
 const CHAT_REACH = 4.2;
 
 export type DoorDoing = 'sweep' | 'laundry' | 'tend' | 'pipe' | 'chat';
-export type GameKind = 'tag' | 'ball' | 'rope' | 'skip' | 'hopscotch' | 'snowballs' | 'snowman';
+export type GameKind = 'tag' | 'ball' | 'rope' | 'skip' | 'hopscotch' | 'snowballs' | 'snowman' | 'kite';
 
 /** A home's door, in world tiles: where its folk step out, and the way it faces. */
 export interface HomeDoor {
@@ -440,6 +441,7 @@ export function planGames(
   const winter = season === 3 || weather === 'snow';
   const slot = Math.floor(tick / GAME_SLOT);
   const grow = (tick - slot * GAME_SLOT) / GAME_SLOT;
+  const kites = kiteWeather(tick, weather);
   const taken = new Set<number>();
   let groupIndex = 0;
   for (let i = 0; i < kids.length; i++) {
@@ -462,6 +464,8 @@ export function planGames(
     if (forced === 'none') continue;
     if (forced) game = forced;
     else if (winter) game = n >= 2 && roll < 0.6 ? 'snowballs' : 'snowman';
+    else if (kites && hash2(key, slot, 127) < 0.7)
+      game = 'kite'; // P7E (render/kites.ts)
     else if (n === 1) {
       // A child on their own skips or plays hopscotch, or just stands about (half the time).
       if (roll < 0.5) continue;
@@ -675,6 +679,15 @@ function gameProps(now: number, today: number, snowLies: boolean): void {
 function gamePose(g: GamePlan, now: number, x: number, z: number): StagedPose | null {
   const seedT = now + hash2(g.key, 3, 113) * 20;
   switch (g.game) {
+    case 'kite': {
+      // P7E: the flyers hold their lines, backs to the wind; the others watch the kites and cheer.
+      if (g.index >= KITES_PER_GROUP) {
+        const [rx, rz] = ring(g, 0.9, g.index, g.n);
+        return pose(rx, rz, kiteFlyer(g).heading, MOTION.clap, seedT * Math.PI);
+      }
+      const f = kiteFlyer(g);
+      return pose(f.x, f.z, f.heading, MOTION.hold, seedT * 1.3);
+    }
     case 'tag': {
       // Two run back and forth round a ring, the gap between them closing and opening: whoever is
       // behind is "it", and when they turn about the other is. The rest cheer at the edge.

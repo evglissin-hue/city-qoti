@@ -7,7 +7,8 @@
 // diamond with a tail of bows.
 import type { BufferGeometry } from 'three';
 import { ShapeBuilder, type V3 } from '../geometry';
-import { beam } from '../shapes';
+import { palette } from '../palette';
+import { beam, panel } from '../shapes';
 import { eye, hexOf, LIGHT, part, ss, type AnimalLevel, type Tints } from './animals';
 
 export interface StorkArt {
@@ -271,7 +272,11 @@ export function kiteArt(color: number): BufferGeometry {
   const l: V3 = [-0.1, 0.02, 0];
   const r: V3 = [0.1, 0.02, 0];
   const mid: V3 = [0, 0.02, 0.012];
-  const shade = ((color >> 1) & 0x7f7f7f) + 0x202020;
+  const dim = (k: number): number =>
+    (Math.round(((color >> 16) & 255) * k) << 16) |
+    (Math.round(((color >> 8) & 255) * k) << 8) |
+    Math.round((color & 255) * k);
+  const shade = dim(0.82);
   s.tri(topP, l, mid, color, [0, 0, 1]);
   s.tri(topP, mid, r, shade, [0, 0, 1]);
   s.tri(l, foot, mid, shade, [0, 0, 1]);
@@ -318,4 +323,68 @@ export function kiteArt(color: number): BufferGeometry {
     at = next;
   }
   return s.build(false);
+}
+
+/**
+ * A weathervane's fixed foot at (x, y, z): the spike and the four arms of the compass. The cock
+ * turns on it (`vaneArt`, drawn by the client where the kit's `vanes` anchor says).
+ */
+export function vanePost(s: ShapeBuilder, x: number, y: number, z: number): void {
+  beam(s, [x, y, z], [x, y + 0.27, z], 0.008, palette.metal);
+  beam(s, [x - 0.07, y + 0.15, z], [x + 0.07, y + 0.15, z], 0.004, palette.metal);
+  beam(s, [x, y + 0.15, z - 0.07], [x, y + 0.15, z + 0.07], 0.004, palette.metal);
+}
+
+let vane: BufferGeometry | null = null;
+
+/**
+ * The part of a weathervane that turns: an arrow with a broad tail and a cock standing on it, its
+ * pivot at the origin (the spike's foot), the arrow's head toward +x. The wind pushes the tail, so
+ * the head points into the wind.
+ */
+export function vaneArt(): BufferGeometry {
+  if (vane) return vane;
+  const s = new ShapeBuilder();
+  const c = palette.ink;
+  const y = 0.22;
+  beam(s, [-0.1, y, 0], [0.1, y, 0], 0.0045, c);
+  // The head and the tail.
+  panel(s, [0.085, y + 0.022, 0], [0.085, y - 0.022, 0], [0.125, y, 0], [0.125, y, 0], c);
+  panel(s, [-0.125, y + 0.035, 0], [-0.125, y - 0.035, 0], [-0.075, y - 0.012, 0], [-0.075, y + 0.012, 0], c);
+  // The cock: body, tail feathers, neck and head, comb.
+  panel(s, [-0.045, y + 0.012, 0], [0.035, y + 0.012, 0], [0.045, y + 0.085, 0], [-0.03, y + 0.075, 0], c);
+  panel(s, [-0.03, y + 0.03, 0], [-0.03, y + 0.075, 0], [-0.085, y + 0.125, 0], [-0.075, y + 0.06, 0], c);
+  panel(s, [0.02, y + 0.07, 0], [0.045, y + 0.07, 0], [0.058, y + 0.135, 0], [0.03, y + 0.14, 0], c);
+  panel(
+    s,
+    [0.056, y + 0.118, 0],
+    [0.056, y + 0.132, 0],
+    [0.078, y + 0.122, 0],
+    [0.078, y + 0.122, 0],
+    palette.mustard,
+  );
+  panel(
+    s,
+    [0.03, y + 0.138, 0],
+    [0.056, y + 0.134, 0],
+    [0.05, y + 0.156, 0],
+    [0.036, y + 0.158, 0],
+    palette.accentRed,
+  );
+  vane = s.build(false);
+  return vane;
+}
+
+let hand: BufferGeometry | null = null;
+
+/**
+ * A clock's hand: a slim dark bar from a little behind the pivot (the origin) to y 1, flat in the
+ * xy plane and facing +z. The client scales it to the face (a shorter, broader one for the hour).
+ */
+export function clockHandArt(): BufferGeometry {
+  if (hand) return hand;
+  const s = new ShapeBuilder();
+  s.box(-0.05, -0.14, 0, 0.05, 1, 0.05, palette.ink);
+  hand = s.build(false);
+  return hand;
 }

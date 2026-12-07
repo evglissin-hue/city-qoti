@@ -40,6 +40,7 @@ import type { LayerFactory } from './types';
 import { waterLayer } from './water';
 import { weatherLayer } from './weather';
 import { wildlifeLayer } from './wildlife';
+import { windToysLayer } from './windToys';
 
 // prettier-ignore
 export const layerFactories: readonly LayerFactory[] = [
@@ -82,6 +83,7 @@ export const layerFactories: readonly LayerFactory[] = [
   waterLayer,
   weatherLayer,
   wildlifeLayer,
+  windToysLayer,
 ];
 
 export type { AgentsLayer } from './agents';

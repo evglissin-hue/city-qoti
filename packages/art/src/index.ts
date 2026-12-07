@@ -92,7 +92,9 @@ export {
   type AnimalArt,
   type DogArt,
 } from './kits/animals';
+export { ICICLE_GLOW, ICICLE_MAX, ICICLE_RANKS } from './kits/roofs';
 export {
+  clockHandArt,
   flierArt,
   KITE_COLORS,
   kiteArt,
@@ -100,6 +102,8 @@ export {
   NEST_RADIUS,
   storkArt,
   storkNest,
+  vaneArt,
+  vanePost,
   type FlierArt,
   type FlierKind,
   type StorkArt,

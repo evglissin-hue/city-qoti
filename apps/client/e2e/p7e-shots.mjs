@@ -44,8 +44,8 @@ const GROUPS = [
   [
     '&season=spring&day=4&weather=clear&wind=0.9',
     [
-      ['windy-green', 'hall', 14, 11, 0, -0.35, 'kites'],
-      ['windy-hall-near', 'hall', 14.5, 5, 0, -0.3],
+      ['windy-green', 'meadow', 14, 9, 0, -0.3, 'kites'],
+      ['windy-hall', 'hall', 14.5, 7, 0, -0.3],
     ],
   ],
   [
@@ -137,7 +137,7 @@ for (const [query, shots] of GROUPS) {
         ([kind, d]) => {
           const q = window.__qoti;
           const m = q.mirror();
-          const [mx, , mz] = kind === 'star' ? (q.starBearing?.() ?? [0, 0, 1]) : q.moon().at;
+          const [mx, , mz] = kind === 'star' ? [0.4, 0, 0.9] : q.moon().at;
           const len = Math.hypot(mx, mz) || 1;
           const dx = mx / len;
           const dz = mz / len;
@@ -178,13 +178,33 @@ for (const [query, shots] of GROUPS) {
       );
       if (view)
         await page.evaluate(
-          ([x, z, dx, dz, d, tl]) => {
+          ([x, z, dx, dz, d, tl, kind]) => {
             window.__qoti.look(x, z, d, 0, tl);
             window.__qoti.face(dx, dz);
+            if (kind === 'star') window.__qoti.star(dx + dz * 0.12, dz - dx * 0.12);
           },
-          [...view, dist, tilt],
+          [...view, dist, tilt, prepare],
         );
       else console.log('no clear view for', name);
+    } else if (prepare === 'kites') {
+      // The doings showcase stands children on open ground by the view and has them all fly kites.
+      await page.evaluate(() => {
+        const [x0, z0, x1, z1] = window.__qoti.startArea();
+        window.__qoti.look((x0 + x1) / 2, (z0 + z1) / 2, 90, 0, 0);
+      });
+      await page.waitForTimeout(1500);
+      const show = await page.evaluate(() =>
+        window.__qoti.doingsShowcase(['kite', 'kite', 'none', 'none', 'none', 'kite']),
+      );
+      if (show) {
+        await page
+          .waitForFunction(() => window.__qoti.windToys().kites > 0, null, { timeout: 60000 })
+          .catch(() => console.log('no kites'));
+        await page.evaluate(
+          ([x, z, d, tn, tl]) => window.__qoti.look(x, z, d, tn, tl),
+          [show.center[0], show.center[1], dist, turn, tilt],
+        );
+      } else console.log('no ground for the kites');
     } else if (prepare) {
       if (prepare === 'clatter')
         await page

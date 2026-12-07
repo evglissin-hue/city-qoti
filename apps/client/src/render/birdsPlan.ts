@@ -294,9 +294,9 @@ export function shootingStarAt(dn: number, hour: number, seed: number): Shooting
   return {
     tick: Math.floor(hash2(night, seed, 659) * TICKS_PER_HOUR),
     bearing: hash2(night, seed, 661) * 6.283,
-    elevation: (5 + 4 * hash2(night, seed, 673)) * (Math.PI / 180),
+    elevation: (6.2 + hash2(night, seed, 673)) * (Math.PI / 180),
     across: (hash2(night, seed, 677) < 0.5 ? -1 : 1) * (9 + 6 * hash2(night, seed, 683)) * (Math.PI / 180),
-    down: (2 + 2.5 * hash2(night, seed, 691)) * (Math.PI / 180),
+    down: (0.6 + 0.8 * hash2(night, seed, 691)) * (Math.PI / 180),
     life: 0.9 + 0.5 * hash2(night, seed, 701),
   };
 }
