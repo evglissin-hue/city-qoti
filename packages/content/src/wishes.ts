@@ -20,6 +20,12 @@ const MARKET_NEAR = { near: { buildingTag: 'market', of: 'home', within: 40 } } 
 /** How far a household will walk to a Village building it wished for (the tavern, the bath house). */
 const VILLAGE_WALK = 16;
 
+/**
+ * The staples (a seat, a tree, flowers, a plot, water) rest half a season: a young Hamlet has little
+ * else to ask for, and the oak Village run lost a third of its growth when they rested a whole one.
+ */
+const STAPLE_REST = 3;
+
 const SPRING = 0;
 const SUMMER = 1;
 const AUTUMN = 2;
@@ -97,6 +103,7 @@ export const aGardenPlot: WishTemplate = {
   ],
   digest: ['a garden plot for {name}', 'somewhere for {name} to grow things', "{name}'s garden plot"],
   weight: 3,
+  rest: STAPLE_REST,
 };
 
 export const aHedge: WishTemplate = {
@@ -271,6 +278,7 @@ export const aSecondWell: WishTemplate = {
   ],
   digest: ['a second well for {name}', 'a shorter queue for water', 'a well with room for the {family}s'],
   weight: 2,
+  rest: STAPLE_REST,
 };
 
 export const aSwing: WishTemplate = {
@@ -316,6 +324,7 @@ export const aWellCloser: WishTemplate = {
   ],
   digest: ['a well near {name}', 'a well by the {family} door', 'water closer to home for {name}'],
   weight: 3,
+  rest: STAPLE_REST,
 };
 
 export const aWinterFire: WishTemplate = {
@@ -589,6 +598,7 @@ export const flowersOnTheLane: WishTemplate = {
   ],
   digest: ['flowers outside the {family} door', 'a little color for {name}', 'blooms on the lane for {name}'],
   weight: 3,
+  rest: STAPLE_REST,
 };
 
 export const freshFish: WishTemplate = {
@@ -886,6 +896,7 @@ export const somewhereToSit: WishTemplate = {
   ],
   digest: ['a bench for {name}', 'somewhere to sit for {name}', 'a seat by the {family} door'],
   weight: 4,
+  rest: STAPLE_REST,
 };
 
 export const springGreens: WishTemplate = {
@@ -993,6 +1004,7 @@ export const treeByMyWindow: WishTemplate = {
     'leaves and birdsong for {name}',
   ],
   weight: 4,
+  rest: STAPLE_REST,
 };
 
 /**
