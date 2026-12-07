@@ -97,3 +97,7 @@ Built and pushed (two commits after the direction check), waiting on the files:
 - **Tests**: `audio/worldSounds.test.ts` (20: the curve matches the camera's, hearing narrows monotonically, beds settle about 4 dB, a dog barks from its door only with someone passing and greets once in its cooldown, the rooster only 05:00 to 07:00 from the nearest yard, children only where a game is drawn and one loop per group, the latch only at the street, flights only, footsteps by surface and the nearest three, the nearest rolling carts, the voice budget with a busy farmstead, a full green, four dogs and ten walkers); the client's 1,795 unit tests pass. E2E: `audio.spec.ts` passes (4 of 4); the new `p7a-world-sounds.spec.ts` comes down to the grown village's street with `/audio/sound/` blocked, hears footsteps, no errors, cost under 1.5 ms.
 
 Still to do: the after log once the takes are in (merge the integration branch), levels by ear against the beds, the docs (changelog, As built).
+
+## Answers taken (the master's check-in, 01:45 UTC)
+
+The list and plan are accepted; `spots.ts` `hearingRadius` stays, my spots keep passing the street's range (`spotRange`); the songbirds input is in `scene.ts`; the beds settle rather than narrow. Typecheck, lint, the build, the client's unit tests and both audio e2e specs pass on the branch. Waiting for the files: then I merge the integration branch, set levels by ear against the beds, and take the after log.

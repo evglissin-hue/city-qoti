@@ -5,6 +5,13 @@ import { waitLive } from './helpers';
 // sound spots are heard (the walkers' footsteps first of all), and with every recorded sound blocked
 // they stay silent without a complaint while the beds play from the synth; the audio update stays
 // under 1.5 ms. (A new hamlet at six has nobody out of doors yet.)
+/** The debug hooks this spec reads, beyond the typed ones. */
+interface Hooks {
+  mirror(): { agents: { latest: Float32Array } };
+  look(x: number, z: number, distance: number, turn?: number, tilt?: number): void;
+  audio: { playing(): { spots: { key: string }[] } | null };
+}
+
 test('the street is heard, and silent without its files, with no errors', async ({ page }) => {
   test.setTimeout(420_000);
   const errors: string[] = [];
@@ -24,7 +31,7 @@ test('the street is heard, and silent without its files, with no errors', async 
     .poll(
       () =>
         page.evaluate(() => {
-          const q = window.__qoti;
+          const q = window.__qoti as unknown as Hooks;
           const f = q.mirror().agents.latest;
           // The first walker (anim 1 walk, 2 carry).
           for (let o = 0; o + 8 <= f.length; o += 8)
