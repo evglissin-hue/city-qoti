@@ -23,6 +23,7 @@ import * as N from './nature';
 import * as Ng from './nearGround';
 import * as R from './residents';
 import * as Sp from './specialized';
+import * as Sd from './storyDecor';
 import * as Sv from './services';
 import * as T from './trees';
 import * as Tr from './trades';
@@ -116,6 +117,7 @@ export const kits: readonly Kit[] = [
   Gd.herbPlanter,
   Sv.herbalistKit,
   Tr.herbalistsCottageKit,
+  Sd.honeyStand,
   B.house2,
   Fd.lampPost,
   D.lantern,
@@ -177,6 +179,7 @@ export const kits: readonly Kit[] = [
   Tr.stoneBridgeKit,
   Df.stoneWallKit,
   W.storehouseKit,
+  Sd.streetClock,
   D.streetLamp,
   Cz.sundial,
   Gn.swing,

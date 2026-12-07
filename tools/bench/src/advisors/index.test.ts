@@ -35,6 +35,8 @@ describe('the advisors', () => {
       // I3 (C5C)
       'nature',
       'together',
+      // P7H: the story folk advisor reads the letters after the two have worked together.
+      'storyfolk',
       'guide',
     ]);
   });

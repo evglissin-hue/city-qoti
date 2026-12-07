@@ -6,19 +6,9 @@
 // stock and shelves are left to the advisors that already mind them. And when a character has waited
 // a day for a home in a town with none empty, the Ledger puts up a cottage for them.
 import { content, type Condition } from '@qoti/content';
-import {
-  evaluate,
-  findById,
-  hasTag,
-  rankAtLeast,
-  storyBinding,
-  TILE_FP,
-  type Building,
-  type WorldState,
-} from '@qoti/sim';
+import { evaluate, findById, hasTag, storyBinding, TILE_FP, type Building, type WorldState } from '@qoti/sim';
 import { costOf, type Planner } from '../planner';
 import { count, storyWaiting, vacantHomes } from '../town';
-import { candlesAllow } from './lamps';
 import type { Advisor, AdvisorDef, Visit } from './types';
 
 /** The piece the players set for a tag a goal names. */
@@ -55,12 +45,14 @@ class StoryFolk implements Advisor {
       const arc = content.storyById.get(s.arc);
       const goal = arc && s.step >= 0 ? arc.steps[s.step]?.goal : undefined;
       const r = goal && s.residentId ? findById(w.residents, s.residentId) : undefined;
-      // Only the arcs written for both lanes: every step an `all` of parts.
-      if (!goal || !r || !('all' in goal)) continue;
+      if (!goal || !r) continue;
       const bind = storyBinding(w, r);
       for (const part of parts(goal)) {
         if (evaluate(w, part, bind)) continue;
-        this.part(part, bind.market ?? 0);
+        // The arcs written for both lanes (every step an `all` of parts) have every part read; of
+        // the older arcs only a counted building (Odette's Trading Post, which Ansel asks for too).
+        if ('all' in goal || ('count' in part && part.count.what === 'buildings'))
+          this.part(part, bind.market ?? 0);
       }
     }
   }
@@ -88,14 +80,20 @@ class StoryFolk implements Advisor {
     if ('count' in part && part.count.what === 'buildings' && part.count.ref) {
       const def = content.buildingById.get(part.count.ref);
       // Hand-placed buildings only (a business grows on its zone; the land advisors mind those).
-      if (!def || def.grows || w.buildings.some((b) => b.def === def.id && b.stage === 'construction'))
+      if (
+        !def ||
+        def.grows ||
+        def.tags?.includes('wall') ||
+        w.buildings.some((b) => b.def === def.id && b.stage === 'construction')
+      )
         return;
+      // A letter has asked for it: it goes ahead of what can wait, past the bank's caution.
       this.p.propose({
         def: def.id,
         priority: 5,
         cost: costOf(def.id),
         pressing: true,
-        essential: false,
+        essential: true,
       });
       return;
     }
@@ -174,8 +172,6 @@ class StoryFolk implements Advisor {
     const cx = b.x + Math.floor(size[0] / 2);
     const cz = b.z + Math.floor(size[1] / 2);
     for (let k = 0; k < more; k++) {
-      // A lantern burns a candle from Village rank: only where the town's candles cover it.
-      if (def.tags.includes('lantern') && rankAtLeast(w, 'village') && !candlesAllow(w, 1)) return;
       const spot = this.p.decorSpot(
         def.id,
         cx,
@@ -202,6 +198,7 @@ export const storyfolk: AdvisorDef = {
   id: 'storyfolk',
   lane: 'both',
   slot: 71,
-  plays: (opts) => opts.together !== false,
+  // Only where a run asks for it (the playability audit): the tuned runs' numbers were set without it.
+  plays: (opts) => opts.storyfolk === true && opts.together !== false,
   create: (p) => new StoryFolk(p),
 };

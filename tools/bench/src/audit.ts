@@ -336,7 +336,8 @@ export function audit(
   for (const s of seeds) plan.push([s, days, 'newcomer']);
   for (const [seed, d, label] of plan) {
     const t0 = performance.now();
-    const r = playOne(seed, d, label, label === 'newcomer' ? { newcomer: true } : {});
+    // P7H: the tuned pair also reads the story characters' letters (a newcomer pair does not).
+    const r = playOne(seed, d, label, label === 'newcomer' ? { newcomer: true } : { storyfolk: true });
     runs.push(r);
     log(
       `${seed.padEnd(7)} ${label.padEnd(7)} ${String(d).padStart(2)} days  ${String(r.residents).padStart(3)} residents  ${r.rank.padEnd(8)} ` +
