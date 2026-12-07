@@ -47,6 +47,9 @@ async function lay(steps) {
           steps: arc.steps.length,
         };
         if (arc.steps[step]) view.hint = arc.steps[step].hint;
+        // The open step's parts, the first one done (as the sim's view would tick it).
+        if (arc.steps[step]?.parts)
+          view.parts = arc.steps[step].parts.map((p, i) => ({ lane: p.lane, text: p.text, done: i === 0 }));
         m.stories.set(arcId, view);
         const text = (i) =>
           i < 0 ? arc.hello : i < arc.steps.length ? arc.steps[i].letter : arc.finale.letter;

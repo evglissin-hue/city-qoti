@@ -13,7 +13,13 @@ import { hashState } from '../../src/state/hash';
 import { insertBuilding } from '../../src/state/place';
 import { achievable } from '../../src/systems/hearth/wishes/achievable';
 import { dayIndex } from '../../src/systems/residents/time';
-import { advanceStories, SETTLE_TICKS, STEP_GAP, storyBinding } from '../../src/systems/stories';
+import {
+  announceParts,
+  advanceStories,
+  SETTLE_TICKS,
+  STEP_GAP,
+  storyBinding,
+} from '../../src/systems/stories';
 import { decorBy, fitted, storiesFinished, storySettled } from '../../src/systems/stories/predicates';
 import { createTickCtx, type SimCtx } from '../../src/turn';
 import { storyView } from '../../src/view/village';
@@ -280,6 +286,11 @@ describe('P7H: arrivals are staged', () => {
     expect(storiesFinished(s, {}, [])).toBe(true);
     expect(storiesFinished(s, {}, [['atLeast', 2]])).toBe(false);
     expect(evaluate(s, arrival, {})).toBe(true);
+    // Or once the Market Square stands, so a pair who finish no story still meet him.
+    inv.step = 0;
+    expect(evaluate(s, arrival, {})).toBe(false);
+    put(s, 'market-square', 110, 74);
+    expect(evaluate(s, arrival, {})).toBe(true);
     put(s, 'apiary', 116, 66);
     expect(evaluate(s, arcOf('beekeeper').arrival, {})).toBe(true);
     expect(evaluate(s, arrival, {})).toBe(false);
@@ -309,6 +320,48 @@ describe('P7H: arrivals are staged', () => {
     const moved = [advanceStories(s, ctx), advanceStories(s, ctx)];
     expect(moved.sort()).toEqual(['beekeeper', 'clockmaker']);
     expect(arrived()).toEqual(['beekeeper', 'clockmaker']);
+  });
+});
+
+describe('P7H: a step told in parts', () => {
+  it('the view carries each part with its tick, and a change is announced once, with no letter', () => {
+    const t = scene('beekeeper');
+    const { s, ctx } = t;
+    const st = s.stories.find((x) => x.arc === 'beekeeper')!;
+    skipToHour(s, 10);
+    advanceStories(s, ctx);
+    skip(s, SETTLE_TICKS);
+    advanceStories(s, ctx);
+    const step = arcOf('beekeeper').steps[0]!;
+    expect(storyView(s, st).parts).toEqual(
+      step.parts!.map((p) => ({ lane: p.lane, text: p.text, done: false })),
+    );
+    const updates = () => eventsOf(ctx.events, 'story.updated');
+    announceParts(s, ctx);
+    expect(updates()).toHaveLength(0);
+    PARTS.beekeeper![0]![0](t);
+    expect(storyView(s, st).parts!.map((p) => [p.lane, p.done])).toEqual([
+      ['hearth', true],
+      ['ledger', false],
+    ]);
+    announceParts(s, ctx);
+    announceParts(s, ctx);
+    expect(updates()).toHaveLength(1);
+    expect(updates()[0]!.s.parts!.map((p) => p.done)).toEqual([true, false]);
+    // Undone again (the apiary is no longer standing): the tick comes off, and that is announced too.
+    first(s, 'apiary').stage = 'construction';
+    announceParts(s, ctx);
+    expect(updates()).toHaveLength(2);
+    expect(updates()[1]!.s.parts!.every((p) => !p.done)).toBe(true);
+    // An arc with no parts never sends one, and a finished arc carries none.
+    st.step = arcOf('beekeeper').steps.length;
+    expect(storyView(s, st).parts).toBeUndefined();
+    expect(
+      storyView(
+        s,
+        s.stories.find((x) => x.arc === 'inventor')!,
+      ).parts,
+    ).toBeUndefined();
   });
 });
 

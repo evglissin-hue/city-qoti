@@ -768,6 +768,8 @@ export interface StoryView {
   steps: number;
   /** The open step's hint, if any. */
   hint?: string;
+  /** P7 (P7H): the open step's parts, when it is told in parts, each with whether it is done now. */
+  parts?: { lane: 'hearth' | 'ledger' | 'either'; text: string; done: boolean }[];
 }
 
 /** A letter from a story character (arrival, each step, the finale). */

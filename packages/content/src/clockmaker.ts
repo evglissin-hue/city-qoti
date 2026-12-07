@@ -1,7 +1,7 @@
 import type { DecorDef, StoryArc } from './types';
 
 // Ansel Pendle, the clockmaker (docs/spec/11-residents.md, Story characters; P7H). He arrives in a
-// Village that has seen one story through, after the herbalist, the stonemason and the beekeeper if
+// Village that has seen one story through or built its Market Square, after the herbalist, the stonemason and the beekeeper if
 // they are waiting for a home. Every step of his has a part for the Hearth and a part for the Ledger:
 // a lantern at the market and five goods on the shelves, seats and a weathervane by the Town Hall
 // with a sundial between them, a Tower on the Hall and a Trading Post for its brass, lanterns round
@@ -21,7 +21,12 @@ export const clockmaker: StoryArc = {
   arrival: {
     all: [
       { count: { what: 'rank', atLeast: 1 } },
-      { code: 'storiesFinished', params: [['atLeast', 1]] },
+      {
+        any: [
+          { code: 'storiesFinished', params: [['atLeast', 1]] },
+          { count: { what: 'buildings', ref: 'market-square', atLeast: 1 } },
+        ],
+      },
       { code: 'storySettled', ref: 'herbalist' },
       { code: 'storySettled', ref: 'stonemason' },
       { code: 'storySettled', ref: 'beekeeper' },
@@ -46,12 +51,24 @@ export const clockmaker: StoryArc = {
       ].join('\n'),
       goal: {
         all: [
-          { count: { what: 'goodsAtMarket', atLeast: 5 } },
           { near: { tag: 'lantern', of: 'nearestMarket', within: 2 } },
+          { count: { what: 'goodsAtMarket', atLeast: 5 } },
         ],
       },
       reward: { unlock: ['sundial'], coins: 20 },
       hint: "The Hearth: a lantern within two tiles of the market stall nearest Ansel's home. The Ledger: five kinds of goods on the valley's market shelves.",
+      parts: [
+        {
+          lane: 'hearth',
+          text: "a lantern within two tiles of the market stall nearest Ansel's home",
+          goal: { near: { tag: 'lantern', of: 'nearestMarket', within: 2 } },
+        },
+        {
+          lane: 'ledger',
+          text: "five kinds of goods on the valley's market shelves",
+          goal: { count: { what: 'goodsAtMarket', atLeast: 5 } },
+        },
+      ],
     },
     {
       letter: [
@@ -77,6 +94,30 @@ export const clockmaker: StoryArc = {
       },
       reward: { bond: 1, mood: 10 },
       hint: 'The Hearth: two seats within three tiles of the Town Hall. The Ledger: a brass weathervane within three tiles of it. Either of you: a sundial there too.',
+      parts: [
+        {
+          lane: 'hearth',
+          text: 'two seats within three tiles of the Town Hall',
+          goal: {
+            code: 'decorBy',
+            ref: 'seat:town-hall',
+            params: [
+              ['within', 3],
+              ['atLeast', 2],
+            ],
+          },
+        },
+        {
+          lane: 'ledger',
+          text: 'a brass weathervane within three tiles of the Town Hall',
+          goal: { code: 'decorBy', ref: 'weathervane:town-hall', params: [['within', 3]] },
+        },
+        {
+          lane: 'either',
+          text: 'a sundial within three tiles of the Town Hall',
+          goal: { code: 'decorBy', ref: 'sundial:town-hall', params: [['within', 3]] },
+        },
+      ],
     },
     {
       letter: [
@@ -94,6 +135,18 @@ export const clockmaker: StoryArc = {
       },
       reward: { innovation: ['carts'], coins: 30, bond: 1 },
       hint: 'The Hearth: fit a Tower on the Town Hall. The Ledger: build a Trading Post.',
+      parts: [
+        {
+          lane: 'hearth',
+          text: 'fit a Tower on the Town Hall',
+          goal: { code: 'fitted', ref: 'tower:town-hall' },
+        },
+        {
+          lane: 'ledger',
+          text: 'build a Trading Post',
+          goal: { count: { what: 'buildings', ref: 'trading-post', atLeast: 1 } },
+        },
+      ],
     },
     {
       letter: [
@@ -119,6 +172,25 @@ export const clockmaker: StoryArc = {
       },
       reward: { coins: 20, mood: 10 },
       hint: 'The Hearth: four lanterns within four tiles of the Town Hall. The Ledger: build a Cart Shed on a lane or a street.',
+      parts: [
+        {
+          lane: 'hearth',
+          text: 'four lanterns within four tiles of the Town Hall',
+          goal: {
+            code: 'decorBy',
+            ref: 'lantern:town-hall',
+            params: [
+              ['within', 4],
+              ['atLeast', 4],
+            ],
+          },
+        },
+        {
+          lane: 'ledger',
+          text: 'build a Cart Shed on a lane or a street',
+          goal: { count: { what: 'buildings', ref: 'cart-shed', atLeast: 1 } },
+        },
+      ],
     },
   ],
   finale: {

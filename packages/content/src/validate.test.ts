@@ -429,6 +429,30 @@ describe('I1 content', () => {
       expect(unlockable.has(d.id), `${d.id} has an unlock`).toBe(true);
   });
 
+  it('keeps a story step told in parts and its goal together (P7H)', () => {
+    let told = 0;
+    for (const arc of content.stories)
+      for (const step of arc.steps) {
+        if (!step.parts) continue;
+        told++;
+        // The goal is the `all` of the parts' goals, in order, and nothing else.
+        expect(step.goal, `${arc.id}: ${step.hint}`).toEqual({ all: step.parts.map((p) => p.goal) });
+        expect(step.parts.length).toBeGreaterThanOrEqual(2);
+        // Both lanes have a part, and the hint says the same words.
+        for (const lane of ['hearth', 'ledger'] as const)
+          expect(
+            step.parts.some((p) => p.lane === lane),
+            `${arc.id} ${lane}`,
+          ).toBe(true);
+        for (const p of step.parts) {
+          expect(p.text).not.toMatch(/\u2014|\.$/);
+          expect(p.text.length).toBeLessThanOrEqual(90);
+        }
+      }
+    // The beekeeper's five steps and the clockmaker's four.
+    expect(told).toBe(9);
+  });
+
   it('gives each P5H piece a warm line on how to earn it (P5H)', () => {
     const open = ['bird-table', 'log-seat', 'wishing-well'];
     const cozy = decor.filter((d) => d.art.kit === d.id && (d.earn || open.includes(d.id)));

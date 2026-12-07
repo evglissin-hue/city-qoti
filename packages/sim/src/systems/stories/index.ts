@@ -45,8 +45,10 @@ export const stories: System = {
     if (state.settings.mode !== 'standard') return;
     ensureStoryRows(state);
     const hour = Math.floor(tickOfDay(state.tick) / TICKS_PER_HOUR);
-    if (hour < POST_HOURS[0] || hour >= POST_HOURS[1]) return;
+    // P7H: the ticks on a step's parts keep up at every hour, post or no post.
+    if (hour < POST_HOURS[0] || hour >= POST_HOURS[1]) return announceParts(state, ctx);
     advanceStories(state, ctx);
+    announceParts(state, ctx);
   },
 };
 
@@ -69,6 +71,32 @@ export function ensureStoryRows(state: WorldState): void {
 function hasStoryRow(state: WorldState, arc: string): boolean {
   for (const s of state.stories) if (s.arc === arc) return true;
   return false;
+}
+
+/**
+ * P7H: what each arc's open step last showed of its parts ("step:101"), by world. Not saved state: it
+ * only spares the clients an event an hour for a step whose ticks have not changed (a seat that loads
+ * a valley gets the views in its snapshot, and the first change after that as an event).
+ */
+const partsSeen = new WeakMap<WorldState, Map<string, string>>();
+
+/** Sends `story.updated` for every arrived arc whose open step's parts changed since the last look. */
+export function announceParts(state: WorldState, ctx: TickCtx): void {
+  let seen = partsSeen.get(state);
+  for (const s of state.stories) {
+    if (!s.residentId || s.step < 0) continue;
+    if (!content.storyById.get(s.arc)?.steps[s.step]?.parts) continue;
+    const view = storyView(state, s);
+    let key = `${s.step}:`;
+    for (const p of view.parts ?? []) key += p.done ? '1' : '0';
+    if (!seen) partsSeen.set(state, (seen = new Map()));
+    const last = seen.get(s.arc);
+    seen.set(s.arc, key);
+    if (last === key) continue;
+    // A step just opened went out with its letter: nothing done yet is nothing to say.
+    if (!key.includes('1') && !last?.startsWith(`${s.step}:`)) continue;
+    ctx.events.push({ e: 'story.updated', s: view });
+  }
 }
 
 /** One pass over the arcs: at most one letter goes out. Returns the arc that moved, or null. */

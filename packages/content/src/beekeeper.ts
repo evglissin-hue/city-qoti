@@ -60,6 +60,25 @@ export const beekeeper: StoryArc = {
       },
       reward: { coins: 20, mood: 10 },
       hint: 'The Hearth: three flower beds or planters within three tiles of an apiary. The Ledger: an orchard at work on Farmland.',
+      parts: [
+        {
+          lane: 'hearth',
+          text: 'three flower beds or planters within three tiles of an apiary',
+          goal: {
+            code: 'decorBy',
+            ref: 'flower:apiary',
+            params: [
+              ['within', 3],
+              ['atLeast', 3],
+            ],
+          },
+        },
+        {
+          lane: 'ledger',
+          text: 'an orchard at work on Farmland',
+          goal: { count: { what: 'businesses', ref: 'orchard', atLeast: 1 } },
+        },
+      ],
     },
     {
       letter: [
@@ -77,6 +96,18 @@ export const beekeeper: StoryArc = {
       },
       reward: { unlock: ['skep-stand'], bond: 1 },
       hint: 'The Hearth: a seat within two tiles of an apiary. The Ledger: a rain barrel within three tiles of an apiary.',
+      parts: [
+        {
+          lane: 'hearth',
+          text: 'a seat within two tiles of an apiary',
+          goal: { code: 'decorBy', ref: 'seat:apiary', params: [['within', 2]] },
+        },
+        {
+          lane: 'ledger',
+          text: 'a rain barrel within three tiles of an apiary',
+          goal: { code: 'decorBy', ref: 'rain-barrel:apiary', params: [['within', 3]] },
+        },
+      ],
     },
     {
       letter: [
@@ -94,6 +125,18 @@ export const beekeeper: StoryArc = {
       },
       reward: { coins: 30, mood: 5 },
       hint: 'The Hearth: two apiaries. The Ledger: twelve honey in store at once. The bees rest in winter.',
+      parts: [
+        {
+          lane: 'hearth',
+          text: 'two apiaries',
+          goal: { count: { what: 'buildings', ref: 'apiary', atLeast: 2 } },
+        },
+        {
+          lane: 'ledger',
+          text: 'twelve honey in store at once (the bees rest in winter)',
+          goal: { stock: { good: 'honey', atLeast: 12 } },
+        },
+      ],
     },
     {
       letter: [
@@ -105,12 +148,24 @@ export const beekeeper: StoryArc = {
       ].join('\n'),
       goal: {
         all: [
-          { stock: { good: 'honey', at: 'nearestMarket', atLeast: 2 } },
           { near: { decor: 'skep-stand', of: 'nearestMarket', within: 3 } },
+          { stock: { good: 'honey', at: 'nearestMarket', atLeast: 2 } },
         ],
       },
       reward: { bond: 1, mood: 10 },
       hint: "The Hearth: a bee skep stand within three tiles of the market stall nearest Myrtle's home. The Ledger: two honey on that stall.",
+      parts: [
+        {
+          lane: 'hearth',
+          text: "a bee skep stand within three tiles of the market stall nearest Myrtle's home",
+          goal: { near: { decor: 'skep-stand', of: 'nearestMarket', within: 3 } },
+        },
+        {
+          lane: 'ledger',
+          text: 'two honey on that stall',
+          goal: { stock: { good: 'honey', at: 'nearestMarket', atLeast: 2 } },
+        },
+      ],
     },
     {
       letter: [
@@ -122,12 +177,24 @@ export const beekeeper: StoryArc = {
       ].join('\n'),
       goal: {
         all: [
-          { count: { what: 'foodFlavors', ref: 'treats', atLeast: 2 } },
           { code: 'decorBy', ref: 'seat:orchard', params: [['within', 3]] },
+          { count: { what: 'foodFlavors', ref: 'treats', atLeast: 2 } },
         ],
       },
       reward: { coins: 20, mood: 10 },
       hint: 'The Hearth: a seat within three tiles of an orchard. The Ledger: two kinds of Treats on offer in town.',
+      parts: [
+        {
+          lane: 'hearth',
+          text: 'a seat within three tiles of an orchard',
+          goal: { code: 'decorBy', ref: 'seat:orchard', params: [['within', 3]] },
+        },
+        {
+          lane: 'ledger',
+          text: 'two kinds of Treats on offer in town',
+          goal: { count: { what: 'foodFlavors', ref: 'treats', atLeast: 2 } },
+        },
+      ],
     },
   ],
   finale: {

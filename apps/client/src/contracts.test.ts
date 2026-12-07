@@ -375,6 +375,8 @@ describe('I0 contracts', () => {
       | 'project.updated'
       | 'project.done'
       | 'show.judged'
+      // P7 (P7H)
+      | 'story.updated'
     >();
     expectTypeOf<keyof LayerPatch>().toEqualTypeOf<'layer' | 'rect' | 'data'>();
   });
