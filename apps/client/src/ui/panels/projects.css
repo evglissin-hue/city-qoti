@@ -1,0 +1,185 @@
+/* P7I: the Village projects book and its finish card. Paper and ink through the tokens, so the lamp
+   darkens them with the rest. */
+
+.projects .proj-lede {
+  margin: 0 0 6px;
+  color: var(--ink-soft);
+}
+
+.proj-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.proj-card {
+  padding: 8px 10px 9px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-light);
+}
+
+.proj-card.rank,
+.proj-card.waiting {
+  opacity: 0.78;
+  border-style: dashed;
+}
+
+.proj-card.underway {
+  border-color: var(--sage-deep);
+}
+
+.proj-card.done {
+  border-color: var(--ochre-deep);
+}
+
+.proj-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.proj-head h4 {
+  margin: 0;
+  font-family: 'Alegreya', Georgia, serif;
+}
+
+.proj-badge {
+  font-size: 0.8rem;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+}
+
+.proj-badge.underway {
+  color: var(--sage-deep);
+}
+
+.proj-badge.done {
+  color: var(--ochre-deep);
+}
+
+.proj-blurb {
+  margin: 3px 0;
+}
+
+.proj-gives {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 0 0 4px;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+.proj-gives svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.proj-note {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.proj-stages {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.proj-stage {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.proj-stage.later {
+  opacity: 0.8;
+}
+
+.proj-mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.proj-stage.done .proj-mark {
+  background: var(--sage);
+  border-color: var(--sage-deep);
+  color: var(--paper-light);
+}
+
+.proj-stage.now .proj-mark {
+  border-color: var(--ochre-deep);
+  background: var(--paper-deep);
+}
+
+.proj-mark svg {
+  width: 11px;
+  height: 11px;
+}
+
+.proj-stage-name {
+  margin: 0;
+}
+
+.proj-stage.now .proj-stage-name {
+  font-weight: 700;
+}
+
+.proj-goods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.proj-hearth {
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  border: 1.5px solid color-mix(in srgb, var(--sage) 60%, transparent);
+  background: color-mix(in srgb, var(--sage) 12%, var(--paper-light));
+}
+
+.proj-hearth h5 {
+  margin: 0 0 3px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.95rem;
+}
+
+.proj-hearth p {
+  margin: 0 0 3px;
+}
+
+/* The finish card. */
+.project-card {
+  max-width: 380px;
+  text-align: center;
+}
+
+.project-card h2 {
+  margin: 2px 0 6px;
+  font-family: 'Alegreya', Georgia, serif;
+}
+
+.project-card .proj-hands {
+  margin: 0 0 4px;
+  font-weight: 700;
+}

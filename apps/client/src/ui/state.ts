@@ -3,6 +3,7 @@ import type {
   AwayLetter,
   EveningView,
   FestivalResultView,
+  FinishedProjectView,
   GoodFamily,
   LetterView,
   Lens,
@@ -121,6 +122,8 @@ export function createUiState() {
     asking: signal(false),
     requestsOpen: signal(true),
     minimapOpen: signal(true),
+    /** P7I: the finish card of a Village project, while it is open. */
+    projectCard: signal<FinishedProjectView | null>(null),
     /** The rank-up moment, while it is on screen. */
     rankUp: signal<{ rank: RankId; text: string } | null>(null),
     /** P1: the Village chapter card, while it is open. */

@@ -29,6 +29,8 @@ export interface UiApi {
   // I2 (C4F)
   /** Opens a book panel (the plan tool opens the plans book). */
   openPanel?(id: string | null): void;
+  /** P7I: a one-shot tool is done and asks to be put away (back to looking). */
+  leave?(): void;
   /** Draws one plan's blueprint (null clears it). */
   focusPlan?(id: number | null): void;
   // I3 (C5F)

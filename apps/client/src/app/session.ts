@@ -48,6 +48,7 @@ import { initialQuality } from './quality';
 import { audio } from '../audio/api';
 import { cueForCommand } from '../audio/cues/index';
 import { installAudio } from '../audio/install';
+import { projectsAfterUpdate } from './projectsHook';
 import { seasonsAfterUpdate, seasonsEscape } from './seasonsHook';
 import { postQuietly } from '../ui/cards';
 import { loadSnapshots, photoApi, snapshotsAfterUpdate } from './snapshots';
@@ -515,6 +516,7 @@ export class Session {
       updateRecent(this.target.valleyId, { rank: change.rankUp.rank });
     }
     seasonsAfterUpdate(this, change);
+    projectsAfterUpdate(this, change);
     snapshotsAfterUpdate(this, change);
     const focus = this.ui.planFocus.value;
     if (focus !== null && change.village && this.mirror.plans.get(focus)?.status !== 'open') {
@@ -795,6 +797,7 @@ export class Session {
       openPanel: (id) => {
         this.ui.panel.value = id;
       },
+      leave: () => this.tools?.select('inspect'),
       focusPlan: (id) => {
         this.ui.planFocus.value = id;
       },

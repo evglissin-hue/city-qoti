@@ -153,7 +153,7 @@ describe('one at a time, the same for both', () => {
     expect(a.projects).toEqual(b.projects);
     expect(c.projects).toEqual(a.projects);
     expect(a.projects.done.length).toBe(1);
-    expect(Buffer.from(serialize(c)).equals(Buffer.from(serialize(a)))).toBe(true);
+    expect(serialize(c)).toEqual(serialize(a));
     expect(dayIndex(a.tick)).toBe(dayIndex(c.tick));
   });
 });

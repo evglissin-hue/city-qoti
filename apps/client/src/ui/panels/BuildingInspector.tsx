@@ -329,6 +329,17 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
             session.ui.customize.value = b.id;
           }}
         />
+        {keepsHall && (
+          <GlyphButton
+            glyph="project"
+            label="Village projects"
+            word="Projects"
+            testid="open-projects"
+            onClick={() => {
+              session.ui.panel.value = 'projects';
+            }}
+          />
+        )}
         {!keepsHall && (
           <GlyphButton
             glyph="trash"

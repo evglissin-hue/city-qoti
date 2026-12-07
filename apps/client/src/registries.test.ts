@@ -58,6 +58,7 @@ describe('registries', () => {
       'path',
       'plan',
       'pond',
+      'project',
       'street',
       'terrain',
       'tree',
