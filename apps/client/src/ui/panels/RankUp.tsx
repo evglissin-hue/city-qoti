@@ -11,7 +11,7 @@ const FLAGS = ['#d07f6c', '#e0b84a', '#7f9c6c', '#5f93b3', '#8a5d78', '#c48a3f']
 /**
  * The rank-up moment (docs/spec/15-progression.md, P40): the County's proclamation on a card under
  * a string of bunting, and what the new rank brings. Calm: no flashing, the bunting just sways.
- * P7B: it opens as the Charter's fanfare ends (app/stingersHook.ts), with the village gathered at
+ * P7B: it opens as the Charter's fanfare lands its final chord (app/stingersHook.ts), with the village gathered at
  * the town hall (render/proclamation.ts); "Go and look" glides the camera there.
  */
 export function RankUpPanel({ session }: { session: Session }) {

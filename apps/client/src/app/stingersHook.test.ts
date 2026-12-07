@@ -9,6 +9,7 @@ import { createUiState, type UiState } from '../ui/state';
 import {
   announceRankUp,
   pendingRankUp,
+  cardWait,
   ROSETTE_FROM,
   stingersAfterUpdate,
   type StingerReads,
@@ -107,11 +108,20 @@ describe('the Charter', () => {
     announceRankUp(host(ui), up);
     expect(ui.rankUp.value).toBeNull();
     expect(pendingRankUp(ui)).toEqual(up);
-    vi.advanceTimersByTime(9000);
+    // As the final chord lands: two seconds before the fanfare's end.
+    vi.advanceTimersByTime(7400);
     expect(ui.rankUp.value).toBeNull();
-    vi.advanceTimersByTime(600);
+    vi.advanceTimersByTime(100);
     expect(ui.rankUp.value).toEqual(up);
     expect(pendingRankUp(ui)).toBeNull();
+  });
+
+  it('waits at most ten seconds, and at once for a very short fanfare', () => {
+    expect(cardWait(0)).toBe(0);
+    expect(cardWait(1.5)).toBe(0);
+    expect(cardWait(9.5)).toBe(7.5);
+    // A fanfare queued behind another (the engine's seconds include the wait) still opens by 10 s.
+    expect(cardWait(20)).toBe(10);
   });
 
   it('opens on any click', () => {

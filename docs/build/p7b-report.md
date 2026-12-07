@@ -23,7 +23,7 @@ The stingers share one key family (D major and its neighbors) and the same band,
 | id | kind | length asked | stands for | prompt (before the common ending) |
 |---|---|---|---|---|
 | `title-theme` | theme | 90 s | The title: the valley before you go in. Loops with a 20 s rest. | "A warm, stately folk overture for a storybook valley, played by a small village band. It opens with harp and a wooden recorder alone stating a simple, hummable melody, then fiddle takes the tune over lute and nylon guitar, plucked double bass and a brushed frame drum join, and the whole band plays it together a second time, broader and fuller, with hammered dulcimer sparkling above. 88 bpm in 4/4, in D major, with a short gentle bridge in B minor before the last statement. Grand but homely, like a whole village standing at its door on a fine morning." |
-| `stinger-charter` | stinger | 12 s | The Village Charter claimed: the biggest. | "A short, proud village fanfare by a small folk band: a bright rising call on fiddle and tin whistle together, answered by the whole band (lute, nylon guitar, hammered dulcimer, plucked double bass), a bodhran roll and a big held final chord in D major. 96 bpm. Joyful and ceremonial, like bunting going up and a bell ringing, over in twelve seconds." |
+| `stinger-charter` | stinger | 12 s | The Village Charter claimed: the biggest. | "A short, proud village fanfare by a small folk band: a bright rising call on fiddle and tin whistle together, answered by the whole band (lute, nylon guitar, hammered dulcimer, plucked double bass), a bodhran roll and a big held final chord in D major. 96 bpm. Joyful and ceremonial, like bunting going up, over in twelve seconds." |
 | `stinger-pattern` | stinger | 7 s | A pattern found: a small "aha". | "A short, delighted folk flourish: hammered dulcimer and harp playing a quick rising arpeggio, answered by a two-note wooden recorder phrase, landing on a warm major chord on lute, in G major. Curious and pleased, over in seven seconds." |
 | `stinger-master` | stinger | 8 s | A master arrives: someone of note in town. | "A short, dignified folk welcome: a fiddle playing a stately four-note greeting over lute and plucked double bass, a light frame drum tap on the last beat, ending on a full A major chord. Respectful and warm, like a nod and a doffed cap, over in eight seconds." |
 | `stinger-season` | stinger | 8 s | A new season turns. | "A short, gentle folk turn of the page: harp and wooden flute playing a lilting rising phrase in 6/8 over soft nylon guitar, settling on a bright D major chord. Fresh and hopeful, like a window opened on a new morning, over in eight seconds." |
@@ -66,7 +66,7 @@ Everything in the brief is built and on the branch; the recordings are the maste
 ### What is built
 
 - **The proclamation** (`render/proclamation.ts`, `render/layers/proclamation.ts`): the gathering and the bunting from the `rank-up` Chronicle entry, the same on both seats. See the As built section at the end of the brief for the numbers.
-- **The card** (`ui/panels/RankUp.tsx`, `app/stingersHook.ts`): the hall's bell (the recorded `bell` shot from the hall, softly, until P7D's chime), the `charter` stinger, the card when it ends or on any click or key, and "Go and look".
+- **The card** (`ui/panels/RankUp.tsx`, `app/stingersHook.ts`): the hall's bell (the recorded `bell` shot from the hall, softly, until P7D's chime), the `charter` stinger, the card as its final chord lands (two seconds before its end, at most 10 s after the claim) or on any click or key, and "Go and look".
 - **The stingers**: season, pattern, master, project and rosette (`app/stingersHook.ts`), never on a full load. The `pattern` and `rank-up` cue rules came out of `audio/cues/index.ts` (the fallback plays them), so the synth chord never sounds under a fanfare.
 - **The title theme** (`app/title/theme.ts`, the title path in `audio/install.ts`).
 
@@ -103,3 +103,9 @@ Not possible yet: the theme and the stingers have no recordings. With them merge
 - P7D: the bell call is in `announceRankUp` (`app/stingersHook.ts`, one `cueAt('bell', ...)` line) for the chime to take.
 - P7I and P7J: their moments play `project` and `rosette` from here, off `projectsDone` and `show`; they should not call `stinger()` themselves.
 - A claim between 21:00 and 06:00 is read out at 08:00 the next morning: the card, the bell and the fanfare come at the claim, the crowd in the morning (the bunting is up from the claim).
+
+## The master's answers, applied (2026-12-07)
+
+- `stinger-charter`'s prompt drops "and a bell ringing" (the hall's own bell plays with it); the table above is updated.
+- The card opens as the fanfare's final chord lands: two seconds before `stinger()`'s seconds are up, never more than 10 s after the claim (`cardWait` in `app/stingersHook.ts`, tested), at once on a click or key, and at once with the cue fallback.
+- Built and tested against the cue fallback and a fake stinger (the unit tests' `stinger()` returning seconds); the listening log waits for the takes.

@@ -11,6 +11,17 @@ import { townHall } from '../render/proclamation';
 import type { MirrorChange } from '../state/mirror';
 import type { UiState } from '../ui/state';
 
+/** The card opens this long before the fanfare's end: as its final chord lands. */
+export const CARD_BEFORE_END = 2;
+/** The card never waits longer than this after the claim (seconds). */
+export const CARD_WAIT_MAX = 10;
+
+/** Seconds from the claim until the card opens, for a fanfare that ends in `seconds` (0: at once). */
+export function cardWait(seconds: number): number {
+  if (!(seconds > 0.05)) return 0;
+  return Math.min(CARD_WAIT_MAX, Math.max(0, seconds - CARD_BEFORE_END));
+}
+
 /** A rosette proper: third place or better (1 is highly commended, a card). */
 export const ROSETTE_FROM = 2;
 
@@ -101,8 +112,8 @@ export function openRankUp(ui: UiState): void {
 }
 
 /**
- * The Charter claimed: the town hall's bell, the `charter` fanfare, and the card when the fanfare
- * ends, or at once on any click or key. With no recording (or no sound yet) the card opens at once.
+ * The Charter claimed: the town hall's bell, the `charter` fanfare, and the card as its final chord
+ * lands (two seconds before its end, never more than ten after the claim), or at once on any click or key. With no recording (or no sound yet) the card opens at once.
  */
 export function announceRankUp(
   s: { ui: UiState; mirror: unknown },
@@ -114,13 +125,13 @@ export function announceRankUp(
   const hall = townHall(s.mirror as MomentReads);
   // P7D's chime takes this call when it lands; until then the recorded bell, from the hall.
   if (hall) audio().cueAt?.('bell', hall.x + 1, hall.z + 1, 0.2);
-  const seconds = audio().stinger?.('charter') ?? 0;
-  if (!(seconds > 0.05) || typeof window === 'undefined') {
+  const wait = cardWait(audio().stinger?.('charter') ?? 0);
+  if (wait <= 0 || typeof window === 'undefined') {
     ui.rankUp.value = up;
     return;
   }
   const open = (): void => openRankUp(ui);
-  const timer = setTimeout(open, seconds * 1000);
+  const timer = setTimeout(open, wait * 1000);
   window.addEventListener('pointerdown', open, true);
   window.addEventListener('keydown', open, true);
   pending.set(ui, {
