@@ -13,11 +13,24 @@ import {
   projectPennantGeometry,
 } from '@qoti/art';
 import { content } from '@qoti/content';
-import type { BuildingView, Rot4 } from '@qoti/sim';
+import {
+  BARN_DANCE,
+  barnDanceDay,
+  START_HOUR,
+  TICKS_PER_DAY,
+  TICKS_PER_HOUR,
+  WORK_FROM,
+  WORK_TO,
+  type BuildingView,
+  type ProjectView,
+  type FinishedProjectView,
+  type Rot4,
+} from '@qoti/sim';
 import { Mesh, type BufferGeometry } from 'three';
 import type { Mirror } from '../../state/mirror';
 import { drawDef } from '../defs';
 import { buildingMatrix, standLevel } from '../kitGeometry';
+import { registerSoundSpots, type SoundSpot } from '../soundSpots';
 import type { LayerContext, RenderLayer } from './types';
 
 /** The beacon's project id (its finished piece is the building of the same id). */
@@ -62,7 +75,64 @@ export function stagePiles(
   return out;
 }
 
+/** A building's middle, in tiles. */
+function middle(b: Pick<BuildingView, 'def' | 'x' | 'z' | 'rot'>): [number, number] {
+  const [w, d] = drawDef(b.def)?.size ?? [1, 1];
+  const [tw, td] = b.rot % 2 === 0 ? [w, d] : [d, w];
+  return [b.x + tw / 2, b.z + td / 2];
+}
+
+/**
+ * The projects' sounds (P7.0's sound spots): the work at the site while a work day is on (a loop,
+ * `project-work`), and the barn dance's tune spilling out of the great barn through its evening (live
+ * music, `barn-dance`: the soundtrack gives way while it is the nearest tune). Pure, for the tests.
+ */
+export function projectSpots(
+  tick: number,
+  project: ProjectView | null,
+  done: readonly FinishedProjectView[],
+  building: (id: number) => BuildingView | undefined,
+): SoundSpot[] {
+  const t = tick + START_HOUR * TICKS_PER_HOUR;
+  const day = Math.floor(t / TICKS_PER_DAY);
+  const hour = Math.floor((((t % TICKS_PER_DAY) + TICKS_PER_DAY) % TICKS_PER_DAY) / TICKS_PER_HOUR);
+  const out: SoundSpot[] = [];
+  if (project && project.workDay === day && project.volunteers > 0 && hour >= WORK_FROM && hour < WORK_TO) {
+    const b = building(project.siteId);
+    if (b) {
+      const [x, z] = middle(b);
+      out.push({
+        key: `projects:work:${b.id}`,
+        sound: 'project-work',
+        x,
+        z,
+        play: 'loop',
+        gain: 0.8,
+        range: 14,
+      });
+    }
+  }
+  if (hour >= BARN_DANCE.from && hour < BARN_DANCE.to && barnDanceDay(day)) {
+    const barn = done.find((d) => d.def === 'barn-raising');
+    const b = barn ? building(barn.siteId) : undefined;
+    if (b && b.stage === 'built') {
+      const [x, z] = middle(b);
+      out.push({
+        key: `projects:barn-dance:${b.id}`,
+        sound: 'barn-dance',
+        x,
+        z,
+        play: 'loop',
+        music: true,
+        range: 22,
+      });
+    }
+  }
+  return out;
+}
+
 export function projectsLayer(): RenderLayer {
+  let unspot: (() => void) | null = null;
   let ctx: LayerContext | null = null;
   let site: Mesh | null = null;
   let siteKey = '';
@@ -148,6 +218,11 @@ export function projectsLayer(): RenderLayer {
     id: 'projects',
     init(c) {
       ctx = c;
+      unspot = registerSoundSpots('projects', () =>
+        projectSpots(c.mirror.tick.value, c.mirror.project.value, c.mirror.projectsDone.value, (id) =>
+          c.mirror.buildings.get(id),
+        ),
+      );
       syncSite();
       syncFire();
     },
@@ -157,6 +232,8 @@ export function projectsLayer(): RenderLayer {
       syncFire();
     },
     dispose() {
+      unspot?.();
+      unspot = null;
       site = drop(site);
       fire = drop(fire);
       ctx = null;

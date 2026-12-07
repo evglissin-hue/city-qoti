@@ -93,7 +93,22 @@ export function giveUpLines(m: Mirror, p: ProjectView): string[] {
   return out;
 }
 
-function Stages({ def, stage, site }: { def: ProjectDef; stage: number; site?: BuildingView }) {
+/** The stage's ask, and after a short-handed day the hands so far ("5 of 8 pairs of hands so far"). */
+export function handsLine(asked: number, hands: number | undefined): string {
+  return hands && hands > 0 ? `${hands} of ${asked} pairs of hands so far` : `${asked} pairs of hands`;
+}
+
+function Stages({
+  def,
+  stage,
+  site,
+  hands,
+}: {
+  def: ProjectDef;
+  stage: number;
+  site?: BuildingView;
+  hands?: number;
+}) {
   return (
     <ol class="proj-stages" data-testid="project-stages">
       {def.stages.map((s, i) => {
@@ -110,7 +125,7 @@ function Stages({ def, stage, site }: { def: ProjectDef; stage: number; site?: B
             <div class="proj-stage-body">
               <p class="proj-stage-name">
                 {s.name}
-                <span class="muted small"> · {s.volunteers} pairs of hands</span>
+                <span class="muted small"> · {handsLine(s.volunteers, state === 'now' ? hands : 0)}</span>
               </p>
               <span class="proj-goods">
                 {goods.map(([g, have, qty]) =>
@@ -163,7 +178,7 @@ function Underway({ session, def, p }: { session: Session; def: ProjectDef; p: P
         tone="sage"
         testid="project-meter"
       />
-      <Stages def={def} stage={p.stage} site={site} />
+      <Stages def={def} stage={p.stage} site={site} hands={p.hands} />
       <section class="proj-hearth" data-testid="project-hearth">
         <h5>
           <LaneTag lane="hearth" /> The Hearth calls the work days

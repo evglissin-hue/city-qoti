@@ -101,3 +101,19 @@ Everything the brief asks is in on `cycle/p7i-projects`; nothing waits on the ma
 - The comment on `ActiveProject.volunteers` now says what it holds: who turned out today, with the earlier short-handed days' hands on the site's `construction.workDone`.
 - **The Watch stays above**: the `project` override is now priority 35 and the barn dance 38, both under Watch duty (40), over skating (20). A test pins the order. The golden files replay unchanged.
 - Listed again for the merge: the growth pass hook (`systems/growth/index.ts`, `noSites` skips the project's site) and the buildings layer's skip line (`render/layers/buildings.ts`).
+
+## 6. Check-in two (11:25 UTC), done
+
+1. **`ProjectView.hands?`** (additive, `contracts/community.ts`; `view/community.ts` fills it from the site's `workDone`). The panel's current stage reads "5 of 8 pairs of hands so far" after a short-handed day (`handsLine`, tested). P7.0's view test expects it (one line).
+2. **The `project` stinger**: left in `app/projectsHook.ts` as you said.
+3. **`project-work`**: the projects layer publishes it (`registerSoundSpots('projects', ...)` in its init, taken down in dispose; `projectSpots` in `render/layers/projects.ts`): a loop at the site's middle while the work day is on (the day called, 09:00 to 16:00, someone came), gain 0.8, range 14 tiles.
+4. **`barn-dance`**: same provider, a loop with `music: true` at the great barn's middle from 19:00 to 22:00 on its autumn day (`BARN_DANCE`, `barnDanceDay` now exported from `@qoti/sim`), range 22 tiles, only while the barn stands. Tests: `render/layers/projectSpots.test.ts`.
+5. **The beacon's ground light: left, written down.** The kit already returns a light anchor when `lit: true`, but the lights layer reads building anchors without params, and its only fire pool (`fires`) is fed from decor and gated by the supplies clock's `cold` set. It needs: a building fire source in the lights layer's rebuild (the finished beacon's flame anchor as a `Fire` disc, warm, about radius 3), and a rebuild when `festival.live` or the threat band changes (today it rebuilds on building and decor changes only). That is more than an optional anchor param, so not done.
+6. **The great barn, shot** (the fixture asked for the building's id instead of the project's `barn-raising` and tried one turn only; fixed): `p7i-finished-great-barn.jpg` (close, with the bandstand across the lane) and `p7i-great-barn-wide.jpg` (Medium, beside the cottages: a red gambrel barn about two cottages long, a hay loft door and bales by the double doors). The gallery shot is skipped: the fixture shot answers the massing.
+
+**Sounds for the takes** (the master generates):
+
+| id | what | prompt | length | loop | band |
+|---|---|---|---|---|---|
+| `project-work` | volunteers at work on a site | "A few hammers on timber and a handsaw, unhurried, outdoors, a village raising a timber frame together, a mallet on a peg now and then" | 20 s | yes (seam) | mid, 500 Hz to 3 kHz |
+| `barn-dance` | the barn dance, heard from outside the doors | Music, M1's band (the same instruments and room as the anchor): "a lively country reel, fiddle-led, with the band's accordion and a foot-stomp rhythm, played for dancers in a big wooden barn; instrumental" | 30 s | yes (live loop) | full (music) |

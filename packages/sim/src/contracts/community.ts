@@ -75,6 +75,8 @@ export interface ProjectView {
   calledBy: SeatId | -1;
   /** How many came on the stage's work day. */
   volunteers: number;
+  /** P7I (additive): hands that have come on this stage's work days so far (the site's `workDone`). */
+  hands?: number;
   /** P7I (additive): who came, sorted by id (the volunteers' poses). */
   volunteerIds?: EntityId[];
   /**

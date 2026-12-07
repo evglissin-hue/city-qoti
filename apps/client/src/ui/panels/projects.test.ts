@@ -315,3 +315,12 @@ describe('the finish card', () => {
     expect(ui.projectCard.value?.def).toBe('beacon');
   });
 });
+
+describe('the hands so far (P7I, ProjectView.hands)', () => {
+  it('reads the ask, and after a short-handed day the hands that came', async () => {
+    const { handsLine } = await import('./Projects');
+    expect(handsLine(8, undefined)).toBe('8 pairs of hands');
+    expect(handsLine(8, 0)).toBe('8 pairs of hands');
+    expect(handsLine(8, 5)).toBe('5 of 8 pairs of hands so far');
+  });
+});

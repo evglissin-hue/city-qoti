@@ -22,6 +22,7 @@ export function projectView(state: WorldState): ProjectView | null {
     workDay: p.workDay,
     calledBy: p.calledBy,
     volunteers: p.volunteers.length,
+    hands: site.rt?.construction?.workDone ?? 0,
     volunteerIds: [...p.volunteers],
     ...(p.workDay < 0 && stage && materialsIn(site)
       ? { losing: planVolunteers(state, stage, workDayFromNow(state)).losing }

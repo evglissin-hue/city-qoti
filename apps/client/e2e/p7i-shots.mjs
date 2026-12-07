@@ -11,7 +11,7 @@ const mode = process.argv[2] ?? 'piles0';
 const hour = Number(process.env.QOTI_HOUR ?? 12);
 const distance = Number(process.env.QOTI_DISTANCE ?? 9);
 
-const spec = mode === 'all' || mode === 'beacon' ? 'all' : `sign:${mode}`;
+const spec = mode === 'all' || mode === 'beacon' || mode === 'barn' ? 'all' : `sign:${mode}`;
 const browser = await chromium.launch({
   executablePath:
     process.env.QOTI_CHROMIUM ??
@@ -103,9 +103,16 @@ async function shoot(
   console.log('shot', name);
 }
 
-if (mode === 'all' || mode === 'beacon') {
+if (mode === 'barn') {
+  // The great barn alone, close and then wide enough to see it beside the cottages.
+  const d = where.done.find((x) => x.def === 'barn-raising');
+  if (d) {
+    await shoot('finished-great-barn', d.x + 2, d.z + 1.5, 9);
+    await shoot('great-barn-wide', d.x + 2, d.z + 1.5, 18);
+  } else console.log('no barn');
+} else if (mode === 'all' || mode === 'beacon') {
   const at = (def) => where.done.find((d) => d.def === def);
-  for (const def of ['village-sign', 'bandstand', 'great-barn', 'beacon']) {
+  for (const def of ['village-sign', 'bandstand', 'barn-raising', 'beacon']) {
     const d = at(def);
     if (d) await shoot(`finished-${def}`, d.x + 1, d.z + 1, mode === 'all' ? 8 : 6);
   }

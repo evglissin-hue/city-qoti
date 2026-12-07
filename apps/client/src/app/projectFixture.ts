@@ -66,7 +66,8 @@ function startAt(state: WorldState, def: string, from: number, side: number): vo
   const hall = state.buildings.find((b) => b.def === 'town-hall') ?? state.buildings[0]!;
   for (let r = from; r < from + 20; r++)
     for (const [x, z] of ring(hall.x, hall.z, r, side))
-      if (send(state, { t: 'project.start', def, x, z, rot: 0 }) === undefined) return;
+      for (const rot of [0, 1, 2, 3] as const)
+        if (send(state, { t: 'project.start', def, x, z, rot }) === undefined) return;
   throw new Error(`No room for ${def}`);
 }
 
@@ -97,13 +98,13 @@ export function projectFixture(state: WorldState, spec: string): void {
     for (const [def, from, side] of [
       ['village-sign', 11, 3],
       ['bandstand', 11, 5],
-      ['great-barn', 4, 1],
+      ['barn-raising', 4, 1],
       ['beacon', 11, 7],
     ] as const)
       try {
         finishAtOnce(state, def, from, side);
       } catch {
-        // The great barn wants a road to stand on; a town with no room for it goes without.
+        // A piece with no room in this town goes without (the great barn wants a road at its door).
       }
     return;
   }
