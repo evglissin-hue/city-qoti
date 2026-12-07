@@ -250,6 +250,8 @@ interface Spinner {
   axis: Vector3;
   speed: number;
   phase: number;
+  /** P7E: how far it has turned (radians): the wind sets the pace, so the angle is kept, not computed. */
+  angle: number;
 }
 
 /**
@@ -299,6 +301,7 @@ export function effectsLayer(): EffectsLayer {
           axis,
           speed: part.spinSpeed ?? 0.6,
           phase: b.id * 0.7,
+          angle: 0,
         });
         ctx.scene.add(mesh);
       }
@@ -336,8 +339,11 @@ export function effectsLayer(): EffectsLayer {
   function animate(dt: number): void {
     time += dt;
     const local = new Matrix4();
+    // P7E: the sails turn with the wind's strength: slow in a calm, brisk in a gale, never still.
+    const pace = 0.4 + 1.7 * (ctx?.env?.windGust.value ?? 0.35);
     for (const sp of spinners) {
-      q.setFromAxisAngle(sp.axis, time * sp.speed + sp.phase);
+      sp.angle += dt * sp.speed * pace;
+      q.setFromAxisAngle(sp.axis, sp.angle + sp.phase);
       local.compose(sp.pivot, q, s.set(1, 1, 1));
       sp.mesh.matrix.multiplyMatrices(sp.base, local);
       sp.mesh.matrixWorldNeedsUpdate = true;

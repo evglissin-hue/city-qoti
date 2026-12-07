@@ -80,6 +80,7 @@ import {
   skyCoverAt,
 } from './air';
 import { AIR, AIR_SUN, CLOUD, CLOUD_SCALE, hazeFor, lightingAt, STREET_AIR } from './lighting';
+import { applyMoon, moonAt, moonDay, moonLightDir } from './moon';
 import { windAt } from './wind';
 import { LOOK_TONE_MAPPING } from './look';
 import { createWorldMaterial } from './material';
@@ -514,10 +515,15 @@ export class Renderer implements RenderApi {
     this.env.shown.season = season;
     this.env.shown.day = day;
     this.env.shown.hour = h;
-    if (h === this.lightHour) return;
+    // P7E: the moon's own clock (render/moon.ts): the night's light follows its phase and its side.
+    const moonT = moonDay(cal.year, season, day, h);
+    if (h === this.lightHour && moonT === this.moonT) return;
     this.lightHour = h;
+    this.moonT = moonT;
     this.lightRevision++;
-    const l = lightingAt(h);
+    const moon = moonAt(moonT);
+    applyMoon(moon);
+    const l = lightingAt(h, { dir: moonLightDir(moon), light: moon.light, warm: moon.harvest });
     this.lean.setNight(l.night);
     this.lean.setWarmth(l.warmth);
     this.lean.setExposure(l.exposure);
@@ -560,6 +566,8 @@ export class Renderer implements RenderApi {
     this.invalidate();
   }
 
+  /** P7E: the moon day the light was last set for. */
+  private moonT = -1;
   /** P5D: the day the air's moments are seeded from, and today's weather kind as shown. */
   private airDay = 0;
   private airKind: WeatherKind | null | undefined = null;

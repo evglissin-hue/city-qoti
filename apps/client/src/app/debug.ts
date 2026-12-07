@@ -55,6 +55,9 @@ import { layerTriangles, runPerf, type PerfOptions } from './perf';
 import type { Session } from './session';
 import { lamplitHour, lampOverride } from '../ui/cards';
 import { pinnedSkyHour } from '../ui/topbar/Clock';
+import { SKY_MOON, SKY_MOON_LOOK } from '../render/moon';
+import { birdsShown, birdsSkip, birdsSpots, starForce } from '../render/layers/birds';
+import { windToysShown } from '../render/layers/windToys';
 
 /** P4B: the UiState signal behind each post card, for `setUi`. */
 const CARD_SIGNAL: Record<string, string> = {
@@ -982,6 +985,44 @@ export function installDebugHook(getSession: () => Session | null): void {
     lampSequenceStop: () => {
       lamps?.stop();
       lamps = null;
+    },
+    /** P7E: the sky's moon as drawn: toward it, its phase, size, amber, how far it is up, its lit share. */
+    moon: () => ({ at: SKY_MOON.value.toArray(), look: SKY_MOON_LOOK.value.toArray() }),
+    /** P7E: the birds drawn on the last frame, and where: the storks' chimney, the swallows, the geese. */
+    birds: () => ({
+      shown: { ...birdsShown },
+      stork: birdsSpots.stork,
+      swallows: [...birdsSpots.swallows],
+      geese: birdsSpots.geese,
+      clatter: birdsSpots.clatter,
+    }),
+    /** P7E, shots: where to look for a kind of bird now ([x, z]), or null. */
+    birdsShow: (what: string): number[] | null =>
+      what === 'stork'
+        ? birdsSpots.stork
+        : what === 'swallows'
+          ? (birdsSpots.swallows[0] ?? null)
+          : what === 'geese'
+            ? birdsSpots.geese
+            : null,
+    /** P7E: the weathervanes, clocks and kites drawn on the last frame, and where the first kite flies. */
+    windToys: () => ({ ...windToysShown }),
+    /** P7E, shots: holds a shooting star part way across the sky toward (dx, dz), or lets it go (no arguments). */
+    star: (dx?: number, dz?: number) => {
+      starForce.bearing = dx === undefined || dz === undefined ? null : Math.atan2(dx, dz);
+    },
+    /** P7E: moves the birds' clock on (the software renderer crawls). */
+    birdsSkip: (seconds: number, hold?: boolean) => {
+      birdsSkip.seconds += seconds;
+      if (hold !== undefined) birdsSkip.hold = hold;
+    },
+    /** P7E, shots: turns the camera (no glide) to look along (dx, dz) over the ground. */
+    face: (dx: number, dz: number) => {
+      const r = s()?.renderer;
+      if (!r) return;
+      const now = (r.rig as unknown as { goal: { yaw: number } }).goal.yaw;
+      r.rig.rotateBy(Math.atan2(-dx, -dz) - now, 0);
+      r.rig.snap();
     },
     /** C3D-1: jumps the camera (no glide) to look at a tile from `distance`, for screenshots. */
     look: (x: number, z: number, distance: number, turn = 0, tilt = 0) => {

@@ -232,8 +232,25 @@ function daySun(angle: number, elevation: number): [number, number, number] {
   return [Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)];
 }
 
-/** Light colors and sun direction for an hour of the day (fractional hours are fine). */
-export function lightingAt(hour: number): Lighting {
+/** P7E: what the night's light takes from the moon (render/moon.ts): its direction, strength and warmth. */
+export interface MoonLight {
+  /** Toward the night's key light (unit). */
+  dir: [number, number, number];
+  /** 0 no moon up (or a new one) to 1 a full moon risen. */
+  light: number;
+  /** 0 to 1: a harvest moon's honey in the light. */
+  warm: number;
+}
+
+/** The harvest moon's light, at full warmth. */
+const HARVEST_LIGHT = 0xe2cfa6;
+
+/**
+ * Light colors and sun direction for an hour of the day (fractional hours are fine). P7E: with a
+ * `moon`, the night's key comes from the moon's side and follows its phase, gently (a fifth darker
+ * with no moon up, an eighth brighter under a full one); without, the night is as it always was.
+ */
+export function lightingAt(hour: number, moon?: MoonLight): Lighting {
   const h = ((hour % 24) + 24) % 24;
   let i = 0;
   while (i < KEYS.length - 2 && KEYS[i + 1]!.hour <= h) i++;
@@ -246,19 +263,26 @@ export function lightingAt(hour: number): Lighting {
   const day = h >= 5 && h <= 20.5;
   const angle = day ? ((h - 6) / 12) * Math.PI : Math.PI / 2;
   const elevation = day ? Math.max(0.16, Math.sin(Math.min(Math.PI, Math.max(0, angle)))) : 0.9;
+  const night = lerp(k0.night, k1.night);
+  const sun = mix(k0.sun, k1.sun, t);
+  let sunIntensity = lerp(k0.sunI, k1.sunI);
+  if (moon && !day) {
+    sunIntensity *= 1 + night * (-0.2 + 0.33 * moon.light);
+    sun.lerp(b.setHex(HARVEST_LIGHT), 0.55 * moon.warm * moon.light * night);
+  }
   return {
     sky: mix(k0.sky, k1.sky, t),
-    sun: mix(k0.sun, k1.sun, t),
-    sunIntensity: lerp(k0.sunI, k1.sunI),
+    sun,
+    sunIntensity,
     hemiSky: mix(k0.hemiSky, k1.hemiSky, t),
     hemiGround: mix(k0.hemiGround, k1.hemiGround, t),
     hemiIntensity: lerp(k0.hemiI, k1.hemiI),
-    sunDir: day ? daySun(angle, elevation) : [Math.cos(angle) * 0.8, elevation + 0.3, 0.45],
+    sunDir: day ? daySun(angle, elevation) : (moon?.dir ?? [Math.cos(angle) * 0.8, elevation + 0.3, 0.45]),
     skyTop: mix(k0.skyTop, k1.skyTop, t),
     fill: mix(k0.fill, k1.fill, t),
     fillIntensity: lerp(k0.fillI, k1.fillI),
     exposure: lerp(k0.exposure, k1.exposure),
-    night: lerp(k0.night, k1.night),
+    night,
     windowShare: windowShareAt(h),
     warmth: lerp(k0.warmth, k1.warmth),
   };

@@ -2,6 +2,7 @@
 // materials and renderOrder, not from this list.
 import { agentsLayer } from './agents';
 import { animalsLayer } from './animals';
+import { birdsLayer } from './birds';
 import { blobsLayer } from './blobs';
 import { buildingsLayer } from './buildings';
 import { cartsLayer } from './carts';
@@ -42,11 +43,13 @@ import { watchmanLayer } from './watchman';
 import { waterLayer } from './water';
 import { weatherLayer } from './weather';
 import { wildlifeLayer } from './wildlife';
+import { windToysLayer } from './windToys';
 
 // prettier-ignore
 export const layerFactories: readonly LayerFactory[] = [
   agentsLayer,
   animalsLayer,
+  birdsLayer,
   blobsLayer,
   buildingsLayer,
   cartsLayer,
@@ -86,6 +89,7 @@ export const layerFactories: readonly LayerFactory[] = [
   waterLayer,
   weatherLayer,
   wildlifeLayer,
+  windToysLayer,
 ];
 
 export type { AgentsLayer } from './agents';

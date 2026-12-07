@@ -58,6 +58,11 @@ export interface KitAnchors {
   garden?: AnchorRect;
   /** Points against the walls under the eaves, facing out: a woodpile, barrels, a ladder. */
   eaves?: AnchorPoint[];
+  // P7E additions: what the wind and the hour turn (the client's wind toys layer draws them).
+  /** Weathervanes: the top of each spike's foot, where the cock turns into the wind (`vaneArt`). */
+  vanes?: [number, number, number][];
+  /** Clock faces: the middle of the face, the way it looks (unit) and the face's radius, for the hands. */
+  clocks?: { center: [number, number, number]; normal: [number, number, number]; radius: number }[];
 }
 
 /**

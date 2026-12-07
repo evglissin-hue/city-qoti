@@ -140,7 +140,8 @@ export function setHomeShares(env: WorldEnv, day: number, season: number): boole
  */
 const HOMES_VERTEX = /* glsl */ `
 vHomeSeam = 0.0;
-if (glow > 5.5) {
+// P7E: codes from 20 up are the roofs' icicles (render/frost.ts), not the homes'.
+if (glow > 5.5 && glow < 19.5) {
   float qCode = floor(glow + 0.0001);
   float qF = glow - qCode;
   bool qHide = false;

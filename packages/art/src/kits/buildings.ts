@@ -31,7 +31,8 @@ import {
 import { SURFACE } from '../surface';
 import { leanTo } from './levelPieces';
 import { fitRow, ROW_NATIVE_STOREYS, rowOf, STOREY_H, storeyLift, storeysOf } from './rows';
-import { barrel, bench, flowerPot, wallLantern, weathervane } from './props';
+import { vanePost } from './birds';
+import { barrel, bench, flowerPot, wallLantern } from './props';
 import {
   gableEnds,
   roofPart,
@@ -1182,7 +1183,11 @@ function hall(opts: KitBuildOptions | undefined): Built {
   s.cylinder(cx, cz, 0.04, 0.11, ty + 1.05, ty + 1.24, palette.mustard, 8);
   s.box(cx - tw - 0.05, ty + 1.32, cz - tw - 0.05, cx + tw + 0.05, ty + 1.38, cz + tw + 0.05, palette.timber);
   s.cylinder(cx, cz, 0.5, 0, ty + 1.38, ty + 1.95, c.roof ?? palette.roofPlum, 4, Math.PI / 4);
-  weathervane(s, cx, ty + 1.94, cz);
+  // P7E: the vane's foot; its cock turns with the wind (the client draws it at the anchor).
+  s.surface(SURFACE.wroughtIron);
+  vanePost(s, cx, ty + 1.94, cz);
+  s.surface(SURFACE.plain);
+  anchors.vanes = [[cx, ty + 1.94, cz]];
   // Clock face: always lit at night.
   const face = cz + tw + 0.012;
   s.glow(2);
@@ -1190,8 +1195,9 @@ function hall(opts: KitBuildOptions | undefined): Built {
   s.box(cx - 0.16, ty + 0.47, face, cx + 0.16, ty + 0.77, face + 0.012, 0xfaf3df);
   s.glow(0);
   s.box(cx - 0.18, ty + 0.45, face - 0.004, cx + 0.18, ty + 0.79, face + 0.008, palette.timber);
-  s.box(cx - 0.008, ty + 0.62, face + 0.012, cx + 0.008, ty + 0.75, face + 0.018, palette.ink);
-  s.box(cx - 0.008, ty + 0.555, face + 0.012, cx + 0.09, ty + 0.62, face + 0.018, palette.ink);
+  // P7E: the hands keep the game's time (the client draws them at the anchor); a boss at the middle.
+  s.box(cx - 0.012, ty + 0.608, face + 0.012, cx + 0.012, ty + 0.632, face + 0.02, palette.ink);
+  anchors.clocks = [{ center: [cx, ty + 0.62, face + 0.013], normal: [0, 0, 1], radius: 0.15 }];
   anchors.lights!.push([cx, ty + 0.62, face + 0.05]);
   if (c.chimney ?? true)
     anchors.smoke!.push(chimneyPart(s, x1 - 0.5, z0 + 0.5, sh.top - 0.1, sh.ridge - 0.1, palette.brick));
@@ -1387,6 +1393,11 @@ function mill(opts: KitBuildOptions | undefined): Built {
   roofPart(s, cap);
   gableEnds(s, cap, cx - 0.56, cz - 0.62, cx + 0.56, cz + 0.62, 2.36, vary(palette.wood, rnd, 0.5));
   s.blob(cx, 2.98, cz - 0.62, 0.05, 0.05, 0.05, palette.mustard, 0);
+  // P7E: a weathervane on the cap's tail.
+  s.surface(SURFACE.wroughtIron);
+  vanePost(s, cx, 3.0, cz - 0.62);
+  s.surface(SURFACE.plain);
+  anchors.vanes = [[cx, 3.0, cz - 0.62]];
   // Hub housing (the sails are a separate spinning part).
   const [hx, hy, hz] = hubOf(opts);
   s.box(hx - 0.1, hy - 0.1, hz - 0.24, hx + 0.1, hy + 0.1, hz, palette.timber);

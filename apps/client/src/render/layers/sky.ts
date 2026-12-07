@@ -2,6 +2,7 @@ import { BackSide, Mesh, PerspectiveCamera, ShaderMaterial, SphereGeometry } fro
 import type { Mirror } from '../../state/mirror';
 import { createWorldEnv, NOISE_GLSL, type WorldEnv } from '../env';
 import { AIR, CLOUD, HAZE_LIFT, HAZE_SPAN, hazeTermsAt, MOON, moonTermsAt } from '../lighting';
+import { SKY_MOON, SKY_MOON_LOOK } from '../moon';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -9,6 +10,56 @@ import type { LayerContext, RenderLayer } from './types';
  * drift and catch the sun on their edges, and faint stars at night. Below the horizon it fades into
  * the fog color, so the valley's rim melts into haze.
  */
+
+/**
+ * P7E: the lights of the night sky, shared by the dome and the horizon's haze curtain (which stands
+ * in for the low sky from the street: `layers/horizon.ts`). `qMoonAt` is the moon for a view
+ * direction: a disc with its phase (the lit limb toward where the sun went down, or will come up),
+ * soft seas, a little earthshine on the dark side and a halo; pale by day, amber when it is the
+ * harvest moon or just over the hills. `qStarsAt` is the stars: small round points, a few of them
+ * large, twinkling; more on a clear and on a moonless night, none under a lid. Needs NOISE_GLSL and
+ * the uniforms uTime and uNight; uMoon is the moon's direction and phase, uMoonLook its size, amber,
+ * how far it has risen and its lit share (render/moon.ts).
+ */
+export const SKY_LIGHTS_GLSL = /* glsl */ `
+uniform vec4 uMoon;
+uniform vec4 uMoonLook;
+vec3 qMoonAt(vec3 d, float up, float nightK) {
+  vec3 moonDir = normalize(uMoon.xyz);
+  float moonAmt = max(dot(d, moonDir), 0.0);
+  float glow = uMoonLook.z * uMoonLook.w;
+  vec3 mu = normalize(cross(vec3(0.0, 1.0, 0.0), moonDir));
+  vec3 mv = cross(moonDir, mu);
+  vec2 mp = vec2(dot(d, mu), dot(d, mv)) / (0.019 * uMoonLook.x);
+  float mr = length(mp);
+  float disc = (1.0 - smoothstep(0.9, 1.0, mr)) * step(0.0, dot(d, moonDir));
+  float waxing = step(uMoon.w, 0.5);
+  vec2 toSun = normalize(vec2(mix(1.0, -1.0, waxing) * 0.86, -0.5));
+  float mx = dot(mp, toSun);
+  float my = dot(mp, vec2(-toSun.y, toSun.x));
+  float limb = sqrt(max(1.0 - my * my, 0.0));
+  float lit = smoothstep(-0.07, 0.07, mx - cos(uMoon.w * 6.28318) * limb);
+  float seas = 1.0 - 0.2 * smoothstep(0.42, 0.7, qNoise(mp * 1.9 + 4.7)) * (1.0 - 0.5 * mr);
+  vec3 moonCol = mix(vec3(0.86, 0.9, 1.0), vec3(1.0, 0.7, 0.36), uMoonLook.y);
+  float halo = (pow(moonAmt, 60.0) * 0.12 + pow(moonAmt, 8.0) * 0.04) * glow;
+  float k = mix(0.3, 1.0, nightK) * uMoonLook.z * smoothstep(-0.004, 0.02, up);
+  return moonCol * (disc * (lit * 0.85 * seas + 0.045 * nightK) + halo * nightK) * k;
+}
+vec3 qStarsAt(vec3 d, float up, float cover) {
+  float glow = uMoonLook.z * uMoonLook.w;
+  vec2 sg = vec2(atan(d.x, d.z), asin(clamp(up, 0.0, 1.0))) * 70.0;
+  vec2 sc = floor(sg);
+  vec2 so = (vec2(qHash(sc + 11.0), qHash(sc + 23.0)) - 0.5) * 0.7;
+  float big = qHash(sc + 7.0);
+  float sr = mix(0.05, 0.13, big * big * big);
+  float rare = mix(0.94, 0.985, cover) + 0.02 * glow;
+  float star = step(rare, qHash(sc)) * smoothstep(sr, sr * 0.35, length(fract(sg) - 0.5 - so));
+  star *= 0.62 + 0.38 * sin(uTime * 2.0 + qHash(sc + 3.0) * 6.28);
+  star *= 0.5 + 0.5 * big;
+  vec3 starCol = mix(vec3(0.82, 0.88, 1.0), vec3(1.0, 0.93, 0.8), qHash(sc + 5.0));
+  return starCol * star * uNight * smoothstep(0.015, 0.1, up) * (1.0 - cover) * (1.25 - 0.45 * glow);
+}
+`;
 
 const SKY_GLSL = /* glsl */ `
 uniform vec3 uSky;
@@ -21,6 +72,7 @@ uniform vec4 uAir;
 uniform vec4 uCloud;
 varying vec3 vDir;
 ${NOISE_GLSL}
+${SKY_LIGHTS_GLSL}
 void main() {
   vec3 d = normalize(vDir);
   float up = d.y;
@@ -32,8 +84,11 @@ void main() {
   // drifting downwind with the cloud shadows (uCloud.xy), the moon, stars on a clear night, the
   // golden hour's shafts and the rainbow.
   float cover = uAir.w;
-  vec3 moonDir = normalize(uSunDir);
+  // P7E: the moon on its own path (render/moon.ts): uMoon is its direction and phase, uMoonLook its
+  // size, amber, how far it has risen and its lit share.
+  vec3 moonDir = normalize(uMoon.xyz);
   float moonAmt = max(dot(d, moonDir), 0.0);
+  float moonGlow = uMoonLook.z * uMoonLook.w;
   float nightK = smoothstep(0.6, 0.95, uNight);
   if (up > 0.0) {
     // Clouds painted on a plane high above: soft-edged puffs, lit from the sun's side.
@@ -46,18 +101,11 @@ void main() {
     cloud *= 1.0 - 0.22 * cover * smoothstep(0.5, 0.9, c);
     cloud += uSun * rim * 0.15 * (1.0 - uNight) * (1.0 - cover);
     // The moon silvers the clouds' edges at night.
-    cloud += vec3(0.55, 0.62, 0.75) * rim * nightK * pow(moonAmt, 6.0) * 0.25;
+    cloud += vec3(0.55, 0.62, 0.75) * rim * nightK * pow(moonAmt, 6.0) * 0.25 * moonGlow;
     col = mix(col, cloud, puff * 0.85);
-    // The moon: a soft pale disc and its halo, behind the clouds.
-    float disc = smoothstep(0.99955, 0.9998, moonAmt);
-    float halo = pow(moonAmt, 60.0) * 0.12 + pow(moonAmt, 8.0) * 0.04;
-    col += vec3(0.86, 0.9, 1.0) * (disc * 0.85 + halo) * nightK * (1.0 - puff * 0.9);
-    // Stars at night: a sparse twinkling few, more on a clear night, none under a lid.
-    vec2 sp = d.xz / (up + 0.05) * 60.0;
-    float rare = mix(0.9935, 0.9985, cover);
-    float star = step(rare, qHash(floor(sp))) * (0.6 + 0.4 * sin(uTime * 2.0 + qHash(floor(sp) + 3.0) * 6.28));
-    star *= 0.55 + 0.45 * qHash(floor(sp) + 7.0);
-    col += vec3(0.9, 0.92, 1.0) * star * uNight * smoothstep(0.1, 0.4, up) * (1.0 - puff) * (1.0 - cover);
+    // P7E: the moon and the stars (SKY_LIGHTS_GLSL), behind the clouds.
+    col += qMoonAt(d, up, nightK) * (1.0 - puff * 0.9);
+    col += qStarsAt(d, up, cover) * (1.0 - puff);
   }
   // Shafts: soft streaks fanning from the sun through the low sky.
   if (uAir.y > 0.0) {
@@ -132,6 +180,8 @@ export function skyLayer(): RenderLayer {
           uNight: env.night,
           uAir: AIR,
           uCloud: CLOUD,
+          uMoon: SKY_MOON,
+          uMoonLook: SKY_MOON_LOOK,
         },
         vertexShader: /* glsl */ `
           varying vec3 vDir;
