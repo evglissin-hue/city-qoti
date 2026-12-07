@@ -289,7 +289,9 @@ describe('every template', () => {
       // The Wishes book says what it still wants, in words (no bare tag: "a birds", "a play").
       const wants = wishProgress(s).find((p) => p.id === w.id)?.wants ?? '';
       expect(wants.length, t.id).toBeGreaterThan(10);
-      expect(wants, t.id).not.toMatch(/\ba (birds|play|light|fire|rain|fruit|blossom|market|seat-[a-z]+) (within|\()/);
+      expect(wants, t.id).not.toMatch(
+        /\ba (birds|play|light|fire|rain|fruit|blossom|market|seat-[a-z]+) (within|\()/,
+      );
 
       c.grant(f, w);
       const bond = r.bond;

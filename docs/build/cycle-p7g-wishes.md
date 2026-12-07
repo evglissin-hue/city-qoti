@@ -58,3 +58,14 @@ Not yours: the contracts (P7.0 adds the fields and the memory), the digest's mac
 - [ ] A grown village sees about 8 or more distinct templates in each season, and no template returns within its rest.
 - [ ] Seasonal wishes keep to their seasons and leave kindly; the season checks are data.
 - [ ] The dead-end tests pass (no wish for what cannot be done); typecheck, lint, unit tests and bench pass.
+
+## As built (P7G)
+
+- **Templates**: twenty-six new (thirty-nine in all), fourteen for the Hearth and twelve for the Ledger, in `packages/content/src/wishes.ts` in id order; spring 6, summer 6, autumn 11, winter 10 seasonal, four for any season. `wishFarewells` holds the kind word for each seasonal template.
+- **Seasons**: `WishTemplate.seasons` is the only season check (Neighbors spring and summer, Fresh Fish spring to autumn). Offered in season with at least two days of it left; the expiry is capped at the season's end; a wish open past its season leaves with `wish.expired`, no count in `stats.wishesExpired`, no mood change, and a `notify` of kind `wish` with its farewell. The digest sentence is not built: it needs a contract field, a list in saved state and the digest's machinery (the report's question 1).
+- **Rest and freshness**: one open wish of a template town-wide; a rest of `rest` days (default 6; the staples 3) once granted, let go or gone; a pick weight of the template's own times 1 to 2 by days since last offered (double at 12 days or never). `state.wishMemory` is sorted by template id and written only by the wishes system.
+- **Gating**: `achievable` now also holds a `shelfInReach` wish until the town holds the good or can make it (`goodAvailable`). The Village building wishes wait for the Charter through `placeableNow`, the brazier and dovecote through their unlocks.
+- **New Condition code**: `pantryHolds` (A Full Woodpile).
+- **The audit**: the wish table by season and the `gone` column; `AUDIT_ONLY=village AUDIT_VILLAGE_DAYS=68` is the wishes' year. Before and After, and the templates the audit's player never met, are in `docs/build/p7g-report.md`.
+- **Differs from the brief**: the kind word is a notice, not a digest line (above); the staples rest half a season, not one (the oak Village run); one wish for a table outside the tavern became a seat outside it (the cafe table is not a piece the town is sure to have); skates became a lantern on the bank for the skaters (skating exists; skates are not a good).
+

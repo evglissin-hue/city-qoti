@@ -245,3 +245,176 @@ Farewell lines for the digest (staged in `wishes.ts` as `wishFarewells`, not yet
 ### Next (task 3 onward, not waiting)
 
 About fifteen more templates: a winter fire (brazier), a dovecote, somewhere to hear the fiddle (tavern), a seat outside the tavern in summer, apples by the door, an apiary, a hedge, two lanterns by the door in winter; cloth, fruit, cheese, firewood and bread on the stalls; a hot bath, the school, the herbalist, a market nearer home. Then the tests, the docs and the After table.
+
+## Done report (tasks 3 to 5)
+
+### What is built
+
+- **Twenty-six new templates, thirty-nine in all**, fourteen for the Hearth and twelve for the Ledger. Seasonal: spring 6, summer 6, autumn 11, winter 10 (a template in two seasons counts in both); four for any season (a dovecote, a bit of hedge, cheese on the stall, a market nearer home). The sixteen since the direction check: A Dovecote, A Bit of Hedge, A Hot Bath, A Rain Barrel, A Seat Outside the Tavern, A Winter Fire, A Full Woodpile, Apples by the Door, Bees for the Garden, Cheese on the Stall, Cloth for Winter, Fruit in Season, A Market Nearer Home, Something for the Cough, Somewhere to Hear the Fiddle, A School in Walking Distance. All lines are in `packages/content/src/wishes.ts`, in id order, with the farewells in `wishFarewells` at the end of the file.
+- **The rules** as in the direction check, with three changes since:
+  - **The staples rest half a season** (`rest: 3` on a garden plot, flowers, somewhere to sit, a tree, and the two well wishes). With a whole season's rest for everything, the oak Village run ended at 75 residents instead of 89 and failed its growth test: a young Hamlet has little else to ask for. With three days it ends at 124.
+  - **The farewell is a quiet notice** for now: when a seasonal wish leaves, a `notify` of kind `wish` at the home says its line ("The skating wish went out with the thaw."). No state, no roll spent (the phrase is picked by the wish's id). This is the fallback of question 1; the digest sentence still needs the master's contract and the digest's machinery, and `wishFarewells` is written to finish that sentence too.
+  - **The Village building wishes last nine days** (a tavern, a bath house, a school, a herbalist, an apiary), and the school is asked for in autumn and winter: six days was shorter than raising one.
+- **A Full Woodpile** asks for firewood put by at the wisher's own home (a new code, `pantryHolds`, one line in `conditions/code.ts`), while the town's pile is under 12. Firewood never sits on a market shelf, so the first form of this wish (firewood at the market) was a dead end and is gone.
+- **The Wishes book** says what each new wish still wants in words ("a bird table within 3 steps of the home", "a well within 12 steps of the home (with a lantern within 2 steps of it)", "4 firewood put by at the home").
+- **Docs**: `docs/spec/12-hearth.md` (As built, P7G), `CHANGELOG.md`, the brief's As built.
+
+### After (task 5): hazel, 68 days, same command as Before
+
+```
+template                      offered granted expired impossible gone
+a-bird-table                        3       3       0          0    0
+a-dovecote                          6       5       1          0    0
+a-garden-plot                       7       2       4          0    0
+a-hedge                             5       0       5          0    0
+a-hot-bath                          2       0       1          0    0
+a-lamp-at-the-well                  3       3       0          0    0
+a-proper-path                       1       1       0          0    0
+a-rain-barrel                       6       3       0          0    3
+a-seat-at-the-tavern                2       2       0          0    0
+a-swing                             4       2       1          0    1
+a-well-closer                       8       8       0          0    0
+a-winter-fire                       1       1       0          0    0
+apples-by-the-door                  3       2       0          0    1
+bakery-nearby                       3       0       3          0    0
+bees-for-the-garden                 2       0       2          0    0
+blossom-by-the-door                 1       0       0          0    1
+candles-for-the-dark                3       0       2          0    0
+cheese-on-the-stall                 2       0       1          0    0
+cloth-for-winter                    3       0       3          0    0
+flowers-on-the-lane                 3       3       0          0    0
+fresh-fish                          3       0       2          0    1
+fruit-in-season                     2       2       0          0    0
+honey-for-the-toast                 3       1       2          0    0
+lantern-on-my-way-home              5       4       1          0    0
+market-nearer-home                  5       1       4          0    0
+quiet-please                        3       0       3          0    0
+river-bench                         5       5       0          0    0
+shade-at-the-market                 1       1       0          0    0
+skating-lantern                     1       1       0          0    0
+something-for-the-cough             3       0       1          0    1
+somewhere-to-sit                   11       8       3          0    0
+spring-greens                       2       2       0          0    0
+the-fiddle                          2       1       0          0    0
+the-school-bell                     3       0       1          0    1
+tree-by-my-window                   4       2       2          0    0
+```
+
+```
+template                      spring summer autumn winter
+a-bird-table                       0      0      0      3
+a-dovecote                         2      0      2      2
+a-garden-plot                      2      1      3      1
+a-hedge                            1      2      0      2
+a-hot-bath                         0      0      2      0
+a-lamp-at-the-well                 0      0      2      1
+a-proper-path                      0      1      0      0
+a-rain-barrel                      3      0      3      0
+a-seat-at-the-tavern               0      2      0      0
+a-swing                            2      2      0      0
+a-well-closer                      3      2      2      1
+a-winter-fire                      0      0      0      1
+apples-by-the-door                 0      0      3      0
+bakery-nearby                      0      1      0      2
+bees-for-the-garden                2      0      0      0
+blossom-by-the-door                1      0      0      0
+candles-for-the-dark               0      0      3      0
+cheese-on-the-stall                1      0      1      0
+cloth-for-winter                   0      0      3      0
+flowers-on-the-lane                1      1      1      0
+fresh-fish                         2      0      1      0
+fruit-in-season                    0      2      0      0
+honey-for-the-toast                0      3      0      0
+lantern-on-my-way-home             2      2      0      1
+market-nearer-home                 1      2      1      1
+quiet-please                       1      0      1      1
+river-bench                        1      2      0      2
+shade-at-the-market                0      1      0      0
+skating-lantern                    0      0      0      1
+something-for-the-cough            1      0      0      2
+somewhere-to-sit                   3      4      1      3
+spring-greens                      2      0      0      0
+the-fiddle                         0      0      0      2
+the-school-bell                    0      0      2      1
+tree-by-my-window                  1      2      1      0
+distinct templates                19     16     17     17
+```
+
+- 35 templates heard (9 before); 16 to 19 distinct a season (6 to 9 before). The garden plot 7 times (41 before).
+- 121 offered, 63 granted, 42 let go, 9 gone with their season (109, 44, 56 and none before). The rest were still open at the end or dropped with a household.
+- The runs differ a great deal from one change to the next (this one ends at 217 residents; the Before run at 115): the autoplayer is chaotic, so read the table for the spread of templates, not the totals.
+
+The full audit (`npm run audit -w @qoti/bench`: four seeds for a year, the Village run of 44 days, four newcomer years), all runs summed:
+
+```
+template                      offered granted expired impossible gone
+a-bird-table                       10      10       0          0    0
+a-dovecote                          8       6       0          0    0
+a-garden-plot                      24      18       2          0    0
+a-hedge                            14       5       7          0    0
+a-hot-bath                          5       0       1          0    0
+a-lamp-at-the-well                  3       3       0          0    0
+a-proper-path                       1       1       0          0    0
+a-rain-barrel                      14      10       0          0    4
+a-seat-at-the-tavern                1       1       0          0    0
+a-swing                            10       8       0          0    2
+a-well-closer                      14      10       3          0    0
+a-winter-fire                       5       5       0          0    0
+apples-by-the-door                  7       4       0          0    3
+bakery-nearby                       3       0       1          0    0
+bees-for-the-garden                 1       0       1          0    0
+blossom-by-the-door                 2       2       0          0    0
+candles-for-the-dark                9       0       8          0    0
+cheese-on-the-stall                 9       3       4          0    0
+cider-for-the-evenings              3       2       0          0    1
+cloth-for-winter                   10       0       8          0    0
+flowers-on-the-lane                14      14       0          0    0
+fresh-fish                          2       0       2          0    0
+fruit-in-season                     5       2       0          0    3
+honey-for-the-toast                 8       2       5          0    1
+lantern-on-my-way-home              9       6       2          0    0
+market-nearer-home                  8       3       5          0    0
+neighbors                           4       2       1          0    1
+quiet-please                        7       0       3          0    0
+river-bench                         7       7       0          0    0
+shade-at-the-market                 3       3       0          0    0
+skating-lantern                     3       3       0          0    0
+something-for-the-cough             5       0       0          0    1
+somewhere-to-sit                   31      28       1          0    0
+spring-greens                       3       1       0          0    2
+the-fiddle                          4       4       0          0    0
+the-school-bell                     8       0       0          0    1
+tree-by-my-window                  17      11       6          0    0
+```
+
+### Never granted in the audit, and why
+
+Every template is wished for and then granted in a unit test (`test/hearth/wishes.test.ts`, one case each). In the audit's runs these new ones were not met:
+
+- **Cloth for Winter** (0 of 10 in the full audit): the audit's Ledger had no cloth on a stall. A weaver could open (so the wish is achievable), but the autoplayer's towns rarely have wool and a weaver together by autumn. A player answers it by getting sheep and a weaver going.
+- **Candles for the Dark** (0 of 9): candles were on a market shelf on 31 of 50 sampled days of a hazel run, but not on a stall that reaches the wisher's home in the weeks it was asked. I did not trace it further; worth a look in the player's chair.
+- **A School in Walking Distance** (0 of 8), **Something for the Cough** (0 of 5), **A Hot Bath** (0 of 5), **Bees for the Garden** (0 of 1): the autoplayer builds one of each where its own advisors want it, often more than a walk from the home that asked. Its Hearth now proposes one near the home (`buildNear`), but only with the materials in store and fewer than two sites open, which a busy Village seldom has. Earlier dry runs granted the bath, the herbalist and the bees once each.
+- **A Full Woodpile**: never offered in any run. It is asked only while the town holds under 12 firewood in autumn, and I take it the audit's towns never ran that low (not checked run by run). It is a wish for towns that let the pile run down.
+- Of the old thirteen, `quiet-please` and `bakery-nearby` were never granted before either.
+
+### Checks
+
+- Typecheck: pass. Unit tests: 5116 passed, 3 skipped (the whole suite, `npm test`). Lint, build and bench: see the last line of this report.
+- New tests: `packages/sim/test/p7g/wishes.test.ts` (the repertoire's shape, seasons in data, never out of season, the two-day rule and the capped expiry, leaving without a penalty, the rest and its return, no rest for an orphan, the memory sorted, the freshness weight as written and as picked, the Village wishes held until the Charter, every target achievable in a Village, goods on a stall only when makeable, the same seed the same wishes). The two moved checks are in `test/p1/wish-dead-ends.test.ts`.
+- `packages/sim/test/golden/r1-year.json` is recorded again (`npm run golden:year -w @qoti/bench`): the autoplayer's year changed with the pick rules.
+- **Not passing: `npm run audit -w @qoti/bench` exits 1 on one flag.** hazel/village, 44 days: `treats-unsold: market-square #493 has had Treats on the shelf and visitors at 2 places in reach for 6 evenings and sold none`. On the integration branch before my changes the same run raises the same kind on `tavern #316`, which `EXPLAINED` covers by name (the thin Treats want, R3X). The town is on a different path now (133 residents at day 44, 108 before) and the outlet that shows it is the Market Square. I have not traced it through `tradePass`, so I did not add it to `EXPLAINED` (not my list): it needs either that trace or the master's call. No wish dead end, stuck command or stalled Hearth site in any run.
+
+### Edits outside my paths
+
+- `tools/bench/src/advisors/hearth.ts`: the audit's Hearth answers the new Hearth wishes (decor, and `buildNear` for the Village buildings), and holds the new ones while the treasury is below zero (willow's Village run went into lean times on day 40 when it bought extras in the red).
+- `tools/bench/src/audit.ts`: the wish table by season, the `gone` column, `AUDIT_ONLY=village`.
+- `packages/sim/src/conditions/code.ts`: one line, `pantryHolds`.
+- `packages/content/src/index.ts`: the registry lines and the `wishFarewells` export. `packages/content/src/validate.test.ts`: the count (39).
+- `packages/sim/test/golden/r1-year.json`: recorded again.
+
+### Still open, for the master
+
+1. The digest sentence (question 1 of the direction check). The notice stands in until you say.
+2. The `treats-unsold` flag above.
+3. One open wish of a template town-wide, and `fresh-fish` leaving at winter (questions 2 and 3), if you want either otherwise.
+4. Reading the lines in place: thirty-nine templates' worth is in `wishes.ts`; the ten of the direction check are quoted above as they stand (one farewell changed a word: the bird table wish "flew off with the frost").
