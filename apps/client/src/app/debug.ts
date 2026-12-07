@@ -388,6 +388,18 @@ export function installDebugHook(getSession: () => Session | null): void {
       if (what === 'festival') ui.festivalCard.value = mk.mockFestivalResult;
       if (what === 'raid') ui.raidCard.value = mk.mockRaidResult;
     },
+    /**
+     * P7J: stages the County Show's judge today in this client's view, as at `hour` (null stops it):
+     * the plan (path, stops, crowds) for the camera.
+     */
+    judge: async (hour: number | null) => {
+      const session = s();
+      if (!session) return null;
+      const { forceJudge } = await import('../render/showPoses');
+      const p = forceJudge(session.mirror, hour);
+      session.renderer?.invalidate?.();
+      return p;
+    },
     /** P7J: the County Show's results card, from the valley's latest show or a made-up one. */
     showCard: async () => {
       const session = s();

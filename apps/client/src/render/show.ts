@@ -30,16 +30,19 @@ export interface ShowReads extends MomentReads {
   readonly settings: { readonly value: { mode: string } };
 }
 
-/** The judge's id in the agents layer's frame: never a resident's (the sim counts ids up from 1). */
-export const JUDGE_ID = 0x3fff_fff0;
+/**
+ * The judge's id in the agents layer's frame: never a resident's (the sim counts ids up from 1), and
+ * under 2^24, since the frame is a Float32Array and a larger id would not survive it.
+ */
+export const JUDGE_ID = 16_777_000;
 
-/** The judge's pace between stops (tiles a tick: 0.6 tiles a second at 1x, a purposeful stroll). */
-export const JUDGE_PACE = 0.06;
+/** The judge's pace between stops (tiles a tick: a tile a second at 1x, a purposeful walk). */
+export const JUDGE_PACE = 0.12;
 /** At most this far (tiles) of the County lane is walked from the gate; farther, the judge appears down the lane. */
-const GATE_WALK = 90;
+const GATE_WALK = 36;
 /** Stops on the walk before the town hall, and the shortest look at each (ticks). */
 const MAX_STOPS = 5;
-const MIN_LOOK = Math.round(0.35 * 200);
+const MIN_LOOK = Math.round(0.25 * 200);
 /** Residents who gather at a stop, and at the town hall for the results. */
 const STOP_CROWD = 4;
 const HALL_CROWD = 12;
@@ -120,28 +123,29 @@ function standNear(m: ShowReads, x: number, z: number): [number, number] | null 
 const tagged = (b: BuildingView, tag: string): boolean =>
   b.stage === 'built' && !!content.buildingById.get(b.def)?.tags?.includes(tag);
 
-/** The places worth judging, best first: the evening places, a stall, a field and a garden. */
+/**
+ * The places worth judging, best first (`rank`): the busiest evening place, a market stall, a field
+ * and a garden, then the next busiest places; a kind offers a few, in case one stands too near
+ * another stop.
+ */
 function targets(m: ShowReads, hall: [number, number], year: number, storm: boolean): Target[] {
   const out: Target[] = [];
   const dist = (x: number, z: number): number => Math.abs(x - hall[0]) + Math.abs(z - hall[1]);
   const buildings = [...m.buildings.values()].sort((a, b) => a.id - b.id);
-  const stalls = buildings.filter((b) => tagged(b, 'outlet'));
-  const best = (list: BuildingView[], salt: number): BuildingView | undefined => {
-    let pick: BuildingView | undefined;
-    let score = Infinity;
-    for (const b of list) {
-      const s = dist(b.x, b.z) + hash2(b.id, year, salt) * 6;
-      if (s < score) {
-        score = s;
-        pick = b;
-      }
-    }
-    return pick;
-  };
-  const stall = best(stalls, 71);
-  if (stall) {
+  /** The `n` nearest the hall (ties broken by a hash of the year). */
+  const nearest = (list: BuildingView[], salt: number, n: number): BuildingView[] =>
+    list
+      .map((b) => ({ b, s: dist(b.x, b.z) + hash2(b.id, year, salt) * 6 }))
+      .sort((a, c) => a.s - c.s)
+      .slice(0, n)
+      .map((x) => x.b);
+  for (const stall of nearest(
+    buildings.filter((b) => tagged(b, 'market')),
+    71,
+    2,
+  )) {
     const d = doorFront(stall);
-    if (d) out.push({ kind: 'stall', ...d, rank: 0 });
+    if (d) out.push({ kind: 'stall', ...d, rank: 1 });
   }
   if (storm) return out;
   // The busiest evening places (most visitors over the last evenings), ties by id.
@@ -149,32 +153,33 @@ function targets(m: ShowReads, hall: [number, number], year: number, storm: bool
     .map((p) => ({ p, v: p.visitors.reduce((n, x) => n + x, 0) }))
     .filter((x) => x.v > 0)
     .sort((a, b) => b.v - a.v || (a.p.id < b.p.id ? -1 : a.p.id > b.p.id ? 1 : 0));
-  for (const { p } of places.slice(0, 3)) {
+  places.slice(0, 3).forEach(({ p }, i) => {
     const x = p.tile % MAP_SIZE;
     const z = Math.floor(p.tile / MAP_SIZE);
     const s = standNear(m, x, z);
-    if (s) out.push({ kind: 'place', stand: s, look: [x + 0.5, z + 0.5], rank: 1 });
-  }
-  const field = best(
+    if (s) out.push({ kind: 'place', stand: s, look: [x + 0.5, z + 0.5], rank: i === 0 ? 0 : 4 });
+  });
+  for (const field of nearest(
     buildings.filter((b) => tagged(b, 'farm')),
     73,
-  );
-  if (field) {
+    2,
+  )) {
     const d = doorFront(field);
     if (d) out.push({ kind: 'field', ...d, rank: 2 });
   }
-  // A garden: the flower piece nearest the hall (ties by a hash of the year).
-  let garden: { x: number; z: number; s: number } | null = null;
-  for (const d of [...m.decor.values()].sort((a, b) => a.id - b.id)) {
-    if (!content.decorById.get(d.def)?.tags.includes('flower')) continue;
-    const x = Math.floor(d.fx / TILE_FP);
-    const z = Math.floor(d.fz / TILE_FP);
-    const s = dist(x, z) + hash2(d.id, year, 79) * 6;
-    if (!garden || s < garden.s) garden = { x, z, s };
-  }
-  if (garden) {
-    const s = standNear(m, garden.x, garden.z);
-    if (s) out.push({ kind: 'garden', stand: s, look: [garden.x + 0.5, garden.z + 0.5], rank: 3 });
+  // A garden: the flower pieces nearest the hall (ties by a hash of the year).
+  const gardens = [...m.decor.values()]
+    .filter((d) => content.decorById.get(d.def)?.tags.includes('flower'))
+    .map((d) => {
+      const x = Math.floor(d.fx / TILE_FP);
+      const z = Math.floor(d.fz / TILE_FP);
+      return { x, z, s: dist(x, z) + hash2(d.id, year, 79) * 6, id: d.id };
+    })
+    .sort((a, b) => a.s - b.s || a.id - b.id)
+    .slice(0, 4);
+  for (const g of gardens) {
+    const s = standNear(m, g.x, g.z);
+    if (s) out.push({ kind: 'garden', stand: s, look: [g.x + 0.5, g.z + 0.5], rank: 3 });
   }
   return out;
 }
@@ -238,9 +243,9 @@ function crowdAt(
 }
 
 /** Plans the judge's day, or null when there is no show today or no town hall to judge from. */
-export function planJudge(m: ShowReads, tick: number): JudgePlan | null {
+export function planJudge(m: ShowReads, tick: number, forceDay?: number): JudgePlan | null {
   const def = content.show;
-  const day = showDayOf(tick);
+  const day = forceDay ?? showDayOf(tick);
   if (!def || day < 0 || m.settings.value.mode !== 'standard') return null;
   const hallB = [...m.buildings.values()]
     .filter((b) => b.def === 'town-hall' && b.stage === 'built')
@@ -261,42 +266,15 @@ export function planJudge(m: ShowReads, tick: number): JudgePlan | null {
     const far = [...chosen.map((c) => c.stand), hall].every(
       (c) => Math.abs(c[0] - t.stand[0]) + Math.abs(c[1] - t.stand[1]) >= STOP_APART,
     );
-    if (far && walkable(m, t.stand[0] + 0.5, t.stand[1] + 0.5)) chosen.push(t);
+    const again = t.kind !== 'place' && chosen.some((c) => c.kind === t.kind);
+    if (far && !again && walkable(m, t.stand[0] + 0.5, t.stand[1] + 0.5)) chosen.push(t);
   }
   const lead = findPath(m, gate, chosen[0]?.stand ?? hall, 30000);
   if (!lead) return null;
-  const order: Target[] = [];
-  let at = chosen[0]?.stand ?? hall;
-  const left = [...chosen];
-  while (left.length) {
-    let k = 0;
-    for (let i = 1; i < left.length; i++) {
-      const di = Math.abs(left[i]!.stand[0] - at[0]) + Math.abs(left[i]!.stand[1] - at[1]);
-      const dk = Math.abs(left[k]!.stand[0] - at[0]) + Math.abs(left[k]!.stand[1] - at[1]);
-      if (di < dk) k = i;
-    }
-    const next = left.splice(k, 1)[0]!;
-    order.push(next);
-    at = next.stand;
-  }
-
-  // The path: the lane in, then stop to stop (a stop no path reaches is left out), then the hall.
-  const path: [number, number][] = [...lead];
-  const marks: { t: Target; idx: number }[] = [];
-  let from: [number, number] = [lead[lead.length - 1]![0] - 0.5, lead[lead.length - 1]![1] - 0.5];
-  for (const t of order) {
-    const leg = sameTile(from, t.stand) ? [] : findPath(m, from, t.stand, 8000);
-    if (!leg) continue;
-    path.push(...leg.slice(1));
-    marks.push({ t, idx: path.length - 1 });
-    from = t.stand;
-  }
-  const home = sameTile(from, hall) ? [] : findPath(m, from, hall, 8000);
-  if (!home) return null;
-  path.push(...home.slice(1));
-  const cum = cumulative(path);
-  const total = cum[cum.length - 1]!;
-  const leadLen = cum[lead.length - 1]!;
+  const laneEnd: [number, number] = [
+    Math.floor(lead[lead.length - 1]![0]),
+    Math.floor(lead[lead.length - 1]![1]),
+  ];
 
   // The clock: in at the gate at `arrive`, at the first stop by `walk`; the stops share the time to
   // 20:30 after the walking; at the hall from 20:30 to 21:30.
@@ -304,10 +282,49 @@ export function planJudge(m: ShowReads, tick: number): JudgePlan | null {
   const walkFrom = tickAt(day, def.hours.walk);
   const hallFrom = tickAt(day, def.hours.results - 0.5);
   const hallTo = tickAt(day, def.hours.results + 0.5);
+  const budget = hallFrom - walkFrom;
+
+  // The route, stop by stop, each the nearest left to the last: a stop joins while the walking
+  // there, on to the hall, and a look at each still fit before 20:30; one no path reaches is left out.
+  const legs: { t: Target; leg: [number, number][] }[] = [];
+  let at = laneEnd;
+  let walked = 0;
+  let home = sameTile(at, hall) ? [] : findPath(m, at, hall, 12000);
+  if (!home) return null;
+  const left = [...chosen];
+  while (left.length) {
+    let k = 0;
+    const gap = (t: Target): number => Math.abs(t.stand[0] - at[0]) + Math.abs(t.stand[1] - at[1]);
+    for (let i = 1; i < left.length; i++) if (gap(left[i]!) < gap(left[k]!)) k = i;
+    const next = left.splice(k, 1)[0]!;
+    const leg = sameTile(at, next.stand)
+      ? [at.map((v) => v + 0.5) as [number, number]]
+      : findPath(m, at, next.stand, 12000);
+    if (!leg) continue;
+    const back = sameTile(next.stand, hall) ? [] : findPath(m, next.stand, hall, 12000);
+    if (!back) continue;
+    const len = (p: [number, number][]): number => (p.length ? cumulative(p)[p.length - 1]! : 0);
+    const walk = walked + len(leg) + len(back);
+    if (walk / JUDGE_PACE + (legs.length + 1) * MIN_LOOK > budget) continue;
+    legs.push({ t: next, leg });
+    walked += len(leg);
+    home = back;
+    at = next.stand;
+  }
+
+  // The path: the lane in, the stops, then the hall.
+  const path: [number, number][] = [...lead];
+  const marks: { t: Target; idx: number }[] = [];
+  for (const { t, leg } of legs) {
+    path.push(...leg.slice(1));
+    marks.push({ t, idx: path.length - 1 });
+  }
+  path.push(...home.slice(1));
+  const cum = cumulative(path);
+  const total = cum[cum.length - 1]!;
+  const leadLen = cum[lead.length - 1]!;
   const walkTicks = (total - leadLen) / JUDGE_PACE;
-  // Too much walking for the evening: drop the last stops until the looks have their time.
-  while (marks.length > 0 && hallFrom - walkFrom - walkTicks < marks.length * MIN_LOOK) marks.pop();
-  const lookTicks = marks.length ? (hallFrom - walkFrom - walkTicks) / marks.length : 0;
+  const lookTicks = marks.length ? (budget - walkTicks) / marks.length : 0;
   const folk = grownUps(m, day);
   const used = new Set<number>();
   const stops: JudgeStop[] = [];

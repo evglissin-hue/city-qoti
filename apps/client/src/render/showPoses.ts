@@ -8,7 +8,15 @@ import { AgentAnim } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';
 import type { ExtraFigure, PoseFrame, PoseProvider, StagedPose } from './poses';
 import type { SoundSpot } from './soundSpots';
-import { JUDGE_ID, judgeAt, planJudge, type JudgePlan, type JudgeStop, type ShowReads } from './show';
+import {
+  JUDGE_ID,
+  JUDGE_PACE,
+  judgeAt,
+  planJudge,
+  type JudgePlan,
+  type JudgeStop,
+  type ShowReads,
+} from './show';
 import { dayOf, tickAt } from './moments';
 
 const TAU = Math.PI * 2;
@@ -19,6 +27,8 @@ const JUDGE_WEAR: readonly ExtraKind[] = ['hat:top', 'buttonhole'];
 const JUDGE_TINT = 0x2f4a3e;
 
 let plan: JudgePlan | null = null;
+/** Debug and e2e: the judge staged today in this client, its clock shifted to an hour (`__qoti.judge`). */
+let forced: { day: number; shift: number } | null = null;
 let planDay = -2;
 let planKey = '';
 let tickF = 0;
@@ -45,11 +55,11 @@ export function currentJudgePlan(m: Mirror): JudgePlan | null {
   const tick = m.tick.value;
   const day = dayOf(tick);
   const storm = m.weather.value?.today === 'storm';
-  const key = `${day}:${storm ? 's' : ''}`;
+  const key = `${day}:${storm ? 's' : ''}:${forced ? forced.day : ''}`;
   if (key !== planKey || day !== planDay) {
     planKey = key;
     planDay = day;
-    plan = planJudge(m as unknown as ShowReads, tick);
+    plan = planJudge(m as unknown as ShowReads, tick, forced?.day);
     roles = new Map();
     if (plan)
       for (const s of plan.stops)
@@ -61,6 +71,20 @@ export function currentJudgePlan(m: Mirror): JudgePlan | null {
   }
   return plan;
 }
+
+/**
+ * Debug and e2e: stages the show's judge today in this client's view, as the clock would show them at
+ * `hour` (the sim never hears of it); null stops it. Returns the plan.
+ */
+export function forceJudge(m: Mirror, hour: number | null): JudgePlan | null {
+  const tick = m.tick.value;
+  forced = hour === null ? null : { day: dayOf(tick), shift: tickAt(dayOf(tick), hour) - tick };
+  resetJudge();
+  return currentJudgePlan(m);
+}
+
+/** The plan's clock: the shared tick, shifted while the judge is forced. */
+const clockOf = (t: number): number => t + (forced?.shift ?? 0);
 
 /** Debug and tests: forget the plan, so the next frame plans afresh. */
 export function resetJudge(): void {
@@ -76,7 +100,7 @@ function judgePose(p: JudgePlan, t: number, now: number): StagedPose | null {
   const base = { wear: JUDGE_WEAR, wearTint: JUDGE_TINT, prop: 'paper' as const };
   if (at.walking) {
     // The walk cycle from the distance walked: the phase runs on the shared tick.
-    const d = (t - p.from) * 0.06;
+    const d = (t - p.from) * JUDGE_PACE;
     return {
       ...base,
       x: at.spot.x,
@@ -134,7 +158,7 @@ export const showPoses: PoseProvider = {
   frame(f: PoseFrame): boolean {
     const p = currentJudgePlan(f.mirror);
     if (!p) return false;
-    tickF = smoothTick(f.mirror, f.now);
+    tickF = clockOf(smoothTick(f.mirror, f.now));
     return tickF >= p.from && tickF < p.to;
   },
   pose(id: number, _x: number, _z: number, f: PoseFrame): StagedPose | null {
@@ -163,7 +187,7 @@ export const showPoses: PoseProvider = {
 export function showSpots(m: Mirror): readonly SoundSpot[] {
   const p = currentJudgePlan(m);
   if (!p) return [];
-  const t = m.tick.value;
+  const t = clockOf(m.tick.value);
   if (t < p.from || t >= p.to) return [];
   const out: SoundSpot[] = [];
   const hall = p.stops[p.stops.length - 1]!;
