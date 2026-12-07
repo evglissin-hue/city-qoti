@@ -39,7 +39,10 @@ describe('the County Show results arriving', () => {
     showAfterUpdate(s, change());
     expect(stinger).toHaveBeenCalledWith('rosette');
     expect(s.ui.showCard.value).toBeNull();
-    vi.advanceTimersByTime(6000);
+    // The card opens as the final chord lands: 2 s before the end of a 6 s stinger.
+    vi.advanceTimersByTime(3900);
+    expect(s.ui.showCard.value).toBeNull();
+    vi.advanceTimersByTime(200);
     expect(s.ui.showCard.value).toBe(s.mirror.show.value[0]);
     expect(isQuiet({ ui: s.ui }, 'show-results')).toBe(true);
   });

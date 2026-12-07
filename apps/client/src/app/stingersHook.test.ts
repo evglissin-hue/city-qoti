@@ -19,16 +19,8 @@ function change(patch: Partial<MirrorChange> = {}): MirrorChange {
   return { full: false, life: [], seasonCard: null, rankUp: null, ...patch } as unknown as MirrorChange;
 }
 
-function reads(): StingerReads & {
-  patterns: Map<string, { discovered: boolean }>;
-  projectsDone: { value: unknown[] };
-  show: { value: { tick: number; classes: { rosette: number }[] }[] };
-} {
-  return {
-    patterns: new Map([['green', { discovered: true }]]),
-    projectsDone: { value: [] },
-    show: { value: [] },
-  };
+function reads(): StingerReads & { patterns: Map<string, { discovered: boolean }> } {
+  return { patterns: new Map([['green', { discovered: true }]]) };
 }
 
 let played: StingerId[] = [];
@@ -60,7 +52,6 @@ describe('the moments', () => {
     const m = reads();
     stingersAfterUpdate({ ui, mirror: m }, change({ full: true }));
     m.patterns.set('mill', { discovered: true });
-    m.projectsDone.value.push({});
     stingersAfterUpdate({ ui, mirror: m }, change({ full: true }));
     expect(played).toEqual([]);
     m.patterns.set('orchard', { discovered: true });
@@ -70,7 +61,7 @@ describe('the moments', () => {
     expect(played).toEqual(['pattern']);
   });
 
-  it('knows a master, a season, a project and a rosette', () => {
+  it('knows a master and a season, and leaves a project and a rosette to their own hooks', () => {
     const ui = createUiState();
     const m = reads();
     stingersAfterUpdate({ ui, mirror: m }, change({ full: true }));
@@ -79,14 +70,13 @@ describe('the moments', () => {
       change({ life: [{ kind: 'master', residents: [1], text: '' }] } as Partial<MirrorChange>),
     );
     stingersAfterUpdate({ ui, mirror: m }, change({ seasonCard: {} } as Partial<MirrorChange>));
-    m.projectsDone.value.push({});
+    // A project finished or a rosette won: the mirror's extra fields are not this hook's business.
+    Object.assign(m, {
+      projectsDone: { value: [{}] },
+      show: { value: [{ tick: 200, classes: [{ rosette: ROSETTE_FROM }] }] },
+    });
     stingersAfterUpdate({ ui, mirror: m }, change());
-    // Highly commended is a card, not a rosette.
-    m.show.value.push({ tick: 100, classes: [{ rosette: ROSETTE_FROM - 1 }] });
-    stingersAfterUpdate({ ui, mirror: m }, change());
-    m.show.value.push({ tick: 200, classes: [{ rosette: 0 }, { rosette: ROSETTE_FROM }] });
-    stingersAfterUpdate({ ui, mirror: m }, change());
-    expect(played).toEqual(['master', 'season', 'project', 'rosette']);
+    expect(played).toEqual(['master', 'season']);
   });
 });
 

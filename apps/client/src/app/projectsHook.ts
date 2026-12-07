@@ -1,10 +1,12 @@
 // P7I: what the session does when a Village project is finished. The `project` stinger plays (the
-// band's fanfare, or the tuned synth cue), and the finish card opens when it ends, for both seats.
+// band's fanfare, or the tuned synth cue), and the finish card opens as its final chord lands (P7B's
+// `cardWait`), for both seats.
 // A valley that loads with projects already done stays quiet: only a new one counts.
 import type { FinishedProjectView } from '@qoti/sim';
 import { audio } from '../audio/api';
 import type { MirrorChange } from '../state/mirror';
 import type { UiState } from '../ui/state';
+import { cardWait } from './stingersHook';
 
 interface Hooked {
   ui: UiState;
@@ -20,11 +22,11 @@ export function projectsAfterUpdate(s: Hooked, change: MirrorChange): void {
   seen.set(s.ui, done.length);
   if (change.full || before === undefined || done.length <= before) return;
   const latest = done[done.length - 1]!;
-  const wait = audio().stinger?.('project') ?? 0;
+  const wait = cardWait(audio().stinger?.('project') ?? 0);
   const open = () => {
     s.ui.projectCard.value = latest;
   };
   clearTimeout(timers.get(s.ui));
   if (wait <= 0) open();
-  else timers.set(s.ui, setTimeout(open, Math.ceil(wait * 1000)));
+  else timers.set(s.ui, setTimeout(open, wait * 1000));
 }

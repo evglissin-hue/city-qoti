@@ -1,7 +1,8 @@
 // P7B: the big moments' fanfares (docs/build/cycle-p7b-big-moments.md). What the session does with an
 // update's big moments: the Charter's proclamation (the hall's bell, the `charter` stinger, then the
-// card when it ends or at once on a click), and a stinger for a pattern found, a master made, a new
-// season, a project finished and a rosette at the County Show. `stinger()` plays the moment's synth
+// card when it ends or at once on a click), and a stinger for a pattern found, a master made and a new
+// season. A project finished (P7I's projectsHook) and a rosette at the County Show (P7J's showHook) play
+// their own stingers, since each card waits on its own fanfare through `cardWait`. `stinger()` plays the moment's synth
 // cue when there is no recording, the music is muted or the festival band is playing, and returns 0;
 // then the card opens at once, as it did before.
 import type { RankId } from '@qoti/sim';
@@ -22,16 +23,12 @@ export function cardWait(seconds: number): number {
   return Math.min(CARD_WAIT_MAX, Math.max(0, seconds - CARD_BEFORE_END));
 }
 
-/** A rosette proper: third place or better (1 is highly commended, a card). */
+/** A rosette proper: third place or better (1 is highly commended, a card); P7J's showHook plays it. */
 export const ROSETTE_FROM = 2;
 
 /** What the hook reads off the Mirror (a structural slice, so tests can fake it). */
 export interface StingerReads {
   readonly patterns: ReadonlyMap<string, { discovered: boolean }>;
-  readonly projectsDone: { readonly value: readonly unknown[] };
-  readonly show: {
-    readonly value: readonly { tick: number; classes: readonly { rosette: number }[] }[];
-  };
 }
 
 export interface StingerHost {
@@ -41,8 +38,6 @@ export interface StingerHost {
 
 interface Seen {
   patterns: number;
-  projects: number;
-  showTick: number;
 }
 
 const seen = new WeakMap<UiState, Seen>();
@@ -50,34 +45,19 @@ const seen = new WeakMap<UiState, Seen>();
 function tally(m: StingerReads): Seen {
   let patterns = 0;
   for (const p of m.patterns.values()) if (p.discovered) patterns++;
-  const shows = m.show.value;
-  return {
-    patterns,
-    projects: m.projectsDone.value.length,
-    showTick: shows.length ? Math.max(...shows.map((r) => r.tick)) : -1,
-  };
+  return { patterns };
 }
 
 /**
  * The stingers an update calls for, in the order they play (one at a time, the engine's queue): the
- * Charter is announced separately (`announceRankUp`). Nothing on a full load (a valley opened, a resync).
+ * Charter is announced separately (`announceRankUp`), and a project and a rosette by their own hooks. Nothing on a full load (a valley opened, a resync).
  */
-export function stingersFor(
-  prev: Seen | undefined,
-  next: Seen,
-  m: StingerReads,
-  change: MirrorChange,
-): StingerId[] {
+export function stingersFor(prev: Seen | undefined, next: Seen, change: MirrorChange): StingerId[] {
   if (change.full || !prev) return [];
   const out: StingerId[] = [];
   if (change.seasonCard) out.push('season');
   if (next.patterns > prev.patterns) out.push('pattern');
   if (change.life.some((l) => l.kind === 'master')) out.push('master');
-  if (next.projects > prev.projects) out.push('project');
-  if (next.showTick > prev.showTick) {
-    const r = m.show.value.find((x) => x.tick === next.showTick);
-    if (r?.classes.some((c) => c.rosette >= ROSETTE_FROM)) out.push('rosette');
-  }
   return out;
 }
 
@@ -85,7 +65,7 @@ export function stingersAfterUpdate(s: StingerHost, change: MirrorChange): void 
   const next = tally(s.mirror);
   const prev = seen.get(s.ui);
   seen.set(s.ui, next);
-  for (const id of stingersFor(prev, next, s.mirror, change)) audio().stinger?.(id);
+  for (const id of stingersFor(prev, next, change)) audio().stinger?.(id);
 }
 
 // --- The Charter ---------------------------------------------------------------------------------
