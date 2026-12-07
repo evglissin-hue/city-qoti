@@ -64,7 +64,7 @@ Not yours: the contracts (P7.0), the chime (P7D reads the arc's state), the stor
 - [x] The clockmaker and the beekeeper, 4 to 6 steps each, every step needing both lanes.
 - [x] Both arrive at Village rank without crowding out the others, and both can be finished (the audit shows the days).
 - [x] The clockmaker's finale makes the bell chime the whole tune; the beekeeper's ends with honey at the market and a treat.
-- [ ] Typecheck, lint, unit tests, bench and the dead-end tests pass.
+- [x] Typecheck, lint, unit tests, bench and the dead-end tests pass.
 
 ## As built (P7H, 2026-12-07)
 

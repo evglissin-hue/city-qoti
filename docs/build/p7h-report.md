@@ -136,10 +136,12 @@ Two things you will see in them that are the card's, not the letters': it signs 
 
 ### Checks (in this container)
 
-- Typecheck and lint pass. Unit tests: the full run before the last changes had 3 failures of 5,068, all in `tools/bench` and all from the advisor playing in every run (the advisors' order list, oak's Village run, the golden year); with the advisor opt-in, the order list updated and the golden year recorded again, those three files pass, and the full run is repeated last (result in the line below).
+- Typecheck, lint and the build pass.
+- Unit tests: `npm test`, 535 files, 5,065 passed and 3 skipped. An earlier full run had 3 failures, all in `tools/bench` and all from the story advisor playing in every run (the advisors' order list, oak's Village run, the golden year); the advisor is opt-in now, the order list is updated and the golden year recorded again.
 - The fingerprint test (`r1xEvents.test.ts`) passes with no change to its lists: nothing new unlocks at the Charter (both pieces come from finales).
-- The playability audit passes (above). `audit.test.ts` passes.
-- The build, the bench and one end-to-end spec: see the line below.
+- The playability audit passes (above), and `audit.test.ts` with it.
+- The bench: "All sim and worldgen budgets met" in this container.
+- End to end: `c4d-coop.spec.ts` (plans, requests, stories and letters between two seats), 2 of 2 passed, run alone on free ports.
 
 ### Edits outside my files (all small; please check at merge)
 
