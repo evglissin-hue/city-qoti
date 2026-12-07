@@ -214,11 +214,14 @@ export function standBy(
         // Never on the door's own front tile: folk come and go through it.
         if (at && x === at.fx && z === at.fz) continue;
         const near = at && door ? Math.abs(x - at.fx) + Math.abs(z - at.fz) : 0;
-        // Out in the open where they can be seen: every free tile around counts for them.
-        let free = 0;
-        for (let dz = -1; dz <= 1; dz++)
-          for (let dx = -1; dx <= 1; dx++) if ((dx || dz) && openTile(m, x + dx + 0.5, z + dz + 0.5)) free++;
-        const score = near + out * 0.5 - free * 0.45 + hash2(x + b.id, z + salt, 73) * 0.9;
+        // Close by their place and out where they can be seen: other buildings' walls nearby count against a tile.
+        let crowd = 0;
+        for (let dz = -2; dz <= 2; dz++)
+          for (let dx = -2; dx <= 2; dx++) {
+            const o = m.occupant(x + dx, z + dz);
+            if (o !== 0 && o !== b.id) crowd += Math.max(Math.abs(dx), Math.abs(dz)) === 1 ? 1 : 0.4;
+          }
+        const score = near + out * 1.5 + crowd * 0.8 + hash2(x + b.id, z + salt, 73) * 0.9;
         if (score >= bs) continue;
         bs = score;
         best = { x: x + 0.5, z: z + 0.5, heading: Math.atan2(x + 0.5 - cx, z + 0.5 - cz) };
@@ -228,14 +231,19 @@ export function standBy(
   return null;
 }
 
-/** How many tiles within two of a building's footprint a musician could stand on. */
+/** How open a building's surroundings are: the tiles within two of its footprint a musician could stand on, less the neighbors' walls. */
 function roomBy(m: MusicReads, b: BuildingView): number {
   const def = content.buildingById.get(b.def);
   if (!def) return 0;
   const [w, d] = footprintSize(def, b.rot as Rot4);
   let n = 0;
   for (let z = b.z - 2; z < b.z + d + 2; z++)
-    for (let x = b.x - 2; x < b.x + w + 2; x++) if (standTile(m, x, z)) n++;
+    for (let x = b.x - 2; x < b.x + w + 2; x++) {
+      const o = m.occupant(x, z);
+      // Free ground counts for it, a neighbor's wall against.
+      if (o !== 0 && o !== b.id) n--;
+      else if (standTile(m, x, z)) n++;
+    }
   return n;
 }
 
@@ -449,7 +457,9 @@ export function planMusicians(m: MusicReads, tick: number, revision = 0): MusicP
   const season = seasonOverride ?? seasonOf(day);
   const weather = m.weather.value?.today ?? 'clear';
   const festival = m.festival.value?.live === true;
-  const key = `${day}:${season}:${weather}:${festival ? 1 : 0}:${revision}:${m.buildings.size}:${m.residents.size}`;
+  // The round is planned (its paths found) only once the evening is near.
+  const eve = season === 3 && tick >= tickAt(day, CAROL_HOURS[0] - 1);
+  const key = `${day}:${season}:${eve ? 1 : 0}:${weather}:${festival ? 1 : 0}:${revision}:${m.buildings.size}:${m.residents.size}`;
   if (cached?.key === key) return cached;
   const turns = {} as Record<LoopPlace, number>;
   for (const p of LOOP_PLACES) turns[p] = turnOf(p, day);
@@ -485,7 +495,7 @@ export function planMusicians(m: MusicReads, tick: number, revision = 0): MusicP
         ...INSTRUMENTS[place],
       });
     }
-  const carol = season === 3 && weather !== 'storm' && !festival ? carolPlan(m, day) : null;
+  const carol = eve && weather !== 'storm' && !festival ? carolPlan(m, day) : null;
   cached = { key, day, turns, buskers, carol };
   return cached;
 }

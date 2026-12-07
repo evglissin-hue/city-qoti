@@ -63,3 +63,83 @@ The fields' first loop was asked for as "a wooden flute" and the figure holds a 
 ### Next
 
 The miller on a valley with a mill (the fixture has none: a showcase line), the carolers by full night (glow, pool, the household's step) and their walk up close, the after shots and both listening logs (pinned, and a real morning at 3x), the still frame and the Medium and Low numbers, the audio e2e spec, the docs.
+
+## 2. Done (2026-12-07)
+
+Everything in the brief that does not wait on a take is built. The twelve loops and the two hums are still owed (the table in section 1 stands as it is); nothing in the code changes when they land.
+
+### Since the direction check
+
+- **The spot** is now right beside the place, on its door side, away from other buildings' walls and clear of decor, and of a place's buildings the three with the most open ground take the days in turn. (The first rule stood the lute player in a bush and then behind a roof.) The market's player faces the stalls.
+- **The miller** is shot on the showcase's mill (`p7c-after-miller-close.jpg`); the grown fixture has none.
+- **The carolers by night**: lanterns on poles with a glow each (one instanced draw, 400 triangles) and one pool on the light map that follows the group in quarter-tile steps (`p7c-after-carolers-close.jpg`, `p7c-after-street-evening-10.jpg`).
+- **The round is planned only from 17:00** on a winter day, so a winter's day of building does not find paths on every command.
+- `__qoti.musiciansHour(h)` plans the music as at an hour under the same light (for the numbers).
+
+### After
+
+Shots, same cameras as before: `docs/build/screenshots/p7c-after-{market,green,fields,street}-{day,evening}-{10,25}.jpg`, and close crops `p7c-after-{market,green,fields,miller,carolers}-close.jpg`. The players at 10 tiles are small and now and then behind a tree from one side, as any resident is; the close crops show the instruments.
+
+**Listening log, pinned hours** (`QOTI_LISTEN=1 node apps/client/e2e/p7c-shots.mjs`, the camera on the player, 9 s each; the fixture's clock reads day 2 23:00 throughout):
+
+| Camera | Live | Ducks | Spots | Soundtrack |
+|---|---|---|---|---|
+| market, day, 10 and 25 | `musicians:market` | `live` | `old-loop-market` at 0.97 | `old-night-bright`, held under |
+| market, evening | none | none | none | plays |
+| green, day, 10 | not yet (the file was still decoding) | none | `old-loop-green` at 0.97 | gap |
+| green, day, 25 | `musicians:green` | `live` | `old-loop-green` at 0.97 | held under |
+| fields, day, 10 then 25 | none, then `musicians:fields` | then `live` | `old-loop-fields` at 0.97 | gap |
+| green and fields, evening | none | none | none | plays or gap |
+| street (winter), day and evening | none | none | none (no hum take yet) | plays |
+
+**Walking up to the busker** (the market, pinned 10:30, camera distance 14, 3.8 s a step, the focus this many tiles east of the player):
+
+| Tiles away | Live | Ducks | The tune's level |
+|---|---|---|---|
+| 30 | none | none | not heard |
+| 14 | none | none | not heard |
+| 10 | `musicians:market` | `live` | 0.06 |
+| 5 | `musicians:market` | `live` | 0.34 |
+| 0 | `musicians:market` | `live` | 0.97 |
+| 10 (leaving) | `musicians:market` | `live` | 0.06 |
+| 14 | none | none | not heard |
+| 30 | none | none | not heard |
+
+One tune at a time throughout: the soundtrack (`old-night-bright`) is the playing track under the `live` duck and comes back when the duck lifts. **A carol passing a door** cannot be logged until a hum take exists (the spot is published only for a track the table has; the unit test covers its key, range and that it follows the group). **A real morning** is not logged: the grown fixture starts at 23:00 and wakes to rain on day 3, which keeps every player in (the first approach log caught exactly that, the busker gone at midnight); the gap musician carrying from afar needs Ask 1 to be visible in a log at all.
+
+**Numbers** (`node apps/client/e2e/p7c-perf.mjs`: the most over twenty looks in ten seconds, since the stats swing with the kind of frame last drawn; "none" plans the music as at 03:00 under the same light and doings):
+
+| Preset, camera | Draws with / none | Triangles with / none |
+|---|---|---|
+| Medium, opening | 225 / 222 | 1,583,350 / 1,581,280 |
+| Medium, market at 10 | 209 / 202 | 1,024,980 / 1,089,136 |
+| Medium, carolers at 10 | 240 / 239 | 925,152 / 918,947 |
+| Low, opening | 134 / 130 | 677,990 / 677,016 |
+| Low, market at 10 | 193 / 184 | 694,587 / 692,299 |
+| Low, carolers at 10 | 207 / 201 | 413,825 / 409,317 |
+
+A player adds a figure's draws when the sim had them indoors, plus one for the instrument; the carolers add their lanterns, one draw of glows and the households' figures. Medium stays inside 300 draws and 3 M triangles and within 4% of none; Low within 5% in draws and 1% in triangles at the opening camera (the triangle differences either way are residents walking in and out of frame). The still frame: the layer asks for a frame only when a lantern moved or the pool stepped; with a player in view the frame is as moving as any resident makes it. Audio cost read 0.7 to 1.7 ms across the log against 0.2 to 1.2 ms before, on a machine rendering in software at the same time; the two cameras over 1.5 ms were the fields and the winter street by day, the second with nothing of mine playing, so I read it as the machine. The provider itself is a cached plan and a filter.
+
+### Checks
+
+In the container, 2026-12-07:
+
+- `npm run typecheck`, `npm run lint`, `npm run build`: pass.
+- `npm test`: 535 files, 5,063 tests; one failure on the first full run, `render/v1contracts.test.ts` (the list of moving layers did not know `musicians`), fixed by adding the line, and that file, the plan's and the audio's rerun green (67 tests). The other 534 files passed (5,059 tests, 3 skipped).
+- `audio.spec.ts` end to end, alone on ports 5291 and 8891 with Chromium 1243: 4 of 4 pass.
+- New tests: `render/musicians.test.ts` (12: the plan is pure and the same whatever was planned before; one player a place, each a different grown resident, on open ground by their place and never in a wall, on water, a road or a field; only in their hours; in for rain, snow, storms and the festival; the story's musician on the green; a different tune each day and the staged pose; the carolers only on winter evenings and never in a storm, four or five on six to ten doors, nobody in a wall or on water all evening, every household at its own door; the hum silent until its takes exist) and four in `audio/musicians.test.ts` (never two tunes of a place; the turn's tune and a failed file's stand-in; an outdoor place heard only while its player is out, from where they stand; the indoor places on their hours).
+- Not run: the bench and the playability audit (no sim change).
+
+### Acceptance
+
+- [x] Four outdoor musicians seen where and when their tunes play, both seats alike; their music comes forward as you approach, never two tunes at once. (The miller only where a mill has a worker.)
+- [ ] Three tunes at each of the six places: the picker and the turns are in and tested with three; the twelve takes are the master's.
+- [x] Carolers on winter evenings, door to door. Their hum waits on its two takes.
+- [x] Medium and Low budgets and the still frame hold; typecheck, lint, unit tests and the audio e2e spec pass. Audio cost: see the note under Numbers.
+
+### Still open, for the master
+
+1. The fourteen takes (section 1's table), and the hum's kind (Ask 2).
+2. `playing()` listing the gap musicians (Ask 1), then a log of the busker carrying from afar and of a carol passing a door once the hum exists: `QOTI_LISTEN=1 node apps/client/e2e/p7c-shots.mjs street`.
+3. The small edits outside my paths (Ask 3), with two more since: `render/v1contracts.test.ts` (the moving layers' list) and `__qoti.musiciansHour` in `app/debug.ts`.
+4. Your call on the three choices in section 1 (one player a place kind in the valley, the debug season planning the music, no indoor silhouette), and on a seated recorder player, which needs a ground-height seat in the rig.

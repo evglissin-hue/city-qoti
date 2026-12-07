@@ -36,11 +36,11 @@ const browser = await chromium.launch({
     ...(listen ? ['--autoplay-policy=no-user-gesture-required'] : []),
   ],
 });
-for (const season of ['summer', 'winter']) {
-  const places = Object.entries(PLACES).filter(
-    ([name, p]) => p[0] === season && (!only.length || only.some((o) => name.startsWith(o))),
-  );
-  if (!places.length) continue;
+// A page a place: the fixture starts at 23:00 and the next day may bring rain, which keeps the players in.
+for (const entry of Object.entries(PLACES)) {
+  if (only.length && !only.some((o) => entry[0].startsWith(o))) continue;
+  const season = entry[1][0];
+  const places = [entry];
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => console.log('pageerror:', e.message));
   await page.route('**/api/**', (r) => r.abort());

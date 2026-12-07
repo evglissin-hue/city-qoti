@@ -894,6 +894,8 @@ export function installDebugHook(getSession: () => Session | null): void {
       forceMoment(kind, m.tick.value - ago);
       return true;
     },
+    /** P7C: plans the music as at this hour and leaves the light alone (null follows the clock); for the numbers. */
+    musiciansHour: (hour: number | null) => setMusiciansHour(hour),
     /** P7C: the musicians out now and the carolers (shots and e2e): place or 'street', who, where. */
     musicians: () => {
       const m = s()?.mirror;

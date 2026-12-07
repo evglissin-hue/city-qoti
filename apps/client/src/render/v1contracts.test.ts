@@ -80,6 +80,8 @@ describe('static and moving layers (V1.0)', () => {
       'ghosts',
       // P5G: petals in the air round a wedding couple (hidden and frameless at rest).
       'moment-petals',
+      // P7C: the carolers' lantern glows (hidden and frameless unless they are out by night).
+      'musicians',
       'notes',
       'overlays',
       // P5E: dogs trotting with their families.
