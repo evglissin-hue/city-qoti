@@ -51,6 +51,7 @@ import { layerTriangles, runPerf, type PerfOptions } from './perf';
 import type { Session } from './session';
 import { lamplitHour, lampOverride } from '../ui/cards';
 import { pinnedSkyHour } from '../ui/topbar/Clock';
+import { SKY_MOON, SKY_MOON_LOOK } from '../render/moon';
 
 /** P4B: the UiState signal behind each post card, for `setUi`. */
 const CARD_SIGNAL: Record<string, string> = {
@@ -936,6 +937,16 @@ export function installDebugHook(getSession: () => Session | null): void {
     lampSequenceStop: () => {
       lamps?.stop();
       lamps = null;
+    },
+    /** P7E: the sky's moon as drawn: toward it, its phase, size, amber, how far it is up, its lit share. */
+    moon: () => ({ at: SKY_MOON.value.toArray(), look: SKY_MOON_LOOK.value.toArray() }),
+    /** P7E, shots: turns the camera (no glide) to look along (dx, dz) over the ground. */
+    face: (dx: number, dz: number) => {
+      const r = s()?.renderer;
+      if (!r) return;
+      const now = (r.rig as unknown as { goal: { yaw: number } }).goal.yaw;
+      r.rig.rotateBy(Math.atan2(-dx, -dz) - now, 0);
+      r.rig.snap();
     },
     /** C3D-1: jumps the camera (no glide) to look at a tile from `distance`, for screenshots. */
     look: (x: number, z: number, distance: number, turn = 0, tilt = 0) => {
