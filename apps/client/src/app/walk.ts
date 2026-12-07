@@ -9,7 +9,6 @@ import { AGENT_STRIDE, AgentField, MAP_SIZE } from '@qoti/sim';
 import { signal } from '@preact/signals';
 import type { CameraView } from '../input/camera';
 import { DOOR_WAIT, handOverCandidates, someoneElse, type OutdoorFolk, type WalkPhase } from '../input/walk';
-import { DEBUG } from './debugFlag';
 import type { Session } from './session';
 
 /** What the walk shows the player: who, where they are in it, who to hand over to, who is offered. */
@@ -181,7 +180,9 @@ function hostOf(session: Session): WalkHost {
   if (!h) {
     h = new WalkHost(session);
     hosts.set(session, h);
-    if (DEBUG) installDebug(session, h);
+    // `?debug` (read here, not at import: the panel registry loads this file outside a page too).
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug'))
+      installDebug(session, h);
   }
   return h;
 }
