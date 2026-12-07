@@ -29,8 +29,10 @@ import {
   type Rot4,
   type WeatherKind,
 } from '@qoti/sim';
+import { spotRange, streetShare, wetDamp } from '../audio/street';
 import type { Mirror } from '../state/mirror';
 import { hash2 } from './coords';
+import { registerSoundSpots, type SoundSpot, type SpotQuery } from './soundSpots';
 import type { ExtraFigure, PoseFrame, PoseProvider, StagedPose } from './poses';
 
 /** Doings by the hour come after the festival (0) and the moments (10). */
@@ -509,6 +511,141 @@ let planTick = -1;
 let planSim: Float32Array | null = null;
 let lastNow = 0;
 
+// ------------------------------------------------------------------------- sound (P7A)
+
+/** P7A: each game's sound (docs/build/cycle-p7a-world-sounds.md): one loop per group of children. */
+export const GAME_SOUNDS: Record<GameKind, string> = {
+  tag: 'children-tag',
+  ball: 'children-ball',
+  rope: 'children-rope',
+  skip: 'children-rope',
+  hopscotch: 'children-hopscotch',
+  snowballs: 'children-snow',
+  snowman: 'children-snow',
+};
+
+/** P7A: seconds a door's latch is heard about after someone steps out (or turns back in). */
+export const LATCH_WINDOW = 2;
+
+/**
+ * P7A: the doings' sound spots: one loop per group of children at play, at the group's middle and
+ * heard from about 15 tiles; a broom on the step (a loop), a rug beaten or washing wrung and a
+ * watering can now and then while they are drawn; a quiet murmur between two neighbors chatting;
+ * and, at street level only, a door's latch as someone steps out or goes back in. The pipe is silent.
+ */
+export function doingSoundSpots(
+  doorPlans: Iterable<DoorPlan>,
+  groups: Iterable<GamePlan>,
+  outs: Iterable<{ plan: DoorPlan; since: number; back: number }>,
+  now: number,
+  damp: number,
+  q: SpotQuery,
+): SoundSpot[] {
+  const out: SoundSpot[] = [];
+  const seen = new Set<number>();
+  for (const g of groups) {
+    if (seen.has(g.key)) continue;
+    seen.add(g.key);
+    out.push({
+      key: `doings:game:${g.key}`,
+      sound: GAME_SOUNDS[g.game],
+      x: g.cx,
+      z: g.cz,
+      play: 'loop',
+      gain: (g.game === 'snowman' ? 0.3 : 0.45) * damp,
+      range: spotRange(15, q.distance),
+      priority: 2,
+    });
+  }
+  const chats = new Set<number>();
+  for (const d of doorPlans) {
+    const at = { x: d.x, z: d.z };
+    if (d.doing === 'sweep')
+      out.push({
+        key: `doings:sweep:${d.id}`,
+        sound: 'broom-sweep',
+        ...at,
+        play: 'loop',
+        gain: 0.3 * damp,
+        range: spotRange(8, q.distance),
+      });
+    else if (d.doing === 'laundry') {
+      const rug = hash2(d.id, 3, 41) < 0.5;
+      out.push({
+        key: `doings:laundry:${d.id}`,
+        sound: rug ? 'rug-beat' : 'washing-wring',
+        ...at,
+        play: 'every',
+        every: [8, 20],
+        gain: (rug ? 0.4 : 0.35) * damp,
+        range: spotRange(rug ? 12 : 8, q.distance),
+      });
+    } else if (d.doing === 'tend')
+      out.push({
+        key: `doings:tend:${d.id}`,
+        sound: 'watering-can',
+        ...at,
+        play: 'every',
+        every: [10, 25],
+        gain: 0.3 * damp,
+        range: spotRange(8, q.distance),
+      });
+    else if (d.doing === 'chat' && d.other) {
+      const a = Math.min(d.id, d.other);
+      if (chats.has(a)) continue;
+      chats.add(a);
+      out.push({
+        key: `doings:chat:${a}`,
+        sound: 'neighbors-chat',
+        ...at,
+        play: 'loop',
+        gain: 0.35 * damp,
+        range: spotRange(6, q.distance),
+      });
+    }
+  }
+  if (streetShare(q.distance) > 0) {
+    const latched = new Set<number>();
+    for (const o of outs) {
+      const stepping = now - o.since < LATCH_WINDOW || (o.back >= 0 && now - o.back < LATCH_WINDOW);
+      if (!stepping || latched.has(o.plan.home.building)) continue;
+      latched.add(o.plan.home.building);
+      out.push({
+        key: `doings:door:${o.plan.home.building}`,
+        sound: 'door-latch',
+        x: o.plan.home.x,
+        z: o.plan.home.z,
+        play: 'once',
+        every: [20, 40],
+        gain: 0.4 * damp,
+        range: spotRange(6, q.distance),
+      });
+    }
+  }
+  return out;
+}
+
+let offSpots: (() => void) | null = null;
+let spotMirror: Mirror | null = null;
+
+/** P7A: publishes the doings' sound spots (once, on the first frame that has a mirror). */
+function publishSpots(mirror: Mirror): void {
+  spotMirror = mirror;
+  if (offSpots) return;
+  offSpots = registerSoundSpots('doings', (q) =>
+    spotMirror
+      ? doingSoundSpots(
+          doors.values(),
+          games.values(),
+          outings.values(),
+          lastNow,
+          wetDamp(spotMirror.weather.value?.today),
+          q,
+        )
+      : [],
+  );
+}
+
 /** The free props this frame (a ball in flight, a rope, the chalk, a snowman), for the agents layer. */
 export function doingFreeProps(): readonly FreeProp[] {
   return freeProps;
@@ -523,6 +660,9 @@ export function resetDoings(): void {
   snowmen.clear();
   planTick = -1;
   planSim = null;
+  offSpots?.();
+  offSpots = null;
+  spotMirror = null;
 }
 
 function inside(h: HomeDoor): [number, number] {
@@ -798,6 +938,7 @@ export const doingPoses: PoseProvider = {
     const sim = mirror.agents.latest;
     const tick = doingsTick(mirror);
     lastNow = f.now;
+    publishSpots(mirror);
     if (tick !== planTick || sim !== planSim) {
       planTick = tick;
       planSim = sim;

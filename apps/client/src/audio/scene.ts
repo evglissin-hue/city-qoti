@@ -5,10 +5,39 @@ import { content } from '@qoti/content';
 import { MAP_SIZE, MAX_HEIGHT, Terrain, Water, type BuildingView, type PatternView } from '@qoti/sim';
 import type { LoopPlace } from './tracks';
 import { WORK_SOUNDS, emptyPlaces, emptyPresence, type AmbienceScene, type Presence } from './ambience';
+import { streetHearing } from './street';
 
-/** Tiles around the focus that are heard, from the zoom. */
+/**
+ * Tiles around the focus that are heard, from the zoom. P7A: the floor follows the street curve,
+ * 12 tiles from 20 out narrowing to 5 at the street (4.5).
+ */
 export function hearingRadius(zoom: number): number {
+  return Math.max(streetHearing(zoom), Math.min(48, zoom * 0.5));
+}
+
+/**
+ * P7A: the beds' sampling radius (water, woods and grass), as before the street curve: the valley's
+ * beds stay where they are at the street and settle back a few dB instead (ambience.ts).
+ */
+export function bedRadius(zoom: number): number {
   return Math.max(12, Math.min(48, zoom * 0.5));
+}
+
+/** P7A: the buildings heard (work, hearths, the musicians' places): the hearing and a fading edge. */
+export function buildingRadius(zoom: number): number {
+  return hearingRadius(zoom) + 3;
+}
+
+/**
+ * P7A: the songbirds the critters layer draws (count and center, world tiles), published every frame
+ * it draws them, so the birds bed rises where they are seen. Zero: none drawn.
+ */
+export const songbirds = { n: 0, x: 0, z: 0 };
+
+export function setSongbirds(n: number, x: number, z: number): void {
+  songbirds.n = n;
+  songbirds.x = x;
+  songbirds.z = z;
 }
 
 export interface SceneLayers {
@@ -53,7 +82,8 @@ export function sampleScene(
   size = MAP_SIZE,
   patterns: Iterable<PatternView> = [],
 ): AmbienceScene {
-  const radius = hearingRadius(zoom);
+  const radius = bedRadius(zoom);
+  const near = buildingRadius(zoom);
   const step = Math.max(1, Math.floor(radius / 8));
   const water = emptyPresence();
   const forest = emptyPresence();
@@ -77,6 +107,13 @@ export function sampleScene(
         addTo(grass, dx, dz, 1);
     }
   }
+  // P7A: the visible songbirds count as a patch of wood where they are (up to 15% of the samples).
+  if (songbirds.n > 0 && samples > 0) {
+    const dx = songbirds.x - fx;
+    const dz = songbirds.z - fz;
+    if (Math.abs(dx) <= radius && Math.abs(dz) <= radius)
+      addTo(forest, dx, dz, Math.min(1, songbirds.n / 8) * samples * 0.15);
+  }
   finish(water, samples);
   finish(forest, samples);
   finish(grass, samples);
@@ -91,7 +128,7 @@ export function sampleScene(
   for (const b of buildings) {
     const dx = b.x - fx;
     const dz = b.z - fz;
-    if (Math.abs(dx) > radius || Math.abs(dz) > radius) continue;
+    if (Math.abs(dx) > near || Math.abs(dz) > near) continue;
     const present = b.rt?.present ?? 0;
     if (b.stage === 'construction') {
       if (present > 0) addTo(hammer, dx, dz, 1);
@@ -115,7 +152,7 @@ export function sampleScene(
       for (const site of p.sites) {
         const dx = site.x - fx;
         const dz = site.z - fz;
-        if (Math.abs(dx) <= radius && Math.abs(dz) <= radius) addTo(places.green, dx, dz, 1);
+        if (Math.abs(dx) <= near && Math.abs(dz) <= near) addTo(places.green, dx, dz, 1);
       }
   for (const p of [hammer, anvil, saw, market, homes, ...Object.values(places)]) finish(p, 1);
   return {

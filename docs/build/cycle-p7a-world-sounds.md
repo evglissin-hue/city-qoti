@@ -49,3 +49,10 @@ Not yours: the spot plumbing and the engine (the master's), music and musicians 
 - [ ] At street level hearing narrows and footsteps, wheels and latches come in; from afar the valley sounds as it did.
 - [ ] Audio update under 1.5 ms; the voice budget and P7.0's file budgets hold.
 - [ ] Typecheck, lint, unit tests, the audio e2e spec (with sounds blocked too) pass; the listening log in the report.
+
+## As built (2026-12-07, before the takes)
+
+- Every layer on the list publishes its spots (`pets`, `animals`, `doings`, `wildlife`, `critters`, `carts`, `footsteps`), each from a pure function over what the layer already draws, as `docs/spec/17-presentation.md` (Audio, As built P7A) says. Changes from the direction check: the hens and the rooster hang on farmsteads (the kit draws hens in every farmstead's yard; no pen keeps them), the two nearest yards' hens and the nearest rooster only, since farmsteads cluster; the beds keep their 12-tile sampling at the street and settle back instead (narrowing their square too silenced the birds and the market at 4.5 tiles).
+- `audio/street.ts` holds the curve (equal to `input/camera.ts`'s, a test keeps them so), `streetHearing`, `spotRange` and `wetDamp`; `audio/footsteps.ts` the surfaces and the nearest walkers. The master's `spots.ts` `hearingRadius` still collects over 14 tiles at the street; the spots' own ranges close in, so only the reach of other tracks' spots is untouched (the direction check's ask 1).
+- The 29 sounds are listed in `docs/build/p7a-report.md`; until their files land every spot is heard (`__qoti.audio.playing().spots`) and silent.
+- Tests: `audio/worldSounds.test.ts`; e2e `p7a-world-sounds.spec.ts` (the grown village's street with `/audio/sound/` blocked) beside `audio.spec.ts`; the listening log script `e2e/p7a-listen.mjs`.
