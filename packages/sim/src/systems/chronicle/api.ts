@@ -24,6 +24,10 @@ export interface ChronicleParams {
    * winter) the lowest connected seat's client photographs (C5E captures, C5F stores).
    */
   snapshot?: { focus: [number, number]; radius: number };
+  /** P7 (P7G): variants to use instead of the kind's own (the digest of a week with no wish granted). */
+  lines?: readonly string[];
+  /** P7 (P7G): a finished sentence set after the entry's text (the digest's word for wishes gone with their season). */
+  after?: string;
 }
 
 export function chronicle(state: WorldState, ctx: TickCtx, kind: string, params: ChronicleParams): void {
@@ -44,7 +48,9 @@ export function chronicle(state: WorldState, ctx: TickCtx, kind: string, params:
     id: state.nextId++,
     tick: state.tick,
     kind,
-    text: fillText(chosen(ctx, t?.text ?? [kind], params.variant), [...params.text, ...base]),
+    text:
+      fillText(chosen(ctx, params.lines ?? t?.text ?? [kind], params.variant), [...params.text, ...base]) +
+      (params.after ? ` ${params.after}` : ''),
     refs: [...(params.refs ?? [])],
     seats: [...(params.seats ?? [])],
     ...(params.snapshot && {

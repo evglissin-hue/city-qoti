@@ -66,7 +66,11 @@ describe('migration 9 to 10 (P7.0) on the real valley', () => {
     const migrated = migrate9to10(JSON.parse(JSON.stringify(raw)) as SaveObject);
     const { saveVersion: _a, wishMemory: _b, projects: _c, show: _d, ...rest } = migrated;
     const { saveVersion: _e, ...before } = raw;
-    expect(rest).toEqual(before);
+    // P7G: and the week's wishes gone with their season, empty, in the stats.
+    expect((rest.stats as { digestGone: unknown }).digestGone).toEqual([]);
+    expect((raw.stats as { digestGone?: unknown }).digestGone).toBeUndefined();
+    expect(rest).toEqual({ ...before, stats: { ...(raw.stats as object), digestGone: [] } });
+    expect(state.stats.digestGone).toEqual([]);
     expect(state.tick).toBe(raw.tick);
     expect(state.buildings.length).toBe((raw.buildings as unknown[]).length);
     expect(state.residents.length).toBe((raw.residents as unknown[]).length);

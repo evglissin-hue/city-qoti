@@ -101,6 +101,10 @@ export interface WishStat {
   expired: number;
   /** Let go while its target was not achievable (the last look before it went). */
   expiredUnachievable: number;
+  /** P7G: offers by the season they were made in, spring to winter. */
+  bySeason: number[];
+  /** P7G: seasonal wishes that left with their season (not among `expired`). */
+  gone: number;
 }
 
 export interface AuditRun {
@@ -198,7 +202,15 @@ class WishLedger {
     if (!s)
       this.stats.set(
         template,
-        (s = { template, offered: 0, granted: 0, expired: 0, expiredUnachievable: 0 }),
+        (s = {
+          template,
+          offered: 0,
+          granted: 0,
+          expired: 0,
+          expiredUnachievable: 0,
+          bySeason: [0, 0, 0, 0],
+          gone: 0,
+        }),
       );
     return s;
   }
@@ -208,7 +220,11 @@ class WishLedger {
     for (const wish of w.wishes) {
       now.add(wish.id);
       const t = content.wishById.get(wish.template);
-      if (!this.live.has(wish.id)) this.stat(wish.template).offered++;
+      if (!this.live.has(wish.id)) {
+        const s = this.stat(wish.template);
+        s.offered++;
+        s.bySeason[calendar(wish.createdTick).season]!++;
+      }
       this.live.set(wish.id, [wish.template, wish.expiresTick, t ? achievable(w, t.target) : true]);
     }
     // Wishes gone since the last look: the sim says how many were granted; the rest were let go.
@@ -219,9 +235,13 @@ class WishLedger {
       this.live.delete(id);
       const s = this.stat(template);
       // One that went at or after its expiry faded; otherwise a grant if the sim counted one.
+      const t = content.wishById.get(template);
       if (grants > 0 && w.tick < expires) {
         grants--;
         s.granted++;
+      } else if (t?.seasons && !t.seasons.includes(calendar(w.tick).season)) {
+        // P7G: its season ended at midnight and it left with it.
+        s.gone++;
       } else {
         s.expired++;
         if (!ok) s.expiredUnachievable++;
@@ -294,7 +314,11 @@ export function audit(
         granted: 0,
         expired: 0,
         expiredUnachievable: 0,
+        bySeason: [0, 0, 0, 0],
+        gone: 0,
       };
+      t.gone += s.gone;
+      for (let i = 0; i < 4; i++) t.bySeason[i]! += s.bySeason[i]!;
       t.offered += s.offered;
       t.granted += s.granted;
       t.expired += s.expired;
@@ -322,16 +346,37 @@ export function audit(
   return { runs, wishes, warnings, flags, explained: known, stuck, hearthStalled };
 }
 
+/** P7G: the wish table by season: offers per template in each season, and the distinct templates heard. */
+export function formatSeasons(title: string, wishes: readonly WishStat[]): string[] {
+  const lines = [
+    '',
+    `Wishes by season (${title})`,
+    'template                      spring summer autumn winter',
+  ];
+  const distinct = [0, 0, 0, 0];
+  for (const s of wishes) {
+    s.bySeason.forEach((n, i) => {
+      if (n > 0) distinct[i]!++;
+    });
+    lines.push(`${s.template.padEnd(29)} ${s.bySeason.map((n) => String(n).padStart(6)).join(' ')}`);
+  }
+  lines.push(`${'distinct templates'.padEnd(29)} ${distinct.map((n) => String(n).padStart(6)).join(' ')}`);
+  return lines;
+}
+
 export function formatSummary(r: AuditResult): string {
   const lines: string[] = [
     '',
     'Wishes by template (all runs)',
-    'template                      offered granted expired impossible',
+    'template                      offered granted expired impossible gone',
   ];
   for (const s of r.wishes)
     lines.push(
-      `${s.template.padEnd(29)} ${String(s.offered).padStart(7)} ${String(s.granted).padStart(7)} ${String(s.expired).padStart(7)} ${String(s.expiredUnachievable).padStart(10)}`,
+      `${s.template.padEnd(29)} ${String(s.offered).padStart(7)} ${String(s.granted).padStart(7)} ${String(s.expired).padStart(7)} ${String(s.expiredUnachievable).padStart(10)} ${String(s.gone).padStart(4)}`,
     );
+  lines.push(...formatSeasons('all runs', r.wishes));
+  for (const run of r.runs)
+    if (run.label === 'village') lines.push(...formatSeasons(`${run.seed}/${run.label}`, run.wishes));
   lines.push('', 'Summary', 'run              days residents rank     flags');
   for (const run of r.runs)
     lines.push(
@@ -354,7 +399,9 @@ export function formatSummary(r: AuditResult): string {
 }
 
 if (process.argv[1]?.endsWith('audit.ts')) {
-  const seeds = process.argv.length > 2 ? process.argv.slice(2) : DEFAULT_SEEDS;
+  // P7G: AUDIT_ONLY=village plays the Village run alone (the wishes' year: AUDIT_VILLAGE_DAYS=68).
+  const villageOnly = process.env.AUDIT_ONLY === 'village';
+  const seeds = villageOnly ? [] : process.argv.length > 2 ? process.argv.slice(2) : DEFAULT_SEEDS;
   const days = Number(process.env.AUDIT_DAYS ?? YEAR_DAYS);
   const villageDays = Number(process.env.AUDIT_VILLAGE_DAYS ?? VILLAGE_DAYS);
   const result = audit(seeds, days, villageDays, VILLAGE_SEED, console.log);

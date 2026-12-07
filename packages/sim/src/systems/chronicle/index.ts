@@ -78,10 +78,33 @@ export function writeSeasonSummary(state: WorldState, ctx: TickCtx, t: number): 
   });
 }
 
-/** The week's granted wishes in one entry; nothing when no wish came true. */
+/**
+ * P7 (P7G): the kind words for the week's seasonal wishes that left with their season, as one list
+ * ("the skating wish went out with the thaw and the candle wish went out as the days grew long"),
+ * up to DIGEST_EXAMPLES of them; '' when there are none. Empties the week's list.
+ */
+function goneWords(state: WorldState, ctx: TickCtx, refs: number[]): string {
+  const gone = state.stats.digestGone;
+  const words: string[] = [];
+  for (const [residentId, template] of gone) {
+    if (words.length >= DIGEST_EXAMPLES) break;
+    const phrases = content.wishById.get(template)?.gone;
+    if (!phrases?.length) continue;
+    const word = pick(ctx, phrases);
+    if (words.includes(word)) continue;
+    words.push(word);
+    if (findById(state.residents, residentId) && !refs.includes(residentId)) refs.push(residentId);
+  }
+  gone.length = 0;
+  return listJoin(words);
+}
+
+/**
+ * The week's granted wishes in one entry, and (P7G) a kind word for the seasonal wishes that left
+ * with their season; nothing when neither happened.
+ */
 export function writeDigest(state: WorldState, ctx: TickCtx): void {
   const list = state.stats.digest;
-  if (list.length === 0) return;
   const examples: string[] = [];
   const refs: number[] = [];
   for (const [residentId, template] of list) {
@@ -97,9 +120,17 @@ export function writeDigest(state: WorldState, ctx: TickCtx): void {
     );
     refs.push(residentId);
   }
+  const gone = goneWords(state, ctx, refs);
   if (examples.length === 0) {
-    // Everyone it would name has left the valley; the week passes unremarked.
+    // Everyone it would name has left the valley, or no wish came true: the week passes unremarked,
+    // unless a wish left with its season.
     list.length = 0;
+    if (gone)
+      write(state, ctx, 'wishes-digest', {
+        lines: chroniclePhrases.digestGoneOnly,
+        text: [['gone', gone]],
+        refs,
+      });
     return;
   }
   if (list.length > examples.length) examples.push(pick(ctx, chroniclePhrases.digestMore));
@@ -110,6 +141,7 @@ export function writeDigest(state: WorldState, ctx: TickCtx): void {
       ['examples', listJoin(examples)],
     ],
     refs,
+    ...(gone && { after: fill(pick(ctx, chroniclePhrases.digestGone), [['gone', gone]]) }),
   });
   list.length = 0;
 }
