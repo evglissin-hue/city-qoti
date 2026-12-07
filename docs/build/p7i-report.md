@@ -71,3 +71,26 @@ Built as section 2 says, with these differences: the beacon's last stage takes t
 **Sounds wanted** (the master generates): none required (the `project` stinger is P7.0's). Nice to have: a `spot` loop at a work site, id `project-work`, "a few hammers on timber and a handsaw, unhurried, outdoors, a village building a frame", 20 s loop, mid band (500 Hz to 3 kHz); and a barn dance live tune (P7C's or P7D's call) on its autumn evening.
 
 **For other tracks**: the bandstand gives `bandstand-green` (the festival's `music: 'bandstand'`); P7C may want its musicians there on fair days (`projectsDone` has `bandstand`, the building's def is `bandstand`). P7J: `restDay` already skips `content.show`'s day once it is set.
+
+## 4. Done (2026-12-07)
+
+Everything the brief asks is in on `cycle/p7i-projects`; nothing waits on the master but the three additive view fields asked in section 3 (the panel and the poses work without them).
+
+**Checks**, in the container, on the merged branch:
+
+- `npm run typecheck`, `npm run lint` (ESLint, Prettier, conflict markers) and `npm run build`: pass.
+- `npm test`: 539 files; the three failures of the first full run were mine and are fixed (a Chronicle line that did not end on `{credit}.`, the advisors' visit order, and the r1-year golden file, re-recorded with `npm run golden:year -w @qoti/bench` because the autoplayer now starts the sign and calls three work days in that year). The P7I tests: 17 in `packages/sim/test/p7i`, 18 panel tests, 10 pose tests.
+- e2e: `projects.spec.ts` passes (it found a real bug: `project.start` sent the site before its first stage's needs were on it, so the panel thought the goods were in; fixed, with a sim test), and `r1b-ghosts.spec.ts` passes.
+- `npm run audit -w @qoti/bench`: **PASS**, no dead-end flags, no stuck commands, no Hearth site stalled; its one issue (hazel/village treats-unsold) is the explained one from R3X.
+- `npm run bench`: one over, `r2a city place pass 3.680 ms an hour`. Nothing of P7I runs in that bench (its city has no project or bandstand); P7.0 found `main` over six budgets in this container, so CI's bench decides.
+
+**Edits outside my paths** (one line each unless said):
+
+- sim: `systems/growth/index.ts` (the midday pass ignores the project's site), `systems/residents/overrides.ts` (the `project` and `barn-dance` overrides), `systems/index.ts`, `commands/index.ts`, `src/index.ts` (exports `nextWorkDay`, `restDay`, `spareHands`, `WORK_FROM`, `WORK_TO`), `test/turn.test.ts` (the system's slot), `test/golden/r1-year.json` (re-recorded).
+- content: `index.ts` (four buildings, four projects, four Chronicle templates), `validate.test.ts`, `evenings.test.ts` (the bandstand is a host), `hearth.test.ts` (the templates' params).
+- client: `render/layers/buildings.ts` (skips the project's site while it is under construction), `render/layers/index.ts`, `render/poseProviders.ts`, `input/tools/index.ts`, `input/context.ts` and `app/session.ts` (an optional `ui.leave?()` so the one-shot placement tool can put itself away), `ui/state.ts` (`projectCard`), `ui/icons.tsx` (a scaffold glyph), `ui/alerts.ts`, `ui/panels/BuildingInspector.tsx` (the town hall's button), `ui/panels/buildingWords.ts` (three lines), `registries.test.ts`, `toolbar.test.ts`, `app/fixture.ts` (the `?project=` debug fixture for shots).
+- art: `kits/index.ts`, `kits/construction.ts` (four massings; sites now also pile timber, firewood and brick), `kits/residents.ts` (hammer and plank props), `src/index.ts`, `doings.test.ts`.
+- bench: `advisors/index.ts` (the projects advisor), `advisors/index.test.ts`; a script `src/projectsRun.ts` that prints the projects of an autoplayer run.
+- root: `test/every-command-has-a-sender.test.ts` (the three project commands are off the owed list).
+
+**Not done, for the master's chair**: a shot of the great barn (the shot fixture found no road-side spot in the grown village; the barn kit is 1,058 triangles high, 42 low, and nobody has seen it rendered); the finish card after a real stinger (only the silent engine's 0 s path is tested); the beacon casts no ground light when lit (the lights layer reads anchors without params; ask if wanted); the board row is the master's.
