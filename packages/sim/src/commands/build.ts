@@ -3,6 +3,8 @@ import { MAP_SIZE } from '../constants';
 import { tilesRect } from '../map/layers';
 import { canPlaceBuilding } from '../rules/building';
 import { footprintTiles } from '../rules/footprint';
+import { decorClosed } from '../rules/reach';
+import { placedReaches } from '../rules/without';
 import { wouldEnclose } from '../rules/wall';
 import { findById, removeById } from '../state/entities';
 import { isStandard, mayRaiseTownHall, TOWN_HALL } from '../state/hamlet';
@@ -32,6 +34,20 @@ export const place: HandlerFor<'build.place'> = {
     // Playtest round three: a site nobody can walk to would wait forever.
     if (isStandard(state) && !townReachesDoor(state, { def: def.id, x: cmd.x, z: cmd.z, rot: cmd.rot }))
       return 'CUT_OFF';
+    // Decor that blocks walking round the door counts too, and the building's own footprint is no way in.
+    if (
+      isStandard(state) &&
+      !placedReaches(
+        worldIndex(state).reader,
+        state.buildings,
+        def.id,
+        cmd.x,
+        cmd.z,
+        cmd.rot,
+        decorClosed(state.decor),
+      )
+    )
+      return 'CUT_OFF';
     // I3 (C5D): a wall piece placed by hand may not enclose anything either. R3X: nor may any
     // building shut a neighbor's door in (a cottage grown beside a fishery's only way to its door).
     const standard = isStandard(state);
@@ -41,7 +57,15 @@ export const place: HandlerFor<'build.place'> = {
         z,
         def.id,
       ]);
-      if (wouldEnclose(worldIndex(state).reader, feet, state.buildings, state.meta.valleyGate).length > 0)
+      if (
+        wouldEnclose(
+          worldIndex(state).reader,
+          feet,
+          state.buildings,
+          state.meta.valleyGate,
+          decorClosed(state.decor),
+        ).length > 0
+      )
         return def.defense?.blocks ? 'WOULD_ENCLOSE' : 'CUT_OFF';
     }
     // The replacement town hall is free, so lean times do not stand in its way.

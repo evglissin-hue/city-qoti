@@ -9,11 +9,20 @@ export {
   type DecorPiece,
   type DecorSegment,
 } from './decor';
+export { decorShutsDoor, type ReachDecor } from './doorShut';
 export { entranceTiles, facing, footprintSize, footprintTiles, rotateLocal } from './footprint';
 export { circleHitsTile, decorRadius, decorTooClose, isInt, isTile, MAX_DECOR_RADIUS } from './geometry';
 export { canPaintRoad } from './road';
 export { canPlantTree } from './tree';
-export { doorFront, doorReached, reachesTile, townReach, townSources, type ReachBuilding } from './reach';
+export {
+  decorClosed,
+  doorFront,
+  doorReached,
+  reachesTile,
+  townReach,
+  townSources,
+  type ReachBuilding,
+} from './reach';
 export {
   canPaintWall,
   gateTiles,
@@ -25,4 +34,4 @@ export {
   type WallBuilding,
   type WallPlan,
 } from './wall';
-export { movedReaches, readerWithout, staysPut, type Leave } from './without';
+export { movedReaches, placedReaches, readerWithout, staysPut, type Leave } from './without';

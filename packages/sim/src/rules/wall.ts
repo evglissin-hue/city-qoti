@@ -108,6 +108,7 @@ export function canPaintWall(
   tiles: readonly [number, number][],
   buildings: readonly WallBuilding[],
   valleyGate: readonly [number, number],
+  closed?: ReadonlySet<number>,
 ): WallPlan {
   const d = content.buildingById.get(def);
   const fail = (reason: RejectReason, at?: [number, number]): WallPlan => ({
@@ -144,8 +145,8 @@ export function canPaintWall(
     pieces.push([x, z, d.id]);
   }
   if (pieces.length === 0) return fail('OCCUPIED');
-  const after = reachWith(reader, pieces, buildings, valleyGate);
-  const enclosed = enclosedBy(reader, after, buildings, valleyGate);
+  const after = reachWith(reader, pieces, buildings, valleyGate, closed);
+  const enclosed = enclosedBy(reader, after, buildings, valleyGate, closed);
   if (enclosed.length > 0) return { ok: false, reason: 'WOULD_ENCLOSE', pieces: [], enclosed };
   // R3X: a piece the run itself shuts off from the town has a door nobody can walk to, and the
   // builders who would raise it never arrive: each takes a way that has one, or the run is refused.
@@ -164,6 +165,7 @@ function reachWith(
   pieces: readonly [number, number, string][],
   buildings: readonly WallBuilding[],
   valleyGate: readonly [number, number],
+  closed?: ReadonlySet<number>,
 ): Uint8Array {
   const through = gateTiles(buildings);
   for (const [x, z, def] of pieces) if (isGateDef(def)) through.add(z * S + x);
@@ -185,7 +187,7 @@ function reachWith(
           parcelUnlocked: (x, z) => reader.parcelUnlocked(x, z),
           decorNear: (fx, fz, r) => reader.decorNear(fx, fz, r),
         };
-  return townReach(view, [valleyGate[1] * S + valleyGate[0]], through);
+  return townReach(view, [valleyGate[1] * S + valleyGate[0]], through, closed);
 }
 
 /**
@@ -199,8 +201,15 @@ export function wouldEnclose(
   pieces: readonly [number, number, string][],
   buildings: readonly WallBuilding[],
   valleyGate: readonly [number, number],
+  closed?: ReadonlySet<number>,
 ): number[] {
-  return enclosedBy(reader, reachWith(reader, pieces, buildings, valleyGate), buildings, valleyGate);
+  return enclosedBy(
+    reader,
+    reachWith(reader, pieces, buildings, valleyGate, closed),
+    buildings,
+    valleyGate,
+    closed,
+  );
 }
 
 function enclosedBy(
@@ -208,6 +217,7 @@ function enclosedBy(
   after: Uint8Array,
   buildings: readonly WallBuilding[],
   valleyGate: readonly [number, number],
+  closed?: ReadonlySet<number>,
 ): number[] {
   let before: Uint8Array | null = null;
   const out: number[] = [];
@@ -216,7 +226,7 @@ function enclosedBy(
     // A finished wall has no business at its door; one still going up needs its builders to arrive.
     if (isWallDef(b.def) && b.stage === 'built') continue;
     if (doorReached(after, reader, b)) continue;
-    before ??= reachWith(reader, [], buildings, valleyGate);
+    before ??= reachWith(reader, [], buildings, valleyGate, closed);
     if (doorReached(before, reader, b)) out.push(b.id);
   }
   return out;

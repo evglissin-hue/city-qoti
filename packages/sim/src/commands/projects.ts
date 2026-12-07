@@ -6,6 +6,8 @@ import { content } from '@qoti/content';
 import { isInt } from '../rules/geometry';
 import { canPlaceBuilding } from '../rules/building';
 import { footprintTiles } from '../rules/footprint';
+import { decorClosed } from '../rules/reach';
+import { placedReaches } from '../rules/without';
 import { wouldEnclose } from '../rules/wall';
 import { insertBuilding } from '../state/place';
 import { townReachesDoor } from '../state/reach';
@@ -32,12 +34,32 @@ export const start: HandlerFor<'project.start'> = {
     const result = canPlaceBuilding(worldIndex(state).reader, def, cmd.x, cmd.z, cmd.rot);
     if (!result.ok) return result.reason ?? 'INVALID';
     if (!townReachesDoor(state, { def: def.id, x: cmd.x, z: cmd.z, rot: cmd.rot })) return 'CUT_OFF';
+    if (
+      !placedReaches(
+        worldIndex(state).reader,
+        state.buildings,
+        def.id,
+        cmd.x,
+        cmd.z,
+        cmd.rot,
+        decorClosed(state.decor),
+      )
+    )
+      return 'CUT_OFF';
     const feet: [number, number, string][] = footprintTiles(def, cmd.x, cmd.z, cmd.rot).map(([x, z]) => [
       x,
       z,
       def.id,
     ]);
-    if (wouldEnclose(worldIndex(state).reader, feet, state.buildings, state.meta.valleyGate).length > 0)
+    if (
+      wouldEnclose(
+        worldIndex(state).reader,
+        feet,
+        state.buildings,
+        state.meta.valleyGate,
+        decorClosed(state.decor),
+      ).length > 0
+    )
       return 'CUT_OFF';
     return null;
   },

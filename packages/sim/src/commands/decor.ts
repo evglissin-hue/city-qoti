@@ -1,6 +1,10 @@
 import { content, type DecorDef } from '@qoti/content';
 import { DECOR_CAP, MAX_RUN_SEGMENTS, TILE_FP } from '../constants';
 import type { Decor, RejectReason, SeatId, TickCtx, WorldState } from '../contracts';
+import { decorShutsDoor, type ReachDecor } from '../rules/doorShut';
+import { decorClosed } from '../rules/reach';
+import { isStandard } from '../state/hamlet';
+import { reachOf } from '../state/reach';
 import { canPlaceDecor, canPlaceDecorPieces, canPlaceDecorRun, type DecorPiece } from '../rules/decor';
 import { findById, removeById } from '../state/entities';
 import { worldIndex } from '../state/worldIndex';
@@ -39,6 +43,23 @@ function temporaryPiece(state: WorldState, def: DecorDef | undefined): boolean {
   );
 }
 
+/** True when the blocking pieces would shut in a door the town walks to now (standard valleys only). */
+export function shutsDoor(
+  state: WorldState,
+  adding: readonly ReachDecor[],
+  removing?: readonly ReachDecor[],
+): boolean {
+  if (!isStandard(state) || adding.length === 0) return false;
+  return decorShutsDoor(
+    worldIndex(state).reader,
+    state.buildings,
+    decorClosed(state.decor),
+    adding,
+    removing,
+    reachOf(state),
+  );
+}
+
 function addDecor(
   state: WorldState,
   ctx: TickCtx,
@@ -71,6 +92,7 @@ export const place: HandlerFor<'decor.place'> = {
     if (state.decor.length >= DECOR_CAP) return 'TOO_MANY';
     const result = canPlaceDecor(worldIndex(state).reader, def, cmd.fx, cmd.fz, cmd.rot);
     if (!result.ok) return result.reason ?? 'INVALID';
+    if (shutsDoor(state, [{ def: def.id, fx: cmd.fx, fz: cmd.fz }])) return 'CUT_OFF';
     return temporaryPiece(state, def) ? null : decorBlocked(state, def);
   },
   apply(state, seat, cmd, ctx) {
@@ -103,6 +125,7 @@ function validatePieces(state: WorldState, pieces: unknown): RejectReason | null
   if (state.decor.length + pieces.length > DECOR_CAP) return 'TOO_MANY';
   const result = canPlaceDecorPieces(worldIndex(state).reader, pieces as DecorPiece[]);
   if (!result.ok) return result.reason ?? 'INVALID';
+  if (shutsDoor(state, pieces as DecorPiece[])) return 'CUT_OFF';
   return decorSetBlocked(state, pieceCounts(state, pieces as DecorPiece[]));
 }
 
@@ -117,6 +140,13 @@ export const placeRun: HandlerFor<'decor.placeRun'> = {
     const result = canPlaceDecorRun(worldIndex(state).reader, def, cmd.from, cmd.to);
     if (!result.ok) return result.reason ?? 'INVALID';
     if (state.decor.length + result.segments.length > DECOR_CAP) return 'TOO_MANY';
+    if (
+      shutsDoor(
+        state,
+        result.segments.map((s) => ({ def: def.id, fx: s.fx, fz: s.fz })),
+      )
+    )
+      return 'CUT_OFF';
     return temporaryPiece(state, def) ? null : decorBlocked(state, def, result.segments.length);
   },
   apply(state, seat, cmd, ctx) {
