@@ -42,6 +42,7 @@ import * as Sr from './stories';
 import * as Sp from './species';
 import * as St from './styles';
 import * as Sm from './stonemason';
+import * as Sh from './show';
 import * as Si from './signatureDecor';
 import { SUPPLIES } from './supplies';
 import * as Sw from './swatches';
@@ -103,6 +104,7 @@ export { MASTERY, masterWords } from './masters';
 export { festivalTuning } from './festivals';
 export { PLACES } from './places';
 export { placeWords } from './placeWords';
+export { showBar, showDefend, showNotes, showWords } from './show';
 export { STREET_NAMES } from './streetNames';
 export { SUPPLIES } from './supplies';
 export { TOWN_BOOK, townBookPhrases } from './townBook';
@@ -170,6 +172,7 @@ export const decor: readonly DecorDef[] = [
   CD.carvedHedgehog,
   MD.carvedStone,
   D.cherryTree,
+  Sh.countyCup,
   D.crates,
   D.curvedBench,
   CD.dovecote,
@@ -207,6 +210,7 @@ export const decor: readonly DecorDef[] = [
   CD.picnicBlanket,
   D.planter,
   D.planterWall,
+  Sh.prizeMarrow,
   CD.pumpkinPile,
   FD.rainBarrel,
   CD.readingNook,
@@ -414,6 +418,9 @@ export const chronicle: readonly ChronicleTemplate[] = [
   L.seaside,
   C.seasonSummary,
   FC.shopOpened,
+  Sh.showChronicle,
+  Sh.showBest,
+  Sh.showNone,
   C.specializedGrew,
   C.specializedShrank,
   L.storyArrived,
@@ -764,7 +771,7 @@ export const callings: readonly CallingDef[] = [
 export const projects: readonly ProjectDef[] = [];
 
 /** P7 (P7.0): the County Show (P7J writes it); null until then. */
-export const show: ShowDef | null = null;
+export const show: ShowDef | null = Sh.countyShow;
 
 /** APPEND-ONLY: in the sim's GAP_KINDS order (R2.0). */
 // prettier-ignore

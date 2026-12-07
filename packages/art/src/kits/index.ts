@@ -22,6 +22,7 @@ import * as Ms from './masterSign';
 import * as N from './nature';
 import * as Ng from './nearGround';
 import * as R from './residents';
+import * as Sh from './show';
 import * as Sp from './specialized';
 import * as Sv from './services';
 import * as T from './trees';
@@ -67,6 +68,7 @@ export const kits: readonly Kit[] = [
   V.ciderPressKit,
   V.clayPitKit,
   Gr.cottage,
+  Sh.countyCup,
   An.cowKit,
   D.crates,
   Gd.curvedBench,
@@ -150,6 +152,7 @@ export const kits: readonly Kit[] = [
   D.planter,
   Gd.planterWall,
   An.ponyKit,
+  Sh.prizeMarrow,
   Cz.pumpkinPile,
   W.quarryKit,
   Fd.rainBarrel,
