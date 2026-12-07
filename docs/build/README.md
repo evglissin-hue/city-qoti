@@ -130,17 +130,17 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | V5B The era's light, smoke, pieces and moment | I4 wave one (V5) | parallel | `cycle-v5b-steam-light.md` | I4.0 | brief drafted (R3X) |
 | I4X I4 wave one integration and tuning | I4 wave one | integration | `cycle-i4x-integration.md` | I4A to I4H, V5A, V5B | brief drafted (R3X) |
 | M1 The Old Age soundtrack | between P4 and I4 | serial (master and a wave) | `cycle-m1-old-age-music.md` | P4 | merged into `main` ([evglissin-hue/city-qoti#81](https://github.com/evglissin-hue/city-qoti/pull/81)) (the 24 tracks with the seasons' own pieces and the 24 recorded sounds; the dead-end hunt, the player's chair and one review round, with the festival band's late start from P4G fixed; see As built in the brief); the owner's ears in the game remain |
-| P7 A voice for the valley, and a fuller Village | after P5 and P6, before I4 | serial (master and two waves of ten sessions) | `cycle-p7-voice-and-village.md` | P5, P6 ([evglissin-hue/city-qoti#82](https://github.com/evglissin-hue/city-qoti/pull/82)), M1 | ready: briefs drafted (2026-12-06) on `claude/determined-wozniak-rqd08o`; P7.0 (the master's contracts and first takes) next |
-| P7A Sounds for the world, and the street | P7 wave one | parallel (Opus) | `cycle-p7a-world-sounds.md` | P7.0 | waiting (P7.0) |
-| P7B The big moments | P7 wave one | parallel (Opus) | `cycle-p7b-big-moments.md` | P7.0 | waiting (P7.0) |
-| P7C Musicians and carolers you can see | P7 wave one | parallel (Fable) | `cycle-p7c-musicians.md` | P7.0 | waiting (P7.0) |
-| P7D The valley's tune, the bell and the watchman | P7 wave one | parallel (Opus) | `cycle-p7d-valley-tune.md` | P7.0 | waiting (P7.0) |
-| P7E Sky and seasons | P7 wave one | parallel (Fable) | `cycle-p7e-sky-seasons.md` | P7.0 | waiting (P7.0) |
-| P7F Walk with a villager through the evening | P7 wave one | parallel (Opus) | `cycle-p7f-evening-walk.md` | P7.0 | waiting (P7.0) |
-| P7G Wishes, more and rotating | P7 wave two | parallel (Fable) | `cycle-p7g-wishes.md` | P7.0 | waiting (P7.0) |
-| P7H The clockmaker and the beekeeper | P7 wave two | parallel (Fable) | `cycle-p7h-stories.md` | P7.0 | waiting (P7.0) |
-| P7I Village projects | P7 wave two | parallel (Opus) | `cycle-p7i-projects.md` | P7.0 | waiting (P7.0) |
-| P7J The County Show | P7 wave two | parallel (Opus) | `cycle-p7j-county-show.md` | P7.0 | waiting (P7.0) |
+| P7 A voice for the valley, and a fuller Village | after P5 and P6, before I4 | serial (master and two waves of ten sessions) | `cycle-p7-voice-and-village.md` | P5, P6 ([evglissin-hue/city-qoti#82](https://github.com/evglissin-hue/city-qoti/pull/82)), M1 | running: P7.0 done (2026-12-07) on `claude/determined-wozniak-rqd08o` (the engine for sound spots, live music and stingers, the duck stack, the new kinds' gates, save version 10); both waves started at once (the owner's call); the first takes wait for the owner's listen to M1 |
+| P7A Sounds for the world, and the street | P7 wave one | parallel (Opus) | `cycle-p7a-world-sounds.md` | P7.0 | running |
+| P7B The big moments | P7 wave one | parallel (Opus) | `cycle-p7b-big-moments.md` | P7.0 | running |
+| P7C Musicians and carolers you can see | P7 wave one | parallel (Fable) | `cycle-p7c-musicians.md` | P7.0 | running |
+| P7D The valley's tune, the bell and the watchman | P7 wave one | parallel (Opus) | `cycle-p7d-valley-tune.md` | P7.0 | running |
+| P7E Sky and seasons | P7 wave one | parallel (Fable) | `cycle-p7e-sky-seasons.md` | P7.0 | running |
+| P7F Walk with a villager through the evening | P7 wave one | parallel (Opus) | `cycle-p7f-evening-walk.md` | P7.0 | running |
+| P7G Wishes, more and rotating | P7 wave two | parallel (Fable) | `cycle-p7g-wishes.md` | P7.0 | running |
+| P7H The clockmaker and the beekeeper | P7 wave two | parallel (Fable) | `cycle-p7h-stories.md` | P7.0 | running |
+| P7I Village projects | P7 wave two | parallel (Opus) | `cycle-p7i-projects.md` | P7.0 | running |
+| P7J The County Show | P7 wave two | parallel (Opus) | `cycle-p7j-county-show.md` | P7.0 | running |
 
 Status values: waiting (dependencies not merged), ready, in progress (add the session link), PR open (add the PR link), merged.
 

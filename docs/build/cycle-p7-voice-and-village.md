@@ -18,6 +18,7 @@ From the master's and Fable's merged list of 27, the owner took:
 
 - M1, the Old Age soundtrack ([evglissin-hue/city-qoti#81](https://github.com/evglissin-hue/city-qoti/pull/81), `cycle-m1-old-age-music.md`), is merged and live: 16 pieces, 2 festival sets, 6 town loops, 14 beds and 10 shots, 25.0 MB of music and 3.8 MB of sounds. The owner's in-game listen (a day and a festival) is its one open item.
 - The ElevenLabs connector in this session reads a Starter plan with 0 of 40,000 credits used, resetting on 6 Jan 2027 16:38 UTC. It lists no flows and is refused M1's flow (`fRGpAwbI9aKgyCCPiyya`), so it is not the account M1 used (P5's brief: the owner "is reworking the music separately, from another account"). M1's anchor (`old-afternoon-bright`), the audio reference that keeps the band one band, has to be attached to a new flow from the shipped file (`/audio/music/old/old-afternoon-bright.m4a` on the live site).
+- P7.0 (2026-12-07): the flow "City Qoti: P7" (`1QriqeVfjgqvkEpxXRzc`) is made on that account, with M1's anchor on it as a reference node (`gzLpEWn57iGmQUvYWWk9`, asset `3dAKggWNWmcqQNZgkeTv`, the shipped 1,303,176 bytes). No credits spent yet.
 - M1's measured rates: music (`eleven_music_v2_5`, 3 to 600 s) 15 credits a second asked; Sound Effects v3 (0.5 to 30 s, can loop) 100 a 30 s loop, about 10 a short shot. Starter's music terms (as M1 recorded them, 9 Oct 2026): an Indie Game made by an individual, no attribution, downloads capped at about 30 min of music a month.
 
 ## The tracks
@@ -36,7 +37,7 @@ From the master's and Fable's merged list of 27, the owner took:
 | P7I | Village projects | 20 | Opus | `cycle/p7i-projects` | `cycle-p7i-projects.md` | two |
 | P7J | The County Show | 21 | Opus | `cycle/p7j-county-show` | `cycle-p7j-county-show.md` | two |
 
-Wave one (client only) starts when P7.0's client part is merged; wave two (sim and content) when its sim part is. Eight parallel sessions used up the account's five-hour limit in two hours in P6, so the owner chooses: both waves at once, or wave two when wave one's direction checks are in.
+Wave one (client only) starts when P7.0's client part is merged; wave two (sim and content) when its sim part is. Eight parallel sessions used up the account's five-hour limit in two hours in P6, so the owner chooses: both waves at once, or wave two when wave one's direction checks are in. **The owner chose both at once** (2026-12-07): all ten start together from the integration branch after P7.0, which carries `main` with P5 and P6 ([evglissin-hue/city-qoti#82](https://github.com/evglissin-hue/city-qoti/pull/82), merged at `03e6e84a`).
 
 ## P7.0: the master's part first
 
@@ -60,6 +61,21 @@ The hard calls stay with the master: contracts, saves, determinism and the engin
 11. New `Condition` codes and `CountWhat` members are additive and belong to the track that needs them, each in its own commit.
 
 **The music, first takes**: attach the anchor to a new flow, "City Qoti: P7", on the owner's account; generate the stingers and the title theme first (P7B needs them), then each track's list as its direction check freezes it. Before the band plays anything new, the owner listens to M1 in the game; a "no" to the band's sound changes the anchor first.
+
+### As built (P7.0, 2026-12-07)
+
+On the integration branch, built by three executors in worktrees (the engine, the library tool, the sim) and reviewed by the master:
+
+- **The engine** (`audio/duck.ts`, `spots.ts`, `stingers.ts`; `render/soundSpots.ts`), as items 1 to 4 say, with these calls the briefs did not make:
+  - a live tune fades in and out over 1.5 s while the soundtrack goes out over about 3 s, so a handover is a short crossfade, not a gap;
+  - under a live tune the soundtrack's quiet gap is kept at least 4 s ahead, so no piece and no town musician starts while it plays or just after;
+  - a `once` spot plays on coming within hearing and re-arms only when it leaves and comes back after its gap (`every`, default 60 s): once per approach, as P7D's supper asks;
+  - live music plays through a gain of its own that follows every duck reason but `live` (`DuckStack.liveTarget`): a stinger, a letter or a raid lowers a nearby tune as it lowers the soundtrack, so two tunes are never both up;
+  - a stinger's recording waits its turn in a queue and holds the `stinger` duck for its length and 0.5 s; `stinger(id)` returns the seconds until it ends, 0 when the cue played instead;
+  - the spot player has its own loop loader (up to 12 decoded) and a moment loader (`RecordedLoader`, 3 decoded); the shots stay decoded for the session, as in M1, and spot one-offs are let go beyond 24.
+- **The library tool** (`tools/audio/`): the four kinds' lengths, loudness targets (a looping spot -26 LUFS, a one-off spot -16 LUFS over its loudest 400 ms, stingers, the theme and moment pieces -17.7 LUFS as the everyday pieces), a spot's head within 1 s, a one-off's 40 dB fall, a loop's seam within 6 dB, the median-frequency band, and the 12 MB and 6 MB budgets; the manifest carries `stinger` and `loop`.
+- **The sim** (`contracts/community.ts`, `state/community.ts`, `state/migrate10.ts`, `view/community.ts`): `SAVE_VERSION` 10, a frozen migration that adds empty `wishMemory`, `projects` and `show`, the golden version 9 save `test/golden/v9-ember-day84.json` (ember, 84 days, a Village), `ensureStoryRows` at the stories pass, the views in the snapshot and the Mirror's `project`, `projectsDone` and `show` signals. `project.*` commands have no handlers yet (P7I's): the registry rejects them as unknown.
+- **Checks** (2026-12-07, in the container): typecheck, lint and the build pass; `npm test` 534 files, 5,043 tests passed and 3 skipped, its one failure (the new project commands had no sender) fixed and rerun; the audio and old-valley e2e specs pass (5 of 5). The bench runs, but the container cannot judge sim budgets (P6's PR found `main` over six of them there): P7.0's sim change is a scan of the story rows a tick and three empty slices in the save, so CI's bench decides. In this container Playwright wants Chromium 1248 and 1243 is installed: run e2e with `QOTI_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
 
 ## Common rules for every track
 
