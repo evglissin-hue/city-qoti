@@ -2,6 +2,7 @@
 // results (src/contracts/community.ts). Pure: reads saved state only.
 import type { FinishedProjectView, ProjectView, ShowResultView, WorldState } from '../contracts';
 import { findById } from '../state/entities';
+import { materialsIn, planVolunteers, stageOf, workDayFromNow } from '../systems/projects/api';
 
 /** The project under way, or null with none or when its site building is gone. */
 export function projectView(state: WorldState): ProjectView | null {
@@ -9,6 +10,7 @@ export function projectView(state: WorldState): ProjectView | null {
   if (!p) return null;
   const site = findById(state.buildings, p.siteId);
   if (!site) return null;
+  const stage = stageOf(p);
   return {
     def: p.def,
     siteId: p.siteId,
@@ -20,6 +22,10 @@ export function projectView(state: WorldState): ProjectView | null {
     workDay: p.workDay,
     calledBy: p.calledBy,
     volunteers: p.volunteers.length,
+    volunteerIds: [...p.volunteers],
+    ...(p.workDay < 0 && stage && materialsIn(site)
+      ? { losing: planVolunteers(state, stage, workDayFromNow(state)).losing }
+      : {}),
   };
 }
 

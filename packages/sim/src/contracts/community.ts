@@ -39,7 +39,10 @@ export interface ActiveProject {
   workDay: number;
   /** The seat that called it, or -1. */
   calledBy: SeatId | -1;
-  /** Residents who came on the stage's work day, sorted by id (empty outside one). */
+  /**
+   * Residents turned out on today's work day, sorted by id (empty outside one). P7I: the hands that
+   * came on the stage's earlier, short-handed days are counted on the site's `construction.workDone`.
+   */
   volunteers: EntityId[];
 }
 
@@ -72,6 +75,13 @@ export interface ProjectView {
   calledBy: SeatId | -1;
   /** How many came on the stage's work day. */
   volunteers: number;
+  /** P7I (additive): who came, sorted by id (the volunteers' poses). */
+  volunteerIds?: EntityId[];
+  /**
+   * P7I (additive): workplaces that would lose hands if a work day were called now, [building, hands]
+   * by building id; only while the stage's goods are in and no day is called.
+   */
+  losing?: [EntityId, number][];
 }
 
 export type FinishedProjectView = FinishedProject;

@@ -19,6 +19,8 @@ import {
   spareHands,
 } from '../../src/systems/projects/api';
 import { rejection, run } from '../helpers';
+import { projectView } from '../../src/view/community';
+import { scheduleOverrides } from '../../src/systems/residents/overrides';
 import v9 from '../golden/v9-ember-day84.json';
 import { runTo, runUntil, SIGN_AT, stockedVillage } from './sign.test';
 
@@ -166,5 +168,28 @@ describe('the clients', () => {
     const last = updates.at(-1) as
       { b: { rt?: { construction?: { needs: [string, number][] } } } } | undefined;
     expect(last?.b.rt?.construction?.needs).toEqual([['stone', 4]]);
+  });
+});
+
+describe('the view and the Watch', () => {
+  it('names the workplaces that would lose hands only while a stage is ready to call', () => {
+    const state = stockedVillage();
+    run(state, { t: 'project.start', def: 'village-sign', ...SIGN_AT }, 0);
+    expect(projectView(state)!.losing).toBeUndefined();
+    const site = findById(state.buildings, state.projects.active!.siteId)!;
+    runUntil(state, () => materialsIn(site), TICKS_PER_DAY * 2);
+    const ready = projectView(state)!;
+    expect(Array.isArray(ready.losing)).toBe(true);
+    run(state, { t: 'project.workDay' }, 1);
+    expect(projectView(state)!.losing).toBeUndefined();
+    runTo(state, state.projects.active!.workDay, 12);
+    expect(projectView(state)!.volunteerIds).toEqual(state.projects.active!.volunteers);
+  });
+
+  it('keeps the work day and the barn dance under Watch duty', () => {
+    const at = (id: string): number => scheduleOverrides.find((o) => o.id === id)!.priority;
+    expect(at('project')).toBeLessThan(at('watch-duty'));
+    expect(at('barn-dance')).toBeLessThan(at('watch-duty'));
+    expect(at('project')).toBeGreaterThan(at('skating'));
   });
 });

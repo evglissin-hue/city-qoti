@@ -96,6 +96,7 @@ export function planCrew(
   if (!p || !rect || p.volunteers <= 0) return;
   const today = Math.floor((tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
   if (p.workDay !== today || !workWindow(hourOfTick(tick))) return;
+  const ids = p.volunteerIds ? new Set(p.volunteerIds) : null;
   const near: { id: number; x: number; z: number; d: number }[] = [];
   for (let o = 0; o + AGENT_STRIDE <= frame.length; o += AGENT_STRIDE) {
     if (frame[o + 5] !== AgentAnim.idle) continue;
@@ -105,6 +106,8 @@ export function planCrew(
     const d = Math.hypot(nx - x, nz - z);
     // Standing on the footprint itself is no place for a crew; the ring round it is.
     if (d < 0.2 || d > CREW_REACH) continue;
+    // The sim's own list when the view carries it (P7I's additive volunteerIds).
+    if (ids && !ids.has(frame[o]!)) continue;
     near.push({ id: frame[o]!, x, z, d });
   }
   // No more than the count the sim says came: the nearest of those standing round the site.

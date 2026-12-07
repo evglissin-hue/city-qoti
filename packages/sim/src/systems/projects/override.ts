@@ -1,7 +1,7 @@
-// The work day's schedule override (P7I; the schedule hook, priority 45: under the festival and
-// storms, over Watch duty, skating and the day table). The day's volunteers stand round the site
+// The work day's schedule override (P7I; the schedule hook, priority 35: under Watch duty, the
+// festival and storms, so a telegraphed raid always takes its watchmen; over skating and the day table). The day's volunteers stand round the site
 // from 09:00 to 16:00 instead of going to work or out; an errand under way is finished first. And the
-// barn dance (priority 47): once a year on an autumn evening, a third of the town at the great barn.
+// barn dance (priority 38): once a year on an autumn evening, a third of the town at the great barn.
 import type { Activity, Resident, WorldState } from '../../contracts';
 import { footprintSize } from '../../rules/footprint';
 import { MAP_SIZE } from '../../constants';
@@ -11,9 +11,9 @@ import { defOf } from '../logistics/stores';
 import { activeSite, BARN_DANCE, barnDanceDay, barnDanceGuest, greatBarn, WORK_FROM, WORK_TO } from './api';
 import type { Building } from '../../contracts';
 
-export const PROJECT_PRIORITY = 45;
-/** The barn dance: under the festival (a different day) and storms, over the work day. */
-export const BARN_DANCE_PRIORITY = 47;
+export const PROJECT_PRIORITY = 35;
+/** The barn dance: under Watch duty and storms (a raid takes its watchmen), over the work day. */
+export const BARN_DANCE_PRIORITY = 38;
 
 /** On the barn dance's evening, a third of the town stands round the great barn. */
 export function barnDance(state: WorldState, r: Resident, hour: number): Activity | null {

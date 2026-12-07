@@ -15,7 +15,7 @@ import { rainIndoors, stormIndoors } from '../weather/effects';
 
 export interface ScheduleOverride {
   id: string;
-  /** Higher wins. Proposed: bell 100, Watch turn-out 90, storm 80, lamplighter 60, festival 50, project 45 (P7I), Watch duty 40, skating 20. */
+  /** Higher wins. Proposed: bell 100, Watch turn-out 90, storm 80, lamplighter 60, festival 50, Watch duty 40, barn dance 38 and project 35 (P7I), skating 20. */
   priority: number;
   /** Activity kinds acted on: home and sleep go home, work goes in at `at`, leisure walks to `tile`. */
   pick: (state: WorldState, r: Resident, hour: number) => Activity | null;

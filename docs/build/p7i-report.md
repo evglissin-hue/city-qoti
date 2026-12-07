@@ -94,3 +94,10 @@ Everything the brief asks is in on `cycle/p7i-projects`; nothing waits on the ma
 - root: `test/every-command-has-a-sender.test.ts` (the three project commands are off the owed list).
 
 **Not done, for the master's chair**: a shot of the great barn (the shot fixture found no road-side spot in the grown village; the barn kit is 1,058 triangles high, 42 low, and nobody has seen it rendered); the finish card after a real stinger (only the silent engine's 0 s path is tested); the beacon casts no ground light when lit (the lights layer reads anchors without params; ask if wanted); the board row is the master's.
+
+## 5. The master's answers (01:45 UTC), done
+
+- `ProjectView.volunteerIds?` and `ProjectView.losing?` are in (`contracts/community.ts`, additive; `view/community.ts` fills them). `losing` is there only while a stage's goods are in and no day is called, and the projects pass sends the view every hour while it waits, so it follows the town. The volunteers' poses use `volunteerIds` (the nearest-standing guess stays as the fallback); the panel already reads `losing`. P7.0's `test/p7-0/views.test.ts` expects the new `volunteerIds` (one line).
+- The comment on `ActiveProject.volunteers` now says what it holds: who turned out today, with the earlier short-handed days' hands on the site's `construction.workDone`.
+- **The Watch stays above**: the `project` override is now priority 35 and the barn dance 38, both under Watch duty (40), over skating (20). A test pins the order. The golden files replay unchanged.
+- Listed again for the merge: the growth pass hook (`systems/growth/index.ts`, `noSites` skips the project's site) and the buildings layer's skip line (`render/layers/buildings.ts`).

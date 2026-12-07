@@ -21,6 +21,7 @@ import {
   barnDanceDay,
   greatBarn,
   handsSoFar,
+  materialsIn,
   nextWorkDay,
   planVolunteers,
   projectDef,
@@ -55,6 +56,8 @@ export const projects: System = {
       p.volunteers = [];
       emitProject(state, ctx);
     }
+    // Ready to call: the view's `losing` (who would give up a day's hands) follows the town by the hour.
+    if (p.workDay < 0 && materialsIn(site)) emitProject(state, ctx);
     if (p.workDay !== today) return;
     if (hour === WORK_FROM) turnOut(state, ctx, site, today);
     else if (hour === WORK_TO) countHands(state, ctx, site);
