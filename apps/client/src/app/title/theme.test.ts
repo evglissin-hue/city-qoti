@@ -4,7 +4,7 @@
 import { signal } from '@preact/signals';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUDIO_DEFAULTS, type AudioSettings } from '../../audio/settings';
-import { startTitleTheme, THEME_FADE, THEME_REST, type ThemeDeps, type ThemeTake } from './theme';
+import { startTitleTheme, THEME_FADE, THEME_REST, type ThemeDeps, type ThemeTrack } from './theme';
 
 class FakeParam {
   value = 1;
@@ -57,10 +57,10 @@ function fakeContext() {
   return { ctx: ctx as unknown as AudioContext, sources, gains };
 }
 
-function setup(settings: Partial<AudioSettings> = {}, awake = false) {
+function setup(settings: Partial<AudioSettings> = {}, awake = false, listed = true) {
   const f = fakeContext();
   const target = new EventTarget();
-  const take: ThemeTake = { buffer: {} as AudioBuffer, lead: 0.4, seconds: 88, gain: 0.7 };
+  const track: ThemeTrack | null = listed ? { url: '/t.m4a', lead: 0.4, seconds: 88, gain: 0.7 } : null;
   const log = { woke: 0, loads: 0, fadeUntil: -1 };
   const s = signal<AudioSettings>({ ...AUDIO_DEFAULTS, ...settings });
   const deps: ThemeDeps = {
@@ -70,9 +70,10 @@ function setup(settings: Partial<AudioSettings> = {}, awake = false) {
       return f.ctx;
     },
     running: () => (awake ? f.ctx : null),
-    load: () => {
+    find: () => Promise.resolve(track),
+    decode: () => {
       log.loads++;
-      return Promise.resolve(take);
+      return Promise.resolve({} as AudioBuffer);
     },
     settings: s,
     fadingUntil: (t) => (log.fadeUntil = t),
@@ -115,6 +116,17 @@ describe('the title theme', () => {
     expect(t.log.loads).toBe(1);
     expect(t.sources).toHaveLength(1);
     stop();
+  });
+
+  it('wakes nothing while the library has no theme', async () => {
+    const t = setup({}, false, false);
+    const stop = startTitleTheme(t.deps);
+    t.target.dispatchEvent(new Event('pointerdown'));
+    await flush();
+    expect(t.log.woke).toBe(0);
+    expect(t.log.loads).toBe(0);
+    stop();
+    expect(t.log.fadeUntil).toBe(-1);
   });
 
   it('starts at once when a gesture already woke the context (back from a valley)', async () => {

@@ -25,7 +25,7 @@ import {
   proclamationPoses,
   resetProclamation,
 } from './proclamation';
-import type { PoseFrame } from './poses';
+import type { ExtraFigure, PoseFrame } from './poses';
 
 interface World extends MomentReads {
   buildings: Map<number, BuildingView>;
@@ -229,7 +229,7 @@ describe('the pose provider', () => {
       // Routes are made a few a frame: ask a few frames.
       for (let i = 0; i < 4; i++) {
         proclamationPoses.frame(f);
-        const extras: { id: number; x: number; z: number }[] = [];
+        const extras: ExtraFigure[] = [];
         proclamationPoses.extras!(f, extras);
         for (const e of extras) out.set(e.id, { x: e.x, z: e.z });
       }

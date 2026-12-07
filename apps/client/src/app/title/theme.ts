@@ -3,7 +3,8 @@
 // volume, with a 20 s rest between plays, and fades out over 3 s when a valley opens; the valley's
 // engine waits for the fade (audio/install.ts), so two tunes never play at once. Nothing is fetched,
 // decoded or even woken while music is muted, and with no theme in the library the title stays
-// silent, as before. The engine never loads here: only the track list (a small chunk) and the file.
+// silent and wakes nothing, as before. The engine never loads here: only the track list (a small
+// chunk of data) and the theme's file.
 import { effect, type ReadonlySignal } from '@preact/signals';
 import { runningAudioContext, sharedAudioContext, soundAllowed, titleFadingUntil } from '../../audio/install';
 import { busGain, type AudioSettings } from '../../audio/settings';
@@ -22,6 +23,14 @@ export interface ThemeTake {
   gain: number;
 }
 
+/** The theme's entry in the library: where its file is and how it plays. */
+export interface ThemeTrack {
+  url: string;
+  lead: number;
+  seconds: number;
+  gain: number;
+}
+
 /** What the player needs from the page (fakes in the tests). */
 export interface ThemeDeps {
   /** Sound may play here (not under automation without ?audio). */
@@ -30,27 +39,31 @@ export interface ThemeDeps {
   context(): AudioContext;
   /** The shared context when a gesture already woke it (back from a valley), else null. */
   running(): AudioContext | null;
-  /** Fetches and decodes the theme, or null when the library has none or it fails. */
-  load(ctx: AudioContext): Promise<ThemeTake | null>;
+  /** The theme in the library (a small chunk, no audio), or null while it has none. */
+  find(): Promise<ThemeTrack | null>;
+  /** Fetches and decodes the theme's file, or null when it fails. */
+  decode(ctx: AudioContext, t: ThemeTrack): Promise<AudioBuffer | null>;
   settings: ReadonlySignal<AudioSettings>;
   /** Tells the valley's engine to wait for the fade. */
   fadingUntil(t: number): void;
   target: Pick<Window, 'addEventListener' | 'removeEventListener'>;
 }
 
-async function loadTheme(ctx: AudioContext): Promise<ThemeTake | null> {
-  const [{ TRACKS }, { trackUrl, playSeconds }, { decoderFor }] = await Promise.all([
+async function findTheme(): Promise<ThemeTrack | null> {
+  const [{ TRACKS }, { trackUrl, playSeconds }] = await Promise.all([
     import('../../audio/tracks.data'),
     import('../../audio/tracks'),
-    import('../../audio/recorded'),
   ]);
   const t = TRACKS.find((x) => x.kind === 'theme');
-  if (!t) return null;
+  return t ? { url: trackUrl(t), lead: t.lead, seconds: playSeconds(t), gain: t.gain } : null;
+}
+
+async function decodeTheme(ctx: AudioContext, t: ThemeTrack): Promise<AudioBuffer | null> {
   try {
-    const res = await fetch(trackUrl(t));
+    const { decoderFor } = await import('../../audio/recorded');
+    const res = await fetch(t.url);
     if (!res.ok) return null;
-    const buffer = await decoderFor(ctx)(await res.arrayBuffer());
-    return { buffer, lead: t.lead, seconds: playSeconds(t), gain: t.gain };
+    return await decoderFor(ctx)(await res.arrayBuffer());
   } catch {
     return null;
   }
@@ -61,7 +74,8 @@ export function themeDeps(): ThemeDeps {
     allowed: soundAllowed,
     context: sharedAudioContext,
     running: runningAudioContext,
-    load: loadTheme,
+    find: findTheme,
+    decode: decodeTheme,
     settings: audioSettings,
     fadingUntil: titleFadingUntil,
     target: window,
@@ -82,6 +96,12 @@ export function startTitleTheme(deps: ThemeDeps = themeDeps()): () => void {
   let source: AudioBufferSourceNode | null = null;
   let rest: ReturnType<typeof setTimeout> | null = null;
   let loading = false;
+  // The library is looked up at once (no audio in it); no theme, no context ever woken.
+  let track: ThemeTrack | null | undefined;
+  const found = deps.find().then(
+    (t) => (track = t),
+    () => (track = null),
+  );
 
   const level = (): number => busGain(deps.settings.value, 'music');
 
@@ -102,15 +122,23 @@ export function startTitleTheme(deps: ThemeDeps = themeDeps()): () => void {
 
   const begin = (): void => {
     if (stopped || loading || take || level() === 0) return;
+    if (track === undefined) {
+      // Not looked up yet (a very quick first click): try again when it is.
+      void found.then(() => begin());
+      return;
+    }
+    if (!track) return;
+    const t = track;
     ctx ??= deps.running() ?? deps.context();
+    const c = ctx;
     loading = true;
-    void deps.load(ctx).then((t) => {
+    void deps.decode(c, t).then((buffer) => {
       loading = false;
-      if (stopped || !t || !ctx) return;
-      take = t;
-      out = ctx.createGain();
+      if (stopped || !buffer) return;
+      take = { buffer, lead: t.lead, seconds: t.seconds, gain: t.gain };
+      out = c.createGain();
       out.gain.value = t.gain * level();
-      out.connect(ctx.destination);
+      out.connect(c.destination);
       play();
     });
   };
