@@ -786,7 +786,9 @@ export type CountWhat =
   | 'callings'
   // P7 (P7J): the County Show's measures.
   /** Units of Food ever produced; `ref` 'raw' keeps what came from the land, 'made' what a kitchen or workshop made. */
-  | 'foodProduced';
+  | 'foodProduced'
+  /** Decor pieces standing (festival pieces only once kept); `ref` a tag or def id keeps those. */
+  | 'decor';
 
 // --- Hearth content ---------------------------------------------------------------------------
 

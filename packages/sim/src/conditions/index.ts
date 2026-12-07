@@ -308,6 +308,8 @@ export function countOf(state: WorldState, what: string, ref?: string): number {
     // P7 (P7J): the County Show's measures.
     case 'foodProduced':
       return foodProduced(state, ref);
+    case 'decor':
+      return decorCount(state, ref);
     default:
       return 0;
   }
@@ -322,6 +324,17 @@ function foodProduced(state: WorldState, ref: string | undefined): number {
     if (!isFood(i)) continue;
     if ((ref === 'raw' && !g.raw) || (ref === 'made' && g.raw)) continue;
     n += ever[i] ?? 0;
+  }
+  return n;
+}
+
+/** P7J: decor standing, festival pieces only once kept; `ref` a tag or def id keeps those. */
+function decorCount(state: WorldState, ref: string | undefined): number {
+  let n = 0;
+  for (const d of state.decor) {
+    if (d.festival && !d.festival.kept) continue;
+    if (ref !== undefined && d.def !== ref && !content.decorById.get(d.def)?.tags.includes(ref)) continue;
+    n++;
   }
   return n;
 }
