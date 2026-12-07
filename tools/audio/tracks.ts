@@ -14,7 +14,16 @@ import type { Phase } from '../../apps/client/src/audio/director';
 import { ANALYSIS_RATE, analyzePcm, festivalCuts, type PcmAnalysis } from './tracks.analysis';
 import { decodeF32, encodeAac, measureFile } from './tracks.ffmpeg';
 import { shotGain } from '../../apps/client/src/audio/sounds';
-import { BED_PEAK_DBTP, clippedSamples, evaluateGates, failed, gainFor, LOOP_HEADROOM } from './tracks.gates';
+import {
+  BED_PEAK_DBTP,
+  clippedSamples,
+  evaluateGates,
+  failed,
+  gainFor,
+  LOOP_HEADROOM,
+  PEAK_DBTP,
+  SPOT_CAP_MARGIN_DB,
+} from './tracks.gates';
 import {
   SOUND_RATE,
   SPARSE_BEDS,
@@ -243,10 +252,13 @@ function processSound(e: ManifestEntry, out: string, truePeak: number, clipped: 
   if (ov.trim !== undefined) overridden.push('trim');
   if (ov.sameKind) overridden.push('sameKind');
   // A bed never plays above unity and the engine runs in float, so its peak may reach 0 dBTP: a gain
-  // that would go over is capped at the peak, and the loudness gate judges the result.
+  // that would go over is capped at the peak, and the loudness gate judges the result. A spot's gain
+  // is capped the same way, a hair under the -1 dBTP ceiling (SPOT_CAPPED_LU says why).
   let gain = matchGain(a.level, synth.level, ov.trim ?? 0);
-  if (kind === 'bed')
-    gain = Math.min(gain, Math.floor(Math.pow(10, (BED_PEAK_DBTP - truePeak) / 20) * 10000) / 10000);
+  const ceiling =
+    kind === 'bed' ? BED_PEAK_DBTP : kind === 'spot' ? PEAK_DBTP - SPOT_CAP_MARGIN_DB : undefined;
+  if (ceiling !== undefined)
+    gain = Math.min(gain, Math.floor(Math.pow(10, (ceiling - truePeak) / 20) * 10000) / 10000);
   // A bed's quiet stretches are judged as it plays, after its gain.
   const pcm = soundPcm(
     kind === 'bed' ? { ...a, silence: bedSilence(x, SOUND_RATE, gain, a.lead, a.tail) } : a,
@@ -271,7 +283,7 @@ function processSound(e: ManifestEntry, out: string, truePeak: number, clipped: 
       fall: a.fall,
       median: a.median,
       band: e.source.asked?.band,
-      ...(kind === 'spot' && loops ? { seam: a.seam } : {}),
+      ...(kind === 'spot' && loops ? { seam: a.seam, seamWide: a.seamWide } : {}),
     },
   });
   if (ov.sameKind)

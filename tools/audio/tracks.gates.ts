@@ -114,9 +114,33 @@ export const SHOT_FALL_DB = 40;
  * judged by the everyday pieces' loudness and end like a piece (a final chord that rings out).
  */
 export const SPOT_SECONDS: readonly [number, number] = [0.3, 30];
+/**
+ * A spot's gain is capped where its true peak meets PEAK_DBTP, and a spot whose peaks cap it may
+ * sit up to this far under its target, LU. A struck or stepped sound carries its loudness in sharp
+ * peaks that the 400 ms measure averages away: of P7's first 35 takes, a bleat's peak sits 9 dB
+ * over its loudest 400 ms, a rug's thwack 24, a twig snapped under a hoof 27, so matching the
+ * measure would push them 9 to 12 dB over the ceiling. The ear weighs a short strike nearer its
+ * peak than the 400 ms average does, so the capped level reads louder than its measure.
+ */
+export const SPOT_CAPPED_LU = 12;
+/**
+ * A capped spot's peak sits this far under PEAK_DBTP, dB, so it passes the strict ceiling: the
+ * model's files often peak at exactly -1.0 dBTP as the meter reads them (in 0.1 dB steps).
+ */
+export const SPOT_CAP_MARGIN_DB = 0.02;
 export const SPOT_LEAD_S = 1;
 export const SEAM_DB = 6;
 export const SEAM_S = 0.25;
+/**
+ * A struck or stepped loop (one whose peaks cap its gain) has its seam judged on the steadier of
+ * two readings: over SEAM_S each side and over this long, seconds. A quarter second catches a
+ * footfall or misses it: of P7's five takes of steps on stone, each a clean step every half second,
+ * the quarter-second seam read 8 to 30 dB however steady the walk, where a second each side holds
+ * two steps and reads under 1. A second can catch a single thump instead (the children's snowballs
+ * read 8.3 over a second, 4.2 over a quarter). A fade or a change of level at either end shows in
+ * both, so it still fails. A steady loop keeps the quarter second alone.
+ */
+export const SEAM_WIDE_S = 1;
 export const LENGTH_RANGE: Partial<Record<TrackKind, readonly [number, number]>> = {
   moment: [25, 45],
   spot: SPOT_SECONDS,
@@ -146,6 +170,8 @@ export interface SoundGateInput {
   band?: readonly [number, number];
   /** A looping spot: the level step across its seam, dB (seamJump). Absent: it does not loop. */
   seam?: number;
+  /** The same over SEAM_WIDE_S each side, judged instead when the loop's peaks cap its gain. */
+  seamWide?: number;
 }
 
 export interface GateInput {
@@ -244,6 +270,8 @@ export function evaluateGates(i: GateInput): Record<string, GateResult> {
           `${Math.round(100 * (pcm.tonal ?? 0))}% of the ${TONAL_BAND[0]} to ${TONAL_BAND[1]} Hz power in tonal peaks (at least ${100 * LOOP_TONAL}%: a musician carries a tune)`,
         )
       : na('not a loop');
+  // A bed or a spot whose peaks cap its gain (set below; a looping spot's seam reads it too).
+  let capped = false;
   if (i.target === undefined) {
     gates.loudness = na('no target');
     gates.truePeak = pass(
@@ -254,11 +282,16 @@ export function evaluateGates(i: GateInput): Record<string, GateResult> {
     const after = i.lufs + 20 * Math.log10(i.gain);
     const loop = kind === 'loop';
     const tolerance = loop ? LOOP_LU : LOUD_LU;
-    const capped = kind === 'bed' && i.truePeak + 20 * Math.log10(i.gain) >= BED_PEAK_DBTP - CAP_SLACK_DB;
+    // A bed's gain is capped at its 0 dBTP ceiling, a spot's at the -1 dBTP one (tracks.ts).
+    const capCeiling = kind === 'bed' ? BED_PEAK_DBTP : PEAK_DBTP;
+    capped =
+      (kind === 'bed' || kind === 'spot') &&
+      i.truePeak + 20 * Math.log10(i.gain) >= capCeiling - CAP_SLACK_DB;
+    const allowance = kind === 'spot' ? SPOT_CAPPED_LU : BED_CAPPED_LU;
     const under = i.target - after;
     gates.loudness = pass(
-      Math.abs(after - i.target) <= tolerance || (capped && under > 0 && under <= BED_CAPPED_LU),
-      `${f1(after)} LUFS after gain ${i.gain.toFixed(3)}, target ${f1(i.target)} (within ${tolerance} LU${capped ? `, or up to ${BED_CAPPED_LU} under: its peaks cap the gain` : ''})`,
+      Math.abs(after - i.target) <= tolerance || (capped && under > 0 && under <= allowance),
+      `${f1(after)} LUFS after gain ${i.gain.toFixed(3)}, target ${f1(i.target)} (within ${tolerance} LU${capped ? `, or up to ${allowance} under: its peaks cap the gain` : ''})`,
     );
     // A loop plays at most at the musicians' BASE_GAIN, a shot at the engine's gain for it, so the
     // peak is judged as it reaches the mix.
@@ -304,11 +337,15 @@ export function evaluateGates(i: GateInput): Record<string, GateResult> {
         `begins at ${pcm.lead.toFixed(2)} s (within ${SPOT_LEAD_S} s of the start)`,
       )
     : na('not a spot');
+  const struck = capped && snd?.seamWide !== undefined;
+  const wide = struck && Math.abs(snd!.seamWide!) < Math.abs(snd!.seam ?? Infinity);
+  const seam = wide ? snd?.seamWide : snd?.seam;
+  const span = (wide ? SEAM_WIDE_S : SEAM_S) * 1000;
   gates.seam =
-    loops && snd?.seam !== undefined
+    loops && seam !== undefined
       ? pass(
-          Math.abs(snd.seam) <= SEAM_DB,
-          `${f1(Math.abs(snd.seam))} dB between the ${SEAM_S * 1000} ms before its loop end and the ${SEAM_S * 1000} ms after its loop start (within ${SEAM_DB})`,
+          Math.abs(seam) <= SEAM_DB,
+          `${f1(Math.abs(seam))} dB between the ${span} ms before its loop end and the ${span} ms after its loop start (within ${SEAM_DB}${struck ? `; struck, its peaks cap the gain: the steadier of ${SEAM_S * 1000} ms and ${SEAM_WIDE_S * 1000} ms each side` : ''})`,
         )
       : na(spot ? 'a one-off spot' : 'not a looping spot');
   gates.sameKind =

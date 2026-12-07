@@ -182,6 +182,8 @@ export interface SoundAnalysis {
   fall: number;
   /** A looping spot: the level step across its seam, dB (seamJump). */
   seam?: number;
+  /** The same over a second each side (SEAM_WIDE_S, tracks.gates.ts), for a struck loop. */
+  seamWide?: number;
   /** The median frequency, Hz. */
   median: number;
   /** The level that is matched, LUFS: integrated, or the momentary maximum (see measureOf). */
@@ -269,7 +271,12 @@ export function analyzeSound(
     tail: ms(tr.tail),
     loopStart: ms(tr.lead + 0.5),
     loopEnd: ms(tr.tail - 0.5),
-    ...(kind === 'spot' ? { seam: seamJump(x, sr, tr.lead + 0.5, tr.tail - 0.5) } : {}),
+    ...(kind === 'spot'
+      ? {
+          seam: seamJump(x, sr, tr.lead + 0.5, tr.tail - 0.5),
+          seamWide: seamJump(x, sr, tr.lead + 0.5, tr.tail - 0.5, 1),
+        }
+      : {}),
     silence: longestSilence(db, tr.lead, tr.tail),
     fall: 0,
     median: Math.round(medianFrequency(x, sr)),

@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { isSound, trackUrl } from '../../apps/client/src/audio/tracks';
 import {
   LENGTH_RANGE,
+  PEAK_DBTP,
   SEAM_DB,
+  SEAM_WIDE_S,
+  SPOT_CAPPED_LU,
+  SPOT_CAP_MARGIN_DB,
   SPOT_LEAD_S,
   evaluateGates,
   failed,
@@ -144,10 +148,33 @@ describe('a spot', () => {
     // The gain brings it to its target; a peak that high over it breaks the ceiling.
     expect(failed(evaluateGates({ ...base, truePeak: -0.5, gain: 1 }))).toContain('truePeak');
     expect(failed(evaluateGates({ ...base, truePeak: -4, gain: 1 }))).not.toContain('truePeak');
-    // A spot gets no bed's 0 dBTP ceiling and no capped-gain allowance.
+    // A spot gets no bed's 0 dBTP ceiling: at its own ceiling the peak fails.
     expect(failed(evaluateGates({ ...base, truePeak: -0.5, gain: 1, lufs: base.lufs - 1.5 }))).toContain(
-      'loudness',
+      'truePeak',
     );
+  });
+
+  it("caps a struck sound's gain at the -1 dBTP ceiling and lets it sit up to 12 LU under", () => {
+    expect(SPOT_CAPPED_LU).toBe(12);
+    const base = spotInput(false);
+    // A thwack: its peak 24 dB over its loudest 400 ms, so its gain stops 9 dB short of the target.
+    const thwack = { ...base, gain: 1, lufs: base.target! - 9, truePeak: PEAK_DBTP - 0.001 };
+    expect(failed(evaluateGates(thwack))).toEqual([]);
+    expect(evaluateGates(thwack).loudness!.value).toContain('up to 12 under');
+    // Further under than the allowance: a take that is mostly one sharp click.
+    expect(failed(evaluateGates({ ...thwack, lufs: base.target! - 12.5 }))).toEqual(['loudness']);
+    // Not capped (its peak well under the ceiling): the 1 LU rule holds.
+    expect(failed(evaluateGates({ ...thwack, truePeak: -6 }))).toEqual(['loudness']);
+    // Never over the target, capped or not.
+    expect(failed(evaluateGates({ ...thwack, lufs: base.target! + 1.5 }))).toContain('loudness');
+    // The cap leaves a hair of room: a file that peaks at exactly -1.0 dBTP passes at the cap's gain.
+    const atCeiling = { ...thwack, truePeak: PEAK_DBTP, gain: Math.pow(10, -SPOT_CAP_MARGIN_DB / 20) };
+    expect(failed(evaluateGates(atCeiling))).toEqual([]);
+    // A looping spot is capped alike (footsteps on stone, a ball on grass).
+    const loop = spotInput(true);
+    expect(
+      failed(evaluateGates({ ...loop, gain: 1, lufs: loop.target! - 4, truePeak: PEAK_DBTP - 0.001 })),
+    ).toEqual([]);
   });
 
   it('fails clipping', () => {
@@ -172,6 +199,28 @@ describe('a spot', () => {
     expect(failed(evaluateGates({ ...base, sound: spotSound({ seam: -(SEAM_DB + 1) }) }))).toEqual(['seam']);
     expect(failed(evaluateGates({ ...base, sound: spotSound({ seam: SEAM_DB - 1 }) }))).toEqual([]);
     expect(failed(evaluateGates({ ...base, pcm: { ...base.pcm, silence: 3 } }))).toEqual(['silence']);
+  });
+
+  it("judges a struck loop's seam on the steadier of a quarter second and a second each side", () => {
+    expect(SEAM_WIDE_S).toBe(1);
+    // Steady steps: a quarter second catches a footfall on one side of the seam and none on the
+    // other (13 dB), while a second each side holds two steps on both (2 dB).
+    const steps = { seam: 13, seamWide: 2 };
+    const base = spotInput(true);
+    const struck = { ...base, gain: 1, lufs: base.target! - 3, truePeak: PEAK_DBTP - 0.001 };
+    const capped = evaluateGates({ ...struck, sound: spotSound({ ...steps }) });
+    expect(failed(capped)).toEqual([]);
+    expect(capped.seam!.value).toContain('1000 ms');
+    // The same seam on a loop whose peaks do not cap its gain is judged over the quarter second.
+    const steady = evaluateGates({ ...base, sound: spotSound({ ...steps }) });
+    expect(failed(steady)).toEqual(['seam']);
+    expect(steady.seam!.value).toContain('250 ms');
+    // A thump in the wider window: the quarter second reads the seam (the children's snowballs).
+    const thump = evaluateGates({ ...struck, sound: spotSound({ seam: 4.2, seamWide: 8.3 }) });
+    expect(failed(thump)).toEqual([]);
+    expect(thump.seam!.value).toContain('4.2 dB between the 250 ms');
+    // A struck loop whose level itself changes across the seam fails both readings.
+    expect(failed(evaluateGates({ ...struck, sound: spotSound({ seam: 13, seamWide: 9 }) }))).toEqual(['seam']);
   });
 
   it('measures the seam as a level step between the loop end and the loop start', () => {
