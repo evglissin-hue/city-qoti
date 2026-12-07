@@ -65,6 +65,11 @@ export interface Track {
   phase?: Phase;
   /** A piece: the season it belongs to (0 spring to 3 winter); absent, every season. */
   season?: number;
+  /**
+   * P7D: a dated piece, played only on this day of its season (1 to 6) and chosen first that day (the
+   * first snow's harp miniature: winter, day 2, morning).
+   */
+  day?: number;
   /** A piece: brighter or softer. */
   energy?: TrackEnergy;
   /** A festival set: the ranks whose festival it plays (0 hamlet, 1 village, ...). */

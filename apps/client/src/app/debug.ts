@@ -28,6 +28,7 @@ import { streetsShowcase } from '../render/streetsShowcase';
 import { roadsShowcase } from '../render/roadShowcase';
 import { audio, type SoundCueId } from '../audio/api';
 import { audioEngine } from '../audio/install';
+import { ringChime } from '../audio/bells';
 import { LEVEL_ROWS, villageShowcase } from '../render/showcase';
 import { doingsState, setDoingsHour, type GameKind } from '../render/doingPoses';
 import { doingsShowcase } from '../render/doingsShowcase';
@@ -1052,6 +1053,8 @@ export function installDebugHook(getSession: () => Session | null): void {
       },
       pending: () => audioEngine()?.bank.pending ?? 0,
       cue: (id: SoundCueId) => audio().cue(id),
+      /** P7D: rings the town hall's chime now (the motif's opening, or all of it with `full`). */
+      chime: (full = false) => ringChime(full),
     },
   };
   (window as unknown as { __qoti: typeof hook }).__qoti = hook;
