@@ -77,7 +77,7 @@ Everything in the Direction is in except the rooks (optional: their art is built
 
 So Low gains 3 draws without the shadow pass (the nest, the vanes, the hands) and 6 with it, and under 2% of triangles, inside its 10%; Medium gains 3 to 8 draws and under 3%, inside 15% and far under 300 draws. The layers' own cost: the nest 402 triangles, the pair about 2,400 near, five to eight swallows about 500, a skein about 750, a kite under 120. At rest the still frame holds: the Medium cameras above settle to `still`, and `c5e-seasons`' two resting-valley specs (a winter valley in snow, a festival valley) pass with the frost, the vanes and the clock in.
 
-**Checks**: typecheck, lint and the build pass. Unit tests: the full run before the last fixes was 5,058 passed with 5 failures, all mine and all fixed (the moving-layers contract list gained `birds` and `windToys`; four kit budget tests, see below); after the fixes the render and art suites pass (133 files, 1,437 tests) with my new ones (`moon`, `birdsPlan`, `kites`, `frost` in the client, `birds` in art). I did not rerun the whole 538 files after the last fixes. End to end, alone on free ports: `c5e-seasons` (3 passed) and `determinism` (9 passed).
+**Checks**: typecheck, lint and the build pass. Unit tests: the full run on the final code passes (539 files, 5,066 tests passed and 3 skipped), with my new ones (`moon`, `birdsPlan`, `kites`, `frost` in the client, `birds` in art); an earlier run had 5 failures, all mine and all fixed (the moving-layers contract list gained `birds` and `windToys`; four kit budget tests, see below). End to end, alone on free ports: `c5e-seasons` (3 passed) and `determinism` (9 passed).
 
 **Calls for the master**
 
