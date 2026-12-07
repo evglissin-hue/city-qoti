@@ -16,27 +16,34 @@ export interface ReachDecor {
 }
 
 /**
- * Would these decor pieces shut in a door the town walks to now? `closedNow` is decorClosed of the
- * standing decor; `adding` are the pieces that would stand (only those whose def blocks walking
- * count); `removing` are the pieces leaving (a move opens its old tile). A building counts when the
- * town reaches its door now and would not afterwards; a finished wall piece has no business at its
+ * Would these decor pieces shut in a door the town walks to now? `standing` is the decor standing
+ * now, counted per tile (blocking pieces can share one, so a tile reopens only when its last piece
+ * leaves); `adding` are the pieces that would stand (only those whose def blocks walking count);
+ * `removing` are the pieces leaving (a move opens its old tile). A building counts when the town
+ * reaches its door now and would not afterwards; a finished wall piece has no business at its
  * door. `before` is the town's current reach when the caller has it cached.
  */
 export function decorShutsDoor(
   reader: MapReader,
   buildings: readonly ReachBuilding[],
-  closedNow: ReadonlySet<number>,
+  standing: Iterable<ReachDecor>,
   adding: Iterable<ReachDecor>,
   removing?: Iterable<ReachDecor>,
   before?: Uint8Array,
 ): boolean {
-  const closedAfter = new Set(closedNow);
-  if (removing) for (const t of decorClosed(removing)) closedAfter.delete(t);
+  const addTiles = decorClosedTiles(adding);
+  // Removing alone can never shut a door.
+  if (addTiles.length === 0) return false;
+  // Blocking pieces can share a tile, so count per tile: a tile reopens only when its count is zero.
+  const count = new Map<number, number>();
+  for (const t of decorClosedTiles(standing)) count.set(t, (count.get(t) ?? 0) + 1);
+  const closedNow = new Set(count.keys());
+  if (removing) for (const t of decorClosedTiles(removing)) count.set(t, (count.get(t) ?? 0) - 1);
+  for (const t of addTiles) count.set(t, (count.get(t) ?? 0) + 1);
+  const closedAfter = new Set<number>();
+  for (const [t, n] of count) if (n > 0) closedAfter.add(t);
   let changed = false;
-  for (const t of decorClosed(adding)) {
-    if (!closedAfter.has(t)) changed = true;
-    closedAfter.add(t);
-  }
+  for (const t of closedAfter) if (!closedNow.has(t)) changed = true;
   if (!changed) return false;
   const through = gateTiles(buildings);
   const sources = townSources(buildings);
@@ -50,4 +57,11 @@ export function decorShutsDoor(
     if (doorReached(reachBefore, reader, b)) return true;
   }
   return false;
+}
+
+/** One entry per blocking piece: the tile it closes (duplicates kept). */
+function decorClosedTiles(decor: Iterable<ReachDecor>): number[] {
+  const out: number[] = [];
+  for (const d of decor) for (const t of decorClosed([d])) out.push(t);
+  return out;
 }

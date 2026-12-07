@@ -134,6 +134,24 @@ describe('a hedge may not shut a door in', () => {
   });
 });
 
+describe('pieces sharing a tile', () => {
+  it('decor.move: moving one of two barrels off a shared tile onto the last gap is CUT_OFF', () => {
+    const s = villageFixture().state;
+    s.economy.treasury = 1e9;
+    put(s, 'cottage', 50, 90);
+    const [a, b, c] = ways('cottage', 50, 90, 0);
+    expect(rejection(hedge(s, c!))).toBeUndefined();
+    const barrel = (x: number, dx: number, z: number) =>
+      run(s, { t: 'decor.place', def: 'barrels', fx: mid(x) + dx, fz: mid(z), rot: 0 });
+    expect(rejection(barrel(a![0], -40, a![1]))).toBeUndefined();
+    expect(rejection(barrel(a![0], 40, a![1]))).toBeUndefined();
+    const moving = s.decor[s.decor.length - 1]!;
+    expect(
+      rejection(run(s, { t: 'decor.move', id: moving.id, fx: mid(b![0]), fz: mid(b![1]), rot: 0 })),
+    ).toBe('CUT_OFF');
+  });
+});
+
 describe('build.place and the neighbor rule count blocking decor', () => {
   it('build.place: CUT_OFF when every way onto the door holds a hedge; fine when one is open or the decor is a lantern', () => {
     const s = villageFixture().state;

@@ -2,7 +2,6 @@ import { content, type DecorDef } from '@qoti/content';
 import { DECOR_CAP, MAX_RUN_SEGMENTS, TILE_FP } from '../constants';
 import type { Decor, RejectReason, SeatId, TickCtx, WorldState } from '../contracts';
 import { decorShutsDoor, type ReachDecor } from '../rules/doorShut';
-import { decorClosed } from '../rules/reach';
 import { isStandard } from '../state/hamlet';
 import { reachOf } from '../state/reach';
 import { canPlaceDecor, canPlaceDecorPieces, canPlaceDecorRun, type DecorPiece } from '../rules/decor';
@@ -53,7 +52,7 @@ export function shutsDoor(
   return decorShutsDoor(
     worldIndex(state).reader,
     state.buildings,
-    decorClosed(state.decor),
+    state.decor,
     adding,
     removing,
     reachOf(state),

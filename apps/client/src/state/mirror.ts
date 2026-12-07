@@ -959,7 +959,7 @@ export class Mirror implements MapReader {
   ): boolean {
     if (this.settings.value.mode !== 'standard') return false;
     const s = this.reachState();
-    return decorShutsDoor(this, [...this.buildings.values()], s.closed, adding, removing, s.reach);
+    return decorShutsDoor(this, [...this.buildings.values()], this.decor.values(), adding, removing, s.reach);
   }
 
   private reachState() {
