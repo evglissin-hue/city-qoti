@@ -213,7 +213,8 @@ function lettersOf(ctx: SimCtx) {
 
 describe('story arcs', () => {
   // C5.0: the I3 arcs (herbalist C5A, stonemason C5D) are appended as stubs until their tracks write them.
-  const written = (content.stories as StoryArc[]).filter((a) => a.steps.length > 0);
+  // P7H: the clockmaker and the beekeeper are walked through in test/p7h (each step by both lanes).
+  const written = (content.stories as StoryArc[]).filter((a) => a.steps.length > 0 && SATISFY[a.id]);
 
   it('ships the I2 arcs of four to six steps first, then the I3 arcs appended', () => {
     expect(content.stories.map((a) => a.id)).toEqual([
@@ -222,6 +223,8 @@ describe('story arcs', () => {
       'musician',
       'herbalist',
       'stonemason',
+      'beekeeper',
+      'clockmaker',
     ]);
     for (const a of written) {
       expect(a.steps.length, a.id).toBeGreaterThanOrEqual(4);

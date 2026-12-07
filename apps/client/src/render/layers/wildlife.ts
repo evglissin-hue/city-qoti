@@ -1,8 +1,10 @@
 import { wildArt, type WildArt, type WildKind } from '@qoti/art';
 import { AGENT_STRIDE, MAP_SIZE } from '@qoti/sim';
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import { spotRange, wetDamp } from '../../audio/street';
 import { hash2 } from '../coords';
 import { FramePool } from '../pool';
+import { registerSoundSpots, type SoundSpot, type SpotQuery } from '../soundSpots';
 import { groundY, WATER_Y } from '../surface';
 import { animalNear } from './animals';
 import { blobChannel, type BlobChannel } from './blobs';
@@ -406,6 +408,79 @@ export function folkNear(frame: Float32Array, x: number, z: number, r: number): 
   return best;
 }
 
+/** P7A: one drawn wild animal as its sound hears it; `fled` is seconds since it took flight, or -1. */
+export interface WildSound {
+  kind: WildKind;
+  seed: number;
+  x: number;
+  z: number;
+  fled: number;
+}
+
+/** P7A: a flight's sound is due for this long after it starts (the heron's croak, the deer's snap). */
+export const FLIGHT_WINDOW = 3;
+
+/**
+ * P7A: the wildlife's sound spots (docs/build/cycle-p7a-world-sounds.md), from what is drawn: the
+ * heron's croak and wingbeats as it lifts (once a flight), a twig snap as deer bolt (once for the
+ * group, wherever it was), a fox's bark now and then on a night it crosses, and the starlings' rush
+ * now and then while the murmuration wheels. Rabbits stay silent.
+ */
+export function wildSoundSpots(drawn: readonly WildSound[], damp: number, q: SpotQuery): SoundSpot[] {
+  const out: SoundSpot[] = [];
+  for (const w of drawn) {
+    const flying = w.fled >= 0 && w.fled < FLIGHT_WINDOW;
+    if (w.kind === 'heron' && flying)
+      out.push({
+        key: `wildlife:heron:${w.seed}`,
+        sound: 'heron-croak',
+        x: w.x,
+        z: w.z,
+        play: 'once',
+        every: [45, 90],
+        gain: 0.55 * damp,
+        range: spotRange(20, q.distance),
+        priority: 1,
+      });
+    else if (w.kind === 'deer' && flying)
+      out.push({
+        // One snap for the group: deer bolting together share a key by where they were.
+        key: `wildlife:deer:${Math.round(w.x / 6)}:${Math.round(w.z / 6)}`,
+        sound: 'deer-bolt',
+        x: w.x,
+        z: w.z,
+        play: 'once',
+        every: [30, 60],
+        gain: 0.45 * damp,
+        range: spotRange(14, q.distance),
+        priority: 1,
+      });
+    else if (w.kind === 'fox')
+      out.push({
+        key: `wildlife:fox:${w.seed}`,
+        sound: 'fox-bark',
+        x: w.x,
+        z: w.z,
+        play: 'every',
+        every: [240, 600],
+        gain: 0.45 * damp,
+        range: spotRange(24, q.distance),
+      });
+    else if (w.kind === 'starling')
+      out.push({
+        key: `wildlife:starlings:${w.seed}`,
+        sound: 'starlings-rush',
+        x: w.x,
+        z: w.z,
+        play: 'every',
+        every: [40, 90],
+        gain: 0.4 * damp,
+        range: spotRange(24, q.distance),
+      });
+  }
+  return out;
+}
+
 interface Flight {
   at: number;
   x: number;
@@ -447,6 +522,9 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   /** P6G: animals within this many tiles are drawn in the near make (kits/wildlife.ts); 0 is off. */
   let figureNear = 0;
   const flights = new Map<number, Flight>();
+  /** P7A: what was drawn last frame, for the sound. */
+  const sounding: WildSound[] = [];
+  let offSpots: (() => void) | null = null;
   let key = '';
   let dirty = true;
   let clock = 0;
@@ -596,6 +674,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     blobs?.begin();
     for (const k of Object.keys(wildlifeShown) as WildKind[]) wildlifeShown[k] = 0;
     wildlifeSpots.length = 0;
+    sounding.length = 0;
     camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
     for (const w of wilds) {
       const pl = poolsFor(w.kind, animalNear(w.x - camPos.x, w.z - camPos.z, camPos.y, figureNear));
@@ -610,10 +689,19 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
         if (!drawFox(w, pl, near)) continue;
       } else {
         drawFlock(w, pl);
+        sounding.push({ kind: w.kind, seed: w.seed, x: w.x, z: w.z, fled: -1 });
         continue;
       }
       wildlifeShown[w.kind]++;
       wildlifeSpots.push([w.kind, base.elements[12]!, base.elements[14]!]);
+      if (w.kind !== 'rabbit')
+        sounding.push({
+          kind: w.kind,
+          seed: w.seed,
+          x: base.elements[12]!,
+          z: base.elements[14]!,
+          fled: fl ? clock - fl.at : -1,
+        });
     }
     for (const pl of pools.values()) {
       pl.body.finish();
@@ -823,6 +911,9 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       ctx = c;
       blobs = blobChannel(c, 'wildlife');
       dirty = true;
+      offSpots = registerSoundSpots('wildlife', (q) =>
+        wildSoundSpots(sounding, wetDamp(c.mirror.weather.value?.today), q),
+      );
     },
     update(change) {
       if (
@@ -836,6 +927,8 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       return draw(dt);
     },
     dispose() {
+      offSpots?.();
+      offSpots = null;
       for (const pl of pools.values()) {
         pl.body.dispose();
         pl.head?.dispose();

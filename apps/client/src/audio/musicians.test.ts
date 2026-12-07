@@ -29,6 +29,7 @@ import {
 } from './musicians';
 import { seededRand } from './rng';
 import type { LoopPlace, Track } from './tracks';
+import type { TownMusic } from './tunes';
 
 function loop(place: LoopPlace, hours: [number, number], over: Partial<Track> = {}): Track {
   return {
@@ -564,5 +565,71 @@ describe('musicianGain', () => {
     expect(musicianGain({ track: near, strength: 0.5, pan: 0 })).toBeCloseTo(BASE_GAIN * 0.5 * 4, 6);
     // The player's own part never goes past BASE_GAIN, whatever the strength.
     expect(musicianGain({ track: near, strength: 3, pan: 0 })).toBeCloseTo(BASE_GAIN * 4, 6);
+  });
+});
+
+// P7C: three tunes a place, one a day, and the outdoor musicians heard from where the plan stands them.
+describe('one tune a place, by the plan', () => {
+  const MORE: Track[] = [
+    ...TRACKS,
+    loop('market', [9, 16], { id: 'loop-market-2' }),
+    loop('market', [9, 16], { id: 'loop-market-3' }),
+    loop('tavern', [17, 23], { id: 'loop-tavern-2' }),
+  ];
+  const turns = (market: number, tavern = 0): TownMusic['turns'] => ({
+    cottage: 0,
+    fields: 0,
+    green: 0,
+    market,
+    tavern,
+    windmill: 0,
+  });
+  const ids = (cs: { track: Track }[]): string[] => cs.map((c) => c.track.id);
+  const cond = (c: Partial<MusicianConditions>): MusicianConditions => ({ ...C, ...c });
+
+  it('never offers two tunes of one place, with or without a plan', () => {
+    const s = scene({ market: 1, tavern: 1 });
+    expect(ids(candidates(s, cond({ hour: 12 }), MORE, undefined, null))).toEqual(['loop-market']);
+    expect(ids(candidates(s, cond({ hour: 18 }), MORE, undefined, null))).toEqual(['loop-tavern']);
+  });
+
+  it('plays the tune of the place’s turn, the next one the next day, round again after three', () => {
+    const s = scene({ market: 1 });
+    const town = (turn: number): TownMusic => ({
+      turns: turns(turn),
+      out: [{ place: 'market', x: 10, z: 10 }],
+      listener: { x: 10, z: 10 },
+    });
+    const heard = [0, 1, 2, 3].map(
+      (t) => ids(candidates(s, cond({ hour: 12 }), MORE, undefined, town(t)))[0],
+    );
+    expect(heard).toEqual(['loop-market', 'loop-market-2', 'loop-market-3', 'loop-market']);
+    // A file that failed gives its day to the next tune rather than silence.
+    const ok = (t: Track): boolean => t.id !== 'loop-market-2';
+    expect(ids(candidates(s, cond({ hour: 12 }), MORE, ok, town(1)))).toEqual(['loop-market-3']);
+  });
+
+  it('hears an outdoor musician only while the plan has them out, from where they stand', () => {
+    const s = scene({ market: 1, green: 1 });
+    const town: TownMusic = {
+      turns: turns(0),
+      out: [{ place: 'market', x: 40, z: 10 }],
+      listener: { x: 10, z: 10 },
+    };
+    const heard = candidates(s, cond({ hour: 12 }), MORE, undefined, town);
+    // The green has a well in earshot but nobody playing today: silent. The busker is 30 tiles east.
+    expect(ids(heard)).toEqual(['loop-market']);
+    expect(heard[0]!.pan).toBeGreaterThan(0);
+    const near = candidates(s, cond({ hour: 12 }), MORE, undefined, { ...town, listener: { x: 39, z: 10 } });
+    expect(near[0]!.strength).toBeGreaterThan(heard[0]!.strength);
+    // Nobody out: no outdoor tune, whatever buildings are near.
+    expect(candidates(s, cond({ hour: 12 }), MORE, undefined, { ...town, out: [] })).toEqual([]);
+  });
+
+  it('keeps the tavern and the cottage to their hours behind their walls, on the plan’s turn', () => {
+    const s = scene({ tavern: 1 });
+    const town: TownMusic = { turns: turns(0, 1), out: [], listener: { x: 0, z: 0 } };
+    expect(ids(candidates(s, cond({ hour: 18 }), MORE, undefined, town))).toEqual(['loop-tavern-2']);
+    expect(candidates(s, cond({ hour: 12 }), MORE, undefined, town)).toEqual([]);
   });
 });

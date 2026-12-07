@@ -19,6 +19,7 @@ import * as note from './note';
 import * as place from './place';
 import * as plan from './plan';
 import * as pond from './pond';
+import * as projects from './projects';
 import * as recipe from './recipe';
 import * as request from './request';
 import * as road from './road';
@@ -79,6 +80,9 @@ export const commandHandlers: readonly AnyHandler[] = [
   plan.edit,
   plan.remove,
   plan.seen,
+  projects.cancel,
+  projects.start,
+  projects.workDay,
   request.add,
   request.resolve,
   road.paint,

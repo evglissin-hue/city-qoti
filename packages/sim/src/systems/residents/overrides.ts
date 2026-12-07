@@ -7,6 +7,7 @@
 // anyone not on `supplies.lamplighters`, since every override costs every resident a call.
 import type { Activity, Resident, WorldState } from '../../contracts';
 import { lamplighterRound } from '../supplies/lamplighter';
+import { BARN_DANCE_PRIORITY, barnDance, PROJECT_PRIORITY, volunteerAtSite } from '../projects/override';
 import { FESTIVAL_PRIORITY, festivalGuest } from '../festivals/override';
 import { skating } from '../seasons/river';
 import { bellIndoors, watchDuty, watchTurnOut } from '../watch/overrides';
@@ -14,7 +15,7 @@ import { rainIndoors, stormIndoors } from '../weather/effects';
 
 export interface ScheduleOverride {
   id: string;
-  /** Higher wins. Proposed: bell 100, Watch turn-out 90, storm 80, lamplighter 60, festival 50, Watch duty 40, skating 20. */
+  /** Higher wins. Proposed: bell 100, Watch turn-out 90, storm 80, lamplighter 60, festival 50, Watch duty 40, barn dance 38 and project 35 (P7I), skating 20. */
   priority: number;
   /** Activity kinds acted on: home and sleep go home, work goes in at `at`, leisure walks to `tile`. */
   pick: (state: WorldState, r: Resident, hour: number) => Activity | null;
@@ -23,9 +24,11 @@ export interface ScheduleOverride {
 // Registry: one line per override, alphabetical by id.
 // prettier-ignore
 export const scheduleOverrides: readonly ScheduleOverride[] = [
+  { id: 'barn-dance', priority: BARN_DANCE_PRIORITY, pick: barnDance },
   { id: 'bell', priority: 100, pick: bellIndoors },
   { id: 'festival', priority: FESTIVAL_PRIORITY, pick: festivalGuest },
   { id: 'lamplighter', priority: 60, pick: lamplighterRound },
+  { id: 'project', priority: PROJECT_PRIORITY, pick: volunteerAtSite },
   { id: 'rain', priority: 15, pick: rainIndoors },
   { id: 'skating', priority: 20, pick: skating },
   { id: 'storm', priority: 80, pick: stormIndoors },

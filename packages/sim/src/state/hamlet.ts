@@ -55,6 +55,7 @@ export function emptyStats(): TownStats {
     arrivals: 0,
     departures: 0,
     digest: [],
+    digestGone: [],
     builtTogether: 0,
     attractiveness: 0,
   };

@@ -6,11 +6,14 @@
 // Looks only: the sim never hears of the dogs. Parts as the farm animals' (kits/animals.ts `dogArt`):
 // a body, a head about the neck, a leg four times about its hips, and a tail that wags.
 import { DOG_VARIANTS, dogArt, type DogArt } from '@qoti/art';
+import { AGENT_STRIDE } from '@qoti/sim';
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { Mirror } from '../../state/mirror';
 import { hash2 } from '../coords';
 import { homeDoors, hourOfTick, standable, type HomeDoor } from '../doingPoses';
+import { spotRange, wetDamp } from '../../audio/street';
 import { FramePool } from '../pool';
+import { registerSoundSpots, type SoundSpot, type SpotQuery } from '../soundSpots';
 import { animalNear } from './animals';
 import { groundY } from '../surface';
 import type { AgentsLayer } from './agents';
@@ -64,8 +67,86 @@ export function dogAtHome(
   return { x, z, heading, mode };
 }
 
+/** P7A: what a dog is doing, as its sound hears it. */
+export interface DogSound {
+  household: number;
+  x: number;
+  z: number;
+  /** With one of its family out of doors. */
+  out: boolean;
+  /** Seconds since it went out to meet them (Infinity when at home). */
+  sinceOut: number;
+  /** At home: how it keeps the step ('indoor' when it is inside). */
+  mode: DogMode | 'indoor';
+}
+
+/** P7A: a dog barks at someone passing within this many tiles of it at its door. */
+export const GATE_REACH = 2;
+/** P7A: a greeting's bark is due for this long after the dog goes out to its family. */
+export const GREET_WINDOW = 4;
+
+/**
+ * P7A: the dogs' sound spots (docs/build/cycle-p7a-world-sounds.md): a bark or two as a dog goes out
+ * to meet its family (once per meeting, at most once in a couple of minutes), a bark now and then at
+ * someone passing its door while it sits or lies on the step (never asleep, never indoors), and a
+ * yip now and then at heel. Rarer at night; drowned a little by the rain. `passer` says whether
+ * someone is within GATE_REACH of a point. Only dogs within their sound's range are looked at.
+ */
+export function dogSoundSpots(
+  dogs: readonly DogSound[],
+  hour: number,
+  damp: number,
+  q: SpotQuery,
+  passer: (x: number, z: number) => boolean,
+): SoundSpot[] {
+  const out: SoundSpot[] = [];
+  const late = hour >= 21.5 || hour < 6 ? 2 : 1;
+  const range = spotRange(16, q.distance);
+  const r2 = range * range;
+  for (const d of dogs) {
+    if ((d.x - q.x) ** 2 + (d.z - q.z) ** 2 > r2) continue;
+    const at = { x: d.x, z: d.z, range };
+    if (d.out) {
+      if (d.sinceOut < GREET_WINDOW)
+        out.push({
+          key: `pets:greet:${d.household}`,
+          sound: 'dog-bark',
+          ...at,
+          play: 'once',
+          every: [90 * late, 180 * late],
+          gain: 0.55 * damp,
+          priority: 2,
+        });
+      else
+        out.push({
+          key: `pets:yip:${d.household}`,
+          sound: 'dog-yip',
+          ...at,
+          play: 'every',
+          every: [60 * late, 180 * late],
+          gain: 0.35 * damp,
+          priority: 1,
+        });
+    } else if ((d.mode === 'sit' || d.mode === 'flop') && passer(d.x, d.z))
+      out.push({
+        key: `pets:gate:${d.household}`,
+        sound: 'dog-bark',
+        ...at,
+        play: 'every',
+        every: [45 * late, 120 * late],
+        gain: 0.5 * damp,
+        priority: 2,
+      });
+  }
+  return out;
+}
+
 interface Dog {
   home: HomeDoor;
+  /** P7A: out with its family now, the clock it went out at, and how it keeps the step. */
+  out: boolean;
+  outAt: number;
+  mode: DogMode | 'indoor';
   variant: number;
   members: number[];
   x: number;
@@ -111,6 +192,7 @@ export function petsLayer(): PetsLayer {
   let clock = 0;
   const counts = { dogs: 0, out: 0 };
   let near = 0;
+  let offSpots: (() => void) | null = null;
   const pools = new Map<
     number,
     { body: FramePool; head: FramePool; leg: FramePool; tail: FramePool; art: DogArt }
@@ -158,6 +240,9 @@ export function petsLayer(): PetsLayer {
       }
       next.push({
         home,
+        out: false,
+        outAt: 0,
+        mode: 'sit',
         variant,
         members,
         x: home.x,
@@ -216,6 +301,8 @@ export function petsLayer(): PetsLayer {
       let tz: number;
       let want: DogMode = 'trot';
       let face: number | null = null;
+      if (owner && !d.out) d.outAt = clock;
+      d.out = owner !== null;
       if (owner) {
         counts.out++;
         // The owner's heading from how they moved; the dog keeps to their right, a little behind.
@@ -234,6 +321,7 @@ export function petsLayer(): PetsLayer {
         }
       } else {
         const at = dogAtHome(mirror, d.home, hour);
+        d.mode = at ? at.mode : 'indoor';
         if (!at) {
           // Indoors: it walks in at the door, then is gone.
           tx = d.home.x - d.home.fx * 0.2;
@@ -360,6 +448,41 @@ export function petsLayer(): PetsLayer {
       ctx = c;
       blobs = blobChannel(c, 'pets');
       dirty = true;
+      const sounds: DogSound[] = [];
+      const folk: number[] = [];
+      offSpots = registerSoundSpots('pets', (q) => {
+        sounds.length = 0;
+        for (const d of dogs)
+          if (d.placed)
+            sounds.push({
+              household: d.home.household,
+              x: d.x,
+              z: d.z,
+              out: d.out,
+              sinceOut: d.out ? clock - d.outAt : Infinity,
+              mode: d.mode,
+            });
+        // The folk near the focus, once, so each dog looks over a short list.
+        const frame = c.mirror.agents.latest;
+        const reach = spotRange(16, q.distance) + GATE_REACH;
+        folk.length = 0;
+        for (let o = 0; o + AGENT_STRIDE <= frame.length; o += AGENT_STRIDE) {
+          const x = frame[o + 1]!;
+          const z = frame[o + 2]!;
+          if (Math.abs(x - q.x) <= reach && Math.abs(z - q.z) <= reach) folk.push(x, z);
+        }
+        return dogSoundSpots(
+          sounds,
+          c.env?.shown.hour ?? hourOfTick(c.mirror.tick.value),
+          wetDamp(c.mirror.weather.value?.today),
+          q,
+          (x, z) => {
+            for (let i = 0; i < folk.length; i += 2)
+              if ((folk[i]! - x) ** 2 + (folk[i + 1]! - z) ** 2 < GATE_REACH * GATE_REACH) return true;
+            return false;
+          },
+        );
+      });
     },
     update(change) {
       if (change.full || change.buildings || change.residents) dirty = true;
@@ -371,6 +494,8 @@ export function petsLayer(): PetsLayer {
       agents = a;
     },
     dispose() {
+      offSpots?.();
+      offSpots = null;
       for (const pl of pools.values()) {
         pl.body.dispose();
         pl.head.dispose();

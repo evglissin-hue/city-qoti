@@ -56,8 +56,9 @@ describe('seats and standing on decor', () => {
 describe('hosts', () => {
   const hosts = content.buildings.filter((b) => b.host);
 
-  it('the five hosts exist', () => {
+  it('the five hosts exist, and the bandstand once a project builds it (P7I)', () => {
     expect(hosts.map((b) => b.id).sort()).toEqual([
+      'bandstand',
       'bath-house',
       'market-square',
       'market-stall',

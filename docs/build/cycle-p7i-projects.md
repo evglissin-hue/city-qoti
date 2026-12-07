@@ -74,3 +74,7 @@ Not yours: the contracts (P7.0), the construction system's internals (use them; 
 - [ ] Work days turn the village out, skip storms and festivals, and never starve the town; cancelling refunds.
 - [ ] Each finish plays the stinger, writes the Chronicle and gives the town something to do or see.
 - [ ] Medium and Low budgets hold; typecheck, lint, unit tests, bench, e2e and the dead-end tests pass.
+
+## As built (P7I, 2026-12-07)
+
+The sim, the content, the panel, the art and the autoplayer are in; `docs/spec/12-hearth.md` (Village projects, As built) has the rules and `docs/build/p7i-report.md` the direction check, the numbers and the shots. Calls the brief did not make: the beacon's last stage is timber (firewood is the hearths'); the hands of a short-handed work day are kept on the site's `construction.workDone`, so a small town finishes over another day and nothing dead-ends; the village sign's `unlocks` gate the other three; the great barn stores Food, Fuel and Materials and holds a dance on autumn day 3, 19:00 to 22:00; the bandstand gives `bandstand-green`. Open: the three additive `ProjectView` fields asked in the report (volunteer ids, the workplaces losing hands, the hands so far), a shot of the great barn, and the bench and full checks after merge.

@@ -33,6 +33,7 @@ import { gardenParams, lotsFor, lotSignature, rowParams, type GardenSides, type 
 import { levelY } from '../coords';
 import type { KitAnchors } from '@qoti/art';
 import type { LayerContext, RenderLayer } from './types';
+import { hidesForProject } from './projects';
 
 /** Beyond this many tiles from the camera, buildings swap to their low detail version (V1.0: the preset's). */
 const LOD_DISTANCE = 75;
@@ -489,6 +490,7 @@ export function buildingsLayer(): BuildingsLayer {
     // in, a counter ticking over); only a real change drops the still-frame cache.
     let changed = false;
     for (const b of ctx.mirror.buildings.values()) {
+      if (hidesForProject(ctx.mirror, b)) continue;
       seen.add(b.id);
       const def = drawDef(b.def);
       const [w, d] = def ? footprintSize(def, b.rot) : [1, 1];

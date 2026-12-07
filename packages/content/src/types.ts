@@ -783,7 +783,17 @@ export type CountWhat =
   /** Town Book pages credited to two seats (Made Together). */
   | 'pagesTogether'
   /** Callings earned; `ref` a calling id counts 1 once it is earned. */
-  | 'callings';
+  | 'callings'
+  // P7 (P7J): the County Show's measures.
+  /** Units of Food ever produced; `ref` 'raw' keeps what came from the land, 'made' what a kitchen or workshop made. */
+  | 'foodProduced'
+  /** Decor pieces standing, not counting linear runs (a fence or verge is many pieces) or unkept festival pieces; `ref` a tag or def id keeps those. */
+  | 'decor'
+  /**
+   * Rosette points (1 highly commended to 4 first) at the latest County Show. A show class measured by
+   * it is judged on the points of the classes listed before it at the same show (Best Village).
+   */
+  | 'showPoints';
 
 // --- Hearth content ---------------------------------------------------------------------------
 
@@ -816,6 +826,11 @@ export interface WishTemplate {
    * go or gone with its season. Absent: one season (DAYS_PER_SEASON).
    */
   rest?: number;
+  /**
+   * P7 (P7G): the kind word when a wish of a seasonal template leaves with its season, for the
+   * Chronicle's weekly digest. Each finishes a sentence ("the skating wish went out with the thaw").
+   */
+  gone?: string[];
 }
 
 // --- P7 content (P7.0): Village projects (P7I) and the County Show (P7J) ------------------------
@@ -1153,6 +1168,21 @@ export interface StoryStep {
   reward: Reward;
   /** Shown in the story panel while the step is open. */
   hint: string;
+  /**
+   * P7 (P7H, additive): the step's goal told as parts, one a lane, for arcs written for both players.
+   * `goal` stays the `all` of the parts' goals (a content test holds the two together); the story
+   * view carries each part's words and whether it is done, so the Letters panel shows a row and a
+   * tick for each. Absent: the step is one goal and one hint.
+   */
+  parts?: StoryPart[];
+}
+
+/** One lane's part of a story step (P7H). `either` is a shared piece: whichever seat sets it. */
+export interface StoryPart {
+  lane: 'hearth' | 'ledger' | 'either';
+  /** What to do, without the lane's name: "three flower beds within three tiles of an apiary". */
+  text: string;
+  goal: Condition;
 }
 
 export interface StoryArc {

@@ -628,6 +628,11 @@ export class Mirror implements MapReader {
           change.letters.push(e.letter);
           change.village = true;
           break;
+        case 'story.updated':
+          // P7H: a part of the open step was done; the Letters panel's ticks follow.
+          this.stories.set(e.s.arc, e.s);
+          change.village = true;
+          break;
         case 'life.event':
           change.life.push({ kind: e.kind, residents: e.residents, text: e.text });
           break;

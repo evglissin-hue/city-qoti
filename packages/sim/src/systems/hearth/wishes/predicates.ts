@@ -78,3 +78,20 @@ export function shelfInReach(
   }
   return false;
 }
+
+/**
+ * P7G: the wisher's household holds at least `atLeast` (default 1) of the good `ref` at home: the
+ * woodpile by the door, put by for the winter.
+ */
+export function pantryHolds(
+  state: WorldState,
+  bind: Binding,
+  params: readonly [string, number][],
+  ref?: string,
+): boolean {
+  const good = ref ? content.goodIndex.get(ref) : undefined;
+  const r = bind.residentId ? findById(state.residents, bind.residentId) : undefined;
+  const h = r ? findById(state.households, r.householdId) : undefined;
+  if (good === undefined || !h) return false;
+  return (h.pantry[good] ?? 0) >= param(params, 'atLeast', 1);
+}

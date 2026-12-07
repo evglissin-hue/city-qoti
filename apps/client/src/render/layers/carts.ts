@@ -19,6 +19,9 @@ import {
 } from '@qoti/art';
 import { content } from '@qoti/content';
 import { AGENT_STRIDE, AgentAnim } from '@qoti/sim';
+import { footstepSpots } from '../../audio/footsteps';
+import { spotRange, wetDamp } from '../../audio/street';
+import { registerSoundSpots, type SoundSpot, type SpotQuery } from '../soundSpots';
 import {
   Euler,
   Matrix4,
@@ -43,6 +46,38 @@ const VARIANTS = 3;
 const FOLLOW = 5;
 const TURN_RATE = 2.4;
 const CARTERS = ['badger', 'otter', 'rabbit'];
+
+/** P7A: carts heard at once, most (the nearest rolling ones). */
+export const MAX_CARTS_HEARD = 3;
+
+/**
+ * P7A: the carts' sound spots (docs/build/cycle-p7a-world-sounds.md): the nearest few carts that are
+ * rolling, each a loop of its wheels and its pony's hooves where it is drawn.
+ */
+export function cartSoundSpots(
+  tracks: ReadonlyMap<number, Readonly<CartTrack>>,
+  serial: number,
+  damp: number,
+  q: SpotQuery,
+): SoundSpot[] {
+  const range = spotRange(12, q.distance);
+  const near: [number, number, Readonly<CartTrack>][] = [];
+  for (const [id, t] of tracks) {
+    if (t.seen < serial - 1 || t.speed <= 0.05) continue;
+    const d = (t.x - q.x) ** 2 + (t.z - q.z) ** 2;
+    if (d <= range * range) near.push([d, id, t]);
+  }
+  near.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return near.slice(0, MAX_CARTS_HEARD).map(([, id, t]) => ({
+    key: `carts:${id}`,
+    sound: 'cart-roll',
+    x: t.x,
+    z: t.z,
+    play: 'loop' as const,
+    gain: 0.4 * damp,
+    range,
+  }));
+}
 
 export interface CartTrack {
   x: number;
@@ -97,6 +132,7 @@ export function cartsLayer(): CartsLayer {
   let serial = 0;
   let drawn = 0;
   let clock = 0;
+  const offSpots: (() => void)[] = [];
 
   const m = new Matrix4();
   const base = new Matrix4();
@@ -355,6 +391,20 @@ export function cartsLayer(): CartsLayer {
         });
       }
       wheels = new FramePool(c.scene, cartWheelGeometry(), mat);
+      // P7A: the carts' wheels and hooves, and (the agent frames being read here) the footsteps.
+      const damp = () => wetDamp(c.mirror.weather.value?.today);
+      offSpots.push(
+        registerSoundSpots('carts', (q) => cartSoundSpots(tracks, serial, damp(), q)),
+        registerSoundSpots('footsteps', (q) =>
+          footstepSpots(
+            c.mirror.agents.latest,
+            c.mirror,
+            (c.env?.snow.value ?? 0) > 0.5 || c.mirror.weather.value?.today === 'snow',
+            damp(),
+            q,
+          ),
+        ),
+      );
       const resident = kitById.get('resident');
       CARTERS.forEach((species, i) => {
         const g: BufferGeometry | undefined = resident?.build({ params: { species, look: 41 + i * 13 } });
@@ -366,6 +416,7 @@ export function cartsLayer(): CartsLayer {
       return draw(dt);
     },
     dispose() {
+      for (const off of offSpots.splice(0)) off();
       for (const pl of bodies) pl.dispose();
       for (const pp of ponyParts) {
         pp.body.dispose();

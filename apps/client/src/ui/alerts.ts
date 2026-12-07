@@ -26,6 +26,7 @@ import { readSites } from './sites';
 import { coverDays, DEMAND_BAR } from './topbar/strip';
 import { IDLE_BITS, statusWords, TIER_WORD } from './hamlet';
 import { letterKey } from './letters';
+import { materialsIn, stageGoods } from './panels/Projects';
 import { askText } from './panels/Requests';
 import type { Letter } from './state';
 import { FAMILY_WORD, inPlay, LIFE_ICON, priceText } from './village';
@@ -228,6 +229,24 @@ export function computeAlerts(
 
   out.push(...villageAlerts(m, who));
   out.push(...seasonAlerts(m));
+  // P7I: a project stage's materials are in and no work day is called: the Hearth's to call.
+  const project = m.project.value;
+  const stage = project ? content.projectById.get(project.def)?.stages[project.stage] : undefined;
+  if (
+    project &&
+    stage &&
+    project.workDay < 0 &&
+    materialsIn(stageGoods(stage, m.buildings.get(project.siteId)))
+  ) {
+    out.push({
+      key: `project-ready-${project.def}-${project.stage}`,
+      lens: 'hearth',
+      tone: 'news',
+      icon: 'project',
+      text: `The materials for ${stage.name.toLowerCase()} are in. Call a work day.`,
+      action: { kind: 'panel', panel: 'projects' },
+    });
+  }
 
   // Hearth
   const fresh = [...m.wishes.values()]

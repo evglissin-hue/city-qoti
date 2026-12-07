@@ -34,7 +34,11 @@ describe('the advisors', () => {
       'townBook',
       // I3 (C5C)
       'nature',
+      // P7I: the Hearth's Village projects
+      'projects',
       'together',
+      // P7H: the story folk advisor reads the letters after the two have worked together.
+      'storyfolk',
       'guide',
     ]);
   });

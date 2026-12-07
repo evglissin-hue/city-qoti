@@ -8,8 +8,10 @@ import type { BuildingView } from '@qoti/sim';
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { hash2 } from '../coords';
 import { drawDef } from '../defs';
+import { spotRange, wetDamp } from '../../audio/street';
 import { buildingKitOptions, buildingMatrix, standLevel } from '../kitGeometry';
 import { FramePool } from '../pool';
+import { registerSoundSpots, type SoundSpot, type SpotQuery } from '../soundSpots';
 import { groundY } from '../surface';
 import { blobChannel, type BlobChannel } from './blobs';
 import type { LayerContext, RenderLayer } from './types';
@@ -51,6 +53,92 @@ export function animalNear(dx: number, dz: number, height: number, near: number)
   return near > 0 && dx * dx + dz * dz + height * height < near * near;
 }
 
+/** P7A: one pen's animals as the sound hears them: its kind, its building and its middle. */
+export interface Herd {
+  kind: AnimalKind;
+  building: number;
+  pen: number;
+  x: number;
+  z: number;
+}
+
+/** P7A: the rooster crows at first light only, from 05:00 to 07:00. */
+export const ROOSTER_HOURS: readonly [number, number] = [5, 7];
+/** P7A: farmstead yards whose hens are heard at once, most (the nearest). */
+export const MAX_YARDS = 2;
+
+/**
+ * P7A: the farm animals' sound spots (docs/build/cycle-p7a-world-sounds.md), one per pen rather than
+ * per beast: a sheep in the flock and a cow in the herd now and then by day (quiet at night, lying
+ * down), the hens' fuss in the nearest yards by day, and the nearest farmstead's rooster once as the
+ * camera comes by at first light. The rain drowns them a little; at the street the range closes in.
+ */
+export function animalSoundSpots(
+  herds: readonly Herd[],
+  hour: number,
+  night: boolean,
+  damp: number,
+  q: SpotQuery,
+): SoundSpot[] {
+  const out: SoundSpot[] = [];
+  if (night) return out;
+  const dawn = hour >= ROOSTER_HOURS[0] && hour < ROOSTER_HOURS[1];
+  // Farmsteads stand in clusters: only the nearest yards' hens are heard, and only the nearest
+  // rooster crows (one crow as the camera comes by, not a chorus).
+  const yards: [number, Herd][] = [];
+  for (const h of herds) {
+    const id = `${h.building}:${h.pen}`;
+    if (h.kind === 'sheep')
+      out.push({
+        key: `animals:sheep:${id}`,
+        sound: 'sheep-bleat',
+        x: h.x,
+        z: h.z,
+        play: 'every',
+        every: [25, 70],
+        gain: 0.45 * damp,
+        range: spotRange(16, q.distance),
+      });
+    else if (h.kind === 'cow')
+      out.push({
+        key: `animals:cow:${id}`,
+        sound: 'cow-low',
+        x: h.x,
+        z: h.z,
+        play: 'every',
+        every: [35, 90],
+        gain: 0.5 * damp,
+        range: spotRange(18, q.distance),
+      });
+    else if (h.kind === 'hen') yards.push([(h.x - q.x) ** 2 + (h.z - q.z) ** 2, h]);
+  }
+  yards.sort((a, b) => a[0] - b[0] || a[1].building - b[1].building);
+  yards.slice(0, MAX_YARDS).forEach(([, h], i) => {
+    out.push({
+      key: `animals:hens:${h.building}`,
+      sound: 'hens-fuss',
+      x: h.x,
+      z: h.z,
+      play: 'loop',
+      gain: 0.35 * damp,
+      range: spotRange(10, q.distance),
+    });
+    if (dawn && i === 0)
+      out.push({
+        key: `animals:rooster:${h.building}`,
+        sound: 'rooster-crow',
+        x: h.x,
+        z: h.z,
+        play: 'once',
+        every: [600, 900],
+        gain: 0.6 * damp,
+        range: spotRange(22, q.distance),
+        priority: 1,
+      });
+  });
+  return out;
+}
+
 export interface AnimalsLayer extends RenderLayer {
   readonly count: number;
   /** P6G: animals within this many tiles are drawn in the near make (kits/animals.ts); 0 turns it off. */
@@ -65,6 +153,8 @@ export function animalsLayer(): AnimalsLayer {
   let ctx: LayerContext | null = null;
   let blobs: BlobChannel | null = null;
   let beasts: Beast[] = [];
+  let herds: Herd[] = [];
+  let offSpots: (() => void) | null = null;
   const pools = new Map<string, { body: FramePool; head: FramePool; leg: FramePool; art: AnimalArt }>();
   let dirty = true;
   let clock = 0;
@@ -112,11 +202,15 @@ export function animalsLayer(): AnimalsLayer {
     const old = new Map<string, Beast>();
     for (const b of beasts) old.set(`${b.seed}`, b);
     const next: Beast[] = [];
+    herds = [];
     for (const b of ctx.mirror.buildings.values()) {
       if (b.stage !== 'built') continue;
       const def = drawDef(b.def);
       if (!def || !PEN_KITS.has(artKitId(def.art))) continue;
       const kit = kitById.get(artKitId(def.art));
+      // P7A: a farmstead's yard always has its hens (drawn in the kit, grown.ts `farmsteadOf`).
+      if (artKitId(def.art) === 'farmstead')
+        herds.push({ kind: 'hen', building: b.id, pen: -1, x: b.x + 1, z: b.z + 1 });
       const pens = kit?.anchors?.(buildingKitOptions(b)).animals;
       if (!pens) continue;
       penAnimals(b, pens, old, next);
@@ -138,6 +232,14 @@ export function animalsLayer(): AnimalsLayer {
       const o = local.set(x0, 0, z0).applyMatrix4(m).clone();
       const u = local.set(x1, 0, z0).applyMatrix4(m).clone().sub(o);
       const v = local.set(x0, 0, z1).applyMatrix4(m).clone().sub(o);
+      if (pen.count > 0 && pen.kind !== 'hen')
+        herds.push({
+          kind: pen.kind,
+          building: b.id,
+          pen: pi,
+          x: o.x + (u.x + v.x) / 2,
+          z: o.z + (u.z + v.z) / 2,
+        });
       for (let i = 0; i < pen.count; i++) {
         const seed = b.id * 97 + pi * 13 + i;
         const prev = old.get(`${seed}`);
@@ -323,6 +425,15 @@ export function animalsLayer(): AnimalsLayer {
       ctx = c;
       blobs = blobChannel(c, 'animals');
       dirty = true;
+      offSpots = registerSoundSpots('animals', (q) =>
+        animalSoundSpots(
+          herds,
+          c.env?.shown.hour ?? 12,
+          (c.env?.night.value ?? 0) > 0.7,
+          wetDamp(c.mirror.weather.value?.today),
+          q,
+        ),
+      );
     },
     update(change) {
       if (change.full || change.buildings || change.rects.has('height')) dirty = true;
@@ -331,6 +442,8 @@ export function animalsLayer(): AnimalsLayer {
       return draw(dt);
     },
     dispose() {
+      offSpots?.();
+      offSpots = null;
       for (const pl of pools.values()) {
         pl.body.dispose();
         pl.head.dispose();

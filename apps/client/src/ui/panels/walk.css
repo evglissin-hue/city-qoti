@@ -1,0 +1,88 @@
+/* P7F: walking with a villager. A small paper strip above the toolbar, and the card's next stop line. */
+.walk-strip {
+  position: fixed;
+  left: 50%;
+  top: 72px;
+  transform: translateX(-50%);
+  z-index: 55;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 32px);
+  padding: 4px 4px 4px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 2px 8px rgba(60, 40, 20, 0.18);
+  font-size: 0.9rem;
+  animation: walk-in 0.6s ease-out both;
+}
+@keyframes walk-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.reduced-motion .walk-strip {
+  animation: none;
+}
+.walk-strip .walk-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  padding-right: 4px;
+}
+.walk-strip .walk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 7px;
+  border: 1.2px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-light);
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+.walk-strip .walk-chip:hover {
+  box-shadow: 0 2px 6px rgba(60, 40, 20, 0.2);
+}
+.walk-strip .walk-chip.offer b {
+  margin-left: 2px;
+}
+.walk-strip .walk-back {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--ink-soft);
+}
+.walk-strip .walk-back:hover {
+  background: color-mix(in srgb, var(--ink) 8%, var(--paper-light));
+}
+.resident .walk-next {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 2px;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+.resident .walk-next b {
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .walk-strip {
+    top: 112px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

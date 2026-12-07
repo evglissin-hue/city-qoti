@@ -64,3 +64,14 @@ Not yours: the chime's sound (P7D), wildlife and critters' existing animals, the
 - [ ] Icicles and frosted panes in hard frost up close, nothing far.
 - [ ] The moon's phases and path, a harvest moon, a shared shooting star.
 - [ ] Medium within 15% and Low within 10% at the same cameras, the still frame holds; typecheck, lint and unit tests pass.
+
+## As built (P7E, 2026-12-07)
+
+Everything in the Direction is in but the rooks (optional; their art is built, `flierArt('rook')`, and nothing draws them yet). The report, with the numbers and the sheets, is `docs/build/p7e-report.md`.
+
+- **Birds**: `apps/client/src/render/birdsPlan.ts` (pure: the storks' chimney and their day, the geese's crossing, the swallows' flocks and loops, the shooting star) and `render/layers/birds.ts` (one registry line: the nest, the pair, the fliers, the star's streak, the three sound spots `stork-clatter`, `swallows` and `geese`), with the kit `packages/art/src/kits/birds.ts`. Motion runs on the Mirror's tick, eased (`render/shownTime.ts` gives the hour to the tick, or the pinned hour).
+- **Wind**: `render/layers/windToys.ts` (a second registry line: weathervanes, the clock's hands, kites and their lines) and `render/kites.ts` (pure: the kite day, the flyer, the kite); the kite game is three small edits in `render/doingPoses.ts` (the kind, the table's line, the pose). Kits publish `vanes` and `clocks` anchors (`KitAnchors`, additive); the town hall and the mill have them. The sails' pace follows the wind in `layers/effects.ts` (the spinner keeps its angle).
+- **Winter**: `render/frost.ts` (pure `frostAt`, the shared uniform, `patchFrost` on the world's kit material: one line in `render/material.ts`). Icicles are built by `packages/art/src/kits/roofs.ts` into every roof's near make with no length (`glow` 20 and up; `render/homes.ts` now leaves codes from 20 alone).
+- **Night sky**: `render/moon.ts` (pure), `SKY_LIGHTS_GLSL` in `layers/sky.ts`, drawn by the dome and by the horizon's haze curtain (`layers/horizon.ts`), and `lightingAt(hour, moon)` in `render/lighting.ts`.
+- **What differs from the brief**: the play camera sees almost no sky dome (the street view tops out near 7 degrees and the haze curtain stands to about 10), so the moon's path is a low arc (5.4 degrees at its highest) drawn on the curtain as well as the dome, and the shooting star crosses at 5 to 7 degrees. Icicles grow by count and length together (low ranks first), and thin and drip on a thaw. The home near budget in `packages/art/src/levels.test.ts` went from 4,000 to 4,060 triangles for them.
+- **Tests**: `moon.test.ts`, `birdsPlan.test.ts`, `kites.test.ts`, `frost.test.ts` (client) and `birds.test.ts` (art). Shots: `apps/client/e2e/p7e-shots.mjs`.

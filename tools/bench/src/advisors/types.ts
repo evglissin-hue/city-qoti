@@ -30,6 +30,8 @@ export interface AutoplayOptions {
   standInPost?: boolean;
   /** C4D: the two players also work together at 15:00 (requests, plans, the Charter). */
   together?: boolean;
+  /** P7H: both seats also read the story characters' letters and do their parts (`storyfolk.ts`; the audit's runs). */
+  storyfolk?: boolean;
   /** C5D: the threat dial for the run (default Peaceful, as a new valley's): raids and the Watch play when on. */
   threat?: ValleySettings['threat'];
   /** R1X: record every turn the players send, and start from createValley plus a seat join alone (golden year). */

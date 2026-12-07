@@ -28,6 +28,7 @@ import { streetsShowcase } from '../render/streetsShowcase';
 import { roadsShowcase } from '../render/roadShowcase';
 import { audio, type SoundCueId } from '../audio/api';
 import { audioEngine } from '../audio/install';
+import { ringChime } from '../audio/bells';
 import { LEVEL_ROWS, villageShowcase } from '../render/showcase';
 import { doingsState, setDoingsHour, type GameKind } from '../render/doingPoses';
 import { doingsShowcase } from '../render/doingsShowcase';
@@ -40,17 +41,23 @@ import {
   type MomentKind,
   type MomentReads,
 } from '../render/moments';
+import { musicPlanOf } from '../render/musicianPoses';
+import { buskersAt, carolAt, musicTick, setMusiciansHour } from '../render/musicians';
 import { seasonsShowcase } from '../render/seasonsShowcase';
 import { townShowcase, type TownShowcaseOptions } from '../render/townShowcase';
 import { fakeCharm, fakeRuntime, startSyntheticResidents, type SyntheticOptions } from '../render/synthetic';
 import { SimHost } from '../worker/host';
 import { overlayMocks, overlayVillageMocks } from './fixture';
+import { forceProclamation, gatheringSpot, proclamationAt } from '../render/proclamation';
 import type { GroundAo } from '../render/groundAo';
 import { startLampSequence, type LampSequence, type LampSequenceOptions } from '../render/lampSequence';
 import { layerTriangles, runPerf, type PerfOptions } from './perf';
 import type { Session } from './session';
 import { lamplitHour, lampOverride } from '../ui/cards';
 import { pinnedSkyHour } from '../ui/topbar/Clock';
+import { SKY_MOON, SKY_MOON_LOOK } from '../render/moon';
+import { birdsShown, birdsSkip, birdsSpots, starForce } from '../render/layers/birds';
+import { windToysShown } from '../render/layers/windToys';
 
 /** P4B: the UiState signal behind each post card, for `setUi`. */
 const CARD_SIGNAL: Record<string, string> = {
@@ -294,6 +301,8 @@ export function installDebugHook(getSession: () => Session | null): void {
       s()?.renderer?.setDebugHour(hour);
       // P5E: the doings by the hour follow it too (looks only; who the sim has out does not).
       setDoingsHour(hour);
+      // P7C: and the musicians' plan (who is out at that hour; looks and their sound spots).
+      setMusiciansHour(hour);
       // R1C: the paper follows the debug hour too, so shots by lamplight match the light.
       lampOverride.value = hour === null ? null : lamplitHour(hour);
       pinnedSkyHour.value = hour;
@@ -387,6 +396,26 @@ export function installDebugHook(getSession: () => Session | null): void {
         ui.almanac.value = { kind: 'report', view: mk.mockSeasonReportCross, page: 0 };
       if (what === 'festival') ui.festivalCard.value = mk.mockFestivalResult;
       if (what === 'raid') ui.raidCard.value = mk.mockRaidResult;
+    },
+    /**
+     * P7J: stages the County Show's judge today in this client's view, as at `hour` (null stops it):
+     * the plan (path, stops, crowds) for the camera.
+     */
+    judge: async (hour: number | null) => {
+      const session = s();
+      if (!session) return null;
+      const { forceJudge } = await import('../render/showPoses');
+      const p = forceJudge(session.mirror, hour);
+      session.renderer?.invalidate?.();
+      return p;
+    },
+    /** P7J: the County Show's results card, from the valley's latest show or a made-up one. */
+    showCard: async () => {
+      const session = s();
+      if (!session) return;
+      const { mockShowResult } = await import('../ui/mocks/show');
+      const list = session.mirror.show.value;
+      session.ui.showCard.value = list[list.length - 1] ?? mockShowResult;
     },
     /**
      * P4B: sends a mock through the session's season hook as a real update would, so it arrives as quiet
@@ -510,6 +539,8 @@ export function installDebugHook(getSession: () => Session | null): void {
     /** Interface size, 0.8 to 1.4, as the settings slider sets it. */
     setUiScale: (scale: number) => applySettings({ ...loadSettings(), uiScale: scale }),
     awayLetter: async () => (await s()?.inspect('away', s()!.seat)) ?? null,
+    /** P7F: a resident's inspect detail (their round, friends), for the walk's shots and specs. */
+    residentDetail: async (id: number) => (await s()?.inspect('resident', id)) ?? null,
     /** C3D: n synthetic residents wandering near the start area; returns false without a session. */
     synthResidents: (n: number, opts?: SyntheticOptions) => {
       const session = s();
@@ -890,6 +921,46 @@ export function installDebugHook(getSession: () => Session | null): void {
       forceMoment(kind, m.tick.value - ago);
       return true;
     },
+    /**
+     * P7B: a Charter claimed `ago` ticks ago in this client's view (the gathering at the town hall and
+     * the bunting), for shots and e2e; null stops it. The sim never hears. Returns the plan's crowd.
+     */
+    proclaim: (ago: number | null = 0) => {
+      const m = s()?.mirror;
+      if (!m) return null;
+      forceProclamation(ago === null ? null : m.tick.value - ago);
+      const p = proclamationAt(m as unknown as MomentReads, m.tick.value);
+      return p
+        ? {
+            at: gatheringSpot(p),
+            folk: p.folk.map((f) => f.id),
+            spans: p.spans.length,
+            from: p.from,
+            to: p.to,
+          }
+        : null;
+    },
+    /** P7C: plans the music as at this hour and leaves the light alone (null follows the clock); for the numbers. */
+    musiciansHour: (hour: number | null) => setMusiciansHour(hour),
+    /** P7C: the musicians out now and the carolers (shots and e2e): place or 'street', who, where. */
+    musicians: () => {
+      const m = s()?.mirror;
+      if (!m) return [];
+      const plan = musicPlanOf(m);
+      const t = musicTick(m.tick.value);
+      const out: { place: string; who: number[]; x: number; z: number; heading?: number; stops?: number }[] =
+        buskersAt(plan, t).map((b) => ({ place: b.place, who: [b.who], x: b.x, z: b.z, heading: b.heading }));
+      const at = plan.carol ? carolAt(plan.carol, t) : null;
+      if (plan.carol && at)
+        out.push({
+          place: 'street',
+          who: plan.carol.singers,
+          x: at.x,
+          z: at.z,
+          stops: plan.carol.stops.length,
+        });
+      return out;
+    },
     /** P5G: the moments planned now, each with a place to look from (shots and e2e). */
     moments: () => {
       const m = s()?.mirror;
@@ -936,6 +1007,44 @@ export function installDebugHook(getSession: () => Session | null): void {
     lampSequenceStop: () => {
       lamps?.stop();
       lamps = null;
+    },
+    /** P7E: the sky's moon as drawn: toward it, its phase, size, amber, how far it is up, its lit share. */
+    moon: () => ({ at: SKY_MOON.value.toArray(), look: SKY_MOON_LOOK.value.toArray() }),
+    /** P7E: the birds drawn on the last frame, and where: the storks' chimney, the swallows, the geese. */
+    birds: () => ({
+      shown: { ...birdsShown },
+      stork: birdsSpots.stork,
+      swallows: [...birdsSpots.swallows],
+      geese: birdsSpots.geese,
+      clatter: birdsSpots.clatter,
+    }),
+    /** P7E, shots: where to look for a kind of bird now ([x, z]), or null. */
+    birdsShow: (what: string): number[] | null =>
+      what === 'stork'
+        ? birdsSpots.stork
+        : what === 'swallows'
+          ? (birdsSpots.swallows[0] ?? null)
+          : what === 'geese'
+            ? birdsSpots.geese
+            : null,
+    /** P7E: the weathervanes, clocks and kites drawn on the last frame, and where the first kite flies. */
+    windToys: () => ({ ...windToysShown }),
+    /** P7E, shots: holds a shooting star part way across the sky toward (dx, dz), or lets it go (no arguments). */
+    star: (dx?: number, dz?: number) => {
+      starForce.bearing = dx === undefined || dz === undefined ? null : Math.atan2(dx, dz);
+    },
+    /** P7E: moves the birds' clock on (the software renderer crawls). */
+    birdsSkip: (seconds: number, hold?: boolean) => {
+      birdsSkip.seconds += seconds;
+      if (hold !== undefined) birdsSkip.hold = hold;
+    },
+    /** P7E, shots: turns the camera (no glide) to look along (dx, dz) over the ground. */
+    face: (dx: number, dz: number) => {
+      const r = s()?.renderer;
+      if (!r) return;
+      const now = (r.rig as unknown as { goal: { yaw: number } }).goal.yaw;
+      r.rig.rotateBy(Math.atan2(-dx, -dz) - now, 0);
+      r.rig.snap();
     },
     /** C3D-1: jumps the camera (no glide) to look at a tile from `distance`, for screenshots. */
     look: (x: number, z: number, distance: number, turn = 0, tilt = 0) => {
@@ -1007,6 +1116,8 @@ export function installDebugHook(getSession: () => Session | null): void {
       },
       pending: () => audioEngine()?.bank.pending ?? 0,
       cue: (id: SoundCueId) => audio().cue(id),
+      /** P7D: rings the town hall's chime now (the motif's opening, or all of it with `full`). */
+      chime: (full = false) => ringChime(full),
     },
   };
   (window as unknown as { __qoti: typeof hook }).__qoti = hook;

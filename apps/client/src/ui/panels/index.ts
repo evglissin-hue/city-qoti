@@ -31,14 +31,18 @@ import { PatternBookPanel } from './PatternBook';
 import { PeoplePanel } from './People';
 import { PhotoStrip, TogetherNote } from './Photo';
 import { PlansPanel } from './Plans';
+import { ProjectDonePanel } from './ProjectDone';
+import { ProjectsPanel } from './Projects';
 import { PursePanel } from './Purse';
 import { RaidPanel } from './Raid';
 import { RankUpPanel } from './RankUp';
 import { SeasonCardPanel } from './SeasonCard';
+import { ShowResultsPanel } from './ShowResults';
 import { StoryLetterPanel } from './StoryLetter';
 import { StorybookPanel } from './Storybook';
 import { TownBookPanel } from './TownBook';
 import { TrialPanel } from './Trial';
+import { WalkChip } from './WalkChip';
 import { WatchPanel } from './Watch';
 import { WishesPanel } from './Wishes';
 
@@ -94,15 +98,19 @@ export const panels: readonly PanelDef[] = [
   { id: 'people', side: 'book', component: PeoplePanel, lens: 'shared', label: 'Townsfolk', icon: 'people', key: 'k', modes: STANDARD, hidden: true },
   { id: 'photo', side: 'overlay', component: PhotoStrip },
   { id: 'plans', side: 'book', component: PlansPanel, lens: 'shared', label: 'Plans', icon: 'plan', hidden: true },
+  { id: 'project-done', side: 'overlay', component: ProjectDonePanel, modes: STANDARD },
+  { id: 'projects', side: 'book', component: ProjectsPanel, lens: 'shared', label: 'Projects', icon: 'project', modes: STANDARD, order: 23 },
   { id: 'purse', side: 'book', component: PursePanel, lens: 'ledger', label: 'Purse', icon: 'coin', key: 'p', modes: STANDARD, order: 20 },
   { id: 'raid', side: 'overlay', component: RaidPanel },
   { id: 'rankup', side: 'overlay', component: RankUpPanel },
   { id: 'season-card', side: 'overlay', component: SeasonCardPanel },
+  { id: 'show-results', side: 'overlay', component: ShowResultsPanel },
   { id: 'story-letter', side: 'overlay', component: StoryLetterPanel },
   { id: 'storybook', side: 'book', component: StorybookPanel, lens: 'shared', label: 'Storybook', icon: 'chronicle', modes: STANDARD, order: 22, wide: true },
   { id: 'together', side: 'overlay', component: TogetherNote },
   { id: 'town-book', side: 'book', component: TownBookPanel, lens: 'shared', label: 'Town Book', icon: 'townbook', key: 'u', modes: STANDARD, order: 21, wide: true },
   { id: 'trial', side: 'book', component: TrialPanel, lens: 'shared', label: 'Trial', icon: 'trial', modes: STANDARD, hidden: true },
+  { id: 'walk', side: 'world', component: WalkChip },
   { id: 'watch', side: 'book', component: WatchPanel, lens: 'ledger', label: 'Watch', icon: 'watch', modes: STANDARD, order: 40 },
   { id: 'wishes', side: 'book', component: WishesPanel, lens: 'hearth', label: 'Wishes', icon: 'wishes', key: 'j', modes: STANDARD, order: 10 },
 ];

@@ -13,6 +13,7 @@
     "newcomer": "tsx src/newcomerRun.ts",
     "outcomes": "tsx src/r3Outcomes.ts",
     "r3report": "tsx src/r3Report.ts",
+    "show": "tsx src/show.ts",
     "targets": "tsx src/targets.ts",
     "tune": "tsx src/tune.ts",
     "tune:summary": "tsx src/tuneSummary.ts",

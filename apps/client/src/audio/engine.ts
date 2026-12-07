@@ -6,6 +6,8 @@ import type { Mirror, MirrorChange } from '../state/mirror';
 import type { AudioApi, DuckReason, SoundCueId, StingerId } from './api';
 import { MAX_VOICES, crowdReach, mixAmbience, type EmitterLevel } from './ambience';
 import { SoundBank } from './bank';
+// P7D: the town hall's chime registers its synthesized sounds with the spot player.
+import './bellSynth';
 import { CUE_GAP, CueLimiter } from './cues/limiter';
 import { cueForCommand, cueScene, cuesFor, type CueScene } from './cues/index';
 import { RANKS, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
@@ -457,6 +459,8 @@ export class AudioEngine implements AudioApi {
     live: string | null;
     ducks: DuckReason[];
     stinger: StingerId | null;
+    /** P7C: the town musicians playing in the quiet gap (M1's loop voices): the track and the level asked for. */
+    musicians: { track: string; gain: number }[];
   } {
     return {
       music: this.music.style,
@@ -469,6 +473,7 @@ export class AudioEngine implements AudioApi {
       live: this.spots.live,
       ducks: this.ducks.held(),
       stinger: this.stingerQueue.current(this.ctx.currentTime),
+      musicians: [...this.loopVoices].map(([track, v]) => ({ track, gain: v.level })),
     };
   }
 
@@ -528,6 +533,8 @@ export class AudioEngine implements AudioApi {
       // The band's first set is written from 16:00 on the festival's day and kept until it begins.
       ...festivalFlags(fest, today, hour),
       valleySeed: this.seed,
+      // P7D: the day of the season, for dated pieces (the first snow's).
+      day: clock.day,
     };
     const era = eraOf(ctx.rank);
     if (era !== this.era) {

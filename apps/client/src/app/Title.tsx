@@ -23,6 +23,7 @@ import { Menu, type MenuPrimary } from './title/Menu';
 import { NewValley } from './title/NewValley';
 import { MARK_MENU, titleLight, type Framing } from './title/shared';
 import { TitleSettings } from './title/TitleSettings';
+import { startTitleTheme } from './title/theme';
 import { Imported, Valleys } from './title/Valleys';
 import { Wordmark } from './title/Wordmark';
 import './title/title.css';
@@ -41,6 +42,8 @@ export function Title({
   fresh?: boolean;
 }) {
   const light = useMemo(() => titleLight(), []);
+  // P7B: the title's theme from the first gesture; it fades out as a valley opens (unmount).
+  useEffect(() => startTitleTheme(), []);
   const welcome = useMemo(() => welcomeLine(), []);
   const [step, setStep] = useState<Step>(fresh ? 'new' : 'menu');
   const [mode, setMode] = useState<'online' | 'solo'>('online');
