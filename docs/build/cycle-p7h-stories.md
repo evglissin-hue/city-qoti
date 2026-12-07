@@ -19,7 +19,7 @@ Five storybook characters walk into the valley today: the inventor (a mouse), th
 - **Species** (`packages/content/src/species.ts`): badger, fox, hedgehog, mouse, otter, rabbit and squirrel. The otter is Rook, the guide (`guide.ts`); no story uses the squirrel.
 - **Bees and honey already exist**: the apiary (`seasonsBuildings.ts`, Hearth), the `hives` trade and its `keep-bees` step (`trades.ts`), `honey` as a good, the honeybee in the field guide (it needs a hive), and the Town Book's honey pages. Build on them; do not duplicate them.
 - **The fingerprint** (`tools/bench/src/r1xEvents.test.ts`) compares a fixed run's events. A new unlock at the Charter goes in its `later` list, as the brazier and the dovecote did.
-- **P7.0**: the arc ids `clockmaker` and `beekeeper`, their `StoryState` rows (step -1) and the migration. **P7D**: the chime (`audio/bells.ts`) reads whether the clockmaker's story is finished. **P7E**: the town hall's clock hands keep time.
+- **P7.0**: the stories pass gives each content arc without a row its row (step -1, `ensureStoryRows`), so your two arcs reach older valleys with no migration. **P7D**: the chime (`audio/bells.ts`) reads whether the clockmaker's story is finished. **P7E**: the town hall's clock hands keep time.
 
 ## Direction (the master's)
 
@@ -44,7 +44,7 @@ Five storybook characters walk into the valley today: the inventor (a mouse), th
 - Any decor or dish their steps need (content, one line each), the new species if there is one (`species.ts` and its kit parameters), Condition codes the goals need (one line each, additive)
 - Tests, the audit's story table, shots of their letters and the Storybook
 
-Not yours: the contracts and the migration (P7.0), the chime (P7D reads the arc's state), the story system's core (an additive hook if you need one, listed in the report), the five existing arcs.
+Not yours: the contracts (P7.0), the chime (P7D reads the arc's state), the story system's core (an additive hook if you need one, listed in the report), the five existing arcs.
 
 ## Tasks
 
