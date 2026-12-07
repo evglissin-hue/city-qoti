@@ -28,7 +28,12 @@ export function fenceTool(ctx: ToolContext): Tool {
     const run = runWithGaps(ctx.mirror, def, start, end);
     const locked = decorChoices(ctx.mirror, 'hearth', true).find((c) => c.def.id === def.id)?.locked;
     const blocked = locked ? 'LOCKED' : costBlock(ctx.mirror, def.cost);
-    const check = blocked ? { ok: false, reason: blocked } : run.check;
+    const shut = run.check.ok && ctx.mirror.decorShutsDoor(run.segments);
+    const check = blocked
+      ? { ok: false, reason: blocked }
+      : shut
+        ? { ok: false, reason: 'CUT_OFF' as const }
+        : run.check;
     ctx.render.setGhost({ kind: 'decorRun', def: def.id, segments: run.segments, valid: check.ok });
     cursorHint(check.ok ? null : rejectText(check.reason), cx, cy);
     return { def, run, check };

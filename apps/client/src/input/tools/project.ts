@@ -51,7 +51,9 @@ export function projectTool(ctx: ToolContext): Tool {
           footprintTiles(def, x, z, rot).map(([tx, tz]): [number, number, string] => [tx, tz, def.id]),
           [...ctx.mirror.buildings.values()],
           ctx.mirror.meta.valleyGate,
-        ).length > 0);
+          ctx.mirror.decorClosedTiles(),
+        ).length > 0 ||
+        !ctx.mirror.placedReaches({ def: def.id, x, z, rot }));
     const check = cutOff ? { ok: false, reason: 'CUT_OFF' as const } : place;
     ctx.render.setGhost({ kind: 'building', def: def.id, x, z, rot, valid: check.ok });
     const tradition = variant.value === 'village-sign' ? SIGN_HINT : null;

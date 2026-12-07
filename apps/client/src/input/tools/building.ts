@@ -219,7 +219,10 @@ export function buildingTool(ctx: ToolContext): Tool {
           footprintTiles(def, x, z, rot).map(([tx, tz]): [number, number, string] => [tx, tz, def.id]),
           [...ctx.mirror.buildings.values()],
           ctx.mirror.meta.valleyGate,
-        ).length > 0);
+          ctx.mirror.decorClosedTiles(),
+        ).length > 0 ||
+        // Blocking decor round the door, with the building's own footprint no way in.
+        !ctx.mirror.placedReaches({ def: def.id, x, z, rot }));
     const blocked = place.ok ? (cutOff ? 'CUT_OFF' : costBlock(ctx.mirror, def.cost)) : null;
     const check = blocked ? { ok: false, reason: blocked } : place;
     ctx.render.setGhost({ kind: 'building', def: def.id, x, z, rot, valid: check.ok });
