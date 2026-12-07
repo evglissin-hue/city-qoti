@@ -104,8 +104,8 @@ export function storkSoar(
 
 // --- The geese ------------------------------------------------------------------------------------
 
-/** How long a skein takes to cross the valley, in hours (40 seconds at 1x). */
-export const GEESE_HOURS = 2;
+/** How long a skein takes to cross the valley, in hours (a minute at 1x). */
+export const GEESE_HOURS = 3;
 /** How far the skein flies in a crossing, in tiles (through the valley and well past its rim). */
 export const GEESE_RUN = 340;
 
@@ -134,7 +134,7 @@ export function geeseAt(season: number, day: number, hour: number, year: number,
   const dn = dayNumber(year, season, day);
   if (hash2(dn, seed, 541) >= 0.67) return null;
   const dusk = hash2(dn, seed, 547) < 0.5;
-  const from = (dusk ? 17.4 : 6.9) + hash2(dn, seed, 557) * 0.5;
+  const from = (dusk ? 16.9 : 6.4) + hash2(dn, seed, 557) * 0.5;
   const u = (hour - from) / GEESE_HOURS;
   if (u < 0 || u > 1) return null;
   // The valley's flyway, swung a little by the day; the line passes within 45 tiles of the middle.
@@ -161,7 +161,7 @@ export function skeinSlot(i: number, seed: number): { back: number; side: number
   // Birds fall in on either side by turns.
   const arm = i % 2 ? 1 : -1;
   const k = Math.ceil(i / 2);
-  return { back: k * 0.62 + (hash2(i, seed, 601) - 0.5) * 0.12, side: arm * k * 0.46 };
+  return { back: k * 0.8 + (hash2(i, seed, 601) - 0.5) * 0.14, side: arm * k * 0.6 };
 }
 
 // --- The swallows ---------------------------------------------------------------------------------

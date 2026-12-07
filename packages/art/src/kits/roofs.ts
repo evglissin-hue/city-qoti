@@ -184,7 +184,7 @@ function slopeNear(
     const eaveOut: V3 = [bl[0] - tl[0], 0, bl[2] - tl[2]];
     s.quad(add(bl, n, -t), add(br, n, -t), add(br, n, lip), add(bl, n, lip), fasciaHex, eaveOut);
     s.surface(SURFACE.plain);
-    icicles(s, add(bl, n, -t), add(br, n, -t));
+    icicles(s, add(bl, n, -t), add(br, n, -t), eaveOut);
   }
   s.surface(SURFACE.plain);
 }
@@ -206,12 +206,12 @@ export const ICICLE_MAX = 0.25;
  * (a thumbnail, a blueprint) shows nothing. Seeded from the eave's own place, so the kit's random
  * stream is as it was.
  */
-function icicles(s: ShapeBuilder, a: V3, b: V3): void {
+function icicles(s: ShapeBuilder, a: V3, b: V3, outward: V3): void {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const dz = b[2] - a[2];
   const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-  const count = Math.floor(len / 0.17);
+  const count = len < 1 ? 0 : Math.min(6, Math.floor(len / 0.36));
   if (count < 2 || Math.abs(dy) > 0.02) return;
   let h = Math.floor(a[0] * 977 + a[2] * 613 + b[0] * 389 + b[2] * 241 + a[1] * 131) >>> 0 || 1;
   const rnd = (): number => {
@@ -230,7 +230,8 @@ function icicles(s: ShapeBuilder, a: V3, b: V3): void {
     const length = 0.07 + 0.17 * long;
     const r = 0.012 + 0.011 * long;
     const rank = Math.floor(rnd() * ICICLE_RANKS);
-    const turn = rnd() * 6.283;
+    // The spike's open side is toward the wall: its middle corner points out from the eave.
+    const turn = Math.atan2(outward[2], outward[0]) - 2.0944 + (rnd() - 0.5) * 0.5;
     const c: V3 = [a[0] + dx * u, a[1] + dy * u - 0.004, a[2] + dz * u];
     s.glow(ICICLE_GLOW + rank + Math.min(0.99, length / ICICLE_MAX));
     const ring: V3[] = [];
@@ -240,11 +241,10 @@ function icicles(s: ShapeBuilder, a: V3, b: V3): void {
       out.push([Math.cos(t), 0, Math.sin(t)]);
       ring.push([c[0] + Math.cos(t) * r, c[1], c[2] + Math.sin(t) * r]);
     }
-    for (let k = 0; k < 3; k++) {
-      const j = (k + 1) % 3;
-      // Flat until the tip is drawn down; wound to face out once it is.
-      s.triNv(ring[k]!, ring[j]!, c, out[k]!, out[j]!, [0, -1, 0], ice, ice, pale, [0, -1, 0]);
-    }
+    // Two faces of a three-sided spike (the third is against the eave's shade): flat until the tip
+    // is drawn down, and wound to face out once it is.
+    for (let k = 0; k < 2; k++)
+      s.triNv(ring[k]!, ring[k + 1]!, c, out[k]!, out[k + 1]!, [0, -1, 0], ice, ice, pale, [0, -1, 0]);
   }
   s.glow(0);
 }

@@ -67,6 +67,8 @@ describe('static and moving layers (V1.0)', () => {
     expect(moving).toEqual([
       'agents',
       'animals',
+      // P7E: storks, swallows, geese and the shooting star.
+      'birds',
       // V1C: blob shadows under animals and carts.
       'blobs',
       'carts',
@@ -91,6 +93,8 @@ describe('static and moving layers (V1.0)', () => {
       'weather',
       // P6E: deer, rabbits, a fox, a heron and starlings near the view.
       'wildlife',
+      // P7E: weathervanes, the clock's hands and kites.
+      'windToys',
     ]);
   });
 });

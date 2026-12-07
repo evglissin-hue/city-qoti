@@ -335,7 +335,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       const turn = Math.atan2(c.x - b.x, c.z - b.z) - heading;
       const bank = Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(turn), Math.cos(turn)) * 9));
       const climb = Math.atan2(b.y - a.y, Math.hypot(dx, dz) || 1e-3);
-      place(x, y, z, heading, -climb, -bank, 0.6);
+      place(x, y, z, heading, -climb, -bank, 0.75);
       pl.body.push(base);
       // A flurry of quick beats, then a glide with the wings swept.
       const ph = (local * 0.8 + i * 0.37) % 1;
@@ -356,7 +356,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       const x = s.x - s.dx * (slot.back + drift) - s.dz * slot.side;
       const z = s.z - s.dz * (slot.back + drift) + s.dx * slot.side;
       const y = s.y + Math.sin(local * 0.7 + i * 1.3) * 0.07 - slot.back * 0.03;
-      place(x, y, z, heading, 0, 0, 0.85);
+      place(x, y, z, heading, 0, 0, 1.15);
       pl.body.push(base);
       pushWings(pl.wing, pl.art.shoulder, Math.sin(local * 7.5 + i * 2.1) * 0.55 + 0.1);
     }

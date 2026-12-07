@@ -21,7 +21,7 @@ const GROUPS = [
   [
     '',
     [
-      ['spring-roofs', 'roofs', 7.5, 13, 0, -0.45, 'stork'],
+      ['spring-roofs', 'roofs', 8.5, 13, 0, -0.45, 'stork'],
       ['spring-stork-near', 'stork', 9, 4.5, 0, -0.3, 'stork'],
       ['spring-stork-dawn', 'stork', 6.25, 4.5, 0, -0.3, 'clatter'],
     ],
@@ -30,7 +30,7 @@ const GROUPS = [
   [
     '&season=autumn&day=3&weather=clear',
     [
-      ['autumn-sky', 'meadow', 7.6, 24, 0, -0.6, 'geese'],
+      ['autumn-sky', 'meadow', 7.6, 45, 0, 0, 'geese'],
       ['night-full', 'meadow', 23.5, 6, 0, -0.3, 'moon'],
       ['night-harvest', 'meadow', 20.8, 6, 0, -0.3, 'moon'],
       ['night-harvest-wide', 'hall', 20.75, 9, 0, -0.25, 'moon'],
@@ -186,6 +186,24 @@ for (const [query, shots] of GROUPS) {
           [...view, dist, tilt, prepare],
         );
       else console.log('no clear view for', name);
+    } else if (prepare === 'geese') {
+      // The skein crosses on some autumn days, morning or dusk: find the hour it is over the valley.
+      let found = null;
+      for (const h of [7.4, 7.9, 8.4, 17.9, 18.4, 18.9, 7, 8.8, 17.5, 19.3]) {
+        await page.evaluate((hh) => window.__qoti.setHour(hh), h);
+        await page.waitForTimeout(1500);
+        const g = await page.evaluate(() => window.__qoti.birds().geese);
+        if (g && g[0] > 20 && g[0] < 172 && g[1] > 20 && g[1] < 172) {
+          found = g;
+          break;
+        }
+      }
+      if (found)
+        await page.evaluate(
+          ([x, z, d, tn, tl]) => window.__qoti.look(x, z, d, tn, tl),
+          [found[0], found[1] - found[2], dist, turn, tilt],
+        );
+      else console.log('no geese on this day');
     } else if (prepare === 'kites') {
       // The doings showcase stands children on open ground by the view and has them all fly kites.
       await page.evaluate(() => {
@@ -221,6 +239,7 @@ for (const [query, shots] of GROUPS) {
             { timeout: 60000, polling: 400 },
           )
           .catch(() => console.log('no clatter'));
+      await page.waitForTimeout(1500);
       const to = await page.evaluate(
         (p) => window.__qoti.birdsShow?.(p === 'clatter' ? 'stork' : p) ?? null,
         prepare,
