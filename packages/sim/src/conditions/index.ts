@@ -334,12 +334,14 @@ function foodProduced(state: WorldState, ref: string | undefined): number {
   return n;
 }
 
-/** P7J: decor standing, festival pieces only once kept; `ref` a tag or def id keeps those. */
+/** P7J: decor standing, not linear runs or unkept festival pieces; `ref` a tag or def id keeps those. */
 function decorCount(state: WorldState, ref: string | undefined): number {
   let n = 0;
   for (const d of state.decor) {
     if (d.festival && !d.festival.kept) continue;
-    if (ref !== undefined && d.def !== ref && !content.decorById.get(d.def)?.tags.includes(ref)) continue;
+    const def = content.decorById.get(d.def);
+    if (!def || def.linear) continue;
+    if (ref !== undefined && d.def !== ref && !def.tags.includes(ref)) continue;
     n++;
   }
   return n;
