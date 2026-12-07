@@ -386,6 +386,8 @@ export class LoopVoice {
   private readonly sources: AudioBufferSourceNode[] = [];
   private scheduledTo = -Infinity;
   private next: { at: number; into: number; first: boolean } | null = null;
+  /** The level last asked for (the debug hook's listening log reads it). */
+  level = 0;
   /** The stretches scheduled so far (the last few), for inspection. */
   readonly played: LoopSegment[] = [];
 
@@ -466,6 +468,7 @@ export class LoopVoice {
 
   /** Ramps the level to `gain` at audio time `at` (linear, so a timed fade is exact) and eases the side. */
   set(gain: number, pan: number, now: number, at: number): void {
+    this.level = gain;
     this.out.gain.cancelScheduledValues(now);
     this.out.gain.setValueAtTime(this.out.gain.value, now);
     this.out.gain.linearRampToValueAtTime(gain, at);

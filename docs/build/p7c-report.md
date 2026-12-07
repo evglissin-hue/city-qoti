@@ -143,3 +143,12 @@ In the container, 2026-12-07:
 2. `playing()` listing the gap musicians (Ask 1), then a log of the busker carrying from afar and of a carol passing a door once the hum exists: `QOTI_LISTEN=1 node apps/client/e2e/p7c-shots.mjs street`.
 3. The small edits outside my paths (Ask 3), with two more since: `render/v1contracts.test.ts` (the moving layers' list) and `__qoti.musiciansHour` in `app/debug.ts`.
 4. Your call on the three choices in section 1 (one player a place kind in the valley, the debug season planning the music, no indoor silhouette), and on a seated recorder player, which needs a ground-height seat in the rig.
+
+## 3. After the master's answers (2026-12-07)
+
+- **`playing()` lists the gap musicians** (the master's answer 1): one field in `audio/engine.ts`, `musicians: { track, gain }[]`, one entry a `loopVoices` voice, with the level last asked of it (`LoopVoice.level` in `audio/musicians.ts`). One more edit outside my paths, in the master's engine, for the merge. Typecheck, lint on both files and the audio unit tests pass.
+- **The far-busker log did not catch one.** Two runs on the grown fixture with the market's player out (pinned 10:30), the focus 16 tiles east, 3 s a step:
+  - from load: a gap for the first 6 s (`track: null`, `musicians: []`), then `old-night-bright` for the rest of the run;
+  - from the player's feet (live, `old-loop-market` at 0.97, the tune decoded) out to 16 tiles: live ends, a gap of about 6 s (`musicians: []`), then `old-night-bright`.
+  Both gaps were shorter than the 8 s a gap musician needs to start (`MIN_QUIET`; after a live tune the engine keeps the gap only 4 s ahead), and the fixture's day turns to rain about 50 s after load, so there was no waiting for the piece to end. What the log does show: nothing plays from afar while a piece plays, and nothing overlaps the live tune's handover. That a player carries in a long enough gap, from where they stand, is held by the unit tests (`audio/musicians.test.ts`, "hears an outdoor musician only while the plan has them out"), not by a log. A log needs a valley on a fine morning at the real clock: yours at the player's chair, or tell me a fixture to use.
+- **Waiting on the takes** (`docs/build/p7-takes.md`): the hum as a `loop` with no `place` needs nothing from me. When they land I merge the integration branch and run `QOTI_LISTEN=1 node apps/client/e2e/p7c-shots.mjs street` for the carol log.

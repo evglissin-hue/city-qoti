@@ -457,6 +457,8 @@ export class AudioEngine implements AudioApi {
     live: string | null;
     ducks: DuckReason[];
     stinger: StingerId | null;
+    /** P7C: the town musicians playing in the quiet gap (M1's loop voices): the track and the level asked for. */
+    musicians: { track: string; gain: number }[];
   } {
     return {
       music: this.music.style,
@@ -469,6 +471,7 @@ export class AudioEngine implements AudioApi {
       live: this.spots.live,
       ducks: this.ducks.held(),
       stinger: this.stingerQueue.current(this.ctx.currentTime),
+      musicians: [...this.loopVoices].map(([track, v]) => ({ track, gain: v.level })),
     };
   }
 
