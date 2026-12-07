@@ -16,11 +16,12 @@ const quality = process.env.QOTI_QUALITY ?? 'medium';
 
 // name: [hour, distance, yaw, tilt, ticks since the claim, card shown]
 const SHOTS = {
-  'day-mid': [11.5, 22, 0.4, 0.1, 40, false],
-  'day-close': [11.5, 9, 0.2, 0.05, 40, false],
-  'day-card': [11.5, 22, 0.4, 0.1, 40, true],
-  'dusk-mid': [19.4, 22, 0.4, 0.1, 40, false],
-  'dusk-close': [19.4, 9, 0.2, 0.05, 40, false],
+  'day-mid': [11.5, 22, 0.25, 0.1, 260, false],
+  'day-close': [11.5, 7, 0.1, -0.1, 260, false],
+  'day-walk': [11.5, 14, 0.3, 0.05, 70, false],
+  'day-card': [11.5, 22, 0.25, 0.1, 40, true],
+  'dusk-mid': [19.4, 22, 0.25, 0.1, 260, false],
+  'dusk-close': [19.4, 7, 0.1, -0.1, 260, false],
 };
 
 const browser = await chromium.launch({
@@ -57,10 +58,11 @@ for (const [name, [hour, dist, yaw, tilt, ago, card]] of Object.entries(SHOTS)) 
   const hall = await page.evaluate(
     ([b, a]) => {
       const q = window.__qoti;
-      if (!b && q.proclaim) q.proclaim(a);
+      const plan = !b && q.proclaim ? q.proclaim(a) : null;
+      if (plan) return { x: plan.at[0], z: plan.at[1], turn: plan.at[2], folk: plan.folk.length, spans: plan.spans };
       const id = q.buildingsOf('town-hall')[0];
       const h = id === undefined ? null : q.mirror().buildings.get(id);
-      return h ? { x: h.x, z: h.z } : null;
+      return h ? { x: h.x + 1.5, z: h.z + 1.5, turn: 0 } : null;
     },
     [before, ago],
   );
@@ -75,7 +77,7 @@ for (const [name, [hour, dist, yaw, tilt, ago, card]] of Object.entries(SHOTS)) 
       window.__qoti.setHour(h);
       window.__qoti.look(px, pz, d, yw, tl);
     },
-    [hall.x + 1.5, hall.z + 1.5, dist, hour, yaw, tilt],
+    [hall.x, hall.z, dist, hour, (hall.turn ?? 0) - 0.5 + yaw, tilt],
   );
   if (card) {
     await page.evaluate(() => window.__qoti.renderer().photo.setPhoto(false));

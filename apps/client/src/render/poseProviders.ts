@@ -4,12 +4,14 @@ import { doingPoses } from './doingPoses';
 import { festivalPoses } from './festivalPoses';
 import { momentPoses } from './momentPoses';
 import { poseOrder, type PoseProvider } from './poses';
+import { proclamationPoses } from './proclamation';
 
 // prettier-ignore
 export const POSE_PROVIDERS: readonly PoseProvider[] = [
   doingPoses,
   festivalPoses,
   momentPoses,
+  proclamationPoses,
 ];
 
 /** The providers in the order the agents layer asks them. */

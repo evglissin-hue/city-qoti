@@ -48,3 +48,13 @@ Ids: `stinger-*` files under `/audio/music/old/`, each with its `stinger` field 
 Needs from the master: the seven takes; and an OK for the two-line removal in `audio/cues/index.ts`.
 
 A sketch shot of the gathering follows in the next entry once the prototype stands.
+
+## Direction check, the sketch (2026-12-07)
+
+The prototype stands (`render/proclamation.ts`, `render/layers/proclamation.ts`, the debug hook `__qoti.proclaim(ago)`): `docs/build/screenshots/p7b-sketch-day-close.jpg`, `p7b-sketch-day-mid.jpg` and `p7b-sketch-dusk-close.jpg`, the grown fixture 260 ticks after a claim.
+
+- 25 of the 28 folk find a place in sight of the crier on the hall's narrow lane (rows in an arc of about 85 degrees each side, every spot with a clear line to the step); the crier, the eldest who came, reads the paper on the step, then looks up to say the last of it. The rest clap, with a hop or a wave now and then.
+- Folk walk from their own doors (or from where they stood), each at a pace that brings them in within 16 s at 1x, the far ones hurrying; the gathering lasts 2.5 game hours (50 s at 1x), and at the end they walk home and go in.
+- The bunting: 28 spans on poles in a zigzag across the four streets that meet the hall, with flags a little bigger than the festival's, so the street reads at the mid camera.
+
+Changed from the first part: the gathering is 2.5 game hours, not 2 (the walk there and back fits); homes within 24 tiles, the nearer more likely to come.
