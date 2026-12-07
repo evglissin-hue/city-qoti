@@ -51,3 +51,11 @@ Not yours: the clock hands and weathervane (P7E), the live-music plumbing and th
 - [ ] A Village's watchman walks and calls at night, alike on both seats.
 - [ ] Each of the four moments plays its own music from where it happens; the soundtrack gives way and comes back.
 - [ ] Audio under 1.5 ms; typecheck, lint, unit tests and the audio e2e spec pass.
+
+## As built (2026-12-07)
+
+- **The chime**: `audio/bells.ts` (the schedule, the notes, the spot; pure and tested) and `audio/bellSynth.ts` (the render, one `import` line in `audio/engine.ts`). The motif's opening (to beat 8) or, after the clockmaker's story, all of it, on tuned church bells two octaves above the music's tonic at 84 bpm, then the hour struck in full (8, 5, 9; `STRIKE_CAP` is one constant if the master wants it capped) on the recorded `bell-strike`, a synthesized big bell until it lands. Live music from the hall, heard valley-wide (from 30 tiles off beyond that), never during the festival, a raid or a storm day. `ringChime(full)` for P7B; `__qoti.audio.chime(full)` to hear it.
+- **The watchman**: `render/watchman.ts` (who, when, his round over the roads, his calls) and `render/layers/watchman.ts` (his figure, lantern light, and the `bells` and `watchman` spot providers). Village and up, 22:00 to 04:00, not in a storm; placed by the game tick, so alike on both seats.
+- **The moments**: `momentSpots` in `render/moments.ts`, published by `render/layers/moments.ts` as the `moments` provider. The first snow's piece is left to the director (the master's line).
+- **Waiting on the master**: the takes (the report lists them), the synth sound's seed (`SpotPlayer` renders with its own random seed, so the chime plays some other valley's tune until it passes the music's), and the first snow's dated piece. Until the takes land the moments, the watchman's calls and their sounds are silent (the mixer skips a sound it cannot load) and the strike is synthesized.
+- Tests: `audio/bells.test.ts`, `render/watchman.test.ts`, `render/momentSounds.test.ts` (once per approach, the soundtrack given back, no two tunes over a simulated day with the bell at 1x and 3x).
