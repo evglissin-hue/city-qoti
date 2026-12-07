@@ -35,6 +35,7 @@ import {
   expenses,
   income,
   isFrozen,
+  isStandard,
   loansOwed,
   onFloodplain,
   PENNIES_PER_COIN,
@@ -46,7 +47,7 @@ import {
   type Rot4,
   type WorldState,
 } from '@qoti/sim';
-import { command, doorWalkable, findSpot, type Hamlet } from './hamlet';
+import { command, doorShut, doorWalkable, findSpot, type Hamlet } from './hamlet';
 import type { Lane, PlayLane } from './advisors/types';
 import type { DecisionRecord } from './decisions';
 import { canStaff } from './labor';
@@ -288,11 +289,14 @@ export class Planner {
       this.actions.push(`${calendar(this.w.tick).day}:${label} (waits: saving for a lane)`);
       return false;
     }
+    // P7 (merge): nor a building whose every way onto its door the decor already shuts, whichever
+    // advisor chose the spot (findSpot skips them; CUT_OFF ignores decor, so the sim takes them).
     if (
       cmds.some(
         (c) =>
           (c.t === 'decor.place' && this.wallsDoor(c.def, c.fx, c.fz)) ||
-          (c.t === 'build.place' && this.coversDoor(c.def, c.x, c.z, c.rot)),
+          (c.t === 'build.place' && this.coversDoor(c.def, c.x, c.z, c.rot)) ||
+          (c.t === 'build.place' && isStandard(this.w) && doorShut(this.w, c.def, c.x, c.z, c.rot)),
       )
     ) {
       this.actions.push(`${calendar(this.w.tick).day}:${label} (would wall a door)`);
