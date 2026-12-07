@@ -86,3 +86,14 @@ Prompts follow M1's lessons: the source first and close, the setting light, no w
 ### Next, while you generate
 
 The providers in each layer and their tests (the drawn plan in, spots out: a bark only from its own door and once in its cooldown, the rooster only at dawn, children only where a game is drawn), then street level and footsteps, then the voice-budget test with a busy farmstead and a full green. I will merge the integration branch when you say the files are in.
+
+## Progress (2026-12-07, before the takes)
+
+Built and pushed (two commits after the direction check), waiting on the files:
+
+- **The spots in each layer**, as the plan says, with two changes found while listening: the hens are part of every farmstead's yard in the kit (not beasts in a pen), so the hens and the rooster hang on farmsteads, and since farmsteads stand in clusters only the two nearest yards' hens are heard and only the nearest rooster crows (six crowed at once on the grown fixture's dawn). Until the files land every spot is heard and silent (`__qoti.audio.playing().spots` lists them).
+- **Street level**: `audio/street.ts` (the curve, `streetHearing`, `spotRange`, `wetDamp`); the scene's `hearingRadius` floor follows the curve (5 tiles at 4.5) for the buildings heard, while the beds keep their 12-tile sampling and settle about 4 dB (narrowing the beds' square too made the birds and the market vanish at the street, which reads as a fault, not a closer world). Footsteps (`audio/footsteps.ts`), carts and the door latch as planned.
+- **Cost**: each provider measured on its own in the page (a temporary probe, not committed) at 0.1 ms or less per mix after one fix (the dogs looked over every walker for every dog: 1.4 to 5 ms; now one pass over the walkers near the focus). The engine's update on SwiftShader with a long settle: green 0.86 ms (0.60 without P7A), street 0.65 (0.48), farmstead 0.45 (0.31), winter morning 0.67 to 0.92 (1.13 in the baseline run; startup noise dominates that page).
+- **Tests**: `audio/worldSounds.test.ts` (20: the curve matches the camera's, hearing narrows monotonically, beds settle about 4 dB, a dog barks from its door only with someone passing and greets once in its cooldown, the rooster only 05:00 to 07:00 from the nearest yard, children only where a game is drawn and one loop per group, the latch only at the street, flights only, footsteps by surface and the nearest three, the nearest rolling carts, the voice budget with a busy farmstead, a full green, four dogs and ten walkers); the client's 1,795 unit tests pass. E2E: `audio.spec.ts` passes (4 of 4); the new `p7a-world-sounds.spec.ts` comes down to the grown village's street with `/audio/sound/` blocked, hears footsteps, no errors, cost under 1.5 ms.
+
+Still to do: the after log once the takes are in (merge the integration branch), levels by ear against the beds, the docs (changelog, As built).
