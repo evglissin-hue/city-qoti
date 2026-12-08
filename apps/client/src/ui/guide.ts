@@ -89,7 +89,7 @@ export function listCount(list: readonly GuideTaskView[]): { done: number; of: n
  */
 export function withPartner(g: GuideView, seats: number): GuideView {
   if (seats < 2 || g.over || !g.tasks?.some((t) => t.lens === 'both' && t.skipped)) return g;
-  const tasks = g.tasks.map((t) => {
+  const tasks = g.tasks.map((t): GuideTaskView => {
     if (t.lens !== 'both' || !t.skipped) return t;
     const { skipped: _, ...rest } = t;
     return rest;
