@@ -91,6 +91,24 @@ describe('which tiles the carpet keeps', () => {
     expect(vergeAmount(-0.45, 0, VERGE_HALF[0], [false, true, false, false])).toBe(0);
   });
 
+  it('P8E: on a bend the blades keep off the arc: bare where it leaves, grass in the outer corner', () => {
+    // Every bend code (1 plus the corner: bit 0 the +x side, bit 1 the +z side).
+    for (let code = 1; code <= 4; code++) {
+      const sx = (code - 1) % 2 === 1 ? 1 : -1;
+      const sz = code - 1 > 1.5 ? 1 : -1;
+      const none = [false, false, false, false];
+      // Bare at the middle of both edges it leaves through, and on the arc's middle.
+      expect(vergeAmount(0.5 * sx, 0, VERGE_HALF[1], none, code)).toBe(0);
+      expect(vergeAmount(0, 0.5 * sz, VERGE_HALF[1], none, code)).toBe(0);
+      const m = 0.5 - 0.5 * Math.SQRT1_2;
+      expect(vergeAmount(sx * m, sz * m, VERGE_HALF[0], none, code)).toBe(0);
+      // The outer corner, which a square corner paved, grows grass again.
+      expect(vergeAmount(-0.45 * sx, -0.45 * sz, VERGE_HALF[0], none, code)).toBe(1);
+      // The far edges' middles are not road.
+      expect(vergeAmount(-0.5 * sx, 0, VERGE_HALF[0], none, code)).toBeGreaterThan(0.5);
+    }
+  });
+
   it('builds a chunk of only its open tiles, with the tile and its heights in each instance', () => {
     const m = mixed();
     const L = m.layers;
