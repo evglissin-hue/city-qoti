@@ -202,6 +202,9 @@ function dprCapFromUrl(): number | undefined {
 /** P6C: the paler air the far land hazes toward from the street, and how much of it (lighting.ts). */
 const PALE_AIR = new Color(0xeef2f4);
 
+/** P8: the earliest light a valley's founding day shows (the hour of the lighting table). */
+export const FIRST_LIGHT = 7.5;
+
 export class Renderer implements RenderApi {
   readonly three: WebGLRenderer;
   readonly scene = new Scene();
@@ -532,7 +535,11 @@ export class Renderer implements RenderApi {
     // P8: the valley's very first day (no look override) has no winter behind it.
     const founding = this.lookOverride.season === null && cal.year === 1 && season === 0 && day === 1;
     this.applySeason(SEASONS[season]!, season, day, quarter, founding);
-    const h = this.timeOfDay ?? this.hourOverride ?? quarter;
+    // P8: the founding morning opens in daylight. A valley starts at 06:00 and the welcome letter
+    // holds the clock there, so a new player's first look was the valley in the half dark; its
+    // light now waits at FIRST_LIGHT until the clock catches up (two game hours, well under a minute).
+    const lit = founding ? Math.max(quarter, FIRST_LIGHT) : quarter;
+    const h = this.timeOfDay ?? this.hourOverride ?? lit;
     this.env.shown.season = season;
     this.env.shown.day = day;
     this.env.shown.hour = h;
