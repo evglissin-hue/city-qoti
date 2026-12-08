@@ -223,7 +223,12 @@ function farmlandBar(state: WorldState, x: BarInputs): Bar {
   const n = x.needs;
   const reasons: [DemandReason, number][] = [];
   const cover = foodCover(n);
-  if (cover < FARM_FOOD_DAYS * 100) {
+  // P7 (merge): short cover asks for land only while the Food makers fall behind its use, as the trade
+  // score's own cover need does, so the bar never promises a farm the growth pass would not start
+  // (oak's year: farms made 46 to 70 Food a day for 27 to 32 eaten, stock climbing from 40 to 108,
+  // and the bar said "Building starts at 1:00" for three days over eight free farm lots).
+  const f = familyIndex('food');
+  if (cover < FARM_FOOD_DAYS * 100 && n.famMade[f]! < n.famUse[f]!) {
     reasons.push([
       { code: 'foodCover', value: cover },
       Math.floor(((FARM_FOOD_DAYS * 100 - cover) * 100) / (FARM_FOOD_DAYS * 100)),

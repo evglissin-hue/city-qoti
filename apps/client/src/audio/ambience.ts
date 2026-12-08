@@ -4,9 +4,10 @@
 import type { WeatherKind } from '@qoti/sim';
 import type { LoopPlace } from './tracks';
 import type { AmbienceId } from './synth/ambience';
+import { BED_SETTLE, streetShare } from './street';
 
-/** At most this many ambience voices play at once. */
-export const MAX_VOICES = 8;
+/** At most this many loop voices play at once: ambience, the town musicians and sound spots share it (P7.0: 12, was 8). */
+export const MAX_VOICES = 12;
 /** Voices quieter than this are dropped. */
 export const MIN_GAIN = 0.03;
 
@@ -166,13 +167,16 @@ export function mixAmbience(scene: AmbienceScene, c: AmbienceConditions): Emitte
   // How much of a kind is near, scaled by `k`, softened by its distance and the zoom.
   const level = (p: Presence, k: number): number =>
     clamp(p.amount * k, 0, 1) * distanceGain(p, scene.radius) * near;
+  // P7A: at street level the valley-wide beds settle back (about 4 dB at the nearest), so the near
+  // sounds (spots, footsteps) come forward.
+  const settle = 1 + (BED_SETTLE - 1) * streetShare(c.zoom);
 
-  push('river', c.frozen ? 0 : level(scene.water, 4) * 0.8, scene.water);
+  push('river', c.frozen ? 0 : level(scene.water, 4) * 0.8 * settle, scene.water);
   const birdSeason = c.season === 3 ? 0.25 : c.season === 0 ? 1 : 0.8;
   const dawn = 1 + 0.5 * hourWindow(c.hour, 5, 9, 1.5);
   push(
     'birds',
-    wet || c.weather === 'snow' ? 0 : level(scene.forest, 2.5) * 0.4 * day * birdSeason * dawn,
+    wet || c.weather === 'snow' ? 0 : level(scene.forest, 2.5) * 0.4 * day * birdSeason * dawn * settle,
     scene.forest,
   );
   const night = hourWindow(c.hour, 20, 5, 1.5);
@@ -192,7 +196,7 @@ export function mixAmbience(scene: AmbienceScene, c: AmbienceConditions): Emitte
   const rainy = c.weather === 'storm' ? 0 : c.weather === 'rain' ? 0.6 : 1;
   push('frogs', level(scene.water, 4) * 0.5 * hourWindow(c.hour, 20, 4.5, 1.5) * warm * rainy, scene.water);
   const gusty = c.weather === 'storm' ? 0.5 : c.weather === 'snow' ? 0.25 : 0;
-  push('wind', 0.12 + scene.height * 0.35 + (1 - near) * 0.5 + gusty, null);
+  push('wind', (0.12 + scene.height * 0.35 + (1 - near) * 0.5 + gusty) * settle, null);
   push('rain', c.weather === 'storm' ? 0.9 : c.weather === 'rain' ? 0.6 : 0, null);
   // P4G: a festival's crowd is its own unpitched loop, loudest at the site and gone beyond 40 tiles of
   // it, a few dB under the band; the market's murmur goes on as before.
@@ -204,7 +208,7 @@ export function mixAmbience(scene: AmbienceScene, c: AmbienceConditions): Emitte
     );
   // M1: while the tavern's musicians play, its share of the murmur gives way to them.
   const hush = 1 - tavernShare(scene) * clamp(c.tavernMusic ?? 0, 0, 1);
-  push('murmur', level(scene.market, 0.2) * hourWindow(c.hour, 8, 20, 1) * 0.6 * hush, scene.market);
+  push('murmur', level(scene.market, 0.2) * hourWindow(c.hour, 8, 20, 1) * 0.6 * hush * settle, scene.market);
   push('hammer', level(scene.hammer, 0.5) * work * 0.5, scene.hammer);
   // A fire in the grate, close up, on winter days and every cold evening.
   const cold = c.season === 3 ? 1 : c.season === 2 ? hourWindow(c.hour, 18, 6, 1) * 0.7 : 0;

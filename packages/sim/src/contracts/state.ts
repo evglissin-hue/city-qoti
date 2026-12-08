@@ -14,6 +14,7 @@ import type {
   TownStats,
   Wish,
 } from './hamlet';
+import type { ProjectsState, ShowState, WishMemory } from './community';
 import type { EntityId, Lens, Rect, Rot4, SeatId, Speed } from './ids';
 import type {
   CommissionsState,
@@ -237,7 +238,7 @@ export interface WorldState {
   plans: Plan[];
   /** Sorted by id. */
   requests: SeatRequest[];
-  /** One per content story arc, sorted by arc id. */
+  /** One per content story arc, sorted by arc id; the stories pass adds a row for an arc added to content later. */
   stories: StoryState[];
   village: VillageStats;
   // I3 slices (C5.0). docs/spec/20-architecture.md, "I3 contracts". Sandbox valleys keep them
@@ -290,4 +291,12 @@ export interface WorldState {
    * P1's did; absent until one is earned. R3C keeps it in step.
    */
   calling?: string;
+  // P7 slices (P7.0, save version 10). docs/build/cycle-p7-voice-and-village.md. Sandbox valleys keep
+  // them empty.
+  /** What the town remembers of each wish template, sorted by template id (P7G). */
+  wishMemory: WishMemory[];
+  /** The Village project under way and those finished (P7I). */
+  projects: ProjectsState;
+  /** The County Show's results (P7J). */
+  show: ShowState;
 }

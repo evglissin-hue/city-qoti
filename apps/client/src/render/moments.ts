@@ -19,6 +19,7 @@ import {
 } from '@qoti/sim';
 import { hash2 } from './coords';
 import { openTile, type GroundReads } from './festivalGround';
+import type { SoundSpot as SoundSpotOut } from './soundSpots';
 
 /** The Mirror's reads the moments plan from (a structural slice, so tests can fake it). */
 export interface MomentReads extends GroundReads {
@@ -896,4 +897,184 @@ export function resetMoments(): void {
   cache.key = '';
   cache.plans = [];
   forced = null;
+}
+
+// --- Sound (P7D) -------------------------------------------------------------------------------
+
+/** The moments' recorded pieces (tracks.ts `moment` kind) and their sounds (`spot` kind). */
+export const MOMENT_MUSIC = {
+  wedding: 'moment-wedding',
+  supper: 'moment-supper',
+  baby: 'moment-lullaby',
+} as const;
+/** A moment's piece carries this far (tiles); the lullaby, indoors, less. */
+export const MOMENT_MUSIC_RANGE = 22;
+export const LULLABY_RANGE = 12;
+/** The lullaby's evening: the baby's first day, 19:00 to 21:00. */
+export const LULLABY_FROM = 19;
+export const LULLABY_TO = 21;
+/** How long the cheer and the knock may still start after their moment (hours). */
+const CHEER_HOURS = 0.2;
+const KNOCK_HOURS = 0.15;
+
+/**
+ * What the moments sound like at `tick` (render/soundSpots.ts): each moment's piece as live music from
+ * where it happens (the wedding air at the hall's arch while the couple walk, the supper's table song
+ * while folk are seated, a lullaby muffled indoors on a new baby's first evening), and the sounds of
+ * the doings (a cheer and a hand bell as the couple walk out, the supper's cutlery, laughter and a
+ * toast, a knock and a murmur as neighbors call, snowballs and laughter on the first snow morning).
+ * The first snow's piece is the soundtrack's (the director's dated piece), so it has no spot here.
+ */
+export function momentSpots(plans: readonly MomentPlan[], tick: number): SoundSpotOut[] {
+  const out: SoundSpotOut[] = [];
+  for (const p of plans) {
+    if (p.kind === 'wedding') {
+      if (tick < p.from || tick >= p.to) continue;
+      const arch = { x: p.door.x + p.door.dx * 0.8, z: p.door.z + p.door.dz * 0.8 };
+      out.push({
+        key: `moments:${p.key}:air`,
+        sound: MOMENT_MUSIC.wedding,
+        ...arch,
+        play: 'once',
+        every: [60, 60],
+        range: MOMENT_MUSIC_RANGE,
+        music: true,
+        priority: 4,
+      });
+      const back = p.from + p.outTicks + p.pauseTicks;
+      if (tick < back) continue;
+      const total = p.cum[p.cum.length - 1] ?? 0;
+      const gone = p.outTicks > 0 ? ((tick - back) / p.outTicks) * total : total;
+      const at = along(p.path, p.cum, total - gone);
+      if (tick < back + CHEER_HOURS * TICKS_PER_HOUR)
+        out.push({
+          key: `moments:${p.key}:cheer`,
+          sound: 'wedding-cheer',
+          ...arch,
+          play: 'once',
+          every: [600, 600],
+          priority: 2,
+        });
+      out.push({
+        key: `moments:${p.key}:handbell`,
+        sound: 'wedding-handbell',
+        x: at.x,
+        z: at.z,
+        play: 'every',
+        every: [6, 12],
+        gain: 0.7,
+        priority: 1,
+      });
+    } else if (p.kind === 'supper') {
+      if (tick < p.seatFrom || tick >= p.seatTo || !p.tables.length) continue;
+      const mid = p.tables[Math.floor(p.tables.length / 2)]!;
+      out.push({
+        key: `moments:${p.key}:song`,
+        sound: MOMENT_MUSIC.supper,
+        x: mid.x,
+        z: mid.z,
+        play: 'once',
+        every: [60, 60],
+        range: MOMENT_MUSIC_RANGE,
+        music: true,
+        priority: 4,
+      });
+      out.push({
+        key: `moments:${p.key}:table`,
+        sound: 'supper-table',
+        x: mid.x,
+        z: mid.z,
+        play: 'loop',
+        gain: 0.8,
+        priority: 1,
+      });
+      const t0 = p.tables[0]!;
+      const t1 = p.tables[p.tables.length - 1]!;
+      out.push({
+        key: `moments:${p.key}:laugh`,
+        sound: 'supper-laugh',
+        x: t0.x,
+        z: t0.z,
+        play: 'every',
+        every: [15, 40],
+      });
+      out.push({
+        key: `moments:${p.key}:toast`,
+        sound: 'supper-toast',
+        x: t1.x,
+        z: t1.z,
+        play: 'every',
+        every: [60, 120],
+        gain: 0.8,
+      });
+    } else if (p.kind === 'baby') {
+      if (tick < p.from || tick >= p.to) continue;
+      const day = dayOf(p.from);
+      if (tick >= tickAt(day, LULLABY_FROM) && tick < tickAt(day, LULLABY_TO))
+        out.push({
+          key: `moments:${p.key}:lullaby`,
+          sound: MOMENT_MUSIC.baby,
+          // Inside, a step behind the door.
+          x: p.door.x - p.door.dx * 0.6,
+          z: p.door.z - p.door.dz * 0.6,
+          play: 'once',
+          every: [60, 60],
+          range: LULLABY_RANGE,
+          music: true,
+          indoor: true,
+          priority: 4,
+        });
+      for (const c of p.calls) {
+        if (tick < c.from || tick >= c.from + KNOCK_HOURS * TICKS_PER_HOUR) continue;
+        out.push({
+          key: `moments:${p.key}:knock:${c.id}`,
+          sound: 'baby-knock',
+          x: p.door.x,
+          z: p.door.z,
+          play: 'once',
+          every: [600, 600],
+          priority: 2,
+        });
+        out.push({
+          key: `moments:${p.key}:murmur:${c.id}`,
+          sound: 'baby-murmur',
+          x: c.at.x,
+          z: c.at.z,
+          play: 'once',
+          every: [600, 600],
+          gain: 0.7,
+        });
+      }
+    } else {
+      if (tick < p.from || tick >= p.to) continue;
+      // At most three snowmen with children round them make the noise; the rest are quiet.
+      let n = 0;
+      for (const sm of p.snowmen) {
+        if (n >= 3) break;
+        const kids = p.kids.filter((k) => Math.abs(k.x - sm.x) < 3 && Math.abs(k.z - sm.z) < 3);
+        if (!kids.length) continue;
+        n++;
+        if (kids.some((k) => k.play === 'throw'))
+          out.push({
+            key: `moments:${p.key}:thud:${sm.seed}`,
+            sound: 'snow-thud',
+            x: sm.x,
+            z: sm.z,
+            play: 'every',
+            every: [3, 8],
+            gain: 0.8,
+          });
+        out.push({
+          key: `moments:${p.key}:laugh:${sm.seed}`,
+          sound: 'snow-laugh',
+          x: sm.x,
+          z: sm.z,
+          play: 'every',
+          every: [8, 20],
+          gain: 0.8,
+        });
+      }
+    }
+  }
+  return out;
 }

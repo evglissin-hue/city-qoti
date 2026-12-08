@@ -180,6 +180,10 @@ export interface SoundAnalysis {
   silence: number;
   /** A shot's fall at its tail trim, dB. */
   fall: number;
+  /** A looping spot: the level step across its seam, dB (seamJump). */
+  seam?: number;
+  /** The same over a second each side (SEAM_WIDE_S, tracks.gates.ts), for a struck loop. */
+  seamWide?: number;
   /** The median frequency, Hz. */
   median: number;
   /** The level that is matched, LUFS: integrated, or the momentary maximum (see measureOf). */
@@ -198,19 +202,56 @@ export function measureOf(kind: 'bed' | 'shot', id: string): SoundMeasure {
   return kind === 'shot' || SPARSE_BEDS.has(id) ? 'momentary' : 'integrated';
 }
 
+/**
+ * A spot's loudness target (P7.0). A spot has no synth to match, and the engine lowers it by
+ * distance, so its file is set where the recorded sounds of the same sort already sit. A looping spot
+ * (a mill's wheel, a fire) is a steady bed heard from a place: integrated, at the beds' median,
+ * -26 LUFS (the steady beds run -23 crowd to -37 night air; hearth, river and wind sit at -30 to
+ * -36). A one-off spot (a cat, a cart's creak) is a shot heard from a place: its loudest 400 ms
+ * at -16 LUFS, just under the untuned cues' median of -15 (bell -14, coins -16, thunder -23).
+ */
+export const SPOT_LOOP_LUFS = -26;
+export const SPOT_SHOT_LUFS = -16;
+export const spotMeasure = (loops: boolean): SoundMeasure => (loops ? 'integrated' : 'momentary');
+export const spotTarget = (loops: boolean): number => (loops ? SPOT_LOOP_LUFS : SPOT_SHOT_LUFS);
+
+/**
+ * The level step across a loop's seam, dB: the RMS of the `span` seconds before the loop end against
+ * the `span` seconds after the loop start (the engine crossfades over 0.25 s there). A loop whose
+ * ends sit at different levels (a wind that dies off, a strike at the end) jumps audibly.
+ */
+export function seamJump(
+  x: Float32Array,
+  sr: number,
+  loopStart: number,
+  loopEnd: number,
+  span = 0.25,
+): number {
+  const n = Math.max(1, Math.round(span * sr));
+  const rms = (from: number): number => {
+    const a = Math.max(0, Math.min(x.length - n, Math.round(from * sr)));
+    let sum = 0;
+    for (let i = a; i < a + n; i++) sum += x[i]! * x[i]!;
+    return 20 * Math.log10(Math.sqrt(sum / n) + 1e-6);
+  };
+  return Math.round((rms(loopStart) - rms(loopEnd - span)) * 10) / 10;
+}
+
 const ms = (v: number): number => Math.round(v * 1000) / 1000;
 
 /** Everything measured on a bed or a shot, from its mono samples at SOUND_RATE. */
 export function analyzeSound(
   x: Float32Array,
   sr: number,
-  kind: 'bed' | 'shot',
-  measure: SoundMeasure = kind === 'shot' ? 'momentary' : 'integrated',
+  kind: 'bed' | 'shot' | 'spot',
+  measure: SoundMeasure = kind === 'shot' || kind === 'spot' ? 'momentary' : 'integrated',
+  loops = kind === 'bed',
 ): SoundAnalysis {
   const level = (): number =>
     Math.round((measure === 'momentary' ? momentaryMax(x, sr) : integratedLufs(x, sr)) * 100) / 100;
   const seconds = x.length / sr;
-  if (kind === 'shot') {
+  // A spot is a shot unless it loops, and then it is trimmed and judged as a bed is.
+  if (!loops) {
     const t = shotTrims(x, sr);
     return {
       seconds: ms(seconds),
@@ -230,6 +271,12 @@ export function analyzeSound(
     tail: ms(tr.tail),
     loopStart: ms(tr.lead + 0.5),
     loopEnd: ms(tr.tail - 0.5),
+    ...(kind === 'spot'
+      ? {
+          seam: seamJump(x, sr, tr.lead + 0.5, tr.tail - 0.5),
+          seamWide: seamJump(x, sr, tr.lead + 0.5, tr.tail - 0.5, 1),
+        }
+      : {}),
     silence: longestSilence(db, tr.lead, tr.tail),
     fall: 0,
     median: Math.round(medianFrequency(x, sr)),

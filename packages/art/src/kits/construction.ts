@@ -33,6 +33,11 @@ const DEFAULT_MASSING: Massing = {
 
 const MASSING: Record<string, Partial<Massing>> = {
   bakery: { wallH: 0.84, shape: 'halfHip' },
+  // P7I: the village projects (the sign and the beacon stay open: pegs, then the piece itself).
+  bandstand: { inset: [0.3, 0.3, 0.3, 0.3], wallH: 1.0, rise: 0.6, shape: 'hip' },
+  beacon: { open: true },
+  'great-barn': { inset: [0.2, 0.2, 0.2, 0.5], wallH: 1.3, rise: 0.9, shape: 'gambrel' },
+  'village-sign': { open: true },
   // C4E: the village buildings.
   'brick-kiln': { inset: [0.25, 0.3, 1.2, 1.4], wallH: 1.1, rise: 0.4, shape: 'hip' },
   'cart-shed': { inset: [0.16, 0.16, 0.16, 0.3], wallH: 0.98, rise: 0.72, alongX: false },
@@ -195,7 +200,7 @@ function materials(
     [w - 0.18, d * 0.4],
   ];
   let i = 0;
-  for (const good of ['logs', 'planks', 'stone']) {
+  for (const good of ['logs', 'firewood', 'planks', 'timber', 'stone', 'brick']) {
     const lv = delivered[good] ?? 0;
     if (lv <= 0) continue;
     const [x, z] = spots[i++ % spots.length]!;

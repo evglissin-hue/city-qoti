@@ -607,6 +607,12 @@ export function agentsLayer(): AgentsLayer {
     }
   }
 
+  /** P7H: the arc a story character belongs to, so two of a species dress apart (art's storyOutfit). */
+  function storyArcOf(id: number): string | undefined {
+    for (const st of ctx?.mirror.stories.values() ?? []) if (st.residentId === id) return st.arc;
+    return undefined;
+  }
+
   function lookOf(id: number, flags: number): Look {
     let l = looks.get(id);
     if (l && l.dress === dressKey(flags)) return l;
@@ -618,7 +624,7 @@ export function agentsLayer(): AgentsLayer {
       stage: r?.stage ?? (flags & AgentFlags.child ? 'child' : 'adult'),
       ...(r?.tier && { tier: r.tier }),
       ...(job && { job }),
-      ...((r?.flags ?? 0) & ResidentFlags.story ? { story: true } : {}),
+      ...((r?.flags ?? 0) & ResidentFlags.story ? { story: storyArcOf(id) ?? true } : {}),
     });
     dress(id, flags, look.extras);
     // Raiders read by their cloaks from afar too (the simple figure and the dot take the vest color).
@@ -1381,7 +1387,8 @@ export function agentsLayer(): AgentsLayer {
         !staged &&
         (motion === AgentAnim.idle || motion === AgentAnim.walk || motion === MOTION.talk);
       // The work motion or the instrument rides in the hold value (see the resident shader).
-      const held = (umbrellaUp ? HOLD_UP : hold) + 4 * motionKind;
+      // P7C: a caroler's lantern rides a pole in the same raised hand.
+      const held = (umbrellaUp || staged?.prop === 'lantern' ? HOLD_UP : hold) + 4 * motionKind;
       // P5E: what the figure holds: its staged scene's prop, or on a bench the paper or a pipe.
       const prop: PropKind | null =
         staged?.prop ??

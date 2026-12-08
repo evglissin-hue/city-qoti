@@ -26,6 +26,7 @@ import type { WorldEnv } from './env';
 import type { Era } from '@qoti/content';
 import { kitLamp, lampQuality } from './lightMap';
 import { lampEra, WINDOW_HASH_GLSL } from './lighting';
+import { patchFrost } from './frost';
 import { patchHomes } from './homes';
 import { patchWallAo } from './wallAo';
 
@@ -277,6 +278,8 @@ export function createWorldMaterial(env: WorldEnv): MeshLambertMaterial {
     patchWallAo(shader, env);
     // P5F: shutters and washing by the hour (render/homes.ts).
     patchHomes(shader, env);
+    // P7E: icicles on the eaves and frost on the panes, in hard frost, up close (render/frost.ts).
+    patchFrost(shader);
   };
   material.customProgramCacheKey = () => 'qoti-lean-kit-world';
   material.userData.kitHooks = { season: 'spring', snow: 0, sway: 1 } satisfies KitMaterialHooks;

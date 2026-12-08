@@ -1,5 +1,7 @@
 import { content } from '@qoti/content';
 import type { Session } from '../../app/session';
+import type { MomentReads } from '../../render/moments';
+import { gatheringSpot, proclamationAt } from '../../render/proclamation';
 import { Glyph } from '../icons';
 import { RANK_WORD } from '../village';
 import { unlockName } from './Charter';
@@ -9,6 +11,8 @@ const FLAGS = ['#d07f6c', '#e0b84a', '#7f9c6c', '#5f93b3', '#8a5d78', '#c48a3f']
 /**
  * The rank-up moment (docs/spec/15-progression.md, P40): the County's proclamation on a card under
  * a string of bunting, and what the new rank brings. Calm: no flashing, the bunting just sways.
+ * P7B: it opens as the Charter's fanfare lands its final chord (app/stingersHook.ts), with the village gathered at
+ * the town hall (render/proclamation.ts); "Go and look" glides the camera there.
  */
 export function RankUpPanel({ session }: { session: Session }) {
   const up = session.ui.rankUp.value;
@@ -17,6 +21,15 @@ export function RankUpPanel({ session }: { session: Session }) {
   const charter = content.charters.find((c) => c.rank === up.rank);
   const town = session.mirror.settings.value.townName;
   const text = up.text || (charter?.proclamation ?? '').split('{town}').join(town);
+  const m = session.mirror;
+  const plan = proclamationAt(m as unknown as MomentReads, m.tick.peek());
+  const look = plan
+    ? () => {
+        const [x, z] = gatheringSpot(plan);
+        session.render?.focus(x - 0.5, z - 0.5, 13);
+        close();
+      }
+    : null;
   return (
     <div class="modal-backdrop letter-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
       <div
@@ -61,6 +74,11 @@ export function RankUpPanel({ session }: { session: Session }) {
           </>
         )}
         <div class="actions">
+          {look && (
+            <button type="button" data-testid="rank-up-look" onClick={look}>
+              Go and look
+            </button>
+          )}
           <button type="button" class="primary" data-testid="rank-up-close" onClick={close}>
             <Glyph id="rank" /> Hang the bunting
           </button>

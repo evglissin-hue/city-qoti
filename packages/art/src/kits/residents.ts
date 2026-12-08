@@ -19,6 +19,7 @@ import {
   type SoftPaint,
 } from '../rig';
 import { SURFACE } from '../surface';
+import { lantern as poleLantern, lute as heldLute, recorder, reedPipe } from './instruments';
 import type { Kit } from './types';
 
 export type SpeciesId = 'badger' | 'fox' | 'hedgehog' | 'mouse' | 'otter' | 'rabbit' | 'squirrel';
@@ -1831,7 +1832,22 @@ function wear(b: RigBuilder, kind: ExtraKind): void {
  * with a satchel of tools, Odette Fenwick the merchant (fox) in a wide hat with a ledger bag,
  * Juniper Reed the musician (rabbit) in a beret and a long scarf with a lute, and the later cast.
  */
-export function storyOutfit(species: string): { kind: ExtraKind; color: number }[] {
+export function storyOutfit(species: string, arc?: string): { kind: ExtraKind; color: number }[] {
+  // P7H: two characters share a species with an earlier one, so their arcs dress them: Ansel Pendle
+  // the clockmaker (a mouse, as Pippa is) in a bowler, a bow tie and a workbench apron, and Myrtle
+  // Applewhite the beekeeper (a squirrel) in a straw hat, a pale smock apron and a honey kerchief.
+  if (arc === 'clockmaker')
+    return [
+      { kind: 'hat:bowler', color: 0x2f2b2a },
+      { kind: 'bow', color: palette.accentRed },
+      { kind: 'apron', color: 0x7a5a3c },
+    ];
+  if (arc === 'beekeeper')
+    return [
+      { kind: 'hat:straw', color: 0xd9b96a },
+      { kind: 'apron', color: 0xf3ead8 },
+      { kind: 'kerchief', color: 0xd9952b },
+    ];
   switch (species) {
     case 'mouse':
       return [
@@ -1901,8 +1917,8 @@ export interface ResidentLookInput {
   tier?: string;
   /** Building def id of the workplace, for work clothes. */
   job?: string;
-  /** C4E: a story character, dressed in their signature outfit. */
-  story?: boolean;
+  /** C4E: a story character, dressed in their signature outfit. P7H: their arc id, when it is known. */
+  story?: boolean | string;
 }
 
 export interface ResidentLook {
@@ -2057,7 +2073,7 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
   dressUp(extras, input, outfit, accent, second);
   if (input.story && !child) {
     extras.length = 0;
-    extras.push(...storyOutfit(sp));
+    extras.push(...storyOutfit(sp, typeof input.story === 'string' ? input.story : undefined));
   }
   return {
     species: sp,
@@ -2110,9 +2126,15 @@ export type PropKind =
   | 'broom'
   | 'can'
   | 'chalk'
+  | 'hammer'
+  | 'lantern'
   | 'laundry'
+  | 'lute'
   | 'paper'
   | 'pipe'
+  | 'plank'
+  | 'recorder'
+  | 'reedpipe'
   | 'rope'
   | 'snowball'
   | 'snowman'
@@ -2124,9 +2146,15 @@ export const PROP_KINDS: readonly PropKind[] = [
   'broom',
   'can',
   'chalk',
+  'hammer',
+  'lantern',
   'laundry',
+  'lute',
   'paper',
   'pipe',
+  'plank',
+  'recorder',
+  'reedpipe',
   'rope',
   'snowball',
   'snowman',
@@ -2220,6 +2248,41 @@ function pipe(b: RigBuilder): void {
     fixed(0x7a4a2c, arm),
   );
   b.nub([hx - 0.004, hy + 0.012, hz + 0.002], [0.007, 0.002, 0.007], fixed(0xe0783a, arm));
+}
+
+/**
+ * P7I: a carpenter's hammer in the right hand, the shaft forward from the fist and the iron head at
+ * its end (a raised arm swings it up and over, as the work motion does for a chop).
+ */
+function hammer(b: RigBuilder): void {
+  const arm = RIG.armR;
+  const [hx, hy, hz] = HAND_R;
+  const wood: Channel = { ...fixed(0xa5784a, arm), surface: SURFACE.woodGrain };
+  b.tube(
+    [
+      [hx, hy - 0.004, hz - 0.012],
+      [hx, hy - 0.002, hz + 0.04],
+      [hx, hy, hz + 0.088],
+    ],
+    [0.0042, 0.0038, 0.0034],
+    4,
+    wood,
+  );
+  const iron = fixed(0x55595f, arm);
+  b.box(hx - 0.012, hy - 0.012, hz + 0.08, hx + 0.012, hy + 0.012, hz + 0.1, iron);
+  // The claw, a little tail of iron behind the head.
+  b.nub([hx, hy + 0.004, hz + 0.076], [0.005, 0.006, 0.012], iron);
+}
+
+/** P7I: a plank carried in both hands in front of the chest (the hands forward), bare pale wood. */
+function plank(b: RigBuilder): void {
+  const wood: Channel = { ...fixed(0xdcb682), surface: SURFACE.woodGrain };
+  const end = fixed(0xb98a58);
+  b.box(-0.2, 0.125, 0.085, 0.2, 0.142, 0.135, wood);
+  // A second board under it, shorter, so it reads as timber and not a ruler.
+  b.box(-0.17, 0.108, 0.088, 0.17, 0.125, 0.132, { ...wood, shade: 0.9 });
+  b.box(-0.202, 0.108, 0.088, -0.2, 0.142, 0.135, end);
+  b.box(0.2, 0.108, 0.088, 0.202, 0.142, 0.135, end);
 }
 
 /** P5E: a newspaper held open in front of the chest (sitting or standing with both hands forward). */
@@ -2515,9 +2578,15 @@ export function propGeometry(kind: PropKind, near = false): BufferGeometry {
   else if (kind === 'broom') broom(b);
   else if (kind === 'can') can(b);
   else if (kind === 'chalk') chalk(b);
+  else if (kind === 'hammer') hammer(b);
+  else if (kind === 'lantern') poleLantern(b);
   else if (kind === 'laundry') laundry(b);
+  else if (kind === 'lute') heldLute(b);
   else if (kind === 'paper') paper(b);
   else if (kind === 'pipe') pipe(b);
+  else if (kind === 'plank') plank(b);
+  else if (kind === 'recorder') recorder(b);
+  else if (kind === 'reedpipe') reedPipe(b);
   else if (kind === 'rope') rope(b);
   else if (kind === 'snowball') snowball(b);
   else if (kind === 'snowman') snowman(b);

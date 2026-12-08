@@ -439,6 +439,12 @@ export interface Content {
   /** The three callings, earned through the Town Book's leanings (no command picks one), sorted by id. */
   callings: readonly CallingDef[];
   callingById: ReadonlyMap<string, CallingDef>;
+  // P7 (P7.0). docs/build/cycle-p7-voice-and-village.md.
+  /** Village projects (P7I), sorted by id. */
+  projects: readonly ProjectDef[];
+  projectById: ReadonlyMap<string, ProjectDef>;
+  /** The County Show (P7J); null until its content lands. */
+  show: ShowDef | null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -777,7 +783,17 @@ export type CountWhat =
   /** Town Book pages credited to two seats (Made Together). */
   | 'pagesTogether'
   /** Callings earned; `ref` a calling id counts 1 once it is earned. */
-  | 'callings';
+  | 'callings'
+  // P7 (P7J): the County Show's measures.
+  /** Units of Food ever produced; `ref` 'raw' keeps what came from the land, 'made' what a kitchen or workshop made. */
+  | 'foodProduced'
+  /** Decor pieces standing, not counting linear runs (a fence or verge is many pieces) or unkept festival pieces; `ref` a tag or def id keeps those. */
+  | 'decor'
+  /**
+   * Rosette points (1 highly commended to 4 first) at the latest County Show. A show class measured by
+   * it is judged on the points of the classes listed before it at the same show (Best Village).
+   */
+  | 'showPoints';
 
 // --- Hearth content ---------------------------------------------------------------------------
 
@@ -800,6 +816,88 @@ export interface WishTemplate {
   weight?: number;
   /** Phrases for the Chronicle's weekly digest, with {name} (C3B). "a bench by the river for {name}". */
   digest?: string[];
+  /**
+   * P7 (P7.0; P7G writes the rules): the seasons it is offered in, 0 spring to 3 winter. Absent: every
+   * season. A wish of a seasonal template still open when its last season ends leaves with it.
+   */
+  seasons?: number[];
+  /**
+   * P7 (P7.0; P7G): days the template rests town-wide (no house asks for it) once it is granted, let
+   * go or gone with its season. Absent: one season (DAYS_PER_SEASON).
+   */
+  rest?: number;
+  /**
+   * P7 (P7G): the kind word when a wish of a seasonal template leaves with its season, for the
+   * Chronicle's weekly digest. Each finishes a sentence ("the skating wish went out with the thaw").
+   */
+  gone?: string[];
+}
+
+// --- P7 content (P7.0): Village projects (P7I) and the County Show (P7J) ------------------------
+
+/**
+ * A Village project (docs/build/cycle-p7i-projects.md): one at a time, started by either seat. Its
+ * site is `building` under construction: the Ledger's materials arrive stage by stage through the
+ * construction path, and each stage is finished on a work day the Hearth calls, by volunteers.
+ */
+export interface ProjectDef {
+  id: string;
+  name: string;
+  /** One line for the panel: what it is. */
+  blurb: string;
+  /** One line for the panel: what the town gets when it is finished. */
+  gives: string;
+  /** The rank that opens it. */
+  rank: 'hamlet' | 'village' | 'town' | 'marketTown' | 'city';
+  /** The building that stands when it is done (its footprint, art and charm). */
+  building: string;
+  /** In order, three to five: each stage's materials, then its work day. */
+  stages: ProjectStage[];
+  /** Content ids unlocked when it is finished. */
+  unlocks?: string[];
+}
+
+export interface ProjectStage {
+  /** "Pegs and string", "The frame". */
+  name: string;
+  /** Materials delivered to the site before its work day, [good, qty]. */
+  goods: [good: string, qty: number][];
+  /** Volunteers its work day needs for the stage to be done by evening. */
+  volunteers: number;
+}
+
+/**
+ * The County Show (docs/build/cycle-p7j-county-show.md): once a year a judge visits, and at the
+ * results hour the classes are judged against thresholds by rank, rosettes 1 to 4 (highly
+ * commended, third, second, first).
+ */
+export interface ShowDef {
+  id: string;
+  name: string;
+  /** Its season (0 spring to 3 winter) and day of the season (1 to DAYS_PER_SEASON). */
+  season: number;
+  day: number;
+  /** Hours (0 to 23): the judge arrives at the gate, starts the walk, and the results are judged. */
+  hours: { arrive: number; walk: number; results: number };
+  /** Six to eight, in the order the results card lists them. */
+  classes: ShowClass[];
+  /** Decor ids: the Best Village prize, one earned a year in this order, then round again. */
+  prizes: string[];
+}
+
+export interface ShowClass {
+  id: string;
+  name: string;
+  lane: 'hearth' | 'ledger' | 'shared';
+  /** What it measures (the sim's countOf). */
+  measure: { what: CountWhat; ref?: string };
+  /** Judged on this year's growth (the count now less the count at the last show), not the total. */
+  growth?: true;
+  /** Thresholds by rank, [highly commended, third, second, first]; a rank not listed uses the last below it. */
+  thresholds: [
+    rank: 'hamlet' | 'village' | 'town' | 'marketTown' | 'city',
+    at: [number, number, number, number],
+  ][];
 }
 
 export interface PatternDef {
@@ -1070,6 +1168,21 @@ export interface StoryStep {
   reward: Reward;
   /** Shown in the story panel while the step is open. */
   hint: string;
+  /**
+   * P7 (P7H, additive): the step's goal told as parts, one a lane, for arcs written for both players.
+   * `goal` stays the `all` of the parts' goals (a content test holds the two together); the story
+   * view carries each part's words and whether it is done, so the Letters panel shows a row and a
+   * tick for each. Absent: the step is one goal and one hint.
+   */
+  parts?: StoryPart[];
+}
+
+/** One lane's part of a story step (P7H). `either` is a shared piece: whichever seat sets it. */
+export interface StoryPart {
+  lane: 'hearth' | 'ledger' | 'either';
+  /** What to do, without the lane's name: "three flower beds within three tiles of an apiary". */
+  text: string;
+  goal: Condition;
 }
 
 export interface StoryArc {

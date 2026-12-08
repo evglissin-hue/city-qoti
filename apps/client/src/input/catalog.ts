@@ -237,6 +237,9 @@ export function earnHow(m: Mirror, def: DecorDef): EarnHow {
     )
   )
     return { label: "A story's gift", line: own ?? 'Somebody in a story will want to give you this.' };
+  // P7J: the County Show's Best Village prizes.
+  if (content.show?.prizes.includes(def.id))
+    return { label: 'The County Show', line: own ?? 'Win Best Village at the County Show.' };
   return { label: 'In time', line: own ?? lockHint(m, def.id) };
 }
 

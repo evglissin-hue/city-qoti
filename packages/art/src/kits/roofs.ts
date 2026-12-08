@@ -183,8 +183,70 @@ function slopeNear(
   if (Math.abs(bl[1] - spec.y0) <= 1e-3) {
     const eaveOut: V3 = [bl[0] - tl[0], 0, bl[2] - tl[2]];
     s.quad(add(bl, n, -t), add(br, n, -t), add(br, n, lip), add(bl, n, lip), fasciaHex, eaveOut);
+    s.surface(SURFACE.plain);
+    icicles(s, add(bl, n, -t), add(br, n, -t), eaveOut);
   }
   s.surface(SURFACE.plain);
+}
+
+/**
+ * P7E: an icicle's glow value: 20 (clear of the homes' codes, homeCodes.ts), plus its rank (0 to 15:
+ * low ranks form first), plus its length as a share of ICICLE_MAX.
+ */
+export const ICICLE_GLOW = 20;
+export const ICICLE_RANKS = 16;
+/** The longest an icicle grows, in tiles. */
+export const ICICLE_MAX = 0.25;
+
+/**
+ * P7E: icicles along an eave from a to b (the near make only). Each is built with no length: a
+ * small ring under the eave and a tip at its middle, the tip's normal straight down, and `glow`
+ * carrying its rank and its length. A material that knows frost (the client's, render/frost.ts)
+ * draws the tip down by the length as the frost deepens, lower ranks first; any other material
+ * (a thumbnail, a blueprint) shows nothing. Seeded from the eave's own place, so the kit's random
+ * stream is as it was.
+ */
+function icicles(s: ShapeBuilder, a: V3, b: V3, outward: V3): void {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const dz = b[2] - a[2];
+  const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  const count = len < 1 ? 0 : Math.min(6, Math.floor(len / 0.36));
+  if (count < 2 || Math.abs(dy) > 0.02) return;
+  let h = Math.floor(a[0] * 977 + a[2] * 613 + b[0] * 389 + b[2] * 241 + a[1] * 131) >>> 0 || 1;
+  const rnd = (): number => {
+    h ^= h << 13;
+    h >>>= 0;
+    h ^= h >>> 17;
+    h ^= h << 5;
+    h >>>= 0;
+    return h / 4294967296;
+  };
+  const ice = 0xdcebf5;
+  const pale = 0xf4f9fc;
+  for (let i = 0; i < count; i++) {
+    const u = (i + 0.2 + 0.6 * rnd()) / count;
+    const long = rnd();
+    const length = 0.07 + 0.17 * long;
+    const r = 0.012 + 0.011 * long;
+    const rank = Math.floor(rnd() * ICICLE_RANKS);
+    // The spike's open side is toward the wall: its middle corner points out from the eave.
+    const turn = Math.atan2(outward[2], outward[0]) - 2.0944 + (rnd() - 0.5) * 0.5;
+    const c: V3 = [a[0] + dx * u, a[1] + dy * u - 0.004, a[2] + dz * u];
+    s.glow(ICICLE_GLOW + rank + Math.min(0.99, length / ICICLE_MAX));
+    const ring: V3[] = [];
+    const out: V3[] = [];
+    for (let k = 0; k < 3; k++) {
+      const t = turn + (k / 3) * 6.283;
+      out.push([Math.cos(t), 0, Math.sin(t)]);
+      ring.push([c[0] + Math.cos(t) * r, c[1], c[2] + Math.sin(t) * r]);
+    }
+    // Two faces of a three-sided spike (the third is against the eave's shade): flat until the tip
+    // is drawn down, and wound to face out once it is.
+    for (let k = 0; k < 2; k++)
+      s.triNv(ring[k]!, ring[k + 1]!, c, out[k]!, out[k + 1]!, [0, -1, 0], ice, ice, pale, [0, -1, 0]);
+  }
+  s.glow(0);
 }
 
 /** The roof proper. Returns the ridge height actually used (thatch sits a little higher). */

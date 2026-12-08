@@ -46,7 +46,8 @@ import { renownEffect } from '../systems/renown/api';
 import { basketGroups } from '../systems/market/baskets';
 import { targetPrice } from '../systems/market/prices';
 import { profitReport } from '../systems/market/profit';
-import { charmAt } from '../conditions';
+import { charmAt, evaluate } from '../conditions';
+import { bindFor } from '../systems/hearth/wishes';
 
 // R2 (R2.0): lotView moved to view/lots.ts (R2F's in the wave); re-exported for its callers.
 export { lotView } from './lots';
@@ -442,7 +443,7 @@ export function requestView(state: WorldState, r: SeatRequest): RequestView {
   return view;
 }
 
-export function storyView(_state: WorldState, s: StoryState): StoryView {
+export function storyView(state: WorldState, s: StoryState): StoryView {
   const arc = content.storyById.get(s.arc);
   const c = arc?.character;
   const view: StoryView = {
@@ -455,6 +456,12 @@ export function storyView(_state: WorldState, s: StoryState): StoryView {
   };
   const step = arc && s.step >= 0 ? arc.steps[s.step] : undefined;
   if (step) view.hint = step.hint;
+  // P7H: a step told in parts carries each part's words and whether it is done now.
+  if (step?.parts) {
+    const r = s.residentId ? findById(state.residents, s.residentId) : undefined;
+    const bind = r ? bindFor(state, r) : {};
+    view.parts = step.parts.map((p) => ({ lane: p.lane, text: p.text, done: evaluate(state, p.goal, bind) }));
+  }
   return view;
 }
 

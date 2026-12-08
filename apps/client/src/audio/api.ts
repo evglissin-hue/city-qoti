@@ -30,13 +30,36 @@ export type SoundCueId =
   | 'built'
   | 'emote';
 
+/**
+ * P7 (P7.0): the recorded fanfares, one for each big moment (docs/build/cycle-p7b-big-moments.md).
+ * Add new ids in alphabetical order.
+ */
+export type StingerId = 'charter' | 'master' | 'pattern' | 'project' | 'rosette' | 'season';
+
+/**
+ * P7 (P7.0): why the music is lowered. The duck is a stack: each `duck(true, reason)` holds until its
+ * own `duck(false, reason)`, and the music sits at the lowest level any held reason asks for (`live`
+ * takes the soundtrack out altogether, over about 3 s). `card` is the default for callers that name none.
+ */
+export type DuckReason = 'card' | 'letter' | 'live' | 'raid' | 'rank-up' | 'stinger';
+
 export interface AudioApi {
   /** Plays a cue once (rate-limited by the engine). */
   cue(id: SoundCueId): void;
   /** Where the camera looks (tiles) and how far out (zoom distance), for ambience. */
   setFocus(x: number, z: number, zoom: number): void;
-  /** Lowers the music under letters, the rank-up and raids. */
-  duck(on: boolean): void;
+  /**
+   * Lowers the music under letters, the rank-up and raids. P7.0: `reason` (default 'card') joins the
+   * duck stack, so two holders never end each other's duck early: release with the same reason.
+   */
+  duck(on: boolean, reason?: DuckReason): void;
+  /**
+   * P7 (P7.0): plays a moment's recorded fanfare with the music ducked, one at a time (a second waits
+   * for the first). The moment's tuned synth cue plays instead when there is no recording yet, its
+   * file failed, the music is muted, or the festival band is playing. Returns the seconds until it
+   * ends, waiting included (0 when the cue played instead): a card may open when it ends.
+   */
+  stinger?(id: StingerId): number;
   /**
    * P4G: plays a cue from a place in the world (tiles), quieter the farther the camera is from it and
    * panned to its side, `delay` seconds from now. Fireworks use it; the rate limit does not apply.
@@ -50,6 +73,7 @@ export const silentAudio: AudioApi = {
   setFocus() {},
   duck() {},
   cueAt() {},
+  stinger: () => 0,
 };
 
 let current: AudioApi = silentAudio;

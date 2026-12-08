@@ -4,10 +4,12 @@
 // (R1.0 started it afresh with the sixteen goods of docs/spec/13-ledger.md).
 import * as A from './achievements';
 import * as Ba from './baskets';
+import * as Bk from './beekeeper';
 import * as B from './buildings';
 import * as Cl from './callings';
 import * as Ca from './carts';
 import * as Ch from './charters';
+import * as Ck from './clockmaker';
 import * as C from './chronicle';
 import * as CD from './cozyDecor';
 import * as D from './decor';
@@ -31,6 +33,7 @@ import * as N from './neighbors';
 import * as Na from './nature';
 import * as ND from './natureDecor';
 import * as P from './patterns';
+import * as Pj from './projects';
 import { PLACES } from './places';
 import * as R from './roads';
 import * as SA from './seasonsAchievements';
@@ -42,6 +45,7 @@ import * as Sr from './stories';
 import * as Sp from './species';
 import * as St from './styles';
 import * as Sm from './stonemason';
+import * as Sh from './show';
 import * as Si from './signatureDecor';
 import { SUPPLIES } from './supplies';
 import * as Sw from './swatches';
@@ -78,9 +82,11 @@ import type {
   NeedsBasket,
   NeighborDef,
   PatternDef,
+  ProjectDef,
   RenownDef,
   RoadDef,
   SeasonDef,
+  ShowDef,
   SpeciesDef,
   SpecialtyDef,
   StoryArc,
@@ -101,6 +107,7 @@ export { MASTERY, masterWords } from './masters';
 export { festivalTuning } from './festivals';
 export { PLACES } from './places';
 export { placeWords } from './placeWords';
+export { showBar, showDefend, showNotes, showWords } from './show';
 export { STREET_NAMES } from './streetNames';
 export { SUPPLIES } from './supplies';
 export { TOWN_BOOK, townBookPhrases } from './townBook';
@@ -113,7 +120,9 @@ export * from './dressingRules';
 // prettier-ignore
 export const buildings: readonly BuildingDef[] = [
   SB.apiary,
+  Pj.bandstandBuilding,
   SB.bathHouse,
+  Pj.beaconBuilding,
   SB.bellTower,
   VB.brickworks,
   B.buildersYard,
@@ -126,6 +135,7 @@ export const buildings: readonly BuildingDef[] = [
   B.gardenBed,
   SB.gate,
   B.granary,
+  Pj.greatBarnBuilding,
   VB.herbalist,
   He.herbalistsCottage,
   B.house,
@@ -146,6 +156,7 @@ export const buildings: readonly BuildingDef[] = [
   B.townHall,
   VB.townhouse,
   VB.tradingPost,
+  Pj.villageSignBuilding,
   SB.watchHouse,
   SB.watchtower,
   B.well,
@@ -168,6 +179,7 @@ export const decor: readonly DecorDef[] = [
   CD.carvedHedgehog,
   MD.carvedStone,
   D.cherryTree,
+  Sh.countyCup,
   D.crates,
   D.curvedBench,
   CD.dovecote,
@@ -189,6 +201,7 @@ export const decor: readonly DecorDef[] = [
   D.hangingLantern,
   D.hedge,
   D.herbPlanter,
+  Bk.honeyStand,
   VD.lampPost,
   D.lantern,
   CD.logSeat,
@@ -205,6 +218,7 @@ export const decor: readonly DecorDef[] = [
   CD.picnicBlanket,
   D.planter,
   D.planterWall,
+  Sh.prizeMarrow,
   CD.pumpkinPile,
   FD.rainBarrel,
   CD.readingNook,
@@ -215,6 +229,7 @@ export const decor: readonly DecorDef[] = [
   ND.seeSaw,
   D.signpost,
   CD.skepStand,
+  Ck.streetClock,
   CD.sundial,
   ND.swing,
   CD.swingSeat,
@@ -309,18 +324,44 @@ export const traits: readonly TraitDef[] = [
 
 // prettier-ignore
 export const wishes: readonly WishTemplate[] = [
+  W.aBirdTable,
+  W.aDovecote,
   W.aGardenPlot,
+  W.aHedge,
+  W.aHotBath,
+  W.aLampAtTheWell,
   W.aProperPath,
+  W.aRainBarrel,
+  W.aSeatAtTheTavern,
   W.aSecondWell,
+  W.aSwing,
   W.aWellCloser,
+  W.aWinterFire,
+  W.aWoodpile,
+  W.applesByTheDoor,
   W.bakeryNearby,
+  W.beesForTheGarden,
+  W.blossomByTheDoor,
+  W.candlesForTheDark,
+  W.cheeseOnTheStall,
+  W.ciderForTheEvenings,
+  W.clothForWinter,
   W.flowersOnTheLane,
   W.freshFish,
+  W.fruitInSeason,
+  W.honeyForTheToast,
   W.lanternOnMyWayHome,
+  W.marketNearerHome,
   W.neighbors,
   W.quietPlease,
   W.riverBench,
+  W.shadeAtTheMarket,
+  W.skatingLantern,
+  W.somethingForTheCough,
   W.somewhereToSit,
+  W.springGreens,
+  W.theFiddle,
+  W.theSchoolBell,
   W.treeByMyWindow,
 ];
 
@@ -383,6 +424,7 @@ export const chronicle: readonly ChronicleTemplate[] = [
   C.achievement,
   Th.banditHome,
   Th.banditSent,
+  Pj.barnDance,
   L.birth,
   C.businessGrew,
   Cl.calling,
@@ -404,6 +446,9 @@ export const chronicle: readonly ChronicleTemplate[] = [
   Ma.masterMade,
   Ma.masterStory,
   C.patternDiscovered,
+  Pj.projectCancelled,
+  Pj.projectDone,
+  Pj.projectStarted,
   Th.raidHeld,
   Th.raidLost,
   Th.raidRepelled,
@@ -412,6 +457,9 @@ export const chronicle: readonly ChronicleTemplate[] = [
   L.seaside,
   C.seasonSummary,
   FC.shopOpened,
+  Sh.showChronicle,
+  Sh.showBest,
+  Sh.showNone,
   C.specializedGrew,
   C.specializedShrank,
   L.storyArrived,
@@ -505,6 +553,9 @@ export const stories: readonly StoryArc[] = [
   // I3 (C5.0)
   He.herbalist,
   Sm.stonemason,
+  // P7 (P7H)
+  Bk.beekeeper,
+  Ck.clockmaker,
 ];
 
 // prettier-ignore
@@ -757,6 +808,18 @@ export const callings: readonly CallingDef[] = [
   Cl.pilgrimsRest,
 ];
 
+/** P7 (P7.0): Village projects, one line each in id order (P7I writes them). */
+// prettier-ignore
+export const projects: readonly ProjectDef[] = [
+  Pj.bandstand,
+  Pj.barnRaising,
+  Pj.beacon,
+  Pj.villageSign,
+];
+
+/** P7 (P7.0): the County Show (P7J writes it); null until then. */
+export const show: ShowDef | null = Sh.countyShow;
+
 /** APPEND-ONLY: in the sim's GAP_KINDS order (R2.0). */
 // prettier-ignore
 export const gaps: readonly GapDef[] = [
@@ -849,4 +912,7 @@ export const content: Content = {
   townBook: TB.TOWN_BOOK,
   callings,
   callingById: byId(callings),
+  projects,
+  projectById: byId(projects),
+  show,
 };

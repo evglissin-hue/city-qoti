@@ -1,6 +1,7 @@
 // I0 contract (docs/spec/20-architecture.md). Additive changes only during parallel waves.
 import type { HistoryItem, LifeStage, MoodBand, TierId } from './hamlet';
 import type { EntityId, LayerName, Lens, Rot4, SeatId, Speed } from './ids';
+import type { FinishedProjectView, ProjectView, ShowResultView } from './community';
 import type { ValleySettings } from './settings';
 import type { WorldState } from './state';
 import type {
@@ -170,6 +171,13 @@ export interface ViewSnapshot {
   supplies?: SuppliesView;
   /** The Town Book's pages, hints and callings (R3C). */
   townBook?: TownBookView;
+  // P7 (P7.0)
+  /** The Village project under way, null with none (P7I). */
+  project?: ProjectView | null;
+  /** Finished Village projects, in the order they were finished (P7I). */
+  projectsDone?: FinishedProjectView[];
+  /** The County Show's results, oldest first, at most eight years (P7J). */
+  show?: ShowResultView[];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -760,6 +768,8 @@ export interface StoryView {
   steps: number;
   /** The open step's hint, if any. */
   hint?: string;
+  /** P7 (P7H): the open step's parts, when it is told in parts, each with whether it is done now. */
+  parts?: { lane: 'hearth' | 'ledger' | 'either'; text: string; done: boolean }[];
 }
 
 /** A letter from a story character (arrival, each step, the finale). */

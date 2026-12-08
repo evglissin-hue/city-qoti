@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
-import type { SoundCueId } from '../../apps/client/src/audio/api';
+import type { SoundCueId, StingerId } from '../../apps/client/src/audio/api';
 import type { Phase } from '../../apps/client/src/audio/director';
 import type { AmbienceId } from '../../apps/client/src/audio/synth/ambience';
 import type { CueMode } from '../../apps/client/src/audio/synth/cues';
@@ -29,7 +29,46 @@ export const CREDITS_FILE = join(MUSIC_DIR, 'CREDITS.md');
 export const SOUND_DIR = join(ROOT, 'apps', 'client', 'public', 'audio', 'sound');
 export const SOUND_CREDITS_FILE = join(SOUND_DIR, 'CREDITS.md');
 
-export const isSoundKind = (kind: TrackKind): boolean => kind === 'bed' || kind === 'shot';
+/** Beds, shots and spots are recorded sounds (their own folder, credits and budget). */
+export const isSoundKind = (kind: TrackKind): boolean => kind === 'bed' || kind === 'shot' || kind === 'spot';
+/** The stingers, the title's theme and the moments' pieces: music outside an era's everyday 32 MB. */
+export const isEventKind = (kind: TrackKind): boolean =>
+  kind === 'stinger' || kind === 'theme' || kind === 'moment';
+/** Every kind the manifest knows. */
+export const KINDS: readonly TrackKind[] = [
+  'piece',
+  'festival',
+  'ending',
+  'loop',
+  'bed',
+  'shot',
+  'spot',
+  'stinger',
+  'theme',
+  'moment',
+];
+/** The runtime list of StingerId (the compiler keeps it complete). */
+const STINGER_SET: Record<StingerId, true> = {
+  charter: true,
+  master: true,
+  pattern: true,
+  project: true,
+  rosette: true,
+  season: true,
+};
+export const STINGER_IDS: readonly string[] = Object.keys(STINGER_SET);
+
+/**
+ * Budgets, bytes (docs/spec/22-quality.md). An era's everyday music: M1's pieces and sets (20 MB),
+ * the seasons' own pieces (about 5 MB), and P7's town tunes, the carolers' hums, the barn dance and
+ * the first snow's piece (about 4.3 MB: fifteen mono half-minute loops, each fetched only when its
+ * musician is within hearing).
+ */
+export const OLD_AGE_BUDGET = 32 * 1000 * 1000;
+/** Beds, shots and spots in all (M1's was 5 MB). */
+export const SOUND_BUDGET = 12 * 1000 * 1000;
+/** The theme, the stingers and the moment pieces together, outside an era's everyday music. */
+export const EVENT_BUDGET = 6 * 1000 * 1000;
 /** Where an entry's shipped file goes. */
 export const dirOf = (e: Pick<ManifestEntry, 'kind'>): string =>
   isSoundKind(e.kind) ? SOUND_DIR : MUSIC_DIR;
@@ -39,6 +78,8 @@ export const ALLOWED_LICENSES: readonly string[] = [
   // The town musicians and the recorded sounds come from the sound-effects model, under the
   // ElevenLabs terms for paid plans rather than the music terms.
   'ElevenLabs Sound Effects, Starter',
+  // The watchman's calls are spoken lines in a designed voice, under the same paid-plan terms.
+  'ElevenLabs Text to Speech, Starter',
 ];
 
 /** The tool's version, written into each entry's analysis (bump when the measurements change). */
@@ -51,7 +92,8 @@ export interface ManifestSource {
   node: string;
   generation: string;
   prompt: string;
-  requestedSeconds: number;
+  /** The length asked for; absent for a spoken line (Text to Speech takes no length). */
+  requestedSeconds?: number;
   /** The id of the take used as its audio reference (it sets the band's sound and the length). */
   reference?: string;
   /** What the prompt asked for (the analysis decides what the audio is). */
@@ -59,7 +101,7 @@ export interface ManifestSource {
     bpm?: number;
     key?: string;
     mode?: string;
-    /** A bed or a shot: the band in Hz its median frequency should fall in (what the real thing sounds like). */
+    /** A bed, a shot or a spot: the band in Hz its median frequency should fall in (what the real thing sounds like). */
     band?: [number, number];
   };
   plan: string;
@@ -153,6 +195,8 @@ export interface ManifestEntry {
   title?: string;
   phase?: Phase;
   season?: number;
+  /** A dated piece (P7D): the day of its season it plays on, 1 to 6 (needs a season). */
+  day?: number;
   energy?: TrackEnergy;
   ranks?: number[];
   /** A festival set's separate ending clip. */
@@ -163,6 +207,10 @@ export interface ManifestEntry {
   indoor?: boolean;
   /** A bed or a shot: the ambience loop or the cue it stands in for. */
   sound?: AmbienceId | SoundCueId;
+  /** A stinger: the moment it plays for (each at most once per era). */
+  stinger?: StingerId;
+  /** A spot: it loops (its loop points are found as a bed's are). */
+  loop?: boolean;
   /** Beats per bar (default 4 for a piece, 2 for a festival set; a jig counts dotted quarters). */
   meter?: number;
   source: ManifestSource;
@@ -218,6 +266,7 @@ export function trackFromEntry(e: ManifestEntry): Track {
   };
   if (e.phase) t.phase = e.phase;
   if (e.season !== undefined) t.season = e.season;
+  if (e.day !== undefined) t.day = e.day;
   if (e.energy) t.energy = e.energy;
   if (e.ranks) t.ranks = e.ranks;
   if (e.ending) t.ending = e.ending;
@@ -226,6 +275,7 @@ export function trackFromEntry(e: ManifestEntry): Track {
   if (e.seasons) t.seasons = e.seasons;
   if (e.indoor !== undefined) t.indoor = e.indoor;
   if (e.sound) t.sound = e.sound;
+  if (e.stinger) t.stinger = e.stinger;
   if (a.cuts) t.cuts = a.cuts;
   if (a.outro !== undefined) t.outro = a.outro;
   if (a.loopStart !== undefined) t.loopStart = a.loopStart;
@@ -279,7 +329,7 @@ function creditsFor(m: Manifest, sounds: boolean, title: string, intro: string, 
     lines.push(
       `## ${titleOf(e)}`,
       '',
-      `- File: \`${e.analysis!.file}\` (${e.kind}, ${e.era} era${e.sound ? `, stands in for ${e.sound}` : ''})`,
+      `- File: \`${e.analysis!.file}\` (${e.kind}, ${e.era} era${e.sound ? `, stands in for ${e.sound}` : ''}${e.stinger ? `, the ${e.stinger} stinger` : ''})`,
       `- Made with: ${s.service}, model ${s.model}, ${s.date}`,
       `- Plan and license: ${s.plan}, ${s.license}`,
       `- Generation: flow ${s.flow}, node ${s.node}, generation ${s.generation}`,
@@ -308,6 +358,61 @@ export function soundCreditsText(m: Manifest): string {
     "Ambience beds and one-off sounds the owner generated with ElevenLabs Sound Effects on the owner's own account, under its terms for paid plans (the Starter plan, commercial use, no attribution required). Each stands in for a synthesized sound of the same name and is matched to its loudness. Each is listed with how it was made. The files are encoded to AAC for the game; the original downloads are not kept in the repository, and their SHA-256 is in the manifest.",
     'No recordings are shipped yet.',
   );
+}
+
+/** Bytes of the shipped files by budget: sounds, event music, and an era's everyday music. */
+export function budgets(m: Manifest): { sounds: number; events: number; everyday: Record<string, number> } {
+  const out = { sounds: 0, events: 0, everyday: {} as Record<string, number> };
+  for (const e of m.tracks) {
+    if (!e.analysis) continue;
+    const b = e.analysis.bytes;
+    if (isSoundKind(e.kind)) out.sounds += b;
+    else if (isEventKind(e.kind)) out.events += b;
+    else out.everyday[e.era] = (out.everyday[e.era] ?? 0) + b;
+  }
+  return out;
+}
+
+/**
+ * What is wrong with the manifest's entries of the P7 kinds (empty when nothing): a stinger carries
+ * a StingerId and each id is used at most once per era; a spot's band has low under high and a
+ * spot that loops says so with `loop`; only a spot loops; there is at most one theme; a stinger id
+ * and a loop flag sit on no other kind. Provenance and the license are checked for every kind.
+ */
+export function manifestProblems(m: Manifest): string[] {
+  const bad: string[] = [];
+  const stingers = new Set<string>();
+  let themes = 0;
+  for (const e of m.tracks) {
+    if (!KINDS.includes(e.kind)) bad.push(`${e.id}: unknown kind ${String(e.kind)}`);
+    if (!['old', 'steam', 'bright'].includes(e.era)) bad.push(`${e.id}: unknown era ${String(e.era)}`);
+    if (!ALLOWED_LICENSES.includes(e.source.license))
+      bad.push(`${e.id}: license ${e.source.license} is not allowed`);
+    for (const f of ['flow', 'node', 'generation', 'prompt'] as const)
+      if (!e.source[f]) bad.push(`${e.id}: no ${f} in its source`);
+    const band = e.source.asked?.band;
+    if (band) {
+      if (!isSoundKind(e.kind)) bad.push(`${e.id}: a band is for a bed, a shot or a spot`);
+      if (band.length !== 2 || !(band[0] > 0) || !(band[0] < band[1]))
+        bad.push(`${e.id}: its band ${JSON.stringify(band)} needs 0 < low < high`);
+    }
+    if (e.loop !== undefined && e.kind !== 'spot') bad.push(`${e.id}: only a spot has \`loop\``);
+    if (e.kind === 'stinger') {
+      if (!e.stinger || !STINGER_IDS.includes(e.stinger))
+        bad.push(`${e.id}: stinger ${String(e.stinger)} is not one of ${STINGER_IDS.join(', ')}`);
+      else {
+        const key = `${e.era}/${e.stinger}`;
+        if (stingers.has(key))
+          bad.push(`${e.id}: the ${e.stinger} stinger is already made for the ${e.era} era`);
+        stingers.add(key);
+      }
+    } else if (e.stinger !== undefined) bad.push(`${e.id}: only a stinger has \`stinger\``);
+    if (e.kind === 'theme' && ++themes > 1) bad.push(`${e.id}: there is one title theme in all`);
+    if (e.kind === 'spot' && e.sound) bad.push(`${e.id}: a spot matches no synth, so it has no \`sound\``);
+    if (e.day !== undefined && (e.kind !== 'piece' || e.season === undefined || !(e.day >= 1 && e.day <= 6)))
+      bad.push(`${e.id}: \`day\` dates a piece in its season (1 to 6), and needs a season`);
+  }
+  return bad;
 }
 
 type Json = string | number | boolean | null | Json[] | { [k: string]: Json | undefined };

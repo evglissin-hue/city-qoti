@@ -2,6 +2,7 @@
 // materials and renderOrder, not from this list.
 import { agentsLayer } from './agents';
 import { animalsLayer } from './animals';
+import { birdsLayer } from './birds';
 import { blobsLayer } from './blobs';
 import { buildingsLayer } from './buildings';
 import { cartsLayer } from './carts';
@@ -22,13 +23,17 @@ import { lightsLayer } from './lights';
 import { meadowLayer } from './meadow';
 import { momentPetalsLayer } from './momentPetals';
 import { momentsLayer } from './moments';
+import { musiciansLayer } from './musicians';
 import { natureLayer } from './nature';
 import { nearGroundLayer } from './nearGround';
 import { notesLayer } from './notes';
 import { overlaysLayer } from './overlays';
 import { petsLayer } from './pets';
 import { presenceLayer } from './presence';
+import { proclamationLayer } from './proclamation';
+import { projectsLayer } from './projects';
 import { roadsLayer } from './roads';
+import { showLayer } from './show';
 import { signsLayer } from './signs';
 import { skyLayer } from './sky';
 import { streetLayer } from './street';
@@ -36,14 +41,17 @@ import { telegraphLayer } from './telegraph';
 import { terrainLayer } from './terrain';
 import { treesLayer } from './trees';
 import type { LayerFactory } from './types';
+import { watchmanLayer } from './watchman';
 import { waterLayer } from './water';
 import { weatherLayer } from './weather';
 import { wildlifeLayer } from './wildlife';
+import { windToysLayer } from './windToys';
 
 // prettier-ignore
 export const layerFactories: readonly LayerFactory[] = [
   agentsLayer,
   animalsLayer,
+  birdsLayer,
   blobsLayer,
   buildingsLayer,
   cartsLayer,
@@ -64,22 +72,28 @@ export const layerFactories: readonly LayerFactory[] = [
   meadowLayer,
   momentPetalsLayer,
   momentsLayer,
+  musiciansLayer,
   natureLayer,
   nearGroundLayer,
   notesLayer,
   overlaysLayer,
   petsLayer,
   presenceLayer,
+  proclamationLayer,
+  projectsLayer,
   roadsLayer,
+  showLayer,
   signsLayer,
   skyLayer,
   streetLayer,
   telegraphLayer,
   terrainLayer,
   treesLayer,
+  watchmanLayer,
   waterLayer,
   weatherLayer,
   wildlifeLayer,
+  windToysLayer,
 ];
 
 export type { AgentsLayer } from './agents';

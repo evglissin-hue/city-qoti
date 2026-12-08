@@ -5,6 +5,7 @@ import {
   calendar,
   canPlaceBuilding,
   doorTile,
+  isStandard,
   overdraftLimit,
   PENNIES_PER_COIN,
   serviceCoverage,
@@ -16,7 +17,7 @@ import {
   type WorldState,
 } from '@qoti/sim';
 import { carrierBrings, costOf, importPrice, MONEY_RESERVE, VILLAGE_MARGIN, type Planner } from '../planner';
-import { clearOfKind } from '../hamlet';
+import { clearOfKind, doorShut, shutTiles } from '../hamlet';
 import { count, G } from '../town';
 
 /**
@@ -72,6 +73,7 @@ export function serveService(p: Planner, def: string, kind: 'social' | 'health')
   if (imports > 0 && (c.season === 3 || (c.season === 2 && c.day >= 4))) return false;
   const reader = worldIndex(w).reader;
   let tried = 0;
+  let shut: ReadonlySet<number> | undefined;
   for (const h of w.households) {
     if (!h.homeId || covered.has(h.id) || tried++ >= 24) continue;
     const home = w.buildings.find((b) => b.id === h.homeId);
@@ -94,6 +96,9 @@ export function serveService(p: Planner, def: string, kind: 'social' | 'health')
             // tried the same such spot by the Coldbrooks every visit for 70 days, so no herbalist
             // came and no household ever reached Craftsfolk.
             if (p.coversDoor(def, x, z, rot)) continue;
+            // P7 (merge): nor one whose every way onto its door the decor shuts, which the planner
+            // refuses too, for the same reason.
+            if (isStandard(w) && doorShut(w, def, x, z, rot, (shut ??= shutTiles(w)))) continue;
             return !!p.buildAt(`build ${def} by the ${h.family}s`, def, x, z, rot, true);
           }
         }

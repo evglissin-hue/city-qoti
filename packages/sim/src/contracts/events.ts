@@ -1,5 +1,6 @@
 // I0 contract (docs/spec/20-architecture.md). Additive changes only during parallel waves.
 import type { RejectReason } from './commands';
+import type { FinishedProjectView, ProjectView, ShowResultView } from './community';
 import type { EntityId, LayerName, Rect, SeatId } from './ids';
 import type { ValleySettings } from './settings';
 import type {
@@ -115,6 +116,8 @@ export type SimEvent =
   | { e: 'request.updated'; r: RequestView }
   /** A story arc moved on (arrival, a step done, the finale), with the letter to show. */
   | { e: 'story.step'; s: StoryView; letter: LetterView }
+  /** P7 (P7H): a part of an arc's open step was done (or undone): the view again, with no letter. */
+  | { e: 'story.updated'; s: StoryView }
   /** Couples, weddings, births, apprenticeships, retiring, moving to the seaside. */
   | { e: 'life.event'; kind: LifeEventKind; residents: EntityId[]; text: string }
   // I3 (C5.0). docs/build/i3-wave-notes.md lists who emits each.
@@ -172,7 +175,14 @@ export type SimEvent =
   /** Tonight's lamps, resting pieces and candle-lit homes: at the settling (17:30), at 07:00, and on a change (R3A). */
   | { e: 'supplies.updated'; s: SuppliesView }
   /** A page found, the hints moved on, a calling earned (R3C). */
-  | { e: 'townBook.updated'; t: TownBookView };
+  | { e: 'townBook.updated'; t: TownBookView }
+  // P7 (P7.0): Village projects and the County Show (docs/build/cycle-p7-voice-and-village.md).
+  /** The project under way changed: started, materials in, a work day called or worked, cancelled (null) (P7I). */
+  | { e: 'project.updated'; p: ProjectView | null }
+  /** A project was finished (P7I). */
+  | { e: 'project.done'; d: FinishedProjectView }
+  /** The County Show was judged (P7J). */
+  | { e: 'show.judged'; r: ShowResultView };
 
 export interface LayerPatch {
   layer: LayerName;

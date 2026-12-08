@@ -543,6 +543,15 @@ Defined in cycle R3.0 (2026-11-17), additive throughout. The types are in `packa
 
 *As built (R3F, the client's side)*: the Mirror keeps `supplies` (the snapshot and `supplies.updated`, replaced whole; R3D adds the same signal); the lights, decor and festival effects layers watch it. Art additions: `KitAnchors.flames` (a lamp's glass boxes), kit params `rest` (a `RestKind`) and `flame: 'off'` on the supplied pieces' kits, glow 3 for a lamp the lamplighter lit, `ExtraKind` `pole`, the `brazier` kit, palette tokens `lanternGlass`, `lanternDark`, `ash`, `char`, `coals`, `basinDry`, `basinStain`. A view from an earlier night stands for tonight until the next arrives, shifted by whole days, so lamps never go dark only because no update came; with no view at all every lamp burns from 18:00 to 07:00 as before R3.
 
+## P7 contracts
+
+Defined in P7.0 (2026-12), additive. The types are in `packages/sim/src/contracts/community.ts`; the slices start empty (`state/community.ts`, `emptyCommunitySlices`) and are saved, loaded and hashed (`SAVE_VERSION = 10`, `state/migrate10.ts`, frozen).
+
+- `WorldState.wishMemory` (`WishMemory`: a wish template's last offer and the tick it rests until; written by P7G's wish pick), `WorldState.projects` (`ProjectsState`: the one active Village project, a site building under construction with its stage, work day and volunteers, and the finished ones; written by P7I) and `WorldState.show` (`ShowState`: one `ShowResult` a year with a rosette for each class, at most `SHOW_YEARS_KEPT` = 8; written by P7J).
+- Commands `project.start`, `project.workDay`, `project.cancel` (handlers are P7I's; until then they are rejected as unknown). Events `project.updated` (the whole `ProjectView` or null), `project.done`, `show.judged`. Content: `WishTemplate.seasons` and `rest`, `ProjectDef` (`content.projects`) and `ShowDef` (`content.show`), both empty until P7I and P7J.
+- `ViewSnapshot` gains `project`, `projectsDone` and `show` (`view/community.ts`), kept by the client's Mirror from the snapshot and the three events (a judging replaces its year's result and the newest eight stay).
+- Story rows are made at the stories pass, not by a migration: `ensureStoryRows` gives every content arc without a row one (no character yet) before the hourly gate, so an arc added to content later (P7H) reaches older valleys.
+
 ## Redesign outline [R1 to R3, V2 to V4]
 
 Written 2026-11-10 with the redesign's spec (`13-ledger.md`, `19-evenings.md`, `17-presentation.md`, `30-roadmap.md`). It names where the work lands so the contracts cycles (R1.0, R2.0, R3.0, V2.0, V3.0, V4.0) can write the exact types here, as C4.0, C5.0 and V1.0 did. Paths are as they stand on `main` today.

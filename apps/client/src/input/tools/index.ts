@@ -15,6 +15,7 @@ import { layoutTool } from './layout';
 import { moveTool } from './move';
 import { noteTool } from './note';
 import { planTool } from './plan';
+import { projectTool } from './project';
 import { roadTool } from './road';
 import { festivalSiteTool, guardTool, pondTool, wallTool } from './seasons';
 import { terrainTool } from './terrain';
@@ -43,6 +44,7 @@ export const toolFactories: readonly ToolFactory[] = [
   roadTool('path'),
   planTool,
   pondTool,
+  projectTool,
   roadTool('street'),
   terrainTool,
   treeTool,

@@ -8,6 +8,10 @@ import { clamp, distanceGain, panOf, zoomGain, type AmbienceScene } from './ambi
 import { seededRand, type Rand } from './rng';
 import { TRACKS } from './tracks.data';
 import { eraOf, trackUrl, type Track } from './tracks';
+import { isOutdoor, LOOP_PLACES, setTuneBook, townMusic, tuneOfTurn, type TownMusic } from './tunes';
+
+// P7C: the render side's plan names tracks through the light half (tunes.ts) once this chunk is in.
+setTuneBook(TRACKS);
 
 /** Seconds a musician fades in over at the start of a gap, and out over before it ends. */
 export const FADE_IN = 2;
@@ -65,23 +69,35 @@ export interface Candidate {
  * The musicians that could be heard here and now, strongest first, ignoring the soundtrack: the
  * place is around the camera, the hour and season are the loop's, the era is the town's. `usable`
  * leaves out a file that failed to load.
+ *
+ * P7C: one tune a place. With the musicians' plan (`town`, published by the render layer), a place
+ * plays the tune of its turn today; an outdoor place is heard only while its musician is out, from
+ * where they stand (the plan keeps their hours and the weather), and the tavern and the cottage as
+ * before. Without a plan each place plays its first tune by M1's rules.
  */
 export function candidates(
   scene: AmbienceScene,
   c: MusicianConditions,
   tracks: readonly Track[] = loopTracks(),
   usable: (t: Track) => boolean = () => true,
+  town: TownMusic | null = townMusic(),
 ): Candidate[] {
   if (c.festival || !scene.places) return [];
   const era = eraOf(c.rank);
   const near = zoomGain(c.zoom);
   const out: Candidate[] = [];
-  for (const track of tracks) {
-    if (track.kind !== 'loop' || track.era !== era || !track.place || !track.hours) continue;
-    if (!inHours(c.hour, track.hours)) continue;
-    if (track.seasons && !track.seasons.includes(c.season)) continue;
-    if (!usable(track)) continue;
-    const p = scene.places[track.place];
+  for (const place of LOOP_PLACES) {
+    const track = tuneOfTurn(tracks, era, place, town?.turns[place] ?? 0, usable);
+    if (!track) continue;
+    let p = scene.places[place];
+    if (town && isOutdoor(place)) {
+      const who = town.out.find((m) => m.place === place);
+      if (!who) continue;
+      p = { amount: 1, dx: who.x - town.listener.x, dz: who.z - town.listener.z };
+    } else {
+      if (!track.hours || !inHours(c.hour, track.hours)) continue;
+      if (track.seasons && !track.seasons.includes(c.season)) continue;
+    }
     const strength = clamp(p.amount, 0, 1) * distanceGain(p, scene.radius) * near;
     if (strength < MIN_STRENGTH) continue;
     out.push({ track, strength, pan: panOf(p.dx, p.dz, c.yaw, scene.radius) });
@@ -243,6 +259,8 @@ export class LoopLoader {
       if (!res.ok) throw new Error(`${res.status} ${url}`);
       return res.arrayBuffer();
     },
+    /** P7.0: decoded loops kept by `trim` (the spot player keeps up to the voice cap). */
+    private readonly keepAtMost = KEEP,
   ) {}
 
   want(t: Track): void {
@@ -273,9 +291,9 @@ export class LoopLoader {
   }
 
   /** Lets the oldest decoded loops go, beyond what is kept (never one in `keep`). */
-  trim(keep: ReadonlySet<string>): void {
+  trim(keep: ReadonlySet<string>, _owner?: string): void {
     for (const id of [...this.buffers.keys()]) {
-      if (this.buffers.size <= KEEP) break;
+      if (this.buffers.size <= this.keepAtMost) break;
       if (!keep.has(id)) this.buffers.delete(id);
     }
   }
@@ -368,6 +386,8 @@ export class LoopVoice {
   private readonly sources: AudioBufferSourceNode[] = [];
   private scheduledTo = -Infinity;
   private next: { at: number; into: number; first: boolean } | null = null;
+  /** The level last asked for (the debug hook's listening log reads it). */
+  level = 0;
   /** The stretches scheduled so far (the last few), for inspection. */
   readonly played: LoopSegment[] = [];
 
@@ -448,6 +468,7 @@ export class LoopVoice {
 
   /** Ramps the level to `gain` at audio time `at` (linear, so a timed fade is exact) and eases the side. */
   set(gain: number, pan: number, now: number, at: number): void {
+    this.level = gain;
     this.out.gain.cancelScheduledValues(now);
     this.out.gain.setValueAtTime(this.out.gain.value, now);
     this.out.gain.linearRampToValueAtTime(gain, at);

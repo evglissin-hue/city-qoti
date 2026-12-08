@@ -3,24 +3,30 @@
 // created on the first user gesture and loaded as its own chunk, so the title screen loads no
 // audio. Sound reads the Mirror and never touches the sim.
 import type { Mirror, MirrorChange } from '../state/mirror';
-import type { AudioApi, SoundCueId } from './api';
+import type { AudioApi, DuckReason, SoundCueId, StingerId } from './api';
 import { MAX_VOICES, crowdReach, mixAmbience, type EmitterLevel } from './ambience';
 import { SoundBank } from './bank';
+// P7D: the town hall's chime registers its synthesized sounds with the spot player.
+import './bellSynth';
 import { CUE_GAP, CueLimiter } from './cues/limiter';
 import { cueForCommand, cueScene, cuesFor, type CueScene } from './cues/index';
 import { RANKS, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
 import { setFestivalBeat } from '../render/festivalDance';
 import { festivalSite } from '../render/festivalSite';
 import { festivalFlags, type MusicContext } from './director';
+import { DuckStack } from './duck';
 import { buildAmbienceHighpass, buildMasterChain, buildMusicEq, buildReverb } from './mixbus';
 import { LoopLoader, LoopVoice, MusicianDirector, candidates, gainAt, loopTracks } from './musicians';
 import { MusicPlayer } from './music';
 import { RecordedLoader } from './recorded';
 import { Sampler } from './sampler';
 import { sampleScene } from './scene';
+import { SpotPlayer } from './spots';
+import { STINGER_CUES, STINGER_TAIL, StingerQueue, stingerWay } from './stingers';
 import { BedPlayer, FIREWORK_GAIN, SoundLoader, shotGain, soundFor, isUntuned } from './sounds';
 import { CUE_IDS, TUNED_CUES, type CueMode } from './synth/cues';
-import { eraOf, type Era, type Track } from './tracks';
+import { eraOf, playSeconds, type Era, type Track } from './tracks';
+import { TRACKS } from './tracks.data';
 import { busGain, valleySeed, type AudioSettings } from './settings';
 import { outdoorImpulse, type AmbienceId } from './synth/ambience';
 
@@ -39,8 +45,8 @@ export interface AudioSource {
 
 export type Bus = 'music' | 'ambience' | 'effects';
 
-/** Music sits under letters, the rank-up and raids at this fraction. */
-const DUCK = 0.3;
+/** Voices the ambience keeps whatever the sound spots ask for (the spots share the rest with the musicians). */
+const AMBIENCE_RESERVE = 5;
 /** Seconds between ambience mixes. */
 const AMBIENCE_EVERY = 0.5;
 /** Time constant of an ambience voice's fade, seconds (about a second to settle). */
@@ -151,7 +157,19 @@ export class AudioEngine implements AudioApi {
   private timer: ReturnType<typeof setInterval> | null = null;
   private lastMix = -1;
   private nextThunder = 0;
+  /** P7.0: why the soundtrack is lowered (duck.ts), and the level its gains were last set to. */
+  private readonly ducks = new DuckStack();
+  private duckLevel = 1;
+  /** The level the live music (music spots) was last set to: the ducks but its own. */
+  private liveLevel = 1;
   private raidDuck = false;
+  private liveDuck = false;
+  /** P7.0: sound spots and live music (spots.ts). */
+  private readonly spots: SpotPlayer;
+  /** P7.0: stingers play on their own path (music slider and mute, no duck), one at a time. */
+  private readonly stingerBus: GainNode;
+  private readonly stingerLoader: LoopLoader;
+  private readonly stingerQueue = new StingerQueue();
   /** The valley's music seed (the same on both seats), set on attach. */
   private seed = 0;
   private focus: { x: number; z: number; zoom: number } | null = null;
@@ -179,6 +197,8 @@ export class AudioEngine implements AudioApi {
     this.recordedBus = ctx.createGain();
     this.recordedDuck = ctx.createGain();
     this.recordedBus.connect(this.recordedDuck).connect(this.master);
+    this.stingerBus = ctx.createGain();
+    this.stingerBus.connect(this.master);
     const ambienceOut = buildAmbienceHighpass(ctx);
     this.buses.ambience.connect(ambienceOut).connect(this.master);
     this.buses.effects.connect(this.master);
@@ -214,6 +234,27 @@ export class AudioEngine implements AudioApi {
     this.loops = new LoopLoader(ctx);
     this.sounds = new SoundLoader(ctx);
     this.beds = new BedPlayer(ctx, this.sounds, this.buses.ambience, Math.floor(Math.random() * 1e9));
+    this.spots = new SpotPlayer(
+      ctx,
+      this.buses.ambience,
+      {
+        spot: this.sounds,
+        loop: new LoopLoader(ctx, undefined, MAX_VOICES),
+        moment: (() => {
+          const l = new RecordedLoader(ctx);
+          return {
+            want: (t: Track) => l.want(t),
+            get: (t: Track) => l.get(t),
+            failed: (t: Track) => l.failed(t),
+            trim: () => {},
+          };
+        })(),
+      },
+      Math.floor(Math.random() * 1e9),
+    );
+    this.stingerLoader = new LoopLoader(ctx);
+    // Stingers are small: ask for each once, at the start.
+    for (const t of TRACKS) if (t.kind === 'stinger') this.stingerLoader.want(t);
     this.apply(settings, true);
     // Cues are short; render them all up front so the first click already has its sound.
     for (const id of Object.keys(CUE_GAP) as SoundCueId[]) this.bank.want({ kind: 'cue', id });
@@ -270,6 +311,7 @@ export class AudioEngine implements AudioApi {
     for (const id of [...this.ambience.keys()]) this.dropVoice(id);
     for (const v of this.loopVoices.values()) v.stop();
     this.loopVoices.clear();
+    this.spots.stop();
     this.bank.dispose();
     this.source = null;
   }
@@ -292,7 +334,36 @@ export class AudioEngine implements AudioApi {
     g.gain.value = shotGain(id);
     src.connect(g).connect(this.buses.effects);
     this.startCue(src, rec);
-    if (id === 'rank-up' || id === 'raid-horn') this.duckFor(id === 'rank-up' ? 3 : 2.5);
+    if (id === 'rank-up') this.duckFor('rank-up', 3);
+    else if (id === 'raid-horn') this.duckFor('raid', 2.5);
+  }
+
+  stinger(id: StingerId): number {
+    if (this.ctx.state !== 'running') return 0;
+    const track = TRACKS.find((t) => t.kind === 'stinger' && t.stinger === id);
+    const buffer = track ? this.stingerLoader.get(track) : undefined;
+    const way = stingerWay({
+      listed: !!track,
+      ready: buffer !== undefined,
+      failed: track ? this.stingerLoader.failed(track) : false,
+      muted: busGain(this.settings, 'music') === 0,
+      band: this.music.band() !== null,
+    });
+    if (way === 'cue' || !track || !buffer) {
+      this.cue(STINGER_CUES[id]);
+      return 0;
+    }
+    const now = this.ctx.currentTime;
+    const seconds = playSeconds(track);
+    const { start, end } = this.stingerQueue.book(id, now, seconds);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    const g = this.ctx.createGain();
+    g.gain.value = track.gain;
+    src.connect(g).connect(this.stingerBus);
+    src.start(start, track.lead, Math.max(0.05, seconds));
+    this.duckFor('stinger', end - now + STINGER_TAIL);
+    return end - now;
   }
 
   /** The rendered cue, in the mode of the music (a tuned cue falls back to major until its mode is ready). */
@@ -338,12 +409,10 @@ export class AudioEngine implements AudioApi {
     this.focus = { x, z, zoom };
   }
 
-  duck(on: boolean): void {
-    const now = this.ctx.currentTime;
-    this.duckGain.gain.cancelScheduledValues(now);
-    this.duckGain.gain.setTargetAtTime(on ? DUCK : 1, now, on ? 0.15 : 0.6);
-    this.recordedDuck.gain.cancelScheduledValues(now);
-    this.recordedDuck.gain.setTargetAtTime(on ? DUCK : 1, now, on ? 0.15 : 0.6);
+  duck(on: boolean, reason: DuckReason = 'card'): void {
+    if (on) this.ducks.hold(reason);
+    else this.ducks.release(reason);
+    this.applyDuck();
   }
 
   /** The player's own command: place and remove sounds right away, before the turn lands. */
@@ -365,6 +434,8 @@ export class AudioEngine implements AudioApi {
     const music = busGain(s, 'music');
     if (instant) this.recordedBus.gain.value = music;
     else this.recordedBus.gain.setTargetAtTime(music, now, 0.05);
+    if (instant) this.stingerBus.gain.value = music;
+    else this.stingerBus.gain.setTargetAtTime(music, now, 0.05);
   }
 
   /** The target gain of each bus (what the sliders set). */
@@ -383,6 +454,13 @@ export class AudioEngine implements AudioApi {
     recorded: boolean;
     ambience: (EmitterLevel & { recorded: boolean })[];
     shots: string[];
+    /** P7.0: the loudest sound spots heard, the live music source, the duck reasons held, the stinger playing. */
+    spots: { key: string; sound: string; level: number }[];
+    live: string | null;
+    ducks: DuckReason[];
+    stinger: StingerId | null;
+    /** P7C: the town musicians playing in the quiet gap (M1's loop voices): the track and the level asked for. */
+    musicians: { track: string; gain: number }[];
   } {
     return {
       music: this.music.style,
@@ -391,14 +469,41 @@ export class AudioEngine implements AudioApi {
       // M1: each level says whether a recording plays it; `shots` lists the recorded cues ready.
       ambience: this.levels.map((lv) => ({ ...lv, recorded: this.beds.plays(lv.id) })),
       shots: this.sounds.readyShots,
+      spots: this.spots.debug(8),
+      live: this.spots.live,
+      ducks: this.ducks.held(),
+      stinger: this.stingerQueue.current(this.ctx.currentTime),
+      musicians: [...this.loopVoices].map(([track, v]) => ({ track, gain: v.level })),
     };
   }
 
   // --- Internals --------------------------------------------------------------------------------
 
-  private duckFor(seconds: number): void {
-    this.duck(true);
-    setTimeout(() => this.duck(this.raidDuck), seconds * 1000);
+  /** Holds a duck reason for a while, released by `update` on the audio clock. */
+  private duckFor(reason: DuckReason, seconds: number): void {
+    this.ducks.holdFor(reason, seconds, this.ctx.currentTime);
+    this.applyDuck();
+  }
+
+  /**
+   * Sets the soundtrack's gains to the duck stack's level when it changed, and the live music's to
+   * its own target (every reason but `live`), so a stinger or a letter lowers a nearby tune too.
+   */
+  private applyDuck(): void {
+    const now = this.ctx.currentTime;
+    const { level, tau } = this.ducks.target();
+    if (level !== this.duckLevel) {
+      this.duckLevel = level;
+      for (const g of [this.duckGain, this.recordedDuck]) {
+        g.gain.cancelScheduledValues(now);
+        g.gain.setTargetAtTime(level, now, tau);
+      }
+    }
+    const live = this.ducks.liveTarget();
+    if (live.level !== this.liveLevel) {
+      this.liveLevel = live.level;
+      this.spots.duck(live.level, live.tau, now);
+    }
   }
 
   private onChange(change: MirrorChange): void {
@@ -408,7 +513,8 @@ export class AudioEngine implements AudioApi {
     const prev = this.scene ?? next;
     this.scene = next;
     for (const id of cuesFor(prev, next, change)) this.cue(id);
-    if (change.letters.length > 0 || change.rankUp) this.duckFor(2.5);
+    if (change.letters.length > 0) this.duckFor('letter', 2.5);
+    if (change.rankUp) this.duckFor('rank-up', 2.5);
     this.track(t0);
   }
 
@@ -427,6 +533,8 @@ export class AudioEngine implements AudioApi {
       // The band's first set is written from 16:00 on the festival's day and kept until it begins.
       ...festivalFlags(fest, today, hour),
       valleySeed: this.seed,
+      // P7D: the day of the season, for dated pieces (the first snow's).
+      day: clock.day,
     };
     const era = eraOf(ctx.rank);
     if (era !== this.era) {
@@ -439,9 +547,10 @@ export class AudioEngine implements AudioApi {
     const raid = m.raid.value !== null;
     if (raid !== this.raidDuck) {
       this.raidDuck = raid;
-      this.duck(raid);
+      this.duck(raid, 'raid');
     }
     const now = this.ctx.currentTime;
+    if (this.ducks.step(now)) this.applyDuck();
     if (now - this.lastMix >= AMBIENCE_EVERY) {
       this.lastMix = now;
       // A night belongs to the day it began on, so after midnight it is still yesterday's.
@@ -501,6 +610,20 @@ export class AudioEngine implements AudioApi {
       m.patterns.values(),
     );
     const now = this.ctx.currentTime;
+    // P7.0: sound spots and live music. While a live tune plays, the soundtrack holds and fades out
+    // (the `live` duck), and the town's musicians play nothing: two tunes never sound at once.
+    const spotPlan = this.spots.step(
+      f,
+      now,
+      { key: this.music.key, mode: this.music.mode, seed: this.seed },
+      { band: bandPlaying, loopCap: MAX_VOICES - this.loopVoices.size - AMBIENCE_RESERVE },
+    );
+    const live = spotPlan.live !== null;
+    this.music.hold(live);
+    if (live !== this.liveDuck) {
+      this.liveDuck = live;
+      this.duck(live, 'live');
+    }
     // M1: the town's musicians, only while the soundtrack rests and never under the festival's band.
     const heardFrom = candidates(
       scene,
@@ -511,7 +634,7 @@ export class AudioEngine implements AudioApi {
     for (const c of heardFrom) this.loops.want(c.track);
     const players = this.musicians.step(
       now,
-      this.music.quietUntil(),
+      live ? null : this.music.quietUntil(),
       heardFrom,
       fest?.live ?? false,
       (t) => this.loops.get(t) !== undefined,
@@ -529,7 +652,7 @@ export class AudioEngine implements AudioApi {
       zoom: f.distance,
       yaw: f.yaw,
       night,
-    }).slice(0, Math.max(0, MAX_VOICES - this.loopVoices.size));
+    }).slice(0, Math.max(0, MAX_VOICES - this.loopVoices.size - this.spots.voices));
     const heard = new Set<AmbienceId>();
     const present = new Set<string>();
     for (const lv of this.levels) {

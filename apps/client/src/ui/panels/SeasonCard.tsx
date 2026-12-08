@@ -1,6 +1,7 @@
 // I3 (C5F): the almanac. A card opens each season (the Charter or trial steps that matter now, the
 // festival's date, the forecast, a telegraphed threat), and a two-page report closes it: the
 // Hearth's page and the Ledger's page, from SeasonReportView. Paper tinted by the season.
+import { content, showWords } from '@qoti/content';
 import { TICKS_PER_DAY, type SeasonCardView, type SeasonReportLine, type SeasonReportView } from '@qoti/sim';
 import type { ComponentChildren } from 'preact';
 import { seasonPicture } from '../../app/inkPictures';
@@ -104,6 +105,12 @@ export function SeasonCard({
           <Forecast session={session} weather={view.weather} />
         </section>
       </div>
+      {showComing(view.season, session.mirror.settings.value.mode) && (
+        <section class="almanac-steps" data-testid="card-show">
+          <h4>{content.show!.name}</h4>
+          <p>{showWords.card.replace('{day}', String(content.show!.day))}</p>
+        </section>
+      )}
       {view.steps.length > 0 && (
         <section class="almanac-steps" data-testid="card-steps">
           <h4>{trialNow ? `${trial.name}` : 'This season'}</h4>
@@ -147,6 +154,11 @@ export function SeasonCard({
       </div>
     </div>
   );
+}
+
+/** P7J: the County Show comes this season (a standard valley's summer). */
+export function showComing(season: number, mode: string): boolean {
+  return mode === 'standard' && !!content.show && content.show.season === season;
 }
 
 export function Forecast({ session, weather }: { session: Session; weather: SeasonCardView['weather'] }) {

@@ -3,6 +3,7 @@ import type {
   AwayLetter,
   EveningView,
   FestivalResultView,
+  FinishedProjectView,
   GoodFamily,
   LetterView,
   Lens,
@@ -11,6 +12,7 @@ import type {
   RankId,
   SeasonCardView,
   SeasonReportView,
+  ShowResultView,
 } from '@qoti/sim';
 import type { Selection } from '../input/context';
 
@@ -121,6 +123,8 @@ export function createUiState() {
     asking: signal(false),
     requestsOpen: signal(true),
     minimapOpen: signal(true),
+    /** P7I: the finish card of a Village project, while it is open. */
+    projectCard: signal<FinishedProjectView | null>(null),
     /** The rank-up moment, while it is on screen. */
     rankUp: signal<{ rank: RankId; text: string } | null>(null),
     /** P1: the Village chapter card, while it is open. */
@@ -132,6 +136,8 @@ export function createUiState() {
     raidCard: signal<RaidResultView | null>(null),
     /** The festival's result card, while it is open. */
     festivalCard: signal<FestivalResultView | null>(null),
+    /** P7J: the County Show's results card, while it is open. */
+    showCard: signal<ShowResultView | null>(null),
     /** R2D: the evening edition card, while it is open. */
     edition: signal<EveningView | null>(null),
     /**

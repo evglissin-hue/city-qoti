@@ -95,6 +95,7 @@ export { GARDEN_BED_REACH, gardenBedReaches, gardenFlavors } from './systems/hea
 export { handsSpiral, HealthWatch, type HealthIssue, type HealthKind } from './view/health';
 
 export { base64ToBytes, bytesToBase64 } from './state/base64';
+export { emptyCommunitySlices, SHOW_YEARS_KEPT } from './state/community';
 export { createValley, createWorld, defaultSettings } from './state/create';
 export { createRuntime, emptyHamletSlices, goodsArray, isStandard } from './state/hamlet';
 export { insertBuilding } from './state/place';
@@ -109,6 +110,15 @@ export { nearestOutletWithFood, outletFood, takeFromOutlet } from './systems/eco
 // P3A (meals): the pantry and the shelf, read by the bench's meal trace.
 export { foodIndexes, pantryFood } from './systems/residents/needs';
 export { outletFree } from './systems/market/api';
+export {
+  BARN_DANCE,
+  barnDanceDay,
+  nextWorkDay,
+  restDay,
+  spareHands,
+  WORK_FROM,
+  WORK_TO,
+} from './systems/projects/api';
 export { onTheSlate } from './systems/market/baskets';
 export { doorTile } from './systems/movement/api';
 export {
@@ -173,6 +183,8 @@ export { roadCapacity, roadNoise, slowdownPercent, trafficFlow } from './systems
 export { roadKindLocked, wantsStairs } from './systems/traffic/streets';
 export { DESIRE_PATH_WEAR, desirePathTiles, WEAR_VISIBLE } from './systems/traffic/wear';
 export { grantReward, storyStep } from './systems/stories/api';
+// P7H: the places a story goal is measured from (the bench's story advisor reads the nearest market).
+export { storyBinding } from './systems/stories';
 export { countsAsBuilt, hasBuilt, meetsRequires, unlockInnovation } from './systems/innovations/api';
 // I2 (C4C): services, tiers and carts for the client and the bench.
 export { serviceCoverage, servedBy } from './systems/services/coverage';

@@ -8,6 +8,7 @@ import { content } from '@qoti/content';
 import { MAP_SIZE, MAX_ZONE_TILES, PENNIES_PER_COIN } from '../constants';
 import type { WorldState } from '../contracts';
 import { isInt } from '../rules/geometry';
+import { decorClosed } from '../rules/reach';
 import { canPaintWall, isWallDef } from '../rules/wall';
 import { findById } from '../state/entities';
 import { isStandard } from '../state/hamlet';
@@ -31,7 +32,14 @@ export function wallUnlocked(state: WorldState, def: string): boolean {
 }
 
 function planFor(state: WorldState, def: string, tiles: [number, number][]) {
-  return canPaintWall(worldIndex(state).reader, def, tiles, state.buildings, state.meta.valleyGate);
+  return canPaintWall(
+    worldIndex(state).reader,
+    def,
+    tiles,
+    state.buildings,
+    state.meta.valleyGate,
+    decorClosed(state.decor),
+  );
 }
 
 export const paint: HandlerFor<'wall.paint'> = {

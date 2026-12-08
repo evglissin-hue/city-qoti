@@ -13,6 +13,10 @@ const OPENS_RECORDED = TRACKS.some(
   (t) => t.kind === 'piece' && t.era === eraOf(0) && t.phase === phaseOf(START_HOUR),
 );
 
+// P7B: once the library has the title's theme, the first click on the title wakes the context for it,
+// and the valley's engine then starts without a second gesture (after the theme's 3 s fade).
+const HAS_THEME = TRACKS.some((t) => t.kind === 'theme');
+
 // C5G acceptance: the title screen loads no audio; the first click in the valley starts the
 // context; the sliders change the bus gains; nothing complains in the console.
 test('sound starts on the first gesture and follows the sliders', async ({ page }) => {
@@ -54,9 +58,11 @@ test('sound starts on the first gesture and follows the sliders', async ({ page 
   await page.getByTestId('seed').fill(AUDIO_SEED);
   await page.getByTestId('found-valley').click();
   await waitLive(page);
-  // Entering the valley is not yet a gesture inside it: still silent, nothing loaded.
-  expect(await page.evaluate(() => window.__qoti.audio.state())).toBe('none');
-  expect(audioRequests).toEqual([]);
+  if (!HAS_THEME) {
+    // Entering the valley is not yet a gesture inside it: still silent, nothing loaded.
+    expect(await page.evaluate(() => window.__qoti.audio.state())).toBe('none');
+    expect(audioRequests).toEqual([]);
+  }
 
   // A click on the valley itself (the middle of the view is always open ground or sky).
   const vp = page.viewportSize()!;

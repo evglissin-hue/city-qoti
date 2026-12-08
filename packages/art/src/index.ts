@@ -79,6 +79,7 @@ export {
   type KitPart,
 } from './kits';
 export { MASTER_EMBLEMS } from './kits/masterSign';
+export { plaqueGeometry, ROSETTE_COLORS, rosetteGeometry } from './kits/show';
 export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';
 export type { AnimalKind } from './kits/types';
 export {
@@ -92,6 +93,22 @@ export {
   type AnimalArt,
   type DogArt,
 } from './kits/animals';
+export { ICICLE_GLOW, ICICLE_MAX, ICICLE_RANKS } from './kits/roofs';
+export {
+  clockHandArt,
+  flierArt,
+  KITE_COLORS,
+  kiteArt,
+  NEST_HEIGHT,
+  NEST_RADIUS,
+  storkArt,
+  storkNest,
+  vaneArt,
+  vanePost,
+  type FlierArt,
+  type FlierKind,
+  type StorkArt,
+} from './kits/birds';
 export { WILD_KINDS, wildArt, type WildArt, type WildKind } from './kits/wildlife';
 export {
   BED_Y,
@@ -145,8 +162,10 @@ export {
   type SpeciesId,
   type WorkMotion,
 } from './kits/residents';
+export { LANTERN_LIGHT } from './kits/instruments';
 export { stookGeometry, stubbleTileGeometry, WHEAT_ROWS, wheatTileGeometry } from './kits/fields';
 export { constructionGeometry, upgradeScaffold, type ConstructionOptions } from './kits/construction';
+export { beaconFlameGeometry, projectPennantGeometry } from './kits/projects';
 export { ACCENT_SWATCHES, ROOF_MATERIALS, ROOF_SWATCHES, WALL_SWATCHES } from './kits/style';
 export {
   clampStoreys,

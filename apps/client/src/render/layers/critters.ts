@@ -8,8 +8,11 @@ import {
   Mesh,
   ShaderMaterial,
 } from 'three';
+import { setSongbirds } from '../../audio/scene';
+import { spotRange, wetDamp } from '../../audio/street';
 import { hash2 } from '../coords';
 import type { WorldEnv } from '../env';
+import { registerSoundSpots, type SoundSpot, type SpotQuery } from '../soundSpots';
 import { surfaceY, SurfaceTiles, WATER_Y } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -314,8 +317,41 @@ function herd(base: BufferGeometry, material: ShaderMaterial, cap: number): Herd
   return { mesh, anchors, seeds, cap };
 }
 
+/** P7A: a raft of ducks or a swan on the water, one sound spot each (one per chunk, not per bird). */
+export interface Raft {
+  kind: 'duck' | 'swan';
+  key: string;
+  x: number;
+  z: number;
+}
+
+/**
+ * P7A: the swimmers' sound spots (docs/build/cycle-p7a-world-sounds.md): ducks quack now and then
+ * where a raft of them paddles, and a swan beats its wings now and then, rarer still. Drowned a
+ * little by the rain; the range closes in at the street.
+ */
+export function critterSoundSpots(rafts: readonly Raft[], q: SpotQuery, damp: number): SoundSpot[] {
+  const out: SoundSpot[] = [];
+  for (const r of rafts) {
+    const duck = r.kind === 'duck';
+    out.push({
+      key: `critters:${r.key}`,
+      sound: duck ? 'ducks-quack' : 'swan-wings',
+      x: r.x,
+      z: r.z,
+      play: 'every',
+      every: duck ? [20, 60] : [120, 300],
+      gain: (duck ? 0.45 : 0.4) * damp,
+      range: spotRange(duck ? 16 : 18, q.distance),
+    });
+  }
+  return out;
+}
+
 export function crittersLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
+  let rafts: Raft[] = [];
+  let offSpots: (() => void) | null = null;
   let env: WorldEnv | undefined;
   let tiles: SurfaceTiles | null = null;
   let flyers: Herd | null = null;
@@ -375,6 +411,11 @@ export function crittersLayer(): RenderLayer {
     const c1z = Math.min(CHUNKS_PER_SIDE - 1, Math.floor((f.z + reach) / CHUNK_SIZE));
     let nf = 0;
     let ns = 0;
+    // P7A: the rafts on the water and the songbirds near the focus, for the sound.
+    const nextRafts: Raft[] = [];
+    let birds = 0;
+    let bx = 0;
+    let bz = 0;
     const chunks: [number, number, number][] = [];
     for (let cz = c0z; cz <= c1z; cz++)
       for (let cx = c0x; cx <= c1x; cx++) {
@@ -418,6 +459,18 @@ export function crittersLayer(): RenderLayer {
             herdOf.anchors.set([x + 0.5, y, z + 0.5], at * 3);
             herdOf.seeds.set([k, hash2(x, z, 7 + i), 0, 0], at * 4);
             placed = true;
+            if (swim && i === 0)
+              nextRafts.push({
+                kind: kind as Raft['kind'],
+                key: `${kind}:${cx}:${cz}`,
+                x: x + 0.5,
+                z: z + 0.5,
+              });
+            if (kind === 'songbird' && (x - f.x) ** 2 + (z - f.z) ** 2 < 144) {
+              birds++;
+              bx += x + 0.5;
+              bz += z + 0.5;
+            }
           }
           if (!placed) continue;
           if (swim) ns++;
@@ -426,6 +479,8 @@ export function crittersLayer(): RenderLayer {
       }
     }
     tiles.uncache();
+    rafts = nextRafts;
+    setSongbirds(birds, birds ? bx / birds : 0, birds ? bz / birds : 0);
     for (const [h, n] of [
       [flyers, nf],
       [swimmers, ns],
@@ -452,6 +507,11 @@ export function crittersLayer(): RenderLayer {
       if (!env) return;
       tiles = new SurfaceTiles(c.mirror);
       setCaps();
+      offSpots = registerSoundSpots('critters', (q) =>
+        flyers?.mesh.visible || swimmers?.mesh.visible
+          ? critterSoundSpots(rafts, q, wetDamp(c.mirror.weather.value?.today))
+          : [],
+      );
     },
     update(change) {
       if (change.seasons) habitatsRev++;
@@ -463,6 +523,7 @@ export function crittersLayer(): RenderLayer {
         const was = !!flyers?.mesh.visible || !!swimmers?.mesh.visible;
         if (flyers) flyers.mesh.visible = false;
         if (swimmers) swimmers.mesh.visible = false;
+        if (was) setSongbirds(0, 0, 0);
         return was;
       }
       // Pick again when the view moves on a few tiles, the hour or the weather turns, or the
@@ -488,6 +549,9 @@ export function crittersLayer(): RenderLayer {
       return flyers.mesh.visible || swimmers.mesh.visible;
     },
     dispose() {
+      offSpots?.();
+      offSpots = null;
+      setSongbirds(0, 0, 0);
       for (const h of [flyers, swimmers]) {
         h?.mesh.geometry.dispose();
         h?.mesh.material.dispose();

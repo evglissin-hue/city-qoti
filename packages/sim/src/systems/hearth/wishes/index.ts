@@ -4,9 +4,17 @@
 // wishes are made up to the active cap (2 + population / 15, max 12), at most two a day: residents
 // are picked weighted toward low mood (no active wish, bond under 5), then a template whose offer
 // conditions match and whose target is not already met, weighted by template.
+//
+// P7 (P7G): the repertoire rotates. A template keeps to its seasons (`seasons` in data) and a wish
+// of it still open when its last season ends leaves with it, kindly: no "let go" in the counts. A
+// template is open at one home at a time, and once granted, let go or gone with its season it rests
+// town-wide (`rest` days, default one season). At the pick, a template not heard for a while weighs
+// more, up to double after two seasons. The town's memory of all this is `state.wishMemory`.
 import { chroniclePhrases, type Condition, content, type WishTemplate } from '@qoti/content';
 import {
+  DAYS_PER_SEASON,
   MAX_WISHES,
+  SEASONS_PER_YEAR,
   ResidentFlags,
   START_HOUR,
   TICKS_PER_DAY,
@@ -14,6 +22,7 @@ import {
   HOURS_PER_DAY,
   WISH_EXPIRY_DAYS,
 } from '../../../constants';
+import { dayIndex } from '../../economy/time';
 import type {
   Building,
   EntityId,
@@ -22,6 +31,7 @@ import type {
   System,
   TickCtx,
   Wish,
+  WishMemory,
   WorldState,
 } from '../../../contracts';
 import { type Binding, evaluate } from '../../../conditions';
@@ -127,6 +137,92 @@ export function liveBinding(state: WorldState, w: Wish, t: WishTemplate): Bindin
   return { residentId: w.residentId, home: w.home, work, market, gone };
 }
 
+// --- Seasons, rest and freshness (P7G) -----------------------------------------------------------
+
+/** A seasonal template is not offered with fewer days than this left of its seasons (today counts). */
+export const WISH_MIN_SEASON_DAYS = 2;
+/** A template not offered for this many days (two seasons), or never, weighs double; in between, linearly more. */
+export const WISH_FRESH_DAYS = 2 * DAYS_PER_SEASON;
+
+function seasonOfDay(day: number): number {
+  return Math.floor(day / DAYS_PER_SEASON) % SEASONS_PER_YEAR;
+}
+
+/** True when the template may be heard in the season at `tick` (a template with no seasons: always). */
+export function inSeason(t: WishTemplate, tick: number): boolean {
+  return !t.seasons || t.seasons.includes(seasonOfDay(dayIndex(tick)));
+}
+
+/**
+ * The day (absolute index) after the last day of the template's run of seasons that holds `tick`,
+ * or -1 for a template with no seasons, one that names all four, or a tick out of season.
+ */
+export function seasonEndDay(t: WishTemplate, tick: number): number {
+  if (!t.seasons) return -1;
+  const today = dayIndex(tick);
+  if (!t.seasons.includes(seasonOfDay(today))) return -1;
+  let end = (Math.floor(today / DAYS_PER_SEASON) + 1) * DAYS_PER_SEASON;
+  for (let i = 1; i <= SEASONS_PER_YEAR; i++) {
+    if (!t.seasons.includes(seasonOfDay(end))) return end;
+    if (i === SEASONS_PER_YEAR) return -1;
+    end += DAYS_PER_SEASON;
+  }
+  return -1;
+}
+
+/** The first tick of an absolute day (00:00). */
+function dayStartTick(day: number): number {
+  return day * TICKS_PER_DAY - START_HOUR * TICKS_PER_HOUR;
+}
+
+/** The town's memory of a template, or undefined when it was never offered. */
+export function wishMemoryOf(state: WorldState, template: string): WishMemory | undefined {
+  for (const m of state.wishMemory) if (m.template === template) return m;
+  return undefined;
+}
+
+/** The memory row for a template, made (in id order) when it is first needed. */
+function remember(state: WorldState, template: string): WishMemory {
+  const list = state.wishMemory;
+  let i = 0;
+  while (i < list.length && list[i]!.template < template) i++;
+  if (list[i]?.template === template) return list[i]!;
+  const m: WishMemory = { template, offeredTick: -1, restsUntil: 0 };
+  list.splice(i, 0, m);
+  return m;
+}
+
+/** True while the template rests town-wide. */
+export function isResting(state: WorldState, t: WishTemplate): boolean {
+  const m = wishMemoryOf(state, t.id);
+  return !!m && m.restsUntil > state.tick;
+}
+
+/** Starts the template's rest: granted, let go or gone with its season. */
+function rest(state: WorldState, t: WishTemplate): void {
+  remember(state, t.id).restsUntil = state.tick + (t.rest ?? DAYS_PER_SEASON) * TICKS_PER_DAY;
+}
+
+/**
+ * The pick weight: the template's own, times a freshness of 1 to 2 (in WISH_FRESH_DAYS steps, so
+ * the sum stays whole): double when it was never offered or not for two seasons.
+ */
+export function pickWeight(state: WorldState, t: WishTemplate): number {
+  const m = wishMemoryOf(state, t.id);
+  const since =
+    !m || m.offeredTick < 0 ? WISH_FRESH_DAYS : Math.floor((state.tick - m.offeredTick) / TICKS_PER_DAY);
+  return templateWeight(t) * (WISH_FRESH_DAYS + Math.max(0, Math.min(WISH_FRESH_DAYS, since)));
+}
+
+/** True when the template can be offered this morning: in season with days to spare, not open, not resting. */
+function inPlay(state: WorldState, t: WishTemplate): boolean {
+  if (!inSeason(t, state.tick) || isResting(state, t)) return false;
+  const end = seasonEndDay(t, state.tick);
+  if (end >= 0 && end - dayIndex(state.tick) < WISH_MIN_SEASON_DAYS) return false;
+  for (const w of state.wishes) if (w.template === t.id) return false;
+  return true;
+}
+
 // --- Generation ---------------------------------------------------------------------------------
 
 /** Makes the morning's new wishes from `templates` (all of them in play). Returns how many were made. */
@@ -153,17 +249,17 @@ export function generateWishes(
     const options: WishTemplate[] = [];
     let weights = 0;
     for (const t of templates) {
-      if (activeAtHome(state, t.id, bind.home!)) continue;
+      if (!inPlay(state, t)) continue;
       if (!evaluate(state, t.when, bind) || evaluate(state, t.target, bind)) continue;
       // Playtest item 4: never ask for what the town cannot do yet.
       if (!achievable(state, t.target)) continue;
       options.push(t);
-      weights += templateWeight(t);
+      weights += pickWeight(state, t);
     }
     if (options.length === 0) continue;
     let pickW = rng.int(weights);
     let k = 0;
-    while (pickW >= templateWeight(options[k]!)) pickW -= templateWeight(options[k++]!);
+    while (pickW >= pickWeight(state, options[k]!)) pickW -= pickWeight(state, options[k++]!);
     makeWish(state, ctx, r, options[k]!, bind, rng.int(options[k]!.text.length));
     made++;
   }
@@ -177,11 +273,6 @@ function templateWeight(t: WishTemplate): number {
 /** Lower mood weighs more: a resident at mood 20 is about twice as likely as one at 70. */
 function residentWeight(r: Resident): number {
   return 20 + Math.max(0, 100 - r.mood);
-}
-
-function activeAtHome(state: WorldState, template: string, home: EntityId): boolean {
-  for (const w of state.wishes) if (w.template === template && w.home === home) return true;
-  return false;
 }
 
 /** Creates a wish (also used by tests and debug tools). */
@@ -204,6 +295,10 @@ export function makeWish(
     createdTick: state.tick,
     expiresTick: state.tick + (t.expiryDays ?? WISH_EXPIRY_DAYS) * TICKS_PER_DAY,
   };
+  // P7G: a seasonal wish lasts no longer than its season, and the card counts down to that.
+  const end = seasonEndDay(t, state.tick);
+  if (end >= 0) w.expiresTick = Math.min(w.expiresTick, dayStartTick(end));
+  remember(state, t.id).offeredTick = state.tick;
   state.wishes.push(w);
   r.wishId = w.id;
   ctx.events.push({ e: 'wish.added', w: wishView(state, w) });
@@ -213,7 +308,10 @@ export function makeWish(
 
 // --- Hourly checks ------------------------------------------------------------------------------
 
-/** Grants met wishes, fades expired ones and drops orphans. Returns [granted, expired]. */
+/**
+ * Grants met wishes, fades expired ones and drops orphans. Returns [granted, expired]; the seasonal
+ * wishes that leave with their season (P7G) are in neither count.
+ */
 export function checkWishes(state: WorldState, ctx: TickCtx): [number, number] {
   let granted = 0;
   let expired = 0;
@@ -237,17 +335,30 @@ export function checkWishes(state: WorldState, ctx: TickCtx): [number, number] {
     if (evaluate(state, t.target, live)) {
       grantWish(state, ctx, w, r, t);
       granted++;
+    } else if (!inSeason(t, state.tick) && inSeason(t, w.createdTick)) {
+      // P7G: its season is over. It leaves kindly: nothing counted against the town, a word for it
+      // in the week's digest (systems/chronicle), and it rests.
+      endWish(state, ctx, w, r, true);
+      rest(state, t);
+      state.stats.digestGone.push([r.id, w.template]);
     } else if (state.tick >= w.expiresTick) {
       endWish(state, ctx, w, r);
+      rest(state, t);
       expired++;
     }
   }
   return [granted, expired];
 }
 
-function endWish(state: WorldState, ctx: TickCtx, w: Wish, r: Resident | undefined): void {
+function endWish(
+  state: WorldState,
+  ctx: TickCtx,
+  w: Wish,
+  r: Resident | undefined,
+  withSeason = false,
+): void {
   removeById(state.wishes, w.id);
-  state.stats.wishesExpired += 1;
+  if (!withSeason) state.stats.wishesExpired += 1;
   ctx.events.push({ e: 'wish.expired', id: w.id });
   if (r) {
     r.wishId = 0;
@@ -257,6 +368,7 @@ function endWish(state: WorldState, ctx: TickCtx, w: Wish, r: Resident | undefin
 
 export function grantWish(state: WorldState, ctx: TickCtx, w: Wish, r: Resident, t: WishTemplate): void {
   removeById(state.wishes, w.id);
+  rest(state, t);
   addMoodModifier(state, r.id, { kind: 'wish-granted', value: t.reward.mood, ticks: WISH_MOOD_TICKS });
   addBond(state, r.id, t.reward.bond);
   if (t.reward.unlock && !state.hearth.unlocked.includes(t.reward.unlock)) {

@@ -69,6 +69,7 @@ import {
 } from './outlets';
 import { retoolPass } from './retool';
 import { SiteCache, unmetWant } from './site';
+import { isProjectSite } from '../projects/api';
 import {
   countMakers,
   FARM_FOOD_DAYS,
@@ -750,7 +751,8 @@ function startedToday(state: WorldState): number {
 
 /** True when nothing in town is under construction, grown or placed by hand. */
 function noSites(state: WorldState): boolean {
-  for (const b of state.buildings) if (b.stage === 'construction') return false;
+  // P7I: a Village project's site takes no builders, so it does not hold the midday pass.
+  for (const b of state.buildings) if (b.stage === 'construction' && !isProjectSite(state, b)) return false;
   return true;
 }
 

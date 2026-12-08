@@ -22,10 +22,12 @@ import {
   NEED_IDS,
   nearestOutletWithFood,
   PANTRY_CAPACITY,
+  pathFor,
   START_HOUR,
   takeFromOutlet,
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
+  TILE_FP,
   TREE_MATURE,
   townReachesDoor,
   treeStage,
@@ -356,6 +358,7 @@ export function findSpot(
   const def = content.buildingById.get(defId)!;
   const [cx, cz] = center(world);
   const reader = worldIndex(world).reader;
+  let shut: ReadonlySet<number> | undefined;
   for (let r = 3; r <= radius; r++) {
     let best: [number, number, Rot4] | null = null;
     let bestScore = -Infinity;
@@ -380,6 +383,16 @@ export function findSpot(
           if (!clearOfKind(world, defId, x, z)) continue;
           let score = p.warnings.includes('NO_ROAD') ? 0 : 1;
           if (!r1Site(world, def, p.tiles, x, z, w, d, p.warnings.includes('NO_ROAD'))) score = -1;
+          // P7 (merge): nor a door whose every way in is shut by decor. CUT_OFF ignores decor, so the
+          // beekeeper's second apiary went down with its door in the cherry trees the story had set
+          // round Juniper's home, and stood at 0 of 600 work with two builders free (the audit's
+          // builders-idle on hazel).
+          if (
+            score > bestScore &&
+            isStandard(world) &&
+            doorShut(world, defId, x, z, rot, (shut ??= shutTiles(world)))
+          )
+            continue;
           if (score > bestScore) {
             bestScore = score;
             best = [x, z, rot];
@@ -390,6 +403,85 @@ export function findSpot(
     if (best && bestScore >= 0) return best;
   }
   return null;
+}
+
+/** P7 (merge): tiles a piece of decor that blocks walking stands on, as the walk grid has them. */
+export function shutTiles(world: WorldState): Set<number> {
+  const out = new Set<number>();
+  for (const e of world.decor) {
+    if (!content.decorById.get(e.def)?.blocksWalking) continue;
+    out.add(Math.floor(e.fz / TILE_FP) * MAP_SIZE + Math.floor(e.fx / TILE_FP));
+  }
+  return out;
+}
+
+/**
+ * P7 (merge): true when decor shuts every way onto the door of a building set down here: each tile a
+ * walker could step onto the door from (beside it, not under the building, dry or bridged, free, no
+ * more than a level off) holds decor that blocks walking. The sim's CUT_OFF check (townReachesDoor)
+ * ignores decor. A door with no such tile at all is no decor matter, and is left to that check.
+ */
+export function doorShut(
+  world: WorldState,
+  defId: string,
+  x: number,
+  z: number,
+  rot: Rot4,
+  shut: ReadonlySet<number> = shutTiles(world),
+): boolean {
+  const d = content.buildingById.get(defId);
+  if (!d || shut.size === 0) return false;
+  const door = doorTile({ def: defId, x, z, rot } as Building, d);
+  const [fw, fd] = rot % 2 === 0 ? d.size : [d.size[1], d.size[0]];
+  const m = world.map;
+  const dx = door % MAP_SIZE;
+  let ways = 0;
+  for (const n of [door + 1, door - 1, door + MAP_SIZE, door - MAP_SIZE]) {
+    if (n < 0 || n >= MAP_SIZE * MAP_SIZE) continue;
+    const tx = n % MAP_SIZE;
+    const tz = Math.floor(n / MAP_SIZE);
+    if (Math.abs(tx - dx) > 1) continue;
+    if (tx >= x && tx < x + fw && tz >= z && tz < z + fd) continue;
+    if (m.occupant[n] || (m.water[n] && !m.road[n])) continue;
+    const dh = m.height[n]! - m.height[door]!;
+    if (dh >= 2 || dh <= -2) continue;
+    if (!shut.has(n)) return false;
+    ways++;
+  }
+  return ways > 0;
+}
+
+/**
+ * P3A: whether builders can walk from the town hall to the door of a building set down here. The
+ * sim's own CUT_OFF check (townReachesDoor) ignores decor, so a bed set beside a flower bed the
+ * Hearth had put on its door tile passed it and then stood cut off, every material in, for days
+ * (the audit's site-stalled on oak, newcomer, and willow's garden bed). The real walk grid knows.
+ * True when the town has no hall to walk from. (P7: moved here from the Planner, unchanged.)
+ */
+export function doorWalkable(world: WorldState, defId: string, x: number, z: number, rot: Rot4): boolean {
+  const d = content.buildingById.get(defId);
+  const hall = world.buildings.find((b) => b.def === 'town-hall' && b.stage === 'built');
+  if (!d || !hall) return true;
+  const door = doorTile({ def: defId, x, z, rot } as Building, d);
+  const [fw, fd] = rot % 2 === 0 ? d.size : [d.size[1], d.size[0]];
+  const inside = (t: number): boolean => {
+    const tx = t % MAP_SIZE;
+    const tz = Math.floor(t / MAP_SIZE);
+    return tx >= x && tx < x + fw && tz >= z && tz < z + fd;
+  };
+  const m = world.map;
+  const shut = shutTiles(world);
+  const from = doorTile(hall);
+  // The step onto the door may come from any side but the building itself, which does not yet
+  // stand (its own tiles are no way in once it does); the walker may then step onto the door. A tile
+  // a walker can stand on is free, dry (or bridged) and with no piece of decor that blocks walking.
+  for (const n of [door + 1, door - 1, door + MAP_SIZE, door - MAP_SIZE]) {
+    if (n < 0 || n >= MAP_SIZE * MAP_SIZE || inside(n)) continue;
+    if (m.occupant[n] || (m.water[n] && !m.road[n]) || shut.has(n)) continue;
+    const path = pathFor(world, from, n, 'walk');
+    if (path !== null && !path.some(inside)) return true;
+  }
+  return false;
 }
 
 /** A service's reach (its widest coverage but porters'), as the health watch's service-clustered check reads it. */

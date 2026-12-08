@@ -82,6 +82,9 @@ export function closeCard(ui: UiState, panel: string): void {
     case 'season-card':
       closeAlmanac(ui);
       break;
+    case 'show-results':
+      ui.showCard.value = null;
+      break;
     case 'story-letter':
       ui.storyLetter.value = null;
       break;

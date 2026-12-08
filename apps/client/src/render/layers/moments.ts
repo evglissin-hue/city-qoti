@@ -18,7 +18,8 @@ import { TICKS_PER_HOUR } from '@qoti/sim';
 import { Mesh, type BufferGeometry } from 'three';
 import type { Mirror } from '../../state/mirror';
 import type { LightDisc } from '../lightMap';
-import { momentsAt, tickAt, dayOf, type MomentPlan, type MomentReads } from '../moments';
+import { momentSpots, momentsAt, tickAt, dayOf, type MomentPlan, type MomentReads } from '../moments';
+import { registerSoundSpots } from '../soundSpots';
 import { groundY } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -165,6 +166,7 @@ export function momentsLayer(): RenderLayer {
   let mesh: Mesh | null = null;
   let key = '';
   let timer = 0;
+  let unspot: (() => void) | null = null;
 
   function plansNow(): MomentPlan[] {
     const m = ctx!.mirror;
@@ -208,6 +210,10 @@ export function momentsLayer(): RenderLayer {
     init(c) {
       ctx = c;
       refresh(true);
+      // P7D: the moments' music and sounds, from the same plans.
+      unspot = registerSoundSpots('moments', () =>
+        ctx ? momentSpots(plansNow(), ctx.mirror.tick.value) : [],
+      );
     },
     update(change) {
       if (change.full || change.rects.has('height')) refresh(true);
@@ -222,6 +228,8 @@ export function momentsLayer(): RenderLayer {
       return false;
     },
     dispose() {
+      unspot?.();
+      unspot = null;
       ctx?.env?.lightWriter.clear('moments');
       if (mesh) {
         ctx?.scene.remove(mesh);

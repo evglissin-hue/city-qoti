@@ -155,6 +155,10 @@ export function hashState(state: WorldState): string {
       townBook: state.townBook,
       threads: state.threads,
       calling: state.calling ?? null,
+      // P7 (P7.0)
+      wishMemory: state.wishMemory,
+      projects: state.projects,
+      show: state.show,
     }),
   );
   return h.hex();

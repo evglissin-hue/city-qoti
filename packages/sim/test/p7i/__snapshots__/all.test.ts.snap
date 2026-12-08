@@ -1,0 +1,22 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`every project > finishes from where it starts, one after another 1`] = `
+{
+  "bandstand": [
+    4,
+    5,
+  ],
+  "barn-raising": [
+    5,
+    7,
+  ],
+  "beacon": [
+    3,
+    4,
+  ],
+  "village-sign": [
+    3,
+    3,
+  ],
+}
+`;

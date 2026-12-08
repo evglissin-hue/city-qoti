@@ -12,7 +12,10 @@ import {
 import type { Mirror } from '../../state/mirror';
 import { hash2 } from '../coords';
 import { createWorldEnv, NOISE_GLSL, type WorldEnv } from '../env';
+import { AIR } from '../lighting';
+import { SKY_MOON, SKY_MOON_LOOK } from '../moon';
 import { SurfaceTiles, surfaceY, WATER_Y } from '../surface';
+import { SKY_LIGHTS_GLSL } from './sky';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -451,6 +454,8 @@ uniform float uNight;
 uniform vec3 uSeasonTint;
 uniform float uSnow;
 uniform float uAutumn;
+uniform float uTime;
+uniform vec4 uAir;
 varying vec3 vColor;
 varying vec3 vNormal;
 varying vec3 vMeta;
@@ -458,6 +463,7 @@ varying float vDist;
 varying vec3 vWorld;
 ${NOISE_GLSL}
 ${RIM_WOODS_GLSL}
+${SKY_LIGHTS_GLSL}
 void main() {
   vec3 n = normalize(vNormal);
   float haze = vMeta.x;
@@ -501,6 +507,13 @@ void main() {
   // scene's haze at street level, renderer.ts PALE_AIR and lighting.ts STREET_AIR).
   vec3 air = mix(uSky, vec3(0.855, 0.89, 0.91), 0.3 * low * (1.0 - uNight));
   vec3 outc = mix(lit, air, far);
+  // P7E: the haze curtain is the low sky from the street, so the moon and the stars show on it
+  // (never on the hills: only the curtain's haze passes 0.86).
+  float curtain = smoothstep(0.858, 0.878, haze);
+  if (curtain > 0.0) {
+    vec3 d = normalize(vWorld - cameraPosition);
+    outc += (qMoonAt(d, d.y, smoothstep(0.6, 0.95, uNight)) + qStarsAt(d, d.y, uAir.w)) * curtain;
+  }
   gl_FragColor = vec4(outc, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -541,6 +554,10 @@ export function horizonLayer(): RenderLayer {
           uSeasonTint: env.seasonTint,
           uSnow: env.snow,
           uAutumn: env.autumn,
+          uTime: env.staticTime,
+          uAir: AIR,
+          uMoon: SKY_MOON,
+          uMoonLook: SKY_MOON_LOOK,
         },
         vertexShader: VERT,
         fragmentShader: FRAG,

@@ -21,8 +21,11 @@ import * as Md from './masterDecor';
 import * as Ms from './masterSign';
 import * as N from './nature';
 import * as Ng from './nearGround';
+import * as Pj from './projects';
 import * as R from './residents';
+import * as Sh from './show';
 import * as Sp from './specialized';
+import * as Sd from './storyDecor';
 import * as Sv from './services';
 import * as T from './trees';
 import * as Tr from './trades';
@@ -39,8 +42,10 @@ export const kits: readonly Kit[] = [
   Gn.arborSeat,
   Gy.backGarden,
   W.bakeryKit,
+  Pj.bandstandKit,
   D.barrels,
   Tr.bathHouseKit,
+  Pj.beaconKit,
   Df.bellTowerKit,
   D.bench,
   T.birch,
@@ -67,6 +72,7 @@ export const kits: readonly Kit[] = [
   V.ciderPressKit,
   V.clayPitKit,
   Gr.cottage,
+  Sh.countyCup,
   An.cowKit,
   D.crates,
   Gd.curvedBench,
@@ -107,6 +113,7 @@ export const kits: readonly Kit[] = [
   G.goodsSacks,
   Sp.granaryKit,
   N.grassTuft,
+  Pj.greatBarnKit,
   Cz.hammock,
   G.handcart,
   Gd.hangingLantern,
@@ -116,6 +123,7 @@ export const kits: readonly Kit[] = [
   Gd.herbPlanter,
   Sv.herbalistKit,
   Tr.herbalistsCottageKit,
+  Sd.honeyStand,
   B.house2,
   Fd.lampPost,
   D.lantern,
@@ -150,6 +158,7 @@ export const kits: readonly Kit[] = [
   D.planter,
   Gd.planterWall,
   An.ponyKit,
+  Sh.prizeMarrow,
   Cz.pumpkinPile,
   W.quarryKit,
   Fd.rainBarrel,
@@ -177,6 +186,7 @@ export const kits: readonly Kit[] = [
   Tr.stoneBridgeKit,
   Df.stoneWallKit,
   W.storehouseKit,
+  Sd.streetClock,
   D.streetLamp,
   Cz.sundial,
   Gn.swing,
@@ -189,6 +199,7 @@ export const kits: readonly Kit[] = [
   Gr.townhouse,
   Sv.tradingPostKit,
   W.vegetablePlotKit,
+  Pj.villageSignKit,
   Df.watchHouseKit,
   Df.watchtowerKit,
   Cg.waysideShrine,

@@ -1,6 +1,7 @@
 // Save versions (docs/spec/21-networking-and-saves.md, Version changes and The fresh start).
 import { migrate7to8 } from './migrate8';
 import { migrate8to9 } from './migrate9';
+import { migrate9to10 } from './migrate10';
 
 /**
  * Bump whenever the shape of saved state changes, and add a migration with a test. Version 6 is R1's
@@ -10,9 +11,10 @@ import { migrate8to9 } from './migrate9';
  * Version 8 is R2.0's: the evening round (footfall, places, gaps, street names, the evening's tally,
  * the evenings need, the lot fields and storeys, the `round` RNG stream). Version 9 is R3.0's: masters and
  * the Town Book (the nine masters' goods in every per-good array, craft and masters, supplies, the
- * Town Book, the thread counts, the skating spots fixed at the freeze).
+ * Town Book, the thread counts, the skating spots fixed at the freeze). Version 10 is P7.0's: the town's
+ * wish memory, Village projects and the County Show, all empty.
  */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 /** The oldest save this game opens: R1's fresh start. */
 export const OLDEST_SAVE_VERSION = 6;
@@ -35,6 +37,7 @@ export const migrations: ReadonlyMap<number, Migration> = new Map<number, Migrat
   [6, addGrowthStarts],
   [7, migrate7to8],
   [8, migrate8to9],
+  [9, migrate9to10],
 ]);
 
 /**

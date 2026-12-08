@@ -1,4 +1,5 @@
 // View builders. Their output never feeds back into state, so they may compute floats freely.
+import { projectsDoneView, projectView, showView } from './community';
 import { suppliesView } from './supplies';
 import { townBookView } from './townBook';
 import {
@@ -192,5 +193,9 @@ export function buildView(state: WorldState): ViewSnapshot {
     // R3 (R3.0)
     supplies: suppliesView(state),
     townBook: townBookView(state),
+    // P7 (P7.0)
+    project: projectView(state),
+    projectsDone: projectsDoneView(state),
+    show: showView(state),
   };
 }

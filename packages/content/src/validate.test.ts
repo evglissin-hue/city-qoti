@@ -119,6 +119,11 @@ describe('content', () => {
         'townhouse',
         'watch-house',
         'watchtower',
+        // P7I: the Village projects' finished pieces (never hand-placed)
+        'bandstand',
+        'beacon',
+        'great-barn',
+        'village-sign',
       ].sort(),
     );
     expect(decor.map((d) => d.id).sort()).toEqual(
@@ -135,6 +140,7 @@ describe('content', () => {
         'hanging-lantern',
         'hedge',
         'herb-planter',
+        'honey-stand',
         'lantern',
         'low-wall',
         'mooring-post',
@@ -196,9 +202,13 @@ describe('content', () => {
         'reading-nook',
         'scarecrow',
         'skep-stand',
+        'street-clock',
         'sundial',
         'swing-seat',
         'topiary',
+        // P7J: the County Show's prizes for Best Village
+        'county-cup',
+        'prize-marrow',
       ].sort(),
     );
     expect(roads.map((r) => r.id).sort()).toEqual(['lane', 'path', 'street']);
@@ -387,7 +397,8 @@ describe('I1 content', () => {
 
   it('has the thirteen wishes, twenty patterns (eight I1, six I2, six I3) and twenty achievements, with valid references', () => {
     // P1 (playtest): A Second Well joined the twelve I1 wishes.
-    expect(wishes).toHaveLength(13);
+    // P7G: twenty-six more, most of them seasonal.
+    expect(wishes).toHaveLength(39);
     expect(patterns).toHaveLength(20);
     // R2.0 adds three evening feats. R1 (R1D): Market Day, A Winter Without Imports, A Town That Builds Itself, Porridge No More.
     // R3.0 adds three more: The Lamplighter's Round, Master of the House, Made Together.
@@ -411,22 +422,56 @@ describe('I1 content', () => {
     for (const c of content.charters) for (const u of c.unlocks) unlockable.add(u);
     // R3B: a master's unlocks open pieces too (the carved stone, the ornamental trees).
     for (const m of content.masters) for (const u of m.unlocks ?? []) unlockable.add(u);
+    // P7J: the County Show's Best Village prizes.
+    for (const p of content.show?.prizes ?? []) unlockable.add(p);
     // P5H: a feat's rewards open pieces too (sim: achievements' unlock), each a real decor piece.
     for (const a of achievements)
       for (const r of a.rewards ?? []) {
         expect(ids.decor.has(r), `${a.id} rewards ${r}`).toBe(true);
         unlockable.add(r);
       }
+    // P7H: a story's rewards open pieces too (the honey stand, the street clock).
+    for (const s of content.stories)
+      for (const r of [...s.steps.map((x) => x.reward), s.finale])
+        for (const u of r.unlock ?? []) unlockable.add(u);
     // Festival pieces [I3] are placed by the festival planner, not unlocked by a pattern. The
     // callings' signature pieces [P1] wait, locked, for R3 to bring callings back earned.
     for (const d of decor.filter((x) => x.locked && !x.festival && !x.tags.includes('calling')))
       expect(unlockable.has(d.id), `${d.id} has an unlock`).toBe(true);
   });
 
+  it('keeps a story step told in parts and its goal together (P7H)', () => {
+    let told = 0;
+    for (const arc of content.stories)
+      for (const step of arc.steps) {
+        if (!step.parts) continue;
+        told++;
+        // The goal is the `all` of the parts' goals, in order, and nothing else.
+        expect(step.goal, `${arc.id}: ${step.hint}`).toEqual({ all: step.parts.map((p) => p.goal) });
+        expect(step.parts.length).toBeGreaterThanOrEqual(2);
+        // Both lanes have a part, and the hint says the same words.
+        for (const lane of ['hearth', 'ledger'] as const)
+          expect(
+            step.parts.some((p) => p.lane === lane),
+            `${arc.id} ${lane}`,
+          ).toBe(true);
+        for (const p of step.parts) {
+          expect(p.text).not.toMatch(/\u2014|\.$/);
+          expect(p.text.length).toBeLessThanOrEqual(90);
+        }
+      }
+    // The beekeeper's five steps and the clockmaker's four.
+    expect(told).toBe(9);
+  });
+
   it('gives each P5H piece a warm line on how to earn it (P5H)', () => {
     const open = ['bird-table', 'log-seat', 'wishing-well'];
-    const cozy = decor.filter((d) => d.art.kit === d.id && (d.earn || open.includes(d.id)));
-    expect(cozy.length).toBe(19);
+    // P7J's show prizes are not P5H's set.
+    const cozy = decor.filter(
+      (d) => d.art.kit === d.id && (d.earn || open.includes(d.id)) && !d.tags.includes('prize'),
+    );
+    // P7H: and the two story pieces (the honey stand, the street clock).
+    expect(cozy.length).toBe(21);
     for (const d of cozy) {
       expect(!!d.locked, d.id).toBe(!open.includes(d.id));
       if (!d.locked) continue;

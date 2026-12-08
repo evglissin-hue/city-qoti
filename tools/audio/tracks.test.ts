@@ -11,9 +11,16 @@ import {
   CREDITS_FILE,
   DATA_FILE,
   MANIFEST_FILE,
+  EVENT_BUDGET,
+  OLD_AGE_BUDGET,
+  SOUND_BUDGET,
   SOUND_CREDITS_FILE,
   SOUND_DIR,
+  budgets,
   creditsText,
+  isEventKind,
+  KINDS,
+  manifestProblems,
   dirOf,
   isSoundKind,
   soundCreditsText,
@@ -27,9 +34,6 @@ import {
 const manifest = readManifest();
 const processed = manifest.tracks.filter((e) => e.analysis);
 const PHASES = ['morning', 'afternoon', 'evening', 'night'] as const;
-// docs/spec/22-quality.md: 20 MB until the seasonal set (eight pieces, 10 MB at 128 kbps) came in.
-const OLD_AGE_BUDGET = 28 * 1000 * 1000;
-const SOUND_BUDGET = 5 * 1000 * 1000;
 const UNTUNED_CUES = CUE_IDS.filter((id) => !TUNED_CUES.has(id));
 
 describe('recorded music manifest', () => {
@@ -38,17 +42,17 @@ describe('recorded music manifest', () => {
     for (const e of manifest.tracks) {
       expect(ids.has(e.id), `${e.id} is listed twice`).toBe(false);
       ids.add(e.id);
-      expect(['piece', 'festival', 'ending', 'loop', 'bed', 'shot']).toContain(e.kind);
+      expect(KINDS).toContain(e.kind);
       expect(['old', 'steam', 'bright']).toContain(e.era);
       if (e.kind === 'piece') {
         expect(PHASES, `${e.id} phase`).toContain(e.phase);
         expect(['bright', 'gentle'], `${e.id} energy`).toContain(e.energy);
       }
       if (e.kind === 'festival') expect(e.ranks?.length, `${e.id} ranks`).toBeGreaterThan(0);
-      if (e.kind === 'loop') {
-        expect(e.place, `${e.id} place`).toBeDefined();
-        expect(e.hours, `${e.id} hours`).toHaveLength(2);
-      }
+      // A town musician's loop has its place and hours; a loop played by name (P7: the carolers'
+      // hums, the great barn's dance) has neither, its caller decides where and when.
+      if (e.kind === 'loop' && e.place !== undefined) expect(e.hours, `${e.id} hours`).toHaveLength(2);
+      if (e.kind === 'loop' && e.place === undefined) expect(e.hours, `${e.id} hours`).toBeUndefined();
       const s = e.source;
       expect(s.service).toBe('ElevenLabs');
       expect(s.model).toMatch(/^eleven_/);
@@ -57,7 +61,8 @@ describe('recorded music manifest', () => {
       expect(s.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       for (const f of ['flow', 'node', 'generation', 'prompt'] as const)
         expect(s[f], `${e.id} ${f}`).toBeTruthy();
-      expect(s.requestedSeconds).toBeGreaterThan(0);
+      if (s.license.includes('Text to Speech')) expect(s.requestedSeconds).toBeUndefined();
+      else expect(s.requestedSeconds).toBeGreaterThan(0);
       expect(s.sha256).toMatch(/^[0-9a-f]{64}$/);
       expect(s.bytes).toBeGreaterThan(0);
     }
@@ -74,21 +79,30 @@ describe('recorded music manifest', () => {
     }
   });
 
-  it('keeps the Old Age files under 28 MB', () => {
+  it('keeps the Old Age files under 32 MB', () => {
     const bytes = processed
-      .filter((e) => e.era === 'old' && !isSoundKind(e.kind))
+      .filter((e) => e.era === 'old' && !isSoundKind(e.kind) && !isEventKind(e.kind))
       .reduce((a, e) => a + e.analysis!.bytes, 0);
     expect(bytes).toBeLessThan(OLD_AGE_BUDGET);
   });
 
-  it('keeps the recorded sounds under 5 MB', () => {
+  it('keeps the recorded sounds under 12 MB', () => {
     const bytes = processed.filter((e) => isSoundKind(e.kind)).reduce((a, e) => a + e.analysis!.bytes, 0);
     expect(bytes).toBeLessThan(SOUND_BUDGET);
+    expect(budgets(manifest).sounds).toBe(bytes);
+  });
+
+  it('keeps the theme, the stingers and the moment pieces under 6 MB, outside the era budgets', () => {
+    expect(budgets(manifest).events).toBeLessThan(EVENT_BUDGET);
+  });
+
+  it('has nothing wrong in the manifest', () => {
+    expect(manifestProblems(manifest)).toEqual([]);
   });
 
   it('names a real ambience loop for each bed and an untuned cue for each shot, once per era', () => {
     const seen = new Set<string>();
-    for (const e of manifest.tracks.filter((x) => isSoundKind(x.kind))) {
+    for (const e of manifest.tracks.filter((x) => x.kind === 'bed' || x.kind === 'shot')) {
       expect(e.sound, `${e.id} stands in for nothing`).toBeDefined();
       expect(e.id).toBe(`${e.era}-${e.kind}-${e.sound}`);
       if (e.kind === 'bed') expect(AMBIENCE_IDS as readonly string[], e.id).toContain(e.sound);

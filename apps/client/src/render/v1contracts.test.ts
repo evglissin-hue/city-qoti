@@ -67,6 +67,8 @@ describe('static and moving layers (V1.0)', () => {
     expect(moving).toEqual([
       'agents',
       'animals',
+      // P7E: storks, swallows, geese and the shooting star.
+      'birds',
       // V1C: blob shadows under animals and carts.
       'blobs',
       'carts',
@@ -80,6 +82,8 @@ describe('static and moving layers (V1.0)', () => {
       'ghosts',
       // P5G: petals in the air round a wedding couple (hidden and frameless at rest).
       'moment-petals',
+      // P7C: the carolers' lantern glows (hidden and frameless unless they are out by night).
+      'musicians',
       'notes',
       'overlays',
       // P5E: dogs trotting with their families.
@@ -87,10 +91,14 @@ describe('static and moving layers (V1.0)', () => {
       'presence',
       // C5E part 2: a raid's telegraph signs (tracks, and crows that peck and wheel).
       'telegraph',
+      // P7D: the night watchman on his round.
+      'watchman',
       'water',
       'weather',
       // P6E: deer, rabbits, a fox, a heron and starlings near the view.
       'wildlife',
+      // P7E: weathervanes, the clock's hands and kites.
+      'windToys',
     ]);
   });
 });

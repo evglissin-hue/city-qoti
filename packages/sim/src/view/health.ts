@@ -476,26 +476,38 @@ export class HealthWatch {
     if (state.residents.some((r) => r.activity.kind === 'task' && r.activity.taskId < 0)) this.builtAt = now;
     const queueMoving = this.builtAt >= 0 && now - this.builtAt < STALL_TICKS;
     const seen = new Set<number>();
+    const project = state.projects.active;
     for (const b of sites) {
       const c = b.rt!.construction!;
       seen.add(b.id);
       const last = this.progress.get(b.id);
       const allIn = c.needs.every((n) => n <= 0);
+      // P7 (merge): a village project's site (P7I) moves only on a work day the players call, and a
+      // called day waits out the festival, the Show and storms by design (hazel's bandstand stood 96
+      // hours with every work day called at the next visit). Its clock runs from the last look with a
+      // work day called, so it flags once the goods are in and nobody has called one for STALL_TICKS.
+      // No builder ever takes it, so the builders' queue never stretches its clock.
+      const projectSite = project?.siteId === b.id;
+      const called = projectSite && project.workDay >= 0;
       // The clock runs from the last progress or the last look still waiting on materials: a site
       // that waited days for its last stone was not stalled with everything in (C5A).
-      if (!last || last[0] !== c.workDone || !allIn) this.progress.set(b.id, [c.workDone, now]);
+      if (!last || last[0] !== c.workDone || !allIn || called) this.progress.set(b.id, [c.workDone, now]);
       const waited = last ? now - last[1] : 0;
       if (
         allIn &&
         last &&
         last[0] === c.workDone &&
-        waited >= (queueMoving ? 2 * STALL_TICKS : STALL_TICKS) &&
+        !called &&
+        waited >= (queueMoving && !projectSite ? 2 * STALL_TICKS : STALL_TICKS) &&
         !b.rt!.paused
       ) {
+        const hours = Math.floor((now - last[1]) / TICKS_PER_HOUR);
         out.push({
           kind: 'site-stalled',
           id: b.id,
-          text: `${b.def} #${b.id} has every material and has not moved in ${Math.floor((now - last[1]) / TICKS_PER_HOUR)} hours`,
+          text: projectSite
+            ? `${b.def} #${b.id} has every material and nobody has called a work day in ${hours} hours`
+            : `${b.def} #${b.id} has every material and has not moved in ${hours} hours`,
         });
       }
       if (!townReachesDoor(state, b)) {

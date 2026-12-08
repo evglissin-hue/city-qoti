@@ -3,6 +3,9 @@
 // says what the sim will say.
 import type { BuildingDef } from '@qoti/content';
 import type { EntityId, MapReader, Rot4 } from '../contracts';
+import { content } from '@qoti/content';
+import { MAP_SIZE } from '../constants';
+import { footprintTiles } from './footprint';
 import { doorReached, townReach, townSources, type ReachBuilding } from './reach';
 import { gateTiles, isWallDef } from './wall';
 
@@ -52,6 +55,58 @@ export function staysPut(def: BuildingDef): boolean {
 }
 
 /**
+ * The reader with a building's footprint standing, so the flood cannot cross the tiles the building
+ * will hold to reach its own door. Only when decor closes tiles (`closed` non-empty): the open
+ * footprint used to be a way in that no building leaves, and a hedge ring is where it shows.
+ */
+function withFootprint(
+  reader: MapReader,
+  def: string,
+  x: number,
+  z: number,
+  rot: Rot4,
+  closed?: ReadonlySet<number>,
+): MapReader {
+  const d = content.buildingById.get(def);
+  if (!d || !closed || closed.size === 0) return reader;
+  const feet = new Set(footprintTiles(d, x, z, rot).map(([a, b]) => b * MAP_SIZE + a));
+  return {
+    size: reader.size,
+    height: (a, b) => reader.height(a, b),
+    terrain: (a, b) => reader.terrain(a, b),
+    water: (a, b) => reader.water(a, b),
+    road: (a, b) => reader.road(a, b),
+    tree: (a, b) => reader.tree(a, b),
+    deposit: (a, b) => reader.deposit(a, b),
+    fertility: (a, b) => reader.fertility(a, b),
+    parcelUnlocked: (a, b) => reader.parcelUnlocked(a, b),
+    occupant: (a, b) => (feet.has(b * MAP_SIZE + a) ? -1 : reader.occupant(a, b)),
+    decorNear: (fx, fz, r) => reader.decorNear(fx, fz, r),
+  };
+}
+
+/**
+ * Could the town walk to the door of a building about to stand at (x, z, rot)? Decor that blocks
+ * walking counts, and the building's own footprint is no way in. Only asked when `closed` has
+ * tiles; with none, townReachesDoor answers as before. Standard valleys only.
+ */
+export function placedReaches(
+  reader: MapReader,
+  buildings: readonly ReachBuilding[],
+  def: string,
+  x: number,
+  z: number,
+  rot: Rot4,
+  closed: ReadonlySet<number>,
+): boolean {
+  if (closed.size === 0 || !buildings.some((o) => o.stage === 'built')) return true;
+  const open = withFootprint(reader, def, x, z, rot, closed);
+  const reach = townReach(open, townSources(buildings), gateTiles(buildings), closed);
+  if (!reach.some((v) => v === 1)) return true;
+  return doorReached(reach, open, { def, x, z, rot });
+}
+
+/**
  * Could the town still walk to the door if `moving` stood at (x, z, rot)? Its own old tiles are
  * left out, and it is not one of the places the town walks out from. Standard valleys only.
  */
@@ -62,11 +117,12 @@ export function movedReaches(
   x: number,
   z: number,
   rot: Rot4,
+  closed?: ReadonlySet<number>,
 ): boolean {
   const others = buildings.filter((o) => o.id !== moving.id);
   if (!others.some((o) => o.stage === 'built')) return true;
-  const open = readerWithout(reader, { building: moving.id });
-  const reach = townReach(open, townSources(others), gateTiles(others));
+  const open = withFootprint(readerWithout(reader, { building: moving.id }), moving.def, x, z, rot, closed);
+  const reach = townReach(open, townSources(others), gateTiles(others), closed);
   if (!reach.some((v) => v === 1)) return true;
   return doorReached(reach, open, { def: moving.def, x, z, rot });
 }

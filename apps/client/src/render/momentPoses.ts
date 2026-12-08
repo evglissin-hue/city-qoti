@@ -211,6 +211,11 @@ let tickF = 0;
 export function momentTick(): number {
   return tickF;
 }
+
+/** Whether a moment stages this resident as of the last frame (it outranks the musicians and the doings). */
+export function inMoment(id: number): boolean {
+  return poseAt(roles.get(id), tickF, 0) !== null;
+}
 let lastTick = -1;
 let lastAt = 0;
 

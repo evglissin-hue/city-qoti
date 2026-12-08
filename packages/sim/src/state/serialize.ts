@@ -77,6 +77,10 @@ interface SaveFile {
   masters: WorldState['masters'];
   townBook: WorldState['townBook'];
   threads: WorldState['threads'];
+  // P7 (P7.0)
+  wishMemory: WorldState['wishMemory'];
+  projects: WorldState['projects'];
+  show: WorldState['show'];
   /** Absent until the first calling is earned. */
   calling?: string;
 }
@@ -149,6 +153,9 @@ export function serialize(state: WorldState): Uint8Array {
     masters: state.masters,
     townBook: state.townBook,
     threads: state.threads,
+    wishMemory: state.wishMemory,
+    projects: state.projects,
+    show: state.show,
     ...(state.calling !== undefined && { calling: state.calling }),
   };
   // mtime 0 keeps the bytes a pure function of the state.
@@ -269,6 +276,9 @@ function build(save: SaveFile): WorldState {
     masters: save.masters,
     townBook: save.townBook,
     threads: save.threads,
+    wishMemory: save.wishMemory,
+    projects: save.projects,
+    show: save.show,
     ...(save.calling !== undefined && { calling: save.calling }),
   };
 }

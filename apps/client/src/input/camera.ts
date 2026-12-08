@@ -41,6 +41,8 @@ const STREET_PITCH_FLOOR = MathUtils.degToRad(5);
 export const GAZE_LIFT = 0.65;
 /** P6C: the focus stays at most this far under the middle of the view (radians; half the view is 15 degrees). */
 const FOCUS_BELOW = MathUtils.degToRad(11);
+/** P7F: walking with someone, the focus sits at most this far under the middle of the view. */
+const WALK_FOCUS_BELOW = MathUtils.degToRad(4);
 /** P6C: the camera keeps this far above whatever is under it (ground, roof or tree), in tiles. */
 export const CLEARANCE = 0.35;
 /** P6C: a tree's crown, for the clearance (leaf-card trees stand up to about this, in tiles). */
@@ -94,6 +96,8 @@ export const SMOOTH_DRIFT = 1.6;
 export const DRIFT_TURN = (2 * Math.PI) / 240;
 /** V4C: a tea break circles at the play camera's default pitch, inside the play clamp. */
 export const ORBIT_PITCH = MathUtils.degToRad(45);
+/** P7F: walking with a villager, the camera glides after them a touch slower than a focus. */
+export const SMOOTH_WALK = 0.6;
 /** V4C: a tea break never circles faster than a full turn in a minute. */
 const ORBIT_MAX_SPEED = (2 * Math.PI) / 60;
 
@@ -135,6 +139,10 @@ const CLEAR_SAMPLES: readonly (readonly [number, number])[] = [
 const SIGHT_FROM = 0.25;
 /** P6C: how far over a roof the sight line passes, in tiles. */
 const SIGHT_MARGIN = 0.15;
+/** P7F: walking, the sight line is checked from this share of the way out (a villager has no roof of their own). */
+const WALK_SIGHT_FROM = 0.1;
+/** P7F: walking with someone, the sight line is this wide either side (tiles). */
+const SIGHT_BAND = 0.25;
 /** P6C: at most this share of the distance in raise (the view tips to about 60 degrees at most). */
 const SIGHT_RAISE_MAX = 1.3;
 
@@ -224,6 +232,8 @@ export class CameraController {
   private drift = false;
   /** V4C: the tea break's circle, while it turns. */
   private around: ReturnType<typeof orbitGoal> | null = null;
+  /** P7F: walking with a villager (`walkTo`): trees count on the sight line too. */
+  private walking = false;
   private readonly wheel = new WheelClassifier();
   private readonly ray = new Raycaster();
   private readonly ndc = new Vector2();
@@ -435,6 +445,7 @@ export class CameraController {
    */
   restoreView(v: CameraView): void {
     this.around = null;
+    this.walking = false;
     this.drift = false;
     this.smooth = SMOOTH_INPUT;
     Object.assign(this.goal, v);
@@ -460,6 +471,69 @@ export class CameraController {
     this.goal.pitch = o.pitch;
     this.goal.distance = o.distance;
     this.around = o;
+  }
+
+  /**
+   * P7F: walk with a villager. Eases onto `pose` (the ground point, yaw and distance; the player's
+   * pitch, curved for the street, stays theirs) with the walk's glide, the yaw the short way round,
+   * and keeps trees as well as roofs off the sight line. Reduced motion cuts to it. null stops
+   * (the view stays where it is; `restoreView` puts the player's back).
+   */
+  walkTo(pose: { x: number; z: number; yaw: number; distance: number } | null): void {
+    if (!pose) {
+      this.walking = false;
+      this.smooth = SMOOTH_INPUT;
+      return;
+    }
+    this.walking = true;
+    this.around = null;
+    this.smooth = SMOOTH_WALK;
+    this.goal.x = pose.x;
+    this.goal.z = pose.z;
+    const turn = 2 * Math.PI;
+    this.goal.yaw = pose.yaw + Math.round((this.view.yaw - pose.yaw) / turn) * turn;
+    this.goal.distance = MathUtils.clamp(pose.distance, limits.distMin, limits.distMax);
+    this.clamp();
+    if (this.reducedMotion) {
+      Object.assign(this.view, this.goal);
+      for (const f of FIELDS) this.vel[f].v = 0;
+    }
+  }
+
+  /** P7F: whether a walk is framing the view. */
+  get walkingWith(): boolean {
+    return this.walking;
+  }
+
+  /**
+   * P7F: how far (tiles) the camera would have to rise over its street curve to stand clear and see
+   * the focus, were it at `pose` (the walk's sight line: roofs and crowns). The walk asks this of a
+   * few yaws to pick the clearest side. Leaves the camera as it was.
+   */
+  raiseFor(pose: { x: number; z: number; yaw: number; distance: number }): number {
+    const v = this.view;
+    const keep = {
+      x: v.x,
+      z: v.z,
+      yaw: v.yaw,
+      distance: v.distance,
+      ground: this.groundY,
+      walking: this.walking,
+    };
+    v.x = pose.x;
+    v.z = pose.z;
+    v.yaw = pose.yaw;
+    v.distance = pose.distance;
+    this.groundY = this.targetGround();
+    this.walking = true;
+    const need = this.clearance().total;
+    v.x = keep.x;
+    v.z = keep.z;
+    v.yaw = keep.yaw;
+    v.distance = keep.distance;
+    this.groundY = keep.ground;
+    this.walking = keep.walking;
+    return need;
   }
 
   /** V4C: whether a tea break's circle is turning. */
@@ -597,16 +671,32 @@ export class CameraController {
     let need = under;
     if (this.obstacleTop) {
       // A sample every 0.4 tiles from a quarter of the way out (a roof right by the focus is the
-      // focus's own building) to the camera.
-      const steps = Math.ceil((Math.hypot(p.x - v.x, p.z - v.z) * (1 - SIGHT_FROM)) / 0.4);
+      // focus's own building) to the camera. P7F: walking with someone, every 0.2 tiles and a band
+      // a quarter tile either side of the line, so an eave's corner never clips them.
+      const len = Math.hypot(p.x - v.x, p.z - v.z);
+      // P7F: walking, the focus is the villager, not a building: look from much nearer them.
+      const from = this.walking ? WALK_SIGHT_FROM : SIGHT_FROM;
+      const steps = Math.ceil((len * (1 - from)) / (this.walking ? 0.2 : 0.4));
+      const wide = this.walking && len > 0 ? SIGHT_BAND / len : 0;
+      const sx = (p.z - v.z) * wide;
+      const sz = -(p.x - v.x) * wide;
       for (let i = 0; i < steps; i++) {
-        const share = SIGHT_FROM + ((1 - SIGHT_FROM) * i) / steps;
-        const tx = Math.floor(v.x + (p.x - v.x) * share);
-        const tz = Math.floor(v.z + (p.z - v.z) * share);
-        if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) continue;
-        const top = this.obstacleTop(tx, tz);
-        // The sight line from the focus rises share * height by here: lift it over the roof.
-        if (top !== null) need = Math.max(need, (top + SIGHT_MARGIN - this.groundY) / share - p.h);
+        const share = from + ((1 - from) * i) / steps;
+        const cx = v.x + (p.x - v.x) * share;
+        const cz = v.z + (p.z - v.z) * share;
+        for (let side = wide > 0 ? -1 : 0; side <= (wide > 0 ? 1 : 0); side++) {
+          const tx = Math.floor(cx + sx * side);
+          const tz = Math.floor(cz + sz * side);
+          if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) continue;
+          let top = this.obstacleTop(tx, tz);
+          // P7F: walking with someone, a tree's crown on the line counts as a roof does.
+          if (this.walking && this.reader.tree(tx, tz)) {
+            const crown = levelY(this.reader.height(tx, tz)) + TREE_TOP;
+            top = top === null ? crown : Math.max(top, crown);
+          }
+          // The sight line from the focus rises share * height by here: lift it over the roof.
+          if (top !== null) need = Math.max(need, (top + SIGHT_MARGIN - this.groundY) / share - p.h);
+        }
       }
     }
     return {
@@ -625,7 +715,9 @@ export class CameraController {
     if (share <= 0 || height <= 0) return 0;
     const across = Math.max(0.5, Math.hypot(p.x - this.view.x, p.z - this.view.z));
     const focus = Math.atan(height / across);
-    const gaze = Math.max(Math.atan((height * (1 - share)) / across), focus - FOCUS_BELOW);
+    // P7F: walking with someone, they stay nearer the middle (clear of the toolbar).
+    const below = this.walking ? WALK_FOCUS_BELOW : FOCUS_BELOW;
+    const gaze = Math.max(Math.atan((height * (1 - share)) / across), focus - below);
     return height - across * Math.tan(gaze);
   }
 

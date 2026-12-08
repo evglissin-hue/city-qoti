@@ -56,6 +56,14 @@ export function decorTool(ctx: ToolContext): Tool {
     return locked ? 'LOCKED' : costBlock(ctx.mirror, scaled(def.cost, n));
   }
 
+  /** The sim's placement rules, then its door rule: a piece may not shut a door in (CUT_OFF). */
+  function decorPlacement(def: DecorDef, fx: number, fz: number, at: number): Placement {
+    const placement = canPlaceDecor(ctx.mirror, def, fx, fz, at);
+    if (placement.ok && ctx.mirror.decorShutsDoor([{ def: def.id, fx, fz }]))
+      return { ok: false, reason: 'CUT_OFF' };
+    return placement;
+  }
+
   function resetDrag() {
     dragFrom = null;
     dragTo = null;
@@ -67,7 +75,9 @@ export function decorTool(ctx: ToolContext): Tool {
     const pieces = composedRun(ctx.mirror, def, dragFrom, dragTo);
     const blocked: RejectReason | null = pieces.length === 0 ? 'OCCUPIED' : blockedFor(def.id, pieces.length);
     const room = ctx.mirror.decor.size + pieces.length > DECOR_CAP ? 'TOO_MANY' : null;
-    const reason = blocked ?? room;
+    // As the sim: a run that shuts a door in is CUT_OFF (a leftover gap in the composed run is fine).
+    const shut = pieces.length > 0 && ctx.mirror.decorShutsDoor(pieces) ? 'CUT_OFF' : null;
+    const reason = blocked ?? room ?? shut;
     if (pieces.length > 0)
       ctx.render.setGhost({ kind: 'decorRun', def: def.id, segments: pieces, valid: !reason });
     else ctx.render.setGhost(null);
@@ -92,7 +102,7 @@ export function decorTool(ctx: ToolContext): Tool {
       ? { ok: false, reason: blocked }
       : ctx.mirror.decor.size >= DECOR_CAP
         ? { ok: false, reason: 'TOO_MANY' }
-        : canPlaceDecor(ctx.mirror, def, tile.fx, tile.fz, at);
+        : decorPlacement(def, tile.fx, tile.fz, at);
     ctx.render.setGhost({ kind: 'decor', def: def.id, fx: tile.fx, fz: tile.fz, rot: at, valid: check.ok });
     cursorHint(check.ok ? null : rejectText(check.reason), cx, cy);
     return { def, fx: tile.fx, fz: tile.fz, rot: at, check };

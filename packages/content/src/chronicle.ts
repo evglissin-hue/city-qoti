@@ -187,6 +187,14 @@ export const chroniclePhrases = {
   achievementNotice: ['A plaque for the Town Hall: {achievement}.'],
   /** The end of a digest's examples when more wishes came true than it names. */
   digestMore: ['more besides', 'a few others'],
+  /** P7G: a sentence after the digest for the seasonal wishes that left with their season: {gone}. */
+  digestGone: ['Meanwhile, {gone}.', 'Elsewhere, {gone}.', 'And, for the record, {gone}.'],
+  /** P7G: the whole digest in a week when no wish came true and some left with their season: {gone}. */
+  digestGoneOnly: [
+    'A quiet week for wishes in {town}. For the record, {gone}.',
+    'No wishes came true in {town} this week, and nobody is to blame: {gone}.',
+    'The week in wishes was mostly weather: {gone}.',
+  ],
   /** Thank-you letter sign-offs: {name} (given name), {family}. */
   letterSignoff: ['Yours, {name}', 'Warmly, {name}', 'With thanks, {name} {family}', 'Gratefully, {name}'],
   /** A curious resident's thank-you letter ends with a hint: {hint} (lowercase start). */

@@ -48,7 +48,10 @@ import { initialQuality } from './quality';
 import { audio } from '../audio/api';
 import { cueForCommand } from '../audio/cues/index';
 import { installAudio } from '../audio/install';
+import { announceRankUp, stingersAfterUpdate } from './stingersHook';
+import { projectsAfterUpdate } from './projectsHook';
 import { seasonsAfterUpdate, seasonsEscape } from './seasonsHook';
+import { showAfterUpdate } from './showHook';
 import { postQuietly } from '../ui/cards';
 import { loadSnapshots, photoApi, snapshotsAfterUpdate } from './snapshots';
 
@@ -511,10 +514,14 @@ export class Session {
       ];
     }
     if (change.rankUp) {
-      this.ui.rankUp.value = change.rankUp;
+      // P7B: the bell and the Charter's fanfare, then the card.
+      announceRankUp(this, change.rankUp);
       updateRecent(this.target.valleyId, { rank: change.rankUp.rank });
     }
     seasonsAfterUpdate(this, change);
+    stingersAfterUpdate(this, change);
+    projectsAfterUpdate(this, change);
+    showAfterUpdate(this, change);
     snapshotsAfterUpdate(this, change);
     const focus = this.ui.planFocus.value;
     if (focus !== null && change.village && this.mirror.plans.get(focus)?.status !== 'open') {
@@ -795,6 +802,7 @@ export class Session {
       openPanel: (id) => {
         this.ui.panel.value = id;
       },
+      leave: () => this.tools?.select('inspect'),
       focusPlan: (id) => {
         this.ui.planFocus.value = id;
       },

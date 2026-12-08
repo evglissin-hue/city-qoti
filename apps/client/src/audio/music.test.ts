@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { AUDIO_SEED } from '../../e2e/seeds';
 import { compose } from './composer';
 import { phaseOf, startDirector, stepDirector, STYLES } from './director';
-import { noteLayer, notePan, pieceGain } from './music';
+import type { SoundBank } from './bank';
+import { MusicPlayer, noteLayer, notePan, pieceGain } from './music';
 import { seededRand } from './rng';
 import { zoneFor } from './sampler';
 import { valleySeed } from './settings';
@@ -77,5 +78,44 @@ describe('note pan', () => {
     expect(notePan({ inst: 'strings', midi: 61 })).toBe(0.55);
     expect(Math.abs(notePan({ inst: 'flute', midi: 72 }))).toBeLessThanOrEqual(0.3);
     expect(notePan({ inst: 'bass', midi: 36 })).toBe(0);
+  });
+});
+
+describe('the live-music hold (P7.0)', () => {
+  // Only the player's clock and director are touched while no piece is chosen, so a bare context does.
+  const make = () => {
+    const ctx = { currentTime: 0 } as AudioContext;
+    const asked: unknown[] = [];
+    const bank = new Proxy(
+      {},
+      {
+        get:
+          () =>
+          (...a: unknown[]) =>
+            asked.push(a),
+      },
+    ) as unknown as SoundBank;
+    const p = new MusicPlayer(ctx, bank, {} as AudioNode, 5);
+    return { ctx: ctx as { currentTime: number }, p, asked };
+  };
+
+  it('starts no new piece while held, the gap simply lasts, and the piece comes back on release', () => {
+    const { ctx, p, asked } = make();
+    p.hold(true);
+    for (let t = 1; t <= 200; t += 1) {
+      ctx.currentTime = t;
+      p.update(10, 0);
+    }
+    // Held for 200 s: nothing was chosen or asked for, and the quiet gap is still open.
+    expect(asked).toEqual([]);
+    expect(p.trackId).toBeNull();
+    expect(p.style).toBe('');
+    expect(p.quietUntil()).not.toBeNull();
+    // The gap rolls ahead of the clock by under the musicians' 8 s, so none starts in it.
+    expect(p.quietUntil()! - 200).toBeLessThan(8);
+    p.hold(false);
+    ctx.currentTime = 205;
+    // Released, it starts a piece at once (the bare context cannot build one, which is how this shows).
+    expect(() => p.update(10, 0)).toThrow(/createGain/);
   });
 });
