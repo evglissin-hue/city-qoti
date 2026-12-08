@@ -1,4 +1,4 @@
-import { MAP_SIZE } from '@qoti/sim';
+import { MAP_SIZE, Water } from '@qoti/sim';
 import { levelY } from './coords';
 
 /**
@@ -52,6 +52,20 @@ export interface SurfaceReader {
 
 /** V3X: the shoreline mask's weights, one axis (their product sums to 256). */
 const WET_W = [1, 4, 6, 4, 1] as const;
+/**
+ * P8F: the least water share a water tile's own mask holds. A pond one tile wide (or a ring round
+ * an island) has under half water round it, so the shoreline pulled its middle up to the waterline
+ * and it drew pale and shallow; held here, its middle stays well under the water.
+ */
+export const WATER_MASK_MIN = 0.66;
+/** P8F: how far the shoreline wanders off the mask's line (a share of the mask), so no reach runs ruler straight. */
+const SHORE_WOBBLE = 0.07;
+/**
+ * P8F: the level a pond is drawn at, for blending with its banks. A pond is dug to level 0 and may
+ * lie beside level 2 ground, which drew as a rocky face (a dark wall up-slope of a new pond); drawn
+ * at level 1 it meets that ground in a soft bank. Its bed stays where it is.
+ */
+const POND_LEVEL = 1;
 
 function clampTile(v: number): number {
   return v < 0 ? 0 : v >= MAP_SIZE ? MAP_SIZE - 1 : v;
@@ -132,6 +146,19 @@ export function pinReach(px: number, pz: number): number {
   const top = lattice(i, j) + (lattice(i + 1, j) - lattice(i, j)) * a;
   const bot = lattice(i, j + 1) + (lattice(i + 1, j + 1) - lattice(i, j + 1)) * a;
   return PIN_REACH_MIN + (PIN_REACH_MAX - PIN_REACH_MIN) * (top + (bot - top) * b);
+}
+
+/** P8F: smooth noise (0 to 1) on a lattice a little over a tile, for the shoreline's wander. */
+function shoreWobble(px: number, pz: number): number {
+  const u = px / 1.3;
+  const v = pz / 1.3;
+  const i = Math.floor(u);
+  const j = Math.floor(v);
+  const a = ease(u - i);
+  const b = ease(v - j);
+  const top = lattice(i + 911, j + 577) + (lattice(i + 912, j + 577) - lattice(i + 911, j + 577)) * a;
+  const bot = lattice(i + 911, j + 578) + (lattice(i + 912, j + 578) - lattice(i + 911, j + 578)) * a;
+  return top + (bot - top) * b;
 }
 
 /**
@@ -221,7 +248,9 @@ export class SurfaceTiles {
 
   private readLevel(tx: number, tz: number): number {
     const r = this.reader;
-    if (r.padLevel && r.occupant(tx, tz) && !r.water(tx, tz)) return r.padLevel(tx, tz);
+    const w = r.water(tx, tz);
+    if (r.padLevel && r.occupant(tx, tz) && !w) return r.padLevel(tx, tz);
+    if (w === Water.pond) return Math.max(POND_LEVEL, rimLevel(r, tx, tz));
     return rimLevel(r, tx, tz);
   }
 
@@ -238,7 +267,8 @@ export class SurfaceTiles {
     for (let dz = -2; dz <= 2; dz++)
       for (let dx = -2; dx <= 2; dx++)
         if (this.reader.water(clampTile(x + dx), clampTile(z + dz))) n += WET_W[dx + 2]! * WET_W[dz + 2]!;
-    return n / 256;
+    // P8F: a water tile whose own middle the mask would leave dry (a thin pond) is held under.
+    return n < 128 && this.reader.water(clampTile(x), clampTile(z)) ? WATER_MASK_MIN : n / 256;
   }
 
   /** Share of water around a tile (the 5 x 5 binomial weighting of `readWet`). */
@@ -364,7 +394,7 @@ export function tileSurfaceY(t: SurfaceTiles, tx: number, tz: number, px: number
     const w3 = t.wet(i0 + 1, j0 + 1);
     const wt = w0 + (w1 - w0) * eu;
     const wb = w2 + (w3 - w2) * eu;
-    const sd = 0.5 - (wt + (wb - wt) * ev);
+    const sd = 0.5 - (wt + (wb - wt) * ev) + (shoreWobble(px, pz) - 0.5) * 2 * SHORE_WOBBLE;
     const k = ease(Math.abs(sd) / SHORE_BAND);
     if (k < 1) y = WATER_Y + sd * SHORE_SLOPE + (y - WATER_Y - sd * SHORE_SLOPE) * k;
   }

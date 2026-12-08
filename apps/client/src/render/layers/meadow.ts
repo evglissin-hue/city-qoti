@@ -11,6 +11,7 @@ import {
   PerspectiveCamera,
 } from 'three';
 import type { Mirror } from '../../state/mirror';
+import { shingleAt } from '../banks';
 import { ChunkDirt } from '../chunkDirt';
 import { fpToWorld, hash2 } from '../coords';
 import { createWorldEnv, MAX_GROUND_LIGHTS, NOISE_GLSL, type WorldEnv } from '../env';
@@ -139,7 +140,7 @@ export function nearPatchGeometry(): InstancedBufferGeometry {
 }
 
 /**
- * True when a tile carries the carpet: grass or meadow, no water, nothing built on it, and no road
+ * True when a tile carries the carpet: grass, meadow or a grassy bank, no water, nothing built on it, and no road
  * wider than a lane. P5C the verge: a path or a lane is painted narrower than its tile, so its tile
  * keeps the carpet and the shader clears the blades off the trodden middle (`qBlade`); before, the
  * path lay in a bald strip a tile and a half wide. A street's kerbs fill its tile: no carpet there.
@@ -147,7 +148,11 @@ export function nearPatchGeometry(): InstancedBufferGeometry {
 export function keepsTile(layers: Mirror['layers'], i: number, floor?: ReadonlySet<number>): boolean {
   const t = layers.terrain[i]!;
   return (
-    (t === Terrain.grass || t === Terrain.meadow) &&
+    (t === Terrain.grass ||
+      t === Terrain.meadow ||
+      // P8F: a river's sandy bank is painted as grass down to the water, so it grows the carpet
+      // too (before, a bank lay smooth and bare beside the meadow); only its shingle stays clear.
+      (t === Terrain.sand && !shingleAt(layers.water, i % MAP_SIZE, Math.floor(i / MAP_SIZE)))) &&
     layers.road[i]! <= VERGE_ROAD_MAX &&
     !layers.water[i] &&
     !layers.occupant[i] &&

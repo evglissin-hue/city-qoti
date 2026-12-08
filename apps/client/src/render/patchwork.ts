@@ -6,9 +6,8 @@ import { hash2 } from './coords';
  * holdings, with wandering boundaries), then most holdings are cut again by one straight line or
  * two parallel ones (the later, ruled enclosures), which meet the old boundaries in T junctions.
  * Each field is pasture or a hay meadow (where the long grass stands) and a shade lighter or
- * darker than its neighbors, and every boundary is a hedge or, in stone country, a dry-stone wall.
- * A boundary always parts two fields, so the lines close into loops and never end in the middle of
- * a meadow (only the forest, the water and the village interrupt them). Everything here is a pure
+ * darker than its neighbors. P8F: the fields only tint the ground now; what stands on the land is
+ * the remnant of the old holdings' boundaries (`edgePieces`, below). Everything here is a pure
  * function of the tile, so both seats see the same land and no chunk needs its neighbors.
  */
 
@@ -289,6 +288,38 @@ function stony(x: number, z: number): boolean {
   return p + (q - p) * sx + (r - p) * sz + (p - q - r + s) * sx * sz > 0.62;
 }
 
+/**
+ * P8F: what is left of the old boundaries. The valley was farmed long ago and let go: about a third
+ * of the holdings' boundaries still stand in part, none of the later ruled cuts do, and every line
+ * that stands wanders a tile or more off true, is gone for about half its length in long gaps, and
+ * in stone country stands only as short stretches of wall, some of it tumbled.
+ */
+
+/** The share of the old holdings' boundaries that still stand somewhere along their length. */
+export const KEEP = 0.34;
+/** How far a line wanders off true (tiles, at most), and over what length it sways (tiles). */
+export const SWAY = 1.8;
+const SWAY_LEN = 10;
+/** Shorter kinks on top of the sway, and shorter wiggles on those (tiles off, tiles long). */
+const KINK = 0.5;
+const KINK_LEN = 3.0;
+const WIGGLE = 0.22;
+const WIGGLE_LEN = 4.6;
+/** A piece's own small step off the line and turn, so no two neighbors line up exactly. */
+const JOG = 0.1;
+const TWIST = 0.16;
+/** The length over which a line comes and goes (tiles), and the cut above which a hedge stands. */
+const GAP_LEN = 6.5;
+const HEDGE_STANDS = 0.5;
+/** A wall stands in shorter stretches: a higher cut, then four to ten pieces of each stretch. */
+const WALL_STANDS = 0.56;
+export const WALL_MIN = 4;
+export const WALL_MAX = 10;
+/** The share of a wall's pieces that have tumbled. */
+const FALLEN = 0.18;
+/** How far a tile may lie from a line's true course and still hold one of its pieces. */
+const REACH_TILES = 1.5 + SWAY + KINK + WIGGLE + JOG;
+
 export interface EdgePiece {
   /** Where the piece stands (tiles) and how it is turned (radians about y, its length along the line). */
   x: number;
@@ -299,9 +330,72 @@ export interface EdgePiece {
   lo: number;
   hi: number;
   k: number;
+  /** How deep into a standing stretch the piece is (0 at a ragged end, 1 in its thickest middle). */
+  body: number;
+  /** A wall piece that has tumbled into the grass. */
+  fallen: boolean;
+}
+
+/** Smooth value noise along a line (0 to 1): `s` in units of its wavelength. */
+function along(line: number, s: number, salt: number): number {
+  const i = Math.floor(s);
+  const f = s - i;
+  const e = f * f * (3 - 2 * f);
+  const a = hash2(line, i, salt);
+  return a + (hash2(line, i + 1, salt) - a) * e;
+}
+
+/** Tiles off true at `s` tiles along a line: its sway and its kinks. */
+export function lineOffset(line: number, s: number): number {
+  return (
+    SWAY * (2 * along(line, s / SWAY_LEN, 752) - 1) +
+    KINK * (2 * along(line, s / KINK_LEN, 753) - 1) +
+    // A slow swing that never runs flat for long, its pace a little different on every line.
+    WIGGLE *
+      Math.sin(
+        (s / (WIGGLE_LEN * (0.85 + 0.3 * hash2(line, 0, 756)))) * 6.2832 + hash2(line, 1, 756) * 6.2832,
+      )
+  );
+}
+
+/** Whether a line stands at all (about a third do), from its two holdings. */
+export function lineKept(lo: number, hi: number): boolean {
+  return hash2(lo, hi, 760) < KEEP;
+}
+
+/** One number naming a line, for the noise along it. */
+export function lineId(lo: number, hi: number): number {
+  return lo * 4099 + hi;
+}
+
+/** How much a line stands at piece `k` (0 or less: gone). */
+function standing(line: number, k: number, wall: boolean): number {
+  const cut = wall ? WALL_STANDS : HEDGE_STANDS;
+  return (along(line, (k * PIECE) / GAP_LEN, 754) - cut) / (1 - cut);
+}
+
+/** Whether a line's piece `k` stands (before the tile, the corners and the clear bands have their say). */
+export function pieceStands(line: number, k: number, wall: boolean): boolean {
+  return wall ? wallStands(line, k) : standing(line, k, false) > 0;
+}
+
+/** Whether a wall stands at piece `k`: inside a stretch long enough, and within four to ten pieces of it. */
+function wallStands(line: number, k: number): boolean {
+  if (standing(line, k, true) <= 0) return false;
+  let k0 = k;
+  while (k - k0 < 80 && standing(line, k0 - 1, true) > 0) k0--;
+  let k1 = k;
+  while (k1 - k < 80 && standing(line, k1 + 1, true) > 0) k1++;
+  if (k1 - k0 + 1 < WALL_MIN) return false;
+  const cap = WALL_MIN + Math.floor(hash2(line, k0, 765) * (WALL_MAX - WALL_MIN + 1));
+  // The stretch that stands sits somewhere along the run the noise allows, not always at its start.
+  const room = k1 - k0 + 1 - cap;
+  const start = k0 + (room > 0 ? Math.floor(hash2(line, k0, 766) * (room + 1)) : 0);
+  return k >= start && k < start + cap;
 }
 
 const spot: FieldSpot = { a: 0, b: 0, c: 0, edge: 0 };
+const ids = [0, 0, 0, 0];
 
 /**
  * Where four holdings meet at almost one point their four boundaries would cross in an X. One of
@@ -335,78 +429,65 @@ function yields(lo: number, hi: number, c: number, d: number, x: number, z: numb
 }
 
 /**
- * The boundary pieces that stand on a tile. Pieces sit every `PIECE` tiles along each line (a
- * holding's boundary, counted from the middle between its two sites; a split, counted from its
- * site), and a piece belongs to the tile its anchor falls in: a run comes out whole across tiles
- * and chunks with nothing doubled.
+ * The remnant pieces that stand on a tile. Along each kept boundary a piece is due every `PIECE`
+ * tiles (counted from the middle between its two sites); it stands where the line still stands
+ * there, is moved off the true line by the line's wander, and belongs to the tile it is moved into:
+ * a run comes out whole across tiles and chunks with nothing doubled.
  */
 export function edgePieces(tx: number, tz: number, out: EdgePiece[] = []): EdgePiece[] {
   out.length = 0;
   const px = tx + 0.5;
   const pz = tz + 0.5;
   fieldAt(px, pz, spot);
-  const ids = [spot.a, spot.b, spot.c];
-  // The old boundaries: no nearer than a tile and a half, none reaches this tile.
-  if (spot.edge <= 1.5)
-    for (let p = 0; p < 3; p++)
-      for (let q = p + 1; q < 3; q++) {
-        const lo = Math.min(ids[p]!, ids[q]!);
-        const hi = Math.max(ids[p]!, ids[q]!);
-        const ax = siteX(lo);
-        const az = siteZ(lo);
-        const bx = siteX(hi);
-        const bz = siteZ(hi);
-        const span = Math.hypot(bx - ax, bz - az);
-        // Along the boundary: the sites' line turned a quarter.
-        const ux = -(bz - az) / span;
-        const uz = (bx - ax) / span;
-        const mx = (ax + bx) / 2;
-        const mz = (az + bz) / 2;
-        const kind = edgeKind(mx, mz);
-        const t = ((px - mx) * ux + (pz - mz) * uz) / PIECE;
-        for (let k = Math.round(t) - 1; k <= Math.round(t) + 1; k++) {
-          const x = mx + ux * k * PIECE;
-          const z = mz + uz * k * PIECE;
-          if (Math.floor(x) !== tx || Math.floor(z) !== tz) continue;
-          // On the line the two sites are equally near; the piece stands only where no third
-          // holding is nearer (past the corner the line belongs to others).
-          fieldAt(x, z, probe);
-          const pair = (probe.a === lo && probe.b === hi) || (probe.a === hi && probe.b === lo);
-          if (!pair || yields(lo, hi, probe.c, probe.d!, x, z)) continue;
-          out.push({ x, z, yaw: Math.atan2(-uz, ux), kind, lo, hi, k });
-        }
-      }
-  // The splits of this holding (and of the next one, whose line may end on this tile).
-  for (let p = 0; p < 2; p++) {
-    const site = ids[p]!;
-    const split = splitOf(site);
-    const ux = -split.nz;
-    const uz = split.nx;
-    const d = across(site, split, px, pz);
-    for (let i = 0; i < split.offsets.length; i++) {
-      const o = split.offsets[i]!;
-      if (Math.abs(d - o) > 1.5) continue;
-      const ox = siteX(site) + split.nx * o;
-      const oz = siteZ(site) + split.nz * o;
-      const kind = edgeKind(ox, oz);
-      const t = ((px - ox) * ux + (pz - oz) * uz) / PIECE;
+  ids[0] = spot.a;
+  ids[1] = spot.b;
+  ids[2] = spot.c;
+  ids[3] = spot.d!;
+  for (let p = 0; p < 4; p++)
+    for (let q = p + 1; q < 4; q++) {
+      const lo = Math.min(ids[p]!, ids[q]!);
+      const hi = Math.max(ids[p]!, ids[q]!);
+      if (!lineKept(lo, hi)) continue;
+      const ax = siteX(lo);
+      const az = siteZ(lo);
+      const bx = siteX(hi);
+      const bz = siteZ(hi);
+      const span = Math.hypot(bx - ax, bz - az);
+      // Across the boundary (from lo to hi) and along it (the sites' line turned a quarter).
+      const nx = (bx - ax) / span;
+      const nz = (bz - az) / span;
+      const ux = -nz;
+      const uz = nx;
+      const mx = (ax + bx) / 2;
+      const mz = (az + bz) / 2;
+      if (Math.abs((px - mx) * nx + (pz - mz) * nz) > REACH_TILES) continue;
+      const kind = edgeKind(mx, mz);
+      const wall = kind === EdgeKind.wall;
+      const line = lineId(lo, hi);
+      const t = ((px - mx) * ux + (pz - mz) * uz) / PIECE;
       for (let k = Math.round(t) - 1; k <= Math.round(t) + 1; k++) {
-        const x = ox + ux * k * PIECE;
-        const z = oz + uz * k * PIECE;
+        const s = k * PIECE;
+        const body = standing(line, k, wall);
+        if (body <= 0 || (wall && !wallStands(line, k))) continue;
+        const off = lineOffset(line, s) + (hash2(line, k, 767) - 0.5) * 2 * JOG;
+        const x = mx + ux * s + nx * off;
+        const z = mz + uz * s + nz * off;
         if (Math.floor(x) !== tx || Math.floor(z) !== tz) continue;
-        // Inside its own holding, and short of the old boundary it runs up to.
-        fieldAt(x, z, probe);
-        if (probe.a !== site || probe.edge < 0.35) continue;
-        out.push({ x, z, yaw: Math.atan2(-uz, ux), kind, lo: site, hi: -1 - i, k });
+        // On the true line the two sites are equally near; a piece is due only where no third
+        // holding is nearer (past the corner the line belongs to others).
+        const x0 = mx + ux * s;
+        const z0 = mz + uz * s;
+        fieldAt(x0, z0, probe);
+        const pair = (probe.a === lo && probe.b === hi) || (probe.a === hi && probe.b === lo);
+        if (!pair || yields(lo, hi, probe.c, probe.d!, x0, z0)) continue;
+        // Turned along the wandering line, with a twist of its own.
+        const slope = (lineOffset(line, s + PIECE * 0.5) - lineOffset(line, s - PIECE * 0.5)) / PIECE;
+        const dx = ux + nx * slope;
+        const dz = uz + nz * slope;
+        const yaw = Math.atan2(-dz, dx) + (hash2(line, k, 768) - 0.5) * 2 * TWIST * (wall ? 0.5 : 1);
+        const fallen = wall && hash2(line, k, 769) < FALLEN;
+        out.push({ x, z, yaw, kind, lo, hi, k, body: Math.min(1, body), fallen });
       }
     }
-  }
   return out;
-}
-
-/** Whether a point further along a piece's line is still on that line (short of its end). */
-export function onLine(p: EdgePiece, x: number, z: number): boolean {
-  const f = fieldAt(x, z, probe);
-  if (p.hi < 0) return f.a === p.lo && f.edge >= 0.35;
-  return (f.a === p.lo && f.b === p.hi) || (f.a === p.hi && f.b === p.lo);
 }

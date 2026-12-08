@@ -688,8 +688,12 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
         '#include <color_fragment>',
         [
           '#include <color_fragment>',
-          'if (vDepth < -0.004) discard;',
           'vec2 wp = vQWorld.xz;',
+          // P8F: the edge draws back into the shallows by a wandering few hundredths of depth (a
+          // tenth of a tile or so), so the waterline is never the mesh's straight facet; the bank's
+          // damp paint shows where it has drawn back.
+          'float qEdge = 0.045 * smoothstep(0.3, 0.75, qNoise(wp * 1.7 + 3.1)) + 0.018 * qNoise(wp * 5.3 + 1.7);',
+          'if (vDepth < qEdge - 0.004) discard;',
           // The local course (unit length; the valley's axis where the river has none).
           'float flowLen = length(vFlow);',
           'vec2 fdir = flowLen > 0.02 ? vFlow / flowLen : normalize(uFlow);',
@@ -724,7 +728,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'waterCol += streak * vec3(0.07, 0.09, 0.095) * (1.0 - 0.6 * uNight);',
           // Foam: a soft band at the bank with a slow, broken pulse.
           'float pulse = 0.5 + 0.5 * sin(uClock * 0.9 + qNoise(wp * 2.0) * 6.2831);',
-          'float band = 1.0 - smoothstep(0.0, 0.035 + 0.025 * pulse, vDepth);',
+          'float band = 1.0 - smoothstep(qEdge, qEdge + 0.035 + 0.025 * pulse, vDepth);',
           'float broken = smoothstep(0.35, 0.6, qNoise(wp * 7.0 + vFlow * uClock * 0.3));',
           'float foam = band * mix(0.55, 1.0, broken);',
           // V3C: white water trailing downstream of bridge piers; P6D: in fine lines along the course.

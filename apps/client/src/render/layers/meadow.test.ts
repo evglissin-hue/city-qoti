@@ -5,6 +5,7 @@ import { CHUNK_SIZE, MAP_SIZE, Terrain, Water } from '@qoti/sim';
 import { type Mesh, type MeshStandardMaterial, PerspectiveCamera, Scene, ShaderLib } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Mirror } from '../../state/mirror';
+import { bankKind, shingleAt } from '../banks';
 import { createWorldEnv } from '../env';
 import { GroundTextures } from '../ground';
 import { groundTexturesFor } from '../groundRead';
@@ -69,7 +70,28 @@ describe('which tiles the carpet keeps', () => {
     set(11, Terrain.grass);
     L.road[at(11, 5)] = 4;
     const kept = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].filter((x) => keepsTile(L, at(x, 5)));
-    expect(kept).toEqual([0, 1, 9, 10]);
+    // P8F: a sandy bank is painted as grass, so it keeps the carpet (tile 7); shingle does not.
+    expect(kept).toEqual([0, 1, 7, 9, 10]);
+  });
+
+  it('keeps a grassy bank and leaves its shingle clear (P8F)', () => {
+    const L = new Mirror().layers;
+    // A river that turns a corner, with sand on every bank tile round it.
+    for (let x = 20; x <= 40; x++) for (let z = 28; z <= 30; z++) L.water[z * MAP_SIZE + x] = Water.river;
+    for (let z = 30; z <= 50; z++) for (let x = 38; x <= 40; x++) L.water[z * MAP_SIZE + x] = Water.river;
+    let grassy = 0;
+    let bare = 0;
+    for (let z = 20; z <= 55; z++)
+      for (let x = 15; x <= 45; x++) {
+        const i = z * MAP_SIZE + x;
+        if (L.water[i] || bankKind(L.water, x, z) !== 'river') continue;
+        L.terrain[i] = Terrain.sand;
+        expect(keepsTile(L, i)).toBe(!shingleAt(L.water, x, z));
+        if (keepsTile(L, i)) grassy++;
+        else bare++;
+      }
+    expect(grassy).toBeGreaterThan(bare);
+    expect(bare).toBeGreaterThan(0);
   });
 
   it('the verge: no blade on the trodden band, full height a fifth of a tile off it', () => {
