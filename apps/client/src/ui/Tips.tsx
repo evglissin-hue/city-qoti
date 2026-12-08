@@ -253,8 +253,11 @@ export function installTips(doc: Document = document): () => void {
   };
   const key = (e: Event): void => {
     if ((e as KeyboardEvent).key !== 'Escape' || (!tipShown.value && !pending)) return;
-    quiet = held ?? pending;
+    const el = held ?? pending;
+    quiet = el;
     close(true);
+    // Dismissed before its card came up: hold its title too, so the browser's own box stays away.
+    if (el) hold(el);
   };
   const down = (e: Event): void => {
     const el = sourceOf(e.target);

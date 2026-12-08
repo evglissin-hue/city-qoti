@@ -39,7 +39,7 @@ export const firstDays: GuideDef = {
         'Tobias Merriweather',
       ].join('\n'),
       goal: { code: 'guideLane' },
-      hint: 'A workplace (a quarry, a fishery, anything with jobs) with its door on a lane or path that runs back to the valley gate.',
+      hint: 'One workplace with its door on a lane that runs back to the valley gate. A fishery, a quarry or a lodge will do.',
       point: { tool: 'lane', tile: 'gate' },
     },
     {
@@ -126,7 +126,7 @@ export const firstDays: GuideDef = {
         'Tobias Merriweather',
       ].join('\n'),
       goal: { count: { what: 'decor', ref: 'flower', atLeast: 3 } },
-      hint: 'Three plantings of flowers (beds, pots or loose clumps), anywhere you like.',
+      hint: 'Three plantings of flowers (wildflowers, beds or pots), anywhere you like.',
       point: { tool: 'flowers' },
     },
     {

@@ -155,6 +155,20 @@ describe('the tip layer', () => {
     expect(b.getAttribute('title')).toBe('Coins: 120.');
   });
 
+  it('holds the title when Escape comes before the card has shown', () => {
+    undo = installTips(document);
+    const b = chip('Coins: 120.');
+    over(b);
+    vi.advanceTimersByTime(TIP_DWELL / 2);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(tipShown.value).toBeNull();
+    expect(b.hasAttribute('title')).toBe(false);
+    vi.advanceTimersByTime(TIP_DWELL * 3);
+    expect(tipShown.value).toBeNull();
+    out(b);
+    expect(b.getAttribute('title')).toBe('Coins: 120.');
+  });
+
   it('closes on a click and on scroll', () => {
     undo = installTips(document);
     const b = chip('Rank: Hamlet.');
