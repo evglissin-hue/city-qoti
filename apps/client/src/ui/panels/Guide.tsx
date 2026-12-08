@@ -258,8 +258,8 @@ function GuideCard({
             >
               <span class="guide-tick" aria-hidden="true" />
               <span class="guide-title">
-                {t.done && <span class="sr-only">Done: </span>}
                 {t.title}
+                {t.done && <span class="sr-only"> (ticked off)</span>}
               </span>
               {t === next && <span class="guide-next">{guideCopy.next}</span>}
             </button>
@@ -326,8 +326,8 @@ function GuideCard({
                   >
                     <span class="guide-tick" aria-hidden="true" />
                     <span class="guide-title">
-                      {t.done && <span class="sr-only">Done: </span>}
                       {t.title}
+                      {t.done && <span class="sr-only"> (ticked off)</span>}
                     </span>
                   </button>
                 </li>
