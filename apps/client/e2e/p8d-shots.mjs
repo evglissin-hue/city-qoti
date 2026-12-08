@@ -52,7 +52,9 @@ async function rest(x, y, testid, wait = 1600) {
     console.log('  late?', await card.count(), await page.evaluate(() => performance.now() | 0));
     if (!(await card.count())) return null;
   }
-  return { box: await card.boundingBox(), text: (await card.innerText()).replace(/\s+/g, ' ') };
+  const box = await card.boundingBox();
+  if (!box) return null;
+  return { box, text: (await card.innerText()).replace(/\s+/g, ' ') };
 }
 
 async function hover(name, x, y, testid) {
