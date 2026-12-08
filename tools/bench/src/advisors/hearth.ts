@@ -17,8 +17,10 @@ import {
   TILE_FP,
   townReachesDoor,
   placeableNow,
+  pondBlocked,
   townStock,
   treeStage,
+  Water,
   worldIndex,
   type Building,
   type WorldState,
@@ -176,6 +178,41 @@ class Hearth implements Advisor {
     ]);
   }
 
+  /**
+   * P8H: a pond of `w` by `h` tiles, every tile within `r` tiles of the door (hx, hz), that the sim
+   * would let the Hearth dig, for a wish for water. False when there is no such ground or no coins.
+   */
+  private dig(hx: number, hz: number, w: number, h: number, r: number): boolean {
+    const state = this.w;
+    for (let k = 1; k <= r; k++) {
+      for (let dz = -k; dz <= k; dz++) {
+        for (let dx = -k; dx <= k; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== k) continue;
+          const tiles: [number, number][] = [];
+          for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) tiles.push([hx + dx + a, hz + dz + b]);
+          if (tiles.some(([x, z]) => x < 2 || z < 2 || x >= S - 2 || z >= S - 2)) continue;
+          if (tiles.some(([x, z]) => (x - hx) * (x - hx) + (z - hz) * (z - hz) > r * r)) continue;
+          if (pondBlocked(state, tiles) === null)
+            return this.p.do('dig a pond for a wish', [{ t: 'terrain.pond', tiles }]);
+        }
+      }
+    }
+    return false;
+  }
+
+  /** P8H: a bench within a tile or two of pond water, within `r` tiles of the door, for a wish. */
+  private benchByPond(hx: number, hz: number, r: number): boolean {
+    const near = (fx: number, fz: number) => {
+      const x = Math.floor(fx / TILE_FP);
+      const z = Math.floor(fz / TILE_FP);
+      for (let dz = -2; dz <= 2; dz++)
+        for (let dx = -2; dx <= 2; dx++)
+          if (dx * dx + dz * dz <= 6 && this.w.map.water[idx(x + dx, z + dz)] === Water.pond) return true;
+      return false;
+    };
+    return this.place('bench', this.p.decorSpot('bench', hx, hz, r, near), 'by the pond');
+  }
+
   /** Hearth sites by id: the work done when last seen, and the tick it last moved (or waited on materials). */
   private readonly siteSeen = new Map<number, [work: number, since: number]>();
 
@@ -322,6 +359,16 @@ class Hearth implements Advisor {
           break;
         case 'apples-by-the-door':
           ok = this.place('apple-tree', p.decorSpot('apple-tree', hx, hz, 3), 'for a wish');
+          break;
+        // P8H: water. A small pond near home, a bench beside one, a bigger pond for the ducks.
+        case 'a-pond-in-sight':
+          ok = this.dig(hx, hz, 2, 2, 6);
+          break;
+        case 'a-bench-by-the-pond':
+          ok = this.benchByPond(hx, hz, 8);
+          break;
+        case 'somewhere-for-the-ducks':
+          ok = this.dig(hx, hz, 3, 2, 9);
           break;
         case 'a-seat-at-the-tavern': {
           const tavern = w.buildings.find(
