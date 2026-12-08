@@ -89,6 +89,7 @@ function capture(cmd: Command, m: Mirror): Before | null {
     case 'note.pin':
     case 'terrain.lower':
     case 'terrain.raise':
+    case 'terrain.pond':
       return { t: 'none' };
     case 'build.remove': {
       const views = cmd.ids.map((id) => m.buildings.get(id)).filter((b): b is BuildingView => !!b);
@@ -389,6 +390,14 @@ function inverseOf(p: Pending, m: Mirror, change: MirrorChange, seat: SeatId): U
         group: { seq: p.seq, turn: p.turn, heights },
       };
     }
+    case 'terrain.pond':
+      // A dig is taken back by filling it in (1 coin a tile; the dig's coins are not refunded).
+      // The fill itself has no undo on purpose: it would dig again and charge the dig's price twice.
+      return {
+        label: 'the pond',
+        inverse: [{ t: 'terrain.fill', tiles: cmd.tiles }],
+        intact: (mm) => cmd.tiles.every(([x, z]) => mm.water(x, z) === 3),
+      };
     case 'tree.plant':
       return {
         label: 'the tree',

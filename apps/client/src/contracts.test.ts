@@ -135,6 +135,7 @@ describe('I0 contracts', () => {
       | 'ledger.setMarketDay'
       | 'ledger.setQuietHours'
       | 'terrain.pond'
+      | 'terrain.fill'
       | 'build.setModule'
       | 'wall.paint'
       | 'wall.remove'
