@@ -4,6 +4,18 @@ import { describe, expect, it } from 'vitest';
 import { CLEAR_WEATHER, easeWeather, seasonBlendAt, weatherLookFor } from './seasons';
 
 describe('seasonBlendAt', () => {
+  it('opens a newly founded valley green: no thaw on its very first day (P8)', () => {
+    for (let q = 0; q < 96; q++) {
+      const b = seasonBlendAt(0, 1, q / 4, true);
+      expect(b.snow).toBe(0);
+      expect(b.tint).toBe(SEASON_LOOK.spring.tint);
+      expect(b.bare).toBeCloseTo(0.3, 5);
+    }
+    // It meets day 2 with no jump, and a later spring still thaws.
+    expect(seasonBlendAt(0, 2, 0).bare).toBeCloseTo(seasonBlendAt(0, 1, 23.75, true).bare, 5);
+    expect(seasonBlendAt(0, 1, 6).snow).toBeGreaterThan(0.8);
+  });
+
   it('settles the first snow through the first day of winter and melts it on the first of spring', () => {
     expect(seasonBlendAt(3, 1, 0).snow).toBe(0);
     expect(seasonBlendAt(3, 1, 10).snow).toBeGreaterThan(0);

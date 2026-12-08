@@ -35,14 +35,18 @@ function smooth(x: number): number {
 /**
  * The look for a season index (0 spring to 3 winter), day (1 to DAYS_PER_SEASON) and hour (with
  * its fraction, quantized to quarter hours by the caller). Pure: both seats see the same picture.
+ * `founding` is the valley's very first day, which has no season before it to blend from.
  */
-export function seasonBlendAt(season: number, day: number, hour: number): SeasonBlend {
+export function seasonBlendAt(season: number, day: number, hour: number, founding = false): SeasonBlend {
   const name = ORDER[season] ?? 'spring';
   const prev = ORDER[(season + 3) % 4]!;
   // How far through the season, 0 at its first midnight to 1 at its last.
   const through = (day - 1 + hour / 24) / DAYS_PER_SEASON;
-  // The first day blends in from the season before, finishing by early evening.
-  const turn = day === 1 ? smooth((hour - 2) / 16) : 1;
+  // The first day blends in from the season before, finishing by early evening. P8: a valley
+  // founded this morning (`founding`: Spring day 1 of year 1) had no winter before it, so its
+  // first day opens green and in bud, and a new player's first look is not a thaw at dawn.
+  const first = day === 1 && !founding;
+  const turn = first ? smooth((hour - 2) / 16) : 1;
   const tint = mixHex(SEASON_LOOK[prev].tint, SEASON_LOOK[name].tint, turn);
   let snow = 0;
   let autumn = 0;
@@ -52,8 +56,14 @@ export function seasonBlendAt(season: number, day: number, hour: number): Season
     case 'spring':
       // The thaw: patchy by noon on the first day, gone by evening. Blossom opens on day 1 and
       // falls away by day 5; buds come before leaves.
-      snow = day === 1 ? 1 - smooth((hour - 4) / 14) : 0;
-      bare = day === 1 ? 1 - smooth((hour - 6) / 16) * 0.7 : day === 2 ? 0.3 - smooth(hour / 24) * 0.3 : 0;
+      snow = first ? 1 - smooth((hour - 4) / 14) : 0;
+      bare = first
+        ? 1 - smooth((hour - 6) / 16) * 0.7
+        : day === 1
+          ? 0.3
+          : day === 2
+            ? 0.3 - smooth(hour / 24) * 0.3
+            : 0;
       blossom = smooth(through * 4) * (1 - smooth((through - 0.5) * 3.2));
       break;
     case 'summer':

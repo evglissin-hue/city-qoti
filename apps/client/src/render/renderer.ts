@@ -529,7 +529,9 @@ export class Renderer implements RenderApi {
     const quarter = hour + Math.floor(minute / 15) / 4;
     // P5D: the day the air's moments are seeded from (the same on both laptops).
     this.airDay = (cal.year - 1) * 4096 + season * 128 + day;
-    this.applySeason(SEASONS[season]!, season, day, quarter);
+    // P8: the valley's very first day (no look override) has no winter behind it.
+    const founding = this.lookOverride.season === null && cal.year === 1 && season === 0 && day === 1;
+    this.applySeason(SEASONS[season]!, season, day, quarter, founding);
     const h = this.timeOfDay ?? this.hourOverride ?? quarter;
     this.env.shown.season = season;
     this.env.shown.day = day;
@@ -636,11 +638,11 @@ export class Renderer implements RenderApi {
    * V1A: the season's look (snow, foliage tint, the grade); drops the still frame on a change.
    * C5E: blended through the day (render/seasons.ts), stepping at most once a quarter hour.
    */
-  private applySeason(name: Season, season: number, day: number, hour: number): void {
-    const key = `${season}|${day}|${hour}`;
+  private applySeason(name: Season, season: number, day: number, hour: number, founding: boolean): void {
+    const key = `${season}|${day}|${hour}|${founding ? 1 : 0}`;
     if (key === this.seasonKey) return;
     this.seasonKey = key;
-    let changed = applySeasonBlend(this.env, seasonBlendAt(season, day, hour));
+    let changed = applySeasonBlend(this.env, seasonBlendAt(season, day, hour, founding));
     if (name !== this.season) {
       this.season = name;
       this.lean.setSeason(name);
