@@ -126,3 +126,29 @@ describe('ferns', () => {
     expect(count(true)).toBe(0);
   });
 });
+
+describe('P8H: a pond filled back in', () => {
+  it('stands lily pads and reeds round the pond, and none once the water is gone', () => {
+    const m = new Mirror();
+    const L = m.layers;
+    for (let i = 0; i < MAP_SIZE * MAP_SIZE; i++) L.terrain[i] = Terrain.grass;
+    const pond: number[] = [];
+    for (let z = 22; z < 26; z++) for (let x = 22; x < 26; x++) pond.push(at(x, z));
+    for (const i of pond) {
+      L.water[i] = Water.pond;
+      L.terrain[i] = Terrain.water;
+    }
+    const f = field();
+    const count = (): number => {
+      const chunk = buildNatureChunk(f, new SurfaceTiles(m), m, 1, 1, new Set(), 30);
+      return placed(f, chunk, 'lily-pads').length + placed(f, chunk, 'reeds').length;
+    };
+    expect(count()).toBeGreaterThan(3);
+    // terrain.fill: the water goes and the tile is grass again.
+    for (const i of pond) {
+      L.water[i] = Water.none;
+      L.terrain[i] = Terrain.grass;
+    }
+    expect(count()).toBe(0);
+  });
+});

@@ -245,3 +245,16 @@ describe('P6D: the course coordinates the flow is drawn in', () => {
     expect(WATER_MIRROR_GLSL).toContain('QWATER_RICH && open > 0.01');
   });
 });
+
+describe('P8H: a pond filled back in leaves no water to draw', () => {
+  it('builds the pond chunk while the water stands and no chunk at all once it is gone', () => {
+    let pond = true;
+    const reader = valley((x, z) => (pond && x >= 120 && x < 124 && z >= 36 && z < 40 ? 3 : 0));
+    // The chunk is read afresh on each rebuild, as the layer does (a new cache over the same map).
+    const dug = waterGeometry(new SurfaceTiles(reader), 7, 2);
+    expect(dug).not.toBeNull();
+    expect(dug!.getAttribute('position').count).toBeGreaterThan(50);
+    pond = false;
+    expect(waterGeometry(new SurfaceTiles(reader), 7, 2)).toBeNull();
+  });
+});

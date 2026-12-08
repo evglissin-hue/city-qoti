@@ -39,7 +39,14 @@ import { seasonDeal, stallFlavors } from '../systems/stories/predicates';
 // P7 (P7H): the clockmaker's and the beekeeper's goals and their staged arrivals.
 import { decorBy, fitted, storiesFinished, storySettled } from '../systems/stories/predicates';
 // R1 (R1D): wishes that name a trade or a good on a shelf.
-import { pantryHolds, shelfInReach, tradeCouldOpen } from '../systems/hearth/wishes/predicates';
+import {
+  benchByPond,
+  pantryHolds,
+  pondCouldBeDug,
+  pondNear,
+  shelfInReach,
+  tradeCouldOpen,
+} from '../systems/hearth/wishes/predicates';
 // P1 (playtest): water wishes ask what the water need itself measures.
 import { waterServedCode, wellInReach } from '../systems/residents/needs';
 
@@ -124,6 +131,7 @@ export function trialPassed(
 // Registry: one line per predicate, alphabetical.
 // prettier-ignore
 export const codePredicates: ReadonlyMap<string, CodePredicate> = new Map<string, CodePredicate>([
+  ['benchByPond', benchByPond],
   ['bridgeBuilt', bridgeBuilt],
   ['decorBy', decorBy],
   ['desireLines', desireLines],
@@ -144,6 +152,8 @@ export const codePredicates: ReadonlyMap<string, CodePredicate> = new Map<string
   ['marketDay', marketDay],
   ['pantryHolds', pantryHolds],
   ['pathRoute', pathRoute],
+  ['pondCouldBeDug', pondCouldBeDug],
+  ['pondNear', pondNear],
   ['porridgeNoMore', porridgeNoMore],
   ['portersBusy', portersBusy],
   ['quarryWorked', quarryWorked],

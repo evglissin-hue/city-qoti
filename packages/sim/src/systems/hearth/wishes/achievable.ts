@@ -11,6 +11,7 @@ import type { WorldState } from '../../../contracts';
 import { isStandard } from '../../../state/hamlet';
 import { hasInnovation, rankAtLeast } from '../../../state/village';
 import { meetsRequires } from '../../innovations/api';
+import { isFrozen } from '../../seasons/api';
 
 /** True when a def can be placed by hand in this valley right now. */
 export function placeableNow(state: WorldState, def: BuildingDef): boolean {
@@ -95,5 +96,9 @@ export function achievable(state: WorldState, cond: Condition): boolean {
   }
   // P7G: a good on a shelf in reach is asked for only once the town can make or already holds it.
   if ('code' in cond && cond.code === 'shelfInReach') return !!cond.ref && goodAvailable(state, cond.ref);
+  // P8H: a pond wish needs unfrozen ground to dig (whether the wisher's home has room is its `when`,
+  // `pondCouldBeDug`); a bench by a pond needs a bench that can be had.
+  if ('code' in cond && cond.code === 'pondNear') return !isFrozen(state);
+  if ('code' in cond && cond.code === 'benchByPond') return targetAvailable(state, { tag: 'bench' });
   return true;
 }

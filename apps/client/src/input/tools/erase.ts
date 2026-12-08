@@ -1,14 +1,18 @@
 import { content } from '@qoti/content';
-import { footprintTiles, MAP_SIZE } from '@qoti/sim';
+import { footprintTiles, MAP_SIZE, TERRAFORM_MAX_TILES, Water } from '@qoti/sim';
 import type { ToolContext } from '../context';
 import { INPUT_COPY } from '../copy';
 import { removeWithCare } from '../removal';
+import { cursorHint } from '../hint';
 import type { PointerInfo, Tool } from '../tool';
+import { fillOk } from './seasons';
 
 /** Remove whatever is under the cursor; drag to clear roads and trees. */
 export function eraseTool(ctx: ToolContext): Tool {
   let dragging = false;
   const cleared = new Set<number>();
+  /** P8H: pond tiles the drag has crossed; one terrain.fill goes on release. */
+  let pondTiles: [number, number][] = [];
   /** Shift+drag: a rectangle that clears roads and trees inside it on release. */
   let rect: { a: [number, number]; b: [number, number] } | null = null;
 
@@ -31,9 +35,40 @@ export function eraseTool(ctx: ToolContext): Tool {
       ctx.submit({ t: 'road.remove', tiles: roads.slice(i, i + 256) });
   }
 
+  /** A pond tile with nothing else on it: the Erase tool fills it in (P8H). */
+  function bareWater(x: number, z: number): boolean {
+    const m = ctx.mirror;
+    return m.water(x, z) === Water.pond && !m.occupant(x, z) && !m.road(x, z) && !m.tree(x, z);
+  }
+
+  function showFill(p: PointerInfo, tiles: [number, number][]): void {
+    const r = fillOk(ctx, tiles);
+    const standard = ctx.mirror.settings.value.mode === 'standard';
+    ctx.render.setGhost({ kind: 'tiles', tiles, valid: r.ok });
+    cursorHint(
+      r.ok ? INPUT_COPY.fillSummary(standard ? r.coins : null) : (r.why ?? null),
+      p.clientX,
+      p.clientY,
+    );
+  }
+
+  function sendFill(): void {
+    const tiles = pondTiles;
+    pondTiles = [];
+    cursorHint(null);
+    if (!tiles.length) return;
+    const r = fillOk(ctx, tiles);
+    if (!r.ok) {
+      ctx.ui.toast(r.why ?? INPUT_COPY.pondWhy.NOT_ALLOWED!);
+      return;
+    }
+    ctx.submit({ t: 'terrain.fill', tiles });
+  }
+
   function hover(p: PointerInfo): void {
     if (!p.tile) {
       ctx.render.setGhost(null);
+      cursorHint(null);
       return;
     }
     const hit = ctx.render.pickEntity(p.clientX, p.clientY);
@@ -45,6 +80,16 @@ export function eraseTool(ctx: ToolContext): Tool {
         return;
       }
     }
+    // Mid-drag over a pond the hint keeps the whole run's price, even where the cursor crosses a bank.
+    if (pondTiles.length) {
+      showFill(p, pondTiles);
+      return;
+    }
+    if (bareWater(p.tile.x, p.tile.z)) {
+      showFill(p, [[p.tile.x, p.tile.z]]);
+      return;
+    }
+    cursorHint(null);
     ctx.render.setGhost({ kind: 'tiles', tiles: [[p.tile.x, p.tile.z]], valid: false });
   }
 
@@ -88,6 +133,10 @@ export function eraseTool(ctx: ToolContext): Tool {
     cleared.add(key);
     if (ctx.mirror.tree(x, z)) ctx.submit({ t: 'tree.remove', tiles: [[x, z]] });
     else if (ctx.mirror.road(x, z)) ctx.submit({ t: 'road.remove', tiles: [[x, z]] });
+    else if (bareWater(x, z) && pondTiles.length < TERRAFORM_MAX_TILES) {
+      pondTiles.push([x, z]);
+      showFill(p, pondTiles);
+    }
   }
 
   return {
@@ -95,7 +144,7 @@ export function eraseTool(ctx: ToolContext): Tool {
     lane: 'shared',
     icon: '✕',
     label: 'Erase',
-    hint: 'Drag to clear roads and trees, Shift+drag for a box',
+    hint: 'Drag to clear roads and trees, or to fill in a pond. Shift+drag for a box',
     order: 90,
     pointerDown(p) {
       if (p.shiftKey && p.tile) {
@@ -125,6 +174,7 @@ export function eraseTool(ctx: ToolContext): Tool {
       }
       dragging = false;
       cleared.clear();
+      sendFill();
     },
     key(e) {
       if (e.key !== 'Escape' || !rect) return false;
@@ -134,6 +184,8 @@ export function eraseTool(ctx: ToolContext): Tool {
     },
     exit() {
       dragging = false;
+      pondTiles = [];
+      cursorHint(null);
       rect = null;
       ctx.render.setGhost(null);
     },
