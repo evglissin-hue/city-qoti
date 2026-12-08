@@ -149,6 +149,7 @@ describe('content', () => {
         'ring-bench',
         'signpost',
         'wildflower-verge',
+        'wildflowers',
         // I2 (C4C)
         'cafe-table',
         'carved-stone',

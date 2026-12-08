@@ -1,7 +1,7 @@
 // Garden and street decor added in I1 (Pattern Book pieces and friends): a birdbath, curved and ring
 // benches, a hanging lantern on a crook, a herb planter, a mooring post, a planter wall and a
 // wildflower verge. Centered on the origin; linear pieces run along +x from -0.5 to 0.5.
-import { seeded, ShapeBuilder, vary } from '../geometry';
+import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
@@ -347,6 +347,101 @@ export const wildflowerVerge: Kit = {
         },
       );
     }
+    s.surface(SURFACE.plain);
+    return s.build();
+  },
+};
+
+/** P8G: how many looks a wildflower drift has (`params.variant`; the client picks one from the place). */
+export const WILDFLOWER_DRIFT_VARIANTS = 4;
+
+/** Each variant's own colors: a meadow mix, blush, violet and sunny. */
+const DRIFT_COLORS: readonly (readonly number[])[] = [
+  [0xd9473b, 0x5f86d0, 0xf4f1e6, 0xf0c93a],
+  [0xf2a1b4, 0xf7f4ec, 0xe9707a, 0xf3d35b],
+  [0xa996e6, 0x7d6fd0, 0xf7f4ec, 0xf2a1b4],
+  [0xf3d35b, 0xf0a33a, 0xf7f4ec, 0xd9473b],
+];
+
+/**
+ * P8G: a loose drift of wildflowers, about 0.45 tile across: seven to twelve slender blooms and a
+ * few blades of grass, no stone and no soil, in an outline that is never round. `params.variant`
+ * (0 to 3) sets the layout and the colors, so no two drifts in a row are the same.
+ */
+export const wildflowerDrift: Kit = {
+  id: 'wildflower-drift',
+  kind: 'decor',
+  build: (opts) => {
+    const raw = opts?.params?.variant;
+    const variant =
+      typeof raw === 'number' ? Math.max(0, Math.min(WILDFLOWER_DRIFT_VARIANTS - 1, Math.floor(raw))) : 0;
+    const rnd = seeded((opts?.seed ?? 41) + variant * 7919);
+    const s = new ShapeBuilder(opts?.lod ?? 'high');
+    const colors = DRIFT_COLORS[variant]!;
+    // The outline: a radius that swells and pinches round the drift, so it reads as a patch that
+    // seeded itself. Each variant leans a different way.
+    const lobeA = 1.3 + variant * 0.9;
+    const lobeB = 2.1 + variant * 0.7;
+    const phase = rnd() * 6;
+    const reach = (a: number): number =>
+      0.15 + 0.06 * Math.sin(a * lobeA + phase) + 0.03 * Math.sin(a * lobeB);
+    const count = 7 + Math.floor(rnd() * 6);
+    const blades = 3 + Math.floor(rnd() * 3);
+    // Grass first: a few blades leaning out of the drift's middle.
+    s.surface(SURFACE.grass);
+    for (let i = 0; i < blades; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = rnd() * reach(a) * 0.8;
+      const hex = vary(0x6a9a48, rnd, 1.2);
+      s.levels(
+        () =>
+          s.grassBlade(
+            Math.cos(a) * r,
+            Math.sin(a) * r,
+            0.08 + rnd() * 0.05,
+            0.02,
+            0.02,
+            a,
+            0x5a8138,
+            hex,
+            2,
+          ),
+        () => undefined,
+      );
+    }
+    const spots: { x: number; z: number; h: number; hex: number }[] = [];
+    for (let i = 0; i < count; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = Math.sqrt(rnd()) * reach(a);
+      spots.push({
+        x: Math.cos(a) * r,
+        z: Math.sin(a) * r,
+        h: 0.06 + rnd() * 0.07,
+        hex: colors[Math.floor(rnd() * colors.length)]!,
+      });
+    }
+    for (const p of spots) {
+      s.levels(
+        () => {
+          s.surface(SURFACE.leaf);
+          beam(s, [p.x, 0, p.z], [p.x, p.h, p.z], 0.004, 0x6a9a48);
+          s.surface(SURFACE.flowers);
+          s.blob(p.x, p.h, p.z, 0.024, 0.013, 0.024, p.hex, 0);
+        },
+        () => undefined,
+      );
+    }
+    // Far: one low leafy mound with a cap in the drift's main colors (the blooms alone are too
+    // small to draw from afar).
+    s.levels(
+      () => undefined,
+      () => {
+        s.surface(SURFACE.leaf);
+        s.blob(0, 0.02, 0, 0.15, 0.05, 0.12, 0x6a9a48, 0);
+        s.surface(SURFACE.flowers);
+        s.blob(0, 0.05, 0, 0.1, 0.035, 0.085, mixHex(colors[0]!, colors[1]!, 0.5), 0);
+      },
+    );
     s.surface(SURFACE.plain);
     return s.build();
   },
