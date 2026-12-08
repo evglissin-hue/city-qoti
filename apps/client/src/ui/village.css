@@ -2490,7 +2490,7 @@ li.plan.settled p {
 }
 
 /* A round paper pin above its tile with the gap's glyph and no text. The words show on hover and
-   focus (data-tip). Pins on one tile spread sideways (--stack, from slipStack). Only the pin takes
+   focus (data-tip, through the hover card in Tips.tsx). Pins on one tile spread sideways (--stack, from slipStack). Only the pin takes
    the pointer. */
 button.gap-pin {
   --pin: #fbf2d8;
@@ -2531,37 +2531,6 @@ button.gap-pin:focus-visible {
   opacity: 1;
   z-index: 2;
   box-shadow: 0 4px 8px rgba(60, 40, 20, 0.35);
-}
-
-/* The words, drawn from data-tip so the pin holds no text of its own. */
-button.gap-pin::after {
-  content: attr(data-tip);
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  width: max-content;
-  max-width: 17rem;
-  padding: 4px 9px 5px;
-  transform: translateX(-50%);
-  border: 1.5px solid var(--pin-edge);
-  border-radius: 6px;
-  background: var(--pin);
-  color: var(--ink);
-  font-family: 'Alegreya', Georgia, serif;
-  font-size: 0.82rem;
-  line-height: 1.25;
-  text-align: left;
-  white-space: pre-line;
-  box-shadow: 0 3px 8px rgba(60, 40, 20, 0.3);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-button.gap-pin:hover::after,
-button.gap-pin:focus-visible::after {
-  opacity: 1;
-  visibility: visible;
 }
 
 /* P6A: the pins the view's budget leaves out fade back (render/calm.ts); a group's pin carries a

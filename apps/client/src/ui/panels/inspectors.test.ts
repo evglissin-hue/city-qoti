@@ -140,7 +140,13 @@ describe('building inspector', () => {
       status: 'Baking',
       levelDays: 0,
     });
+    // P8D: a trouble that draws a sign (the mock's inputs bit) comes before the business's own line.
     session.mirror.villageRevision.value++;
+    await settle();
+    expect(view.get('building-status').textContent).toContain('Waiting for inputs');
+    const b = session.mirror.buildings.get(6)!;
+    b.rt = { ...b.rt!, status: 0 };
+    session.mirror.revision.value++;
     await settle();
     expect(view.get('business-lines').textContent).toContain('Baker');
     expect(view.get('building-status').textContent).toBe('Baking');

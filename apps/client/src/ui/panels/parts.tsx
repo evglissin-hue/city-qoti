@@ -7,6 +7,7 @@ import { goodName } from '../format';
 import { GoodIcon } from '../goodIcons';
 import { Glyph } from '../icons';
 import type { ChipTone } from './cardWords';
+import '../tips.css';
 import './cards.css';
 
 /** A paper panel with a title row and a close button. */
