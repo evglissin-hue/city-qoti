@@ -2,6 +2,7 @@
 // opens this season's card again), and renown as a little ribbon beside the rank pennant.
 import type { Session } from '../app/session';
 import { WeatherGlyph } from './art';
+import { toggleBook } from './panels';
 import { dayName, festivalChipText, today, WEATHER_WORD } from './seasons';
 
 export function WeatherChip({ session }: { session: Session }) {
@@ -35,21 +36,32 @@ export function WeatherChip({ session }: { session: Session }) {
   );
 }
 
+/**
+ * Renown as a little ribbon with its level. P8B: a door like the rest of the bar: it opens the
+ * Chronicle, which writes down each level the valley reaches and what spread the word.
+ */
 export function RenownChip({ session }: { session: Session }) {
   const r = session.mirror.renown.value;
   if (!r) return null;
   const title =
     r.next === null
-      ? `${r.name}: renown ${r.points}, as famous as a valley gets.`
-      : `${r.name}: renown ${r.points} of ${r.next} for the next level. Festivals, commissions and a raid seen off all spread the word.`;
+      ? `${r.name}: renown ${r.points}, as famous as a valley gets.\nOpens the Chronicle, where each level is written down.`
+      : `${r.name}: renown ${r.points} of ${r.next} for the next level. Festivals, commissions and a raid seen off all spread the word.\nOpens the Chronicle, where each level is written down.`;
   return (
-    <span class={`stat-chip renown lvl-${r.level}`} data-testid="renown" title={title}>
+    <button
+      type="button"
+      class={`stat-chip renown lvl-${r.level}`}
+      data-testid="renown"
+      title={title}
+      onClick={() => toggleBook(session, 'chronicle')}
+    >
       <svg viewBox="0 0 16 20" class="ribbon" aria-hidden="true">
         <circle cx="8" cy="7" r="5.5" />
         <path d="M5 11 l-2 8 l5 -3 l5 3 l-2 -8" />
       </svg>
       <span>{r.level}</span>
-    </span>
+      <span class="renown-name">{r.name}</span>
+    </button>
   );
 }
 
