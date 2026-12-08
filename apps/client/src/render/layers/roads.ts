@@ -273,11 +273,11 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
       float code = sh[ib] < ${JUNCTION_BIT / BEND_UNIT - 0.5} ? sh[ib] : 0.0;
       if (code < 0.5) continue;
       vec2 s = qBendSides(code);
-      int nx = i + int(s.x);
-      int nz = j + int(s.y);
       float kc = k[ib];
-      float kx = nx >= 0 && nx <= 2 ? k[j * 3 + nx] : kc;
-      float kz = nz >= 0 && nz <= 2 ? k[nz * 3 + i] : kc;
+      // Indices from the loop counters only (no index read from data), so the array stays in
+      // registers once the loops unroll.
+      float kx = s.x > 0.0 ? (i < 2 ? k[j * 3 + min(i + 1, 2)] : kc) : (i > 0 ? k[j * 3 + max(i - 1, 0)] : kc);
+      float kz = s.y > 0.0 ? (j < 2 ? k[min(j + 1, 2) * 3 + i] : kc) : (j > 0 ? k[max(j - 1, 0) * 3 + i] : kc);
       vec2 q = o + vec2(float(i), float(j)) + 0.5 * s;
       qRoadArc(wp, q, code, kc, kx, kz, 0.14, edge, center, kind, best, frame);
     }
