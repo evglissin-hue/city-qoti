@@ -156,15 +156,22 @@ for (const { width, height } of SIZES) {
           await expect(chip).toBeVisible();
           await expect(chip.locator('.chip-label')).toHaveText(name);
           await expect(chip.locator('.chip-amount')).toHaveText(/^\d[\d.]*k?( of \d[\d.]*k?)?$/);
-          if (await shows('good-icons')) await expect(chip.locator('.good-icon')).toBeVisible();
+          // P8B: the icon is there at every width; the word beside it from 1800.
+          await expect(chip.locator('.good-icon')).toBeVisible();
+          if (await shows('store-words')) await expect(chip.locator('.chip-label')).toBeVisible();
+          else await expect(chip.locator('.chip-label')).toBeHidden();
+          expect(await chip.getAttribute('title'), `${id} names itself on hover`).toMatch(
+            new RegExp(`^${name}[^\\n]*\\n(.*\\n)?Opens Balances\\.$`),
+          );
         }
         if (await shows('cover-days'))
           await expect(page.getByTestId('balance-food').locator('.cover-days')).toHaveText(/^\d+\+? days?$/);
         const words = await shows('demand-words');
         for (const kind of ['homes', 'shops', 'workshops', 'farmland']) {
-          await expect(
-            page.getByTestId(`demand-${kind}`).locator(words ? '.demand-word' : '.demand-letter'),
-          ).toBeVisible();
+          const bar = page.getByTestId(`demand-${kind}`);
+          await expect(bar.locator('.demand-glyph')).toBeVisible();
+          if (words) await expect(bar.locator('.demand-word')).toBeVisible();
+          else await expect(bar.locator('.demand-word')).toBeHidden();
         }
         const rows = await page.evaluate(() => {
           const rect = (q: string) => document.querySelector(q)?.getBoundingClientRect();
@@ -181,7 +188,55 @@ for (const { width, height } of SIZES) {
         ).toBe(true);
       } else {
         await expect(page.getByTestId('folk-chip')).toBeHidden();
+        // P8B: the Hearth steers by Folk, Mood, Wishes and Patterns from day one.
+        for (const id of ['hearth-folk', 'hearth-mood', 'hearth-wishes', 'hearth-patterns']) {
+          await expect(page.getByTestId(id)).toBeVisible();
+          expect(await page.getByTestId(id).getAttribute('title'), `${id} says what it opens`).toMatch(
+            /Opens /,
+          );
+        }
+        await expect(page.getByTestId('hearth-patterns-amount')).toHaveText(/^\d+$/);
+        if (await page.getByTestId('renown').count()) {
+          expect(await page.getByTestId('renown').evaluate((el) => el.tagName)).toBe('BUTTON');
+        }
       }
+
+      // P8B: larger type (figures 1.05rem, labels 0.8rem, the date line 0.85rem) and no dead gap
+      // wider than a chip: the strip's chips share the middle between them.
+      const type = await page.evaluate(() => {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const small: string[] = [];
+        const check = (sel: string, min: number) => {
+          for (const el of document.querySelectorAll(`.topbar ${sel}`)) {
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || getComputedStyle(el).display === 'none') continue;
+            const px = parseFloat(getComputedStyle(el).fontSize);
+            if (px < min * rem - 0.5) small.push(`${sel} ${px}px < ${min}rem`);
+          }
+        };
+        check('.chip-amount', 1.05);
+        check('.chip-label, .chip-second, .demand-label, .demand-word, .goal-head', 0.8);
+        check('.date-chip, .dial-line', 0.85);
+        const mid = document.querySelector('.topbar-middle')!.getBoundingClientRect();
+        const chips = [
+          ...document.querySelectorAll(
+            '.topbar-middle .lens-strip > *:not(.balance-chips):not(.strip-end), .topbar-middle .balance-chips > *, .topbar-middle .strip-end > *',
+          ),
+        ]
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.width > 0)
+          .sort((a, b) => a.left - b.left);
+        const widest = Math.max(...chips.map((r) => r.width));
+        let gap = chips[0]!.left - mid.left;
+        for (let i = 1; i < chips.length; i++) gap = Math.max(gap, chips[i]!.left - chips[i - 1]!.right);
+        gap = Math.max(gap, mid.right - chips[chips.length - 1]!.right);
+        return { small, gap, widest };
+      });
+      expect(type.small, `${width}px ${lens}: type too small`).toEqual([]);
+      expect(
+        type.gap,
+        `${width}px ${lens}: a dead gap of ${Math.round(type.gap)}px is wider than a chip (${Math.round(type.widest)}px)`,
+      ).toBeLessThanOrEqual(type.widest);
 
       const box = await page.locator('.topbar').boundingBox();
       if (!box) throw new Error('no top bar');

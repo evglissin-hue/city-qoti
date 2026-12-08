@@ -2361,7 +2361,7 @@ li.plan.settled p {
   justify-content: space-between;
   gap: 8px;
   min-width: 0;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   color: var(--ink-soft);
 }
 
@@ -2384,7 +2384,7 @@ li.plan.settled p {
 .goal-pill .goal-words {
   min-width: max-content;
   white-space: nowrap;
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   font-weight: 700;
 }
 
