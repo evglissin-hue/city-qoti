@@ -812,6 +812,11 @@ export function installDebugHook(getSession: () => Session | null): void {
       const r = s()?.renderer;
       return r ? layerTriangles(r) : null;
     },
+    /** P8G: draw calls per render layer from the current camera (the same pass as layerTriangles). */
+    layerDraws: () => {
+      const r = s()?.renderer;
+      return r ? layerTriangles(r, true) : null;
+    },
     /**
      * V1X: what dropped the still-frame cache so far, per static layer (`renderer` for changes from
      * outside a layer). A resting view should add nothing here.

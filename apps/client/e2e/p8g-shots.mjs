@@ -1,91 +1,169 @@
-// P8G screenshots (not a spec). Needs the client dev server:
-//   QOTI_CLIENT_PORT=5287 QOTI_RELAY_PORT=8897 npm run dev -w @qoti/client
-//   QOTI_CLIENT_PORT=5287 QOTI_CHROMIUM=/opt/pw-browsers/chromium node apps/client/e2e/p8g-shots.mjs docs/build/screenshots p8g
-// Pass `p8g-before` as the prefix on the unmodified code for the "before" shots.
-// A fresh standard valley at 1440 x 900: a footpath with wildflowers scattered along it by the
-// Flowers brush, a dragged row of six flower beds, and a close shot at about nine tiles.
+// P8G shots (a script, not a spec): wildflowers seeded along a footpath with the Flowers brush, a
+// dragged row of flower beds, and a close look, in a fresh standard valley at noon.
+//   QOTI_CLIENT_PORT=5287 QOTI_RELAY_PORT=8897 npm run dev
+//   QOTI_CLIENT_PORT=5287 node apps/client/e2e/p8g-shots.mjs [out dir]
+// Saves p8g-wildflowers.png (about 16 tiles across), p8g-beds.png and p8g-close.png (about 9 tiles).
+// Prints the frame's draw calls and triangles, and the decor layer's triangles, along the way.
 import { chromium } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
 
-const port = process.env.QOTI_CLIENT_PORT ?? '5287';
+const base = `http://localhost:${process.env.QOTI_CLIENT_PORT ?? 5287}`;
 const out = process.argv[2] ?? 'docs/build/screenshots';
-const prefix = process.argv[3] ?? 'p8g';
+mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({
-  executablePath: process.env.QOTI_CHROMIUM || undefined,
+  executablePath: process.env.QOTI_CHROMIUM ?? '/opt/pw-browsers/chromium',
   args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'],
 });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 page.on('pageerror', (e) => console.log('pageerror:', e.message));
 await page.route('**/api/**', (r) => r.abort());
-await page.addInitScript(() =>
-  localStorage.setItem('qoti.settings.v1', JSON.stringify({ uiScale: 1, reducedMotion: true })),
-);
-await page.goto(`http://localhost:${port}/?debug&quality=low&noguide&hour=13&season=summer`);
+await page.goto(`${base}/?debug&clean&noguide&fixedres&quality=medium&season=summer&day=4`);
 await page.getByTestId('new-solo').click();
+await page.locator('details.tf-more-options').evaluate((d) => (d.open = true));
+await page.getByTestId('seed').fill(process.env.P8G_SEED ?? 'p8g-flowers');
 await page.getByTestId('found-valley').click();
-await page.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 180000 });
-
-// A footpath across open ground, and a second open run for the beds.
-const run = await page.evaluate(() => {
-  const q = window.__qoti;
-  q.focusStart(28, true);
-  const tiles = q.findRoadRun(16);
-  if (tiles) q.submit({ t: 'road.paint', kind: 'path', tiles });
-  return tiles;
-});
-if (!run) throw new Error('no room for a footpath');
-await page.waitForTimeout(1500);
-const [x0, z0] = run[0];
-const [x1] = run[run.length - 1];
-await page.evaluate(([x, z]) => window.__qoti.focusTile(x, z, 16), [Math.round((x0 + x1) / 2), z0]);
-await page.waitForTimeout(1500);
-
-async function drag(tiles) {
-  const pts = [];
-  for (const [x, z] of tiles) pts.push(await page.evaluate(([a, b]) => window.__qoti.screenOf(a, b), [x, z]));
-  await page.mouse.move(pts[0].x, pts[0].y);
-  await page.mouse.down();
-  for (const p of pts.slice(1)) await page.mouse.move(p.x, p.y, { steps: 3 });
-  await page.mouse.up();
-  await page.waitForTimeout(600);
+await page.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 480000 });
+for (const label of ['Done', 'Close', 'Later', 'Thank you', 'Back to it', 'Skip the guide']) {
+  const b = page.getByRole('button', { name: label, exact: true });
+  if (await b.count())
+    await b
+      .first()
+      .click()
+      .catch(() => {});
 }
+await page.evaluate(() => {
+  window.__qoti.setHour(12);
+  window.__qoti.setLens('hearth');
+});
 
-// Twenty or so scattered along both sides of the path with the Flowers brush.
-await page.evaluate(() => window.__qoti.setLens('hearth'));
-await page.evaluate(() => window.__qoti.selectTool('flowers'));
-await drag(run.slice(1, 9).map(([x, z]) => [x, z - 1]));
-await drag(run.slice(7, 15).map(([x, z]) => [x, z + 1]));
-await page.evaluate(() => window.__qoti.selectTool('inspect'));
-await page.waitForTimeout(1500);
-await page.evaluate(([x, z]) => window.__qoti.focusTile(x, z, 13), [x0 + 7, z0]);
-await page.waitForTimeout(1200);
-console.log(
-  'flowers placed',
-  await page.evaluate(() => [
-    window.__qoti.decorOf('wildflowers').length,
-    window.__qoti.decorOf('flower-bed').length,
-    window.__qoti.counts().decor,
-  ]),
-);
+const snap = async (name) => {
+  await page.addStyleTag({ content: '.game-ui { visibility: hidden !important; }' });
+  await page.screenshot({ path: `${out}/p8g-${name}.png` });
+};
+const frame = async () => {
+  await page.waitForTimeout(2500);
+  return page.evaluate(() => {
+    const s = window.__qoti.stats();
+    return {
+      draws: s.drawCalls,
+      tris: s.triangles,
+      decorTris: window.__qoti.layerTriangles()?.decor,
+      decorDraws: window.__qoti.layerDraws()?.decor,
+    };
+  });
+};
+const px = async (x, z) => {
+  const p = await page.evaluate(
+    ([a, b]) => window.__qoti.screenOfFp(Math.round(a * 256), Math.round(b * 256)),
+    [x, z],
+  );
+  if (!p) throw new Error('off screen ' + x + ',' + z);
+  return p;
+};
+
+// Open ground: a clear box 18 wide and 12 deep near the start, off roads, water, trees, buildings.
+const box = await page.evaluate(() => {
+  const q = window.__qoti;
+  const m = q.mirror();
+  const free = (x, z) => !q.occupantAt(x, z) && !q.roadAt(x, z) && !q.waterAt(x, z) && !m.tree(x, z);
+  const [a0, b0, a1, b1] = m.meta.startArea;
+  const cx = Math.floor((a0 + a1) / 2);
+  const cz = Math.floor((b0 + b1) / 2);
+  for (let r = 0; r < 90; r++)
+    for (let dz = -r; dz <= r; dz++)
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+        let ok = true;
+        for (let z = cz + dz; z < cz + dz + 12 && ok; z++)
+          for (let x = cx + dx; x < cx + dx + 18 && ok; x++) ok = free(x, z);
+        if (ok) return [cx + dx, cz + dz];
+      }
+  return null;
+});
+console.log('box', JSON.stringify(box));
+if (!box) throw new Error('no clear ground');
+const [x0, z0] = [box[0] + 1, box[1] + 3];
+const run = Array.from({ length: 16 }, (_, i) => [x0 + i, z0]);
+
+/** Frames a spot so about `tiles` tiles span the screen. */
+async function frameTiles(at, tiles) {
+  let d = tiles * 1.15;
+  for (let i = 0; i < 5; i++) {
+    await page.evaluate(([x, z, dist]) => window.__qoti.focusTile(x, z, dist), [...at, d]);
+    await page.waitForTimeout(600);
+    const a = await page.evaluate(([x, z]) => window.__qoti.screenOf(x, z), at);
+    const b = await page.evaluate(([x, z]) => window.__qoti.screenOf(x + 1, z), at);
+    if (!a || !b) break;
+    console.log('  across', (1440 / (b.x - a.x)).toFixed(1), 'at', d.toFixed(1));
+    d = d * (tiles / (1440 / (b.x - a.x)));
+  }
+  await page.evaluate(([x, z, dist]) => window.__qoti.focusTile(x, z, dist), [...at, d]);
+  await page.waitForTimeout(1200);
+}
+await frameTiles([x0 + 8, z0 + 2], 16);
+console.log('before', JSON.stringify(await frame()));
+
+// A footpath, laid with the game's own command.
+await page.evaluate((tiles) => {
+  window.__qoti.submit({ t: 'road.paint', kind: 'path', tiles });
+}, run);
+await page.waitForTimeout(2500);
+
+// Wildflowers with the real brush: drags along both sides of the path.
+async function brushAlong(zOff, from, to, wiggle, zb = z0) {
+  await page.evaluate(() => window.__qoti.selectTool('flowers'));
+  const a = await px(from, zb + zOff);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  const steps = 12;
+  for (let i = 1; i <= steps; i++) {
+    const t = from + ((to - from) * i) / steps;
+    const p = await px(t, zb + zOff + Math.sin(i * 1.3) * wiggle);
+    await page.mouse.move(p.x, p.y, { steps: 3 });
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(800);
+}
+await brushAlong(-1.3, x0 + 1, x0 + 5, 0.2);
+await brushAlong(1.9, x0 + 6, x0 + 10, 0.2);
+await brushAlong(-1.4, x0 + 10, x0 + 13, 0.2);
+await page.evaluate(() => window.__qoti.selectTool(null));
+console.log('wild count', await page.evaluate(() => window.__qoti.decorOf('wildflowers')?.length));
 await page.mouse.move(5, 5);
-await page.screenshot({ path: `${out}/${prefix}-wildflowers.png`, timeout: 120000 });
+await page.waitForTimeout(2500);
+await snap('wildflowers');
+console.log('wild', JSON.stringify(await frame()));
 
-// A dragged row of six beds, three tiles off the path.
-await page.evaluate(([x, z]) => window.__qoti.focusTile(x, z, 12), [x0 + 10, z0 + 4]);
-await page.waitForTimeout(800);
+// A dragged row of flower beds (the Decor tool with the bed chosen), south of the path.
+const bz = z0 + 6;
+await frameTiles([x0 + 6, bz], 16);
 await page.evaluate(() => window.__qoti.selectTool('decor', 'flower-bed'));
-const bedRow = Array.from({ length: 6 }, (_, i) => [x0 + 8 + i, z0 + 4]);
-await drag(bedRow);
-await page.evaluate(() => window.__qoti.selectTool('inspect'));
-await page.evaluate(([x, z]) => window.__qoti.focusTile(x, z, 12), [x0 + 10, z0 + 4]);
-await page.waitForTimeout(1500);
+const b0 = await px(x0 + 1.5, bz + 0.5);
+const b1 = await px(x0 + 6.5, bz + 0.5);
+await page.mouse.move(b0.x, b0.y);
+await page.mouse.down();
+await page.mouse.move(b1.x, b1.y, { steps: 12 });
+await page.mouse.up();
+await page.evaluate(() => window.__qoti.selectTool(null));
 await page.mouse.move(5, 5);
-await page.screenshot({ path: `${out}/${prefix}-beds.png`, timeout: 120000 });
+await page.waitForTimeout(2500);
+console.log('beds', JSON.stringify(await page.evaluate(() => window.__qoti.decorOf('flower-bed'))));
+await snap('beds');
+console.log('all', JSON.stringify(await frame()));
 
-// Close, about nine tiles.
-await page.evaluate(([x, z]) => window.__qoti.focusTile(x, z, 9), [x0 + 5, z0]);
-await page.waitForTimeout(1500);
-await page.mouse.move(5, 5);
-await page.screenshot({ path: `${out}/${prefix}-close.png`, timeout: 120000 });
-console.log('draw numbers', JSON.stringify(await page.evaluate(() => window.__qoti.layerTriangles?.())));
-console.log('stats', JSON.stringify(await page.evaluate(() => window.__qoti.stats)));
+// By a cottage door: a few drifts beside a small building, framed at about nine tiles.
+const home = await page.evaluate(() => {
+  const all = [...window.__qoti.mirror().buildings.values()];
+  const b = all.find((x) => /cottage|house|home/.test(x.def)) ?? all[0];
+  return b ? [b.x, b.z, b.def] : null;
+});
+console.log('home', JSON.stringify(home));
+if (home) {
+  await frameTiles([home[0] + 1, home[1] + 3], 9);
+  await brushAlong(0.5, home[0] - 1, home[0] + 4, 0.15, home[1] + 3);
+  await page.evaluate(() => window.__qoti.selectTool(null));
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(2500);
+}
+await snap('close');
 await browser.close();

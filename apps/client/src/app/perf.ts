@@ -314,9 +314,9 @@ export async function runPerf(renderer: Renderer, opts: PerfOptions = {}): Promi
  * Triangles each render layer draws from the current camera (the camera pass only, no shadows or
  * post), by drawing each layer's root alone into a small off-screen target. For the before and
  * after numbers per track (trees for V1C, buildings for V1B); a render per layer, so it is slow in
- * a software renderer.
+ * a software renderer. With `draws`, the draw calls of each layer instead of its triangles.
  */
-export function layerTriangles(renderer: Renderer): Record<string, number> {
+export function layerTriangles(renderer: Renderer, draws = false): Record<string, number> {
   const { three, scene, camera } = renderer;
   const roots = scene.children.filter((c) => c.name.startsWith('layer:'));
   const shown = roots.map((r) => r.visible);
@@ -333,7 +333,8 @@ export function layerTriangles(renderer: Renderer): Record<string, number> {
       roots.forEach((r) => (r.visible = r === root));
       three.info.reset();
       three.render(scene, camera);
-      out[root.name.slice('layer:'.length)] = three.info.render.triangles;
+      // P8G: `draws` reads the draw calls of the layer instead (the cost of a batch per look).
+      out[root.name.slice('layer:'.length)] = draws ? three.info.render.calls : three.info.render.triangles;
     }
   } finally {
     roots.forEach((r, i) => (r.visible = shown[i]!));
