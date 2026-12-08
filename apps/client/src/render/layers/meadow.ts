@@ -23,6 +23,7 @@ import { LAMP_ALBEDO_GLSL, LIGHT_LOOP, LIGHT_MAP_GLSL, lightMapUniforms } from '
 import { SurfaceTiles, tileSurfaceY, WATER_Y } from '../surface';
 import { WIND_GLSL, windUniforms } from '../wind';
 import type { LayerContext, RenderLayer } from './types';
+import { BEND_UNIT } from './roads';
 
 /**
  * V2B the meadow carpet: soft grass blades over grass and meadow terrain round the view's focus,
@@ -191,8 +192,24 @@ export const VERGE_HALF = [0.21, 0.33] as const;
  * the shader works it out: `q` is the blade's root from the tile's middle, `half` the painted half
  * width, and `joins` the sides (+x, -x, +z, -z) the path runs on to.
  */
-export function vergeAmount(qx: number, qz: number, half: number, joins: readonly boolean[]): number {
+export function vergeAmount(
+  qx: number,
+  qz: number,
+  half: number,
+  joins: readonly boolean[],
+  bend = 0,
+): number {
   let d = Math.hypot(qx, qz);
+  if (bend > 0) {
+    // P8E: a bend's arc (roadShape): radius half a tile about the corner of the sides it joins.
+    const sx = (bend - 1) % 2 === 1 ? 1 : -1;
+    const sz = bend - 1 > 1.5 ? 1 : -1;
+    const wx = qx - 0.5 * sx;
+    const wz = qz - 0.5 * sz;
+    const al = Math.atan2(Math.max(-wx * sx, 0), Math.max(-wz * sz, 0));
+    d = Math.hypot(wx + 0.5 * sx * Math.sin(al), wz + 0.5 * sz * Math.cos(al));
+    joins = [false, false, false, false];
+  }
   const sides = [
     [1, 0],
     [-1, 0],
@@ -477,10 +494,20 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
     float pathHalf = road < 1.5 ? ${VERGE_HALF[0].toFixed(2)} : ${VERGE_HALF[1].toFixed(2)};
     vec2 q = uv - 0.5;
     float dmin = length(q);
+    // P8E: a bend (roadShape, layers/roads.ts) is a quarter circle of radius half a tile about the
+    // corner between the two sides it joins, so the blades keep off the arc, not the square.
+    float bendCode = mod(floor(flags / ${BEND_UNIT.toFixed(1)}), 8.0);
+    if (bendCode > 0.5) {
+      float bc = bendCode - 1.0;
+      vec2 bs = vec2(mod(bc, 2.0) > 0.5 ? 1.0 : -1.0, bc > 1.5 ? 1.0 : -1.0);
+      vec2 w = q - 0.5 * bs;
+      float al = atan(max(-w.x * bs.x, 0.0), max(-w.y * bs.y, 0.0));
+      dmin = length(w + 0.5 * vec2(bs.x * sin(al), bs.y * cos(al)));
+    }
     for (int s = 0; s < 4; s++) {
       ivec2 o = s == 0 ? ivec2(1, 0) : s == 1 ? ivec2(-1, 0) : s == 2 ? ivec2(0, 1) : ivec2(0, -1);
       float kn = floor(texelFetch(uGroundData, ti + o, 0).r * 255.0 + 0.5);
-      bool joins = kn > 0.5 && kn < 15.5;
+      bool joins = kn > 0.5 && kn < 15.5 && bendCode < 0.5;
       if (kn > 15.5) {
         float fr = kn - 16.0;
         ivec2 f = fr < 0.5 ? ivec2(0, 1) : fr < 1.5 ? ivec2(-1, 0) : fr < 2.5 ? ivec2(0, -1) : ivec2(1, 0);
