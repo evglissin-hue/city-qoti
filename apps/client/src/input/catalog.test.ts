@@ -13,6 +13,9 @@ import {
   SHOPS_STAND_IN,
   buildingGroup,
   costBlock,
+  groupsOf,
+  hearthGroup,
+  lensOffering,
   decorChoices,
   earnHow,
   lockHint,
@@ -41,10 +44,91 @@ describe('catalog', () => {
     expect(hearth).toContain('cottage');
     expect(hearth).toContain('well');
     expect(hearth).not.toContain('windmill');
+    // P8C: a building is in one lens's picker; the Ledger no longer lists the Hearth's.
+    for (const id of ['cottage', 'well', 'garden-bed', 'stone-bridge', 'school', 'tavern'])
+      expect(standard, id).not.toContain(id);
+    for (const id of ['market-stall', 'market-square']) expect(hearth, id).not.toContain(id);
     expect(buildingGroup(content.buildingById.get('cottage')!)).toBe('homes');
     expect(buildingGroup(content.buildingById.get('well')!)).toBe('services');
     expect(buildingGroup(content.buildingById.get('windmill')!)).toBe('specialized');
     expect(buildingGroup(content.buildingById.get('apiary')!)).toBe('specialized');
+  });
+
+  // P8C: the table of which lens offers each building in a standard valley.
+  const TABLE: Record<string, 'hearth' | 'ledger'> = {
+    apiary: 'hearth',
+    bandstand: 'hearth',
+    'bath-house': 'hearth',
+    beacon: 'hearth',
+    'bell-tower': 'ledger',
+    brickworks: 'ledger',
+    'builders-yard': 'ledger',
+    'cart-shed': 'ledger',
+    cottage: 'hearth',
+    fishery: 'ledger',
+    'foresters-lodge': 'ledger',
+    'garden-bed': 'hearth',
+    gate: 'ledger',
+    granary: 'ledger',
+    'great-barn': 'ledger',
+    herbalist: 'hearth',
+    'herbalists-cottage': 'hearth',
+    'market-square': 'ledger',
+    'market-stall': 'ledger',
+    'net-trap': 'ledger',
+    palisade: 'ledger',
+    'pit-trap': 'ledger',
+    quarry: 'ledger',
+    'river-dock': 'ledger',
+    sawmill: 'ledger',
+    school: 'hearth',
+    'stone-bridge': 'hearth',
+    'stone-wall': 'ledger',
+    storehouse: 'ledger',
+    tavern: 'hearth',
+    'town-hall': 'ledger',
+    'trading-post': 'ledger',
+    'village-sign': 'hearth',
+    'watch-house': 'ledger',
+    watchtower: 'ledger',
+    well: 'hearth',
+    windmill: 'ledger',
+  };
+
+  it('P8C: each building belongs to one lens by the table, and the table names every hand-placed def', () => {
+    const placeable = content.buildings.filter((d) => !d.modes || d.modes.includes('standard'));
+    for (const d of placeable) {
+      if (d.grows && !d.grows.handPlaced) continue;
+      expect(TABLE[d.id], `${d.id} is missing from the table`).toBeDefined();
+      expect(lensOffering(d), d.id).toBe(TABLE[d.id]);
+    }
+    for (const id of Object.keys(TABLE)) expect(content.buildingById.has(id), id).toBe(true);
+  });
+
+  it('P8C: in a standard valley every hand-placeable def is in exactly one lens picker, and none is lost', () => {
+    const ledger = new Set(buildingChoices('standard', 'ledger', true).map((d) => d.id));
+    const hearth = new Set(buildingChoices('standard', 'hearth', true).map((d) => d.id));
+    for (const id of ledger) expect(hearth.has(id), `${id} in both`).toBe(false);
+    for (const d of content.buildings) {
+      if (d.modes && !d.modes.includes('standard') && d.id !== 'town-hall') continue;
+      if (d.grows && !d.grows.handPlaced) continue;
+      expect(ledger.has(d.id) || hearth.has(d.id), `${d.id} is in neither`).toBe(true);
+    }
+    // Sandbox and creative valleys keep today's lists.
+    expect(buildingChoices('sandbox', 'ledger').map((d) => d.id)).toContain('well');
+    expect(buildingChoices('sandbox', 'hearth').map((d) => d.id)).not.toContain('windmill');
+  });
+
+  it('P8C: the Hearth files its buildings under Places, then By hand', () => {
+    const hearth = buildingChoices('standard', 'hearth');
+    expect(groupsOf(hearth, 'standard')).toEqual(['places', 'byhand']);
+    expect(hearthGroup(content.buildingById.get('cottage')!)).toBe('byhand');
+    expect(hearthGroup(content.buildingById.get('herbalists-cottage')!)).toBe('byhand');
+    expect(hearthGroup(content.buildingById.get('well')!)).toBe('places');
+    // Places first, so the picker opens on them.
+    expect(hearth[0]!.category).not.toBe('home');
+    const homes = hearth.map((d) => d.category === 'home');
+    expect(homes.indexOf(true)).toBeGreaterThan(homes.lastIndexOf(false));
   });
 
   it('shelves every specialized building as Specialized', () => {
@@ -67,7 +151,7 @@ describe('catalog', () => {
         expect(ledgerShelf(d) === 'specialized', d.id).toBe(!!d.specialized);
       }
     }
-    // Hand-placed homes ride at the end of Services, never on a shelf of their own.
+    // Hand-placed homes (the Hearth's now) would ride at the end of Services, never a shelf of their own.
     expect(ledgerShelf(content.buildingById.get('cottage')!)).toBe('services');
     // The Zones shelf is for standard valleys, where zoning exists.
     expect(ledgerShelves('standard')).toEqual(['zones', 'specialized', 'services']);

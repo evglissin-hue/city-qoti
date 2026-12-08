@@ -3,7 +3,7 @@
 // site rule, Services everything else the Ledger may set by hand (homes by hand last).
 import { content, type BuildingDef, type ZoneDef } from '@qoti/content';
 import type { DemandBarView } from '@qoti/sim';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { Session } from '../app/session';
 import {
   BRUSHES,
@@ -12,6 +12,7 @@ import {
   ledgerShelf,
   ledgerShelves,
   lostTownHall,
+  PICKER_HEAD,
   SHELF_LABEL,
   SHOPS_STAND_IN,
   teasableLater,
@@ -22,22 +23,22 @@ import { INPUT_COPY } from '../input/copy';
 import type { Tool } from '../input/tool';
 import { demandSentence, demandTitle } from './demandWords';
 import { Glyph } from './icons';
-import { BuildCard, CostLine, Thumb } from './pickerCards';
+import { BuildCard } from './pickerCards';
 import { buildingPurpose } from './purpose';
 import { RANK_WORD, UNZONE, zoneInk, zoneOpen } from './village';
 import './picker.css';
 
-/** Words for the Shops card while the Shops zone is closed. */
 /** A line of advice a brush carries (R1B's grain farms want room for fields behind their lot). */
 export const BRUSH_TIP: Readonly<Record<string, string>> = {
   farms: 'Zone it deep: a grain farm wants room behind its lot for its fields.',
 };
 
-/** The card's own short line; the full words are its tooltip and the line under the picker. */
-export const SHOPS_CLOSED_SHORT = 'A Market Stall by hand until Village rank.';
+/** The closed Shops card's second line: where the selling is done until the zone opens. */
+export const SHOPS_CLOSED_SHORT = 'Until then a Market Stall does the selling: Specialized.';
 
+/** The words under the picker when the closed Shops zone is the one chosen (a keyboard route in). */
 export const SHOPS_CLOSED_WORDS =
-  'Shops zone open at Village rank. Until then a Market Stall, set by hand, sells Food and Treats.';
+  'The Shops zone opens at Village rank. Until then a Market Stall does the selling: find it under Specialized.';
 
 export function LedgerPicker({ session, tool }: { session: Session; tool: Tool }) {
   const m = session.mirror;
@@ -52,17 +53,41 @@ export function LedgerPicker({ session, tool }: { session: Session; tool: Tool }
   const later = teasableLater(all.filter((d) => locks.get(d.id)?.kind === 'rank'));
   const selected = tool.id === 'building' ? content.buildingById.get(tool.variant?.value ?? '') : undefined;
   const [tab, setTab] = useState<LedgerShelf | null>(null);
+  // The closed Shops card looks over at the Specialized shelf without taking up a tool: the zone
+  // brushes stay out, and the shelf shows until another tool or tab is picked.
+  const [looking, setLooking] = useState(false);
+  const [flash, setFlash] = useState(0);
+  useEffect(() => {
+    if (tool.id !== 'zone') setLooking(false);
+  }, [tool.id]);
   const showing: LedgerShelf =
     tool.id === 'zone' && shelves.includes('zones')
-      ? 'zones'
+      ? looking && tab && shelves.includes(tab)
+        ? tab
+        : 'zones'
       : tab && shelves.includes(tab)
         ? tab
         : selected
           ? ledgerShelf(selected)
           : shelves[0]!;
+  // Scroll to the Market Stall and let its card glow for a moment.
+  useEffect(() => {
+    if (!flash) return;
+    const el = document.querySelector<HTMLElement>(`[data-testid="variant-${SHOPS_STAND_IN}"]`);
+    el?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+    el?.classList.add('flash');
+    const t = setTimeout(() => el?.classList.remove('flash'), 2600);
+    return () => clearTimeout(t);
+  }, [flash]);
+  const lookAtStall = () => {
+    setTab('specialized');
+    setLooking(true);
+    setFlash((n) => n + 1);
+  };
   const onShelf = (s: Exclude<LedgerShelf, 'zones'>) => defs.filter((d) => ledgerShelf(d) === s);
   const pick = (s: LedgerShelf) => {
     setTab(s);
+    setLooking(false);
     const tools = session.tools;
     if (!tools) return;
     if (s === 'zones') {
@@ -91,6 +116,11 @@ export function LedgerPicker({ session, tool }: { session: Session; tool: Tool }
   const laterHere = later.filter((d) => ledgerShelf(d) === showing);
   return (
     <div class="picker panel ledger-picker" data-testid="building-picker">
+      {mode === 'standard' && (
+        <p class="picker-head muted" data-testid="picker-head">
+          {PICKER_HEAD.ledger}
+        </p>
+      )}
       <div class="picker-groups" role="tablist">
         {shelves.map((s) => (
           <button
@@ -105,9 +135,15 @@ export function LedgerPicker({ session, tool }: { session: Session; tool: Tool }
             {SHELF_LABEL[s]}
           </button>
         ))}
-        <span class="muted hint">{showing === 'zones' ? INPUT_COPY.zoneHint : tool.hint}</span>
+        <span class="muted hint">
+          {showing === 'zones'
+            ? INPUT_COPY.zoneHint
+            : tool.id === 'zone'
+              ? session.tools?.tool('building')?.hint
+              : tool.hint}
+        </span>
       </div>
-      {showing === 'zones' && <ZonesShelf session={session} tool={tool} stay={() => setTab('zones')} />}
+      {showing === 'zones' && <ZonesShelf session={session} tool={tool} lookAtStall={lookAtStall} />}
       {showing === 'specialized' && (
         <>
           <div class="picker-cards">{onShelf('specialized').map((d) => card(d, true))}</div>
@@ -156,12 +192,19 @@ export function LedgerPicker({ session, tool }: { session: Session; tool: Tool }
 }
 
 /** The four brushes in demand order, then the eraser, then the chosen one's line. */
-function ZonesShelf({ session, tool, stay }: { session: Session; tool: Tool; stay: () => void }) {
+function ZonesShelf({
+  session,
+  tool,
+  lookAtStall,
+}: {
+  session: Session;
+  tool: Tool;
+  lookAtStall: () => void;
+}) {
   const m = session.mirror;
   const rank = m.town.value?.rank;
   const demand = m.demand.value;
   const on = tool.id === 'zone' ? tool.variant?.value : undefined;
-  const placing = tool.id === 'building' ? tool.variant?.value : undefined;
   const chosen = content.zoneById.get(on ?? '');
   return (
     <>
@@ -173,9 +216,8 @@ function ZonesShelf({ session, tool, stay }: { session: Session; tool: Tool; sta
             brush={b}
             bar={demand?.bars.find((x) => x.kind === b.kind)}
             on={on}
-            placing={placing}
             rank={rank}
-            stay={stay}
+            lookAtStall={lookAtStall}
           />
         ))}
         <button
@@ -218,73 +260,54 @@ function BrushCard({
   brush,
   bar,
   on,
-  placing,
   rank,
-  stay,
+  lookAtStall,
 }: {
   session: Session;
   brush: Brush;
   bar: DemandBarView | undefined;
   on: string | undefined;
-  placing: string | undefined;
   rank: Parameters<typeof zoneOpen>[0];
-  stay: () => void;
+  lookAtStall: () => void;
 }) {
   const zone = content.zoneById.get(brush.zone)!;
   const open = zoneOpen(rank, brush.zone);
   const tools = session.tools;
-  // Shops before Village rank: the card is the Market Stall, set by hand (design note b).
-  if (!open && brush.kind === 'shops') {
-    const stall = content.buildingById.get(SHOPS_STAND_IN)!;
-    const active = placing === SHOPS_STAND_IN;
-    return (
-      <button
-        type="button"
-        class={`card zone-card brush stand-in ${active ? 'active' : ''}`}
-        data-testid={`brush-${brush.zone}`}
-        title={SHOPS_CLOSED_WORDS}
-        onClick={() => {
-          stay();
-          tools?.select('building', SHOPS_STAND_IN);
-        }}
-      >
-        <Thumb kind="building" id={stall.id} />
-        <span class="card-text">
-          <strong>{zone.name}</strong>
-          <span class="brush-line" data-testid="shops-closed">
-            {SHOPS_CLOSED_SHORT}
-          </span>
-          <CostLine
-            coins={stall.cost?.coins}
-            goods={stall.cost?.goods}
-            free={session.mirror.settings.value.mode !== 'standard'}
-          />
-        </span>
-      </button>
-    );
-  }
   const dense = brush.dense && zoneOpen(rank, brush.dense) ? content.zoneById.get(brush.dense) : undefined;
   const active = on === brush.zone || (!!brush.dense && on === brush.dense);
   // The brush the card paints: the denser one while it is the chosen density.
   const paints = brush.dense && on === brush.dense && dense ? brush.dense : brush.zone;
   const locked = !open;
+  // Shops before Village rank: a closed zone that points at the Market Stall.
+  const closedShops = locked && brush.kind === 'shops';
   return (
     <div class={`card zone-card brush ${active ? 'active' : ''} ${locked ? 'locked' : ''}`}>
       <button
         type="button"
         class="brush-main"
         data-testid={`brush-${brush.zone}`}
-        title={[demandTitle(bar, zone.name), BRUSH_TIP[brush.zone]].filter(Boolean).join('\n')}
-        aria-disabled={locked}
-        onClick={() => (locked ? undefined : tools?.select('zone', paints))}
+        title={
+          closedShops
+            ? SHOPS_CLOSED_WORDS
+            : [demandTitle(bar, zone.name), BRUSH_TIP[brush.zone]].filter(Boolean).join('\n')
+        }
+        aria-disabled={locked && !closedShops}
+        onClick={() => (closedShops ? lookAtStall() : locked ? undefined : tools?.select('zone', paints))}
       >
         <ZoneSwatch zone={zone} />
         <span class="card-text">
           <strong>{zone.name}</strong>
           {locked ? (
-            <span class="brush-line">
-              <Glyph id="lock" /> At {RANK_WORD[zone.requires?.rank ?? 'village']} rank
-            </span>
+            <>
+              <span class="brush-line" data-testid={`brush-closed-${brush.kind}`}>
+                <Glyph id="lock" /> Opens at {RANK_WORD[zone.requires?.rank ?? 'village']} rank
+              </span>
+              {closedShops && (
+                <span class="brush-line" data-testid="shops-closed">
+                  {SHOPS_CLOSED_SHORT}
+                </span>
+              )}
+            </>
           ) : (
             <>
               <DemandMeter bar={bar} ink={zoneInk(zone.id)} zoneName={zone.name} />

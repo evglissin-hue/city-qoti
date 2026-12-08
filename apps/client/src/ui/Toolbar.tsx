@@ -3,8 +3,8 @@ import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Session } from '../app/session';
 import {
+  BY_HAND_LINE,
   buildingChoices,
-  buildingGroup,
   buildingLock,
   teasableLater,
   choiceGroup,
@@ -15,6 +15,8 @@ import {
   GROUP_LABEL,
   groupsOf,
   lostTownHall,
+  pickerGroup,
+  PICKER_HEAD,
   type BuildingGroup,
   type DecorGroup,
 } from '../input/catalog';
@@ -24,6 +26,7 @@ import { LedgerPicker } from './Picker';
 import { BuildCard, CostLine, Thumb } from './pickerCards';
 import { lenses, overlays, toolsForLens, type OverlayDef } from './lenses';
 import { bookMark } from './bookMarks';
+import { BOOK_BLURB, markBookOpened, shelfFor } from './shelf';
 import { booksFor, toggleBook, type PanelDef } from './panels';
 import { barSlots, slotBand, type BarSlot } from './toolGroups';
 import { planSummary } from './plans';
@@ -69,7 +72,7 @@ export function Toolbar({ session }: { session: Session }) {
   const slots = barSlots(tools, lens);
   const current = manager.tool(active);
   const accent = lenses.find((l) => l.id === lens)?.accent ?? '#888';
-  const books = booksFor(lens, mode);
+  const books = shelfFor(session, lens, mode);
   // P3B: the group whose tool is out shows its kinds on a small shelf over the bar.
   const openGroup = slots.find(
     (s): s is Extract<BarSlot, { kind: 'group' }> =>
@@ -317,42 +320,63 @@ function KindShelf({
   );
 }
 
-/** P3B: one named Books button; its shelf names every book of the lens and marks what is new. */
+/**
+ * P3B: one named Books button. P8C: its shelf is a small grid of tiles, the lens's own books first and
+ * the town's shared ones in a row of their own, and a book turns up once it has something in it.
+ */
 function BooksShelf({ session, books }: { session: Session; books: PanelDef[] }) {
   const [open, setOpen] = useState(false);
   const shut = useDismiss(open, () => setOpen(false), '.books-menu');
   const panel = session.ui.panel.value;
-  const reading = books.find((b) => b.id === panel);
+  const lens = session.ui.lens.value;
+  // A book opened by its key from off the shelf still names itself on the button.
+  const reading = booksFor(lens, session.mirror.settings.value.mode).find((b) => b.id === panel);
   void session.ui.lettersRead.value;
   void session.mirror.hamletRevision.value;
+  // Opening a book once is what takes its "new" mark away, by shelf or by key.
+  useEffect(() => {
+    if (panel) markBookOpened(session, panel);
+  }, [panel]);
   const marks = new Map(books.map((b) => [b.id, bookMark(session, b.id)] as const));
   const waiting = [...marks.values()].reduce((n, x) => n + (x?.count ?? 0), 0);
+  const own = books.filter((b) => b.lens !== 'shared');
+  const town = books.filter((b) => b.lens === 'shared');
+  const tile = (b: PanelDef) => {
+    const mark = marks.get(b.id);
+    return (
+      <button
+        key={b.id}
+        type="button"
+        role="menuitem"
+        class={`book-tile ${panel === b.id ? 'active' : ''}`}
+        aria-current={panel === b.id}
+        data-testid={`book-${b.id}`}
+        title={BOOK_BLURB[b.id] ?? b.label}
+        onClick={() => {
+          shut();
+          toggleBook(session, b.id);
+        }}
+      >
+        <Glyph id={b.icon ?? b.id} />
+        <span class="book-name">{b.label}</span>
+        {mark && <span class="book-mark">{mark.words}</span>}
+        {b.key && <kbd>{b.key.toUpperCase()}</kbd>}
+      </button>
+    );
+  };
   return (
     <div class="books-menu">
       {open && (
         <div class="books-list panel" role="menu" aria-label="Books" data-testid="books-list">
-          {books.map((b) => {
-            const mark = marks.get(b.id);
-            return (
-              <button
-                key={b.id}
-                type="button"
-                role="menuitem"
-                class={panel === b.id ? 'active' : ''}
-                aria-current={panel === b.id}
-                data-testid={`book-${b.id}`}
-                onClick={() => {
-                  shut();
-                  toggleBook(session, b.id);
-                }}
-              >
-                <Glyph id={b.icon ?? b.id} />
-                <span class="book-name">{b.label}</span>
-                {mark && <span class="book-mark">{mark.words}</span>}
-                {b.key && <kbd>{b.key.toUpperCase()}</kbd>}
-              </button>
-            );
-          })}
+          <div class="book-tiles">{own.map(tile)}</div>
+          {town.length > 0 && (
+            <>
+              <p class="book-row-label" data-testid="books-town">
+                The town's
+              </p>
+              <div class="book-tiles">{town.map(tile)}</div>
+            </>
+          )}
         </div>
       )}
       <button
@@ -361,7 +385,7 @@ function BooksShelf({ session, books }: { session: Session; books: PanelDef[] })
         aria-haspopup="menu"
         aria-expanded={open}
         data-testid="books"
-        title={`The ${session.ui.lens.value === 'hearth' ? 'Hearth' : 'Ledger'}'s books${reading ? `; ${reading.label} is open` : ''}. Each has its key on the shelf.`}
+        title={`The ${lens === 'hearth' ? 'Hearth' : 'Ledger'}'s books${reading ? `; ${reading.label} is open` : ''}. Each has its key on the shelf.`}
         onClick={() => (open ? shut() : setOpen(true))}
       >
         <Glyph id="books" />
@@ -503,11 +527,12 @@ function BuildingPicker({ session, tool }: { session: Session; tool: Tool }) {
   const locks = new Map(all.map((d) => [d.id, buildingLock(m, d)] as const));
   const defs = all.filter((d) => locks.get(d.id)?.kind !== 'rank');
   const later = teasableLater(all.filter((d) => locks.get(d.id)?.kind === 'rank'));
-  const groups = groupsOf(defs);
+  const groups = groupsOf(defs, mode);
   const selected = content.buildingById.get(tool.variant?.value ?? '');
   const [group, setGroup] = useState<BuildingGroup | null>(null);
-  const showing = group && groups.includes(group) ? group : selected ? buildingGroup(selected) : groups[0];
-  const cards = defs.filter((d) => buildingGroup(d) === showing);
+  const showing =
+    group && groups.includes(group) ? group : selected ? pickerGroup(selected, mode) : groups[0];
+  const cards = defs.filter((d) => pickerGroup(d, mode) === showing);
   const free = mode !== 'standard';
   const card = (d: BuildingDef) => (
     <BuildCard
@@ -519,9 +544,14 @@ function BuildingPicker({ session, tool }: { session: Session; tool: Tool }) {
       free={free}
     />
   );
-  const laterHere = later.filter((d) => buildingGroup(d) === showing);
+  const laterHere = later.filter((d) => pickerGroup(d, mode) === showing);
   return (
     <div class="picker panel" data-testid="building-picker">
+      {mode === 'standard' && (
+        <p class="picker-head muted" data-testid="picker-head">
+          {PICKER_HEAD.hearth}
+        </p>
+      )}
       {groups.length > 1 && (
         <div class="picker-groups" role="tablist">
           {groups.map((g) => (
@@ -541,6 +571,11 @@ function BuildingPicker({ session, tool }: { session: Session; tool: Tool }) {
         </div>
       )}
       <div class="picker-cards">{cards.map(card)}</div>
+      {showing === 'byhand' && (
+        <p class="picker-line muted" data-testid="by-hand-line">
+          {BY_HAND_LINE}
+        </p>
+      )}
       {laterHere.length > 0 && (
         <p class="picker-later muted" data-testid="building-later">
           {buildingLock(m, laterHere[0]!)?.text}: {laterHere.map((d) => d.name).join(', ')}.
