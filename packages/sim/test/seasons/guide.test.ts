@@ -273,6 +273,15 @@ describe('the first days guide: each goal', () => {
     expect(stepDone(state, at('first-flowers'))).toBe(true);
   });
 
+  it('first-flowers: three drifts of wildflowers count (P8G)', () => {
+    const state = bare(town().state);
+    piece(state, 'wildflowers', 60, 92);
+    piece(state, 'wildflowers', 61, 92);
+    expect(stepDone(state, at('first-flowers'))).toBe(false);
+    piece(state, 'wildflowers', 62, 92);
+    expect(stepDone(state, at('first-flowers'))).toBe(true);
+  });
+
   it('first-seat: one bench', () => {
     const state = bare(town().state);
     expect(stepDone(state, at('first-seat'))).toBe(false);

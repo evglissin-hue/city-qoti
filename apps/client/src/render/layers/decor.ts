@@ -2,6 +2,7 @@ import { artKitId, kitById } from '@qoti/art';
 import { content } from '@qoti/content';
 import { calendar, type EntityId, type RestKind, type SuppliesView } from '@qoti/sim';
 import type { BufferGeometry } from 'three';
+import { decorVariant, variantCount } from '../decorVariant';
 import { decorGeometry, decorMatrix, isCherryDecor, isFruitDecor } from '../kitGeometry';
 import { InstanceField, SMALL_RADIUS, type FieldKind } from '../lod';
 import { cherryLook, StepCache, thinStep, type CherryLook } from '../thin';
@@ -54,14 +55,18 @@ function decorKind(
   thin = 1,
   cache?: StepCache<BufferGeometry>,
   leaf: CherryLook = 'blossom',
+  variant = 0,
 ): FieldKind {
-  const high = cache ? cache.get(thin) : decorGeometry(def, 'high');
-  const low = decorGeometry(def, 'low', undefined, leaf);
+  const high = cache ? cache.get(thin) : decorGeometry(def, 'high', undefined, undefined, variant);
+  const low = decorGeometry(def, 'low', undefined, leaf, variant);
   if (!high.boundingSphere) high.computeBoundingSphere();
   if (!high.boundingBox) high.computeBoundingBox();
   const radius = high.boundingSphere?.radius ?? 1;
   const top = high.boundingBox?.max.y ?? 1;
-  const small = radius < SMALL_RADIUS && !glows(high) && !hasFarLevel(decorGeometry(def, 'high'), low);
+  const small =
+    radius < SMALL_RADIUS &&
+    !glows(high) &&
+    !hasFarLevel(decorGeometry(def, 'high', undefined, undefined, variant), low);
   return { high, low, small, height: Math.max(0.5, top) };
 }
 
@@ -88,6 +93,18 @@ export function decorLook(defId: string, rest: RestKind | undefined): DecorLook 
 /** The field key of a def in a look: the def alone when drawn as itself. */
 export function decorKey(defId: string, look: DecorLook): string {
   return look ? `${defId}#${look}` : defId;
+}
+
+/**
+ * P8G: the field key of a piece standing at (fx, fz): a flower piece with several looks is its own
+ * batch per look (`def~v2`), so a drift of twenty is four draws, not one stamped copy. A piece with
+ * one look keeps the plain key.
+ */
+export function placedKey(defId: string, look: DecorLook, fx: number, fz: number): string {
+  const key = decorKey(defId, look);
+  if (look || variantCount(defId) <= 1) return key;
+  const v = decorVariant(defId, fx, fz);
+  return v ? `${key}~v${v}` : key;
 }
 
 /** Rests by piece id from a supplies view (none without one). */
@@ -155,11 +172,14 @@ export function decorLayer(opts: DecorLayerOptions = {}): RenderLayer {
   const keyOf = (rests: Map<EntityId, RestKind>): string =>
     [...rests].map(([id, k]) => `${id}:${k}`).join(',');
 
-  function kindFor(key: string): FieldKind {
+  function kindFor(full: string): FieldKind {
+    const tilde = full.lastIndexOf('~v');
+    const key = tilde >= 0 ? full.slice(0, tilde) : full;
+    const variant = tilde >= 0 ? Number(full.slice(tilde + 2)) : 0;
     const hash = key.indexOf('#');
     if (hash >= 0) return lookKind(key.slice(0, hash), key.slice(hash + 1) as Exclude<DecorLook, null>);
     const def = key;
-    if (!isFruitDecor(def)) return decorKind(def);
+    if (!isFruitDecor(def)) return decorKind(def, 1, undefined, 'blossom', variant);
     const leaf = looks(def);
     return decorKind(def, onScreen, stepsOf(def, leaf), leaf);
   }
@@ -172,7 +192,7 @@ export function decorLayer(opts: DecorLayerOptions = {}): RenderLayer {
     const rests = restsOf(seenView);
     field.set(
       [...m.decor.values()].map((d) => ({
-        key: decorKey(d.def, decorLook(d.def, rests.get(d.id))),
+        key: placedKey(d.def, decorLook(d.def, rests.get(d.id)), d.fx, d.fz),
         matrix: decorMatrix(m, d.fx, d.fz, d.rot),
       })),
     );

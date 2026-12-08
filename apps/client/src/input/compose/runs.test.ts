@@ -61,7 +61,8 @@ describe('a dragged run of flowers', () => {
     rowRun(w, 'low-wall', 40, 48, 50);
     const pieces = flowerPieces(reader(w), flower, [c(40), c(51)], [c(48), c(51)]);
     expect(pieces.map((p) => tileOf(p.fx))).toEqual([40, 41, 42, 43, 44, 45, 46, 47, 48]);
-    expect(pieces.every((p) => p.fz === c(51))).toBe(true);
+    // P8G: each strays up to a fifth of a tile from the line.
+    expect(pieces.every((p) => Math.abs(p.fz - c(51)) <= TILE_FP / 5)).toBe(true);
   });
 
   it('dragged along a path, stands beside it rather than on it', () => {

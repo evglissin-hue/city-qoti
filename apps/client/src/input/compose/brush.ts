@@ -81,3 +81,18 @@ export function brushPieces(
   }
   return pieces;
 }
+
+/** P8G: the piece the brush scatters by default: a loose drift that looks self-seeded. */
+export const BRUSH_WILD = 'wildflowers';
+
+/**
+ * P8G: what the brush may paint from the flowers on offer. By default the wildflowers alone, when
+ * they are among them (free, so almost always); `formal` takes the beds and planters, today's
+ * mix. With no wildflowers on offer the brush falls back to the mix, so it never stands idle.
+ */
+export function brushChoice(offered: readonly DecorDef[], formal: boolean): DecorDef[] {
+  const wild = offered.filter((d) => d.id === BRUSH_WILD);
+  const rest = offered.filter((d) => d.id !== BRUSH_WILD);
+  if (formal) return rest.length ? rest : wild;
+  return wild.length ? wild : rest;
+}
