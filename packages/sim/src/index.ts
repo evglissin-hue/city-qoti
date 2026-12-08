@@ -306,6 +306,7 @@ export {
   fillBlocked,
   pondBlocked,
   pondCost,
+  POND_COST,
   POND_FERTILITY,
   POND_FILL_COST,
   POND_MAX_HEIGHT,
