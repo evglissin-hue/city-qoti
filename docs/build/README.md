@@ -141,6 +141,17 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P7H The clockmaker and the beekeeper | P7 wave two | parallel (Fable) | `cycle-p7h-stories.md` | P7.0 | merged into `main` by P7 ([evglissin-hue/city-qoti#83](https://github.com/evglissin-hue/city-qoti/pull/83)) |
 | P7I Village projects | P7 wave two | parallel (Opus) | `cycle-p7i-projects.md` | P7.0 | merged into `main` by P7 ([evglissin-hue/city-qoti#83](https://github.com/evglissin-hue/city-qoti/pull/83)); the hammers and the barn dance are in |
 | P7J The County Show | P7 wave two | parallel (Opus) | `cycle-p7j-county-show.md` | P7.0 | merged into `main` by P7 ([evglissin-hue/city-qoti#83](https://github.com/evglissin-hue/city-qoti/pull/83)); the cheer and the scribble are in |
+| P8 The first hour, and a wilder valley | after P7, before I4 | serial (master and two waves of eight sessions) | `cycle-p8-first-hour.md` | P7 ([evglissin-hue/city-qoti#83](https://github.com/evglissin-hue/city-qoti/pull/83)) | built on `claude/eager-ramanujan-ud5xzt`; the checks, the dead-end hunt and the player's chair are in the brief's "As built"; no PR yet |
+| P8.0 The guide as two lists | P8 | serial (master) | `cycle-p8-first-hour.md` | P7 | built on `claude/eager-ramanujan-ud5xzt` (save version 11) |
+| P8A The lists on screen | P8 wave one | parallel (Opus) | `cycle-p8-first-hour.md` | P8.0 | built on `claude/eager-ramanujan-ud5xzt` |
+| P8B The top bar | P8 wave one | parallel (Sonnet) | `cycle-p8-first-hour.md` | P8.0 | built on `claude/eager-ramanujan-ud5xzt` |
+| P8C The Build menus and the Books shelf | P8 wave two | parallel (Sonnet) | `cycle-p8-first-hour.md` | P8.0 | built on `claude/eager-ramanujan-ud5xzt` |
+| P8D Hover | P8 wave two | parallel (Opus) | `cycle-p8-first-hour.md` | P8.0 | built on `claude/eager-ramanujan-ud5xzt` |
+| P8E Roads | P8 wave one | parallel (Opus) | `cycle-p8-first-hour.md` | P8.0 | built on `claude/eager-ramanujan-ud5xzt` |
+| P8F Old hedgerows and river banks | P8 wave two | parallel (Opus) | `cycle-p8-first-hour.md` | P8E | in progress |
+| P8G Flowers | P8 wave two | parallel (Sonnet) | `cycle-p8-first-hour.md` | P8.0 | in progress |
+| P8H Ponds | P8 wave one | parallel (Sonnet) | `cycle-p8-first-hour.md` | P8.0 | built on `claude/eager-ramanujan-ud5xzt` |
+| P9 Village kinds | after P8 | not briefed | design in `docs/spec/15-progression.md` | P8 | design only (three kinds, the first slice named); waits on the owner's three answers |
 
 Status values: waiting (dependencies not merged), ready, in progress (add the session link), PR open (add the PR link), merged.
 

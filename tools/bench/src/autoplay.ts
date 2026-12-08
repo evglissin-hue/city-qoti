@@ -96,6 +96,8 @@ export interface DayLine {
   sales: number;
   taxes: number;
   trade: number;
+  /** P8: yesterday's exports alone, coins (what the town sold to the carrier). */
+  exports: number;
   /** Coins owed to the County Bank. */
   owed: number;
   /** Average basket satisfaction (the goods need), 0 to 100. */
@@ -166,6 +168,7 @@ function dayLine(w: WorldState, day: number): DayLine {
     taxes: coinsOf(y[cat('taxes')]!),
     // R1: the carrier books its sales and purchases as exports and imports (the peddler line is gone).
     trade: coinsOf(y[cat('exports')]! - y[cat('imports')]!),
+    exports: coinsOf(y[cat('exports')]!),
     owed: coinsOf(loansOwed(w)),
     basket: Math.round(w.households.reduce((n, h) => n + basketScore(w, h), 0) / hh),
     wageLevel: w.levers.wageLevel,
