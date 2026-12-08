@@ -462,7 +462,8 @@ export class Session {
   private checkUnlocks(): void {
     if (this.mirror.settings.value.mode !== 'standard') return;
     const open = new Set(
-      buildingChoices('standard', 'ledger')
+      // P8C: each building is in one lens's picker; the news covers both.
+      [...buildingChoices('standard', 'ledger'), ...buildingChoices('standard', 'hearth')]
         .filter((d) => !buildingLock(this.mirror, d))
         .map((d) => d.id),
     );

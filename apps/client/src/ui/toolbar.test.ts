@@ -129,20 +129,9 @@ describe('lens toolbars', () => {
     expect(view.get('books').textContent).toContain('Books');
     expect(ids(view.root, 'book-')).toEqual([]);
     await view.click('books');
-    expect(ids(view.root, 'book-')).toEqual([
-      'wishes',
-      'festival',
-      'patterns',
-      'town-book',
-      // R3G: the storybook, a shared book, beside the Town Book on both shelves.
-      'storybook',
-      // P7I: the Village projects book, shared, after the Storybook.
-      'projects',
-      'field-guide',
-      'chronicle',
-      'letters',
-      'achievements',
-    ]);
+    // P8C: only books with something in them (the mock valley has a plaque earned and no sightings,
+    // letters, festival or chapter yet); the lens's own first, then the town's.
+    expect(ids(view.root, 'book-')).toEqual(['wishes', 'chronicle', 'achievements', 'patterns']);
     for (const b of view.root.querySelectorAll('[data-testid^="book-"]'))
       expect(b.textContent!.trim()).not.toBe('');
     await view.click('books');
@@ -179,18 +168,9 @@ describe('lens toolbars', () => {
     await view.click('tool-group-land');
     // Playtest round five: the Pattern Book is on both lenses' shelves.
     await view.click('books');
-    expect(ids(view.root, 'book-')).toEqual([
-      'balances',
-      'patterns',
-      'purse',
-      'town-book',
-      'storybook',
-      // P7I: the Village projects book, shared, after the Storybook.
-      'projects',
-      'businesses',
-      'watch',
-      'notebook',
-    ]);
+    // P8C: at day one the Ledger's shelf holds its three, and the shared Pattern Book.
+    expect(ids(view.root, 'book-')).toEqual(['balances', 'purse', 'notebook', 'patterns']);
+    expect(view.get('books-town').textContent).toBe("The town's");
     await view.click('books');
     await view.click('overlays');
     // P4D: the Ledger opens on the plain valley; Soil and stone is one click away.
@@ -234,19 +214,22 @@ describe('lens toolbars', () => {
   it('the build picker shows costs and hides what the valley mode does not offer', async () => {
     const session = withTools(mockSession().session);
     session.ui.lens.value = 'ledger';
-    session.tools!.select('building', 'cottage');
+    session.tools!.select('building', 'storehouse');
     view = await mount(h(Toolbar, { session }));
-    // R1C: three shelves. A hand-placed cottage is on Services, under "Homes by hand".
+    // R1C: three shelves. P8C: the Cottage is the Hearth's, so no Homes by hand here.
     expect(ids(view.root, 'group-')).toEqual(['zones', 'specialized', 'services']);
-    const cottage = view.get('variant-cottage');
-    // P3A: read from content (the basic buildings got cheaper; the card must show what they cost).
-    const cost = content.buildingById.get('cottage')!.cost!;
-    expect(cottage.textContent).toContain(String(cost.coins));
-    expect(cottage.textContent).toContain(`${cost.goods!.find(([g]) => g === 'timber')![1]} timber`);
-    // Homes have no upkeep (C3X tuning), so the card shows none.
-    expect(cottage.textContent).not.toContain('a day to keep');
-    expect(view.get('homes-by-hand').textContent).toContain('Homes by hand');
+    expect(view.get('picker-head').textContent).toBe(
+      "Wells, gardens and the pretty things are the Hearth's.",
+    );
+    expect(view.find('homes-by-hand')).toBeNull();
+    await view.click('group-services');
+    expect(ids(view.root, 'variant-')).not.toContain('cottage');
     await view.click('group-specialized');
+    // P3A: read from content (the basic buildings got cheaper; the card must show what they cost).
+    const storehouse = view.get('variant-storehouse');
+    const cost = content.buildingById.get('storehouse')!.cost!;
+    expect(storehouse.textContent).toContain(String(cost.coins));
+    expect(storehouse.textContent).toContain(`${cost.goods!.find(([g]) => g === 'timber')![1]} timber`);
     expect(ids(view.root, 'variant-')).toEqual(
       expect.arrayContaining(['foresters-lodge', 'quarry', 'fishery', 'windmill', 'granary', 'storehouse']),
     );
@@ -256,7 +239,9 @@ describe('lens toolbars', () => {
     await view.click('variant-storehouse');
     expect(session.tools!.tool('building')!.variant!.value).toBe('storehouse');
     await view.click('group-services');
-    expect(ids(view.root, 'variant-')).toContain('well');
+    // P8C: the Well is the Hearth's; the Ledger's Services are the builders' yard, the defenses and so on.
+    expect(ids(view.root, 'variant-')).toContain('builders-yard');
+    expect(ids(view.root, 'variant-')).not.toContain('well');
     expect(ids(view.root, 'variant-')).not.toContain('town-hall');
     expect(ids(view.root, 'variant-')).not.toContain('windmill');
   });
@@ -323,19 +308,58 @@ describe('lens toolbars', () => {
     expect(session.tools!.active.value).toBe('inspect');
   });
 
-  it('before Village the Shops card is the Market Stall and Townhouses are not offered', async () => {
+  it('before Village the Shops card is a closed zone that points at the Market Stall', async () => {
     const session = withTools(mockSession(mockView({ town: { ...mockTown, rank: 'hamlet' } })).session);
     session.ui.lens.value = 'ledger';
     view = await mount(h(Toolbar, { session }));
     await view.click('tool-building');
     expect(view.find('variant-homes-medium')).toBeNull();
-    expect(view.get('shops-closed').textContent).toContain('Market Stall by hand until Village rank');
-    expect(view.get('brush-shops').textContent).toContain('Market Stall');
+    const card = view.get('brush-shops');
+    // The zone's own name and swatch, not the stall's picture or price.
+    expect(card.textContent).toContain('Shops');
+    expect(card.querySelector('.zone-swatch')).not.toBeNull();
+    expect(card.querySelector('img')).toBeNull();
+    expect(card.textContent).not.toMatch(/\d+ ?c\b/);
+    expect(view.get('brush-closed-shops').textContent).toContain('Opens at Village rank');
+    expect(view.get('shops-closed').textContent).toBe(
+      'Until then a Market Stall does the selling: Specialized.',
+    );
     await view.click('brush-shops');
+    // It opens the Specialized shelf with the stall marked, and takes up no tool.
+    expect(session.tools!.active.value).toBe('zone');
+    expect(session.tools!.tool('building')!.variant!.value).toBe('');
+    expect(view.get('group-specialized').getAttribute('aria-selected')).toBe('true');
+    expect(view.get('variant-market-stall').className).toContain('flash');
+    // Back to the Zones tab and the brushes are there, Shops still closed.
+    await view.click('group-zones');
+    expect(view.get('brush-shops')).toBeTruthy();
+    expect(session.tools!.active.value).toBe('zone');
+  });
+
+  it('P8C: the Hearth picker has Places first and the Cottage by hand, with who builds what', async () => {
+    const session = withTools(mockSession().session);
+    view = await mount(h(Toolbar, { session }));
+    await view.click('tool-building');
     expect(session.tools!.active.value).toBe('building');
-    expect(session.tools!.tool('building')!.variant!.value).toBe('market-stall');
-    // Still on the Zones shelf, with the Shops card chosen.
-    expect(view.get('brush-shops').closest('.card')!.className).toContain('active');
+    expect(view.get('picker-head').textContent).toBe(
+      "Homes, shops and workshops grow on the Ledger's zones.",
+    );
+    expect(ids(view.root, 'group-')).toEqual(['places', 'byhand']);
+    // It opens on Places, with the Well and no home among them.
+    expect(view.get('group-places').getAttribute('aria-selected')).toBe('true');
+    expect(ids(view.root, 'variant-')).toContain('well');
+    expect(ids(view.root, 'variant-')).not.toContain('cottage');
+    expect(ids(view.root, 'variant-')).not.toContain('market-stall');
+    expect(view.find('by-hand-line')).toBeNull();
+    await view.click('group-byhand');
+    expect(ids(view.root, 'variant-')).toEqual(expect.arrayContaining(['cottage']));
+    expect(view.get('by-hand-line').textContent).toBe(
+      "A home set exactly where you want it. The Ledger's Homes zone raises the rest.",
+    );
+    // Homes have no upkeep (C3X tuning), so the card shows none.
+    const cost = content.buildingById.get('cottage')!.cost!;
+    expect(view.get('variant-cottage').textContent).toContain(String(cost.coins));
+    expect(view.get('variant-cottage').textContent).not.toContain('a day to keep');
   });
 
   it('a creative valley has no Zones shelf', async () => {
@@ -468,8 +492,14 @@ describe('everything stays in reach (P3B)', () => {
         expect(listed, `${lens} ${o.id}`).toContain(o.id);
       await view.click('overlays');
       await view.click('books');
+      // P8C: the shelf is the books with something in them, own first; the rest wait for a key.
       const shelf = ids(view.get('books-list'), 'book-');
-      expect(shelf).toEqual(booksFor(lens, 'standard').map((b) => b.id));
+      const rules = (await import('./shelf')).onShelf;
+      const want = booksFor(lens, 'standard').filter((b) => rules(session, b.id));
+      expect(shelf).toEqual([
+        ...want.filter((b) => b.lens !== 'shared').map((b) => b.id),
+        ...want.filter((b) => b.lens === 'shared').map((b) => b.id),
+      ]);
       await view.click('books');
     }
     // Books with no shelf place open from a key, the top bar or a tool.

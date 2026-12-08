@@ -21,19 +21,6 @@
   align-items: flex-start;
 }
 
-.ledger-picker .card.zone-card.brush.stand-in {
-  display: flex;
-  gap: 7px;
-}
-
-/* The Market Stall stands in for the Shops brush at the same size as the other brushes. */
-.ledger-picker .card.zone-card.brush.stand-in .thumb,
-.ledger-picker .card.zone-card.brush.stand-in .thumb img {
-  flex: none;
-  width: 34px;
-  height: 34px;
-}
-
 .ledger-picker .card.zone-card.brush {
   display: grid;
   gap: 5px;
@@ -183,4 +170,44 @@
   stroke-width: 1.4;
   stroke-dasharray: 6 5;
   opacity: 0.8;
+}
+
+/* P8C: one line at the head of each picker: who builds what. */
+.picker-head {
+  margin: 0 2px 2px;
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+
+/* P8C: the closed Shops card points at the Market Stall, which glows for a moment. */
+.ledger-picker .card.zone-card.brush.locked .swatch,
+.ledger-picker .card.zone-card.brush.locked .zone-swatch {
+  opacity: 0.7;
+}
+
+.ledger-picker .card.zone-card.brush.locked .brush-main:has([data-testid='shops-closed']) {
+  cursor: pointer;
+}
+
+.picker-cards .card.flash {
+  animation: stall-flash 1.8s ease-out;
+}
+
+@keyframes stall-flash {
+  0%,
+  40% {
+    box-shadow:
+      0 0 0 3px var(--accent),
+      0 0 14px var(--accent);
+  }
+  100% {
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picker-cards .card.flash {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--accent);
+  }
 }

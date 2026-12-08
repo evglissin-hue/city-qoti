@@ -2,6 +2,7 @@
 // has a mark, alphabetical; a book without a line here simply shows no mark.
 import type { Session } from '../app/session';
 import { letterKey } from './letters';
+import { isNewBook } from './shelf';
 
 export interface BookMark {
   /** How many, for the dot on the Books button. */
@@ -21,8 +22,12 @@ export const bookMarks: ReadonlyMap<string, MarkReader> = new Map<string, MarkRe
   ['wishes', (s) => counted(s.mirror.wishes.size, 'waiting')],
 ]);
 
-/** The mark for one book, or null. */
+/**
+ * The mark for one book, or null. P8C: a book that has just turned up on the shelf wears "new" until
+ * it is opened once, unless it already has something more to say.
+ */
 export function bookMark(session: Session, id: string): BookMark | null {
   const m = bookMarks.get(id)?.(session) ?? null;
-  return m ? { count: m.count, words: `${m.count} ${m.words}` } : null;
+  if (m) return { count: m.count, words: `${m.count} ${m.words}` };
+  return isNewBook(session, id) ? { count: 1, words: 'new' } : null;
 }

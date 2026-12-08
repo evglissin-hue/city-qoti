@@ -14,13 +14,53 @@ import type { Mirror } from '../state/mirror';
 import { currentFestivalPlan } from '../ui/seasons';
 import { RANK_WORD, rankAtLeast } from '../ui/village';
 
-export type BuildingGroup = 'homes' | 'specialized' | 'services';
+export type BuildingGroup = 'homes' | 'specialized' | 'services' | 'places' | 'byhand';
 
 export const GROUP_LABEL: Record<BuildingGroup, string> = {
   homes: 'Homes',
   specialized: 'Specialized',
   services: 'Services',
+  places: 'Places',
+  byhand: 'By hand',
 };
+
+/** P8C: the Hearth's two groups in a standard valley (the other groups are the creative valley's). */
+const HEARTH_GROUP_ORDER: BuildingGroup[] = ['places', 'byhand'];
+
+/** The line under the Hearth's By hand group, and the Cottage's reason to be there. */
+export const BY_HAND_LINE = "A home set exactly where you want it. The Ledger's Homes zone raises the rest.";
+
+/** One line at the head of each lens's picker in a standard valley: who builds what. */
+export const PICKER_HEAD: Record<Lens, string> = {
+  hearth: "Homes, shops and workshops grow on the Ledger's zones.",
+  ledger: "Wells, gardens and the pretty things are the Hearth's.",
+};
+
+/** The Ledger takes shared defs of these categories; the Hearth takes the shared services and landmarks. */
+const LEDGER_SHARED_CATEGORIES: readonly string[] = ['storage', 'defense', 'civic'];
+
+/**
+ * P8C: the one lens whose picker offers a building in a standard valley. The Ledger has the defs of
+ * its own lane and the shared ones that are specialized, storage, defense or civic; the Hearth has
+ * its own lane and the shared services and landmarks. A shared def that fits neither rule goes to
+ * the Ledger. Pure, so a test can walk every def.
+ */
+export function lensOffering(def: BuildingDef): Lens {
+  if (def.lane === 'ledger') return 'ledger';
+  if (def.lane === 'hearth') return 'hearth';
+  if (def.specialized || LEDGER_SHARED_CATEGORIES.includes(def.category)) return 'ledger';
+  return def.category === 'service' || def.category === 'landmark' ? 'hearth' : 'ledger';
+}
+
+/** The Hearth's group for a building in a standard valley: homes by hand last, the rest as places. */
+export function hearthGroup(def: BuildingDef): BuildingGroup {
+  return def.category === 'home' ? 'byhand' : 'places';
+}
+
+/** The group a picker files a building under: the standard valley's two (Hearth), or today's three. */
+export function pickerGroup(def: BuildingDef, mode: ValleyMode): BuildingGroup {
+  return mode === 'standard' ? hearthGroup(def) : buildingGroup(def);
+}
 
 const GROUP_ORDER: BuildingGroup[] = ['homes', 'specialized', 'services'];
 
@@ -104,18 +144,28 @@ export function buildingChoices(mode: ValleyMode, lens: Lens, raiseHall = false)
       .filter((d) => !d.modes || d.modes.includes(mode) || (raiseHall && d.id === 'town-hall'))
       // I2 (C4C): grown-only defs (shops, workshops, farmsteads, townhouses) come up on lots.
       .filter((d) => mode !== 'standard' || !d.grows || !!d.grows.handPlaced)
-      .filter((d) => lens === 'ledger' || d.lane !== 'ledger')
+      .filter((d) =>
+        mode === 'standard' ? lensOffering(d) === lens : lens === 'ledger' || d.lane !== 'ledger',
+      )
       .sort(
         (a, b) =>
-          GROUP_ORDER.indexOf(buildingGroup(a)) - GROUP_ORDER.indexOf(buildingGroup(b)) ||
+          groupRank(pickerGroup(a, mode)) - groupRank(pickerGroup(b, mode)) ||
           (a.cost?.coins ?? 0) - (b.cost?.coins ?? 0) ||
           a.name.localeCompare(b.name),
       )
   );
 }
 
-export function groupsOf(defs: readonly BuildingDef[]): BuildingGroup[] {
-  return GROUP_ORDER.filter((g) => defs.some((d) => buildingGroup(d) === g));
+function groupRank(g: BuildingGroup): number {
+  const i = [...GROUP_ORDER, ...HEARTH_GROUP_ORDER].indexOf(g);
+  return i < 0 ? 99 : i;
+}
+
+/** The picker's groups for these buildings, in order: Places then By hand in a standard valley. */
+export function groupsOf(defs: readonly BuildingDef[], mode: ValleyMode = 'sandbox'): BuildingGroup[] {
+  return (mode === 'standard' ? HEARTH_GROUP_ORDER : GROUP_ORDER).filter((g) =>
+    defs.some((d) => pickerGroup(d, mode) === g),
+  );
 }
 
 /** True while this season's festival has a plan (the sim's currentPlan). */
