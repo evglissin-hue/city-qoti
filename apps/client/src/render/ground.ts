@@ -20,7 +20,7 @@ import { GROUND_AO_GLSL, groundAoFor } from './groundAo';
 import { buildWalk, RainMemory } from './groundPaths';
 import { fieldTone, hayAmount } from './patchwork';
 import { RIM_WOODS_GLSL } from './layers/horizon';
-import { DOOR_KIND, ROAD_GLSL } from './layers/roads';
+import { DOOR_KIND, ROAD_GLSL, roadShape } from './layers/roads';
 import { RIM_TILES, WATER_Y } from './surface';
 
 /**
@@ -392,7 +392,8 @@ export class GroundTextures {
     this.dataBytes[o + 1] = terrain;
     // C4E: the third channel is crop growth on fields and wear (desire paths) everywhere else.
     this.dataBytes[o + 2] = terrain === Terrain.field ? (L.crop?.[i] ?? 0) : (L.wear?.[i] ?? 0);
-    this.dataBytes[o + 3] = flags;
+    // P8E: the road's shape (a bend's corner, a junction) rides in the flags' high bits.
+    this.dataBytes[o + 3] = flags | (road ? roadShape(L, x, z) : 0);
   }
 
   /** Wear in front of a door that opens onto this tile (the doorstep fans out into the grass). */
