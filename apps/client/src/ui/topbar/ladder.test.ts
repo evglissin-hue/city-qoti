@@ -7,8 +7,10 @@ describe('the top bar ladder', () => {
     expect(Object.values(barLadder(2300)).every(Boolean)).toBe(true);
     expect(Object.values(barLadder(1250)).some(Boolean)).toBe(false);
     expect(barLadder(1366)).toMatchObject({ jobsWord: false, dialWords: false });
-    expect(barLadder(1500)).toMatchObject({ jobsWord: true, rankWord: false, dialWords: false });
-    expect(barLadder(1700)).toMatchObject({ dialWords: true, storeWords: false, goalWords: false });
+    // P8: the date comes back first: a 1440 px laptop reads "Spring, day 1" under the time.
+    expect(barLadder(1440)).toMatchObject({ dialWords: true, jobsWord: false });
+    expect(barLadder(1500)).toMatchObject({ jobsWord: true, rankWord: false, dialWords: true });
+    expect(barLadder(1700)).toMatchObject({ valley: true, storeWords: false, goalWords: false });
     // The goal's line is the last to come back: it is read least and is the widest.
     const order = LADDER.map(([rung]) => rung);
     expect(order[order.length - 1]).toBe('goalWords');
@@ -35,7 +37,7 @@ describe('the top bar ladder', () => {
   });
 
   it('names a class for each rung that shows', () => {
-    expect(ladderClass(barLadder(1500))).toBe('show-jobs-word');
+    expect(ladderClass(barLadder(1500))).toBe('show-dial-words show-jobs-word');
     expect(ladderClass(barLadder(2300)).split(' ')).toHaveLength(LADDER.length);
     expect(ladderClass(barLadder(2300))).toContain('show-store-words');
   });

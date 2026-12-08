@@ -29,9 +29,11 @@ export interface BarLadder {
  * order they come back as the bar widens. Measured against the grown village in both lenses.
  */
 export const LADDER: readonly [keyof BarLadder, number][] = [
+  // P8 (the player's chair): the date is read all day, so it is the first to come back: a 1440 px
+  // laptop shows "Spring, day 1" under the time. Only the narrowest bars keep it in the dial's hover.
+  ['dialWords', 1400],
   ['jobsWord', 1500],
   ['rankWord', 1600],
-  ['dialWords', 1700],
   ['valley', 1700],
   ['storeWords', 1800],
   ['coverDays', 1900],
