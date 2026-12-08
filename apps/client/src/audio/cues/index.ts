@@ -83,7 +83,8 @@ export function cuesFor(prev: CueScene, next: CueScene, change: MirrorChange): S
 
 /** Commands whose submission plays the player's own place or remove sound. */
 export function cueForCommand(t: string): SoundCueId | null {
-  if (t.endsWith('.remove') || t === 'zone.clear' || t === 'terrain.lower' || t === 'terrain.fill') return 'remove';
+  if (t.endsWith('.remove') || t === 'zone.clear' || t === 'terrain.lower' || t === 'terrain.fill')
+    return 'remove';
   if (PLACE_COMMANDS.has(t)) return 'place';
   return null;
 }
