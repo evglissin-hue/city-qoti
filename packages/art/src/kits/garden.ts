@@ -386,21 +386,21 @@ export const wildflowerDrift: Kit = {
     const reach = (a: number): number =>
       0.15 + 0.06 * Math.sin(a * lobeA + phase) + 0.03 * Math.sin(a * lobeB);
     const count = 7 + Math.floor(rnd() * 6);
-    const blades = 3 + Math.floor(rnd() * 3);
+    const blades = 4 + Math.floor(rnd() * 3);
     // Grass first: a few blades leaning out of the drift's middle.
     s.surface(SURFACE.grass);
     for (let i = 0; i < blades; i++) {
       const a = rnd() * Math.PI * 2;
-      const r = rnd() * reach(a) * 0.8;
+      const r = rnd() * reach(a) * 0.9;
       const hex = vary(0x6a9a48, rnd, 1.2);
       s.levels(
         () =>
           s.grassBlade(
             Math.cos(a) * r,
             Math.sin(a) * r,
-            0.08 + rnd() * 0.05,
-            0.02,
-            0.02,
+            0.1 + rnd() * 0.07,
+            0.022,
+            0.022,
             a,
             0x5a8138,
             hex,
@@ -409,24 +409,59 @@ export const wildflowerDrift: Kit = {
         () => undefined,
       );
     }
-    const spots: { x: number; z: number; h: number; hex: number }[] = [];
-    for (let i = 0; i < count; i++) {
+    // Clumps: each a small rosette of leaves with its blooms on stems of different heights, so the
+    // drift reads as a few plants that seeded where they fell and not as confetti.
+    const clumps = 3 + Math.floor(rnd() * 2);
+    const spots: { x: number; z: number; cx: number; cz: number; h: number; hex: number }[] = [];
+    const centers: [number, number][] = [];
+    for (let c = 0; c < clumps; c++) {
       const a = rnd() * Math.PI * 2;
-      const r = Math.sqrt(rnd()) * reach(a);
+      const r = Math.sqrt(rnd()) * reach(a) * 0.85;
+      centers.push([Math.cos(a) * r, Math.sin(a) * r]);
+    }
+    for (let i = 0; i < count; i++) {
+      const [cx, cz] = centers[i % clumps]!;
+      const a = rnd() * Math.PI * 2;
+      const r = 0.012 + rnd() * 0.05;
       spots.push({
-        x: Math.cos(a) * r,
-        z: Math.sin(a) * r,
-        h: 0.06 + rnd() * 0.07,
+        x: cx + Math.cos(a) * r,
+        z: cz + Math.sin(a) * r,
+        cx,
+        cz,
+        h: 0.08 + rnd() * 0.09,
         hex: colors[Math.floor(rnd() * colors.length)]!,
       });
+    }
+    for (const [cx, cz] of centers) {
+      s.levels(
+        () => {
+          s.surface(SURFACE.leaf);
+          for (let k = 0; k < 3; k++) {
+            const a = rnd() * Math.PI * 2;
+            s.blob(
+              cx + Math.cos(a) * 0.025,
+              0.012,
+              cz + Math.sin(a) * 0.025,
+              0.04,
+              0.014,
+              0.022,
+              vary(0x6a9a48, rnd, 1.1),
+              0,
+              undefined,
+              0,
+            );
+          }
+        },
+        () => undefined,
+      );
     }
     for (const p of spots) {
       s.levels(
         () => {
           s.surface(SURFACE.leaf);
-          beam(s, [p.x, 0, p.z], [p.x, p.h, p.z], 0.004, 0x6a9a48);
+          beam(s, [p.cx, 0.01, p.cz], [p.x, p.h, p.z], 0.005, 0x6a9a48);
           s.surface(SURFACE.flowers);
-          s.blob(p.x, p.h, p.z, 0.024, 0.013, 0.024, p.hex, 0);
+          s.blob(p.x, p.h, p.z, 0.034, 0.018, 0.034, p.hex, 0);
         },
         () => undefined,
       );
