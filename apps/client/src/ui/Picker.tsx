@@ -76,7 +76,7 @@ export function LedgerPicker({ session, tool }: { session: Session; tool: Tool }
     const el = document.querySelector<HTMLElement>(`[data-testid="variant-${SHOPS_STAND_IN}"]`);
     el?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
     el?.classList.add('flash');
-    const t = setTimeout(() => el?.classList.remove('flash'), 1800);
+    const t = setTimeout(() => el?.classList.remove('flash'), 2600);
     return () => clearTimeout(t);
   }, [flash]);
   const lookAtStall = () => {
