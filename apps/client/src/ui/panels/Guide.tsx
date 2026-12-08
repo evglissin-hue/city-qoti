@@ -21,6 +21,7 @@ import {
   pointTargets,
   soloGuide,
   targetLabel,
+  withPartner,
   type GuideUiNow,
   type Rect,
 } from '../guide';
@@ -48,7 +49,8 @@ const clockHold = new WeakMap<Session, 'held' | 'done'>();
  * itself once per browser and valley, and the farewell at the end.
  */
 export function GuidePanel({ session }: { session: Session }) {
-  const g = session.mirror.guide.value;
+  const view = session.mirror.guide.value;
+  const g = view && withPartner(view, session.mirror.seats.value.length);
   const seat = session.seat;
   const ui = session.ui;
   const lens = ui.lens.value;
@@ -193,7 +195,12 @@ function GuideCard({
   const style = { '--lane': LANE_INK[lens] };
   if (folded) {
     return (
-      <section class={`guide-card folded lane-${lens}`} data-testid="guide-card" data-step={g.id} style={style}>
+      <section
+        class={`guide-card folded lane-${lens}`}
+        data-testid="guide-card"
+        data-step={g.id}
+        style={style}
+      >
         <button
           type="button"
           class="guide-pill"
@@ -478,7 +485,15 @@ interface Marks {
  * when it is off screen a named chip at the edge that flies the camera there. Redrawn each frame so
  * it follows the camera.
  */
-function GuidePointer({ session, task, onDone }: { session: Session; task: GuideTaskView; onDone: () => void }) {
+function GuidePointer({
+  session,
+  task,
+  onDone,
+}: {
+  session: Session;
+  task: GuideTaskView;
+  onDone: () => void;
+}) {
   const [marks, setMarks] = useState<Marks>({});
   const [fading, setFading] = useState(false);
   const chipRef = useRef<HTMLButtonElement>(null);
@@ -577,7 +592,11 @@ const BLOCKERS = [
 ];
 
 /** What Show me draws this frame, or null once there is nothing left to point at. */
-function pointerMarks(session: Session, task: GuideTaskView, chipSize: { w: number; h: number }): Marks | null {
+function pointerMarks(
+  session: Session,
+  task: GuideTaskView,
+  chipSize: { w: number; h: number },
+): Marks | null {
   const ui = session.ui;
   const now: GuideUiNow = {
     lens: ui.lens.value,
@@ -644,7 +663,8 @@ function near(a: number | undefined, b: number | undefined): boolean {
 }
 
 function sameMarks(a: Marks, b: Marks): boolean {
-  if (a.ui?.id !== b.ui?.id || !near(a.ui?.box.x, b.ui?.box.x) || !near(a.ui?.box.y, b.ui?.box.y)) return false;
+  if (a.ui?.id !== b.ui?.id || !near(a.ui?.box.x, b.ui?.box.x) || !near(a.ui?.box.y, b.ui?.box.y))
+    return false;
   if (!near(a.ui?.box.w, b.ui?.box.w)) return false;
   if (!near(a.pin?.x, b.pin?.x) || !near(a.pin?.y, b.pin?.y)) return false;
   if (!near(a.chip?.x, b.chip?.x) || !near(a.chip?.y, b.chip?.y)) return false;

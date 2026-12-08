@@ -153,17 +153,22 @@ export const mockSeasonReportCross = {
   ],
 } satisfies SeasonReportView;
 
-/** A guide step as C5H will send it (the stub guide's letters are empty until then). */
+/** P8A: the guide's lists as the sim sends them, the lane and the footpath just ticked. */
+const mockGuideTasks = (guideView(w).tasks ?? []).map((t) =>
+  t.id === 'lane-to-gate' || t.id === 'first-path' ? { ...t, done: true } : t,
+);
 export const mockGuide: GuideView = {
   ...guideView(w),
-  step: 1,
+  step: mockGuideTasks.filter((t) => t.done).length,
+  of: mockGuideTasks.filter((t) => !t.skipped).length,
   id: 'first-homes',
   lens: 'ledger',
-  letter:
-    'Dear both,\nA lane is a fine start, but nobody moves in to admire a lane.\nTwo homes, please, near the start.\nTobias Merriweather, County Surveyor',
-  hint: 'Build two cottages along the lane.',
-  point: { tool: 'build' },
-  done: [true, false, false, false, false, false, false, false],
+  letter: content.guide.steps.find((s) => s.id === 'first-homes')?.letter ?? '',
+  hint: 'Homes zoned beside a road, and two homes built on their lots.',
+  point: { tool: 'zone' },
+  done: mockGuideTasks.map((t) => t.done),
+  tasks: mockGuideTasks,
+  fresh: ['lane-to-gate', 'first-path'],
   over: false,
 };
 

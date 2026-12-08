@@ -1,7 +1,14 @@
 // C5H, P8A: where Show me points, when it is done, each seat's list, the notes, the clock's wait for
 // the welcome, and where the off-screen chip may sit.
 import { content } from '@qoti/content';
-import { createWorld, defaultSettings, guideView, TICKS_PER_HOUR, type GuideTaskView, type GuideView } from '@qoti/sim';
+import {
+  createWorld,
+  defaultSettings,
+  guideView,
+  TICKS_PER_HOUR,
+  type GuideTaskView,
+  type GuideView,
+} from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import {
   edgeChip,
@@ -17,6 +24,7 @@ import {
   pointDone,
   pointTargets,
   soloGuide,
+  withPartner,
   type GuideUiNow,
   type Rect,
 } from './guide';
@@ -147,6 +155,15 @@ describe('the lists', () => {
     expect(listCount(guideList(g, 'hearth'))).toEqual({ done: 1, of: 5 });
     expect(guideCopy.partner('ledger', 1, 5, true)).toBe('Your Ledger list: 1 of 5');
     expect(guideCopy.partner('ledger', 1, 5, false)).toBe("The Ledger's list: 1 of 5");
+  });
+
+  it('puts the together task back the moment a partner joins, before the next view', () => {
+    const g = view(['first-path'], true);
+    expect(withPartner(g, 1)).toBe(g);
+    const two = withPartner(g, 2);
+    expect(soloGuide(two)).toBe(false);
+    expect(listCount(guideList(two, 'ledger'))).toEqual({ done: 0, of: 6 });
+    expect(withPartner({ ...g, over: true }, 2).tasks).toBe(g.tasks);
   });
 
   it("the sim's own view of a new valley lists every task, open", () => {

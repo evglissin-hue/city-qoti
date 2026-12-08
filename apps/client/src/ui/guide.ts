@@ -83,6 +83,20 @@ export function listCount(list: readonly GuideTaskView[]): { done: number; of: n
   return { done: list.filter((t) => t.done).length, of: list.length };
 }
 
+/**
+ * The view with the together task back on the lists once a partner has joined (the sim lists it from
+ * that moment, but a view only arrives with the next tick): `seats` is how many seats ever joined.
+ */
+export function withPartner(g: GuideView, seats: number): GuideView {
+  if (seats < 2 || g.over || !g.tasks?.some((t) => t.lens === 'both' && t.skipped)) return g;
+  const tasks = g.tasks.map((t) => {
+    if (t.lens !== 'both' || !t.skipped) return t;
+    const { skipped: _, ...rest } = t;
+    return rest;
+  });
+  return { ...g, tasks, of: tasks.filter((t) => !t.skipped).length };
+}
+
 /** No partner has ever joined: the together task is off the lists while that holds. */
 export function soloGuide(g: GuideView): boolean {
   return (g.tasks ?? []).some((t) => t.lens === 'both' && t.skipped);

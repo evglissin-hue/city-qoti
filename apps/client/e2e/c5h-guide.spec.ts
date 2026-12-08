@@ -1,12 +1,13 @@
 import { expect as baseExpect, test, type Browser, type Page } from '@playwright/test';
-import { GUIDE_QUERY, takeTool } from './helpers';
+import { GUIDE_QUERY } from './helpers';
 import { GUIDE_SEED } from './seeds';
 
-// C5H acceptance: a new standard valley opens the County surveyor's first letter on both seats,
-// with an arrow at the tool it is about; finishing the step (a Forester's Lodge with its door on
-// the lane) opens the next on both screens; one seat hiding the guide leaves it on the other; and a
-// valley made with the box unticked shows nothing. Commands go in through the debug hook; the
-// letters, cards and arrows are the real interface.
+// C5H, reworked in P8A: a new standard valley opens the County surveyor's welcome on both seats
+// (the founder's clock waits while it is read in the first hour); each lens has its own list, with
+// the partner's in a line under it; Show me points at the lane tool or the way to it; a Forester's
+// Lodge with its door on the lane ticks `timber` on both screens; one seat hiding the guide leaves
+// it on the other; and a valley made with the box unticked shows nothing. Commands go in through
+// the debug hook; the notes, the card and the pointers are the real interface.
 
 const shots = () => `${test.info().project.testDir}/../../../docs/build/screenshots`;
 
@@ -24,76 +25,105 @@ const guide = (p: Page) =>
   p.evaluate(() => (window.__qoti as unknown as { guide(): GuideLike | null }).guide());
 const submit = (p: Page, cmd: unknown) =>
   p.evaluate((c) => (window.__qoti as unknown as { submit(c: unknown): number }).submit(c), cmd);
+const clock = (p: Page) =>
+  p.evaluate(() => (window.__qoti as unknown as { clock(): { tick: number; speed: number } }).clock());
 
 async function waitLive(page: Page): Promise<void> {
   await page.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 240_000 });
 }
 
-async function twoSeats(browser: Browser) {
+async function founder(browser: Browser) {
   const a = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   await a.goto(`/${GUIDE_QUERY}`);
   await a.getByTestId('new-online').click();
   await baseExpect(a.getByTestId('guide-new')).toBeChecked();
-  // A known valley: the Forester's Lodge step needs woods by a lane (seeds.ts says why).
+  // A known valley: the Forester's Lodge task needs woods by a lane (seeds.ts says why).
   await a.locator('details.tf-more-options').evaluate((d) => ((d as HTMLDetailsElement).open = true));
   await a.getByTestId('seed').fill(GUIDE_SEED);
   await a.getByTestId('found-valley').click();
   await waitLive(a);
+  const tickAtLive = (await clock(a)).tick;
   const link = await a.getByTestId('invite-link').inputValue();
   await a.getByRole('button', { name: 'Done' }).click();
+  return { a, link, tickAtLive };
+}
+
+async function joiner(browser: Browser, link: string) {
   const b = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   const invite = new URL(link);
   invite.search = GUIDE_QUERY;
   await b.goto(invite.toString());
   await b.getByTestId('join').click();
   await waitLive(b);
-  return { a, b };
+  return b;
 }
 
 test.afterEach(async ({ browser }) => {
   for (const c of browser.contexts()) await c.close();
 });
 
-test('the first letter, its arrow, the next step on both screens, and hiding per seat', async ({
+test('the welcome, a list per lens, Show me, a tick on both screens, and hiding per seat', async ({
   browser,
 }) => {
   test.setTimeout(900_000);
-  const { a, b } = await twoSeats(browser);
+  const { a, link, tickAtLive } = await founder(browser);
 
-  // Both seats get the first letter, with the hint as a P.S. and the way to skip.
-  for (const p of [a, b]) {
-    const letter = p.getByTestId('guide-letter');
-    await expect(letter).toBeVisible();
-    await baseExpect(letter).toHaveAttribute('data-step', 'lane-to-gate');
-    await baseExpect(letter).toContainText('Tobias Merriweather');
-    await baseExpect(p.getByTestId('guide-ps')).toContainText('P.S.');
-    await baseExpect(p.getByTestId('guide-skip')).toBeVisible();
+  // The welcome opens by itself, with the way to skip and the notes to page through.
+  const letter = a.getByTestId('guide-letter');
+  await expect(letter).toBeVisible();
+  await baseExpect(letter).toHaveAttribute('data-step', 'welcome');
+  await baseExpect(letter).toContainText('Tobias Merriweather');
+  await baseExpect(a.getByTestId('guide-skip')).toBeVisible();
+  // The clock waits while the founder reads it in the first hour (a slow machine may load past it).
+  if (tickAtLive < 150) {
+    await expect.poll(async () => (await clock(a)).speed).toBe(0);
+    await baseExpect(a.getByTestId('guide-letter-close')).toHaveText('Start the day');
   }
   await a.screenshot({ path: `${shots()}/c5h-first-letter.png` });
+  // Paging: the next note is a task's, with its P.S.; the arrow keys page back.
+  await a.getByTestId('guide-next').click();
+  await baseExpect(letter).not.toHaveAttribute('data-step', 'welcome');
+  await baseExpect(a.getByTestId('guide-ps')).toContainText('P.S.');
+  await a.keyboard.press('ArrowLeft');
+  await baseExpect(letter).toHaveAttribute('data-step', 'welcome');
 
-  // Put away, the letter becomes the corner card, and an arrow points at the lane tool (or the
-  // Ledger switch when seat 0 is in the Hearth).
+  // The partner gets the welcome too.
+  const b = await joiner(browser, link);
+  await expect(b.getByTestId('guide-letter')).toHaveAttribute('data-step', 'welcome');
   for (const p of [a, b]) await p.getByTestId('guide-letter-close').click();
-  for (const p of [a, b]) {
-    await expect(p.getByTestId('guide-card')).toHaveAttribute('data-step', 'lane-to-gate');
-    await expect(p.getByTestId('guide-arrow').first()).toBeVisible();
-  }
-  const targets = await a
-    .getByTestId('guide-arrow')
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-target')));
-  expect(targets.some((t) => t === 'tool-lane' || t === 'lens-ledger')).toBe(true);
-  await a.screenshot({ path: `${shots()}/c5h-card-and-arrow.png` });
-  // With the tool in hand the toolbar arrow has done its job.
-  await a.getByTestId('lens-ledger').click();
-  await takeTool(a, 'lane');
-  await expect
-    .poll(() =>
-      a.getByTestId('guide-arrow').evaluateAll((els) => els.map((e) => e.getAttribute('data-target'))),
-    )
-    .not.toContain('tool-lane');
-  await a.keyboard.press('Escape');
+  if (tickAtLive < 150) await expect.poll(async () => (await clock(a)).speed).toBe(1);
 
-  // A Forester's Lodge with its door on the lane: the step ticks within the hour and the next opens on both.
+  // A list per lens: the Ledger's five and the together task, the Hearth's five and the same.
+  await a.getByTestId('lens-ledger').click();
+  const card = a.getByTestId('guide-card');
+  await expect(card).toHaveAttribute('data-lens', 'ledger');
+  await baseExpect(a.getByTestId('guide-task-lane-to-gate')).toBeVisible();
+  await baseExpect(a.getByTestId('guide-task-together')).toBeVisible();
+  await baseExpect(a.getByTestId('guide-partner')).toContainText("The Hearth's list");
+  await a.getByTestId('lens-hearth').click();
+  await expect(card).toHaveAttribute('data-lens', 'hearth');
+  await baseExpect(a.getByTestId('guide-task-first-flowers')).toBeVisible();
+  await baseExpect(a.getByTestId('guide-task-lane-to-gate')).toHaveCount(0);
+  // No pointer stands on screen until Show me is asked for.
+  await baseExpect(a.getByTestId('guide-outline')).toHaveCount(0);
+
+  // Show me at the lane: from the Hearth it points at the Ledger switch; in the Ledger, at the
+  // Roads shelf or the lane tool itself.
+  await a.getByTestId('guide-partner').click();
+  await baseExpect(a.getByTestId('guide-task-lane-to-gate')).toBeVisible();
+  await a.getByTestId('lens-ledger').click();
+  await a.getByTestId('guide-task-lane-to-gate').click();
+  await a.getByTestId('guide-show').click();
+  const outline = a.getByTestId('guide-outline');
+  await expect(outline).toBeVisible();
+  expect(['tool-lane', 'tool-group-roads', 'lens-ledger']).toContain(
+    await outline.getAttribute('data-target'),
+  );
+  // The gate is a place: a pin on screen, or a named chip at the edge.
+  await expect(a.locator('[data-testid="guide-pin"], [data-testid="guide-chip"]').first()).toBeVisible();
+  await a.screenshot({ path: `${shots()}/c5h-card-and-arrow.png` });
+
+  // A Forester's Lodge with its door on the lane: `timber` ticks within the hour on both screens.
   const spot = await a.evaluate(() =>
     (
       window.__qoti as unknown as { findRoadSpot(d: string): { x: number; z: number; rot: number } | null }
@@ -101,10 +131,10 @@ test('the first letter, its arrow, the next step on both screens, and hiding per
   );
   expect(spot).not.toBeNull();
   await submit(a, { t: 'build.place', def: 'foresters-lodge', x: spot!.x, z: spot!.z, rot: spot!.rot });
+  await b.getByTestId('lens-ledger').click();
   await a.getByTestId('speed-3').click();
-  await b.getByTestId('speed-3').click();
   for (const p of [a, b]) {
-    await expect(p.getByTestId('guide-card')).toHaveAttribute('data-step', 'first-homes');
+    await expect(p.getByTestId('guide-task-timber')).toHaveAttribute('data-done', 'true');
   }
   await a.screenshot({ path: `${shots()}/c5h-second-step.png` });
 
@@ -130,7 +160,6 @@ test('a valley made with the box unticked shows no guide', async ({ browser }) =
   await expect.poll(async () => (await guide(p))?.over).toBe(true);
   // Give the interface a moment to have drawn anything it was going to.
   await p.waitForTimeout(2000);
-  await baseExpect(p.getByTestId('guide-letter')).toHaveCount(0);
-  await baseExpect(p.getByTestId('guide-card')).toHaveCount(0);
-  await baseExpect(p.getByTestId('guide-arrow')).toHaveCount(0);
+  for (const id of ['guide-letter', 'guide-card', 'guide-outline', 'guide-pin', 'guide-chip'])
+    await baseExpect(p.getByTestId(id)).toHaveCount(0);
 });
