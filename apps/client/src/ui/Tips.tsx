@@ -42,12 +42,13 @@ const capital = (s: string): string => (s ? s[0]!.toUpperCase() + s.slice(1) : s
 
 /** Sentences of a line, keeping their stops. */
 function sentences(line: string): string[] {
-  return line.split(/(?<=[.!?])\s+(?=[A-Z(])/).filter(Boolean);
+  return line.split(/(?<=[.!?])\s+(?=[A-Z0-9(])/).filter(Boolean);
 }
 
 /**
  * Reads a tip's text: lines on newlines; a first sentence like "Food: 50 in store" makes "Food" the
- * heading (or `heading` overrides); a trailing "(K)" or "(Shift+K)" becomes a key cap; a last
+ * heading, as does a first sentence of a word or three ("Village.") with more after it (or `heading`
+ * overrides); a trailing "(K)" or "(Shift+K)" becomes a key cap; a last
  * sentence that starts "Opens " or "Click " is set apart as the footer.
  */
 export function parseTip(raw: string, heading?: string): TipText {
@@ -76,9 +77,18 @@ export function parseTip(raw: string, heading?: string): TipText {
     const first = lines[0] ?? '';
     const lead = sentences(first)[0] ?? '';
     const m = lead.match(HEAD_RE);
+    const rest = [first.slice(lead.length).trim(), ...lines.slice(1)].filter(Boolean);
     if (m) {
       out.heading = m[1]!.trim();
       lines[0] = capital(first.slice(first.indexOf(':') + 1).trim());
+    } else if (
+      /^[^:]{1,24}\.$/.test(lead) &&
+      lead.split(/\s+/).length <= 3 &&
+      (rest.length > 0 || out.footer)
+    ) {
+      // A first sentence of a word or three ("Village.") is a heading too, when more follows.
+      out.heading = lead.slice(0, -1);
+      lines[0] = first.slice(lead.length).trim();
     }
   }
   out.body = lines.filter(Boolean);
@@ -317,17 +327,30 @@ function TipCard({ shown }: { shown: TipShown }) {
         at ? { left: `${at.left}px`, top: `${at.top}px` } : { left: '0px', top: '0px', visibility: 'hidden' }
       }
     >
-      {(t.heading || t.key) && (
+      {t.heading && (
         <div class="tips-head">
-          {t.heading && <b>{t.heading}</b>}
+          <b>{t.heading}</b>
           {t.key && <kbd class="tips-key">{t.key}</kbd>}
         </div>
       )}
-      {t.body.map((line, i) => (
-        <p key={i} class="tips-line">
-          {line}
-        </p>
-      ))}
+      {t.body.map((line, i) =>
+        // With no heading the key cap sits at the end of the first line.
+        !t.heading && t.key && i === 0 ? (
+          <div key={i} class="tips-head">
+            <p class="tips-line">{line}</p>
+            <kbd class="tips-key">{t.key}</kbd>
+          </div>
+        ) : (
+          <p key={i} class="tips-line">
+            {line}
+          </p>
+        ),
+      )}
+      {!t.heading && t.key && t.body.length === 0 && (
+        <div class="tips-head">
+          <kbd class="tips-key">{t.key}</kbd>
+        </div>
+      )}
       {t.footer && <p class="tips-foot">{t.footer}</p>}
     </div>
   );

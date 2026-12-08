@@ -42,8 +42,10 @@ export function groundKind(m: Mirror, x: number, z: number): GroundKind | null {
   const i = z * MAP_SIZE + x;
   if (m.road(x, z)) return 'road';
   if (m.water(x, z)) return 'water';
+  // A tended field says how its crop stands, even on Farmland.
+  if ((m.layers.fieldOwner?.[i] ?? 0) > 0) return 'field';
   if ((m.layers.lot?.[i] ?? 0) > 0 || (m.layers.zone?.[i] ?? 0) > 0) return 'lot';
-  if ((m.layers.fieldOwner?.[i] ?? 0) > 0 || m.terrain(x, z) === Terrain.field) return 'field';
+  if (m.terrain(x, z) === Terrain.field) return 'field';
   return null;
 }
 

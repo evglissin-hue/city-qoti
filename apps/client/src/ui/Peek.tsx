@@ -186,7 +186,11 @@ function SignGroupPeek({ session, ids }: { session: Session; ids: number[] }) {
         ))}
       </ul>
       {left > 0 && <p class="peek-also">And {left} more nearby.</p>}
-      <p class="peek-fix">Come closer, or rest on one, for what would mend it.</p>
+      <p class="peek-fix">
+        {rows.every((r) => r.t.bit === rows[0]!.t.bit)
+          ? rows[0]!.t.fix
+          : 'Rest on one of them for what would mend it.'}
+      </p>
     </>
   );
 }

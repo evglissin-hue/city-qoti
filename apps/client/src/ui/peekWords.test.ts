@@ -140,7 +140,7 @@ describe('what the ground says', () => {
     }
   });
 
-  it('finds the kind on a tile: road before water before a lot before a field; grass says nothing', () => {
+  it('finds the kind on a tile: road, water, a tended field, a lot, an old field; grass says nothing', () => {
     const { session } = mockSession();
     const m = session.mirror;
     expect(groundKind(m, 9, 9)).toBeNull();

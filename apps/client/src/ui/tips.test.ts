@@ -34,6 +34,23 @@ describe('reading a tip', () => {
     expect(parseTip('Hazel (you): here').heading).toBe('Hazel (you)');
   });
 
+  it('takes a first sentence of a word or three as the heading when more follows', () => {
+    expect(parseTip('Village.\nOpens the Charter board (H)')).toEqual({
+      heading: 'Village',
+      body: [],
+      key: 'H',
+      footer: 'Opens the Charter board',
+    });
+    expect(parseTip('Hamlet. 0 of 6 goals toward Village.')).toEqual({
+      heading: 'Hamlet',
+      body: ['0 of 6 goals toward Village.'],
+    });
+    expect(parseTip('Undo your last change.').heading).toBeUndefined();
+    expect(
+      parseTip('167 folk in 63 households, 128 at work. More homes bring more folk.').heading,
+    ).toBeUndefined();
+  });
+
   it('never takes a clock time for a heading', () => {
     expect(parseTip('No deliveries from 17:00 to 21:00.').heading).toBeUndefined();
   });
