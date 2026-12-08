@@ -107,6 +107,11 @@ export interface RenderApi {
    * PNG, or null; for the printed storybook's cover.
    */
   endpaperStill?(size?: number): Promise<Blob | null>;
+  /**
+   * P8D (additive): the sign over a building under a pointer, or null: the building, and every
+   * building of the group when the sign stands for several (the lead first; just the one otherwise).
+   */
+  pickSign?(clientX: number, clientY: number): { building: number; group: number[] } | null;
 }
 
 /**

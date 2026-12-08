@@ -915,29 +915,6 @@ input::placeholder {
   height: 18px;
 }
 
-/* Quick tooltips for the icon-only buttons (the title attribute waits too long). */
-.toolbar-row [data-tip],
-.view-corner [data-tip] {
-  position: relative;
-}
-
-.toolbar-row [data-tip]:hover::after,
-.view-corner [data-tip]:hover::after {
-  content: attr(data-tip);
-  position: absolute;
-  bottom: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 4px 8px;
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--paper-light);
-  font-size: 0.76rem;
-  white-space: nowrap;
-  pointer-events: none;
-  z-index: 2;
-}
-
 /* At large interface sizes the tools drop their labels (tooltips keep them). */
 .ui-large .toolbar-row .tool .label,
 .ui-large .overlay-button > span:not(.glyph) {
@@ -1517,17 +1494,4 @@ kbd {
 .dial-note {
   margin: 0;
   font-style: italic;
-}
-
-.toolbar-row [aria-expanded='true']:hover::after,
-.view-corner [aria-expanded='true']:hover::after,
-.books-button[aria-expanded='true']:hover::after {
-  display: none;
-}
-
-/* The corner's tips open leftward, so the long ones stay on the screen. */
-.view-corner [data-tip]:hover::after {
-  left: auto;
-  right: -4px;
-  transform: none;
 }

@@ -423,6 +423,8 @@ describe('I0 contracts', () => {
       | 'highlight'
       // R3G (additive): the endpaper map as a still for the printed storybook
       | 'endpaperStill'
+      // P8D (additive): the sign under a pointer, and the buildings of its group
+      | 'pickSign'
     >();
     expectTypeOf<Ghost['kind']>().toExtend<string>();
     expectTypeOf<ToWorker['k']>().toEqualTypeOf<

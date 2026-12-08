@@ -3,6 +3,7 @@ import { content } from '@qoti/content';
 import type { RenderApi } from '../render/api';
 import type { ToolContext } from './context';
 import type { PointerInfo, Tool } from './tool';
+import { signHover } from './signHover';
 import { toolFactories } from './tools';
 
 export interface ManagerHooks {
@@ -40,6 +41,9 @@ export class ToolManager {
     this.byId = new Map(this.tools.map((t) => [t.id, t]));
     this.current = this.byId.get('inspect')!;
     this.current.enter?.();
+    // P8D: a sign over a building explains itself under any tool at rest.
+    const signs = signHover(render);
+    this.cleanup.push(() => signs.stop());
 
     const on = <K extends keyof HTMLElementEventMap>(
       target: HTMLElement | Window,
@@ -56,12 +60,14 @@ export class ToolManager {
       if (e.button !== 0) return;
       canvas.setPointerCapture(e.pointerId);
       canvas.focus({ preventScroll: true });
+      signs.stop();
       this.current.pointerDown?.(this.info(e));
     });
     on(canvas, 'pointermove', (e) => {
       this.last = { x: e.clientX, y: e.clientY };
       const info = this.info(e);
       this.hooks.pointer(info);
+      signs.move(info);
       this.current.pointerMove?.(info);
     });
     on(canvas, 'pointerup', (e) => {
@@ -75,6 +81,7 @@ export class ToolManager {
     });
     on(canvas, 'pointerleave', () => {
       this.render.setGhost(null);
+      signs.stop();
       this.current.pointerLeave?.();
       this.hooks.pointerLeave?.();
     });

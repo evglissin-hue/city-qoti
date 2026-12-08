@@ -581,8 +581,9 @@ function BuildingPicker({ session, tool }: { session: Session; tool: Tool }) {
           {buildingLock(m, laterHere[0]!)?.text}: {laterHere.map((d) => d.name).join(', ')}.
         </p>
       )}
-      {/* Playtest round five: what the chosen building is for, without hunting for a tooltip. */}
-      {selected && (
+      {/* Playtest round five: what the chosen building is for, without hunting for a tooltip. On
+          another group's shelf the line would describe a card that is not in sight, so it waits. */}
+      {selected && pickerGroup(selected, mode) === showing && (
         <p class="picker-purpose" data-testid="building-purpose">
           <strong>{selected.name}:</strong> {buildingPurpose(selected)}
           {locks.get(selected.id) ? ` ${locks.get(selected.id)!.text}.` : ''}

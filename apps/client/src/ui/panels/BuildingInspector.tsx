@@ -16,6 +16,7 @@ import { removeWithCare } from '../../input/removal';
 import { buildingName, capital, coins, placeName, seatLabel } from '../format';
 import { rejectText } from '../messages';
 import { CONSTRUCTION_STAGES, statusWords, TIER_WORD } from '../hamlet';
+import { topTrouble } from '../signWords';
 import { doingLine, homesBeside, kindWord } from './buildingWords';
 import { priceText, zoneInk } from '../village';
 import { homeProgressLine, nextLevelLine } from './levelWords';
@@ -53,16 +54,23 @@ export function buildingStatus(
   if (!rt) return null;
   const site = b.stage === 'construction' && rt.construction;
   const biz = m.businesses.get(b.id);
+  // P8D: a trouble that draws a sign over the roof comes first, before any business's own line, so
+  // the chip never says "At work" under a "No road" sign.
+  const sign = topTrouble(b);
+  const words = statusWords(rt.status ?? 0);
+  if (sign) words.sort((a, c) => (c === sign.words ? 1 : 0) - (a === sign.words ? 1 : 0));
   const status =
-    biz && !site
-      ? statusIsTrouble(biz.status)
-        ? [biz.status]
-        : []
-      : detailStatus?.length
-        ? detailStatus
-        : statusWords(rt.status ?? 0);
+    sign && biz && !site
+      ? [sign.words]
+      : biz && !site
+        ? statusIsTrouble(biz.status)
+          ? [biz.status]
+          : []
+        : detailStatus?.length
+          ? detailStatus
+          : words;
   const sentence =
-    biz && !site
+    biz && !site && !sign
       ? restReason(biz.status, rt, calendar(m.tick.value).hour)
       : status.length
         ? status.join('. ') + '.'

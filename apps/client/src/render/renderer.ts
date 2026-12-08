@@ -1281,6 +1281,14 @@ export class Renderer implements RenderApi {
     return null;
   }
 
+  /** P8D: the sign under a pointer and the buildings it stands for (a merged group's every one). */
+  pickSign(clientX: number, clientY: number): { building: number; group: number[] } | null {
+    if (!this.ray(clientX, clientY)) return null;
+    const layer = this.layer<OverlaysLayer>('overlays');
+    const id = layer.pickSign(this.ndc.x, this.ndc.y, this.camera.aspect);
+    return id === null ? null : { building: id, group: layer.signGroup(id) };
+  }
+
   setGhost(g: Ghost | null): void {
     this.layer<GhostLayer>('ghosts').set(g);
   }

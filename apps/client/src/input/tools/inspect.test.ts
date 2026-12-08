@@ -7,14 +7,23 @@ import { inspectTool } from './inspect';
 
 type Hit = { kind: 'building' | 'resident' | 'decor' | 'tree'; id: number } | null;
 
-function rig(hit: () => Hit, opts: { road?: boolean; place?: boolean } = {}) {
+function rig(
+  hit: () => Hit,
+  opts: { road?: boolean; place?: boolean; water?: boolean; sign?: boolean } = {},
+) {
   const selected: unknown[] = [];
   const ctx = {
     mirror: {
       road: () => (opts.road ? 1 : 0),
+      water: () => (opts.water ? 1 : 0),
+      terrain: () => 0,
+      layers: {},
       placeAt: () => (opts.place ? { id: 'seats:1' } : undefined),
     },
-    render: { pickEntity: () => hit() },
+    render: {
+      pickEntity: () => hit(),
+      pickSign: () => (opts.sign ? { building: 7, group: [7] } : null),
+    },
     ui: { select: (s: unknown) => selected.push(s) },
     camera: { panByPixels: () => undefined },
   } as unknown as ToolContext;
@@ -56,13 +65,39 @@ describe('the inspect tool: the peek card', () => {
     expect(peek.value).toMatchObject({ kind: 'resident', id: 3 });
   });
 
-  it('never shows over open ground, a piece of decor or a tree', () => {
-    for (const hit of [null, { kind: 'decor', id: 1 }, { kind: 'tree', id: 2 }] as Hit[]) {
-      const { tool } = rig(() => hit);
+  it('never shows over open grass', () => {
+    const { tool } = rig(() => null);
+    tool.pointerMove!(at(50, 50));
+    vi.advanceTimersByTime(5000);
+    expect(peek.value).toBeNull();
+  });
+
+  it('P8D: names a piece, a tree, a road and water', () => {
+    const cases: [Hit, Parameters<typeof rig>[1], string][] = [
+      [{ kind: 'decor', id: 1 }, {}, 'decor'],
+      [{ kind: 'tree', id: 2 }, {}, 'tree'],
+      [null, { road: true }, 'road'],
+      [null, { water: true }, 'water'],
+    ];
+    for (const [hit, opts, kind] of cases) {
+      clearPeek();
+      const { tool } = rig(() => hit, opts);
       tool.pointerMove!(at(50, 50));
-      vi.advanceTimersByTime(5000);
-      expect(peek.value).toBeNull();
+      vi.advanceTimersByTime(PEEK_DWELL + 5);
+      expect(peek.value?.kind).toBe(kind);
+      tool.exit!();
     }
+    const road = rig(() => null, { road: true });
+    road.tool.pointerMove!(at(50, 50));
+    vi.advanceTimersByTime(PEEK_DWELL + 5);
+    expect(peek.value?.id).toBe(12 * MAP_SIZE + 10);
+  });
+
+  it('P8D: leaves a sign to the sign hover (no building peek over it)', () => {
+    const { tool } = rig(() => ({ kind: 'building', id: 7 }), { sign: true });
+    tool.pointerMove!(at(50, 50));
+    vi.advanceTimersByTime(5000);
+    expect(peek.value).toBeNull();
   });
 
   it('goes on a key press, on leaving the valley and on choosing another tool', () => {
