@@ -101,7 +101,7 @@ describe('the flower brush tool', () => {
     const sent: Command[] = [];
     const tool = flowersTool(toolCtx(session, sent));
     expect(tool.label).toBe('Flowers');
-    expect(tool.hint).toBe('Drag to paint a drift of flowers');
+    expect(tool.hint).toBe('Drag to scatter wildflowers, or pick beds and planters');
     tool.pointerDown!(at(10, 30));
     for (let x = 11; x <= 18; x++) tool.pointerMove!(at(x, 30));
     tool.pointerUp!(at(18, 30));

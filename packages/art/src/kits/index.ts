@@ -206,6 +206,7 @@ export const kits: readonly Kit[] = [
   Fd.weathervane,
   V.weaverKit,
   B.well,
+  Gd.wildflowerDrift,
   Gd.wildflowerVerge,
   N.wildflowers,
   B.windmill,

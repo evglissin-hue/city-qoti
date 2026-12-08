@@ -1,8 +1,9 @@
+import { signal } from '@preact/signals';
 import { content, type DecorDef } from '@qoti/content';
 import { DECOR_CAP, TILE_FP, type RejectReason } from '@qoti/sim';
 import { rejectText } from '../../ui/messages';
 import { costBlock, decorChoices } from '../catalog';
-import { brushPieces, brushSeed, isBrushFlower, strokeTiles } from '../compose/brush';
+import { brushChoice, brushPieces, brushSeed, isBrushFlower, strokeTiles } from '../compose/brush';
 import { type Piece } from '../compose/runs';
 import type { ToolContext } from '../context';
 import { cursorHint } from '../hint';
@@ -11,15 +12,25 @@ import type { Tool } from '../tool';
 type Point = [number, number];
 
 /** The flowers the brush may paint: unlocked, affordable, one piece at a time (not the verges). */
-export function brushDefs(ctx: ToolContext): DecorDef[] {
-  return decorChoices(ctx.mirror, 'hearth', false)
-    .filter((c) => !c.locked && isBrushFlower(c.def))
-    .filter((c) => !costBlock(ctx.mirror, c.def.cost))
-    .map((c) => c.def);
+export function brushDefs(ctx: ToolContext, formal = false): DecorDef[] {
+  return brushChoice(
+    decorChoices(ctx.mirror, 'hearth', false)
+      .filter((c) => !c.locked && isBrushFlower(c.def))
+      .filter((c) => !costBlock(ctx.mirror, c.def.cost))
+      .map((c) => c.def),
+    formal,
+  );
 }
+
+/** P8G: what the brush paints: loose wildflowers (the default) or the formal beds and planters. */
+const KINDS = [
+  { id: 'wild', label: 'Wildflowers' },
+  { id: 'formal', label: 'Beds and planters' },
+];
 
 /** Drag to paint a drift of mixed flowers; it goes out on release as one decor.placeRun. */
 export function flowersTool(ctx: ToolContext): Tool {
+  const variant = signal<string>('wild');
   let stroke: Point[] | null = null;
   let seed = 0;
   let cx = 0;
@@ -27,7 +38,7 @@ export function flowersTool(ctx: ToolContext): Tool {
 
   function drift(): Piece[] {
     if (!stroke) return [];
-    return brushPieces(ctx.mirror, brushDefs(ctx), strokeTiles(stroke), seed);
+    return brushPieces(ctx.mirror, brushDefs(ctx, variant.value === 'formal'), strokeTiles(stroke), seed);
   }
 
   /** Why the drift cannot go down, or null. */
@@ -66,8 +77,10 @@ export function flowersTool(ctx: ToolContext): Tool {
     lane: 'hearth',
     icon: '❀',
     label: 'Flowers',
-    hint: 'Drag to paint a drift of flowers',
+    hint: 'Drag to scatter wildflowers, or pick beds and planters',
     order: 42,
+    variants: KINDS,
+    variant,
     pointerDown(p) {
       cx = p.clientX;
       cy = p.clientY;

@@ -1,7 +1,7 @@
 // Garden and street decor added in I1 (Pattern Book pieces and friends): a birdbath, curved and ring
 // benches, a hanging lantern on a crook, a herb planter, a mooring post, a planter wall and a
 // wildflower verge. Centered on the origin; linear pieces run along +x from -0.5 to 0.5.
-import { seeded, ShapeBuilder, vary } from '../geometry';
+import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
@@ -347,6 +347,136 @@ export const wildflowerVerge: Kit = {
         },
       );
     }
+    s.surface(SURFACE.plain);
+    return s.build();
+  },
+};
+
+/** P8G: how many looks a wildflower drift has (`params.variant`; the client picks one from the place). */
+export const WILDFLOWER_DRIFT_VARIANTS = 4;
+
+/** Each variant's own colors: a meadow mix, blush, violet and sunny. */
+const DRIFT_COLORS: readonly (readonly number[])[] = [
+  [palette.flowerGeranium, palette.flowerCornflower, palette.flowerD, palette.flowerB],
+  [palette.blossom, palette.flowerD, palette.flowerA, palette.flowerB],
+  [palette.flowerC, palette.flowerCornflower, palette.flowerD, palette.blossom],
+  [palette.flowerB, palette.flowerA, palette.flowerD, palette.flowerGeranium],
+];
+
+/**
+ * P8G: a loose drift of wildflowers, about 0.45 tile across: seven to twelve slender blooms and a
+ * few blades of grass, no stone and no soil, in an outline that is never round. `params.variant`
+ * (0 to 3) sets the layout and the colors, so no two drifts in a row are the same.
+ */
+export const wildflowerDrift: Kit = {
+  id: 'wildflower-drift',
+  kind: 'decor',
+  build: (opts) => {
+    const raw = opts?.params?.variant;
+    const variant =
+      typeof raw === 'number' ? Math.max(0, Math.min(WILDFLOWER_DRIFT_VARIANTS - 1, Math.floor(raw))) : 0;
+    const rnd = seeded((opts?.seed ?? 41) + variant * 7919);
+    const s = new ShapeBuilder(opts?.lod ?? 'high');
+    const colors = DRIFT_COLORS[variant]!;
+    // The outline: a radius that swells and pinches round the drift, so it reads as a patch that
+    // seeded itself. Each variant leans a different way.
+    const lobeA = 1.3 + variant * 0.9;
+    const lobeB = 2.1 + variant * 0.7;
+    const phase = rnd() * 6;
+    const reach = (a: number): number =>
+      0.15 + 0.06 * Math.sin(a * lobeA + phase) + 0.03 * Math.sin(a * lobeB);
+    const count = 7 + Math.floor(rnd() * 6);
+    const blades = 4 + Math.floor(rnd() * 3);
+    // Grass first: a few blades leaning out of the drift's middle.
+    s.surface(SURFACE.grass);
+    for (let i = 0; i < blades; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = rnd() * reach(a) * 0.9;
+      const hex = vary(palette.leaf, rnd, 1.2);
+      s.levels(
+        () =>
+          s.grassBlade(
+            Math.cos(a) * r,
+            Math.sin(a) * r,
+            0.1 + rnd() * 0.07,
+            0.022,
+            0.022,
+            a,
+            mixHex(palette.leaf, 0x000000, 0.2),
+            hex,
+            2,
+          ),
+        () => undefined,
+      );
+    }
+    // Clumps: each a small rosette of leaves with its blooms on stems of different heights, so the
+    // drift reads as a few plants that seeded where they fell and not as confetti.
+    const clumps = 3 + Math.floor(rnd() * 2);
+    const spots: { x: number; z: number; cx: number; cz: number; h: number; hex: number }[] = [];
+    const centers: [number, number][] = [];
+    for (let c = 0; c < clumps; c++) {
+      const a = rnd() * Math.PI * 2;
+      const r = Math.sqrt(rnd()) * reach(a) * 0.85;
+      centers.push([Math.cos(a) * r, Math.sin(a) * r]);
+    }
+    for (let i = 0; i < count; i++) {
+      const [cx, cz] = centers[i % clumps]!;
+      const a = rnd() * Math.PI * 2;
+      const r = 0.012 + rnd() * 0.05;
+      spots.push({
+        x: cx + Math.cos(a) * r,
+        z: cz + Math.sin(a) * r,
+        cx,
+        cz,
+        h: 0.08 + rnd() * 0.09,
+        hex: colors[Math.floor(rnd() * colors.length)]!,
+      });
+    }
+    for (const [cx, cz] of centers) {
+      s.levels(
+        () => {
+          s.surface(SURFACE.leaf);
+          for (let k = 0; k < 3; k++) {
+            const a = rnd() * Math.PI * 2;
+            s.blob(
+              cx + Math.cos(a) * 0.025,
+              0.016,
+              cz + Math.sin(a) * 0.025,
+              0.04,
+              0.014,
+              0.022,
+              vary(palette.leaf, rnd, 1.1),
+              0,
+              undefined,
+              0,
+            );
+          }
+        },
+        () => undefined,
+      );
+    }
+    for (const p of spots) {
+      s.levels(
+        () => {
+          s.surface(SURFACE.leaf);
+          beam(s, [p.cx, 0.01, p.cz], [p.x, p.h, p.z], 0.005, palette.leaf);
+          s.surface(SURFACE.flowers);
+          s.blob(p.x, p.h, p.z, 0.034, 0.018, 0.034, p.hex, 0);
+        },
+        () => undefined,
+      );
+    }
+    // Far: one low leafy mound with a cap in the drift's main colors (the blooms alone are too
+    // small to draw from afar).
+    s.levels(
+      () => undefined,
+      () => {
+        s.surface(SURFACE.leaf);
+        s.blob(0, 0.02, 0, 0.15, 0.05, 0.12, palette.leaf, 0);
+        s.surface(SURFACE.flowers);
+        s.blob(0, 0.05, 0, 0.1, 0.035, 0.085, mixHex(colors[0]!, colors[1]!, 0.5), 0);
+      },
+    );
     s.surface(SURFACE.plain);
     return s.build();
   },

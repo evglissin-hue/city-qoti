@@ -238,6 +238,7 @@ export const decor: readonly DecorDef[] = [
   Si.waysideShrine,
   FD.weathervane,
   D.wildflowerVerge,
+  D.wildflowers,
   CD.wishingWell,
 ];
 

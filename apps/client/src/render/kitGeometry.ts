@@ -334,11 +334,14 @@ export function decorGeometry(
   lod: 'high' | 'low' = 'high',
   thin?: number,
   leaf?: CherryLook,
+  variant?: number,
 ): BufferGeometry {
   // V2X: `thin` (the orchard trees' dab thinning) is part of the key; 1 or none is the plain build.
   // R3X: so is `leaf` (the cherry's look through the year); 'blossom' or none is the plain build.
   const l = leaf && leaf !== 'blossom' ? `:l${leaf}` : '';
-  const t = (thin !== undefined && thin !== 1 ? `:t${thin}` : '') + l;
+  // P8G: so is `variant` (the look a flower piece takes from its place); 0 or none is the plain build.
+  const v = variant ? `:v${variant}` : '';
+  const t = (thin !== undefined && thin !== 1 ? `:t${thin}` : '') + l + v;
   const key = (lod === 'high' ? `decor:${defId}` : `decor:${defId}:${lod}`) + t;
   let g = cache.get(key);
   if (!g) {
@@ -346,7 +349,14 @@ export function decorGeometry(
     const kit = def ? kitById.get(artKitId(def.art)) : undefined;
     const base = def?.art.params ? { params: def.art.params } : {};
     const params = t
-      ? { params: { ...base.params, ...(thin !== undefined ? { thin } : {}), ...(l ? { leaf: leaf! } : {}) } }
+      ? {
+          params: {
+            ...base.params,
+            ...(thin !== undefined ? { thin } : {}),
+            ...(l ? { leaf: leaf! } : {}),
+            ...(v ? { variant: variant! } : {}),
+          },
+        }
       : base;
     g = kit ? kit.build(lod === 'high' ? params : { ...params, lod }) : missing();
     cache.set(key, g);
