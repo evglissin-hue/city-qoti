@@ -7,6 +7,7 @@ import { isHomeDef } from '../../conditions/geo';
 import { Road, Water } from '../../map/layers';
 import { findRoute } from '../../conditions/route';
 import { doorTileOf } from '../movement/api';
+import { onFoundingPath } from '../economy/start';
 
 /** Spending the guide counts as building the town, not running it: left out of "in the black". */
 const INVESTMENT: readonly string[] = ['construction', 'roads', 'fields', 'terraforming'];
@@ -66,8 +67,9 @@ export function guideFarmland(
 }
 
 /**
- * P8: at least `tiles` (default 6) tiles of footpath. The valley is founded with lanes only, so every
- * footpath is the players' own.
+ * P8: at least `tiles` (default 6) tiles of footpath of the players' own. The valley is founded with
+ * a path across the end of its lane, so tiles on that line do not count (`onFoundingPath`): a fresh
+ * valley starts with this task open.
  */
 export function guidePath(state: WorldState, _bind: unknown, params: readonly [string, number][]): boolean {
   const need = paramOf(params, 'tiles', 6);
@@ -75,6 +77,7 @@ export function guidePath(state: WorldState, _bind: unknown, params: readonly [s
   let n = 0;
   for (let i = 0; i < road.length; i++) {
     if (road[i] !== Road.path) continue;
+    if (onFoundingPath(state, i % MAP_SIZE, Math.floor(i / MAP_SIZE))) continue;
     if (++n >= need) return true;
   }
   return false;

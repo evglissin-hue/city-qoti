@@ -12,6 +12,7 @@ import { hashState } from '../../src/state/hash';
 import { deserialize, serialize } from '../../src/state/serialize';
 import { startGuide } from '../../src/state/seasons';
 import { emptyCounters } from '../../src/state/zones';
+import { onFoundingPath } from '../../src/systems/economy/start';
 import { advanceGuide, guide, guideFinished, stepDone } from '../../src/systems/guide';
 import { runningBalance } from '../../src/systems/guide/goals';
 import { createTickCtx } from '../../src/turn';
@@ -235,6 +236,30 @@ describe('the first days guide: each goal', () => {
     const lanes = bare(town().state);
     for (let x = 0; x < 40; x++) lanes.map.road[50 * S + x] = Road.lane;
     expect(stepDone(lanes, at('first-path'))).toBe(false);
+  });
+
+  it("first-path: the founding path is not the players' own, so a fresh valley starts with it open", () => {
+    for (const seed of ['willow', 'hazel', 'p8-founding']) {
+      const state = createValley(seed, { ...defaultSettings(), mode: 'standard' });
+      let founded = 0;
+      for (let i = 0; i < state.map.road.length; i++) {
+        if (state.map.road[i] !== Road.path) continue;
+        founded += 1;
+        expect(onFoundingPath(state, i % S, Math.floor(i / S)), `${seed}: tile ${i}`).toBe(true);
+      }
+      expect(founded, seed).toBeGreaterThanOrEqual(6);
+      expect(stepDone(state, at('first-path')), seed).toBe(false);
+      // Six tiles laid anywhere else are the players' own.
+      const [ax0, az0] = state.meta.startArea;
+      let laid = 0;
+      for (let x = ax0; laid < 6; x++) {
+        const i = (az0 + 1) * S + x;
+        if (onFoundingPath(state, x, az0 + 1)) continue;
+        state.map.road[i] = Road.path;
+        laid += 1;
+      }
+      expect(stepDone(state, at('first-path')), seed).toBe(true);
+    }
   });
 
   it('first-flowers: three plantings of flowers; a fence is not one', () => {
