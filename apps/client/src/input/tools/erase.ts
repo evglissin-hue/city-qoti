@@ -80,8 +80,13 @@ export function eraseTool(ctx: ToolContext): Tool {
         return;
       }
     }
+    // Mid-drag over a pond the hint keeps the whole run's price, even where the cursor crosses a bank.
+    if (pondTiles.length) {
+      showFill(p, pondTiles);
+      return;
+    }
     if (bareWater(p.tile.x, p.tile.z)) {
-      showFill(p, pondTiles.length ? pondTiles : [[p.tile.x, p.tile.z]]);
+      showFill(p, [[p.tile.x, p.tile.z]]);
       return;
     }
     cursorHint(null);
