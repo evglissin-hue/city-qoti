@@ -25,6 +25,7 @@ A per-tile integer field, 0 to 100 (P20). Stored in sim state as `hearth.charm` 
 | Mature tree tile | nature | +3 | 2 |
 | Ornamental tree | nature | +5 | 2 |
 | Flower bed, planter, wildflower verge | nature | +4 | 2 |
+| Wildflowers (free drift) | nature | +3 | 2 |
 | Vegetable or herb plot | nature | +2 | 1 |
 | Hedge segment | nature | +2 | 1 |
 | Water in view (river or pond within 3) | view | +6 | 3 |
@@ -33,6 +34,8 @@ A per-tile integer field, 0 to 100 (P20). Stored in sim state as `hearth.charm` 
 | Well, fountain, birdbath | comfort | +6 | 3 |
 | Statue, landmark | comfort | +8 to +12 | 4 to 5 |
 | Lantern | light | +2 by day, +6 at night | 3 |
+
+*As built (P8G)*: Wildflowers (`wildflowers`, kit `wildflower-drift`) is a free, unlocked Hearth piece: a loose drift of seven to twelve blooms and a few grass blades, about 0.45 tile across, radius 32 so drifts sit close, tag `flower` (so the guide's first-flowers task, wishes and patterns that ask for a flower by tag take it). No two flower pieces look alike: the client picks one of four looks for a drift and three for a bed from a hash of the piece's place (`render/decorVariant.ts`), nothing saved. The Flowers brush scatters wildflowers by default, with a second choice, Beds and planters, for the old mix; a dragged run of flower pieces strays up to a fifth of a tile off the line and turns, both from a hash of its place.
 | Path tile | comfort | +1 | 0 |
 | Workshop (noise) | noise | -6 to -10 | 3 to 4 |
 | Smelly workshop (fishery, tannery [I2]) | noise | -6 | 3 |

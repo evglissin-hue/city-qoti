@@ -19,6 +19,9 @@ export const BRUSH_MAX_PIECES = Math.min(24, MAX_RUN_SEGMENTS);
 const SCATTER = TILE_FP;
 /** Tries per stroke tile. */
 const TRIES = 3;
+/** P8G: small drifts (wildflowers) take more tries per tile: they sit close, so a stroke fills out. */
+const SMALL_TRIES = 6;
+const SMALL_RADIUS = 40;
 
 /** A small deterministic hash of the stroke's start tile. */
 export function brushSeed(tx: number, tz: number): number {
@@ -68,8 +71,9 @@ export function brushPieces(
   const pieces: Piece[] = [];
   if (defs.length === 0) return pieces;
   const next = rng(seed);
+  const tries = defs.every((d) => d.radius <= SMALL_RADIUS) ? SMALL_TRIES : TRIES;
   for (const [cx, cz] of stroke) {
-    for (let i = 0; i < TRIES && pieces.length < BRUSH_MAX_PIECES; i++) {
+    for (let i = 0; i < tries && pieces.length < BRUSH_MAX_PIECES; i++) {
       const def = defs[Math.floor(next() * defs.length)]!;
       const fx = cx + Math.round((next() * 2 - 1) * SCATTER);
       const fz = cz + Math.round((next() * 2 - 1) * SCATTER);
