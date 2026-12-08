@@ -32,8 +32,10 @@ test('the Windmill ghost says it needs elbow room beside a building, and accepts
   }
   expect(refused).toContain(ELBOW_ROOM);
 
-  // On open ground, away from every building, the same ghost has no such complaint.
-  const spot = await page.evaluate(() => window.__qoti.findBuildingSpot('windmill', 0));
+  // On open ground, away from every building, the same ghost has no such complaint. The spot has
+  // to be one the open picker does not cover: under the panel the pointer never reaches the
+  // ground, and the hint would still be the refusal above.
+  const spot = await page.evaluate(() => window.__qoti.findBuildingSpot('windmill', 0, true));
   expect(spot).not.toBeNull();
   const open = await hoverHint(page, spot!.tile);
   expect(open).not.toContain(ELBOW_ROOM);

@@ -164,13 +164,21 @@ export function installDebugHook(getSession: () => Session | null): void {
     screenOfFp: (fx: number, fz: number) => s()?.renderer?.screenOfFp(fx, fz) ?? null,
     selectTool: (id: string, variant?: string) => s()?.tools?.select(id, variant),
     submit: (cmd: Command) => s()?.submit(cmd) ?? -1,
-    /** Where to hover so the building tool places `def` validly; returns the hover tile too. */
-    findBuildingSpot: (def: string, rot: Rot4 = 0) => {
+    /**
+     * Where to hover so the building tool places `def` validly; returns the hover tile too.
+     * With `uncovered`, only a tile whose screen point is on the canvas itself counts: one under
+     * the build picker or a card never hears the pointer, so its ghost and hint would not move.
+     */
+    findBuildingSpot: (def: string, rot: Rot4 = 0, uncovered = false) => {
       const session = s();
       const d = content.buildingById.get(def);
       if (!session || !d) return null;
       const [w, h] = footprintSize(d, rot);
       for (const [tx, tz] of nearbyTiles(session, 20)) {
+        if (uncovered) {
+          const p = session.renderer?.screenOf(tx, tz);
+          if (!p || document.elementFromPoint(p.x, p.y)?.tagName !== 'CANVAS') continue;
+        }
         const x = tx - Math.floor((w - 1) / 2);
         const z = tz - Math.floor((h - 1) / 2);
         // Keep one free tile around it, so a pixel of picking error cannot spoil the click.

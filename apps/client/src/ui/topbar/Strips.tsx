@@ -101,10 +101,12 @@ function FolkChip({
         <span class="chip-top">
           <span class="chip-label">Folk</span>
         </span>
+        {/* The {' '} after a chip's figure is for readers of the text (a screen reader, a test):
+            the row is a flex line with its own gap, so the space itself draws nothing. */}
         <span class="chip-figures">
           <span class={`chip-amount ${hands.folk === 0 ? 'warm' : ''}`} data-testid={amountId}>
             {r.amount}
-          </span>
+          </span>{' '}
           {r.jobs && (
             <span class={`chip-second ${r.warm ? 'warm' : ''}`} data-testid={jobsId}>
               {r.jobs.replace(/ jobs? open$/, '')}
@@ -173,7 +175,7 @@ function BalanceChips({ session }: { session: Session }) {
           </span>
           <span class="chip-figures">
             <span class={`chip-amount ${r.empty ? 'warm' : ''}`}>{r.amount}</span>
-            <TrendMark t={r.trend} />
+            <TrendMark t={r.trend} />{' '}
             {r.cover && <span class={`chip-second cover-days ${r.coverWarm ? 'warm' : ''}`}>{r.cover}</span>}
           </span>
           <CoverBar r={r} />
@@ -306,8 +308,7 @@ export function HearthStrip({ session }: { session: Session }) {
           <span class="chip-figures">
             {wishes > 0 ? (
               <>
-                <span class="chip-amount">{wishes}</span>
-                <span class="chip-second strip-word">waiting</span>
+                <span class="chip-amount">{wishes}</span> <span class="chip-second strip-word">waiting</span>
               </>
             ) : (
               <span class="chip-second strip-word">none waiting</span>
@@ -328,7 +329,7 @@ export function HearthStrip({ session }: { session: Session }) {
           <span class="chip-figures">
             <span class="chip-amount" data-testid="hearth-patterns-amount">
               {patterns.amount}
-            </span>
+            </span>{' '}
             <span class={`chip-second strip-word ${patterns.warm ? 'warm' : ''}`}>{patterns.second}</span>
           </span>
         </span>
@@ -345,7 +346,7 @@ export function HearthStrip({ session }: { session: Session }) {
           <span class="chip-stack">
             <span class="chip-label">Evenings</span>
             <span class="chip-figures">
-              <span class="chip-amount">{evening.out.replace(/ out$/, '')}</span>
+              <span class="chip-amount">{evening.out.replace(/ out$/, '')}</span>{' '}
               <span class="chip-second strip-word">out, {evening.word}</span>
             </span>
             <CoverBar r={{ fill: evening.fill, reserveAt: null, markAt: null }} />
@@ -367,7 +368,7 @@ export function HearthStrip({ session }: { session: Session }) {
           <span class="chip-stack">
             <span class="chip-label">Gaps</span>
             <span class="chip-figures">
-              <span class="chip-amount">{gapsRead.label.replace(/ (gaps?) open$/, '')}</span>
+              <span class="chip-amount">{gapsRead.label.replace(/ (gaps?) open$/, '')}</span>{' '}
               <span class="chip-second strip-word">{gapsRead.label.replace(/^\d+ /, '')}</span>
             </span>
           </span>
