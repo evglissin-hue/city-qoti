@@ -1,11 +1,13 @@
 import type { ChronicleTemplate, GuideDef } from './types';
 
-// The first days guide (C5H; docs/build/cycle-05h-first-days.md). For the first days of a new
-// standard valley a County surveyor writes to both players, one short letter a step, and each step
-// asks for one thing that teaches one system. Each step names its lane, so both players have
-// something to do and need each other once. Letters are split by \n: a salutation, two or three
-// lines, a signature. Hints are the P.S.; they say what counts, never which button to press (the
-// arrow shows that). Goals are Conditions, checked hourly by the guide system; nothing here pays.
+// The first days guide (C5H; docs/build/cycle-05h-first-days.md), reworked in P8
+// (docs/build/cycle-p8-first-hour.md). A County surveyor writes one welcome letter, then leaves each
+// player a short list: five small things for the Ledger (the working town) and five for the Hearth
+// (the part folk write home about), plus one to do together. Tasks tick in any order, the hour their
+// goal holds. A task has a `title` (a few words, something to do), a `letter` (the surveyor's note,
+// read from its row: a salutation, one or two lines, a signature, split by \n) and a `hint` (what
+// counts, never which button to press: Show me points at that). Goals are Conditions, checked hourly
+// by the guide system; nothing here pays.
 
 export const firstDays: GuideDef = {
   id: 'first-days',
@@ -17,16 +19,24 @@ export const firstDays: GuideDef = {
     stage: 'adult',
     bio: 'The County surveyor, who has measured every valley in the shire and liked about half of them.',
   },
+  welcome: [
+    'Dear both,',
+    'The County has signed {town} over to you: a hall, a storehouse, two families, and a lane that runs from the gate to your door and stops, as lanes do when nobody tells them otherwise.',
+    "I have left each of you a short list. The Ledger's is the working town: lanes, land and larder. The Hearth's is the part folk write home about: paths, flowers and somewhere to sit. Take them in any order; I will tick them off as I walk round.",
+    'I will be about for a few days with my chain and my opinions.',
+    'Tobias Merriweather, County Surveyor',
+  ].join('\n'),
   steps: [
+    // The Ledger's list.
     {
       id: 'lane-to-gate',
       lens: 'ledger',
+      title: 'Take the lane to work',
       letter: [
         'Dear both,',
-        'The County has signed {town} over to you, and the County lane runs from the gate to your door and stops, as lanes do when nobody tells them otherwise.',
-        'Carts, porters and newcomers all come in at that gate, and none of them will cross a meadow if they can help it. Wherever the first work is going to be, take the lane there.',
-        'I will be about for a few days with my chain and my opinions.',
-        'Tobias Merriweather, County Surveyor',
+        'Carts, porters and newcomers all come in at the valley gate, and none of them will cross a meadow if they can help it.',
+        'Pick the first work (a quarry, a fishery, a lodge), set it down, and take the lane to its door.',
+        'Tobias Merriweather',
       ].join('\n'),
       goal: { code: 'guideLane' },
       hint: 'A workplace (a quarry, a fishery, anything with jobs) with its door on a lane or path that runs back to the valley gate.',
@@ -35,10 +45,11 @@ export const firstDays: GuideDef = {
     {
       id: 'first-homes',
       lens: 'ledger',
+      title: 'Zone homes for two families',
       letter: [
         'Dear both,',
-        'Two families came with the deeds, and two more are already asking about the valley at the coaching inn. Nobody moves anywhere to admire a lane.',
-        'Zone a stretch along the lane for homes. You need not draw a single cottage: families choose their own lots and the builders raise the roofs. Two new ones, and I will tell the inn to send the others up.',
+        'Two families came with the deeds, and two more are asking about the valley at the coaching inn. Nobody moves anywhere to admire a lane.',
+        'Zone a stretch beside the lane for Homes. You need not draw a single cottage: families choose their own lots and the builders raise the roofs.',
         'Tobias Merriweather',
       ].join('\n'),
       goal: { code: 'guideHomes', params: [['built', 2]] },
@@ -46,8 +57,23 @@ export const firstDays: GuideDef = {
       point: { tool: 'zone', tile: 'start' },
     },
     {
+      id: 'timber',
+      lens: 'ledger',
+      title: "Build a Forester's Lodge",
+      letter: [
+        'Dear both,',
+        'Every building in this valley is made of timber, and the timber the County lent you will not last the week. Fortunately, trees are the part the valley already has.',
+        "A Forester's Lodge, then, at the edge of a good stand of woods. Foresters fell what they need and leave the rest standing, which is more than can be said for most of us.",
+        'Tobias Merriweather',
+      ].join('\n'),
+      goal: { count: { what: 'buildings', ref: 'foresters-lodge', atLeast: 1 } },
+      hint: "A Forester's Lodge built beside the woods, where a dozen grown trees stand close by.",
+      point: { tool: 'building' },
+    },
+    {
       id: 'farmland',
       lens: 'ledger',
+      title: 'Zone farmland on good soil',
       letter: [
         'Dear both,',
         'Soil is not all alike, whatever the County maps pretend. Some of yours is dark and crumbly and would grow a walking stick if you planted one; some of it is mostly opinion.',
@@ -56,37 +82,12 @@ export const firstDays: GuideDef = {
       ].join('\n'),
       goal: { code: 'guideFarmland', params: [['tiles', 9]] },
       hint: 'Farmland zoned on rich soil, enough for a farmstead (nine tiles or so).',
-      point: { overlay: 'resources' },
-    },
-    {
-      id: 'timber',
-      lens: 'both',
-      letter: [
-        'Dear both,',
-        'Every building in this valley is made of timber, and the timber the County lent you will not last the week. Fortunately, trees are the part the valley already has.',
-        "A Forester's Lodge, then, at the edge of a good stand of woods. Foresters fell what they need and leave the rest standing, which is more than can be said for most of us. One of you choose the trees to keep and the other the trees to fell; it saves arguments later.",
-        'Tobias Merriweather',
-      ].join('\n'),
-      goal: { count: { what: 'buildings', ref: 'foresters-lodge', atLeast: 1 } },
-      hint: "A Forester's Lodge built beside the woods, where a dozen grown trees stand close by.",
-      point: { tool: 'building' },
-    },
-    {
-      id: 'first-wish',
-      lens: 'hearth',
-      letter: [
-        'Dear both,',
-        'Residents want things. Not grand things, as a rule: a bench, a tree they can see from the window, a little peace from the sawing. They will tell you, if you ask.',
-        'Grant one wish and watch what it does to a face. I have surveyed for forty years and it still does something to mine.',
-        'Tobias Merriweather',
-      ].join('\n'),
-      goal: { count: { what: 'wishesGranted', atLeast: 1 } },
-      hint: 'One wish granted. A wish is granted the hour its target is true, and the thank-you comes by post.',
-      point: { panel: 'wishes' },
+      point: { tool: 'zone', overlay: 'resources' },
     },
     {
       id: 'food-in-store',
       lens: 'ledger',
+      title: 'Put by three days of food',
       letter: [
         'Dear both,',
         'The County sent grain and vegetables with the deeds, and the County, I am sorry to say, will not be sending more. The carrier will sell you food at carrier prices, which come with a face.',
@@ -99,48 +100,82 @@ export const firstDays: GuideDef = {
       hint: 'A fishery or a farmstead with a worker, and three days of Food in town for everyone.',
       point: { tool: 'building', tile: 'storehouse' },
     },
+    // The Hearth's list.
     {
-      id: 'first-workshop',
-      lens: 'ledger',
-      letter: [
-        'Dear both,',
-        'Here is the trick of a valley that works: you do not pick the trades. Zone a little land for Workshops, and whoever the town is short of moves in and hangs a sign.',
-        'Bread is usually first, since everyone notices when there is none. A baker only opens within reach of a windmill, so put one up near your Workshops land and see who knocks.',
-        'Tobias Merriweather',
-      ].join('\n'),
-      goal: { count: { what: 'businesses', ref: 'workshop', atLeast: 1 } },
-      hint: 'A workshop the town opened by itself on a Workshops lot. A windmill close by lets a baker open.',
-      point: { tool: 'zone' },
-    },
-    {
-      id: 'first-pattern',
+      id: 'first-path',
       lens: 'hearth',
+      title: 'Lay a footpath',
       letter: [
         'Dear both,',
-        'I measure valleys, but the ones I remember are the ones that were pleasant to stand in. A bench by a door, flowers along a path, a tree where a tree ought to be.',
-        'Put a little decor near the homes until the charm there warms, and see what the Pattern Book makes of it. It notices arrangements that folk have always liked.',
+        'Folk will walk to the well whatever you do, and by the short way. A footpath only decides whether they arrive with clean boots.',
+        'Lay one from a door to wherever that door wants to go: the well, the water, the neighbors. Six paces of it will do to start.',
         'Tobias Merriweather',
       ].join('\n'),
-      goal: { count: { what: 'patternsDiscovered', atLeast: 1 } },
-      hint: 'The first page of the Pattern Book: decor, trees and homes arranged the way folk like.',
-      point: { overlay: 'charm' },
+      goal: { code: 'guidePath', params: [['tiles', 6]] },
+      hint: 'Six tiles of footpath, anywhere in the valley.',
+      point: { tool: 'path', tile: 'start' },
     },
     {
-      id: 'in-the-black',
-      lens: 'ledger',
+      id: 'first-flowers',
+      lens: 'hearth',
+      title: 'Plant some flowers',
       letter: [
         'Dear both,',
-        'The County will want to know whether {town} pays its way. I have told them it is far too early to ask, and they have asked anyway.',
-        'One day, please, where what comes in beats what it costs to keep the town running. Building does not count against you; that is an investment, and I wrote so in the margin.',
+        'I measure valleys, but the ones I remember are the ones that were pleasant to stand in.',
+        'Flowers, then. By a door, along a path, round the well: three plantings, and the place stops looking like a survey and starts looking like somebody lives here.',
         'Tobias Merriweather',
       ].join('\n'),
-      goal: { code: 'guideInBlack' },
-      hint: "Yesterday's takings above its running costs (upkeep, wages and the like), on the Budget tab of the Purse.",
-      point: { panel: 'purse' },
+      goal: { count: { what: 'decor', ref: 'flower', atLeast: 3 } },
+      hint: 'Three plantings of flowers (beds, pots or loose clumps), anywhere you like.',
+      point: { tool: 'flowers' },
     },
+    {
+      id: 'first-seat',
+      lens: 'hearth',
+      title: 'Set out a bench',
+      letter: [
+        'Dear both,',
+        'A town without a bench is a town where nobody has ever stopped to look at it, which is a poor advertisement.',
+        'One bench, somewhere with a view of anything at all. You will find it occupied by evening.',
+        'Tobias Merriweather',
+      ].join('\n'),
+      goal: { count: { what: 'decor', ref: 'seat', atLeast: 1 } },
+      hint: 'One bench, or any other seat, set anywhere.',
+      point: { tool: 'decor' },
+    },
+    {
+      id: 'first-pond',
+      lens: 'hearth',
+      title: 'Dig a pond',
+      letter: [
+        'Dear both,',
+        'The river is very fine, but it is over there. A pond is water you can put where you want it, and the ducks have never once complained about the commute.',
+        'Low, green ground takes one best. Four tiles is a pond; fewer is a puddle with ambitions.',
+        'Tobias Merriweather',
+      ].join('\n'),
+      goal: { code: 'guidePond', params: [['tiles', 4]] },
+      hint: 'A pond of four tiles or more. It wants low ground with good soil, and costs a few coins a tile.',
+      point: { tool: 'pond' },
+    },
+    {
+      id: 'first-wish',
+      lens: 'hearth',
+      title: 'Grant a wish',
+      letter: [
+        'Dear both,',
+        'Residents want things. Not grand things, as a rule: a bench, a tree they can see from the window, a little peace from the sawing. They will tell you, if you ask.',
+        'Grant one wish and watch what it does to a face. I have surveyed for forty years and it still does something to mine.',
+        'Tobias Merriweather',
+      ].join('\n'),
+      goal: { count: { what: 'wishesGranted', atLeast: 1 } },
+      hint: 'One wish granted. A wish is granted the hour its target is true, and the thank-you comes by post.',
+      point: { panel: 'wishes' },
+    },
+    // On both lists.
     {
       id: 'together',
       lens: 'both',
+      title: 'Answer each other',
       letter: [
         'Dear both,',
         'My last request, and the one I care about most. A valley is never built by one pair of hands, and the good ones are built by two people who answer each other.',
@@ -178,6 +213,6 @@ export const guideDone: ChronicleTemplate = {
   text: [
     '{surveyor}, the County surveyor, rolled up the maps and left {town} in the hands of its founders, with a note to the County that it would do.',
     'The County surveyor, {surveyor}, signed off on {town} this hour and took the coach home. The chain and the opinions went too.',
-    '{surveyor} wrote the last line in the County survey of {town}: "Lane, homes, soil, timber, a wish, food, a workshop, charm, books and a partnership. Will do nicely."',
+    '{surveyor} wrote the last line in the County survey of {town}: "Lane, homes, timber, soil and a larder; a path, flowers, a bench, a pond and a wish; and a partnership. Will do nicely."',
   ],
 };

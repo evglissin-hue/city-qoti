@@ -1493,15 +1493,18 @@ export interface TrialDef {
 /** A step of the first days guide (C5H). */
 export interface GuideStep {
   id: string;
-  /** Whose lane it teaches. */
+  /** Whose lane it teaches. P8: whose list the task is on; 'both' is on both. */
   lens: 'hearth' | 'ledger' | 'both';
+  /** P8: the task's name on its list: a few words, something to do. */
+  title?: string;
+  /** P8: the surveyor's note about this task, read from its row (it no longer opens by itself). */
   letter: string;
   goal: Condition;
   hint: string;
   point?: GuidePoint;
 }
 
-/** What the guide's arrow points at (C5H): a tool, a panel, an overlay or a place. */
+/** What the guide's arrow points at (C5H): a tool, a panel, an overlay or a place. P8: on Show me. */
 export interface GuidePoint {
   tool?: string;
   panel?: string;
@@ -1509,11 +1512,16 @@ export interface GuidePoint {
   tile?: 'start' | 'gate' | 'storehouse';
 }
 
-/** The first days guide (C5H): letters from a County surveyor, one step at a time. */
+/**
+ * The first days guide (C5H): letters from a County surveyor, one step at a time. P8: one welcome
+ * letter, then `steps` as two short task lists (the Hearth's and the Ledger's), done in any order.
+ */
 export interface GuideDef {
   id: string;
   from: ResidentTemplate;
   steps: GuideStep[];
+  /** P8: the one letter that opens by itself, before the lists ({town}). */
+  welcome?: string;
   /** C5H: the last letter, once every step is done ({town}); Pippa Quill is on her way. */
   farewell?: string;
   /** C5H: the last letter when Pippa Quill already lives in the valley. */

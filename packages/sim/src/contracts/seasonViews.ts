@@ -229,18 +229,43 @@ export interface TrialView {
   measured: [name: string, value: number][];
 }
 
-/** The first days guide's open step (C5H). */
+/** P8: one task on the first days guide's lists. */
+export interface GuideTaskView {
+  id: string;
+  /** Whose list it is on; 'both' is on both. */
+  lens: 'hearth' | 'ledger' | 'both';
+  /** A few words, something to do. The surveyor's note is content: `content.guide.steps`, by id. */
+  title: string;
+  /** What counts. */
+  hint: string;
+  /** Where Show me points, resolved to this valley. */
+  point?: { tool?: string; panel?: string; overlay?: string; tile?: [number, number] };
+  done: boolean;
+  /** Left off the lists for now: the together task while only one seat has ever joined. */
+  skipped?: boolean;
+}
+
+/**
+ * The first days guide (C5H). P8: the guide is two task lists done in any order, in `tasks`; `id`,
+ * `lens`, `letter`, `hint` and `point` are the first open task in list order (the farewell once all
+ * are done), kept for readers of the one-step guide.
+ */
 export interface GuideView {
-  /** Index of the open step, `of` when done. */
+  /** P8: tasks done (skipped ones not counted). Before it, the index of the open step. */
   step: number;
+  /** P8: tasks that count (skipped ones left out). */
   of: number;
   id: string;
   lens: 'hearth' | 'ledger' | 'both';
   letter: string;
   hint: string;
   point?: { tool?: string; panel?: string; overlay?: string; tile?: [number, number] };
-  /** Steps done, in order. */
+  /** By task, in the content guide's order: done. */
   done: boolean[];
+  /** P8: every task, in the content guide's order. */
+  tasks?: GuideTaskView[];
+  /** P8: the ids of the tasks ticked by the check that sent this view (a guide.step event). */
+  fresh?: string[];
   /** Per seat: hidden by that seat. */
   hidden: boolean[];
   over: boolean;

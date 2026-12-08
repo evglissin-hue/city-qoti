@@ -337,13 +337,17 @@ export interface TrialState {
 // --- The first days guide (C5H) ----------------------------------------------------------------
 
 export interface GuideState {
-  /** Index of the open step in the content guide; steps.length once done. */
+  /** P8 (save version 11): how many tasks are done. Before it, the index of the open step. */
   step: number;
-  /** Tick each finished step was done, in step order. */
+  /**
+   * P8 (save version 11): by task, in the content guide's order: the tick it was done, 0 or absent
+   * while it is open, -1 when the guide finished without it (the together task in a valley one seat
+   * ever joined). Before it, the done ticks of the finished steps, in step order.
+   */
   doneTicks: number[];
   /** Per seat: the seat hid the guide (guide.setHidden). Indexed by seat. */
   hidden: boolean[];
-  /** Finished, timed out (day 6) or never shown (migrated valleys, sandbox, settings.guide off). */
+  /** Finished, timed out (GUIDE_LAST_DAY) or never shown (migrated valleys, sandbox, settings.guide off). */
   over: boolean;
 }
 

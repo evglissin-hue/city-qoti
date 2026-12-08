@@ -1,23 +1,23 @@
-// The first days guide (C5H; docs/build/cycle-05h-first-days.md). Hourly at offset 190 in standard
-// valleys whose guide is open: when the open step's goal holds, the step is done and the next one
-// opens with a guide.step event, one step an hour, so a goal met early simply ticks when its turn
-// comes. The together step is skipped in a valley only one seat has ever joined. After the last
-// step a Chronicle line is written and the surveyor's farewell goes out; on day 6
-// (GUIDE_LAST_DAY) the guide closes quietly wherever it stands.
+// The first days guide (C5H; docs/build/cycle-05h-first-days.md), reworked in P8
+// (docs/build/cycle-p8-first-hour.md): two short task lists, the Hearth's and the Ledger's, done in
+// any order. Hourly at offset 190 in standard valleys whose guide is open, every open task whose goal
+// holds is ticked, all in one guide.step event. The together task is left off the lists while only
+// one seat has ever joined. Once every task that counts is done a Chronicle line is written and the
+// surveyor's farewell goes out; on GUIDE_LAST_DAY the guide closes quietly wherever it stands.
 //
 // It never pays coins or goods, never draws from an RNG stream and never takes an entity id, so a
 // valley plays out exactly as it would without it (the autoplayer's numbers do not move).
 import { content } from '@qoti/content';
 import { GUIDE_LAST_DAY, TICKS_PER_HOUR } from '../../constants';
-import type { System, TickCtx, WorldState } from '../../contracts';
+import type { GuideState, System, TickCtx, WorldState } from '../../contracts';
 import { evaluate } from '../../conditions';
 import { isStandard } from '../../state/hamlet';
 import { guideView } from '../../view/seasons';
 import { chronicle } from '../chronicle/api';
 import { dayIndex } from '../economy/time';
+import { taskSkipped, taskTicked } from './tasks';
 
-/** The step skipped in a valley with one seat: it needs a partner to answer. */
-export const TOGETHER_STEP = 'together';
+export { guideFinished, soloValley, taskSkipped, taskTicked, TOGETHER_STEP } from './tasks';
 
 export const guide: System = {
   id: 'guide',
@@ -31,47 +31,64 @@ export const guide: System = {
 };
 
 /**
- * One check of the open step: closes the guide on day 6, else ticks the open step when its goal
- * holds (or skips the together step for a lone seat) and opens the next. Returns whether it moved.
+ * One check of the lists: closes the guide on GUIDE_LAST_DAY, else ticks every open task whose goal
+ * holds; when every task that counts is done, the guide finishes with its farewell. Returns whether
+ * anything moved.
  */
 export function advanceGuide(state: WorldState, ctx: TickCtx): boolean {
   const g = state.guide;
   if (g.over) return false;
   const steps = content.guide.steps;
-  if (dayIndex(state.tick) >= GUIDE_LAST_DAY || g.step >= steps.length) {
+  if (dayIndex(state.tick) >= GUIDE_LAST_DAY) {
     g.over = true;
     ctx.events.push({ e: 'guide.step', g: guideView(state) });
     return true;
   }
-  if (!stepDone(state, g.step)) return false;
-  g.doneTicks.push(state.tick);
-  g.step += 1;
-  if (g.step >= steps.length) {
+  const fresh: string[] = [];
+  let open = 0;
+  for (let i = 0; i < steps.length; i++) {
+    if (taskTicked(g, i) || taskSkipped(state, i)) continue;
+    if (!evaluate(state, steps[i]!.goal)) {
+      open += 1;
+      continue;
+    }
+    mark(g, i, Math.max(1, state.tick));
+    g.step += 1;
+    fresh.push(steps[i]!.id);
+  }
+  const finished = open === 0 && steps.length > 0;
+  if (fresh.length === 0 && !finished) return false;
+  if (finished) {
+    // What was left off the lists is closed with the guide, so a finished guide reads as finished.
+    for (let i = 0; i < steps.length; i++) if (!taskTicked(g, i)) mark(g, i, -1);
     g.over = true;
     farewellLine(state, ctx);
   }
-  ctx.events.push({ e: 'guide.step', g: guideView(state) });
+  ctx.events.push({ e: 'guide.step', g: { ...guideView(state), ...(fresh.length > 0 && { fresh }) } });
   return true;
 }
 
-/** Whether the step at `index` counts as done now (its goal holds, or it is skipped). */
+/** Writes a task's tick at its own index, with zeros (open) before it, never a hole. */
+function mark(g: GuideState, index: number, value: number): void {
+  while (g.doneTicks.length <= index) g.doneTicks.push(0);
+  g.doneTicks[index] = value;
+}
+
+/** Whether the task at `index` counts as done now (its goal holds, or it is left off the lists). */
 export function stepDone(state: WorldState, index: number): boolean {
   const step = content.guide.steps[index];
   if (!step) return false;
-  if (step.id === TOGETHER_STEP && soloValley(state)) return true;
+  if (taskSkipped(state, index)) return true;
   return evaluate(state, step.goal);
-}
-
-/** A valley only one seat has ever joined (a solo valley, or a partner who never came). */
-export function soloValley(state: WorldState): boolean {
-  return state.seats.length < 2;
 }
 
 /**
  * The Chronicle line for the guide's end. The variant goes by the day (no RNG draw), and the entry
  * takes the half step below the next id instead of an id of its own: unique (every entity id is
  * whole), in order among the entries (loading sorts them by id), and every id after it is what it
- * would have been without the guide.
+ * would have been without the guide. P8: a guide can now finish in any hour, so in the valley's
+ * first hour the Chronicle may write its founding line first in the same call; that line keeps the
+ * whole id it would have taken at the next entry anyway, and the guide's is the last one written.
  */
 function farewellLine(state: WorldState, ctx: TickCtx): void {
   const next = state.nextId;
@@ -82,12 +99,15 @@ function farewellLine(state: WorldState, ctx: TickCtx): void {
     seats: [...state.time.connected],
     variant: dayIndex(state.tick),
   });
-  if (state.chronicle.length !== entries + 1 || state.nextId !== next + 1) return;
-  const id = next - 0.5;
-  state.nextId = next;
-  state.chronicle[entries]!.id = id;
+  const added = state.chronicle.length - entries;
+  if (added < 1 || state.nextId !== next + added) return;
+  const own = state.chronicle[state.chronicle.length - 1]!;
+  const whole = own.id;
+  const id = whole - 0.5;
+  state.nextId = whole;
+  own.id = id;
   for (let i = events; i < ctx.events.length; i++) {
     const e = ctx.events[i]!;
-    if (e.e === 'chronicle.added' && e.c.id === next) e.c = { ...e.c, id };
+    if (e.e === 'chronicle.added' && e.c.id === whole) e.c = { ...e.c, id };
   }
 }

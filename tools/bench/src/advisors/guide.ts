@@ -1,21 +1,24 @@
-// The guide advisor (C5H): the two players read the County surveyor's letters and carry on with
-// their own plan. It plays while the first days guide is open, notes each new letter in the action
-// log, and proposes nothing, so the guide never changes what the autoplayer builds (the I2 tune
-// numbers stay put). guide.test.ts checks that playing sensibly finishes every step anyway.
+// The guide advisor (C5H): the two players read the County surveyor's lists and carry on with
+// their own plan. It plays while the first days guide is open, notes each task the surveyor ticks in
+// the action log (P8: the guide is two task lists, ticked in any order), and proposes nothing, so the
+// guide never changes what the autoplayer builds (the tune numbers stay put). guide.test.ts checks
+// what playing sensibly ticks anyway.
 import { content } from '@qoti/content';
 import type { Planner } from '../planner';
 import type { Advisor, AdvisorDef } from './types';
 
 class Guide implements Advisor {
-  private read = -1;
+  private read = new Set<number>();
   constructor(readonly p: Planner) {}
 
   visit(): void {
     const g = this.p.w.guide;
-    if (g.over || g.step === this.read) return;
-    this.read = g.step;
-    const step = content.guide.steps[g.step];
-    if (step) this.p.actions.push(`letter: ${step.id} (read, filed)`);
+    if (g.over) return;
+    for (let i = 0; i < content.guide.steps.length; i++) {
+      if ((g.doneTicks[i] ?? 0) <= 0 || this.read.has(i)) continue;
+      this.read.add(i);
+      this.p.actions.push(`task: ${content.guide.steps[i]!.id} (ticked, filed)`);
+    }
   }
 }
 

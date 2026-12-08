@@ -25,7 +25,15 @@ import { festivalByWater, festivalMenu, festivalPieces, riverFrozen } from '../s
 // I3 (C5D): Barnaby Ashcombe's arc.
 import { bridgeBuilt, dressedWall, raidSeen, watchPosted } from '../systems/threats/conditions';
 // I3 (C5H): the first days guide's goals.
-import { guideFarmland, guideFoodWorked, guideHomes, guideInBlack, guideLane } from '../systems/guide/goals';
+import {
+  guideFarmland,
+  guideFoodWorked,
+  guideHomes,
+  guideInBlack,
+  guideLane,
+  guidePath,
+  guidePond,
+} from '../systems/guide/goals';
 // R1 (R1D): the story arcs' goals.
 import { seasonDeal, stallFlavors } from '../systems/stories/predicates';
 // P7 (P7H): the clockmaker's and the beekeeper's goals and their staged arrivals.
@@ -129,6 +137,8 @@ export const codePredicates: ReadonlyMap<string, CodePredicate> = new Map<string
   ['guideHomes', guideHomes],
   ['guideInBlack', guideInBlack],
   ['guideLane', guideLane],
+  ['guidePath', guidePath],
+  ['guidePond', guidePond],
   ['lanternRoute', lanternRoute],
   ['lodgeByRiver', lodgeByRiver],
   ['marketDay', marketDay],

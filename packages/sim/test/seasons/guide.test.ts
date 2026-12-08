@@ -1,23 +1,24 @@
-// The first days guide (C5H): each step's goal passes on one fixture and fails on another; the
-// system ticks one step an hour, skips the together step for a lone seat, closes on day 6, writes
-// its Chronicle line without taking an id, and never moves money or goods. Hiding is per seat.
+// The first days guide (C5H, reworked in P8 as two task lists): each task's goal passes on one
+// fixture and fails on another; the system ticks every open task whose goal holds, in any order,
+// leaves the together task off the lists for a lone seat, closes on GUIDE_LAST_DAY, writes its
+// Chronicle line without taking an id, and never moves money or goods. Hiding is per seat.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { GUIDE_LAST_DAY, LEDGER_CATEGORIES, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
 import type { Building, WorldState } from '../../src/contracts';
-import { Road } from '../../src/map/layers';
+import { Road, Water } from '../../src/map/layers';
 import { createValley, defaultSettings } from '../../src/state/create';
 import { hashState } from '../../src/state/hash';
 import { deserialize, serialize } from '../../src/state/serialize';
 import { startGuide } from '../../src/state/seasons';
 import { emptyCounters } from '../../src/state/zones';
-import { advanceGuide, guide, stepDone } from '../../src/systems/guide';
+import { advanceGuide, guide, guideFinished, stepDone } from '../../src/systems/guide';
 import { runningBalance } from '../../src/systems/guide/goals';
 import { createTickCtx } from '../../src/turn';
 import { buildView } from '../../src/view';
 import { guideView } from '../../src/view/seasons';
 import { hamletFixture } from '../fixtures/hamlet';
-import { placeFree } from '../fixtures/seasonsPlace';
+import { addDecorAt, placeFree } from '../fixtures/seasonsPlace';
 import { rejection, run, S } from '../helpers';
 
 const steps = content.guide.steps;
@@ -50,14 +51,19 @@ function richFarmland(s: WorldState, x: number, z: number): void {
     }
 }
 
-/** R1D: the town opened a workshop by itself: a baker's business on a lot. */
-function grownWorkshop(s: WorldState, x: number, z: number): Building {
-  const b = placeFree(s, 'workshop', x, z);
-  b.trade = 'baker';
-  b.keeperId = 0;
-  b.counters = emptyCounters();
-  b.lot = 950;
-  return b;
+/** P8: `n` tiles of footpath in a row from (x, z), going east. */
+function footpath(s: WorldState, x: number, z: number, n: number): void {
+  for (let i = 0; i < n; i++) s.map.road[z * S + x + i] = Road.path;
+}
+
+/** P8: a pond of `n` tiles in a row from (x, z), going east. */
+function pond(s: WorldState, x: number, z: number, n: number): void {
+  for (let i = 0; i < n; i++) s.map.water[z * S + x + i] = Water.pond;
+}
+
+/** P8: a decor piece at the middle of a tile. */
+function piece(s: WorldState, def: string, x: number, z: number): void {
+  addDecorAt(s, def, x * 256 + 128, z * 256 + 128);
 }
 
 /** Plenty of Food in the first store: three days and more for everyone. */
@@ -77,54 +83,68 @@ function town() {
 }
 
 /**
- * Every goal met: the lane reaches the gate, two homes on lots, rich Farmland, a lodge, a wish,
- * food, a grown workshop, a page, a good day, a plan.
+ * Every goal met: the lane reaches the gate, two homes on lots, a lodge, rich Farmland, food; a
+ * footpath, flowers, a bench, a pond, a wish; a plan.
  */
 function everythingDone(s: WorldState): void {
   for (let x = 0; x < 40; x++) s.map.road[50 * S + x] = Road.lane;
   homeOnLot(s, 78, 47);
   homeOnLot(s, 78, 40);
   richFarmland(s, 100, 70);
-  s.stats.wishesGranted = 1;
   marketGarden(s, 80, 52).rt!.workers.push(s.residents[0]!.id);
   stockFood(s);
-  grownWorkshop(s, 86, 40);
   // The fixture's Forester's Lodge stands already.
-  s.hearth.discovered.push({
-    pattern: content.patterns[0]!.id,
-    tick: 0,
-    seat: 0,
-    together: false,
-    anchor: 0,
-  });
-  s.economy.yesterday.money[cat('taxes')] = 900;
+  footpath(s, 60, 90, 6);
+  for (let i = 0; i < 3; i++) piece(s, 'flower-bed', 60 + i, 92);
+  piece(s, 'bench', 64, 92);
+  pond(s, 60, 94, 4);
+  s.stats.wishesGranted = 1;
   s.village.plansApproved = 1;
 }
 
+/** The fixture with nothing of the Hearth's list in it yet (no decor, no footpath, no pond). */
+function bare(s: WorldState): WorldState {
+  s.decor = [];
+  for (let i = 0; i < s.map.road.length; i++) if (s.map.road[i] === Road.path) s.map.road[i] = Road.none;
+  for (let i = 0; i < s.map.water.length; i++) if (s.map.water[i] === Water.pond) s.map.water[i] = Water.none;
+  return s;
+}
+
 describe('the first days guide: each goal', () => {
-  it('has ten steps in the brief order, a letter, a hint and lanes for both players', () => {
-    // R1D: the letters for the zones-first first days (02-game-overview.md, From R1).
-    expect(steps.map((s) => s.id)).toEqual([
-      'lane-to-gate',
-      'first-homes',
-      'farmland',
-      'timber',
-      'first-wish',
-      'food-in-store',
-      'first-workshop',
-      'first-pattern',
-      'in-the-black',
-      'together',
+  it('has five tasks for the Ledger, five for the Hearth and one for both, each with a title, a note and a hint', () => {
+    // P8: the two lists (docs/build/cycle-p8-first-hour.md, The lists).
+    expect(steps.map((s) => `${s.lens}:${s.id}`)).toEqual([
+      'ledger:lane-to-gate',
+      'ledger:first-homes',
+      'ledger:timber',
+      'ledger:farmland',
+      'ledger:food-in-store',
+      'hearth:first-path',
+      'hearth:first-flowers',
+      'hearth:first-seat',
+      'hearth:first-pond',
+      'hearth:first-wish',
+      'both:together',
     ]);
     for (const s of steps) {
+      // A title is a few words, something to do; a note is a salutation, one or two lines, a name.
+      expect(s.title, s.id).toBeTruthy();
+      expect(s.title!.split(' ').length, s.id).toBeLessThanOrEqual(6);
+      expect(s.title!.length, s.id).toBeLessThanOrEqual(32);
       const lines = s.letter.split('\n');
-      expect(lines.length, s.id).toBeGreaterThanOrEqual(4);
-      expect(lines.length, s.id).toBeLessThanOrEqual(6);
+      expect(lines.length, s.id).toBe(4);
       expect(lines[0], s.id).toMatch(/^Dear /);
+      expect(lines.at(-1), s.id).toMatch(/^Tobias Merriweather/);
+      expect(s.letter.length, s.id).toBeLessThanOrEqual(420);
       expect(s.hint.length, s.id).toBeGreaterThan(0);
-      for (const t of [s.letter, s.hint]) expect(t, s.id).not.toMatch(/—/);
+      for (const t of [s.title!, s.letter, s.hint]) expect(t, s.id).not.toMatch(/—/);
     }
-    expect(new Set(steps.map((s) => s.lens))).toEqual(new Set(['hearth', 'ledger', 'both']));
+    const welcome = content.guide.welcome!;
+    expect(welcome.split('\n')[0]).toMatch(/^Dear /);
+    expect(welcome).toMatch(/\{town\}/);
+    expect(welcome).toMatch(/Ledger/);
+    expect(welcome).toMatch(/Hearth/);
+    expect(welcome).not.toMatch(/—/);
     expect(content.guide.farewell).toMatch(/Pippa Quill/);
     expect(content.guide.farewellAfterPippa).toMatch(/Pippa Quill/);
   });
@@ -162,17 +182,6 @@ describe('the first days guide: each goal', () => {
     expect(stepDone(state, at('farmland'))).toBe(true);
     for (let z = 70; z < 73; z++) state.map.fertility[z * S + 100] = 5;
     expect(stepDone(state, at('farmland'))).toBe(false);
-  });
-
-  it('first-workshop: a workshop the town opened by itself', () => {
-    const { state } = town();
-    state.buildings = state.buildings.filter((b) => !(b.def === 'workshop' && b.lot));
-    expect(stepDone(state, at('first-workshop'))).toBe(false);
-    const w = grownWorkshop(state, 86, 40);
-    w.lot = undefined;
-    expect(stepDone(state, at('first-workshop'))).toBe(false);
-    w.lot = 950;
-    expect(stepDone(state, at('first-workshop'))).toBe(true);
   });
 
   it('first-wish: a wish granted', () => {
@@ -216,30 +225,57 @@ describe('the first days guide: each goal', () => {
     expect(stepDone(state, at('timber'))).toBe(true);
   });
 
-  it('first-pattern: a Pattern Book page', () => {
-    const { state } = town();
-    expect(stepDone(state, at('first-pattern'))).toBe(false);
-    state.hearth.discovered.push({
-      pattern: content.patterns[0]!.id,
-      tick: 0,
-      seat: 0,
-      together: false,
-      anchor: 0,
-    });
-    expect(stepDone(state, at('first-pattern'))).toBe(true);
+  it('first-path: six tiles of footpath; lanes do not count', () => {
+    const state = bare(town().state);
+    expect(stepDone(state, at('first-path'))).toBe(false);
+    footpath(state, 60, 90, 5);
+    expect(stepDone(state, at('first-path'))).toBe(false);
+    footpath(state, 60, 90, 6);
+    expect(stepDone(state, at('first-path'))).toBe(true);
+    const lanes = bare(town().state);
+    for (let x = 0; x < 40; x++) lanes.map.road[50 * S + x] = Road.lane;
+    expect(stepDone(lanes, at('first-path'))).toBe(false);
   });
 
-  it('in-the-black: yesterday took in more than it cost to run; building is left out', () => {
+  it('first-flowers: three plantings of flowers; a fence is not one', () => {
+    const state = bare(town().state);
+    expect(stepDone(state, at('first-flowers'))).toBe(false);
+    piece(state, 'flower-bed', 60, 92);
+    piece(state, 'planter', 61, 92);
+    piece(state, 'fence', 63, 92);
+    expect(stepDone(state, at('first-flowers'))).toBe(false);
+    piece(state, 'flower-bed', 62, 92);
+    expect(stepDone(state, at('first-flowers'))).toBe(true);
+  });
+
+  it('first-seat: one bench', () => {
+    const state = bare(town().state);
+    expect(stepDone(state, at('first-seat'))).toBe(false);
+    piece(state, 'flower-bed', 60, 92);
+    expect(stepDone(state, at('first-seat'))).toBe(false);
+    piece(state, 'bench', 64, 92);
+    expect(stepDone(state, at('first-seat'))).toBe(true);
+  });
+
+  it('first-pond: four tiles of pond; the river does not count', () => {
+    const state = bare(town().state);
+    expect(stepDone(state, at('first-pond'))).toBe(false);
+    pond(state, 60, 94, 3);
+    for (let i = 0; i < 8; i++) state.map.water[96 * S + 60 + i] = Water.river;
+    expect(stepDone(state, at('first-pond'))).toBe(false);
+    pond(state, 60, 94, 4);
+    expect(stepDone(state, at('first-pond'))).toBe(true);
+  });
+
+  it('the in-the-black measure is kept for the Purse: running costs count, building does not', () => {
     const { state } = town();
     const m = state.economy.yesterday.money;
-    expect(stepDone(state, at('in-the-black'))).toBe(false);
     m[cat('taxes')] = 500;
     m[cat('upkeep')] = 100;
     m[cat('construction')] = 5000;
     expect(runningBalance(m)).toBe(400);
-    expect(stepDone(state, at('in-the-black'))).toBe(true);
     m[cat('wages')] = 450;
-    expect(stepDone(state, at('in-the-black'))).toBe(false);
+    expect(runningBalance(m)).toBe(-50);
   });
 
   it('together: a plan approved or a request filled, skipped when only one seat ever came', () => {
@@ -257,22 +293,24 @@ describe('the first days guide: each goal', () => {
 });
 
 describe('the first days guide: the system', () => {
-  it('opens one step an hour, in order, and ends with a farewell and a Chronicle line', () => {
-    const { state } = town();
+  it('ticks every task whose goal holds in one check, and ends with a farewell and a Chronicle line', () => {
+    const state = bare(town().state);
     everythingDone(state);
+    // Past the valley's first hour, where the Chronicle's founding line is long written.
+    state.tick += 3 * TICKS_PER_HOUR;
     const money = state.economy.treasury;
     const stock = state.buildings.map((b) => [...(b.rt?.store ?? [])]);
     const nextId = state.nextId;
-    const seen: number[] = [];
-    for (let h = 0; h < steps.length + 2; h++) {
-      const ctx = createTickCtx(state);
-      advanceGuide(state, ctx);
-      for (const e of ctx.events) if (e.e === 'guide.step') seen.push(e.g.step);
-      state.tick += TICKS_PER_HOUR;
-    }
-    expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const ctx = createTickCtx(state);
+    expect(advanceGuide(state, ctx)).toBe(true);
+    const sent = ctx.events.filter((e) => e.e === 'guide.step');
+    expect(sent).toHaveLength(1);
+    const g = sent[0]!.e === 'guide.step' ? sent[0]!.g : null;
+    expect(g!.fresh).toEqual(steps.map((s) => s.id));
     expect(state.guide.over).toBe(true);
+    expect(state.guide.step).toBe(steps.length);
     expect(state.guide.doneTicks).toHaveLength(steps.length);
+    expect(guideFinished(state.guide)).toBe(true);
     // Nothing paid, nothing given, no id taken.
     expect(state.economy.treasury).toBe(money);
     expect(state.buildings.map((b) => [...(b.rt?.store ?? [])])).toEqual(stock);
@@ -282,24 +320,107 @@ describe('the first days guide: the system', () => {
     expect(line.text).toMatch(/Tobias Merriweather/);
     expect(line.id).toBe(nextId - 0.5);
     const view = guideView(state);
-    expect(view).toMatchObject({ id: 'farewell', over: true, step: steps.length });
+    expect(view).toMatchObject({ id: 'farewell', over: true, step: steps.length, of: steps.length });
     expect(view.letter).toBe(content.guide.farewell);
+    expect(view.tasks!.every((t) => t.done)).toBe(true);
+    // Quiet after.
+    const later = createTickCtx(state);
+    expect(advanceGuide(state, later)).toBe(false);
+    expect(later.events).toHaveLength(0);
   });
 
-  it('a later step met early ticks when its turn comes; an unmet step waits', () => {
-    const { state } = town();
-    state.stats.wishesGranted = 1; // the wish step, early
+  it('finishing in the first hour, the founding line comes first and the guide still takes no id of its own', () => {
+    const state = bare(town().state);
+    everythingDone(state);
+    expect(state.chronicle).toHaveLength(0);
+    expect(state.tick).toBeLessThanOrEqual(TICKS_PER_HOUR);
+    const nextId = state.nextId;
     const ctx = createTickCtx(state);
-    expect(advanceGuide(state, ctx)).toBe(false);
-    expect(ctx.events).toHaveLength(0);
-    for (let x = 0; x < 40; x++) state.map.road[50 * S + x] = Road.lane;
+    advanceGuide(state, ctx);
+    expect(state.chronicle.map((c) => c.kind)).toEqual(['founding', 'guide-done']);
+    // The founding line takes the id it would have taken at the next entry; the guide's none.
+    expect(state.chronicle.map((c) => c.id)).toEqual([nextId, nextId + 0.5]);
+    expect(state.nextId).toBe(nextId + 1);
+    const sent = ctx.events.flatMap((e) => (e.e === 'chronicle.added' ? [e.c.id] : []));
+    expect(sent).toEqual([nextId, nextId + 0.5]);
+  });
+
+  it('ticks tasks in any order, each at its own index, and waits for the rest', () => {
+    const state = bare(town().state);
+    state.buildings = state.buildings.filter((b) => b.def !== 'foresters-lodge');
+    const quiet = createTickCtx(state);
+    expect(advanceGuide(state, quiet)).toBe(false);
+    expect(quiet.events).toHaveLength(0);
+    // A wish first, though it is the Hearth's last: it ticks at once, at its own place.
+    state.stats.wishesGranted = 1;
+    const ctx = createTickCtx(state);
     expect(advanceGuide(state, ctx)).toBe(true);
+    const wish = at('first-wish');
+    expect(state.guide.step).toBe(1);
+    expect(state.guide.doneTicks).toHaveLength(wish + 1);
+    expect(state.guide.doneTicks.slice(0, wish)).toEqual(new Array(wish).fill(0));
+    expect(state.guide.doneTicks[wish]).toBeGreaterThan(0);
+    const view = guideView(state);
+    expect(view.step).toBe(1);
+    expect(view.of).toBe(steps.length);
+    expect(view.done.map((d, i) => (d ? steps[i]!.id : '')).filter(Boolean)).toEqual(['first-wish']);
+    // The first open task in list order leads the view, for readers of the one-step guide.
+    expect(view.id).toBe('lane-to-gate');
+    expect(view.tasks!.map((t) => t.id)).toEqual(steps.map((s) => s.id));
+    expect(view.tasks!.find((t) => t.id === 'lane-to-gate')!.point).toMatchObject({ tool: 'lane' });
+    expect(view.tasks!.find((t) => t.id === 'lane-to-gate')!.point!.tile).toEqual([...state.meta.valleyGate]);
+    // Two more in one hour, one from each list.
     homeOnLot(state, 78, 47);
     homeOnLot(state, 78, 40);
-    expect(advanceGuide(state, ctx)).toBe(true);
-    // Farmland is not zoned yet: the guide waits there although the wish was granted long ago.
-    expect(advanceGuide(state, ctx)).toBe(false);
-    expect(state.guide.step).toBe(at('farmland'));
+    piece(state, 'bench', 64, 92);
+    state.tick += TICKS_PER_HOUR;
+    const two = createTickCtx(state);
+    expect(advanceGuide(state, two)).toBe(true);
+    const ev = two.events.find((e) => e.e === 'guide.step');
+    expect(ev?.e === 'guide.step' && ev.g.fresh).toEqual(['first-homes', 'first-seat']);
+    expect(state.guide.step).toBe(3);
+    expect(state.guide.over).toBe(false);
+    // Nothing new: quiet.
+    state.tick += TICKS_PER_HOUR;
+    expect(advanceGuide(state, createTickCtx(state))).toBe(false);
+  });
+
+  it('a task ticked stays ticked when its goal stops holding', () => {
+    const state = bare(town().state);
+    piece(state, 'bench', 64, 92);
+    advanceGuide(state, createTickCtx(state));
+    expect(guideView(state).tasks!.find((t) => t.id === 'first-seat')!.done).toBe(true);
+    const done = state.guide.step;
+    state.decor = [];
+    state.tick += TICKS_PER_HOUR;
+    advanceGuide(state, createTickCtx(state));
+    expect(guideView(state).tasks!.find((t) => t.id === 'first-seat')!.done).toBe(true);
+    expect(state.guide.step).toBe(done);
+  });
+
+  it('a lone seat never sees the together task, and finishes without it', () => {
+    const state = bare(town().state);
+    state.seats = state.seats.slice(0, 1);
+    const open = guideView(state);
+    expect(open.of).toBe(steps.length - 1);
+    expect(open.tasks!.find((t) => t.id === 'together')).toMatchObject({ done: false, skipped: true });
+    everythingDone(state);
+    state.village.plansApproved = 0;
+    expect(advanceGuide(state, createTickCtx(state))).toBe(true);
+    expect(state.guide.over).toBe(true);
+    expect(guideFinished(state.guide)).toBe(true);
+    expect(state.guide.step).toBe(steps.length - 1);
+    expect(state.guide.doneTicks[at('together')]).toBe(-1);
+    const view = guideView(state);
+    expect(view).toMatchObject({ id: 'farewell', step: steps.length - 1, of: steps.length - 1 });
+    expect(view.tasks!.find((t) => t.id === 'together')).toMatchObject({ done: false, skipped: true });
+    // A partner who joins before the end gets the task back.
+    const pair = bare(town().state);
+    pair.seats = pair.seats.slice(0, 1);
+    advanceGuide(pair, createTickCtx(pair));
+    pair.seats = town().state.seats;
+    expect(guideView(pair).tasks!.find((t) => t.id === 'together')!.skipped).toBeUndefined();
+    expect(guideView(pair).of).toBe(steps.length);
   });
 
   it('the farewell says so when Pippa Quill is already in the valley', () => {
@@ -314,11 +435,11 @@ describe('the first days guide: the system', () => {
         step: 0,
         stepTick: 0,
       } as never);
-    for (let h = 0; h < steps.length; h++) advanceGuide(state, createTickCtx(state));
+    advanceGuide(state, createTickCtx(state));
     expect(guideView(state).letter).toBe(content.guide.farewellAfterPippa);
   });
 
-  it('closes on day 6 wherever it stands, and is quiet after', () => {
+  it('closes on its last day wherever it stands, and is quiet after', () => {
     const { state } = town();
     state.tick = GUIDE_LAST_DAY * TICKS_PER_DAY;
     const ctx = createTickCtx(state);
@@ -326,6 +447,15 @@ describe('the first days guide: the system', () => {
     expect(state.guide.over).toBe(true);
     expect(ctx.events).toContainEqual(expect.objectContaining({ e: 'guide.step' }));
     expect(state.chronicle.some((c) => c.kind === 'guide-done')).toBe(false);
+    // Timed out, not finished: the view is the lists as they stood, never the farewell.
+    expect(guideFinished(state.guide)).toBe(false);
+    expect(guideView(state).id).not.toBe('farewell');
+    // The first summer is the guide's, whole: it was still open the day before.
+    expect(GUIDE_LAST_DAY).toBe(12);
+    const eve = town().state;
+    eve.tick = GUIDE_LAST_DAY * TICKS_PER_DAY - TICKS_PER_DAY;
+    advanceGuide(eve, createTickCtx(eve));
+    expect(eve.guide.over).toBe(false);
     everythingDone(state);
     const later = createTickCtx(state);
     expect(advanceGuide(state, later)).toBe(false);
@@ -347,10 +477,8 @@ describe('the first days guide: the system', () => {
   it('saves and loads with the half-step Chronicle id in place, hashing the same', () => {
     const { state } = town();
     everythingDone(state);
-    for (let h = 0; h < steps.length; h++) {
-      advanceGuide(state, createTickCtx(state));
-      state.tick += TICKS_PER_HOUR;
-    }
+    advanceGuide(state, createTickCtx(state));
+    state.tick += TICKS_PER_HOUR;
     // Something written after the guide's line keeps its place after a load.
     state.chronicle.push({
       id: state.nextId++,
@@ -363,6 +491,13 @@ describe('the first days guide: the system', () => {
     const loaded = deserialize(serialize(state));
     expect(loaded.chronicle.map((c) => c.kind)).toEqual(state.chronicle.map((c) => c.kind));
     expect(hashState(loaded)).toBe(hashState(state));
+    // Half done: the ticks keep their places (zeros for the open tasks) through a save.
+    const half = bare(town().state);
+    half.stats.wishesGranted = 1;
+    advanceGuide(half, createTickCtx(half));
+    const back = deserialize(serialize(half));
+    expect(back.guide.doneTicks).toEqual(half.guide.doneTicks);
+    expect(hashState(back)).toBe(hashState(half));
   });
 
   it('hides per seat; progress is shared', () => {

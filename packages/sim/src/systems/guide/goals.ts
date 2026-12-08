@@ -4,6 +4,7 @@ import { content } from '@qoti/content';
 import { FIELD_GOOD_FERTILITY, LEDGER_CATEGORIES, MAP_SIZE } from '../../constants';
 import type { Building, WorldState } from '../../contracts';
 import { isHomeDef } from '../../conditions/geo';
+import { Road, Water } from '../../map/layers';
 import { findRoute } from '../../conditions/route';
 import { doorTileOf } from '../movement/api';
 
@@ -59,6 +60,33 @@ export function guideFarmland(
   let n = 0;
   for (let i = 0; i < m.zone.length; i++) {
     if (m.zone[i] !== FARMS_LAYER || m.fertility[i]! < FIELD_GOOD_FERTILITY) continue;
+    if (++n >= need) return true;
+  }
+  return false;
+}
+
+/**
+ * P8: at least `tiles` (default 6) tiles of footpath. The valley is founded with lanes only, so every
+ * footpath is the players' own.
+ */
+export function guidePath(state: WorldState, _bind: unknown, params: readonly [string, number][]): boolean {
+  const need = paramOf(params, 'tiles', 6);
+  const road = state.map.road;
+  let n = 0;
+  for (let i = 0; i < road.length; i++) {
+    if (road[i] !== Road.path) continue;
+    if (++n >= need) return true;
+  }
+  return false;
+}
+
+/** P8: at least `tiles` (default 4) tiles of pond. Only the pond tool makes pond water. */
+export function guidePond(state: WorldState, _bind: unknown, params: readonly [string, number][]): boolean {
+  const need = paramOf(params, 'tiles', 4);
+  const water = state.map.water;
+  let n = 0;
+  for (let i = 0; i < water.length; i++) {
+    if (water[i] !== Water.pond) continue;
     if (++n >= need) return true;
   }
   return false;

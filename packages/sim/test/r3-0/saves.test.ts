@@ -1,5 +1,5 @@
 // R3.0 saves (docs/spec/21-networking-and-saves.md, Version changes): the 8-to-9 migration run on a
-// real version 8 valley, and the version 6 fixture carried through every step to 10.
+// real version 8 valley, and the version 6 fixture carried through every step to the current version.
 //
 // The fixture packages/sim/test/golden/v8-willow-day70.json (the save's bytes in base64, same format
 // as v6-hazel-day3.json) is a real version 8 valley, written at 19a031a (the last commit before R3.0)
@@ -64,9 +64,9 @@ describe('migration 8 to 9 (R3.0) on the real valley', () => {
   const raw = parse8();
   const state = deserialize(bytes8());
 
-  it('lands on version 10', () => {
-    expect(SAVE_VERSION).toBe(10);
-    expect(state.saveVersion).toBe(10);
+  it('lands on the current version', () => {
+    expect(SAVE_VERSION).toBe(11);
+    expect(state.saveVersion).toBe(11);
   });
 
   it('pads every per-good array the header names to 25', () => {
@@ -222,15 +222,15 @@ describe('migration 8 to 9 (R3.0) on the real valley', () => {
 
   it('re-serializes and deserializes to an equal hash', () => {
     const again = deserialize(serialize(state));
-    expect(again.saveVersion).toBe(10);
+    expect(again.saveVersion).toBe(11);
     expect(hashState(again)).toBe(hashState(state));
   });
 });
 
-describe('the version 6 fixture, through every step to 10', () => {
-  it('lands on 10 with the R3 slices empty and every per-good array 25 long', () => {
+describe('the version 6 fixture, through every step to the current version', () => {
+  it('lands on the current version with the R3 slices empty and every per-good array 25 long', () => {
     const s = deserialize(base64ToBytes(v6.save));
-    expect(s.saveVersion).toBe(10);
+    expect(s.saveVersion).toBe(11);
     expect(s.masters).toEqual({ lastMade: [], made: 0 });
     expect(s.supplies.night).toBe(-1);
     expect(s.townBook.pages).toEqual([]);

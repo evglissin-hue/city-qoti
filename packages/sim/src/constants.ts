@@ -372,8 +372,12 @@ export const WATCH_POSTURE_MAX = 3;
 /** Raiders: starting morale and the units each carries (14-challenge.md, Raid resolution). */
 export const RAIDER_MORALE = 10;
 export const RAIDER_CARRY = 8;
-/** The first days guide (C5H) ends by this day at the latest (absolute day index). */
-export const GUIDE_LAST_DAY = 6;
+/**
+ * The first days guide (C5H) ends by this day at the latest (absolute day index). P8: the end of the
+ * first summer (it was day 6): the lists stay up while a pair finds its feet, and three days of Food
+ * put by is seldom a first-week matter.
+ */
+export const GUIDE_LAST_DAY = 12;
 
 // --- R1 (R1.0): the zones-first Ledger. docs/spec/13-ledger.md; 20-architecture.md, R1 contracts ----
 
