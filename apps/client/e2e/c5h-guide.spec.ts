@@ -65,7 +65,8 @@ test.afterEach(async ({ browser }) => {
 test('the welcome, a list per lens, Show me, a tick on both screens, and hiding per seat', async ({
   browser,
 }) => {
-  test.setTimeout(900_000);
+  // Two seats in software rendering, with paging, both lists and a tick: past 15 minutes on a busy box.
+  test.setTimeout(1_200_000);
   const { a, link, tickAtLive } = await founder(browser);
 
   // The welcome opens by itself, with the way to skip and the notes to page through.
