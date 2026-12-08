@@ -7,11 +7,12 @@
 //   card opens as its last chord lands (P7B's cardWait: the stinger's seconds less 2, at most 10).
 // door: a walk begun with a grown-up who has gone in for the night. The camera waits at the door, and
 //   after 4 s of frame time (DOOR_WAIT) the strip offers someone who is out.
-// busker: the market's player out (the plan pinned at 10:30), the sim paused on a fine morning, the
-//   listener 12 tiles off until the band's piece ends; in the gap, the busker heard at 6, 12 and 18.
-// lane: P7F's frame cost, walking against following (Medium): the sim paused at dusk, the same
-//   grown-ups out on their way, each walked with and then followed, five samples of draws and
-//   triangles a camera (`__qoti.stats()`), the medians printed as a table.
+// busker: the market's player out (the plan pinned at 10:30), the sim paused at noon on a fine day
+//   (the grown fixture opens at 23:00, so this one starts as finish does), the listener 12 tiles off
+//   until the band's piece ends; in the gap, the busker heard at 6, 12, 18 and 30.
+// lane: P7F's frame cost, walking against following (Medium): the sim run from noon to dusk and
+//   paused, the same grown-ups out on their way, each walked with and then followed, five samples of
+//   draws and triangles a camera (`__qoti.stats()`), the medians printed as a table.
 // Prints a log; QOTI_SHOTS=1 also writes 1366 x 768 JPEGs to docs/build/screenshots/p7-chair-*.jpg.
 import { chromium } from '@playwright/test';
 
@@ -37,6 +38,18 @@ const t0 = Date.now();
 const secs = () => ((Date.now() - t0) / 1000).toFixed(1).padStart(6);
 const log = (...a) => console.log(secs(), ...a);
 
+/** Closes whatever card or letter is up (the finish card's Later among them). */
+async function dismiss(page) {
+  for (const label of ['Done', 'Close', 'Later', 'Thank you', 'Back to it']) {
+    const b = page.getByRole('button', { name: label, exact: true });
+    if (await b.count())
+      await b
+        .first()
+        .click()
+        .catch(() => {});
+  }
+}
+
 async function open(query, sound = true, quality = 'low') {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => log('pageerror:', e.message));
@@ -48,14 +61,7 @@ async function open(query, sound = true, quality = 'low') {
     `${base}/?debug&fixture=grown&clean&noguide&quality=${quality}&weather=clear${sound ? '&audio' : ''}${query}`,
   );
   await page.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 480000 });
-  for (const label of ['Done', 'Close', 'Later', 'Thank you', 'Back to it']) {
-    const b = page.getByRole('button', { name: label, exact: true });
-    if (await b.count())
-      await b
-        .first()
-        .click()
-        .catch(() => {});
-  }
+  await dismiss(page);
   if (sound) {
     await page.mouse.click(683, 384);
     await page.waitForFunction(() => window.__qoti.audio.state() === 'running', null, { timeout: 30000 });
@@ -117,7 +123,9 @@ if (want('finish')) {
   if (doneAt && cardAt)
     log(`the card opened ${((cardAt - doneAt) / 1000).toFixed(1)} s after the project was done`);
   else log('no finish seen', { doneAt, stingerAt, cardAt });
-  const card = await page.evaluate(() => document.querySelector('[role="dialog"]')?.textContent ?? null);
+  const card = await page.evaluate(
+    () => document.querySelector('[data-testid="project-done"]')?.textContent ?? null,
+  );
   log('card text:', card);
   if (shots) await page.screenshot({ path: 'docs/build/screenshots/p7-chair-finish-card.jpg', quality: 82 });
   await page.close();
@@ -185,8 +193,8 @@ if (want('door')) {
 }
 
 if (want('busker')) {
-  log('busker: the market player from afar, on a fine morning');
-  const page = await open('');
+  log('busker: the market player from afar, on a fine day');
+  const page = await open('&project=sign:work2');
   await page.evaluate(() => {
     window.__qoti.submit({ t: 'time.setSpeed', speed: 0 });
     window.__qoti.musiciansHour(10.5);
@@ -235,7 +243,9 @@ if (want('busker')) {
 
 if (want('lane')) {
   log('lane: walking against following, the same villagers at dusk (Medium)');
-  const page = await open('&fixedres', false, 'medium');
+  // The grown fixture opens at 23:00 and a starved page runs a game hour in about 50 s at 3x, so the
+  // sign's last work day (P7I's spec) starts the valley at noon instead, seven hours before dusk.
+  const page = await open('&fixedres&project=sign:work2', false, 'medium');
   await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 3 }));
   for (let i = 0; i < 600; i++) {
     const c = await clockOf(page);
@@ -245,6 +255,8 @@ if (want('lane')) {
   }
   await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 0 }));
   log('paused at', (await clockOf(page)).at);
+  // The sign was finished at 16:00 on the way, and its card waits for a click.
+  await dismiss(page);
   const adults = await page.evaluate(() => {
     const q = window.__qoti;
     const m = q.mirror();
@@ -287,6 +299,8 @@ if (want('lane')) {
     }
     const wd = await settle(8);
     const walking = await sample();
+    if (shots && rows.length === 0)
+      await page.screenshot({ path: 'docs/build/screenshots/p7-chair-lane-walk.jpg', quality: 82 });
     await page.getByTestId('follow').click();
     const fd = await settle(12);
     const following = await sample();
