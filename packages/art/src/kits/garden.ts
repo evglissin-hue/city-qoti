@@ -357,10 +357,10 @@ export const WILDFLOWER_DRIFT_VARIANTS = 4;
 
 /** Each variant's own colors: a meadow mix, blush, violet and sunny. */
 const DRIFT_COLORS: readonly (readonly number[])[] = [
-  [0xd9473b, 0x5f86d0, 0xf4f1e6, 0xf0c93a],
-  [0xf2a1b4, 0xf7f4ec, 0xe9707a, 0xf3d35b],
-  [0xa996e6, 0x7d6fd0, 0xf7f4ec, 0xf2a1b4],
-  [0xf3d35b, 0xf0a33a, 0xf7f4ec, 0xd9473b],
+  [palette.flowerGeranium, palette.flowerCornflower, palette.flowerD, palette.flowerB],
+  [palette.blossom, palette.flowerD, palette.flowerA, palette.flowerB],
+  [palette.flowerC, palette.flowerCornflower, palette.flowerD, palette.blossom],
+  [palette.flowerB, palette.flowerA, palette.flowerD, palette.flowerGeranium],
 ];
 
 /**
@@ -392,7 +392,7 @@ export const wildflowerDrift: Kit = {
     for (let i = 0; i < blades; i++) {
       const a = rnd() * Math.PI * 2;
       const r = rnd() * reach(a) * 0.9;
-      const hex = vary(0x6a9a48, rnd, 1.2);
+      const hex = vary(palette.leaf, rnd, 1.2);
       s.levels(
         () =>
           s.grassBlade(
@@ -402,7 +402,7 @@ export const wildflowerDrift: Kit = {
             0.022,
             0.022,
             a,
-            0x5a8138,
+            mixHex(palette.leaf, 0x000000, 0.2),
             hex,
             2,
           ),
@@ -440,12 +440,12 @@ export const wildflowerDrift: Kit = {
             const a = rnd() * Math.PI * 2;
             s.blob(
               cx + Math.cos(a) * 0.025,
-              0.012,
+              0.016,
               cz + Math.sin(a) * 0.025,
               0.04,
               0.014,
               0.022,
-              vary(0x6a9a48, rnd, 1.1),
+              vary(palette.leaf, rnd, 1.1),
               0,
               undefined,
               0,
@@ -459,7 +459,7 @@ export const wildflowerDrift: Kit = {
       s.levels(
         () => {
           s.surface(SURFACE.leaf);
-          beam(s, [p.cx, 0.01, p.cz], [p.x, p.h, p.z], 0.005, 0x6a9a48);
+          beam(s, [p.cx, 0.01, p.cz], [p.x, p.h, p.z], 0.005, palette.leaf);
           s.surface(SURFACE.flowers);
           s.blob(p.x, p.h, p.z, 0.034, 0.018, 0.034, p.hex, 0);
         },
@@ -472,7 +472,7 @@ export const wildflowerDrift: Kit = {
       () => undefined,
       () => {
         s.surface(SURFACE.leaf);
-        s.blob(0, 0.02, 0, 0.15, 0.05, 0.12, 0x6a9a48, 0);
+        s.blob(0, 0.02, 0, 0.15, 0.05, 0.12, palette.leaf, 0);
         s.surface(SURFACE.flowers);
         s.blob(0, 0.05, 0, 0.1, 0.035, 0.085, mixHex(colors[0]!, colors[1]!, 0.5), 0);
       },

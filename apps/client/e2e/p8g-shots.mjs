@@ -103,6 +103,44 @@ async function frameTiles(at, tiles) {
 await frameTiles([x0 + 8, z0 + 2], 16);
 console.log('before', JSON.stringify(await frame()));
 
+// Cost mode (P8G_COST=beds26 or mix): the decor layer's draws and triangles for twenty-six flower
+// beds, or six beds and about twenty wildflowers, in this frame; no shots.
+if (process.env.P8G_COST) {
+  const bedsRow = async (z, n) => {
+    await page.evaluate(() => window.__qoti.selectTool('decor', 'flower-bed'));
+    const a = await px(x0 + 1.5, z);
+    const b = await px(x0 + 0.5 + n, z);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+  };
+  if (process.env.P8G_COST === 'beds26') {
+    await bedsRow(z0 + 0.5, 13);
+    await bedsRow(z0 + 3.5, 13);
+  } else {
+    await bedsRow(z0 + 0.5, 6);
+    await brushAlong(2.2, x0 + 1, x0 + 5, 0.2);
+    await brushAlong(3.6, x0 + 1, x0 + 3, 0.2);
+  }
+  await page.evaluate(() => window.__qoti.selectTool(null));
+  await page.mouse.move(5, 5);
+  const q = await page.evaluate(() => [
+    window.__qoti.decorOf('flower-bed').length,
+    window.__qoti.decorOf('wildflowers').length,
+  ]);
+  console.log(
+    'cost',
+    process.env.P8G_COST,
+    'beds, wildflowers',
+    JSON.stringify(q),
+    JSON.stringify(await frame()),
+  );
+  await browser.close();
+  process.exit(0);
+}
+
 // A footpath, laid with the game's own command.
 await page.evaluate((tiles) => {
   window.__qoti.submit({ t: 'road.paint', kind: 'path', tiles });
