@@ -93,6 +93,7 @@ function FolkChip({
       class={`folk-chip ${hands.folk === 0 ? 'empty' : ''}`}
       data-testid={testId}
       title={doorTitle(r.title, 'the Townsfolk book')}
+      data-tip-title="Folk"
       onClick={() => toggleBook(session, 'people')}
     >
       <Glyph id="people" />

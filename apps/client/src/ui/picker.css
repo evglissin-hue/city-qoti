@@ -189,6 +189,17 @@
   cursor: pointer;
 }
 
+/* The closed Shops card is a door to the Specialized shelf, not a dead end: it keeps its ink and has
+   room for its two lines. */
+.ledger-picker .card.zone-card.brush.locked:has([data-testid='shops-closed']) {
+  width: 252px;
+  opacity: 1;
+}
+
+.ledger-picker .zone-card [data-testid='shops-closed'] {
+  display: block;
+}
+
 .picker-cards .card.flash {
   animation: stall-flash 2.6s ease-out;
 }
