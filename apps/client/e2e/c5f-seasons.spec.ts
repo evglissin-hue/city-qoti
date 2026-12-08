@@ -1,5 +1,5 @@
 import { expect as baseExpect, test, type Browser, type Page } from '@playwright/test';
-import { hashesAt } from './helpers';
+import { hashesAt, openBook as openShelfBook } from './helpers';
 
 // C5F acceptance: every season page opens on the live winter and raid fixtures, and festival
 // planning, the Watch's posture, the captive choice and the threat dial round trip between two
@@ -42,8 +42,7 @@ async function captiveCard(page: Page): Promise<void> {
 
 async function openBook(page: Page, lens: 'hearth' | 'ledger', id: string): Promise<void> {
   await page.getByTestId(`lens-${lens}`).click();
-  await page.getByTestId('books').click();
-  await page.getByTestId(`book-${id}`).click();
+  await openShelfBook(page, id);
 }
 
 test.afterEach(async ({ browser }) => {

@@ -169,8 +169,22 @@ export async function takeTool(page: Page, id: string): Promise<void> {
   if ((await own.getAttribute('aria-pressed')) !== 'true') await own.click();
 }
 
-/** P3B: opens a book from the Books shelf. */
+/**
+ * P3B: opens a book from the Books shelf. P8C: a book with nothing in it yet is off the shelf, so
+ * this opens it the way a link would (the same call the game's chips make).
+ */
 export async function openBook(page: Page, id: string): Promise<void> {
   await page.getByTestId('books').click();
-  await page.getByTestId(`book-${id}`).click();
+  const tile = page.getByTestId(`book-${id}`);
+  if (
+    await tile.waitFor({ timeout: 5000 }).then(
+      () => true,
+      () => false,
+    )
+  ) {
+    await tile.click();
+    return;
+  }
+  await page.getByTestId('books').click();
+  await page.evaluate((book) => window.__qoti.openPanel(book), id);
 }
