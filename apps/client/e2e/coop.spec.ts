@@ -41,8 +41,9 @@ test('two seats build together in one valley', async ({ browser }) => {
   await expect.poll(async () => (await counts(b)).roads).toBe(roadsBefore + 5);
 
   // A places a cottage; B sees it within 250 ms of the click.
+  // A creative valley keeps every building on the Build picker's old shelves (the Cottage under
+  // Homes, which is the one showing); By hand is the standard valley's group.
   await a.getByTestId('tool-building').click();
-  await a.getByTestId('group-byhand').click();
   await a.getByTestId('variant-cottage').click();
   const spot = await a.evaluate(() => window.__qoti.findBuildingSpot('cottage', 0));
   expect(spot).not.toBeNull();
