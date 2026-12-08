@@ -1,5 +1,6 @@
 import { MAP_SIZE } from '@qoti/sim';
-import { clearPeek, peek, PEEK_DWELL } from '../../ui/peekState';
+import { clearPeek, peek, PEEK_DWELL, type PeekTarget } from '../../ui/peekState';
+import { groundKind } from '../../ui/peekWords';
 import type { ToolContext } from '../context';
 import { cursorHint } from '../hint';
 import type { PointerInfo, Tool } from '../tool';
@@ -9,7 +10,8 @@ const WOBBLE = 5;
 
 /**
  * Click to look at something; left-drag on the ground pans the camera. P4A: resting the pointer on
- * a building or a resident shows a small peek card (never over open ground); a click on bare ground
+ * a building or a resident shows a small peek card. P8D: so does a piece, a note, a tree, a road, a
+ * lot, a field or water (never open grass); a click on bare ground
  * (no road, place, piece or tree) opens nothing and closes the open card.
  */
 export function inspectTool(ctx: ToolContext): Tool {
@@ -23,10 +25,24 @@ export function inspectTool(ctx: ToolContext): Tool {
     stopHover();
     dwell = setTimeout(() => {
       dwell = 0;
-      const hit = ctx.render.pickEntity(p.clientX, p.clientY);
-      if (hit?.kind === 'building' || hit?.kind === 'resident')
-        peek.value = { kind: hit.kind, id: hit.id, x: p.clientX, y: p.clientY };
+      const target = restingOn(p);
+      if (target) peek.value = target;
     }, PEEK_DWELL);
+  }
+
+  /**
+   * What the resting pointer names. P8D: a sign is the sign hover's (input/signHover.ts), so the
+   * building under it waits; past buildings and residents, a piece, a note, a tree, and the ground
+   * itself (a road, a lot, a field, water). Open grass says nothing.
+   */
+  function restingOn(p: PointerInfo): PeekTarget | null {
+    const at = { x: p.clientX, y: p.clientY };
+    if (ctx.render.pickSign?.(p.clientX, p.clientY)) return null;
+    const hit = ctx.render.pickEntity(p.clientX, p.clientY);
+    if (hit) return { kind: hit.kind, id: hit.id, ...at };
+    if (!p.tile) return null;
+    const kind = groundKind(ctx.mirror, p.tile.x, p.tile.z);
+    return kind ? { kind, id: p.tile.z * MAP_SIZE + p.tile.x, ...at } : null;
   }
 
   function stopHover(): void {

@@ -91,6 +91,8 @@ export interface OverlaysLayer extends RenderLayer {
    * the viewport's aspect ratio, or null. A sign counts as its building for picking.
    */
   pickSign(ndcX: number, ndcY: number, aspect: number): number | null;
+  /** P8D: the buildings a sign stands for this frame (its group, the lead first), or just itself. */
+  signGroup(id: number): number[];
   /**
    * P6A: where the pointer rests over the valley (tiles), or null when it left, and the building whose
    * sign it rests on, if any: the signs near it (and a group under it) open up.
@@ -299,6 +301,8 @@ export function overlaysLayer(): OverlaysLayer {
     { icon: number; alpha: number; x: number; y: number; z: number; count: number }
   >();
   const quiet = { photo: false, teaBreak: false };
+  /** P8D: the groups of signs this frame, by their lead's id (for the sign's hover card). */
+  let signGroups = new Map<number, number[]>();
   /** The signs drawn this frame (for picking). */
   let drawnSigns: { id: number; x: number; y: number; z: number }[] = [];
   const charmChunks: (Mesh | null)[] = new Array<Mesh | null>(CHUNKS_PER_SIDE * CHUNKS_PER_SIDE).fill(null);
@@ -687,6 +691,7 @@ export function overlaysLayer(): OverlaysLayer {
       marks.push({ id, x: f.x, z: f.z, tier: BLOCKING_ICONS.has(want) ? 0 : 1, since: held?.get(bit) ?? 0 });
     }
     const rests = hover && time - hover.at >= HOVER_DWELL ? hover : null;
+    const groups = new Map<number, number[]>();
     const shown = calmMarks(
       marks,
       {
@@ -699,8 +704,10 @@ export function overlaysLayer(): OverlaysLayer {
         showing: lastShown,
       },
       SIGN_LEAST,
+      groups,
     );
     lastShown = new Set(shown.keys());
+    signGroups = groups;
     drawnSigns = [];
     shownCounts = 0;
     const dim = 0.95 - 0.2 * (env?.night.value ?? 0);
@@ -1434,6 +1441,11 @@ export function overlaysLayer(): OverlaysLayer {
         }
       }
       return best;
+    },
+    signGroup(id) {
+      // A group's lead stands for all of it; a member that shows on its own (an opened group) is itself.
+      const g = signGroups.get(id);
+      return g && g.length > 1 ? [...g] : [id];
     },
     setHover(spot, signId) {
       if (!spot) {

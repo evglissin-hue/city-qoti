@@ -1,0 +1,106 @@
+/* P8D: the one tooltip look. The hover card (Tips.tsx, for every title and data-tip in the game) and
+   the panels' own Tip (.tip, parts.tsx) share it: paper-light ground, a thin ink line, an 8 px
+   corner, a soft shadow and Alegreya Sans. All through tokens, so lamplight darkens it with the rest
+   of the paper. */
+
+.tips-card,
+.tip {
+  position: fixed;
+  z-index: 70;
+  width: max-content;
+  max-width: calc(280px * var(--ui-scale, 1));
+  padding: 6px 10px 7px;
+  border: 1px solid var(--ink-line);
+  border-radius: 8px;
+  background: var(--paper-light);
+  color: var(--ink);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 4px 14px rgba(60, 40, 24, 0.22);
+  font-family: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.28;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+  pointer-events: none;
+}
+
+.tips-card {
+  display: grid;
+  gap: 3px;
+  animation: tips-in 110ms ease-out;
+}
+
+.tips-card.above {
+  animation-name: tips-in-above;
+}
+
+@keyframes tips-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes tips-in-above {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+.tips-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tips-head b {
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.tips-key {
+  flex: none;
+  min-width: 1.3em;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--paper);
+  font-family: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.tips-head:only-child .tips-key {
+  margin-left: auto;
+}
+
+.tips-line {
+  margin: 0;
+}
+
+.tips-foot {
+  margin: 2px 0 0;
+  padding-top: 3px;
+  border-top: 1px dashed var(--line);
+  font-size: 0.78rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tips-card,
+  .tips-card.above {
+    animation: none;
+  }
+}

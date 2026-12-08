@@ -2,9 +2,13 @@
 // hover) a small paper card by the pointer says what it is at a glance: the header line, the status
 // chip and two or three rows. No buttons, so it never takes the pointer. It goes when the pointer
 // moves on, a key is pressed, the wheel turns or a tool is chosen.
+// P8D: a sign over a building says what it means and what would mend it (any idle tool), a merged
+// group of signs lists its buildings, and the ground answers too: a road, a lot, a field, water, a
+// tree, a piece or a note (the inspect tool).
 import { content } from '@qoti/content';
-import { storageOf } from '@qoti/sim';
-import { useEffect } from 'preact/hooks';
+import { storageOf, type BuildingDetail } from '@qoti/sim';
+import { useEffect, useRef } from 'preact/hooks';
+import { STATUS_ICONS } from '../render/icons';
 import type { Session } from '../app/session';
 import { Glyph } from './icons';
 import { MOOD_WORD } from './hamlet';
@@ -13,8 +17,10 @@ import { Portrait } from './Portrait';
 import { buildingStatus, signTitle } from './panels/BuildingInspector';
 import { kindWord } from './panels/buildingWords';
 import { chipWords, kindGlyph } from './panels/cardWords';
-import { Count, GlyphRow, HandFigs, MiniBar, Pips, StatusChip } from './panels/parts';
+import { Count, GlyphRow, HandFigs, MiniBar, Pips, StatusChip, useInspect } from './panels/parts';
 import { clearPeek, peek } from './peekState';
+import { peekWords, type PeekWords } from './peekWords';
+import { signTroubles, specificLine, troubleRank, type SignTrouble } from './signWords';
 import './peek.css';
 
 export function Peek({ session }: { session: Session }) {
@@ -31,6 +37,8 @@ export function Peek({ session }: { session: Session }) {
   }, [target?.kind, target?.id]);
   if (!target) return null;
   const m = session.mirror;
+  void m.weather.value;
+  void m.villageRevision.value;
   void m.revision.value;
   void m.hamletRevision.value;
   const sel = session.ui.selection.value;
@@ -42,27 +50,161 @@ export function Peek({ session }: { session: Session }) {
     sel.id === target.id
   )
     return null;
+  const sign = target.kind === 'sign';
+  const width = sign ? 280 : 250;
   const w = typeof window === 'undefined' ? 1366 : window.innerWidth;
   const h = typeof window === 'undefined' ? 768 : window.innerHeight;
-  const left = target.x + 18 + 250 > w - 8 ? Math.max(8, target.x - 18 - 250) : target.x + 18;
-  const top = Math.max(8, Math.min(target.y + 18, h - 170));
-  const body =
-    target.kind === 'building' ? (
-      <BuildingPeek session={session} id={target.id} />
-    ) : (
-      <ResidentPeek session={session} id={target.id} />
-    );
-  if (!body) return null;
+  const left = target.x + 18 + width > w - 8 ? Math.max(8, target.x - 18 - width) : target.x + 18;
+  // Below and right of the pointer; near the foot of the screen it sits above the pointer instead,
+  // so it is never under the pointer and never off the edge.
+  const tall = sign ? 190 : 170;
+  const top = target.y + 18 + tall > h - 8 ? Math.max(8, target.y - 14 - tall) : target.y + 18;
+  let body;
+  if (target.kind === 'building') body = <BuildingPeek session={session} id={target.id} />;
+  else if (target.kind === 'resident') body = <ResidentPeek session={session} id={target.id} />;
+  else if (target.kind === 'sign') {
+    if (!target.group?.some((id) => m.buildings.has(id)) && !m.buildings.has(target.id)) return null;
+    body =
+      target.group && target.group.length > 1 ? (
+        <SignGroupPeek session={session} ids={target.group} />
+      ) : (
+        <SignPeek session={session} id={target.id} />
+      );
+  } else {
+    const words = peekWords(m, target.kind, target.id, session.seat);
+    if (!words) return null;
+    body = <GroundPeek words={words} />;
+  }
   return (
     <div
-      class="panel peek-card"
+      class={`panel peek-card ${sign ? 'peek-sign' : ''}`}
       role="status"
       data-testid="peek-card"
       data-peek={`${target.kind}:${target.id}`}
-      style={{ left: `${left}px`, top: `${top}px` }}
+      style={{ left: `${left}px`, top: `${top}px`, width: `${width}px` }}
     >
       {body}
     </div>
+  );
+}
+
+/** P8D: the sign's own picture (the status atlas the sign over the roof is drawn from), small. */
+export function SignBadge({ icon, size = 26 }: { icon: number; size?: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    const paint = STATUS_ICONS[icon];
+    const g = c?.getContext?.('2d');
+    if (!c || !paint || !g) return;
+    const px = size * Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+    c.width = px;
+    c.height = px;
+    g.clearRect(0, 0, px, px);
+    g.save();
+    g.scale(px / 128, px / 128);
+    paint(g);
+    g.restore();
+  }, [icon, size]);
+  return (
+    <canvas
+      ref={ref}
+      class="sign-badge"
+      aria-hidden="true"
+      data-icon={icon}
+      style={{ width: `${size}px`, height: `${size}px` }}
+    />
+  );
+}
+
+/**
+ * P8D: one building's sign: its picture and name, the trouble in its short words, the sim's own
+ * line about it once the worker answers (ask on hover), and one line of what to do.
+ */
+function SignPeek({ session, id }: { session: Session; id: number }) {
+  const m = session.mirror;
+  const b = m.buildings.get(id);
+  const detail = useInspect<BuildingDetail>(
+    (k, i) => session.inspect(k, i),
+    'building',
+    id,
+    b?.rt?.status ?? 0,
+  );
+  if (!b) return null;
+  const troubles = signTroubles(b);
+  const top = troubles[0];
+  if (!top) return <BuildingPeek session={session} id={id} />;
+  const more = troubles.slice(1, 3);
+  const specific = specificLine(detail?.status, top);
+  return (
+    <>
+      <div class="peek-head">
+        <SignBadge icon={top.icon} />
+        <b>{signTitle(b) ?? placeName(b)}</b>
+      </div>
+      <StatusChip tone="trouble" glyph="bell" text={top.words} />
+      {specific && (
+        <p class="peek-line" data-testid="peek-specific">
+          {specific}
+        </p>
+      )}
+      <p class="peek-fix" data-testid="peek-fix">
+        {top.fix}
+      </p>
+      {more.length > 0 && <p class="peek-also">Also: {more.map((t) => t.words.toLowerCase()).join('; ')}.</p>}
+    </>
+  );
+}
+
+/** P8D: a sign standing for several buildings: up to four, most pressing first, and how many more. */
+function SignGroupPeek({ session, ids }: { session: Session; ids: number[] }) {
+  const m = session.mirror;
+  const rows: { id: number; name: string; t: SignTrouble }[] = [];
+  const order = ids
+    .map((id, at) => ({ id, at, b: m.buildings.get(id) }))
+    .filter((r) => r.b && signTroubles(r.b).length > 0)
+    .sort((a, c) => troubleRank(a.b!) - troubleRank(c.b!) || a.at - c.at);
+  for (const r of order)
+    rows.push({ id: r.id, name: signTitle(r.b!) ?? placeName(r.b!), t: signTroubles(r.b!)[0]! });
+  if (rows.length === 0) return null;
+  if (rows.length === 1) return <SignPeek session={session} id={rows[0]!.id} />;
+  const shown = rows.slice(0, 4);
+  const left = rows.length - shown.length;
+  return (
+    <>
+      <div class="peek-head">
+        <SignBadge icon={shown[0]!.t.icon} />
+        <b>{rows.length} places want a hand</b>
+      </div>
+      <ul class="peek-signs">
+        {shown.map((r) => (
+          <li key={r.id}>
+            <SignBadge icon={r.t.icon} size={18} />
+            <span>
+              <b>{r.name}</b> {r.t.words.toLowerCase()}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {left > 0 && <p class="peek-also">And {left} more nearby.</p>}
+      <p class="peek-fix">Come closer, or rest on one, for what would mend it.</p>
+    </>
+  );
+}
+
+/** P8D: the ground and the small things on it: a heading and a line or two. */
+function GroundPeek({ words }: { words: PeekWords }) {
+  return (
+    <>
+      <div class="peek-head">
+        <Glyph id={words.glyph} class="head-icon" />
+        <b>{words.title}</b>
+      </div>
+      {words.lines.map((l, i) => (
+        <p key={i} class={i === 0 ? 'peek-line' : 'peek-line quiet'}>
+          {l}
+        </p>
+      ))}
+    </>
   );
 }
 
