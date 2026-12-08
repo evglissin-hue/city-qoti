@@ -2,20 +2,64 @@
 // P8A: the guide on screen against the mock lists: the welcome opens once and holds the founder's
 // clock in the first hour, the card lists the seat's own lens with the partner's under it, notes
 // page, a fresh tick says so, and the card folds.
-import { type Command, type GuideView } from '@qoti/sim';
+import { content } from '@qoti/content';
+import { type Command, type GuideView, type Lens } from '@qoti/sim';
 import { h } from 'preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Session } from '../../app/session';
+import type { ToolContext } from '../../input/context';
+import { ToolManager } from '../../input/manager';
+import type { RenderApi } from '../../render/api';
+import { pointTargets } from '../guide';
 import { mockGuide } from '../mocks/seasons';
 import { mockSession } from '../mocks/session';
 import { mount, settle, type Mounted } from '../test/dom';
+import { Toolbar } from '../Toolbar';
 import { GuidePanel } from './Guide';
 
 let view: Mounted | null = null;
+let tools: ToolManager | null = null;
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   view?.unmount();
   view = null;
+  tools?.dispose();
+  tools = null;
 });
+
+/** A mock session with the real tools on a stub renderer (as toolbar.test.ts does). */
+function withTools(session: Session): Session {
+  const render = {
+    pickTile: () => null,
+    pickEntity: () => null,
+    setGhost: () => {},
+    setOverlay: () => {},
+    setPresence: () => {},
+    ping: () => {},
+    focus: () => {},
+    setQuality: () => {},
+  } as RenderApi;
+  const ctx: ToolContext = {
+    mirror: session.mirror,
+    render,
+    camera: { panByPixels: () => {} } as unknown as ToolContext['camera'],
+    seat: 0,
+    submit: (cmd) => session.submit(cmd),
+    ui: {
+      toast: () => {},
+      confirm: () => Promise.resolve(true),
+      prompt: () => Promise.resolve(null),
+      select: (sel) => (session.ui.selection.value = sel),
+      lens: () => session.ui.lens.value,
+    },
+  };
+  tools = new ToolManager(ctx, render, document.createElement('canvas'), {
+    pointer: () => {},
+    globalKey: () => false,
+  });
+  (session as { tools: ToolManager }).tools = tools;
+  return session;
+}
 
 const speeds = (submitted: Command[]) =>
   submitted
@@ -99,5 +143,26 @@ describe('the guide on screen', () => {
     view.unmount();
     view = await mount(h(GuidePanel, { session: s }));
     expect(view.get('guide-fold').textContent).toBe('First days 1/6');
+  });
+});
+
+describe('Show me finds something on screen', () => {
+  it('for every task with a tool, from either lens, a button on the toolbar', async () => {
+    const s = withTools(mockSession().session);
+    view = await mount(h(Toolbar, { session: s }));
+    for (const step of content.guide.steps.filter((x) => x.point?.tool)) {
+      for (const lens of ['hearth', 'ledger'] as Lens[]) {
+        s.ui.lens.value = lens;
+        await settle();
+        const targets = pointTargets(
+          { lens: step.lens, point: { tool: step.point!.tool! } },
+          { lens, panel: null, overlay: null, tool: null, overlayListOpen: false },
+        );
+        const found = targets.find((id) => view!.find(id));
+        expect(found, `${step.id} from the ${lens}`).toBeTruthy();
+        // In the task's own lens it is never the lens switch that is outlined.
+        if (step.lens === lens) expect(found, `${step.id} in its lens`).not.toMatch(/^lens-/);
+      }
+    }
   });
 });

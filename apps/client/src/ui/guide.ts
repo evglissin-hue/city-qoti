@@ -159,6 +159,9 @@ export function pointTargets(t: Pointable, ui: GuideUiNow): string[] {
   // P3B: a tool in a group is on its shelf once the group is out, else the group's button points
   // the way; a book is on the Books shelf once it is open, else the Books button does.
   if (p.tool) {
+    // R1C: the zone brushes have no button of their own; they are on the Build picker's shelf.
+    const via = REACHED_THROUGH[p.tool];
+    if (via) return [`tool-${via}`, lensSwitch];
     const group = toolGroups.find((g) => g.members.some(([id]) => id === p.tool));
     return [`tool-${p.tool}`, ...(group ? [`tool-group-${group.id}`] : []), lensSwitch];
   }
@@ -169,6 +172,9 @@ export function pointTargets(t: Pointable, ui: GuideUiNow): string[] {
   }
   return [];
 }
+
+/** Tools with no toolbar button, by the button that leads to them. */
+const REACHED_THROUGH: Record<string, string> = { zone: 'building' };
 
 /** Show me has done its job: the tool is in hand, the book is open or the overlay is showing. */
 export function pointDone(t: Pointable, ui: GuideUiNow): boolean {
@@ -181,11 +187,15 @@ export function pointDone(t: Pointable, ui: GuideUiNow): boolean {
 }
 
 /** The paper label beside an outlined control: what it is to the task, in a word or three. */
-export function targetLabel(testid: string): string {
+export function targetLabel(testid: string, t: Pointable): string {
   if (testid === 'lens-hearth') return 'Over to the Hearth';
   if (testid === 'lens-ledger') return 'Over to the Ledger';
-  if (testid.startsWith('tool-group-') || testid === 'books' || testid === 'overlays') return 'In here';
-  return 'This one';
+  const p = t.point;
+  const itself =
+    (p?.tool && testid === `tool-${p.tool}`) ||
+    (p?.panel && testid === `book-${p.panel}`) ||
+    (p?.overlay && testid === `overlay-${p.overlay}`);
+  return itself ? 'This one' : 'In here';
 }
 
 /**

@@ -31,7 +31,7 @@ import './guide.css';
 /** How long Show me points, unless its job is done first. */
 const SHOW_MS = 12_000;
 /** How long a fresh tick flourishes and its quiet line stays. */
-const TICKED_MS = 6_000;
+const TICKED_MS = 9_000;
 
 /** The note sheet: the pages it pages through and the one open. */
 interface Sheet {
@@ -620,7 +620,7 @@ function pointerMarks(
     out.ui = {
       id,
       box: { x: r.left - PAD, y: r.top - PAD, w: r.width + PAD * 2, h: r.height + PAD * 2 },
-      label: targetLabel(id),
+      label: targetLabel(id, task),
       below: r.top < 140,
       lx: Math.min(w - 70, Math.max(70, r.left + r.width / 2)),
     };
