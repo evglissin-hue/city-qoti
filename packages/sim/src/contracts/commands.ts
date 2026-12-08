@@ -105,6 +105,8 @@ export type Command =
   | { t: 'ledger.setQuietHours'; on: boolean }
   /** Dig a pond on grass tiles (C5C). Max 64 tiles. */
   | { t: 'terrain.pond'; tiles: [number, number][] }
+  /** P8H: pond tiles back to grass (the inverse of terrain.pond; never river or canal). */
+  | { t: 'terrain.fill'; tiles: [number, number][] }
   /** Fit a module in a slot (content module id), or null to take it off (C5C). */
   | { t: 'build.setModule'; id: EntityId; slot: string; module: string | null }
   /** Paint a run of wall pieces (palisade, stone wall) on tiles (C5D). Max 256 tiles. */
