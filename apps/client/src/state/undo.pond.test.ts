@@ -76,3 +76,24 @@ describe('undo, ponds', () => {
     expect(undo.labels()).toEqual([]);
   });
 });
+
+describe('terrain commands and undo (the class)', () => {
+  const TERRAIN_COMMANDS = ['terrain.fill', 'terrain.lower', 'terrain.pond', 'terrain.raise'];
+  /** One-way on purpose: undoing a fill would dig again and charge the dig's price a second time. */
+  const ONE_WAY: Record<string, string> = { 'terrain.fill': 'the dig would cost again' };
+
+  it('lists every terrain.* command in the contract', async () => {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync(`${process.cwd()}/packages/sim/src/contracts/commands.ts`, 'utf8');
+    const found = [...src.matchAll(/t: '(terrain\.[a-z]+)'/g)].map((m) => m[1]).sort();
+    expect(found).toEqual([...TERRAIN_COMMANDS].sort());
+  });
+
+  it('every terrain command has an undo inverse or is listed one-way with a reason', async () => {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync(`${process.cwd()}/apps/client/src/state/undo.ts`, 'utf8');
+    for (const t of TERRAIN_COMMANDS) {
+      expect(src.includes(`case '${t}'`) || ONE_WAY[t], t).toBeTruthy();
+    }
+  });
+});

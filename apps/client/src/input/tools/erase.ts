@@ -45,7 +45,11 @@ export function eraseTool(ctx: ToolContext): Tool {
     const r = fillOk(ctx, tiles);
     const standard = ctx.mirror.settings.value.mode === 'standard';
     ctx.render.setGhost({ kind: 'tiles', tiles, valid: r.ok });
-    cursorHint(r.ok ? INPUT_COPY.fillSummary(standard ? r.coins : null) : (r.why ?? null), p.clientX, p.clientY);
+    cursorHint(
+      r.ok ? INPUT_COPY.fillSummary(standard ? r.coins : null) : (r.why ?? null),
+      p.clientX,
+      p.clientY,
+    );
   }
 
   function sendFill(): void {

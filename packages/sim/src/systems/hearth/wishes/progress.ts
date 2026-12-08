@@ -18,7 +18,7 @@ import { findRoute } from '../../../conditions/route';
 import { doorTileOf } from '../../movement/api';
 import { achievable } from './achievable';
 import { liveBinding } from './index';
-import { pantryHolds, shelfInReach } from './predicates';
+import { benchByPond, pantryHolds, pondNear, shelfInReach } from './predicates';
 import { waterServedCode, wellInReach } from '../../residents/needs';
 
 const S = MAP_SIZE;
@@ -209,6 +209,17 @@ function explain(state: WorldState, cond: Condition, bind: Binding): string | nu
     const good = (content.goodById.get(cond.ref)?.name ?? cond.ref).toLowerCase();
     const want = cond.params?.find(([k]) => k === 'atLeast')?.[1] ?? 1;
     return `${want} ${good} put by at the home (households stock up each morning while the town has some to take)`;
+  }
+  // P8H: the water wishes. The Hearth's Pond tool (Nature) digs, Erase fills in, and a bench is Decor.
+  if ('code' in cond && cond.code === 'pondNear') {
+    if (pondNear(state, bind, cond.params ?? [])) return null;
+    const get = (name: string, fallback: number) => cond.params?.find(([k]) => k === name)?.[1] ?? fallback;
+    const size = get('size', 1);
+    return `a pond of ${size} ${size === 1 ? 'tile' : 'tiles'} or more within ${get('within', 6)} tiles of the home (the Pond tool in the Nature group digs one on low, green ground)`;
+  }
+  if ('code' in cond && cond.code === 'benchByPond') {
+    if (benchByPond(state, bind, cond.params ?? [])) return null;
+    return 'a bench set within two tiles of a pond, not far from the home';
   }
   if ('charm' in cond && cond.charm.atMost !== undefined) {
     const place = placeRect(state, cond.charm.of, bind);

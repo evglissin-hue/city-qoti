@@ -1,7 +1,5 @@
 // P8H: filling a pond back in (terrain.fill): its rules, its money, and that a dig then a fill gives
-// back walkable grass. Also the class check: every command that reshapes terrain has an inverse or
-// is listed as one-way with a reason.
-import { readFileSync } from 'node:fs';
+// back walkable grass. (The class check on undo lives in apps/client/src/state/undo.pond.test.ts.)
 import { describe, expect, it } from 'vitest';
 import { MAP_SIZE, PENNIES_PER_COIN } from '../../src/constants';
 import type { WorldState } from '../../src/contracts';
@@ -108,28 +106,5 @@ describe('terrain.fill', () => {
 
   it('costs a coin a tile', () => {
     expect(pondFillCost(5)).toBe(5 * PENNIES_PER_COIN);
-  });
-});
-
-describe('terrain commands and undo', () => {
-  const TERRAIN_COMMANDS = ['terrain.fill', 'terrain.lower', 'terrain.pond', 'terrain.raise'];
-  /** One-way on purpose: undoing a fill would dig again and cost the dig's price a second time. */
-  const ONE_WAY: Record<string, string> = { 'terrain.fill': 'the dig would cost again' };
-
-  it('lists every terrain.* command in the contract', () => {
-    const src = readFileSync(new URL('../../src/contracts/commands.ts', import.meta.url), 'utf8');
-    const found = [...src.matchAll(/t: '(terrain\.[a-z]+)'/g)].map((m) => m[1]).sort();
-    expect(found).toEqual([...TERRAIN_COMMANDS].sort());
-  });
-
-  it('every terrain command has an undo inverse or is listed one-way with a reason', () => {
-    const src = readFileSync(
-      new URL('../../../../apps/client/src/state/undo.ts', import.meta.url),
-      'utf8',
-    );
-    for (const t of TERRAIN_COMMANDS) {
-      const inverted = src.includes(`case '${t}'`);
-      expect(inverted || ONE_WAY[t], t).toBeTruthy();
-    }
   });
 });

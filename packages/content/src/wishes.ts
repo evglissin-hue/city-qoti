@@ -1030,3 +1030,138 @@ export const treeByMyWindow: WishTemplate = {
   weight: 4,
   rest: STAPLE_REST,
 };
+
+// --- P8H: water (docs/build/cycle-p8-first-hour.md, P8H). Three Hearth wishes a pond grants. They are
+// offered only once a few households stand and only where a pond can be dug within reach of home
+// (`pondCouldBeDug`), and the bench waits for a pond to exist.
+
+/** Households a town wants before it asks for water: a few, not just the first two. */
+const A_FEW_HOUSEHOLDS = { count: { what: 'households', atLeast: 3 } } as const;
+
+export const aPondInSight: WishTemplate = {
+  id: 'a-pond-in-sight',
+  name: 'A Pond in Sight',
+  lane: 'hearth',
+  text: [
+    '{name} has decided the view from the {place} would improve with some water in it. A pond, nothing grand.',
+    '{name} would like a pond within sight of the {place}, somewhere for the sky to look at itself.',
+    '{name} has been told a pond is good for the soul and has the spare afternoons to test it. One near home, please.',
+  ],
+  when: {
+    all: [
+      HAS_HOME,
+      A_FEW_HOUSEHOLDS,
+      {
+        code: 'pondCouldBeDug',
+        params: [
+          ['within', 6],
+          ['atLeast', 2],
+        ],
+      },
+    ],
+  },
+  target: {
+    code: 'pondNear',
+    params: [
+      ['within', 6],
+      ['size', 2],
+    ],
+  },
+  expiryDays: 8,
+  reward: { mood: 15, bond: 1 },
+  thanks: [
+    'There is a pond outside my window now, and a frog has moved in without asking. Thank you.',
+    'I watched the sky in the water all evening. It was very nearly the same as the real one, only wetter.',
+    'The dragonflies found the pond before the mud had settled. I am told this is a compliment.',
+  ],
+  digest: ['a pond for {name}', 'a pond in sight of the {family} home', 'still water for {name}'],
+  weight: 3,
+  seasons: [SPRING, SUMMER, AUTUMN],
+  gone: ['the pond wish dried up before anyone picked up a spade'],
+};
+
+export const aBenchByThePond: WishTemplate = {
+  id: 'a-bench-by-the-pond',
+  name: 'A Bench by the Pond',
+  lane: 'hearth',
+  text: [
+    '{name} has taken to standing by the pond with nowhere to sit. A bench by the water, before the standing becomes a hobby.',
+    '{name} would like a bench by the pond, for watching the frogs think things over.',
+    '{name} has a flask of tea and a view of the pond and nothing to sit on. A bench would settle it.',
+  ],
+  when: {
+    all: [
+      HAS_HOME,
+      A_FEW_HOUSEHOLDS,
+      {
+        code: 'pondNear',
+        params: [
+          ['within', 10],
+          ['size', 2],
+        ],
+      },
+    ],
+  },
+  target: {
+    code: 'benchByPond',
+    params: [
+      ['within', 10],
+      ['by', 2],
+    ],
+  },
+  reward: { mood: 15, bond: 1 },
+  thanks: [
+    'I sat by the pond for an hour and a frog sat with me. Neither of us said much. Perfect.',
+    'The bench is exactly the right height for tea and for doing nothing. Thank you.',
+    'I have named the nearest duck. He has not named me back, but I feel we understand each other.',
+  ],
+  digest: ['a bench by the pond for {name}', "{name}'s seat by the water", 'a place to sit by the pond'],
+  weight: 3,
+  rest: STAPLE_REST,
+};
+
+export const somewhereForTheDucks: WishTemplate = {
+  id: 'somewhere-for-the-ducks',
+  name: 'Somewhere for the Ducks',
+  lane: 'hearth',
+  text: [
+    '{name} saw a duck looking for somewhere to land and could not recommend a thing. A proper pond near the {place}, six tiles or more.',
+    'The ducks are only passing through the valley. {name} would like a pond big enough to make them stay.',
+    '{name} has a loaf going stale and no ducks to give it to. A pond of six tiles or more near the {place} would fix both.',
+  ],
+  when: {
+    all: [
+      HAS_HOME,
+      { count: { what: 'households', atLeast: 4 } },
+      {
+        code: 'pondCouldBeDug',
+        params: [
+          ['within', 10],
+          ['atLeast', 6],
+        ],
+      },
+    ],
+  },
+  target: {
+    code: 'pondNear',
+    params: [
+      ['within', 10],
+      ['size', 6],
+    ],
+  },
+  expiryDays: 9,
+  reward: { mood: 18, bond: 1 },
+  thanks: [
+    'Four ducks arrived at dawn and have already formed a committee. I am delighted. Thank you.',
+    'The stale loaf has found its calling. So has the pond. Thank you.',
+    'There is a duck on the water and a frog on the bank, and they are pretending not to have noticed each other. Lovely.',
+  ],
+  digest: [
+    'somewhere for the ducks near {name}',
+    'a pond big enough to stay in',
+    'ducks on the water for {name}',
+  ],
+  weight: 2,
+  seasons: [SPRING, SUMMER, AUTUMN],
+  gone: ['the ducks moved on before the pond was dug'],
+};
