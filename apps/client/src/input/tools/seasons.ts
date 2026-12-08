@@ -468,7 +468,10 @@ export function pondTool(ctx: ToolContext): Tool {
       clear();
       const ok = pondOk(ctx, tiles);
       if (!ok.ok) {
-        ctx.ui.toast(ok.why ?? rejectText('INVALID'));
+        // A plain click on one tile: the cursor hint already says why, so keep it up instead of a
+        // toast saying it twice. A dragged box loses its hint on release, so that one still toasts.
+        if (tiles.length === 1 && ok.why) cursorHint(ok.why, p.clientX, p.clientY);
+        else ctx.ui.toast(ok.why ?? rejectText('INVALID'));
         return;
       }
       ctx.submit({ t: 'terrain.pond', tiles });
