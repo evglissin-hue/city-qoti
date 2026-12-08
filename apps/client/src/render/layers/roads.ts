@@ -23,6 +23,12 @@ export const DOOR_KIND = 16;
  */
 export const BEND_UNIT = 16;
 export const JUNCTION_BIT = 128;
+/**
+ * P8E: how far from a road piece's centerline its paint can reach: the widest half (0.43), the
+ * edge's wobble, the verge and the fillet's pull, with room to spare. ROAD_GLSL skips pieces
+ * farther than this from the pixel.
+ */
+const REACH = '0.9';
 
 /** The map layers roadShape reads. */
 export interface RoadShapeLayers {
@@ -108,10 +114,15 @@ void qRoadArc(vec2 p, vec2 q, float code, float kc, float kx, float kz, float fk
   vec2 s = qBendSides(code);
   vec2 w = p - q;
   // 0 where the arc leaves toward x (its end on the x side), 1 toward z.
-  float al = atan(max(-w.x * s.x, 0.0), max(-w.y * s.y, 0.0));
-  float t = al * 0.63662;
-  vec2 on = -0.5 * vec2(s.x * sin(al), s.y * cos(al));
-  float d = length(w - on);
+  // In the arc's own quadrant (u: away from the corner along x and z), the nearest point of the
+  // arc is half a tile out along u, clamped to the quadrant; no trigonometry needed.
+  vec2 u = -w * s;
+  vec2 uc = max(u, 0.0);
+  float ul = length(uc);
+  vec2 dir = ul > 1e-4 ? uc / ul : vec2(0.0, 1.0);
+  float d = length(u - 0.5 * dir);
+  // 0 at the end toward x, 1 toward z (not the angle, but it runs evenly enough to blend by).
+  float t = dir.x / (dir.x + dir.y);
   float h = abs(t - 0.5);
   float kn = t < 0.5 ? kx : kz;
   float hs = smoothstep(0.25, 0.75, h);
@@ -121,7 +132,7 @@ void qRoadArc(vec2 p, vec2 q, float code, float kc, float kx, float kz, float fk
   if (e < best) {
     best = e;
     kind = max(kc, kn) > 2.5 && min(kc, kn) < 2.5 ? kc : mix(kc, kn, hs);
-    frame = vec4(q, code, al);
+    frame = vec4(q, code, 0.0);
   }
 }
 
@@ -136,7 +147,7 @@ vec2 qStreetUv(vec2 wp, vec4 frame) {
   vec2 q = frame.xy;
   vec2 s = qBendSides(frame.z);
   float r = length(wp - q);
-  float al = frame.w;
+  float al = atan(max(-(wp.x - q.x) * s.x, 0.0), max(-(wp.y - q.y) * s.y, 0.0));
   // Along the arc by the angle, scaled halfway between the centerline's radius and the stone's
   // own: a fan, but one whose inner stones are not slivers.
   float f = 0.25 + 0.5 * r;
@@ -218,6 +229,7 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
   // has one, so plain runs skip the bend work.
   float sh[9];
   bool shaped = false;
+  bool bends = false;
   float any = 0.0;
   bool doors = false;
   for (int j = 0; j < 3; j++) {
@@ -228,6 +240,7 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
       float shape = v.x > 0.5 && v.x < 15.5 ? floor(v.y / ${BEND_UNIT}.0) : 0.0;
       sh[j * 3 + i] = shape;
       shaped = shaped || shape > 0.5;
+      bends = bends || (shape > 0.5 && shape < ${JUNCTION_BIT / BEND_UNIT - 0.5});
       any = max(any, v.x < 15.5 ? v.x : 0.0);
     }
   }
@@ -237,10 +250,14 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
   float kind = 0.0;
   float best = 9.0;
   float square = 0.0;
-  // How the nearest piece lies: a straight's direction (z 0), or a bend's corner, code and angle.
+  // How the nearest piece lies: a straight's direction (z 0), or a bend's corner and code.
   vec4 frame = vec4(1.0, 0.0, 0.0, 0.0);
   vec2 o = vec2(t) - 0.5;
+  // P8E: a piece more than REACH from this pixel cannot touch it (the widest road, its wobble, the
+  // verge and the fillet all fall inside), so a row or column of segments that far off is skipped.
+  vec2 ft = wp - vec2(t);
   for (int j = 0; j < 3; j++) {
+    if (abs(ft.y + 0.5 - float(j)) > ${REACH}) continue;
     for (int i = 0; i < 2; i++) {
       int ia = j * 3 + i;
       float ka = k[ia];
@@ -254,6 +271,7 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
   }
   for (int j = 0; j < 2; j++) {
     for (int i = 0; i < 3; i++) {
+      if (abs(ft.x + 0.5 - float(i)) > ${REACH}) continue;
       int ia = j * 3 + i;
       float ka = k[ia];
       float kb = k[ia + 3];
@@ -267,11 +285,11 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
   // P8E: bends, each a quarter circle in its own tile. A neighbor outside the 3 by 3 lends the
   // bend's own kind: that end of the arc is a tile away from any pixel this one paints.
   for (int j = 0; j < 3; j++) {
-    if (!shaped) break;
+    if (!bends) break;
     for (int i = 0; i < 3; i++) {
       int ib = j * 3 + i;
       float code = sh[ib] < ${JUNCTION_BIT / BEND_UNIT - 0.5} ? sh[ib] : 0.0;
-      if (code < 0.5) continue;
+      if (code < 0.5 || length(max(abs(ft - vec2(float(i), float(j)) + 0.5) - 0.5, 0.0)) > ${REACH}) continue;
       vec2 s = qBendSides(code);
       float kc = k[ib];
       // Indices from the loop counters only (no index read from data), so the array stays in
@@ -344,10 +362,11 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
   // P8E: the edge wanders at two scales (a slow meander and a fine fray), all in world space so it
   // holds still when the camera moves.
   float slow = qNoise(wp * 1.9 + 3.0);
-  float e = edge + (slow - 0.5) * 0.05 + (qNoise(wp * 6.0) - 0.5) * 0.035 + (qNoise(wp * 19.0 + 9.0) - 0.5) * 0.02;
+  // The fine scale doubles as the tufts: where the grass pushes the edge in, it stands up in clumps.
+  float tuftN = qNoise(wp * 7.0);
+  float e = edge + (slow - 0.5) * 0.05 + (tuftN - 0.5) * 0.045;
   // P8E: the verge. Outside the dirt a narrow band of trodden, sun-dried grass with a little dust
   // in it, fading into the meadow and broken where tufts stand up through it.
-  float tuftN = qNoise(wp * 8.0);
   float clump = smoothstep(0.58, 0.78, tuftN);
   vec3 trod = col * vec3(1.12, 1.06, 0.78);
   trod = mix(trod, qSrgb(vec3(0.66, 0.58, 0.41)), 0.12);
