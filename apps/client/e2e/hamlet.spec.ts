@@ -26,6 +26,17 @@ test('New valley makes a standard valley; the books, reports and inspectors open
     ['chronicle', 'chronicle'],
     ['achievements', 'achievements'],
   ] as const) {
+    if (book === 'achievements') {
+      // P8C: the Plaques tile waits for a first plaque, so the book opens from a link instead.
+      await page.getByTestId('books').click();
+      await expect(page.getByTestId('book-achievements')).toHaveCount(0);
+      await page.getByTestId('books').click();
+      await page.evaluate(() => window.__qoti.openPanel('achievements'));
+      await expect(page.getByTestId(panel)).toBeVisible();
+      await page.evaluate(() => window.__qoti.openPanel(null));
+      await expect(page.getByTestId(panel)).toHaveCount(0);
+      continue;
+    }
     await openBook(page, book);
     await expect(page.getByTestId(panel)).toBeVisible();
     await page.keyboard.press('Escape');
@@ -59,6 +70,8 @@ test('New valley makes a standard valley; the books, reports and inspectors open
   // Build a cottage with the Build picker, then undo it.
   await page.getByTestId('lens-hearth').click();
   await page.getByTestId('tool-building').click();
+  // P8C: the Cottage is a home by hand, after the places.
+  await page.getByTestId('group-byhand').click();
   await expect(page.getByTestId('building-picker')).toContainText('Cottage');
   await page.getByTestId('variant-cottage').click();
   const before = (await page.evaluate(() => window.__qoti.counts()))!.buildings;

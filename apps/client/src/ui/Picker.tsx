@@ -135,7 +135,13 @@ export function LedgerPicker({ session, tool }: { session: Session; tool: Tool }
             {SHELF_LABEL[s]}
           </button>
         ))}
-        <span class="muted hint">{showing === 'zones' ? INPUT_COPY.zoneHint : tool.hint}</span>
+        <span class="muted hint">
+          {showing === 'zones'
+            ? INPUT_COPY.zoneHint
+            : tool.id === 'zone'
+              ? session.tools?.tool('building')?.hint
+              : tool.hint}
+        </span>
       </div>
       {showing === 'zones' && <ZonesShelf session={session} tool={tool} lookAtStall={lookAtStall} />}
       {showing === 'specialized' && (

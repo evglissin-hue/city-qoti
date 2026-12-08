@@ -43,7 +43,7 @@ function lateGame(): Session {
   const m = session.mirror;
   m.achievements.set('first', { id: 'first', unlocked: true, tick: 1 });
   m.fieldGuide.set('wren', { species: 'wren', count: 1 } as FieldGuideEntryView);
-  m.businesses.set(1, { id: 1 } as unknown as BusinessView);
+  m.businesses.set(1, { id: 1, trade: 'baker' } as unknown as BusinessView);
   m.letters.value = [...mockLetters];
   m.festival.value = mockFestival;
   m.townBook.value = { pages: [{}], hints: [], callings: [], leanings: [] } as unknown as TownBookView;

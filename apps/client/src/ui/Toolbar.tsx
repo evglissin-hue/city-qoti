@@ -572,7 +572,7 @@ function BuildingPicker({ session, tool }: { session: Session; tool: Tool }) {
       )}
       <div class="picker-cards">{cards.map(card)}</div>
       {showing === 'byhand' && (
-        <p class="picker-label muted" data-testid="by-hand-line">
+        <p class="picker-line muted" data-testid="by-hand-line">
           {BY_HAND_LINE}
         </p>
       )}

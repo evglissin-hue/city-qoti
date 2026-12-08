@@ -42,6 +42,7 @@ test('two seats build together in one valley', async ({ browser }) => {
 
   // A places a cottage; B sees it within 250 ms of the click.
   await a.getByTestId('tool-building').click();
+  await a.getByTestId('group-byhand').click();
   await a.getByTestId('variant-cottage').click();
   const spot = await a.evaluate(() => window.__qoti.findBuildingSpot('cottage', 0));
   expect(spot).not.toBeNull();

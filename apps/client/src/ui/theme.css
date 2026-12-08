@@ -762,9 +762,7 @@ input::placeholder {
 }
 
 .books-list .book-tile .book-mark {
-  position: absolute;
-  top: 2px;
-  right: 4px;
+  margin-top: -1px;
 }
 
 .books-list kbd {
