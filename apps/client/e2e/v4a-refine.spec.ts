@@ -174,9 +174,12 @@ test.describe('V4A: the developing picture', () => {
     const folds = seen.shots.filter((s) => s.mode === 'still');
     // Each lamp drew the still frame again (a fold), and none of them restarted the development.
     expect(folds.length).toBeGreaterThanOrEqual(1);
+    // An idle frame draws no still frame: its `change` is the stamp of the last one drawn, which
+    // before the first lamp is the settle's own nudge (a slow host draws a few idle frames in that
+    // gap). Only a frame that drew the still frame says why; the samples catch a restart either way.
     for (const s of seen.shots) {
       expect(s.samples).toBeGreaterThanOrEqual(seen.from);
-      expect(['first', 'targets', 'view']).not.toContain(s.change);
+      if (s.mode !== 'idle') expect(['first', 'targets', 'view']).not.toContain(s.change);
     }
     const last = seen.shots[seen.shots.length - 1]!;
     expect(last.lit).toBe(4);
