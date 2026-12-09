@@ -9,13 +9,17 @@ import {
   SpotMixer,
   SpotPlayer,
   hearingRadius,
+  pickTake,
   registerSynthSound,
   spotLevel,
+  spotTakes,
   type SpotFiles,
   type SpotLook,
   type SynthMusic,
 } from './spots';
+import { seededRand } from './rng';
 import type { Track } from './tracks';
+import { TRACKS } from './tracks.data';
 
 const LOOK: SpotLook = { x: 0, z: 0, yaw: 0, distance: 10 };
 const spot = (key: string, over: Partial<SoundSpot> = {}): SoundSpot => ({
@@ -539,6 +543,83 @@ describe('the spot player', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(rendered).toEqual(['50:minor:4', '50:major:4', '50:major:5']);
+  });
+
+  it('plays a recorded spot with takes by a seeded pick, never the same take twice running', () => {
+    const { ctx } = fakeAudio();
+    const played: string[] = [];
+    const make = ctx.createBufferSource.bind(ctx);
+    (ctx as unknown as { createBufferSource: () => unknown }).createBufferSource = () => {
+      const n = make() as unknown as { start: (...a: unknown[]) => void; buffer?: { id: string } };
+      const start = n.start;
+      n.start = (...a: unknown[]) => {
+        played.push(n.buffer!.id);
+        start(...a);
+      };
+      return n;
+    };
+    const ids = ['axe-chop', 'axe-chop-2', 'axe-chop-3'];
+    const spotF = {
+      want: () => undefined,
+      get: (t: Track) => ({ id: t.id, duration: 1, length: 1 }) as unknown as AudioBuffer,
+      failed: () => false,
+      trim: () => undefined,
+    };
+    const tracks = ids.map((id) => TRACK(id, 'spot', { seconds: 1, tail: 1 }));
+    const p = new SpotPlayer(
+      ctx,
+      {} as AudioNode,
+      { spot: spotF, loop: files(new Set()), moment: files(new Set()) },
+      3,
+      () => 0.5,
+      tracks,
+    );
+    const chop = spot('wood:chop', { sound: 'axe-chop', play: 'every', every: [2, 2] });
+    for (let t = 0; t < 200; t += 0.5)
+      p.step(LOOK, t, { key: 48, mode: 'major', seed: 1 }, { band: false, loopCap: 2, spots: [chop] });
+    expect(played.length).toBeGreaterThan(30);
+    for (let i = 1; i < played.length; i++) expect(played[i]).not.toBe(played[i - 1]);
+    for (const id of ids) expect(played).toContain(id);
+  });
+
+  it('finds the takes of a spot sound by number, and only for recorded spots', () => {
+    const by = new Map(
+      [
+        TRACK('axe-chop', 'spot'),
+        TRACK('axe-chop-2', 'spot'),
+        TRACK('axe-chop-3', 'spot'),
+        TRACK('axe-chop-5', 'spot'),
+        TRACK('old-loop-market', 'loop'),
+        TRACK('old-loop-market-2', 'loop'),
+        TRACK('snore-soft', 'spot'),
+      ].map((t) => [t.id, t]),
+    );
+    // A gap (a take that was dropped) does not hide the takes after it.
+    expect(spotTakes('axe-chop', by)).toEqual(['axe-chop', 'axe-chop-2', 'axe-chop-3', 'axe-chop-5']);
+    expect(spotTakes('snore-soft', by)).toEqual(['snore-soft']);
+    expect(spotTakes('old-loop-market', by)).toEqual(['old-loop-market']);
+    expect(spotTakes('town-chime', by)).toEqual(['town-chime']);
+    // A pick never repeats the last when another is there; with one take it is that one.
+    const rand = seededRand(11);
+    let last: string | undefined;
+    for (let i = 0; i < 50; i++) {
+      const t = pickTake(['a', 'b', 'c'], last, rand);
+      expect(t).not.toBe(last);
+      last = t;
+    }
+    expect(pickTake(['a'], 'a', rand)).toBe('a');
+  });
+
+  it('reaches every numbered take of a recorded spot in the table from its plain id', () => {
+    const by = new Map(TRACKS.map((t) => [t.id, t]));
+    let takes = 0;
+    for (const t of TRACKS) {
+      const m = /^(.*)-(\d)$/.exec(t.id);
+      if (t.kind !== 'spot' || !m || by.get(m[1]!)?.kind !== 'spot') continue;
+      expect(spotTakes(m[1]!, by), t.id).toContain(t.id);
+      takes++;
+    }
+    expect(takes).toBeGreaterThan(0);
   });
 
   it('ignores a sound it does not know, and publishes spots through the registry', () => {

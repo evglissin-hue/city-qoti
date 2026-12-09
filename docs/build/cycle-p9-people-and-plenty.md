@@ -44,8 +44,9 @@ Ground rules for every executor: read `CLAUDE.md`; your worktree may start from 
 | P9G | Four more trees | two | Opus | 5297 | 8907 |
 | P9H | House dressing and the bandstand's program | two | Opus | 5298 | 8908 |
 | P9I | Gatherings: a picnic and a tea party | two | Opus | 5299 | 8909 |
-| P9J | Things people do | three | Fable | 5300 | 8910 |
+| P9J | Things people do (two phases: plans first, motions and props after P9D and P9E) | three | Opus | 5300 | 8910 |
 | P9K | Portraits and the folk in the interface | three | Opus | 5301 | 8911 |
+| P9M2 | The rest of the credits: sounds for the new doings, more live tunes, more soundtrack | three | Opus | none | none |
 
 Wave one's briefs were given to their executors in full; in short:
 
@@ -323,3 +324,19 @@ It also fails if two species share a crown kind or a glyph. `packages/content/sr
 **Checks.** `packages/sim/test/hearth/customize.test.ts` (validation, handmade stays false), `packages/art/src/houseDressing.test.ts` (the sets' semantics, the whim unchanged under any choice, one candle per sill, pieces above ground, small flames, the winter lights, the eaves line on every home kit), `apps/client/src/render/layers/dressing.test.ts` (the layer under each choice and season), `ui/panels/dressStreet.test.ts`, `state/undo.dress.test.ts`, `ui/books.test.ts` (the Customize rows) and `render/bandstand.test.ts` (the plan in every season and weather, determinism, players on the deck and listeners on open ground for every rotation, the loops present in the library, no spot for a missing one, poses and clapping, the cards' words, the provider's order). Shots: `docs/build/screenshots/p9h-*.jpg` (a street in each season at Doorstep and at Door and eaves, a winter night, Customize on a home and on the bandstand, the band at four o'clock), taken with `apps/client/e2e/p9h-shots.mjs` on the grown valley with the Village projects finished (`project=all`); the band shots clear the fixture's trees before the stand in that page's Mirror only.
 
 **Open notes for the master's round.** The Customize line names the clock's season while the street wears the season shown; they differ only under `?debug&season=` (the Customize shot says "This spring" over an autumn street) and while the almanac turns the season. The garlands read at street distance but stay modest from the playable camera's height; the window candles mostly hide in the lit window glow. Juniper Reed busks on the green 10:00 to 17:00 by the musicians' plan, so she joins the band only on days she is not busking; whether the band should take her first is a call for `render/musicians.ts`.
+
+### P9M2 The rest of the credits
+
+Forty-one new recordings from the rest of the month's credits (7,484 at the start, 521 left unspent for the master), with the ledger in `docs/build/p9-takes.md` (P9M2).
+
+**Spot sounds (22).** New spots for P9J to wire: `watering-pour`, `seed-scatter`, `brazier-crackle` (a loop), `awning-rain` (a loop) and `bucket-splash`. `sheaf-rustle` was dropped: dry straw read too bright on both takes (about 10 kHz, outside its band), so a sheaf has no sound of its own yet. Second and third takes: `axe-chop-2/-3`, `well-draw-2/-3`, `fishing-cast-3` (no `-2`), `hoe-earth-2/-3`, `saw-wood-2/-3`, `duck-feed-2/-3`, `shears-snip-2/-3`, `tea-clink-2/-3`, and one alternate each of `market-haggle-2` and `picnic-chatter-2`. Dropped after one retake: `fishing-cast-2`, `scythe-swish-2`, `scythe-swish-3` and `snore-soft-2`.
+
+**How takes are chosen.** A sound spot always names the plain id (`axe-chop`), never a numbered take. `SpotPlayer` (`apps/client/src/audio/spots.ts`) finds the takes as `<id>`, `<id>-2` up to `<id>-9` among the recorded spots (`spotTakes`; a gap is fine), fetches them all, and on each play or loop start draws one with the player's own seeded generator (`pickTake`), never the take it played last for that id. A spot with one take plays as before. Checks: `spots.test.ts` (never the same take twice running over 400 plays, all takes heard, gaps, loops and unknown ids untouched, and every numbered take in the library reachable from its plain id).
+
+**Everyday pieces (3).** `old-morning-bright-3`, `old-afternoon-bright-3` and `old-afternoon-gentle-3`, played by the director like the `-2` pieces (by phase and energy). `old-morning-bright-3` keeps a key override (A major over a measured major and mixolydian tie), the one to check by ear. Check: `director.test.ts` hears every everyday Old Age piece in its phase's rotation.
+
+**Live tunes (16).** The bandstand: `bandstand-airs-3/-4/-5`, `bandstand-reels-3/-4/-5`, `bandstand-waltzes-3/-4/-5`; `bandSound` (`apps/client/src/render/bandstand.ts`) now plays a program's recorded tunes in number order, one a day (day modulo the number of tunes), instead of `-1` and `-2` by the day's parity. The town musicians: `old-loop-market-5`, `old-loop-market-6`, `old-loop-green-5`, `old-loop-fields-5` and `old-loop-windmill-5`, picked by the existing tune book by place and day (the market busker holds a lute while `-4` to `-6` are a mandolin, a dulcimer and a cittern).
+
+**For the master: the picnic tunes.** `picnic-tune-1` (a fiddle) and `picnic-tune-2` (a concertina) are registered loops with no place, like the bandstand's, and nothing plays them yet. Wiring them is a line in the gatherings' spot code: a music spot (`play: 'loop'`, `music: true`) at the picnic naming one of them, say by the day's parity.
+
+**Budget.** The Old Age music budget went from 60 MB to 64 MB (`OLD_AGE_BUDGET` in `tools/audio/tracks.manifest.ts`, `docs/spec/22-quality.md`); 62.0 MB is on disk, fetched only as it plays.

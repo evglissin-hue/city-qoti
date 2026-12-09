@@ -225,12 +225,13 @@ describe('the musicians of the day', () => {
   it('play a different tune of the place each day, and stage the player with the instrument', () => {
     const m = world();
     const day = dayIn(1, 3);
-    // The library's own four market tunes (P7's three takes and P9M's fourth), so four days running
-    // hear all four.
+    // The library's own market tunes (P7's three takes, P9M's fourth and P9M2's fifth and
+    // sixth), so as many days running hear them all.
     setTuneBook(TRACKS);
-    expect(tunesOf(TRACKS, 'old', 'market').length).toBe(4);
+    const market = tunesOf(TRACKS, 'old', 'market');
+    expect(market.length).toBeGreaterThanOrEqual(6);
     const heard = new Set<string>();
-    for (let d = day; d < day + 4; d++) {
+    for (let d = day; d < day + market.length; d++) {
       resetMusicians();
       const plan = planMusicians(m, tickAt(d, 10));
       expect(plan.turns.market).toBe(turnOf('market', d));
@@ -240,12 +241,8 @@ describe('the musicians of the day', () => {
       for (const s of spots) expect(s).toMatchObject({ play: 'loop', music: true, range: BUSKER_RANGE });
       heard.add(spots.find((s) => s.key === 'musicians:market')!.sound);
     }
-    expect([...heard].sort()).toEqual([
-      'old-loop-market',
-      'old-loop-market-2',
-      'old-loop-market-3',
-      'old-loop-market-4',
-    ]);
+    expect([...heard].sort()).toEqual(market.map((t) => t.id).sort());
+    for (const id of ['old-loop-market-5', 'old-loop-market-6']) expect(heard.has(id), id).toBe(true);
     expect(tunesOf(TRACKS, 'old', 'tavern').length).toBeGreaterThan(0);
     // Out of hours there is nothing to hear and nobody staged.
     const plan = planMusicians(m, tickAt(day + 2, 10));
