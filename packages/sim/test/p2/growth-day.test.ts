@@ -49,10 +49,9 @@ vi.mock('../../src/constants', (original) =>
 
 // A pass reads the town (readNight) by looking up the buildings' defs first: counting those calls
 // tells a day pass that returned early from one that read the town.
-vi.mock('../../src/systems/growth/defs', async (original) => {
-  const actual = await original<typeof import('../../src/systems/growth/defs')>();
-  return { ...actual, defsOf: vi.fn(actual.defsOf) };
-});
+vi.mock('../../src/systems/growth/defs', (original) =>
+  original<{ defsOf: typeof defsOf }>().then((actual) => ({ ...actual, defsOf: vi.fn(actual.defsOf) })),
+);
 const reads = (): number => vi.mocked(defsOf).mock.calls.length;
 
 const good = (id: string) => content.goodIndex.get(id)!;

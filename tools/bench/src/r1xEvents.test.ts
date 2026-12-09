@@ -4,7 +4,12 @@ import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { flatTown } from './residents';
 import { marketVillage } from './market';
-import { GROWTH_NIGHT_HOUR, MAP_SIZE, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../../packages/sim/src/constants';
+import {
+  GROWTH_NIGHT_HOUR,
+  MAP_SIZE,
+  TICKS_PER_DAY,
+  TICKS_PER_HOUR,
+} from '../../../packages/sim/src/constants';
 import { Road } from '@qoti/sim';
 import { insertBuilding } from '../../../packages/sim/src/state/place';
 import { createTickCtx } from '../../../packages/sim/src/turn';
