@@ -16,11 +16,18 @@ import { numberWord, seatName } from '../chronicle/text';
 import { dayIndex, hourOf, tickOfDay } from '../economy/time';
 import { emitReports } from '../economy/emit';
 import { returnReserved } from '../festivals/api';
-import { openGround } from '../festivals/site';
 import { addMoodModifier } from '../residents/api';
 import { weatherToday } from '../seasons/api';
 import { findById } from '../../state/entities';
-import { chooseGatheringGuests, gatheringDef, gatheringRect, indexOfId, seatTile, setLastHeld } from './api';
+import {
+  chooseGatheringGuests,
+  gatheringDef,
+  gatheringRect,
+  indexOfId,
+  seatTile,
+  setLastHeld,
+  siteBlocked,
+} from './api';
 
 /** How often the pass runs: the hours on the hour, and the seats looked at between. */
 export const GATHERING_EVERY = TICKS_PER_HOUR / 4;
@@ -68,7 +75,7 @@ function callOff(state: WorldState, ctx: TickCtx, g: Gathering, def: GatheringDe
 export function startGathering(state: WorldState, ctx: TickCtx, g: Gathering, def: GatheringDef): void {
   setLastHeld(state, g.kind, g.day);
   if (WET.includes(weatherToday(state))) return callOff(state, ctx, g, def, 'rain');
-  if (openGround(state, gatheringRect(g.x, g.z))) return callOff(state, ctx, g, def, 'site');
+  if (siteBlocked(state, gatheringRect(g.x, g.z))) return callOff(state, ctx, g, def, 'site');
   const guests = chooseGatheringGuests(state, g, def);
   if (guests.length < GATHERING.minGuests) return callOff(state, ctx, g, def, 'few');
   g.stage = 'on';

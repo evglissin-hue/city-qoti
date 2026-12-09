@@ -5,12 +5,12 @@
 // back the same way if it is called off. Guests are chosen at its hour by a hash roll (no RNG draw):
 // folk of the right stages whose home door is within reach, nearest first, up to the cap.
 import { content, GATHERING, gatheringById, type GatheringDef, type GoodFamily } from '@qoti/content';
-import { DAYS_PER_SEASON, MAP_SIZE, SEASONS_PER_YEAR } from '../../constants';
-import type { EntityId, Gathering, Rect, Resident, WorldState } from '../../contracts';
+import { DAYS_PER_SEASON, MAP_SIZE, SEASONS_PER_YEAR, TILE_FP } from '../../constants';
+import type { EntityId, Gathering, Rect, RejectReason, Resident, WorldState } from '../../contracts';
 import { inBounds } from '../../map/layers';
 import { dayIndex, hourOf } from '../economy/time';
 import { availableInTown, FESTIVAL_FOOD_FLOOR, homeDistance, takeFromTown } from '../festivals/api';
-import { standTile } from '../festivals/site';
+import { openGround, standTile } from '../festivals/site';
 
 export function gatheringDef(kind: string): GatheringDef | undefined {
   return gatheringById.get(kind);
@@ -24,6 +24,25 @@ export function gatheringRect(x: number, z: number): Rect {
 /** True when the whole site is on the map. */
 export function rectOnMap(r: Rect): boolean {
   return inBounds(r[0], r[1], MAP_SIZE) && inBounds(r[2], r[3], MAP_SIZE);
+}
+
+/**
+ * Why the site round a gathering is not open ground, or null: water, a building or a tree (the
+ * festival's rule), then a road (no picnic on the cobbles), then a piece of decor (a blanket over a
+ * bench or a lamp post is nobody's idea of a nice afternoon).
+ */
+export function siteBlocked(state: WorldState, r: Rect): RejectReason | null {
+  const ground = openGround(state, r);
+  if (ground) return ground;
+  const m = state.map;
+  for (let z = r[1]; z <= r[3]; z++)
+    for (let x = r[0]; x <= r[2]; x++) if (m.road[z * MAP_SIZE + x]) return 'OCCUPIED';
+  for (const d of state.decor) {
+    const x = Math.floor(d.fx / TILE_FP);
+    const z = Math.floor(d.fz / TILE_FP);
+    if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return 'OCCUPIED';
+  }
+  return null;
 }
 
 /** The day a gathering set now is held: today before its hour, else tomorrow. */

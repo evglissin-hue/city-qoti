@@ -2,7 +2,7 @@
 // follows the sim's (commands/gathering.ts, gatheringBlocked) as far as the Mirror can see; the sim
 // has the last word.
 import { content, gatheringById, type GatheringDef } from '@qoti/content';
-import { MAP_SIZE, type RejectReason } from '@qoti/sim';
+import { MAP_SIZE, TILE_FP, type RejectReason } from '@qoti/sim';
 import type { Mirror } from './mirror';
 
 export type GatherKind = 'picnic' | 'tea';
@@ -24,7 +24,7 @@ export function spareOf(m: Mirror, def: GatheringDef): number {
 
 /**
  * Why a gathering of `kind` cannot be set round (x, z), as far as the Mirror can tell, or null. The
- * sim's order: the ground, one already set, another gathering's ground, winter, the stores.
+ * sim's order: the ground (water, buildings and trees, roads, decor), one already set, another gathering's ground, winter, the stores.
  */
 export function gatherBlocked(m: Mirror, kind: GatherKind, x: number, z: number): RejectReason | null {
   const def = gatheringById.get(kind);
@@ -35,6 +35,13 @@ export function gatherBlocked(m: Mirror, kind: GatherKind, x: number, z: number)
   for (const [tx, tz] of siteTiles(x, z)) {
     if (m.water(tx, tz)) return 'WATER';
     if (m.occupant(tx, tz) || m.tree(tx, tz)) return 'OCCUPIED';
+  }
+  // No picnic on the cobbles, nor a blanket over a bench or a lamp post (the sim's siteBlocked).
+  for (const [tx, tz] of siteTiles(x, z)) if (m.road(tx, tz)) return 'OCCUPIED';
+  for (const d of m.decor.values()) {
+    const dx = Math.floor(d.fx / TILE_FP);
+    const dz = Math.floor(d.fz / TILE_FP);
+    if (Math.abs(dx - x) <= 1 && Math.abs(dz - z) <= 1) return 'OCCUPIED';
   }
   const list = m.gatherings.value;
   if (list.some((g) => g.kind === kind && g.state !== 'over')) return 'ALREADY_SET';

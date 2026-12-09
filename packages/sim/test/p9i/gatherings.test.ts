@@ -22,7 +22,7 @@ import { scheduleOverride } from '../../src/systems/residents/overrides';
 import { createTickCtx, runTick } from '../../src/turn';
 import { buildView } from '../../src/view';
 import { residentDetail } from '../../src/view/residentDetail';
-import { tickAt } from '../fixtures/seasonsPlace';
+import { addDecorAt, tickAt } from '../fixtures/seasonsPlace';
 import { villageFixture } from '../fixtures/village';
 import { rejection, run } from '../helpers';
 import { stocked } from '../village/helpers';
@@ -109,6 +109,14 @@ describe('hosting', () => {
     // Over the river.
     expect(rejection(run(state, { ...PICNIC, x: 100, z: 58 }))).toBe('WATER');
     expect(rejection(run(state, { ...PICNIC, x: 0, z: 58 }))).toBe('OUT_OF_BOUNDS');
+    // A road through the corner, or a bench on the grass: not open ground (each checked alone).
+    const S = MAP_SIZE;
+    const road = summerVillage();
+    road.map.road[59 * S + 55] = 1;
+    expect(rejection(run(road, PICNIC))).toBe('OCCUPIED');
+    const bench = summerVillage();
+    addDecorAt(bench, 'bench', 53.5, 57.5);
+    expect(rejection(run(bench, PICNIC))).toBe('OCCUPIED');
     expect(rejection(run(state, { ...PICNIC, kind: 'banquet' as 'picnic' }))).toBe('INVALID');
     expect(rejection(run(state, PICNIC))).toBeUndefined();
     expect(rejection(run(state, { ...PICNIC, x: 70, z: 60 }))).toBe('ALREADY_SET');

@@ -6,6 +6,7 @@ import { MOTION } from '@qoti/art';
 import { gatherings } from '@qoti/content';
 import type { GatheringView } from '@qoti/sim';
 import { afterEach, describe, expect, it } from 'vitest';
+import { TRACKS } from '../audio/tracks.data';
 import { Mirror } from '../state/mirror';
 import {
   BLANKET_LIFT,
@@ -131,5 +132,7 @@ describe('the site', () => {
     expect(spots.map((s) => s.sound)).toEqual(['picnic-chatter', 'tea-clink']);
     expect(spots[0]).toMatchObject({ x: 40.5, z: 30.5, play: 'loop' });
     expect(new Set(spots.map((s) => s.key)).size).toBe(2);
+    // P9M's recordings: every sound a gathering plays is a spot track the audio side can fetch.
+    for (const s of spots) expect(TRACKS.find((t) => t.id === s.sound)?.kind).toBe('spot');
   });
 });

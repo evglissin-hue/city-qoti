@@ -12,7 +12,6 @@ import { isInt } from '../rules/geometry';
 import { isStandard } from '../state/hamlet';
 import { worldIndex } from '../state/worldIndex';
 import { emitReports } from '../systems/economy/emit';
-import { openGround } from '../systems/festivals/site';
 import {
   canSpare,
   gatheringRect,
@@ -22,6 +21,7 @@ import {
   rectOnMap,
   rectsMeet,
   seasonOfDay,
+  siteBlocked,
   takeGoods,
 } from '../systems/gatherings/api';
 import { emitGatherings } from '../systems/gatherings';
@@ -45,7 +45,7 @@ export function gatheringBlocked(
   const reader = worldIndex(state).reader;
   for (let tz = rect[1]; tz <= rect[3]; tz++)
     for (let tx = rect[0]; tx <= rect[2]; tx++) if (!reader.parcelUnlocked(tx, tz)) return 'LOCKED_PARCEL';
-  const ground = openGround(state, rect);
+  const ground = siteBlocked(state, rect);
   if (ground) return ground;
   if (pendingOf(state, def.id)) return 'ALREADY_SET';
   // Another gathering's ground (one still being packed up included).
