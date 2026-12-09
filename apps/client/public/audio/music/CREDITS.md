@@ -156,6 +156,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow fRGpAwbI9aKgyCCPiyya, node c4zSt6h3R44gqQXimKii, generation OwzXmsQW3GRg1oACYLYw
 - Prompt: A hearty harvest-supper folk tune for an autumn evening: fiddle and hammered dulcimer playing a sturdy, foot-tapping melody over strummed lute, plucked double bass and a frame drum, 88 bpm, in C major. Cozy and sociable, like a full table by the fire. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
+## Old autumn morning
+
+- File: `old/old-autumn-morning.m4a` (piece, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node G8YcPo1JndAzE7JTJso8, generation UwCpFKNGSwB2IXZoZufn
+- Prompt: Hazy storybook folk for an autumn morning, played by a small acoustic folk trio: a soft clarinet melody over a fingerpicked lute and a soft cello holding the low notes, with a little minor color, 76 bpm, in A minor. Quiet and warm rather than sad, slowly unfolding. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
 ## Old evening bright
 
 - File: `old/old-evening-bright.m4a` (piece, old era)
