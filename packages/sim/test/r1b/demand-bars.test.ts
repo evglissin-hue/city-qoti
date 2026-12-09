@@ -58,8 +58,8 @@ describe('the Workshops bar', () => {
     zoning.tick(s, zctx);
     expect(s.lots.some((l) => l.zone === content.zoneById.get('crafts')!.layerValue)).toBe(true);
     expect(bar(s, 'workshops').lit).toBe(false);
-    // P2: and it says when: at the night's pass (the midday one is switched off, GROWTH_MIDDAY).
-    expect(bar(s, 'workshops').reasons.at(-1)).toEqual({ code: 'lotWaiting', value: 1 });
+    // P2: and it says when: P9C, at the next day pass (the fixture's clock stands before 09:00).
+    expect(bar(s, 'workshops').reasons.at(-1)).toEqual({ code: 'lotWaiting', value: 9 });
     expect(zctx.events.some((x) => x.e === 'demand.updated')).toBe(true);
   });
 

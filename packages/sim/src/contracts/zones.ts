@@ -127,7 +127,7 @@ export type DemandReasonCode =
   | 'needsLand'
   /**
    * Any bar: a free, suitable lot exists, so growth is on its way (the bar is quiet). P2: `value`
-   * is the hour of the next growth pass that may start on it (1 or 13).
+   * is the hour of the next growth pass that may start on it (P9C: 9 to 16 by day, or the night's 1).
    */
   | 'lotWaiting'
   /**
