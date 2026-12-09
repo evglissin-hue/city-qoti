@@ -1,5 +1,6 @@
 import { kitById } from '@qoti/art';
-import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE, treeSpecies, treeStage } from '@qoti/sim';
+import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE, treeStage } from '@qoti/sim';
+import { treeDefAt } from '../treeTable';
 import {
   PerspectiveCamera,
   type BufferGeometry,
@@ -41,13 +42,14 @@ function floorKinds(): { kinds: ScatterKind[]; owned: BufferGeometry[] } {
   const kit = kitById.get('forest-floor')!;
   const kinds: ScatterKind[] = [];
   const owned: BufferGeometry[] = [];
-  // Under pines the litter is needles: it keeps its brown through autumn (`tkind` 1).
-  for (const pine of [false, true])
+  // Under evergreens the litter is needles: it keeps its brown through autumn (`tkind` 1). P9G:
+  // which litter a species drops is the tree table's `litter`.
+  for (const litter of ['leaf', 'needle'] as const)
     for (let v = 0; v < VARIANTS; v++) {
       const high = kit.build({ seed: 41 + v * 17 });
-      markKind(high, pine ? 1 : 0);
+      markKind(high, litter === 'needle' ? 1 : 0);
       owned.push(high);
-      kinds.push({ id: `${pine ? 'pine' : 'leaf'}:${v}`, high, maxDistance: FLOOR_REACH, shadows: false });
+      kinds.push({ id: `${litter}:${v}`, high, maxDistance: FLOOR_REACH, shadows: false });
     }
   return { kinds, owned };
 }
@@ -78,7 +80,7 @@ export function buildFloorChunk(
       const px = x + 0.5 + (hash2(x, z, 212) - 0.5) * 0.5;
       const pz = z + 0.5 + (hash2(x, z, 213) - 0.5) * 0.5;
       const variant = Math.floor(hash2(x, z, 214) * VARIANTS);
-      const kind = field.kindIndex(`${treeSpecies(v) === 3 ? 'pine' : 'leaf'}:${variant}`);
+      const kind = field.kindIndex(`${treeDefAt(v)?.litter ?? 'leaf'}:${variant}`);
       if (kind < 0) continue;
       const value = 0.82 + hash2(x, z, 215) * 0.18;
       addInstance(

@@ -19,6 +19,8 @@ export interface SeasonBlend {
   bare: number;
   /** Blossom on deciduous and fruit trees, 0 to 1. */
   blossom: number;
+  /** P9G: berries on the rowans, 0 to 1: they redden through the second half of summer and hold through autumn. */
+  berry?: number;
 }
 
 const ORDER = ['spring', 'summer', 'autumn', 'winter'] as const;
@@ -52,6 +54,7 @@ export function seasonBlendAt(season: number, day: number, hour: number, foundin
   let autumn = 0;
   let bare = 0;
   let blossom = 0;
+  let berry = 0;
   switch (name) {
     case 'spring':
       // The thaw: patchy by noon on the first day, gone by evening. Blossom opens on day 1 and
@@ -69,20 +72,23 @@ export function seasonBlendAt(season: number, day: number, hour: number, foundin
     case 'summer':
       // The last of the blossom drops on the first morning.
       blossom = day === 1 ? 0.15 * (1 - smooth(hour / 12)) : 0;
+      berry = smooth((through - 0.5) * 2.5);
       break;
     case 'autumn':
       // Color builds over the first two days; branches thin from day 4.
       autumn = smooth(through * 3);
       bare = smooth((through - 0.5) * 2.2) * 0.55;
+      berry = 1;
       break;
     case 'winter':
       // The first snow settles through the first day (patchy at noon, deep by evening).
       snow = day === 1 ? smooth((hour - 3) / 15) : 1;
       autumn = day === 1 ? 1 - smooth(hour / 10) : 0;
       bare = day === 1 ? 0.55 + 0.45 * smooth(hour / 10) : 1;
+      berry = day === 1 ? 1 - smooth(hour / 10) : 0;
       break;
   }
-  return { snow: Math.max(0, Math.min(1, snow)), tint, autumn, bare, blossom };
+  return { snow: Math.max(0, Math.min(1, snow)), tint, autumn, bare, blossom, berry };
 }
 
 /**

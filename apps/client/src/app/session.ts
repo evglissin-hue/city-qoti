@@ -493,9 +493,9 @@ export class Session {
         if (f) this.toast(posterUpText(f, this.mirror.tick.value));
         continue;
       }
-      // The festival's start joins the Hearth's news, with a pin on the site.
-      if ((n.kind !== 'letter' && n.kind !== 'festival') || (n.seat !== undefined && n.seat !== this.seat))
-        continue;
+      // The festival's start joins the Hearth's news, with a pin on the site; P9I: so do a gathering's.
+      const news = n.kind === 'letter' || n.kind === 'festival' || n.kind === 'gathering';
+      if (!news || (n.seat !== undefined && n.seat !== this.seat)) continue;
       const letter = { key: this.nextLetter++, kind: n.kind, text: n.text, tick: this.mirror.tick.value };
       this.ui.letters.value = [...this.ui.letters.value.slice(-19), n.at ? { ...letter, at: n.at } : letter];
     }

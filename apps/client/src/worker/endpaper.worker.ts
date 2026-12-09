@@ -8,6 +8,7 @@ import alegreyaItalic from '@fontsource/alegreya/files/alegreya-latin-400-italic
 import alegreyaBold from '@fontsource/alegreya/files/alegreya-latin-700-normal.woff2?url';
 import type { EndpaperReply, EndpaperRequest } from '../render/endpaper';
 import { drawMap, nightPixels, nightSize, type DrawOpts } from './endpaperDraw';
+import { TREE_ROWS } from './endpaperGlyphs';
 
 interface WorkerScope {
   onmessage: ((e: MessageEvent<EndpaperRequest>) => void) | null;
@@ -72,7 +73,8 @@ function warm(req: EndpaperRequest): void {
   drawEndpaper({ ...req, size: 256 })?.close();
   const n = req.input.tiles * req.input.tiles;
   const woods = new Uint8Array(n);
-  for (let s = 1; s <= 3; s++) for (let st = 0; st < 4; st++) woods[s * 4 + st] = s * 8 + st;
+  // P9G: one of each species in the tree table (its rows of the glyph atlas).
+  for (let s = 1; s < TREE_ROWS; s++) for (let st = 0; st < 4; st++) woods[s * 4 + st] = s * 8 + st;
   drawEndpaper({
     ...req,
     input: {

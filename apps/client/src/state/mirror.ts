@@ -28,6 +28,7 @@ import {
   type FestivalResultView,
   type FestivalView,
   type FieldGuideEntryView,
+  type GatheringView,
   type GuideView,
   type RaidResultView,
   type RaidView,
@@ -247,6 +248,8 @@ export class Mirror implements MapReader {
   readonly project = signal<ProjectView | null>(null);
   readonly projectsDone = signal<FinishedProjectView[]>([]);
   readonly show = signal<ShowResultView[]>([]);
+  /** P9I: picnics and tea parties set out, under way and just over, sorted by id. */
+  readonly gatherings = signal<GatheringView[]>([]);
   readonly lots = new Map<EntityId, LotView>();
   readonly innovations = new Map<string, InnovationView>();
   readonly plans = new Map<EntityId, PlanView>();
@@ -379,6 +382,7 @@ export class Mirror implements MapReader {
     this.project.value = view.project ?? null;
     this.projectsDone.value = view.projectsDone ?? [];
     this.show.value = view.show ?? [];
+    this.gatherings.value = view.gatherings ?? [];
     this.lots.clear();
     this.innovations.clear();
     this.plans.clear();
@@ -593,6 +597,9 @@ export class Mirror implements MapReader {
         // P7 (P7.0)
         case 'project.updated':
           this.project.value = e.p;
+          break;
+        case 'gathering.updated':
+          this.gatherings.value = e.g;
           break;
         case 'project.done':
           this.projectsDone.value = [...this.projectsDone.value, e.d];

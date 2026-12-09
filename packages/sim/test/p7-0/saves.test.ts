@@ -57,8 +57,7 @@ describe('migration 9 to 10 (P7.0) on the real valley', () => {
   const state = deserialize(bytes9());
 
   it('lands on the current version with the three slices empty', () => {
-    expect(SAVE_VERSION).toBe(11);
-    expect(state.saveVersion).toBe(11);
+    expect(state.saveVersion).toBe(SAVE_VERSION);
     expect(slices(state)).toEqual(EMPTY);
   });
 
@@ -90,25 +89,25 @@ describe('migration 9 to 10 (P7.0) on the real valley', () => {
 
   it('re-serializes and deserializes to an equal hash', () => {
     const again = deserialize(serialize(state));
-    expect(again.saveVersion).toBe(11);
+    expect(again.saveVersion).toBe(SAVE_VERSION);
     expect(hashState(again)).toBe(hashState(state));
   });
 
   it('refuses a save newer than this game', () => {
-    expect(() => checkSaveVersion({ saveVersion: 12 })).toThrow(/newer/);
+    expect(() => checkSaveVersion({ saveVersion: SAVE_VERSION + 1 })).toThrow(/newer/);
   });
 });
 
 describe('older fixtures, through every step to the current version', () => {
   it('the version 6 fixture lands on the current version with empty slices', () => {
     const s = deserialize(base64ToBytes(v6.save));
-    expect(s.saveVersion).toBe(11);
+    expect(s.saveVersion).toBe(SAVE_VERSION);
     expect(slices(s)).toEqual(EMPTY);
   });
 
   it('the version 8 fixture lands on the current version with empty slices and the R3 slices kept', () => {
     const s = deserialize(base64ToBytes(v8.save));
-    expect(s.saveVersion).toBe(11);
+    expect(s.saveVersion).toBe(SAVE_VERSION);
     expect(slices(s)).toEqual(EMPTY);
     expect(s.masters).toBeDefined();
     expect(s.townBook.pages).toEqual([]);
@@ -119,7 +118,7 @@ describe('a fresh valley', () => {
   it('has the empty slices, standard and sandbox', () => {
     for (const mode of ['standard', 'sandbox'] as const) {
       const s = createWorld('p7', { ...defaultSettings(), mode });
-      expect(s.saveVersion).toBe(11);
+      expect(s.saveVersion).toBe(SAVE_VERSION);
       expect(slices(s), mode).toEqual(EMPTY);
     }
   });

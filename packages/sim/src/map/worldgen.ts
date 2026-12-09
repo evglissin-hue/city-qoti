@@ -3,7 +3,8 @@
 // clearings, deposits with guarantees, fertility, start area, valley road, parcels, validation.
 import { MAP_SIZE } from '../constants';
 import type { MapLayers, Rect, ValleySettings, WorldMeta } from '../contracts';
-import { valleyNamePrefixes, valleyNameSuffixes } from '@qoti/content';
+import { trees, valleyNamePrefixes, valleyNameSuffixes } from '@qoti/content';
+import { cyrb128 } from '../rng/cyrb128';
 import { rngFromSeed, seedStream, StreamRng } from '../rng/streams';
 import {
   createLayers,
@@ -31,6 +32,53 @@ const START_CLEAR = 16;
 const INF = 0xffff;
 
 const MAX_ATTEMPTS = 6;
+
+/** P9G: a tile's hash, 0 to 2^32 - 1, from the seed's salt and the tile index (no RNG draw). */
+export function tileHash(salt: number, i: number): number {
+  let h = Math.imul((i + 1) ^ salt, 0x9e3779b1);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x85ebca77);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae3d);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+
+/** P9G: the tree table's species by habitat, in table order (content `trees`, `habitat`). */
+function speciesOfHabitat(habitat: string): number[] {
+  const out: number[] = [];
+  for (const t of trees) if (t.habitat === habitat) out.push(t.species);
+  return out;
+}
+const WATERSIDE = speciesOfHabitat('waterside');
+const BROADLEAF = speciesOfHabitat('broadleaf');
+const CONIFER = speciesOfHabitat('conifer');
+
+/** P9G: the fringe trees this near water (tiles from the river) can be waterside species (willows). */
+export const WATERSIDE_REACH = 9;
+/** P9G: one in this many oaks and birches of the middle heights is a broadleaf species (maples). */
+export const BROADLEAF_ONE_IN = 7;
+/** P9G: one in this many pines higher up is a conifer-wood species (rowans). */
+export const CONIFER_ONE_IN = 7;
+
+/**
+ * P9G: the wild species for a tree worldgen placed, given the classic species `legacy` the stream
+ * picked (oak, birch or pine), the tile's height `h`, its distance from the river `d`, whether it is a
+ * fringe tree out on the grass, and the tile's hash `k`. Pure: the hash decides, never a draw.
+ */
+export function wildSpecies(legacy: number, h: number, d: number, fringe: boolean, k: number): number {
+  const pick = (list: readonly number[]): number => list[(k >>> 8) % list.length]!;
+  const broad = legacy === TREE_SPECIES.oak || legacy === TREE_SPECIES.birch;
+  // Willows: the broadleaves nearest the river, most of those out on the grass and some at the
+  // wood's waterside edge.
+  if (WATERSIDE.length && broad && d <= WATERSIDE_REACH && k % 4 < (fringe ? 3 : 2)) return pick(WATERSIDE);
+  // Maples: among the oaks and birches of the middle heights.
+  if (BROADLEAF.length && broad && h >= 3 && h <= 8 && k % BROADLEAF_ONE_IN === 1) return pick(BROADLEAF);
+  // Rowans: among the pines higher up.
+  if (CONIFER.length && legacy === TREE_SPECIES.pine && h >= 6 && k % CONIFER_ONE_IN === 1)
+    return pick(CONIFER);
+  return legacy;
+}
 
 /**
  * A valley name for a seed from the content word lists ("Willowmere", "Brackenford"). Uses its
@@ -169,6 +217,8 @@ function attempt(seed: string, _settings: ValleySettings, allowFallback: boolean
   const moisture = new ValueNoise(rng, S, 20);
   const forestNoise = new ValueNoise(rng, S, 24);
   const clearingNoise = new ValueNoise(rng, S, 10);
+  // P9G: the wild species' hash salt, from the seed string (no draw from the stream).
+  const salt = cyrb128(`${seed}:trees`)[0] >>> 0;
   for (let z = 0; z < S; z++) {
     for (let x = 0; x < S; x++) {
       const i = z * S + x;
@@ -202,6 +252,9 @@ function attempt(seed: string, _settings: ValleySettings, allowFallback: boolean
         if (h <= 3) species = rng.chance(0.6) ? TREE_SPECIES.oak : TREE_SPECIES.birch;
         else if (h <= 8) species = rng.chance(0.5) ? TREE_SPECIES.oak : TREE_SPECIES.pine;
         else species = TREE_SPECIES.pine;
+        // P9G: the newer wild species stand in for some of these by a hash of the tile, never a
+        // draw, so every seed's map is what it was but for the species of those tiles.
+        species = wildSpecies(species, h, d, t === Terrain.grass, tileHash(salt, i));
         // Wild trees start mature; only planted saplings grow (the trees system).
         tree[i] = treeValue(species, TREE_MATURE);
       }

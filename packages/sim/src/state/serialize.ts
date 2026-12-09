@@ -81,6 +81,8 @@ interface SaveFile {
   wishMemory: WorldState['wishMemory'];
   projects: WorldState['projects'];
   show: WorldState['show'];
+  // P9 (P9I)
+  gatherings: WorldState['gatherings'];
   /** Absent until the first calling is earned. */
   calling?: string;
 }
@@ -156,6 +158,7 @@ export function serialize(state: WorldState): Uint8Array {
     wishMemory: state.wishMemory,
     projects: state.projects,
     show: state.show,
+    gatherings: state.gatherings,
     ...(state.calling !== undefined && { calling: state.calling }),
   };
   // mtime 0 keeps the bytes a pure function of the state.
@@ -279,6 +282,7 @@ function build(save: SaveFile): WorldState {
     wishMemory: save.wishMemory,
     projects: save.projects,
     show: save.show,
+    gatherings: save.gatherings,
     ...(save.calling !== undefined && { calling: save.calling }),
   };
 }

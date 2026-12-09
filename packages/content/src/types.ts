@@ -312,6 +312,20 @@ export interface RoadDef {
   eras?: Era[];
 }
 
+/** P9G: the forest trees' ids (the sim's `TreeSpecies`, which content cannot import, is the same union). */
+export type TreeId = 'oak' | 'birch' | 'pine' | 'willow' | 'maple' | 'poplar' | 'rowan';
+
+/** P9G: the shape of a tree's mark on the paper map (`worker/endpaperGlyphs.ts` draws each). */
+export type TreeGlyphShape = 'broad' | 'slim' | 'cone' | 'weeping' | 'round' | 'column' | 'small';
+
+/**
+ * P9G: where worldgen sets a species (`map/worldgen.ts`): `wood` the classic three, picked by height
+ * as they always were; `waterside` on the fringe trees nearest water; `broadleaf` in place of some
+ * of the oaks and birches of the middle heights; `conifer` in place of some of the pines higher up;
+ * `planted` never (only the Tree tool and patterns set it).
+ */
+export type TreeHabitat = 'wood' | 'waterside' | 'broadleaf' | 'conifer' | 'planted';
+
 export interface TreeDef {
   id: string;
   name: string;
@@ -319,6 +333,23 @@ export interface TreeDef {
   species: number;
   deciduous: boolean;
   art: ArtRef;
+  // P9G additions: everything the code used to keep in its own "1 oak, 2 birch, 3 pine" lists.
+  /**
+   * The crown shader's kind (the `tkind` vertex attribute, `render/treeMaterial.ts`): how its leaves
+   * are cut, how it turns in autumn, whether it blossoms or berries, how it sways. 0 oak, 1 evergreen,
+   * 2 birch, 3 willow, 4 maple, 5 poplar, 6 rowan.
+   */
+  shade: number;
+  /** What lies under it in a wood: leaves that turn with the autumn, or needles that keep their brown. */
+  litter: 'leaf' | 'needle';
+  /** Its mark on the paper map: a shape, and the `endpaperInk` key of its fill (with `<key>Dark` beside it). */
+  glyph: { shape: TreeGlyphShape; ink: string };
+  /** The first word of a street lined with them ("Rowan Lane"). */
+  streetWord: string;
+  /** One line for hover and the inspector, about the tree rather than its age. */
+  line: string;
+  /** Where worldgen sets it, if anywhere; the lodge replants from the wild ones. */
+  habitat: TreeHabitat;
 }
 
 /** Everything the sim and client need from content, with id lookups. */
@@ -935,7 +966,7 @@ export interface PatternDef {
  */
 export type PatternPiece =
   | { decor: string; dx: number; dz: number; rot?: number }
-  | { tree: 'oak' | 'birch' | 'pine'; dx: number; dz: number }
+  | { tree: TreeId; dx: number; dz: number }
   | { building: string; dx: number; dz: number; rot?: 0 | 1 | 2 | 3 }
   | { run: string; dx: number; dz: number; tx: number; tz: number }
   | { road: 'path' | 'lane'; dx: number; dz: number; tx: number; tz: number };
@@ -1764,7 +1795,7 @@ export interface StreetNamesTuning {
   /** Fruit tree decor def ids and the word they give. */
   orchardDecor: readonly string[];
   orchardWord: string;
-  /** Forest trees beside a run: [tree species (1 oak, 2 birch, 3 pine), word]. */
+  /** Forest trees beside a run: [tree species (the tree table's `species`), word]; P9G reads it from the table. */
   treeWords: readonly (readonly [species: number, word: string])[];
   /** Plain first words when nothing notable stands along a run. */
   fallbackWords: readonly string[];

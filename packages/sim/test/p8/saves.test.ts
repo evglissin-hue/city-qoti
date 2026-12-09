@@ -49,8 +49,8 @@ describe('the version 10 fixture', () => {
 });
 
 describe('migration 10 to 11 (P8)', () => {
-  it('is version 11', () => {
-    expect(SAVE_VERSION).toBe(11);
+  it('is version 11 or later (P9I took 12)', () => {
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(11);
   });
 
   it('starts an open guide over, and leaves everything else as it was', () => {
@@ -81,7 +81,7 @@ describe('migration 10 to 11 (P8)', () => {
 
   it('loads the real valley: the lists are open, and the first check ticks what already stands', () => {
     const state = deserialize(bytes10());
-    expect(state.saveVersion).toBe(11);
+    expect(state.saveVersion).toBe(SAVE_VERSION);
     expect(state.guide).toMatchObject({ step: 0, doneTicks: [], over: false });
     const before = buildView(state).town!.guide!;
     expect(before.tasks).toHaveLength(content.guide.steps.length);
@@ -96,13 +96,13 @@ describe('migration 10 to 11 (P8)', () => {
     for (let i = 0; i < after.tasks!.length; i++)
       expect((state.guide.doneTicks[i] ?? 0) > 0, after.tasks![i]!.id).toBe(after.tasks![i]!.done);
     const again = deserialize(serialize(state));
-    expect(again.saveVersion).toBe(11);
+    expect(again.saveVersion).toBe(SAVE_VERSION);
     expect(hashState(again)).toBe(hashState(state));
   });
 
   it('a grown valley whose guide finished long ago stays closed, with no farewell to read again', () => {
     const state = deserialize(base64ToBytes(v9.save));
-    expect(state.saveVersion).toBe(11);
+    expect(state.saveVersion).toBe(SAVE_VERSION);
     expect(state.guide.over).toBe(true);
     expect(state.guide.doneTicks).toEqual([]);
     expect(buildView(state).town?.guide).toBeUndefined();
