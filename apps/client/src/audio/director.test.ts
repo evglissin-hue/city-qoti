@@ -607,8 +607,11 @@ describe('recorded pieces (M1)', () => {
       for (const rank of [0, 1]) {
         const t = chooseFestivalTrack(TRACKS, rank, [], season);
         expect(t, `season ${season}, rank ${rank}`).toBeDefined();
-        if (TRACKS.some((x) => x.kind === 'festival' && x.season === season))
-          expect(t!.season, `season ${season}, rank ${rank}`).toBe(season);
+        expect(t!.season, `season ${season}, rank ${rank}`).toBe(season);
+        // The next festival of that season plays the rank's own set, then its own again.
+        const next = chooseFestivalTrack(TRACKS, rank, [t!.id], season)!;
+        expect(next.season, `season ${season}, rank ${rank}, next`).toBeUndefined();
+        expect(chooseFestivalTrack(TRACKS, rank, [t!.id, next.id], season)!.id).toBe(t!.id);
       }
   });
 

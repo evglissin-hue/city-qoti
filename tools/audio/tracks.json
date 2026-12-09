@@ -12193,6 +12193,93 @@
           "cuts": { "pass": true, "value": "has cuts, has outro" }
         }
       }
+    },
+    {
+      "kind": "festival",
+      "era": "old",
+      "season": 3,
+      "ranks": [0, 1],
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "WRhw3l78J9ggaRH0pYUx",
+        "generation": "DyHjPCtsAwuUV8O2y0Qr",
+        "prompt": "A hearthside jig for a winter feast, played by a village folk band: concertina and tin whistle playing the tune together over strummed guitar, plucked double bass, a frame drum and a jingling tambourine like sleigh bells, a lively jig in 6/8, steady at 106 dotted-quarter beats a minute from the first bar to the last, in F major, with clear eight-bar phrases, each part played twice. Starts straight away with one bar of drum, merry and warm, no clapping. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 110,
+        "asked": { "bpm": 106, "key": "F", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "369f824a809bd8e17091502aafd10452401a7fccea69036b33de91eef5d93157",
+        "bytes": 2903506
+      },
+      "id": "old-festival-hearth-feast",
+      "overrides": {
+        "key": "F",
+        "mode": "major",
+        "note": "for its first forty-odd bars the bass reading holds a steady Ab and A whatever the tune does (Ab is not in F major), so it follows the frame drum, as in M1; from there it walks F, C, D, Bb and C (I, V, vi, IV and V in F); the final chord is F and F major leads by 0.056"
+      },
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-festival-hearth-feast.m4a",
+        "bytes": 1971952,
+        "seconds": 120.213,
+        "lead": 0,
+        "tail": 119.65,
+        "lufs": -14.5,
+        "truePeak": -0.2,
+        "gain": 0.6918,
+        "bpm": 106.01,
+        "downbeat": 0.271,
+        "beatsPerBar": 2,
+        "key": "F",
+        "mode": "major",
+        "cuts": [
+          9.327, 18.382, 27.438, 36.494, 45.55, 54.605, 63.661, 72.717, 81.773, 90.828, 99.884, 108.94
+        ],
+        "outro": 111.203,
+        "steadiness": 9,
+        "finalChord": 113.186,
+        "evidence": {
+          "finalRoot": "F",
+          "bassTop": "A",
+          "tonicShare": 0.11,
+          "modeMargin": 0.056,
+          "bassByBar": "Ab Ab Ab Ab A A A A A A A Ab Ab A A A Bb A A A G F# Ab A Bb Bb Ab A A G Ab G Bb A A A A A A A F# Bb G F# A Bb B A F F F C D D F F Bb Bb Bb Bb C C C E F F F Bb A A D F Bb Bb Bb Bb C C C C F F E G D D A A Bb Bb Bb Bb C C C A Bb Bb Bb"
+        },
+        "measured": { "bpm": 106.01, "downbeat": 0.271, "key": "F", "mode": "major", "outro": 111.203 },
+        "overridden": ["key", "mode"],
+        "gates": {
+          "drift": { "pass": true, "value": "9.0 ms (under 30)" },
+          "tempo": { "pass": true, "value": "106.01 against 106 asked, 0.0% (within 6%)" },
+          "range": { "pass": true, "value": "106.01 bpm (100 to 130)" },
+          "length": { "pass": true, "value": "120.2 s against 110 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "override: F major (for its first forty-odd bars the bass reading holds a steady Ab and A whatever the tune does (Ab is not in F major), so it follows the frame drum, as in M1; from there it walks F, C, D, Bb and C (I, V, vi, IV and V in F); the final chord is F and F major leads by 0.056)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-17.7 LUFS after gain 0.692, target -17.7 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-3.4 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.10 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 43.6 dB within 6 s of the final chord (at least 20); the file ends at -86.4 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": true, "value": "has cuts, has outro" }
+        }
+      }
     }
   ]
 }
