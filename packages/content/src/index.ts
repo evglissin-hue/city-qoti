@@ -252,8 +252,12 @@ export const roads: readonly RoadDef[] = [
 // prettier-ignore
 export const trees: readonly TreeDef[] = [
   T.birch,
+  T.maple,
   T.oak,
   T.pine,
+  T.poplar,
+  T.rowan,
+  T.willow,
 ];
 
 /**
