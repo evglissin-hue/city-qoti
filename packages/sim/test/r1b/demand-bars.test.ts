@@ -3,7 +3,8 @@
 // 01:00 pass and when the zoning pass changes the free lots; Shops before Village point at a stall.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { DEMAND_KINDS } from '../../src/constants';
+import { DEMAND_KINDS, GROWTH_DAY_HOURS } from '../../src/constants';
+import { hourOf } from '../../src/systems/economy/time';
 import type { WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import { insertBuilding } from '../../src/state/place';
@@ -58,8 +59,10 @@ describe('the Workshops bar', () => {
     zoning.tick(s, zctx);
     expect(s.lots.some((l) => l.zone === content.zoneById.get('crafts')!.layerValue)).toBe(true);
     expect(bar(s, 'workshops').lit).toBe(false);
-    // P2: and it says when: at the night's pass (P9C's day passes are switched off, GROWTH_BY_DAY).
-    expect(bar(s, 'workshops').reasons.at(-1)).toEqual({ code: 'lotWaiting', value: 1 });
+    // P2: and it says when. P9C: a Village's builders start land cut this morning by day, at the
+    // first day pass (09:00) while a builder has no site.
+    expect(hourOf(s.tick)).toBeLessThan(GROWTH_DAY_HOURS[0]);
+    expect(bar(s, 'workshops').reasons.at(-1)).toEqual({ code: 'lotWaiting', value: GROWTH_DAY_HOURS[0] });
     expect(zctx.events.some((x) => x.e === 'demand.updated')).toBe(true);
   });
 

@@ -340,3 +340,20 @@ Forty-one new recordings from the rest of the month's credits (7,484 at the star
 **For the master: the picnic tunes.** `picnic-tune-1` (a fiddle) and `picnic-tune-2` (a concertina) are registered loops with no place, like the bandstand's, and nothing plays them yet. Wiring them is a line in the gatherings' spot code: a music spot (`play: 'loop'`, `music: true`) at the picnic naming one of them, say by the day's parity.
 
 **Budget.** The Old Age music budget went from 60 MB to 64 MB (`OLD_AGE_BUDGET` in `tools/audio/tracks.manifest.ts`, `docs/spec/22-quality.md`); 62.0 MB is on disk, fetched only as it plays.
+
+### P9C Builders start by day
+
+The owner's playtest of 2026-12-09 asked why zoned lots only start building at 01:00; they approved retuning. Track P9C built day passes on each hour from 09:00 to 16:00 that only start sites and borrow from the coming night's allowance (`allowanceNight`), measured three forms that moved the tuned 70-day years too far, and shipped them off. The master added three guards and measured again; P9C2 switches on that form (`GROWTH_BY_DAY = true` in `packages/sim/src/constants.ts`):
+
+- From Village rank only (`GROWTH_DAY_FROM_RANK`): a hamlet's builders plan by night, so the first days play as before.
+- Only while a builder has no site (`GROWTH_DAY_IDLE_BUILDER`).
+- Only on lots cut since the last night's pass (`GROWTH_DAY_FRESH_LOTS`): "I zoned it today, the builders came today". Land the night has looked at waits for the night.
+- Only on materials the stores can spare (`GROWTH_DAY_OWN_MATERIALS`): a day's start never sends the carrier shopping.
+
+Charter days hold on all six bench seeds, no seed has a lean day, the mean town at day 70 is 136 folk against 132, and the lanes test and the audit pass; days in the red go from 59 to 81 across the six seeds. The tables, and the forms that did not hold, are in `docs/build/cycle-p2-playtest.md`, P9C; the rule in plain words is in `docs/spec/13-ledger.md`, Starting sites.
+
+The players are told: the Village Charter's unlock list carries `builders-by-day`, which the Charter panel and the rank-up card show as "Builders start a fresh lot the same day". The id is a word only. It goes into `hearth.unlocked` with the rest of the list, where nothing reads it; growth asks the rank (`rankAtLeast`), so a Village claimed before P9C builds by day too.
+
+The bars stay truthful: each bar names its own kind's next hour (`nextGrowthHour(state, fresh)` with `dayFresh` per kind), so a kind whose only waiting land the night has seen says 1:00 while a lot of another kind cut that morning says the next hour. A day's pass that finds no fresh lot of a kind leaves the kind's bar as it was found (quiet, waiting for the night) instead of lighting it with "too far from any storehouse". A fresh lot the day turns down for materials says so until a pass finds otherwise. No saved state changed shape and `SAVE_VERSION` is unchanged.
+
+Tests: `packages/sim/test/p2/growth-day.test.ts` drops its `GROWTH_BY_DAY` mock and keeps the hours, the borrowing, never more than the night alone, the cheap early return, the idle builder wait, retooling left to the night, determinism and every reason code, with one test per guard (a hamlet starts nothing by day and a Village does; a lot cut before the night's pass waits while one cut since starts; a site the stores cannot spare waits for the night, its bar saying `materials` every hour, though the night would send the carrier) and one for each kind's own hour. `growth-nightly.test.ts` now tells the hamlet's story. `packages/sim/test/golden/r1-year.json` was regenerated with `npm run golden:year -w @qoti/bench` (the autoplayer's hazel year starts by day once a Village, so its turns part from its charter, on day 13); `i0-basic.json` is unchanged.

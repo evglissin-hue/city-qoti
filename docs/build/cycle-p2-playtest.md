@@ -130,3 +130,28 @@ The owner's playtest of 2026-12-09: "When building zones, looks like constructio
 | rowan | 13, 68/106/159, 0, 15 | 19, 71/120/145, 0, 9 | 13, 62/94/117, 1, 29 | 19, 96/166/214, 1, 2 |
 
 No form held the six seeds: borrowing alone took oak's charter from day 19 to 42 and birch's from 15 to 32 (day starts on the first morning took the timber and builders the players' first essentials wanted: oak's treasury fell from 335 to 3 coins by day 8 against 174); waiting for an idle builder kept the first week as it was but left oak without a charter and 53 folk smaller, and rowan with a lean day and 29 days in the red; homes only by day put oak's charter at 31 and gave hazel five lean days. Some seeds grew far bigger (hazel 175, alder 209), so the year is sensitive to the half day, not merely slower. So the day passes ship switched off (`GROWTH_BY_DAY = false`): growth starts at 01:00 only, oak's 70 days match `main` line for line, and the audit's summary is the same as `main`'s. A further round would want the Charter's food and surplus goals and the early timber in the same change.
+
+**The master's round** (P9C, then P9C2 switched it on). Three guards, each a constant beside `GROWTH_BY_DAY`, and the day passes still borrowing from the coming night (`allowanceNight`):
+
+- `GROWTH_DAY_FROM_RANK = 'village'`: a hamlet's builders plan by night as before. Every form that ran from the first morning moved the charter, since a start half a day sooner beside the players' first essentials took their timber and builders; from Village rank the first days are untouched.
+- `GROWTH_DAY_IDLE_BUILDER = true`: a day's start waits for a builder with no site, so it never takes hands from the sites in hand.
+- `GROWTH_DAY_FRESH_LOTS = true`: a day's pass starts only on lots cut since the last night's pass ("I zoned it today, the builders came today"). Without it the day refilled the town's site slots hour after hour, and towns grew faster than their treasuries followed.
+- `GROWTH_DAY_OWN_MATERIALS = true`: a day's start never sends the carrier shopping; a site that would go up on bought timber waits for the night. Without it the day pulled a poor town's purchases forward and into debt.
+- `GROWTH_DAY_HOMES_ONLY = false`.
+
+Measured with `npm run tune -w @qoti/bench 70 <seed>` (charter day; folk at days 20/40/70; lean days; days ending with the treasury below 0; lowest treasury):
+
+| Seed | Nightly only (`main`) | Final form |
+|---|---|---|
+| oak | 19; 46/100/172; 0; 10; -164 | 19; 46/98/113; 0; 24; -117 |
+| hazel | 13; 43/87/96; 0; 14; -56 | 13; 42/89/131; 0; 9; -111 |
+| willow | 13; 63/104/149; 0; 9; -61 | 13; 57/109/192; 0; 6; -41 |
+| birch | 15; 36/60/75; 0; 6; -44 | 15; 36/60/75; 0; 6; -44 |
+| alder | 19; 74/98/141; 0; 5; -94 | 19; 75/105/161; 0; 13; -152 |
+| rowan | 13; 68/106/159; 0; 15; -71 | 13; 72/106/146; 0; 23; -113 |
+
+Charter days are identical on every seed, no seed has a lean day, and the mean town at day 70 is 136 folk against 132. `npm run lanes -w @qoti/bench` passes (willow 27% / 12%, hazel 39% / 18%, oak 42% / 20%, birch 61% / 31% for Hearth off / Ledger off), `npm run audit -w @qoti/bench` ends `PASS: no dead-end flags, no stuck commands, no Hearth site stalled`, and the decisions count is 82 of 150. Days in the red go from 59 to 81 across the six seeds (oak, alder and rowan more; hazel and willow fewer). A seed's day-70 size swings by a third under any small change to the year (across the seven forms measured oak ended between 99 and 179 and hazel between 96 and 175), so read the six together, not one seed.
+
+The forms that did not hold: from Village rank with the idle builder rule only (birch 30 days in the red, rowan a lean day); the same without the idle builder rule (oak 99 folk); fresh lots from the first morning (oak 3 lean days and 32 days in the red, charter days moved on willow and alder); fresh lots from Village rank without the materials rule (birch 61 folk and 28 days in the red, and the lanes test failed on birch at 75%).
+
+**P9C2, the bars**: with fresh lots only, the next pass that may start a waiting lot depends on the kind. Each bar now names its own kind's hour (`nextGrowthHour(state, fresh)`, `dayFresh` in `packages/sim/src/systems/growth/index.ts`): Homes land the night has seen says 1:00 while a Workshops lot cut that morning says the next hour. Before, a day's pass that found no fresh lot of a kind held it `outOfReach` and lit its bar ("too far from any storehouse") over land the night would start. A fresh lot turned down for materials by day says "the stores are too short of timber" until a pass finds otherwise, never the next hour. No saved state changed shape; birch and willow read 75 and 192 folk at day 70 as before.

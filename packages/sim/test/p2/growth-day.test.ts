@@ -1,19 +1,35 @@
 // P9C (the owner's playtest of 2026-12-09): growth starts sites by day. The night's pass at 01:00
-// retools, grows fields and starts sites as before; day passes on each hour from 09:00 to 16:00 only
-// start sites, and every one they start is borrowed from the coming night's allowance, so a day and
-// the night after it never start more than the night alone would. P2 (the R1 playtest): a kind the
-// town wants that does not start says why (docs/spec/13-ledger.md, Zoning and growth).
+// retools, grows fields and starts sites as before; from Village rank, day passes on each hour from
+// 09:00 to 16:00 only start sites, and every one they start is borrowed from the coming night's
+// allowance, so a day and the night after it never start more than the night alone would. A day's
+// start waits for a builder with no site, takes only a lot cut since the night's pass ("I zoned it
+// today, the builders came today") and goes up only on materials the stores can spare. P2 (the R1
+// playtest): a kind the town wants that does not start says why (docs/spec/13-ledger.md, Starting
+// sites).
 import { content } from '@qoti/content';
 import { describe, expect, it, vi } from 'vitest';
 import {
   DEMAND_KINDS,
+  GROWTH_BY_DAY,
+  GROWTH_DAY_FRESH_LOTS,
+  GROWTH_DAY_FROM_RANK,
+  GROWTH_DAY_HOMES_ONLY,
   GROWTH_DAY_HOURS,
+  GROWTH_DAY_IDLE_BUILDER,
+  GROWTH_DAY_OWN_MATERIALS,
   GROWTH_NIGHT_HOUR,
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
   Zone,
 } from '../../src/constants';
-import type { Building, DemandKind, DemandReason, DemandReasonCode, WorldState } from '../../src/contracts';
+import type {
+  Building,
+  DemandKind,
+  DemandReason,
+  DemandReasonCode,
+  Rect,
+  WorldState,
+} from '../../src/contracts';
 import { remove } from '../../src/commands/build';
 import { clear } from '../../src/commands/zone';
 import { findById } from '../../src/state/entities';
@@ -29,6 +45,7 @@ import {
   GROWTH_PER_DAY,
   growthDemand,
   growthPass,
+  lastNightPass,
   nextGrowthHour,
   refreshDemand,
 } from '../../src/systems/growth';
@@ -40,12 +57,6 @@ import { demandView, demandWhy } from '../../src/view/demand';
 import { villageFixture } from '../fixtures/village';
 import { lotsIn, paintZone, zoneNow } from '../growth/helpers';
 import { S } from '../helpers';
-
-// The day passes ship switched off (GROWTH_BY_DAY in constants.ts says why). These tests run them
-// switched on, as a tuning round would; growth-nightly.test.ts covers the game as it ships.
-vi.mock('../../src/constants', (original) =>
-  original<Record<string, unknown>>().then((actual) => ({ ...actual, GROWTH_BY_DAY: true })),
-);
 
 // A pass reads the town (readNight) by looking up the buildings' defs first: counting those calls
 // tells a day pass that returned early from one that read the town.
@@ -78,11 +89,38 @@ function openWork(state: WorldState, x: number, z: number): void {
   insertBuilding(state, null, content.buildingById.get('foresters-lodge')!, x, z, 0, 0, { site: false });
 }
 
+/** Street B, in reach of the east storehouse. */
+const HOMES: Rect = [66, 71, 80, 72];
+
 /** Homes zoned along street B in reach of the east storehouse: seven lots porters can supply. */
 function homesInReach(state: WorldState): void {
-  paintZone(state, 'homes-low', [66, 71, 80, 72]);
+  paintZone(state, 'homes-low', HOMES);
   zoneNow(state);
-  expect(lotsIn(state, [66, 71, 80, 72]).length).toBeGreaterThanOrEqual(3);
+  expect(lotsIn(state, HOMES).length).toBeGreaterThanOrEqual(3);
+}
+
+/**
+ * Homes zoned and cut along street B in the hour from `tick` (the zone command's turn runs a few
+ * ticks); 02:00 is after the night's pass, so its lots are fresh by day.
+ */
+function homesCutAt(state: WorldState, tick: number): void {
+  state.tick = tick;
+  homesInReach(state);
+  for (const l of lotsIn(state, HOMES)) {
+    expect(l.tick).toBeGreaterThanOrEqual(tick);
+    expect(l.tick).toBeLessThan(tick + TICKS_PER_HOUR / 2);
+  }
+}
+
+/** The free lots along street B cut again now, as the players zoning fresh land that morning would. */
+function cutAgain(state: WorldState): void {
+  for (const l of lotsIn(state, HOMES)) if (!l.buildingId) l.tick = state.tick;
+}
+
+/** Timber into every storehouse. */
+function timber(state: WorldState, n: number): void {
+  for (const b of state.buildings)
+    if (b.def === 'storehouse' && b.rt) b.rt.store[good('timber')] = (b.rt.store[good('timber')] ?? 0) + n;
 }
 
 /** Empties every store and buffer of a good. */
@@ -128,17 +166,27 @@ function runGrowth(state: WorldState, end: number, each?: (hour: number) => void
 }
 
 describe('growth by night and by day', () => {
+  it('ships switched on, in the measured form', () => {
+    expect(GROWTH_BY_DAY).toBe(true);
+    expect(GROWTH_DAY_FROM_RANK).toBe('village');
+    expect(GROWTH_DAY_IDLE_BUILDER).toBe(true);
+    expect(GROWTH_DAY_FRESH_LOTS).toBe(true);
+    expect(GROWTH_DAY_OWN_MATERIALS).toBe(true);
+    expect(GROWTH_DAY_HOMES_ONLY).toBe(false);
+  });
+
   it('runs the night pass at 01:00, day passes from 09:00 to 16:00, and reads the town at no other hour', () => {
     expect(GROWTH_NIGHT_HOUR).toBe(1);
     expect(GROWTH_DAY_HOURS).toEqual([9, 16]);
     expect(growth.every).toBe(TICKS_PER_HOUR);
     const s = withoutCottage();
-    homesInReach(s);
+    timber(s, 200);
     openWork(s, 88, 46);
+    homesCutAt(s, at(1, 2));
     // From 02:00 on day 1 to 01:00 on day 2, the hours whose pass read the town. Builders finish at
     // once, so every pass has room and the allowance is the only limit.
-    const counted: number[] = [];
     s.tick = at(1, 2);
+    const counted: number[] = [];
     for (let h = 0; h < 24; h++) {
       const before = reads();
       if (s.tick % growth.every! === growth.offset) growth.tick(s, createTickCtx(s));
@@ -163,8 +211,7 @@ describe('growth by night and by day', () => {
     // folk who would come, and homes zoned in reach of a storehouse.
     finish(s);
     s.tick = at(1, 9);
-    for (const b of s.buildings)
-      if (b.def === 'storehouse' && b.rt) b.rt.store[good('timber')] = (b.rt.store[good('timber')] ?? 0) + 60;
+    timber(s, 60);
     for (const [x, z] of [
       [88, 46],
       [92, 46],
@@ -179,17 +226,17 @@ describe('growth by night and by day', () => {
     expect(grown(s)).toHaveLength(0);
     expect(growthDemand(s).homes).toBeGreaterThan(0);
     // The zone command's turn runs the 09:00 ticks (the zoning pass cuts the lots), then the day goes on.
-    paintZone(s, 'homes-low', [66, 71, 80, 72]);
+    paintZone(s, 'homes-low', HOMES);
     let startedAt = -1;
     while (s.tick < at(1, 18)) {
       runTick(s, createTickCtx(s));
-      if (startedAt < 0 && lotsIn(s, [66, 71, 80, 72]).some((l) => l.buildingId)) startedAt = hourOf(s.tick);
+      if (startedAt < 0 && lotsIn(s, HOMES).some((l) => l.buildingId)) startedAt = hourOf(s.tick);
     }
     // A home went up on the morning's land within the hour of its first lots, and the builders had
     // it standing (or well on its way) before they went home.
     expect(startedAt).toBeGreaterThanOrEqual(GROWTH_DAY_HOURS[0]);
     expect(startedAt).toBeLessThan(12);
-    const homes = lotsIn(s, [66, 71, 80, 72])
+    const homes = lotsIn(s, HOMES)
       .filter((l) => l.buildingId)
       .map((l) => findById(s.buildings, l.buildingId)!);
     expect(homes.length).toBeGreaterThan(0);
@@ -199,9 +246,10 @@ describe('growth by night and by day', () => {
 
   it('borrows from the coming night: two starts by day leave none for the night', () => {
     const s = withoutCottage();
-    homesInReach(s);
+    timber(s, 200);
     openWork(s, 88, 46);
     openWork(s, 92, 46);
+    homesCutAt(s, at(1, 2));
     expect(growthDemand(s).homes).toBeGreaterThanOrEqual(3);
     s.tick = at(1, 9);
     expect(growthPass(s, createTickCtx(s), true)).toBe(GROWTH_PER_DAY);
@@ -215,7 +263,9 @@ describe('growth by night and by day', () => {
     expect(growthDemand(s).homes).toBeGreaterThan(0);
     expect(growthPass(s, createTickCtx(s))).toBe(0);
     expect(s.demand.starts).toEqual({ day: 2, n: GROWTH_PER_DAY });
-    // The morning after borrows from the next night.
+    // The morning after, on land cut that morning, borrows from the next night.
+    s.tick = at(2, 8);
+    cutAgain(s);
     s.tick = at(2, 9);
     expect(growthPass(s, createTickCtx(s), true)).toBeGreaterThan(0);
     expect(s.demand.starts.day).toBe(3);
@@ -223,7 +273,7 @@ describe('growth by night and by day', () => {
 
   it('never starts more over ten days than the night alone would have', () => {
     const s = withoutCottage();
-    homesInReach(s);
+    timber(s, 500);
     for (const [x, z] of [
       [88, 46],
       [92, 46],
@@ -231,13 +281,10 @@ describe('growth by night and by day', () => {
     ] as const) {
       openWork(s, x, z);
     }
-    for (const b of s.buildings)
-      if (b.def === 'storehouse' && b.rt)
-        b.rt.store[good('timber')] = (b.rt.store[good('timber')] ?? 0) + 500;
+    homesCutAt(s, at(1, 2));
     const byNight = new Map<number, number>();
     const byHour = new Map<number, number>();
     let seen = new Set(s.buildings.map((b) => b.id));
-    s.tick = at(1, 2);
     runGrowth(s, at(11, 2), (h) => {
       for (const b of s.buildings) {
         if (seen.has(b.id) || !b.lot) continue;
@@ -247,8 +294,9 @@ describe('growth by night and by day', () => {
       }
       seen = new Set(s.buildings.map((b) => b.id));
       // Every other hour the sites are done and taken away, so land and builders never run out and
-      // only the allowance holds growth back.
+      // only the allowance holds growth back; each morning the players cut the free land afresh.
       if (h % 2 === 0) takeAway(s);
+      if (h === 8) cutAgain(s);
     });
     expect(byNight.size).toBe(10);
     for (const [, n] of byNight) expect(n).toBeLessThanOrEqual(GROWTH_PER_DAY);
@@ -262,8 +310,9 @@ describe('growth by night and by day', () => {
 
   it('returns before it reads the town when the day pass could start nothing', () => {
     const s = withoutCottage();
-    homesInReach(s);
     openWork(s, 88, 46);
+    homesCutAt(s, at(1, 2));
+    finish(s);
     s.tick = at(1, 11);
     // The allowance is spent.
     s.demand.starts = { day: allowanceNight(s.tick), n: GROWTH_PER_DAY };
@@ -272,7 +321,7 @@ describe('growth by night and by day', () => {
     expect(reads()).toBe(before);
     // The most grown sites at once are going up.
     s.demand.starts = { day: -1, n: 0 };
-    const lots = lotsIn(s, [66, 71, 80, 72]);
+    const lots = lotsIn(s, HOMES);
     for (const l of lots.slice(0, GROWTH_MAX_SITES)) {
       const b = insertBuilding(s, null, content.buildingById.get('cottage')!, l.x, l.z, l.rot, 0, {
         site: true,
@@ -284,14 +333,23 @@ describe('growth by night and by day', () => {
     before = reads();
     expect(growthPass(s, createTickCtx(s), true)).toBe(0);
     expect(reads()).toBe(before);
-    // No free lot anywhere.
+    // The free lots were all cut before the night's pass: the next morning, none is fresh.
     takeAway(s);
+    s.tick = at(2, 11);
+    expect(buildersIdle(s)).toBe(true);
+    expect(s.lots.some((l) => !l.buildingId && l.kind !== 'garden')).toBe(true);
+    expect(s.lots.every((l) => l.tick < lastNightPass(s.tick))).toBe(true);
+    before = reads();
+    expect(growthPass(s, createTickCtx(s), true)).toBe(0);
+    expect(reads()).toBe(before);
+    // No free lot anywhere.
+    cutAgain(s);
     for (const l of s.lots) if (!l.buildingId) l.buildingId = 1;
     before = reads();
     expect(growthPass(s, createTickCtx(s), true)).toBe(0);
     expect(reads()).toBe(before);
     // The night's pass always reads: it retools and grows fields.
-    s.tick = at(2, 1);
+    s.tick = at(3, 1);
     s.demand.starts = { day: allowanceNight(s.tick), n: GROWTH_PER_DAY };
     before = reads();
     growthPass(s, createTickCtx(s));
@@ -300,8 +358,9 @@ describe('growth by night and by day', () => {
 
   it('waits by day while every builder has a site, and says the night instead', () => {
     const s = withoutCottage();
-    homesInReach(s);
+    timber(s, 1000);
     openWork(s, 88, 46);
+    homesCutAt(s, at(1, 2));
     finish(s);
     expect(buildersIdle(s)).toBe(true);
     // Sites placed by hand, until the builders have their hands full.
@@ -324,14 +383,16 @@ describe('growth by night and by day', () => {
     placed[0]!.rt!.construction = null;
     expect(buildersIdle(s)).toBe(true);
     expect(nextGrowthHour(s)).toBe(11);
+    refreshDemand(s, null);
+    expect(last(s, 'homes')).toEqual({ code: 'lotWaiting', value: 11 });
     s.tick = at(1, 11);
     expect(growthPass(s, createTickCtx(s), true)).toBeGreaterThan(0);
   });
 
   it('says truly when a waiting lot may start', () => {
     const s = withoutCottage();
-    homesInReach(s);
     openWork(s, 88, 46);
+    homesCutAt(s, at(1, 2));
     s.tick = at(1, 8) + TICKS_PER_HOUR / 2;
     refreshDemand(s, null);
     expect(nextGrowthHour(s)).toBe(9);
@@ -343,17 +404,131 @@ describe('growth by night and by day', () => {
     expect(nextGrowthHour(s)).toBe(GROWTH_NIGHT_HOUR);
     s.tick = at(2, 0);
     expect(nextGrowthHour(s)).toBe(GROWTH_NIGHT_HOUR);
-    // The day borrowed the night's whole allowance: the next start is the morning after.
+    // The day borrowed the night's whole allowance: the lot has waited through a night by the next
+    // morning, so the day passes after it never take it; the next start is the night after.
     s.tick = at(1, 12) + 1;
     s.demand.starts = { day: allowanceNight(s.tick), n: GROWTH_PER_DAY };
-    expect(nextGrowthHour(s)).toBe(GROWTH_DAY_HOURS[0]);
+    expect(nextGrowthHour(s)).toBe(GROWTH_NIGHT_HOUR);
     s.tick = at(2, 0);
-    expect(nextGrowthHour(s)).toBe(GROWTH_DAY_HOURS[0]);
-    // After the night's own pass, the next is the morning's.
+    expect(nextGrowthHour(s)).toBe(GROWTH_NIGHT_HOUR);
+    // After the night's own pass, the land it passed over waits for the next night...
     s.tick = at(2, 1);
     s.demand.starts = { day: allowanceNight(s.tick), n: 1 };
+    expect(nextGrowthHour(s)).toBe(GROWTH_NIGHT_HOUR);
+    // ...and land cut that morning starts at the next day's pass.
+    s.tick = at(2, 8) + 1;
+    cutAgain(s);
     expect(nextGrowthHour(s)).toBe(GROWTH_DAY_HOURS[0]);
     expect(dayIndex(at(2, 1))).toBe(2);
+  });
+
+  it("says each kind's own hour: land the night passed over waits for the night, and is not lit by day", () => {
+    const s = withoutCottage();
+    for (const [x, z] of [
+      [88, 46],
+      [92, 46],
+      [88, 42],
+    ] as const)
+      openWork(s, x, z);
+    finish(s);
+    // Homes land the night has seen, in reach; and the shop lots by the stalls cut this morning (they
+    // lie past the porters), so a day's pass runs and has no homes lot it may take.
+    homesInReach(s);
+    s.tick = at(1, 9) + 1;
+    for (const l of s.lots) if (l.zone === Zone.shops) l.tick = s.tick;
+    expect(lotsIn(s, HOMES).every((l) => l.tick < lastNightPass(s.tick))).toBe(true);
+    refreshDemand(s, null);
+    expect(nextGrowthHour(s)).toBe(10);
+    expect(last(s, 'homes')).toEqual({ code: 'lotWaiting', value: GROWTH_NIGHT_HOUR });
+    // The 10:00 pass reads the town, starts nothing on the homes land, and does not light its bar
+    // (the land is fine: the night takes it).
+    s.tick = at(1, 10);
+    const before = reads();
+    expect(growthPass(s, createTickCtx(s), true)).toBe(0);
+    expect(reads()).toBeGreaterThan(before);
+    expect(bar(s, 'homes').lit).toBe(false);
+    expect(last(s, 'homes')).toEqual({ code: 'lotWaiting', value: GROWTH_NIGHT_HOUR });
+    expect(bar(s, 'shops').lit).toBe(true);
+    expect(last(s, 'shops')).toEqual({ code: 'outOfReach' });
+    // Homes land cut since says the next hour.
+    cutAgain(s);
+    refreshDemand(s, null);
+    expect(last(s, 'homes')).toEqual({ code: 'lotWaiting', value: 11 });
+  });
+
+  it("starts nothing by day for a hamlet; a Village's builders start the land zoned that morning", () => {
+    const day = (rank: 'hamlet' | 'village'): WorldState => {
+      const s = withoutCottage();
+      s.charter.rank = rank;
+      timber(s, 200);
+      openWork(s, 88, 46);
+      openWork(s, 92, 46);
+      finish(s);
+      homesCutAt(s, at(1, 2));
+      s.tick = at(1, 8) + 1;
+      refreshDemand(s, null);
+      runGrowth(s, at(1, 17));
+      return s;
+    };
+    const hamlet = day('hamlet');
+    expect(grown(hamlet)).toHaveLength(0);
+    expect(nextGrowthHour(hamlet)).toBe(GROWTH_NIGHT_HOUR);
+    expect(last(hamlet, 'homes')).toEqual({ code: 'lotWaiting', value: GROWTH_NIGHT_HOUR });
+    expect(grown(day('village')).length).toBeGreaterThan(0);
+  });
+
+  it("takes by day only a lot cut since the night's pass", () => {
+    const day = (cut: number): WorldState => {
+      const s = withoutCottage();
+      timber(s, 200);
+      openWork(s, 88, 46);
+      openWork(s, 92, 46);
+      finish(s);
+      homesCutAt(s, cut);
+      s.tick = at(1, 9);
+      growthPass(s, createTickCtx(s), true);
+      return s;
+    };
+    // Cut at midnight, before the night's pass: it waits for the night, and the bar says so.
+    const before = day(at(1, 0));
+    expect(grown(before)).toHaveLength(0);
+    expect(nextGrowthHour(before)).toBe(GROWTH_NIGHT_HOUR);
+    refreshDemand(before, null);
+    expect(last(before, 'homes')).toEqual({ code: 'lotWaiting', value: GROWTH_NIGHT_HOUR });
+    // Cut at 02:00, after it: the 09:00 pass starts on it.
+    expect(grown(day(at(1, 2))).length).toBeGreaterThan(0);
+  });
+
+  it('goes up by day only on materials the stores can spare, even where the night would buy them', () => {
+    const town = (): WorldState => {
+      const s = withoutCottage();
+      openWork(s, 88, 46);
+      openWork(s, 92, 46);
+      finish(s);
+      homesCutAt(s, at(1, 2));
+      drain(s, 'timber');
+      expect(s.carrier.families[familyIndex('materials')]!.rule).not.toBe('never');
+      return s;
+    };
+    // The night sends the carrier for the timber: one site a kind on bought timber.
+    const night = town();
+    night.tick = at(2, 1);
+    expect(growthPass(night, createTickCtx(night))).toBeGreaterThan(0);
+    // By day it waits for the night, and the bar says why, every hour, never the next hour.
+    const s = town();
+    s.tick = at(1, 9);
+    expect(growthPass(s, createTickCtx(s), true)).toBe(0);
+    expect(bar(s, 'homes').lit).toBe(false);
+    expect(last(s, 'homes')).toEqual({ code: 'materials', good: 'timber' });
+    s.tick = at(1, 10);
+    runGrowth(s, at(1, 17), () => {
+      refreshDemand(s, null);
+      expect(last(s, 'homes')).toEqual({ code: 'materials', good: 'timber' });
+    });
+    expect(grown(s)).toHaveLength(0);
+    // And the night starts it.
+    s.tick = at(2, 1);
+    expect(growthPass(s, createTickCtx(s))).toBeGreaterThan(0);
   });
 
   it('leaves retooling to the night: a business counts its days once', () => {
@@ -367,14 +542,15 @@ describe('growth by night and by day', () => {
 
   it('plays the same day twice: a seed and its commands give one hash', () => {
     const play = (): string => {
-      const { state: s } = villageFixture();
+      const s = withoutCottage();
+      finish(s);
       s.tick = at(1, 7);
       openWork(s, 88, 46);
-      for (const b of s.buildings)
-        if (b.def === 'storehouse' && b.rt)
-          b.rt.store[good('timber')] = (b.rt.store[good('timber')] ?? 0) + 60;
+      openWork(s, 92, 46);
+      openWork(s, 88, 42);
+      timber(s, 60);
       while (s.tick < at(1, 18)) {
-        if (s.tick === at(1, 9)) paintZone(s, 'homes-low', [66, 71, 80, 72]);
+        if (s.tick === at(1, 9)) paintZone(s, 'homes-low', HOMES);
         runTick(s, createTickCtx(s));
       }
       expect(grown(s).length).toBeGreaterThan(0);
@@ -400,9 +576,10 @@ describe('a wanted kind that does not start says why', () => {
     );
     // Zoning more in the morning reads the bars again: the hold the pass found still stands.
     s.tick = at(1, 9);
+    cutAgain(s);
     refreshDemand(s, null);
     expect(last(s, 'homes')).toEqual({ code: 'materials', good: 'timber' });
-    // Timber in, and the midday pass starts on it.
+    // Timber in, and the midday pass starts on the morning's land.
     for (const b of s.buildings) if (b.def === 'storehouse' && b.rt) b.rt.store[good('timber')] = 200;
     s.tick = at(1, 13);
     expect(growthPass(s, createTickCtx(s), true)).toBeGreaterThan(0);

@@ -3,9 +3,10 @@
 // on each hour from 09:00 to 16:00 (GROWTH_DAY_HOURS) only start sites (step 4), so land zoned in the
 // morning gets its site the same day. They borrow from the coming night: the allowance of starts
 // (GROWTH_PER_DAY, state.demand.starts) belongs to a night and to the day before it, so the day's
-// starts and the night's together are never more than the night alone would start. A day pass with
-// no allowance, no room under GROWTH_MAX_SITES, no builder without a site or no free lot returns
-// before it reads the town.
+// starts and the night's together are never more than the night alone would start. They run from
+// Village rank, start only on lots cut since the night's pass and only on materials the stores can
+// spare (the GROWTH_DAY_* guards in constants.ts). A day pass with no allowance, no room under
+// GROWTH_MAX_SITES, no builder without a site or no lot it may take returns before it reads the town.
 // When a wanted kind does not start, the pass says why (Held) and the bars carry it. At 01:00 the
 // growth pass:
 //
@@ -862,26 +863,45 @@ function dayMayStart(state: WorldState): boolean {
 /**
  * The hour of the next growth pass that may start a waiting lot: the next day's pass while a builder
  * has no site and the allowance it would borrow from has a start left, else the night's 01:00 while
- * its own has, else the first day pass after it (P9C).
+ * its own has, else the first day pass after it (P9C). `fresh` says whether a lot a day's pass may
+ * take waits for the kind asked about (dayFresh); without it, any free lot counts.
  */
-export function nextGrowthHour(state: WorldState): number {
+export function nextGrowthHour(state: WorldState, fresh?: boolean): number {
   // Today's day passes start only while a builder has no site (buildersIdle); tomorrow's are taken
   // as they come, since the sites in hand may be done by then.
   const idle = buildersFree(state);
   // With GROWTH_DAY_FRESH_LOTS a day's pass takes only lots cut since the night, so today's count
   // while one waits, and tomorrow's never do for a lot that waits now.
-  const fresh = !GROWTH_DAY_FRESH_LOTS || anyEmptyLot(state, true);
+  fresh ??= !GROWTH_DAY_FRESH_LOTS || anyEmptyLot(state, true);
   let pastNight = false;
   for (let k = 1; k <= HOURS_PER_DAY; k++) {
     const tick = state.tick + k * TICKS_PER_HOUR;
     const hour = hourOf(tick);
     if (hour !== GROWTH_NIGHT_HOUR && !isDayHour(state, hour)) continue;
     if (isDayHour(state, hour) && !idle && !pastNight) continue;
-    if (isDayHour(state, hour) && GROWTH_DAY_FRESH_LOTS && (pastNight || !fresh)) continue;
+    if (isDayHour(state, hour) && (!fresh || (GROWTH_DAY_FRESH_LOTS && pastNight))) continue;
     if (startedOnAllowance(state, tick) < GROWTH_PER_DAY) return hour;
     if (hour === GROWTH_NIGHT_HOUR) pastNight = true;
   }
   return GROWTH_NIGHT_HOUR;
+}
+
+/**
+ * P9C2: true when a day's pass could take a lot of the zones now: a free one about in the porters'
+ * reach that it may start on (dayLot), of a kind it starts (GROWTH_DAY_HOMES_ONLY). A kind with none
+ * waits for the night, and its bar says the night's hour, not the next one's.
+ */
+function dayFresh(state: WorldState, night: Night, zones: readonly number[]): boolean {
+  if (GROWTH_DAY_HOMES_ONLY && zones !== HOME_ZONES) return false;
+  const since = lastNightPass(state.tick);
+  return night.empty.some(
+    (l) =>
+      l.kind !== 'garden' &&
+      !l.buildingId &&
+      zones.includes(l.zone) &&
+      dayLot(l, since) &&
+      night.nearStore(l.frontage),
+  );
 }
 
 /**
@@ -992,12 +1012,17 @@ function startSites(
       // Shops go where they reach the most households without one, then by desirability; only lots
       // porters can about reach (canGrow checks the very door), the best few.
       const lots: Lot[] = [];
+      // P9C2: a lot the night may take that a day's pass may not (cut before the night's pass).
+      let forNight = false;
       for (const l of night.empty) {
         if (l.kind === 'garden' || l.buildingId || !zones.includes(l.zone)) continue;
-        // P9C: a day's pass takes only what it may (a lot cut since the night, with the rule on).
-        if (day && !dayLot(l, since)) continue;
         if (shop && (reachOf.get(l.id) ?? 0) < reachOnly) continue;
         if (!night.nearStore(l.frontage)) continue;
+        // P9C: a day's pass takes only what it may (a lot cut since the night, with the rule on).
+        if (day && !dayLot(l, since)) {
+          forNight = true;
+          continue;
+        }
         lots.push(l);
         if (!shop && lots.length >= LOTS_TRIED) break;
       }
@@ -1036,6 +1061,9 @@ function startSites(
       if (!grew) {
         // Why the lots tried took nothing: materials first (it passes), then the land.
         const bar = barOf(zones);
+        // P9C2: by day, a kind with no lot the day may take whose land the night may: nothing is
+        // wrong with the land, the night tries it (its bar says the night's hour, dayFresh).
+        if (lots.length === 0 && forNight) break;
         if (why.short >= 0) held[bar] = { code: 'materials', good: content.goods[why.short]!.id };
         else if (lots.length === 0 || why.reach) held[bar] = { code: 'outOfReach' };
         else if (why.fit) held[bar] = { code: 'unsuitable' };
@@ -1063,6 +1091,8 @@ export function writeDemand(
   const inputs: BarInputs = {
     ...(held && { held }),
     nextHour: nextGrowthHour(state),
+    // P9C2: each kind's own next hour: a day's pass may take only some lots (dayFresh).
+    nextHours: BAR_ZONES.map((zones) => nextGrowthHour(state, dayFresh(state, night, zones))),
     needs: night.needs,
     cache: night.cache,
     services: night.services,

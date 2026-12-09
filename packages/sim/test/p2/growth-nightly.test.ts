@@ -1,13 +1,8 @@
-// The game as it ships: P9C's day passes are built and switched off (GROWTH_BY_DAY), so growth starts
-// sites at 01:00 only, on main's schedule and allowance; a lot that waits says the night's hour.
+// A hamlet's growth plays by night: P9C's day passes run from Village rank (GROWTH_DAY_FROM_RANK),
+// so before the charter growth starts sites at 01:00 only, on main's schedule and allowance, and a
+// lot that waits says the night's hour (growth-day.test.ts covers the Village's days).
 import { describe, expect, it } from 'vitest';
-import {
-  DEMAND_KINDS,
-  GROWTH_BY_DAY,
-  GROWTH_DAY_HOMES_ONLY,
-  GROWTH_NIGHT_HOUR,
-  TICKS_PER_DAY,
-} from '../../src/constants';
+import { DEMAND_KINDS, GROWTH_DAY_FROM_RANK, GROWTH_NIGHT_HOUR, TICKS_PER_DAY } from '../../src/constants';
 import { dailyOffset, dayIndex } from '../../src/systems/economy/time';
 import { allowanceNight, growth, nextGrowthHour, refreshDemand } from '../../src/systems/growth';
 import { createTickCtx } from '../../src/turn';
@@ -15,10 +10,9 @@ import { demandView } from '../../src/view/demand';
 import { villageFixture } from '../fixtures/village';
 import { lotsIn, paintZone, zoneNow } from '../growth/helpers';
 
-describe('growth with the day passes switched off', () => {
-  it('is switched off, and the system starts nothing outside 01:00', () => {
-    expect(GROWTH_BY_DAY).toBe(false);
-    expect(GROWTH_DAY_HOMES_ONLY).toBe(false);
+describe("a hamlet's growth, by night only", () => {
+  it('runs the day passes from Village rank, and keys the night allowance as main did', () => {
+    expect(GROWTH_DAY_FROM_RANK).toBe('village');
     expect(GROWTH_NIGHT_HOUR).toBe(1);
     // The night's allowance is keyed as main keyed it: the day of the 01:00 pass.
     for (let d = 1; d < 5; d++) {
@@ -29,6 +23,9 @@ describe('growth with the day passes switched off', () => {
 
   it('starts nothing by day and says a waiting lot starts at 1:00', () => {
     const { state: s } = villageFixture();
+    s.charter.rank = 'hamlet';
+    // Land cut after the night's pass, which a Village's day passes would take.
+    s.tick = TICKS_PER_DAY + dailyOffset(2) - TICKS_PER_DAY;
     paintZone(s, 'homes-low', [66, 71, 80, 72]);
     zoneNow(s);
     expect(lotsIn(s, [66, 71, 80, 72]).length).toBeGreaterThanOrEqual(3);
