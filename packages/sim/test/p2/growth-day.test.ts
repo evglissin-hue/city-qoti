@@ -23,6 +23,7 @@ import { familyIndex } from '../../src/state/zones';
 import { dailyOffset, dayIndex, hourOf } from '../../src/systems/economy/time';
 import {
   allowanceNight,
+  buildersIdle,
   growth,
   GROWTH_MAX_SITES,
   GROWTH_PER_DAY,
@@ -290,6 +291,36 @@ describe('growth by night and by day', () => {
     before = reads();
     growthPass(s, createTickCtx(s));
     expect(reads()).toBeGreaterThan(before);
+  });
+
+  it('waits by day while every builder has a site, and says the night instead', () => {
+    const s = withoutCottage();
+    homesInReach(s);
+    openWork(s, 88, 46);
+    finish(s);
+    expect(buildersIdle(s)).toBe(true);
+    // Sites placed by hand, until the builders have their hands full.
+    const placed: Building[] = [];
+    for (let k = 0; buildersIdle(s); k++) {
+      expect(k).toBeLessThan(20);
+      placed.push(
+        insertBuilding(s, null, content.buildingById.get('cottage')!, 60 + 3 * k, 30, 0, 0, { site: true }),
+      );
+    }
+    s.tick = at(1, 10);
+    const before = reads();
+    expect(growthPass(s, createTickCtx(s), true)).toBe(0);
+    expect(reads()).toBe(before);
+    expect(nextGrowthHour(s)).toBe(GROWTH_NIGHT_HOUR);
+    refreshDemand(s, null);
+    expect(bar(s, 'homes').why.at(-1)).toBe('A lot is free and waiting. Building starts at 1:00.');
+    // One finishes: a builder is free, and the next hour's pass starts on the waiting land.
+    placed[0]!.stage = 'built';
+    placed[0]!.rt!.construction = null;
+    expect(buildersIdle(s)).toBe(true);
+    expect(nextGrowthHour(s)).toBe(11);
+    s.tick = at(1, 11);
+    expect(growthPass(s, createTickCtx(s), true)).toBeGreaterThan(0);
   });
 
   it('says truly when a waiting lot may start', () => {
