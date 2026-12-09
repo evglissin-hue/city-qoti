@@ -222,6 +222,23 @@ export {
   type Season,
   residentSnowFactor,
 } from './materials';
+export { packGaitAux, STAND, WALK_HELD, type StandAct } from './materials';
+export {
+  legBack,
+  legCycle,
+  legReach,
+  WALK,
+  walkBody,
+  walkCycle,
+  walkDuty,
+  walkLeg,
+  walkLegs,
+  walkRun,
+  walkSwing,
+  type LegPose,
+  type WalkBody,
+  type WalkLegs,
+} from './walk';
 export {
   ACCENTS,
   LAMP_COLORS,

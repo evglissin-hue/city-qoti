@@ -1,0 +1,205 @@
+// P9D: the walk's shape: the shader's leg and the client's copy of it are the same sums, a foot on the
+// ground stays where it landed, a swinging foot clears the ground, and the gait's packed channel
+// reads back.
+import { ShaderLib } from 'three';
+import { describe, expect, it } from 'vitest';
+import { createResidentMaterial, packGaitAux, writeGait } from './materials';
+import {
+  legBack,
+  legCycle,
+  legReach,
+  WALK,
+  walkBody,
+  walkCycle,
+  walkDuty,
+  walkGlsl,
+  walkGlslConsts,
+  walkLeg,
+  walkLegs,
+  walkRun,
+  walkSwing,
+  type WalkLegs,
+} from './walk';
+
+/** The legs of a body about five heads tall (legs near half its height), beside the rig's own. */
+const LONG: WalkLegs = (() => {
+  const hip = 0.128;
+  const knee = 0.066;
+  return {
+    hip,
+    knee,
+    thigh: hip - knee,
+    shin: knee,
+    shinShare: knee / hip,
+    swing: Math.asin((WALK.cycle * WALK.duty) / (2 * hip)),
+  };
+})();
+
+const BODIES: [string, WalkLegs][] = [
+  ['the rig', walkLegs()],
+  ['long legs', LONG],
+];
+const STRIDES = [-0.25, -0.12, 0, 0.15, 0.3, 0.5, 0.7, 0.9];
+
+/** Reads the shader's `qLeg` back as JavaScript: the plain subset `walkGlsl` keeps to. */
+function shaderLeg(legs: WalkLegs): (c: number, swing: number, live: number, run: number) => number[] {
+  const consts = [...walkGlslConsts(legs).matchAll(/const float (\w+) = ([-\d.]+);/g)]
+    .map((m) => `const ${m[1]} = ${m[2]};`)
+    .join('\n');
+  const src = walkGlsl();
+  const body = src.slice(src.indexOf('{') + 1, src.lastIndexOf('}'));
+  const js = body
+    .replace(/\bfloat /g, 'let ')
+    .replace(/vec3\(([^()]*)\)/g, '[$1]')
+    .replace(/\b(sin|min|max|cos)\(/g, 'Math.$1(');
+  expect(js).not.toMatch(/vec|mix|step|fract|clamp/);
+  // The test's own reading of the shader's text, nothing a player supplies.
+  return new Function('c', 'swing', 'live', 'run', `${consts}\n${js}`) as never;
+}
+
+describe('the walk (P9D)', () => {
+  it('takes the legs from the rig: a stance covers half of the cycle at stride 0', () => {
+    const legs = walkLegs();
+    expect(legs.thigh + legs.shin).toBeCloseTo(legs.hip, 9);
+    expect(legs.swing).toBeGreaterThan(0.25);
+    expect(legs.swing).toBeLessThanOrEqual(WALK.swingMax);
+    // Unless the swing is at its limit (very short legs), the cycle is the one staged walks count by.
+    if (legs.swing < WALK.swingMax) expect(walkCycle(0, 1, legs)).toBeCloseTo(WALK.cycle, 6);
+    expect(walkCycle(0, 1, LONG)).toBeCloseTo(WALK.cycle, 6);
+  });
+
+  for (const [name, legs] of BODIES) {
+    it(`${name}: the shader's leg is the client's leg`, () => {
+      const q = shaderLeg(legs);
+      let n = 0;
+      for (const stride of STRIDES) {
+        const run = walkRun(stride);
+        for (const live of [0, 0.3, 0.7, 1]) {
+          const swing = walkSwing(stride, legs) * live;
+          for (let i = 0; i < 200; i++) {
+            const c = i / 200;
+            const a = q(c, swing, live, run);
+            const b = walkLeg(c, swing, live, run, legs);
+            expect(a[0]).toBeCloseTo(b.hip, 4);
+            expect(a[1]).toBeCloseTo(b.knee, 4);
+            expect(a[2]).toBeCloseTo(b.lift, 6);
+            n++;
+          }
+        }
+      }
+      expect(n).toBeGreaterThan(1000);
+    });
+
+    it(`${name}: a foot on the ground stays where it landed, at every stride from a shuffle to a run`, () => {
+      for (const stride of STRIDES) {
+        const run = walkRun(stride);
+        const duty = walkDuty(run);
+        for (const live of [0.3, 0.6, 1]) {
+          const swing = walkSwing(stride, legs) * live;
+          const cycle = walkCycle(stride, live, legs);
+          // The sole's place on the ground: the body's travel less how far the sole is behind the hip.
+          let lo = Infinity;
+          let hi = -Infinity;
+          for (let i = 0; i <= 60; i++) {
+            const c = (duty * i) / 60;
+            const pose = walkLeg(Math.min(c, duty - 1e-9), swing, live, run, legs);
+            expect(pose.stance).toBe(true);
+            const at = c * cycle - legBack(pose, legs);
+            lo = Math.min(lo, at);
+            hi = Math.max(hi, at);
+          }
+          // Within a twentieth of the step: nothing an eye reads as a slide.
+          const step = cycle * duty;
+          expect((hi - lo) / step, `stride ${stride} live ${live}`).toBeLessThan(0.05);
+        }
+      }
+    });
+
+    it(`${name}: the swinging foot clears the ground and the hips never jump`, () => {
+      for (const stride of STRIDES) {
+        const run = walkRun(stride);
+        for (const live of [0.3, 1]) {
+          const swing = walkSwing(stride, legs) * live;
+          let last = walkBody(0, stride, live, legs).y;
+          for (let i = 1; i <= 400; i++) {
+            const phase = (i / 400) * Math.PI * 2;
+            const body = walkBody(phase, stride, live, legs);
+            expect(Math.abs(body.y - last), `hips at ${i}`).toBeLessThan(legs.hip * 0.03);
+            last = body.y;
+            for (const side of [1, -1]) {
+              const pose = walkLeg(legCycle(phase, side), swing, live, run, legs);
+              const sole = legs.hip + body.y - legReach(pose, legs) + pose.lift;
+              expect(sole, `sole at ${i} side ${side} stride ${stride}`).toBeGreaterThan(-legs.hip * 0.02);
+              if (pose.stance) expect(Math.abs(sole)).toBeLessThan(legs.hip * 0.02);
+            }
+          }
+        }
+      }
+    });
+  }
+
+  it('walks with a foot always down and runs with a flight between steps', () => {
+    const legs = walkLegs();
+    let flight = 0;
+    for (let i = 0; i < 200; i++) {
+      const phase = (i / 200) * Math.PI * 2;
+      expect(walkBody(phase, 0, 1, legs).grounded).toBe(true);
+      if (!walkBody(phase, 0.8, 1, legs).grounded) flight++;
+    }
+    expect(flight).toBeGreaterThan(20);
+    // A longer stride covers more ground a cycle, so the same speed takes fewer steps.
+    expect(walkCycle(0.15, 1, LONG)).toBeGreaterThan(walkCycle(0, 1, LONG));
+    expect(walkCycle(0.7, 1, LONG)).toBeGreaterThan(walkCycle(0.15, 1, LONG) * 1.3);
+    expect(walkCycle(-0.12, 1, LONG)).toBeLessThan(walkCycle(0, 1, LONG));
+  });
+
+  it('keeps the old phase: feet furthest apart at a quarter and three quarters of a turn', () => {
+    const legs = walkLegs();
+    const at = (phase: number, side: number) => walkLeg(legCycle(phase, side), legs.swing, 1, 0, legs);
+    // The right heel strikes at a quarter turn (its leg forward), the left is back.
+    expect(at(Math.PI / 2, -1).hip).toBeCloseTo(-legs.swing, 6);
+    expect(at(Math.PI / 2 - 1e-6, 1).hip).toBeCloseTo(legs.swing, 3);
+    expect(at(Math.PI * 1.5, 1).hip).toBeCloseTo(-legs.swing, 6);
+    // At phase 0 the left leg stands under the body and the right comes through, knee bent.
+    expect(at(0, 1).stance).toBe(true);
+    expect(Math.abs(at(0, 1).hip)).toBeLessThan(0.08);
+    expect(at(0, -1).stance).toBe(false);
+    expect(at(0, -1).knee).toBeGreaterThan(0.6);
+  });
+
+  it('writes the walk into the resident shader', () => {
+    const s = {
+      uniforms: {},
+      vertexShader: ShaderLib.lambert.vertexShader,
+      fragmentShader: ShaderLib.lambert.fragmentShader,
+    } as unknown as Parameters<NonNullable<ReturnType<typeof createResidentMaterial>['onBeforeCompile']>>[0];
+    createResidentMaterial().onBeforeCompile(s, null as never);
+    const v = s.vertexShader;
+    expect(v).toContain('vec3 qLeg(float c, float swing, float live, float run)');
+    expect(v).toContain(`const float Q_SWING = ${Number(walkLegs().swing.toFixed(4))}`);
+    expect(v).toContain('qLeg(fract(ph * 0.15915494');
+    // No em dash or stray template text in the shader.
+    expect(v).not.toMatch(/\$\{|undefined|NaN/);
+  });
+
+  it('packs the head turn and the arm swing into one number the shader takes apart', () => {
+    const unpack = (w: number): [number, number] => {
+      const arm = Math.floor((w + 2) * 0.25);
+      return [w - arm * 4, arm * 0.125];
+    };
+    expect(packGaitAux()).toBe(0);
+    for (const head of [-1.9, -0.6, 0, 0.3, 1.9])
+      for (const arms of [-0.5, -0.25, 0, 0.125, 0.5]) {
+        const [h, a] = unpack(Math.fround(packGaitAux(head, arms)));
+        expect(h).toBeCloseTo(head, 5);
+        expect(a).toBeCloseTo(arms, 9);
+      }
+    // Out of range values are held in.
+    const held = unpack(packGaitAux(9, 9));
+    expect(held[0]).toBeCloseTo(1.9, 9);
+    expect(held[1]).toBe(0.5);
+    const out = new Float32Array(4);
+    writeGait(out, 0, { damp: 0.5, stride: 0.1, posture: -0.2, head: 0.25, arms: 0.25 });
+    expect(out[3]).toBeCloseTo(8.25, 5);
+  });
+});
