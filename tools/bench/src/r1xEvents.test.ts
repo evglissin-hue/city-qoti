@@ -4,7 +4,12 @@ import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { flatTown } from './residents';
 import { marketVillage } from './market';
-import { GROWTH_HOURS, MAP_SIZE, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../../packages/sim/src/constants';
+import {
+  GROWTH_NIGHT_HOUR,
+  MAP_SIZE,
+  TICKS_PER_DAY,
+  TICKS_PER_HOUR,
+} from '../../../packages/sim/src/constants';
 import { Road } from '@qoti/sim';
 import { insertBuilding } from '../../../packages/sim/src/state/place';
 import { createTickCtx } from '../../../packages/sim/src/turn';
@@ -97,8 +102,8 @@ function growthEvents(): Ev[] {
   const { world, ctx } = growthTown();
   const systems = pipeline.filter((s) => ['zoning', 'growth'].includes(s.id));
   world.tick = Math.ceil(world.tick / TICKS_PER_DAY) * TICKS_PER_DAY;
-  // P2: the growth system runs twice a day now (01:00 and 13:00); these are the nights' passes.
-  world.tick += dailyOffset(GROWTH_HOURS[0]) - TICKS_PER_HOUR;
+  // The growth system runs on the hour (P9C: day passes 09:00 to 16:00); these are the nights' passes.
+  world.tick += dailyOffset(GROWTH_NIGHT_HOUR) - TICKS_PER_HOUR;
   const out: Ev[] = [];
   for (let n = 0; n < 3; n++) {
     const end = world.tick + 3 * TICKS_PER_HOUR;

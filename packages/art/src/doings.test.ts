@@ -25,15 +25,20 @@ describe('the doings', () => {
     expect(HOLD_UP).toBe(3);
   });
 
-  it('build every prop small, and bind the held ones to the right arm', () => {
+  it('build every prop small, and bind the held ones to the right hand (P9E0: its forearm)', () => {
     for (const kind of PROP_KINDS) {
       const g = propGeometry(kind);
       const tris = g.getAttribute('position').count / 3;
       expect(tris, kind).toBeGreaterThan(4);
       expect(tris, kind).toBeLessThan(700);
       const rig = g.getAttribute('rig').array as ArrayLike<number>;
-      const onArm = Array.from(rig).some((r) => r === RIG.armR);
-      expect(onArm, kind).toBe(['broom', 'can', 'hammer', 'pipe'].includes(kind));
+      const onHand = Array.from(rig).some((r) => r === RIG.forearmR);
+      expect(onHand, kind).toBe(['broom', 'can', 'hammer', 'pipe'].includes(kind));
+      // A held thing rides the hand, so it stays in it when the elbow bends: none on the upper arm.
+      expect(
+        Array.from(rig).some((r) => r === RIG.armR || r === RIG.armL),
+        kind,
+      ).toBe(false);
     }
   });
 });

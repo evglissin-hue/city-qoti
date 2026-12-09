@@ -39,6 +39,11 @@ export const REJECT_TEXT: Record<RejectReason, string> = {
   NEEDS_OPEN_GROUND: 'A windmill needs elbow room. Move it clear of the neighbors and their washing.',
   NEEDS_ROAD: 'This wants a proper road at the door. Carts do not do footpaths.',
   NEEDS_VALLEY_ROAD: 'Too far from the valley road. The traders will not come looking.',
+  // P9I: gatherings
+  ALREADY_SET: 'One of those is already laid out. Folk can only eat so many sandwiches.',
+  HELD_TODAY: 'There was one of those today. Save the good china for tomorrow.',
+  TOO_COLD: 'Not in winter. Nobody wants a picnic they have to chip off the blanket.',
+  LARDER_SHORT: 'The stores cannot spare it. The town would rather eat supper than a picnic.',
 };
 
 export function rejectText(reason: RejectReason | undefined): string {

@@ -233,6 +233,84 @@ Thirty-two new recordings, all kept, with the full ledger in `docs/build/p9-take
 
 The director plays a festival's own set first and then the rank's sets, never the same twice running (`chooseFestivalTrack` in `apps/client/src/audio/director.ts`; the engine passes the festival's season). The manifest refuses a second set for one era and season. The Old Age music budget went from 32 MB to 60 MB (`tools/audio/tracks.manifest.ts`, `docs/spec/22-quality.md`); 58.1 MB is on disk, fetched only as pieces play. Four takes were kept with a key override noted in the manifest; `old-festival-hearth-feast` is the one to check by ear. The bandstand loops are played by P9H; the spot sounds wait for P9I (tea and picnic) and P9J (work and leisure).
 
+### P9B The goods icons (merged)
+
+All 25 goods, and a new mark for the Wares family, redrawn as small painted marks: a filled shape in the good's own color with one darker outline and one lighter tone, drawn for 20 px, with no soft blob behind (`apps/client/src/ui/goodIcons.tsx`; a `--good` color each in `ui/village.css`, with a second color for a leaf or a flame where the good needs one). The big variant is the same mark on a round of light paper. Shapes that would not read at 20 px were changed rather than shrunk: cloth hangs striped from a rod, smoked fish is a fish on a stick, wool is a ball of yarn, cider is a small cask with an apple on it, stone is a faceted rock with a smaller one, toys are a rocking horse. Wares no longer borrows cloth's mark (`ui/topbar/families.ts`); Food, Fuel and Treats still show bread, firewood and honey. A store sitting easy dims its mark to 0.74 (it was 0.62, where timber and stone ghosted).
+
+The class check (`ui/goodIcons.test.ts`): every good in the content has a mark and a color said once, each shape carries exactly one tone class and no color of its own, no line is thinner than 1.2, the outline reads at 4 to 1 or better on the three papers, and the top bar's marks stay at 3 to 1 dimmed. Sheets and the Ledger top bar at three widths: `docs/build/screenshots/p9b-*.jpg`. Left for the master's round: the four Wanted glyphs and the Folk glyph are still thin grey line drawings and look pale beside the new marks.
+
+### P9E0 The rig's joints and the gait channel (merged)
+
+**Rig groups** (`packages/art/src/rig.ts`; ids 1 to 8 are unchanged):
+
+| Id | Name | What it is |
+|---|---|---|
+| 9, 10 | `forearmL`, `forearmR` | bends about the elbow, then follows its arm |
+| 11, 12 | `shinL`, `shinR` | bends about the knee, then follows its leg |
+| 13, 14 | `elbowL`, `elbowR` | the ring of vertices at the joint; takes half the bend, so the joint closes instead of cracking open |
+| 15, 16 | `kneeL`, `kneeR` | the same at the knee |
+
+- **Pivots**: elbows at `(±0.069, 0.106, 0.004)` (`ELBOW_Y`), knees at `(±0.03, 0.05, 0)` (`KNEE_Y`). The shader's copy is checked against `RIG_PIVOTS` by a test, so move both together.
+- **Helpers** in `rig.ts`: `JOINTS` (each joint's height and groups), `jointRing(...joints)` (tags the vertices lying on a joint's height with its ring group), `rigidLimb(rig)` (maps a forearm, shin or ring back to its whole limb), and on `RigBuilder` `rigAt` (a per-vertex group override) and `rigidJoints` (writes rigid limbs, for far folk).
+- **Shader angles** (`qRigSetup` in `packages/art/src/materials.ts`; radians, 0 is straight): `qElbowL`, `qElbowR` (positive flexes the forearm forward), `qKneeL`, `qKneeR` (positive flexes the shin backward). Each motion branch sets its side through a local `elbow` or `knee`; per vertex the shader uses `qJoint`, `qJw` (1 below the joint, 0.5 on the ring) and `qBend`.
+- **Where the joints bend today**: the walk, the carry and the run fold the knee through the swing (0.95 rad at its peak, straight at heel strike and through stance); free arms bend 0.25 at the elbow walking, with up to 0.3 more on the forward swing; the idle holds elbows at 0.25; seated, thighs at -1.4 and knees about 1.15 so the shins hang. Every other motion leaves the joints at 0, so hands on an umbrella, an instrument, a partner, a bundle or a paper stay where they were. P9D takes the joints through the rest.
+- **The gait channel**: a per-instance `iGait` on every mesh of the resident rig: `damp` (0 to 1, stills the walk's swings, the foot lift and the nod), `stride` (the swings are multiplied by `(1 - damp) * (1 + stride)`) and `posture` (pitches the head by `-posture * 0.12` and the free arms by `posture * 0.1`). All zeros is the old look. From `@qoti/art`: `interface Gait { damp; stride; posture }`, `GAIT_NONE`, `GAIT_ATTRIBUTE`, `GAIT_SIZE` (4; w is spare and kept at 0), `writeGait(out, i, gait?)`. In the game, `Pool.push(..., hold, gait)` in `apps/client/src/render/layers/agents.ts` (the resident loop builds one gait a figure and passes it to the body, clothes, staged wear, props and umbrella); in the gallery, `Figure.pose(anim, phase, hold, gait)`. A carrier standing still gets `GAIT_STILL` (damp 1), so both feet sit flat.
+- **The attribute limit, a hard rule for P9D and P9E**: adding `iGait` pushed the near level's program (surface patterns and lamplight) past the GPU's vertex attribute limit and near folk stopped drawing. The fix packed the two fur tints into one `vec2 iFur` (each tint its sRGB hex as an exact float, `packFur(color)`, unpacked to linear in the shader; `FUR_ATTRIBUTE`), which removed `iFur2`. A test holds the resident programs at 15 attributes or fewer. There is no slot left: anything new per instance goes in `iGait.w` or is packed into an attribute that exists.
+- **Tagging**: on the full and near bodies the forearm carries the hand, the shin carries the shoe, the near cuff sits on the elbow ring, trouser legs bend at the knee, and the staff, lantern, bouquet, broom, can, pipe and hammer ride the forearm. Simple and dot bodies and simple-level clothes stay rigid. No triangles and no draw calls were added.
+- **Open, for P9D**: a broom or the Watch's staff carried at a walk now swings further (the walk's elbow flex adds to the arm swing), so a hand that holds something may want the elbow at 0; the seat was not checked against a real bench in the game (the shins may meet the seat's front). The gallery's residents scene takes `extra`, `prop` and `hold` params. Shots: `docs/build/screenshots/p9e0-*.jpg`.
+
+### P9I Gatherings
+
+Built to the brief, with these choices and departures. The rules and their constants are content rows (`packages/content/src/gatherings.ts`: `GATHERING = { reach: 16, minGuests: 2, chanceFloor: 600, mood: 6, moodDays: 1, clearHours: 1, babyDays: 24 }`, and each kind's hours, cap, stages, family, portions, seats, words and news). The command is `gathering.host` (`commands/gathering.ts`, `gatheringBlocked`, exported for the tool's test and the autoplayer), with four new reasons (`ALREADY_SET`, `HELD_TODAY`, `TOO_COLD`, `LARDER_SHORT`). **Departure**: the site refuses roads and decor too (`siteBlocked`), because the first shots had blankets over benches and lamp posts and a tea table on the cobbles; the refusal reads as `OCCUPIED`.
+
+The pass is `systems/gatherings` (order 49, every quarter hour, standard valleys only). Guests are picked by `gatheringRoll` (a hash of the resident, the day and the kind, no RNG draw), nearest homes first. The schedule override sits at **priority 30**: under the project work day (35), the barn dance (38), the Watch (40) and the festival (50), so a festival evening and a work day win as the brief asks; over skating (20) and rain (15), so a guest leaves an ordinary afternoon for it. Who came is counted from residents standing at their seat tile, and only they get the mood. If nobody came, the food goes back as if it were called off.
+
+State slice (`contracts/gatherings.ts`): `GatheringsState { list: Gathering[]; last: [kind, day][]; firsts: string[] }`, with `Gathering { id, kind, x, z, day, by, tick, stage: 'set' | 'on' | 'over', food: [goodIndex, qty][], guests: EntityId[] (sorted), came: EntityId[], off?: 'rain' | 'few' | 'site', clears? }`. The view is `GatheringView { id, kind, x, z, day, from, to, state, guests, by, food: [goodId, qty][], off? }` on `ViewSnapshot.gatherings`, and the event `gathering.updated { g: GatheringView[] }`. `SAVE_VERSION` is 12 (`state/migrate12.ts`). The version 11 fixture `packages/sim/test/golden/v11-hazel-day3.json` was written at e8e94fc2 (the master's branch before the bump) with `TUNE_SAVE=<file> npm run tune -w @qoti/bench 3 hazel`, and wrapped as `{ format, commit, save }`.
+
+Client: the Gather tool joins the Decor shelf (Pieces, Fences, Dress up, Gather), because the Hearth bar keeps to seven buttons (`ui/toolbar.test.ts`); its check is `state/gatherCheck.ts`. The layer `render/layers/gatherings.ts` places `gatheringPieces` from set to cleared and publishes the two sound spots (P9M's `picnic-chatter` as a loop, `tea-clink` every 6 to 14 s). The pose provider `render/gatherings.ts` is at **priority 16** (after the project crew at 15, before the doings at 20) and seats a guest with `MOTION.sit` once they are within a tile of their seat (`STOOL_LIFT` on a stool, `BLANKET_LIFT` -0.04 on the blanket). Not done: eating, holding a cup and tag round the picnic (no cup prop, and `kits/residents.ts` was P9E0's). Debug: `?debug&fixture=grown&gathering=morning|picnic:set|picnic:on|tea:on|picnic:rain|picnic:over`, `__qoti.gatherings()` and `__qoti.gatheringSite(kind)`. Shots: `docs/build/screenshots/p9i-*.jpg`. Tests: `packages/sim/test/p9i/` (gatherings and saves), `apps/client/src/input/tools/gather.test.ts` (the tool agrees with the sim across the map), `apps/client/src/render/gatherings.test.ts`, and `apps/client/e2e/p9i-gatherings.spec.ts`.
+
+### P9G Four more trees
+
+**The table.** `packages/content/src/trees.ts` holds seven rows in species order: oak 1, birch 2, pine 3 (as before), willow 4, maple 5, poplar 6, rowan 7. Each row now says what the code used to hardcode: its kit, its crown kind in the shader (`shade`), its litter (`leaf` or `needle`), its paper-map glyph and ink, its street word, a line for hover and the inspector, and its habitat (`wood`, `waterside`, `broadleaf`, `conifer`, `planted`). The types (`TreeId`, `TreeGlyphShape`, `TreeHabitat`, `PatternPiece.tree`) and the sim's `TreeSpecies` grew additively. The layer stays `species * 8 + stage` in a Uint8, so no save change. The client reads the table through `apps/client/src/render/treeTable.ts` (`treeDefOf`, `treeDefAt`, `isEvergreen`).
+
+**Worldgen** (`packages/sim/src/map/worldgen.ts`): the rng draws are untouched (same draws, same order). After the old oak, birch or pine pick, `wildSpecies` substitutes within the habitat on a tile hash (`tileHash`, salted by `cyrb128(seed + ':trees')`): willows on oak and birch tiles within 9 tiles of water (three in four on the grassy fringe, two in four inside the wood), maples on oak and birch tiles at heights 3 to 8 (one in seven), rowans on pine tiles at height 6 and up (one in seven). Poplars are never wild. `packages/sim/test/p9g-trees.test.ts` pins, for four seeds, a hash of everything but the species (every other layer, tree presence and stage, meta, the worldgen rng's state) at its pre-P9G value, so only species changed. It also checks that every wild species shows up more than 50 times and no poplar does, and that all seven round-trip through a save at every stage. Per seed: 130 to 460 willows. The lodge's `speciesFor` counts every species and falls back on the wild ones (`forestry.ts`). This changes the lodge's choice in towns that replant, not the number of draws.
+
+**Art** (`packages/art/src/kits/trees.ts`, `palette.ts`): one `broadleaf(id, spec)` builder for the new four. Each has a near and a far level at stages 0 to 3, its own outline and bare winter twigs, within the triangle caps of `trees.test.ts`. The willow is a low, flat dome with strands of leaf cards hanging from its rim (`willowStrands`), plus whips inside. The maple is a round, dense head. The poplar is a narrow column on a leader, filled out after the first avenue shot looked gappy. The rowan is a small airy head, at 0.78 of the size. A silhouette test pins each against the oak: the willow wider and lower, the poplar taller than 1.35 times the oak's height and narrower than 0.4 times its width, the rowan shorter, the maple round. The crown shader (`apps/client/src/render/treeMaterial.ts`) keys on `tkind`:
+- the willow sways more, keeps its leaves latest and turns a yellow green
+- the maple turns red through orange, brighter than the rest
+- the poplar turns yellow and flutters
+- the rowan blossoms cream in spring and holds red berries from late summer through autumn (`WorldEnv.berry`, set in `seasons.ts`)
+
+**Everywhere else**: the Tree tool's picker (`apps/client/src/ui/TreePicker.tsx`, `input/tools/tree.ts`) has seven cards with a rendered thumbnail each (`thumbnails.ts` gained a `tree` kind with the crown material). The last pick is kept in `localStorage`, the ghost and drag-to-row plant the chosen species, and the eyedropper picks a tree's species. Hover and the inspector name every species and add its line ("Keeps its feet near the water and its leaves till last."). The paper map has a glyph row per species: weeping, round, column, and a small crown with berry dots. Streets can be named for each. The gallery has a grove sheet (`?scene=grove`): seven species by four stages by four seasons.
+
+**Replaced hardcoded sites** (each now a read of the table):
+- content: `validate.test.ts`'s id list; `streetNames.ts`'s `treeWords`; the `PatternPiece.tree` union
+- sim: `layers.ts` `TREE_SPECIES`; `ids.ts` `TreeSpecies`; worldgen's species choice (the old pick kept, keyed by id, then `wildSpecies` by habitat); `forestry.ts` `speciesFor`'s species list and count size
+- art: `trees.test.ts` `SPECIES` and its oak and birch lists; `surface.test.ts`; `dabs.test.ts`
+- client render: `layers/trees.ts` `SPECIES_KIT`, `species === 3` and `species === 2 ? 2 : 0` (the crown kind), and the evergreen tint; `kitGeometry.ts` `SPECIES_KIT`; `layers/ghosts.ts` `SPECIES`; `layers/forestFloor.ts` `=== 3`; `layers/nearGround.ts` `=== 3`; the unused `markPine` removed
+- client paper map: `endpaperGlyphs.ts` `species === 3`, `=== 2` and the four-row atlas; `endpaperDraw.ts` `Math.min(3, ...)`; `endpaper.worker.ts` `s <= 3`
+- client UI and input: `peekWords.ts` `TREE_NAME`; `Inspector.tsx` `SPECIES`; `undo.ts`'s cast; the Tree tool's fixed `'oak'`
+- gallery: `seasons.ts` and `main.ts`'s species lists
+- left on purpose: test fixtures that plant `TREE_SPECIES.oak` and similar, `packages/sim/scripts/make-golden.ts` (changing its pick would change the golden), and the e2e soak's `'oak'`
+
+**The class check**: `apps/client/src/render/treeTable.test.ts` walks every row of `content.trees` and fails if a species lacks any of these:
+- a kit with geometry at every stage and both levels
+- a ghost
+- a crown kind in range
+- a paper-map glyph shape with both inks, and an atlas row
+- a name, a line and a street word
+
+It also fails if two species share a crown kind or a glyph. `packages/content/src/trees.test.ts` checks the table itself: numbers 1 to n with no gaps, the old three keep theirs, only the poplar is planted.
+
+**Shots** (`apps/client/e2e/p9g-shots.mjs`, seed `p9g-trees`, High):
+- `p9g-valley.jpg` and `p9g-willows.jpg`: a new valley from above, then close on the willows along the river
+- `p9g-poplars.jpg`: an avenue of twelve poplars along the start road, planted with real commands, then grown to full size in that client's mirror only (saplings take days)
+- `p9g-maples.jpg`: autumn in the wood with the most maples (16 of 81 tiles; maples come one in seven, so the wood is mixed)
+- `p9g-picker.jpg`: the picker
+- `p9g-map.jpg`: the paper map
+- `p9g-grove.jpg` and `p9g-grove-low.jpg`: the gallery sheet
+
+**Cost**: draws 119 to 163 on High in these scenes (budget 450). Triangles 3.7 M to 5.0 M with shadows, the most in the close shot of a wood's edge (budget 6 M). There is no measurement from before P9G to compare. The ScatterField has up to six kinds per species, so a valley with all six wild species can draw more kinds than before. Worth a look on Low and Medium in the master's perf pass.
 
 ### P9H House dressing and the bandstand's program
 

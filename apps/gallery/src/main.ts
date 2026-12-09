@@ -13,18 +13,24 @@ import {
   kitSurfaceUniforms,
   palette,
   patchKitShader,
+  propGeometry,
   setKitMaterialHooks,
   SPECIES_IDS,
   standingAnimal,
   standingDog,
   wildArt,
+  type ExtraKind,
   type KitBuildOptions,
+  type PropKind,
   type WildKind,
   type Season,
 } from '@qoti/art';
 import { content } from '@qoti/content';
 import type { BufferGeometry, Vector2 } from 'three';
 import {
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
   CanvasTexture,
   Color,
   DirectionalLight,
@@ -43,7 +49,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeFigure, type Figure } from './figures';
-import { buildSeasons, SEASON_NAMES } from './seasons';
+import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
 import { buildTrades } from './trades';
 import { buildYards } from './yards';
@@ -151,7 +157,14 @@ function lineup(set: string): boolean {
     // V1C: each tree at both levels: stages 0 to 3 near, then stages 1 and 3 far, and a hedgerow
     // row; the label gives the triangles of a mature tree at each level.
     const counts: string[] = [];
-    ['oak', 'birch', 'pine', 'hedgerow'].forEach((id, row) => {
+    // P9G: every forest species in the tree table, then the hedgerow.
+    [
+      ...content.trees
+        .slice()
+        .sort((a, b) => a.species - b.species)
+        .map((t) => t.art.kit),
+      'hedgerow',
+    ].forEach((id, row) => {
       const kit = kitById.get(id)!;
       const opts: KitBuildOptions[] =
         id === 'hedgerow'
@@ -618,6 +631,27 @@ const speciesParam = q.get('species');
 /** P6G: `&level=near` shows the near level (`full` by default), `&bare=1` the front row alone. */
 const levelParam = q.get('level') === 'near' ? 'near' : 'full';
 const kindParam = Number(q.get('kind') ?? 0);
+/**
+ * P9E0: `&extra=staff,lantern` adds clothes or held things to every figure, `&prop=umbrella` a prop
+ * (as the game draws it, with the figure's motion), `&hold=3` the hold value (3 holds the right hand up).
+ */
+const extraParam = (q.get('extra') ?? '').split(',').filter(Boolean) as ExtraKind[];
+const propParam = q.get('prop') as PropKind | null;
+const holdParam = Number(q.get('hold') ?? 0);
+
+/** P9E0: a prop as one more mesh of the figure, so its pose reaches it. */
+function addProp(fig: Figure, kind: PropKind, color: number): void {
+  const geo = propGeometry(kind, levelParam === 'near').clone();
+  geo.setAttribute('iFur', new InstancedBufferAttribute(new Float32Array([0xffffff, 0xffffff]), 2));
+  geo.setAttribute('iMotion', new InstancedBufferAttribute(new Float32Array(4), 4));
+  geo.setAttribute('iGait', new InstancedBufferAttribute(new Float32Array(4), 4));
+  const mesh = new InstancedMesh(geo, residentMaterial, 1);
+  mesh.setMatrixAt(0, new Matrix4());
+  mesh.setColorAt(0, new Color(color));
+  mesh.frustumCulled = false;
+  fig.meshes.push(mesh);
+  fig.group.add(mesh);
+}
 
 /** All seven species in a row: adults in work clothes at the front, a second outfit and a child behind. */
 function buildResidents(): void {
@@ -641,7 +675,9 @@ function buildResidents(): void {
         levelParam === 'near' ? residentNearMaterial : residentMaterial,
         levelParam,
         i + k,
+        extraParam.map((kind) => ({ kind, color: 0x8a5a3a })),
       );
+      if (propParam) addProp(fig, propParam, 0x7a9cc6);
       fig.group.position.set(x + (k === 1 ? 0.12 : 0), 0, z);
       holder.add(fig.group);
       const anim = animParam ? (ANIMS[animParam] ?? 0) : k === 1 ? 1 : 0;
@@ -650,7 +686,7 @@ function buildResidents(): void {
         anim,
         speed: phParam !== null ? 0 : 2.4 + i * 0.1,
         phase: phParam !== null ? Number(phParam) : i,
-        hold: kindParam * 4,
+        hold: kindParam * 4 + holdParam,
       });
     }
   });
@@ -796,7 +832,22 @@ if (sceneName === 'lineup') {
   controls.target.set(Number(q.get('tx') ?? 0), Number(q.get('ty') ?? 0.7), Number(q.get('tz') ?? 0));
   ground.scale.setScalar(2);
   state.spin = false;
-  info.textContent = `seasons, left to right: ${SEASON_NAMES.join(', ')} (oak, birch, pine, apple, cherry, pear)`;
+  info.textContent = `seasons, left to right: ${SEASON_NAMES.join(', ')}`;
+} else if (sceneName === 'grove') {
+  // P9G: the seven forest trees at their four stages, in each season.
+  const { group, size } = buildGrove(
+    state.seed,
+    Number(q.get('day') ?? 3),
+    q.get('lod') === 'low' ? 'low' : 'high',
+  );
+  holder.add(group);
+  const dist = Number(q.get('dist') ?? size[0] * 0.62 + 2);
+  const yaw = Number(q.get('yaw') ?? 0);
+  camera.position.set(Math.sin(yaw) * dist, dist * Number(q.get('pitch') ?? 0.55), Math.cos(yaw) * dist);
+  controls.target.set(Number(q.get('tx') ?? 0), Number(q.get('ty') ?? 0.4), Number(q.get('tz') ?? 0));
+  ground.scale.setScalar(4);
+  state.spin = false;
+  info.textContent = `grove: ${SEASON_NAMES.join(', ')}, stages 0 to 3 each; rows ${GROVE_ROWS.join(', ')}`;
 } else if (sceneName === 'trades') {
   // R1E: every trade at levels 1 to 3 (and level 3 far), and the specialized buildings.
   const { group, size, counts } = buildTrades(q, material, state.seed);

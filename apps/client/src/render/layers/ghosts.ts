@@ -18,8 +18,6 @@ export interface GhostLayer extends RenderLayer {
   set(g: Ghost | null): void;
 }
 
-const SPECIES = { oak: 1, birch: 2, pine: 3 } as const;
-
 /** Translucent previews of what the active tool would place, green when valid, red when not. */
 export function ghostsLayer(): GhostLayer {
   let ctx: LayerContext | null = null;
@@ -133,7 +131,8 @@ export function ghostsLayer(): GhostLayer {
             break;
           }
           case 'tree': {
-            const mesh = add(treeGeometry(SPECIES[g.species] ?? 1), material);
+            // P9G: the chosen species, by the tree table's number.
+            const mesh = add(treeGeometry(content.treeById.get(g.species)?.species ?? 1), material);
             mesh.position.set(g.x + 0.5, levelY(ctx.mirror.height(g.x, g.z)), g.z + 0.5);
             mesh.scale.setScalar(0.6);
             break;

@@ -10,6 +10,7 @@ import * as D from './decor';
 import * as Df from './defenses';
 import * as Fe from './festival';
 import * as Fd from './fineDecor';
+import * as Ga from './gatherings';
 import * as Gd from './garden';
 import * as Gy from './gardens';
 import * as Gn from './greens';
@@ -131,6 +132,7 @@ export const kits: readonly Kit[] = [
   Cz.logSeat,
   Df.lookoutBench,
   D.lowWall,
+  T.maple,
   Sp.marketSquareKit,
   W.marketStallKit,
   N.marshFlower,
@@ -152,6 +154,7 @@ export const kits: readonly Kit[] = [
   Gn.pearTree,
   N.pebbles,
   Cz.picnicBlanket,
+  Ga.picnicHamper,
   Tr.pieShopKit,
   T.pine,
   Ng.pineLitter,
@@ -159,6 +162,7 @@ export const kits: readonly Kit[] = [
   D.planter,
   Gd.planterWall,
   An.ponyKit,
+  T.poplar,
   Sh.prizeMarrow,
   Cz.pumpkinPile,
   W.quarryKit,
@@ -171,6 +175,7 @@ export const kits: readonly Kit[] = [
   Tr.riverDockKit,
   N.rock,
   Cg.roseArch,
+  T.rowan,
   N.rushes,
   W.sawpitKit,
   Cz.scarecrow,
@@ -196,6 +201,8 @@ export const kits: readonly Kit[] = [
   Cz.swingSeat,
   Tr.tailorKit,
   Sv.tavernKit,
+  Ga.teaStool,
+  Ga.teaTable,
   Fd.toolRack,
   Cz.topiary,
   B.townHall,
@@ -212,6 +219,7 @@ export const kits: readonly Kit[] = [
   Gd.wildflowerDrift,
   Gd.wildflowerVerge,
   N.wildflowers,
+  T.willow,
   B.windmill,
   Cz.wishingWell,
   W.woodcutterKit,

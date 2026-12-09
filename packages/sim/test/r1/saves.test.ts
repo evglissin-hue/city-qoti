@@ -25,8 +25,8 @@ describe('R1 saves', () => {
     expect(peekSaveVersion(new Uint8Array([1, 2, 3]))).toBeNull();
   });
 
-  it('is version 11 (P8; P7.0 took 10, R3.0 took 9)', () => {
-    expect(SAVE_VERSION).toBe(11);
+  it('is version 12 (P9I; P8 took 11, P7.0 took 10, R3.0 took 9)', () => {
+    expect(SAVE_VERSION).toBe(12);
   });
 
   it('migrates 6 to 7 (P2): the growth starts are added, the rest is kept', () => {

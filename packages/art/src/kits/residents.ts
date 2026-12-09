@@ -8,6 +8,8 @@ import { seeded, type V3 } from '../geometry';
 import { palette } from '../palette';
 import {
   GROW,
+  JOINTS,
+  jointRing,
   PAINT,
   refine,
   RIG,
@@ -431,17 +433,23 @@ function face(b: RigBuilder, sp: SpeciesId): void {
   }
 }
 
-/** Two arms (a sleeve on the upper arm, a mitten paw at the end) and two legs with shoes. */
+/**
+ * Two arms (a sleeve on the upper arm, a mitten paw at the end) and two legs with shoes. P9E0: at the
+ * full and near levels the forearm and paw bend at the elbow and the shin and shoe at the knee; the
+ * simple level keeps rigid limbs.
+ */
 function limbs(b: RigBuilder, sp: SpeciesId, simple = false): void {
   const SHOE = 0x56402f;
   const sock = SPECIES_ART[sp].socks;
   for (const s of [1, -1]) {
     const arm = s > 0 ? RIG.armL : RIG.armR;
     const leg = s > 0 ? RIG.legL : RIG.legR;
+    const forearm = simple ? arm : s > 0 ? RIG.forearmL : RIG.forearmR;
+    const shin = simple ? leg : s > 0 ? RIG.shinL : RIG.shinR;
     // Paws and lower legs are the fur a shade darker, never black.
-    const paw: Channel = { ...fur, shade: 0.78, rig: arm };
+    const paw: Channel = { ...fur, shade: 0.78, rig: forearm };
     const legCh: Channel = { ...fur, shade: sock !== null ? 0.62 : 1, rig: leg };
-    const shoeCh = fixed(SHOE, leg);
+    const shoeCh = fixed(SHOE, shin);
     if (simple) {
       b.lathe({
         rows: [
@@ -465,7 +473,9 @@ function limbs(b: RigBuilder, sp: SpeciesId, simple = false): void {
       });
       continue;
     }
-    // A tapered capsule: rounded shoulder, sleeve, forearm, a round paw.
+    // A tapered capsule: rounded shoulder, sleeve, forearm, a round paw. The elbow is the sleeve's
+    // end (ELBOW_Y), the knee the leg's middle ring (KNEE_Y).
+    b.rigAt = jointRing(s > 0 ? JOINTS.elbowL : JOINTS.elbowR, s > 0 ? JOINTS.kneeL : JOINTS.kneeR);
     b.lathe({
       rows: [
         { y: 0.161, rx: 0, rz: 0 },
@@ -482,7 +492,7 @@ function limbs(b: RigBuilder, sp: SpeciesId, simple = false): void {
       rig: arm,
       plainCaps: true,
       face: (i) =>
-        i <= 2 ? { ...cloth, shade: i === 2 ? 0.9 : 1, rig: arm } : i <= 4 ? { ...fur, rig: arm } : paw,
+        i <= 2 ? { ...cloth, shade: i === 2 ? 0.9 : 1, rig: arm } : i <= 4 ? { ...fur, rig: forearm } : paw,
     });
     // The leg and its shoe.
     b.lathe({
@@ -494,8 +504,9 @@ function limbs(b: RigBuilder, sp: SpeciesId, simple = false): void {
       seg: 6,
       cx: 0.03 * s,
       rig: leg,
-      face: () => legCh,
+      face: (i) => (i === 0 ? legCh : { ...legCh, rig: shin }),
     });
+    b.rigAt = null;
     b.ellipsoid([0.03 * s, 0.0127, 0.012], [0.0185, 0.0125, 0.0285], 7, 2, () => shoeCh);
   }
 }
@@ -994,8 +1005,9 @@ function tailoring(b: RigBuilder, sp: SpeciesId): void {
     }
     b.shadeAs(null);
     b.grow(null);
-    // A rolled cuff at the end of each sleeve.
-    const arm = s > 0 ? RIG.armL : RIG.armR;
+    // A rolled cuff at the end of each sleeve, on the elbow (P9E0: it bends half as far as the forearm).
+    const arm = s > 0 ? RIG.elbowL : RIG.elbowR;
+    const forearm = s > 0 ? RIG.forearmL : RIG.forearmR;
     b.grow([0.069 * s, 0.108, 0.004]);
     b.lathe({
       rows: [
@@ -1012,7 +1024,7 @@ function tailoring(b: RigBuilder, sp: SpeciesId): void {
     });
     b.grow(null);
     // A thumb on the mitten, to the front and in toward the body.
-    const paw: Channel = { ...fur, shade: 0.78, rig: arm };
+    const paw: Channel = { ...fur, shade: 0.78, rig: forearm };
     b.grow([0.066 * s, 0.079, 0.01]);
     b.ellipsoid([0.0615 * s, 0.0795, 0.0155], [0.0052, 0.0072, 0.0052], 5, 2, () => paw);
     b.grow(null);
@@ -1265,8 +1277,8 @@ function sack(b: RigBuilder): void {
 
 /** C5E: the Watch's lantern, held out at the side on a short hook, its glass warm. */
 function lantern(b: RigBuilder): void {
-  // Hangs from the right hand (bound to that arm, so it swings with it).
-  const arm = RIG.armR;
+  // Hangs from the right hand (bound to that forearm, so it swings and bends with it).
+  const arm = RIG.forearmR;
   const iron: Channel = { ...fixed(0x3b3229, arm), surface: SURFACE.wroughtIron };
   b.tube(
     [
@@ -1284,7 +1296,7 @@ function lantern(b: RigBuilder): void {
 
 /** C5E: a walking staff (or a sling's pole) in the right hand. */
 function staff(b: RigBuilder): void {
-  // Held in the left hand and bound to that arm.
+  // Held in the left hand and bound to that forearm.
   b.tube(
     [
       [0.072, 0.0, 0.012],
@@ -1293,7 +1305,7 @@ function staff(b: RigBuilder): void {
     ],
     [0.007, 0.007, 0.009],
     5,
-    { ...fixed(0x8a5a3a, RIG.armL), surface: SURFACE.woodGrain },
+    { ...fixed(0x8a5a3a, RIG.forearmL), surface: SURFACE.woodGrain },
   );
 }
 
@@ -1683,6 +1695,9 @@ function overalls(b: RigBuilder): void {
   });
   for (const s of [1, -1]) {
     const leg = s > 0 ? RIG.legL : RIG.legR;
+    // P9E0: the trouser leg bends at the knee with the leg inside it (the simple level stays rigid).
+    const shin = s > 0 ? RIG.shinL : RIG.shinR;
+    b.rigAt = jointRing(s > 0 ? JOINTS.kneeL : JOINTS.kneeR);
     b.lathe({
       rows: [
         { y: 0.082, rx: 0.0215, rz: 0.0215 },
@@ -1692,8 +1707,9 @@ function overalls(b: RigBuilder): void {
       seg: 6,
       cx: 0.03 * s,
       rig: leg,
-      face: (i) => (i === 1 ? { ...cloth, shade: 0.82 } : cloth),
+      face: (i) => (i === 1 ? { ...cloth, shade: 0.82, rig: shin } : cloth),
     });
+    b.rigAt = null;
     b.tube(
       [
         [0.027 * s, 0.134, 0.053],
@@ -1752,7 +1768,7 @@ function crown(b: RigBuilder): void {
 
 /** P5G: a posy held in the right hand: a cone of stems and a dome of flowers. */
 function bouquet(b: RigBuilder): void {
-  const arm = RIG.armR;
+  const arm = RIG.forearmR;
   b.tube(
     [
       [-0.07, 0.06, 0.035],
@@ -1791,8 +1807,11 @@ export function extraGeometry(kind: ExtraKind, detail: ResidentDetail = 'full'):
     b.fine = 2;
     if (kind.startsWith('hat:') || kind === 'hood') b.segMin = 12;
     nearMake = true;
-  } else if (detail !== 'full') b.segScale = 0.5;
-  else if (kind.startsWith('hat:') || kind === 'hood') b.segMin = 12;
+  } else if (detail !== 'full') {
+    b.segScale = 0.5;
+    // P9E0: far folk have rigid limbs, so what they hold or wear on a forearm or shin rides the whole limb.
+    b.rigidJoints = true;
+  } else if (kind.startsWith('hat:') || kind === 'hood') b.segMin = 12;
   try {
     wear(b, kind);
   } finally {
@@ -2168,7 +2187,7 @@ export const ROPE_SPAN = 1;
 
 /** P5E: a besom broom in the right hand, its handle down and forward to the bristles. */
 function broom(b: RigBuilder): void {
-  const arm = RIG.armR;
+  const arm = RIG.forearmR;
   const wood: Channel = { ...fixed(0x9a7448, arm), surface: SURFACE.woodGrain };
   const [hx, hy, hz] = HAND_R;
   // At rest the arm hangs, so the handle runs straight down from above the hand; the sweep raises
@@ -2198,7 +2217,7 @@ function broom(b: RigBuilder): void {
 
 /** P5E: a green tin watering can in the right hand, its spout forward and down. */
 function can(b: RigBuilder): void {
-  const arm = RIG.armR;
+  const arm = RIG.forearmR;
   const tin = fixed(0x5f8a6a, arm);
   const [hx, hy, hz] = HAND_R;
   b.ellipsoid([hx, hy - 0.035, hz + 0.01], [0.026, 0.028, 0.03], 8, 3, () => tin);
@@ -2226,7 +2245,7 @@ function can(b: RigBuilder): void {
 
 /** P5E: a briar pipe in the right hand, the bowl up, the stem toward the mouth. */
 function pipe(b: RigBuilder): void {
-  const arm = RIG.armR;
+  const arm = RIG.forearmR;
   const [hx, hy, hz] = HAND_R;
   b.tube(
     [
@@ -2255,7 +2274,7 @@ function pipe(b: RigBuilder): void {
  * its end (a raised arm swings it up and over, as the work motion does for a chop).
  */
 function hammer(b: RigBuilder): void {
-  const arm = RIG.armR;
+  const arm = RIG.forearmR;
   const [hx, hy, hz] = HAND_R;
   const wood: Channel = { ...fixed(0xa5784a, arm), surface: SURFACE.woodGrain };
   b.tube(

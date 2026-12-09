@@ -1,8 +1,15 @@
 // P1: fuller, more varied trees: three mature shapes per species, cheap far levels.
+import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { kitById } from './kits';
 
-const SPECIES = ['oak', 'birch', 'pine'];
+/** P9G: every forest species in the tree table, in species order (the index is species - 1). */
+const SPECIES = content.trees
+  .slice()
+  .sort((a, b) => a.species - b.species)
+  .map((t) => t.art.kit);
+/** P9G: the deciduous ones (they thin to bare branches in winter). */
+const DECIDUOUS = content.trees.filter((t) => t.deciduous).map((t) => t.art.kit);
 /** The seeds the trees layer builds its three mature variants from (render/layers/trees.ts). */
 const seedOf = (species: number, v: number): number => 17 + v * 31 + species * 7;
 
@@ -117,7 +124,8 @@ describe('forest trees (P1)', () => {
   });
 
   it('P5B: a crown reads in values: sunlit cards well over twice as bright as shaded ones', () => {
-    for (const [i, id] of ['oak', 'birch'].entries()) {
+    for (const id of DECIDUOUS) {
+      const i = SPECIES.indexOf(id);
       const lum = cardsOf(kitById.get(id)!.build({ stage: 3, seed: seedOf(i + 1, 1) }))
         .map((k) => k.lum)
         .sort((a, b) => a - b);
@@ -166,6 +174,43 @@ describe('forest trees (P1)', () => {
     expect(p.taper).toBeGreaterThan(b.taper * 1.3);
   });
 
+  it('P9G: the four newer trees each read as themselves beside the old three', () => {
+    // Over the three mature variants: top height, crown width over height, and how low the leaves hang.
+    const look = (id: string) => {
+      const sp = SPECIES.indexOf(id) + 1;
+      let top = 0;
+      let aspect = 0;
+      let low = 0;
+      for (let v = 0; v < 3; v++) {
+        const g = kitById.get(id)!.build({ stage: 3, seed: seedOf(sp, v) });
+        const cards = cardsOf(g);
+        const ys = cards.map((k) => k.p[1]);
+        const y0 = Math.min(...ys);
+        const y1 = Math.max(...ys);
+        const reach = Math.max(...cards.map((k) => Math.hypot(k.p[0], k.p[2])));
+        top += g.boundingBox!.max.y / 3;
+        aspect += (2 * reach) / (y1 - y0) / 3;
+        low += y0 / g.boundingBox!.max.y / 3;
+      }
+      return { top, aspect, low };
+    };
+    const oak = look('oak');
+    const willow = look('willow');
+    const maple = look('maple');
+    const poplar = look('poplar');
+    const rowan = look('rowan');
+    // The willow: wide and low, its leaves hanging well down toward the ground.
+    expect(willow.aspect).toBeGreaterThan(oak.aspect);
+    expect(willow.low).toBeLessThan(oak.low * 0.75);
+    // The poplar: a column, much taller than an oak and far narrower.
+    expect(poplar.top).toBeGreaterThan(oak.top * 1.35);
+    expect(poplar.aspect).toBeLessThan(oak.aspect * 0.4);
+    // The rowan: small. The maple: an oak's height, rounder (no broader than tall).
+    expect(rowan.top).toBeLessThan(oak.top * 0.85);
+    expect(maple.aspect).toBeLessThan(oak.aspect);
+    expect(maple.top).toBeGreaterThan(oak.top * 0.85);
+  });
+
   it('P5B: the far level is the same tree in fewer, larger cards, inside the near outline', () => {
     SPECIES.forEach((id, i) => {
       for (let v = 0; v < 3; v++) {
@@ -202,7 +247,7 @@ describe('forest trees (P1)', () => {
   });
 
   it('P4E: a bare deciduous tree is branches with no crown, and the far level thins too', () => {
-    for (const id of ['oak', 'birch']) {
+    for (const id of DECIDUOUS) {
       const kit = kitById.get(id)!;
       const bare = kit.build({ stage: 3, seed: seedOf(1, 0), params: { thin: 0 } });
       const surf = bare.getAttribute('surface');

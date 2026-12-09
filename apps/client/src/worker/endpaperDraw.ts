@@ -24,6 +24,7 @@ import {
   css,
   defaultMakeCanvas,
   grainTile,
+  TREE_ROWS,
   treeGlyphs,
   VARIANTS,
   type Ctx,
@@ -445,7 +446,7 @@ function woods(c: Cx): void {
     for (let x = 0; x < tiles; x++) {
       const v = inp.woods[z * tiles + x]!;
       if (!v) continue;
-      const species = Math.min(3, v >> 3);
+      const species = Math.min(TREE_ROWS - 1, v >> 3);
       const stage = Math.min(3, v & 7);
       const variant = Math.floor(hash2(x, z, 3) * VARIANTS);
       const gl = glyphs[species]![variant * 4 + stage]!;

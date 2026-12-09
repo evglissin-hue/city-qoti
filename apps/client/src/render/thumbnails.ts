@@ -22,8 +22,12 @@ import {
   Vector3,
   WebGLRenderer,
   type BufferGeometry,
+  type Material,
 } from 'three';
-import { buildingGeometry, decorGeometry } from './kitGeometry';
+import { content } from '@qoti/content';
+import { createWorldEnv } from './env';
+import { buildingGeometry, decorGeometry, treeGeometry } from './kitGeometry';
+import { createCrownMaterial } from './treeMaterial';
 import { shaderChecks } from './shaderChecks';
 import { cellPixels, cellRect, type SheetShape } from './thumbSheet';
 
@@ -37,7 +41,8 @@ const PER_FRAME = 3;
 const PITCH = 0.62;
 const YAW = -0.72;
 
-export type ThumbnailKind = 'building' | 'decor';
+/** P9G added 'tree': a forest species by its tree table id, drawn with the crown material in summer. */
+export type ThumbnailKind = 'building' | 'decor' | 'tree';
 
 const cache = new Map<string, Signal<string | null>>();
 const queue: { key: string; kind: ThumbnailKind; id: string }[] = [];
@@ -45,6 +50,8 @@ let renderer: WebGLRenderer | null = null;
 let scene: Scene | null = null;
 let camera: PerspectiveCamera | null = null;
 let material: MeshStandardMaterial | null = null;
+/** P9G: the trees' leaf cards need the crown material (the kit material draws only their cores). */
+let crown: Material | null = null;
 let base: Mesh | null = null;
 let scheduled = false;
 let failed = false;
@@ -108,6 +115,7 @@ function setup(): boolean {
   scene.add(fill);
   camera = new PerspectiveCamera(26, 1, 0.05, 200);
   material = createKitMaterial();
+  crown = createCrownMaterial(createWorldEnv(camera));
   // A round patch of meadow with a darker earthy rim, like a game piece's base.
   const patch = new CylinderGeometry(1, 0.94, 0.12, 40);
   const colors: number[] = [];
@@ -124,6 +132,7 @@ function setup(): boolean {
 }
 
 function geometryOf(kind: ThumbnailKind, id: string): BufferGeometry {
+  if (kind === 'tree') return treeGeometry(content.treeById.get(id)?.species ?? 1, 3);
   return kind === 'building' ? buildingGeometry(id) : decorGeometry(id);
 }
 
@@ -135,7 +144,7 @@ function draw(kind: ThumbnailKind, id: string, index: number): boolean {
   const box = g.boundingBox ?? new Box3(new Vector3(), new Vector3(1, 1, 1));
   const center = box.getCenter(new Vector3());
   const size = box.getSize(new Vector3());
-  const piece = new Mesh(g, material);
+  const piece = new Mesh(g, kind === 'tree' && crown ? crown : material);
   // Stand the piece in the middle of its patch.
   piece.position.set(-center.x, -box.min.y, -center.z);
   const footprint = Math.max(size.x, size.z);
@@ -238,6 +247,7 @@ function release(): void {
   base?.geometry.dispose();
   (base?.material as MeshStandardMaterial | undefined)?.dispose();
   material?.dispose();
+  crown?.dispose();
   renderer.dispose();
   renderer.forceContextLoss();
   renderer = null;
@@ -245,5 +255,6 @@ function release(): void {
   scene = null;
   camera = null;
   material = null;
+  crown = null;
   base = null;
 }

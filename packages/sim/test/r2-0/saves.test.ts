@@ -59,8 +59,7 @@ describe('migrations 6 to 7 (P2) and 7 to 8 (R2.0), on the way to the current ve
   const state = deserialize(loadV6());
 
   it("lands on the current version (10 since P7.0), with P2's growth starts on the way", () => {
-    expect(SAVE_VERSION).toBe(11);
-    expect(state.saveVersion).toBe(11);
+    expect(state.saveVersion).toBe(SAVE_VERSION);
     expect(state.demand.starts).toEqual({ day: -1, n: 0 });
   });
 

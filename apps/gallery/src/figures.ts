@@ -2,9 +2,16 @@
 // InstancedMesh with the same per-instance attributes the game's agents layer uses.
 import {
   extraGeometry,
+  FUR_ATTRIBUTE,
+  GAIT_ATTRIBUTE,
+  GAIT_NONE,
+  GAIT_SIZE,
+  packFur,
   residentGeometry,
   residentLook,
+  writeGait,
   type ExtraKind,
+  type Gait,
   type ResidentDetail,
   type ResidentLookInput,
 } from '@qoti/art';
@@ -32,8 +39,11 @@ function geometry(key: string, make: () => BufferGeometry): BufferGeometry {
 export interface Figure {
   group: Group;
   meshes: InstancedMesh[];
-  /** Sets the animation: anim (AgentAnim number), walk phase and (C4E) the arm held out, 1 or 2. */
-  pose(anim: number, phase: number, hold?: number): void;
+  /**
+   * Sets the animation: anim (AgentAnim number), walk phase, (C4E) the arm held out, 1 or 2, and
+   * (P9E0) the gait, the plain walk when left out.
+   */
+  pose(anim: number, phase: number, hold?: number, gait?: Readonly<Gait>): void;
 }
 
 function one(
@@ -44,9 +54,15 @@ function one(
   color: number,
 ): InstancedMesh {
   const geo = g.clone();
-  geo.setAttribute('iFur', new InstancedBufferAttribute(new Float32Array(new Color(fur).toArray()), 3));
-  geo.setAttribute('iFur2', new InstancedBufferAttribute(new Float32Array(new Color(furLight).toArray()), 3));
+  geo.setAttribute(
+    FUR_ATTRIBUTE,
+    new InstancedBufferAttribute(
+      new Float32Array([packFur(new Color(fur)), packFur(new Color(furLight))]),
+      2,
+    ),
+  );
   geo.setAttribute('iMotion', new InstancedBufferAttribute(new Float32Array([0, 0, 0, 0]), 4));
+  geo.setAttribute(GAIT_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(GAIT_SIZE), GAIT_SIZE));
   const mesh = new InstancedMesh(geo, material, 1);
   mesh.setMatrixAt(0, new Matrix4());
   mesh.setColorAt(0, new Color(color));
@@ -78,11 +94,14 @@ export function makeFigure(
   return {
     group,
     meshes,
-    pose(anim, phase, hold = 0) {
+    pose(anim, phase, hold = 0, gait = GAIT_NONE) {
       for (const m of meshes) {
         const a = m.geometry.getAttribute('iMotion') as InstancedBufferAttribute;
         a.setXYZW(0, anim, phase, seed, hold);
         a.needsUpdate = true;
+        const g = m.geometry.getAttribute(GAIT_ATTRIBUTE) as InstancedBufferAttribute;
+        writeGait(g.array as Float32Array, 0, gait);
+        g.needsUpdate = true;
       }
     },
   };

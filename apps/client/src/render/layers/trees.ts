@@ -1,7 +1,6 @@
 import { kitById } from '@qoti/art';
 import { calendar, CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE, treeSpecies, treeStage } from '@qoti/sim';
 import {
-  Float32BufferAttribute,
   PerspectiveCamera,
   type BufferGeometry,
   type MeshDepthMaterial,
@@ -17,7 +16,8 @@ import {
   type ScatterChunk,
   type ScatterKind,
 } from '../scatter';
-import { createCrownDepthMaterial, createCrownMaterial } from '../treeMaterial';
+import { createCrownDepthMaterial, createCrownMaterial, markKind } from '../treeMaterial';
+import { treeDefOf, TREES } from '../treeTable';
 import { SurfaceTiles, surfaceY } from '../surface';
 import { StepCache, thinStep } from '../thin';
 import type { LayerContext, RenderLayer } from './types';
@@ -29,7 +29,6 @@ import type { LayerContext, RenderLayer } from './types';
  * edge, and neighbors huddling into clumps.
  */
 
-const SPECIES_KIT = ['', 'oak', 'birch', 'pine'];
 /** Mature trees come in this many shapes per species; young stages in one. */
 const VARIANTS = 3;
 /** Camera distance (world units, at Medium) beyond which trees use their low detail mesh. */
@@ -47,7 +46,7 @@ function kindId(species: number, stage: number, variant: number): string {
 const logSwaps =
   typeof location !== 'undefined' && (import.meta.env?.DEV === true || location.search.includes('debug'));
 
-/** V2B: the deciduous kinds' near geometry by thinning step, per kind index (`null` for pines). */
+/** V2B: the deciduous kinds' near geometry by thinning step, per kind index (`null` for evergreens). */
 export type TreeStepCaches = (StepCache<BufferGeometry> | null)[];
 /** P4E: the far level by thinning step too (a far oak in winter is boughs, not a crown). */
 export type TreeLowCaches = (StepCache<BufferGeometry> | null)[];
@@ -62,33 +61,35 @@ function treeKinds(thin: number): {
   const caches: TreeStepCaches = [];
   const lowCaches: TreeLowCaches = [];
   const owned: BufferGeometry[] = [];
-  for (let species = 1; species <= 3; species++) {
-    const kit = kitById.get(SPECIES_KIT[species]!)!;
-    const pine = species === 3;
+  // P9G: every species in the tree table, by its own kit, shader kind and leafiness.
+  for (const def of TREES) {
+    const species = def.species;
+    const kit = kitById.get(def.art.kit)!;
+    const pine = !def.deciduous;
     for (let stage = 0; stage <= 3; stage++) {
       const variants = stage === 3 ? VARIANTS : 1;
       for (let v = 0; v < variants; v++) {
         const seed = 17 + v * 31 + species * 7;
-        // Pines are evergreen: one geometry. Oak and birch thin; each step is built once.
+        // Evergreens keep one geometry. Deciduous trees thin; each step is built once.
         const cache = pine
           ? null
           : new StepCache<BufferGeometry>((t) => {
               const g = kit.build({ stage, seed, params: { thin: t } });
-              markKind(g, species === 2 ? 2 : 0);
+              markKind(g, def.shade);
               return g;
             });
         let high: BufferGeometry;
         if (cache) high = cache.get(thin);
         else {
           high = kit.build({ stage, seed });
-          markPine(high, true);
+          markKind(high, def.shade);
           owned.push(high);
         }
         const lowCache = pine
           ? null
           : new StepCache<BufferGeometry>((t) => {
               const g = kit.build({ stage, seed, lod: 'low', params: { thin: t } });
-              markKind(g, species === 2 ? 2 : 0);
+              markKind(g, def.shade);
               return g;
             });
         let low: BufferGeometry;
@@ -96,7 +97,7 @@ function treeKinds(thin: number): {
         else {
           low = kit.build({ stage, seed, lod: 'low' });
           // C5E: pines keep their needles (and their snow) in winter; the shader reads it.
-          markPine(low, true);
+          markKind(low, def.shade);
           owned.push(low);
         }
         caches.push(cache);
@@ -114,19 +115,11 @@ function treeKinds(thin: number): {
   return { kinds, caches, lowCaches, owned };
 }
 
-/** C5E: the foliage shader's `tkind` attribute (1 for an evergreen, 0 for a deciduous tree). */
-export function markPine(g: BufferGeometry, pine: boolean): void {
-  markKind(g, pine ? 1 : 0);
-}
-
-/** P4E: the crown material's `tkind`: 0 an oak (deciduous), 1 an evergreen, 2 a birch (pale autumn, wild blossom). */
-export function markKind(g: BufferGeometry, kind: number): void {
-  const n = g.getAttribute('position').count;
-  g.setAttribute('tkind', new Float32BufferAttribute(new Float32Array(n).fill(kind), 1));
-}
+/** P4E: the crown material's `tkind` (P9G: the tree table's `shade`; it lives in treeMaterial.ts). */
+export { markKind };
 
 /** Tints: warm, cool and plain, a little brighter or darker. */
-function tint(species: number, x: number, z: number): [number, number, number] {
+function tint(evergreen: boolean, x: number, z: number): [number, number, number] {
   const warm = hash2(x, z, 51);
   const value = 0.77 + hash2(x, z, 53) * 0.23;
   // Broad patches share a mood, so the forest varies in swathes as well as tree by tree.
@@ -141,7 +134,8 @@ function tint(species: number, x: number, z: number): [number, number, number] {
     r = 0.9;
     b = 1.03;
   }
-  const v = species === 3 ? value * 0.94 : value;
+  // Evergreens a touch deeper, so a mixed wood shows its conifers.
+  const v = evergreen ? value * 0.94 : value;
   return [r * v, g * v, b * v];
 }
 
@@ -194,7 +188,7 @@ export function buildTreeChunk(
       const variant = stage === 3 ? Math.floor(hash2(x, z, 7) * VARIANTS) : 0;
       const kind = field.kindIndex(kindId(species, stage, variant));
       if (kind < 0) continue;
-      const [r, g, b] = tint(species, x, z);
+      const [r, g, b] = tint(treeDefOf(species)?.deciduous === false, x, z);
       const forest = occupant ? !nearTown(occupant, x, z) : false;
       addInstance(
         chunk,

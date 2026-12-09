@@ -1,8 +1,9 @@
 // The four demand bars (docs/spec/13-ledger.md, Demand): Homes, Shops, Workshops, Farmland, 0 to 100,
 // each with up to three reasons, strongest first. A bar is quiet while a free, suitable lot of its
 // zone waits (growth is on its way) and lit when the town needs more zoned land, so it asks only when
-// it needs the player. Written after the 01:00 growth pass, and again when the zoning pass or the
-// zone commands change the free lots (refreshLit).
+// it needs the player. Written after each growth pass that reads the town (01:00, and P9C's day passes
+// from 09:00 to 16:00), and again when the zoning pass or the zone commands change the free lots
+// (refreshLit).
 //
 // P2 (the R1 playtest): a wanted bar's last reason says where it truly stands. Lit: no land zoned
 // for it is free (needsLand), land is zoned but no street has cut it into lots (noRoad), the free
@@ -75,7 +76,7 @@ export interface BarInputs {
    * DEMAND_KINDS order (absent between passes, when a hold the last pass found still stands).
    */
   held?: readonly (DemandReason | undefined)[];
-  /** P2: the hour of the next growth pass that may start a waiting lot (1 or 13). */
+  /** P2: the hour of the next growth pass that may start a waiting lot (P9C: 9 to 16 by day, or 1). */
   nextHour?: number;
 }
 

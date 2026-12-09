@@ -49,6 +49,7 @@ describe('registries', () => {
       'festival-site',
       'field',
       'flowers',
+      'gather',
       'guard',
       'inspect',
       'lane',

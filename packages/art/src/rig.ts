@@ -26,6 +26,23 @@ export const RIG = {
   head: 7,
   /** P6G: an eyelid (near level): rides the head and closes over the eye on a blink (see `grow`). */
   lid: 8,
+  /**
+   * P9E0: below the elbow (the forearm, the paw, what the hand holds): bends about the elbow, then
+   * follows its arm about the shoulder.
+   */
+  forearmL: 9,
+  forearmR: 10,
+  /** P9E0: below the knee (the shin and the shoe): bends about the knee, then follows its leg about the hip. */
+  shinL: 11,
+  shinR: 12,
+  /**
+   * P9E0: the ring at the elbow or the knee itself (and what sits on it, a cuff): bends half as far
+   * as the forearm or shin below it, so the joint closes smoothly instead of opening a crack.
+   */
+  elbowL: 13,
+  elbowR: 14,
+  kneeL: 15,
+  kneeR: 16,
   /** The old names of the legs (a foot was the whole leg before P4F). */
   footL: 3,
   footR: 4,
@@ -43,7 +60,48 @@ export const RIG_PIVOTS: Record<Rig, V3> = {
   6: [0, 0.07, -0.06],
   7: [0, 0.165, 0.004],
   8: [0, 0.165, 0.004],
+  // P9E0: the elbows and knees (a joint's ring bends about the same pivot as the part below it).
+  9: [0.069, 0.106, 0.004],
+  10: [-0.069, 0.106, 0.004],
+  11: [0.03, 0.05, 0],
+  12: [-0.03, 0.05, 0],
+  13: [0.069, 0.106, 0.004],
+  14: [-0.069, 0.106, 0.004],
+  15: [0.03, 0.05, 0],
+  16: [-0.03, 0.05, 0],
 };
+
+/**
+ * P9E0: the joints of a limb: the group above it (an arm or a leg), the group below it (a forearm or
+ * a shin) and the ring between them (half the bend). The heights are where today's body bends.
+ */
+export const ELBOW_Y = 0.106;
+export const KNEE_Y = 0.05;
+export const JOINTS = {
+  elbowL: { y: ELBOW_Y, upper: RIG.armL, lower: RIG.forearmL, ring: RIG.elbowL },
+  elbowR: { y: ELBOW_Y, upper: RIG.armR, lower: RIG.forearmR, ring: RIG.elbowR },
+  kneeL: { y: KNEE_Y, upper: RIG.legL, lower: RIG.shinL, ring: RIG.kneeL },
+  kneeR: { y: KNEE_Y, upper: RIG.legR, lower: RIG.shinR, ring: RIG.kneeR },
+} as const;
+export type Joint = (typeof JOINTS)[keyof typeof JOINTS];
+
+/** P9E0: the limb a group below a joint (or on its ring) belongs to, for rigid limbs; other groups as they are. */
+export function rigidLimb(rig: Rig): Rig {
+  for (const j of Object.values(JOINTS)) if (rig === j.lower || rig === j.ring) return j.upper;
+  return rig;
+}
+
+/**
+ * P9E0: a `RigBuilder.rigAt` that moves the vertices lying on a joint's height (of the groups either
+ * side of it) to the joint's ring group, so the two parts meet there whatever the bend.
+ */
+export function jointRing(...joints: Joint[]): (p: V3, rig: Rig) => Rig {
+  return (p, rig) => {
+    for (const j of joints)
+      if ((rig === j.upper || rig === j.lower) && Math.abs(p[1] - j.y) < 1e-6) return j.ring;
+    return rig;
+  };
+}
 
 export interface Channel {
   hex: number;
@@ -187,6 +245,10 @@ export class RigBuilder {
   fine = 1;
   /** P4F: the rig group for faces whose channel names none (a hat builds on the head). */
   baseRig: Rig = RIG.none;
+  /** P9E0: while set, each vertex's rig group passes through it (a joint's ring, see `jointRing`). */
+  rigAt: ((p: V3, rig: Rig) => Rig) | null = null;
+  /** P9E0: when set, the parts below a joint are written as the limb above it (rigid limbs, far folk). */
+  rigidJoints = false;
   /** P4F: scales the slices (and rings) of the lathes, ellipsoids and tubes added after it set, for far folk. */
   segScale = 1;
   private paintAt: ((p: V3) => SoftPaint | null) | null = null;
@@ -257,7 +319,9 @@ export class RigBuilder {
       else this.nor.push(tn.x, tn.y, tn.z);
       this.col.push(tmp.r, tmp.g, tmp.b);
       this.paint.push(paint);
-      this.rig.push(ch.rig ?? this.baseRig);
+      const rig = ch.rig ?? this.baseRig;
+      const at = this.rigAt ? this.rigAt(p, rig) : rig;
+      this.rig.push(this.rigidJoints ? rigidLimb(at) : at);
       this.surfaces.push(ch.surface ?? this.surfaceValue);
     }
     return this;
