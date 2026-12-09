@@ -131,10 +131,10 @@ function withoutR2Fields(events: Ev[]): Ev[] {
       void [frontage, row, kind, corner, frontage2, storeys];
       return { ...e, l };
     }
-    // The Village Charter unlocks the brazier from R2.0 (and the dovecote from P5H), and
-    // town.updated carries the unlocked ids.
+    // The Village Charter unlocks the brazier from R2.0 (and the dovecote from P5H, and names
+    // builders-by-day from P9C), and town.updated carries the unlocked ids.
     const t = (e as Ev & { t?: { unlocked?: string[] } }).t;
-    const later = ['brazier', 'dovecote'];
+    const later = ['brazier', 'dovecote', 'builders-by-day'];
     if (e.e === 'town.updated' && t?.unlocked?.some((u) => later.includes(u))) {
       return { ...e, t: { ...t, unlocked: t.unlocked.filter((u) => !later.includes(u)) } };
     }
