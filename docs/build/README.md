@@ -154,13 +154,13 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P9 People, and plenty for them to do | after P8, before I4 | serial (a master and three waves of executors) | `cycle-p9-people-and-plenty.md` | P8 ([evglissin-hue/city-qoti#84](https://github.com/evglissin-hue/city-qoti/pull/84)) | in progress on `claude/dazzling-cray-8wbj8w` ([session](https://claude.ai/code/session_01PQ4wXf4a8juiYcdBnnNB4g)); the owner's six notes of 2026-12-09, and his call that the villagers become people |
 | P9A The town hall clock | P9 wave one | parallel (Sonnet) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch |
 | P9B The goods icons | P9 wave one | parallel (Fable) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch |
-| P9C Builders start by day | P9 wave one | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | in progress |
+| P9C Builders start by day | P9 wave one | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | built and merged switched off; the master is measuring a Village-rank form |
 | P9E0 The rig's joints and the gait channel | P9 wave one | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch |
 | P9F From species to folk | P9 wave one | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch |
 | P9M More music | P9 wave one | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch (ledger in `p9-takes.md`) |
 | P9D How people move | P9 wave two | parallel (Fable) | `cycle-p9-people-and-plenty.md` | P9E0 | in progress |
 | P9E The human figure | P9 wave two | parallel (Fable) | `cycle-p9-people-and-plenty.md` | P9E0 | in progress |
-| P9G Four more trees | P9 wave two | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | in progress |
+| P9G Four more trees | P9 wave two | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch |
 | P9H House dressing and the bandstand's program | P9 wave two | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | in progress |
 | P9I Gatherings | P9 wave two | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch (save version 12) |
 | P9J Things people do | P9 wave three | parallel (Fable) | `cycle-p9-people-and-plenty.md` | P9D, P9E | waiting |
