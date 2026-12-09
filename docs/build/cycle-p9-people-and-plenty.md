@@ -1,0 +1,216 @@
+# P9: people, and plenty for them to do
+
+**Iteration**: after P8, before I4. **Wave**: serial (a master and three waves of executors). **Branch**: `claude/dazzling-cray-8wbj8w`.
+**Depends on**: P8 ([evglissin-hue/city-qoti#84](https://github.com/evglissin-hue/city-qoti/pull/84)). **Runs alongside**: nothing.
+
+## Goal
+
+The owner's review (2026-12-09), six notes. When this cycle is done the villagers are people who move well and visibly do things, the soundtrack has twice the pieces and a dance set for each festival, the Ledger's goods read at a glance, land zoned in the morning gets its builders the same day, the town hall's clock looks like a clock at night, and the Hearth has more to plant, dress and host.
+
+## The owner's notes, as a numbered list
+
+Each was traced in the code before it was planned.
+
+1. **"The light on the town hall looks a bit strange at night."** The round dial in `kits/buildings.ts` is a zero-height cylinder lying flat; the player sees the square backing plate, tagged as a lantern flame (glow 2), so it flickers and blooms to a solid square and the hands vanish. (P9A)
+2. **"Higher quality villagers: the way they move, more actions and distinct things they do. Make their models less cartoonish."** Seven woodland species on one plush body (head about 37% of the height, blush, bead eyes, mitten paws), a rig of rigid limbs with no knees or elbows, walking that snaps to idle, shop, visit and stroll all drawn as the same walk, four work motions. In the discussion the owner decided: **the villagers become humans** ("better switch now than much later"). (P9E0, P9D, P9E, P9F, P9J, P9K)
+3. **"Music is nice; use up the rest of my ElevenLabs credits to add more, maybe increase variety."** Two everyday pieces a time of day, so a piece comes round about every twelve minutes; 31,500 credits left. The owner approved the split in P9M's table. (P9M)
+4. **"In ledger mode the resource icons are still a bit ugly."** Line drawings with a 1.6 stroke at 18 px, tinted pale on a blob; timber and stone nearly vanish. (P9B)
+5. **"Construction only starts at 1am? Does it have to be restricted?"** Growth picks lots once a day at 01:00 and builders start at 08:00, so land zoned at 10:00 waits about five and a half real minutes. P2's midday pass ships switched off because it moved the tuned years. The owner agreed to a retune. (P9C)
+6. **"For the Hearth, even more features."** The owner picked: variety, house dressing, a couple of gatherings. (P9G, P9H, P9I)
+
+## The master's decisions
+
+- **People, and the seven folk.** The sim's seven species stay as ids (contracts are additive, saved valleys hold them, and they drive where a household wants to live). What a player reads and sees is seven kinds of folk, named for what they like near home: `rabbit` Meadowfolk, `badger` Hillfolk, `otter` Riverfolk, `fox` Marketfolk, `mouse` Lanefolk, `hedgehog` Hedgefolk, `squirrel` Woodfolk. Tastes are unchanged. Wildlife stays wildlife.
+- **One look per person, kin look alike.** Skin tone, hair color and hair style come from a hash of the household's family name with a small step per person, so a family reads as a family. The two per-instance fur tints become skin and hair. A folk shows as a neckerchief or scarf in its color, nothing more.
+- **No pick sheet.** The owner chose humans outright, so P9E builds them; the master reviews the look on sheets and in the game.
+- **Day starts borrow from the night.** A site started by day counts against the coming night's allowance, so the town starts no more sites than before, only sooner (P9C).
+- **Save version 12** belongs to P9I alone (the gatherings' state). No other track changes the shape of saved state: house dressing and the bandstand's program are new optional keys in `Building.custom`, as `windowFlowers` was, and trees are new values in the saved tree layer.
+- **Gatherings are real in the sim** (guests walk there through a schedule override, as festival guests do), not staged over residents the sim has at home, so friendships grow at a picnic by the rules that already count neighbors standing together.
+
+## The tracks
+
+Ground rules for every executor: read `CLAUDE.md`; your worktree may start from `main`, so first `git merge --no-edit claude/dazzling-cray-8wbj8w`, then `npm ci`; stay in your paths (list any small edit outside them); no em dashes anywhere; in-game text warm, dry and witty; US spelling; unit tests for what you change; before reporting run `npm run typecheck`, `npm run lint` and the tests for what you touched. Use your own ports (`QOTI_CLIENT_PORT`, `QOTI_RELAY_PORT`, table below), Chromium at `/opt/pw-browsers/chromium` (`QOTI_CHROMIUM`; never run `playwright install`), and `--trace off`. The machine has four cores for everyone: run the specs you touch, not the whole e2e suite, and leave the bench to P9C and the master. Look at your own work on screen before you report: take screenshots, read them, and save review shots as `docs/build/screenshots/<track>-*.jpg` (JPEG about quality 85, under 400 KB each). Commit in small steps with the session's two attribution lines; do not push. Report: worktree and branch, commits, files changed, what you verified and how (paste the last lines of each check), shots saved, anything undone or doubtful.
+
+| Track | What | Wave | Model | Client port | Relay port |
+|---|---|---|---|---|---|
+| P9A | The town hall clock | one | Sonnet | 5291 | 8901 |
+| P9B | The goods icons | one | Fable | 5292 | 8902 |
+| P9C | Builders start by day | one | Opus | none | none |
+| P9E0 | The rig's joints and the gait channel | one | Opus | 5293 | 8903 |
+| P9F | From species to folk (words and docs) | one | Opus | 5296 | 8906 |
+| P9M | More music | one | Opus | none | none |
+| P9D | How people move | two | Fable | 5294 | 8904 |
+| P9E | The human figure | two | Fable | 5295 | 8905 |
+| P9G | Four more trees | two | Opus | 5297 | 8907 |
+| P9H | House dressing and the bandstand's program | two | Opus | 5298 | 8908 |
+| P9I | Gatherings: a picnic and a tea party | two | Opus | 5299 | 8909 |
+| P9J | Things people do | three | Fable | 5300 | 8910 |
+| P9K | Portraits and the folk in the interface | three | Opus | 5301 | 8911 |
+
+Wave one's briefs were given to their executors in full; in short:
+
+- **P9A**: a real round dial with hour ticks standing on the tower, on all four sides; a new glow code for a steady, soft dial light (code 4) with every reader kept in step; hands that read by day and night; a small lantern in the belfry; a test that no kit tags a large flat face as a flame.
+- **P9B**: all 26 goods redrawn as two-tone filled marks designed for 20 px, a `--good` color each, no blob; confusable pairs differ in silhouette; a before and after sheet and the Ledger top bar at three widths.
+- **P9C**: start-only passes each hour from 09:00 to 16:00 that borrow from the coming night's allowance; baseline tables first; the six bench seeds' targets hold or the change stays behind constants.
+- **P9E0**: rig groups `forearmL/R` (9, 10) and `shinL/R` (11, 12) nested under the arms and legs; knees and elbows used in the walk, the run, the seat and the idle; a per-instance `iGait` (walk damp, stride offset, posture; all zeros is today's look) on every mesh of the resident rig.
+- **P9F**: the folk names everywhere a player reads; bios and stories rewritten where they lean on being an animal; names and bios keep their counts and order; the principle and the residents spec; a test that no content line calls a villager an animal.
+- **P9M**: eight everyday pieces, four season slots, four festival sets, ten loops (six for the bandstand: `bandstand-airs-1/2`, `bandstand-reels-1/2`, `bandstand-waltzes-1/2`), twelve spot sounds (`axe-chop`, `well-draw`, `fishing-cast`, `scythe-swish`, `hoe-earth`, `saw-wood`, `market-haggle`, `tea-clink`, `picnic-chatter`, `duck-feed`, `snore-soft`, `shears-snip`); the director prefers a festival set of the festival's season; the music budget raised to 60 MB. Ledger in `docs/build/p9-takes.md`.
+
+### P9D: how people move (wave two, after P9E0)
+
+**Owns**: the motions in `packages/art/src/materials.ts` (`qRigSetup` and what it feeds; not the paint or tint code), the per-frame motion code in `apps/client/src/render/layers/agents.ts` (about lines 1030 to 1380: playback, heading, bob, lean, idle) and `render/agentPlayback.ts`, a new pure module `apps/client/src/render/gait.ts` with its tests, `apps/gallery/src/figures.ts` (a motion page). Not the body's geometry, not mesh setup, not looks (P9E).
+
+The owner: "the way they move". Read P9E0's report in this file's As built section for the rig's new groups, angles and the `iGait` helper.
+
+1. **Starts and stops.** Walking no longer snaps to idle: the walk damp (`iGait.x`) eases out over about 0.35 s as a figure stops and in over about 0.25 s as it sets off, the last step lands (finish the half stride in hand rather than freezing mid-air), and the body settles with a small weight shift. The drawn position may trail the sim's by a critically damped follow of at most 0.1 tile so setting off and arriving ease; it must never drift, and a staged pose (festival, moments, doings) still wins.
+2. **Turning.** The head leads a turn, the shoulders follow, the body rolls a little into it by the turn rate; no pop at the sim's eight headings.
+3. **A gait each.** From a hash of the resident's id: stride offset (`iGait.y`, about -0.12 to 0.15, which changes cadence since the phase runs on distance), arm swing, bob, posture (`iGait.z`), head carriage. From the life stage: children quick and bouncy with a skip now and then, the young brisk, elders shorter in the stride, a little stooped, slower in the arms. From mood (keep what exists for unhappy folk) and load: a carried sack or basket shortens the stride and leans the body against the weight.
+4. **Joints in every motion.** P9E0 used knees and elbows in the walk, the run, the seat and the idle only. Go through every motion in `qRigSetup` (carry, hop, the four work motions, run, dance, talk, wave, sit with its paper and pipe, clap, the six play kinds, reach, throw, skip, puff, turn, hold, the lamplighter's pole, hand in hand, the umbrella) and use the joints where a person would: hammering from the elbow, digging with bent knees, the fiddle's bow arm, a wave from the elbow, a dance step that lifts the knee. Keep each motion's timing and its props in the hand.
+5. **Idles.** After two seconds standing: weight shifts, a look round, hands on hips, a stretch, a glance at the sky when the weather turns, adjusting a hat; chosen by a hash of id and time so a figure is not a metronome and two neighbors never move together.
+6. **Feet.** A stance foot stays where it is planted at walk and run speeds (check at 1x and 3x, on slopes, on the keep-left lane and round corners).
+7. **Cost.** No new draw calls; the vertex shader stays within its budget (measure the frame time on Medium in a town before and after with the repo's perf panel; say the numbers).
+
+**See it**: the gallery motion page and the game. Contact sheets (eight frames a stride, side and three-quarter) for a child, an adult and an elder; a stop and a start; a turn; six motions before and after. `p9d-*` shots.
+
+**Acceptance**: setting off, stopping and turning read as a person doing them; no two neighbors walk alike; children and elders can be told apart by their walk alone; every motion bends where it should and keeps its prop; frame time on Medium within noise of before; typecheck, lint and the touched tests pass.
+
+### P9E: the human figure (wave two, after P9E0)
+
+**Owns**: `packages/art/src/kits/residents.ts` (the body, hair, faces, hats, clothes, props, `residentLook`, `SPECIES_ART`), `packages/art/src/rig.ts` (pivots for the new proportions only; ids stay), the paint and tint code in `packages/art/src/materials.ts` (not the motions), the mesh setup and look assignment in `apps/client/src/render/layers/agents.ts` (about lines 290 to 400 and where looks, tints, extras and props are chosen), `packages/art/src/kits/instruments.ts` (fit to the new hands), the art tests' caps and species lists, a new gallery page `apps/gallery/src/people.ts`. Not the motions (P9D).
+
+The owner: "we can make their models a bit less cartoonish", then "let's do humans". Style: a storybook miniature, a small painted figurine of a person; warm and a little stylized, never a toy, never grim, never uncanny. The world around them is half-timbered cottages seen from above at 30 to 60 px a figure, and close up in the near level and on the walk.
+
+1. **The body.** One parametric human on the P9E0 rig (upper arm and forearm, thigh and shin, the head group, the eyelid): an adult about five heads tall (the head about 20 to 22% of the height, against 37% today), real shoulders, a waist, hands with a thumb (near level: a mitt with a thumb is enough; no fingers), feet in shoes or boots. Children about four heads tall at the existing 0.7 scale, with a rounder face; babies as today's sling bundle. Elders: a little shorter, a slight stoop the gait can deepen, grey or white hair. Two or three builds (slight, middling, stout) and a height spread of about six percent from the id's hash. Keep the figure's standing height in tiles about what it is today so doors, benches, stools and props still fit; say what you changed.
+2. **The face.** Small dark eyes with the existing blink on the near level, brows, a nose that catches the light, a quiet mouth; no blush discs, no painted smile, no catchlight dots at the full level. Beards and mustaches on some men, by hash. It must read from above and at 30 px as a face, not a mask.
+3. **Hair.** Six to eight styles (short, a side part, a bob, a bun, a braid, long and tied back, curls, thinning for some elders), as part of the head or as an instanced piece like the hats; the ears group (5) can sway a braid or a ponytail and the tail group (6) a coat's tails, a skirt's hem or a scarf's ends, so nothing in the shader is wasted.
+4. **Skin and hair color.** The per-instance tints `iFur` and `iFur2` (paint channels 2 and 3) become skin and hair. A palette of about six skin tones and eight hair colors (plus grey and white for elders), chosen from a hash of the household's family name with a small step per person, so kin look alike; the same function must serve the portraits (P9K), so export it from `@qoti/art` (for example `personLook(id, family, stage)` giving skin, hair, style, build, beard). Keep `residentLook`'s inputs additive.
+5. **Clothes.** The existing wardrobe refit to the human body and made to read as garments: shirts with rolled sleeves, waistcoats, coats with hems, aprons, skirts and trousers, shawls, the work clothes by job, the story outfits, winter coats and scarves, rain hoods, the Watch's and the raiders' dress, the eleven hats on real heads with hair under them. A folk shows only as a neckerchief or scarf in its color (seven muted colors; export them for P9K).
+6. **Levels.** Full, near, simple and dot, within the tests' triangle caps (`packages/art/src/hamlet.test.ts`, `figuresNear.test.ts`); raise a cap only with a measured reason. The simple level must still read as a person with a head, a body in its clothes' color and legs; dots stay dots. Draw calls: no more instanced meshes than today (bodies were one per species and level: use those seven slots for builds and hair styles as you see fit, or fewer).
+7. **Everything that rode the old body.** Hats, extras and props at every level; instruments in the hands; couples' hands; the baby in a sling; the lamplighter's pole; umbrellas; the carried bundle; seats on benches and at the tavern's tables (`MOTION.sit` with P9E0's knees); the festival's ring and band; the watchman, the carolers and anything else drawn with the resident rig; the Wolf is its own mesh and stays.
+8. **What goes.** Ears, tails, muzzles, spines and the species tables that fed them. Keep exported names other code imports (`SPECIES_IDS`, `isSpecies`, `residentGeometry(species, detail)`), mapping the id to the new look, so nothing outside your paths breaks.
+
+**See it**: a gallery sheet of twelve people (the three stages, the builds, the skin and hair range, the seven neckerchiefs) from the front, three-quarter and above, at close size and at game size, by day and by lamplight; then the game: a street at 08:00, the market at noon, a bench, the tavern's tables at night, a festival ring, winter coats in snow, rain with umbrellas, the near level on a walk with a villager. `p9e-*` shots, with a before of each from the same camera.
+
+**Acceptance**: nobody would call them cartoon animals or toys; a family looks like a family; at game size a person reads as a person and their job's clothes still tell the trade; nothing floats, clips through a hat or loses its prop; triangle and draw budgets hold; typecheck, lint and the art and client tests pass.
+
+### P9G: four more trees (wave two)
+
+**Owns**: `packages/content/src/trees.ts` and the tree lists in `index.ts`, `types.ts` (the `PatternPiece.tree` union, additive), `streetNames.ts` (`treeWords`); `packages/sim/src/map/layers.ts` (`TREE_SPECIES`), `contracts/ids.ts` (`TreeSpecies`, additive), `map/worldgen.ts` (species choice only), `systems/production/forestry.ts` (`speciesFor`); `packages/art/src/kits/trees.ts`, `kits/index.ts`, `palette.ts`, `trees.test.ts`; `apps/client/src/render/layers/trees.ts`, `render/kitGeometry.ts`, `layers/ghosts.ts`, `treeMaterial.ts`, `layers/forestFloor.ts`, `layers/nearGround.ts`, the paper map (`worker/endpaperDraw.ts`, `endpaperGlyphs.ts`, `endpaper.worker.ts`); `ui/peekWords.ts`, `ui/panels/Inspector.tsx`, `state/undo.ts`, `input/tools/tree.ts`; the gallery's tree page.
+
+The valley has three trees (oak, birch, pine) and the Tree tool always plants an oak. About fifteen places hardcode "1 oak, 2 birch, 3 pine", often as `species === 3` for evergreen.
+
+1. **Four species**, each with its own silhouette from above and from the side, at every growth stage, the far level and the bare winter look, within the tests' triangle caps:
+   - **Willow** (4): a low wide crown of hanging fronds that sway more than other leaves; pale green; by the water.
+   - **Maple** (5): a round, dense crown; the brightest autumn in the valley, red through orange.
+   - **Poplar** (6): tall and narrow, a column; a row of them is an avenue. Yellow in autumn.
+   - **Rowan** (7): small and light, white blossom in spring, clusters of red berries from late summer through autumn.
+2. **One table instead of fifteen lists.** Content's `TreeDef` gains what the code keeps asking (additive): evergreen or not (it has `deciduous`), the shader's kind, the litter kind, the paper map's glyph, the display name. Replace every hardcoded species list and every `species === 3` with reads of the table, so a ninth species is one row and one kit. Add a test that fails if any species in content lacks a kit, a glyph, a name or a ghost.
+3. **The world.** New valleys get the new trees without disturbing anything else: `worldgen.ts` must draw the same number of random numbers in the same order as today (the species choice may use the existing draw and a hash of the tile, never a new draw), so the rest of every seed's map is unchanged. Willows on the fringe trees nearest water; maples among the oaks and birches of the middle heights (about one in seven); rowans among the pines higher up (about one in seven); poplars are planted, not wild. `packages/sim/test/r1b/start-seeds.test.ts` must pass untouched. Saved valleys keep their trees (the layer is saved). The lodge's replanting (`speciesFor`) reads the list from content.
+4. **Planting.** The Tree tool gets a species picker (seven cards with a small picture each, the last choice remembered), the ghost shows the chosen tree, drag-to-row still works (an avenue of poplars is the test). Planting stays free. Hover and the inspector name every species.
+5. **Seasons.** Spring blossom on the rowan, the maple's and poplar's autumn, berries on the rowan, bare winter looks, snow on the crowns; the willow keeps its leaves latest.
+6. Patterns may ask for any species (`PatternPiece.tree`); do not change existing patterns.
+
+**See it**: a gallery sheet of the seven species at the growth stages in the four seasons; in the game a new valley from above and close (willows along the river), an avenue of poplars along a road, a maple wood in autumn, the paper map with the new glyphs. `p9g-*` shots.
+
+**Acceptance**: the seven trees can be told apart from the default camera; a new valley has all but the poplar without planting; no hardcoded species list remains (grep proves it); the start seeds test and the sim goldens pass; triangle caps hold; typecheck, lint and the touched tests pass.
+
+### P9H: house dressing and the bandstand's program (wave two)
+
+**Owns**: `packages/sim/src/contracts/commands.ts` (`BuildingCustom`, additive), `packages/sim/src/commands/customize.ts` and its test; `packages/content/src/dressingRules.ts`; `packages/art/src/kits/homes.ts`, `kits/festival.ts` (reuse the runs), `packages/art/src/dressing.ts`; `apps/client/src/render/layers/dressing.ts`; `apps/client/src/ui/panels/Customize.tsx`, `state/undo.ts` (customize only); a new `apps/client/src/render/bandstand.ts` and `render/layers/bandstand.ts` (one registry line), the bandstand's pose provider. No save version bump: both options are new optional keys in `Building.custom`, as `windowFlowers` was.
+
+**House dressing.** Homes already dress themselves by chance (`dressingRules.ts`: pots in spring and summer, pumpkins and a sheaf in autumn, a wreath and a door lantern in winter, on a share of homes); the players have no say.
+
+1. `BuildingCustom.dressing?: 'plain' | 'door' | 'front' | null` on homes (validate the def houses people). Absent is today's behavior, the household's own whim. `plain`: nothing seasonal, ever. `door`: this season's doorstep set, always. `front`: the doorstep set and the eaves and windows dressed: a blossom garland in spring, bunting in summer, a leaf garland with corn at the door in autumn, an evergreen swag with a candle in each front window and a string of small lanterns along the eaves in winter (lit at night through the dressing layer's lamps; glow codes as the existing door lantern).
+2. The dressing layer reads `custom.dressing` (it reads no customization today: this is the first rule that does). It follows the shown season, changes on the season's first morning, and costs no new draw calls beyond the layer's existing batches.
+3. Customize gets a "Seasonal dressing" row with the four choices and a small picture of this season's set, and a button **Dress the whole street** that sends the same choice to every home on the home's street or row (find how places and streets group homes, `systems/places`; one command a home is fine). Undo covers both.
+4. Free, as the rest of Customize is. No charm, no balance change. A plaque or wish for it is out of scope.
+
+**The bandstand's program.** The bandstand (a landmark from the bandstand project) is silent: nothing in the audio code reads it.
+
+5. `BuildingCustom.tune?: 'airs' | 'reels' | 'waltzes' | 'rest' | null`, valid on the `bandstand` building only. Absent plays airs.
+6. A pure plan from the shared Mirror and the tick, the same on both seats (the pattern is `render/musicians.ts`, `planMusicians`): on dry days outside winter, never on a festival evening, a band of three grown residents (chosen by a hash of id and day; the story's musician when she lives here) plays on the bandstand from 15:00 to 18:00, with a fiddle, an accordion and a drum (the rig's play kinds), and a handful of passers-by stop to listen and clap at the end of a tune (a pose provider, priority between the moments and the doings). The band's card says what anyone can see ("Playing on the bandstand").
+7. Sound: a live music spot at the bandstand (`render/soundSpots.ts`; the barn dance in `render/layers/projects.ts` is the precedent), the loop `bandstand-<program>-1` or `-2` by the day's parity, range about 22 tiles, so the soundtrack gives way near it. The loops come from P9M; until they land the spot names them and the audio side skips a missing file.
+8. Customize on the bandstand shows a "Program" row: Afternoon airs, Dance tunes, Evening waltzes, Rest the band.
+
+**See it**: a street in each season at `door` and `front`, by day and at night in winter; the Customize panel; the bandstand at 16:00 with the band and listeners. `p9h-*` shots.
+
+**Acceptance**: a player can dress one home or a whole street and it follows the seasons; a plain home stays plain; older valleys look as before until someone chooses; the bandstand plays and can be told to rest; no new save version; typecheck, lint and the touched tests pass.
+
+### P9I: gatherings, a picnic and a tea party (wave two)
+
+**Owns**: `packages/sim/src/contracts/` (additive: the command, the state slice, the view, the event, reject reasons), `packages/sim/src/commands/gathering.ts`, `packages/sim/src/systems/gatherings/**`, `state/` (create, serialize, hash, `version.ts`, `migrate12.ts`), `view/` for the gathering view and the resident's doing, the sim tests and the golden save; `packages/content/src/gatherings.ts` with its registry line and chronicle lines; `packages/art/src/kits/gatherings.ts` with its registry line; `apps/client/src/input/tools/gather.ts`, `render/gatherings.ts`, `render/layers/gatherings.ts`, the pose provider, `ui/messages.ts` (reject text), the news lines; one e2e spec. Registry lines one sorted line each.
+
+The players set up a small gathering and their neighbors come. Two kinds; a third is a row of content.
+
+**Rules** (constants in content, all *(tune)*):
+
+| | Picnic | Tea party |
+|---|---|---|
+| When | 12:00 to 15:00 | 15:00 to 18:00 |
+| Guests | up to 8, children welcome | up to 5, grown and elder |
+| From the stores | 6 of the food family | 4 of the treats family |
+| Dressing | two gingham blankets, baskets, a pie | a long table with a cloth, teapot, cups, a cake stand, stools, a string of bunting |
+
+1. **Command** `gathering.host { kind: 'picnic' | 'tea'; x; z }`: the middle of three by three tiles of open ground (the festival site's open-ground rule, `systems/festivals/site.ts`). Hosted before its hour it is for today, after it for tomorrow. Refused: not open ground; one of that kind already set or under way; that kind already held today; winter; the stores cannot spare it (food never drops below the festival's floor of one a resident; use `takeFromTown` and friends in `systems/festivals/api.ts`). Each refusal has its own words in `ui/messages.ts`. Either seat may host; allowed when apart.
+2. **The food** is taken when the gathering is set, most plentiful good first, and recorded on the gathering so it can go back if it is called off.
+3. **At its hour** the guests are chosen: residents of the right stages whose home is within 16 tiles, nearest households first, by a hash roll (no RNG draw), up to the cap. Fewer than two, or rain, a storm or snow at that hour: it is called off, the food goes back, and the news says so drily.
+4. **While it runs** a schedule override (`systems/residents/overrides.ts`; the festival's `festivalGuest` in `festivals/override.ts` is the pattern) sends each guest to a seat tile on the site as `leisure`. A festival evening and a project's work day win over a gathering. Guests standing together earn friendship by the rules that exist (`residents/friends.ts`); add nothing there.
+5. **When it ends** each guest who came gets the mood modifier `gathering` (+6 for a day), what was eaten is added to the day's consumption, the site clears an hour later. No bond, no renown, no coins: the Ledger feels a picnic only in the larder.
+6. **Told**: an event `gathering.updated`; a view (`id`, `kind`, `x`, `z`, `day`, `from`, `to`, `state` set, on or over, `guests`); the resident's doing reads "At the picnic" or "Taking tea" while seated; a line in the Hearth's news when it starts and a short dry one when it ends; the first picnic and the first tea party ever get a chronicle line each.
+7. **Saves**: `state.gatherings` (the set and running ones) and a small log (the last day of each kind, the firsts). `SAVE_VERSION` 12 with `migrate11to12` (an older valley gets an empty slice), the slice in the hash, and a migration test on a real version 11 valley made from the commit before the bump (`packages/sim/test/p8/saves.test.ts` says how the version 10 one was made).
+8. **Checks**: the command has a sender (`test/every-command-has-a-sender.test.ts`); a hosted gathering with guests changes their mood (the dead-end rule "plans that change nothing"); determinism (same seed and commands, same hash through a gathering); the audit raises no new flag.
+
+**Client.**
+
+9. A Hearth tool **Gather** with two modes (Picnic, Tea party): a three by three ghost, the reason at the cursor when it will not go there, the hint says when and what it costs ("A picnic at noon. Six portions from the larder."). Give it a place in the Hearth's toolbar that fits P8C's menus.
+10. The site is dressed from the moment it is set (so the players see what they did), from `packages/art/src/kits/gatherings.ts` (reuse `picnic-blanket` from `kits/cozy.ts` and the festival's bunting; new: the tea table's cloth, teapot, cups, cake stand and stools).
+11. A pose provider (priority between the moments, 10, and the doings, 20): guests on the site sit on the blankets or the stools (`MOTION.sit`, with knees from P9E0), eat, hold a cup, talk and laugh, a child or two plays tag round a picnic. The sim really walks them there; the provider only seats them.
+12. Sound spots from P9M (`picnic-chatter`, `tea-clink`; the audio side skips a missing file).
+
+**See it**: host each kind in a fresh village; shots of the tool's ghost and a refusal, the site set and waiting, the gathering under way, a rained-off one, the news lines. `p9i-*` shots.
+
+**Acceptance**: a player can host a picnic in under a minute and watch neighbors come, sit and leave happier; the larder shows the cost; a called-off gathering gives the food back; two seats see the same guests in the same seats; a version 11 valley loads; typecheck, lint, the sim tests and the new e2e spec pass.
+
+### P9J: things people do (wave three, after P9D and P9E)
+
+**Owns**: `apps/client/src/render/doingPoses.ts` and new files beside it, the motion kinds it adds to `MOTION` and `qRigSetup` (additive, after P9D), new held props (a new file `packages/art/src/kits/handProps.ts` if `propGeometry` allows one, else the smallest addition), the sim's `AgentAnim.sit` mapping in `packages/sim/src/view/agents.ts` (view only), tests.
+
+Today a villager out of doors is walking or standing unless a doing stages them (sweeping, laundry, tending, a pipe, a chat, the children's games). The sim's shop, visit, stroll and leisure all look like the same walk.
+
+New doings, staged the way `doingPoses.ts` stages the existing ones (a pure plan from the Mirror and the tick, the same on both seats, a resident chosen by hash, never one a moment or the festival has), each with a prop, a motion that uses the joints, and its sound spot from P9M where named:
+
+1. **Fishing** from a pond's or the river's bank with a rod; a cast now and then (`fishing-cast`); more Riverfolk than others.
+2. **Feeding the ducks** at a pond (`duck-feed`), a child beside an elder when both are at leisure.
+3. **Watering and snipping** at flower beds and planters (`watering-can` exists, `shears-snip`); a bunch of flowers carried home.
+4. **Drawing water** at a well in the morning (`well-draw`), a bucket carried back.
+5. **Chopping firewood** by a woodpile in autumn and winter (`axe-chop`); **sawing** at a carpenter's or a site (`saw-wood`).
+6. **Browsing the market**: a basket on the arm, stopping at stalls, a word with the keeper (`market-haggle`).
+7. **A nap under a tree** on a warm afternoon, hat over the face (`snore-soft`, quietly).
+8. **Greeting in passing**: two friends who cross paths slow, nod or lift a hat, and walk on (a wave from the elbow); friends by the sim's friendships.
+9. **Sheltering** under eaves, a market awning or a big tree when rain starts, for those without an umbrella; **warming hands** at a brazier or the festival's fire in winter.
+10. **Field work by the season**: sowing in spring, hoeing in summer (`hoe-earth`), scything and binding sheaves at harvest (`scythe-swish`), for farm hands at their fields; each a new work motion beside hammer, dig, stir and sweep, chosen by job and season in `workMotion`.
+11. **Sitting for real**: the sim's `AgentAnim.sit` (8) draws as `MOTION.sit` on the seat it chose; doorsteps and low walls count as seats for a rest.
+
+Every doing has hours, weather and season it suits, a cap on how many at once, and gives way to work, festivals, moments and gatherings. The resident's card says what anyone can see ("Fishing by the mill pond").
+
+**See it**: a `p9j-*` shot of each doing, close and at game size, and a contact sheet of the three field motions.
+
+**Acceptance**: in a village on a fair afternoon a player who watches for a minute sees at least five different things being done besides walking; nobody does two things at once or sits in a wall; both seats see the same; draw calls and frame time on Medium within noise of before; typecheck, lint and the touched tests pass.
+
+### P9K: portraits and the folk in the interface (wave three, after P9E and P9F)
+
+**Owns**: `apps/client/src/ui/Portrait.tsx` and its styles, `ui/chroniclePictures.ts`, the letters' and the storybook's pictures of residents, the People and resident cards where they draw a face, their tests and the e2e shots that show them.
+
+1. Portraits drawn from the same look as the figure (`personLook` and the folk colors exported by P9E from `@qoti/art`): skin, hair color and style, beard, the hat and the neckerchief, the stage (child, young, adult, elder). A small inked bust in the interface's hand, not a photo and not a toy.
+2. Every place the interface drew a species face or a species word beside a face, checked against P9F's words.
+3. The chronicle's and letters' pictures of villagers redrawn as people where they show animals.
+
+**Acceptance**: a resident's portrait and their figure in the street are plainly the same person; no animal face is left in the interface; typecheck, lint, the touched tests and the specs that show portraits pass.
+
+## The master's rounds
+
+After each wave: every diff read against its brief and the hard rules, merged in this order (P9E0 first; P9F before P9K; P9I owns the save version), then typecheck, lint, unit tests, build. After wave three: the bench and its budgets, the full e2e, the dead-end hunt (`npm run audit -w @qoti/bench`), and the player's chair: a fresh valley's first hour on both seats, a grown village on a fair afternoon and at night, a festival, winter, a picnic and a tea party, the bandstand, a street dressed for each season, a mistake and its undo, every new line of text read in place. What each round found and fixed is recorded below.
+
+## As built
+
+(Filled in as tracks land.)
