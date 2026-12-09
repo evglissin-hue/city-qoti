@@ -13,12 +13,15 @@ export const FAMILY_LABEL: Record<GoodFamily, string> = {
   treats: 'Treats',
 };
 
-/** A good icon id (see goodIcons.tsx) standing for each family. */
+/**
+ * A mark's id (see goodIcons.tsx) standing for each family. Most borrow their plainest good; Wares
+ * has no one good that says "things from the workshops", so it has a mark of its own.
+ */
 export const FAMILY_ICON: Record<GoodFamily, string> = {
   food: 'bread',
   fuel: 'firewood',
   materials: 'timber',
-  wares: 'cloth',
+  wares: 'family-wares',
   treats: 'honey',
 };
 
