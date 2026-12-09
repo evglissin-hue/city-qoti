@@ -44,9 +44,35 @@ export function tuneOf(b: BuildingView): Tune {
   return typeof t === 'string' && TUNES.has(t) ? (t as Tune) : 'airs';
 }
 
-/** The loop for a program on a day: `bandstand-<program>-1` or `-2` by the day's parity. */
-export function bandSound(program: Program, day: number): string {
-  return `bandstand-${program}-${(((day % 2) + 2) % 2) + 1}`;
+const tuneCache = new WeakMap<readonly { id: string }[], Map<Program, number[]>>();
+
+/** The numbers of a program's recorded tunes, ascending (cached per track table). */
+function programTunes(program: Program, tracks: readonly { id: string }[]): number[] {
+  let byProgram = tuneCache.get(tracks);
+  if (!byProgram) {
+    byProgram = new Map();
+    tuneCache.set(tracks, byProgram);
+  }
+  let nums = byProgram.get(program);
+  if (!nums) {
+    const prefix = `bandstand-${program}-`;
+    nums = tracks
+      .filter((t) => t.id.startsWith(prefix) && /^\d+$/.test(t.id.slice(prefix.length)))
+      .map((t) => Number(t.id.slice(prefix.length)))
+      .sort((a, b) => a - b);
+    byProgram.set(program, nums);
+  }
+  return nums;
+}
+
+/**
+ * The loop for a program on a day: its recorded tunes (`bandstand-<program>-1`, `-2`, ... in number
+ * order) in turn, one a day (P9M2). With none recorded it names the first, which `hasTrack` skips.
+ */
+export function bandSound(program: Program, day: number, tracks: readonly { id: string }[] = TRACKS): string {
+  const nums = programTunes(program, tracks);
+  if (!nums.length) return `bandstand-${program}-1`;
+  return `bandstand-${program}-${nums[((day % nums.length) + nums.length) % nums.length]}`;
 }
 
 /** Whether the audio side has a recording by that id (a missing one is skipped, quietly). */

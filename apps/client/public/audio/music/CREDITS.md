@@ -20,6 +20,22 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node 9PnkUQBSGnkVhClpvnKa, generation XXb1LSlziDm87HewtUg4
 - Prompt: A small folk band on an open bandstand playing a sweet, easy afternoon tune: a mandolin and a concertina carry the melody over a plucked double bass, close and clear, phrase after phrase without stopping.
 
+## Bandstand airs 3
+
+- File: `old/bandstand-airs-3.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node nyAL0HoDPO0t777iCjyi, generation 1xh58P61BaYPDIadlTWa
+- Prompt: A small folk band on an open bandstand playing a sweet, lilting afternoon air in G major: a hammered dulcimer and a wooden recorder share the tune over a fingerpicked lute, close and clear, phrase after phrase without stopping.
+
+## Bandstand airs 4
+
+- File: `old/bandstand-airs-4.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node Dj8T87pMwpjQ2d3abmJm, generation Lss1PCBomZBIlA6lewSZ
+- Prompt: A small folk band on an open bandstand playing a gentle, rolling afternoon air in A major: a hurdy-gurdy and a plucked cittern carry the melody over a soft plucked double bass, close and clear, phrase after phrase without stopping.
+
 ## Bandstand reels 1
 
 - File: `old/bandstand-reels-1.m4a` (loop, old era)
@@ -36,6 +52,22 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node oCJeLwkUTvlcnoPJq36t, generation WsOrV141SYNgmUnUSkBU
 - Prompt: A small folk band on an open bandstand playing a bouncy polka: an accordion and a fiddle over a boom-chick guitar and a plucked double bass, close and clear, without stopping.
 
+## Bandstand reels 3
+
+- File: `old/bandstand-reels-3.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node q723pBeyFDmif7p8CWT0, generation UqoGA5uH03eCjjWZbwPW
+- Prompt: A small folk band on an open bandstand playing a brisk, bouncing jig in six-eight time: a concertina and a wooden flute over a strummed guitar and a frame drum, close and clear, without stopping.
+
+## Bandstand reels 4
+
+- File: `old/bandstand-reels-4.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node oxsee1Z9rGMeuLFIxaGK, generation WA42bxQGOkr7ul4WLbT4
+- Prompt: A small folk band on an open bandstand playing a lively hornpipe in E minor: a mandolin and a fiddle over a plucked double bass and a crisp tambourine, close and clear, without stopping.
+
 ## Bandstand waltzes 1
 
 - File: `old/bandstand-waltzes-1.m4a` (loop, old era)
@@ -51,6 +83,22 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Plan and license: Starter, ElevenLabs Sound Effects, Starter
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node swDXUTKUkHriNhcoqQqx, generation n7Az33tfq30VAQ1qPPf5
 - Prompt: A small folk band on an open bandstand playing a tender evening waltz: a clarinet and a harp carry the tune over a plucked double bass in three time, close and clear, phrase after phrase.
+
+## Bandstand waltzes 3
+
+- File: `old/bandstand-waltzes-3.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node VdrHAiDXmSVkw1wIYSSY, generation kdFhvG3ogI6DhvnLxsre
+- Prompt: A small folk band on an open bandstand playing a slow, tender evening waltz in three time: a wooden flute carries the tune over a fingerpicked nylon guitar and a soft plucked double bass, close and clear, with crickets faintly around.
+
+## Bandstand waltzes 4
+
+- File: `old/bandstand-waltzes-4.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node 4o2Hcu6GWMAlAzFc5Old, generation liSntUBac2yKEd290vFU
+- Prompt: A small folk band on an open bandstand playing a warm, swaying evening waltz in three time in B-flat major: a hammered dulcimer and a cello share the tune over a soft strummed guitar, close and clear, phrase after phrase.
 
 ## Barn dance
 
@@ -316,6 +364,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node ANPnzD8WdRA5hC7OX9Fx, generation zuk273kl1s3QF2ldg1AY
 - Prompt: Someone playing a cheerful, rolling folk tune on a wooden recorder out in the fields, close and clear, phrase after phrase without stopping, with birdsong around.
 
+## Old loop fields 5
+
+- File: `old/old-loop-fields-5.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node pXJRRqh0l1IpPB1jaZPC, generation wphHxO6Xu9E81DmJePuZ
+- Prompt: Someone playing a slow, easy folk tune on a small concertina out in the fields, close and clear, phrase after phrase without stopping, with birdsong around.
+
 ## Old loop green
 
 - File: `old/old-loop-green.m4a` (loop, old era)
@@ -348,6 +404,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node 66GZzWs9xNiXbPaYS6VS, generation NSVfenxJFtb3j91raABo
 - Prompt: Someone playing a sweet, lilting tune on a tin whistle on a village green, close and clear, phrase after phrase, with birdsong around.
 
+## Old loop green 5
+
+- File: `old/old-loop-green-5.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node AAbPKNPznujdEgHaaz8d, generation xlyPaKCBsImPDV78trsk
+- Prompt: Someone playing a sweet, easy country tune on a fiddle on a village green, close and clear, phrase after phrase, with birdsong around.
+
 ## Old loop market
 
 - File: `old/old-loop-market.m4a` (loop, old era)
@@ -379,6 +443,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Plan and license: Starter, ElevenLabs Sound Effects, Starter
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node Pfc438kNDuGygLNvI4vM, generation zeN5DFcJoMJWzoyxbVAf
 - Prompt: A lone busker playing a bright, bouncing folk tune on a mandolin in a sunny market square, the mandolin close and clear, with soft footsteps and voices of passers-by around.
+
+## Old loop market 5
+
+- File: `old/old-loop-market-5.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node rDuNevLFaxB8vsFissyn, generation CjbwwCdgdLle0DL8tqFV
+- Prompt: A lone busker playing a bright, ringing folk tune on a hammered dulcimer in a sunny market square, the dulcimer close and clear, with soft footsteps and voices of passers-by around.
 
 ## Old loop tavern
 
@@ -435,6 +507,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Plan and license: Starter, ElevenLabs Sound Effects, Starter
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node M31yUILgbiaDewNIqhMh, generation ElNFHXqGJShIqkZdBZJX
 - Prompt: A miller whistling a bright, lilting folk air close by while he works, phrase after phrase, over the slow creak and rumble of a wooden windmill.
+
+## Old loop windmill 5
+
+- File: `old/old-loop-windmill-5.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node uItjnSIWAMJTBWQCo9Go, generation OOAd8i2AHaNwfQgahXSX
+- Prompt: A miller playing a cheerful folk tune on a tin whistle while he takes a rest from work, close by, phrase after phrase, over the slow creak and rumble of a wooden windmill.
 
 ## Old morning bright
 
@@ -579,6 +659,22 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
 - Generation: flow fRGpAwbI9aKgyCCPiyya, node NDb1uiHQeglrsbcIjxlN, generation lpU4yHXWNX3HqndeYG14
 - Prompt: A hushed winter-night lullaby: a muted fiddle playing a slow, tender melody over soft harp and a faint cello drone, 60 bpm, in B minor. Still and peaceful, like snow settling on a sleeping village. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
+## Picnic tune 1
+
+- File: `old/picnic-tune-1.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node fICah5ymAUbTPaws1fr3, generation oKudXUCExHMzSufZtiZL
+- Prompt: Someone sitting on the grass at a picnic playing an unhurried, sunny folk tune on a fiddle, close and clear, phrase after phrase, with birdsong and a soft breeze around.
+
+## Picnic tune 2
+
+- File: `old/picnic-tune-2.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node ixrtJcamytTQwkc3fWzw, generation 3wdCGZKIY4Ch62iYJ2LZ
+- Prompt: Someone sitting on a picnic blanket playing a lazy, contented tune on a small concertina, close and clear, phrase after phrase without stopping, with birdsong around.
 
 ## Stinger charter
 
