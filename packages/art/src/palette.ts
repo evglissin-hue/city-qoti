@@ -286,6 +286,8 @@ export const endpaperInk = {
   poplarDark: 0x5f7e44,
   rowan: 0xa3b36a,
   rowanDark: 0x7a8c4c,
+  /** P9G: the rowan's berries on its mark. */
+  berry: 0xb8402c,
   trunk: 0x7b5a3a,
   /** Worked fields (hatch), meadow tint, rock and sand marks. */
   field: 0x9c8032,

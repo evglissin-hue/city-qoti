@@ -80,6 +80,8 @@ export interface WorldEnv {
   autumn: { value: number };
   bare: { value: number };
   blossom: { value: number };
+  /** P9G: berries on the rowans, 0 to 1 (late summer through autumn; `seasonBlendAt`). */
+  berry: { value: number };
   wet: { value: number };
   snowfall: { value: number };
   fog: { value: number };
@@ -173,7 +175,8 @@ export function applySeasonBlend(env: WorldEnv, b: SeasonBlend): boolean {
     env.seasonTint.value.equals(tint) &&
     env.autumn.value === b.autumn &&
     env.bare.value === b.bare &&
-    env.blossom.value === b.blossom
+    env.blossom.value === b.blossom &&
+    env.berry.value === (b.berry ?? 0)
   )
     return false;
   env.snow.value = b.snow;
@@ -181,6 +184,7 @@ export function applySeasonBlend(env: WorldEnv, b: SeasonBlend): boolean {
   env.autumn.value = b.autumn;
   env.bare.value = b.bare;
   env.blossom.value = b.blossom;
+  env.berry.value = b.berry ?? 0;
   return true;
 }
 
@@ -236,6 +240,7 @@ export function createWorldEnv(camera: PerspectiveCamera): WorldEnv {
     autumn: { value: 0 },
     bare: { value: 0 },
     blossom: { value: 0 },
+    berry: { value: 0 },
     wet: { value: 0 },
     snowfall: { value: 0 },
     fog: { value: 0 },

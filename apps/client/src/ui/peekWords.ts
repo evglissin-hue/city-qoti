@@ -2,7 +2,8 @@
 // zoned lot, a field, water, a tree, a decor piece or a note. A heading and one or two short lines,
 // warm and dry. Pure functions of the Mirror, so every kind is tested.
 import { content } from '@qoti/content';
-import { Flags, MAP_SIZE, Road, Terrain, treeSpecies, treeStage, Water } from '@qoti/sim';
+import { Flags, MAP_SIZE, Road, Terrain, treeStage, Water } from '@qoti/sim';
+import { treeDefAt } from '../render/treeTable';
 import type { Mirror } from '../state/mirror';
 import { decorLine } from './panels/buildingWords';
 import { placeName } from './format';
@@ -28,7 +29,6 @@ const ROAD_WORDS: Record<number, { glyph: string; title: string; line: string }>
   },
 };
 
-const TREE_NAME = ['Tree', 'Oak', 'Birch', 'Pine'];
 const TREE_LINE = [
   'A sapling. Give it a season or two.',
   'Young, and in no hurry.',
@@ -175,8 +175,9 @@ export function treeWords(m: Mirror, x: number, z: number): PeekWords | null {
   if (!v) return null;
   return {
     glyph: 'tree',
-    title: TREE_NAME[treeSpecies(v)] ?? 'Tree',
-    lines: [TREE_LINE[treeStage(v)] ?? ''],
+    // P9G: the species' name and line from the tree table.
+    title: treeDefAt(v)?.name ?? 'Tree',
+    lines: [TREE_LINE[treeStage(v)] ?? '', ...(treeDefAt(v) ? [treeDefAt(v)!.line] : [])],
   };
 }
 

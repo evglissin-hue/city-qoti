@@ -18,6 +18,7 @@ import {
   type RoadKind,
   type SeasonPlanInput,
   type SeatId,
+  type TreeSpecies,
   type Turn,
 } from '@qoti/sim';
 import type { Mirror, MirrorChange } from './mirror';
@@ -413,7 +414,7 @@ function inverseOf(p: Pending, m: Mirror, change: MirrorChange, seat: SeatId): U
         const species = content.trees.find((t) => t.species === treeSpecies(v));
         if (!v || !species) return;
         felled.push([x, z]);
-        inverse.push({ t: 'tree.plant', species: species.id as 'oak' | 'birch' | 'pine', x, z });
+        inverse.push({ t: 'tree.plant', species: species.id as TreeSpecies, x, z });
       });
       if (!inverse.length) return null;
       return {

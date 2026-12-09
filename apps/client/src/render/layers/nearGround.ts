@@ -1,5 +1,6 @@
 import { kitById } from '@qoti/art';
-import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE, Terrain, TILE_FP, treeSpecies } from '@qoti/sim';
+import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE, Terrain, TILE_FP } from '@qoti/sim';
+import { treeDefAt } from '../treeTable';
 import {
   InstancedBufferGeometry,
   InstancedInterleavedBuffer,
@@ -181,7 +182,8 @@ export function buildNearGroundChunk(
           if (L.occupant[j] || L.road[j] || L.lot?.[j]) built = true;
           const tree = L.tree[j]!;
           if (!tree) continue;
-          if (treeSpecies(tree) === 3) {
+          // P9G: needles and cones under the evergreens (the tree table's `litter`), leaves under the rest.
+          if (treeDefAt(tree)?.litter === 'needle') {
             if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) pine++;
           } else broadleaf++;
         }
