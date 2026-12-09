@@ -38,6 +38,23 @@ describe('the townsfolk', () => {
     expect(session.ui.selection.value).toEqual({ kind: 'resident', id: first.id });
     expect(calls.some((c) => c.method === 'focus')).toBe(true);
   });
+
+  it('P9F: names each one by folk and tier, as a person, with no species word in sight', async () => {
+    const { session } = mockSession();
+    view = await mount(h(PeoplePanel, { session }));
+    const text = view.text();
+    // The mock town's Thistledowns are Meadowfolk settlers; "Meadowfolk, Settler" read as an echo.
+    expect(text).toContain('Meadowfolk settler');
+    const labels = [...view.root.querySelectorAll('.portrait')].map(
+      (p) => p.getAttribute('aria-label') ?? '',
+    );
+    expect(labels.length).toBeGreaterThan(0);
+    for (const l of labels) expect(l).toMatch(/^One of the \w+folk$/);
+    for (const sp of content.species) {
+      expect(text.toLowerCase()).not.toContain(sp.id);
+      expect(labels.join(' ').toLowerCase()).not.toContain(sp.id);
+    }
+  });
 });
 
 describe('wishes', () => {

@@ -31,7 +31,7 @@ export const beekeeper: StoryArc = {
   hello: [
     'Dear hearts, both of you,',
     'I have taken the house nearest the blossom, or what will be blossom, and I have told the bees I am here. They took it well. They take most things well, which is one reason I keep bees and not committees.',
-    'My name is Myrtle Applewhite. I am a squirrel who does not hurry, and I am told that is unusual. I came because somebody in {town} has set up hives, and hives are a promise: you have told forty thousand small persons that there will be flowers. I have come to help the two of you keep it.',
+    'My name is Myrtle Applewhite. I am one of the Woodfolk who does not climb trees, and I am told that is unusual. I came because somebody in {town} has set up hives, and hives are a promise: you have told forty thousand small persons that there will be flowers. I have come to help the two of you keep it.',
     'There is no rush. There is never any rush. The bees do the rushing and we do the thinking.',
     'Slowly yours,',
   ].join('\n'),

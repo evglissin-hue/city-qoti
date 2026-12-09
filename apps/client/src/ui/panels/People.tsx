@@ -2,7 +2,7 @@ import { content } from '@qoti/content';
 import type { ResidentView } from '@qoti/sim';
 import { useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
-import { MOOD_WORD, TIER_WORD } from '../hamlet';
+import { folkAndTier, MOOD_WORD } from '../hamlet';
 import { Portrait } from '../Portrait';
 import { Empty, Frame } from './parts';
 
@@ -145,9 +145,7 @@ export function PeoplePanel({ session }: { session: Session }) {
                         <b>
                           {r.given} {r.family}
                         </b>
-                        <span class="muted">
-                          {species}, {TIER_WORD[r.tier] ?? r.tier}
-                        </span>
+                        <span class="muted">{folkAndTier(species, r.tier)}</span>
                       </span>
                       <span class={`what ${!r.jobId && canWork(r) ? 'warn' : ''}`}>
                         {occupation(session, r)}
