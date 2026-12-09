@@ -9,6 +9,7 @@ import * as customize from './customize';
 import * as decor from './decor';
 import * as festival from './festival';
 import * as field from './field';
+import * as gathering from './gathering';
 import * as guide from './guide';
 import * as levers from './levers';
 import * as loan from './loan';
@@ -62,6 +63,7 @@ export const commandHandlers: readonly AnyHandler[] = [
   field.paint,
   field.remove,
   wall.setGate,
+  gathering.host,
   guide.setHidden,
   marketDays.setMarketDay,
   levers.setPriceCap,
@@ -120,6 +122,7 @@ export function handlerFor(cmd: Command): AnyHandler | undefined {
 
 /** Commands still accepted in a together-only valley while a seat is alone. */
 export const ALLOWED_WHEN_APART: ReadonlySet<CommandType> = new Set<CommandType>([
+  'gathering.host',
   'guide.setHidden',
   'note.pin',
   'note.remove',

@@ -159,6 +159,8 @@ export function hashState(state: WorldState): string {
       wishMemory: state.wishMemory,
       projects: state.projects,
       show: state.show,
+      // P9 (P9I)
+      gatherings: state.gatherings,
     }),
   );
   return h.hex();

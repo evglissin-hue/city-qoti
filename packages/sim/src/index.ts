@@ -97,6 +97,7 @@ export { handsSpiral, HealthWatch, type HealthIssue, type HealthKind } from './v
 export { base64ToBytes, bytesToBase64 } from './state/base64';
 export { emptyCommunitySlices, SHOW_YEARS_KEPT } from './state/community';
 export { createValley, createWorld, defaultSettings } from './state/create';
+export { emptyGatheringsSlices } from './state/gatherings';
 export { createRuntime, emptyHamletSlices, goodsArray, isStandard } from './state/hamlet';
 export { insertBuilding } from './state/place';
 export { START_GOODS } from './systems/economy/start';
