@@ -2,8 +2,7 @@
 // workplaces that grow or make Food, the night's pass tries homes before farms (the hands first);
 // with none open, farms come first as before. One start left for the day shows which went first.
 import { describe, expect, it } from 'vitest';
-import { GROWTH_PER_DAY, growthDemand, growthPass } from '../../src/systems/growth';
-import { dayIndex } from '../../src/systems/economy/time';
+import { allowanceNight, GROWTH_PER_DAY, growthDemand, growthPass } from '../../src/systems/growth';
 import { createTickCtx } from '../../src/turn';
 import { villageFixture } from '../fixtures/village';
 import { paintZone, zoneNow } from '../growth/helpers';
@@ -19,7 +18,8 @@ function onlyOneStart(foodOpen: boolean) {
   const want = growthDemand(s);
   expect(want.homes).toBeGreaterThan(0);
   expect(want.farms).toBeGreaterThan(0);
-  s.demand.starts = { day: dayIndex(s.tick), n: GROWTH_PER_DAY - 1 };
+  // P9C: the allowance a pass now spends (a day pass borrows from the coming night).
+  s.demand.starts = { day: allowanceNight(s.tick), n: GROWTH_PER_DAY - 1 };
   const before = new Set(s.buildings.map((b) => b.id));
   const started = growthPass(s, createTickCtx(s));
   const grown = s.buildings.filter((b) => !before.has(b.id));
