@@ -717,6 +717,8 @@ export interface GarlandStyle {
   sag?: number;
   /** Knots a tile (default 3). */
   perTile?: number;
+  /** Blooms on the front of the knot (toward +z) instead of on top: for a garland against a wall. */
+  bloomsFront?: boolean;
 }
 
 /** A garland of leaves and flowers strung from a to b (summer): it sags between. */
@@ -736,7 +738,8 @@ export function garlandRun(s: ShapeBuilder, a: V3, b: V3, rnd: () => number, sty
     s.blob(x, y, z, 0.045 * k, 0.035 * k, 0.045 * k, vary(leaf, rnd, 0.6), 0);
     if (i % every === 0 && blooms.length) {
       s.surface(SURFACE.flowers);
-      s.blob(x, y + 0.03 * k, z, 0.022 * k, 0.02 * k, 0.022 * k, blooms[i % blooms.length]!, 0, PLAIN_BLOB);
+      const [by, bz] = style.bloomsFront ? [y - 0.006 * k, z + 0.035 * k] : [y + 0.03 * k, z];
+      s.blob(x, by, bz, 0.022 * k, 0.02 * k, 0.022 * k, blooms[i % blooms.length]!, 0, PLAIN_BLOB);
       s.surface(SURFACE.leaf);
     }
   }

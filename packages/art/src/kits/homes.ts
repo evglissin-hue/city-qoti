@@ -559,17 +559,26 @@ export const yardEavesGarland: Kit = piece(
     const z = WALL_OUT;
     const style: GarlandStyle =
       kind === 'blossom'
-        ? { leaves: [palette.leaf, 0x8fb86a], blooms: BLOSSOM, every: 1, size: 0.55, sag: 0.07, perTile: 7 }
+        ? {
+            leaves: [palette.leaf, 0x8fb86a],
+            blooms: BLOSSOM,
+            every: 1,
+            size: 0.8,
+            sag: 0.08,
+            perTile: 9,
+            bloomsFront: true,
+          }
         : kind === 'leaves'
           ? {
               leaves: AUTUMN_LEAVES,
               blooms: [0xd4692a, 0xe8a23a],
-              every: 4,
-              size: 0.55,
-              sag: 0.07,
-              perTile: 7,
+              every: 2,
+              size: 0.8,
+              sag: 0.08,
+              perTile: 9,
+              bloomsFront: true,
             }
-          : { leaves: SWAG, blooms: [RIBBON], every: 5, size: 0.6, sag: 0.08, perTile: 7 };
+          : { leaves: SWAG, blooms: [RIBBON], every: 4, size: 0.8, sag: 0.08, perTile: 9, bloomsFront: true };
     const main = kind === 'blossom' ? BLOSSOM[0] : kind === 'leaves' ? AUTUMN_LEAVES[0] : SWAG[1];
     const iron = vary(palette.metal, rnd, 0.3);
     s.levels(
