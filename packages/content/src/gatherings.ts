@@ -127,11 +127,11 @@ export const tea: GatheringDef = {
   portions: 4,
   // A short table along the middle row: two stools each side and one at the end.
   seats: [
-    [-0.32, -0.36, 0],
-    [0.32, 0.36, Math.PI],
-    [0.32, -0.36, 0],
-    [-0.32, 0.36, Math.PI],
-    [0.92, 0, -Q],
+    [-0.32, -0.3, 0],
+    [0.32, 0.3, Math.PI],
+    [0.32, -0.3, 0],
+    [-0.32, 0.3, Math.PI],
+    [0.8, 0, -Q],
   ],
   doing: 'Taking tea',
   going: 'Off to tea, in the good hat',

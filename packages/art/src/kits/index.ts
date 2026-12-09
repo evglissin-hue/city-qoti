@@ -10,6 +10,7 @@ import * as D from './decor';
 import * as Df from './defenses';
 import * as Fe from './festival';
 import * as Fd from './fineDecor';
+import * as Ga from './gatherings';
 import * as Gd from './garden';
 import * as Gy from './gardens';
 import * as Gn from './greens';
@@ -152,6 +153,7 @@ export const kits: readonly Kit[] = [
   Gn.pearTree,
   N.pebbles,
   Cz.picnicBlanket,
+  Ga.picnicHamper,
   Tr.pieShopKit,
   T.pine,
   Ng.pineLitter,
@@ -196,6 +198,8 @@ export const kits: readonly Kit[] = [
   Cz.swingSeat,
   Tr.tailorKit,
   Sv.tavernKit,
+  Ga.teaStool,
+  Ga.teaTable,
   Fd.toolRack,
   Cz.topiary,
   B.townHall,
