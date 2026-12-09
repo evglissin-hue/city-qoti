@@ -410,8 +410,10 @@ button.winter-reserve:hover {
   font-weight: 600;
 }
 
+/* P9B: the painted marks keep more of themselves when quiet: the pale ones (timber, stone) went to
+   a ghost at 0.62, and a quiet store still has to be found at a glance. */
 .balance-chip.easy .good-icon {
-  opacity: 0.62;
+  opacity: 0.74;
 }
 
 .balance-chip.easy .cover-bar {
