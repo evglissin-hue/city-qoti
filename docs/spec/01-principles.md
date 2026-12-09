@@ -55,7 +55,7 @@ Amended 2026-11-10 by the owner (the redesign: zones first, the evening round, a
 ### Hearth
 
 15. **Residents are individuals.** A few hundred to a couple of thousand, each simulated, with a name, personality, job, home, friends and a life story (apprenticeship, romance, opening a shop, retiring). Follow anyone.
-16. **Residents are woodland folk.** Rabbits, badgers, otters, foxes, mice, hedgehogs, squirrels and more. Species flavor tastes (otters want water views, squirrels want trees); personalities are individual. Alternative: little storybook humans.
+16. **Residents are storybook folk.** People, drawn as little storybook figures, in seven kinds named for what they like near home: Meadowfolk, Hillfolk, Riverfolk, Marketfolk, Lanefolk, Hedgefolk and Woodfolk. Their kind flavors tastes (Riverfolk want water close by, Woodfolk want trees); personalities are individual. Wildlife stays wildlife: the foxes, hedgehogs and otters of the Field Guide are animals, and no villager is one. (Owner, 2026-12-09: the villagers are people. Until P9 they were drawn as seven woodland species, whose ids the sim keeps as keys; `11-residents.md`, Folk.)
 17. **Story characters.** Handwritten characters with arcs over several evenings (a retired sea captain who dreams of a lighthouse, a young inventor who builds the first water wheel), alongside generated townsfolk.
 18. **Wishes, not quests.** Specific, often spatial wishes: "a bench under a tree where I can watch the river." Fulfilling them deepens bonds and unlocks things; ignored wishes fade.
 19. **The Pattern Book.** The core of Hearth progression. Good places are made of patterns (Corner Café, Sitting Wall, Small Square with a Fountain, Promenade by the Water), inspired by Christopher Alexander's *A Pattern Language*. Build one and it's discovered, permanently boosts that spot and unlocks new pieces. Dozens to find, through hints rather than checklists.
@@ -112,4 +112,4 @@ Amended 2026-11-10 by the owner (the redesign: zones first, the evening round, a
 
 ## Most expensive to change later
 
-7 (shared town), 10 (time model), 15 (scale), 16 (woodland folk), 27 (grid), 35 (prepare-and-watch defense), 45 and 46 (code-made 3D), 51 (lockstep). Everything else can shift as we go.
+7 (shared town), 10 (time model), 15 (scale), 16 (storybook folk), 27 (grid), 35 (prepare-and-watch defense), 45 and 46 (code-made 3D), 51 (lockstep). Everything else can shift as we go.

@@ -1,14 +1,19 @@
 import type { SpeciesDef } from './types';
 
-// The seven woodland folk of I1 (docs/spec/11-residents.md). Species shape tastes, never ability.
+// The seven kinds of folk (docs/spec/11-residents.md, Folk), each named for what they like near
+// home. P9 (owner, 2026-12-09): the villagers are people. The ids (badger, fox, ...) and the
+// `species` field are historical keys kept for saved valleys and the additive contracts; nothing a
+// player reads uses them. Folk shape tastes, never ability.
 // Tastes feed home desirability, leisure spots and the beauty of home; each one is measured by the
 // sim (packages/sim/src/systems/residents/desirability.ts) as a presence from 0 to 1 times its
-// weight. An `absent` taste counts when the thing is missing. Given names: 200 across species.
+// weight. An `absent` taste counts when the thing is missing. Given names: 200 across the folk;
+// keep each list's length and order (saved valleys and the name picker index them), and the bios'
+// count and order too (the inspector picks by index).
 
 export const badger: SpeciesDef = {
   id: 'badger',
-  name: 'Badger',
-  plural: 'badgers',
+  name: 'Hillfolk',
+  plural: 'Hillfolk',
   likes: [
     { kind: 'tag', what: 'workshop', within: 8, weight: 6 },
     { kind: 'tag', what: 'wall', within: 3, weight: 4 },
@@ -40,8 +45,8 @@ export const badger: SpeciesDef = {
 
 export const fox: SpeciesDef = {
   id: 'fox',
-  name: 'Fox',
-  plural: 'foxes',
+  name: 'Marketfolk',
+  plural: 'Marketfolk',
   likes: [
     { kind: 'tag', what: 'market', within: 10, weight: 8 },
     { kind: 'crowd', within: 4, weight: 4 },
@@ -51,7 +56,7 @@ export const fox: SpeciesDef = {
   // prettier-ignore
   givenNames: [
     'Amber', 'Basil', 'Cassius', 'Celeste', 'Copper', 'Dashiell', 'Ember', 'Felix', 'Ginger',
-    'Isadora', 'Juno', 'Lysander', 'Marigold', 'Monty', 'Odette', 'Ottilie', 'Reynard', 'Roux',
+    'Isadora', 'Juno', 'Lysander', 'Marigold', 'Monty', 'Odette', 'Ottilie', 'Rafferty', 'Roux',
     'Rufus', 'Russet', 'Saffron', 'Scarlett', 'Sienna', 'Sterling', 'Tawny', 'Vesper', 'Vivian',
     'Wilhelmina',
     'Auburn', 'Aurelia', 'Blaze', 'Cayenne', 'Corin', 'Cosimo', 'Fable', 'Flint',
@@ -66,15 +71,15 @@ export const fox: SpeciesDef = {
     '{name} finds quiet lanes suspicious. Where is everybody?',
     '{name} has a story for every coin and a coin for every story.',
     '{name} walks the long way past the market, just to see what is new.',
-    '{name} once sold a hat back to the fox who sold it to them.',
+    '{name} once sold a hat back to the person who sold it to them, at a small profit.',
   ],
   art: { kit: 'resident', params: { species: 'fox' } },
 };
 
 export const hedgehog: SpeciesDef = {
   id: 'hedgehog',
-  name: 'Hedgehog',
-  plural: 'hedgehogs',
+  name: 'Hedgefolk',
+  plural: 'Hedgefolk',
   likes: [
     { kind: 'tag', what: 'hedge', within: 4, weight: 8 },
     { kind: 'tag', what: 'garden', within: 4, weight: 4 },
@@ -88,7 +93,7 @@ export const hedgehog: SpeciesDef = {
   // prettier-ignore
   givenNames: [
     'Bracken', 'Bramble', 'Briony', 'Burdock', 'Burnet', 'Conker', 'Dewberry', 'Fennel', 'Gorse',
-    'Hawthorn', 'Hettie', 'Hob', 'Holly', 'Mallow', 'Mugwort', 'Nettle', 'Pennywort', 'Prickle',
+    'Hawthorn', 'Hettie', 'Hob', 'Holly', 'Mallow', 'Mugwort', 'Nettle', 'Pennywort', 'Priscilla',
     'Quince', 'Sage', 'Sloe', 'Sorrel', 'Spindle', 'Teasel', 'Thornbury', 'Tuppence', 'Twig',
     'Yarrow',
     'Agrimony', 'Betony', 'Bilberry', 'Bindweed', 'Comfrey', 'Cowslip', 'Dandelion', 'Elder',
@@ -102,16 +107,16 @@ export const hedgehog: SpeciesDef = {
     '{name} prefers a garden gate to a front door.',
     '{name} is prickly on the outside and mostly prickly on the inside, but kind.',
     '{name} is up when the lanterns go out and asleep when the cockerels start.',
-    '{name} knows which garden has the best beetles and is not telling.',
-    '{name} rolls up at the first sign of trouble, and at the second, just to be sure.',
+    '{name} knows which garden has the best blackberries and is not telling.',
+    '{name} goes indoors at the first sign of trouble, and draws the curtains at the second, just to be sure.',
   ],
   art: { kit: 'resident', params: { species: 'hedgehog' } },
 };
 
 export const mouse: SpeciesDef = {
   id: 'mouse',
-  name: 'Mouse',
-  plural: 'mice',
+  name: 'Lanefolk',
+  plural: 'Lanefolk',
   likes: [
     { kind: 'tag', what: 'baker', within: 10, weight: 8 },
     { kind: 'crowd', within: 4, weight: 6 },
@@ -131,7 +136,7 @@ export const mouse: SpeciesDef = {
     '{name} can tell what the baker is making from three streets away.',
     '{name} likes neighbors close enough to borrow sugar from without a coat.',
     '{name} finds open fields frankly too much sky.',
-    '{name} keeps a pocketful of crumbs for emergencies. Every day is an emergency.',
+    '{name} keeps a biscuit in every coat pocket for emergencies. Every day is an emergency.',
     '{name} has strong views on crumb structure.',
     "{name} likes a kitchen with a window onto someone else's kitchen.",
     "{name} keeps a list of everyone's birthdays and most of their shoe sizes.",
@@ -141,8 +146,8 @@ export const mouse: SpeciesDef = {
 
 export const otter: SpeciesDef = {
   id: 'otter',
-  name: 'Otter',
-  plural: 'otters',
+  name: 'Riverfolk',
+  plural: 'Riverfolk',
   likes: [
     { kind: 'water', within: 4, weight: 10 },
     { kind: 'tag', what: 'mooring', within: 4, weight: 4 },
@@ -173,8 +178,8 @@ export const otter: SpeciesDef = {
 
 export const rabbit: SpeciesDef = {
   id: 'rabbit',
-  name: 'Rabbit',
-  plural: 'rabbits',
+  name: 'Meadowfolk',
+  plural: 'Meadowfolk',
   likes: [
     { kind: 'tag', what: 'garden', within: 4, weight: 6 },
     { kind: 'tag', what: 'flower', within: 3, weight: 6 },
@@ -207,8 +212,8 @@ export const rabbit: SpeciesDef = {
 
 export const squirrel: SpeciesDef = {
   id: 'squirrel',
-  name: 'Squirrel',
-  plural: 'squirrels',
+  name: 'Woodfolk',
+  plural: 'Woodfolk',
   likes: [
     { kind: 'trees', within: 4, weight: 8 },
     { kind: 'tag', what: 'fruit', within: 6, weight: 4 },
@@ -218,20 +223,20 @@ export const squirrel: SpeciesDef = {
   // prettier-ignore
   givenNames: [
     'Acorn', 'Alder', 'Almond', 'Aspen', 'Bartholomew', 'Beech', 'Cedar', 'Chestnut', 'Cinnamon',
-    'Cobnut', 'Filbert', 'Hickory', 'Larch', 'Linden', 'Maple', 'Myrtle', 'Nutkin', 'Nutmeg',
-    'Oakley', 'Pippin', 'Rowan', 'Rusty', 'Scamper', 'Spruce', 'Sycamore', 'Tufty', 'Whisk',
+    'Cobnut', 'Filbert', 'Hickory', 'Larch', 'Linden', 'Maple', 'Myrtle', 'Noisette', 'Nutmeg',
+    'Oakley', 'Pippin', 'Rowan', 'Rusty', 'Sylvester', 'Spruce', 'Sycamore', 'Timothy', 'Whisk',
     'Willow',
     'Ash', 'Birch', 'Bough', 'Butternut', 'Catkin', 'Cypress', 'Elm', 'Hornbeam',
     'Kernel', 'Laurel', 'Pecan', 'Poplar', 'Redwood', 'Sequoia', 'Walnut', 'Whitebeam',
-    'Yew', 'Flick', 'Dart', 'Scurry', 'Rafter', 'Tumble', 'Sapling', 'Teak',
+    'Yew', 'Flick', 'Dart', 'Spinney', 'Rafter', 'Tumble', 'Sapling', 'Teak',
     'Mahogany', 'Pinecone', 'Bramwell', 'Wilder', 'Pine',
   ],
   bios: [
-    '{name} has buried snacks all over town and remembers about half of them.',
+    '{name} has hidden snacks all over the house and remembers about half of them.',
     '{name} likes a home with a tree outside and a better tree behind it.',
     '{name} thinks a street without trees is just a corridor.',
     '{name} prefers the high ground, for the view and for the feeling of being right.',
-    '{name} counts the acorns twice and trusts neither count.',
+    '{name} counts the apples in the loft twice and trusts neither count.',
     '{name} is always halfway up something.',
     '{name} likes the creak of a big old tree in the wind, and says so.',
   ],

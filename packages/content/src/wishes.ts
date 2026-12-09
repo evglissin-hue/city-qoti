@@ -4,7 +4,8 @@ import type { WishTemplate } from './types';
 // evaluator (packages/sim/src/conditions); a template is only offered while its target is unmet.
 //
 // Placeholders: {name} (given name), {family}, {place} (their home, "cottage"), {work} (their
-// workplace, "bakery"), {species}. Thank-you letters are signed by the sim, so they end without a
+// workplace, "bakery"), {species} (their folk, "Riverfolk": write "one of the {species}" or
+// "{species} like"). Thank-you letters are signed by the sim, so they end without a
 // name. Digest phrases finish the Chronicle's weekly sentence "this week ... came true: ...".
 //
 // P7 (P7G): the repertoire, about three times the thirteen, and the seasons in data. A template with
@@ -433,7 +434,7 @@ export const bakeryNearby: WishTemplate = {
   thanks: [
     'The smell alone has improved my mornings. The bread does the rest.',
     'I can see the bakery chimney from my window. I check on it often. Thank you.',
-    'Warm bread before breakfast is now a thing that happens to me. I am a changed creature.',
+    'Warm bread before breakfast is now a thing that happens to me. I am a reformed character.',
   ],
   digest: ['a bakery within sniffing distance of {name}', 'warm bread for {name}', "{name}'s nearby bakery"],
   weight: 2,
@@ -639,7 +640,7 @@ export const freshFish: WishTemplate = {
   thanks: [
     'Fish for supper, and nobody had to swim for it. Thank you.',
     'I bought the fish, carried it home and looked at it for a while before cooking it. Worth every penny.',
-    'Fresh fish at the stall. My whiskers have not been this happy in seasons.',
+    'Fresh fish at the stall. My Fridays have not been this happy in seasons.',
   ],
   digest: ['fish at the market for {name}', "{name}'s fish supper", 'a well-stocked stall for {name}'],
   weight: 2,

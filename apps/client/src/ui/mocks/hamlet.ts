@@ -569,7 +569,7 @@ export const mockResidentDetail: ResidentDetail = {
     { id: 14, name: 'Pip Thistledown' },
   ],
   doing: 'At work at the town hall',
-  bio: 'A cheerful, green-fingered rabbit who came for the meadows and stayed for the gossip.',
+  bio: 'A cheerful, green-fingered soul of the Meadowfolk, who came for the meadows and stayed for the gossip.',
   history: [
     { day: 0, kind: 'arrived', text: 'Arrived in the valley with the family' },
     { day: 1, kind: 'job', text: 'Started as a builder at the town hall' },
