@@ -76,16 +76,22 @@ material.onBeforeCompile = (shader) => {
   patchKitShader(shader, kitUniforms);
   shader.uniforms.uNight = nightUniform;
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')
+    .replace(
+      '#include <common>',
+      '#include <common>\nattribute float glow;\nvarying float vGlow;\nvarying float vDial;',
+    )
     .replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvGlow = glow > 4.5 ? 0.0 : min(glow, 1.0);\nif (glow > 6.5 && glow < 7.95) transformed = vec3(0.0);',
+      '#include <begin_vertex>\nvGlow = glow > 4.5 ? 0.0 : min(glow, 1.0);\nvDial = glow > 3.5 && glow < 4.5 ? 1.0 : 0.0;\nif (glow > 6.5 && glow < 7.95) transformed = vec3(0.0);',
     );
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vGlow;')
+    .replace(
+      '#include <common>',
+      '#include <common>\nuniform float uNight;\nvarying float vGlow;\nvarying float vDial;',
+    )
     .replace(
       '#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.8, 0.5) * vGlow * uNight * 1.4 + qKitGlint(vGlow * uNight);',
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance += (vDial > 0.5 ? vec3(1.0, 0.87, 0.64) * 0.75 / 1.4 : vec3(1.0, 0.8, 0.5)) * vGlow * uNight * 1.4 + qKitGlint(vGlow * uNight);',
     );
 };
 material.customProgramCacheKey = () => 'gallery-lean-kit';

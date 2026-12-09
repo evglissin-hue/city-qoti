@@ -29,8 +29,9 @@ describe('P7E birds, wind toys and icicles', () => {
   it('gives the town hall and the mill a vane to turn, and the hall a clock', () => {
     const hall = kitById.get('town-hall')!.anchors!({ size: [5, 4] } as never);
     expect(hall.vanes).toHaveLength(1);
-    expect(hall.clocks).toHaveLength(1);
+    expect(hall.clocks).toHaveLength(4);
     expect(hall.clocks![0]!.normal).toEqual([0, 0, 1]);
+    expect(hall.clocks!.map((c) => c.normal.join())).toEqual(['0,0,1', '1,0,0', '0,0,-1', '-1,0,0']);
     expect(kitById.get('windmill')!.anchors!({ size: [2, 2] } as never).vanes).toHaveLength(1);
   });
 
