@@ -89,8 +89,13 @@ test('a picnic: set it out, see the neighbors come and sit, and go home happier'
   expect(Math.abs(set.x - site![0]) + Math.abs(set.z - site![1])).toBeLessThanOrEqual(1);
   // The larder shows the cost: six of the food family gone from the stores.
   await expect.poll(() => food(page)).toBe(before - 6);
-  await page.evaluate(([x, z]) => window.__qoti.focusTile(x, z, 9), [set.x, set.z] as [number, number]);
+  // Put the tool away (its shelf would cover the site) and look at the blankets.
+  await page.keyboard.press('Escape');
+  const look = () =>
+    page.evaluate(([x, z]) => window.__qoti.focusTile(x, z, 8), [set.x, set.z] as [number, number]);
+  await look();
   await page.mouse.move(10, 300);
+  await page.waitForTimeout(2500);
   await shot(page, 'set');
 
   // At noon the neighbors come and sit.
@@ -102,6 +107,8 @@ test('a picnic: set it out, see the neighbors come and sit, and go home happier'
     .poll(async () => (await gatherings(page)).seated.length, { timeout: 120_000 })
     .toBeGreaterThanOrEqual(2);
   await page.getByTestId('speed-1').click();
+  await look();
+  await page.waitForTimeout(2500);
   await shot(page, 'under-way');
   await page.getByTestId('speed-3').click();
 
@@ -119,6 +126,12 @@ test('a picnic: set it out, see the neighbors come and sit, and go home happier'
     ),
   );
   expect(happy.filter(Boolean).length).toBeGreaterThanOrEqual(2);
+  // The Hearth's news has the start and the end.
+  const feed = page.getByTestId('alerts');
+  if ((await feed.locator('ul').count()) === 0) await page.getByTestId('feed-fold').click();
+  if (await page.getByTestId('feed-more').isVisible()) await page.getByTestId('feed-more').click();
+  await expect(feed).toContainText('The picnic has begun');
+  await expect(feed).toContainText('The picnic is packed up');
   await shot(page, 'news');
 });
 
