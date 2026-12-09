@@ -4,7 +4,6 @@
 // about the size they would be next to a 0.3 tile resident. `opts.seed` picks a variant;
 // `opts.lod` 'low' is a cheaper version where one makes sense.
 import { softCrownInto } from '../crown';
-import { brushDabs } from '../dabs';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
@@ -21,6 +20,11 @@ const SEED_STEM = 0xb0a860;
 const SEED_HEAD = 0xdcc47e;
 const REED = 0x8b9a52;
 const CATTAIL = 0x6b4a2f;
+/** P8F: the bank's plants: winter straw, soft rush, sedge, and the flag iris's leaves. */
+const STRAW = 0xb39a62;
+const RUSH = 0x4f6e36;
+const SEDGE = 0x93a64e;
+const IRIS_LEAF = 0x5f8a45;
 const MOSS = 0x7d8f4e;
 const FERN = 0x5e8c3e;
 const CAP_RED = 0xc4533f;
@@ -246,66 +250,168 @@ export const wildflowers: Kit = {
   },
 };
 
+/**
+ * Reeds: P8F, a clump of tall, narrow blades standing almost upright, a cattail above about half
+ * of them (they read as reeds in a bed, where the V2B tussock of leafy dabs read as a fern). They follow
+ * the season (`params.thin`): green through the summer, turning to straw through the autumn, and in
+ * winter they stand brown and dry, cattails and all.
+ */
 export const reeds: Kit = {
   id: 'reeds',
   kind: 'nature',
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 4);
     const s = new ShapeBuilder();
-    const thin = thinOf(opts);
-    // V2B: a soft upright tussock of dab strokes (tips up, long and narrow) with a few taller
-    // blades standing out of it and two cattails. It dies back with the season (`params.thin`):
-    // in winter only the straw blades and the cattails stand.
+    const dry = 1 - thinOf(opts);
     s.surface(SURFACE.grass);
-    for (let i = 0; i < 4; i++) {
-      const a = rnd() * Math.PI * 2;
-      const r = 0.02 + rnd() * 0.05;
-      const c = vary(REED, rnd, 1.5);
-      const h = 0.24 + rnd() * 0.12;
+    const n = 6;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rnd() * 0.7;
+      const r = 0.01 + rnd() * 0.05;
+      const green = vary(REED, rnd, 1.5);
+      const c = mixHex(green, vary(STRAW, rnd, 1.2), dry);
+      const h = 0.3 + rnd() * 0.16;
       s.grassBlade(
         Math.cos(a) * r,
         Math.sin(a) * r,
-        h,
-        0.026,
-        0.03 + rnd() * 0.05,
+        h * (1 - dry * 0.15),
+        0.038,
+        0.02 + rnd() * 0.06 + dry * 0.05,
+        a,
+        mixHex(c, GRASS_FOOT, 0.35 * (1 - dry)),
+        mixHex(c, 0xd8c98a, 0.25),
+        i < 3 ? 2 : 1,
+      );
+    }
+    s.surface(SURFACE.plain);
+    // A cattail standing above the blades in every other variant (a bed of them is not all heads).
+    const heads = (opts?.seed ?? 4) % 2 === 0 ? 1 : 0;
+    for (let i = 0; i < heads; i++) {
+      const x = (rnd() - 0.5) * 0.08;
+      const z = (rnd() - 0.5) * 0.08;
+      const h = 0.33 + rnd() * 0.09;
+      s.cylinder(x, z, 0.004, 0.004, 0, h, mixHex(REED, STRAW, dry), 3);
+      s.cylinder(x, z, 0.014, 0.012, h, h + 0.06, CATTAIL, 4);
+    }
+    return s.build(false);
+  },
+};
+
+/**
+ * P8F: soft rush, a dense upright tuft of thin dark green stems, a few brown flower tufts on their
+ * sides, at the foot of a reed bed and in damp grass. Dulls through the autumn; brown in winter.
+ */
+export const rushes: Kit = {
+  id: 'rushes',
+  kind: 'nature',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 21);
+    const s = new ShapeBuilder();
+    const dry = 1 - thinOf(opts);
+    s.surface(SURFACE.grass);
+    const n = 10;
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = rnd() * 0.035;
+      const c = mixHex(vary(RUSH, rnd, 1.2), STRAW, dry * 0.8);
+      s.grassBlade(
+        Math.cos(a) * r,
+        Math.sin(a) * r,
+        0.17 + rnd() * 0.12,
+        0.016,
+        0.015 + rnd() * 0.05,
+        a,
+        mixHex(c, GRASS_FOOT, 0.3),
+        mixHex(c, 0x8a8f52, 0.3),
+        1,
+      );
+    }
+    s.surface(SURFACE.plain);
+    for (let i = 0; i < 3; i++) {
+      const a = rnd() * Math.PI * 2;
+      s.blob(Math.cos(a) * 0.02, 0.12 + rnd() * 0.06, Math.sin(a) * 0.02, 0.012, 0.016, 0.012, CATTAIL, 0);
+    }
+    return s.build(false);
+  },
+};
+
+/**
+ * P8F: a sedge tuft, low arching blades of a yellower green than the grass, for the bare bank
+ * between the beds. Goes tawny in the autumn and straw in winter.
+ */
+export const sedge: Kit = {
+  id: 'sedge',
+  kind: 'nature',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 23);
+    const s = new ShapeBuilder();
+    const dry = 1 - thinOf(opts);
+    s.surface(SURFACE.grass);
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rnd() * 0.6;
+      const c = mixHex(vary(SEDGE, rnd, 1.4), mixHex(STRAW, 0xc08a4a, 0.3), dry * 0.85);
+      s.grassBlade(
+        Math.cos(a) * 0.015,
+        Math.sin(a) * 0.015,
+        0.08 + rnd() * 0.08,
+        0.028,
+        0.07 + rnd() * 0.07,
+        a,
+        mixHex(c, GRASS_FOOT, 0.4),
+        mixHex(c, 0xe0d690, 0.25),
+        2,
+      );
+    }
+    return s.build(false);
+  },
+};
+
+/**
+ * P8F: yellow flag iris, the marsh flower: a fan of sword leaves and, through spring and summer
+ * (`params.thin` above a half), two or three yellow flowers on stems above them; seed pods as the
+ * season turns, and only a few brown leaves in winter. A spot of color in a reed bed.
+ */
+export const marshFlower: Kit = {
+  id: 'marsh-flower',
+  kind: 'nature',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 25);
+    const s = new ShapeBuilder();
+    const thin = thinOf(opts);
+    const dry = 1 - thin;
+    s.surface(SURFACE.grass);
+    const leaves = thin <= 0 ? 3 : 6;
+    for (let i = 0; i < leaves; i++) {
+      const a = (i / leaves) * Math.PI * 2 + rnd() * 0.5;
+      const c = mixHex(vary(IRIS_LEAF, rnd, 1.2), STRAW, dry * 0.9);
+      s.grassBlade(
+        Math.cos(a) * 0.012,
+        Math.sin(a) * 0.012,
+        (0.2 + rnd() * 0.1) * (thin <= 0 ? 0.55 : 1),
+        0.036,
+        0.025 + rnd() * 0.04 + dry * 0.08,
         a,
         mixHex(c, GRASS_FOOT, 0.3),
         c,
         2,
       );
     }
-    const body = vary(mixHex(REED, GRASS_BLADE, 0.3), rnd, 1.2);
-    brushDabs(
-      s,
-      [
-        { center: [0, 0.15, 0], radii: [0.08, 0.11, 0.075], normalFrom: [0, -0.06, 0], color: body },
-        {
-          center: [0.06, 0.12, 0.04],
-          radii: [0.055, 0.07, 0.055],
-          normalFrom: [0, -0.06, 0],
-          color: vary(body, rnd),
-        },
-      ],
-      {
-        count: 28,
-        size: 0.063,
-        tintSpread: 0.3,
-        skyLighten: 0.45,
-        gaps: 0,
-        thin,
-        seed: (opts?.seed ?? 4) * 3 + 8,
-        lift: 1,
-        stretch: 2.6,
-      },
-    );
+    if (thin <= 0) return s.build(false);
     s.surface(SURFACE.plain);
-    // Two cattails standing above the blades.
-    for (let i = 0; i < 2; i++) {
-      const x = (rnd() - 0.5) * 0.08;
-      const z = (rnd() - 0.5) * 0.08;
-      const h = 0.27 + rnd() * 0.08;
-      s.cylinder(x, z, 0.004, 0.004, 0, h, REED, 3);
-      s.cylinder(x, z, 0.014, 0.012, h, h + 0.06, CATTAIL, 4);
+    const stems = 2 + Math.floor(rnd() * 2);
+    for (let i = 0; i < stems; i++) {
+      const a = rnd() * Math.PI * 2;
+      const x = Math.cos(a) * 0.03;
+      const z = Math.sin(a) * 0.03;
+      const h = 0.26 + rnd() * 0.08;
+      s.cylinder(x, z, 0.004, 0.003, 0, h, IRIS_LEAF, 3);
+      if (thin >= 0.75) {
+        // The flower: a bloom of petals round an eye (the flowers surface draws a small blob so).
+        s.surface(SURFACE.flowers);
+        s.blob(x, h + 0.01, z, 0.03, 0.022, 0.03, vary(palette.flowerB, rnd, 0.8), 0);
+        s.surface(SURFACE.plain);
+      } else s.blob(x, h - 0.01, z, 0.012, 0.024, 0.012, mixHex(IRIS_LEAF, 0x8a7a3a, 0.4), 0);
     }
     return s.build(false);
   },

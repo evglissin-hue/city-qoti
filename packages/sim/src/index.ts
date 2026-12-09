@@ -302,7 +302,18 @@ export {
 export { onFloodplain } from './systems/weather';
 export { habitatAt, hasSpecies, pestLoss, pollinatorFactor } from './systems/habitats/api';
 // I3 (C5C): ponds (for the ghost and the autoplayer), habitats and sightings (for benches and tools).
-export { pondBlocked, pondCost, POND_FERTILITY, POND_MAX_HEIGHT, POND_MAX_TILES } from './commands/pond';
+export {
+  fillBlocked,
+  pondBlocked,
+  pondCost,
+  POND_COST,
+  POND_FERTILITY,
+  POND_FILL_COST,
+  POND_MAX_HEIGHT,
+  POND_MAX_TILES,
+  pondFillCost,
+  pondSizeAfter,
+} from './commands/pond';
 export { CHUNKS, chunkScores, scoreChunks, updateHabitats } from './systems/nature/habitats';
 export { rollSightings } from './systems/nature/wildlife';
 export {

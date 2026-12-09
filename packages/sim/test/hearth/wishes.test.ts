@@ -13,6 +13,8 @@ import { checkWishes, generateWishes, makeWish, wishBinding, wishCap } from '../
 import { wishProgress } from '../../src/systems/hearth/wishes/progress';
 import { createTickCtx, type SimCtx } from '../../src/turn';
 import { type HamletFixture, hamletFixture } from '../fixtures/hamlet';
+import { pondBlocked } from '../../src/commands/pond';
+import { Terrain, Water } from '../../src/map/layers';
 import { bakerCouldOpen, build, decor, events, plot, road, runHours, S, settle, tree } from './helpers';
 
 function homeOf(s: WorldState, w: Wish): Building {
@@ -78,6 +80,32 @@ function raised(def: string): Case {
     setup: village,
     grant: (f, w) => build(f.state, def, homeOf(f.state, w).x, homeOf(f.state, w).z - 12),
   };
+}
+
+/** P8H: level 1 and fertile ground north of the cottages, where a pond may be dug. */
+function lowGround(f: HamletFixture): void {
+  const m = f.state.map;
+  for (let z = 36; z <= 44; z++) {
+    for (let x = 48; x <= 62; x++) {
+      if (m.water[z * S + x] || m.occupant[z * S + x]) continue;
+      m.height[z * S + x] = 1;
+      m.fertility[z * S + x] = 60;
+    }
+  }
+}
+
+/**
+ * P8H: digs pond tiles along row `z` the way the command does (the sim says first that it may). Not
+ * through `run`: a turn ticks the hourly wish check, which would grant the wish before the test asks.
+ */
+function dig(f: HamletFixture, xs: number[], z: number): void {
+  const tiles = xs.map((x) => [x, z] as [number, number]);
+  expect(pondBlocked(f.state, tiles)).toBeNull();
+  for (const x of xs) {
+    f.state.map.water[z * S + x] = Water.pond;
+    f.state.map.terrain[z * S + x] = Terrain.water;
+    f.state.map.height[z * S + x] = 0;
+  }
 }
 
 const CASES: Record<string, Case> = {
@@ -248,6 +276,30 @@ const CASES: Record<string, Case> = {
       settle(f.state);
     },
   },
+  // P8H: water. The hamlet's ground is level 2, so a patch north of the cottages is lowered and made
+  // fertile for the pond wishes (a pond is dug at level 1 or lower, in good soil).
+  'a-pond-in-sight': {
+    setup: lowGround,
+    grant: (f) => dig(f, [56, 57], 44),
+  },
+  'a-bench-by-the-pond': {
+    setup: (f) => {
+      lowGround(f);
+      dig(f, [56, 57], 44);
+    },
+    grant: (f) => decor(f.state, 'bench', 56, 43),
+  },
+  'somewhere-for-the-ducks': {
+    setup: (f) => {
+      lowGround(f);
+      // The wish waits for a fourth household.
+      const h = JSON.parse(JSON.stringify(findById(f.state.households, f.households[0])!)) as Household;
+      h.id = f.state.nextId++;
+      h.members = [];
+      f.state.households.push(h);
+    },
+    grant: (f) => dig(f, [52, 53, 54, 55, 56, 57], 44),
+  },
   'river-bench': {
     setup: (f) => {
       rehouse(f, f.households[1], 90, 40);
@@ -265,8 +317,8 @@ const CASES: Record<string, Case> = {
 describe('every template', () => {
   it('has a test case', () => {
     for (const t of content.wishes) expect(CASES[t.id], t.id).toBeDefined();
-    // The twelve I1 wishes, P1's A Second Well and P7G's twenty-six.
-    expect(content.wishes).toHaveLength(39);
+    // The twelve I1 wishes, P1's A Second Well, P7G's twenty-six and P8H's three.
+    expect(content.wishes).toHaveLength(42);
   });
 
   for (const t of content.wishes) {

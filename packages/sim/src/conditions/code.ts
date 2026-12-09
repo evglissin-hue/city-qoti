@@ -25,13 +25,28 @@ import { festivalByWater, festivalMenu, festivalPieces, riverFrozen } from '../s
 // I3 (C5D): Barnaby Ashcombe's arc.
 import { bridgeBuilt, dressedWall, raidSeen, watchPosted } from '../systems/threats/conditions';
 // I3 (C5H): the first days guide's goals.
-import { guideFarmland, guideFoodWorked, guideHomes, guideInBlack, guideLane } from '../systems/guide/goals';
+import {
+  guideFarmland,
+  guideFoodWorked,
+  guideHomes,
+  guideInBlack,
+  guideLane,
+  guidePath,
+  guidePond,
+} from '../systems/guide/goals';
 // R1 (R1D): the story arcs' goals.
 import { seasonDeal, stallFlavors } from '../systems/stories/predicates';
 // P7 (P7H): the clockmaker's and the beekeeper's goals and their staged arrivals.
 import { decorBy, fitted, storiesFinished, storySettled } from '../systems/stories/predicates';
 // R1 (R1D): wishes that name a trade or a good on a shelf.
-import { pantryHolds, shelfInReach, tradeCouldOpen } from '../systems/hearth/wishes/predicates';
+import {
+  benchByPond,
+  pantryHolds,
+  pondCouldBeDug,
+  pondNear,
+  shelfInReach,
+  tradeCouldOpen,
+} from '../systems/hearth/wishes/predicates';
 // P1 (playtest): water wishes ask what the water need itself measures.
 import { waterServedCode, wellInReach } from '../systems/residents/needs';
 
@@ -116,6 +131,7 @@ export function trialPassed(
 // Registry: one line per predicate, alphabetical.
 // prettier-ignore
 export const codePredicates: ReadonlyMap<string, CodePredicate> = new Map<string, CodePredicate>([
+  ['benchByPond', benchByPond],
   ['bridgeBuilt', bridgeBuilt],
   ['decorBy', decorBy],
   ['desireLines', desireLines],
@@ -129,11 +145,15 @@ export const codePredicates: ReadonlyMap<string, CodePredicate> = new Map<string
   ['guideHomes', guideHomes],
   ['guideInBlack', guideInBlack],
   ['guideLane', guideLane],
+  ['guidePath', guidePath],
+  ['guidePond', guidePond],
   ['lanternRoute', lanternRoute],
   ['lodgeByRiver', lodgeByRiver],
   ['marketDay', marketDay],
   ['pantryHolds', pantryHolds],
   ['pathRoute', pathRoute],
+  ['pondCouldBeDug', pondCouldBeDug],
+  ['pondNear', pondNear],
   ['porridgeNoMore', porridgeNoMore],
   ['portersBusy', portersBusy],
   ['quarryWorked', quarryWorked],

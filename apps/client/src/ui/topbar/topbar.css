@@ -83,27 +83,30 @@ header.topbar > .topbar-middle:empty {
   border: 0;
 }
 
+/* P8B: the strip fills the middle. Its chips share the width evenly (space-evenly), so there is no
+   hole between the town's stats and the clock whatever the lens or how many chips are showing. */
 .lens-strip {
   display: flex;
   align-items: center;
+  justify-content: space-evenly;
   gap: 8px;
   min-width: 0;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
 }
 
 /* The Ledger's strip: Folk, the stores in columns of one width (at most 8rem each, so a wide screen
    does not stretch them apart) and the zoning bars under "Wanted", composed as one group. */
 .ledger-strip {
-  gap: 4px 0.55rem;
-  justify-content: center;
+  gap: 4px 0.4rem;
 }
 
+/* The stores are flex items of the strip itself, so they spread with Folk and Wanted. */
 .ledger-strip .balance-chips {
-  flex: 0 1 auto;
-  min-width: max-content;
+  display: contents;
 }
 
-header.topbar:not(.show-good-icons) .balance-chip .good-icon {
+/* P8B: every store keeps its icon; under 1600 the icon stands for the word (the hover names it). */
+header.topbar:not(.show-store-words) .balance-chip .chip-top {
   display: none;
 }
 
@@ -136,7 +139,7 @@ header.topbar:not(.show-jobs-word) .folk-chip .jobs-word {
 .demand-label {
   margin-left: 4px;
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-style: italic;
   font-weight: 700;
   line-height: 1;
@@ -144,8 +147,21 @@ header.topbar:not(.show-jobs-word) .folk-chip .jobs-word {
 }
 
 header.topbar .demand-well {
-  height: 18px;
+  height: 20px;
   width: 8px;
+}
+
+/* A roof, a shop front, a hammer and a sheaf: each well says what it grows without a word. */
+.demand-bar .demand-glyph {
+  align-self: center;
+  width: 1.45em;
+  height: 1.45em;
+  flex: none;
+  color: var(--ink-soft);
+}
+
+.demand-bar.lit .demand-glyph {
+  color: var(--ink);
 }
 
 button.demand-bar {
@@ -211,30 +227,19 @@ button.demand-bar:hover {
 
 /* The word (Homes, Shops, ...) sits beside its well; the letter stands in only when room runs out. */
 .demand-word,
-.demand-letter,
 .chip-label {
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1;
   color: var(--ink-soft);
 }
 
-.demand-letter {
-  display: none;
-  font-weight: 700;
-}
-
 header.topbar:not(.show-demand-words) .demand-word {
   display: none;
 }
 
-header.topbar:not(.show-demand-words) .demand-letter {
-  display: inline;
-}
-
-.demand-bar.lit .demand-word,
-.demand-bar.lit .demand-letter {
+.demand-bar.lit .demand-word {
   color: var(--ink);
 }
 
@@ -247,8 +252,7 @@ header.topbar:not(.show-demand-words) .demand-letter {
 }
 
 .ledger-strip button.balance-chip {
-  flex: 0 1 8rem;
-  min-width: max-content;
+  flex: 0 0 auto;
 }
 
 .ledger-strip .balance-chip .chip-stack {
@@ -293,8 +297,8 @@ button.winter-reserve:hover {
 
 .balance-chip .good-icon,
 .folk-chip .glyph {
-  width: 1.45em;
-  height: 1.45em;
+  width: 1.75em;
+  height: 1.75em;
   flex: none;
 }
 
@@ -372,14 +376,14 @@ button.winter-reserve:hover {
 }
 
 .chip-amount {
-  font-size: 0.95rem;
+  font-size: 1.08rem;
   font-weight: 700;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
 
 .chip-second {
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 600;
   line-height: 1;
   color: var(--ink-soft);
@@ -461,16 +465,30 @@ button.winter-reserve {
    countdown and renown at the right. */
 /* P5A: one composed group, centered, each chip a column of at most 12rem (the Ledger's rule). */
 .hearth-strip {
-  flex: 1 1 auto;
-  gap: 6px 1rem;
-  justify-content: center;
-  padding: 0 8px;
+  gap: 6px 0.5rem;
+  padding: 0 4px;
 }
 
+/* The chips grow to share the middle (up to 13rem each), their contents centered, so a bar with few
+   chips has no hole in it. */
 .hearth-strip > button.strip-chip,
+.hearth-strip > .folk-chip,
 .hearth-strip .strip-labeled {
-  flex: 0 1 10rem;
-  min-width: max-content;
+  flex: 1 1 auto;
+  max-width: 13rem;
+  justify-content: center;
+}
+
+.hearth-strip .strip-labeled {
+  align-items: center;
+}
+
+/* Folk in the Hearth is a chip like the rest: no divider, no margin. */
+.hearth-strip > .folk-chip {
+  margin: 0;
+  padding: 2px 8px;
+  border-right: 0;
+  border-radius: 10px;
 }
 
 .hearth-strip .chip-stack {
@@ -485,12 +503,40 @@ button.winter-reserve {
 }
 
 .hearth-strip .strip-chip .chip-amount {
-  font-size: 0.92rem;
+  font-size: 1.08rem;
 }
 
 .hearth-strip .mood-dot {
-  width: 0.85rem;
-  height: 0.85rem;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.hearth-strip .strip-chip .glyph {
+  width: 1.55em;
+  height: 1.55em;
+}
+
+/* Renown is a door now (the Chronicle); its name waits for the rank's word to show. */
+.hearth-strip button.stat-chip.renown {
+  cursor: pointer;
+}
+
+.hearth-strip button.stat-chip.renown:hover {
+  background: var(--paper);
+}
+
+.hearth-strip .stat-chip.renown {
+  font-size: 1.08rem;
+}
+
+header.topbar:not(.show-rank-word) .renown-name {
+  display: none;
+}
+
+.renown-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 
 .strip-labeled {
@@ -694,7 +740,7 @@ button.sky-dial-button:hover {
   padding: 0;
   border: 0;
   background: none;
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--ink-soft);
 }
@@ -709,13 +755,13 @@ button.sky-dial-button:hover {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--ink-soft);
 }
 
 .sky-dial .clock-time {
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 1.02rem;
+  font-size: 1.12rem;
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -731,7 +777,7 @@ button.sky-dial-button:hover {
   border-radius: 0;
   background: none;
   box-shadow: none;
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   font-weight: 600;
 }
 
@@ -899,10 +945,99 @@ header.topbar:not(.show-dial-words) .sky-dial .dial-line {
 }
 
 header.topbar:not(.show-dial-words) .sky-dial .clock-time {
-  font-size: 1rem;
+  font-size: 1.12rem;
 }
 
 header.topbar.show-dial-words .dial-face {
   width: 54px;
   height: 31px;
+}
+
+/* P8B: under 1800 the bar is compact so a grown town's seven stores, or the Hearth's eight chips,
+   still fit one row at 1250: icons a little smaller, the demand wells fold into their glyphs (a lit
+   one keeps its dot and its ink), and the second figures (jobs, "waiting", "hinted") go to the hover. */
+header.topbar:not(.show-store-words) {
+  gap: 5px;
+}
+
+header.topbar:not(.show-jobs-word) .folk-chip .chip-second,
+header.topbar:not(.show-store-words) .demand-label,
+header.topbar:not(.show-store-words) .hearth-strip .strip-word,
+header.topbar:not(.show-store-words) .hearth-strip .cover-bar {
+  display: none;
+}
+
+header.topbar:not(.show-store-words) .demand-bars {
+  padding: 2px 3px;
+  border-style: solid;
+  border-color: transparent;
+  background: none;
+}
+
+header.topbar:not(.show-store-words) button.demand-bar {
+  position: relative;
+  padding: 1px 3px;
+}
+
+header.topbar:not(.show-store-words) .demand-well {
+  position: static;
+  width: 0;
+  height: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+header.topbar:not(.show-store-words) .demand-well i {
+  display: none;
+}
+
+header.topbar:not(.show-store-words) .demand-dot {
+  top: 0;
+  right: 0;
+}
+
+header.topbar:not(.show-store-words) .demand-bar:not(.lit) .demand-glyph {
+  opacity: 0.7;
+}
+
+header.topbar:not(.show-store-words) .ledger-strip {
+  gap: 2px;
+}
+
+header.topbar:not(.show-store-words) .balance-chip .good-icon,
+header.topbar:not(.show-store-words) .folk-chip .glyph {
+  width: 1.5em;
+  height: 1.5em;
+}
+
+header.topbar:not(.show-store-words) button.balance-chip,
+header.topbar:not(.show-store-words) button.folk-chip {
+  padding: 2px 3px;
+  gap: 4px;
+}
+
+header.topbar:not(.show-store-words) .folk-chip {
+  margin-right: 0;
+  padding-right: 6px;
+}
+
+header.topbar:not(.show-store-words) .topbar-speed .speed {
+  padding: 3px 4px;
+}
+
+.hearth-strip .folk-chip .glyph {
+  width: 1.55em;
+  height: 1.55em;
+}
+
+header.topbar:not(.show-store-words) .hearth-strip .folk-chip .glyph,
+header.topbar:not(.show-store-words) .hearth-strip .strip-chip .glyph {
+  width: 1.4em;
+  height: 1.4em;
+}
+
+header.topbar:not(.show-store-words) .hearth-strip button.strip-chip {
+  padding: 2px 4px;
 }

@@ -87,6 +87,69 @@ export function pondBlocked(state: WorldState, tiles: [number, number][]): Rejec
   return spendBlocked(state, pondCost(list.length));
 }
 
+/** Coins a tile to fill a pond back in (P8H). Cheaper than the dig: a mis-dug pond should be easy to take back. */
+export const POND_FILL_COST = 1;
+
+export function pondFillCost(tiles: number): number {
+  return POND_FILL_COST * PENNIES_PER_COIN * tiles;
+}
+
+/**
+ * P8H: why these tiles cannot be filled in, or null. Only still pond water (never the river, deep
+ * river or canal), nothing standing on it, not while the water is frozen, and the town can pay.
+ */
+export function fillBlocked(state: WorldState, tiles: [number, number][]): RejectReason | null {
+  const bad = checkTiles(tiles, TERRAFORM_MAX_TILES);
+  if (bad) return bad;
+  if (isFrozen(state)) return 'FROZEN';
+  const m = state.map;
+  const reader = worldIndex(state).reader;
+  const list = distinct(tiles);
+  for (const i of list) {
+    const x = i % S;
+    const z = (i - x) / S;
+    if (m.water[i] !== Water.pond) return 'NOT_ALLOWED';
+    if (m.occupant[i] || m.road[i] || m.fieldOwner[i]) return 'OCCUPIED';
+    if (!reader.parcelUnlocked(x, z)) return 'LOCKED_PARCEL';
+    const cx = x * TILE_FP + TILE_FP / 2;
+    const cz = z * TILE_FP + TILE_FP / 2;
+    for (const d of reader.decorNear(cx, cz, TILE_FP + MAX_DECOR_RADIUS)) {
+      if (Math.floor(d.fx / TILE_FP) === x && Math.floor(d.fz / TILE_FP) === z) return 'OCCUPIED';
+    }
+  }
+  return spendBlocked(state, pondFillCost(list.length));
+}
+
+export const fill: HandlerFor<'terrain.fill'> = {
+  type: 'terrain.fill',
+  validate: (state, _seat, cmd) => fillBlocked(state, cmd.tiles),
+  apply(state, _seat, cmd, ctx) {
+    const m = state.map;
+    const list = distinct(cmd.tiles).sort((a, b) => a - b);
+    for (const i of list) {
+      const x = i % S;
+      // The lowest land neighbor (tiles filled earlier in this order count), at most 1; 0 with none.
+      let h = POND_MAX_HEIGHT + 1;
+      for (const j of [x > 0 ? i - 1 : -1, x < S - 1 ? i + 1 : -1, i - S, i + S]) {
+        if (j < 0 || j >= S * S || m.water[j] !== Water.none || m.terrain[j] === Terrain.water) continue;
+        if (m.height[j]! < h) h = m.height[j]!;
+      }
+      m.water[i] = Water.none;
+      m.terrain[i] = Terrain.grass;
+      m.height[i] = h > POND_MAX_HEIGHT ? 0 : h;
+    }
+    if (isStandard(state)) {
+      book(state, 'terraforming', pondFillCost(list.length));
+      emitMoney(state, ctx);
+    }
+    tilesChangedFor(ctx, cmd.tiles, ['water', 'terrain', 'height']);
+    const rect = tilesRect(cmd.tiles);
+    const around = rect && ([rect[0] - 1, rect[1] - 1, rect[2] + 1, rect[3] + 1] as const);
+    worldChanged(state, around && [...around]);
+    if (around) refreshStairs(state, ctx, [...around]);
+  },
+};
+
 export const pond: HandlerFor<'terrain.pond'> = {
   type: 'terrain.pond',
   validate: (state, _seat, cmd) => pondBlocked(state, cmd.tiles),

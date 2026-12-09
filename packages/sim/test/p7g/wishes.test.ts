@@ -30,7 +30,9 @@ const wish = (id: string): WishTemplate => content.wishById.get(id)!;
 const NEW = content.wishes.filter(
   (t) =>
     ![
+      'a-bench-by-the-pond',
       'a-garden-plot',
+      'a-pond-in-sight',
       'a-proper-path',
       'a-second-well',
       'a-well-closer',
@@ -41,6 +43,7 @@ const NEW = content.wishes.filter(
       'neighbors',
       'quiet-please',
       'river-bench',
+      'somewhere-for-the-ducks',
       'somewhere-to-sit',
       'tree-by-my-window',
     ].includes(t.id),

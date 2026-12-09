@@ -66,6 +66,23 @@ export const INPUT_COPY = {
     const what = `${verb} ${tiles} ${tiles === 1 ? 'tile' : 'tiles'}`;
     return coins === null ? what : `${what}: ${coins} coins`;
   },
+  /** P8H: the pond tool and fill: what the box costs, and one plain line a refusal. */
+  pondStart: (coins: number) => `Drag to dig a pond: ${coins} coins a tile`,
+  pondSummary: (tiles: number, coins: number | null) =>
+    coins === null ? `A pond of ${tiles} ${tiles === 1 ? 'tile' : 'tiles'}` : `${coins} coins`,
+  pondWhy: {
+    TOO_STEEP: 'Too high for a pond: it wants low ground',
+    NEEDS_FERTILITY: 'Poor soil: a pond wants green ground',
+    TOO_MANY_POND: 'A pond holds 24 tiles at most',
+    FROZEN: 'The ground is frozen',
+    CANNOT_AFFORD: 'Not enough coins',
+    WATER: 'That is water already',
+    OCCUPIED: 'Something is in the way',
+    NOT_ALLOWED: 'A pond wants grass or meadow',
+    LOCKED_PARCEL: 'That ground is not yours yet',
+  } as Record<string, string>,
+  fillSummary: (coins: number | null) =>
+    coins === null ? 'Fill in the pond' : `Fill in the pond: ${coins} ${coins === 1 ? 'coin' : 'coins'}`,
   earthWhy: (
     why: 'water' | 'occupied' | 'locked' | 'limit' | 'cliff' | 'tooMuch' | 'flat',
     kind: 'level' | 'raise' | 'lower',

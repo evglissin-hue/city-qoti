@@ -25,6 +25,7 @@ A per-tile integer field, 0 to 100 (P20). Stored in sim state as `hearth.charm` 
 | Mature tree tile | nature | +3 | 2 |
 | Ornamental tree | nature | +5 | 2 |
 | Flower bed, planter, wildflower verge | nature | +4 | 2 |
+| Wildflowers (free drift) | nature | +3 | 2 |
 | Vegetable or herb plot | nature | +2 | 1 |
 | Hedge segment | nature | +2 | 1 |
 | Water in view (river or pond within 3) | view | +6 | 3 |
@@ -33,6 +34,8 @@ A per-tile integer field, 0 to 100 (P20). Stored in sim state as `hearth.charm` 
 | Well, fountain, birdbath | comfort | +6 | 3 |
 | Statue, landmark | comfort | +8 to +12 | 4 to 5 |
 | Lantern | light | +2 by day, +6 at night | 3 |
+
+*As built (P8G)*: Wildflowers (`wildflowers`, kit `wildflower-drift`) is a free, unlocked Hearth piece: a loose drift of seven to twelve blooms and a few grass blades, about 0.45 tile across, radius 32 so drifts sit close, tag `flower` (so the guide's first-flowers task, wishes and patterns that ask for a flower by tag take it). No two flower pieces look alike: the client picks one of four looks for a drift and three for a bed from a hash of the piece's place (`render/decorVariant.ts`), nothing saved. The Flowers brush scatters wildflowers by default, with a second choice, Beds and planters, for the old mix; a dragged run of flower pieces strays up to a fifth of a tile off the line and turns, both from a hash of its place.
 | Path tile | comfort | +1 | 0 |
 | Workshop (noise) | noise | -6 to -10 | 3 to 4 |
 | Smelly workshop (fishery, tannery [I2]) | noise | -6 | 3 |
@@ -179,6 +182,8 @@ interface WishTemplate {
 *As built (P1, the owner's playtest)*: a wish is offered only when the town can do what it asks now: every building, tag or category its target names must already stand or be placeable (rank, innovation, mode, not grown-only), every decor piece unlocked (`wishes/achievable.ts`; the playability audit checks every template and goal statically). Fresh Fish is not offered while the river is frozen and Neighbors only in spring and summer (arrivals pause from autumn). A wish whose workplace or market is gone is rebound to the current one, or let go quietly. Routes for Lantern on My Way Home cross bridges and open gates. A Garden Plot counts the herb garden. The Wishes book names the gentlest remedy it can (for Quiet, Please: a hedge, a low wall or trees beside the home, then moving the noise, then Quiet Hours).
 
 *As built (P7G, wishes that come and go)*: thirty-nine templates, twenty-six of them new and most of those seasonal (`packages/content/src/wishes.ts`): a bird table and a brazier in winter, a lantern on the bank for the skaters, blossom and a swing in spring, shade at the market and a seat outside the tavern in summer, apples, cider and a full woodpile in autumn, and a tavern, a bath house, a school, a herbalist and an apiary once the Charter allows them.
+
+*As built (P8H, water)*: three Hearth wishes, `a-pond-in-sight`, `a-bench-by-the-pond` and `somewhere-for-the-ducks` (forty-two templates). They wait for three households (four for the ducks) and for a pond that can be dug within reach of the wisher's home (`pondCouldBeDug`: grass or meadow at height 1 or less, fertility 20 or more, free, unfrozen, under the 24 tile cap, and the town able to pay); the bench waits for a pond to exist (`pondNear`). Targets are `pondNear` (a pond of at least `size` tiles in one piece with a tile within `within` of home) and `benchByPond` (a bench within `within` of home and within 2 tiles of pond water), registered in `conditions/code.ts`. The pond wishes are heard in spring, summer and autumn.
 
 - **Seasons are data** (`WishTemplate.seasons`, 0 spring to 3 winter). A template is offered only in its seasons, and not with fewer than two days of them left. The wish's expiry is capped at the end of its run of seasons, so the card counts down to it. A wish still open when its season is over leaves: `wish.expired` as for any ended wish, no mood change, not counted in `stats.wishesExpired`, and a kind word in the week's digest from the template's `gone` phrases (`stats.digestGone` holds the week's departed until the digest: "Meanwhile, the skating wish went out with the thaw."; in a week with no wish granted the digest is written for them alone). Neighbors (spring and summer) and Fresh Fish (spring to autumn) keep their seasons this way; no template asks the calendar in a condition any more.
 - **One at a time, then a rest.** A template is open at one home at a time, town-wide (it was one per home), so the open wishes are all different things. Granted, let go or gone with its season, it rests town-wide for `rest` days (default one season, 6 days) before any home asks again. A wish dropped because its resident or home went starts no rest.

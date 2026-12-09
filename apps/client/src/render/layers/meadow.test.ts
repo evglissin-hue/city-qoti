@@ -5,6 +5,7 @@ import { CHUNK_SIZE, MAP_SIZE, Terrain, Water } from '@qoti/sim';
 import { type Mesh, type MeshStandardMaterial, PerspectiveCamera, Scene, ShaderLib } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Mirror } from '../../state/mirror';
+import { bankKind, shingleAt } from '../banks';
 import { createWorldEnv } from '../env';
 import { GroundTextures } from '../ground';
 import { groundTexturesFor } from '../groundRead';
@@ -69,7 +70,28 @@ describe('which tiles the carpet keeps', () => {
     set(11, Terrain.grass);
     L.road[at(11, 5)] = 4;
     const kept = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].filter((x) => keepsTile(L, at(x, 5)));
-    expect(kept).toEqual([0, 1, 9, 10]);
+    // P8F: a sandy bank is painted as grass, so it keeps the carpet (tile 7); shingle does not.
+    expect(kept).toEqual([0, 1, 7, 9, 10]);
+  });
+
+  it('keeps a grassy bank and leaves its shingle clear (P8F)', () => {
+    const L = new Mirror().layers;
+    // A river that turns a corner, with sand on every bank tile round it.
+    for (let x = 20; x <= 40; x++) for (let z = 28; z <= 30; z++) L.water[z * MAP_SIZE + x] = Water.river;
+    for (let z = 30; z <= 50; z++) for (let x = 38; x <= 40; x++) L.water[z * MAP_SIZE + x] = Water.river;
+    let grassy = 0;
+    let bare = 0;
+    for (let z = 20; z <= 55; z++)
+      for (let x = 15; x <= 45; x++) {
+        const i = z * MAP_SIZE + x;
+        if (L.water[i] || bankKind(L.water, x, z) !== 'river') continue;
+        L.terrain[i] = Terrain.sand;
+        expect(keepsTile(L, i)).toBe(!shingleAt(L.water, x, z));
+        if (keepsTile(L, i)) grassy++;
+        else bare++;
+      }
+    expect(grassy).toBeGreaterThan(bare);
+    expect(bare).toBeGreaterThan(0);
   });
 
   it('the verge: no blade on the trodden band, full height a fifth of a tile off it', () => {
@@ -89,6 +111,24 @@ describe('which tiles the carpet keeps', () => {
     // A dead end: grass closes round the far side of the last tile.
     expect(vergeAmount(0.45, 0, VERGE_HALF[0], [false, true, false, false])).toBe(1);
     expect(vergeAmount(-0.45, 0, VERGE_HALF[0], [false, true, false, false])).toBe(0);
+  });
+
+  it('P8E: on a bend the blades keep off the arc: bare where it leaves, grass in the outer corner', () => {
+    // Every bend code (1 plus the corner: bit 0 the +x side, bit 1 the +z side).
+    for (let code = 1; code <= 4; code++) {
+      const sx = (code - 1) % 2 === 1 ? 1 : -1;
+      const sz = code - 1 > 1.5 ? 1 : -1;
+      const none = [false, false, false, false];
+      // Bare at the middle of both edges it leaves through, and on the arc's middle.
+      expect(vergeAmount(0.5 * sx, 0, VERGE_HALF[1], none, code)).toBe(0);
+      expect(vergeAmount(0, 0.5 * sz, VERGE_HALF[1], none, code)).toBe(0);
+      const m = 0.5 - 0.5 * Math.SQRT1_2;
+      expect(vergeAmount(sx * m, sz * m, VERGE_HALF[0], none, code)).toBe(0);
+      // The outer corner, which a square corner paved, grows grass again.
+      expect(vergeAmount(-0.45 * sx, -0.45 * sz, VERGE_HALF[0], none, code)).toBe(1);
+      // The far edges' middles are not road.
+      expect(vergeAmount(-0.5 * sx, 0, VERGE_HALF[0], none, code)).toBeGreaterThan(0.5);
+    }
   });
 
   it('builds a chunk of only its open tiles, with the tile and its heights in each instance', () => {

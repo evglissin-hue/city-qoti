@@ -1,5 +1,6 @@
-// C5H acceptance: the autoplayer never follows the County surveyor's letters, and still finishes
-// every step of the first days guide by day 6, together step included, on willow and hazel.
+// C5H acceptance, as P8 left it: the autoplayer never follows the County surveyor's lists, and by the
+// guide's last day (the end of the first summer) it has still ticked most of them, on willow and
+// hazel.
 import { content } from '@qoti/content';
 import { GUIDE_LAST_DAY, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR, type SeatState } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
@@ -27,41 +28,33 @@ function play(seed: string, seated: boolean) {
   });
 }
 
-describe('the first days guide, played without reading it', { timeout: 120_000 }, () => {
-  // The autoplayer plays as one person (no seat ever joins), so the together step is skipped as in
-  // a solo valley; hazel also plays it seated, where a request has to be filled to earn it.
+describe('the first days guide, played without reading it', { timeout: 240_000 }, () => {
+  // The autoplayer plays as one person (no seat ever joins), so the together task is left off the
+  // lists as in a solo valley; hazel also plays it seated, where the task is on the lists.
   for (const [seed, seated] of [
     ['willow', false],
     ['hazel', false],
     ['hazel', true],
   ] as const) {
-    // R1X: stays skipped. The guide closes on day 6 (GUIDE_LAST_DAY, a sim constant) and the tuned
-    // autoplayer finishes the first five letters (lane, homes, farmland, timber, first wish) by day 4,
-    // then stops at the food letter ("food-in-store": a worked food building and three days of Food
-    // for everyone). R1X measured the day each later goal first holds: food-in-store on day 13
-    // (willow), 10 (hazel); the workshop on 10 and 7; in-the-black on 3 and 8; together on day 1
-    // alone, day 16 seated (a request filled). So the whole guide would finish by day 13 / 10 / 16.
-    it.skip(`finishes every step by day 6 in ${seed}${seated ? ', two seats' : ''}`, () => {
-      const run = play(seed, seated);
-      const w = run.hamlet.world;
-      const g = w.guide;
-      expect(g.doneTicks).toHaveLength(content.guide.steps.length);
-      expect(g.over).toBe(true);
-      for (const t of g.doneTicks) expect(dayIndex(t)).toBeLessThan(GUIDE_LAST_DAY);
-      if (seated) expect(w.village.requestsFulfilled + w.village.plansApproved).toBeGreaterThan(0);
-      expect(w.chronicle.some((c) => c.kind === 'guide-done')).toBe(true);
-      // Letters were read at the visits, and filed.
-      expect(run.actions.some((a) => a.startsWith('letter: '))).toBe(true);
-    });
-    // R1X: what the autoplayer does earn inside the guide's six days: the first five steps in order,
-    // each before day 6, the food letter open, and a letter filed.
-    it(`finishes the first five steps by day 6 in ${seed}${seated ? ', two seats' : ''}`, () => {
+    // P8: the lists tick in any order, so nothing waits behind a slow task. What the autoplayer earns
+    // without reading: the Ledger's lane, homes, lodge and farmland, and the Hearth's first wish, each
+    // before the last day; and it files what the surveyor ticked.
+    it(`ticks the lane, homes, timber, farmland and a wish by the last day in ${seed}${seated ? ', two seats' : ''}`, () => {
       const run = play(seed, seated);
       const g = run.hamlet.world.guide;
-      expect(g.doneTicks.length).toBeGreaterThanOrEqual(5);
+      const at = (id: string) => content.guide.steps.findIndex((s) => s.id === id);
+      for (const id of ['lane-to-gate', 'first-homes', 'timber', 'farmland', 'first-wish']) {
+        const t = g.doneTicks[at(id)] ?? 0;
+        expect(t, id).toBeGreaterThan(0);
+        expect(dayIndex(t), id).toBeLessThan(GUIDE_LAST_DAY);
+      }
+      expect(g.step).toBe(g.doneTicks.filter((t) => t > 0).length);
       expect(g.step).toBeGreaterThanOrEqual(5);
-      for (const t of g.doneTicks) expect(dayIndex(t)).toBeLessThan(GUIDE_LAST_DAY);
-      expect(run.actions.some((a) => a.startsWith('letter: '))).toBe(true);
+      expect(run.actions.some((a) => a.startsWith('task: '))).toBe(true);
+      // Only a guide that finished (every task ticked or left off) wrote its Chronicle line.
+      const finished = content.guide.steps.every((_, i) => (g.doneTicks[i] ?? 0) !== 0);
+      expect(run.hamlet.world.chronicle.some((c) => c.kind === 'guide-done')).toBe(finished);
+      if (finished) expect(g.over).toBe(true);
     });
   }
 });

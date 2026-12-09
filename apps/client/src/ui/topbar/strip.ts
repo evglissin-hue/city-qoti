@@ -11,12 +11,26 @@ import { FAMILY_LABEL, RULE_LABEL } from './families';
 export const COVER_FULL_DAYS = 10;
 
 /** The zone brush each demand bar opens, and its word and one-letter label. */
-export const DEMAND_BAR: Record<DemandKind, { zone: string; label: string; letter: string }> = {
-  homes: { zone: 'homes-low', label: 'Homes', letter: 'H' },
-  shops: { zone: 'shops', label: 'Shops', letter: 'S' },
-  workshops: { zone: 'crafts', label: 'Workshops', letter: 'W' },
-  farmland: { zone: 'farms', label: 'Farmland', letter: 'F' },
+export const DEMAND_BAR: Record<DemandKind, { zone: string; label: string; letter: string; icon: string }> = {
+  homes: { zone: 'homes-low', label: 'Homes', letter: 'H', icon: 'zone-homes' },
+  shops: { zone: 'shops', label: 'Shops', letter: 'S', icon: 'zone-shops' },
+  workshops: { zone: 'crafts', label: 'Workshops', letter: 'W', icon: 'zone-workshops' },
+  farmland: { zone: 'farms', label: 'Farmland', letter: 'F', icon: 'zone-farmland' },
 };
+
+/**
+ * P8B: a chip's hover text in three beats: what it is (the reading's first sentence, as a heading
+ * line), the rest of the reading, and what a click opens. Every chip on the bar is a door, and its
+ * hover says which one. Pure, so the words are tested.
+ */
+export function doorTitle(reading: string, opens: string): string {
+  const lines = reading.split('\n');
+  const first = lines[0] ?? '';
+  const at = first.indexOf('. ');
+  const head = at > 0 ? first.slice(0, at + 1) : first;
+  const rest = [at > 0 ? first.slice(at + 2) : '', ...lines.slice(1)].filter(Boolean).join(' ');
+  return [head, rest, `Opens ${opens}.`].filter(Boolean).join('\n');
+}
 
 /** The hover text of a demand bar: a verdict, then each reason line. */
 export function demandTitle(kind: DemandKind, bar: DemandBarView): string {
@@ -99,6 +113,30 @@ export function trendWords(t: Trend): string {
   if (t === 'down') return 'Down on the day before.';
   if (t === 'flat') return 'Steady on the day before.';
   return '';
+}
+
+export interface PatternsReading {
+  /** Pages found, the main figure. */
+  amount: string;
+  /** "of 14", or "2 hinted" when some page has a hint out. */
+  second: string;
+  /** A hint is out: the second figure is warm. */
+  warm: boolean;
+  title: string;
+}
+
+/** The Hearth's Patterns chip: pages found, and the hints out for pages not yet found. */
+export function patternsReading(found: number, total: number, hinted: number): PatternsReading {
+  const hints = hinted > 0 ? ` ${hinted === 1 ? 'A page has' : `${hinted} pages have`} a hint out.` : '';
+  return {
+    amount: String(found),
+    second: hinted > 0 ? `${hinted} hinted` : `of ${total}`,
+    warm: hinted > 0,
+    title:
+      found === 0
+        ? `Patterns: no pages found yet. ${total} wait to be written.${hints}`
+        : `Patterns: ${found} of ${total} pages found.${hints}`,
+  };
 }
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));

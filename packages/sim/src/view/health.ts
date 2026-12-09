@@ -94,7 +94,7 @@ export type HealthKind =
   | 'site-rule-broken'
   /** A voiced wish whose target cannot be met by anything the town can do, for a whole day. */
   | 'wish-dead-end'
-  /** The open guide step's goal cannot be met by anything the town can do, for a whole day. */
+  /** An open guide task's goal cannot be met by anything the town can do, for a whole day. */
   | 'guide-dead-end'
   /**
    * R1X: a hand-placed service (a well, a stall, a school) within half its reach of another of its
@@ -1176,18 +1176,25 @@ export class HealthWatch {
     }
     for (const id of [...this.deadSince.keys()]) if (!wishes.has(id)) this.deadSince.delete(id);
 
-    // The open guide step and any waiting story step: the same walk as a wish's target.
-    const gStep = state.guide.over ? undefined : content.guide.steps[state.guide.step];
-    if (gStep && !achievable(state, gStep.goal)) {
-      const since = this.guideSince.get(state.guide.step) ?? now;
-      this.guideSince = new Map([[state.guide.step, since]]);
-      if (now - since >= DAY_TICKS)
-        out.push({
-          kind: 'guide-dead-end',
-          id: state.guide.step,
-          text: `the guide's step "${gStep.id}" asks for something no one can do`,
-        });
-    } else this.guideSince.clear();
+    // The guide's open tasks (P8: every one, they tick in any order) and any waiting story step: the
+    // same walk as a wish's target.
+    const tasks = new Set<number>();
+    if (!state.guide.over) {
+      for (let i = 0; i < content.guide.steps.length; i++) {
+        const gStep = content.guide.steps[i]!;
+        if ((state.guide.doneTicks[i] ?? 0) !== 0 || achievable(state, gStep.goal)) continue;
+        tasks.add(i);
+        const since = this.guideSince.get(i) ?? now;
+        this.guideSince.set(i, since);
+        if (now - since >= DAY_TICKS)
+          out.push({
+            kind: 'guide-dead-end',
+            id: i,
+            text: `the guide's task "${gStep.id}" asks for something no one can do`,
+          });
+      }
+    }
+    for (const id of [...this.guideSince.keys()]) if (!tasks.has(id)) this.guideSince.delete(id);
     const stories = new Set<string>();
     for (const st of state.stories) {
       const step = st.step < 0 ? undefined : content.storyById.get(st.arc)?.steps[st.step];

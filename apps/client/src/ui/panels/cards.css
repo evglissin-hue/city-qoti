@@ -18,23 +18,8 @@
 }
 
 .tip {
+  /* The look is the hover card's (tips.css); here only when it shows. */
   display: none;
-  position: fixed;
-  z-index: 60;
-  width: max-content;
-  max-width: 240px;
-  padding: 5px 9px;
-  border-radius: 8px;
-  border: 1.5px solid var(--line);
-  background: var(--paper-light);
-  color: var(--ink);
-  box-shadow: 0 3px 10px rgba(60, 40, 24, 0.22);
-  font-size: 0.86rem;
-  font-weight: 400;
-  line-height: 1.25;
-  text-align: left;
-  white-space: normal;
-  pointer-events: none;
 }
 
 .tip.open {

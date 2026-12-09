@@ -4,8 +4,10 @@ import { content } from '@qoti/content';
 import { FIELD_GOOD_FERTILITY, LEDGER_CATEGORIES, MAP_SIZE } from '../../constants';
 import type { Building, WorldState } from '../../contracts';
 import { isHomeDef } from '../../conditions/geo';
+import { Road, Water } from '../../map/layers';
 import { findRoute } from '../../conditions/route';
 import { doorTileOf } from '../movement/api';
+import { onFoundingPath } from '../economy/start';
 
 /** Spending the guide counts as building the town, not running it: left out of "in the black". */
 const INVESTMENT: readonly string[] = ['construction', 'roads', 'fields', 'terraforming'];
@@ -59,6 +61,35 @@ export function guideFarmland(
   let n = 0;
   for (let i = 0; i < m.zone.length; i++) {
     if (m.zone[i] !== FARMS_LAYER || m.fertility[i]! < FIELD_GOOD_FERTILITY) continue;
+    if (++n >= need) return true;
+  }
+  return false;
+}
+
+/**
+ * P8: at least `tiles` (default 6) tiles of footpath of the players' own. The valley is founded with
+ * a path across the end of its lane, so tiles on that line do not count (`onFoundingPath`): a fresh
+ * valley starts with this task open.
+ */
+export function guidePath(state: WorldState, _bind: unknown, params: readonly [string, number][]): boolean {
+  const need = paramOf(params, 'tiles', 6);
+  const road = state.map.road;
+  let n = 0;
+  for (let i = 0; i < road.length; i++) {
+    if (road[i] !== Road.path) continue;
+    if (onFoundingPath(state, i % MAP_SIZE, Math.floor(i / MAP_SIZE))) continue;
+    if (++n >= need) return true;
+  }
+  return false;
+}
+
+/** P8: at least `tiles` (default 4) tiles of pond. Only the pond tool makes pond water. */
+export function guidePond(state: WorldState, _bind: unknown, params: readonly [string, number][]): boolean {
+  const need = paramOf(params, 'tiles', 4);
+  const water = state.map.water;
+  let n = 0;
+  for (let i = 0; i < water.length; i++) {
+    if (water[i] !== Water.pond) continue;
     if (++n >= need) return true;
   }
   return false;

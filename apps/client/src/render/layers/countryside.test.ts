@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P6B: where the field boundaries stand, from the map alone: never on water, roads, buildings,
+// P6B: where the field boundaries stand (P8F: what remains of them), from the map alone: never on water, roads, buildings,
 // tended fields or the band round the village, and gone where the players build.
 import { CHUNK_SIZE, MAP_SIZE, Terrain, Water } from '@qoti/sim';
 import { MeshBasicMaterial, PerspectiveCamera, Scene } from 'three';
@@ -8,9 +8,7 @@ import { Mirror } from '../../state/mirror';
 import { createWorldEnv } from '../env';
 import { ScatterField, type ScatterChunk } from '../scatter';
 import { SurfaceTiles } from '../surface';
-import { edgePieces, type EdgePiece } from '../patchwork';
 import {
-  anchored,
   buildCountrysideChunk,
   CLEAR_HOME,
   CLEAR_ROAD,
@@ -69,8 +67,9 @@ describe('the field boundaries', () => {
     const m = valley();
     const L = m.layers;
     const all = everything(m, field());
-    expect(all.filter((p) => p.kit === 'hedgerow').length).toBeGreaterThan(150);
-    expect(all.some((p) => p.kit === 'field-gate')).toBe(true);
+    expect(all.filter((p) => p.kit === 'hedgerow').length).toBeGreaterThan(30);
+    // P8F: no gates: the fields have not been shut in living memory.
+    expect(all.some((p) => p.kit === 'field-gate')).toBe(false);
     for (const p of all) {
       const i = at(Math.floor(p.x), Math.floor(p.z));
       expect(L.water[i]).toBe(0);
@@ -110,7 +109,7 @@ describe('the field boundaries', () => {
     const f = field();
     const before = everything(m, f);
     // The busiest spot of open land far from everything: build there.
-    const far = before.filter((p) => p.x > 30 && p.z > 34 && p.z < 38);
+    const far = before.filter((p) => p.x > 30 && p.x < 88 && p.z > 34 && p.z < 90);
     expect(far.length).toBeGreaterThan(0);
     const spot = far[0]!;
     const bx = Math.floor(spot.x);
@@ -127,27 +126,5 @@ describe('the field boundaries', () => {
       expect(Math.hypot(p.x - (bx + 2.5), p.z - (bz + 0.5))).toBeGreaterThan(CLEAR_HOME - 1);
     // Decor keeps its own tiles clear too.
     expect(pieceAllowed(valley(), bx, bz, new Set([at(bx, bz)]))).toBe(false);
-  });
-
-  it('never leaves a run alone in the grass: cut at both ends, the stretch between goes too', () => {
-    const m = valley();
-    const none = new Set<number>();
-    // The longest run of one line on open land.
-    const runs = new Map<string, EdgePiece[]>();
-    for (let z = 34; z < 96; z++)
-      for (let x = 30; x < 96; x++)
-        if (pieceAllowed(m, x, z, none))
-          for (const p of edgePieces(x, z)) {
-            const key = `${p.lo}:${p.hi}`;
-            runs.set(key, [...(runs.get(key) ?? []), { ...p }]);
-          }
-    const run = [...runs.values()].sort((a, b) => b.length - a.length)[0]!.sort((a, b) => a.k - b.k);
-    expect(run.length).toBeGreaterThan(14);
-    const mid = run[Math.floor(run.length / 2)]!;
-    expect(anchored(m, mid, none)).toBe(true);
-    // A house on the line near each end: the middle is now a stroke between two open bands.
-    for (const p of [run[3]!, run[run.length - 4]!])
-      m.layers.occupant[at(Math.floor(p.x), Math.floor(p.z))] = 9;
-    expect(pieceAllowed(m, Math.floor(mid.x), Math.floor(mid.z), none) && anchored(m, mid, none)).toBe(false);
   });
 });

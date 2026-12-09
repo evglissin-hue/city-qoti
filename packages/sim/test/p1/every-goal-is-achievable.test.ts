@@ -248,6 +248,8 @@ function world(ranks: ReadonlySet<string>) {
         return reachable.has('fishery') || trades.some((t) => t.building === 'farmstead')
           ? null
           : 'no fishery or farmstead';
+      // P8H: a bench by a pond needs a bench that can be had.
+      if (c.code === 'benchByPond') return targetOk({ tag: 'bench' });
       if (c.code === 'seasonDeal') return content.neighbors.length > 0 ? null : 'no neighbor to deal with';
       return null;
     }

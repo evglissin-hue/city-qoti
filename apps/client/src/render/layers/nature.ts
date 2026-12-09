@@ -13,6 +13,7 @@ import { ChunkDirt } from '../chunkDirt';
 import { hash2 } from '../coords';
 import { driftHue, flowerDrift } from '../drifts';
 import { createWorldEnv, nearOf, type WorldEnv } from '../env';
+import { reedClump, shingleAt } from '../banks';
 import { homeDistance, meadowAmount, mownAmount, MOWN, patch } from '../ground';
 import {
   addInstance,
@@ -51,11 +52,14 @@ const PROPS: readonly PropSpec[] = [
   { kit: 'grass-tuft', variants: 2, max: 72, lod: 40, shadows: false },
   { kit: 'hedgerow', variants: 3, max: 200, lod: 60, shadows: true },
   { kit: 'lily-pads', variants: 3, max: 90, lod: 45, shadows: false },
+  { kit: 'marsh-flower', variants: 1, max: 60, shadows: false },
   { kit: 'meadow-tuft', variants: 3, max: 72, lod: 40, shadows: false },
   { kit: 'mushrooms', variants: 2, max: 40, shadows: false },
   { kit: 'pebbles', variants: 3, max: 60, lod: 30, shadows: false },
   { kit: 'reeds', variants: 2, max: 80, shadows: false },
   { kit: 'rock', variants: 2, max: 140, lod: 60, shadows: true },
+  { kit: 'rushes', variants: 1, max: 60, shadows: false },
+  { kit: 'sedge', variants: 1, max: 60, shadows: false },
   { kit: 'wildflowers', variants: 5, max: 76, shadows: false },
 ];
 
@@ -71,12 +75,40 @@ const SIDES: readonly (readonly [number, number])[] = [
   [0, -1],
 ];
 
-/** P5C: the soft noise (`patch`) above which a river reach is reedy: about a third of the bank. */
-export const REEDY = 0.58;
-/** P5C: the chance a spot on an earth bank's sand carries shingle. */
-export const PEBBLE_CHANCE = 0.4;
+/** P8F: how far in from the field's edge a field hedge stands, on average (tiles from the tile's middle). */
+const FIELD_HEDGE_IN = 0.36;
+/** P8F: the chance a field hedge stops short at a corner, and the noise under which it has a gap. */
+export const CORNER_GAP = 0.65;
+const HEDGE_HOLE = 0.27;
+
+/**
+ * P8F: whether a field's hedge has a gap on this tile's side (dx, dz) facing the field: at a run's
+ * end (a corner of the field) it mostly stops short, and along the run it comes and goes in soft
+ * stretches. A pure function of the map and the tile, as everything in this layer.
+ */
+export function fieldHedgeGap(
+  terrain: ArrayLike<number>,
+  x: number,
+  z: number,
+  dx: number,
+  dz: number,
+): boolean {
+  const field = (tx: number, tz: number): boolean =>
+    tx >= 0 && tz >= 0 && tx < MAP_SIZE && tz < MAP_SIZE && terrain[tz * MAP_SIZE + tx] === Terrain.field;
+  // Along the edge: the neighbors a quarter turn from the field, if they face the field too.
+  const on = (s: number): boolean =>
+    field(x + dz * s + dx, z + dx * s + dz) && !field(x + dz * s, z + dx * s);
+  if ((!on(1) || !on(-1)) && hash2(x * 4 + dx + 2, z * 4 + dz + 2, 168) < CORNER_GAP) return true;
+  return patch(x + dx * 0.5, z + dz * 0.5, 3.5, 169) < HEDGE_HOLE;
+}
+
 /** P5C: reeds a shade deeper and more olive than the lawn's tufts, so a clump sits in the bank. */
 const REED_TINT: [number, number, number] = [0.84, 0.88, 0.76];
+/** P8F: the chance a bed carries a flag iris, and a bare stretch of bank a sedge tuft. */
+export const IRIS_CHANCE = 0.45;
+const SEDGE_CHANCE = 0.2;
+/** P8F: how many pebble spots a tile of shingle bank tries along its waterline. */
+const PEBBLE_SPOTS = 3;
 
 /**
  * P5C: how far from a bank point (tiles, towards the water at (dx, dz)) the ground meets the water
@@ -100,8 +132,8 @@ export function waterline(
   return null;
 }
 
-/** V2B: the deciduous props, whose near geometry thins with the season (their kits read `params.thin`). */
-const DECIDUOUS_PROPS = new Set(['bush', 'hedgerow', 'reeds']);
+/** V2B: the deciduous props, whose near geometry thins with the season (their kits read `params.thin`; P8F the bank's plants dry and the iris flowers by it). */
+const DECIDUOUS_PROPS = new Set(['bush', 'hedgerow', 'marsh-flower', 'reeds', 'rushes', 'sedge']);
 
 /** V2B: a dev or ?debug session logs each thinning swap. */
 const logSwaps =
@@ -177,6 +209,78 @@ class Placer {
   }
 }
 
+/**
+ * P8F: the life on one bank tile (a land tile with water beside it), from the map alone: its reed
+ * bed's clump (`reedClump`, five to twelve reeds gathered at the waterline) with rushes at its foot,
+ * sedge and now and then a flag iris; on a bend's outside shingle; elsewhere a bare bank, grass down
+ * to the water and the odd sedge tuft.
+ */
+function bankLife(place: Placer, tiles: SurfaceTiles, water: ArrayLike<number>, x: number, z: number): void {
+  const h = (salt: number) => hash2(x, z, salt);
+  const inMap = (tx: number, tz: number) => tx >= 0 && tz >= 0 && tx < MAP_SIZE && tz < MAP_SIZE;
+  // The side the water lies on (the first of the four, from a turn of its own per tile).
+  const turn = Math.floor(h(590) * 4);
+  let side = -1;
+  for (let k = 0; k < 4 && side < 0; k++) {
+    const [dx, dz] = SIDES[(turn + k) % 4]!;
+    if (inMap(x + dx, z + dz) && water[(z + dz) * MAP_SIZE + x + dx]) side = (turn + k) % 4;
+  }
+  if (side < 0) return;
+  const [dx, dz] = SIDES[side]!;
+  const mid = (h(591) - 0.5) * 0.4;
+  const line = waterline(tiles, x + 0.5 + dz * mid, z + 0.5 + dx * mid, dx, dz);
+  if (line === null) return;
+  // The waterline at the tile's middle, and the bank's two directions: along it and up it.
+  const wx = x + 0.5 + dz * mid + dx * line;
+  const wz = z + 0.5 + dx * mid + dz * line;
+  const at = (along: number, up: number): [number, number] => [
+    wx + dz * along - dx * up,
+    wz + dx * along - dz * up,
+  ];
+  const clump = reedClump(water, x, z);
+  if (clump > 0) {
+    for (let k = 0; k < clump; k++) {
+      // Gathered round the waterline, thickest at the middle, a few standing out in the shallows.
+      const along = (h(600 + k) + h(630 + k) - 1) * 0.42;
+      const up = (h(660 + k) - 0.6) * 0.28;
+      const [px, pz] = at(along, up);
+      const y = surfaceY(tiles, px, pz);
+      if (y < WATER_Y - 0.22) continue;
+      place.put('reeds', px, pz, 700 + k, 0.9 + h(720 + k) * 0.5, 0, REED_TINT, { y: y - 0.01 });
+    }
+    // Rushes and sedge at the bed's landward foot.
+    const rushes = 1 + Math.floor(h(740) * 2);
+    for (let k = 0; k < rushes; k++) {
+      const [px, pz] = at((h(741 + k) - 0.5) * 0.9, 0.16 + h(745 + k) * 0.2);
+      place.put('rushes', px, pz, 750 + k, 0.85 + h(755 + k) * 0.4);
+    }
+    if (h(760) < 0.5) {
+      const [px, pz] = at((h(761) - 0.5) * 1.0, 0.3 + h(762) * 0.2);
+      place.put('sedge', px, pz, 763, 0.9 + h(764) * 0.4);
+    }
+    if (h(770) < IRIS_CHANCE) {
+      // A flag iris at the bed's front, where its yellow shows against the reeds.
+      const [px, pz] = at((h(771) - 0.5) * 0.7, 0.05 + h(772) * 0.1);
+      place.put('marsh-flower', px, pz, 773, 0.9 + h(774) * 0.35);
+    }
+    return;
+  }
+  if (shingleAt(water, x, z)) {
+    for (let k = 0; k < PEBBLE_SPOTS; k++) {
+      const along = ((k + 0.15 + h(780 + k) * 0.7) / PEBBLE_SPOTS - 0.5) * 0.95;
+      const [px, pz] = at(along, 0.06 + h(785 + k) * 0.22);
+      const y = surfaceY(tiles, px, pz);
+      if (y > WATER_Y + 0.01 && y < WATER_Y + 0.2)
+        place.put('pebbles', px, pz, 790 + k, 0.8 + h(795 + k) * 0.6, 0, [1, 1, 1], { y: y - 0.014 });
+    }
+    return;
+  }
+  if (h(800) < SEDGE_CHANCE) {
+    const [px, pz] = at((h(801) - 0.5) * 0.8, 0.12 + h(802) * 0.3);
+    place.put('sedge', px, pz, 803, 0.85 + h(804) * 0.4);
+  }
+}
+
 export function buildNatureChunk(
   field: ScatterField,
   tiles: SurfaceTiles,
@@ -220,24 +324,27 @@ export function buildNatureChunk(
       if (decorTiles.has(i)) continue;
       const terrain = L.terrain[i]!;
       if (terrain === Terrain.field) continue;
-      // V1C: hedgerows along the edges this tile shares with a field, just inside this tile.
-      for (const [dx, dz] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ] as const) {
+      // V1C: hedgerows along the edges this tile shares with a field, just inside this tile. P8F:
+      // never a neat box: the hedge often stops short of a corner, comes and goes in gaps, rises
+      // and dips along its run, and stands a little in or out from the field's edge.
+      for (const [dx, dz] of SIDES) {
         if (!inMap(x + dx, z + dz) || L.terrain[at(x + dx, z + dz)] !== Terrain.field) continue;
-        if (hash2(x * 4 + dx + 2, z * 4 + dz + 2, 160) > 0.85) continue;
-        const hx = x + 0.5 + dx * 0.38;
-        const hz = z + 0.5 + dz * 0.38;
-        place.put('hedgerow', hx, hz, 161, 0.9 + hash2(x, z, 162 + dx + dz * 3) * 0.25, 0, [1, 1, 1], {
-          yaw: dx !== 0 ? Math.PI / 2 : 0,
+        const hh = (salt: number) => hash2(x * 4 + dx + 2, z * 4 + dz + 2, salt);
+        if (hh(160) > 0.88) continue;
+        if (fieldHedgeGap(L.terrain, x, z, dx, dz)) continue;
+        const ex = hash2(x, z, 163) - 0.5;
+        const back = FIELD_HEDGE_IN + (patch(x + dz * 0.5, z + dx * 0.5, 3, 164) - 0.5) * 0.2 + ex * 0.06;
+        // Along the edge (a quarter turn from the field): a small slide, so neighbors do not line up.
+        const slide = (hh(165) - 0.5) * 0.22;
+        const hx = x + 0.5 + dx * back + dz * slide;
+        const hz = z + 0.5 + dz * back + dx * slide;
+        const tall = 0.72 + patch(x, z, 4, 166) * 0.55 + hh(162) * 0.12;
+        place.put('hedgerow', hx, hz, 161, tall, 0, [1, 1, 1], {
+          yaw: (dx !== 0 ? Math.PI / 2 : 0) + (hh(167) - 0.5) * 0.3,
         });
       }
       let trees = 0;
       let wet = 0;
-      let pond = false;
       let roadSide = 0;
       let tx = 0;
       let tz = 0;
@@ -251,7 +358,6 @@ export function buildNatureChunk(
             tz += dz;
           }
           if (L.water[j]) wet++;
-          if (L.water[j] === Water.pond) pond = true;
           if (L.road[j] || L.occupant[j]) roadSide++;
         }
       }
@@ -264,56 +370,13 @@ export function buildNatureChunk(
       const warm = patch(x, z, 9, 3);
       const grassTint: [number, number, number] = [0.94 + warm * 0.14, 1, 0.9 + (1 - warm) * 0.1];
 
-      // Reeds at the water line: try a few spots on the bank.
+      // P8F the bank: reeds in beds (on a river, gathered on the insides of bends; on a pond, along
+      // one side), with rushes at their foot and now and then a flag iris; shingle and pebbles on a
+      // bend's outside; elsewhere grass down to the water with the odd sedge tuft. Not on the town's
+      // dressed stone.
       if (wet) {
-        // C5E: ponds are ringed more thickly than the river's banks.
-        for (let k = 0; k < (pond ? 6 : 4); k++) {
-          const [px, pz] = spot(10 + k * 2);
-          const y = surfaceY(tiles, px, pz);
-          if (y > WATER_Y - 0.1 && y < WATER_Y + 0.07 && h(30 + k) < (pond ? 0.92 : 0.75))
-            place.put('reeds', px, pz, 30 + k, 0.85 + h(40 + k) * 0.4);
-        }
-        if (h(50) < 0.12) place.put('rock', ...spot(51), 52, 0.5 + h(53) * 0.4, 0.2);
-        // P5C the river's edge: on an earth bank (not the town's dressed stone), shingle lies on
-        // the sand just above the water, and here and there along a reach the reeds stand in a
-        // clump at the waterline itself; most of the bank stays bare.
-        const town = mownAmount(homeDistance(L.occupant, x, z)) > 0.3;
-        const reedy = !pond && patch(x, z, 5, 170) > REEDY;
-        // Shingle comes in stretches too, so runs of plain sand stay between them.
-        const shingly = patch(x, z, 4, 180) > 0.42;
-        if (!town)
-          for (let side = 0; side < 4; side++) {
-            const [dx, dz] = SIDES[side]!;
-            if (!inMap(x + dx, z + dz) || !L.water[at(x + dx, z + dz)]) continue;
-            for (let k = 0; k < 3; k++) {
-              const salt = 500 + side * 30 + k * 7;
-              const along = (k + 0.15 + h(salt) * 0.7) / 3 - 0.5;
-              const line = waterline(tiles, x + 0.5 + dz * along, z + 0.5 + dx * along, dx, dz);
-              if (line === null) continue;
-              const wx = x + 0.5 + dz * along + dx * line;
-              const wz = z + 0.5 + dx * along + dz * line;
-              if (reedy && h(salt + 1) < 0.8)
-                place.put(
-                  'reeds',
-                  wx + dx * 0.03,
-                  wz + dz * 0.03,
-                  salt + 2,
-                  0.8 + h(salt + 3) * 0.45,
-                  0,
-                  REED_TINT,
-                );
-              if (shingly && h(salt + 4) < PEBBLE_CHANCE) {
-                const back = 0.07 + h(salt + 5) * 0.14;
-                const px = wx - dx * back;
-                const pz = wz - dz * back;
-                const y = surfaceY(tiles, px, pz);
-                if (y > WATER_Y + 0.02 && y < WATER_Y + 0.17)
-                  place.put('pebbles', px, pz, salt + 6, 0.8 + h(salt + 7) * 0.6, 0, [1, 1, 1], {
-                    y: y - 0.014,
-                  });
-              }
-            }
-          }
+        if (h(50) < 0.08) place.put('rock', ...spot(51), 52, 0.5 + h(53) * 0.4, 0.2);
+        if (mownAmount(homeDistance(L.occupant, x, z)) <= 0.3) bankLife(place, tiles, L.water, x, z);
       }
 
       if (forest) {
@@ -345,10 +408,15 @@ export function buildNatureChunk(
         case Terrain.mountain:
           if (h(90) < 0.35) place.put('rock', ...spot(91), 92, 1 + h(93) * 1.2, 0.3);
           break;
-        case Terrain.sand:
-          if (h(110) < 0.2) place.put('grass-tuft', ...spot(111), 112, 0.8, 0, [1.08, 1.02, 0.86]);
-          if (h(113) < 0.06) place.put('rock', ...spot(114), 115, 0.5 + h(116) * 0.4, 0.25);
+        case Terrain.sand: {
+          // P8F: the river's sandy bank is drawn as grass down to the water (shingle only on a
+          // bend's outside, at the waterline): short tufts, a little sparser than the field above.
+          const [px, pz] = spot(111);
+          if (h(110) < 0.45 && surfaceY(tiles, px, pz) > WATER_Y + 0.03)
+            place.put('grass-tuft', px, pz, 112, 0.85 + h(117) * 0.3, 0, grassTint, undefined, 1);
+          if (h(113) < 0.04) place.put('rock', ...spot(114), 115, 0.5 + h(116) * 0.4, 0.25);
           break;
+        }
         default: {
           // Open grass and meadow: tufts clump with a soft noise, flowers bloom in patches.
           const meadow = terrain === Terrain.meadow;
@@ -364,6 +432,8 @@ export function buildNatureChunk(
           for (let k = 0; k < (carpet > 0 ? 0 : TUFT_TRIES); k++) {
             if (h(200 + k * 6) >= want / TUFT_TRIES) continue;
             const [px, pz] = spot(201 + k * 6);
+            // On a bank, no tuft below the waterline.
+            if (wet && surfaceY(tiles, px, pz) < WATER_Y + 0.03) continue;
             if (h(203 + k * 6) < tall)
               place.put('meadow-tuft', px, pz, 204 + k * 6, 0.9 + h(205 + k * 6) * 0.6, 0, grassTint);
             else place.put('grass-tuft', px, pz, 204 + k * 6, 0.8 + h(205 + k * 6) * 0.6, 0, grassTint);

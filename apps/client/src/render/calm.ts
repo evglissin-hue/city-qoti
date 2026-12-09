@@ -106,7 +106,13 @@ export function groupMarks(ranked: readonly CalmMark[], radius: number): CalmGro
  * Groups show in rank order up to the budget; a group near the view's middle always shows; a group
  * under the pointer opens, every member on its own.
  */
-export function calmMarks(marks: readonly CalmMark[], view: CalmView, least: number): Map<number, number> {
+export function calmMarks(
+  marks: readonly CalmMark[],
+  view: CalmView,
+  least: number,
+  /** P8D: when given, filled with each group's members by its lead's id (the lead first). */
+  members?: Map<number, number[]>,
+): Map<number, number> {
   const out = new Map<number, number>();
   if (marks.length === 0) return out;
   const groups = groupMarks(rankMarks(marks, view.cx, view.cz), groupRadius(view.distance));
@@ -116,6 +122,10 @@ export function calmMarks(marks: readonly CalmMark[], view: CalmView, least: num
   const h2 = hoverRadius(view.distance) ** 2;
   let shown = 0;
   for (const g of groups) {
+    members?.set(
+      g.lead.id,
+      g.members.map((m) => m.id),
+    );
     const open =
       (view.hoverId != null && g.members.some((m) => m.id === view.hoverId)) ||
       (h != null && g.members.some((m) => d2(m.x, m.z, h.x, h.z) <= h2));

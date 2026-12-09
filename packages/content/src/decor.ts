@@ -243,3 +243,18 @@ export const wildflowerVerge: DecorDef = {
   charm: [{ category: 'nature', value: 4, radius: 2 }],
   locked: true,
 };
+
+/**
+ * P8G: a loose drift of wildflowers, free and light on the ground: seven to twelve blooms in about
+ * half a tile, a small radius so drifts can sit close. The Flowers brush scatters these. Charm a
+ * little under a bed's (the bed is formal and brings more).
+ */
+export const wildflowers: DecorDef = {
+  id: 'wildflowers',
+  name: 'Wildflowers',
+  lane: 'hearth',
+  radius: 32,
+  tags: ['flower'],
+  art: { kit: 'wildflower-drift' },
+  charm: [{ category: 'nature', value: 3, radius: 2 }],
+};

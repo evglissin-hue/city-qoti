@@ -20,7 +20,8 @@ import { GROUND_AO_GLSL, groundAoFor } from './groundAo';
 import { buildWalk, RainMemory } from './groundPaths';
 import { fieldTone, hayAmount } from './patchwork';
 import { RIM_WOODS_GLSL } from './layers/horizon';
-import { DOOR_KIND, ROAD_GLSL } from './layers/roads';
+import { shingleAt } from './banks';
+import { DOOR_KIND, ROAD_GLSL, roadShape } from './layers/roads';
 import { RIM_TILES, WATER_Y } from './surface';
 
 /**
@@ -38,6 +39,11 @@ import { RIM_TILES, WATER_Y } from './surface';
  */
 
 export const GroundFlag = { water: 1, rowsAlongX: 2, built: 4, tree: 8 } as const;
+/**
+ * P8F: a bank's shingle (`banks.ts` shingleAt), in the flags' high bits where no road is (a road's
+ * tile keeps them for its shape, P8E): the ground's paint lays sand at the waterline only there.
+ */
+export const SHINGLE_BIT = 32;
 
 const N = MAP_SIZE;
 const WALK_LAYERS = ['road', 'occupant', 'water', 'tree', 'terrain', 'height'] as const;
@@ -260,10 +266,13 @@ export class GroundTextures {
     const m = this.mirror;
     const L = m.layers;
     const i = z * N + x;
-    const terrain = L.terrain[i]!;
     const water = L.water[i]!;
     const road = L.road[i]!;
-    let flags = 0;
+    // P8F: a river's sandy bank is grass down to the water; where it is shingle the shader lays a
+    // strip of it at the waterline (SHINGLE_BIT), never a sandy tile color that blurs up the bank.
+    const shingle = !road && !L.occupant[i] && shingleAt(L.water, x, z);
+    const terrain = L.terrain[i] === Terrain.sand ? Terrain.grass : L.terrain[i]!;
+    let flags = shingle ? SHINGLE_BIT : 0;
     if (water) flags |= GroundFlag.water;
     if (L.occupant[i]) flags |= GroundFlag.built;
     if (L.tree[i]) flags |= GroundFlag.tree;
@@ -392,7 +401,8 @@ export class GroundTextures {
     this.dataBytes[o + 1] = terrain;
     // C4E: the third channel is crop growth on fields and wear (desire paths) everywhere else.
     this.dataBytes[o + 2] = terrain === Terrain.field ? (L.crop?.[i] ?? 0) : (L.wear?.[i] ?? 0);
-    this.dataBytes[o + 3] = flags;
+    // P8E: the road's shape (a bend's corner, a junction) rides in the flags' high bits.
+    this.dataBytes[o + 3] = flags | (road ? roadShape(L, x, z) : 0);
   }
 
   /** Wear in front of a door that opens onto this tile (the doorstep fans out into the grass). */
@@ -436,6 +446,17 @@ float qGroundFetch(ivec2 t, int c) {
   return floor((c == 0 ? d.r : c == 1 ? d.g : c == 2 ? d.b : d.a) * 255.0 + 0.5);
 }
 bool qBit(float flags, float bit) { return mod(floor(flags / bit), 2.0) >= 1.0; }
+// P8F: how much of a bank is shingle at a point: SHINGLE_BIT at the four tile middles round it,
+// blended, its edge broken by a little noise.
+float qShingleAt(ivec2 t) { return qBit(qGroundFetch(t, 3), ${SHINGLE_BIT.toFixed(1)}) && qGroundFetch(t, 0) < 0.5 ? 1.0 : 0.0; }
+float qShingle(vec2 wp) {
+  vec2 g = wp - 0.5;
+  ivec2 b = ivec2(floor(g));
+  vec2 f = g - floor(g);
+  float s0 = mix(qShingleAt(b), qShingleAt(b + ivec2(1, 0)), f.x);
+  float s1 = mix(qShingleAt(b + ivec2(0, 1)), qShingleAt(b + ivec2(1, 1)), f.x);
+  return smoothstep(0.25, 0.75, mix(s0, s1, f.y) + (qNoise(wp * 2.1 + 9.0) - 0.5) * 0.35);
+}
 `;
 
 const GROUND_FRAGMENT = /* glsl */ `
@@ -726,8 +747,11 @@ vec3 qGround(vec3 base) {
   if (!water && !built && wk.b > 0.5) col = qApronPaint(wp, col, wk.b, fade);
   road = max(road, gQWalk * 0.6);
 
-  // Banks: a sandy strip that follows the shore, damp sand at the waterline, the bed below it.
+  // Banks: P8F, grass down to the water with a damp dark band at the waterline, and a sandy strip
+  // only where the bank is shingle (a bend's outside, SHINGLE_BIT, blended between tile middles);
+  // the bed below it.
   float above = vQWorld.y - ${WATER_Y.toFixed(3)};
+  float shingle = above < 0.3 ? qShingle(wp) : 0.0;
   float strip = 1.0 - smoothstep(0.1, 0.22, above + (qNoise(wp * 2.3) - 0.5) * 0.1);
   vec3 sandy = qSrgb(vec3(0.89, 0.82, 0.63)) * (0.94 + 0.1 * qNoise(wp * 5.0));
   // V1C: where the town reaches the water (its lawns) the bank is dressed stone, set in courses;
@@ -743,7 +767,10 @@ vec3 qGround(vec3 base) {
     stone = mix(qSrgb(vec3(0.36, 0.34, 0.30)), stone, joint);
     sandy = mix(sandy, stone, town);
   }
-  col = mix(col, sandy, strip * 0.85);
+  col = mix(col, sandy, strip * 0.85 * max(shingle, town));
+  // The damp band: wet earth at the waterline, its upper edge wandering.
+  float damp = (1.0 - smoothstep(0.012, 0.06 + 0.05 * qNoise(wp * 1.9 + 4.0), above)) * (1.0 - town);
+  col = mix(col, qSrgb(vec3(0.33, 0.31, 0.21)) * (0.9 + 0.2 * qNoise(wp * 6.0)), damp * 0.55 * (1.0 - shingle * 0.5));
   col *= mix(0.72, 1.0, smoothstep(-0.02, 0.07, above));
   col = mix(col, qSrgb(vec3(0.38, 0.42, 0.30)), smoothstep(0.0, -0.4, above) * 0.6);
 

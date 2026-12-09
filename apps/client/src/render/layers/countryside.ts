@@ -13,7 +13,7 @@ import { ChunkDirt } from '../chunkDirt';
 import { hash2 } from '../coords';
 import { createWorldEnv, nearOf, type WorldEnv } from '../env';
 import { patch } from '../ground';
-import { edgePieces, EdgeKind, onLine, PIECE, type EdgePiece } from '../patchwork';
+import { edgePieces, EdgeKind, type EdgePiece } from '../patchwork';
 import {
   addInstance,
   createFoliageMaterial,
@@ -28,11 +28,11 @@ import { createCrownDepthMaterial, createCrownMaterial } from '../treeMaterial';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * P6B: the land around the village. Along the seeded patchwork of old fields (`patchwork.ts`) run
- * hedges (P5B's hedgerow, with the odd hawthorn standing up out of one) and, in stone country,
- * dry-stone walls, each boundary with one gateway. Look only: nothing here is sim state, and every
- * piece gives way to what the players build. A band round every building, road and the start stays
- * open, so the village's own ground is never cluttered.
+ * P6B: the land around the village. P8F: what is left of the valley's old holdings (`patchwork.ts`):
+ * a few hedges grown out into thorn and the odd tree, wandering and broken, and in stone country
+ * short stretches of dry-stone wall, some of it tumbled. Look only: nothing here is sim state, and
+ * every piece gives way to what the players build. A band round every building, road and the start
+ * stays open, so the village's own ground is never cluttered.
  */
 
 /** Tiles kept open round a building, a road, and the start area. */
@@ -40,15 +40,16 @@ export const CLEAR_HOME = 6;
 export const CLEAR_ROAD = 3;
 export const CLEAR_START = 6;
 
-/** How far a change can matter: a run cut at one end may lose its anchor a whole line away. */
-const REACH = 40;
+/** How far a change can matter: P8F's remnants stand or go tile by tile (a tile's ring of neighbors). */
+const REACH = 2;
 
-/** The share of a hedge's pieces that are gaps, and of a wall's that have tumbled. */
+/** The share of a remnant hedge's pieces that are holes in it (on top of the long gaps). */
 const HEDGE_GAP = 0.06;
-const WALL_GAP = 0.03;
 /** One hedge piece in so many carries a hawthorn, and far fewer a big old one (the hedge's tree). */
-const HAWTHORN = 0.07;
-const OLD_THORN = 0.045;
+const HAWTHORN = 0.06;
+const OLD_THORN = 0.035;
+/** P8F: where a remnant is thickest (`body`), the chance a piece grows a second, wilder body beside it. */
+const THICKET = 0.45;
 
 interface PieceSpec {
   kit: string;
@@ -62,9 +63,9 @@ interface PieceSpec {
   keep?: number;
 }
 
+// P8F: no field gates now: nobody has shut one on these fields in living memory.
 const PIECES: readonly PieceSpec[] = [
   { kit: 'bush', variants: 1, max: 220, lod: 70, shadows: true, leafy: true },
-  { kit: 'field-gate', variants: 1, max: 105, lod: 45, shadows: false, leafy: false },
   { kit: 'field-wall', variants: 1, max: 105, lod: 45, shadows: false, leafy: false },
   { kit: 'hedgerow', variants: 2, max: 240, lod: 60, shadows: true, leafy: true, keep: 0.25 },
 ];
@@ -152,43 +153,10 @@ export function pieceAllowed(
   return true;
 }
 
-/**
- * Whether a piece belongs to a run that goes somewhere: followed either way along its line, the
- * run reaches the line's own end (a meeting with other lines), a wood or the water before the open
- * band or anything built cuts it. A run cut at both ends would stand alone in the grass as a
- * stroke, so it does not stand at all.
- */
-export function anchored(mirror: Mirror, p: EdgePiece, decorTiles: ReadonlySet<number>): boolean {
-  const L = mirror.layers;
-  const ux = Math.cos(p.yaw) * PIECE;
-  const uz = -Math.sin(p.yaw) * PIECE;
-  for (const dir of [1, -1])
-    for (let n = 1; n < 60; n++) {
-      const x = p.x + ux * dir * n;
-      const z = p.z + uz * dir * n;
-      if (!onLine(p, x, z)) return true;
-      const tx = Math.floor(x);
-      const tz = Math.floor(z);
-      if (pieceAllowed(mirror, tx, tz, decorTiles)) continue;
-      if (tx < 1 || tz < 1 || tx >= MAP_SIZE - 1 || tz >= MAP_SIZE - 1) return true;
-      // A wood or the water is a fair place for a hedge to end; the open band is not.
-      for (let dz = -1; dz <= 1; dz++)
-        for (let dx = -1; dx <= 1; dx++) {
-          const j = (tz + dz) * MAP_SIZE + tx + dx;
-          if (L.tree[j] || L.water[j]) return true;
-        }
-      break;
-    }
-  return false;
-}
-
-/** What a boundary's piece is: its kit, or null for a gap. Each line has one gateway. */
-export function pieceKit(p: EdgePiece): 'hedgerow' | 'field-wall' | 'field-gate' | null {
-  const gateway = Math.round((hash2(p.lo, p.hi, 741) - 0.5) * 8);
-  if (p.k === gateway) return hash2(p.lo, p.hi, 742) < 0.7 ? 'field-gate' : null;
-  const h = hash2(p.lo * 31 + p.k, p.hi, 743);
-  if (p.kind === EdgeKind.wall) return h < WALL_GAP ? null : 'field-wall';
-  return h < HEDGE_GAP ? null : 'hedgerow';
+/** What a remnant's piece is: its kit, or null for a hole in the hedge. */
+export function pieceKit(p: EdgePiece): 'hedgerow' | 'field-wall' | null {
+  if (p.kind === EdgeKind.wall) return 'field-wall';
+  return hash2(p.lo * 31 + p.k, p.hi, 743) < HEDGE_GAP ? null : 'hedgerow';
 }
 
 export function buildCountrysideChunk(
@@ -210,7 +178,7 @@ export function buildCountrysideChunk(
       if (!pieceAllowed(mirror, x, z, decorTiles)) continue;
       for (const p of pieces) {
         const kit = pieceKit(p);
-        if (!kit || !anchored(mirror, p, decorTiles)) continue;
+        if (!kit) continue;
         const h = (salt: number) => hash2(p.lo * 31 + p.k, p.hi, salt);
         // The piece lies along the ground: its ends at the ground's height, tilted to the slope.
         const ux = Math.cos(p.yaw) * 0.5;
@@ -222,12 +190,13 @@ export function buildCountrysideChunk(
         const leanX = -Math.atan(rise * uz * 2);
         const leanZ = Math.atan(rise * ux * 2);
         if (kit === 'hedgerow') {
-          // A field hedge stands a little taller than a garden one, each hedge its own green, and
-          // its height wanders along the run (tall stretches, laid stretches), so the line is uneven.
-          const tone = 0.97 + hash2(p.lo, p.hi, 744) * 0.13;
+          // A remnant hedge, each its own green: low and thin where it peters out, grown tall and
+          // wide where it stands thickest, and its height wanders along the run besides.
+          const tone = 0.95 + hash2(p.lo, p.hi, 744) * 0.15;
           const v = Math.floor(h(745) * 2);
-          const wander = patch(p.k + hash2(p.lo, p.hi, 750) * 64, p.lo % 97, 5, 751);
-          const scale = 0.95 + wander * 0.6 + h(746) * 0.15;
+          const wander = patch(p.k + hash2(p.lo, p.hi, 750) * 64, p.lo % 97, 4, 751);
+          const ease = Math.min(1, p.body * 2.5);
+          const scale = (0.62 + ease * 0.45) * (0.85 + wander * 0.55) + h(746) * 0.18;
           const kind = field.kindIndex(`hedgerow:${v}`);
           addInstance(
             chunk,
@@ -244,12 +213,36 @@ export function buildCountrysideChunk(
             tone * 0.98,
             0.4,
           );
+          const wild = h(752);
+          if (p.body > 0.35 && wild < THICKET * p.body) {
+            // Grown out: a second body of bramble and thorn sprawls off one side of the line.
+            const side = h(753) < 0.5 ? -1 : 1;
+            const off = 0.28 + h(754) * 0.25;
+            const bx = p.x + uz * 2 * off * side;
+            const bz = p.z - ux * 2 * off * side;
+            const bush = field.kindIndex('bush:0');
+            addInstance(
+              chunk,
+              bush,
+              bx,
+              surfaceY(tiles, bx, bz) - 0.03,
+              bz,
+              h(755) * 6.283,
+              1.1 + h(756) * 0.8 * p.body,
+              0,
+              0,
+              tone * 0.92,
+              tone * 0.97,
+              tone * 0.86,
+              1.2,
+            );
+          }
           const thorn = h(747);
           if (thorn < HAWTHORN + OLD_THORN) {
             // The old thorn stands out of the line like a small tree: what makes a hedge read from a hill.
-            const old = thorn < OLD_THORN;
+            const old = thorn < OLD_THORN && p.body > 0.3;
             const bush = field.kindIndex('bush:0');
-            const size = old ? 2.5 + h(749) * 0.8 : 1.6 + h(749) * 0.6;
+            const size = old ? 2.5 + h(749) * 0.9 : 1.5 + h(749) * 0.6;
             addInstance(
               chunk,
               bush,
@@ -266,13 +259,47 @@ export function buildCountrysideChunk(
               1.2,
             );
           }
-        } else if (kit === 'field-wall') {
-          const tone = 0.95 + h(746) * 0.08;
-          const kind = field.kindIndex('field-wall:0');
-          addInstance(chunk, kind, p.x, y - 0.012, p.z, p.yaw, 1.04, leanX, leanZ, tone, tone, tone, 0.4);
         } else {
-          const kind = field.kindIndex('field-gate:0');
-          addInstance(chunk, kind, p.x, y - 0.005, p.z, p.yaw, 1, leanX, leanZ, 1, 1, 1, 0.4);
+          const tone = 0.93 + h(746) * 0.1;
+          const kind = field.kindIndex('field-wall:0');
+          if (p.fallen) {
+            // Tumbled: the piece lies over on its side in the grass, sunk and askew.
+            const tip = (h(757) < 0.5 ? -1 : 1) * (0.95 + h(758) * 0.45);
+            const yaw = p.yaw + (h(759) - 0.5) * 0.7;
+            addInstance(
+              chunk,
+              kind,
+              p.x,
+              y - 0.07,
+              p.z,
+              yaw,
+              0.9,
+              Math.cos(yaw) * tip,
+              -Math.sin(yaw) * tip,
+              tone * 0.94,
+              tone * 0.96,
+              tone * 0.9,
+              0.4,
+            );
+          } else {
+            // Standing, but settled: a little lower and out of true towards a stretch's ends.
+            const settle = 0.88 + Math.min(1, p.body * 3) * 0.16;
+            addInstance(
+              chunk,
+              kind,
+              p.x,
+              y - 0.012 - (1 - settle) * 0.1,
+              p.z,
+              p.yaw,
+              1.04 * settle,
+              leanX + (h(760) - 0.5) * 0.12,
+              leanZ + (h(761) - 0.5) * 0.12,
+              tone,
+              tone,
+              tone,
+              0.4,
+            );
+          }
         }
       }
     }

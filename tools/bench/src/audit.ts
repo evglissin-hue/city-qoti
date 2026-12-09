@@ -65,7 +65,7 @@ export const EXPLAINED: readonly {
   {
     kind: 'treats-unsold',
     match:
-      /^market-stall #\d+ has had Treats on the shelf and visitors at \d+ places in reach for \d+ evenings and sold none$/,
+      /^market-stall #\d+ has had Treats on the shelf and visitors at \d+ places? in reach for \d+ evenings and sold none$/,
     run: /\/newcomer$/,
     why:
       'a limit of the newcomer pair, not a stuck shelf (P3A; hazel/newcomer, traced through tradePass): ' +
@@ -78,7 +78,8 @@ export const EXPLAINED: readonly {
   {
     kind: 'treats-unsold',
     match:
-      /^tavern #\d+ has had Treats on the shelf and visitors at \d+ places in reach for \d+ evenings and sold none$/,
+      /^tavern #\d+ has had Treats on the shelf and visitors at \d+ places? in reach for \d+ evenings and sold none$/,
+    // P8H: a place, not only places (the same tavern with one place in reach, after the wishes changed the run).
     // P7H: hazel/year is hazel/village's first 24 days, and with the two new arcs the same tavern's
     // six evenings fall inside them, so the year run shows the same flag.
     run: /^hazel\/(village|year)$|\/village$/,

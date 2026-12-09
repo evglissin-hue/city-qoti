@@ -93,6 +93,7 @@ export const commandHandlers: readonly AnyHandler[] = [
   seat.setProfile,
   sys.seatJoined,
   sys.seatLeft,
+  pond.fill,
   terrain.lower,
   pond.pond,
   terrain.raise,

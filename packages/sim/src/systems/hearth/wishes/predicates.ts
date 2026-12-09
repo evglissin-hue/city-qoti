@@ -5,7 +5,18 @@ import { content } from '@qoti/content';
 import { MAP_SIZE } from '../../../constants';
 import type { WorldState } from '../../../contracts';
 import type { Binding } from '../../../conditions';
-import { buildingRect, rectGap2, within } from '../../../conditions/geo';
+import { pondBlocked } from '../../../commands/pond';
+import {
+  buildingRect,
+  decorInRect,
+  decorTileX,
+  decorTileZ,
+  expandRect,
+  rectGap2,
+  tileGap2,
+  within,
+} from '../../../conditions/geo';
+import { Water } from '../../../map/layers';
 import { findById } from '../../../state/entities';
 import { doorTile } from '../../movement/api';
 import { withinReach } from '../../specialized/api';
@@ -94,4 +105,102 @@ export function pantryHolds(
   const h = r ? findById(state.households, r.householdId) : undefined;
   if (good === undefined || !h) return false;
   return (h.pantry[good] ?? 0) >= param(params, 'atLeast', 1);
+}
+
+// --- P8H: ponds ----------------------------------------------------------------------------------
+
+/** The wisher's home rectangle, or undefined when it has none. */
+function homeRect(state: WorldState, bind: Binding) {
+  const home = bind.home ? findById(state.buildings, bind.home) : undefined;
+  return home ? buildingRect(home) : undefined;
+}
+
+/** Tiles of the still pond that holds `start`, counted up to `cap` (a flood fill over 4 neighbors). */
+function pondSizeFrom(state: WorldState, start: number, cap: number): number {
+  const water = state.map.water;
+  const seen = new Set<number>([start]);
+  const queue = [start];
+  for (let h = 0; h < queue.length && seen.size < cap; h++) {
+    const i = queue[h]!;
+    const x = i % S;
+    for (const j of [x > 0 ? i - 1 : -1, x < S - 1 ? i + 1 : -1, i - S, i + S]) {
+      if (j < 0 || j >= S * S || seen.has(j) || water[j] !== Water.pond) continue;
+      seen.add(j);
+      queue.push(j);
+    }
+  }
+  return seen.size;
+}
+
+/**
+ * A pond of at least `size` tiles (default 1), in one piece, with a tile within `within` (default 6)
+ * of home. 'A pond in sight of home', 'somewhere for the ducks'.
+ */
+export function pondNear(state: WorldState, bind: Binding, params: readonly [string, number][]): boolean {
+  const r = homeRect(state, bind);
+  if (!r) return false;
+  const n = param(params, 'within', 6);
+  const size = param(params, 'size', 1);
+  const box = expandRect(r, n);
+  for (let z = box[1]; z <= box[3]; z++) {
+    for (let x = box[0]; x <= box[2]; x++) {
+      const i = z * S + x;
+      if (state.map.water[i] !== Water.pond || !within(tileGap2(x, z, r), n)) continue;
+      if (pondSizeFrom(state, i, size) >= size) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * A pond could be dug near home right now: at least `atLeast` (default 1) tiles within `within`
+ * (default 6) of home that the sim would let the Hearth dig (grass or meadow, low, fertile, free,
+ * unfrozen, the pond cap not reached, the town able to pay), counting pond already there. A wish for
+ * water is offered only where this holds.
+ */
+export function pondCouldBeDug(
+  state: WorldState,
+  bind: Binding,
+  params: readonly [string, number][],
+): boolean {
+  const r = homeRect(state, bind);
+  if (!r) return false;
+  const n = param(params, 'within', 6);
+  const need = param(params, 'atLeast', 1);
+  const box = expandRect(r, n);
+  let have = 0;
+  for (let z = box[1]; z <= box[3]; z++) {
+    for (let x = box[0]; x <= box[2]; x++) {
+      if (!within(tileGap2(x, z, r), n)) continue;
+      if (state.map.water[z * S + x] === Water.pond) have++;
+      else if (pondBlocked(state, [[x, z]]) === null) have++;
+      if (have >= need) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * A bench within `within` (default 10) of home that has a pond tile within `by` (default 2) of its
+ * own tile: 'a bench by the pond'.
+ */
+export function benchByPond(state: WorldState, bind: Binding, params: readonly [string, number][]): boolean {
+  const r = homeRect(state, bind);
+  if (!r) return false;
+  const n = param(params, 'within', 10);
+  const by = param(params, 'by', 2);
+  for (const d of decorInRect(state, expandRect(r, n))) {
+    const x = decorTileX(d);
+    const z = decorTileZ(d);
+    if (!within(tileGap2(x, z, r), n) || !content.decorById.get(d.def)?.tags.includes('bench')) continue;
+    for (let dz = -by; dz <= by; dz++) {
+      for (let dx = -by; dx <= by; dx++) {
+        const px = x + dx;
+        const pz = z + dz;
+        if (px < 0 || pz < 0 || px >= S || pz >= S) continue;
+        if (state.map.water[pz * S + px] === Water.pond && within(dx * dx + dz * dz, by)) return true;
+      }
+    }
+  }
+  return false;
 }

@@ -202,6 +202,9 @@ function dprCapFromUrl(): number | undefined {
 /** P6C: the paler air the far land hazes toward from the street, and how much of it (lighting.ts). */
 const PALE_AIR = new Color(0xeef2f4);
 
+/** P8: the earliest light a valley's founding day shows (the hour of the lighting table). */
+export const FIRST_LIGHT = 7.5;
+
 export class Renderer implements RenderApi {
   readonly three: WebGLRenderer;
   readonly scene = new Scene();
@@ -529,8 +532,14 @@ export class Renderer implements RenderApi {
     const quarter = hour + Math.floor(minute / 15) / 4;
     // P5D: the day the air's moments are seeded from (the same on both laptops).
     this.airDay = (cal.year - 1) * 4096 + season * 128 + day;
-    this.applySeason(SEASONS[season]!, season, day, quarter);
-    const h = this.timeOfDay ?? this.hourOverride ?? quarter;
+    // P8: the valley's very first day (no look override) has no winter behind it.
+    const founding = this.lookOverride.season === null && cal.year === 1 && season === 0 && day === 1;
+    this.applySeason(SEASONS[season]!, season, day, quarter, founding);
+    // P8: the founding morning opens in daylight. A valley starts at 06:00 and the welcome letter
+    // holds the clock there, so a new player's first look was the valley in the half dark; its
+    // light now waits at FIRST_LIGHT until the clock catches up (two game hours, well under a minute).
+    const lit = founding ? Math.max(quarter, FIRST_LIGHT) : quarter;
+    const h = this.timeOfDay ?? this.hourOverride ?? lit;
     this.env.shown.season = season;
     this.env.shown.day = day;
     this.env.shown.hour = h;
@@ -636,11 +645,11 @@ export class Renderer implements RenderApi {
    * V1A: the season's look (snow, foliage tint, the grade); drops the still frame on a change.
    * C5E: blended through the day (render/seasons.ts), stepping at most once a quarter hour.
    */
-  private applySeason(name: Season, season: number, day: number, hour: number): void {
-    const key = `${season}|${day}|${hour}`;
+  private applySeason(name: Season, season: number, day: number, hour: number, founding: boolean): void {
+    const key = `${season}|${day}|${hour}|${founding ? 1 : 0}`;
     if (key === this.seasonKey) return;
     this.seasonKey = key;
-    let changed = applySeasonBlend(this.env, seasonBlendAt(season, day, hour));
+    let changed = applySeasonBlend(this.env, seasonBlendAt(season, day, hour, founding));
     if (name !== this.season) {
       this.season = name;
       this.lean.setSeason(name);
@@ -1279,6 +1288,14 @@ export class Renderer implements RenderApi {
     for (const n of m.notes.values()) if (n.x === tile.x && n.z === tile.z) return { kind: 'note', id: n.id };
     if (m.tree(tile.x, tile.z)) return { kind: 'tree', id: tile.z * MAP_SIZE + tile.x };
     return null;
+  }
+
+  /** P8D: the sign under a pointer and the buildings it stands for (a merged group's every one). */
+  pickSign(clientX: number, clientY: number): { building: number; group: number[] } | null {
+    if (!this.ray(clientX, clientY)) return null;
+    const layer = this.layer<OverlaysLayer>('overlays');
+    const id = layer.pickSign(this.ndc.x, this.ndc.y, this.camera.aspect);
+    return id === null ? null : { building: id, group: layer.signGroup(id) };
   }
 
   setGhost(g: Ghost | null): void {

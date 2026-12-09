@@ -11,15 +11,25 @@ import {
   MAP_SIZE,
   MAX_WALL_TILES,
   MAX_ZONE_TILES,
+  POND_COST,
+  POND_FERTILITY,
+  POND_FILL_COST,
+  POND_MAX_HEIGHT,
+  POND_MAX_TILES,
+  Terrain,
   TERRAFORM_MAX_TILES,
   TILE_FP,
   WATCH_POSTURE_MAX,
+  Water,
   type RoadPlacement,
 } from '@qoti/sim';
 import { rejectText } from '../../ui/messages';
+import type { Mirror } from '../../state/mirror';
 import { patternSiteRect } from '../../ui/seasons';
 import { rankAtLeast } from '../../ui/village';
+import { costBlock } from '../catalog';
 import type { ToolContext } from '../context';
+import { INPUT_COPY } from '../copy';
 import { cursorHint } from '../hint';
 import { proposeRoute } from '../route';
 import type { Tool } from '../tool';
@@ -308,21 +318,107 @@ export function wallTool(ctx: ToolContext): Tool {
   };
 }
 
-/** Can these tiles be dug as a pond? The sim's rule (commands/pond.ts) on the Mirror. */
-export function pondOk(ctx: Pick<ToolContext, 'mirror'>, tiles: Tile[]): { ok: boolean; why?: string } {
-  if (tiles.length > TERRAFORM_MAX_TILES) return { ok: false, why: rejectText('TOO_MANY') };
-  const m = ctx.mirror;
+/** The pond's ground rules as the client reads them: the sim's order (commands/pond.ts pondBlocked). */
+export interface PondCheck {
+  ok: boolean;
+  /** Plain line for the cursor, when not ok. */
+  why?: string;
+  /** Distinct tiles the dig would cover. */
+  tiles: number;
+  /** Coins the dig costs (3 a tile), whether or not it can go. */
+  coins: number;
+}
+
+function distinctTiles(tiles: Tile[]): number[] {
+  const seen = new Set<number>();
+  const out: number[] = [];
   for (const [x, z] of tiles) {
     const i = z * MAP_SIZE + x;
-    if (m.water(x, z)) return { ok: false, why: rejectText('WATER') };
-    if (m.occupant(x, z) || m.road(x, z) || m.layers.fieldOwner[i])
-      return { ok: false, why: rejectText('OCCUPIED') };
-    if (!m.parcelUnlocked(x, z)) return { ok: false, why: rejectText('LOCKED_PARCEL') };
+    if (!seen.has(i)) {
+      seen.add(i);
+      out.push(i);
+    }
+  }
+  return out;
+}
+
+/** Tiles in the pond these would make: themselves plus every pond tile joined to them. */
+function pondSizeOf(m: Mirror, list: number[]): number {
+  const set = new Set(list);
+  const queue = [...list];
+  for (let h = 0; h < queue.length; h++) {
+    const i = queue[h]!;
+    const x = i % MAP_SIZE;
+    const z = (i - x) / MAP_SIZE;
+    for (const [nx, nz] of [
+      [x - 1, z],
+      [x + 1, z],
+      [x, z - 1],
+      [x, z + 1],
+    ] as Tile[]) {
+      if (nx < 0 || nz < 0 || nx >= MAP_SIZE || nz >= MAP_SIZE) continue;
+      const j = nz * MAP_SIZE + nx;
+      if (set.has(j) || m.water(nx, nz) !== Water.pond) continue;
+      set.add(j);
+      queue.push(j);
+    }
+  }
+  return set.size;
+}
+
+/** Can these tiles be dug as a pond, and for how much? The sim's rule on the Mirror, same order. */
+export function pondOk(ctx: Pick<ToolContext, 'mirror'>, tiles: Tile[]): PondCheck {
+  const m = ctx.mirror;
+  const list = distinctTiles(tiles);
+  const coins = list.length * POND_COST;
+  const no = (why: string): PondCheck => ({ ok: false, why, tiles: list.length, coins });
+  const W = INPUT_COPY.pondWhy;
+  if (tiles.length > TERRAFORM_MAX_TILES) return no(rejectText('TOO_MANY'));
+  if (m.weather.value?.frozen) return no(W.FROZEN!);
+  for (const i of list) {
+    const x = i % MAP_SIZE;
+    const z = (i - x) / MAP_SIZE;
+    if (m.water(x, z)) return no(W.WATER!);
+    if (m.occupant(x, z) || m.road(x, z) || m.layers.fieldOwner[i]) return no(W.OCCUPIED!);
+    if (!m.parcelUnlocked(x, z)) return no(W.LOCKED_PARCEL!);
+    if (m.terrain(x, z) !== Terrain.grass && m.terrain(x, z) !== Terrain.meadow) return no(W.NOT_ALLOWED!);
+    if (m.height(x, z) > POND_MAX_HEIGHT) return no(W.TOO_STEEP!);
+    if (m.fertility(x, z) < POND_FERTILITY) return no(W.NEEDS_FERTILITY!);
     const near = m.decorNear(x * TILE_FP + TILE_FP / 2, z * TILE_FP + TILE_FP / 2, TILE_FP * 2);
     if (near.some((d) => Math.floor(d.fx / TILE_FP) === x && Math.floor(d.fz / TILE_FP) === z))
-      return { ok: false, why: rejectText('OCCUPIED') };
+      return no(W.OCCUPIED!);
   }
-  return { ok: true };
+  if (pondSizeOf(m, list) > POND_MAX_TILES) return no(W.TOO_MANY_POND!);
+  const money = costBlock(m, { coins });
+  if (money) return no(money === 'CANNOT_AFFORD' ? W.CANNOT_AFFORD! : rejectText(money));
+  return { ok: true, tiles: list.length, coins };
+}
+
+/**
+ * Can these pond tiles be filled in, and for how much? The sim's rule (commands/pond.ts fillBlocked).
+ * `coins` is what the town pays (1 a tile). Erase uses it on pond tiles.
+ */
+export function fillOk(ctx: Pick<ToolContext, 'mirror'>, tiles: Tile[]): PondCheck {
+  const m = ctx.mirror;
+  const list = distinctTiles(tiles);
+  const coins = list.length * POND_FILL_COST;
+  const no = (why: string): PondCheck => ({ ok: false, why, tiles: list.length, coins });
+  const W = INPUT_COPY.pondWhy;
+  if (tiles.length > TERRAFORM_MAX_TILES) return no(rejectText('TOO_MANY'));
+  if (m.weather.value?.frozen) return no(W.FROZEN!);
+  for (const i of list) {
+    const x = i % MAP_SIZE;
+    const z = (i - x) / MAP_SIZE;
+    if (m.water(x, z) !== Water.pond) return no(rejectText('NOT_ALLOWED'));
+    if (m.occupant(x, z) || m.road(x, z) || m.layers.fieldOwner[i]) return no(W.OCCUPIED!);
+    if (!m.parcelUnlocked(x, z)) return no(W.LOCKED_PARCEL!);
+    const near = m.decorNear(x * TILE_FP + TILE_FP / 2, z * TILE_FP + TILE_FP / 2, TILE_FP * 2);
+    if (near.some((d) => Math.floor(d.fx / TILE_FP) === x && Math.floor(d.fz / TILE_FP) === z))
+      return no(W.OCCUPIED!);
+  }
+  const money = costBlock(m, { coins });
+  if (money) return no(money === 'CANNOT_AFFORD' ? W.CANNOT_AFFORD! : rejectText(money));
+  return { ok: true, tiles: list.length, coins };
 }
 
 export function pondTool(ctx: ToolContext): Tool {
@@ -347,8 +443,15 @@ export function pondTool(ctx: ToolContext): Tool {
       const tiles = start ? boxTiles(start, (end = [p.tile.x, p.tile.z])) : [[p.tile.x, p.tile.z] as Tile];
       const ok = pondOk(ctx, tiles);
       ctx.render.setGhost({ kind: 'tiles', tiles, valid: ok.ok });
+      const standard = ctx.mirror.settings.value.mode === 'standard';
       cursorHint(
-        ok.ok ? (start ? `A pond of ${tiles.length} tiles` : null) : (ok.why ?? null),
+        ok.ok
+          ? start
+            ? INPUT_COPY.pondSummary(ok.tiles, standard ? ok.coins : null)
+            : standard
+              ? INPUT_COPY.pondStart(POND_COST)
+              : null
+          : (ok.why ?? null),
         p.clientX,
         p.clientY,
       );
@@ -365,7 +468,10 @@ export function pondTool(ctx: ToolContext): Tool {
       clear();
       const ok = pondOk(ctx, tiles);
       if (!ok.ok) {
-        ctx.ui.toast(ok.why ?? rejectText('INVALID'));
+        // A plain click on one tile: the cursor hint already says why, so keep it up instead of a
+        // toast saying it twice. A dragged box loses its hint on release, so that one still toasts.
+        if (tiles.length === 1 && ok.why) cursorHint(ok.why, p.clientX, p.clientY);
+        else ctx.ui.toast(ok.why ?? rejectText('INVALID'));
         return;
       }
       ctx.submit({ t: 'terrain.pond', tiles });

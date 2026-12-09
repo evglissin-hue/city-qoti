@@ -122,6 +122,10 @@ const ICONS: Record<string, () => JSX.Element> = {
   wishes: () => svg([<path key="s" d="m12 4 2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" />]),
   wrench: () => svg([<path key="a" d="M14.5 5.5a4 4 0 0 0-4.8 5.2L4.5 15.9a1.8 1.8 0 0 0 2.6 2.6l5.2-5.2a4 4 0 0 0 5.2-4.8l-2.4 2.4-2.2-.6-.6-2.2z" />]),
   zone: () => svg([<rect key="a" x="4" y="4" width="7" height="7" rx="1" />, <rect key="b" x="13" y="4" width="7" height="7" rx="1" stroke-dasharray="2 1.6" />, <rect key="c" x="4" y="13" width="7" height="7" rx="1" stroke-dasharray="2 1.6" />, <path key="d" d="M13 13h7v7h-7z" />, <path key="h" d="m14.5 18 2-2 2 2" />]),
+  'zone-farmland': () => svg([<path key="s" d="M12 20V8.5M12 20 7.5 10M12 20l4.5-10" />, <path key="b" d="M8.6 15.6h6.8" />, <path key="m" d="M12 8.5c-1.1-1.1-1.1-2.8 0-4.3 1.1 1.5 1.1 3.2 0 4.3z" />, <path key="l" d="M7.5 10c-1.3-.6-1.8-2-1.4-3.5 1.4.7 1.9 2.1 1.4 3.5z" />, <path key="r" d="M16.5 10c1.3-.6 1.8-2 1.4-3.5-1.4.7-1.9 2.1-1.4 3.5z" />]),
+  'zone-homes': () => svg([<path key="r" d="M3.5 12 12 5l8.5 7" />, <path key="c" d="M16.5 8.6V5.5h-2.2v1.3" />, <path key="w" d="M6 10.5v9h12v-9" />, <path key="d" d="M10.5 19.5v-4.5h3v4.5" />]),
+  'zone-shops': () => svg([<path key="a" d="M4 9.5 5.5 5h13L20 9.5" />, <path key="s" d="M4 9.5c0 1.4 1.2 2.2 2.67 2.2s2.66-.8 2.66-2.2c0 1.4 1.2 2.2 2.67 2.2s2.67-.8 2.67-2.2c0 1.4 1.2 2.2 2.66 2.2S20 10.9 20 9.5" />, <path key="b" d="M5.5 11.7v7.8h13v-7.8" />, <path key="d" d="M9.5 19.5v-4h5v4" />]),
+  'zone-workshops': () => svg([<path key="h" d="M4.5 19.5 13 11" />, <path key="t" d="m10.5 8 3.5-3.5 5.5 5.5L16 13.5z" />]),
   zones: () => svg([<rect key="a" x="4.5" y="4.5" width="6.5" height="6.5" rx="1" />, <rect key="b" x="13" y="4.5" width="6.5" height="6.5" rx="1" stroke-dasharray="2 1.8" />, <rect key="c" x="4.5" y="13" width="15" height="6.5" rx="1" />]),
 };
 

@@ -2,7 +2,7 @@
 // the River Dock, nature, threats, the Watch, raids, trials and the guide. Pure: reads state.
 // Owners extend their builders here (C5A weather and trials, C5B festivals, renown, commissions and
 // the dock, C5C the Field Guide, C5D threats, the Watch and raids, C5H the guide).
-import { content } from '@qoti/content';
+import { content, type GuidePoint } from '@qoti/content';
 import { DAYS_PER_SEASON, FESTIVAL, MAP_SIZE, PENNIES_PER_COIN, SEASON_NAMES } from '../constants';
 import type {
   Commission,
@@ -13,6 +13,7 @@ import type {
   FieldGuideEntry,
   FieldGuideEntryView,
   FieldGuideHintView,
+  GuideTaskView,
   GuideView,
   RaidRecord,
   RaidResultView,
@@ -31,6 +32,7 @@ import type {
 import { seasonAt } from '../state/seasons';
 import { dayIndex } from '../systems/economy/time';
 import { twistsOffered } from '../systems/festivals/twists';
+import { guideFinished, taskSkipped, taskTicked } from '../systems/guide/tasks';
 import { weatherCardLines } from './season/weather';
 
 const goodId = (i: number): string => content.goods[i]?.id ?? '';
@@ -312,28 +314,57 @@ function guideTile(state: WorldState, place: 'start' | 'gate' | 'storehouse'): [
   return b ? [b.x, b.z] : undefined;
 }
 
-/** The guide's open step, with its arrow resolved to this valley's tools, panels and tiles. */
+/** A task's Show me target, resolved to this valley's tiles. */
+function guidePoint(state: WorldState, p: GuidePoint | undefined): GuideView['point'] {
+  if (!p) return undefined;
+  const { tile, ...rest } = p;
+  const at = tile ? guideTile(state, tile) : undefined;
+  return { ...rest, ...(at && { tile: at }) };
+}
+
+/** P8: every task of the guide's lists, in the content guide's order. */
+function guideTasks(state: WorldState): GuideTaskView[] {
+  const g = state.guide;
+  return content.guide.steps.map((s, i) => {
+    const point = guidePoint(state, s.point);
+    const done = (g.doneTicks[i] ?? 0) > 0;
+    // Left off the lists: the together task of a lone seat, or one the finished guide closed.
+    const skipped = !done && (taskSkipped(state, i) || taskTicked(g, i));
+    return {
+      id: s.id,
+      lens: s.lens,
+      title: s.title ?? s.id,
+      hint: s.hint,
+      ...(point && { point }),
+      done,
+      ...(skipped && { skipped }),
+    };
+  });
+}
+
+/**
+ * The guide's lists (P8), each task's Show me target resolved to this valley's tools, panels and
+ * tiles. `id` to `point` are the first open task in list order, for readers of the one-step guide.
+ */
 export function guideView(state: WorldState): GuideView {
   const g = state.guide;
   const steps = content.guide.steps;
-  // C5H: once every step is done, the surveyor's farewell hands over to Pippa Quill's letters.
-  if (g.step >= steps.length && g.doneTicks.length >= steps.length) return guideFarewell(state);
-  const s = steps[Math.min(g.step, steps.length - 1)];
-  let point: GuideView['point'];
-  if (s?.point) {
-    const { tile, ...rest } = s.point;
-    const at = tile ? guideTile(state, tile) : undefined;
-    point = { ...rest, ...(at && { tile: at }) };
-  }
+  // C5H: once every task is done, the surveyor's farewell hands over to Pippa Quill's letters.
+  if (guideFinished(g)) return guideFarewell(state);
+  const tasks = guideTasks(state);
+  const open = tasks.findIndex((t) => !t.done && !t.skipped);
+  const s = steps[open < 0 ? steps.length - 1 : open];
+  const point = guidePoint(state, s?.point);
   return {
-    step: g.step,
-    of: steps.length,
+    step: tasks.filter((t) => t.done).length,
+    of: tasks.filter((t) => !t.skipped).length,
     id: s?.id ?? '',
     lens: s?.lens ?? 'both',
     letter: s?.letter ?? '',
     hint: s?.hint ?? '',
     ...(point && { point }),
-    done: steps.map((_, i) => i < g.doneTicks.length),
+    done: tasks.map((t) => t.done),
+    tasks,
     hidden: [...g.hidden],
     over: g.over,
   };
@@ -344,14 +375,17 @@ function guideFarewell(state: WorldState): GuideView {
   const g = state.guide;
   const def = content.guide;
   const pippa = state.stories.some((st) => st.arc === 'inventor' && st.residentId);
+  const tasks = guideTasks(state);
+  const of = tasks.filter((t) => !t.skipped).length;
   return {
-    step: g.step,
-    of: def.steps.length,
+    step: of,
+    of,
     id: 'farewell',
     lens: 'both',
     letter: (pippa ? def.farewellAfterPippa : def.farewell) ?? '',
     hint: '',
-    done: def.steps.map(() => true),
+    done: tasks.map((t) => t.done),
+    tasks,
     hidden: [...g.hidden],
     over: g.over,
   };

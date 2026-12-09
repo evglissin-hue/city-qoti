@@ -1,4 +1,4 @@
-/* The first days guide (C5H): the corner card, the surveyor's letter and the inked arrows. */
+/* The first days guide (C5H, P8A): the list card, the surveyor's notes and Show me. */
 
 .guide-card {
   position: fixed;
@@ -6,80 +6,345 @@
   bottom: 116px;
   z-index: 12;
   display: flex;
-  gap: 10px;
+  flex-direction: column;
   width: min(300px, calc(100vw - 24px));
-  padding: 10px 12px 10px 0;
-  overflow: hidden;
-  text-align: left;
+  /* Clear of the feed above it; past that it scrolls inside itself. */
+  max-height: calc(100vh - 116px - 180px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   color: var(--ink);
   background: linear-gradient(170deg, #fdf8ec, #f3e6c8);
   border: 1px solid rgba(90, 66, 49, 0.25);
+  border-left: 6px solid var(--hearth);
   border-radius: 6px;
   box-shadow: 0 6px 18px rgba(50, 30, 15, 0.22);
   font-family: 'Alegreya', Georgia, serif;
-  cursor: pointer;
   animation: guide-card-in 320ms ease-out;
 }
 
-.guide-card:hover {
-  border-color: var(--ink-line);
+/* The lens accent down the left edge. */
+.guide-card.lane-ledger {
+  border-left-color: var(--ledger);
 }
 
-.guide-lane {
-  flex: none;
-  width: 6px;
+.guide-card.lane-both {
+  border-left-color: var(--ink-line);
+}
+
+.guide-card.folded {
+  width: auto;
+  max-height: none;
+  overflow: visible;
+  border-left-width: 1px;
+  border-radius: 999px;
+}
+
+.guide-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.guide-pill::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
   background: var(--lane);
 }
 
-.guide-card-body {
-  display: grid;
-  gap: 3px;
+.guide-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 8px 6px 12px;
+  background: #fbf4e4;
+  border-bottom: 1px dashed rgba(90, 66, 49, 0.2);
+}
+
+.guide-heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.guide-lane-tag {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.guide-count {
+  margin-left: auto;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.guide-fold {
+  align-self: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* The theme's paper buttons lift and lighten on hover; the card's own are flatter. */
+.guide-card button,
+.guide-chip,
+.guide-page-button {
+  box-shadow: none;
+}
+
+.guide-card button:hover:not(:disabled),
+.guide-card button:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
+.guide-card .guide-fold:hover:not(:disabled),
+.guide-card .guide-pill:hover:not(:disabled) {
+  border-color: transparent;
+  background: rgba(90, 66, 49, 0.08);
+}
+
+.guide-tasks {
+  margin: 0;
+  padding: 4px 6px;
+  list-style: none;
+}
+
+.guide-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.93rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.guide-card .guide-row:hover:not(:disabled) {
+  border-color: transparent;
+  background: rgba(90, 66, 49, 0.07);
+}
+
+.guide-row.open {
+  background: rgba(255, 252, 244, 0.85);
+}
+
+.guide-tick {
+  position: relative;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid var(--ink-line);
+  border-radius: 3px;
+  background: #fffaf0;
+}
+
+.guide-task.done .guide-tick::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: -3px;
+  width: 6px;
+  height: 11px;
+  border: solid #3f6b3a;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(40deg);
+}
+
+.guide-task.done .guide-title {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+  text-decoration-color: rgba(90, 66, 49, 0.45);
+}
+
+.guide-title {
   min-width: 0;
 }
 
-.guide-card-meta {
-  font-weight: 700;
-  font-size: 0.92rem;
+.guide-next {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: rgba(168, 71, 59, 0.12);
+  color: #8c3d31;
+  font-size: 0.74rem;
+  font-style: italic;
 }
 
-.guide-card-lane {
-  font-weight: 400;
-  color: var(--ink-soft);
+.guide-more {
+  padding: 2px 6px 8px 30px;
 }
 
-.guide-card-hint {
+.guide-hint {
+  margin: 0 0 7px;
   font-size: 0.88rem;
-  line-height: 1.3;
+  line-height: 1.35;
   color: var(--ink-soft);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
-.guide-dots {
+.guide-buttons {
   display: flex;
-  gap: 4px;
-  margin-top: 2px;
+  gap: 6px;
 }
 
-.guide-dots i {
-  width: 7px;
-  height: 7px;
+.guide-button {
+  padding: 3px 10px;
+  border: 1px solid rgba(90, 66, 49, 0.35);
+  border-radius: 4px;
+  background: #fffaf0;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.guide-button.show {
+  background: #6b3f2a;
+  border-color: #6b3f2a;
+  color: #fdf8ec;
+}
+
+.guide-card .guide-button:hover:not(:disabled) {
+  border-color: var(--ink-line);
+  background: #fff6e2;
+}
+
+.guide-card .guide-button.show:hover:not(:disabled) {
+  border-color: #7d4a33;
+  background: #7d4a33;
+}
+
+/* A tick lands: the box fills with a small flourish. */
+.guide-task.fresh .guide-tick {
+  animation: guide-tick 700ms ease-out;
+}
+
+.guide-task.fresh .guide-row {
+  animation: guide-row-glow 2.4s ease-out;
+}
+
+@keyframes guide-tick {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.45) rotate(-8deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes guide-row-glow {
+  0% {
+    background: rgba(127, 156, 108, 0.4);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+.guide-ticked {
+  margin: 0 12px 6px;
+  font-size: 0.84rem;
+  font-style: italic;
+  color: #3f6b3a;
+}
+
+.guide-partner {
+  border-top: 1px dashed rgba(90, 66, 49, 0.2);
+}
+
+.guide-partner-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.guide-card .guide-partner-line:hover:not(:disabled) {
+  border-color: transparent;
+  background: none;
+  color: var(--ink);
+}
+
+.guide-caret {
+  width: 0;
+  height: 0;
+  border-left: 5px solid currentColor;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  transition: transform 150ms ease;
+}
+
+.guide-partner-line[aria-expanded='true'] .guide-caret {
+  transform: rotate(90deg);
+}
+
+.guide-partner-line::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
   border-radius: 50%;
-  border: 1px solid var(--ink-line);
-  opacity: 0.45;
+  background: var(--lane);
 }
 
-.guide-dots i.done {
-  background: var(--ink-line);
-  opacity: 0.8;
+.guide-tasks.partner {
+  padding-top: 0;
 }
 
-.guide-dots i.open {
-  opacity: 1;
-  background: var(--paper-light);
-  box-shadow: 0 0 0 2px rgba(168, 71, 59, 0.35);
+.guide-farewell {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.guide-farewell-line {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
 }
 
 @keyframes guide-card-in {
@@ -89,6 +354,7 @@
   }
 }
 
+/* The note sheet. */
 .guide-postage .postage-initial {
   background: var(--paper-deep);
 }
@@ -107,6 +373,45 @@
   align-items: center;
 }
 
+.guide-letter-done {
+  font-style: italic;
+  color: #3f6b3a;
+}
+
+.guide-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.guide-page-button {
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(90, 66, 49, 0.3);
+  border-radius: 4px;
+  background: #fffaf0;
+  color: var(--ink);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.guide-page-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.guide-page-count {
+  min-width: 82px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .guide-skip {
   margin-right: auto;
   padding: 4px 2px;
@@ -118,19 +423,73 @@
   cursor: pointer;
 }
 
+/* Show me. */
 .game-ui > .guide-layer,
 .guide-layer {
   position: fixed;
   inset: 0;
   z-index: 25;
   pointer-events: none;
+  animation: guide-fade-in 250ms ease-out;
+  transition: opacity 800ms ease;
+}
+
+.guide-layer.fading {
+  opacity: 0;
+}
+
+@keyframes guide-fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .guide-outline {
   position: fixed;
-  border: 2px solid rgba(168, 71, 59, 0.7);
+  border: 2px solid rgba(168, 71, 59, 0.75);
   border-radius: 10px;
   animation: guide-pulse 1.6s ease-in-out infinite;
+}
+
+/* A small paper label with a short caret toward the control. */
+.guide-label {
+  position: fixed;
+  padding: 3px 9px;
+  border: 1px solid rgba(90, 66, 49, 0.3);
+  border-radius: 4px;
+  background: #fdf8ec;
+  color: var(--ink);
+  box-shadow: 0 3px 8px rgba(50, 30, 15, 0.2);
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: 0.86rem;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+}
+
+.guide-label.below {
+  transform: translate(-50%, 0);
+}
+
+.guide-label::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  background: #fdf8ec;
+  border: solid rgba(90, 66, 49, 0.3);
+  transform: rotate(45deg);
+}
+
+.guide-label.above::after {
+  bottom: -5px;
+  border-width: 0 1px 1px 0;
+}
+
+.guide-label.below::after {
+  top: -5px;
+  border-width: 1px 0 0 1px;
 }
 
 .guide-ring {
@@ -140,22 +499,81 @@
   margin: -15px 0 0 -27px;
   border: 2px solid rgba(168, 71, 59, 0.75);
   border-radius: 50%;
+  background: rgba(253, 248, 236, 0.18);
   animation: guide-pulse 1.6s ease-in-out infinite;
 }
 
-.guide-arrow {
+.guide-pin {
   position: fixed;
-  width: 72px;
-  height: 48px;
-  margin: -24px 0 0 -64px;
-  transform-origin: 64px 24px;
+  width: 20px;
+  height: 28px;
+  margin: -34px 0 0 -10px;
+  animation: guide-bob 1.6s ease-in-out infinite;
+}
+
+.guide-pin svg {
+  display: block;
+  width: 100%;
+  height: 100%;
   overflow: visible;
+  filter: drop-shadow(0 2px 2px rgba(50, 30, 15, 0.35));
+}
+
+.guide-pin path {
+  fill: #a8473b;
+  stroke: #fdf8ec;
+  stroke-width: 1.5;
+}
+
+.guide-pin circle {
+  fill: #fdf8ec;
+}
+
+/* The paper chip at the screen edge, for a place off screen; a click flies there. */
+.guide-chip {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid rgba(90, 66, 49, 0.35);
+  border-radius: 999px;
+  background: #fdf8ec;
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(50, 30, 15, 0.25);
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.guide-layer .guide-chip:hover:not(:disabled) {
+  border-color: #a8473b;
+  background: #fffaf0;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 4px 12px rgba(50, 30, 15, 0.25);
+}
+
+.guide-chip-caret {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #a8473b;
+}
+
+.guide-chip-caret svg {
+  width: 11px;
+  height: 11px;
   fill: none;
-  stroke: #6b3f2a;
-  stroke-width: 3;
+  stroke: #fdf8ec;
+  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 1px 0 rgba(253, 248, 236, 0.9));
 }
 
 @keyframes guide-pulse {
@@ -170,16 +588,29 @@
   }
 }
 
-:root.reduced-motion .guide-outline,
-:root.reduced-motion .guide-ring,
+@keyframes guide-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
 /* P1 player's chair: only one thing talks at a time, as the left feed does. While a book or a
    picker is open the card steps aside (it covered the festival poster's music and the decor
-   picker's first piece); its arrows still point the way, and it is back when they close. */
+   picker's first piece); Show me still points the way, and it is back when they close. */
 .game-ui:has(.book-slot) .guide-card,
 .game-ui:has(.picker.panel) .guide-card {
   display: none;
 }
 
+:root.reduced-motion .guide-outline,
+:root.reduced-motion .guide-ring,
+:root.reduced-motion .guide-pin,
+:root.reduced-motion .guide-task.fresh .guide-tick,
+:root.reduced-motion .guide-task.fresh .guide-row,
 :root.reduced-motion .guide-card {
   animation: none;
 }
@@ -187,6 +618,9 @@
 @media (prefers-reduced-motion: reduce) {
   .guide-outline,
   .guide-ring,
+  .guide-pin,
+  .guide-task.fresh .guide-tick,
+  .guide-task.fresh .guide-row,
   .guide-card {
     animation: none;
   }

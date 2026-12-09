@@ -40,6 +40,23 @@ const START_BUILDINGS: readonly string[] = [
   'well',
 ];
 
+/** How far the founding path runs each way from the middle of the start area, in tiles. */
+export const START_PATH_REACH = 9;
+
+/**
+ * P8: whether a tile is on the line the founding path was painted along (the cross street through
+ * the middle of the start area, with the river's flow). Read from the valley's meta, nothing saved:
+ * the first days guide leaves these tiles out when it counts the footpath the players laid.
+ */
+export function onFoundingPath(state: WorldState, x: number, z: number): boolean {
+  const [ax0, az0, ax1, az1] = state.meta.startArea;
+  const cx = (ax0 + ax1 + 1) >> 1;
+  const cz = (az0 + az1 + 1) >> 1;
+  return state.meta.flow === 'ns'
+    ? x === cx && Math.abs(z - cz) <= START_PATH_REACH
+    : z === cz && Math.abs(x - cx) <= START_PATH_REACH;
+}
+
 export function setupStandardStart(state: WorldState): void {
   const S = MAP_SIZE;
   state.economy.treasury = START_TREASURY;
@@ -51,7 +68,7 @@ export function setupStandardStart(state: WorldState): void {
   const reader = worldIndex(state).reader;
   const along: [number, number] = state.meta.flow === 'ns' ? [0, 1] : [1, 0];
   for (const sign of [1, -1]) {
-    for (let k = 1; k <= 9; k++) {
+    for (let k = 1; k <= START_PATH_REACH; k++) {
       const x = cx + along[0] * k * sign;
       const z = cz + along[1] * k * sign;
       if (!inBounds(x, z, S) || state.map.road[z * S + x]) continue;

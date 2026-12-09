@@ -10,6 +10,7 @@ import { PresenceLabels } from './Presence';
 import { RemovalConfirm } from './RemovalConfirm';
 import { HelpOverlay, SettingsPanel } from './SettingsPanel';
 import { Toolbar } from './Toolbar';
+import { Tips } from './Tips';
 import { TopBar } from './TopBar';
 import './hamlet.css';
 import './village.css';
@@ -34,6 +35,7 @@ export function GameUI({ session, onLeave }: { session: Session; onLeave: () => 
         class={`game-ui photo-mode season-${seasonKey(photoTick)} ${lamplit(photoTick) ? 'lamplight' : ''}`}
       >
         {strip && <strip.component session={session} />}
+        <Tips />
       </div>
     );
   }
@@ -107,6 +109,7 @@ export function GameUI({ session, onLeave }: { session: Session; onLeave: () => 
         </div>
       )}
       <PostPile session={session} />
+      <Tips />
       {DEBUG && !CLEAN && <DebugOverlay session={session} />}
     </div>
   );

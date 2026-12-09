@@ -73,6 +73,57 @@
   flex: none;
 }
 
+/* P8D: a sign's card and the ground's lines. */
+.peek-card p {
+  margin: 0;
+  line-height: 1.3;
+}
+
+.peek-line {
+  font-size: 0.88rem;
+}
+
+.peek-line.quiet,
+.peek-also {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.peek-fix {
+  font-size: 0.86rem;
+  padding-top: 5px;
+  border-top: 1px dashed var(--line);
+}
+
+.peek-head .sign-badge {
+  flex: none;
+  margin: -2px 0;
+}
+
+.peek-signs {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+}
+
+.peek-signs li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.2;
+}
+
+.peek-signs .sign-badge {
+  flex: none;
+}
+
+.peek-signs b {
+  font-weight: 600;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .peek-card {
     animation: none;

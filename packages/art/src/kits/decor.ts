@@ -327,12 +327,55 @@ export const fence: Kit = {
   },
 };
 
+/** P8G: how many looks a flower bed has (`params.variant`; the client picks one from the bed's place). */
+export const FLOWER_BED_VARIANTS = 3;
+
+const BED_COLORS: readonly (readonly number[])[] = [
+  [palette.flowerA, palette.flowerB, palette.flowerC, palette.flowerD, palette.blossom],
+  [palette.flowerA, palette.blossom, palette.flowerC],
+  [palette.flowerB, palette.flowerD, palette.blossom],
+];
+
+function bedVariant(v: unknown): number {
+  return typeof v === 'number' ? Math.max(0, Math.min(FLOWER_BED_VARIANTS - 1, Math.floor(v))) : 0;
+}
+
+/** Where the bed's twelve blooms stand: a grid (0), a ring round a heart (1), staggered rows (2). */
+function bedSpots(variant: number, rnd: () => number): [number, number][] {
+  const out: [number, number][] = [];
+  if (variant === 1) {
+    out.push([0, 0], [0.05, -0.03], [-0.05, 0.035]);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + 0.3;
+      out.push([Math.cos(a) * 0.15 + (rnd() - 0.5) * 0.02, Math.sin(a) * 0.1 + (rnd() - 0.5) * 0.02]);
+    }
+  } else if (variant === 2) {
+    [4, 5, 3].forEach((n, r) => {
+      for (let k = 0; k < n; k++) {
+        const x = -0.16 + (k + (r === 1 ? 0 : 0.5)) * (0.32 / (n - 1 + (r === 1 ? 0 : 1)));
+        out.push([x + (rnd() - 0.5) * 0.03, -0.1 + r * 0.1 + (rnd() - 0.5) * 0.03]);
+      }
+    });
+  } else {
+    for (let i = 0; i < 12; i++)
+      out.push([
+        -0.15 + (i % 4) * 0.1 + (rnd() - 0.5) * 0.04,
+        -0.09 + Math.floor(i / 4) * 0.09 + (rnd() - 0.5) * 0.03,
+      ]);
+  }
+  return out;
+}
+
 export const flowerBed: Kit = {
   id: 'flower-bed',
   kind: 'decor',
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 3);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
+    // P8G: `params.variant` (0 to 2) picks the bloom layout and the color set, so a row of beds is
+    // not one bed stamped; the stone edge and the mound stay the same (it is the formal piece).
+    const variant = bedVariant(opts?.params?.variant);
+    const blooms = BED_COLORS[variant]!;
     // A stone edging around a mounded bed of soil with mixed blooms on leafy clumps.
     // V2C: stone edging, dirt soil, leafy clumps and blooms; the far level is the edging and two
     // lumps (green, then a blossom-tinted cap).
@@ -345,13 +388,10 @@ export const flowerBed: Kit = {
         s.surface(SURFACE.leaf);
         s.blob(0, 0.045, 0, 0.2, 0.1, 0.14, palette.leaf, 0);
         s.surface(SURFACE.flowers);
-        s.blob(0, 0.08, 0, 0.15, 0.065, 0.1, mixHex(palette.leaf, palette.flowerB, 0.45), 0);
+        s.blob(0, 0.08, 0, 0.15, 0.065, 0.1, mixHex(palette.leaf, blooms[1]!, 0.45), 0);
       },
     );
-    const blooms = [palette.flowerA, palette.flowerB, palette.flowerC, palette.flowerD, palette.blossom];
-    for (let i = 0; i < 12; i++) {
-      const x = -0.15 + (i % 4) * 0.1 + (rnd() - 0.5) * 0.04;
-      const z = -0.09 + Math.floor(i / 4) * 0.09 + (rnd() - 0.5) * 0.03;
+    for (const [x, z] of bedSpots(variant, rnd)) {
       const y = 0.06 + 0.03 * (1 - Math.abs(x) / 0.2);
       s.surface(SURFACE.leaf);
       s.blob(x, y, z, 0.04, 0.03, 0.04, vary(palette.leaf, rnd), 0);

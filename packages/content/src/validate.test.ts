@@ -149,6 +149,7 @@ describe('content', () => {
         'ring-bench',
         'signpost',
         'wildflower-verge',
+        'wildflowers',
         // I2 (C4C)
         'cafe-table',
         'carved-stone',
@@ -397,8 +398,8 @@ describe('I1 content', () => {
 
   it('has the thirteen wishes, twenty patterns (eight I1, six I2, six I3) and twenty achievements, with valid references', () => {
     // P1 (playtest): A Second Well joined the twelve I1 wishes.
-    // P7G: twenty-six more, most of them seasonal.
-    expect(wishes).toHaveLength(39);
+    // P7G: twenty-six more, most of them seasonal. P8H: three for water.
+    expect(wishes).toHaveLength(42);
     expect(patterns).toHaveLength(20);
     // R2.0 adds three evening feats. R1 (R1D): Market Day, A Winter Without Imports, A Town That Builds Itself, Porridge No More.
     // R3.0 adds three more: The Lamplighter's Round, Master of the House, Made Together.

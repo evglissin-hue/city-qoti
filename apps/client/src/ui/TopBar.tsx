@@ -99,8 +99,8 @@ function TownStats({ session }: { session: Session }) {
         data-testid="treasury"
         title={
           lean
-            ? `${coins(treasury)}. Lean times: new building waits until the books are back above zero.`
-            : `${coins(treasury)} in the treasury. Click for the Purse.`
+            ? `${coins(treasury)}. Lean times: new building waits until the books are back above zero.\nOpens the Purse.`
+            : `${coins(treasury)} in the treasury.\nOpens the Purse.`
         }
         onClick={open}
       >
@@ -137,8 +137,8 @@ function RankChip({ session }: { session: Session }) {
       data-testid="rank"
       title={
         next
-          ? `${RANK_WORD[rank]}. ${done} of ${total} goals toward ${RANK_WORD[next]}${ready ? ': ready to claim!' : '.'} (H)`
-          : `${RANK_WORD[rank]}. The Charter board (H)`
+          ? `${RANK_WORD[rank]}. ${done} of ${total} goals toward ${RANK_WORD[next]}${ready ? ': ready to claim!' : '.'}\nOpens the Charter board (H)`
+          : `${RANK_WORD[rank]}.\nOpens the Charter board (H)`
       }
       onClick={() => (session.ui.panel.value = open ? null : 'charter')}
     >

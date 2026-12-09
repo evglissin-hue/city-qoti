@@ -128,7 +128,8 @@ export function levelingCoins(m: Mirror, def: BuildingDef, x: number, z: number,
  * valley's mode allows (and, in the Hearth lens, the homely ones), with costs; a refusal says why.
  */
 export function buildingTool(ctx: ToolContext): Tool {
-  const variant = signal('cottage');
+  // Empty until the tool comes out: enter() takes the first piece the lens offers (Places, in the Hearth).
+  const variant = signal('');
   let rot: Rot4 = 0;
   let tile: TilePick | null = null;
   let cx = 0;

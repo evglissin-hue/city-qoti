@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import type { BalanceLine, BalancesView, DemandBarView } from '@qoti/sim';
 import { FAMILY_ICON, FAMILY_LABEL, FAMILY_ORDER } from './families';
@@ -5,12 +6,15 @@ import {
   chipReading,
   compact,
   coverNumber,
+  DEMAND_BAR,
   demandTitle,
+  doorTitle,
   eveningReading,
   eveningWord,
   folkReading,
   gapsReading,
   materialReadings,
+  patternsReading,
   winterReading,
 } from './strip';
 
@@ -312,5 +316,38 @@ describe('the Hearth strip readings (R2D)', () => {
     expect(gapsReading([])).toBeNull();
     expect(gapsReading([{ text: 'A.' }])!.label).toBe('1 gap open');
     expect(gapsReading([{ text: 'A.' }, { text: 'B.' }])!.label).toBe('2 gaps open');
+  });
+});
+
+describe('P8B: every chip is a door', () => {
+  it('words a hover as a heading, the rest, and what a click opens', () => {
+    expect(doorTitle('Food: 4 days of cover. 50 in store, 5 used a day.', 'Balances')).toBe(
+      'Food: 4 days of cover.\n50 in store, 5 used a day.\nOpens Balances.',
+    );
+    expect(doorTitle('Put by for winter: Food 4 of 8 days.', 'Balances')).toBe(
+      'Put by for winter: Food 4 of 8 days.\nOpens Balances.',
+    );
+    expect(doorTitle('One line.\nTwo.', 'the Chronicle')).toBe('One line.\nTwo.\nOpens the Chronicle.');
+  });
+
+  it('reads the Pattern Book: pages found, hints out', () => {
+    expect(patternsReading(0, 14, 0)).toMatchObject({ amount: '0', second: 'of 14', warm: false });
+    expect(patternsReading(0, 14, 0).title).toContain('no pages found yet');
+    const r = patternsReading(3, 14, 2);
+    expect(r).toMatchObject({ amount: '3', second: '2 hinted', warm: true });
+    expect(r.title).toBe('Patterns: 3 of 14 pages found. 2 pages have a hint out.');
+    expect(patternsReading(3, 14, 1).title).toContain('A page has a hint out.');
+  });
+
+  it('gives each demand well its own drawn glyph', async () => {
+    const { Glyph } = await import('../icons');
+    const { render } = await import('preact');
+    const icons = Object.values(DEMAND_BAR).map((d) => d.icon);
+    expect(new Set(icons).size).toBe(4);
+    for (const id of icons) {
+      const host = document.createElement('div');
+      render(Glyph({ id }), host);
+      expect(host.querySelector('svg'), id).toBeTruthy();
+    }
   });
 });

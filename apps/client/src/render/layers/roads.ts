@@ -16,6 +16,63 @@ import type { LayerContext, RenderLayer } from './types';
 /** Road channel value of a door tile at rotation 0; rotation r is DOOR_KIND + r. */
 export const DOOR_KIND = 16;
 
+/**
+ * P8E: the ground data's flags channel carries each road tile's shape for ROAD_GLSL in its high
+ * bits (the low four are GroundFlag): BEND_UNIT times the bend code (0 none, else 1 plus the
+ * corner, see roadShape) and JUNCTION_BIT where three or four roads meet.
+ */
+export const BEND_UNIT = 16;
+export const JUNCTION_BIT = 128;
+/**
+ * P8E: how far from a road piece's centerline its paint can reach: the widest half (0.43), the
+ * edge's wobble, the verge and the fillet's pull, with room to spare. ROAD_GLSL skips pieces
+ * farther than this from the pixel.
+ */
+const REACH = '0.9';
+
+/** The map layers roadShape reads. */
+export interface RoadShapeLayers {
+  road: ArrayLike<number>;
+  height: ArrayLike<number>;
+  flags: ArrayLike<number>;
+  water: ArrayLike<number>;
+}
+
+const STAIRS_FLAG = Flags.stairs;
+
+/**
+ * P8E: how a road tile is drawn, baked into the ground data's flags channel (BEND_UNIT and
+ * JUNCTION_BIT). A tile that joins exactly two road neighbors at a right angle is a bend: the
+ * shader draws a quarter circle of radius half a tile about the tile corner between those two
+ * sides, so the way leaves through the middle of both edges, tangent to the straight halves its
+ * neighbors draw. The code is 1 plus the corner: bit 0 set for the +x side, bit 1 for the +z side.
+ * No bend on water (a bridge is straight), in a 2 by 2 block of road (it is paved across), or where
+ * a flight of steps climbs to either neighbor (the risers run straight from center to center).
+ */
+export function roadShape(L: RoadShapeLayers, x: number, z: number): number {
+  const N = MAP_SIZE;
+  const i = z * N + x;
+  if (!L.road[i]) return 0;
+  const isRoad = (tx: number, tz: number) =>
+    tx >= 0 && tz >= 0 && tx < N && tz < N && L.road[tz * N + tx]! > 0;
+  const e = isRoad(x + 1, z);
+  const w = isRoad(x - 1, z);
+  const s = isRoad(x, z + 1);
+  const n = isRoad(x, z - 1);
+  const links = +e + +w + +s + +n;
+  if (links >= 3) return JUNCTION_BIT;
+  if (links !== 2 || e === w || L.water[i]) return 0;
+  const sx = e ? 1 : -1;
+  const sz = s ? 1 : -1;
+  if (isRoad(x + sx, z + sz)) return 0;
+  const h = L.height[i]!;
+  const stairs = (L.flags[i]! & STAIRS_FLAG) !== 0;
+  for (const j of [i + sx, i + sz * N]) {
+    if (Math.abs(L.height[j]! - h) === 1 && (stairs || (L.flags[j]! & STAIRS_FLAG) !== 0)) return 0;
+  }
+  return BEND_UNIT * (1 + (sx > 0 ? 1 : 0) + (sz > 0 ? 2 : 0));
+}
+
 /** Ground shader chunk: `qRoadPaint(wp, ground)` paints roads over the ground color. */
 export const ROAD_GLSL = /* glsl */ `
 float qRoadOnly(float k) { return k < 15.5 ? k : 0.0; }
@@ -27,29 +84,84 @@ float qSmin(float a, float b, float k) {
 // C4P: kind comes out continuous along a segment between two kinds (a path running into a lane
 // turns into it over the middle half of the joint), so a join changes width and dirt smoothly
 // instead of cutting from one to the other. Streets still switch at the middle: setts end at a kerb.
-void qRoadSeg(vec2 p, vec2 a, vec2 b, float ka, float kb, inout float edge, inout float center, inout float kind, inout float best, inout vec2 dir) {
+// P8E: h runs from lo to hi only (a bend draws its own half as an arc), and fk is the fillet: wider
+// where three or four roads meet, so a tee or a crossing reads as joined, not stamped.
+void qRoadSeg(vec2 p, vec2 a, vec2 b, float ka, float kb, float lo, float hi, float fk, inout float edge, inout float center, inout float kind, inout float best, inout vec4 frame) {
   vec2 pa = p - a;
   vec2 ba = b - a;
-  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  float h = clamp(dot(pa, ba) / dot(ba, ba), lo, hi);
   float d = length(pa - ba * h);
   float hs = smoothstep(0.25, 0.75, h);
   float e = d - mix(qRoadHalf(ka), qRoadHalf(kb), hs);
-  edge = qSmin(edge, e, 0.14);
+  edge = qSmin(edge, e, fk);
   center = min(center, d);
   if (e < best) {
     best = e;
     kind = max(ka, kb) > 2.5 && min(ka, kb) < 2.5 ? (h < 0.5 ? ka : kb) : mix(ka, kb, hs);
-    dir = ba;
+    frame = vec4(ba, 0.0, 0.0);
   }
+}
+
+// P8E: a bend. A quarter circle of radius half a tile about the corner q (code: 1 plus the corner,
+// roadShape), leaving through the middle of both edges, so it meets its neighbors' straight
+// halves at a tangent. Widths and kinds blend toward each neighbor (kx toward x, kz toward z) as
+// a straight joint does, over the arc's own length.
+vec2 qBendSides(float code) {
+  float c = code - 1.0;
+  return vec2(mod(c, 2.0) > 0.5 ? 1.0 : -1.0, c > 1.5 ? 1.0 : -1.0);
+}
+void qRoadArc(vec2 p, vec2 q, float code, float kc, float kx, float kz, float fk, inout float edge, inout float center, inout float kind, inout float best, inout vec4 frame) {
+  vec2 s = qBendSides(code);
+  vec2 w = p - q;
+  // 0 where the arc leaves toward x (its end on the x side), 1 toward z.
+  // In the arc's own quadrant (u: away from the corner along x and z), the nearest point of the
+  // arc is half a tile out along u, clamped to the quadrant; no trigonometry needed.
+  vec2 u = -w * s;
+  vec2 uc = max(u, 0.0);
+  float ul = length(uc);
+  vec2 dir = ul > 1e-4 ? uc / ul : vec2(0.0, 1.0);
+  float d = length(u - 0.5 * dir);
+  // 0 at the end toward x, 1 toward z (not the angle, but it runs evenly enough to blend by).
+  float t = dir.x / (dir.x + dir.y);
+  float h = abs(t - 0.5);
+  float kn = t < 0.5 ? kx : kz;
+  float hs = smoothstep(0.25, 0.75, h);
+  float e = d - mix(qRoadHalf(kc), qRoadHalf(kn), hs);
+  edge = qSmin(edge, e, fk);
+  center = min(center, d);
+  if (e < best) {
+    best = e;
+    kind = max(kc, kn) > 2.5 && min(kc, kn) < 2.5 ? kc : mix(kc, kn, hs);
+    frame = vec4(q, code, 0.0);
+  }
+}
+
+// P8E: street coordinates (along, across) in world units. A straight lays its courses square to
+// its axis; an arc lays them square to its tangent, matched to the straight it runs into at each
+// end so the courses carry on through the joint (the two fans meet on the bend's diagonal).
+vec2 qStreetUv(vec2 wp, vec4 frame) {
+  if (frame.z < 0.5) {
+    vec2 along = abs(frame.x) > abs(frame.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+    return vec2(dot(wp, along), dot(wp, vec2(-along.y, along.x)));
+  }
+  vec2 q = frame.xy;
+  vec2 s = qBendSides(frame.z);
+  float r = length(wp - q);
+  float al = atan(max(-(wp.x - q.x) * s.x, 0.0), max(-(wp.y - q.y) * s.y, 0.0));
+  // Along the arc by the angle, scaled halfway between the centerline's radius and the stone's
+  // own: a fan, but one whose inner stones are not slivers.
+  float f = 0.25 + 0.5 * r;
+  return al < 0.7854
+    ? vec2(q.x - s.x * f * al, q.y - r * s.y)
+    : vec2(q.y - s.y * f * (1.5708 - al), r * s.x - q.x);
 }
 
 // C4E: streets. Granite setts in rows across the street, each stone domed and lit from above, set
 // in dark joints, between kerbs of long pale dressed stone with a gutter shadow on the inside.
-vec3 qStreet(vec2 wp, vec3 grass, float e, vec2 dir) {
-  vec2 along = normalize(abs(dir.x) > abs(dir.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
-  vec2 across = vec2(-along.y, along.x);
-  float u = dot(wp, along) * 8.0;
-  float v = dot(wp, across) * 6.5;
+// P8E: st is the street's own (along, across) coordinates (qStreetUv), so the courses follow a bend.
+vec3 qStreet(vec2 wp, float e, vec2 st) {
+  float u = st.x * 8.0;
+  float v = st.y * 6.5;
   float row = floor(u);
   v += mod(row, 2.0) * 0.5;
   vec2 cell = vec2(row, floor(v));
@@ -70,8 +182,8 @@ vec3 qStreet(vec2 wp, vec3 grass, float e, vec2 dir) {
   vec3 col = mix(joint, granite, stone);
   // The kerb: long dressed stones along the edge, a highlight on the top, a gutter shadow inside.
   float kerb = smoothstep(-0.105, -0.095, e);
-  float ku = dot(wp, along) * 2.6;
-  float kh = qHash(vec2(floor(ku), floor(dot(wp, across) * 2.0)));
+  float ku = st.x * 2.6;
+  float kh = qHash(vec2(floor(ku), floor(st.y * 2.0)));
   vec3 kc = mix(qSrgb(vec3(0.80, 0.77, 0.70)), qSrgb(vec3(0.72, 0.69, 0.63)), kh);
   kc *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.04, abs(fract(ku) - 0.5) * 2.0 - 0.94));
   kc *= 1.0 + 0.12 * smoothstep(-0.03, -0.012, e);
@@ -96,17 +208,40 @@ vec3 qFlags(vec2 wp) {
   return mix(qSrgb(vec3(0.42, 0.40, 0.36)), slab, joint);
 }
 
+// P8E: a tile's road kind (or door) and its shape bits (BEND_UNIT, JUNCTION_BIT) in one read.
+vec2 qRoadFetch(ivec2 t) {
+  vec4 d = texelFetch(uGroundData, clamp(t, ivec2(0), ivec2(${MAP_SIZE - 1})), 0);
+  return vec2(floor(d.r * 255.0 + 0.5), floor(d.a * 255.0 + 0.5));
+}
+
+// P8E: a segment between two tiles of shape bits sa and sb (in BEND_UNITs): the part of h it
+// draws (a bend's half is its arc) and its fillet (wider at a junction).
+vec3 qSegShape(float sa, float sb) {
+  float lo = sa > 0.5 && sa < ${JUNCTION_BIT / BEND_UNIT - 0.5} ? 0.5 : 0.0;
+  float hi = sb > 0.5 && sb < ${JUNCTION_BIT / BEND_UNIT - 0.5} ? 0.5 : 1.0;
+  return vec3(lo, hi, max(sa, sb) > ${JUNCTION_BIT / BEND_UNIT - 0.5} ? 0.2 : 0.14);
+}
+
 vec3 qRoadPaint(vec2 wp, vec3 col) {
   ivec2 t = ivec2(floor(wp));
   float k[9];
+  // Per road tile its shape bits (roadShape: a bend's code, a junction), and whether any tile here
+  // has one, so plain runs skip the bend work.
+  float sh[9];
+  bool shaped = false;
+  bool bends = false;
   float any = 0.0;
   bool doors = false;
   for (int j = 0; j < 3; j++) {
     for (int i = 0; i < 3; i++) {
-      float v = qGroundFetch(t + ivec2(i - 1, j - 1), 0);
-      if (v > 15.5) doors = true;
-      k[j * 3 + i] = v;
-      any = max(any, v < 15.5 ? v : 0.0);
+      vec2 v = qRoadFetch(t + ivec2(i - 1, j - 1));
+      if (v.x > 15.5) doors = true;
+      k[j * 3 + i] = v.x;
+      float shape = v.x > 0.5 && v.x < 15.5 ? floor(v.y / ${BEND_UNIT}.0) : 0.0;
+      sh[j * 3 + i] = shape;
+      shaped = shaped || shape > 0.5;
+      bends = bends || (shape > 0.5 && shape < ${JUNCTION_BIT / BEND_UNIT - 0.5});
+      any = max(any, v.x < 15.5 ? v.x : 0.0);
     }
   }
   if (any < 0.5 && !doors) return col;
@@ -115,24 +250,54 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
   float kind = 0.0;
   float best = 9.0;
   float square = 0.0;
-  vec2 dir = vec2(1.0, 0.0);
+  // How the nearest piece lies: a straight's direction (z 0), or a bend's corner and code.
+  vec4 frame = vec4(1.0, 0.0, 0.0, 0.0);
   vec2 o = vec2(t) - 0.5;
+  // P8E: a piece more than REACH from this pixel cannot touch it (the widest road, its wobble, the
+  // verge and the fillet all fall inside), so a row or column of segments that far off is skipped.
+  vec2 ft = wp - vec2(t);
   for (int j = 0; j < 3; j++) {
+    if (abs(ft.y + 0.5 - float(j)) > ${REACH}) continue;
     for (int i = 0; i < 2; i++) {
-      float ka = k[j * 3 + i];
-      float kb = k[j * 3 + i + 1];
+      int ia = j * 3 + i;
+      float ka = k[ia];
+      float kb = k[ia + 1];
       if (ka < 0.5 || kb < 0.5 || max(ka, kb) > 15.5) continue;
+      vec3 lh = shaped ? qSegShape(sh[ia], sh[ia + 1]) : vec3(0.0, 1.0, 0.14);
+      if (lh.x >= lh.y) continue;
       vec2 a = o + vec2(float(i), float(j));
-      qRoadSeg(wp, a, a + vec2(1.0, 0.0), ka, kb, edge, center, kind, best, dir);
+      qRoadSeg(wp, a, a + vec2(1.0, 0.0), ka, kb, lh.x, lh.y, lh.z, edge, center, kind, best, frame);
     }
   }
   for (int j = 0; j < 2; j++) {
     for (int i = 0; i < 3; i++) {
-      float ka = k[j * 3 + i];
-      float kb = k[(j + 1) * 3 + i];
+      if (abs(ft.x + 0.5 - float(i)) > ${REACH}) continue;
+      int ia = j * 3 + i;
+      float ka = k[ia];
+      float kb = k[ia + 3];
       if (ka < 0.5 || kb < 0.5 || max(ka, kb) > 15.5) continue;
+      vec3 lh = shaped ? qSegShape(sh[ia], sh[ia + 3]) : vec3(0.0, 1.0, 0.14);
+      if (lh.x >= lh.y) continue;
       vec2 a = o + vec2(float(i), float(j));
-      qRoadSeg(wp, a, a + vec2(0.0, 1.0), ka, kb, edge, center, kind, best, dir);
+      qRoadSeg(wp, a, a + vec2(0.0, 1.0), ka, kb, lh.x, lh.y, lh.z, edge, center, kind, best, frame);
+    }
+  }
+  // P8E: bends, each a quarter circle in its own tile. A neighbor outside the 3 by 3 lends the
+  // bend's own kind: that end of the arc is a tile away from any pixel this one paints.
+  for (int j = 0; j < 3; j++) {
+    if (!bends) break;
+    for (int i = 0; i < 3; i++) {
+      int ib = j * 3 + i;
+      float code = sh[ib] < ${JUNCTION_BIT / BEND_UNIT - 0.5} ? sh[ib] : 0.0;
+      if (code < 0.5 || length(max(abs(ft - vec2(float(i), float(j)) + 0.5) - 0.5, 0.0)) > ${REACH}) continue;
+      vec2 s = qBendSides(code);
+      float kc = k[ib];
+      // Indices from the loop counters only (no index read from data), so the array stays in
+      // registers once the loops unroll.
+      float kx = s.x > 0.0 ? (i < 2 ? k[j * 3 + min(i + 1, 2)] : kc) : (i > 0 ? k[j * 3 + max(i - 1, 0)] : kc);
+      float kz = s.y > 0.0 ? (j < 2 ? k[min(j + 1, 2) * 3 + i] : kc) : (j > 0 ? k[max(j - 1, 0) * 3 + i] : kc);
+      vec2 q = o + vec2(float(i), float(j)) + 0.5 * s;
+      qRoadArc(wp, q, code, kc, kx, kz, 0.14, edge, center, kind, best, frame);
     }
   }
   // C4P: a square of four road tiles is paved right across, instead of leaving a hole of grass.
@@ -149,7 +314,7 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
   }
   if (k[4] > 0.5 && k[4] < 15.5 && qRoadOnly(k[1]) + qRoadOnly(k[3]) + qRoadOnly(k[5]) + qRoadOnly(k[7]) < 0.5) {
     vec2 c = o + vec2(1.0);
-    qRoadSeg(wp, c, c + vec2(0.001, 0.0), k[4], k[4], edge, center, kind, best, dir);
+    qRoadSeg(wp, c, c + vec2(0.001, 0.0), k[4], k[4], 0.0, 1.0, 0.14, edge, center, kind, best, frame);
   }
   // Doorsteps: a narrow walk from the middle of the road in front of a door up to the door,
   // ending under the building, joined to the road with the same soft fillet as any junction. Off a
@@ -177,48 +342,68 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
         if (e < best) {
           best = e;
           kind = kw;
-          dir = ba;
+          frame = vec4(ba, 0.0, 0.0);
         }
       }
     }
   }
-  if (kind < 0.5) return col;
+  // Far from any edge (the wobble and the verge reach under 0.22 out): the grass as it is.
+  if (kind < 0.5 || edge > 0.22) return col;
 
-  bool street = kind > 2.5;
-  // One edge for every road: a little irregular, never lumpy (C4P halved the wobble).
-  float e = edge + (street ? 0.0 : (qNoise(wp * 5.0) - 0.5) * 0.045 + (qNoise(wp * 17.0 + 9.0) - 0.5) * 0.02);
-  // Trampled grass just outside the edge.
-  col *= 1.0 - 0.08 * (1.0 - smoothstep(0.0, 0.09, e));
-  float inside = 1.0 - smoothstep(-0.015, 0.02, e);
-  if (inside <= 0.0) return col;
-  if (street) {
-    vec3 paved = qStreet(wp, col, e, dir);
-    if (square > 0.0) paved = mix(paved, qFlags(wp), square);
-    return mix(col, paved, inside);
+  if (kind > 2.5) {
+    // Streets keep their kerbs: no verge, only the grass a little trodden at the kerb's foot.
+    col *= 1.0 - 0.08 * (1.0 - smoothstep(0.0, 0.09, edge));
+    float paved = 1.0 - smoothstep(-0.015, 0.02, edge);
+    if (paved <= 0.0) return col;
+    vec3 setts = qStreet(wp, edge, qStreetUv(wp, frame));
+    if (square > 0.0) setts = mix(setts, qFlags(wp), square);
+    return mix(col, setts, paved);
   }
+  // P8E: the edge wanders at two scales (a slow meander and a fine fray), all in world space so it
+  // holds still when the camera moves.
+  float slow = qNoise(wp * 1.9 + 3.0);
+  // The fine scale doubles as the tufts: where the grass pushes the edge in, it stands up in clumps.
+  float tuftN = qNoise(wp * 7.0);
+  float e = edge + (slow - 0.5) * 0.05 + (tuftN - 0.5) * 0.045;
+  // P8E: the verge. Outside the dirt a narrow band of trodden, sun-dried grass with a little dust
+  // in it, fading into the meadow and broken where tufts stand up through it.
+  float clump = smoothstep(0.58, 0.78, tuftN);
+  vec3 trod = col * vec3(1.12, 1.06, 0.78);
+  trod = mix(trod, qSrgb(vec3(0.66, 0.58, 0.41)), 0.12);
+  // Wider and stronger where the edge meanders out (the same slow noise), narrower where it comes in.
+  float band = 0.09 + 0.06 * slow;
+  float verge = (1.0 - smoothstep(-0.02, band, e)) * (1.0 - 0.8 * clump) * (0.65 + 0.35 * slow);
+  col = mix(col, trod, verge);
+  float inside = 1.0 - smoothstep(-0.04, 0.015, e);
+  if (inside <= 0.0) return col;
   // C4P: paths and lanes are one dirt. A lane (lw 1) is the same earth packed a little darker by
   // cart wheels, with two soft ruts and a ragged grass crown; a path (lw 0) is lighter where feet
   // wear its middle. Joins blend lw, so a path running into a lane changes over gradually.
   float lw = clamp(kind - 1.0, 0.0, 1.0);
   vec3 dirt = qSrgb(vec3(0.77, 0.65, 0.46)) * mix(1.0, 0.9, lw);
   dirt *= 0.92 + 0.12 * qNoise(wp * 2.7) + 0.07 * (qNoise(wp * 13.0) - 0.5);
-  // Pebbles.
+  // How near the edge: 0 in the middle, 1 at the edge.
+  float rim = smoothstep(-0.16, -0.02, e);
+  // P8E: the crown of a lane rides a little higher and drier between the wheels: paler.
+  dirt *= 1.0 + 0.07 * (1.0 - smoothstep(0.03, 0.1, center)) * lw;
+  // Pebbles, kicked out to the edges, a few left in the middle.
   vec2 pc = floor(wp * 14.0);
   float ph = qHash(pc + 5.0);
   float pr = length(fract(wp * 14.0) - 0.5);
-  dirt = mix(dirt, dirt * (ph > 0.93 ? 1.18 : 0.8), step(0.87, ph) * (1.0 - smoothstep(0.16, 0.3, pr)));
-  // Ruts: two soft darker bands where the wheels run, coming and going a little along the lane.
-  float rut = (1.0 - smoothstep(0.025, 0.07, abs(center - 0.15))) * (0.75 + 0.25 * qNoise(wp * 3.1));
-  dirt *= 1.0 - 0.13 * rut * lw;
+  dirt = mix(dirt, dirt * (ph > 0.95 ? 1.2 : 0.78), step(mix(0.92, 0.78, rim), ph) * (1.0 - smoothstep(0.14, 0.3, pr)));
+  // Ruts: two damp, darker bands where the wheels run, coming and going a little along the lane.
+  float rut = (1.0 - smoothstep(0.02, 0.075, abs(center - 0.15))) * (0.45 + 0.55 * qNoise(wp * 2.3));
+  dirt = mix(dirt, dirt * vec3(0.85, 0.84, 0.85), rut * lw);
   // The crown: long, ragged patches of grass down the middle, not a dashed line.
   float crown = (1.0 - smoothstep(0.03, 0.075, center + (qNoise(wp * 9.0) - 0.5) * 0.03));
   crown *= smoothstep(0.42, 0.72, qNoise(wp * 1.3 + 4.0));
   dirt = mix(dirt, col * 0.97, crown * 0.6 * lw);
-  // A path's worn, lighter middle, and grass creeping in at its sides.
-  dirt *= 1.0 + 0.06 * (1.0 - smoothstep(0.0, 0.14, center)) * (1.0 - lw);
-  float tuft = smoothstep(0.64, 0.8, qNoise(wp * 8.0)) * smoothstep(-0.12, -0.03, e);
-  dirt = mix(dirt, col, tuft * 0.75);
-  dirt *= 1.0 - 0.08 * smoothstep(-0.08, 0.0, e);
+  // A path's worn, lighter middle.
+  dirt *= 1.0 + 0.07 * (1.0 - smoothstep(0.0, 0.14, center)) * (1.0 - lw);
+  // Grass creeping in at the sides, in clumps, and the dirt a shade darker at its lip.
+  float tuft = smoothstep(0.62, 0.8, tuftN) * smoothstep(-0.13, -0.03, e);
+  dirt = mix(dirt, col, tuft * 0.8);
+  dirt *= 1.0 - 0.07 * smoothstep(-0.08, 0.0, e);
   return mix(col, dirt, inside);
 }
 

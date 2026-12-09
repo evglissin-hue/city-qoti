@@ -464,6 +464,8 @@ export function terrainLayer(): TerrainLayer {
         'crop',
         'fieldOwner',
         'wear',
+        // P8E: a bend is not drawn beside a flight of steps, which a change of height can make.
+        'height',
       ];
       for (const layer of painted) {
         // Field rows look along the whole field, so field edits refresh a wider margin.

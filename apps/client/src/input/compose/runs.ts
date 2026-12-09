@@ -3,6 +3,7 @@
 // over a MapReader; each result goes out as one decor.placeRun with `pieces`.
 import type { DecorDef } from '@qoti/content';
 import {
+  DECOR_ROTATIONS,
   canPlaceDecor,
   canPlaceDecorPieces,
   canPlaceDecorRun,
@@ -14,6 +15,7 @@ import {
   type MapReader,
   type Placement,
 } from '@qoti/sim';
+import { placeHash } from '../../state/placeHash';
 
 export interface Piece {
   def: string;
@@ -126,17 +128,46 @@ export function flowerPieces(
   const pieces: Piece[] = [];
   const px = len === 0 ? 0 : -dz / len;
   const pz = len === 0 ? 1 : dx / len;
+  /** One try at a point: the wandered spot first, then half the wander, then the point itself. */
+  const place = (x: number, z: number): boolean => {
+    const w = wanderAt(x, z);
+    return (
+      tryAdd(reader, def, pieces, x + w.dx, z + w.dz, w.rot) ||
+      tryAdd(reader, def, pieces, x + Math.trunc(w.dx / 2), z + Math.trunc(w.dz / 2), w.rot) ||
+      tryAdd(reader, def, pieces, x, z, w.rot)
+    );
+  };
   for (const [x, z] of dragPoints(from, to)) {
     if (pieces.length >= MAX_RUN_SEGMENTS) break;
-    if (tryAdd(reader, def, pieces, x, z, 0)) continue;
+    if (place(x, z)) continue;
     if (!reader.road(Math.floor(x / TILE_FP), Math.floor(z / TILE_FP))) continue;
     for (const side of [1, -1]) {
       const nx = Math.round(x + px * TILE_FP * side);
       const nz = Math.round(z + pz * TILE_FP * side);
-      if (tryAdd(reader, def, pieces, nx, nz, 0)) break;
+      if (place(nx, nz)) break;
     }
   }
   return pieces;
+}
+
+/** P8G: how far a dragged flower piece may stray from the line, in fixed point: a fifth of a tile. */
+export const FLOWER_WANDER = Math.floor(TILE_FP / 5);
+
+/**
+ * P8G: where a flower piece set down on the line at (x, z) strays to and how it turns, from a hash
+ * of that place alone: the same drag always gives the same run, and a row is not ruled. The offset
+ * is at most `FLOWER_WANDER` in length; the turn is any of the decor's rotations.
+ */
+export function wanderAt(x: number, z: number): { dx: number; dz: number; rot: number } {
+  const h = placeHash(x, z, 8);
+  const unit = (n: number): number => ((n & 0xff) / 255) * 2 - 1;
+  // Each axis up to 0.7 of the reach, so the offset's length stays within it (0.7 * sqrt 2 < 1).
+  const reach = FLOWER_WANDER * 0.7;
+  return {
+    dx: Math.round(unit(h) * reach),
+    dz: Math.round(unit(h >>> 8) * reach),
+    rot: (h >>> 16) % DECOR_ROTATIONS,
+  };
 }
 
 /** The run a drag of a runnable piece makes (empty when it has no room anywhere). */

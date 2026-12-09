@@ -1,6 +1,7 @@
 import type { GoodFamily } from '@qoti/content';
 // The top bar's lens strips. The Ledger's reads the town's demand and balances; the Hearth's reads
 // how folk are doing. Each reads only its own signals and draws what topbar/strip.ts works out.
+import { content } from '@qoti/content';
 import { DEMAND_KINDS, type MoodBand } from '@qoti/sim';
 import type { Session } from '../../app/session';
 import { GoodIcon } from '../goodIcons';
@@ -18,10 +19,12 @@ import {
   chipReading,
   DEMAND_BAR,
   demandTitle,
+  doorTitle,
   eveningReading,
   folkReading,
   gapsReading,
   materialReadings,
+  patternsReading,
   winterReading,
   type ChipReading,
   type Trend,
@@ -47,19 +50,17 @@ function DemandBars({ session }: { session: Session }) {
               class={`demand-bar ${bar.lit ? 'lit' : 'quiet'}`}
               style={{ '--zone-ink': zoneInk(info.zone) }}
               data-testid={`demand-${kind}`}
-              title={demandTitle(kind, bar)}
+              title={doorTitle(demandTitle(kind, bar), `the ${info.label} zone brush`)}
               aria-label={demandTitle(kind, bar).split('\n')[0]}
               onClick={() => session.tools?.select('zone', info.zone)}
             >
+              <Glyph id={info.icon} class="demand-glyph" />
               <span class="demand-well">
                 <i style={{ height: `${Math.max(6, Math.min(100, bar.value))}%` }} />
                 {bar.lit && <b class="demand-dot" aria-hidden="true" />}
               </span>
               <span class="demand-word" aria-hidden="true">
                 {info.label}
-              </span>
-              <span class="demand-letter" aria-hidden="true">
-                {info.letter}
               </span>
             </button>
           );
@@ -70,7 +71,17 @@ function DemandBars({ session }: { session: Session }) {
 }
 
 /** Residents in town and the jobs standing open; opens the Townsfolk panel. */
-function FolkChip({ session }: { session: Session }) {
+function FolkChip({
+  session,
+  testId = 'folk-chip',
+  amountId = 'folk-amount',
+  jobsId = 'folk-jobs',
+}: {
+  session: Session;
+  testId?: string;
+  amountId?: string;
+  jobsId?: string;
+}) {
   const m = session.mirror;
   void m.revision.value; // workplaces fill and empty as buildings change
   const hands = readHands(m);
@@ -80,8 +91,9 @@ function FolkChip({ session }: { session: Session }) {
     <button
       type="button"
       class={`folk-chip ${hands.folk === 0 ? 'empty' : ''}`}
-      data-testid="folk-chip"
-      title={r.title}
+      data-testid={testId}
+      title={doorTitle(r.title, 'the Townsfolk book')}
+      data-tip-title="Folk"
       onClick={() => toggleBook(session, 'people')}
     >
       <Glyph id="people" />
@@ -89,12 +101,14 @@ function FolkChip({ session }: { session: Session }) {
         <span class="chip-top">
           <span class="chip-label">Folk</span>
         </span>
+        {/* The {' '} after a chip's figure is for readers of the text (a screen reader, a test):
+            the row is a flex line with its own gap, so the space itself draws nothing. */}
         <span class="chip-figures">
-          <span class={`chip-amount ${hands.folk === 0 ? 'warm' : ''}`} data-testid="folk-amount">
+          <span class={`chip-amount ${hands.folk === 0 ? 'warm' : ''}`} data-testid={amountId}>
             {r.amount}
-          </span>
+          </span>{' '}
           {r.jobs && (
-            <span class={`chip-second ${r.warm ? 'warm' : ''}`} data-testid="folk-jobs">
+            <span class={`chip-second ${r.warm ? 'warm' : ''}`} data-testid={jobsId}>
               {r.jobs.replace(/ jobs? open$/, '')}
               <span class="jobs-word"> {hands.openJobs === 1 ? 'job' : 'jobs'}</span> open
             </span>
@@ -145,7 +159,7 @@ function BalanceChips({ session }: { session: Session }) {
         type="button"
         class={`balance-chip ${r.low ? 'low' : ''} ${r.easy ? 'easy' : ''}`}
         data-testid={`balance-${line.family}`}
-        title={r.title}
+        title={doorTitle(r.title, 'Balances')}
         onClick={() => open(line.family)}
       >
         <GoodIcon good={FAMILY_ICON[line.family]} />
@@ -161,7 +175,7 @@ function BalanceChips({ session }: { session: Session }) {
           </span>
           <span class="chip-figures">
             <span class={`chip-amount ${r.empty ? 'warm' : ''}`}>{r.amount}</span>
-            <TrendMark t={r.trend} />
+            <TrendMark t={r.trend} />{' '}
             {r.cover && <span class={`chip-second cover-days ${r.coverWarm ? 'warm' : ''}`}>{r.cover}</span>}
           </span>
           <CoverBar r={r} />
@@ -184,7 +198,7 @@ function BalanceChips({ session }: { session: Session }) {
             type="button"
             class={`balance-chip material ${r.warm ? 'low' : ''} ${r.easy ? 'easy' : ''}`}
             data-testid={`material-${r.good}`}
-            title={r.title}
+            title={doorTitle(r.title, 'Balances')}
             onClick={() => open('materials')}
           >
             <GoodIcon good={r.good} />
@@ -205,7 +219,7 @@ function BalanceChips({ session }: { session: Session }) {
           type="button"
           class="winter-reserve"
           data-testid="winter-reserve"
-          title={winter.title}
+          title={doorTitle(winter.title, 'Balances')}
           onClick={() => (session.ui.panel.value = 'balances')}
         >
           <Glyph id="snowflake" />
@@ -246,18 +260,30 @@ export function HearthStrip({ session }: { session: Session }) {
   const gapsRead = gapsReading(gaps);
   const festival = festivalChipText(m.festival.value, m.tick.value);
   const renown = m.renown.value;
+  const pages = [...m.patterns.values()];
+  const patterns = patternsReading(
+    pages.filter((p) => p.discovered).length,
+    content.patterns.length,
+    pages.filter((p) => p.hinted && !p.discovered).length,
+  );
   // P5A: each chip is a label over its figure, as the Ledger's are, so the two rows read alike and
   // the bar keeps one height whichever lens is up.
   return (
     <div class="lens-strip hearth-strip" data-testid="hearth-strip">
+      <FolkChip
+        session={session}
+        testId="hearth-folk"
+        amountId="hearth-folk-amount"
+        jobsId="hearth-folk-jobs"
+      />
       <button
         type="button"
         class="strip-chip"
         data-testid="hearth-mood"
         title={
           folk
-            ? `On the whole, the valley feels ${MOOD_WORD[band as MoodBand].toLowerCase()}. Click for the townsfolk.`
-            : 'Nobody has moved in yet: families walk in from the valley gate. Click for the townsfolk.'
+            ? `Mood: on the whole, the valley feels ${MOOD_WORD[band as MoodBand].toLowerCase()}.\nOpens the Townsfolk book.`
+            : 'Mood: nobody has moved in yet, families walk in from the valley gate.\nOpens the Townsfolk book.'
         }
         onClick={() => toggleBook(session, 'people')}
       >
@@ -273,7 +299,7 @@ export function HearthStrip({ session }: { session: Session }) {
         type="button"
         class={`strip-chip ${wishes > 0 ? '' : 'easy'}`}
         data-testid="hearth-wishes"
-        title="Wishes folk have voiced and are waiting on. Click to read them."
+        title={'Wishes: what folk have voiced and are waiting on.\nOpens the Wishes book.'}
         onClick={() => toggleBook(session, 'wishes')}
       >
         <Glyph id="wishes" />
@@ -282,12 +308,29 @@ export function HearthStrip({ session }: { session: Session }) {
           <span class="chip-figures">
             {wishes > 0 ? (
               <>
-                <span class="chip-amount">{wishes}</span>
-                <span class="chip-second strip-word">waiting</span>
+                <span class="chip-amount">{wishes}</span> <span class="chip-second strip-word">waiting</span>
               </>
             ) : (
               <span class="chip-second strip-word">none waiting</span>
             )}
+          </span>
+        </span>
+      </button>
+      <button
+        type="button"
+        class={`strip-chip patterns-chip ${pages.length === 0 ? 'easy' : ''}`}
+        data-testid="hearth-patterns"
+        title={doorTitle(patterns.title, 'the Pattern Book')}
+        onClick={() => toggleBook(session, 'patterns')}
+      >
+        <Glyph id="patterns" />
+        <span class="chip-stack">
+          <span class="chip-label">Patterns</span>
+          <span class="chip-figures">
+            <span class="chip-amount" data-testid="hearth-patterns-amount">
+              {patterns.amount}
+            </span>{' '}
+            <span class={`chip-second strip-word ${patterns.warm ? 'warm' : ''}`}>{patterns.second}</span>
           </span>
         </span>
       </button>
@@ -303,8 +346,8 @@ export function HearthStrip({ session }: { session: Session }) {
           <span class="chip-stack">
             <span class="chip-label">Evenings</span>
             <span class="chip-figures">
-              <span class="chip-amount">{evening.out}</span>
-              <span class="chip-second strip-word">{evening.word}</span>
+              <span class="chip-amount">{evening.out.replace(/ out$/, '')}</span>{' '}
+              <span class="chip-second strip-word">out, {evening.word}</span>
             </span>
             <CoverBar r={{ fill: evening.fill, reserveAt: null, markAt: null }} />
           </span>
@@ -325,7 +368,8 @@ export function HearthStrip({ session }: { session: Session }) {
           <span class="chip-stack">
             <span class="chip-label">Gaps</span>
             <span class="chip-figures">
-              <span class="chip-amount">{gapsRead.label}</span>
+              <span class="chip-amount">{gapsRead.label.replace(/ (gaps?) open$/, '')}</span>{' '}
+              <span class="chip-second strip-word">{gapsRead.label.replace(/^\d+ /, '')}</span>
             </span>
           </span>
         </button>
