@@ -14,6 +14,7 @@ import {
   propGeometry,
   residentGeometry,
   residentLook,
+  SIT_GROUND,
   STAND,
   WALK_HELD,
   writeGait,
@@ -54,6 +55,7 @@ import {
   newGaitFrame,
   newGaitState,
   poseBody,
+  SEAT_DROP,
   type ActOptions,
   type GaitInput,
   type GaitTraits,
@@ -210,11 +212,15 @@ const SIDE: View = { yaw: -Math.PI / 2, pitch: 0.06, dist: 2.3 };
 const QUARTER: View = { yaw: -0.75, pitch: 0.3, dist: 2.3 };
 const FRONT: View = { yaw: 0, pitch: 0.08, dist: 2.3 };
 const ABOVE: View = { yaw: -0.6, pitch: 0.72, dist: 2.6 };
+/** From the side and further off, for a camera that stays put while the figure walks through. */
+const FAR: View = { yaw: -Math.PI / 2, pitch: 0.06, dist: 3.4 };
 
 interface Cell {
   shot: Shot;
   view: View;
   label: string;
+  /** Where the camera looks, when it is not at the figure. */
+  at?: { x: number; z: number };
 }
 
 interface Actor {
@@ -376,7 +382,9 @@ interface Staged {
   from?: number;
   hop?: 0 | 1 | 2;
   prop?: PropKind;
+  /** Stand the game's bench under it; `seatTop` is how high the seat is (tiles). */
   bench?: boolean;
+  seatTop?: number;
   view?: View;
 }
 
@@ -389,9 +397,19 @@ const STAGED: Record<string, Staged> = {
   dance: { motion: MOTION.dance, by: 'phase', span: TAU },
   talk: { motion: MOTION.talk, by: 'time', span: 2.1 },
   wave: { motion: MOTION.waveStill, by: 'time', span: TAU / 10 },
-  sit: { motion: MOTION.sit, by: 'time', span: 3, bench: true },
-  paper: { motion: MOTION.sit, kind: 1, by: 'time', span: 3, prop: 'paper', bench: true },
-  pipe: { motion: MOTION.sit, kind: 2, by: 'time', span: 6, from: 0.5, prop: 'pipe', bench: true },
+  sit: { motion: MOTION.sit, by: 'time', span: 3, bench: true, seatTop: 0.12 },
+  paper: { motion: MOTION.sit, kind: 1, by: 'time', span: 3, prop: 'paper', bench: true, seatTop: 0.12 },
+  pipe: {
+    motion: MOTION.sit,
+    kind: 2,
+    by: 'time',
+    span: 6,
+    from: 0.5,
+    prop: 'pipe',
+    bench: true,
+    seatTop: 0.12,
+  },
+  ground: { motion: MOTION.sit, kind: SIT_GROUND, by: 'time', span: 3, seatTop: 0.01 },
   clap: { motion: MOTION.clap, by: 'phase', span: Math.PI },
   fiddle: { motion: MOTION.play, kind: 0, by: 'phase', span: Math.PI },
   accordion: { motion: MOTION.play, kind: 1, by: 'phase', span: Math.PI },
@@ -416,8 +434,8 @@ function stagedShots(who: number, a: Actor, def: Staged, count: number): Shot[] 
     const phase = def.by === 'phase' ? v : 0;
     const time = def.by === 'time' ? v : 0;
     const b = poseBody(def.motion, def.kind ?? 0, phase, time, 0, def.hop ?? 0, false, false, BODY);
-    // Seated, the body rests on the seat (the layer's SIT_DROP below its top) and leans back a little.
-    const seat = def.bench ? 0.12 - 0.03 * a.scale[1] : 0;
+    // Seated, the body rests on the seat (the layer's SEAT_DROP below its top) and leans back a little.
+    const seat = def.seatTop !== undefined ? def.seatTop - SEAT_DROP * a.scale[1] : 0;
     out.push({
       who,
       x: def.bench ? 0.085 : 0,
@@ -638,15 +656,37 @@ export function buildMotionPage(
     }
     text = `motions (${a.stage}): ${list.join(', ')}; three-quarter then side`;
   } else {
+    const notes: string[] = [];
+    // &fixed=1: the stride from a camera that stays where it is, so a planted foot keeps its place
+    // on the ground from one frame to the next (four frames to the row, two rows a figure).
+    const fixed = q.get('fixed') === '1';
+    const n = 8;
+    if (fixed) cols = 4;
     for (const stage of whoList.length > 0 ? whoList : (['adult'] as Stage[])) {
       const who = actor(stage);
       const a = actors[who]!;
       const frames = play(who, a, straight(speed), options, 4 + 3 / Math.max(0.2, speed));
-      const shots = stride(frames, 3, cols);
-      for (const view of [SIDE, QUARTER])
-        row(shots, view, (k) => `${stage} ${view === SIDE ? 'side' : 'three-quarter'} ${k + 1}/${cols}`);
+      const shots = stride(frames, 3, n) as Frame[];
+      if (fixed) {
+        const mid = { x: 0, z: (shots[0]!.z + shots[n - 1]!.z) / 2 };
+        shots.forEach((shot, k) =>
+          cells.push({ shot, view: FAR, label: `${stage}, the camera fixed ${k + 1}/${n}`, at: mid }),
+        );
+      } else
+        for (const view of [SIDE, QUARTER])
+          row(shots, view, (k) => `${stage} ${view === SIDE ? 'side' : 'three-quarter'} ${k + 1}/${n}`);
+      const first = shots[0]!;
+      const last = shots[n - 1]!;
+      const steps = ((last.walkPhase - first.walkPhase) / Math.PI / Math.max(1e-6, last.t - first.t)).toFixed(
+        2,
+      );
+      const cycle = (((last.z - first.z) * n) / (n - 1)).toFixed(3);
+      notes.push(
+        `${stage}: stride ${first.gait.stride.toFixed(2)}, ${cycle} tiles a cycle, ${steps} steps a second, ` +
+          `posture ${a.traits.posture.toFixed(2)}, arms ${a.traits.arms.toFixed(2)}, bounce ${a.traits.bounce.toFixed(2)}`,
+      );
     }
-    text = `a stride at ${speed} tiles a second, eight frames, from the side and three-quarter: ${whoList.join(', ')}`;
+    text = `a stride at ${speed} tiles a second, eight frames, from the side and three-quarter. ${notes.join('; ')}`;
   }
   const rows = Math.ceil(cells.length / cols);
 
@@ -721,12 +761,14 @@ export function buildMotionPage(
         const v = c.view;
         const ty = 0.235;
         const flat = Math.cos(v.pitch) * v.dist;
+        const cx = c.at?.x ?? s.x;
+        const cz = c.at?.z ?? s.z;
         camera.position.set(
-          s.x + Math.sin(v.yaw) * flat,
+          cx + Math.sin(v.yaw) * flat,
           ty + Math.sin(v.pitch) * v.dist,
-          s.z + Math.cos(v.yaw) * flat,
+          cz + Math.cos(v.yaw) * flat,
         );
-        camera.lookAt(s.x, ty, s.z);
+        camera.lookAt(cx, ty, cz);
         const x = (i % cols) * cw;
         const y = height - (Math.floor(i / cols) + 1) * ch;
         renderer.setViewport(x, y, cw, ch);

@@ -933,6 +933,7 @@ if (sceneName === 'lineup') {
   ground.visible = false;
   state.spin = false;
   info.textContent = motionPage.text;
+  document.body.dataset.text = motionPage.text;
 } else rebuild();
 applyLight();
 

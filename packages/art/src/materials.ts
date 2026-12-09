@@ -145,6 +145,13 @@ export type StandAct = (typeof STAND)[keyof typeof STAND];
 export const WALK_HELD = { none: 0, left: 1, right: 2, both: 3 } as const;
 
 /**
+ * P9D: seated (`MOTION.sit`), the kind is what the hands do (0 nothing, 1 a newspaper, 2 a pipe), plus
+ * this for a seat on the ground: the knees come up and the soles rest on it, instead of the shins
+ * hanging from a bench.
+ */
+export const SIT_GROUND = 4;
+
+/**
  * P5E: the arm held up (the right one) when `iMotion.w`'s hold value is this: an umbrella's handle,
  * held still over the head while walking or standing. Couples' hands are 1 and 2.
  */
@@ -360,6 +367,8 @@ vec3 qFur(float h) {
 }
 vec3 qPivot;
 vec3 qShift;
+// P9D: a shift of the whole figure (the bow at the hips of a figure at work, see qRigSetup).
+vec3 qBody;
 float qAx;
 float qAy;
 float qAz;
@@ -400,7 +409,7 @@ vec3 qBendX(vec3 p, float a) {
 // P9D: the walk's numbers and a leg's path through its cycle (walk.ts, where the client reads them too).
 ${walkGlslConsts()}${walkGlsl()}
 void qRigSetup() {
-  qPivot = vec3(0.0); qShift = vec3(0.0); qAx = 0.0; qAy = 0.0; qAz = 0.0; qHx = 0.0; qHy = 0.0; qHb = 0.0;
+  qPivot = vec3(0.0); qShift = vec3(0.0); qBody = vec3(0.0); qAx = 0.0; qAy = 0.0; qAz = 0.0; qHx = 0.0; qHy = 0.0; qHb = 0.0;
   qElbowL = 0.0; qElbowR = 0.0; qKneeL = 0.0; qKneeR = 0.0; qJoint = vec3(0.0); qJw = 0.0; qBend = 0.0;
   // P9E0: below a joint (9 to 12) or on its ring (13 to 16), a vertex swings with its limb (qg, 1 to 4).
   float qg = rig;
@@ -467,9 +476,27 @@ void qRigSetup() {
   float heldArm = walk ? kind : 0.0;
   // The pipe's draw: up to the mouth for a few seconds in every ten or so.
   // Seated (MOTION.sit), kind 1 reads a newspaper held up in both hands and kind 2 smokes a pipe.
-  bool reading = sit && kind > 0.5 && kind < 1.5;
-  bool sitPipe = sit && kind > 1.5 && kind < 2.5;
+  // P9D: four more (SIT_GROUND) sits on the ground with the knees up, for a seat too low to hang the
+  // shins from (a blanket on the grass).
+  bool sitLow = sit && kind > 3.5;
+  float sitKind = sit ? mod(kind, 4.0) : 0.0;
+  bool reading = sit && sitKind > 0.5 && sitKind < 1.5;
+  bool sitPipe = sit && sitKind > 1.5 && sitKind < 2.5;
   float draw = (puff || sitPipe) ? smoothstep(0.35, 0.7, sin(t * 0.55 + seed)) : 0.0;
+  // P9D: at work a figure bends at the hips, not at the ankles. wLean is the lean the client gives
+  // the whole body for this kind of work (poseBody in the client's gait.ts: the same sums of the
+  // same clock and seed, so keep the two in step); qBody carries the whole figure back and down by
+  // it and the legs turn upright again about the hips, so the feet stay where they stand while the
+  // back bows over the work. wBeat is the work's stroke (1 at the blow, the thrust, the push).
+  float wLean = 0.0;
+  float wBeat = 0.0;
+  if (work) {
+    if (kind < 0.5) { wBeat = sin(t * 9.0 + seed); wLean = 0.12 + wBeat * 0.07; }
+    else if (kind < 1.5) { wBeat = sin(t * 4.5 + seed); wLean = 0.3 + wBeat * 0.12; }
+    else if (kind < 2.5) { wBeat = sin(t * 6.0 + seed); wLean = 0.16 + wBeat * 0.03; }
+    else { wBeat = sin(t * 3.6 + seed); wLean = 0.12 + wBeat * 0.03; }
+    qBody = vec3(0.0, (cos(wLean) - 1.0) * Q_HIP, -sin(wLean) * Q_HIP);
+  }
   // The head, for the head itself and what rides it: it turns before the body does.
   if (qg > 4.5 && qg < 5.5 || qg > 6.5) {
     qHb = 1.0;
@@ -514,9 +541,14 @@ void qRigSetup() {
     float elbow = 0.0;
     qPivot = vec3(0.048 * side, 0.196, 0.0);
     // C4E: iMotion.w names an arm (1 or 2) held out to a partner's hand, swinging a little.
+    // P9D: every motion below bends the elbow as a person's arm would. Where a hand holds a thing
+    // the hand stays about where it was and only the elbow drops (the upper arm less far round, the
+    // forearm further), so what is held stays in the hand; the umbrella's arm is left as it was,
+    // since the canopy stands on the forearm's own angle.
     if (hold > 0.5 && hold < 2.5 && abs(hold - qg) < 0.5) {
       qAz = side * 0.42;
       qAx = -0.22 + (walk ? sin(ph) * 0.12 : 0.0);
+      elbow = 0.2;
     } else if (hold > 2.5 && side < 0.0) {
       // P5E: an umbrella's handle held up in front of the shoulder, steady while walking.
       qAx = -1.45;
@@ -524,36 +556,44 @@ void qRigSetup() {
       qAz = -0.12;
     } else if (reach) {
       // P5E: both hands up at a line, working along it a little.
-      qAx = -2.35 + sin(t * 1.6 + seed + side) * 0.1;
+      qAx = -2.17 + sin(t * 1.6 + seed + side) * 0.1;
       qAy = -side * 0.25;
       qAz = side * 0.1;
+      elbow = 0.35;
     } else if (throwing) {
       // P5E: the right arm winds back over the shoulder and snaps forward; the left points the way.
+      // P9D: the throwing arm cocks at the elbow behind the head and straightens as it lets go.
       float u = fract(ph / 6.28318);
       float wind = smoothstep(0.0, 0.45, u) * (1.0 - smoothstep(0.55, 0.68, u));
-      if (side < 0.0) { qAx = mix(-1.1, -2.9, wind); qAz = -0.15; }
-      else { qAx = -1.1 + wind * 0.5; qAz = 0.2; }
+      if (side < 0.0) { qAx = mix(-1.0, -2.3, wind); qAz = -0.15; elbow = mix(0.25, 1.4, wind); }
+      else { qAx = -1.0 + wind * 0.5; qAz = 0.2; elbow = 0.25; }
     } else if (skip) {
-      // P5E: hands low and out at the sides, the wrists turning the rope round.
-      qAz = side * 0.55;
-      qAx = -0.35 + sin(ph) * 0.22;
+      // P5E: hands low and out at the sides, the wrists turning the rope round. P9D: the elbows
+      // bent, the forearms turning it.
+      qAz = side * 0.5;
+      qAx = -0.1 + sin(ph) * 0.1;
       qAy = cos(ph) * 0.18 * side;
+      elbow = 0.75 + sin(ph) * 0.25;
     } else if (reading) {
       // P5E: the paper held up open before the face, a page turned now and then.
-      qAx = -1.25 + max(0.0, sin(t * 0.3 + seed) - 0.9) * 2.0 * side;
+      qAx = -0.94 + max(0.0, sin(t * 0.3 + seed) - 0.9) * 2.0 * side;
       qAy = -side * 0.55;
+      elbow = 0.6;
     } else if ((puff || sitPipe) && side < 0.0) {
-      // P5E: the pipe to the mouth, then down to the chest.
-      qAx = mix(-0.75, -2.05, draw);
+      // P5E: the pipe to the mouth, then down to the chest. P9D: the elbow brings it up.
+      qAx = mix(-0.5, -0.8, draw);
       qAy = mix(0.35, 0.62, draw);
+      elbow = mix(0.5, 1.35, draw);
     } else if (turnRope && side < 0.0) {
       // P5E: a big turn of the rope's end, out to the side.
-      qAx = -1.05 + sin(ph) * 0.55;
+      qAx = -0.9 + sin(ph) * 0.5;
       qAz = -0.3 - cos(ph) * 0.35;
+      elbow = 0.35 + cos(ph) * 0.15;
     } else if (holding) {
       // P5E: both hands in front of the chest.
-      qAx = -1.05 + sin(t * 0.8 + seed) * 0.04;
+      qAx = -0.74 + sin(t * 0.8 + seed) * 0.04;
       qAy = -side * 0.62;
+      elbow = 0.6;
     } else if (waving && side < 0.0) {
       // C4P: a hand up and waving to a friend. P9D: from the elbow: the upper arm lifts forward and
       // out to the side, the forearm stands up from it and rocks side to side about the upper arm.
@@ -563,13 +603,15 @@ void qRigSetup() {
       elbow = mix(0.25, 1.5, wv);
     } else if (carry) {
       // P4F: the bundle held against the chest, both hands in to the middle.
-      qAx = -0.95 + sin(ph * 2.0) * 0.03;
+      qAx = -0.6 + sin(ph * 2.0) * 0.03;
       qAy = -side * 0.72;
       qShift = vec3(-side * 0.006, 0.0, 0.0);
+      elbow = 0.68;
     } else if (walk) {
       // Opposite to the same side's leg. P9E0: a light bend at the elbow, a little more as the arm
       // comes forward. P9D: fw is 1 at this arm's reach forward and -1 at its reach back; the swing
-      // is a person's (further forward than back, by the gait's arms), a run pumps bent elbows, and
+      // is a person's (further forward than back, by the gait's arms; a long stride adds to it only
+      // up to a fifth, so short legs at a quick walk do not march), a run pumps bent elbows, and
       // the standing sway comes in as the walk damps away. A full hand (heldArm) keeps still: a
       // small swing at the shoulder that the elbow takes back, so a staff stays upright.
       float fw = sin(ph) * side;
@@ -579,58 +621,85 @@ void qRigSetup() {
         qAx = 0.15 + sway * 0.03 + gPost * 0.1;
         elbow = 0.2 - fw * 0.08 * gAmp;
       } else {
-        qAx = -fw * (0.44 + 0.28 * gRun) * (fw > 0.0 ? 1.0 : 0.78) * gArm * gAmp + sway * 0.03 + gPost * 0.1;
-        elbow = 0.25 + (0.1 + 0.36 * max(0.0, fw)) * min(1.0, gAmp) + 1.05 * gRun * gLive;
+        qAx = -fw * (0.36 + 0.5 * gRun) * (fw > 0.0 ? 1.0 : 0.78) * gArm * min(gAmp, 1.2) + sway * 0.03 + gPost * 0.1;
+        elbow = 0.25 + (0.06 + 0.22 * max(0.0, fw)) * min(1.0, gAmp) + 1.05 * gRun * gLive;
       }
       qAz = side * (0.05 + 0.02 * sway + 0.04 * gRun * gLive);
-    } else if (hop) qAz = side * (2.2 + sin(t * 9.0 + seed) * 0.25);
-    else if (dance) {
+    } else if (hop) {
+      qAz = side * (2.2 + sin(t * 9.0 + seed) * 0.25);
+      elbow = 0.3 + sin(t * 9.0 + seed + side) * 0.15;
+    } else if (dance) {
       qAz = side * (1.3 + sin(ph * 2.0 + side) * 0.45);
       qAx = -0.2 + sin(ph) * 0.2 * side;
+      elbow = 0.4 + sin(ph * 2.0 + side) * 0.25;
     } else if (clap) {
+      // P9D: the elbows bent, the hands meeting before the chest.
       float pulse = 0.5 + 0.5 * cos(ph * 2.0);
-      qAx = -1.3;
-      qAy = -side * (0.5 + 0.42 * pulse);
+      qAx = -0.6;
+      qAy = -side * (0.3 + 0.38 * pulse);
+      elbow = 1.0;
     } else if (play) {
       if (kind < 0.5) {
         // Fiddle: the left hand holds it up at the chin, the right draws the bow.
+        // P9D: the bow is drawn from the elbow.
         if (side > 0.0) { qAx = -2.1; qAy = -0.35; }
-        else { qAx = -1.25 + sin(ph * 4.0) * 0.18; qAy = 0.5 + sin(ph * 4.0) * 0.25; }
+        else { qAx = -0.94 + sin(ph * 4.0) * 0.08; qAy = 0.5 + sin(ph * 4.0) * 0.25; elbow = 0.6 + sin(ph * 4.0) * 0.2; }
       } else if (kind < 1.5) {
         // Accordion: both hands on its ends, pulling it wide and squeezing it shut.
-        qAx = -1.2;
+        qAx = -0.94;
         qAy = -side * (0.3 + 0.32 * (0.5 + 0.5 * sin(ph * 2.0)));
+        elbow = 0.5;
       } else if (kind < 2.5) {
-        // Drum: the hands strike in turn.
-        qAx = -1.05 + max(0.0, sin(ph * 4.0 + (side < 0.0 ? 3.14159 : 0.0))) * -0.5;
+        // Drum: the hands strike in turn. P9D: from the elbow.
+        float strike = max(0.0, sin(ph * 4.0 + (side < 0.0 ? 3.14159 : 0.0)));
+        qAx = -0.8 - strike * 0.15;
         qAy = -side * 0.3;
+        elbow = 0.5 + strike * 0.65;
       } else if (kind < 3.5) {
         // P7C, a lute: the left hand up the neck, the right strumming over the bowl.
-        if (side > 0.0) { qAx = -1.3 + sin(ph * 2.0) * 0.04; qAy = -0.2; qAz = 0.12; }
-        else { qAx = -0.92 + sin(ph * 4.0) * 0.1; qAy = 0.78 + sin(ph * 4.0) * 0.12; }
+        if (side > 0.0) { qAx = -1.04 + sin(ph * 2.0) * 0.04; qAy = -0.2; qAz = 0.12; elbow = 0.5; }
+        else { qAx = -0.66 + sin(ph * 4.0) * 0.04; qAy = 0.78 + sin(ph * 4.0) * 0.12; elbow = 0.5 + sin(ph * 4.0) * 0.12; }
       } else if (kind < 4.5) {
         // P7C, a recorder or a shepherd's pipe: both hands on it before the mouth, the fingers at work.
-        qAx = (side > 0.0 ? -1.5 : -1.28) + sin(ph * 6.0 + side) * 0.03;
+        qAx = (side > 0.0 ? -1.14 : -0.92) + sin(ph * 6.0 + side) * 0.03;
         qAy = -side * 0.74;
+        elbow = 0.7;
       } else {
         // P7C, whistling: the hands in the pockets, rocking on the heels.
-        qAx = 0.12;
+        qAx = 0.14;
         qAz = side * 0.02;
         qAy = -side * 0.18;
+        elbow = 0.4;
       }
     } else if (work) {
-      if (kind < 0.5) { qAx = -1.2 + sin(t * 9.0 + seed) * 0.65; qAy = -side * 0.25; }
-      else if (kind < 1.5) { qAx = -0.75 + sin(t * 4.5 + seed) * 0.5; qAy = -side * 0.15; }
-      else if (kind < 2.5) { qAx = -1.0 + sin(t * 6.0 + seed) * 0.14; qAy = -side * 0.45 + cos(t * 6.0 + seed) * 0.3; }
-      else { qAx = -0.85 + sin(t * 3.6 + seed) * 0.12; qAy = -side * 0.2 + sin(t * 3.6 + seed) * 0.45; }
+      // P9D: the four kinds of work from the elbow, in time with the body's stroke (wBeat).
+      if (kind < 0.5) {
+        // Hammer or chop: the right arm lifts the hammer by the head and brings it down from the
+        // elbow; the left steadies the work.
+        if (side < 0.0) { float up = 0.5 - 0.5 * wBeat; qAx = mix(-0.45, -1.25, up); elbow = mix(0.3, 1.45, up); qAy = 0.22; }
+        else { qAx = -0.62 + wBeat * 0.04; qAy = -0.4; elbow = 0.8; }
+      } else if (kind < 1.5) {
+        // Dig or rake: a thrust with the arms nearly straight, then the elbows draw it back.
+        qAx = -0.52 + wBeat * 0.27; qAy = -side * 0.15; elbow = 0.45 - wBeat * 0.25;
+      } else if (kind < 2.5) {
+        // Stir or knead: the forearms level over the bowl, going round.
+        qAx = -0.5 + wBeat * 0.1; qAy = -side * 0.45 + cos(t * 6.0 + seed) * 0.3; elbow = 0.95 + cos(t * 6.0 + seed) * 0.12;
+      } else {
+        // Sweep or tidy: the lower hand's arm long on the broom, the upper hand's elbow working.
+        qAx = (side < 0.0 ? -0.6 : -0.5) + wBeat * 0.1; qAy = -side * 0.2 + wBeat * 0.45; elbow = side < 0.0 ? 0.3 : 0.65 - wBeat * 0.15;
+      }
     } else if (talk && side * (fract(seed * 0.37) - 0.5) > 0.0) {
-      // C4P: talking with one hand, the way folk do over a fence.
-      qAx = -0.7 + sin(t * 3.1 + seed) * 0.35;
-      qAz = side * (0.22 + sin(t * 2.3 + seed * 2.0) * 0.14);
+      // C4P: talking with one hand, the way folk do over a fence. P9D: from the elbow, the forearm
+      // doing the talking.
+      qAx = -0.3 + sin(t * 3.1 + seed) * 0.15;
+      qAz = side * (0.12 + sin(t * 2.3 + seed * 2.0) * 0.1);
+      elbow = 1.15 + sin(t * 3.1 + seed + 0.8) * 0.4;
     } else if (sit) {
-      qAx = -0.55;
-      qAy = -side * 0.35;
+      // P9D: seated, the forearms rest along the thighs; on the ground, the hands at the knees.
+      qAx = sitLow ? -0.9 : -0.25;
+      qAy = -side * (sitLow ? 0.15 : 0.3);
       qAz = side * 0.04;
+      elbow = sitLow ? 0.5 : 0.95;
     } else {
       qAx = sin(t * 1.7 + seed) * 0.03 + gPost * 0.1;
       qAz = side * (0.05 + 0.02 * sin(t * 1.7 + seed));
@@ -639,11 +708,12 @@ void qRigSetup() {
       // P9D: the acts of standing at ease, each eased in and out by ae from the hanging arm.
       if (ae > 0.0) {
         if (act > 1.5 && act < 2.5) {
-          // Hands on hips: the elbows out and a little back, the forearms in to the waist.
-          qAx = mix(qAx, 0.34, ae);
-          qAz = side * mix(0.05, 0.5, ae);
-          qAy = -side * 1.05 * ae;
-          elbow = mix(0.25, 1.72, ae);
+          // Hands on hips: the arm swings back and turns about the body's upright, which carries
+          // the elbow out to the side and a little back, and the elbow's bend brings the forearm in
+          // to the hip.
+          qAx = mix(qAx, 0.72, ae);
+          qAy = -side * 1.3 * ae;
+          elbow = mix(0.25, 1.5, ae);
         } else if (act > 2.5 && act < 3.5) {
           // A stretch: both arms up and out, reaching a little more at the top.
           float top = sin(gDamp * 3.14159);
@@ -682,27 +752,45 @@ void qRigSetup() {
     } else if (atEase) {
       // P9D: standing at ease, the leg without the weight eases: its knee gives and the thigh comes
       // forward by the shin's share, so the foot stays where it stands.
-      knee = 0.36 * max(0.0, -weight * side);
+      knee = 0.46 * max(0.0, -weight * side);
       qAx = -knee * Q_SHIN_SHARE;
+    } else if (work) {
+      // P9D: upright under the bowed back (see wLean), the knees giving a little with the stroke.
+      knee = 0.14 + (kind > 0.5 && kind < 1.5 ? 0.16 + wBeat * 0.12 : wBeat * 0.05);
+      qAx = -wLean - knee * Q_SHIN_SHARE;
     } else if (hop) {
-      qAx = -0.45;
-      qShift = vec3(0.0, 0.006, 0.0);
+      // P9D: a jump with the knees: a small crouch on the ground and the feet tucked up at the top
+      // (air is the client's own hop height, poseBody in its gait.ts).
+      float air = abs(sin(t * 5.5 + seed));
+      knee = 0.22 + 0.85 * air;
+      qAx = -0.08 - 0.42 * air;
+      qShift = vec3(0.0, 0.006 * air, 0.0);
     } else if (dance) {
-      // A step and a kick, alternating, one foot always on the ground.
-      qAx = sin(ph) * side * 0.7;
-      qShift = vec3(0.0, max(0.0, -cos(ph) * side) * 0.026, 0.0);
+      // A step and a kick, alternating, one foot always on the ground. P9D: the kicking leg's knee
+      // bends as it lifts.
+      float kick = max(0.0, -cos(ph) * side);
+      qAx = sin(ph) * side * 0.6 - kick * 0.2;
+      knee = 0.08 + kick * 0.75;
+      qShift = vec3(0.0, kick * 0.014, 0.0);
     } else if (sit) {
       // C4P: seated, the legs come forward off the edge of the bench and swing a little. P9E0: the
       // thighs level and the knees bent, so the shins hang down over the edge.
-      qAx = -1.4;
-      knee = 1.15 + sin(t * 2.1 + seed + side) * 0.12;
+      // P9D: on the ground the knees come up and the soles rest on it.
+      if (sitLow) { qAx = -2.3; knee = 2.05 + sin(t * 1.3 + seed + side) * 0.04; qAz = side * 0.06; }
+      else { qAx = -1.4; knee = 1.15 + sin(t * 2.1 + seed + side) * 0.12; }
     } else if (clap) qShift = vec3(0.0, max(0.0, sin(ph * 4.0)) * 0.006, 0.0);
     else if (skip) {
       // P5E: the feet tuck up on each jump (the body's lift is in the instance matrix).
+      // P9D: the knees do the tucking.
       float up = max(0.0, sin(ph));
-      qAx = -0.5 * up;
-      qShift = vec3(0.0, up * 0.012, 0.0);
-    } else if (throwing && side < 0.0) qAx = -0.25;
+      qAx = -0.4 * up;
+      knee = 0.12 + 0.85 * up;
+      qShift = vec3(0.0, up * 0.006, 0.0);
+    } else if (throwing) {
+      // P5E: the right foot forward. P9D: both knees a little bent, as for a throw.
+      knee = 0.18;
+      qAx = (side < 0.0 ? -0.25 : 0.1) - knee * Q_SHIN_SHARE;
+    }
     if (side > 0.0) qKneeL = knee; else qKneeR = knee;
   } else if (qg > 4.5 && qg < 5.5) {
     // P9E: what hangs from the back of the head (a braid, a tail of hair); it rides the head and
@@ -728,6 +816,7 @@ void qRigSetup() {
       qAy = wind + sin(ph) * 0.07 * gAmp;
       qAx = (0.02 + 0.04 * gRun) * gLive + sin(ph * 2.0) * 0.012 * gAmp;
     } else if (sit) qAy = wind * 0.5;
+    else if (work) { qAy = wind; qAx = -wLean; }
     else if (hop) { qAy = wind; qAx = sin(t * 11.0 + seed) * 0.04; }
     else if (dance) { qAy = sin(ph) * 0.1; qAx = sin(ph * 2.0) * 0.03; }
     else qAy = wind;
@@ -746,7 +835,7 @@ vec3 qRigPoint(vec3 p) {
   if (qJw > 0.0) p = qBendX(p - qJoint, qBend) + qJoint;
   p = qRot(p - qPivot) + qPivot + qShift;
   if (qHb > 0.5) p = qHead(p - vec3(0.0, 0.207, 0.002)) + vec3(0.0, 0.207, 0.002);
-  return p;
+  return p + qBody;
 }
 vec3 qRigNormal(vec3 n) {
   if (qJw > 0.0) n = qBendX(n, qBend);

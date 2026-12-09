@@ -27,6 +27,7 @@ import {
   propGeometry,
   residentGeometry,
   residentLook,
+  SIT_GROUND,
   SPECIES_IDS,
   STAND,
   WALK_HELD,
@@ -86,6 +87,8 @@ import {
   newGaitFrame,
   newGaitState,
   poseBody,
+  SEAT_DROP,
+  SEAT_LOW,
   weightAt,
   type ActOptions,
   type GaitInput,
@@ -173,8 +176,8 @@ const SEAT_KITS: ReadonlyMap<string, { top: number; places: readonly [number, nu
   ['reading-nook', { top: 0.19, places: [[-0.18, 0.05], [0.02, 0.05]] }],
   ['swing-seat', { top: 0.24, places: [[-0.11, 0], [0.11, 0]] }],
 ]);
-/** C4P: how far below the figure's origin its seat is when sitting (figure units). */
-const SIT_DROP = 0.03;
+/** C4P: how far below the seat's top a sitting figure's origin is (figure units). P9D: the human body's (gait.ts). */
+const SIT_DROP = SEAT_DROP;
 
 interface Seat {
   x: number;
@@ -1534,6 +1537,12 @@ export function agentsLayer(): AgentsLayer {
           motionPhase = weightAt(id, clock);
         } else if (motion === MOTION.talk || motion === MOTION.waveStill) motionPhase = 0;
       }
+      // P9D: on a seat too low to hang the shins from (a blanket on the grass) the knees come up.
+      if (
+        motion === MOTION.sit &&
+        (staged ? (staged.lift ?? 0) + SIT_DROP * FIGURE_SCALE : seat ? seat.y - wy : 1) < SEAT_LOW
+      )
+        motionKind += SIT_GROUND;
       // A staged pose's own lean wins (P4G: at the fireworks the dancers and clappers look up).
       if (staged?.lean !== undefined) lean = staged.lean;
       e.set(lean, yaw, roll);

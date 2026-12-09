@@ -8,6 +8,7 @@ import { MOTION, type ExtraKind } from '@qoti/art';
 import { AgentAnim } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';
 import { hash2 } from './coords';
+import { SEAT_DROP } from './gait';
 import {
   along,
   momentsAt,
@@ -24,8 +25,8 @@ import type { ExtraFigure, PoseFrame, PoseProvider, StagedPose } from './poses';
 const TAU = Math.PI * 2;
 /** The agents layer's stride (tiles a walk cycle). */
 const STRIDE = 0.36;
-/** How high a seated figure's origin rides (the bench top less the rig's drop, `agents.ts`). */
-export const SIT_LIFT = 0.12 - 0.03 * 1.7;
+/** How high a seated figure's origin rides (the bench top less the rig's drop, `gait.ts` SEAT_DROP). */
+export const SIT_LIFT = 0.12 - SEAT_DROP * 1.7;
 
 type Role =
   | { kind: 'couple'; plan: WeddingPlan; slot: 0 | 1 }

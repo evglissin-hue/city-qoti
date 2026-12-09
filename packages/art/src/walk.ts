@@ -171,6 +171,7 @@ const float Q_SWING_MAX = ${f(WALK.swingMax)};
 const float Q_RUN_FROM = ${f(WALK.runFrom)};
 const float Q_RUN_FULL = ${f(WALK.runFull)};
 const float Q_SHIN_SHARE = ${f(Number(legs.shinShare.toFixed(4)))};
+const float Q_HIP = ${f(Number(legs.hip.toFixed(4)))};
 `;
 }
 

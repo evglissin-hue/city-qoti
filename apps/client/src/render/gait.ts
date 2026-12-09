@@ -47,6 +47,15 @@ const RUN_STRIDE = 0.75;
 const LIVE_FLOOR = 0.22;
 /** The stride every staged walk counts its phase by (tiles a cycle, `STRIDE` in the pose providers). */
 export const STAGED_STRIDE = 0.36;
+/**
+ * How far above its origin a seated figure's seat is (figure units): the underside of its thighs
+ * when they are level (the hips at 0.118 less half a thigh). A seated figure's origin is put this
+ * far, times its height scale, below the top of what it sits on; its shins hang from there, and on
+ * a bench of the game's height an adult's soles come to rest a little above the ground.
+ */
+export const SEAT_DROP = 0.1;
+/** A seat lower than this over the ground (tiles) is sat on with the knees up (`SIT_GROUND`), not the shins hanging. */
+export const SEAT_LOW = 0.06;
 /** Seconds standing before the first small act. */
 export const ACT_AFTER = 2;
 /** Two neighbors never start an act within this many seconds of each other. */
@@ -98,7 +107,7 @@ function spread(id: number, salt: number, lo: number, hi: number): number {
 export function gaitTraits(id: number, stage: Stage): GaitTraits {
   const t: GaitTraits = {
     stride: spread(id, 1, -0.12, 0.15),
-    arms: Math.round(spread(id, 2, -0.3, 0.3) * 8) / 8,
+    arms: Math.round(spread(id, 2, -0.25, 0.25) * 8) / 8,
     posture: spread(id, 3, -0.3, 0.45),
     bounce: spread(id, 4, 0.2, 0.6),
     sway: spread(id, 5, 0.012, 0.034),
@@ -109,7 +118,7 @@ export function gaitTraits(id: number, stage: Stage): GaitTraits {
   };
   if (stage === 'child') {
     t.stride += 0.04;
-    t.arms = Math.min(0.5, t.arms + 0.25);
+    t.arms = Math.min(0.5, t.arms + 0.125);
     t.bounce = Math.min(1, t.bounce + 0.45);
     t.posture += 0.15;
     t.skips = true;
@@ -121,7 +130,7 @@ export function gaitTraits(id: number, stage: Stage): GaitTraits {
     t.bounce += 0.1;
   } else if (stage === 'elder') {
     t.stride -= 0.14;
-    t.arms = Math.max(-0.5, t.arms - 0.375);
+    t.arms = Math.max(-0.5, t.arms - 0.25);
     t.posture = Math.min(-0.35, t.posture - 0.7);
     t.bounce *= 0.4;
     t.sway += 0.012;
@@ -703,7 +712,7 @@ export function gaitStep(
   out.weight = w;
   // Breathing, and the weight over one foot.
   out.sy = 1 + Math.sin(i.clock * (i.sleepy ? 1.2 : 1.9) + i.id * 1.7) * 0.007;
-  out.roll = -w * 0.03 - clamp(g.yawV * TURN_ROLL * 0.4, -0.04, 0.04);
+  out.roll = -w * 0.04 - clamp(g.yawV * TURN_ROLL * 0.4, -0.04, 0.04);
   // The small acts: a wave to a friend (the layer's), a glance at the sky when the weather turns,
   // else the figure's own by its id and the time stood. One begun within a second of a neighbor's
   // is let go (or, the sky, put off), so two neighbors never move together.
