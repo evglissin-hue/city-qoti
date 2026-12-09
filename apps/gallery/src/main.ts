@@ -904,7 +904,8 @@ if (sceneName === 'lineup') {
   // P9E: the people sheet, drawn as the game draws them (see people.ts for the parameters).
   const sheet = buildPeople(q, residentMaterial, residentNearMaterial);
   holder.add(sheet.group);
-  const anim = animParam ? (ANIMS[animParam] ?? 0) : 0;
+  // A name from ANIMS, or a motion's number (the doings and the stand have no name here).
+  const anim = animParam ? (ANIMS[animParam] ?? (Number(animParam) || 0)) : 0;
   sheet.figures.forEach((fig, i) =>
     figures.push({
       fig,

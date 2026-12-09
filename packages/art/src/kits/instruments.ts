@@ -3,7 +3,8 @@
 // -x) and drawn by the agents layer with the resident material. Each is held still in front of the
 // figure, and the rig's play motion (materials.ts, kinds 3 to 5) puts the hands on it: a lute across
 // the chest, a recorder and a shepherd's pipe at the mouth. The carolers' lantern rides a short pole
-// in the right hand (the arm in HOLD_UP, as under an umbrella).
+// in the right hand (the arm in HOLD_UP, as under an umbrella). P9E: fitted to the human figure: the
+// mouth is at about (0, 0.224, 0.03), the raised hand at HAND_UP.
 import type { Channel, RigBuilder } from '../rig';
 import { SURFACE } from '../surface';
 
@@ -11,49 +12,55 @@ type V3 = [number, number, number];
 const fixed = (hex: number): Channel => ({ hex });
 const wood = (hex: number): Channel => ({ hex, surface: SURFACE.woodGrain });
 
-/** Where the lantern's light sits in the figure's frame (the client's glow follows it). */
-export const LANTERN_LIGHT: V3 = [-0.04, 0.345, 0.085];
+/**
+ * P5E: where the raised right hand holds an umbrella's handle or a lantern's pole (the arm in
+ * HOLD_UP), in the figure's frame.
+ */
+export const HAND_UP: V3 = [-0.016, 0.186, 0.091];
 
-/** A lute: a pear of pale wood across the chest, the neck up to the left hand, the head bent back. */
+/** Where the lantern's light sits in the figure's frame (the client's glow follows it). */
+export const LANTERN_LIGHT: V3 = [HAND_UP[0], 0.33, HAND_UP[2] + 0.003];
+
+/** A lute: a pear of pale wood across the belly, the neck up to the left hand, the head bent back. */
 export function lute(b: RigBuilder): void {
-  const body: V3 = [-0.022, 0.118, 0.088];
+  const body: V3 = [-0.004, 0.138, 0.041];
   // The bowl, deep toward the player, with a flat pale face and a dark rose.
-  b.ellipsoid(body, [0.05, 0.04, 0.026], 8, 4, (_x, _y, z) => (z > 0.4 ? wood(0xe2c48e) : wood(0x9a6a3c)));
-  b.nub([body[0], body[1], body[2] + 0.0262], [0.011, 0.011, 0.002], fixed(0x4a3524));
-  // The neck, rising to the left shoulder, and the pegbox bent back from it.
-  const nut: V3 = [0.082, 0.168, 0.082];
-  b.tube([[body[0] + 0.04, body[1] + 0.016, body[2] + 0.004], nut], [0.0085, 0.0065], 4, wood(0x5a4030));
-  b.tube([nut, [0.1, 0.172, 0.058]], [0.0075, 0.006], 4, wood(0x7a5636));
-  // The bridge, and a strap over the shoulder.
+  b.ellipsoid(body, [0.027, 0.0215, 0.0135], 8, 4, (_x, _y, z) => (z > 0.4 ? wood(0xe2c48e) : wood(0x9a6a3c)));
+  b.nub([body[0], body[1], body[2] + 0.0136], [0.0058, 0.0058, 0.001], fixed(0x4a3524));
+  // The neck, rising to the left, and the pegbox bent back from it.
+  const nut: V3 = [0.052, 0.176, 0.0545];
+  b.tube([[body[0] + 0.021, body[1] + 0.0095, body[2] + 0.004], nut], [0.0046, 0.0036], 4, wood(0x5a4030));
+  b.tube([nut, [0.062, 0.18, 0.042]], [0.004, 0.0032], 4, wood(0x7a5636));
+  // The bridge.
   b.box(
-    body[0] - 0.03,
-    body[1] - 0.006,
-    body[2] + 0.024,
-    body[0] - 0.022,
-    body[1] + 0.006,
-    body[2] + 0.029,
+    body[0] - 0.016,
+    body[1] - 0.0035,
+    body[2] + 0.0125,
+    body[0] - 0.0115,
+    body[1] + 0.0035,
+    body[2] + 0.0152,
     fixed(0x4a3524),
   );
 }
 
 /** A pipe of one bore from the mouth down and forward: `len` long, `bell` wide at its foot. */
 function bore(b: RigBuilder, len: number, bell: number, ch: Channel, band: Channel): void {
-  const top: V3 = [0, 0.186, 0.082];
-  const dy = -0.62;
-  const dz = 0.78;
+  const top: V3 = [0, 0.2228, 0.0305];
+  const dy = -0.8;
+  const dz = 0.6;
   const at = (t: number): V3 => [0, top[1] + dy * len * t, top[2] + dz * len * t];
-  b.tube([at(0), at(0.85), at(1)], [0.0042, 0.0052, bell], 5, ch);
-  b.tube([at(0.08), at(0.14)], [0.0058, 0.0058], 5, band);
+  b.tube([at(0), at(0.85), at(1)], [0.0026, 0.0032, bell], 5, ch);
+  b.tube([at(0.08), at(0.14)], [0.0037, 0.0037], 5, band);
 }
 
 /** A recorder: pale boxwood with a dark ring. */
 export function recorder(b: RigBuilder): void {
-  bore(b, 0.105, 0.0075, wood(0xd9b97c), fixed(0x5a4030));
+  bore(b, 0.066, 0.0046, wood(0xd9b97c), fixed(0x5a4030));
 }
 
 /** A shepherd's pipe: shorter, of dark reed, with a horn bell. */
 export function reedPipe(b: RigBuilder): void {
-  bore(b, 0.082, 0.011, wood(0x8a5e34), fixed(0xe6d8b4));
+  bore(b, 0.052, 0.0068, wood(0x8a5e34), fixed(0xe6d8b4));
 }
 
 /** A caroler's lantern on a short pole: four dark posts round a warm pane, a little cap on top. */
@@ -62,37 +69,37 @@ export function lantern(b: RigBuilder): void {
   // The pole from under the hand to the lantern's foot.
   b.tube(
     [
-      [x, 0.15, z],
-      [x, y - 0.03, z],
+      [x, HAND_UP[1] - 0.014, z],
+      [x, y - 0.022, z],
     ],
-    [0.0038, 0.0034],
+    [0.0026, 0.0024],
     4,
     wood(0x4a382a),
   );
-  const r = 0.017;
-  const y0 = y - 0.026;
-  const y1 = y + 0.022;
+  const r = 0.012;
+  const y0 = y - 0.018;
+  const y1 = y + 0.016;
   // The panes (the client's glow lights them by night), then the frame.
   b.box(x - r * 0.8, y0, z - r * 0.8, x + r * 0.8, y1, z + r * 0.8, fixed(0xf2c46a));
   for (const sx of [-1, 1])
     for (const sz of [-1, 1])
       b.box(
-        x + sx * r - 0.003,
+        x + sx * r - 0.002,
         y0,
-        z + sz * r - 0.003,
-        x + sx * r + 0.003,
+        z + sz * r - 0.002,
+        x + sx * r + 0.002,
         y1,
-        z + sz * r + 0.003,
+        z + sz * r + 0.002,
         fixed(0x2e2620),
       );
-  b.box(x - r - 0.003, y0 - 0.005, z - r - 0.003, x + r + 0.003, y0, z + r + 0.003, fixed(0x2e2620));
+  b.box(x - r - 0.002, y0 - 0.0035, z - r - 0.002, x + r + 0.002, y0, z + r + 0.002, fixed(0x2e2620));
   b.tube(
     [
       [x, y1, z],
+      [x, y1 + 0.01, z],
       [x, y1 + 0.014, z],
-      [x, y1 + 0.02, z],
     ],
-    [r + 0.006, 0.007, 0.002],
+    [r + 0.004, 0.005, 0.0015],
     4,
     fixed(0x2e2620),
   );
