@@ -120,6 +120,13 @@ function toWorld(b: BuildingView, lx: number, lz: number, fx = 0, fz = 1): Spot 
 }
 
 let cached: BandPlan | null = null;
+let seasonOverride: number | null = null;
+
+/** Shots (`?debug&season=winter`): plans as in that season, 0 spring to 3 winter (null follows the calendar). */
+export function setBandSeason(season: number | null): void {
+  seasonOverride = season;
+  cached = null;
+}
 
 /**
  * Today's band at the bandstand: who plays what and where, who stops to listen and when, and the
@@ -176,22 +183,25 @@ export function planBand(
   for (const [r, n] of [
     [2.05, 5],
     [2.7, 6],
+    [3.4, 7],
   ] as const)
     for (let i = 0; i < n; i++) {
-      const a = (i - (n - 1) / 2) * (r < 2.5 ? 0.42 : 0.34) + (hash2(day, i, 137) - 0.5) * 0.12;
+      const a =
+        (i - (n - 1) / 2) * (r < 2.5 ? 0.42 : r < 3 ? 0.34 : 0.28) + (hash2(day, i, 137) - 0.5) * 0.12;
       const lx = DECK.x + Math.sin(a) * r;
       const lz = DECK.z + Math.cos(a) * r;
       const s = toWorld(stand, lx, lz);
       if (!walkable(m, s.x, s.z)) continue;
       spots.push({ x: s.x, z: s.z, heading: Math.atan2(centre.x - s.x, centre.z - s.z) });
     }
-  const count = Math.min(spots.length, 3 + Math.floor(hash2(day, stand.id, 139) * (MAX_LISTENERS - 2)));
+  const count = Math.min(spots.length, 4 + Math.floor(hash2(day, stand.id, 139) * (MAX_LISTENERS - 3)));
   const folk = ranked(m, day * 11 + 5, used).slice(0, count);
   const span = to - from;
   const listeners: BandListener[] = folk.map((r, i) => {
-    // Each stops for an hour or so, arriving through the first two hours.
-    const start = from + Math.floor(((i + hash2(r.id, day, 149)) / Math.max(1, folk.length)) * span * 0.6);
-    const stay = Math.round(TICKS_PER_HOUR * (0.8 + hash2(r.id, day, 151) * 0.9));
+    // Each stops for an hour and a half or so, arriving through the first hour and a half, so most of
+    // the afternoon has two or three listening.
+    const start = from + Math.floor(((i + hash2(r.id, day, 149)) / Math.max(1, folk.length)) * span * 0.5);
+    const stay = Math.round(TICKS_PER_HOUR * (1.2 + hash2(r.id, day, 151) * 0.8));
     return { who: r.id, ...spots[i]!, from: start, to: Math.min(to, start + stay) };
   });
   const program = tune;
@@ -222,7 +232,7 @@ export function bandRest(
   if (!stand) return 'no-bandstand';
   if (tune === 'rest') return 'rest';
   const day = dayOf(tick);
-  if (seasonOf(day) === 3) return 'winter';
+  if ((seasonOverride ?? seasonOf(day)) === 3) return 'winter';
   if (!DRY.has(m.weather.value?.today ?? 'clear')) return 'weather';
   const fest = m.festival.value as { live?: boolean; day?: number } | null;
   if (fest?.live || fest?.day === day) return 'festival';
@@ -253,4 +263,5 @@ export function bandDoing(p: BandPlan, tick: number, id: number): string | null 
 
 export function resetBand(): void {
   cached = null;
+  seasonOverride = null;
 }

@@ -7,12 +7,14 @@ import { bandProps, ShapeBuilder } from '@qoti/art';
 import { type Rot4 } from '@qoti/sim';
 import { Mesh } from 'three';
 import type { Mirror } from '../../state/mirror';
-import { BAND_RANGE, bandPlaying, DECK, PLAYER_SPOTS, type BandPlan } from '../bandstand';
+import { BAND_RANGE, bandPlaying, DECK, PLAYER_SPOTS, setBandSeason, type BandPlan } from '../bandstand';
 import { bandNow, bandPlanOf } from '../bandstandPoses';
 import { buildingMatrix, standLevel } from '../kitGeometry';
 import { musicTick } from '../musicians';
 import { registerSoundSpots, type SoundSpot } from '../soundSpots';
 import type { LayerContext, RenderLayer } from './types';
+
+const SEASON_NAMES = ['spring', 'summer', 'autumn', 'winter'];
 
 /** How high above the deck the instruments are held (the festival stage's band holds them so). */
 const HELD = 0.34;
@@ -68,6 +70,11 @@ export function bandstandLayer(): RenderLayer {
     motion: 'static',
     init(c) {
       ctx = c;
+      // Shots: the debug URL's season (the valley is dressed for it) plans the band too.
+      if (typeof location !== 'undefined' && /[?&]debug\b/.test(location.search)) {
+        const si = SEASON_NAMES.indexOf(new URLSearchParams(location.search).get('season') ?? '');
+        if (si >= 0) setBandSeason(si);
+      }
       off = registerSoundSpots('bandstand', () => {
         const m = c.mirror;
         return bandSpots(bandPlanOf(m), musicTick(m.tick.value));

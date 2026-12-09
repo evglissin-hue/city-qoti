@@ -173,6 +173,18 @@ describe('the bandstand band (P9H)', () => {
     }
   });
 
+  it('has two or more listening through the heart of the afternoon, every day of a summer', () => {
+    for (let d = 1; d <= 6; d++) {
+      resetBand();
+      const p = planBand(world(), at(1, 15, d));
+      for (const hour of [15.75, 16, 16.5, 17]) {
+        const t = at(1, hour, d);
+        const there = p.listeners.filter((l) => t >= l.from && t < l.to).length;
+        expect(there, `day ${d} at ${hour}`).toBeGreaterThanOrEqual(2);
+      }
+    }
+  });
+
   it('rests in winter, in the wet, on a festival day, when told to rest, and with no bandstand', () => {
     const m = world();
     expect(bandRest(m, at(3, 15), m.buildings.get(50)!)).toBe('winter');
