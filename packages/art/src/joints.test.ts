@@ -1,6 +1,6 @@
 // P9E0: the rig's elbows and knees: ids and pivots, the bodies that carry them, the things that ride
 // a forearm, the shader's copy of the pivots, and the gait attribute.
-import { ShaderLib, type BufferGeometry } from 'three';
+import { Color, DataArrayTexture, ShaderLib, type BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   EXTRA_KINDS,
@@ -10,7 +10,14 @@ import {
   residentGeometry,
   SPECIES_IDS,
 } from './kits/residents';
-import { createResidentMaterial, GAIT_NONE, writeGait } from './materials';
+import {
+  createResidentMaterial,
+  GAIT_NONE,
+  kitSurfaceUniforms,
+  packFur,
+  writeGait,
+  type KitLampOptions,
+} from './materials';
 import { ELBOW_Y, JOINTS, KNEE_Y, RIG, RIG_PIVOTS, rigidLimb, type Rig } from './rig';
 
 const NEW: Rig[] = [
@@ -132,6 +139,35 @@ describe('the rig joints (P9E0)', () => {
       const s = groups(propGeometry(kind));
       expect(s.has(RIG.armR) || s.has(RIG.armL), kind).toBe(false);
     }
+  });
+
+  it('keeps the busiest resident program (near, surface, lamp) within 16 vertex attributes', () => {
+    // A GPU need only offer 16; P9D's iGait took the last one until the two fur tints were packed.
+    const lamp: KitLampOptions = {
+      glsl: 'uniform sampler2D uLightMap; vec3 qLamp(vec2 xz, float up) { return vec3(0.0); }',
+      uniforms: {},
+      night: { value: 1 },
+    };
+    const s = {
+      uniforms: {},
+      vertexShader: ShaderLib.lambert.vertexShader,
+      fragmentShader: ShaderLib.lambert.fragmentShader,
+    } as unknown as Parameters<NonNullable<ReturnType<typeof createResidentMaterial>['onBeforeCompile']>>[0];
+    createResidentMaterial(kitSurfaceUniforms(new DataArrayTexture()), lamp, true).onBeforeCompile(
+      s,
+      null as never,
+    );
+    const slots = { float: 1, vec2: 1, vec3: 1, vec4: 1, mat4: 4 } as Record<string, number>;
+    let used = 0;
+    for (const m of s.vertexShader.matchAll(/^\s*attribute (\w+) \w+;/gm)) used += slots[m[1]!]!;
+    // three's own: position, normal, color, instanceColor and the instance matrix (4).
+    used += 1 + 1 + 1 + 1 + 4;
+    expect(used).toBeLessThanOrEqual(16);
+  });
+
+  it('packs a fur tint as its exact sRGB hex', () => {
+    expect(packFur(new Color(0x8a5a3a))).toBe(0x8a5a3a);
+    expect(Math.fround(packFur(new Color(0xffffff)))).toBe(0xffffff);
   });
 
   it('writes a gait as a vec4 with w kept at 0, zeros for none', () => {

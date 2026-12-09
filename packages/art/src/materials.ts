@@ -89,7 +89,7 @@ export function createEmissiveKitMaterial(night = 1): MeshStandardMaterial {
 
 /**
  * C3D: the resident material. Vertex colors plus two per-vertex channels from rig.ts: `paint`
- * picks a tint (instance color for clothes, `iFur` and `iFur2` for fur), and `rig` swings arms,
+ * picks a tint (instance color for clothes, `iFur`'s two packed tints for fur), and `rig` swings arms,
  * feet, ears and tails about fixed pivots from the per-instance `iMotion` (anim, walk phase, seed,
  * and C4E the arm held out to a partner's hand, 0 for none) and the shared `uTime` uniform (seconds, in `material.userData.time`). Anim numbers follow
  * AgentAnim: 0 idle, 1 walk, 2 carry, 3 hop, 4 work. Body bob and squash live in the instance
@@ -144,6 +144,16 @@ export const GAIT_NONE: Readonly<Gait> = Object.freeze({ damp: 0, stride: 0, pos
 /** P9E0: the instance attribute's name and size. */
 export const GAIT_ATTRIBUTE = 'iGait';
 export const GAIT_SIZE = 4;
+
+/**
+ * P9E0: a fur tint as the resident material's `iFur` reads it: its sRGB hex as a float (exact, below
+ * 2^24). `iFur` (vec2) holds the main fur and the light fur; it replaced the two vec3 `iFur` and `iFur2`
+ * so that the near material, with `grow`, `surface` and `iGait`, stays within 16 vertex attributes.
+ */
+export const FUR_ATTRIBUTE = 'iFur';
+export function packFur(c: Color): number {
+  return c.getHex();
+}
 
 /** P9E0: writes a gait into an `iGait` array at instance `i` (w, reserved, stays 0). */
 export function writeGait(out: Float32Array, i: number, gait: Readonly<Gait> = GAIT_NONE): void {
@@ -290,12 +300,17 @@ uniform vec2 uNear;
 #endif
 attribute float paint;
 attribute float rig;
-attribute vec3 iFur;
-attribute vec3 iFur2;
+// P9E0: the two fur tints, each its sRGB hex as one exact float (0xrrggbb, see packFur), so the near
+// material's attributes stay within the 16 a GPU must offer once iGait is in.
+attribute vec2 iFur;
 attribute vec4 iMotion;
 // P9E0: the gait (x walk damp, y stride offset, z posture, w reserved); all zeros is the plain walk.
 attribute vec4 iGait;
 uniform float uTime;
+vec3 qFur(float h) {
+  vec3 c = vec3(floor(h / 65536.0), mod(floor(h / 256.0), 256.0), mod(h, 256.0)) / 255.0;
+  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+}
 vec3 qPivot;
 vec3 qShift;
 float qAx;
@@ -595,7 +610,7 @@ const RESIDENT_COLOR_VERTEX = /* glsl */ `
   if (paint > 0.5 && paint < 1.5) vColor.rgb *= instanceColor.rgb;
 #endif
   // P4F: paint 2 is the main fur, 3 the light fur, and between them a soft marking.
-  if (paint > 1.5) vColor.rgb *= mix(iFur, iFur2, clamp(paint - 2.0, 0.0, 1.0));
+  if (paint > 1.5) vColor.rgb *= mix(qFur(iFur.x), qFur(iFur.y), clamp(paint - 2.0, 0.0, 1.0));
 `;
 
 /** Translucent material for placement ghosts, tinted valid or invalid. */

@@ -12,11 +12,13 @@ import {
   createResidentMaterial,
   EXTRA_KINDS,
   extraGeometry,
+  FUR_ATTRIBUTE,
   GAIT_ATTRIBUTE,
   GAIT_NONE,
   GAIT_SIZE,
   HOLD_UP,
   MOTION,
+  packFur,
   POLE_CARRY,
   POLE_GRIP,
   POLE_LIFT,
@@ -301,8 +303,8 @@ const GAIT_STILL: Readonly<Gait> = Object.freeze({ damp: 1, stride: 0, posture: 
 export class Pool {
   mesh: InstancedMesh;
   n = 0;
+  /** The two fur tints, packed (`packFur`). */
   private fur!: InstancedBufferAttribute;
-  private fur2!: InstancedBufferAttribute;
   private motion!: InstancedBufferAttribute;
   /** P9E0: the figure's gait (see `Gait` in @qoti/art); zeros unless a push passes one. */
   private gait!: InstancedBufferAttribute;
@@ -323,12 +325,10 @@ export class Pool {
       a.setUsage(DynamicDrawUsage);
       return a;
     };
-    this.fur = attr(3);
-    this.fur2 = attr(3);
+    this.fur = attr(2);
     this.motion = attr(4);
     this.gait = attr(GAIT_SIZE);
-    g.setAttribute('iFur', this.fur);
-    g.setAttribute('iFur2', this.fur2);
+    g.setAttribute(FUR_ATTRIBUTE, this.fur);
     g.setAttribute('iMotion', this.motion);
     g.setAttribute(GAIT_ATTRIBUTE, this.gait);
     const mesh = new InstancedMesh(g, this.material, capacity);
@@ -358,14 +358,12 @@ export class Pool {
       const old = this.mesh;
       const keep = { m: old.instanceMatrix.array, c: old.instanceColor!.array };
       const f = this.fur.array;
-      const f2 = this.fur2.array;
       const mo = this.motion.array;
       const ga = this.gait.array;
       this.mesh = this.make(old.instanceMatrix.count * 2);
       (this.mesh.instanceMatrix.array as Float32Array).set(keep.m);
       (this.mesh.instanceColor!.array as Float32Array).set(keep.c);
       (this.fur.array as Float32Array).set(f);
-      (this.fur2.array as Float32Array).set(f2);
       (this.motion.array as Float32Array).set(mo);
       (this.gait.array as Float32Array).set(ga);
       this.scene.remove(old);
@@ -375,8 +373,9 @@ export class Pool {
     const i = this.n++;
     m.toArray(this.mesh.instanceMatrix.array as Float32Array, i * 16);
     cloth.toArray(this.mesh.instanceColor!.array as Float32Array, i * 3);
-    fur.toArray(this.fur.array as Float32Array, i * 3);
-    fur2.toArray(this.fur2.array as Float32Array, i * 3);
+    const fa = this.fur.array as Float32Array;
+    fa[i * 2] = packFur(fur);
+    fa[i * 2 + 1] = packFur(fur2);
     const mo = this.motion.array as Float32Array;
     mo[i * 4] = anim;
     mo[i * 4 + 1] = phase;
@@ -396,7 +395,6 @@ export class Pool {
     mark(this.mesh.instanceMatrix as InstancedBufferAttribute);
     mark(this.mesh.instanceColor!);
     mark(this.fur);
-    mark(this.fur2);
     mark(this.motion);
     mark(this.gait);
   }

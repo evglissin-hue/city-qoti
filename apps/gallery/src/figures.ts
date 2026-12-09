@@ -2,9 +2,11 @@
 // InstancedMesh with the same per-instance attributes the game's agents layer uses.
 import {
   extraGeometry,
+  FUR_ATTRIBUTE,
   GAIT_ATTRIBUTE,
   GAIT_NONE,
   GAIT_SIZE,
+  packFur,
   residentGeometry,
   residentLook,
   writeGait,
@@ -52,8 +54,13 @@ function one(
   color: number,
 ): InstancedMesh {
   const geo = g.clone();
-  geo.setAttribute('iFur', new InstancedBufferAttribute(new Float32Array(new Color(fur).toArray()), 3));
-  geo.setAttribute('iFur2', new InstancedBufferAttribute(new Float32Array(new Color(furLight).toArray()), 3));
+  geo.setAttribute(
+    FUR_ATTRIBUTE,
+    new InstancedBufferAttribute(
+      new Float32Array([packFur(new Color(fur)), packFur(new Color(furLight))]),
+      2,
+    ),
+  );
   geo.setAttribute('iMotion', new InstancedBufferAttribute(new Float32Array([0, 0, 0, 0]), 4));
   geo.setAttribute(GAIT_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(GAIT_SIZE), GAIT_SIZE));
   const mesh = new InstancedMesh(geo, material, 1);

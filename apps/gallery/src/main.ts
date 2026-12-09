@@ -629,8 +629,7 @@ const holdParam = Number(q.get('hold') ?? 0);
 /** P9E0: a prop as one more mesh of the figure, so its pose reaches it. */
 function addProp(fig: Figure, kind: PropKind, color: number): void {
   const geo = propGeometry(kind, levelParam === 'near').clone();
-  geo.setAttribute('iFur', new InstancedBufferAttribute(new Float32Array([1, 1, 1]), 3));
-  geo.setAttribute('iFur2', new InstancedBufferAttribute(new Float32Array([1, 1, 1]), 3));
+  geo.setAttribute('iFur', new InstancedBufferAttribute(new Float32Array([0xffffff, 0xffffff]), 2));
   geo.setAttribute('iMotion', new InstancedBufferAttribute(new Float32Array(4), 4));
   geo.setAttribute('iGait', new InstancedBufferAttribute(new Float32Array(4), 4));
   const mesh = new InstancedMesh(geo, residentMaterial, 1);
