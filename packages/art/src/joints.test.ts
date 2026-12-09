@@ -141,8 +141,10 @@ describe('the rig joints (P9E0)', () => {
     }
   });
 
-  it('keeps the busiest resident program (near, surface, lamp) within 16 vertex attributes', () => {
-    // A GPU need only offer 16; P9D's iGait took the last one until the two fur tints were packed.
+  it('keeps the busiest resident program (near, surface, lamp) within the vertex attributes', () => {
+    // A GPU need only offer 16. With iGait and the two fur tints unpacked this count read 16 and the
+    // game's program still failed to link ("Too many attributes"), so three binds one more than counted
+    // here: the count must stay at 15 or below.
     const lamp: KitLampOptions = {
       glsl: 'uniform sampler2D uLightMap; vec3 qLamp(vec2 xz, float up) { return vec3(0.0); }',
       uniforms: {},
@@ -162,7 +164,7 @@ describe('the rig joints (P9E0)', () => {
     for (const m of s.vertexShader.matchAll(/^\s*attribute (\w+) \w+;/gm)) used += slots[m[1]!]!;
     // three's own: position, normal, color, instanceColor and the instance matrix (4).
     used += 1 + 1 + 1 + 1 + 4;
-    expect(used).toBeLessThanOrEqual(16);
+    expect(used).toBeLessThanOrEqual(15);
   });
 
   it('packs a fur tint as its exact sRGB hex', () => {
