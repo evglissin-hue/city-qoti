@@ -73,6 +73,13 @@ export const GROWTH_DAY_FROM_RANK: 'hamlet' | 'village' | 'town' | 'city' = 'vil
 /** P9C: whether a day's start waits for a builder with no site (growth's buildersIdle). */
 export const GROWTH_DAY_IDLE_BUILDER: boolean = true;
 /**
+ * P9C, the master's round: whether a day's pass starts only on lots cut since the night's pass. The
+ * night has not looked at such a lot yet, so a start on it answers the players ("I zoned it, and the
+ * builders came") without refilling the town's site slots through the day, which grew towns faster
+ * than their treasuries followed.
+ */
+export const GROWTH_DAY_FRESH_LOTS: boolean = true;
+/**
  * Playtest round five: from 22:00 to 06:00, while the town sleeps, each turn runs this many times
  * the ticks, so the night passes quickly at any speed.
  */

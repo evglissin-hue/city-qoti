@@ -31,6 +31,7 @@ import {
   DEMAND_KINDS,
   FIELD_GOOD_FERTILITY,
   GROWTH_BY_DAY,
+  GROWTH_DAY_FRESH_LOTS,
   GROWTH_DAY_FROM_RANK,
   GROWTH_DAY_HOMES_ONLY,
   GROWTH_DAY_IDLE_BUILDER,
@@ -51,7 +52,7 @@ import { addStock, keepsNoStock, townStock } from '../../view/hamlet';
 import { businessView } from '../../view/businesses';
 import { entranceTiles } from '../../rules/footprint';
 import { hasBuilt } from '../innovations/api';
-import { dailyOffset, dayIndex, hourOf } from '../economy/time';
+import { dailyOffset, dayIndex, hourOf, tickOfDay } from '../economy/time';
 import { doorTile } from '../movement/api';
 import { fieldCap, fieldsOf, fieldTileProblem, isFarm, paintFields } from '../production/fields';
 import { porterIndex, porterServed, type Reach } from '../logistics/range';
@@ -787,10 +788,29 @@ function buildersFree(state: WorldState): boolean {
   return !GROWTH_DAY_IDLE_BUILDER || buildersIdle(state);
 }
 
-/** True when some lot is free with a road at its frontage (Night.empty would not be empty). */
-function anyEmptyLot(state: WorldState): boolean {
+/**
+ * P9C: the tick of the last night's pass (01:00 today, or yesterday's before that hour). A lot cut
+ * since then is fresh: the night has not looked at it yet.
+ */
+export function lastNightPass(tick: number): number {
+  const since = (tickOfDay(tick) - GROWTH_NIGHT_HOUR * TICKS_PER_HOUR + TICKS_PER_DAY) % TICKS_PER_DAY;
+  return tick - since;
+}
+
+/** P9C: true when a day's pass may start on the lot: any lot, or with GROWTH_DAY_FRESH_LOTS a fresh one. */
+function dayLot(l: Lot, since: number): boolean {
+  return !GROWTH_DAY_FRESH_LOTS || l.tick >= since;
+}
+
+/**
+ * True when some lot is free with a road at its frontage (Night.empty would not be empty); with
+ * `day`, one a day's pass may start on (dayLot).
+ */
+function anyEmptyLot(state: WorldState, day = false): boolean {
   const road = state.map.road;
-  for (const l of state.lots) if (l.kind !== 'garden' && !l.buildingId && road[l.frontage]) return true;
+  const since = lastNightPass(state.tick);
+  for (const l of state.lots)
+    if (l.kind !== 'garden' && !l.buildingId && road[l.frontage] && (!day || dayLot(l, since))) return true;
   return false;
 }
 
@@ -823,7 +843,7 @@ function dayMayStart(state: WorldState): boolean {
     startedOnAllowance(state) < GROWTH_PER_DAY &&
     grownSites(state) < GROWTH_MAX_SITES &&
     buildersFree(state) &&
-    anyEmptyLot(state)
+    anyEmptyLot(state, true)
   );
 }
 
@@ -836,12 +856,16 @@ export function nextGrowthHour(state: WorldState): number {
   // Today's day passes start only while a builder has no site (buildersIdle); tomorrow's are taken
   // as they come, since the sites in hand may be done by then.
   const idle = buildersFree(state);
+  // With GROWTH_DAY_FRESH_LOTS a day's pass takes only lots cut since the night, so today's count
+  // while one waits, and tomorrow's never do for a lot that waits now.
+  const fresh = !GROWTH_DAY_FRESH_LOTS || anyEmptyLot(state, true);
   let pastNight = false;
   for (let k = 1; k <= HOURS_PER_DAY; k++) {
     const tick = state.tick + k * TICKS_PER_HOUR;
     const hour = hourOf(tick);
     if (hour !== GROWTH_NIGHT_HOUR && !isDayHour(state, hour)) continue;
     if (isDayHour(state, hour) && !idle && !pastNight) continue;
+    if (isDayHour(state, hour) && GROWTH_DAY_FRESH_LOTS && (pastNight || !fresh)) continue;
     if (startedOnAllowance(state, tick) < GROWTH_PER_DAY) return hour;
     if (hour === GROWTH_NIGHT_HOUR) pastNight = true;
   }
@@ -919,6 +943,7 @@ function startSites(
   if (night.empty.length === 0) return 0;
   const demand = demandOf(state, night);
   const free = freeMaterials(state, night.needs.stock);
+  const since = lastNightPass(state.tick);
   let started = 0;
   // P3A: farms first, as food matters most, unless a farm's worth of food jobs already stands open
   // (FARM_HANDS): then the homes that bring the hands come first. A newcomer's town grew farm after farm on its Farmland while
@@ -957,6 +982,8 @@ function startSites(
       const lots: Lot[] = [];
       for (const l of night.empty) {
         if (l.kind === 'garden' || l.buildingId || !zones.includes(l.zone)) continue;
+        // P9C: a day's pass takes only what it may (a lot cut since the night, with the rule on).
+        if (day && !dayLot(l, since)) continue;
         if (shop && (reachOf.get(l.id) ?? 0) < reachOnly) continue;
         if (!night.nearStore(l.frontage)) continue;
         lots.push(l);
