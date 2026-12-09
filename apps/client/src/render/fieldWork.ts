@@ -28,12 +28,12 @@ export function fieldWork(job: string | undefined, season: number, roll: number)
   return null;
 }
 
-/** P9M's sound for each work (P9M2 records `seed-scatter` and `sheaf-rustle`). */
-export const FIELD_SOUNDS: Readonly<Record<FieldWork, string>> = {
+/** P9M's sound for each work (P9M2's `seed-scatter`); binding sheaves is silent (no take passed). */
+export const FIELD_SOUNDS: Readonly<Record<FieldWork, string | null>> = {
   sow: 'seed-scatter',
   hoe: 'hoe-earth',
   scythe: 'scythe-swish',
-  bind: 'sheaf-rustle',
+  bind: null,
 };
 
 /** The card's words for each work. */

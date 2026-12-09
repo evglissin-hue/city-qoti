@@ -44,6 +44,7 @@ import {
 import { leisurePoses, LEISURE_PRIORITY, leisureWords, resetLeisurePoses, doingPose } from './leisurePoses';
 import { DOINGS_PRIORITY } from './doingPoses';
 import { POSE_ORDER } from './poseProviders';
+import type { ExtraFigure } from './poses';
 
 let state: WorldState;
 let view: ReturnType<typeof buildView>;
@@ -322,7 +323,7 @@ describe('the provider', () => {
     m.agents.latest = frameAt(tick);
     const f = { mirror: m, now: 100, outdoors: new Set<number>() };
     leisurePoses.frame(f);
-    const extras: { id: number; x: number; z: number }[] = [];
+    const extras: ExtraFigure[] = [];
     leisurePoses.extras!(f, extras);
     const e = extras.find((x) => x.id === plan!.id)!;
     expect(e).toBeDefined();
@@ -351,7 +352,7 @@ describe('the provider', () => {
           canStand(m, p.x, p.z) || Math.hypot(p.x - plan!.path[0]![0], p.z - plan!.path[0]![1]) < 0.6,
         ).toBe(true);
     }
-    const gone: { id: number }[] = [];
+    const gone: ExtraFigure[] = [];
     leisurePoses.extras!({ ...f, now }, gone);
     expect(gone.some((x) => x.id === plan!.id)).toBe(false);
   });

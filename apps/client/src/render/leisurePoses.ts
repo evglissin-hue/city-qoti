@@ -115,7 +115,7 @@ export function greetWords(given: string): string {
 
 // ------------------------------------------------------------------------------------- the sounds
 
-/** Each doing's sound (P9M, and the six P9M2 is recording: wired by id, silent until they land). */
+/** Each doing's sound (P9M's spot sounds and P9M2's; the player picks a take of each id). */
 export const LEISURE_SOUNDS: Readonly<Record<LeisureKind, string | null>> = {
   fish: 'fishing-cast',
   ducks: 'duck-feed',
@@ -138,7 +138,7 @@ type AtDoing = (p: LeisurePlan) => boolean;
  * cooldowns), the snore very quiet; a brazier crackles and an awning drums in the rain while someone
  * is there (loops, one a place); the field work by the season, one a farm; a picnic's tune while
  * its guest plays (live music, only when recorded). The audio side skips a sound id it does not
- * have (audio/spots.ts `resolve`), so P9M2's six are silent until they land.
+ * have (audio/spots.ts `resolve`), so a missing recording is silence, never an error.
  */
 export function leisureSoundSpots(
   plans: Iterable<LeisurePlan>,
@@ -197,11 +197,12 @@ export function leisureSoundSpots(
   }
   const farms = new Set<number>();
   for (const f of fields) {
-    if (farms.has(f.farm)) continue;
+    const sound = FIELD_SOUNDS[f.work];
+    if (!sound || farms.has(f.farm)) continue;
     farms.add(f.farm);
     out.push({
       key: `leisure:field:${f.farm}`,
-      sound: FIELD_SOUNDS[f.work],
+      sound,
       x: f.x,
       z: f.z,
       play: 'every',
