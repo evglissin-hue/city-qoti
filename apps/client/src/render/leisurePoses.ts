@@ -615,6 +615,12 @@ export function stagedLeisureDoing(m: Mirror, id: number, simDoing?: string | nu
 
 // ------------------------------------------------------------------------------------- debug and tests
 
+/** Debug: whether a resident's figure has reached its doing (not walking to or from it). */
+export function leisureArrived(id: number): boolean {
+  const r = runs.get(id);
+  return !!r && arrived(r);
+}
+
 /** Tests and debug: the plans and figures now. */
 export function leisureState(): {
   plans: ReadonlyMap<number, LeisurePlan>;

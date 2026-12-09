@@ -267,8 +267,20 @@ export function leisureCap(residents: number): number {
   return Math.max(3, Math.min(28, 3 + Math.floor(residents / 8)));
 }
 
+let forced: LeisureKind | null = null;
+
+/**
+ * Debug only (`__qoti.forceLeisure`, the shots): this doing at any hour, season and weather, every
+ * place of it taken up (the caps still hold), and no other; null plans as usual.
+ */
+export function setLeisureForce(kind: LeisureKind | null): void {
+  forced = kind;
+  resetLeisurePlans();
+}
+
 /** Whether a doing is done at this hour, season and weather. */
 export function ruleOpen(rule: LeisureRule, hour: number, season: number, weather: WeatherKind): boolean {
+  if (forced) return forced === rule.kind && hour >= 6 && hour < 22;
   if (!rule.seasons.includes(season) && !(rule.kind === 'warm' && weather === 'snow')) return false;
   if (!rule.weather.includes(weather)) return false;
   // A nap wants a warm afternoon: summer, or a hot day in spring or autumn.
@@ -886,7 +898,7 @@ function stepBusy(m: Mirror, t0: number, t1: number): Set<number> {
  * does. A pure function of the Mirror and the slot (cached), so it holds still through the slot.
  */
 function pickFromHomes(m: Mirror, rule: LeisureRule, site: Site, slot: number): Pick | null {
-  if (hash2(site.key, slot, rule.salt) >= rule.chance) return null;
+  if (hash2(site.key, slot, rule.salt) >= (forced ? 1 : rule.chance)) return null;
   const start = slot * rule.slot;
   const t0 = start + Math.floor(hash2(site.key, slot, rule.salt + 1) * 0.25 * rule.slot);
   const h0 = hourOfTick(t0);
@@ -1048,7 +1060,7 @@ export function planLeisure(
         const res = m.residents.get(r.id)!;
         if (isBaby(res, today) || !rule.who(res, hour)) continue;
         if (kind === 'shelter' && (hasUmbrella(r.id) || (r.flags & AgentFlags.watch) !== 0)) continue;
-        if (kind !== 'shelter' && hash2(r.id, slot, rule.salt + 5) >= rule.chance) continue;
+        if (kind !== 'shelter' && hash2(r.id, slot, rule.salt + 5) >= (forced ? 1 : rule.chance)) continue;
         let best: Site | null = null;
         let bd = rule.near * rule.near;
         for (const s of list) {

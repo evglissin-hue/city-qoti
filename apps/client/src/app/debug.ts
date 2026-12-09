@@ -31,7 +31,9 @@ import { audioEngine } from '../audio/install';
 import { ringChime } from '../audio/bells';
 import { LEVEL_ROWS, villageShowcase } from '../render/showcase';
 import { doingsState, setDoingsHour, type GameKind } from '../render/doingPoses';
-import { doingsShowcase } from '../render/doingsShowcase';
+import { setLeisureForce, type LeisureKind } from '../render/leisure';
+import { leisureArrived, leisureState, stagedLeisureDoing } from '../render/leisurePoses';
+import { doingsShowcase, sittersShowcase } from '../render/doingsShowcase';
 import { gatheringSeats, SEAT_REACH } from '../render/gatherings';
 import { gatherBlocked } from '../state/gatherCheck';
 import { setFestivalForce } from '../render/festivalDance';
@@ -958,6 +960,41 @@ export function installDebugHook(getSession: () => Session | null): void {
     },
     /** P7C: plans the music as at this hour and leaves the light alone (null follows the clock); for the numbers. */
     musiciansHour: (hour: number | null) => setMusiciansHour(hour),
+    /**
+     * P9J: the things people do now: each doing's figures (who, what, at the place or on the way,
+     * the place and its facing, the card's line), the field hands, the round's sitters and greeters.
+     */
+    leisure: () => {
+      const m = s()?.mirror;
+      if (!m) return null;
+      const st = leisureState();
+      return {
+        plans: [...st.plans.values()].map((p) => ({
+          id: p.id,
+          kind: p.kind,
+          what: p.site.what,
+          from: p.from,
+          x: p.site.x,
+          z: p.site.z,
+          heading: p.site.heading,
+          words: stagedLeisureDoing(m, p.id),
+          at: leisureArrived(p.id),
+        })),
+        fields: [...st.fields.values()].map((f) => ({ id: f.id, work: f.work, x: f.x, z: f.z })),
+        sits: [...st.sits.values()].map((p) => ({ id: p.id, on: p.on, x: p.x, z: p.z })),
+        greets: [...st.greets.values()].map((g) => [g.id, g.other]),
+        runs: st.runs,
+      };
+    },
+    /** P9J: plans only this doing, at any hour and weather, every place of it taken up (null: as usual). */
+    forceLeisure: (kind: LeisureKind | null) => setLeisureForce(kind),
+    /** P9J: grown residents seated on these seat pieces (decor ids) in this Mirror's frames, as the round seats them. */
+    sitters: (pieceIds: number[]) => {
+      const m = s()?.mirror;
+      if (!m) return null;
+      const pieces = pieceIds.map((id) => m.decor.get(id)).filter((d) => d !== undefined);
+      return sittersShowcase(m, pieces).ids;
+    },
     /** P9H: today's band at the bandstand as staged (shots and e2e): players, listeners, the loop. */
     band: () => {
       const m = s()?.mirror;
