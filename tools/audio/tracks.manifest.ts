@@ -31,7 +31,7 @@ export const SOUND_CREDITS_FILE = join(SOUND_DIR, 'CREDITS.md');
 
 /** Beds, shots and spots are recorded sounds (their own folder, credits and budget). */
 export const isSoundKind = (kind: TrackKind): boolean => kind === 'bed' || kind === 'shot' || kind === 'spot';
-/** The stingers, the title's theme and the moments' pieces: music outside an era's everyday 32 MB. */
+/** The stingers, the title's theme and the moments' pieces: music outside an era's everyday 60 MB. */
 export const isEventKind = (kind: TrackKind): boolean =>
   kind === 'stinger' || kind === 'theme' || kind === 'moment';
 /** Every kind the manifest knows. */
@@ -62,9 +62,11 @@ export const STINGER_IDS: readonly string[] = Object.keys(STINGER_SET);
  * Budgets, bytes (docs/spec/22-quality.md). An era's everyday music: M1's pieces and sets (20 MB),
  * the seasons' own pieces (about 5 MB), and P7's town tunes, the carolers' hums, the barn dance and
  * the first snow's piece (about 4.3 MB: fifteen mono half-minute loops, each fetched only when its
- * musician is within hearing).
+ * musician is within hearing). P9M (2026-12-09, the owner's call): 32 MB became 60 MB for the second
+ * everyday pieces, the four season slots, the festivals' own sets and ten more loops (about 22 MB).
+ * The files are fetched only as they play, so the load is not affected.
  */
-export const OLD_AGE_BUDGET = 32 * 1000 * 1000;
+export const OLD_AGE_BUDGET = 60 * 1000 * 1000;
 /** Beds, shots and spots in all (M1's was 5 MB). */
 export const SOUND_BUDGET = 12 * 1000 * 1000;
 /** The theme, the stingers and the moment pieces together, outside an era's everyday music. */
@@ -382,6 +384,7 @@ export function budgets(m: Manifest): { sounds: number; events: number; everyday
 export function manifestProblems(m: Manifest): string[] {
   const bad: string[] = [];
   const stingers = new Set<string>();
+  const festivals = new Set<string>();
   let themes = 0;
   for (const e of m.tracks) {
     if (!KINDS.includes(e.kind)) bad.push(`${e.id}: unknown kind ${String(e.kind)}`);
@@ -411,6 +414,14 @@ export function manifestProblems(m: Manifest): string[] {
     if (e.kind === 'spot' && e.sound) bad.push(`${e.id}: a spot matches no synth, so it has no \`sound\``);
     if (e.day !== undefined && (e.kind !== 'piece' || e.season === undefined || !(e.day >= 1 && e.day <= 6)))
       bad.push(`${e.id}: \`day\` dates a piece in its season (1 to 6), and needs a season`);
+    // P9M: a festival set with a season is that season's festival's own set (one festival a season).
+    if (e.season !== undefined && !(Number.isInteger(e.season) && e.season >= 0 && e.season <= 3))
+      bad.push(`${e.id}: its season ${e.season} is not 0 to 3`);
+    if (e.kind === 'festival' && e.season !== undefined) {
+      const key = `${e.era}/${e.season}`;
+      if (festivals.has(key)) bad.push(`${e.id}: the ${e.era} era already has a set for season ${e.season}`);
+      festivals.add(key);
+    }
   }
   return bad;
 }
