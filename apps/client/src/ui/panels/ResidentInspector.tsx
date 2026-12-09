@@ -14,6 +14,7 @@ import { stagedMusicianDoing } from '../../render/musicianPoses';
 import { nextStop } from './walkWords';
 import { Thread } from './Thread';
 import { Glyph } from '../icons';
+import { lookInput } from '../../render/lookInput';
 import { Portrait } from '../Portrait';
 import { ResidentMasterLines } from './masterLines';
 import { chipWords, kindGlyph } from './cardWords';
@@ -123,7 +124,7 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
       onClose={close}
     >
       <div class="resident-top">
-        <Portrait species={r.species} look={r.look} stage={r.stage} size={60} mood={band} />
+        <Portrait who={lookInput(m, r)} size={60} mood={band} />
         <div class="resident-facts">
           <div class="chip-row">
             <span data-testid="mood-word" class={`band-${band}`}>

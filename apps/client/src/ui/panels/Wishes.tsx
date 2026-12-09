@@ -1,6 +1,7 @@
 import type { ProgressList, WishView } from '@qoti/sim';
 import type { Session } from '../../app/session';
 import { untilText } from '../format';
+import { lookInput } from '../../render/lookInput';
 import { Portrait } from '../Portrait';
 import { Empty, Frame, useInspect } from './parts';
 
@@ -66,7 +67,7 @@ export function WishesPanel({ session }: { session: Session }) {
               <li key={w.id} class={`wish lane-${w.lane} ${focus === w.id ? 'focused' : ''}`}>
                 <button type="button" class="wish-pick" data-testid={`wish-${w.id}`} onClick={() => pick(w)}>
                   {r && (
-                    <Portrait species={r.species} look={r.look} stage={r.stage} size={40} mood={r.moodBand} />
+                    <Portrait who={lookInput(m, r)} size={40} mood={r.moodBand} />
                   )}
                   <span class="wish-body">
                     <span class="wish-text">{w.text}</span>
