@@ -68,6 +68,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow fRGpAwbI9aKgyCCPiyya, node FzyiavLUrsTNGxsU9g5k, generation ObGJr5gDvz8kvMDKvJDz
 - Prompt: Easy-going folk with a light groove for a sunny village afternoon: a warm fiddle melody over lute and nylon guitar playing a gently syncopated rhythm, with plucked double bass and a brushed frame drum, 96 bpm, in A mixolydian, with lightly jazzy added-ninth chords. Relaxed and content, a small band enjoying itself. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
+## Old afternoon bright 2
+
+- File: `old/old-afternoon-bright-2.m4a` (piece, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node mjzlqEmqY4VsSnLYp2CU, generation L0S8OGKnE2lrg0Lkn9KC
+- Prompt: A cheerful storybook folk hornpipe for a busy village afternoon, played by a small acoustic folk band: concertina and fiddle playing the tune together in a dotted, bouncing hornpipe swing over strummed guitar and a plucked double bass, 116 bpm, in D major. Busy and good-humored, with a call and response between concertina and fiddle in the middle. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
 ## Old afternoon gentle
 
 - File: `old/old-afternoon-gentle.m4a` (piece, old era)
@@ -291,6 +299,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
 - Generation: flow fRGpAwbI9aKgyCCPiyya, node wtAhhbwXEILChJv6Njfb, generation yf2c65npJJYb1QsZUxT0
 - Prompt: Gentle pastoral folk at first light: a soft tin whistle melody over fingerpicked nylon guitar and harp, 84 bpm, in D major. Fresh and hopeful, building only a little. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
+## Old morning gentle 2
+
+- File: `old/old-morning-gentle-2.m4a` (piece, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node NB6fSx74zq0r2B6lY422, generation cBURS8bdPveKvmDCmDNa
+- Prompt: Quiet pastoral folk at dawn, played by a small acoustic folk duo: solo fingerpicked nylon guitar with a soft, warm clarinet answering each phrase, slow and unhurried, 68 bpm, in A major. Dew-quiet and hopeful, gently waking, never building far. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
 ## Old night bright
 

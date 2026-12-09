@@ -9514,6 +9514,168 @@
           "cuts": { "pass": null, "value": "not a festival set" }
         }
       }
+    },
+    {
+      "id": "old-morning-gentle-2",
+      "kind": "piece",
+      "era": "old",
+      "phase": "morning",
+      "energy": "gentle",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "NB6fSx74zq0r2B6lY422",
+        "generation": "cBURS8bdPveKvmDCmDNa",
+        "prompt": "Quiet pastoral folk at dawn, played by a small acoustic folk duo: solo fingerpicked nylon guitar with a soft, warm clarinet answering each phrase, slow and unhurried, 68 bpm, in A major. Dew-quiet and hopeful, gently waking, never building far. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 80,
+        "asked": { "bpm": 68, "key": "A", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "a1e96f1df6cda51030a36942995278b1f6adbcbc7402ce147b11a0456df6254e",
+        "bytes": 1938706
+      },
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-morning-gentle-2.m4a",
+        "bytes": 1295796,
+        "seconds": 80,
+        "lead": 1.3,
+        "tail": 77.55,
+        "lufs": -15.6,
+        "truePeak": -0.9,
+        "gain": 0.7585,
+        "bpm": 68.01,
+        "downbeat": 3.311,
+        "beatsPerBar": 4,
+        "key": "D",
+        "mode": "major",
+        "steadiness": 12,
+        "finalChord": 73.039,
+        "evidence": {
+          "finalRoot": "D",
+          "bassTop": "D",
+          "tonicShare": 0.37,
+          "modeMargin": 0.141,
+          "bassByBar": "G D D G G G G D F# D D B C# G G F# F# D D"
+        },
+        "measured": { "bpm": 68.01, "downbeat": 3.311, "key": "D", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": {
+            "pass": null,
+            "value": "12.0 ms (not gated: nothing in the game follows a piece's beat)"
+          },
+          "tempo": { "pass": true, "value": "68.01 against 68 asked, 0.0% (within 6%)" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "80.0 s against 80 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "D major: final chord D, bass holds it in 37% of bars (most common D), mode margin 0.141 (at least 0.02)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 0.758, target -18.0 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-3.3 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.05 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 62.3 dB within 6 s of the final chord (at least 20); the file ends at -88.4 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "piece",
+      "era": "old",
+      "phase": "afternoon",
+      "energy": "bright",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "mjzlqEmqY4VsSnLYp2CU",
+        "generation": "L0S8OGKnE2lrg0Lkn9KC",
+        "prompt": "A cheerful storybook folk hornpipe for a busy village afternoon, played by a small acoustic folk band: concertina and fiddle playing the tune together in a dotted, bouncing hornpipe swing over strummed guitar and a plucked double bass, 116 bpm, in D major. Busy and good-humored, with a call and response between concertina and fiddle in the middle. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 80,
+        "asked": { "bpm": 116, "key": "D", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "de74f754b101ca07ef4389f31439e751f267c2ca707f56bb8c2568fbf9605089",
+        "bytes": 1938706
+      },
+      "id": "old-afternoon-bright-2",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-afternoon-bright-2.m4a",
+        "bytes": 1302328,
+        "seconds": 80,
+        "lead": 0,
+        "tail": 79.75,
+        "lufs": -11.9,
+        "truePeak": 0,
+        "gain": 0.5069,
+        "bpm": 115.98,
+        "downbeat": 1.3,
+        "beatsPerBar": 4,
+        "key": "G",
+        "mode": "major",
+        "steadiness": 20,
+        "finalChord": 75.279,
+        "evidence": {
+          "finalRoot": "G",
+          "bassTop": "D",
+          "tonicShare": 0,
+          "modeMargin": 0.102,
+          "bassByBar": "D D D A D E D D D C D E D Eb D D C D D A D E D D C D C# E D E D D D E D"
+        },
+        "measured": { "bpm": 115.98, "downbeat": 1.3, "key": "G", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": {
+            "pass": null,
+            "value": "20.0 ms (not gated: nothing in the game follows a piece's beat)"
+          },
+          "tempo": { "pass": true, "value": "115.98 against 116 asked, 0.0% (within 6%)" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "80.0 s against 80 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "G major: final chord G, bass holds it in 0% of bars (most common D, the fifth), mode margin 0.102 (at least 0.02)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-17.8 LUFS after gain 0.507, target -17.8 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-5.9 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 58.1 dB within 6 s of the final chord (at least 20); the file ends at -72.3 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
     }
   ]
 }
