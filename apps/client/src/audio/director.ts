@@ -55,6 +55,11 @@ export interface MusicContext {
   valleySeed: number;
   /** P7D: the day of the season (1 to 6), for dated pieces; absent, no dated piece plays. */
   day?: number;
+  /**
+   * P9M: the season of this season's festival (0 spring to 3 winter), so its band plays the set made
+   * for it; absent, the rank's own sets.
+   */
+  festivalSeason?: number;
 }
 
 /** P4G: from this hour on a festival's day the band's first set is written and loaded ahead. */
@@ -564,17 +569,26 @@ export function chooseRecordedPiece(
   return pool[pool.length - 1];
 }
 
-/** M1: the festival set for a rank (the last played is avoided when there is another). */
-function chooseFestivalTrack(
+/**
+ * M1: the festival set for a rank (the last played is avoided when there is another). P9M: a set
+ * made for a festival carries its season and plays only at that festival, where it comes first; the
+ * rank's everyday sets (no season) follow it, so a long evening alternates the two, and a festival
+ * with no set of its own plays the rank's sets as before. Pure, so the set readied from 16:00 and
+ * the one the director picks at 18:00 are the same.
+ */
+export function chooseFestivalTrack(
   tracks: readonly Track[],
   rank: number,
   recentTracks: readonly string[],
+  season?: number,
 ): Track | undefined {
   const sets = tracks.filter(
     (t) => t.kind === 'festival' && t.era === eraOf(rank) && t.ranks?.includes(rank),
   );
+  const own = sets.filter((t) => t.season !== undefined && t.season === season);
+  const ordered = [...own, ...sets.filter((t) => t.season === undefined)];
   const last = recentTracks[recentTracks.length - 1];
-  return sets.find((t) => t.id !== last) ?? sets[0];
+  return ordered.find((t) => t.id !== last) ?? ordered[0];
 }
 
 /**
@@ -597,7 +611,7 @@ export function choosePiece(
     choice.ensemble = ctx.rank;
     choice.weather = ctx.weather;
     if (style.id === FESTIVAL_STYLE_ID) {
-      const track = chooseFestivalTrack(tracks, ctx.rank, recentTracks);
+      const track = chooseFestivalTrack(tracks, ctx.rank, recentTracks, ctx.festivalSeason);
       if (track) choice.track = track;
     }
   }
