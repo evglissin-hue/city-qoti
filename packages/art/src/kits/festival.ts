@@ -703,19 +703,40 @@ export function pumpkin(s: ShapeBuilder, rnd: () => number): void {
   s.cylinder(0, 0, 0.012, 0.01, 0.14, 0.18, 0x6a7a3a, 5);
 }
 
+/** P9H: how a garland run is dressed; absent fields keep the festival's summer garland. */
+export interface GarlandStyle {
+  /** Leaf colors, dealt along the run (default the palette's leaf). */
+  leaves?: readonly number[];
+  /** Bloom colors (default the style's flowers); an empty list has none. */
+  blooms?: readonly number[];
+  /** A bloom on every `every`th knot (default 2). */
+  every?: number;
+  /** The knots' size against the festival's (default 1). */
+  size?: number;
+  /** How far the middle dips, tiles (default 0.1). */
+  sag?: number;
+  /** Knots a tile (default 3). */
+  perTile?: number;
+}
+
 /** A garland of leaves and flowers strung from a to b (summer): it sags between. */
-export function garlandRun(s: ShapeBuilder, a: V3, b: V3, rnd: () => number): void {
-  const n = Math.max(4, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) * 3));
+export function garlandRun(s: ShapeBuilder, a: V3, b: V3, rnd: () => number, style: GarlandStyle = {}): void {
+  const n = Math.max(4, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) * (style.perTile ?? 3)));
+  const k = style.size ?? 1;
+  const sag = style.sag ?? 0.1;
+  const blooms = style.blooms ?? FLOWERS;
+  const every = style.every ?? 2;
   s.surface(SURFACE.leaf);
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     const x = a[0] + (b[0] - a[0]) * t;
     const z = a[2] + (b[2] - a[2]) * t;
-    const y = a[1] + (b[1] - a[1]) * t - 4 * t * (1 - t) * 0.1;
-    s.blob(x, y, z, 0.045, 0.035, 0.045, vary(palette.leaf, rnd, 0.6), 0);
-    if (i % 2 === 0) {
+    const y = a[1] + (b[1] - a[1]) * t - 4 * t * (1 - t) * sag;
+    const leaf = style.leaves ? style.leaves[i % style.leaves.length]! : palette.leaf;
+    s.blob(x, y, z, 0.045 * k, 0.035 * k, 0.045 * k, vary(leaf, rnd, 0.6), 0);
+    if (i % every === 0 && blooms.length) {
       s.surface(SURFACE.flowers);
-      s.blob(x, y + 0.03, z, 0.022, 0.02, 0.022, FLOWERS[i % FLOWERS.length]!, 0, PLAIN_BLOB);
+      s.blob(x, y + 0.03 * k, z, 0.022 * k, 0.02 * k, 0.022 * k, blooms[i % blooms.length]!, 0, PLAIN_BLOB);
       s.surface(SURFACE.leaf);
     }
   }

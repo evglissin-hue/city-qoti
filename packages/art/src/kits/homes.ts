@@ -10,6 +10,7 @@ import { palette } from '../palette';
 import { beam, cylX, panel } from '../shapes';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
+import { buntingRun, FESTIVAL_COLORS, garlandRun, type GarlandStyle } from './festival';
 import type { Kit, KitAnchors, KitBuildOptions } from './types';
 
 type V3 = [number, number, number];
@@ -504,3 +505,237 @@ export const yardHandcart: Kit = piece('yard-handcart', 709, ({ s, rnd, seed }) 
     },
   );
 });
+
+// --- P9H: the front dressed for the season (the players' 'front' choice) ------------------------
+
+/** The eaves garland's kinds: blossom (spring), bunting (summer), leaves (autumn), evergreen (winter). */
+export const EAVES_KINDS = ['blossom', 'bunting', 'leaves', 'evergreen'] as const;
+export type EavesKind = (typeof EAVES_KINDS)[number];
+
+const BLOSSOM = [0xf6c9d4, 0xfbeef0, 0xeea5b8, 0xfff6e8] as const;
+const AUTUMN_LEAVES = [0xc8642a, 0xd89a3a, 0xa8452a, 0xc9a045, 0x8f5a2a] as const;
+const SWAG = [0x2f5a35, 0x3f6b3c, 0x355f3a] as const;
+/** How far apart the garland's hooks are, tiles: one swag between each pair. */
+const HOOK_SPACING = 0.55;
+/** Where the hanging lanterns' flames sit under the line (tiles below it, and out from the wall). */
+const LANTERN_DROP = 0.07;
+const WALL_OUT = 0.035;
+/** The garland's line above the kit's ground (y 0): the swags and lanterns hang below it. */
+export const EAVES_TOP = 0.14;
+
+function eavesKind(params: Params): EavesKind {
+  const k = params.kind;
+  return (EAVES_KINDS as readonly unknown[]).includes(k) ? (k as EavesKind) : 'blossom';
+}
+
+/** The run's width (tiles, default 1.6) and its hooks' x, evenly from one end to the other. */
+export function eavesHooks(params: Params): number[] {
+  const w = Math.max(0.4, Math.min(6, Number(params.width ?? 1.6) || 1.6));
+  const swags = Math.max(1, Math.round(w / HOOK_SPACING));
+  return Array.from({ length: swags + 1 }, (_, i) => -w / 2 + (w * i) / swags);
+}
+
+/** The winter string's lanterns: one at each hook; the light map gets every other one (ends included). */
+function eavesLights(params: Params): V3[] {
+  if (eavesKind(params) !== 'evergreen') return [];
+  const hooks = eavesHooks(params);
+  return hooks
+    .filter((_, i) => i % 2 === 0 || i === hooks.length - 1)
+    .map((x) => [x, EAVES_TOP - LANTERN_DROP, WALL_OUT + 0.02] as V3);
+}
+
+/**
+ * A garland hung along the eaves, `width` tiles (param) across, centered on x 0: the line at
+ * `EAVES_TOP` against the wall at z 0 (the layer hangs it at the measured eave), swags dipping below. Blossom in
+ * spring, bunting in summer, turned leaves in autumn, and in winter an evergreen swag with a small
+ * candle lantern on a wire under each hook (glow 2, each flame a few hundredths of a tile).
+ */
+export const yardEavesGarland: Kit = piece(
+  'yard-eaves-garland',
+  710,
+  ({ s, rnd, params }) => {
+    const kind = eavesKind(params);
+    const hooks = eavesHooks(params);
+    const z = WALL_OUT;
+    const style: GarlandStyle =
+      kind === 'blossom'
+        ? { leaves: [palette.leaf, 0x8fb86a], blooms: BLOSSOM, every: 1, size: 0.55, sag: 0.07, perTile: 7 }
+        : kind === 'leaves'
+          ? {
+              leaves: AUTUMN_LEAVES,
+              blooms: [0xd4692a, 0xe8a23a],
+              every: 4,
+              size: 0.55,
+              sag: 0.07,
+              perTile: 7,
+            }
+          : { leaves: SWAG, blooms: [RIBBON], every: 5, size: 0.6, sag: 0.08, perTile: 7 };
+    const main = kind === 'blossom' ? BLOSSOM[0] : kind === 'leaves' ? AUTUMN_LEAVES[0] : SWAG[1];
+    const iron = vary(palette.metal, rnd, 0.3);
+    s.levels(
+      () => {
+        for (let i = 0; i + 1 < hooks.length; i++) {
+          const a: V3 = [hooks[i]!, EAVES_TOP, z];
+          const b: V3 = [hooks[i + 1]!, EAVES_TOP, z];
+          if (kind === 'bunting') buntingRun(s, a, b, 5, rnd, 0.05);
+          else garlandRun(s, a, b, rnd, style);
+        }
+        if (kind === 'evergreen')
+          for (const x of hooks) {
+            // A red bow at the hook, and a little lantern on a wire under it.
+            s.surface(SURFACE.cloth);
+            s.blob(x, EAVES_TOP + 0.005, z + 0.012, 0.016, 0.01, 0.006, RIBBON, 0);
+            s.surface(SURFACE.wroughtIron);
+            beam(
+              s,
+              [x, EAVES_TOP - 0.005, z + 0.02],
+              [x, EAVES_TOP - LANTERN_DROP + 0.025, z + 0.02],
+              0.002,
+              iron,
+            );
+            s.box(
+              x - 0.014,
+              EAVES_TOP - LANTERN_DROP + 0.016,
+              z + 0.006,
+              x + 0.014,
+              EAVES_TOP - LANTERN_DROP + 0.024,
+              z + 0.034,
+              iron,
+            );
+            s.box(
+              x - 0.012,
+              EAVES_TOP - LANTERN_DROP - 0.024,
+              z + 0.008,
+              x + 0.012,
+              EAVES_TOP - LANTERN_DROP - 0.018,
+              z + 0.032,
+              iron,
+            );
+            s.surface(SURFACE.plain);
+            s.glow(2);
+            s.box(
+              x - 0.009,
+              EAVES_TOP - LANTERN_DROP - 0.018,
+              z + 0.011,
+              x + 0.009,
+              EAVES_TOP - LANTERN_DROP + 0.016,
+              z + 0.029,
+              palette.lantern,
+            );
+            s.glow(0);
+          }
+      },
+      () => {
+        // Far: the line of the garland, and in winter the lanterns' small warm points.
+        const x0 = hooks[0]!;
+        const x1 = hooks[hooks.length - 1]!;
+        s.surface(kind === 'bunting' ? SURFACE.flags : SURFACE.leaf);
+        if (kind === 'bunting')
+          for (let i = 0; i + 1 < hooks.length; i++)
+            farBox(
+              s,
+              hooks[i]! + 0.04,
+              EAVES_TOP - 0.07,
+              z - 0.004,
+              hooks[i + 1]! - 0.04,
+              EAVES_TOP - 0.01,
+              z + 0.004,
+              FESTIVAL_COLORS[i % FESTIVAL_COLORS.length]!,
+              '',
+            );
+        else farBox(s, x0, EAVES_TOP - 0.05, z - 0.02, x1, EAVES_TOP - 0.005, z + 0.02, main, '');
+        if (kind === 'evergreen') {
+          s.surface(SURFACE.plain);
+          s.glow(2);
+          for (const x of hooks)
+            farBox(
+              s,
+              x - 0.01,
+              EAVES_TOP - LANTERN_DROP - 0.018,
+              z + 0.01,
+              x + 0.01,
+              EAVES_TOP - LANTERN_DROP + 0.016,
+              z + 0.03,
+              palette.lantern,
+              '',
+            );
+          s.glow(0);
+        }
+      },
+    );
+  },
+  (opts?: KitBuildOptions): KitAnchors => ({ lights: eavesLights(opts?.params ?? {}) }),
+);
+
+/** Corn at the door for autumn: a shock of dry stalks tied at the waist, and three ears hung by their husks. */
+export const yardCorn: Kit = piece('yard-corn', 711, ({ s, rnd, seed }) => {
+  const straw = vary(0xcdb06a, rnd, 0.5);
+  const dry = mixHex(straw, 0x8a6a3a, 0.35);
+  const stalks = Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * Math.PI * 2 + rnd() * 0.3;
+    return { a, h: 0.4 + rnd() * 0.08, hex: i % 3 ? straw : dry };
+  });
+  const EARS = [0xc8642a, 0xe2b33c, 0x8a3a2a, 0xd8a050] as const;
+  const ears = [0, 1, 2].map((i) => pick(EARS, seed + i));
+  s.levels(
+    () => {
+      s.surface(SURFACE.thatch);
+      for (const st of stalks) {
+        const bx = Math.cos(st.a) * 0.045;
+        const bz = Math.sin(st.a) * 0.03 - 0.015;
+        const tx = Math.cos(st.a) * 0.07;
+        const tz = Math.sin(st.a) * 0.045 - 0.015;
+        beam(s, [bx, 0.005, bz], [bx * 0.35, 0.2, bz * 0.35], 0.006, st.hex);
+        beam(s, [bx * 0.35, 0.2, bz * 0.35], [tx, st.h, tz], 0.006, st.hex);
+        // A broad leaf hanging off each stalk.
+        beam(s, [tx * 0.6, st.h * 0.8, tz * 0.6], [tx * 1.4, st.h * 0.66, tz * 1.4], 0.01, dry);
+      }
+      s.surface(SURFACE.cloth);
+      s.cylinder(0, -0.01, 0.022, 0.022, 0.19, 0.215, RIBBON, 8);
+      // The ears, hung in a bunch at the tie, husks pulled up.
+      s.surface(SURFACE.plain);
+      ears.forEach((hex, i) => {
+        const x = (i - 1) * 0.022;
+        s.blob(x, 0.15, 0.03, 0.013, 0.04, 0.013, hex, 0);
+        s.blob(x, 0.2, 0.028, 0.01, 0.018, 0.006, 0xe8d8a8, 0);
+      });
+    },
+    () => {
+      s.surface(SURFACE.thatch);
+      farCylinder(s, 0, -0.015, 0.05, 0.025, 0, 0.2, straw, 5);
+      farCylinder(s, 0, -0.015, 0.025, 0.07, 0.2, 0.44, straw, 5);
+    },
+  );
+});
+
+/** Where a window candle's flame is (for the yards' lamplight). */
+export const CANDLE_FLAME: V3 = [0, 0.062, 0];
+
+/** A candle in the window for midwinter: a brass stick on the sill, a white candle and a small flame. */
+export const yardWindowCandle: Kit = piece(
+  'yard-window-candle',
+  712,
+  ({ s, rnd }) => {
+    const brass = vary(0xc9a24a, rnd, 0.3);
+    const wax = vary(0xf4ecdd, rnd, 0.2);
+    s.levels(
+      () => {
+        s.surface(SURFACE.plain);
+        s.cylinder(0, 0, 0.016, 0.014, 0, 0.006, brass, 8);
+        s.cylinder(0, 0, 0.005, 0.005, 0.006, 0.014, brass, 6);
+        s.cylinder(0, 0, 0.0075, 0.0075, 0.014, 0.054, wax, 7);
+        s.glow(2);
+        s.blob(CANDLE_FLAME[0], CANDLE_FLAME[1], CANDLE_FLAME[2], 0.0055, 0.01, 0.0055, palette.lantern, 0);
+        s.glow(0);
+      },
+      () => {
+        s.surface(SURFACE.plain);
+        farBox(s, -0.008, 0, -0.008, 0.008, 0.054, 0.008, wax);
+        s.glow(2);
+        farBox(s, -0.006, 0.054, -0.006, 0.006, 0.072, 0.006, palette.lantern);
+        s.glow(0);
+      },
+    );
+  },
+  lanternAt(CANDLE_FLAME),
+);

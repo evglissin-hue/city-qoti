@@ -6,6 +6,7 @@ import {
   DRESSING_MAX_PER_RULE,
   DRESSING_STATS,
   type DressingAnchor,
+  type DressingChoice,
   type DressingCount,
   type DressingKind,
   type DressingRule,
@@ -42,6 +43,8 @@ export interface DressingSubject {
   weather?: DressingWeather;
   /** The stats a rule may scale with (`DRESSING_STATS`); a missing one reads as 0. */
   stats: Readonly<Partial<Record<DressingStat, number>>>;
+  /** P9H: a home's seasonal dressing as its players chose it; absent is the household's whim. */
+  dressing?: DressingChoice;
 }
 
 /** One piece on a plot, in kit-local space (the same space as the kit's `build` and anchors). */
@@ -117,7 +120,25 @@ export function matches(rule: DressingRule, s: DressingSubject): boolean {
   for (const [stat, least] of w.atLeast ?? []) if ((s.stats[stat] ?? 0) < least) return false;
   for (const [stat, bound] of w.below ?? []) if ((s.stats[stat] ?? 0) >= bound) return false;
   if (w.weather && !w.weather.includes(s.weather ?? 'dry')) return false;
+  // P9H: the seasonal sets follow the players' choice: plain wears none, the front set only on 'front'.
+  if (rule.set && (s.dressing === 'plain' || (rule.set === 'front' && s.dressing !== 'front'))) return false;
   return true;
+}
+
+/**
+ * P9H: true when a players' choice puts this rule on the home whatever its chance (a `door` rule
+ * under 'door' or 'front', a `front` rule under 'front').
+ */
+export function chosen(rule: DressingRule, s: DressingSubject): boolean {
+  return !!rule.set && (s.dressing === 'door' || s.dressing === 'front');
+}
+
+/** P9H: how many points a point anchor has on this plot (0 for a rect or a run). */
+function pointCount(anchor: DressingAnchor, a: KitAnchors): number {
+  if (anchor === 'door') return a.door ? 1 : 0;
+  if (anchor === 'sills') return a.sills?.length ?? 0;
+  if (anchor === 'eaves') return a.eaves?.length ?? 0;
+  return 0;
 }
 
 /** How many pieces a count gives for this building: bounded by `max` and `DRESSING_MAX_PER_RULE`. */
@@ -167,8 +188,11 @@ export function resolveDressing(
     if (!matches(rule, subject)) continue;
     const base = mix32(mix32(seed, subject.id), rule.seed);
     const rnd = stream(base);
-    if (rule.chance !== undefined && rnd() >= rule.chance) continue;
-    const n = dressingCount(rule.count, subject);
+    // P9H: the roll is always drawn, so a chosen set leaves every later number as it was.
+    if (rule.chance !== undefined && rnd() >= rule.chance && !chosen(rule, subject)) continue;
+    const n = rule.count.perPoint
+      ? Math.min(pointCount(rule.anchor, anchors), rule.count.max, DRESSING_MAX_PER_RULE)
+      : dressingCount(rule.count, subject);
     if (n === 0) continue;
     const put = (at: [number, number, number], yaw: number, i: number): void => {
       out.push({
@@ -237,7 +261,7 @@ function placeAt(
 export function subjectKey(s: DressingSubject): string {
   let stats = '';
   for (const d of DRESSING_STATS) stats += `${s.stats[d.id] ?? 0},`;
-  return `${s.def}|${s.kind ?? '-'}|${s.trade ?? ''}|${s.level}|${s.place ?? ''}|${s.tier ?? ''}|${s.season}|${s.master ? 'm' : ''}|${s.weather ?? ''}|${stats}`;
+  return `${s.def}|${s.kind ?? '-'}|${s.trade ?? ''}|${s.level}|${s.place ?? ''}|${s.tier ?? ''}|${s.season}|${s.master ? 'm' : ''}|${s.weather ?? ''}|${stats}|${s.dressing ?? ''}`;
 }
 
 /** The rules a preset draws: Low ('some') keeps only signs and stock piles (`low`), the rest all. */
@@ -287,6 +311,10 @@ export function validateDressingRules(
       if (!stats.has(stat)) errors.push(`${at}: no stat ${stat}`);
     for (const w of r.who.weather ?? [])
       if (w !== 'wet' && w !== 'dry') errors.push(`${at}: no weather ${w}`);
+    // P9H: one per point is for point anchors; a set is 'door' or 'front'.
+    if (c.perPoint && r.anchor !== 'door' && r.anchor !== 'sills' && r.anchor !== 'eaves')
+      errors.push(`${at}: perPoint on ${r.anchor}`);
+    if (r.set !== undefined && r.set !== 'door' && r.set !== 'front') errors.push(`${at}: set ${r.set}`);
   }
   return errors;
 }

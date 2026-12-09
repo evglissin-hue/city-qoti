@@ -222,7 +222,9 @@ export const kits: readonly Kit[] = [
   Y.yardChairHalf,
   Y.yardChoppingBlock,
   Y.yardClothFrame,
+  Hm.yardCorn,
   Hm.yardDoorLantern,
+  Hm.yardEavesGarland,
   Hm.yardElderBench,
   Hm.yardHandcart,
   Y.yardLamp,
@@ -240,6 +242,7 @@ export const kits: readonly Kit[] = [
   Y.yardWashingLine,
   Y.yardWaterButt,
   Y.yardWheelbarrow,
+  Hm.yardWindowCandle,
   Y.yardWoodpile,
   Hm.yardWreath,
 ];
