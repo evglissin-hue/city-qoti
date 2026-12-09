@@ -1,0 +1,332 @@
+// P9E: the people sheet (?scene=people): villagers drawn as the game draws them, a body with a head
+// of hair on its neck and the clothes on top, each a one-instance InstancedMesh with the game's
+// per-instance attributes. Twelve people in a row show the range: the three stages of life, the
+// builds, the skin tones and hair, and the seven folk's neckerchiefs; `&cast=families` shows four
+// families side by side, so kin can be seen to look alike.
+//   &level=full|near|simple   the level of detail
+//   &turn=0.6                 turns every figure (radians), so the camera can stay square to the row
+//   &pitch=20&dist=2.2        the camera's height (degrees above level) and distance
+//   &anim=walk&ph=1.2         a motion (as ?scene=residents)
+//   &lamp=1&night=1           by lamplight
+//   &only=3                   one of the twelve, close
+import {
+  bodyGeometry,
+  extraGeometry,
+  FUR_ATTRIBUTE,
+  GAIT_ATTRIBUTE,
+  GAIT_NONE,
+  GAIT_SIZE,
+  headGeometry,
+  headSwitches,
+  longHair,
+  packFur,
+  personLook,
+  residentLook,
+  ridesHead,
+  RIG,
+  RIG_PIVOTS,
+  SKIN_TONES,
+  writeGait,
+  type Beard,
+  type Build,
+  type ExtraKind,
+  type HairStyle,
+  type ResidentDetail,
+  type ResidentLook,
+  type ResidentLookInput,
+} from '@qoti/art';
+import {
+  Color,
+  Group,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
+  PointLight,
+  type BufferGeometry,
+  type Material,
+} from 'three';
+import type { Figure } from './figures';
+
+const geoCache = new Map<string, BufferGeometry>();
+function geometry(key: string, make: () => BufferGeometry): BufferGeometry {
+  let g = geoCache.get(key);
+  if (!g) {
+    g = make();
+    geoCache.set(key, g);
+  }
+  return g;
+}
+
+/** One instance of a part, with the tints and the motion attributes the resident material reads. */
+function one(
+  g: BufferGeometry,
+  material: Material,
+  color: Color,
+  tintA: number,
+  tintB: number,
+  matrix: Matrix4,
+  flagA = false,
+  flagB = false,
+): InstancedMesh {
+  const geo = g.clone();
+  geo.setAttribute(
+    FUR_ATTRIBUTE,
+    new InstancedBufferAttribute(
+      new Float32Array([packFur(new Color(tintA), flagA), packFur(new Color(tintB), flagB)]),
+      2,
+    ),
+  );
+  geo.setAttribute('iMotion', new InstancedBufferAttribute(new Float32Array([0, 0, 0, 0]), 4));
+  geo.setAttribute(GAIT_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(GAIT_SIZE), GAIT_SIZE));
+  const mesh = new InstancedMesh(geo, material, 1);
+  mesh.setMatrixAt(0, matrix);
+  mesh.setColorAt(0, color);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+/** The head's matrix in the body's frame: its own scale about the neck. */
+export function headMatrix(look: ResidentLook): Matrix4 {
+  const [px, py, pz] = RIG_PIVOTS[RIG.head];
+  const [sx, sy, sz] = look.headScale;
+  return new Matrix4()
+    .makeTranslation(px, py, pz)
+    .multiply(new Matrix4().makeScale(sx, sy, sz))
+    .multiply(new Matrix4().makeTranslation(-px, -py, -pz));
+}
+
+/** A person as the game draws one: the body, the head on its neck, and what they wear. */
+export function makePerson(
+  look: ResidentLook,
+  material: Material,
+  detail: ResidentDetail = 'full',
+  seed = 0,
+): Figure {
+  const group = new Group();
+  const meshes: InstancedMesh[] = [];
+  const unit = new Matrix4();
+  const cloth = new Color(look.cloth);
+  if (detail === 'simple' || detail === 'dot') {
+    const long = longHair(look.hairStyle);
+    const g = geometry(`far:${detail}:${long}`, () => bodyGeometry(detail, long));
+    meshes.push(one(g, material, cloth, look.skin, look.hair, unit));
+  } else {
+    const body = geometry(`body:${detail}`, () => bodyGeometry(detail));
+    meshes.push(one(body, material, cloth, look.skin, look.legs, unit, look.sleeves, look.vest));
+    const head = geometry(`head:${look.hairStyle}:${detail}`, () => headGeometry(look.hairStyle, detail));
+    const hm = headMatrix(look);
+    const [r, g, b] = headSwitches(look.beard, look.bald);
+    meshes.push(one(head, material, new Color(r, g, b), look.skin, look.hair, hm));
+    for (const e of look.extras) {
+      const eg = geometry(`${e.kind}:${detail}`, () => extraGeometry(e.kind, detail));
+      meshes.push(one(eg, material, new Color(e.color), look.skin, look.hair, ridesHead(e.kind) ? hm : unit));
+    }
+  }
+  for (const m of meshes) group.add(m);
+  group.scale.set(look.scale[0], look.scale[1], look.scale[2]);
+  return {
+    group,
+    meshes,
+    pose(anim, phase, hold = 0, gait = GAIT_NONE) {
+      for (const m of meshes) {
+        const a = m.geometry.getAttribute('iMotion') as InstancedBufferAttribute;
+        a.setXYZW(0, anim, phase, seed, hold);
+        a.needsUpdate = true;
+        const g = m.geometry.getAttribute(GAIT_ATTRIBUTE) as InstancedBufferAttribute;
+        writeGait(g.array as Float32Array, 0, gait);
+        g.needsUpdate = true;
+      }
+    },
+  };
+}
+
+const FAMILIES = [
+  'Thistlewood',
+  'Bramble',
+  'Quill',
+  'Fenwick',
+  'Reed',
+  'Applewhite',
+  'Pendle',
+  'Marsh',
+  'Hollow',
+  'Tanner',
+  'Oakes',
+  'Lark',
+  'Rowan',
+  'Vale',
+  'Underhill',
+  'Sedge',
+];
+
+interface Want {
+  species: string;
+  stage: string;
+  woman: boolean;
+  build?: Build;
+  /** Index into SKIN_TONES. */
+  skin?: number;
+  style?: HairStyle;
+  beard?: Beard;
+  bald?: boolean;
+  job?: string;
+  tier?: string;
+  /** More to wear, to show a piece off. */
+  more?: { kind: ExtraKind; color: number }[];
+}
+
+/** Someone the look function really gives (an id and a family name), found by looking through them. */
+function cast(want: Want, salt: number): ResidentLookInput {
+  for (let n = 0; n < 20000; n++) {
+    const id = 1 + ((n * 7 + salt * 131) % 9973);
+    const family = FAMILIES[(n + salt * 3) % FAMILIES.length]!;
+    const p = personLook(id, family, want.stage);
+    if (p.woman !== want.woman) continue;
+    if (want.build && p.build !== want.build) continue;
+    if (want.skin !== undefined && p.skin !== SKIN_TONES[want.skin]) continue;
+    if (want.style && p.style !== want.style) continue;
+    if (want.beard && p.beard !== want.beard) continue;
+    if (want.bald !== undefined && p.bald !== want.bald) continue;
+    return {
+      species: want.species,
+      look: id,
+      stage: want.stage,
+      id,
+      family,
+      ...(want.job ? { job: want.job } : {}),
+      tier: want.tier ?? 'settler',
+    };
+  }
+  return { species: want.species, look: salt, stage: want.stage, id: salt, family: FAMILIES[0]! };
+}
+
+/** The twelve: every stage, build, skin tone and head of hair, and each folk's color at a neck. */
+const TWELVE: Want[] = [
+  {
+    species: 'badger',
+    stage: 'adult',
+    woman: false,
+    build: 'middling',
+    skin: 1,
+    style: 'part',
+    beard: 'none',
+    bald: false,
+    job: 'woodcutter',
+  },
+  {
+    species: 'fox',
+    stage: 'adult',
+    woman: true,
+    build: 'slight',
+    skin: 0,
+    style: 'bun',
+    job: 'market-stall',
+  },
+  { species: 'hedgehog', stage: 'elder', woman: false, build: 'stout', skin: 2, beard: 'beard', bald: true },
+  { species: 'mouse', stage: 'elder', woman: true, build: 'middling', skin: 4, style: 'bun' },
+  { species: 'otter', stage: 'child', woman: true, skin: 3, style: 'braid' },
+  { species: 'rabbit', stage: 'child', woman: false, skin: 5, style: 'crop' },
+  {
+    species: 'squirrel',
+    stage: 'young',
+    woman: false,
+    build: 'slight',
+    skin: 3,
+    style: 'crop',
+    beard: 'mustache',
+    job: 'builders-yard',
+  },
+  { species: 'badger', stage: 'adult', woman: true, build: 'stout', skin: 5, style: 'curls', job: 'bakery' },
+  {
+    species: 'fox',
+    stage: 'adult',
+    woman: false,
+    build: 'stout',
+    skin: 0,
+    style: 'crop',
+    beard: 'none',
+    bald: false,
+    tier: 'merchant',
+  },
+  {
+    species: 'otter',
+    stage: 'adult',
+    woman: true,
+    build: 'middling',
+    skin: 2,
+    style: 'bob',
+    job: 'farmhouse',
+  },
+  { species: 'rabbit', stage: 'young', woman: true, build: 'slight', skin: 1, style: 'braid' },
+  {
+    species: 'mouse',
+    stage: 'adult',
+    woman: false,
+    build: 'middling',
+    skin: 4,
+    style: 'part',
+    beard: 'beard',
+    bald: false,
+    job: 'fishers-hut',
+  },
+];
+
+/** Four families: a grandparent, two grown and two children each, under one name. */
+function families(): ResidentLookInput[] {
+  const out: ResidentLookInput[] = [];
+  const folk = ['rabbit', 'otter', 'badger', 'fox'];
+  ['Thistlewood', 'Marsh', 'Applewhite', 'Sedge'].forEach((family, f) => {
+    ['elder', 'adult', 'adult', 'child', 'child'].forEach((stage, k) => {
+      const id = 100 + f * 17 + k * 3;
+      out.push({ species: folk[f]!, look: id, stage, id, family, tier: 'settler' });
+    });
+  });
+  return out;
+}
+
+export interface PeopleSheet {
+  group: Group;
+  figures: Figure[];
+  /** The width of the row, for the camera. */
+  width: number;
+  text: string;
+}
+
+export function buildPeople(q: URLSearchParams, material: Material, nearMaterial: Material): PeopleSheet {
+  const level = (q.get('level') ?? 'full') as ResidentDetail;
+  const turn = Number(q.get('turn') ?? 0);
+  const only = q.get('only');
+  const familiesCast = q.get('cast') === 'families';
+  let inputs = familiesCast ? families() : TWELVE.map((w, i) => cast(w, i + 1));
+  if (only !== null) inputs = [inputs[Number(only) % inputs.length]!];
+  const group = new Group();
+  const figures: Figure[] = [];
+  const gap = Number(q.get('gap') ?? (familiesCast ? 0.115 : 0.152));
+  const names: string[] = [];
+  inputs.forEach((input, i) => {
+    const look = residentLook(input);
+    if (!familiesCast && only === null) look.extras.push(...(TWELVE[i]!.more ?? []));
+    // `&bare=1`: the body and head alone; `&wear=apron,coat` adds pieces to everyone.
+    if (q.get('bare') === '1') look.extras.length = 0;
+    for (const kind of (q.get('wear') ?? '').split(',').filter(Boolean))
+      look.extras.push({ kind: kind as ExtraKind, color: Number(q.get('color') ?? 0x8a5a3a) });
+    const fig = makePerson(look, level === 'near' ? nearMaterial : material, level, i * 1.7);
+    // Families stand a little apart from each other.
+    const x = (i - (inputs.length - 1) / 2) * gap + (familiesCast ? (Math.floor(i / 5) - 1.5) * 0.07 : 0);
+    fig.group.position.set(x, 0, 0);
+    fig.group.rotation.y = turn;
+    group.add(fig.group);
+    figures.push(fig);
+    names.push(
+      `${input.stage} ${look.build} ${look.hairStyle}${look.beard !== 'none' ? ` ${look.beard}` : ''}`,
+    );
+  });
+  if (q.get('lamp') === '1') {
+    // A street lamp's light from a little above and in front, warm.
+    const lamp = new PointLight(0xffc27a, 1.6, 3, 1.6);
+    lamp.position.set(0.3, 0.75, 0.7);
+    group.add(lamp);
+  }
+  const width = (inputs.length - 1) * gap + (familiesCast ? 0.3 : 0) + 0.2;
+  return { group, figures, width, text: `people (${level}): ${names.join(', ')}` };
+}

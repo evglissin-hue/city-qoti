@@ -49,6 +49,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeFigure, type Figure } from './figures';
+import { buildPeople } from './people';
 import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
 import { buildTrades } from './trades';
@@ -899,6 +900,30 @@ if (sceneName === 'lineup') {
     controls.target.set(cam[3]!, cam[4]!, cam[5]!);
   }
   state.spin = false;
+} else if (sceneName === 'people') {
+  // P9E: the people sheet, drawn as the game draws them (see people.ts for the parameters).
+  const sheet = buildPeople(q, residentMaterial, residentNearMaterial);
+  holder.add(sheet.group);
+  const anim = animParam ? (ANIMS[animParam] ?? 0) : 0;
+  sheet.figures.forEach((fig, i) =>
+    figures.push({
+      fig,
+      anim,
+      speed: phParam !== null ? 0 : 2.2,
+      phase: phParam !== null ? Number(phParam) : i,
+      hold: kindParam * 4 + holdParam,
+    }),
+  );
+  // The row fills the frame's width at `dist`; the camera looks from `pitch` degrees above level.
+  const dist = Number(q.get('dist') ?? Math.max(0.7, sheet.width * 1.08));
+  const pitch = (Number(q.get('pitch') ?? 8) * Math.PI) / 180;
+  const ty = Number(q.get('ty') ?? 0.14);
+  camera.position.set(Number(q.get('tx') ?? 0), ty + Math.sin(pitch) * dist, Math.cos(pitch) * dist);
+  controls.target.set(Number(q.get('tx') ?? 0), ty, 0);
+  camera.near = 0.02;
+  camera.updateProjectionMatrix();
+  state.spin = false;
+  info.textContent = sheet.text;
 } else rebuild();
 applyLight();
 
