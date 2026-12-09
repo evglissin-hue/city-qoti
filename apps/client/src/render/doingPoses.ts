@@ -408,6 +408,31 @@ export function planDoorsteps(
   }
 }
 
+/**
+ * P9J: the households that may send someone onto the step at some point in a door slot (the
+ * slot's chance taken at its start and its end, chats included), so the things people do further
+ * from home (render/leisure.ts) leave them be and nobody is wanted in two places.
+ */
+export function doorstepHouseholds(mirror: Mirror, slot: number): Set<number> {
+  const out = new Set<number>();
+  const weather = mirror.weather.value?.today;
+  const h0 = hourOfTick(slot * DOOR_SLOT);
+  const h1 = hourOfTick(slot * DOOR_SLOT + DOOR_SLOT - 1);
+  const p = Math.max(doorChance(h0, weather), doorChance(h1, weather));
+  const pc = Math.max(chatChance(h0, weather), chatChance(h1, weather));
+  if (p <= 0 && pc <= 0) return out;
+  const homes = homeDoors(mirror);
+  for (const h of homes) if (hash2(h.household, slot, 71) < p) out.add(h.household);
+  let pairs = pairsCache.get(homes);
+  if (!pairs) pairsCache.set(homes, (pairs = chatPairs(homes)));
+  for (const [i, j] of pairs) {
+    const a = homes[i]!.household;
+    const b = homes[j]!.household;
+    if (hash2(a * 7919 + b, slot, 89) < pc) out.add(a).add(b);
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------------------- children's games
 
 interface ChildRow {

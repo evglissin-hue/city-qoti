@@ -9,6 +9,7 @@ import { content } from '@qoti/content';
 import { storageOf, type BuildingDetail } from '@qoti/sim';
 import { useEffect, useRef } from 'preact/hooks';
 import { STATUS_ICONS } from '../render/icons';
+import { stagedLeisureDoing } from '../render/leisurePoses';
 import type { Session } from '../app/session';
 import { Glyph } from './icons';
 import { MOOD_WORD } from './hamlet';
@@ -267,6 +268,8 @@ function ResidentPeek({ session, id }: { session: Session; id: number }) {
   if (!r) return null;
   const job = r.jobId ? m.buildings.get(r.jobId) : undefined;
   const band = r.moodBand;
+  // P9J: what anyone can see them doing (fishing, the ducks, the field by the season).
+  const doing = stagedLeisureDoing(m, id);
   return (
     <div class="peek-person">
       <Portrait species={r.species} look={r.look} stage={r.stage} size={40} mood={band} />
@@ -285,6 +288,12 @@ function ResidentPeek({ session, id }: { session: Session; id: number }) {
           <div class="peek-job">
             <Glyph id={kindGlyph(content.buildingById.get(job.def), job.trade)} />
             <span>{placeName(job)}</span>
+          </div>
+        )}
+        {doing && (
+          <div class="peek-job" data-testid="peek-doing">
+            <Glyph id="clock" />
+            <span>{doing}</span>
           </div>
         )}
       </div>

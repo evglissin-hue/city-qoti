@@ -11,6 +11,7 @@ import { Day, STOP_GLYPH } from './Day';
 import { stopWalk, toggleWalk, walkUi } from '../../app/walk';
 import { stagedBandDoing } from '../../render/bandstandPoses';
 import { stagedMusicianDoing } from '../../render/musicianPoses';
+import { stagedLeisureDoing } from '../../render/leisurePoses';
 import { nextStop } from './walkWords';
 import { Thread } from './Thread';
 import { Glyph } from '../icons';
@@ -92,7 +93,12 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
   const next = detail ? nextStop(detail.round, !!detail.roundEarlier, m.clock.value.hour) : null;
   // P7C: a musician the sim has at home is out playing, as far as anyone can see.
   // P9H: and one in the bandstand's band, or stopped to listen to it.
-  const doing = stagedBandDoing(id) ?? stagedMusicianDoing(id) ?? detail?.doing;
+  // P9J: and the things people do (fishing, the ducks, the field by the season, a picnic's tune).
+  const doing =
+    stagedBandDoing(id) ??
+    stagedMusicianDoing(id) ??
+    stagedLeisureDoing(m, id, detail?.doing) ??
+    detail?.doing;
   const ageLine = [
     species?.name ?? r.species,
     STAGE_WORD[r.stage] ?? r.stage,

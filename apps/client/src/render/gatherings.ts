@@ -12,6 +12,7 @@ import type { GatheringView } from '@qoti/sim';
 import { hash2 } from './coords';
 import { SIT_LIFT } from './momentPoses';
 import type { PoseFrame, PoseProvider, StagedPose } from './poses';
+import { actPose, guestAct, type GuestAct } from './gatheringActs';
 
 /** Under the festival, the moments and a project's work day; over the doings by the hour. */
 export const GATHERING_POSE_PRIORITY = 16;
@@ -95,9 +96,19 @@ export const gatheringPoses: PoseProvider = {
     if (!s) return null;
     // Still on the way: the sim walks them in; they sit once they are at their seat's tile.
     if (Math.abs(s.x - x) > SEAT_REACH || Math.abs(s.z - z) > SEAT_REACH) return null;
-    return seatedPose(s, f.now);
+    // P9J: eating, a cup, a word with a neighbor, a tune (render/gatheringActs.ts).
+    const g = planned?.find((v) => v.id === s.gathering);
+    const base = seatedPose(s, f.now);
+    return g ? actPose(base, guestAct(g, s.index, f.mirror.tick.value), f.now) : base;
   },
 };
+
+/** P9J: what a seated guest is doing at `tick` (their gathering and act), or null when not seated at one. */
+export function seatedAct(id: number, tick: number): { gathering: GatheringView; act: GuestAct } | null {
+  const s = seats.get(id);
+  const g = s ? planned?.find((v) => v.id === s.gathering) : undefined;
+  return s && g ? { gathering: g, act: guestAct(g, s.index, tick) } : null;
+}
 
 /** Tests and debug: the seats now. */
 export function gatheringSeats(): ReadonlyMap<number, GuestSeat> {

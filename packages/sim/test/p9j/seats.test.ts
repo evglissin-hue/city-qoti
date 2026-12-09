@@ -46,7 +46,12 @@ function resident(w: WorldState, tile: number, stage: 'adult' | 'child' = 'adult
   return members[0]!;
 }
 
-function seat(w: WorldState, r: Resident, place: string, flags = RoundFlags.arrived | RoundFlags.seated): void {
+function seat(
+  w: WorldState,
+  r: Resident,
+  place: string,
+  flags = RoundFlags.arrived | RoundFlags.seated,
+): void {
   r.round = [{ place, kind: 'sit', tile: r.tile, draw: 50, flags, arrived: w.tick }];
   r.roundDay = dayIndex(w.tick);
   r.activity = { kind: 'leisure', tile: r.tile };
@@ -128,12 +133,16 @@ describe('sitting for real (the agent frame)', () => {
   });
 
   it('faces the way the client seats a bench (out from its back)', () => {
-    // The client: a = -rot * 2pi / 64, heading = atan2(-sin a, -cos a).
-    for (let rot = 0; rot < 64; rot += 5) {
-      const a = (-rot * 2 * Math.PI) / 64;
-      const want = Math.atan2(-Math.sin(a), -Math.cos(a));
-      const d = Math.atan2(Math.sin(seatHeading(rot) - want), Math.cos(seatHeading(rot) - want));
-      expect(Math.abs(d)).toBeLessThan(1e-9);
+    // The client: a = -rot * 2pi / 64, heading = atan2(-sin a, -cos a): -z at 0, +x a quarter on.
+    // (The client's own test checks the formula with trigonometry, which the sim may not use.)
+    expect(seatHeading(0)).toBeCloseTo(Math.PI, 9);
+    expect(seatHeading(16)).toBeCloseTo(Math.PI / 2, 9);
+    expect(seatHeading(32)).toBeCloseTo(0, 9);
+    expect(seatHeading(48)).toBeCloseTo(-Math.PI / 2, 9);
+    expect(seatHeading(8)).toBeCloseTo((Math.PI * 3) / 4, 9);
+    for (let rot = 0; rot < 64; rot++) {
+      expect(seatHeading(rot)).toBeLessThanOrEqual(Math.PI);
+      expect(seatHeading(rot)).toBeGreaterThan(-Math.PI);
     }
   });
 });
