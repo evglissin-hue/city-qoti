@@ -4,6 +4,7 @@ import type { GoodFamily } from '@qoti/content';
 import { content } from '@qoti/content';
 import { DEMAND_KINDS, type MoodBand } from '@qoti/sim';
 import type { Session } from '../../app/session';
+import { FolkMark } from '../folkMark';
 import { GoodIcon } from '../goodIcons';
 import { MOOD_WORD } from '../hamlet';
 import { gapSpot } from '../gaps';
@@ -96,7 +97,7 @@ function FolkChip({
       data-tip-title="Folk"
       onClick={() => toggleBook(session, 'people')}
     >
-      <Glyph id="people" />
+      <FolkMark />
       <span class="chip-stack">
         <span class="chip-top">
           <span class="chip-label">Folk</span>
