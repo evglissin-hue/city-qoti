@@ -96,7 +96,10 @@ export function bandstandLayer(): RenderLayer {
       const g = key && plan ? instruments(m, plan) : null;
       if (g) {
         mesh = new Mesh(g, ctx.material);
+        // The band's instruments cast nothing; V2B: a static layer opts out of the renderer's
+        // casting override too, or the shadow pass turns it back on.
         mesh.castShadow = false;
+        mesh.userData.noCast = true;
         mesh.receiveShadow = true;
         ctx.scene.add(mesh);
       }
