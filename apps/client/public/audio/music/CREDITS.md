@@ -36,6 +36,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node Dj8T87pMwpjQ2d3abmJm, generation Lss1PCBomZBIlA6lewSZ
 - Prompt: A small folk band on an open bandstand playing a gentle, rolling afternoon air in A major: a hurdy-gurdy and a plucked cittern carry the melody over a soft plucked double bass, close and clear, phrase after phrase without stopping.
 
+## Bandstand airs 5
+
+- File: `old/bandstand-airs-5.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node uLAs42DUWFiKxrmjik9L, generation OHRlvLSnwF6ifdqPir1B
+- Prompt: A small folk band on an open bandstand playing a bright, easygoing afternoon air in D major: a wooden recorder and a cello share the tune over a fingerpicked guitar, close and clear, phrase after phrase without stopping.
+
 ## Bandstand reels 1
 
 - File: `old/bandstand-reels-1.m4a` (loop, old era)
@@ -68,6 +76,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node oxsee1Z9rGMeuLFIxaGK, generation WA42bxQGOkr7ul4WLbT4
 - Prompt: A small folk band on an open bandstand playing a lively hornpipe in E minor: a mandolin and a fiddle over a plucked double bass and a crisp tambourine, close and clear, without stopping.
 
+## Bandstand reels 5
+
+- File: `old/bandstand-reels-5.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node jBGzePptg9tfcmrK5apo, generation LkojkMycPOdZkvKh2yaN
+- Prompt: A small folk band on an open bandstand playing a quick, skipping reel in D major: a banjo and a tin whistle over a strummed guitar and a frame drum, close and clear, without stopping.
+
 ## Bandstand waltzes 1
 
 - File: `old/bandstand-waltzes-1.m4a` (loop, old era)
@@ -99,6 +115,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Plan and license: Starter, ElevenLabs Sound Effects, Starter
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node 4o2Hcu6GWMAlAzFc5Old, generation liSntUBac2yKEd290vFU
 - Prompt: A small folk band on an open bandstand playing a warm, swaying evening waltz in three time in B-flat major: a hammered dulcimer and a cello share the tune over a soft strummed guitar, close and clear, phrase after phrase.
+
+## Bandstand waltzes 5
+
+- File: `old/bandstand-waltzes-5.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node pHFzLFcLEFPGDxSZh6BZ, generation wZReS3ujGM6S3FnrlQCs
+- Prompt: A small folk band on an open bandstand playing a gentle, rocking evening waltz in three time in F major: a concertina and a mandolin carry the tune over a soft plucked double bass, close and clear, with crickets faintly around.
 
 ## Barn dance
 
@@ -451,6 +475,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Plan and license: Starter, ElevenLabs Sound Effects, Starter
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node rDuNevLFaxB8vsFissyn, generation CjbwwCdgdLle0DL8tqFV
 - Prompt: A lone busker playing a bright, ringing folk tune on a hammered dulcimer in a sunny market square, the dulcimer close and clear, with soft footsteps and voices of passers-by around.
+
+## Old loop market 6
+
+- File: `old/old-loop-market-6.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-09
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node dBVNPAJCiBAe3GPcd3MF, generation OWe1J6XFXAv52lOtIV9R
+- Prompt: A lone busker playing a cheerful, rolling folk tune on a plucked cittern in a sunny market square, the cittern close and clear, with soft footsteps and voices of passers-by around.
 
 ## Old loop tavern
 

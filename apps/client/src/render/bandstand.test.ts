@@ -222,7 +222,7 @@ describe('the bandstand band (P9H)', () => {
   it('plays the program: its recorded tunes in turn, one a day, and every one is recorded', () => {
     for (const program of ['airs', 'reels', 'waltzes'] as const) {
       const tunes = TRACKS.filter((t) => new RegExp(`^bandstand-${program}-\\d+$`).test(t.id));
-      expect(tunes.length, program).toBeGreaterThanOrEqual(4);
+      expect(tunes.length, program).toBeGreaterThanOrEqual(5);
       for (const t of tunes) expect(t.kind, t.id).toBe('loop');
       // A run of days as long as the program plays each tune once, then starts over.
       const run = Array.from({ length: tunes.length }, (_, i) => bandSound(program, 10 + i));
