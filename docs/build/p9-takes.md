@@ -42,3 +42,13 @@ Credits are `character_limit - character_count` from `account_get_usage`, read b
 - Kept: all 8 everyday pieces, all 4 season pieces, all 4 festival sets, all 10 loops and all 12 spots. Overrides, each with its note in the manifest: `old-evening-gentle-2`, `old-night-gentle-2`, `old-winter-evening` (key) and `old-festival-hearth-feast` (key). Retakes: `old-winter-evening` twice (key), `tea-clink` once (band).
 - The reference: the MP3 of M1's anchor, attached by URL, made the service fail the take (uncharged), so every take after it went without one.
 - Old Age music on disk: 58.1 MB of the 60 MB budget.
+
+## P9M2
+
+The owner's note again: use up the rest of the credits, for more variety. The approved order: A, spot sounds for the people's new doings (P9J wires them) and second and third takes of P9M's spots that repeat in play; B, one 80 s everyday piece to test whether the month's music allowance still lets a take through, and up to four if it does; C, live tunes (bandstand, market, green, fields, windmill, picnic) with what is left. Stop with fewer than 150 credits left. Same flow ("City Qoti: P9", `JRYvloeQgGRM1IBtQFo9`), same models and settings as P9M (Sound Effects v3 at prompt influence 0.5, one generation a node).
+
+| # | Take | Node, generation | Credits before | After | Charged | Estimate | Gates | Kept |
+|---|---|---|---|---|---|---|---|---|
+| 0 | (start) | | 7,484 | | | | | |
+| 1 | A, the 27 spot takes in two runs (six new spots, the second and third takes of nine, one alternate each for three), Sound Effects v3; the flow's estimate read 620 for the first fourteen | the 27 in `p9m2/nodesA.json` | 7,484 | 7,039 | 445 | 445 (the per-node costs the runs returned) | 18 pass every gate. 9 fail: `seed-scatter`, `fishing-cast-2`, `scythe-swish-2` (ending: falls 36 to 37 dB, at least 40); `sheaf-rustle` (band: 10,422 Hz), `scythe-swish-2` (9,141 Hz), `scythe-swish-3` (422 Hz), `well-draw-2` (234 Hz), `hoe-earth-2` (3,703 Hz); `brazier-crackle` (sparse: 5 s gaps, -42 LUFS, starts at 2.25 s); `snore-soft-2` (ending and 94 Hz) | 18; the nine retaken (row 2) |
+| 2 | A, the nine retakes, each once with a better prompt (the same nodes; seed and fishing at 2.5 s, the slow scythe at 2 s for room to fall) | the same nine nodes | 7,039 | 6,921 | 118 | 118 | 4 pass: `seed-scatter`, `brazier-crackle` (now dense and steady), `well-draw-2`, `hoe-earth-2`. 5 fail again: `sheaf-rustle` (9,859 Hz: dry straw reads bright whatever is asked), `fishing-cast-2` (ending, 34 dB), `scythe-swish-2` (ending, 38 dB), `scythe-swish-3` (8,578 Hz), `snore-soft-2` (78 Hz) | 4; the five dropped, as the brief says (their downloads are kept in the scratchpad if the master wants a listen and a `sameKind` override) |
