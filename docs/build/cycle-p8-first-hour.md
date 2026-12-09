@@ -153,7 +153,7 @@ Ground rules for every executor: read `CLAUDE.md`; merge `claude/eager-ramanujan
 - [ ] Typecheck, lint, unit tests, build, bench and e2e pass. (Typecheck, lint, unit tests and build pass. The bench and one e2e latency line fail in the build container on `main` as well: see Checks on the final tree. Both want CI or a reference machine before this box is ticked.)
 - [x] The dead-end hunt (`npm run audit -w @qoti/bench`) has no new flag; every guide task can be met in every audited seed.
 - [x] The player's chair: a fresh valley's first hour in both seats, at 1440 px, with shots of the welcome, the lists, Show me, both Build menus, both shelves, a sign's hover, a bend, open country, a bank, wildflowers and a pond. (Seat one played in both lenses; the second seat through the two-seat guide spec.)
-- [ ] Definition of done in `docs/spec/22-quality.md`. (Open: the pull request into `main`, and the two checks above on CI or a reference machine.)
+- [ ] Definition of done in `docs/spec/22-quality.md`. (The pull request is [evglissin-hue/city-qoti#84](https://github.com/evglissin-hue/city-qoti/pull/84). Open: the two checks above on CI or a reference machine.)
 
 ## Out of scope
 
