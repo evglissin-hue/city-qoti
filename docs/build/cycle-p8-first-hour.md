@@ -150,10 +150,10 @@ Ground rules for every executor: read `CLAUDE.md`; merge `claude/eager-ramanujan
 ## Acceptance criteria
 
 - [x] Every item of the numbered list is built or, for 14, written into the spec.
-- [ ] Typecheck, lint, unit tests, build, bench and e2e pass.
+- [ ] Typecheck, lint, unit tests, build, bench and e2e pass. (Typecheck, lint, unit tests and build pass. The bench and one e2e latency line fail in the build container on `main` as well: see Checks on the final tree. Both want CI or a reference machine before this box is ticked.)
 - [x] The dead-end hunt (`npm run audit -w @qoti/bench`) has no new flag; every guide task can be met in every audited seed.
 - [x] The player's chair: a fresh valley's first hour in both seats, at 1440 px, with shots of the welcome, the lists, Show me, both Build menus, both shelves, a sign's hover, a bend, open country, a bank, wildflowers and a pond. (Seat one played in both lenses; the second seat through the two-seat guide spec.)
-- [ ] Definition of done in `docs/spec/22-quality.md`.
+- [ ] Definition of done in `docs/spec/22-quality.md`. (Open: the pull request into `main`, and the two checks above on CI or a reference machine.)
 
 ## Out of scope
 
@@ -185,13 +185,15 @@ Built on `claude/eager-ramanujan-ud5xzt` on 2026-12-08 with the build and review
 - **Merges**: each track's diff and screenshots were read before its merge; conflicts were only `CHANGELOG.md` lines. P8F was merged as one squashed commit.
 - **From the reviews**: the closed Shops card keeps its ink and has room for its line; the picker's purpose line waits for a card in sight; Folk's hover card has a heading; the date and weather are back under the time from 1400 px; the bench's "no lean times" check reads gross exports on some day (a Village's net trade is a small deficit on nearly every day on both seeds, before and after this cycle); the co-op spec picks the Cottage from a creative valley's Homes shelf (P8C had it click the standard valley's By hand group).
 - **From the player's chair**: a newly founded valley opens green and in daylight (the season look skipped nothing on Spring day 1 of year 1, so the first look was a thaw at dawn, held there by the welcome; `seasonBlendAt(..., founding)` and `FIRST_LIGHT`); Escape before a hover card has shown holds the title too; the first Ledger hint is two short sentences and the flowers hint names wildflowers; the older nature props keep their variants and the grass carpet grows on a grassy bank (P8F above).
+- **From the full e2e**: the top bar's rebuilt chips read "27 of 40out" as text, the figure and its word being two spans with nothing between them: every chip now carries a space (the row is a flex line, so nothing moves on screen), and `Strips.test.ts` checks every row of figures in both strips. The Windmill ghost test hovered a tile under the open Build picker, where the pointer never reaches the ground: `__qoti.findBuildingSpot(def, rot, uncovered)` can keep to tiles the canvas owns. `v4a-refine`'s lamp test fails in this container on `main` as well: an idle frame carries the stamp of the last still frame drawn, so a slow host's idle frames before the first lamp read as a restart; the test now asks why only of frames that drew the still frame (the sample count still catches a restart).
 
 ### Checks on the final tree
 
 - `npm run typecheck`, `npm run lint`, `npm run build`: clean.
-- `npm test`: 5,554 of 5,555 pass in the full parallel run; the one failure is a timing budget (`meadow.test.ts`, a chunk build at 4.2 ms against 4 ms with every core busy) that passes alone, three runs of three.
+- `npm test`: 5,557 of 5,557 pass on the final tree. An earlier full run had one failure, a timing budget (`meadow.test.ts`, a chunk build at 4.2 ms against 4 ms with every core busy) that passed alone, three runs of three, and passes in the full run now.
 - `npm run bench`: fails its budgets in this container on `main` as well (five lines over on `main`, seven and then seven others on this branch; the set changes from run to run). The City-scale growth night read 1.9 to 2.9 ms over six runs here and 1.7 to 2.3 ms over three on `main` against a 2 ms budget; this cycle changes neither the growth nor the zoning system nor the fixture, so it is put down to the machine and wants a run on the reference laptop.
 - The dead-end hunt (`npm run audit -w @qoti/bench`): nine autoplayed valleys (four seeds over a year, hazel to day 44, four newcomer runs), no dead-end flag, no stuck command, no Hearth site stalled. The health check walks every open guide task (`guide-dead-end`): none was ever out of reach. The pond wishes were offered and granted. The eight `wish-never-granted` warnings are older wishes (a hot bath, a bakery nearby, candles and so on), unchanged by this cycle.
+- `npm run e2e`, as CI runs it (three shards) but on one worker: 95 tests, 89 passed the first time, 2 skipped, 4 failed. Three of the four are handled and pass on a rerun of their files (From the full e2e, above: two were this cycle's, one fails on `main` here too). The fourth is `coop.spec.ts`'s latency line, a placement seen by the other seat within 250 ms: 1.5 s here and 1.9 s on untouched `main`, with both browsers on one software renderer. It wants CI's runner. `main`'s own CI at `68098bb7` has its second e2e shard red on `r3d-thread.spec.ts:215`, which passes here on this branch.
 
 ### The player's chair
 
