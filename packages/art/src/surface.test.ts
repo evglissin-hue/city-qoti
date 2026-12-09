@@ -1,3 +1,4 @@
+import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { ShapeBuilder } from './geometry';
 import { kitById, kits } from './kits';
@@ -147,7 +148,8 @@ describe('ShapeBuilder surfaces (V1.0)', () => {
   });
 
   it('V1C: trees write leaf on their crowns and timber on their trunks, at both levels', () => {
-    for (const id of ['oak', 'birch', 'pine']) {
+    // P9G: every forest species in the tree table.
+    for (const id of content.trees.map((t) => t.art.kit)) {
       for (const lod of ['high', 'low'] as const) {
         const ids = new Set(
           Array.from(

@@ -1230,6 +1230,441 @@ export const pine: Kit = {
 };
 
 /**
+ * P9G: what one of the newer broadleaves needs to be built the way the oak and birch are (a trunk,
+ * boughs that become the bare winter tree, clumps of leaf cards over dark cores), each with a shape
+ * of its own.
+ */
+interface BroadleafSpec {
+  seed: number;
+  leaf: number;
+  /** A share of the leaf color mixed toward a light, warm green (the birch's 0.1). */
+  light: number;
+  shapes: readonly ClumpShape[];
+  cards: CardStyle;
+  bark: number;
+  /** The trunk's radius and height, and the far level's stick (foot and top radius, height). */
+  trunk: [r: number, h: number];
+  far: [r0: number, r1: number, h: number];
+  /** Where the boughs leave the trunk, and their radius. */
+  boughAt: number;
+  boughR: number;
+  /** The whole tree's size against the oak's (the rowan is small, the poplar tall). */
+  size: number;
+  /** The season's thinning, slowed (the willow keeps its leaves latest): thin' = min(1, thin * k). */
+  hold?: number;
+  /** A leader running on up through the crown to this share of its height (the poplar, the birch). */
+  leader?: number;
+  /** The crown's core darkness (0.72 for the oak). */
+  core: number;
+  /** Extra near-level dressing after the crown (the willow's hanging fronds). */
+  dress?: (t: TreeBuilder, crown: CardCrown, rnd: () => number, thin: number, stage: number) => void;
+}
+
+function broadleaf(id: string, spec: BroadleafSpec): Kit {
+  return {
+    id,
+    kind: 'tree',
+    build: (opts) => {
+      const rnd = seeded(opts?.seed ?? spec.seed);
+      const leaf = vary(spec.leaf, rnd);
+      const stage = stageOf(opts);
+      const t = new TreeBuilder();
+      t.bake = false;
+      const la = rnd() * Math.PI * 2;
+      const lean: V3 = [Math.cos(la) * 0.04, 0, Math.sin(la) * 0.04];
+      const S = spec.shapes[shapeOf(opts?.seed, stage)]!;
+      const far = opts?.lod === 'low';
+      const thin = Math.min(1, thinOf(opts) * (spec.hold ?? 1));
+      const seed = opts?.seed ?? spec.seed;
+      const color = spec.light > 0 ? mixHex(leaf, 0xd9e27a, spec.light) : leaf;
+      const { crown, rolls } = clumpCrown(rnd, S, lean, color, stage, far, spec.cards);
+      const trnd = seeded(seed * 13 + 5);
+      const all = crown.clumps.map((c) => c.c);
+      const bough = all
+        .slice()
+        .sort(
+          (a, b) => Math.atan2(a[2] - lean[2], a[0] - lean[0]) - Math.atan2(b[2] - lean[2], b[0] - lean[0]),
+        )
+        .filter((_, i) => i % 2 === 0)
+        .map((c): V3 => [c[0], Math.min(c[1], S.y + 0.1), c[2]]);
+      const grow = [0.4, 0.6, 0.82, 1][stage]!;
+      const top = S.y + S.R[1] * grow * (spec.leader ?? 0);
+      const scale = STAGE_SCALE[stage]! * spec.size;
+      if (far) {
+        t.s.surface(SURFACE.timber);
+        t.stick(spec.far[0], spec.far[1], spec.leader ? top : spec.far[2], spec.bark);
+        t.s.surface(SURFACE.leaf);
+        t.leafCrown(crown, rolls, thin, 0.92, -1);
+        if (thin < 0.3) {
+          t.s.surface(SURFACE.timber);
+          for (const c of bough)
+            limb(t.s, [0, spec.boughAt, 0], [c[0] * 0.92, c[1], c[2] * 0.92], 0.04, 0.015, spec.bark, 3);
+        }
+        return t.build(scale);
+      }
+      t.s.surface(SURFACE.timber);
+      if (stage === 0) t.s.cylinder(0, 0, 0.045, 0.028, 0, spec.trunk[1] + 0.05, spec.bark, 4);
+      else {
+        t.trunk(spec.trunk[0], spec.trunk[1], spec.bark, 6, seed);
+        if (spec.leader)
+          limb(
+            t.s,
+            [0, spec.trunk[1] - 0.02, 0],
+            [lean[0], top, lean[2]],
+            spec.trunk[0] * 0.6,
+            0.012,
+            spec.bark,
+            4,
+          );
+        if (stage >= 2)
+          boughs(
+            t,
+            [0, spec.boughAt, 0],
+            all,
+            bough.slice(0, stage === 3 ? 4 : 2),
+            spec.bark,
+            spec.boughR,
+            thin,
+            trnd,
+          );
+      }
+      t.s.surface(SURFACE.leaf);
+      t.leafCrown(crown, rolls, thin, spec.core, 0);
+      spec.dress?.(t, crown, trnd, thin, stage);
+      return t.build(scale);
+    },
+  };
+}
+
+/** P9G: the willow's leaves, small and narrow, many to a clump, wrapped all the way round a frond. */
+const WILLOW_CARDS: CardStyle = {
+  per: 13,
+  sizeK: 0.64,
+  farPer: 3,
+  farSizeK: 0.74,
+  farWrap: 1.8,
+  wrap: 1.85,
+  lean: 0.6,
+};
+
+/**
+ * P9G: willow crowns: a low, wide dome over a ring of long fronds hanging nearly to the ground (each
+ * a tall, narrow clump), so from above it is a broad pale disc and from the side a curtain.
+ */
+const WILLOW_CLUMPS: readonly ClumpShape[] = [
+  // Wide: a full skirt of fronds round a flat dome.
+  {
+    y: 0.82,
+    R: [0.78, 0.36, 0.78],
+    size: [0.15, 0.33, 0.15],
+    tiers: [
+      { n: 9, ring: 0.92, y: -0.55, size: 1 },
+      { n: 5, ring: 0.5, y: 0.1, size: 0.85 },
+      { n: 1, ring: 0.05, y: 0.55, size: 0.8 },
+    ],
+    far: [
+      { n: 5, ring: 0.62, y: -0.45, size: 1.45 },
+      { n: 1, ring: 0.05, y: 0.25, size: 1.5 },
+    ],
+  },
+  // Tall: a higher crown, the fronds longer.
+  {
+    y: 0.95,
+    R: [0.66, 0.42, 0.66],
+    size: [0.14, 0.38, 0.14],
+    tiers: [
+      { n: 8, ring: 0.92, y: -0.6, size: 1.05 },
+      { n: 4, ring: 0.45, y: 0.1, size: 0.85 },
+      { n: 1, ring: 0.05, y: 0.55, size: 0.75 },
+    ],
+    far: [
+      { n: 4, ring: 0.6, y: -0.45, size: 1.45 },
+      { n: 1, ring: 0.05, y: 0.25, size: 1.4 },
+    ],
+  },
+  // Leaning: lopsided, most of its fronds out over one side (the water's, a painter would say).
+  {
+    y: 0.78,
+    R: [0.86, 0.32, 0.72],
+    size: [0.15, 0.3, 0.15],
+    tiers: [
+      { n: 10, ring: 0.9, y: -0.55, size: 1 },
+      { n: 4, ring: 0.45, y: 0.15, size: 0.85 },
+    ],
+    far: [
+      { n: 5, ring: 0.62, y: -0.4, size: 1.45 },
+      { n: 1, ring: 0.1, y: 0.25, size: 1.4 },
+    ],
+  },
+];
+
+export const willow: Kit = broadleaf('willow', {
+  seed: 29,
+  leaf: palette.willowLeaf,
+  light: 0.12,
+  shapes: WILLOW_CLUMPS,
+  cards: WILLOW_CARDS,
+  bark: palette.willowBark,
+  trunk: [0.13, 0.5],
+  far: [0.09, 0.06, 0.5],
+  boughAt: 0.46,
+  boughR: 0.05,
+  size: 1,
+  hold: 1.6,
+  core: 0.62,
+  // Long whips hanging from the dome's rim: they stay as the leaves go, so a bare willow still weeps.
+  dress: (t, crown, rnd, thin, stage) => {
+    if (stage < 2) return;
+    t.s.surface(SURFACE.timber);
+    const n = stage === 3 ? 10 : 6;
+    const R = crown.radii;
+    const h = crown.heart;
+    t.twigs(() => {
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + rnd() * 0.4;
+        const from: V3 = [
+          h[0] + Math.cos(a) * R[0] * 0.75,
+          h[1] + R[1] * 0.2,
+          h[2] + Math.sin(a) * R[2] * 0.75,
+        ];
+        const to: V3 = [
+          h[0] + Math.cos(a) * R[0] * 1.02,
+          0.3 + rnd() * 0.12 + (1 - thin) * 0.08,
+          h[2] + Math.sin(a) * R[2] * 1.02,
+        ];
+        limb(t.s, from, to, 0.012, 0.005, mixHex(palette.willowBark, 0xb8a860, 0.45), 3);
+      }
+    });
+  },
+});
+
+/** P9G: the maple's leaves: broad, many, close (the densest crown in the valley). */
+const MAPLE_CARDS: CardStyle = { per: 24, sizeK: 0.46, farPer: 5, farSizeK: 0.58, farWrap: 1.25 };
+
+/** P9G: maple crowns: round and dense, a ball of a tree on a short, straight bole. */
+const MAPLE_CLUMPS: readonly ClumpShape[] = [
+  // Round: a near sphere.
+  {
+    y: 1.0,
+    R: [0.54, 0.54, 0.54],
+    size: [0.27, 0.24, 0.27],
+    tiers: [
+      { n: 6, ring: 0.66, y: -0.38, size: 1 },
+      { n: 4, ring: 0.5, y: 0.22, size: 0.95 },
+      { n: 1, ring: 0.05, y: 0.7, size: 0.9 },
+    ],
+    far: [
+      { n: 4, ring: 0.45, y: -0.2, size: 1.45 },
+      { n: 1, ring: 0.1, y: 0.5, size: 1.35 },
+    ],
+  },
+  // Egg: a touch taller than wide.
+  {
+    y: 1.06,
+    R: [0.47, 0.62, 0.47],
+    size: [0.25, 0.25, 0.25],
+    tiers: [
+      { n: 5, ring: 0.66, y: -0.45, size: 1 },
+      { n: 4, ring: 0.55, y: 0.12, size: 0.95 },
+      { n: 1, ring: 0.05, y: 0.72, size: 0.9 },
+    ],
+    far: [
+      { n: 3, ring: 0.45, y: -0.3, size: 1.45 },
+      { n: 1, ring: 0.1, y: 0.4, size: 1.4 },
+    ],
+  },
+  // Dome: broad and full, flattened on top.
+  {
+    y: 0.96,
+    R: [0.64, 0.46, 0.64],
+    size: [0.28, 0.23, 0.28],
+    tiers: [
+      { n: 7, ring: 0.68, y: -0.3, size: 1 },
+      { n: 3, ring: 0.36, y: 0.3, size: 1 },
+    ],
+    far: [
+      { n: 4, ring: 0.48, y: -0.15, size: 1.45 },
+      { n: 1, ring: 0.1, y: 0.4, size: 1.4 },
+    ],
+  },
+];
+
+export const maple: Kit = broadleaf('maple', {
+  seed: 31,
+  leaf: palette.mapleLeaf,
+  light: 0,
+  shapes: MAPLE_CLUMPS,
+  cards: MAPLE_CARDS,
+  bark: palette.bark,
+  trunk: [0.11, 0.6],
+  far: [0.09, 0.06, 0.62],
+  boughAt: 0.58,
+  boughR: 0.05,
+  size: 1,
+  core: 0.76,
+});
+
+/** P9G: the poplar's leaves: small and quick, on short sprays held close to the stem. */
+const POPLAR_CARDS: CardStyle = {
+  per: 13,
+  sizeK: 0.66,
+  farPer: 4,
+  farSizeK: 0.74,
+  farWrap: 1.6,
+  wrap: 1.9,
+  lean: 0.45,
+};
+
+/** P9G: poplar crowns: a column, small clumps stacked close up a leader, tall and narrow. */
+const POPLAR_CLUMPS: readonly ClumpShape[] = [
+  // Column: the classic Lombardy flame.
+  {
+    y: 1.42,
+    R: [0.2, 1.0, 0.2],
+    size: [0.15, 0.2, 0.15],
+    tiers: [
+      { n: 3, ring: 0.6, y: -0.8, size: 1 },
+      { n: 3, ring: 0.65, y: -0.45, size: 1.05 },
+      { n: 3, ring: 0.6, y: -0.1, size: 1 },
+      { n: 3, ring: 0.5, y: 0.25, size: 0.9 },
+      { n: 2, ring: 0.35, y: 0.58, size: 0.8 },
+      { n: 1, ring: 0.05, y: 0.86, size: 0.65 },
+    ],
+    far: [
+      { n: 2, ring: 0.35, y: -0.6, size: 1.35 },
+      { n: 2, ring: 0.3, y: -0.05, size: 1.35 },
+      { n: 1, ring: 0.1, y: 0.5, size: 1.25 },
+    ],
+  },
+  // Slender: narrower still, and shorter.
+  {
+    y: 1.2,
+    R: [0.15, 0.8, 0.15],
+    size: [0.13, 0.19, 0.13],
+    tiers: [
+      { n: 3, ring: 0.6, y: -0.8, size: 1 },
+      { n: 3, ring: 0.6, y: -0.4, size: 1 },
+      { n: 3, ring: 0.55, y: 0.0, size: 0.95 },
+      { n: 2, ring: 0.45, y: 0.4, size: 0.85 },
+      { n: 1, ring: 0.05, y: 0.8, size: 0.7 },
+    ],
+    far: [
+      { n: 2, ring: 0.3, y: -0.55, size: 1.35 },
+      { n: 2, ring: 0.25, y: 0.0, size: 1.3 },
+      { n: 1, ring: 0.05, y: 0.55, size: 1.15 },
+    ],
+  },
+  // Spindle: fuller in the middle, tapering both ways.
+  {
+    y: 1.3,
+    R: [0.3, 0.88, 0.3],
+    size: [0.16, 0.21, 0.16],
+    tiers: [
+      { n: 3, ring: 0.45, y: -0.8, size: 0.9 },
+      { n: 4, ring: 0.65, y: -0.4, size: 1.05 },
+      { n: 4, ring: 0.6, y: 0.0, size: 1.05 },
+      { n: 3, ring: 0.45, y: 0.4, size: 0.9 },
+      { n: 1, ring: 0.05, y: 0.8, size: 0.7 },
+    ],
+    far: [
+      { n: 2, ring: 0.35, y: -0.5, size: 1.35 },
+      { n: 2, ring: 0.35, y: 0.05, size: 1.4 },
+      { n: 1, ring: 0.05, y: 0.55, size: 1.2 },
+    ],
+  },
+];
+
+export const poplar: Kit = broadleaf('poplar', {
+  seed: 37,
+  leaf: palette.poplarLeaf,
+  light: 0.06,
+  shapes: POPLAR_CLUMPS,
+  cards: POPLAR_CARDS,
+  bark: palette.poplarBark,
+  trunk: [0.07, 0.55],
+  far: [0.06, 0.02, 0.55],
+  boughAt: 0.52,
+  boughR: 0.022,
+  size: 1,
+  leader: 0.8,
+  core: 0.66,
+});
+
+/** P9G: the rowan's leaflets: fine, airy sprays (the birch's cards). */
+const ROWAN_CARDS: CardStyle = {
+  per: 13,
+  sizeK: 0.64,
+  farPer: 4,
+  farSizeK: 0.72,
+  farWrap: 1.5,
+  wrap: 1.9,
+  lean: 0.4,
+};
+
+/** P9G: rowan crowns: small, light and open, a few sprays up a slim, forked stem. */
+const ROWAN_CLUMPS: readonly ClumpShape[] = [
+  // Open: an airy, roughly round head.
+  {
+    y: 0.95,
+    R: [0.4, 0.36, 0.4],
+    size: [0.19, 0.15, 0.19],
+    tiers: [
+      { n: 5, ring: 0.78, y: -0.4, size: 1 },
+      { n: 3, ring: 0.5, y: 0.2, size: 0.95 },
+      { n: 1, ring: 0.1, y: 0.75, size: 0.8 },
+    ],
+    far: [
+      { n: 3, ring: 0.45, y: -0.25, size: 1.45 },
+      { n: 1, ring: 0.1, y: 0.45, size: 1.3 },
+    ],
+  },
+  // Upright: a narrow head on a taller stem.
+  {
+    y: 1.05,
+    R: [0.32, 0.44, 0.32],
+    size: [0.17, 0.15, 0.17],
+    tiers: [
+      { n: 4, ring: 0.78, y: -0.5, size: 1 },
+      { n: 3, ring: 0.6, y: 0.05, size: 0.95 },
+      { n: 1, ring: 0.1, y: 0.72, size: 0.8 },
+    ],
+    far: [
+      { n: 2, ring: 0.4, y: -0.3, size: 1.45 },
+      { n: 1, ring: 0.1, y: 0.4, size: 1.35 },
+    ],
+  },
+  // Spreading: wider, the sprays out on long arms.
+  {
+    y: 0.9,
+    R: [0.5, 0.3, 0.5],
+    size: [0.19, 0.14, 0.19],
+    tiers: [
+      { n: 6, ring: 0.82, y: -0.3, size: 1 },
+      { n: 2, ring: 0.35, y: 0.35, size: 0.95 },
+    ],
+    far: [
+      { n: 3, ring: 0.5, y: -0.15, size: 1.45 },
+      { n: 1, ring: 0.1, y: 0.4, size: 1.3 },
+    ],
+  },
+];
+
+export const rowan: Kit = broadleaf('rowan', {
+  seed: 41,
+  leaf: palette.rowanLeaf,
+  light: 0.08,
+  shapes: ROWAN_CLUMPS,
+  cards: ROWAN_CARDS,
+  bark: palette.rowanBark,
+  trunk: [0.055, 0.7],
+  far: [0.045, 0.02, 0.7],
+  boughAt: 0.62,
+  boughR: 0.026,
+  size: 0.78,
+  core: 0.6,
+});
+
+/**
  * V1C: a hedgerow segment along a field edge, one tile long on local x: a row of clipped, lumpy
  * blobs with the odd taller shoot. Far, three domes.
  */

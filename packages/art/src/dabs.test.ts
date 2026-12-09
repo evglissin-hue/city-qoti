@@ -1,5 +1,6 @@
 // V2B: the dab kit (`dabs.ts`): brush dabs over soft blobs, deterministic by seed, thinned in a fixed
 // order, written through the caller's builder with surface leaf.
+import { content } from '@qoti/content';
 import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
 import { brushDabs, dabTint, type DabBlob, type DabOptions } from './dabs';
@@ -146,7 +147,7 @@ describe('dab kit (V2B)', () => {
   });
 
   it('keeps both levels of a dabbed kit on the same attributes', () => {
-    for (const id of ['oak', 'birch', 'pine', 'hedgerow']) {
+    for (const id of [...content.trees.map((t) => t.art.kit), 'hedgerow']) {
       const kit = kitById.get(id)!;
       const high = Object.keys(kit.build({ seed: 48 }).attributes).sort();
       const low = Object.keys(kit.build({ seed: 48, lod: 'low' }).attributes).sort();
