@@ -169,6 +169,7 @@ export {
   residentGeometry,
   ROPE_SPAN,
   residentLook,
+  ridesHead,
   SPECIES_ART,
   SPECIES_IDS,
   storyOutfit,
