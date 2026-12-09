@@ -372,6 +372,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow fRGpAwbI9aKgyCCPiyya, node cKMOHPa424dwHMC74GFL, generation zscLnKFPmw7Wfdt5u82g
 - Prompt: Gentle storybook folk for a spring afternoon among the blossoms: hammered dulcimer and harp sharing a sweet, songlike melody over soft nylon guitar, 80 bpm, in C major. Light and tender, unhurried from start to finish. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
+## Old spring evening
+
+- File: `old/old-spring-evening.m4a` (piece, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node gi0h0KLeGp5KSWEw9DPF, generation GlMQ2szhZGTqJv1w2ud8
+- Prompt: A gentle storybook folk air for a spring evening, played by a small acoustic folk trio: a wooden recorder playing a sweet, birdlike melody with little trills over a softly rolling concert harp and a soft cello holding the low notes, gently flowing in 6/8, 66 bpm, in G major. Tender and fresh, unhurried from start to finish. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
 ## Old spring morning
 
 - File: `old/old-spring-morning.m4a` (piece, old era)

@@ -10091,6 +10091,88 @@
           "cuts": { "pass": null, "value": "not a festival set" }
         }
       }
+    },
+    {
+      "kind": "piece",
+      "era": "old",
+      "phase": "evening",
+      "season": 0,
+      "energy": "gentle",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "gi0h0KLeGp5KSWEw9DPF",
+        "generation": "GlMQ2szhZGTqJv1w2ud8",
+        "prompt": "A gentle storybook folk air for a spring evening, played by a small acoustic folk trio: a wooden recorder playing a sweet, birdlike melody with little trills over a softly rolling concert harp and a soft cello holding the low notes, gently flowing in 6/8, 66 bpm, in G major. Tender and fresh, unhurried from start to finish. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 80,
+        "asked": { "bpm": 66, "key": "G", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "413a40c0fa3f6cc4382f7562cba3a73789e8c6ef1032c2316a14b693beba14da",
+        "bytes": 1938706
+      },
+      "id": "old-spring-evening",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-spring-evening.m4a",
+        "bytes": 1299242,
+        "seconds": 80,
+        "lead": 0,
+        "tail": 79,
+        "lufs": -13.1,
+        "truePeak": -0.7,
+        "gain": 0.5888,
+        "bpm": 68.29,
+        "downbeat": 1.262,
+        "beatsPerBar": 4,
+        "key": "G",
+        "mode": "major",
+        "steadiness": 76,
+        "finalChord": 73.834,
+        "evidence": {
+          "finalRoot": "G",
+          "bassTop": "G",
+          "tonicShare": 0.6,
+          "modeMargin": 0.008,
+          "bassByBar": "G G G G G G A A G A A B G G G G D B G D"
+        },
+        "measured": { "bpm": 68.29, "downbeat": 1.262, "key": "G", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": {
+            "pass": null,
+            "value": "76.0 ms (not gated: nothing in the game follows a piece's beat)"
+          },
+          "tempo": { "pass": true, "value": "68.29 against 66 asked, 3.5% (within 6%)" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "80.0 s against 80 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "G major: final chord G, bass holds it in 60% of bars (most common G), mode margin 0.008 (at least 0.02; a near tie, settled by the asked mode)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-17.7 LUFS after gain 0.589, target -17.7 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-5.3 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.05 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 63.4 dB within 6 s of the final chord (at least 20); the file ends at -87.3 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
     }
   ]
 }
