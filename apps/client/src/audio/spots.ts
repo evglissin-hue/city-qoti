@@ -12,6 +12,7 @@ import { collectSoundSpots, type SoundSpot, type SpotQuery } from '../render/sou
 import { LoopVoice, type LoopContext } from './musicians';
 import { TRACKS } from './tracks.data';
 import { playSeconds, type Track } from './tracks';
+import { seededRand, type Rand } from './rng';
 import type { CueMode } from './synth/cues';
 
 /** A spot quieter than this is not heard. */
@@ -289,6 +290,28 @@ export function registerSynthSound(id: string, render: SynthRender): () => void 
   };
 }
 
+// --- Takes --------------------------------------------------------------------------------------
+
+/**
+ * A recorded spot's takes (P9M2): the id itself, then whichever of `<id>-2` to `<id>-9` are recorded
+ * spots too (a take that failed its gates leaves a gap: `fishing-cast-3` with no `-2`). A spot names
+ * its sound by the plain id (`axe-chop`) and the player picks a take each time it plays. Only spots
+ * have takes: a town loop's `-2` is its own tune, not a take.
+ */
+export const MAX_TAKES = 9;
+export function spotTakes(id: string, byId: ReadonlyMap<string, Track>): string[] {
+  if (byId.get(id)?.kind !== 'spot') return [id];
+  const out = [id];
+  for (let n = 2; n <= MAX_TAKES; n++) if (byId.get(`${id}-${n}`)?.kind === 'spot') out.push(`${id}-${n}`);
+  return out;
+}
+
+/** One of `takes` by the seeded `rand`, never `last` when there is another to pick. */
+export function pickTake(takes: readonly string[], last: string | undefined, rand: Rand): string {
+  const from = takes.length > 1 && last !== undefined ? takes.filter((t) => t !== last) : takes;
+  return from[Math.min(from.length - 1, Math.floor(rand() * from.length))]!;
+}
+
 // --- Playing ------------------------------------------------------------------------------------
 
 /** What the player needs of a file loader (the SoundLoader and the LoopLoader both fit). */
@@ -338,6 +361,12 @@ export class SpotPlayer {
   private readonly rendering = new Set<string>();
   private readonly bad = new Set<string>();
   private readonly byId: Map<string, Track>;
+  /** A sound's takes (spotTakes), the take it plays next, and the one it played last. */
+  private readonly takes = new Map<string, string[]>();
+  private readonly nextTake = new Map<string, string>();
+  private readonly lastTake = new Map<string, string>();
+  /** The takes are picked by their own seeded stream, so the mixer's draws stay as they were. */
+  private readonly takeRand: Rand;
   private music: SynthMusic = { key: 48, mode: 'major', seed: 0 };
   private seq = 0;
   private plan: SpotPlan = { loops: [], fire: [], drop: [], live: null, heard: [] };
@@ -360,11 +389,14 @@ export class SpotPlayer {
     tracks: readonly Track[] = TRACKS,
   ) {
     this.byId = new Map(tracks.map((t) => [t.id, t]));
+    this.takeRand = seededRand(seed ^ 0x5eed7a4e);
     this.liveBus = ctx.createGain();
     this.liveBus.connect(dest);
     this.mixer = new SpotMixer({
-      want: (id) => this.want(id),
-      ready: (id) => this.ready(id),
+      want: (id) => {
+        for (const t of this.takesOf(id)) this.want(t);
+      },
+      ready: (id) => this.ready(this.takeOf(id)),
       rand: () => this.rand(),
     });
   }
@@ -474,6 +506,36 @@ export class SpotPlayer {
     return b ? { buffer: b, track: r.track, scale: r.scale } : undefined;
   }
 
+  private takesOf(id: string): string[] {
+    let t = this.takes.get(id);
+    if (!t) {
+      t = spotTakes(id, this.byId);
+      this.takes.set(id, t);
+    }
+    return t;
+  }
+
+  /**
+   * The take a sound plays next: picked among its decoded takes (seeded, never the last one played
+   * when another is ready) and held until it plays, so the mixer's timing and the voice agree.
+   */
+  private takeOf(id: string): string {
+    const takes = this.takesOf(id);
+    if (takes.length === 1) return id;
+    const held = this.nextTake.get(id);
+    if (held && this.buffer(held)) return held;
+    const ready = takes.filter((t) => this.buffer(t) !== undefined);
+    if (!ready.length) return id;
+    const t = pickTake(ready, this.lastTake.get(id), this.takeRand);
+    this.nextTake.set(id, t);
+    return t;
+  }
+
+  private played(id: string, take: string): void {
+    this.lastTake.set(id, take);
+    this.nextTake.delete(id);
+  }
+
   private ready(id: string): { seconds: number } | undefined {
     const b = this.buffer(id);
     if (!b) return undefined;
@@ -488,14 +550,17 @@ export class SpotPlayer {
       picked.add(h.key);
       let slot = this.slots.get(h.key);
       if (!slot) {
-        const b = this.buffer(h.sound);
+        const take = this.takeOf(h.sound);
+        const b = this.buffer(take);
         if (!b) continue;
         slot = this.startSlot(h, b);
+        this.played(h.sound, take);
       }
       slot.gone = -1;
       slot.voice.pump(now);
       const fade = slot.music ? LIVE_FADE : SPOT_FADE;
-      slot.voice.set(h.level * this.scaleOf(h.sound), h.pan, now, now + Math.max(fade, 0.1));
+      // The take's own scale (a synthesized loop's id is `synth:...`, which scales by 1).
+      slot.voice.set(h.level * this.scaleOf(slot.voice.track.id), h.pan, now, now + Math.max(fade, 0.1));
     }
     for (const [key, slot] of this.slots) {
       if (picked.has(key)) continue;
@@ -508,8 +573,11 @@ export class SpotPlayer {
       }
     }
     for (const h of plan.fire) {
-      const b = this.buffer(h.sound);
-      if (b) this.startOff(h, b, now);
+      const take = this.takeOf(h.sound);
+      const b = this.buffer(take);
+      if (!b) continue;
+      this.startOff(h, b, now);
+      this.played(h.sound, take);
     }
     for (const k of plan.drop) {
       const o = this.offs.get(k);

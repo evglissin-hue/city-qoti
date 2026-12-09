@@ -12280,6 +12280,2892 @@
           "cuts": { "pass": true, "value": "has cuts, has outro" }
         }
       }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "2xZ1GlDYmAIjJ54hhAe6",
+        "generation": "caTHs9evaqo8qz3VFoWJ",
+        "prompt": "A watering can tipped over a flower bed: a gentle stream of water pattering onto leaves and soft soil for a few seconds, then the can lifted and the last drips falling, close. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 4,
+        "asked": { "band": [1000, 5000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "ca3ebccf0b1bda1e3c37ec66d392ae0554190bcb53cdefca6200340511c542bf",
+        "bytes": 82370
+      },
+      "id": "watering-pour",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/watering-pour.m4a",
+        "bytes": 34090,
+        "seconds": 4.011,
+        "lead": 0.08,
+        "tail": 4.011,
+        "lufs": -32.95,
+        "truePeak": -14.5,
+        "gain": 4.7206,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -32.95, "trim": 0, "median": 4797 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "4.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": {
+            "pass": true,
+            "value": "-19.5 LUFS after gain 4.721, target -16.0 (within 1 LU, or up to 12 under: its peaks cap the gain)"
+          },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 50.9 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.08 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 4797 Hz (the band asked: 1000 to 5000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "XCivP7FbNaZxWO3nUhgr",
+        "generation": "LHNeOCxUHPPmeku7jf63",
+        "prompt": "A single handful of grass seed flung across tilled soil: one soft swish of the hand and a brief, light patter of seed on the earth, then nothing at all, close. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 2.5,
+        "asked": { "band": [1000, 7000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "3a881e9429b76aa30a847901d6a80fa134f21db4322f1148516a6a3fd1bfc5ef",
+        "bytes": 57711
+      },
+      "id": "seed-scatter",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/seed-scatter.m4a",
+        "bytes": 21311,
+        "seconds": 2.496,
+        "lead": 0.12,
+        "tail": 2.496,
+        "lufs": -28.2,
+        "truePeak": -11.1,
+        "gain": 3.1915,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -28.2, "trim": 0, "median": 3203 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "2.5 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": {
+            "pass": true,
+            "value": "-18.1 LUFS after gain 3.192, target -16.0 (within 1 LU, or up to 12 under: its peaks cap the gain)"
+          },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 56.0 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.12 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 3203 Hz (the band asked: 1000 to 7000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": true,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "exEc2W3h6YfGscKtGiVc",
+        "generation": "j0br4sMV1JsKl7GDBdA8",
+        "prompt": "Hot charcoal glowing in a small iron brazier: a constant soft roar of the coals with dense, continuous little crackles and pops, never pausing, close, steady, no wind, no voices.",
+        "requestedSeconds": 15,
+        "asked": { "band": [500, 6000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "e90c5e2a1c787ba44543a2edf44dc49d295fd3dda312ac61cc4e9d861f664d45",
+        "bytes": 258331
+      },
+      "id": "brazier-crackle",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/brazier-crackle.m4a",
+        "bytes": 124320,
+        "seconds": 15.019,
+        "lead": 0,
+        "tail": 15.019,
+        "lufs": -44.08,
+        "truePeak": -7.9,
+        "gain": 2.208,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 14.519,
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "integrated", "synth": -26, "recording": -44.08, "trim": 0, "median": 1359 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "15.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": {
+            "pass": true,
+            "value": "-37.2 LUFS after gain 2.208, target -26.0 (within 1 LU, or up to 12 under: its peaks cap the gain)"
+          },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a looping spot: its seam is judged instead" },
+          "head": { "pass": true, "value": "begins at 0.00 s (within 1 s of the start)" },
+          "seam": {
+            "pass": true,
+            "value": "0.7 dB between the 250 ms before its loop end and the 250 ms after its loop start (within 6; struck, its peaks cap the gain: the steadier of 250 ms and 1000 ms each side)"
+          },
+          "sameKind": { "pass": true, "value": "median frequency 1359 Hz (the band asked: 500 to 6000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": true,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "p2frkL40BSc7ae9m27E6",
+        "generation": "rE96QJTw5UwrPTO6DqD9",
+        "prompt": "Steady rain drumming on a taut canvas market awning overhead: a soft dense patter with the odd heavier drip from its edge, close, steady, no thunder, no voices.",
+        "requestedSeconds": 15,
+        "asked": { "band": [500, 6000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "299b74c02f15bc90fe1aa61431815bf705ea5112ea17d1d9b5265f4515a854fb",
+        "bytes": 258331
+      },
+      "id": "awning-rain",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/awning-rain.m4a",
+        "bytes": 124218,
+        "seconds": 15.019,
+        "lead": 0,
+        "tail": 15.019,
+        "lufs": -43,
+        "truePeak": -25,
+        "gain": 7.0794,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 14.519,
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "integrated", "synth": -26, "recording": -43, "trim": 0, "median": 688 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "15.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-26.0 LUFS after gain 7.079, target -26.0 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-8.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a looping spot: its seam is judged instead" },
+          "head": { "pass": true, "value": "begins at 0.00 s (within 1 s of the start)" },
+          "seam": {
+            "pass": true,
+            "value": "2.2 dB between the 250 ms before its loop end and the 250 ms after its loop start (within 6)"
+          },
+          "sameKind": { "pass": true, "value": "median frequency 688 Hz (the band asked: 500 to 6000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "TOhvTQ7yIqae4icKnrrm",
+        "generation": "ZvQI0PahJbnhM3B9D5sS",
+        "prompt": "A full wooden bucket of water set down on hard ground: a dull wooden thud and the water slopping over the rim with a splash, close. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 3,
+        "asked": { "band": [300, 3000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "70a4951f99f5a98720e547964c3857782bd59ea5b196bc16681496ed499e1318",
+        "bytes": 66070
+      },
+      "id": "bucket-splash",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/bucket-splash.m4a",
+        "bytes": 25871,
+        "seconds": 3.008,
+        "lead": 0.16,
+        "tail": 2.84,
+        "lufs": -15.69,
+        "truePeak": -0.8,
+        "gain": 0.9649,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -15.69, "trim": 0, "median": 781 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "3.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-16.0 LUFS after gain 0.965, target -16.0 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-1.1 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 62.5 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.16 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 781 Hz (the band asked: 300 to 3000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "5ABcDnRjUGPhxLYVv68Q",
+        "generation": "mrHZS9lXLAQBPeECRDu6",
+        "prompt": "One heavy axe stroke biting into a thick round of oak on a chopping block: a deep woody thunk, the wood holding, close. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 2,
+        "asked": { "band": [300, 3000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "246e91c10042b0dd7a848cfed0b227b46d28a69fd84f55ff5fd14a72c3c9610e",
+        "bytes": 50187
+      },
+      "id": "axe-chop-2",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/axe-chop-2.m4a",
+        "bytes": 17663,
+        "seconds": 2.005,
+        "lead": 0.21,
+        "tail": 1.53,
+        "lufs": -19.71,
+        "truePeak": -0.6,
+        "gain": 0.9527,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -19.71, "trim": 0, "median": 422 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "2.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": {
+            "pass": true,
+            "value": "-20.1 LUFS after gain 0.953, target -16.0 (within 1 LU, or up to 12 under: its peaks cap the gain)"
+          },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 64.3 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.21 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 422 Hz (the band asked: 300 to 3000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "0S0eXlwrJX78xXpOQh42",
+        "generation": "mr7RvvxmX6r0pug6KcJA",
+        "prompt": "A quick axe stroke splitting a small dry log for kindling: a bright crack and the two pieces clattering onto the block, close. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 2,
+        "asked": { "band": [300, 3000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "edef1474d7575a95e3e55d333975f1b5fc6775988e7018831f57e12822966c6b",
+        "bytes": 50187
+      },
+      "id": "axe-chop-3",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/axe-chop-3.m4a",
+        "bytes": 17634,
+        "seconds": 2.005,
+        "lead": 0,
+        "tail": 1.78,
+        "lufs": -21.23,
+        "truePeak": 0.4,
+        "gain": 0.8491,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -21.23, "trim": 0, "median": 1438 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "2.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": {
+            "pass": true,
+            "value": "-22.7 LUFS after gain 0.849, target -16.0 (within 1 LU, or up to 12 under: its peaks cap the gain)"
+          },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 67.0 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.00 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 1438 Hz (the band asked: 300 to 3000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "WuUDLPgdDq0riL5tSO2E",
+        "generation": "WscLPkYMu9Q6b5nmdgnN",
+        "prompt": "A well rope creaking over a wooden pulley as a full bucket is hauled up hand over hand, water sloshing and splashing as it reaches the stone rim, close, no low rumble. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 4,
+        "asked": { "band": [300, 3000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "8fbf21c96d7515b728a1bfa4426edf645b3178b56856bfc54f455165ba51ed00",
+        "bytes": 82370
+      },
+      "id": "well-draw-2",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/well-draw-2.m4a",
+        "bytes": 34015,
+        "seconds": 4.011,
+        "lead": 0.27,
+        "tail": 3.97,
+        "lufs": -14.77,
+        "truePeak": -0.4,
+        "gain": 0.8679,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -14.77, "trim": 0, "median": 938 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "4.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-16.0 LUFS after gain 0.868, target -16.0 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-1.6 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 65.5 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.27 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 938 Hz (the band asked: 300 to 3000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "nPtazLGK5miCeHbMlG7l",
+        "generation": "gwirzDbrY6A4KKS5Xopx",
+        "prompt": "A wooden well winch turned a few slow, creaky turns, water dripping back down the shaft and the bucket knocking the stone rim, close. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 4,
+        "asked": { "band": [300, 3000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "04f8434ba4820794b885627e43dd6580de024ca56f6788d6631992bd69277443",
+        "bytes": 82370
+      },
+      "id": "well-draw-3",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/well-draw-3.m4a",
+        "bytes": 34092,
+        "seconds": 4.011,
+        "lead": 0,
+        "tail": 3.94,
+        "lufs": -18.16,
+        "truePeak": 1.5,
+        "gain": 0.7481,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -18.16, "trim": 0, "median": 1531 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "4.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": {
+            "pass": true,
+            "value": "-20.7 LUFS after gain 0.748, target -16.0 (within 1 LU, or up to 12 under: its peaks cap the gain)"
+          },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 62.2 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.00 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 1531 Hz (the band asked: 300 to 3000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "Zbz8ZsGYqjsn5nFrh6YP",
+        "generation": "96XVeoAxxQYrk9zX1MxS",
+        "prompt": "A fishing line cast overhead with a whippy swish and the reel ticking, then a weight dropping into the water with a dull plunk, close. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 2,
+        "asked": { "band": [500, 4000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "cb4ef6b17c4d942b002787c2d5f6caa82623d1d5831bb941b1a5552660549ad1",
+        "bytes": 50187
+      },
+      "id": "fishing-cast-3",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/fishing-cast-3.m4a",
+        "bytes": 17644,
+        "seconds": 2.005,
+        "lead": 0.02,
+        "tail": 1.75,
+        "lufs": -15.09,
+        "truePeak": -1,
+        "gain": 0.9005,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -15.09, "trim": 0, "median": 2375 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "2.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-16.0 LUFS after gain 0.900, target -16.0 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-1.9 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 61.1 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.02 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 2375 Hz (the band asked: 500 to 4000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "YTSu92Fq6wuYb6Tovd4O",
+        "generation": "NcDhcVRIyXzzslSskf8f",
+        "prompt": "A garden hoe working three short strokes through dry, crumbly soil: soft gritty chops, the blade knocking small clods aside, close. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 2,
+        "asked": { "band": [300, 3000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "70aaa4b3331a9bcc93ced8ac8d0354d1523fcff0c3e3c12aabf760064b47cad4",
+        "bytes": 50187
+      },
+      "id": "hoe-earth-2",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/hoe-earth-2.m4a",
+        "bytes": 17592,
+        "seconds": 2.005,
+        "lead": 0.22,
+        "tail": 1.85,
+        "lufs": -20,
+        "truePeak": -1,
+        "gain": 0.9977,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -20, "trim": 0, "median": 1906 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "2.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": {
+            "pass": true,
+            "value": "-20.0 LUFS after gain 0.998, target -16.0 (within 1 LU, or up to 12 under: its peaks cap the gain)"
+          },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 67.6 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.22 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 1906 Hz (the band asked: 300 to 3000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "BnZpGimExKDVIJ0zcq9u",
+        "generation": "coXHLMWAiVbdh3F9TcUh",
+        "prompt": "A hoe chopping once into heavy damp earth with a dull thud, then a short drag through it, close. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 2,
+        "asked": { "band": [300, 3000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "7c602713be3845d609577f8cd58829911e0708ad4ca5f411e3e4b533c426a209",
+        "bytes": 50187
+      },
+      "id": "hoe-earth-3",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/hoe-earth-3.m4a",
+        "bytes": 17646,
+        "seconds": 2.005,
+        "lead": 0,
+        "tail": 1.91,
+        "lufs": -24.66,
+        "truePeak": -0.7,
+        "gain": 0.9638,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -24.66, "trim": 0, "median": 656 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "2.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": {
+            "pass": true,
+            "value": "-25.0 LUFS after gain 0.964, target -16.0 (within 1 LU, or up to 12 under: its peaks cap the gain)"
+          },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 67.9 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.00 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 656 Hz (the band asked: 300 to 3000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": true,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "eIeTSHFF3AeYDeLSil7t",
+        "generation": "vfEjTvtXlxqvTrkXaW4C",
+        "prompt": "A bow saw cutting through a thin dry branch on a sawhorse, quick light back-and-forth strokes, close.",
+        "requestedSeconds": 8,
+        "asked": { "band": [500, 4000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "2cdfbd4c55ead26e89ce28b5eaccc3ad256a7a015b9827766ce8e7a45bc40188",
+        "bytes": 146318
+      },
+      "id": "saw-wood-2",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/saw-wood-2.m4a",
+        "bytes": 66784,
+        "seconds": 8,
+        "lead": 0,
+        "tail": 8,
+        "lufs": -30.66,
+        "truePeak": -10.2,
+        "gain": 1.71,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 7.5,
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "integrated", "synth": -26, "recording": -30.66, "trim": 0, "median": 734 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "8.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-26.0 LUFS after gain 1.710, target -26.0 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-5.5 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a looping spot: its seam is judged instead" },
+          "head": { "pass": true, "value": "begins at 0.00 s (within 1 s of the start)" },
+          "seam": {
+            "pass": true,
+            "value": "1.8 dB between the 250 ms before its loop end and the 250 ms after its loop start (within 6)"
+          },
+          "sameKind": { "pass": true, "value": "median frequency 734 Hz (the band asked: 500 to 4000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": true,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "OdWu6bCjFEEIFtJskzEs",
+        "generation": "4gKSQWDkq9h69BRKsXNW",
+        "prompt": "A big crosscut saw working slowly through a thick log, deep, steady rasping strokes, close.",
+        "requestedSeconds": 8,
+        "asked": { "band": [500, 4000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "6527f26fc47398073bd27f702bcb0f97f0a72bfa21bd67f231b25442a577295c",
+        "bytes": 146318
+      },
+      "id": "saw-wood-3",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/saw-wood-3.m4a",
+        "bytes": 66660,
+        "seconds": 8,
+        "lead": 0,
+        "tail": 8,
+        "lufs": -16.19,
+        "truePeak": -2.1,
+        "gain": 0.3232,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 7.5,
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "integrated", "synth": -26, "recording": -16.19, "trim": 0, "median": 1344 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "8.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-26.0 LUFS after gain 0.323, target -26.0 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-11.9 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a looping spot: its seam is judged instead" },
+          "head": { "pass": true, "value": "begins at 0.00 s (within 1 s of the start)" },
+          "seam": {
+            "pass": true,
+            "value": "0.0 dB between the 250 ms before its loop end and the 250 ms after its loop start (within 6)"
+          },
+          "sameKind": { "pass": true, "value": "median frequency 1344 Hz (the band asked: 500 to 4000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "gdGFByB65krz6uSLBVjx",
+        "generation": "NwaIxNSCNaQcWtlcE3bW",
+        "prompt": "Two or three ducks paddling up and dabbling at crumbs on a pond, soft contented quacks and little splashes, close. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 4,
+        "asked": { "band": [500, 2500] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "67184c1744ebd9ab63b6360f1e1dcb57bfb40508814e5e3ba6bceb3d353e5ed5",
+        "bytes": 82370
+      },
+      "id": "duck-feed-2",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/duck-feed-2.m4a",
+        "bytes": 33978,
+        "seconds": 4.011,
+        "lead": 0.11,
+        "tail": 4.011,
+        "lufs": -30.02,
+        "truePeak": -11,
+        "gain": 3.155,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -30.02, "trim": 0, "median": 1016 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "4.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": {
+            "pass": true,
+            "value": "-20.0 LUFS after gain 3.155, target -16.0 (within 1 LU, or up to 12 under: its peaks cap the gain)"
+          },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 50.2 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.11 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 1016 Hz (the band asked: 500 to 2500 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "c25YOSQKFILP84Ak4fVi",
+        "generation": "Dev2vSOQwuNM1z0lS0hI",
+        "prompt": "A duck snapping up bread from the water with a quick splash, then a single pleased quack and a ripple, close. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 4,
+        "asked": { "band": [500, 2500] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "38d8adbab2c0eae1e5f228679d9c1ec8f6b5b6db8f81bf46a26fdba385e92935",
+        "bytes": 82370
+      },
+      "id": "duck-feed-3",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/duck-feed-3.m4a",
+        "bytes": 34235,
+        "seconds": 4.011,
+        "lead": 0.15,
+        "tail": 4.011,
+        "lufs": -31.34,
+        "truePeak": -16,
+        "gain": 5.6104,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -31.34, "trim": 0, "median": 1297 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "4.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": {
+            "pass": true,
+            "value": "-16.4 LUFS after gain 5.610, target -16.0 (within 1 LU, or up to 12 under: its peaks cap the gain)"
+          },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 51.0 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.15 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 1297 Hz (the band asked: 500 to 2500 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "ldMnoig5WB1ZKe4PEAHL",
+        "generation": "GMj5dn9luosAzkB6lXm0",
+        "prompt": "Hand shears trimming a box hedge, a quick run of light clipping snips and leaves dropping, close. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 2,
+        "asked": { "band": [1500, 7000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "7b6ebde720e8fc536cfd8063465ed6e42cced27337d5de47d120b0270a398437",
+        "bytes": 50187
+      },
+      "id": "shears-snip-2",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/shears-snip-2.m4a",
+        "bytes": 16992,
+        "seconds": 2.005,
+        "lead": 0.3,
+        "tail": 1.88,
+        "lufs": -25.81,
+        "truePeak": 0,
+        "gain": 0.8892,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -25.81, "trim": 0, "median": 5641 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "2.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": {
+            "pass": true,
+            "value": "-26.8 LUFS after gain 0.889, target -16.0 (within 1 LU, or up to 12 under: its peaks cap the gain)"
+          },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 67.3 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.30 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 5641 Hz (the band asked: 1500 to 7000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "nQOpBRT0cuDtNRZhSxp2",
+        "generation": "Np68oKR9k50GPjAw0Nmq",
+        "prompt": "Garden shears closing once on a thick woody stem with a firm, crunching snip, close. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 2,
+        "asked": { "band": [1500, 7000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "1e50945d2109a63053b7a8e32f4555de658bea2a0fdfde1a2f6f26c5f5638a1d",
+        "bytes": 50187
+      },
+      "id": "shears-snip-3",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/shears-snip-3.m4a",
+        "bytes": 17639,
+        "seconds": 2.005,
+        "lead": 0.01,
+        "tail": 2.005,
+        "lufs": -24.15,
+        "truePeak": -2.7,
+        "gain": 1.2133,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -24.15, "trim": 0, "median": 6219 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "2.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": {
+            "pass": true,
+            "value": "-22.5 LUFS after gain 1.213, target -16.0 (within 1 LU, or up to 12 under: its peaks cap the gain)"
+          },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 52.6 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.01 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 6219 Hz (the band asked: 1500 to 7000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "el8nDV9ULp4LT2qHYNNv",
+        "generation": "xGYzrLbVIzPF0DpACRU7",
+        "prompt": "A china teapot lid lifted and set back with a soft clink, then tea poured gently into a cup, close. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 3,
+        "asked": { "band": [1500, 7000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "9713003da3e5f629a7b9eb897527ed29e30324c602fc11c899562a18ed61f628",
+        "bytes": 66070
+      },
+      "id": "tea-clink-2",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/tea-clink-2.m4a",
+        "bytes": 25871,
+        "seconds": 3.008,
+        "lead": 0.04,
+        "tail": 3.008,
+        "lufs": -26.15,
+        "truePeak": -4.1,
+        "gain": 1.4256,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -26.15, "trim": 0, "median": 2828 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "3.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": {
+            "pass": true,
+            "value": "-23.1 LUFS after gain 1.426, target -16.0 (within 1 LU, or up to 12 under: its peaks cap the gain)"
+          },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 61.5 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.04 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 2828 Hz (the band asked: 1500 to 7000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": false,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "zq1SQjIynHzRqytmXrgy",
+        "generation": "II8Kj5JEW15G35R2g6Im",
+        "prompt": "A teaspoon tapped twice on the rim of an earthenware cup, then the cup set down on its saucer, close. Ends cleanly, falling away into silence.",
+        "requestedSeconds": 3,
+        "asked": { "band": [1500, 7000] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "5312ec67bb5bc0544fe960fc78b0087380d4295595ccf449d024d63e047bf68d",
+        "bytes": 66070
+      },
+      "id": "tea-clink-3",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/tea-clink-3.m4a",
+        "bytes": 25758,
+        "seconds": 3.008,
+        "lead": 0,
+        "tail": 3.008,
+        "lufs": -15.12,
+        "truePeak": -0.3,
+        "gain": 0.9036,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "momentary", "synth": -16, "recording": -15.12, "trim": 0, "median": 2672 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "3.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-16.0 LUFS after gain 0.904, target -16.0 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-1.2 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": { "pass": null, "value": "a one-off spot" },
+          "ending": {
+            "pass": true,
+            "value": "falls 40.1 dB by its tail trim (at least 40): it falls away, it does not stop"
+          },
+          "head": { "pass": true, "value": "begins at 0.00 s (within 1 s of the start)" },
+          "seam": { "pass": null, "value": "a one-off spot" },
+          "sameKind": { "pass": true, "value": "median frequency 2672 Hz (the band asked: 1500 to 7000 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": true,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "6AZyaGR4M3YvjLeWxkWy",
+        "generation": "qcy3hZ9LVEg4yoUDZWc9",
+        "prompt": "Two or three village stallholders calling softly and bargaining with customers, a laugh, coins and produce handled on a wooden stall, steady, no single voice stands out.",
+        "requestedSeconds": 15,
+        "asked": { "band": [200, 1500] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "6074d54b2760ad9ba25da08bc03829f009ce370fe3d0609fbb40a5f42c18f7f0",
+        "bytes": 258331
+      },
+      "id": "market-haggle-2",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/market-haggle-2.m4a",
+        "bytes": 124205,
+        "seconds": 15.019,
+        "lead": 0,
+        "tail": 15.019,
+        "lufs": -18.31,
+        "truePeak": -1,
+        "gain": 0.4125,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 14.519,
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "integrated", "synth": -26, "recording": -18.31, "trim": 0, "median": 1078 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "15.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-26.0 LUFS after gain 0.412, target -26.0 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-8.7 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a looping spot: its seam is judged instead" },
+          "head": { "pass": true, "value": "begins at 0.00 s (within 1 s of the start)" },
+          "seam": {
+            "pass": true,
+            "value": "5.6 dB between the 250 ms before its loop end and the 250 ms after its loop start (within 6)"
+          },
+          "sameKind": { "pass": true, "value": "median frequency 1078 Hz (the band asked: 200 to 1500 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "spot",
+      "era": "old",
+      "loop": true,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "DY5FXs3oVZoWLSYK06Ie",
+        "generation": "CBjY7kM6dnAW2tVbMmtM",
+        "prompt": "A small family chatting quietly on a picnic blanket on the grass, an easy laugh, a cup set down, steady, no single voice stands out.",
+        "requestedSeconds": 15,
+        "asked": { "band": [200, 1500] },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "b1a6e4733e5b742b9a5f126dd6c543b0836f9bc0ea8b0269ed5860c05043acdf",
+        "bytes": 258331
+      },
+      "id": "picnic-chatter-2",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/picnic-chatter-2.m4a",
+        "bytes": 124151,
+        "seconds": 15.019,
+        "lead": 0,
+        "tail": 15.019,
+        "lufs": -39.7,
+        "truePeak": -12.9,
+        "gain": 3.9264,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 14.519,
+        "steadiness": 0,
+        "finalChord": 0,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "matched": { "measure": "integrated", "synth": -26, "recording": -39.7, "trim": 0, "median": 313 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "15.0 s (0.3 to 30)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": {
+            "pass": true,
+            "value": "-27.8 LUFS after gain 3.926, target -26.0 (within 1 LU, or up to 12 under: its peaks cap the gain)"
+          },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 1.15 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a looping spot: its seam is judged instead" },
+          "head": { "pass": true, "value": "begins at 0.00 s (within 1 s of the start)" },
+          "seam": {
+            "pass": true,
+            "value": "0.1 dB between the 250 ms before its loop end and the 250 ms after its loop start (within 6; struck, its peaks cap the gain: the steadier of 250 ms and 1000 ms each side)"
+          },
+          "sameKind": { "pass": true, "value": "median frequency 313 Hz (the band asked: 200 to 1500 Hz)" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "piece",
+      "era": "old",
+      "phase": "morning",
+      "energy": "bright",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "drDHfm7rQSXVahbpu2kJ",
+        "generation": "T19aNw7itidsnV31CuOG",
+        "prompt": "Bright, bustling storybook folk for a village morning, played by a small acoustic folk band: a hurdy-gurdy and a wooden recorder sharing a jaunty, dancing tune in 2/4 over strummed cittern, a plucked double bass playing a low A at the top of every bar, and a light frame drum, 108 bpm, in A major, the hurdy-gurdy's drone on A. Lively and sunny, with a little lift in the second half. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a full A major chord that rings out, no fade-out.",
+        "requestedSeconds": 80,
+        "asked": { "bpm": 108, "key": "A", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "282bc5fe9b107d2ee7914a04d2edb9892beadea884558cebbea63ef1d2aaec15",
+        "bytes": 1938706
+      },
+      "id": "old-morning-bright-3",
+      "overrides": {
+        "key": "A",
+        "mode": "major",
+        "note": "final chord A, the bass on E, the fifth, in most bars, and a major and mixolydian tie (0.877 and 0.886), the shape of P9M row 9; the asked mode settles it"
+      },
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-morning-bright-3.m4a",
+        "bytes": 1297561,
+        "seconds": 80,
+        "lead": 0.45,
+        "tail": 79.7,
+        "lufs": -11.7,
+        "truePeak": 0.1,
+        "gain": 0.4841,
+        "bpm": 108.02,
+        "downbeat": 1.356,
+        "beatsPerBar": 4,
+        "key": "A",
+        "mode": "major",
+        "steadiness": 20,
+        "finalChord": 74.966,
+        "evidence": {
+          "finalRoot": "A",
+          "bassTop": "E",
+          "tonicShare": 0.06,
+          "modeMargin": 0.009,
+          "bassByBar": "E E E A E E E D C D C# D C E E E E E D C# D D A E E E Ab G D D F# E E"
+        },
+        "measured": { "bpm": 108.02, "downbeat": 1.356, "key": "A", "mode": "mixolydian" },
+        "overridden": ["key", "mode"],
+        "gates": {
+          "drift": {
+            "pass": null,
+            "value": "20.0 ms (not gated: nothing in the game follows a piece's beat)"
+          },
+          "tempo": { "pass": true, "value": "108.02 against 108 asked, 0.0% (within 6%)" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "80.0 s against 80 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "override: A major (final chord A, the bass on E, the fifth, in most bars, and a major and mixolydian tie (0.877 and 0.886), the shape of P9M row 9; the asked mode settles it)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 0.484, target -18.0 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-6.2 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.05 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 72.8 dB within 6 s of the final chord (at least 20); the file ends at -82.7 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "piece",
+      "era": "old",
+      "phase": "afternoon",
+      "energy": "bright",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "n5F7jhIIW2xIyqIz1DgK",
+        "generation": "b5UYvbJXKWo9BEhfIZ8j",
+        "prompt": "Playful storybook folk for a busy village afternoon, played by a small acoustic folk band: a nimble clarinet and a plucked cittern trading a bouncy, good-humored tune over a walking plucked double bass and a lightly brushed frame drum, 104 bpm, in E-flat major. Sunny and sociable, with a call and response in the middle. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 80,
+        "asked": { "bpm": 104, "key": "Eb", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "ae797521d34a54c4b36d59a58464f4452cca6500b41b26eb36d1021b38fcac90",
+        "bytes": 1938706
+      },
+      "id": "old-afternoon-bright-3",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-afternoon-bright-3.m4a",
+        "bytes": 1304106,
+        "seconds": 80,
+        "lead": 0.5,
+        "tail": 79,
+        "lufs": -15.3,
+        "truePeak": -1,
+        "gain": 0.7498,
+        "bpm": 104.05,
+        "downbeat": 1.453,
+        "beatsPerBar": 4,
+        "key": "G",
+        "mode": "minor",
+        "steadiness": 13,
+        "finalChord": 77.282,
+        "evidence": {
+          "finalRoot": "G",
+          "bassTop": "G",
+          "tonicShare": 0.53,
+          "modeMargin": 0.179,
+          "bassByBar": "G G Eb G G G Eb G G G Eb F# G C Eb G G Eb Eb G G Eb Eb G G Eb Eb G F# Eb Eb G"
+        },
+        "measured": { "bpm": 104.05, "downbeat": 1.453, "key": "G", "mode": "minor" },
+        "overridden": [],
+        "gates": {
+          "drift": {
+            "pass": null,
+            "value": "13.0 ms (not gated: nothing in the game follows a piece's beat)"
+          },
+          "tempo": { "pass": true, "value": "104.05 against 104 asked, 0.0% (within 6%)" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "80.0 s against 80 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "G minor: final chord G, bass holds it in 53% of bars (most common G), mode margin 0.179 (at least 0.02)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-17.8 LUFS after gain 0.750, target -17.8 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-3.5 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.05 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 39.5 dB within 6 s of the final chord (at least 20); the file ends at -80.5 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "piece",
+      "era": "old",
+      "phase": "afternoon",
+      "energy": "gentle",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "jzBjDn96Ex7KVUyGZDbm",
+        "generation": "iHP8gyui2kZAPckOYuhE",
+        "prompt": "Soft, unhurried storybook folk for a quiet village afternoon, played by a small recorder consort: tenor and bass recorders weaving a gentle, songlike melody over a softly plucked lute and a plucked double bass, 76 bpm, in B-flat major. Calm and sweet, like dappled shade, unhurried from start to finish. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 80,
+        "asked": { "bpm": 76, "key": "Bb", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "cdd51f20b7cf4c08c901da81964b76defb2f67be46d889ee1106637d9b4aadd4",
+        "bytes": 1938706
+      },
+      "id": "old-afternoon-gentle-3",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-afternoon-gentle-3.m4a",
+        "bytes": 1304383,
+        "seconds": 80,
+        "lead": 0.7,
+        "tail": 79,
+        "lufs": -17,
+        "truePeak": -1.8,
+        "gain": 0.912,
+        "bpm": 74.97,
+        "downbeat": 1.958,
+        "beatsPerBar": 4,
+        "key": "C#",
+        "mode": "minor",
+        "steadiness": 35,
+        "finalChord": 74.687,
+        "evidence": {
+          "finalRoot": "C#",
+          "bassTop": "C#",
+          "tonicShare": 0.86,
+          "modeMargin": 0.186,
+          "bassByBar": "C# C# C# C# C# C# C# C# E C# C# C# C# C# Ab C# E C# C# C# C# C#"
+        },
+        "measured": { "bpm": 74.97, "downbeat": 1.958, "key": "C#", "mode": "minor" },
+        "overridden": [],
+        "gates": {
+          "drift": {
+            "pass": null,
+            "value": "35.0 ms (not gated: nothing in the game follows a piece's beat)"
+          },
+          "tempo": { "pass": true, "value": "74.97 against 76 asked, 1.4% (within 6%)" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "80.0 s against 80 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "C# minor: final chord C#, bass holds it in 86% of bars (most common C#), mode margin 0.186 (at least 0.02)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-17.8 LUFS after gain 0.912, target -17.8 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-2.6 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.10 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 52.3 dB within 6 s of the final chord (at least 20); the file ends at -74.5 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "nyAL0HoDPO0t777iCjyi",
+        "generation": "1xh58P61BaYPDIadlTWa",
+        "prompt": "A small folk band on an open bandstand playing a sweet, lilting afternoon air in G major: a hammered dulcimer and a wooden recorder share the tune over a fingerpicked lute, close and clear, phrase after phrase without stopping.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "95cb7fe2194d594fdf34128ceb09343d005eb83593d52305741b3694f9798f4b",
+        "bytes": 498240
+      },
+      "id": "bandstand-airs-3",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/bandstand-airs-3.m4a",
+        "bytes": 247916,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -30,
+        "truePeak": -5.7,
+        "gain": 3.1234,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.927,
+        "steadiness": 0,
+        "finalChord": 29.884,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "93% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-20.1 LUFS after gain 3.123, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "Dj8T87pMwpjQ2d3abmJm",
+        "generation": "Lss1PCBomZBIlA6lewSZ",
+        "prompt": "A small folk band on an open bandstand playing a gentle, rolling afternoon air in A major: a hurdy-gurdy and a plucked cittern carry the melody over a soft plucked double bass, close and clear, phrase after phrase without stopping.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "b691103c3df2bbc01eb188d2b216e571e56c3f8fe41e8d5906d3ed3caafce14c",
+        "bytes": 498240
+      },
+      "id": "bandstand-airs-4",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/bandstand-airs-4.m4a",
+        "bytes": 247698,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -25.6,
+        "truePeak": -8.1,
+        "gain": 2.3988,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.821,
+        "steadiness": 0,
+        "finalChord": 29.855,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "82% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 2.399, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-5.7 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.10 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "q723pBeyFDmif7p8CWT0",
+        "generation": "UqoGA5uH03eCjjWZbwPW",
+        "prompt": "A small folk band on an open bandstand playing a brisk, bouncing jig in six-eight time: a concertina and a wooden flute over a strummed guitar and a frame drum, close and clear, without stopping.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "0d538a9858d47248999dbb4246e55404d06caed1450cd28857ff9fa272a2950c",
+        "bytes": 498240
+      },
+      "id": "bandstand-reels-3",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/bandstand-reels-3.m4a",
+        "bytes": 247947,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -18.9,
+        "truePeak": -0.5,
+        "gain": 1.1091,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.584,
+        "steadiness": 0,
+        "finalChord": 29.966,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "58% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 1.109, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-4.8 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.10 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "oxsee1Z9rGMeuLFIxaGK",
+        "generation": "WA42bxQGOkr7ul4WLbT4",
+        "prompt": "A small folk band on an open bandstand playing a lively hornpipe in E minor: a mandolin and a fiddle over a plucked double bass and a crisp tambourine, close and clear, without stopping.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "c6c23818b90b2f81d1c0bd4415bb281e8d148384b2e30a3812ef612d7a384ae7",
+        "bytes": 498240
+      },
+      "id": "bandstand-reels-4",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/bandstand-reels-4.m4a",
+        "bytes": 248025,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -34.6,
+        "truePeak": -15.9,
+        "gain": 6.7608,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.686,
+        "steadiness": 0,
+        "finalChord": 29.989,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "69% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 6.761, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-4.5 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "4o2Hcu6GWMAlAzFc5Old",
+        "generation": "liSntUBac2yKEd290vFU",
+        "prompt": "A small folk band on an open bandstand playing a warm, swaying evening waltz in three time in B-flat major: a hammered dulcimer and a cello share the tune over a soft strummed guitar, close and clear, phrase after phrase.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "7ab42e743d90c21f8b2f96be7ffbaf1032c76a1bb6cb102bfd59e2597965f635",
+        "bytes": 498240
+      },
+      "id": "bandstand-waltzes-4",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/bandstand-waltzes-4.m4a",
+        "bytes": 247730,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -29.8,
+        "truePeak": -13.8,
+        "gain": 3.8904,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.838,
+        "steadiness": 0,
+        "finalChord": 29.989,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "84% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 3.890, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-7.2 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "place": "market",
+      "hours": [9, 16],
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "rDuNevLFaxB8vsFissyn",
+        "generation": "CjbwwCdgdLle0DL8tqFV",
+        "prompt": "A lone busker playing a bright, ringing folk tune on a hammered dulcimer in a sunny market square, the dulcimer close and clear, with soft footsteps and voices of passers-by around.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "472fe7521fd814071199aa55a402ed363fad8c8c03b0e60fcc5fbdf98dd8f767",
+        "bytes": 498240
+      },
+      "id": "old-loop-market-5",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-loop-market-5.m4a",
+        "bytes": 247668,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -26.9,
+        "truePeak": -9.2,
+        "gain": 2.7861,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.661,
+        "steadiness": 0,
+        "finalChord": 29.989,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "66% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 2.786, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-5.5 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "place": "fields",
+      "hours": [6, 11],
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "pXJRRqh0l1IpPB1jaZPC",
+        "generation": "wphHxO6Xu9E81DmJePuZ",
+        "prompt": "Someone playing a slow, easy folk tune on a small concertina out in the fields, close and clear, phrase after phrase without stopping, with birdsong around.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "7ee9ec21146a5807876d2e1399f80b11d55e5299c044835621b8417095dab9d0",
+        "bytes": 498240
+      },
+      "id": "old-loop-fields-5",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-loop-fields-5.m4a",
+        "bytes": 248061,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -30.2,
+        "truePeak": -10.4,
+        "gain": 4.0738,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.876,
+        "steadiness": 0,
+        "finalChord": 29.519,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "88% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 4.074, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-3.4 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.40 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "place": "windmill",
+      "hours": [8, 17],
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "uItjnSIWAMJTBWQCo9Go",
+        "generation": "OOAd8i2AHaNwfQgahXSX",
+        "prompt": "A miller playing a cheerful folk tune on a tin whistle while he takes a rest from work, close by, phrase after phrase, over the slow creak and rumble of a wooden windmill.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "699b0780bd6e1e9be6a1fbdc4042e2eac4f0b1c068a1c267744231be1362de65",
+        "bytes": 498240
+      },
+      "id": "old-loop-windmill-5",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-loop-windmill-5.m4a",
+        "bytes": 248004,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -12.5,
+        "truePeak": -2.9,
+        "gain": 0.5308,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.653,
+        "steadiness": 0,
+        "finalChord": 29.983,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "65% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 0.531, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-13.6 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "fICah5ymAUbTPaws1fr3",
+        "generation": "oKudXUCExHMzSufZtiZL",
+        "prompt": "Someone sitting on the grass at a picnic playing an unhurried, sunny folk tune on a fiddle, close and clear, phrase after phrase, with birdsong and a soft breeze around.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "0cd590340261c51a9062c0bbff4d81213dd854c6b86733164df918d6c1547107",
+        "bytes": 498240
+      },
+      "id": "picnic-tune-1",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/picnic-tune-1.m4a",
+        "bytes": 247559,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -20.8,
+        "truePeak": -6.3,
+        "gain": 1.3803,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.731,
+        "steadiness": 0,
+        "finalChord": 29.995,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "73% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 1.380, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-8.7 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "ixrtJcamytTQwkc3fWzw",
+        "generation": "3wdCGZKIY4Ch62iYJ2LZ",
+        "prompt": "Someone sitting on a picnic blanket playing a lazy, contented tune on a small concertina, close and clear, phrase after phrase without stopping, with birdsong around.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "916f15366e9ae0bdc38a7325df974937c94c485f2ea0d9f74c7aeb850c645f5c",
+        "bytes": 498240
+      },
+      "id": "picnic-tune-2",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/picnic-tune-2.m4a",
+        "bytes": 248749,
+        "seconds": 30.016,
+        "lead": 0.2,
+        "tail": 30.016,
+        "lufs": -31.7,
+        "truePeak": -13.9,
+        "gain": 4.8417,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.7,
+        "loopEnd": 29.516,
+        "tonal": 0.777,
+        "steadiness": 0,
+        "finalChord": 29.989,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "78% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 4.842, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-5.4 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.35 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "VdrHAiDXmSVkw1wIYSSY",
+        "generation": "kdFhvG3ogI6DhvnLxsre",
+        "prompt": "A small folk band on an open bandstand playing a slow, tender evening waltz in three time: a wooden flute carries the tune over a fingerpicked nylon guitar and a soft plucked double bass, close and clear, with crickets faintly around.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "62f4951dbc88ce15061939e582f67f2dd0873a515d57620d37091ad5f968b778",
+        "bytes": 498240
+      },
+      "id": "bandstand-waltzes-3",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/bandstand-waltzes-3.m4a",
+        "bytes": 247688,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -21.6,
+        "truePeak": -3.2,
+        "gain": 1.5135,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.782,
+        "steadiness": 0,
+        "finalChord": 29.995,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "78% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 1.514, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-4.8 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "place": "green",
+      "hours": [10, 17],
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "AAbPKNPznujdEgHaaz8d",
+        "generation": "xlyPaKCBsImPDV78trsk",
+        "prompt": "Someone playing a sweet, easy country tune on a fiddle on a village green, close and clear, phrase after phrase, with birdsong around.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "caaf3188c50fc89688f7e50c69c6f9265fff84771de6217c9417c1fb6a056be4",
+        "bytes": 498240
+      },
+      "id": "old-loop-green-5",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-loop-green-5.m4a",
+        "bytes": 247686,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -16.2,
+        "truePeak": -1.2,
+        "gain": 0.8128,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.946,
+        "steadiness": 0,
+        "finalChord": 29.989,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "95% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 0.813, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-8.2 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "uLAs42DUWFiKxrmjik9L",
+        "generation": "OHRlvLSnwF6ifdqPir1B",
+        "prompt": "A small folk band on an open bandstand playing a bright, easygoing afternoon air in D major: a wooden recorder and a cello share the tune over a fingerpicked guitar, close and clear, phrase after phrase without stopping.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "ea38d0fad57d1d77cb4064f09c7cc4810c60670677d2cea4a8c31700ab6d099a",
+        "bytes": 498240
+      },
+      "id": "bandstand-airs-5",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/bandstand-airs-5.m4a",
+        "bytes": 247631,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -27.9,
+        "truePeak": -12.6,
+        "gain": 3.126,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.845,
+        "steadiness": 0,
+        "finalChord": 29.948,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "85% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 3.126, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-7.9 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.05 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "jBGzePptg9tfcmrK5apo",
+        "generation": "LkojkMycPOdZkvKh2yaN",
+        "prompt": "A small folk band on an open bandstand playing a quick, skipping reel in D major: a banjo and a tin whistle over a strummed guitar and a frame drum, close and clear, without stopping.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "5834203a5491b9e2c096ad6163e9079e27e085f603ae43eba4724f71baee82c4",
+        "bytes": 498240
+      },
+      "id": "bandstand-reels-5",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/bandstand-reels-5.m4a",
+        "bytes": 247623,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -14.6,
+        "truePeak": 3.1,
+        "gain": 0.676,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.657,
+        "steadiness": 0,
+        "finalChord": 29.948,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "66% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 0.676, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-5.5 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "pHFzLFcLEFPGDxSZh6BZ",
+        "generation": "wZReS3ujGM6S3FnrlQCs",
+        "prompt": "A small folk band on an open bandstand playing a gentle, rocking evening waltz in three time in F major: a concertina and a mandolin carry the tune over a soft plucked double bass, close and clear, with crickets faintly around.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "c58369653a03d8f3d03550ecf7cbb2336e1bfd3da6f30f65e537ac0997f64110",
+        "bytes": 498240
+      },
+      "id": "bandstand-waltzes-5",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/bandstand-waltzes-5.m4a",
+        "bytes": 247651,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -32.9,
+        "truePeak": -15.5,
+        "gain": 5.559,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.846,
+        "steadiness": 0,
+        "finalChord": 29.989,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "85% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 5.559, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-5.8 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "place": "market",
+      "hours": [9, 16],
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "dBVNPAJCiBAe3GPcd3MF",
+        "generation": "OWe1J6XFXAv52lOtIV9R",
+        "prompt": "A lone busker playing a cheerful, rolling folk tune on a plucked cittern in a sunny market square, the cittern close and clear, with soft footsteps and voices of passers-by around.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "db69357a9a4ab5d3491b80240dd65f7076f9d793a34afc489e9090b68fecb344",
+        "bytes": 498240
+      },
+      "id": "old-loop-market-6",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-loop-market-6.m4a",
+        "bytes": 247635,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -30.4,
+        "truePeak": -12.5,
+        "gain": 4.1686,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.411,
+        "steadiness": 0,
+        "finalChord": 29.983,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "41% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 4.169, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-5.3 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
     }
   ]
 }

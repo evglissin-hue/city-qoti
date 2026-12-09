@@ -13,6 +13,7 @@ import {
   KEYS,
   chooseFestivalTrack,
   choosePiece,
+  chooseRecordedPiece,
   festivalFlags,
   FESTIVAL_SOON_HOUR,
   type MusicContext,
@@ -613,6 +614,32 @@ describe('recorded pieces (M1)', () => {
         expect(next.season, `season ${season}, rank ${rank}, next`).toBeUndefined();
         expect(chooseFestivalTrack(TRACKS, rank, [t!.id, next.id], season)!.id).toBe(t!.id);
       }
+  });
+
+  it("plays every everyday Old Age piece in the shipped library in its phase's rotation, the third takes included (P9M2)", () => {
+    const hourOf: Record<Phase, number> = { morning: 8, afternoon: 14, evening: 19, night: 23 };
+    const everyday = TRACKS.filter((t) => t.kind === 'piece' && t.era === 'old' && t.day === undefined);
+    for (const id of ['old-morning-bright-3', 'old-afternoon-bright-3', 'old-afternoon-gentle-3'])
+      expect(
+        everyday.some((t) => t.id === id),
+        id,
+      ).toBe(true);
+    for (const t of everyday) {
+      const heard = new Set<string>();
+      for (let s = 0; s < 400 && !heard.has(t.id); s++) {
+        const weather = t.energy === 'gentle' ? 'rain' : 'clear';
+        const c = chooseRecordedPiece(
+          TRACKS,
+          wctx(0, weather),
+          hourOf[t.phase!],
+          t.season ?? 0,
+          seededRand(s),
+          [],
+        );
+        if (c) heard.add(c.id);
+      }
+      expect(heard.has(t.id), t.id).toBe(true);
+    }
   });
 
   it('times a recorded piece by playSeconds, and a composed one as before', () => {

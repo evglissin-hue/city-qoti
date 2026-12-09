@@ -219,17 +219,31 @@ describe('the bandstand band (P9H)', () => {
     expect(p.listeners.some((l) => l.who === 5 || l.who === 1)).toBe(false);
   });
 
-  it('plays the program: bandstand-<program>-1 or -2 by the day, and every one is recorded', () => {
+  it('plays the program: its recorded tunes in turn, one a day, and every one is recorded', () => {
     for (const program of ['airs', 'reels', 'waltzes'] as const) {
-      expect(bandSound(program, 10)).toBe(`bandstand-${program}-1`);
-      expect(bandSound(program, 11)).toBe(`bandstand-${program}-2`);
-      for (const n of [1, 2]) {
-        const id = `bandstand-${program}-${n}`;
-        const track = TRACKS.find((t) => t.id === id);
-        expect(track, id).toBeDefined();
-        expect(track!.kind).toBe('loop');
-      }
+      const tunes = TRACKS.filter((t) => new RegExp(`^bandstand-${program}-\\d+$`).test(t.id));
+      expect(tunes.length, program).toBeGreaterThanOrEqual(5);
+      for (const t of tunes) expect(t.kind, t.id).toBe('loop');
+      // A run of days as long as the program plays each tune once, then starts over.
+      const run = Array.from({ length: tunes.length }, (_, i) => bandSound(program, 10 + i));
+      expect(new Set(run).size).toBe(tunes.length);
+      expect(bandSound(program, 10 + tunes.length)).toBe(run[0]);
+      for (const id of run)
+        expect(
+          tunes.some((t) => t.id === id),
+          id,
+        ).toBe(true);
     }
+    // In number order, a gap skipped, and the first named when nothing is recorded.
+    const some = [{ id: 'bandstand-airs-1' }, { id: 'bandstand-airs-3' }, { id: 'bandstand-airs-2' }];
+    expect([0, 1, 2, 3, -1].map((d) => bandSound('airs', d, some))).toEqual([
+      'bandstand-airs-1',
+      'bandstand-airs-2',
+      'bandstand-airs-3',
+      'bandstand-airs-1',
+      'bandstand-airs-3',
+    ]);
+    expect(bandSound('reels', 5, some)).toBe('bandstand-reels-1');
     resetBand();
     const p = planBand(world(0, 'reels'), at(1, 15));
     expect(p.program).toBe('reels');
