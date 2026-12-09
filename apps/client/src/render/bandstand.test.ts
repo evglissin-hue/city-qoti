@@ -1,0 +1,272 @@
+// P9H: the bandstand's program. The plan is pure and the same for the same reads (both seats); the
+// band plays from 15:00 to 18:00 on dry days outside winter and never on a festival's day, three
+// grown villagers with a fiddle, an accordion and a drum up on the deck, a handful listening on open
+// ground before the steps and clapping as each tune ends; the program picks the loop, `rest` sends
+// them home, and a missing recording is no sound spot at all.
+import { content } from '@qoti/content';
+import { MOTION } from '@qoti/art';
+import {
+  footprintSize,
+  MAP_SIZE,
+  ResidentFlags,
+  type BuildingView,
+  type ResidentView,
+  type Rot4,
+} from '@qoti/sim';
+import { afterEach, describe, expect, it } from 'vitest';
+import { TRACKS } from '../audio/tracks.data';
+import {
+  BAND_HOURS,
+  BAND_RANGE,
+  bandDoing,
+  bandPlaying,
+  bandRest,
+  bandSound,
+  CLAP_TICKS,
+  hasTrack,
+  LISTENING,
+  ON_THE_BANDSTAND,
+  planBand,
+  resetBand,
+  TUNE_TICKS,
+  tuneEnding,
+  type BandPlan,
+} from './bandstand';
+import { listenerPose, playerPose } from './bandstandPoses';
+import { bandSpots } from './layers/bandstand';
+import { tickAt } from './moments';
+import type { MusicReads } from './musicians';
+import { POSE_ORDER } from './poseProviders';
+
+const S = MAP_SIZE;
+/** Year 2's day for a season (0 spring to 3 winter) and a day of it (1 to 6). */
+const dayIn = (season: number, d: number): number => 24 + season * 6 + d - 1;
+
+interface World extends MusicReads {
+  buildings: Map<number, BuildingView>;
+  residents: Map<number, ResidentView>;
+  weather: { value: { today: string } | null };
+  festival: { value: { live?: boolean; day?: number } | null };
+}
+
+/** A green with a bandstand (turned `rot`) at (20, 20), a road past it and a dozen grown folk and some children. */
+function world(rot: Rot4 = 0, tune?: string): World {
+  const occ = new Int32Array(S * S);
+  const road = new Uint8Array(S * S);
+  for (let x = 2; x <= 60; x++) road[30 * S + x] = 1;
+  const buildings = new Map<number, BuildingView>();
+  const b = {
+    id: 50,
+    def: 'bandstand',
+    x: 20,
+    z: 20,
+    rot,
+    builtBy: 0,
+    handmade: false,
+    stage: 'built',
+    foundation: false,
+    ...(tune ? { custom: { tune } } : {}),
+  } as BuildingView;
+  buildings.set(50, b);
+  const [w, d] = footprintSize(content.buildingById.get('bandstand')!, rot);
+  for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) occ[(20 + dz) * S + 20 + dx] = 50;
+  const residents = new Map<number, ResidentView>();
+  for (let id = 1; id <= 16; id++)
+    residents.set(id, {
+      id,
+      given: `R${id}`,
+      family: 'F',
+      species: 'mouse',
+      stage: id % 4 === 0 ? 'child' : 'adult',
+      homeId: 0,
+      jobId: 0,
+      flags: 0,
+    } as unknown as ResidentView);
+  return {
+    buildings,
+    residents,
+    chronicle: { value: [] },
+    weather: { value: { today: 'clear' } },
+    festival: { value: null },
+    patterns: new Map(),
+    layers: {},
+    occupant: (x, z) => occ[z * S + x] ?? 0,
+    road: (x, z) => road[z * S + x] ?? 0,
+    water: () => 0,
+    height: () => 0,
+  };
+}
+
+const at = (season: number, hour: number, d = 2) => tickAt(dayIn(season, d), hour);
+
+afterEach(() => resetBand());
+
+describe('the bandstand band (P9H)', () => {
+  it('plays from three to six on a fair summer day: three grown players, a fiddle, an accordion and a drum', () => {
+    const m = world();
+    const p = planBand(m, at(1, 12));
+    expect(p.stand).toBe(50);
+    expect(p.program).toBe('airs');
+    expect(p.players.map((q) => q.kind)).toEqual([0, 1, 2]);
+    for (const q of p.players) expect(m.residents.get(q.who)!.stage).not.toBe('child');
+    expect(new Set(p.players.map((q) => q.who)).size).toBe(3);
+    expect(bandPlaying(p, at(1, 14.9))).toBe(false);
+    expect(bandPlaying(p, at(1, BAND_HOURS[0]))).toBe(true);
+    expect(bandPlaying(p, at(1, 17.9))).toBe(true);
+    expect(bandPlaying(p, at(1, BAND_HOURS[1]))).toBe(false);
+  });
+
+  it('is the same plan for the same reads (both seats), and another band another day', () => {
+    const a = planBand(world(), at(1, 15));
+    resetBand();
+    const b = planBand(world(), at(1, 15));
+    expect(b.players).toEqual(a.players);
+    expect(b.listeners).toEqual(a.listeners);
+    const days = new Set<string>();
+    for (let d = 1; d <= 6; d++) {
+      resetBand();
+      days.add(
+        planBand(world(), at(1, 15, d))
+          .players.map((q) => q.who)
+          .join(','),
+      );
+    }
+    expect(days.size).toBeGreaterThan(1);
+  });
+
+  it('stands the players on the deck within the bandstand, facing its steps, whichever way it turns', () => {
+    for (const rot of [0, 1, 2, 3] as const) {
+      resetBand();
+      const m = world(rot);
+      const p = planBand(m, at(1, 15));
+      for (const q of p.players) expect(m.occupant(Math.floor(q.x), Math.floor(q.z))).toBe(50);
+      // The steps are the bandstand's entrance side: the players face out through it.
+      const def = content.buildingById.get('bandstand')!;
+      const [w, d] = footprintSize(def, rot);
+      const cx = 20 + w / 2;
+      const cz = 20 + d / 2;
+      const mid = p.players[1]!;
+      const out = [Math.sin(mid.heading), Math.cos(mid.heading)];
+      const listeners = p.listeners;
+      expect(listeners.length).toBeGreaterThanOrEqual(3);
+      for (const l of listeners) {
+        // In front of the band, on open ground, facing it.
+        expect(m.occupant(Math.floor(l.x), Math.floor(l.z))).toBe(0);
+        expect((l.x - cx) * out[0]! + (l.z - cz) * out[1]!).toBeGreaterThan(1);
+        const look = [Math.sin(l.heading), Math.cos(l.heading)];
+        expect(look[0]! * (cx - l.x) + look[1]! * (cz - l.z)).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('the listeners are grown, never the band, a handful, each for a while in the band hours', () => {
+    const m = world();
+    const p = planBand(m, at(1, 15));
+    expect(p.listeners.length).toBeLessThanOrEqual(6);
+    const band = new Set(p.players.map((q) => q.who));
+    for (const l of p.listeners) {
+      expect(band.has(l.who)).toBe(false);
+      expect(m.residents.get(l.who)!.stage).not.toBe('child');
+      expect(l.from).toBeGreaterThanOrEqual(p.from);
+      expect(l.to).toBeLessThanOrEqual(p.to);
+      expect(l.to - l.from).toBeGreaterThan(50);
+    }
+  });
+
+  it('rests in winter, in the wet, on a festival day, when told to rest, and with no bandstand', () => {
+    const m = world();
+    expect(bandRest(m, at(3, 15), m.buildings.get(50)!)).toBe('winter');
+    expect(planBand(m, at(3, 15)).stand).toBeNull();
+    m.weather.value = { today: 'rain' };
+    resetBand();
+    expect(planBand(m, at(1, 15)).stand).toBeNull();
+    m.weather.value = { today: 'cloudy' };
+    m.festival.value = { live: false, day: dayIn(1, 2) };
+    resetBand();
+    expect(planBand(m, at(1, 15)).stand).toBeNull();
+    m.festival.value = null;
+    resetBand();
+    expect(planBand(m, at(1, 15)).stand).toBe(50);
+    resetBand();
+    expect(planBand(world(0, 'rest'), at(1, 15)).stand).toBeNull();
+    const empty = world();
+    empty.buildings.clear();
+    resetBand();
+    expect(planBand(empty, at(1, 15)).stand).toBeNull();
+  });
+
+  it('keeps the town musicians out of the band, and takes the story musician when she is free', () => {
+    const m = world();
+    const story = m.residents.get(5)!;
+    (story as { flags: number }).flags = ResidentFlags.story;
+    (story as { species: string }).species = 'rabbit';
+    expect(planBand(m, at(1, 15)).players.some((q) => q.who === 5)).toBe(true);
+    resetBand();
+    const p = planBand(m, at(1, 15), new Set([5, 1]));
+    expect(p.players.some((q) => q.who === 5 || q.who === 1)).toBe(false);
+    expect(p.listeners.some((l) => l.who === 5 || l.who === 1)).toBe(false);
+  });
+
+  it('plays the program: bandstand-<program>-1 or -2 by the day, and every one is recorded', () => {
+    for (const program of ['airs', 'reels', 'waltzes'] as const) {
+      expect(bandSound(program, 10)).toBe(`bandstand-${program}-1`);
+      expect(bandSound(program, 11)).toBe(`bandstand-${program}-2`);
+      for (const n of [1, 2]) {
+        const id = `bandstand-${program}-${n}`;
+        const track = TRACKS.find((t) => t.id === id);
+        expect(track, id).toBeDefined();
+        expect(track!.kind).toBe('loop');
+      }
+    }
+    resetBand();
+    const p = planBand(world(0, 'reels'), at(1, 15));
+    expect(p.program).toBe('reels');
+    expect(p.sound).toBe(bandSound('reels', p.day));
+  });
+
+  it('is a live music spot of about twenty tiles while it plays, and none for a missing recording', () => {
+    const p = planBand(world(), at(1, 15));
+    const spots = bandSpots(p, at(1, 16));
+    expect(spots).toHaveLength(1);
+    expect(spots[0]).toMatchObject({ sound: p.sound, play: 'loop', music: true, range: BAND_RANGE });
+    expect(BAND_RANGE).toBeGreaterThanOrEqual(20);
+    expect(bandSpots(p, at(1, 19))).toEqual([]);
+    const missing: BandPlan = { ...p, sound: null };
+    expect(bandSpots(missing, at(1, 16))).toEqual([]);
+    expect(hasTrack('bandstand-polkas-1')).toBe(false);
+  });
+
+  it('poses: players play their instrument up on the deck; listeners stand, and clap as a tune ends', () => {
+    const p = planBand(world(), at(1, 15));
+    const q = p.players[2]!;
+    const pose = playerPose(q, 1, 0.2);
+    expect(pose).toMatchObject({ motion: MOTION.play, kind: 2, lift: 0.2 });
+    const l = p.listeners[0]!;
+    const mid = l.from + 5;
+    const tuneStart = p.from + Math.floor((mid - p.from) / TUNE_TICKS) * TUNE_TICKS;
+    const listening = listenerPose(p, l, 0, tuneStart + 10, 1);
+    const clapping = listenerPose(p, l, 0, tuneStart + TUNE_TICKS - CLAP_TICKS + 2, 1);
+    if (tuneStart + 10 >= l.from) expect(listening?.motion).not.toBe(MOTION.clap);
+    if (tuneStart + TUNE_TICKS - CLAP_TICKS + 2 < l.to) {
+      expect(tuneEnding(p, tuneStart + TUNE_TICKS - 2)).toBe(true);
+      expect(clapping?.motion).toBe(MOTION.clap);
+    }
+    expect(listenerPose(p, l, 0, l.to + 1, 1)).toBeNull();
+  });
+
+  it('the card says what anyone can see', () => {
+    const p = planBand(world(), at(1, 15));
+    expect(bandDoing(p, at(1, 16), p.players[0]!.who)).toBe(ON_THE_BANDSTAND);
+    expect(ON_THE_BANDSTAND).toBe('Playing on the bandstand');
+    const l = p.listeners[0]!;
+    expect(bandDoing(p, l.from + 1, l.who)).toBe(LISTENING);
+    expect(bandDoing(p, at(1, 19), p.players[0]!.who)).toBeNull();
+  });
+
+  it('is asked after the moments and before the doings', () => {
+    const order = POSE_ORDER.map((p) => p.id);
+    const band = order.indexOf('bandstand');
+    expect(band).toBeGreaterThan(order.indexOf('moments'));
+    expect(band).toBeLessThan(order.indexOf('doings'));
+  });
+});
