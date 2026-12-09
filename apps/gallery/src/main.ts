@@ -13,18 +13,24 @@ import {
   kitSurfaceUniforms,
   palette,
   patchKitShader,
+  propGeometry,
   setKitMaterialHooks,
   SPECIES_IDS,
   standingAnimal,
   standingDog,
   wildArt,
+  type ExtraKind,
   type KitBuildOptions,
+  type PropKind,
   type WildKind,
   type Season,
 } from '@qoti/art';
 import { content } from '@qoti/content';
 import type { BufferGeometry, Vector2 } from 'three';
 import {
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
   CanvasTexture,
   Color,
   DirectionalLight,
@@ -612,6 +618,28 @@ const speciesParam = q.get('species');
 /** P6G: `&level=near` shows the near level (`full` by default), `&bare=1` the front row alone. */
 const levelParam = q.get('level') === 'near' ? 'near' : 'full';
 const kindParam = Number(q.get('kind') ?? 0);
+/**
+ * P9E0: `&extra=staff,lantern` adds clothes or held things to every figure, `&prop=umbrella` a prop
+ * (as the game draws it, with the figure's motion), `&hold=3` the hold value (3 holds the right hand up).
+ */
+const extraParam = (q.get('extra') ?? '').split(',').filter(Boolean) as ExtraKind[];
+const propParam = q.get('prop') as PropKind | null;
+const holdParam = Number(q.get('hold') ?? 0);
+
+/** P9E0: a prop as one more mesh of the figure, so its pose reaches it. */
+function addProp(fig: Figure, kind: PropKind, color: number): void {
+  const geo = propGeometry(kind, levelParam === 'near').clone();
+  geo.setAttribute('iFur', new InstancedBufferAttribute(new Float32Array([1, 1, 1]), 3));
+  geo.setAttribute('iFur2', new InstancedBufferAttribute(new Float32Array([1, 1, 1]), 3));
+  geo.setAttribute('iMotion', new InstancedBufferAttribute(new Float32Array(4), 4));
+  geo.setAttribute('iGait', new InstancedBufferAttribute(new Float32Array(4), 4));
+  const mesh = new InstancedMesh(geo, residentMaterial, 1);
+  mesh.setMatrixAt(0, new Matrix4());
+  mesh.setColorAt(0, new Color(color));
+  mesh.frustumCulled = false;
+  fig.meshes.push(mesh);
+  fig.group.add(mesh);
+}
 
 /** All seven species in a row: adults in work clothes at the front, a second outfit and a child behind. */
 function buildResidents(): void {
@@ -635,7 +663,9 @@ function buildResidents(): void {
         levelParam === 'near' ? residentNearMaterial : residentMaterial,
         levelParam,
         i + k,
+        extraParam.map((kind) => ({ kind, color: 0x8a5a3a })),
       );
+      if (propParam) addProp(fig, propParam, 0x7a9cc6);
       fig.group.position.set(x + (k === 1 ? 0.12 : 0), 0, z);
       holder.add(fig.group);
       const anim = animParam ? (ANIMS[animParam] ?? 0) : k === 1 ? 1 : 0;
@@ -644,7 +674,7 @@ function buildResidents(): void {
         anim,
         speed: phParam !== null ? 0 : 2.4 + i * 0.1,
         phase: phParam !== null ? Number(phParam) : i,
-        hold: kindParam * 4,
+        hold: kindParam * 4 + holdParam,
       });
     }
   });
