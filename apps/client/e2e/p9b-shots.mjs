@@ -2,15 +2,18 @@
 // after.
 //   QOTI_CLIENT_PORT=5292 QOTI_RELAY_PORT=8902 npm run dev
 //   QOTI_CLIENT_PORT=5292 node apps/client/e2e/p9b-shots.mjs [sheet|topbar|zoom|all] [out dir]
-// sheet   p9b-sheet-before-after.png: every good, old beside new, in the top bar's 24 px box (a
-//         20 px mark), a 34 px box (28 px) and the big size, once as a 1x screen draws it (shown
-//         twice the size, pixels kept) and once at 2x; under each, the rows with no names for the
-//         blind test, on the paper, the light paper, by lamplight and dimmed. Prints each mark's
-//         drawn box, so one that sits off the shared baseline or runs out of the frame is a number.
-// topbar  p9b-topbar-ledger-{1250,1440,2000}.png, a 2x close-up of the stores, and the Balances book.
-// zoom    a working sheet for redrawing (not saved with the others): the 20 px marks at 1x and 2x
-//         blown up five times, then every mark large. P9B_EXTRA=a,b adds marks that are not goods.
+// sheet   p9b-sheet-before-after-{1x,2x}.jpg: every good, old beside new, in the top bar's 24 px
+//         box (a 20 px mark), a 34 px box (28 px) and the big size, once as a 1x screen draws it
+//         (shown twice the size, pixels kept) and once at 2x; under each, the rows with no names
+//         for the blind test, on the paper, the light paper, by lamplight and dimmed. Prints each
+//         mark's drawn box, so one that sits off the shared baseline or runs out of the frame is a
+//         number.
+// topbar  p9b-topbar-ledger-{1250,1440,2000}.jpg, a 2x close-up of the stores, and the Balances book.
+// zoom    a working sheet for redrawing (a PNG, not saved with the others): the 20 px marks at 1x
+//         and 2x blown up five times, then every mark large. P9B_EXTRA=a,b adds marks that are not
+//         goods; P9B_BOX=17.5 draws them in another box.
 // The old drawings and their colors are read out of git (BEFORE), so the sheet can be retaken later.
+// Review shots are JPEGs of about quality 85, under 400 KB each (the cycle brief's rule).
 import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, statSync } from 'node:fs';
@@ -29,6 +32,21 @@ const browser = await chromium.launch({
 });
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
+
+/**
+ * Saves a picture as a JPEG with its colors at full resolution (small marks smear otherwise), at
+ * quality 85, or a step or two under where that is what keeps the file below 400 KB.
+ */
+async function saveJpeg(image, file) {
+  for (let quality = 85; ; quality--) {
+    await image.clone().jpeg({ quality, chromaSubsampling: '4:4:4', mozjpeg: true }).toFile(file);
+    const kb = Math.round(statSync(file).size / 1024);
+    if (kb < 395 || quality <= 75) {
+      console.log(`saved ${file} (${kb} KB, quality ${quality})${kb >= 400 ? '  << over 400 KB' : ''}`);
+      return;
+    }
+  }
+}
 
 /** Every good the content defines, by id. */
 const GOODS = [...git('show', 'HEAD:packages/content/src/goods.ts').matchAll(/^ {2}id: '([a-z-]+)'/gm)]
@@ -218,7 +236,6 @@ async function drawSheet(page, { title, old, rows, bar }) {
 
 async function sheet() {
   const old = before();
-  const shots = [];
   for (const dsf of [1, 2]) {
     const page = await sheetPage(dsf);
     const { rows, bar } = await marksOf(page);
@@ -237,29 +254,16 @@ async function sheet() {
         : 'As a 2x screen draws them';
     await drawSheet(page, { title, old, rows, bar });
     if (dsf === 1) await frames(rows.map((r) => r.id));
-    const body = page.locator('body');
-    const box = await body.boundingBox();
-    shots.push({ png: (await body.screenshot()).toString('base64'), w: box.width, h: box.height });
+    const png = await page.locator('body').screenshot();
     await page.close();
+    // Two pictures the same size: the 1x shot twice the size with its pixels kept, the 2x as it is.
+    const image = sharp(png);
+    const { width } = await image.metadata();
+    await saveJpeg(
+      dsf === 1 ? image.resize({ width: width * 2, kernel: 'nearest' }) : image,
+      `${out}/p9b-sheet-before-after-${dsf}x.jpg`,
+    );
   }
-  // One picture: the 1x shot twice the size with its pixels kept, over the 2x shot as it is.
-  const page = await browser.newPage({ viewport: { width: 800, height: 600 }, deviceScaleFactor: 1 });
-  const imgs = shots.map(
-    (s) =>
-      `<img src="data:image/png;base64,${s.png}" style="display:block;width:${s.w * 2}px;height:${s.h * 2}px;image-rendering:pixelated">`,
-  );
-  await page.setContent(
-    `<body style="margin:0;width:max-content;background:#f8f0de">${imgs.join('')}</body>`,
-  );
-  await page.waitForTimeout(200);
-  const png = await page.locator('body').screenshot();
-  await page.close();
-  // Flat paper and a few inks: 256 colors hold it, at a fraction of the size.
-  const file = `${out}/p9b-sheet-before-after.png`;
-  await sharp(png)
-    .png({ palette: true, colors: 256, dither: 0, compressionLevel: 9, effort: 10 })
-    .toFile(file);
-  console.log(`saved ${file} (${Math.round(statSync(file).size / 1024)} KB)`);
 }
 
 /**
@@ -385,6 +389,12 @@ async function ledger(width, height, deviceScaleFactor) {
   return page;
 }
 
+/** A clip of the page, saved as a review shot. */
+async function shot(page, name, clip) {
+  const png = await page.screenshot({ animations: 'disabled', clip });
+  await saveJpeg(sharp(png), `${out}/${name}.jpg`);
+}
+
 /** The Ledger's top bar at three widths, a 2x close-up of the stores, and the Balances book. */
 async function topbar() {
   for (const [width, height] of [
@@ -394,10 +404,11 @@ async function topbar() {
   ]) {
     const page = await ledger(width, height, 1);
     const box = await page.locator('.topbar').boundingBox();
-    await page.screenshot({
-      path: `${out}/p9b-topbar-ledger-${width}.png`,
-      animations: 'disabled',
-      clip: { x: 0, y: Math.max(0, box.y - 6), width, height: Math.min(height, box.height + 16) },
+    await shot(page, `p9b-topbar-ledger-${width}`, {
+      x: 0,
+      y: Math.max(0, box.y - 6),
+      width,
+      height: Math.min(height, box.height + 16),
     });
     // Each store's chip and the box its mark is drawn in: the chips are the size they were.
     const chips = await page.evaluate(() =>
@@ -413,27 +424,23 @@ async function topbar() {
   }
   const page = await ledger(1440, 900, 2);
   const strip = await page.getByTestId('ledger-strip').boundingBox();
-  await page.screenshot({
-    path: `${out}/p9b-topbar-stores-2x.png`,
-    animations: 'disabled',
-    clip: { x: strip.x - 6, y: Math.max(0, strip.y - 8), width: strip.width + 12, height: strip.height + 16 },
+  await shot(page, 'p9b-topbar-stores-2x', {
+    x: strip.x - 6,
+    y: Math.max(0, strip.y - 8),
+    width: strip.width + 12,
+    height: strip.height + 16,
   });
   await page.getByTestId('balance-food').click();
   await page.waitForTimeout(900);
   await page.mouse.move(5, 895);
   const book = await page.locator('.book-slot').first().boundingBox();
-  await page.screenshot({
-    path: `${out}/p9b-balances.png`,
-    animations: 'disabled',
-    clip: {
-      x: book.x - 8,
-      y: book.y - 8,
-      width: book.width + 16,
-      height: Math.min(892 - book.y, book.height + 16),
-    },
+  await shot(page, 'p9b-balances', {
+    x: book.x - 8,
+    y: book.y - 8,
+    width: book.width + 16,
+    height: Math.min(892 - book.y, book.height + 16),
   });
   await page.close();
-  console.log(`saved the top bar and Balances shots in ${out}`);
 }
 
 if (mode === 'sheet' || mode === 'all') await sheet();
