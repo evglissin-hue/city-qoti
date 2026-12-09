@@ -21,7 +21,8 @@ describe('resident inspector', () => {
     view = await mount(h(InspectorPanel, { session }));
     const text = view.text();
     expect(text).toContain('Clover Thistledown');
-    expect(text).toContain('Rabbit, adult, 9 years');
+    expect(text).toContain('Meadowfolk, adult, 9 years');
+    expect(text).not.toMatch(/rabbit/i);
     expect(text).toContain('Cheerful');
     expect(text).toContain('Green-Fingered');
     expect(text).toContain('At work at the town hall');

@@ -467,6 +467,32 @@ describe('the manifest of the P7 kinds', () => {
     expect(trackFromEntry(dated).day).toBe(2);
   });
 
+  it("gives a festival's own set its season, one per era and season (P9M)", () => {
+    const set = (id: string, over: Partial<ManifestEntry> = {}): ManifestEntry => ({
+      id,
+      kind: 'festival',
+      era: 'old',
+      ranks: [0, 1],
+      source: source('music'),
+      ...over,
+    });
+    expect(manifestProblems(manifestOf(set('a'), set('b', { season: 0 }), set('c', { season: 2 })))).toEqual(
+      [],
+    );
+    expect(manifestProblems(manifestOf(set('a', { season: 1 }), set('b', { season: 1 })))[0]).toMatch(
+      /already has a set for season 1/,
+    );
+    expect(
+      manifestProblems(manifestOf(set('a', { season: 1 }), set('b', { season: 1, era: 'steam' }))),
+    ).toEqual([]);
+    expect(manifestProblems(manifestOf(set('a', { season: 4 })))).toHaveLength(1);
+    const own = {
+      ...set('old-festival-x', { season: 2 }),
+      analysis: analysis(400, 'old/old-festival-x.m4a'),
+    };
+    expect(trackFromEntry(own).season).toBe(2);
+  });
+
   it('keeps the provenance and the license of every kind', () => {
     const bad = spot('s', { source: { ...source('sound'), license: 'CC0', flow: '' } });
     expect(manifestProblems(manifestOf(bad)).join(' ')).toMatch(/license[\s\S]*no flow/);

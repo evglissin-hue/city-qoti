@@ -27,7 +27,7 @@ export const stonemason: StoryArc = {
   },
   hello: [
     'To whoever is in charge, or thinks they are,',
-    'Barnaby Ashcombe, stonemason. I heard there were tracks in your woods and a quarry in your hills, which is the sort of news that gets a badger out of bed.',
+    'Barnaby Ashcombe, stonemason. I heard there were tracks in your woods and a quarry in your hills, which is the sort of news that gets an old stonemason out of bed.',
     'I have taken a room. I will be looking at your fences in a disapproving way for a few days. Do not take it personally. I look at everything that way until it is made of stone.',
     'B. Ashcombe',
   ].join('\n'),

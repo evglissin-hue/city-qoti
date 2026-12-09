@@ -1,6 +1,7 @@
 export { mixHex, seeded, ShapeBuilder, vary, type V3 } from './geometry';
 export {
   decodeHomeGlow,
+  GLOW_DIAL,
   GLOW_SHUTTER_OPEN,
   GLOW_SHUTTER_SEAM,
   GLOW_SHUTTER_SHUT,

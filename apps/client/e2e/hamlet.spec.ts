@@ -99,7 +99,7 @@ test('the hamlet fixture: residents and buildings inspected live from the sim wo
   await page.evaluate(() => window.__qoti.select({ kind: 'resident', id: 12 }));
   const resident = page.getByTestId('resident-inspector');
   await expect(resident).toContainText('Clover Thistledown');
-  await expect(resident).toContainText('Rabbit, adult');
+  await expect(resident).toContainText('Meadowfolk, adult');
   // One line per need, plus any moods and bonds that apply today.
   await expect.poll(() => resident.locator('.mood-lines li').count()).toBeGreaterThanOrEqual(5);
   await page.getByTestId('resident-story-tab').click();

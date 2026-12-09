@@ -1,5 +1,6 @@
 // A small illustrated badge for a resident, drawn in SVG from species, life stage and look seed.
 // It stands in until the art kit can render a 3D portrait.
+import { content } from '@qoti/content';
 import type { JSX } from 'preact';
 
 interface SpeciesLook {
@@ -49,6 +50,12 @@ const LOOKS: Record<string, SpeciesLook> = {
 
 /** Scarf colors, picked by the look seed. */
 const CLOTHES = ['#c7604a', '#3f7f7a', '#d6a73e', '#34506b', '#7a5468', '#6e7f4e', '#a8473b'];
+/** P9F: what a screen reader hears: the folk, never the historical species id ("One of the Riverfolk"). */
+export function folkLabel(species: string): string {
+  const folk = content.speciesById.get(species)?.plural;
+  return folk ? `One of the ${folk}` : 'A neighbor';
+}
+
 /** Badge backgrounds by species, soft and warm. */
 const GROUND = ['#f3e3bd', '#dde9cf', '#e6dcef', '#d9e7ec', '#f1d9cc'];
 
@@ -94,7 +101,7 @@ export function Portrait({
       width={size}
       height={size}
       role="img"
-      aria-label={`A ${species}`}
+      aria-label={folkLabel(species)}
       stroke={INK}
       stroke-width="1.3"
       stroke-linejoin="round"

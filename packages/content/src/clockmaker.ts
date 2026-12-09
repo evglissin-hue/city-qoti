@@ -16,7 +16,7 @@ export const clockmaker: StoryArc = {
     species: 'mouse',
     traits: ['early-bird', 'practical', 'shy'],
     stage: 'elder',
-    bio: 'A clockmaker who has never been late and has never quite forgiven anyone who has. He has heard the rhyme about the mouse and the clock, and does not care to hear it again.',
+    bio: 'A clockmaker who has never been late and has never quite forgiven anyone who has. He has heard every joke about having time on his hands, and does not care to hear another.',
   },
   arrival: {
     all: [

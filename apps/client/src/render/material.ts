@@ -40,6 +40,11 @@ export const FRESNEL_GLSL = KIT_FRESNEL_GLSL;
 /** R3X: how much of its own color a level pennant keeps lit at night (a lift, never a light: under the bloom threshold). */
 const CLOTH_NIGHT = 0.5;
 const GLOW = 'vec3(1.0, 0.7, 0.36) * 2.4';
+/**
+ * P9A: a lit dial (glow 4, `GLOW_DIAL`): a warm ivory at a steady strength, under the bloom's
+ * blow-out, so a clock face reads as a softly lit face with dark marks on it rather than a flame.
+ */
+const DIAL = 'vec3(1.0, 0.87, 0.64) * 0.75';
 
 /** The Old Age's flame: the glow's own color (a candle), so a valley before I4 looks as it did. */
 const CANDLE_FLAME = new Color(1.0, 0.7, 0.36);
@@ -159,7 +164,7 @@ function patchNightGlow(
   shader.vertexShader = shader.vertexShader
     .replace(
       '#include <common>',
-      `#include <common>\nattribute float glow;\nvarying float vGlow;\nvarying float vCloth;\nuniform float uNight;\nuniform float uWindowShare;\n${WINDOW_HASH_GLSL}${candles ? CANDLE_VERTEX_HEAD : ''}${lamp ? FLICKER_VERTEX_HEAD : ''}`,
+      `#include <common>\nattribute float glow;\nvarying float vGlow;\nvarying float vCloth;\nvarying float vDial;\nuniform float uNight;\nuniform float uWindowShare;\n${WINDOW_HASH_GLSL}${candles ? CANDLE_VERTEX_HEAD : ''}${lamp ? FLICKER_VERTEX_HEAD : ''}`,
     )
     .replace(
       '#include <project_vertex>',
@@ -177,16 +182,18 @@ function patchNightGlow(
         lit,
         // R3X: glow 5 marks a level pennant: no light, only a faint lift of its own color at night.
         'vCloth = glow > 4.5 && glow < 5.5 ? 1.0 : 0.0;',
+        // P9A: glow 4 is a lit dial: steady, its own color, no flicker.
+        'vDial = glow > 3.5 && glow < 4.5 ? 1.0 : 0.0;',
         // R3F: a lamp the lamplighter lit (glow 3) flickers as a flame and is marked negative.
         lamp
-          ? 'vFlame = glow > 1.5 && glow < 4.5 ? qFlicker(qWorld.xz) * (glow > 2.5 ? -1.0 : 1.0) : 0.0;'
+          ? 'vFlame = glow > 1.5 && glow < 3.5 ? qFlicker(qWorld.xz) * (glow > 2.5 ? -1.0 : 1.0) : 0.0;'
           : '',
       ].join('\n'),
     );
   shader.fragmentShader = shader.fragmentShader
     .replace(
       '#include <common>',
-      `#include <common>\nvarying float vGlow;\nvarying float vCloth;\nuniform float uNight;${lamp ? '\nvarying float vFlame;\nuniform vec3 uFlame;' : ''}`,
+      `#include <common>\nvarying float vGlow;\nvarying float vCloth;\nvarying float vDial;\nuniform float uNight;${lamp ? '\nvarying float vFlame;\nuniform vec3 uFlame;' : ''}`,
     )
     .replace(
       '#include <emissivemap_fragment>',
@@ -199,8 +206,8 @@ function patchNightGlow(
             // V2X, the owner's first night on the laptop: panes a third softer than flames (1.7, was
             // 2.4 like them), so lit windows glow rather than flare under the night's bloom.
             // R3F: a lamp the lamplighter lit (vFlame < 0) burns from dusk, LAMP_DUSK_FLOOR at least.
-            `totalEmissiveRadiance += (vFlame != 0.0 ? uFlame * abs(vFlame) * 2.4 : vec3(1.0, 0.7, 0.36) * qRoomTint * 1.7) * vGlow * (vFlame < 0.0 ? max(uNight, ${LAMP_DUSK_FLOOR.toFixed(3)} * smoothstep(0.0, 0.025, uNight)) : uNight);`
-          : `totalEmissiveRadiance += ${GLOW} * vGlow * uNight;`,
+            `totalEmissiveRadiance += (vDial > 0.5 ? ${DIAL} : vFlame != 0.0 ? uFlame * abs(vFlame) * 2.4 : vec3(1.0, 0.7, 0.36) * qRoomTint * 1.7) * vGlow * (vFlame < 0.0 ? max(uNight, ${LAMP_DUSK_FLOOR.toFixed(3)} * smoothstep(0.0, 0.025, uNight)) : uNight);`
+          : `totalEmissiveRadiance += (vDial > 0.5 ? ${DIAL} : ${GLOW}) * vGlow * uNight;`,
         // P3C: the moon's glint a twentieth of the sun's (its full strength on a well's water
         // bloomed into a cyan orb at night).
         glint

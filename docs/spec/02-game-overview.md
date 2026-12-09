@@ -78,6 +78,7 @@ Map: 192 x 192 tiles, 1 tile = 4 m. Decor cap 6,000 items. Forest up to about 15
 | Tile, level | 4 m grid cell; 2 m height step. |
 | Parcel | A region of the map that unlocks as a unit. |
 | Tick, turn | Sim step (100 ms at 1x); network step (100 ms real time) that carries commands and advances `speed` ticks. |
+| Folk [P9] | The seven kinds of people residents are, named for what they like near home: Meadowfolk, Hillfolk, Riverfolk, Marketfolk, Lanefolk, Hedgefolk, Woodfolk. The sim's ids (`rabbit`, `badger`, ...) are historical keys. |
 | Household | Residents sharing a home, pantry and savings. |
 | Tier | Settlers, Craftsfolk, Merchants, Patrons. |
 | Charm | Per-tile pleasantness score, 0 to 100. |

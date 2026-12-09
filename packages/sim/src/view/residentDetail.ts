@@ -278,11 +278,14 @@ function bioText(r: Resident): string {
     const def = content.traitById.get(t);
     return def ? (def.adjective ?? def.name.toLowerCase()) : t;
   });
-  const who = `${traits.join(', ')} ${sp?.name.toLowerCase() ?? 'resident'}`;
+  // P9F: the folk are people, so the opener reads "A cheerful, generous soul of the Riverfolk."
+  const of = sp ? ` of the ${sp.plural}` : '';
+  const who = `${traits.join(', ')} soul${of}`;
   const article = /^[aeiou]/.test(who) ? 'An' : 'A';
+  const opener = traits.length > 0 ? `${article} ${who}.` : sp ? `One of the ${sp.plural}.` : 'A resident.';
   const bios = sp?.bios ?? [];
   const line = bios.length > 0 ? ` ${bios[r.look % bios.length]!.split('{name}').join(r.given)}` : '';
-  return `${article} ${who}.${line}`;
+  return `${opener}${line}`;
 }
 
 export function residentDetail(state: WorldState, id: EntityId): ResidentDetail | null {

@@ -293,7 +293,8 @@ export function wishView(state: WorldState, w: Wish): WishView {
     ['family', r ? r.family : 'neighbor'],
     ['place', home ? (content.buildingById.get(home.def)?.name.toLowerCase() ?? 'home') : 'home'],
     ['work', work ? (content.buildingById.get(work.def)?.name.toLowerCase() ?? 'work') : 'work'],
-    ['species', sp?.name.toLowerCase() ?? 'resident'],
+    // P9F: a folk name ("Riverfolk"), capitalized like a people's name and the same for one or many.
+    ['species', sp?.name ?? 'neighbor'],
   ]);
   return {
     id: w.id,

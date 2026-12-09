@@ -608,6 +608,11 @@ export interface Taste {
   absent?: boolean;
 }
 
+/**
+ * One of the seven kinds of folk (P9, owner 2026-12-09: the villagers are people). The ids
+ * (badger, fox, ...) and the type's name are historical keys kept for saves and the contracts;
+ * players only ever read `name` and `plural` ("Riverfolk", the same word for one or many).
+ */
 export interface SpeciesDef {
   id: string;
   name: string;

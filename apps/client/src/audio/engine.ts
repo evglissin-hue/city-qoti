@@ -535,6 +535,8 @@ export class AudioEngine implements AudioApi {
       valleySeed: this.seed,
       // P7D: the day of the season, for dated pieces (the first snow's).
       day: clock.day,
+      // P9M: each festival's band plays the set made for it (one festival a season).
+      festivalSeason: fest?.festival.season ?? clock.season,
     };
     const era = eraOf(ctx.rank);
     if (era !== this.era) {
