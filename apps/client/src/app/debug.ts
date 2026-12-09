@@ -33,6 +33,7 @@ import { LEVEL_ROWS, villageShowcase } from '../render/showcase';
 import { doingsState, setDoingsHour, type GameKind } from '../render/doingPoses';
 import { doingsShowcase } from '../render/doingsShowcase';
 import { gatheringSeats, SEAT_REACH } from '../render/gatherings';
+import { gatherBlocked } from '../state/gatherCheck';
 import { setFestivalForce } from '../render/festivalDance';
 import {
   forceMoment,
@@ -1007,6 +1008,23 @@ export function installDebugHook(getSession: () => Session | null): void {
           seated.push(frame[o]!);
       }
       return { list: m.gatherings.value, seated: seated.sort((a, b) => a - b) };
+    },
+    /** P9I: the first tile ringing the town hall, four out or further, where the Gather tool would set `kind`. */
+    gatheringSite: (kind: 'picnic' | 'tea' = 'picnic'): [number, number] | null => {
+      const m = s()?.mirror;
+      if (!m) return null;
+      const hall = [...m.buildings.values()].find((b) => b.def === 'town-hall');
+      if (!hall) return null;
+      for (let r = 4; r < 24; r++)
+        for (let i = -r; i <= r; i++)
+          for (const [x, z] of [
+            [hall.x + i, hall.z - r],
+            [hall.x + r, hall.z + i],
+            [hall.x - i, hall.z + r],
+            [hall.x - r, hall.z - i],
+          ] as const)
+            if (gatherBlocked(m, kind, x, z) === null) return [x, z];
+      return null;
     },
     /** C5E part 2: a fireworks show over a point (or the town's middle), as for a rank-up. */
     fireworks: (x?: number, z?: number, skip?: number) => {

@@ -24,6 +24,7 @@ interface Gathering {
   off?: string;
 }
 type Hook = {
+  gatheringSite(kind: 'picnic' | 'tea'): [number, number] | null;
   gatherings(): { list: Gathering[]; seated: number[] };
   mirror(): { stocks: { value: { lines: { good: string; stock: number }[] } | null } } | null;
   residentDetail(id: number): Promise<{ mood?: { lines?: { label: string }[] } } | null>;
@@ -72,10 +73,11 @@ test('a picnic: set it out, see the neighbors come and sit, and go home happier'
   await shot(page, 'refusal');
 
   // Open ground: the hint says what it costs, and a click sets it out.
-  const open = await page.evaluate(() => window.__qoti.findOpenGround(3));
-  expect(open).not.toBeNull();
-  const site: [number, number] = [open!.from[0] + 1, open!.from[1] + 1];
-  const at = await screenOf(page, site);
+  const site = await page.evaluate(() => (window.__qoti as unknown as Hook).gatheringSite('picnic'));
+  expect(site).not.toBeNull();
+  await page.evaluate(([x, z]) => window.__qoti.focusTile(x, z, 12), site!);
+  await page.waitForTimeout(1500);
+  const at = await screenOf(page, site!);
   await page.mouse.move(at.x, at.y);
   await page.mouse.move(at.x + 1, at.y + 1);
   await expect(page.getByTestId('cursor-hint')).toHaveText(gatheringById.get('picnic')!.hint);
@@ -84,7 +86,7 @@ test('a picnic: set it out, see the neighbors come and sit, and go home happier'
   await page.mouse.click(at.x + 1, at.y + 1);
   await expect.poll(async () => (await gatherings(page)).list.map((g) => g.state)).toEqual(['set']);
   const set = (await gatherings(page)).list[0]!;
-  expect(Math.abs(set.x - site[0]) + Math.abs(set.z - site[1])).toBeLessThanOrEqual(1);
+  expect(Math.abs(set.x - site![0]) + Math.abs(set.z - site![1])).toBeLessThanOrEqual(1);
   // The larder shows the cost: six of the food family gone from the stores.
   await expect.poll(() => food(page)).toBe(before - 6);
   await page.evaluate(([x, z]) => window.__qoti.focusTile(x, z, 9), [set.x, set.z] as [number, number]);
@@ -130,6 +132,8 @@ test('a wet noon calls the picnic off and the food goes back', async ({ page }) 
   expect(g.off).toBe('rain');
   expect(g.guests).toEqual([]);
   await page.evaluate(([x, z]) => window.__qoti.focusTile(x, z, 9), [g.x, g.z] as [number, number]);
+  // The valley fades in from the endpaper first.
+  await page.waitForTimeout(4000);
   await shot(page, 'rained-off');
 });
 
@@ -142,6 +146,8 @@ test('tea is taken on stools, for shots', async ({ page }) => {
   const g = (await gatherings(page)).list[0]!;
   expect(g.state).toBe('on');
   await page.evaluate(([x, z]) => window.__qoti.focusTile(x, z, 7), [g.x, g.z] as [number, number]);
+  // The valley fades in from the endpaper first.
+  await page.waitForTimeout(4000);
   await expect.poll(async () => (await gatherings(page)).seated.length).toBeGreaterThanOrEqual(2);
   await shot(page, 'tea');
 });
