@@ -136,6 +136,8 @@ describe('I0 contracts', () => {
       | 'ledger.setQuietHours'
       | 'terrain.pond'
       | 'terrain.fill'
+      // P9 (P9I)
+      | 'gathering.host'
       | 'build.setModule'
       | 'wall.paint'
       | 'wall.remove'
@@ -202,6 +204,11 @@ describe('I0 contracts', () => {
       | 'NEEDS_OPEN_GROUND'
       | 'NEEDS_ROAD'
       | 'NEEDS_VALLEY_ROAD'
+      // P9 (P9I)
+      | 'ALREADY_SET'
+      | 'HELD_TODAY'
+      | 'TOO_COLD'
+      | 'LARDER_SHORT'
     >();
   });
 
@@ -272,6 +279,8 @@ describe('I0 contracts', () => {
       | 'project'
       | 'projectsDone'
       | 'show'
+      // P9 (P9I)
+      | 'gatherings'
     >();
     expectTypeOf<ViewSnapshot['meta']>().toEqualTypeOf<WorldState['meta']>();
     expectTypeOf<keyof ClockView>().toEqualTypeOf<
@@ -378,6 +387,8 @@ describe('I0 contracts', () => {
       | 'show.judged'
       // P7 (P7H)
       | 'story.updated'
+      // P9 (P9I)
+      | 'gathering.updated'
     >();
     expectTypeOf<keyof LayerPatch>().toEqualTypeOf<'layer' | 'rect' | 'data'>();
   });

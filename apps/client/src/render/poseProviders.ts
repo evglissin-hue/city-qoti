@@ -2,6 +2,7 @@
 // not this order, decides who is asked first.
 import { doingPoses } from './doingPoses';
 import { festivalPoses } from './festivalPoses';
+import { gatheringPoses } from './gatherings';
 import { momentPoses } from './momentPoses';
 import { musicianPoses } from './musicianPoses';
 import { poseOrder, type PoseProvider } from './poses';
@@ -13,6 +14,7 @@ import { showPoses } from './showPoses';
 export const POSE_PROVIDERS: readonly PoseProvider[] = [
   doingPoses,
   festivalPoses,
+  gatheringPoses,
   momentPoses,
   musicianPoses,
   proclamationPoses,

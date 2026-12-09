@@ -107,6 +107,8 @@ export type Command =
   | { t: 'terrain.pond'; tiles: [number, number][] }
   /** P8H: pond tiles back to grass (the inverse of terrain.pond; never river or canal). */
   | { t: 'terrain.fill'; tiles: [number, number][] }
+  /** P9I: set out a picnic or a tea party on the three by three tiles round (x, z): today before its hour, else tomorrow. */
+  | { t: 'gathering.host'; kind: 'picnic' | 'tea'; x: number; z: number }
   /** Fit a module in a slot (content module id), or null to take it off (C5C). */
   | { t: 'build.setModule'; id: EntityId; slot: string; module: string | null }
   /** Paint a run of wall pieces (palisade, stone wall) on tiles (C5D). Max 256 tiles. */
@@ -246,4 +248,13 @@ export type RejectReason =
   /** Granary, Storehouse, Market Stall, Market Square, Cart Shed: no road (of the right kind) at the door. */
   | 'NEEDS_ROAD'
   /** Trading Post: too far from the valley road. */
-  | 'NEEDS_VALLEY_ROAD';
+  | 'NEEDS_VALLEY_ROAD'
+  // P9I: gatherings
+  /** One of that kind is already set out or under way. */
+  | 'ALREADY_SET'
+  /** One of that kind was already held that day. */
+  | 'HELD_TODAY'
+  /** Winter: nobody picnics in the snow (the day it would be held is a winter day). */
+  | 'TOO_COLD'
+  /** The stores cannot spare what it takes (food never below a day's eating for the town). */
+  | 'LARDER_SHORT';

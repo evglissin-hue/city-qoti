@@ -289,6 +289,7 @@ export {
   supperTable,
   weddingArch,
 } from './kits/moments';
+export { gatheringPieces, TEA_TABLE, type GatheringPiece } from './kits/gatherings';
 export { fitModules, moduleAnchors } from './kits/modules';
 export {
   BRAZIER_FIRE,

@@ -1,6 +1,7 @@
 export type * from './commands';
 export type * from './community';
 export type * from './evenings';
+export type * from './gatherings';
 export type * from './events';
 export type * from './hamlet';
 export type * from './ids';

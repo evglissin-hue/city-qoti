@@ -18,7 +18,7 @@ export interface ToolGroupDef {
 
 // prettier-ignore
 export const toolGroups: readonly ToolGroupDef[] = [
-  { id: 'decor', lens: 'hearth', label: 'Decor', order: 40, members: [['decor', 'Pieces'], ['fence', 'Fences'], ['customize', 'Dress up']] },
+  { id: 'decor', lens: 'hearth', label: 'Decor', order: 40, members: [['decor', 'Pieces'], ['fence', 'Fences'], ['customize', 'Dress up'], ['gather', 'Gather']] },
   { id: 'land', lens: 'ledger', label: 'Land', order: 33, members: [['terrain', 'Earthworks'], ['wall', 'Walls'], ['field', 'Fields']] },
   { id: 'nature', lens: 'hearth', label: 'Nature', order: 41, members: [['flowers', 'Flowers'], ['tree', 'Trees'], ['pond', 'Pond']] },
   { id: 'roads', lens: 'ledger', label: 'Roads', order: 20, members: [['lane', 'Cart lane'], ['street', 'Street'], ['evening', 'Evening streets']] },

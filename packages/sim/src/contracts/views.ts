@@ -2,6 +2,7 @@
 import type { HistoryItem, LifeStage, MoodBand, TierId } from './hamlet';
 import type { EntityId, LayerName, Lens, Rot4, SeatId, Speed } from './ids';
 import type { FinishedProjectView, ProjectView, ShowResultView } from './community';
+import type { GatheringView } from './gatherings';
 import type { ValleySettings } from './settings';
 import type { WorldState } from './state';
 import type {
@@ -178,6 +179,9 @@ export interface ViewSnapshot {
   projectsDone?: FinishedProjectView[];
   /** The County Show's results, oldest first, at most eight years (P7J). */
   show?: ShowResultView[];
+  // P9 (P9I)
+  /** Gatherings set out, under way and just over, sorted by id. */
+  gatherings?: GatheringView[];
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -32,6 +32,8 @@ import { ringChime } from '../audio/bells';
 import { LEVEL_ROWS, villageShowcase } from '../render/showcase';
 import { doingsState, setDoingsHour, type GameKind } from '../render/doingPoses';
 import { doingsShowcase } from '../render/doingsShowcase';
+import { gatheringSeats, SEAT_REACH } from '../render/gatherings';
+import { gatherBlocked } from '../state/gatherCheck';
 import { setFestivalForce } from '../render/festivalDance';
 import {
   forceMoment,
@@ -985,6 +987,44 @@ export function installDebugHook(getSession: () => Session | null): void {
         people: momentPeople(p),
         ...(p.kind === 'wedding' ? { path: p.path, outTicks: p.outTicks } : {}),
       }));
+    },
+    /**
+     * P9I: the gatherings in the view, and the guests drawn sitting now (outdoors, at their seat: the
+     * agents layer's pose provider seats them there), for the e2e and shots.
+     */
+    gatherings: () => {
+      const m = s()?.mirror;
+      if (!m) return { list: [], seated: [] };
+      const frame = m.agents.latest;
+      const seats = gatheringSeats();
+      const seated: number[] = [];
+      for (let o = 0; o + AGENT_STRIDE <= frame.length; o += AGENT_STRIDE) {
+        const seat = seats.get(frame[o]!);
+        if (
+          seat &&
+          Math.abs(seat.x - frame[o + 1]!) <= SEAT_REACH &&
+          Math.abs(seat.z - frame[o + 2]!) <= SEAT_REACH
+        )
+          seated.push(frame[o]!);
+      }
+      return { list: m.gatherings.value, seated: seated.sort((a, b) => a - b) };
+    },
+    /** P9I: the first tile ringing the town hall, four out or further, where the Gather tool would set `kind`. */
+    gatheringSite: (kind: 'picnic' | 'tea' = 'picnic'): [number, number] | null => {
+      const m = s()?.mirror;
+      if (!m) return null;
+      const hall = [...m.buildings.values()].find((b) => b.def === 'town-hall');
+      if (!hall) return null;
+      for (let r = 4; r < 24; r++)
+        for (let i = -r; i <= r; i++)
+          for (const [x, z] of [
+            [hall.x + i, hall.z - r],
+            [hall.x + r, hall.z + i],
+            [hall.x - i, hall.z + r],
+            [hall.x - r, hall.z - i],
+          ] as const)
+            if (gatherBlocked(m, kind, x, z) === null) return [x, z];
+      return null;
     },
     /** C5E part 2: a fireworks show over a point (or the town's middle), as for a rank-up. */
     fireworks: (x?: number, z?: number, skip?: number) => {
