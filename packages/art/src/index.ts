@@ -178,7 +178,18 @@ export {
   storeyWall,
 } from './kits/rows';
 export { BUNDLE_GOODS, bundleGeometry, crateOf, GOOD_COLORS, pileLevel, pileOf } from './kits/goods';
-export { PAINT, RIG, RIG_PIVOTS, RigBuilder, type Channel } from './rig';
+export {
+  ELBOW_Y,
+  JOINTS,
+  KNEE_Y,
+  PAINT,
+  RIG,
+  RIG_PIVOTS,
+  RigBuilder,
+  jointRing,
+  type Channel,
+  type Joint,
+} from './rig';
 export { beam, cylX, cylZ, panel } from './shapes';
 export {
   bindResidentMaterial,
@@ -187,6 +198,9 @@ export {
   createKitMaterial,
   createLeanKitMaterial,
   createResidentMaterial,
+  GAIT_ATTRIBUTE,
+  GAIT_NONE,
+  GAIT_SIZE,
   KIT_FRESNEL_GLSL,
   KIT_PATTERN_LOCAL,
   kitSurfaceUniforms,
@@ -197,6 +211,8 @@ export {
   setKitMaterialHooks,
   surfaceTable,
   usePatternLocal,
+  writeGait,
+  type Gait,
   type KitLampOptions,
   type KitMaterialHooks,
   type KitSurfaceUniforms,

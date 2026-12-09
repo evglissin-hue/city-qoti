@@ -12,6 +12,9 @@ import {
   createResidentMaterial,
   EXTRA_KINDS,
   extraGeometry,
+  GAIT_ATTRIBUTE,
+  GAIT_NONE,
+  GAIT_SIZE,
   HOLD_UP,
   MOTION,
   POLE_CARRY,
@@ -23,7 +26,9 @@ import {
   residentGeometry,
   residentLook,
   SPECIES_IDS,
+  writeGait,
   type ExtraKind,
+  type Gait,
   type PropKind,
   type ResidentDetail,
   wolfGeometry,
@@ -286,13 +291,21 @@ export function polePose(reach: number, out = new Matrix4()): Matrix4 {
   return out;
 }
 
-/** A growable InstancedMesh with the resident instance attributes. */
-class Pool {
+/** P9E0: a gait that settles the walk to the standing pose (a carrier standing still). */
+const GAIT_STILL: Readonly<Gait> = Object.freeze({ damp: 1, stride: 0, posture: 0 });
+
+/**
+ * A growable InstancedMesh with the resident instance attributes. P9E0: exported for its tests; each
+ * `push` takes the figure's gait (GAIT_NONE when left out).
+ */
+export class Pool {
   mesh: InstancedMesh;
   n = 0;
   private fur!: InstancedBufferAttribute;
   private fur2!: InstancedBufferAttribute;
   private motion!: InstancedBufferAttribute;
+  /** P9E0: the figure's gait (see `Gait` in @qoti/art); zeros unless a push passes one. */
+  private gait!: InstancedBufferAttribute;
 
   constructor(
     private readonly scene: Scene,
@@ -313,9 +326,11 @@ class Pool {
     this.fur = attr(3);
     this.fur2 = attr(3);
     this.motion = attr(4);
+    this.gait = attr(GAIT_SIZE);
     g.setAttribute('iFur', this.fur);
     g.setAttribute('iFur2', this.fur2);
     g.setAttribute('iMotion', this.motion);
+    g.setAttribute(GAIT_ATTRIBUTE, this.gait);
     const mesh = new InstancedMesh(g, this.material, capacity);
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     mesh.instanceColor = attr(3);
@@ -337,6 +352,7 @@ class Pool {
     phase: number,
     seed: number,
     hold = 0,
+    gait: Readonly<Gait> = GAIT_NONE,
   ): void {
     if (this.n >= this.mesh.instanceMatrix.count) {
       const old = this.mesh;
@@ -344,12 +360,14 @@ class Pool {
       const f = this.fur.array;
       const f2 = this.fur2.array;
       const mo = this.motion.array;
+      const ga = this.gait.array;
       this.mesh = this.make(old.instanceMatrix.count * 2);
       (this.mesh.instanceMatrix.array as Float32Array).set(keep.m);
       (this.mesh.instanceColor!.array as Float32Array).set(keep.c);
       (this.fur.array as Float32Array).set(f);
       (this.fur2.array as Float32Array).set(f2);
       (this.motion.array as Float32Array).set(mo);
+      (this.gait.array as Float32Array).set(ga);
       this.scene.remove(old);
       old.geometry.dispose();
       old.dispose();
@@ -364,6 +382,7 @@ class Pool {
     mo[i * 4 + 1] = phase;
     mo[i * 4 + 2] = seed;
     mo[i * 4 + 3] = hold;
+    writeGait(this.gait.array as Float32Array, i, gait);
   }
 
   finish(): void {
@@ -379,6 +398,7 @@ class Pool {
     mark(this.fur);
     mark(this.fur2);
     mark(this.motion);
+    mark(this.gait);
   }
 
   dispose(): void {
@@ -768,6 +788,7 @@ export function agentsLayer(): AgentsLayer {
     held: number,
     ky: number,
     close = false,
+    gait: Readonly<Gait> = GAIT_NONE,
   ): void {
     if (kind === 'rope') {
       e.set(phase, 0, 0);
@@ -776,7 +797,7 @@ export function agentsLayer(): AgentsLayer {
       propPool('rope').push(local, WHITE, WHITE, WHITE, 0, 0, 0);
       return;
     }
-    propPool(kind, close).push(fm, WHITE, WHITE, WHITE, motion, phase, seed, held);
+    propPool(kind, close).push(fm, WHITE, WHITE, WHITE, motion, phase, seed, held, gait);
     if (kind === 'laundry') propPool('basket', close).push(fm, WHITE, WHITE, WHITE, 0, 0, seed);
     else if (kind === 'pipe') pushBreath(fm, seed + 0.5, ky);
   }
@@ -1262,8 +1283,11 @@ export function agentsLayer(): AgentsLayer {
       const isNear = level === 'near';
       const close = isNear || level === 'full';
 
-      // A carrier who stands still keeps both feet down.
-      if (shown === AgentAnim.carry && !moving) motionPhase = 0;
+      // A carrier who stands still keeps both feet down. P9E0: the gait settles the walk's legs (and
+      // knees) to the standing pose; `gait` is the one value every mesh of the figure is pushed with.
+      const carryStill = shown === AgentAnim.carry && !moving;
+      if (carryStill) motionPhase = 0;
+      const gait: Readonly<Gait> = carryStill ? GAIT_STILL : GAIT_NONE;
       // Body motion: bob and squash, lean, roll, hops, breathing.
       const seed = look.seed;
       let bob = 0;
@@ -1398,7 +1422,7 @@ export function agentsLayer(): AgentsLayer {
         : level === 'full'
           ? look.full
           : look.simple
-      ).push(m, look.cloth, look.fur, look.furLight, motion, motionPhase, seed, held);
+      ).push(m, look.cloth, look.fur, look.furLight, motion, motionPhase, seed, held, gait);
       if (close) {
         if (isNear) drawn.near++;
         else drawn.full++;
@@ -1410,19 +1434,19 @@ export function agentsLayer(): AgentsLayer {
           (isNear
             ? (look.nearExtras[k] ??= pool(`extra:near:${kind}`, () => extraGeometry(kind, 'near')))
             : look.extraPools[k]!
-          ).push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held);
+          ).push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held, gait);
         }
         if (slingers.has(id))
           (isNear
             ? pool('extra:near:sling', () => extraGeometry('sling', 'near'))
             : pool('extra:sling', () => extraGeometry('sling'))
           ).push(m, look.sling, WHITE, WHITE, 0, 0, 0);
-        if (prop) pushProp(prop, m, motion, motionPhase, seed, held, ky, isNear);
+        if (prop) pushProp(prop, m, motion, motionPhase, seed, held, ky, isNear, gait);
       } else {
         drawn.simple++;
         for (const [k, pl] of look.simpleExtras) {
           if (staged?.wear && replaced(staged.wear, look.extras[k]!.kind)) continue;
-          pl.push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held);
+          pl.push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held, gait);
         }
       }
       // P5G: what a staged scene dresses them in (a wedding's crown and bouquet), near and far.
@@ -1439,11 +1463,22 @@ export function agentsLayer(): AgentsLayer {
             motionPhase,
             seed,
             held,
+            gait,
           );
         }
       }
       if (umbrellaUp)
-        propPool('umbrella', isNear).push(m, look.umbrella!, WHITE, WHITE, motion, motionPhase, seed, held);
+        propPool('umbrella', isNear).push(
+          m,
+          look.umbrella!,
+          WHITE,
+          WHITE,
+          motion,
+          motionPhase,
+          seed,
+          held,
+          gait,
+        );
       // R3F: the lamplighter carries his pole near and far, so his light reads from the default view.
       if (flags & AgentFlags.lamplighter) pushPole(m, t, rawAnim === AgentAnim.lightLamp, dt, ky);
       if (carry > 0) {

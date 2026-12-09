@@ -129,6 +129,31 @@ export const MOTION = {
 export const HOLD_UP = 3;
 
 /**
+ * P9E0: a figure's gait, the resident material's per-instance `iGait` (vec4). All zeros (GAIT_NONE)
+ * is the plain walk, so a mesh that never writes it moves as it always did.
+ */
+export interface Gait {
+  /** 0 the full walk cycle, 1 none: no limb swing, knee or elbow flex or head nod from walking. */
+  damp: number;
+  /** The walk's swings are times 1 + stride (about -0.25 to 0.3). */
+  stride: number;
+  /** -1 to 1: below 0 stoops the head and the free arms forward a little, above 0 stands tall. */
+  posture: number;
+}
+export const GAIT_NONE: Readonly<Gait> = Object.freeze({ damp: 0, stride: 0, posture: 0 });
+/** P9E0: the instance attribute's name and size. */
+export const GAIT_ATTRIBUTE = 'iGait';
+export const GAIT_SIZE = 4;
+
+/** P9E0: writes a gait into an `iGait` array at instance `i` (w, reserved, stays 0). */
+export function writeGait(out: Float32Array, i: number, gait: Readonly<Gait> = GAIT_NONE): void {
+  out[i * 4] = gait.damp;
+  out[i * 4 + 1] = gait.stride;
+  out[i * 4 + 2] = gait.posture;
+  out[i * 4 + 3] = 0;
+}
+
+/**
  * V2A: the resident's rim of lamplight, added after the kit's plain lamplight read. Needs the
  * `vQWNor`, `vQWPos`, `uLampNight` and `qLamp` that `patchKitShader` adds with a lamp.
  */
@@ -268,6 +293,8 @@ attribute float rig;
 attribute vec3 iFur;
 attribute vec3 iFur2;
 attribute vec4 iMotion;
+// P9E0: the gait (x walk damp, y stride offset, z posture, w reserved); all zeros is the plain walk.
+attribute vec4 iGait;
 uniform float uTime;
 vec3 qPivot;
 vec3 qShift;
@@ -277,6 +304,17 @@ float qAz;
 float qHx;
 float qHy;
 float qHb;
+// P9E0: the joints' flex in radians, 0 straight: the elbows bend the forearm forward, the knees the
+// shin backward. qRigSetup sets the one on this vertex's side; qJoint, qJw and qBend are the vertex's
+// own joint: its pivot, how much of the flex it takes (0 above it, 0.5 on its ring, 1 below) and the
+// signed angle about x it turns by.
+float qElbowL;
+float qElbowR;
+float qKneeL;
+float qKneeR;
+vec3 qJoint;
+float qJw;
+float qBend;
 vec3 qRot(vec3 p) {
   float c = cos(qAx), s = sin(qAx);
   p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
@@ -292,8 +330,24 @@ vec3 qHead(vec3 p) {
   c = cos(qHy); s = sin(qHy);
   return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
 }
+// P9E0: a turn about x by a (a joint's bend, before its limb's swing).
+vec3 qBendX(vec3 p, float a) {
+  float c = cos(a), s = sin(a);
+  return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
+}
 void qRigSetup() {
   qPivot = vec3(0.0); qShift = vec3(0.0); qAx = 0.0; qAy = 0.0; qAz = 0.0; qHx = 0.0; qHy = 0.0; qHb = 0.0;
+  qElbowL = 0.0; qElbowR = 0.0; qKneeL = 0.0; qKneeR = 0.0; qJoint = vec3(0.0); qJw = 0.0; qBend = 0.0;
+  // P9E0: below a joint (9 to 12) or on its ring (13 to 16), a vertex swings with its limb (qg, 1 to 4).
+  float qg = rig;
+  if (rig > 8.5 && rig < 16.5) {
+    qJw = rig > 12.5 ? 0.5 : 1.0;
+    qg = rig - (rig > 12.5 ? 12.0 : 8.0);
+  }
+  // P9E0: the gait: gAmp scales the walk's swings (damped to none, a longer or shorter stride), gPost
+  // stoops (below 0) or straightens (above 0) the head and the free arms.
+  float gAmp = (1.0 - clamp(iGait.x, 0.0, 1.0)) * (1.0 + iGait.y);
+  float gPost = clamp(iGait.z, -1.0, 1.0);
   float anim = iMotion.x;
   float ph = iMotion.y;
   float seed = iMotion.z;
@@ -328,9 +382,9 @@ void qRigSetup() {
   bool sitPipe = sit && kind > 1.5 && kind < 2.5;
   float draw = (puff || sitPipe) ? smoothstep(0.35, 0.7, sin(t * 0.55 + seed)) : 0.0;
   // The head, for the head itself and what rides it: it turns before the body does.
-  if (rig > 4.5 && rig < 5.5 || rig > 6.5) {
+  if (qg > 4.5 && qg < 5.5 || qg > 6.5) {
     qHb = 1.0;
-    if (walk) { qHx = sin(ph * 2.0) * 0.045; qHy = sin(ph) * 0.07; }
+    if (walk) { qHx = sin(ph * 2.0) * 0.045 * gAmp; qHy = sin(ph) * 0.07 * gAmp; }
     else if (hop) { qHx = sin(t * 11.0 + seed) * 0.08; }
     else if (work) { qHx = 0.22 + sin(t * 9.0 + seed) * 0.07 * (kind < 0.5 ? 1.0 : 0.3); qHy = sin(t * 1.3 + seed) * 0.1; }
     else if (talk) { qHx = sin(t * 3.0 + seed) * 0.08; qHy = sin(t * 1.1 + seed) * 0.22; }
@@ -345,12 +399,15 @@ void qRigSetup() {
     else if (turnRope) { qHx = 0.04; qHy = sin(t * 0.9 + seed) * 0.15; }
     else if (holding) { qHx = 0.14 + sin(t * 0.8 + seed) * 0.03; qHy = sin(t * 0.5 + seed) * 0.08; }
     else { qHx = sin(t * 0.8 + seed) * 0.03; qHy = (sin(t * 0.45 + seed) + 0.5 * sin(t * 0.93 + seed * 2.0)) * 0.34; }
+    qHx -= gPost * 0.12;
   }
-  if (rig > 0.5 && rig < 2.5) {
-    float side = rig < 1.5 ? 1.0 : -1.0;
+  if (qg > 0.5 && qg < 2.5) {
+    float side = qg < 1.5 ? 1.0 : -1.0;
+    // P9E0: the elbow's flex; only the free arms (walking, idle) bend it, so hands on a thing stay put.
+    float elbow = 0.0;
     qPivot = vec3(0.068 * side, 0.148, 0.0);
     // C4E: iMotion.w names an arm (1 or 2) held out to a partner's hand, swinging a little.
-    if (hold > 0.5 && hold < 2.5 && abs(hold - rig) < 0.5) {
+    if (hold > 0.5 && hold < 2.5 && abs(hold - qg) < 0.5) {
       qAz = side * 0.42;
       qAx = -0.22 + (walk ? sin(ph) * 0.12 : 0.0);
     } else if (hold > 2.5 && side < 0.0) {
@@ -400,9 +457,11 @@ void qRigSetup() {
       qAy = -side * 0.72;
       qShift = vec3(-side * 0.006, 0.0, 0.0);
     } else if (walk) {
-      // Opposite to the same side's leg.
-      qAx = -sin(ph) * 0.7 * side;
+      // Opposite to the same side's leg. P9E0: a light bend at the elbow, a little more as the arm
+      // comes forward.
+      qAx = -sin(ph) * 0.7 * side * gAmp + gPost * 0.1;
       qAz = side * 0.05;
+      elbow = 0.25 + max(0.0, sin(ph) * side) * 0.3 * gAmp;
     } else if (hop) qAz = side * (2.2 + sin(t * 9.0 + seed) * 0.25);
     else if (dance) {
       qAz = side * (1.3 + sin(ph * 2.0 + side) * 0.45);
@@ -452,16 +511,24 @@ void qRigSetup() {
       qAy = -side * 0.35;
       qAz = side * 0.04;
     } else {
-      qAx = sin(t * 1.7 + seed) * 0.05;
+      qAx = sin(t * 1.7 + seed) * 0.05 + gPost * 0.1;
       qAz = side * (0.05 + 0.02 * sin(t * 1.7 + seed));
+      // P9E0: standing, the arms keep a light bend instead of hanging as rods.
+      elbow = 0.25;
     }
-  } else if (rig > 2.5 && rig < 4.5) {
+    if (side > 0.0) qElbowL = elbow; else qElbowR = elbow;
+  } else if (qg > 2.5 && qg < 4.5) {
     // P4F: legs swing at the hip and the foot lifts as it comes through, in step with the distance walked.
-    float side = rig < 3.5 ? 1.0 : -1.0;
+    float side = qg < 3.5 ? 1.0 : -1.0;
+    // P9E0: the knee's flex.
+    float knee = 0.0;
     qPivot = vec3(0.03 * side, 0.072, 0.0);
     if (walk) {
-      qAx = sin(ph) * side * 0.62;
-      qShift = vec3(0.0, max(0.0, -cos(ph) * side) * 0.02, 0.0);
+      qAx = sin(ph) * side * 0.62 * gAmp;
+      qShift = vec3(0.0, max(0.0, -cos(ph) * side) * 0.02 * gAmp, 0.0);
+      // P9E0: the knee folds as the foot leaves the ground (a little before the swing's middle) and is
+      // straight again by the heel's strike and through the stance.
+      knee = max(0.0, -cos(ph + 0.4 * side) * side) * 0.95 * gAmp;
     } else if (hop) {
       qAx = -0.45;
       qShift = vec3(0.0, 0.006, 0.0);
@@ -470,8 +537,10 @@ void qRigSetup() {
       qAx = sin(ph) * side * 0.7;
       qShift = vec3(0.0, max(0.0, -cos(ph) * side) * 0.026, 0.0);
     } else if (sit) {
-      // C4P: seated, the legs come forward off the edge of the bench and swing a little.
-      qAx = -1.25 + sin(t * 2.1 + seed + side) * 0.07;
+      // C4P: seated, the legs come forward off the edge of the bench and swing a little. P9E0: the
+      // thighs level and the knees bent, so the shins hang down over the edge.
+      qAx = -1.4;
+      knee = 1.15 + sin(t * 2.1 + seed + side) * 0.12;
     } else if (clap) qShift = vec3(0.0, max(0.0, sin(ph * 4.0)) * 0.006, 0.0);
     else if (skip) {
       // P5E: the feet tuck up on each jump (the body's lift is in the instance matrix).
@@ -479,23 +548,35 @@ void qRigSetup() {
       qAx = -0.5 * up;
       qShift = vec3(0.0, up * 0.012, 0.0);
     } else if (throwing && side < 0.0) qAx = -0.25;
-  } else if (rig > 4.5 && rig < 5.5) {
+    if (side > 0.0) qKneeL = knee; else qKneeR = knee;
+  } else if (qg > 4.5 && qg < 5.5) {
     qPivot = vec3(0.0, 0.255, 0.01);
     if (walk) qAx = -0.08 + sin(ph * 2.0) * 0.1;
     else if (hop) qAx = -0.35;
     else if (talk) qAx = -0.1 + sin(t * 3.0 + seed) * 0.08;
     else qAx = sin(t * 2.3 + seed) * 0.05 + max(0.0, sin(t * 0.7 + seed * 3.0) - 0.96) * 4.0;
-  } else if (rig > 5.5 && rig < 6.5) {
+  } else if (qg > 5.5 && qg < 6.5) {
     qPivot = vec3(0.0, 0.07, -0.06);
     qAy = walk ? sin(ph) * 0.3 : sit ? sin(t * 1.3 + seed) * 0.1 : sin(t * (hop || dance ? 12.0 : talk ? 4.0 : 2.6) + seed) * 0.22;
   }
+  // P9E0: the vertex's own joint (the pivots are RIG_PIVOTS 9 to 12 in rig.ts): an elbow turns the
+  // forearm forward (a negative turn about x), a knee the shin backward.
+  if (qJw > 0.0) {
+    if (qg < 1.5) { qJoint = vec3(0.069, 0.106, 0.004); qBend = -qElbowL; }
+    else if (qg < 2.5) { qJoint = vec3(-0.069, 0.106, 0.004); qBend = -qElbowR; }
+    else if (qg < 3.5) { qJoint = vec3(0.03, 0.05, 0.0); qBend = qKneeL; }
+    else { qJoint = vec3(-0.03, 0.05, 0.0); qBend = qKneeR; }
+    qBend *= qJw;
+  }
 }
 vec3 qRigPoint(vec3 p) {
+  if (qJw > 0.0) p = qBendX(p - qJoint, qBend) + qJoint;
   p = qRot(p - qPivot) + qPivot + qShift;
   if (qHb > 0.5) p = qHead(p - vec3(0.0, 0.165, 0.004)) + vec3(0.0, 0.165, 0.004);
   return p;
 }
 vec3 qRigNormal(vec3 n) {
+  if (qJw > 0.0) n = qBendX(n, qBend);
   n = qRot(n);
   return qHb > 0.5 ? qHead(n) : n;
 }
