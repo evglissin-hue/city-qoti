@@ -103,6 +103,10 @@ for (const [name, [what, season, pick, hour, d0, yaw, tilt, ahead]] of Object.en
       window.__qoti.customize(id);
     }, spot.id);
     await page.evaluate(([x, z, d]) => window.__qoti.look(x, z, d, 0, 0), [spot.x, spot.z, d0]);
+    // The panel scrolled to this track's row (and the street button under it).
+    const row = page.getByTestId(band ? 'program-pick' : 'dress-street');
+    await row.waitFor({ timeout: 20000 }).catch(() => {});
+    await row.evaluate((el) => el.scrollIntoView({ block: 'end' })).catch(() => {});
   } else {
     await page.addStyleTag({ content: '.game-ui { display: none !important; }' });
     await page.evaluate(() => window.__qoti.renderer().photo.setPhoto(true));
