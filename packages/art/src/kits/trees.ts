@@ -1256,8 +1256,16 @@ interface BroadleafSpec {
   leader?: number;
   /** The crown's core darkness (0.72 for the oak). */
   core: number;
-  /** Extra near-level dressing after the crown (the willow's hanging fronds). */
-  dress?: (t: TreeBuilder, crown: CardCrown, rnd: () => number, thin: number, stage: number) => void;
+  /** Extra dressing after the crown, at both levels (the willow's hanging strands). */
+  dress?: (
+    t: TreeBuilder,
+    crown: CardCrown,
+    leaf: number,
+    rnd: () => number,
+    thin: number,
+    stage: number,
+    far: boolean,
+  ) => void;
 }
 
 function broadleaf(id: string, spec: BroadleafSpec): Kit {
@@ -1300,6 +1308,7 @@ function broadleaf(id: string, spec: BroadleafSpec): Kit {
           for (const c of bough)
             limb(t.s, [0, spec.boughAt, 0], [c[0] * 0.92, c[1], c[2] * 0.92], 0.04, 0.015, spec.bark, 3);
         }
+        spec.dress?.(t, crown, color, trnd, thin, stage, true);
         return t.build(scale);
       }
       t.s.surface(SURFACE.timber);
@@ -1330,73 +1339,128 @@ function broadleaf(id: string, spec: BroadleafSpec): Kit {
       }
       t.s.surface(SURFACE.leaf);
       t.leafCrown(crown, rolls, thin, spec.core, 0);
-      spec.dress?.(t, crown, trnd, thin, stage);
+      spec.dress?.(t, crown, color, trnd, thin, stage, false);
       return t.build(scale);
     },
   };
 }
 
-/** P9G: the willow's leaves, small and narrow, many to a clump, wrapped all the way round a frond. */
+/** P9G: the willow's dome leaves: small and narrow, many to a pad. */
 const WILLOW_CARDS: CardStyle = {
-  per: 13,
-  sizeK: 0.64,
+  per: 10,
+  sizeK: 0.6,
   farPer: 3,
-  farSizeK: 0.74,
-  farWrap: 1.8,
-  wrap: 1.85,
-  lean: 0.6,
+  farSizeK: 0.64,
+  farWrap: 1.3,
+  wrap: 1.5,
+  lean: 0.45,
 };
 
 /**
- * P9G: willow crowns: a low, wide dome over a ring of long fronds hanging nearly to the ground (each
- * a tall, narrow clump), so from above it is a broad pale disc and from the side a curtain.
+ * P9G: willow crowns: a low, wide, flattish dome of pads (the strands that hang from its rim are
+ * `willowStrands`), so from above it is a broad pale disc and from the side a curtain.
  */
 const WILLOW_CLUMPS: readonly ClumpShape[] = [
-  // Wide: a full skirt of fronds round a flat dome.
+  // Wide: a broad, flat dome.
   {
-    y: 0.82,
-    R: [0.78, 0.36, 0.78],
-    size: [0.15, 0.33, 0.15],
+    y: 0.98,
+    R: [0.74, 0.28, 0.74],
+    size: [0.25, 0.16, 0.25],
     tiers: [
-      { n: 9, ring: 0.92, y: -0.55, size: 1 },
-      { n: 5, ring: 0.5, y: 0.1, size: 0.85 },
-      { n: 1, ring: 0.05, y: 0.55, size: 0.8 },
+      { n: 7, ring: 0.74, y: -0.2, size: 1 },
+      { n: 4, ring: 0.38, y: 0.35, size: 0.95 },
+      { n: 1, ring: 0.05, y: 0.7, size: 0.85 },
     ],
     far: [
-      { n: 5, ring: 0.62, y: -0.45, size: 1.45 },
-      { n: 1, ring: 0.05, y: 0.25, size: 1.5 },
+      { n: 3, ring: 0.5, y: -0.1, size: 1.5 },
+      { n: 1, ring: 0.1, y: 0.4, size: 1.3 },
     ],
   },
-  // Tall: a higher crown, the fronds longer.
+  // Tall: a higher, rounder head, so the curtain is longer.
   {
-    y: 0.95,
-    R: [0.66, 0.42, 0.66],
-    size: [0.14, 0.38, 0.14],
+    y: 1.1,
+    R: [0.6, 0.34, 0.6],
+    size: [0.23, 0.17, 0.23],
     tiers: [
-      { n: 8, ring: 0.92, y: -0.6, size: 1.05 },
-      { n: 4, ring: 0.45, y: 0.1, size: 0.85 },
-      { n: 1, ring: 0.05, y: 0.55, size: 0.75 },
+      { n: 6, ring: 0.72, y: -0.25, size: 1 },
+      { n: 3, ring: 0.36, y: 0.35, size: 0.95 },
+      { n: 1, ring: 0.05, y: 0.72, size: 0.85 },
     ],
     far: [
-      { n: 4, ring: 0.6, y: -0.45, size: 1.45 },
-      { n: 1, ring: 0.05, y: 0.25, size: 1.4 },
+      { n: 3, ring: 0.48, y: -0.1, size: 1.45 },
+      { n: 1, ring: 0.1, y: 0.45, size: 1.3 },
     ],
   },
-  // Leaning: lopsided, most of its fronds out over one side (the water's, a painter would say).
+  // Spreading: lower and wider still, lopsided (out over the water, a painter would say).
   {
-    y: 0.78,
-    R: [0.86, 0.32, 0.72],
-    size: [0.15, 0.3, 0.15],
+    y: 0.9,
+    R: [0.86, 0.25, 0.7],
+    size: [0.26, 0.15, 0.24],
     tiers: [
-      { n: 10, ring: 0.9, y: -0.55, size: 1 },
-      { n: 4, ring: 0.45, y: 0.15, size: 0.85 },
+      { n: 8, ring: 0.76, y: -0.15, size: 1 },
+      { n: 3, ring: 0.36, y: 0.4, size: 0.95 },
     ],
     far: [
-      { n: 5, ring: 0.62, y: -0.4, size: 1.45 },
-      { n: 1, ring: 0.1, y: 0.25, size: 1.4 },
+      { n: 3, ring: 0.52, y: -0.05, size: 1.45 },
+      { n: 1, ring: 0.1, y: 0.25, size: 1.1 },
     ],
   },
 ];
+
+/**
+ * P9G: the willow's strands, hanging from the dome's rim nearly to the ground: a line of leaf cards
+ * down each (a few large ones far off), pale at the top and a little deeper below, which thin with
+ * the season like the rest; near, a whip runs down inside each, so a bare willow still weeps.
+ */
+function willowStrands(
+  t: TreeBuilder,
+  crown: CardCrown,
+  leaf: number,
+  rnd: () => number,
+  thin: number,
+  stage: number,
+  far: boolean,
+): void {
+  if (stage < 1) return;
+  const n = far ? 6 : stage === 3 ? 14 : stage === 2 ? 11 : 8;
+  const m = far ? 2 : 6;
+  const R = crown.radii;
+  const h = crown.heart;
+  const turn = rnd() * Math.PI * 2;
+  const keep = Math.pow(thin, 0.8);
+  const whip = mixHex(palette.willowBark, 0xb8a860, 0.45);
+  for (let i = 0; i < n; i++) {
+    const a = turn + ((i + (rnd() - 0.5) * 0.5) / n) * Math.PI * 2;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const rim = 0.82 + rnd() * 0.12;
+    const top: V3 = [h[0] + ca * R[0] * rim, h[1] + R[1] * 0.05, h[2] + sa * R[2] * rim];
+    const foot = 0.2 + rnd() * 0.16 + (stage < 3 ? 0.1 : 0);
+    const len = Math.max(0.1, top[1] - foot);
+    const flare = R[0] * (0.08 + rnd() * 0.06);
+    const at = (u: number): V3 => [
+      top[0] + ca * flare * Math.min(1, u * 2.2),
+      top[1] - len * u,
+      top[2] + sa * flare * Math.min(1, u * 2.2),
+    ];
+    if (!far && stage >= 2) {
+      t.s.surface(SURFACE.timber);
+      t.twigs(() => {
+        limb(t.s, at(0), at(0.45), 0.011, 0.007, whip, 3);
+        limb(t.s, at(0.45), at(1), 0.007, 0.004, whip, 3);
+      });
+    }
+    t.s.surface(SURFACE.leaf);
+    for (let j = 0; j < m; j++) {
+      const u = (j + 0.5) / m;
+      const roll = rnd();
+      const size = (far ? 0.2 : 0.14) * (0.85 + rnd() * 0.3) * (1 - 0.3 * u);
+      const col = mixHex(mixHex(leaf, 0xe4ea8e, 0.3 * (1 - u)), 0x2a4420, 0.6 * u + rnd() * 0.08);
+      if (roll > keep) continue;
+      t.card(at(u), [ca, 0.3, sa], col, size);
+    }
+  }
+}
 
 export const willow: Kit = broadleaf('willow', {
   seed: 29,
@@ -1412,30 +1476,7 @@ export const willow: Kit = broadleaf('willow', {
   size: 1,
   hold: 1.6,
   core: 0.62,
-  // Long whips hanging from the dome's rim: they stay as the leaves go, so a bare willow still weeps.
-  dress: (t, crown, rnd, thin, stage) => {
-    if (stage < 2) return;
-    t.s.surface(SURFACE.timber);
-    const n = stage === 3 ? 10 : 6;
-    const R = crown.radii;
-    const h = crown.heart;
-    t.twigs(() => {
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2 + rnd() * 0.4;
-        const from: V3 = [
-          h[0] + Math.cos(a) * R[0] * 0.75,
-          h[1] + R[1] * 0.2,
-          h[2] + Math.sin(a) * R[2] * 0.75,
-        ];
-        const to: V3 = [
-          h[0] + Math.cos(a) * R[0] * 1.02,
-          0.3 + rnd() * 0.12 + (1 - thin) * 0.08,
-          h[2] + Math.sin(a) * R[2] * 1.02,
-        ];
-        limb(t.s, from, to, 0.012, 0.005, mixHex(palette.willowBark, 0xb8a860, 0.45), 3);
-      }
-    });
-  },
+  dress: willowStrands,
 });
 
 /** P9G: the maple's leaves: broad, many, close (the densest crown in the valley). */
