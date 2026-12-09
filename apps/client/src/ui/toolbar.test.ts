@@ -108,7 +108,7 @@ describe('lens toolbars', () => {
     ]);
     await view.click('tool-group-decor');
     expect(session.tools!.active.value).toBe('decor');
-    expect(ids(view.get('kinds-decor'), 'tool-')).toEqual(['decor', 'fence', 'customize']);
+    expect(ids(view.get('kinds-decor'), 'tool-')).toEqual(['decor', 'fence', 'customize', 'gather']);
     await view.click('tool-fence');
     expect(session.tools!.active.value).toBe('fence');
     await view.click('tool-group-decor');

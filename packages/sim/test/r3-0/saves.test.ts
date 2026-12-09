@@ -65,8 +65,7 @@ describe('migration 8 to 9 (R3.0) on the real valley', () => {
   const state = deserialize(bytes8());
 
   it('lands on the current version', () => {
-    expect(SAVE_VERSION).toBe(11);
-    expect(state.saveVersion).toBe(11);
+    expect(state.saveVersion).toBe(SAVE_VERSION);
   });
 
   it('pads every per-good array the header names to 25', () => {
@@ -222,7 +221,7 @@ describe('migration 8 to 9 (R3.0) on the real valley', () => {
 
   it('re-serializes and deserializes to an equal hash', () => {
     const again = deserialize(serialize(state));
-    expect(again.saveVersion).toBe(11);
+    expect(again.saveVersion).toBe(SAVE_VERSION);
     expect(hashState(again)).toBe(hashState(state));
   });
 });
@@ -230,7 +229,7 @@ describe('migration 8 to 9 (R3.0) on the real valley', () => {
 describe('the version 6 fixture, through every step to the current version', () => {
   it('lands on the current version with the R3 slices empty and every per-good array 25 long', () => {
     const s = deserialize(base64ToBytes(v6.save));
-    expect(s.saveVersion).toBe(11);
+    expect(s.saveVersion).toBe(SAVE_VERSION);
     expect(s.masters).toEqual({ lastMade: [], made: 0 });
     expect(s.supplies.night).toBe(-1);
     expect(s.townBook.pages).toEqual([]);

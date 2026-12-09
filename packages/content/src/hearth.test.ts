@@ -81,6 +81,9 @@ describe('the Chronicle', () => {
     'commission-done': ['commission', 'from'],
     festival: ['festival', 'stars', 'guests', 'place'],
     'first-boat': ['neighbor'],
+    // P9I: the first picnic and the first tea party.
+    'first-picnic': ['n', 'seat'],
+    'first-tea': ['n', 'seat'],
     'renown-level': ['level'],
     'shop-opened': ['name', 'shop'],
     // I3 (C5C)

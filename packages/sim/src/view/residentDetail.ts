@@ -16,6 +16,7 @@ import { serviceNeedWords, weightsOf } from '../systems/services/weights';
 import { tierProgress } from '../systems/tiers/api';
 import { dayIndex } from '../systems/residents/time';
 import { doorOf } from '../systems/residents/places';
+import { gatheringDoing } from '../systems/gatherings/override';
 import { nameOf, residentView, wishView } from './hamlet';
 import { storyView } from './village';
 import { residentEvening, roundStopViews } from './evenings';
@@ -95,7 +96,8 @@ function doingText(state: WorldState, r: Resident): string {
       return `Off to the ${placeName(state, a.outlet)} for groceries`;
     }
     case 'leisure':
-      return spotText(state, a.tile, !walking);
+      // P9I: a guest at a picnic or a tea party.
+      return gatheringDoing(state, r) ?? spotText(state, a.tile, !walking);
     case 'visit': {
       const name = nameOf(state, a.friend) || 'a friend';
       return walking ? `On the way to see ${name}` : `Having tea with ${name}`;
@@ -161,6 +163,7 @@ const MODIFIER_TEXT: readonly [kind: string, text: string][] = [
   ['fresh-start', 'New in town'],
   ['lean-times', 'Lean times'],
   ['lost', 'Got lost'],
+  ['gathering', 'A lovely afternoon out'],
 ];
 
 /**

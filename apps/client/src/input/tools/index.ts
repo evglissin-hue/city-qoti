@@ -10,6 +10,7 @@ import { eveningTool } from './evening';
 import { fenceTool } from './fence';
 import { fieldTool } from './field';
 import { flowersTool } from './flowers';
+import { gatherTool } from './gather';
 import { inspectTool } from './inspect';
 import { layoutTool } from './layout';
 import { moveTool } from './move';
@@ -35,6 +36,7 @@ export const toolFactories: readonly ToolFactory[] = [
   festivalSiteTool,
   fieldTool,
   flowersTool,
+  gatherTool,
   guardTool,
   inspectTool,
   roadTool('lane'),

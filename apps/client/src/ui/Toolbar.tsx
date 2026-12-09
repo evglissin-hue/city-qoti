@@ -23,6 +23,7 @@ import {
 import type { Tool } from '../input/tool';
 import { Glyph, ToolIcon } from './icons';
 import { LedgerPicker } from './Picker';
+import { TreePicker } from './TreePicker';
 import { BuildCard, CostLine, Thumb } from './pickerCards';
 import { lenses, overlays, toolsForLens, type OverlayDef } from './lenses';
 import { bookMark } from './bookMarks';
@@ -80,9 +81,11 @@ export function Toolbar({ session }: { session: Session }) {
   );
   // A tool with a picker or a row of its own carries its group's kinds in that row, so the stack
   // over the bar never grows by a row; the others get the kinds on a slim shelf of their own.
-  const hasPicker = current?.id === 'decor' || current?.id === 'fence';
+  const hasPicker = current?.id === 'decor' || current?.id === 'fence' || current?.id === 'tree';
   const hasVariants =
-    !!current?.variants && !!current.variant && !['building', 'decor', 'fence', 'zone'].includes(current.id);
+    !!current?.variants &&
+    !!current.variant &&
+    !['building', 'decor', 'fence', 'tree', 'zone'].includes(current.id);
   const inRow = hasPicker || hasVariants || current?.id === 'field';
   const kinds = openGroup && <KindShelf session={session} slot={openGroup} active={active} inline={inRow} />;
 
@@ -104,10 +107,12 @@ export function Toolbar({ session }: { session: Session }) {
             kinds={hasPicker ? kinds : null}
           />
         )}
+        {/* P9G: a card for each species in the tree table. */}
+        {current?.id === 'tree' && <TreePicker session={session} tool={current} kinds={kinds} />}
         {session.ui.sketch.value && <SketchBar session={session} />}
         {current?.variants &&
           current.variant &&
-          !['building', 'decor', 'fence', 'zone'].includes(current.id) && (
+          !['building', 'decor', 'fence', 'tree', 'zone'].includes(current.id) && (
             <div class="variants panel">
               {kinds}
               {current.variants.map((v) => (

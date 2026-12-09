@@ -22,6 +22,7 @@ import * as FC from './festivalsChronicle';
 import * as FD from './fineDecor';
 import * as G from './goods';
 import * as Gp from './gaps';
+import * as Ga from './gatherings';
 import * as Gu from './guide';
 import * as He from './herbalist';
 import * as I from './innovations';
@@ -105,6 +106,7 @@ export { callingPhrases } from './callings';
 export { chroniclePhrases } from './chronicle';
 export { MASTERY, masterWords } from './masters';
 export { festivalTuning } from './festivals';
+export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
 export { PLACES } from './places';
 export { placeWords } from './placeWords';
 export { showBar, showDefend, showNotes, showWords } from './show';
@@ -252,8 +254,12 @@ export const roads: readonly RoadDef[] = [
 // prettier-ignore
 export const trees: readonly TreeDef[] = [
   T.birch,
+  T.maple,
   T.oak,
   T.pine,
+  T.poplar,
+  T.rowan,
+  T.willow,
 ];
 
 /**
@@ -439,7 +445,9 @@ export const chronicle: readonly ChronicleTemplate[] = [
   FC.firstBoat,
   SC.firstFrost,
   C.firstOf,
+  Ga.firstPicnic,
   ND.firstSighting,
+  Ga.firstTea,
   SC.firstWinter,
   SC.flood,
   C.founding,

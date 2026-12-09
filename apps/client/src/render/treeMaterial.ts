@@ -1,8 +1,37 @@
-import { MeshDepthMaterial, MeshLambertMaterial, RGBADepthPacking, ShaderChunk } from 'three';
+import {
+  Float32BufferAttribute,
+  MeshDepthMaterial,
+  MeshLambertMaterial,
+  RGBADepthPacking,
+  ShaderChunk,
+  type BufferGeometry,
+} from 'three';
 import { LEAF_MASK_GLSL, leafMaskAtlas } from '@qoti/art';
 import { NOISE_GLSL, type WorldEnv } from './env';
 import { LIGHT_MAP_GLSL, lightMapUniforms } from './lightMap';
 import { WIND_GLSL, windUniforms } from './wind';
+
+/**
+ * The crown material's `tkind` on every vertex of a geometry (P4E; P9G: the tree table's `shade`,
+ * `TREE_KIND_GLSL` below).
+ */
+export function markKind(g: BufferGeometry, kind: number): void {
+  const n = g.getAttribute('position').count;
+  g.setAttribute('tkind', new Float32BufferAttribute(new Float32Array(n).fill(kind), 1));
+}
+
+/**
+ * P9G: the crown's kinds (`tkind`, the tree table's `shade`): 0 oak, 1 evergreen, 2 birch, 3 willow,
+ * 4 maple, 5 poplar, 6 rowan; a bush, hedgerow or fruit tree has no attribute and reads 0. `qIs`
+ * says whether a kind is the one asked; `qMaskKind` is the leaf mask's row for it (0 broad leaves,
+ * 1 needles, 2 small leaves and leaflets).
+ */
+const TREE_KIND_GLSL = /* glsl */ `
+float qIs(float k, float v) { return 1.0 - step(0.5, abs(k - v)); }
+float qMaskKind(float k) {
+  return qIs(k, 1.0) + 2.0 * (qIs(k, 2.0) + qIs(k, 3.0) + qIs(k, 5.0) + qIs(k, 6.0));
+}
+`;
 
 /**
  * P5B: leaf cards. A card is a quad whose six corners all sit at its center (`kits/trees.ts`); the
@@ -17,6 +46,7 @@ const CARD_VERTEX_PARS = /* glsl */ `
 attribute vec4 card;
 varying vec3 vQCard;
 float qCardHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+${TREE_KIND_GLSL}
 `;
 
 /** After `project_vertex`: `qCardScale` is the instance's scale. */
@@ -63,6 +93,7 @@ if (abs(card.z) > 0.5) {
 
 const CARD_FRAGMENT_PARS = `
 varying vec3 vQCard;
+${TREE_KIND_GLSL}
 ${LEAF_MASK_GLSL}`;
 
 /**
@@ -98,6 +129,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
       uAutumn: env.autumn,
       uBare: env.bare,
       uBlossom: env.blossom,
+      uBerry: env.berry,
       uStorm: env.storm,
       uNight: env.night,
       ...lightMapUniforms(env),
@@ -121,6 +153,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
           'varying float vQLeaf;',
           'varying float vQPine;',
           'varying float vQBirch;',
+          'varying float vQKind;',
           'varying vec3 vQWorld;',
           'varying vec3 vQUp;',
           'varying float vQSeed;',
@@ -144,8 +177,9 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
           '#endif',
           'qCardScale = length(qModel[0].xyz);',
           'vQLeaf = step(abs(surface - 13.0), 0.5);',
-          'vQPine = step(0.5, tkind) * (1.0 - step(1.5, tkind));',
-          'vQBirch = step(1.5, tkind);',
+          'vQKind = tkind;',
+          'vQPine = qIs(tkind, 1.0);',
+          'vQBirch = qIs(tkind, 2.0);',
           'vQTwig = step(2.5, dab);',
           'vQBaseY = qBase.y;',
           'vQSeed = fract(sin(dot(qBase.xz, vec2(12.9898, 78.233))) * 43758.5453);',
@@ -160,13 +194,15 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
           'vQHigh = transformed.y / 1.5;',
           'float qOuter = 1.0 + 0.35 * vQLeaf * clamp(length(transformed.xz) * 1.4, 0.0, 1.0);',
           'float qAmp = qSway * qSway * qWind * qOuter;',
+          // P9G: a willow's fronds swing more than other leaves, and a poplar's leaves quiver.
+          'qAmp *= 1.0 + 1.4 * qIs(tkind, 3.0);',
           'vec2 qBend = uWindDir * qG * 0.07 * qAmp;',
           'float qStir = 0.25 + 0.75 * uWindGust;',
           'qBend.x += sin(uTime * (1.3 + uStorm) + qPhase) * 0.02 * qAmp * qStir;',
           'qBend.y += cos(uTime * (1.05 + uStorm) + qPhase * 1.3) * 0.015 * qAmp * qStir;',
           'if (abs(card.z) > 0.5) {',
           '  float qId = qCardHash(position);',
-          '  qBend += vec2(sin(uTime * 3.1 + qId * 40.0), cos(uTime * 2.6 + qId * 23.0)) * 0.012 * (0.3 * uWindGust + qG) * qWind;',
+          '  qBend += vec2(sin(uTime * 3.1 + qId * 40.0), cos(uTime * 2.6 + qId * 23.0)) * 0.012 * (0.3 * uWindGust + qG) * qWind * (1.0 + 1.2 * qIs(tkind, 5.0));',
           '}',
           // The bend is a world direction: bring it into the tree's own frame.
           'vec3 qD = (vec4(qBend.x, 0.0, qBend.y, 0.0) * qModel).xyz;',
@@ -186,12 +222,14 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
           'uniform float uAutumn;',
           'uniform float uBare;',
           'uniform float uBlossom;',
+          'uniform float uBerry;',
           'uniform float uNight;',
           'varying float vQTwig;',
           'varying float vQBaseY;',
           'varying float vQLeaf;',
           'varying float vQPine;',
           'varying float vQBirch;',
+          'varying float vQKind;',
           'varying vec3 vQWorld;',
           'varying vec3 vQUp;',
           'varying float vQSeed;',
@@ -253,7 +291,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
           '  float qR = length(vQCard.xy);',
           '  if (qCardOn > 0.5) {',
           '    float qSoft = smoothstep(0.16, 0.5, length(fwidth(vQCard.xy)));',
-          '    vec2 qM = qLeafMask(vQCard.xy, qId, qSoft, vQPine + 2.0 * vQBirch);',
+          '    vec2 qM = qLeafMask(vQCard.xy, qId, qSoft, qMaskKind(vQKind));',
           '    if (qM.x < 0.0) discard;',
           // The card's own light: upper leaves a touch lighter, its root deeper, the leaves that
           // stand clear of the cluster lightest.
@@ -282,19 +320,35 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
           '      float s = vQSeed;',
           '      vec3 au = s < 0.1 ? gy : s < 0.48 ? gold : s < 0.78 ? amber : s < 0.93 ? orange : rust;',
           '      au = mix(au, vec3(0.86, 0.74, 0.28), vQBirch * 0.85);',
+          // P9G: maples the brightest in the valley, red through orange; poplars clear yellow;
+          // willows a quiet yellow-green, and late; rowans orange-red.
+          '      float qWillow = qIs(vQKind, 3.0);',
+          '      float qMaple = qIs(vQKind, 4.0);',
+          '      vec3 mapleAu = s < 0.4 ? vec3(0.82, 0.1, 0.05) : s < 0.75 ? vec3(0.88, 0.22, 0.04) : vec3(0.92, 0.42, 0.05);',
+          '      au = mix(au, mapleAu, qMaple);',
+          '      au = mix(au, vec3(0.95, 0.78, 0.14), qIs(vQKind, 5.0) * 0.9);',
+          '      au = mix(au, vec3(0.74, 0.72, 0.26), qWillow * 0.85);',
+          '      au = mix(au, vec3(0.84, 0.3, 0.07), qIs(vQKind, 6.0) * 0.8);',
           '      au = mix(au, qId < 0.5 ? gold : amber, 0.3 * qCardOn * abs(qId - 0.5) * 2.0);',
           '      au *= 0.86 + 0.26 * qId;',
-          '      float delay = 0.4 * fract(s * 7.31);',
+          '      float delay = 0.4 * fract(s * 7.31) + 0.4 * qWillow;',
           '      float tk = smoothstep(delay, delay + 0.45, uAutumn);',
           '      float k = tk * (0.8 + 0.2 * qNoise(vQWorld.xz * 1.7));',
-          '      c = mix(c, au * (0.55 + lum * 2.4), k);',
+          '      c = mix(c, au * (0.55 + lum * 2.4) * (1.0 + 0.3 * qMaple), k);',
           '    }',
           // Blossom on some of the wood's birches: whole clusters in pink and white among the green.
-          '    float qBloomTree = vQBirch * step(vQSeed, 0.24);',
+          // P9G: every rowan blossoms too, in flat clusters of creamy white.
+          '    float qRowan = qIs(vQKind, 6.0);',
+          '    float qBloomTree = vQBirch * step(vQSeed, 0.24) + qRowan;',
           '    if (decid > 0.5 && uBlossom > 0.001 && qBloomTree > 0.5) {',
           '      float on = qCardOn * step(fract(qId * 5.3), 0.2 + 0.5 * uBlossom);',
-          '      vec3 petal = fract(qId * 13.7) < 0.5 ? vec3(0.95, 0.74, 0.8) : vec3(0.96, 0.92, 0.9);',
+          '      vec3 petal = qRowan > 0.5 ? vec3(0.97, 0.95, 0.86) : fract(qId * 13.7) < 0.5 ? vec3(0.95, 0.74, 0.8) : vec3(0.96, 0.92, 0.9);',
           '      c = mix(c, petal * (0.62 + lum * 1.2), on * 0.9);',
+          '    }',
+          // P9G: the rowan's berries, clusters of scarlet from late summer through autumn.
+          '    if (qRowan > 0.5 && uBerry > 0.001) {',
+          '      float on = qCardOn * step(fract(qId * 7.7), 0.34 * uBerry);',
+          '      c = mix(c, vec3(0.8, 0.09, 0.05) * (0.75 + lum * 0.9), on * 0.95);',
           '    }',
           // The glow a leaf gives back: its own color brightened toward yellow-green.
           '    qGlow = mix(c, vec3(0.78, 0.92, 0.28), 0.5) * 0.9;',
@@ -324,7 +378,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
         ].join('\n'),
       );
   };
-  m.customProgramCacheKey = () => `qoti-crown-p5b-lambert-${skirt}`;
+  m.customProgramCacheKey = () => `qoti-crown-p9g-lambert-${skirt}`;
   return m;
 }
 
@@ -372,10 +426,10 @@ export function createCrownDepthMaterial(): MeshDepthMaterial {
         '#include <clipping_planes_fragment>',
         [
           '#include <clipping_planes_fragment>',
-          'if (vQCard.z > 0.5 && qLeafMask(vQCard.xy, fract(vQCard.z), 0.0, vQKind).x < 0.0) discard;',
+          'if (vQCard.z > 0.5 && qLeafMask(vQCard.xy, fract(vQCard.z), 0.0, qMaskKind(vQKind)).x < 0.0) discard;',
         ].join('\n'),
       );
   };
-  m.customProgramCacheKey = () => 'qoti-crown-depth-p5b';
+  m.customProgramCacheKey = () => 'qoti-crown-depth-p9g';
   return m;
 }

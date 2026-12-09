@@ -49,7 +49,8 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeFigure, type Figure } from './figures';
-import { buildSeasons, SEASON_NAMES } from './seasons';
+import { buildPeople } from './people';
+import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
 import { buildTrades } from './trades';
 import { buildYards } from './yards';
@@ -157,7 +158,14 @@ function lineup(set: string): boolean {
     // V1C: each tree at both levels: stages 0 to 3 near, then stages 1 and 3 far, and a hedgerow
     // row; the label gives the triangles of a mature tree at each level.
     const counts: string[] = [];
-    ['oak', 'birch', 'pine', 'hedgerow'].forEach((id, row) => {
+    // P9G: every forest species in the tree table, then the hedgerow.
+    [
+      ...content.trees
+        .slice()
+        .sort((a, b) => a.species - b.species)
+        .map((t) => t.art.kit),
+      'hedgerow',
+    ].forEach((id, row) => {
       const kit = kitById.get(id)!;
       const opts: KitBuildOptions[] =
         id === 'hedgerow'
@@ -825,7 +833,22 @@ if (sceneName === 'lineup') {
   controls.target.set(Number(q.get('tx') ?? 0), Number(q.get('ty') ?? 0.7), Number(q.get('tz') ?? 0));
   ground.scale.setScalar(2);
   state.spin = false;
-  info.textContent = `seasons, left to right: ${SEASON_NAMES.join(', ')} (oak, birch, pine, apple, cherry, pear)`;
+  info.textContent = `seasons, left to right: ${SEASON_NAMES.join(', ')}`;
+} else if (sceneName === 'grove') {
+  // P9G: the seven forest trees at their four stages, in each season.
+  const { group, size } = buildGrove(
+    state.seed,
+    Number(q.get('day') ?? 3),
+    q.get('lod') === 'low' ? 'low' : 'high',
+  );
+  holder.add(group);
+  const dist = Number(q.get('dist') ?? size[0] * 0.62 + 2);
+  const yaw = Number(q.get('yaw') ?? 0);
+  camera.position.set(Math.sin(yaw) * dist, dist * Number(q.get('pitch') ?? 0.55), Math.cos(yaw) * dist);
+  controls.target.set(Number(q.get('tx') ?? 0), Number(q.get('ty') ?? 0.4), Number(q.get('tz') ?? 0));
+  ground.scale.setScalar(4);
+  state.spin = false;
+  info.textContent = `grove: ${SEASON_NAMES.join(', ')}, stages 0 to 3 each; rows ${GROVE_ROWS.join(', ')}`;
 } else if (sceneName === 'trades') {
   // R1E: every trade at levels 1 to 3 (and level 3 far), and the specialized buildings.
   const { group, size, counts } = buildTrades(q, material, state.seed);
@@ -877,6 +900,30 @@ if (sceneName === 'lineup') {
     controls.target.set(cam[3]!, cam[4]!, cam[5]!);
   }
   state.spin = false;
+} else if (sceneName === 'people') {
+  // P9E: the people sheet, drawn as the game draws them (see people.ts for the parameters).
+  const sheet = buildPeople(q, residentMaterial, residentNearMaterial);
+  holder.add(sheet.group);
+  const anim = animParam ? (ANIMS[animParam] ?? 0) : 0;
+  sheet.figures.forEach((fig, i) =>
+    figures.push({
+      fig,
+      anim,
+      speed: phParam !== null ? 0 : 2.2,
+      phase: phParam !== null ? Number(phParam) : i,
+      hold: kindParam * 4 + holdParam,
+    }),
+  );
+  // The row fills the frame's width at `dist`; the camera looks from `pitch` degrees above level.
+  const dist = Number(q.get('dist') ?? Math.max(0.7, sheet.width * 1.08));
+  const pitch = (Number(q.get('pitch') ?? 8) * Math.PI) / 180;
+  const ty = Number(q.get('ty') ?? 0.14);
+  camera.position.set(Number(q.get('tx') ?? 0), ty + Math.sin(pitch) * dist, Math.cos(pitch) * dist);
+  controls.target.set(Number(q.get('tx') ?? 0), ty, 0);
+  camera.near = 0.02;
+  camera.updateProjectionMatrix();
+  state.spin = false;
+  info.textContent = sheet.text;
 } else rebuild();
 applyLight();
 

@@ -1,11 +1,13 @@
-// Daily growth on lots (docs/spec/13-ledger.md, Zoning and growth). P2 (the R1 playtest): the pass
-// can run at 01:00 and again at 13:00 (GROWTH_HOURS); the midday run is built and switched off
-// (GROWTH_MIDDAY in constants.ts says why), so growth runs at 01:00 only until a tuning round turns
-// it on. When on: The midday run only starts sites (step 4) on what
-// the day's allowance has left (state.demand.starts), and only while nothing at all is under
-// construction, so a town with idle builders takes up land zoned in the morning the same day
-// without taking timber or builders from sites in hand; retooling and fields stay the night's. When a wanted kind does
-// not start, the pass says why (Held) and the bars carry it. At 01:00 the growth pass:
+// Daily growth on lots (docs/spec/13-ledger.md, Zoning and growth). The night's pass runs at 01:00
+// (GROWTH_NIGHT_HOUR) and does all of the below. P9C (the owner's playtest of 2026-12-09): day passes
+// on each hour from 09:00 to 16:00 (GROWTH_DAY_HOURS) only start sites (step 4), so land zoned in the
+// morning gets its site the same day. They borrow from the coming night: the allowance of starts
+// (GROWTH_PER_DAY, state.demand.starts) belongs to a night and to the day before it, so the day's
+// starts and the night's together are never more than the night alone would start. A day pass with
+// no allowance, no room under GROWTH_MAX_SITES, no builder without a site or no free lot returns
+// before it reads the town.
+// When a wanted kind does not start, the pass says why (Held) and the bars carry it. At 01:00 the
+// growth pass:
 //
 // 1. Keeps each business's site and surplus days and retools (./retool): a failed site after three
 //    days, pinned or not; one business in surplus for six days a night, to a trade that is short.
@@ -28,10 +30,17 @@ import { content, type BuildingDef, type TradeDef } from '@qoti/content';
 import {
   DEMAND_KINDS,
   FIELD_GOOD_FERTILITY,
-  GROWTH_HOURS,
-  GROWTH_MIDDAY,
+  GROWTH_BY_DAY,
+  GROWTH_DAY_FRESH_LOTS,
+  GROWTH_DAY_FROM_RANK,
+  GROWTH_DAY_HOMES_ONLY,
+  GROWTH_DAY_IDLE_BUILDER,
+  GROWTH_DAY_HOURS,
+  GROWTH_NIGHT_HOUR,
+  HOURS_PER_DAY,
   MAP_SIZE,
   TICKS_PER_DAY,
+  TICKS_PER_HOUR,
   Zone,
 } from '../../constants';
 import type { Building, DemandReason, Lot, System, TickCtx, WorldState } from '../../contracts';
@@ -43,7 +52,7 @@ import { addStock, keepsNoStock, townStock } from '../../view/hamlet';
 import { businessView } from '../../view/businesses';
 import { entranceTiles } from '../../rules/footprint';
 import { hasBuilt } from '../innovations/api';
-import { dailyOffset, dayIndex, hourOf } from '../economy/time';
+import { dailyOffset, dayIndex, hourOf, tickOfDay } from '../economy/time';
 import { doorTile } from '../movement/api';
 import { fieldCap, fieldsOf, fieldTileProblem, isFarm, paintFields } from '../production/fields';
 import { porterIndex, porterServed, type Reach } from '../logistics/range';
@@ -68,8 +77,9 @@ import {
   type Services,
 } from './outlets';
 import { retoolPass } from './retool';
-import { SiteCache, unmetWant } from './site';
+import { isBuilderPlace, MAX_BUILDERS_PER_SITE } from '../construction';
 import { isProjectSite } from '../projects/api';
+import { SiteCache, unmetWant } from './site';
 import {
   countMakers,
   FARM_FOOD_DAYS,
@@ -304,8 +314,9 @@ function homesWanted(
 }
 
 /**
- * Tonight's reading of the town, shared by the growth pass and the bars: read once a night and kept
- * up to date as businesses retool and grow (see `settle`), so the pass walks the town once.
+ * The reading of the town a pass works from (the night's, or a day pass's), shared with the bars:
+ * read once a pass and kept up to date as businesses retool and grow (see `settle`), so the
+ * pass walks the town once.
  */
 interface Night {
   /** The buildings' defs in building order, looked up once (defs.ts); `settle` adds the grown. */
@@ -743,59 +754,137 @@ function barOf(zones: readonly number[]): number {
   return BAR_ZONES.findIndex((z) => z[0] === zones[0]);
 }
 
-/** Grown sites started so far on the tick's day (the allowance the day's two passes share). */
-function startedToday(state: WorldState): number {
-  const s = state.demand.starts;
-  return s.day === dayIndex(state.tick) ? s.n : 0;
-}
-
-/** True when nothing in town is under construction, grown or placed by hand. */
-function noSites(state: WorldState): boolean {
-  // P7I: a Village project's site takes no builders, so it does not hold the midday pass.
-  for (const b of state.buildings) if (b.stage === 'construction' && !isProjectSite(state, b)) return false;
-  return true;
-}
-
 /**
- * P2: the midday pass starts sites only while nothing at all is being built. It is there so a town
- * with idle builders answers the morning's zoning the same day, not to take timber and builders
- * from sites in hand. Run every day, it left hazel's one builder with seven sites, five of them
- * waiting two days; run whenever no grown site was going up, it started lots on the first afternoon
- * beside the players' first essentials (the lodge, the quarry), and the town ate and grew less.
+ * P9C: the night whose allowance of starts a pass at `tick` spends, as a day index. The night's pass
+ * spends its own; a pass after it, through the day, borrows from the next night's. So the allowance
+ * runs from 02:00 to the 01:00 pass the night after, and `state.demand.starts.day` names that night.
  */
-function middayMayStart(state: WorldState): boolean {
-  return GROWTH_MIDDAY && startedToday(state) < GROWTH_PER_DAY && noSites(state);
+export function allowanceNight(tick: number): number {
+  const day = dayIndex(tick);
+  return hourOf(tick) > GROWTH_NIGHT_HOUR ? day + 1 : day;
+}
+
+/** Grown sites started so far on the allowance a pass now would spend (allowanceNight). */
+function startedOnAllowance(state: WorldState, tick = state.tick): number {
+  const s = state.demand.starts;
+  return s.day === allowanceNight(tick) ? s.n : 0;
 }
 
 /**
- * P2: the hour of the next growth pass that may start a waiting lot: 13:00 in the morning while the
- * midday pass may start one (middayMayStart), else the night's 01:00.
+ * P9C: true when a day's pass runs at the hour: the switch is on, the valley holds the rank the day
+ * passes start from (GROWTH_DAY_FROM_RANK), and the hour is one of the builders' day.
+ */
+function isDayHour(state: WorldState, hour: number): boolean {
+  return (
+    GROWTH_BY_DAY &&
+    hour >= GROWTH_DAY_HOURS[0] &&
+    hour <= GROWTH_DAY_HOURS[1] &&
+    rankAtLeast(state, GROWTH_DAY_FROM_RANK)
+  );
+}
+
+/** P9C: a day's start waits for a builder with no site only while GROWTH_DAY_IDLE_BUILDER says so. */
+function buildersFree(state: WorldState): boolean {
+  return !GROWTH_DAY_IDLE_BUILDER || buildersIdle(state);
+}
+
+/**
+ * P9C: the tick of the last night's pass (01:00 today, or yesterday's before that hour). A lot cut
+ * since then is fresh: the night has not looked at it yet.
+ */
+export function lastNightPass(tick: number): number {
+  const since = (tickOfDay(tick) - GROWTH_NIGHT_HOUR * TICKS_PER_HOUR + TICKS_PER_DAY) % TICKS_PER_DAY;
+  return tick - since;
+}
+
+/** P9C: true when a day's pass may start on the lot: any lot, or with GROWTH_DAY_FRESH_LOTS a fresh one. */
+function dayLot(l: Lot, since: number): boolean {
+  return !GROWTH_DAY_FRESH_LOTS || l.tick >= since;
+}
+
+/**
+ * True when some lot is free with a road at its frontage (Night.empty would not be empty); with
+ * `day`, one a day's pass may start on (dayLot).
+ */
+function anyEmptyLot(state: WorldState, day = false): boolean {
+  const road = state.map.road;
+  const since = lastNightPass(state.tick);
+  for (const l of state.lots)
+    if (l.kind !== 'garden' && !l.buildingId && road[l.frontage] && (!day || dayLot(l, since))) return true;
+  return false;
+}
+
+/**
+ * P9C: true when some builder has no site to go to: the town's builders outnumber what its sites
+ * under construction can take (MAX_BUILDERS_PER_SITE each). A Village project's site takes no
+ * builders (P7I), so it does not count.
+ */
+export function buildersIdle(state: WorldState): boolean {
+  let builders = 0;
+  let sites = 0;
+  for (const b of state.buildings) {
+    if (b.stage === 'construction') {
+      if (!isProjectSite(state, b)) sites++;
+    } else if (b.stage === 'built' && b.rt && isBuilderPlace(content.buildingById.get(b.def))) {
+      builders += b.rt.workers.length;
+    }
+  }
+  return builders > sites * MAX_BUILDERS_PER_SITE;
+}
+
+/**
+ * P9C: true when a day's pass may start a site, asked before it reads the town: the allowance has a
+ * start left, fewer than GROWTH_MAX_SITES grown sites are going up, some builder has no site
+ * (buildersIdle: a day's start never takes builders or timber from the sites in hand, the players'
+ * first essentials above all), and some lot is free.
+ */
+function dayMayStart(state: WorldState): boolean {
+  return (
+    startedOnAllowance(state) < GROWTH_PER_DAY &&
+    grownSites(state) < GROWTH_MAX_SITES &&
+    buildersFree(state) &&
+    anyEmptyLot(state, true)
+  );
+}
+
+/**
+ * The hour of the next growth pass that may start a waiting lot: the next day's pass while a builder
+ * has no site and the allowance it would borrow from has a start left, else the night's 01:00 while
+ * its own has, else the first day pass after it (P9C).
  */
 export function nextGrowthHour(state: WorldState): number {
-  const h = hourOf(state.tick);
-  const before = h >= GROWTH_HOURS[0] && h < GROWTH_HOURS[1];
-  return before && middayMayStart(state) ? GROWTH_HOURS[1] : GROWTH_HOURS[0];
+  // Today's day passes start only while a builder has no site (buildersIdle); tomorrow's are taken
+  // as they come, since the sites in hand may be done by then.
+  const idle = buildersFree(state);
+  // With GROWTH_DAY_FRESH_LOTS a day's pass takes only lots cut since the night, so today's count
+  // while one waits, and tomorrow's never do for a lot that waits now.
+  const fresh = !GROWTH_DAY_FRESH_LOTS || anyEmptyLot(state, true);
+  let pastNight = false;
+  for (let k = 1; k <= HOURS_PER_DAY; k++) {
+    const tick = state.tick + k * TICKS_PER_HOUR;
+    const hour = hourOf(tick);
+    if (hour !== GROWTH_NIGHT_HOUR && !isDayHour(state, hour)) continue;
+    if (isDayHour(state, hour) && !idle && !pastNight) continue;
+    if (isDayHour(state, hour) && GROWTH_DAY_FRESH_LOTS && (pastNight || !fresh)) continue;
+    if (startedOnAllowance(state, tick) < GROWTH_PER_DAY) return hour;
+    if (hour === GROWTH_NIGHT_HOUR) pastNight = true;
+  }
+  return GROWTH_NIGHT_HOUR;
 }
 
 /**
  * One growth pass. Returns the sites started. The night's pass (01:00) retools, grows fields and
- * starts sites; `midday` (13:00, P2) only starts sites, on what the day's allowance has left and
- * only while nothing is under construction (middayMayStart). A midday pass that may not start leaves
- * the night's findings standing and says the lots wait for the night.
+ * starts sites; a `day` pass (P9C, GROWTH_DAY_HOURS) only starts sites, on what the coming night's
+ * allowance has left, and returns before it reads the town when it could start nothing (dayMayStart).
  */
-export function growthPass(state: WorldState, ctx: TickCtx, midday = false): number {
+export function growthPass(state: WorldState, ctx: TickCtx, day = false): number {
   if (!isStandard(state)) return 0;
+  if (day && !dayMayStart(state)) return 0;
   const night = readNight(state);
-  const already = startedToday(state);
-  if (midday && !middayMayStart(state)) {
-    state.demand.starts = { day: dayIndex(state.tick), n: already };
-    writeDemand(state, ctx, night);
-    night.cache.persist();
-    return 0;
-  }
+  const already = startedOnAllowance(state);
   const held: Held = DEMAND_KINDS.map(() => undefined);
-  const started = growSites(state, ctx, night, midday, already, held);
-  state.demand.starts = { day: dayIndex(state.tick), n: already + started };
+  const started = growSites(state, ctx, night, day, already, held);
+  state.demand.starts = { day: allowanceNight(state.tick), n: already + started };
   writeDemand(state, ctx, night, held);
   // Homes grown tonight went on the end of the buildings too: the cache signs the town as it now stands.
   syncDefs(state, night.defs);
@@ -811,7 +900,7 @@ function growSites(
   state: WorldState,
   ctx: TickCtx,
   night: Night,
-  midday: boolean,
+  day: boolean,
   already: number,
   held: Held,
 ): number {
@@ -823,13 +912,13 @@ function growSites(
         : zoneId === 'shops'
           ? night.shops
           : [];
-  if (!midday) {
+  if (!day) {
     if (retoolPass(state, ctx, night.needs, night.cache, tradesFor) > 0) {
       settle(state, night);
     }
     growFields(state, ctx);
   }
-  const started = startSites(state, ctx, night, already, held, tradesFor);
+  const started = startSites(state, ctx, night, already, held, tradesFor, day);
   // One business of a kind goes up at a time: a kind with its site going up waits on that one.
   for (const zones of BAR_ZONES) {
     if (zones === HOME_ZONES) continue;
@@ -848,11 +937,13 @@ function startSites(
   already: number,
   held: Held,
   tradesFor: (zoneId: string) => TradeDef[],
+  day: boolean,
 ): number {
   // Lots are scored through the day, a slice an hour (refreshDesirability, from the zoning pass).
   if (night.empty.length === 0) return 0;
   const demand = demandOf(state, night);
   const free = freeMaterials(state, night.needs.stock);
+  const since = lastNightPass(state.tick);
   let started = 0;
   // P3A: farms first, as food matters most, unless a farm's worth of food jobs already stands open
   // (FARM_HANDS): then the homes that bring the hands come first. A newcomer's town grew farm after farm on its Farmland while
@@ -864,6 +955,8 @@ function startSites(
     [[Zone.shops], demand.shops],
     [[Zone.crafts], demand.crafts],
   ];
+  // P9C: with GROWTH_DAY_HOMES_ONLY a day's pass starts homes only; businesses wait for the night.
+  if (day && GROWTH_DAY_HOMES_ONLY) for (const w of wants) if (w !== homes) w[1] = 0;
   // Shops wanted only for households out of reach must stand where they reach them.
   const reachOnly = night.crowded ? 0 : SHOP_HOUSEHOLDS;
   const reachOf = new Map<number, number>();
@@ -889,6 +982,8 @@ function startSites(
       const lots: Lot[] = [];
       for (const l of night.empty) {
         if (l.kind === 'garden' || l.buildingId || !zones.includes(l.zone)) continue;
+        // P9C: a day's pass takes only what it may (a lot cut since the night, with the rule on).
+        if (day && !dayLot(l, since)) continue;
         if (shop && (reachOf.get(l.id) ?? 0) < reachOnly) continue;
         if (!night.nearStore(l.frontage)) continue;
         lots.push(l);
@@ -983,17 +1078,17 @@ export function refreshDemand(state: WorldState, ctx: TickCtx | null): void {
 }
 
 /**
- * The two passes are half a day apart, so with the midday pass on (GROWTH_MIDDAY) one system with
- * half a day's `every` runs both; with it off the system runs at 01:00 only, as before P2.
+ * Runs on the hour: the night's pass at GROWTH_NIGHT_HOUR, a day's pass on each of GROWTH_DAY_HOURS
+ * (P9C), nothing at the other hours.
  */
-const HALF_DAY = TICKS_PER_DAY / 2;
-
 export const growth: System = {
   id: 'growth',
   order: 26,
-  every: GROWTH_MIDDAY ? HALF_DAY : TICKS_PER_DAY,
-  offset: GROWTH_MIDDAY ? dailyOffset(GROWTH_HOURS[0]) % HALF_DAY : dailyOffset(GROWTH_HOURS[0]),
+  every: TICKS_PER_HOUR,
+  offset: dailyOffset(GROWTH_NIGHT_HOUR) % TICKS_PER_HOUR,
   tick(state, ctx) {
-    growthPass(state, ctx, hourOf(state.tick) === GROWTH_HOURS[1]);
+    const hour = hourOf(state.tick);
+    if (hour === GROWTH_NIGHT_HOUR) growthPass(state, ctx);
+    else if (isDayHour(state, hour)) growthPass(state, ctx, true);
   },
 };

@@ -8,6 +8,7 @@
 // (any kit id, plus `meadow` for a patch of the meadow carpet), and each column's trees are built at
 // the season's dab thinning on its day (`?day=5` shows autumn's thinning part way).
 import { kitById, type KitBuildOptions } from '@qoti/art';
+import { content } from '@qoti/content';
 import {
   Float32BufferAttribute,
   Group,
@@ -24,10 +25,11 @@ import { seasonBlendAt } from '../../client/src/render/seasons';
 import { thinStep } from '../../client/src/render/thin';
 
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+/** P9G: the forest trees from the tree table (kit id to its row), species order. */
+const FOREST = content.trees.slice().sort((a, b) => a.species - b.species);
+const FOREST_BY_KIT = new Map(FOREST.map((t) => [t.art.kit, t]));
 const ROWS: Record<string, [opts: KitBuildOptions, pine: boolean]> = {
-  oak: [{ stage: 3 }, false],
-  birch: [{ stage: 3 }, false],
-  pine: [{ stage: 3 }, true],
+  ...Object.fromEntries(FOREST.map((t) => [t.art.kit, [{ stage: 3 }, !t.deciduous]])),
   'apple-tree': [{}, false],
   'cherry-tree': [{}, false],
   'pear-tree': [{}, false],
@@ -35,22 +37,29 @@ const ROWS: Record<string, [opts: KitBuildOptions, pine: boolean]> = {
   bush: [{}, false],
   reeds: [{}, false],
 };
-const DEFAULT_ROWS = ['oak', 'birch', 'pine', 'apple-tree', 'cherry-tree', 'pear-tree', 'hedgerow', 'meadow'];
+const DEFAULT_ROWS = [
+  ...FOREST.map((t) => t.art.kit),
+  'apple-tree',
+  'cherry-tree',
+  'pear-tree',
+  'hedgerow',
+  'meadow',
+];
 /** Where the meadow row's patch lies on the stub map (a meadow with a flower drift or two). */
 const PATCH = { x: 96, z: 96, w: 2, d: 2 };
 
 /** P4E: the rows drawn with the crown material (the trees layer's). */
-const CROWN_ROWS = new Set(['oak', 'birch', 'pine', 'bush', 'hedgerow']);
+const CROWN_ROWS = new Set([...FOREST.map((t) => t.art.kit), 'bush', 'hedgerow']);
 /** P5B: of those, the nature props that are built with leaf cards on request (`params.cards`). */
 const CARD_ROWS = new Set(['bush', 'hedgerow']);
 
 const COL = 2.2;
 const ROW = 2;
 
-/** The trees layer marks evergreens per vertex (`tkind` 1); the gallery does the same. */
-function withKind(g: BufferGeometry, pine: boolean, birch = false): BufferGeometry {
+/** The trees layer marks each crown's kind per vertex (`tkind`, the tree table's `shade`); the gallery does the same. */
+function withKind(g: BufferGeometry, kind: number): BufferGeometry {
   const n = g.getAttribute('position').count;
-  g.setAttribute('tkind', new Float32BufferAttribute(new Float32Array(n).fill(pine ? 1 : birch ? 2 : 0), 1));
+  g.setAttribute('tkind', new Float32BufferAttribute(new Float32Array(n).fill(kind), 1));
   return g;
 }
 
@@ -99,8 +108,7 @@ export function buildSeasons(
           seed: seed + row,
           params: { thin: pine ? 1 : thin, ...(CARD_ROWS.has(id) ? { cards: 1 } : {}) },
         }),
-        pine,
-        id === 'birch',
+        FOREST_BY_KIT.get(id)?.shade ?? 0,
       );
       const mesh = new Mesh(
         g,
@@ -116,3 +124,43 @@ export function buildSeasons(
 }
 
 export const SEASON_NAMES = SEASONS;
+
+/**
+ * P9G: the grove sheet (?scene=grove): every forest species in the tree table, a row each, at its
+ * four growth stages in each of the four seasons (sixteen columns: spring's stages, then summer's,
+ * autumn's and winter's), drawn as the trees layer draws them.
+ */
+export function buildGrove(
+  seed: number,
+  day = 3,
+  lod: 'high' | 'low' = 'high',
+): { group: Group; size: [number, number] } {
+  const group = new Group();
+  const camera = new PerspectiveCamera();
+  const STEP = 1.25;
+  const GAP = 1.1;
+  const RSTEP = 2;
+  const width = SEASONS.length * (4 * STEP + GAP);
+  SEASONS.forEach((_, col) => {
+    const env = createWorldEnv(camera);
+    applySeasonBlend(env, seasonBlendAt(col, day, 12));
+    const crown = createCrownMaterial(env);
+    const thin = thinStep(col, day);
+    FOREST.forEach((t, row) => {
+      const kit = kitById.get(t.art.kit)!;
+      for (let stage = 0; stage < 4; stage++) {
+        const g = withKind(
+          kit.build({ stage, lod, seed: seed + row, params: { thin: t.deciduous ? thin : 1 } }),
+          t.shade,
+        );
+        const mesh = new Mesh(g, crown);
+        const x = col * (4 * STEP + GAP) + stage * STEP - width / 2 + STEP / 2;
+        mesh.position.set(x, 0, (row - (FOREST.length - 1) / 2) * RSTEP);
+        group.add(mesh);
+      }
+    });
+  });
+  return { group, size: [width, FOREST.length * RSTEP] };
+}
+
+export const GROVE_ROWS = FOREST.map((t) => t.name);

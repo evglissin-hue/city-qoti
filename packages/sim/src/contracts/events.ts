@@ -1,6 +1,7 @@
 // I0 contract (docs/spec/20-architecture.md). Additive changes only during parallel waves.
 import type { RejectReason } from './commands';
 import type { FinishedProjectView, ProjectView, ShowResultView } from './community';
+import type { GatheringView } from './gatherings';
 import type { EntityId, LayerName, Rect, SeatId } from './ids';
 import type { ValleySettings } from './settings';
 import type {
@@ -182,7 +183,10 @@ export type SimEvent =
   /** A project was finished (P7I). */
   | { e: 'project.done'; d: FinishedProjectView }
   /** The County Show was judged (P7J). */
-  | { e: 'show.judged'; r: ShowResultView };
+  | { e: 'show.judged'; r: ShowResultView }
+  // P9 (P9I): gatherings.
+  /** The gatherings changed: one set out, begun, ended, called off or cleared. Every gathering, sorted by id. */
+  | { e: 'gathering.updated'; g: GatheringView[] };
 
 export interface LayerPatch {
   layer: LayerName;
