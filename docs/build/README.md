@@ -153,7 +153,7 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P8H Ponds | P8 wave one | parallel (Sonnet) | `cycle-p8-first-hour.md` | P8.0 | merged into `main` by P8 ([evglissin-hue/city-qoti#84](https://github.com/evglissin-hue/city-qoti/pull/84)) |
 | P9 People, and plenty for them to do | after P8, before I4 | serial (a master and three waves of executors) | `cycle-p9-people-and-plenty.md` | P8 ([evglissin-hue/city-qoti#84](https://github.com/evglissin-hue/city-qoti/pull/84)) | in progress on `claude/dazzling-cray-8wbj8w` ([session](https://claude.ai/code/session_01PQ4wXf4a8juiYcdBnnNB4g)); the owner's six notes of 2026-12-09, and his call that the villagers become people |
 | P9A The town hall clock | P9 wave one | parallel (Sonnet) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch |
-| P9B The goods icons | P9 wave one | parallel (Fable) | `cycle-p9-people-and-plenty.md` | P8 | in progress |
+| P9B The goods icons | P9 wave one | parallel (Fable) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch |
 | P9C Builders start by day | P9 wave one | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | in progress |
 | P9E0 The rig's joints and the gait channel | P9 wave one | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | in progress |
 | P9F From species to folk | P9 wave one | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch |
