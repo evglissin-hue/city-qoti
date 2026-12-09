@@ -5,7 +5,7 @@
 import type { BuildingDef } from '@qoti/content';
 import { MAP_SIZE } from '../../constants';
 import type { Building, Rect, Rng, TickCtx, WorldState } from '../../contracts';
-import { TREE_MATURE, TREE_SPECIES, treeSpecies, treeStage, treeValue } from '../../map/layers';
+import { TREE_MATURE, treeSpecies, treeStage, treeValue } from '../../map/layers';
 import { canPlantTree } from '../../rules/tree';
 import { footprintSize } from '../../rules/footprint';
 import { worldIndex } from '../../state/worldIndex';
@@ -171,7 +171,7 @@ function nearRoadOrBuilding(state: WorldState, x: number, z: number): boolean {
 function speciesFor(state: WorldState, i: number, rng: Rng): number {
   const x = i % MAP_SIZE;
   const z = (i - x) / MAP_SIZE;
-  const counts = [0, 0, 0, 0];
+  const counts = new Array<number>(MAX_SPECIES + 1).fill(0);
   for (let dz = -2; dz <= 2; dz++) {
     for (let dx = -2; dx <= 2; dx++) {
       const nx = x + dx;
@@ -184,9 +184,18 @@ function speciesFor(state: WorldState, i: number, rng: Rng): number {
   let best = 0;
   for (let s = 1; s < counts.length; s++) if (counts[s]! > counts[best]!) best = s;
   if (best > 0 && counts[best]! > 0) return best;
-  const all = [TREE_SPECIES.oak, TREE_SPECIES.birch, TREE_SPECIES.pine];
-  return all[rng.int(all.length)]!;
+  return WILD[rng.int(WILD.length)]!;
 }
+
+/**
+ * P9G: the species the lodge plants where no neighbor suggests one: the tree table's wild species
+ * (every one but those only ever planted, the poplar), in species order.
+ */
+const WILD: readonly number[] = content.trees
+  .filter((t) => t.habitat !== 'planted')
+  .map((t) => t.species)
+  .sort((a, b) => a - b);
+const MAX_SPECIES = Math.max(...content.trees.map((t) => t.species));
 
 /** Timber a felled tree gives, and firewood when the lodge is cutting fuel. */
 export const TIMBER_PER_TREE = 4;

@@ -268,3 +268,47 @@ The pass is `systems/gatherings` (order 49, every quarter hour, standard valleys
 State slice (`contracts/gatherings.ts`): `GatheringsState { list: Gathering[]; last: [kind, day][]; firsts: string[] }`, with `Gathering { id, kind, x, z, day, by, tick, stage: 'set' | 'on' | 'over', food: [goodIndex, qty][], guests: EntityId[] (sorted), came: EntityId[], off?: 'rain' | 'few' | 'site', clears? }`. The view is `GatheringView { id, kind, x, z, day, from, to, state, guests, by, food: [goodId, qty][], off? }` on `ViewSnapshot.gatherings`, and the event `gathering.updated { g: GatheringView[] }`. `SAVE_VERSION` is 12 (`state/migrate12.ts`). The version 11 fixture `packages/sim/test/golden/v11-hazel-day3.json` was written at e8e94fc2 (the master's branch before the bump) with `TUNE_SAVE=<file> npm run tune -w @qoti/bench 3 hazel`, and wrapped as `{ format, commit, save }`.
 
 Client: the Gather tool joins the Decor shelf (Pieces, Fences, Dress up, Gather), because the Hearth bar keeps to seven buttons (`ui/toolbar.test.ts`); its check is `state/gatherCheck.ts`. The layer `render/layers/gatherings.ts` places `gatheringPieces` from set to cleared and publishes the two sound spots (P9M's `picnic-chatter` as a loop, `tea-clink` every 6 to 14 s). The pose provider `render/gatherings.ts` is at **priority 16** (after the project crew at 15, before the doings at 20) and seats a guest with `MOTION.sit` once they are within a tile of their seat (`STOOL_LIFT` on a stool, `BLANKET_LIFT` -0.04 on the blanket). Not done: eating, holding a cup and tag round the picnic (no cup prop, and `kits/residents.ts` was P9E0's). Debug: `?debug&fixture=grown&gathering=morning|picnic:set|picnic:on|tea:on|picnic:rain|picnic:over`, `__qoti.gatherings()` and `__qoti.gatheringSite(kind)`. Shots: `docs/build/screenshots/p9i-*.jpg`. Tests: `packages/sim/test/p9i/` (gatherings and saves), `apps/client/src/input/tools/gather.test.ts` (the tool agrees with the sim across the map), `apps/client/src/render/gatherings.test.ts`, and `apps/client/e2e/p9i-gatherings.spec.ts`.
+
+### P9G Four more trees
+
+**The table.** `packages/content/src/trees.ts` holds seven rows in species order: oak 1, birch 2, pine 3 (as before), willow 4, maple 5, poplar 6, rowan 7. Each row now says what the code used to hardcode: its kit, its crown kind in the shader (`shade`), its litter (`leaf` or `needle`), its paper-map glyph and ink, its street word, a line for hover and the inspector, and its habitat (`wood`, `waterside`, `broadleaf`, `conifer`, `planted`). The types (`TreeId`, `TreeGlyphShape`, `TreeHabitat`, `PatternPiece.tree`) and the sim's `TreeSpecies` grew additively. The layer stays `species * 8 + stage` in a Uint8, so no save change. The client reads the table through `apps/client/src/render/treeTable.ts` (`treeDefOf`, `treeDefAt`, `isEvergreen`).
+
+**Worldgen** (`packages/sim/src/map/worldgen.ts`): the rng draws are untouched (same draws, same order). After the old oak, birch or pine pick, `wildSpecies` substitutes within the habitat on a tile hash (`tileHash`, salted by `cyrb128(seed + ':trees')`): willows on oak and birch tiles within 9 tiles of water (three in four on the grassy fringe, two in four inside the wood), maples on oak and birch tiles at heights 3 to 8 (one in seven), rowans on pine tiles at height 6 and up (one in seven). Poplars are never wild. `packages/sim/test/p9g-trees.test.ts` pins, for four seeds, a hash of everything but the species (every other layer, tree presence and stage, meta, the worldgen rng's state) at its pre-P9G value, so only species changed. It also checks that every wild species shows up more than 50 times and no poplar does, and that all seven round-trip through a save at every stage. Per seed: 130 to 460 willows. The lodge's `speciesFor` counts every species and falls back on the wild ones (`forestry.ts`). This changes the lodge's choice in towns that replant, not the number of draws.
+
+**Art** (`packages/art/src/kits/trees.ts`, `palette.ts`): one `broadleaf(id, spec)` builder for the new four. Each has a near and a far level at stages 0 to 3, its own outline and bare winter twigs, within the triangle caps of `trees.test.ts`. The willow is a low, flat dome with strands of leaf cards hanging from its rim (`willowStrands`), plus whips inside. The maple is a round, dense head. The poplar is a narrow column on a leader, filled out after the first avenue shot looked gappy. The rowan is a small airy head, at 0.78 of the size. A silhouette test pins each against the oak: the willow wider and lower, the poplar taller than 1.35 times the oak's height and narrower than 0.4 times its width, the rowan shorter, the maple round. The crown shader (`apps/client/src/render/treeMaterial.ts`) keys on `tkind`:
+- the willow sways more, keeps its leaves latest and turns a yellow green
+- the maple turns red through orange, brighter than the rest
+- the poplar turns yellow and flutters
+- the rowan blossoms cream in spring and holds red berries from late summer through autumn (`WorldEnv.berry`, set in `seasons.ts`)
+
+**Everywhere else**: the Tree tool's picker (`apps/client/src/ui/TreePicker.tsx`, `input/tools/tree.ts`) has seven cards with a rendered thumbnail each (`thumbnails.ts` gained a `tree` kind with the crown material). The last pick is kept in `localStorage`, the ghost and drag-to-row plant the chosen species, and the eyedropper picks a tree's species. Hover and the inspector name every species and add its line ("Keeps its feet near the water and its leaves till last."). The paper map has a glyph row per species: weeping, round, column, and a small crown with berry dots. Streets can be named for each. The gallery has a grove sheet (`?scene=grove`): seven species by four stages by four seasons.
+
+**Replaced hardcoded sites** (each now a read of the table):
+- content: `validate.test.ts`'s id list; `streetNames.ts`'s `treeWords`; the `PatternPiece.tree` union
+- sim: `layers.ts` `TREE_SPECIES`; `ids.ts` `TreeSpecies`; worldgen's species choice (the old pick kept, keyed by id, then `wildSpecies` by habitat); `forestry.ts` `speciesFor`'s species list and count size
+- art: `trees.test.ts` `SPECIES` and its oak and birch lists; `surface.test.ts`; `dabs.test.ts`
+- client render: `layers/trees.ts` `SPECIES_KIT`, `species === 3` and `species === 2 ? 2 : 0` (the crown kind), and the evergreen tint; `kitGeometry.ts` `SPECIES_KIT`; `layers/ghosts.ts` `SPECIES`; `layers/forestFloor.ts` `=== 3`; `layers/nearGround.ts` `=== 3`; the unused `markPine` removed
+- client paper map: `endpaperGlyphs.ts` `species === 3`, `=== 2` and the four-row atlas; `endpaperDraw.ts` `Math.min(3, ...)`; `endpaper.worker.ts` `s <= 3`
+- client UI and input: `peekWords.ts` `TREE_NAME`; `Inspector.tsx` `SPECIES`; `undo.ts`'s cast; the Tree tool's fixed `'oak'`
+- gallery: `seasons.ts` and `main.ts`'s species lists
+- left on purpose: test fixtures that plant `TREE_SPECIES.oak` and similar, `packages/sim/scripts/make-golden.ts` (changing its pick would change the golden), and the e2e soak's `'oak'`
+
+**The class check**: `apps/client/src/render/treeTable.test.ts` walks every row of `content.trees` and fails if a species lacks any of these:
+- a kit with geometry at every stage and both levels
+- a ghost
+- a crown kind in range
+- a paper-map glyph shape with both inks, and an atlas row
+- a name, a line and a street word
+
+It also fails if two species share a crown kind or a glyph. `packages/content/src/trees.test.ts` checks the table itself: numbers 1 to n with no gaps, the old three keep theirs, only the poplar is planted.
+
+**Shots** (`apps/client/e2e/p9g-shots.mjs`, seed `p9g-trees`, High):
+- `p9g-valley.jpg` and `p9g-willows.jpg`: a new valley from above, then close on the willows along the river
+- `p9g-poplars.jpg`: an avenue of twelve poplars along the start road, planted with real commands, then grown to full size in that client's mirror only (saplings take days)
+- `p9g-maples.jpg`: autumn in the wood with the most maples (16 of 81 tiles; maples come one in seven, so the wood is mixed)
+- `p9g-picker.jpg`: the picker
+- `p9g-map.jpg`: the paper map
+- `p9g-grove.jpg` and `p9g-grove-low.jpg`: the gallery sheet
+
+**Cost**: draws 119 to 163 on High in these scenes (budget 450). Triangles 3.7 M to 5.0 M with shadows, the most in the close shot of a wood's edge (budget 6 M). There is no measurement from before P9G to compare. The ScatterField has up to six kinds per species, so a valley with all six wild species can draw more kinds than before. Worth a look on Low and Medium in the master's perf pass.
+

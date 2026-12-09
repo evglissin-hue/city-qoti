@@ -46,7 +46,10 @@ describe('I0 contracts', () => {
     expectTypeOf<Speed>().toEqualTypeOf<0 | 1 | 2 | 3>();
     expectTypeOf<Lens>().toEqualTypeOf<'hearth' | 'ledger'>();
     expectTypeOf<RoadKind>().toEqualTypeOf<'path' | 'lane' | 'street'>();
-    expectTypeOf<TreeSpecies>().toEqualTypeOf<'oak' | 'birch' | 'pine'>();
+    // P9G added four (additive).
+    expectTypeOf<TreeSpecies>().toEqualTypeOf<
+      'oak' | 'birch' | 'pine' | 'willow' | 'maple' | 'poplar' | 'rowan'
+    >();
     expectTypeOf<Rect>().toEqualTypeOf<[x0: number, z0: number, x1: number, z1: number]>();
     expectTypeOf<LayerName>().toEqualTypeOf<
       | 'height'

@@ -1,3 +1,4 @@
+import * as T from './trees';
 import type { StreetNamesTuning } from './types';
 
 // Words and numbers for generated street names (docs/spec/10-world-and-building.md, Roads [R2]).
@@ -61,11 +62,11 @@ export const STREET_NAMES: StreetNamesTuning = {
   ],
   orchardDecor: ['apple-tree', 'cherry-tree', 'pear-tree'],
   orchardWord: 'Orchard',
-  treeWords: [
-    [1, 'Oak'],
-    [2, 'Birch'],
-    [3, 'Pine'],
-  ],
+  // P9G: read from the tree table, in species order (a tie goes to the lower species, as before).
+  treeWords: Object.values(T)
+    .slice()
+    .sort((a, b) => a.species - b.species)
+    .map((t) => [t.species, t.streetWord] as const),
   fallbackWords: [
     'Crooked', 'Green', 'Long', 'Meadow', 'Middle', 'Narrow', 'Quiet', 'Sunny', 'Thistle', 'Winding',
   ],

@@ -27,6 +27,8 @@ import { Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import { fpToWorld, levelY } from './coords';
 import { padLevel } from '../state/pads';
 import { groundY, type SurfaceReader } from './surface';
+import { markKind } from './treeMaterial';
+import { treeDefOf } from './treeTable';
 
 const cache = new Map<string, BufferGeometry>();
 
@@ -379,18 +381,19 @@ export function isFruitDecor(defId: string): boolean {
   return !!def && FRUIT_KITS.has(artKitId(def.art));
 }
 
-const SPECIES_KIT = ['', 'oak', 'birch', 'pine'];
-
 /**
- * Forest tree geometry by tree-layer species index (1 oak, 2 birch, 3 pine) and growth stage
- * (0 to 3; the kit scales and shapes each stage).
+ * Forest tree geometry by tree-layer species index (P9G: the tree table's `species`, its kit from
+ * the table) and growth stage (0 to 3; the kit scales and shapes each stage). It carries the crown
+ * material's `tkind`, so a portrait drawn with that material turns and blossoms as the tree does.
  */
 export function treeGeometry(species: number, stage = 3): BufferGeometry {
   const key = `tree:${species}:${stage}`;
   let g = cache.get(key);
   if (!g) {
-    const kit = kitById.get(SPECIES_KIT[species] ?? '');
-    g = kit ? kit.build({ stage }) : missing();
+    const def = treeDefOf(species);
+    const kit = def ? kitById.get(def.art.kit) : undefined;
+    g = kit && def ? kit.build({ stage }) : missing();
+    if (def) markKind(g, def.shade);
     cache.set(key, g);
   }
   return g;
