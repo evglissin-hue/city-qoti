@@ -51,6 +51,7 @@ function input(over: Partial<GaitInput> = {}): GaitInput {
     fresh: false,
     simMoving: false,
     free: true,
+    led: false,
     heading: 0,
     lookHeading: 0,
     scaleY: SCALE,
@@ -280,6 +281,54 @@ describe('starts and stops (P9D)', () => {
     expect(frame.act).toBe(STAND.still);
     expect(frame.weight).toBe(0);
   });
+
+  it('steps a staged walk where its provider leads it: its feet hold the ground, its facing is the provider own', () => {
+    const legs = walkLegs();
+    for (const speed of [0.6, 1.4]) {
+      const g = newGaitState(0, 0, 0);
+      const down: (number[] | null)[] = [null, null];
+      let worst = 0;
+      let steps = 0;
+      let facing = 0;
+      walk(
+        g,
+        speed,
+        4,
+        1 / 120,
+        { free: false, led: true, simMoving: true, heading: 0.4, act: null },
+        (f, clock) => {
+          expect(f.walking).toBe(true);
+          facing = Math.max(facing, Math.abs(f.yaw - 0.4));
+          if (clock < 1.2) return;
+          const live = 1 - f.gait.damp;
+          const swing = walkSwing(f.gait.stride, legs) * live;
+          [1, -1].forEach((side, k) => {
+            const pose = walkLeg(legCycle(f.phase, side), swing, live, walkRun(f.gait.stride), legs);
+            if (!pose.stance) {
+              const track = down[k];
+              if (track && track.length > 2) {
+                worst = Math.max(worst, Math.max(...track) - Math.min(...track));
+                steps++;
+              }
+              down[k] = null;
+              return;
+            }
+            (down[k] ??= []).push(g.z - legBack(pose, legs) * SCALE);
+          });
+        },
+      );
+      expect(steps).toBeGreaterThan(2);
+      expect(worst / ((walkCycle(g.stride, 1, legs) * SCALE) / 2), `speed ${speed}`).toBeLessThan(0.085);
+      // The provider's heading, give or take the shoulders' turn with each step.
+      expect(facing).toBeLessThan(TRAITS_PLAIN.twist + 1e-9);
+    }
+    // Led but not moving: still the walk's motion, with the legs at rest.
+    const g = newGaitState(0, 0, 0);
+    let frame = newGaitFrame();
+    walk(g, 0, 0.5, 1 / 60, { free: false, led: true, simMoving: true }, (f) => (frame = f));
+    expect(frame.walking).toBe(true);
+    expect(frame.gait.damp).toBe(1);
+  });
 });
 
 describe('planted feet (P9D)', () => {
@@ -428,20 +477,23 @@ describe('turning (P9D)', () => {
     expect(roll).toBeLessThan(-0.02);
   });
 
-  it('faces the way it travels while it walks, whatever the sim says of its heading', () => {
+  it('faces the way it travels while it walks, with only a little of what the sim says of its heading', () => {
     const g = newGaitState(0, 0, 0);
     const out = newGaitFrame();
     const dt = 1 / 60;
     let x = 0;
     let z = 0;
-    // The path runs at a slope the sim's eight headings cannot say (about 27 degrees).
+    // The path runs at a slope the sim's eight headings cannot say (about 27 degrees); the sim says 0.
+    const travel = Math.atan2(0.447, 0.894);
     for (let t = 0; t < 2; t += dt) {
       x += 0.447 * dt;
       z += 0.894 * dt;
       followStep(g, x, z, dt);
       gaitStep(g, input({ x: g.x, z: g.z, simMoving: true, clock: t }), dt, out);
     }
-    expect(g.yaw).toBeCloseTo(Math.atan2(0.447, 0.894), 1);
+    // Most of the way round to the path (so the feet do not slide sideways), never past it.
+    expect(g.yaw).toBeGreaterThan(travel * 0.8);
+    expect(g.yaw).toBeLessThanOrEqual(travel + 1e-6);
   });
 
   it('turns a standing figure head first too', () => {

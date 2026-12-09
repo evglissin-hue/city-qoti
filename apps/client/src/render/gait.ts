@@ -52,6 +52,8 @@ export const ACT_APART = 1;
 /** The head turns at most this far on the neck for a look ahead (radians), and by this share of the turn to come. */
 const HEAD_MAX = 0.62;
 const HEAD_LEAD = 0.85;
+/** How much of a walker's facing is the way it travels (the rest is where the sim is heading). */
+const TRAVEL_FACE = 0.85;
 /** The body's roll into a turn: radians a radian a second of turning, and its limit. */
 const TURN_ROLL = 0.035;
 const TURN_ROLL_MAX = 0.11;
@@ -453,6 +455,11 @@ export interface GaitInput {
    * skater, a hop, work: then the walk eases away and the facing is the layer's own.
    */
   free: boolean;
+  /**
+   * A staged walk (a pose provider walks the figure along its own path): where it is and how it faces
+   * are the layer's, and the gait only steps it there, so its feet hold the ground like anyone's.
+   */
+  led: boolean;
   /** Where the figure means to face (radians) and where the sim says it is heading (the look ahead). */
   heading: number;
   lookHeading: number;
@@ -587,7 +594,7 @@ export function gaitStep(
   g.stride += (stride - g.stride) * (1 - Math.exp(-step / 0.18));
 
   // The walk's share: it comes in and eases out with the drawn speed, no faster than a person does.
-  let want = i.free ? clamp(g.speed / (cycle0 * SLOW_CADENCE), 0, 1) : 0;
+  let want = i.free || i.led ? clamp(g.speed / (cycle0 * SLOW_CADENCE), 0, 1) : 0;
   // A creep too slow to see is standing (the last of the follow, a neighbor's nudge).
   if (want < 0.03 && !i.simMoving) want = 0;
   if (want > g.amp) g.amp = Math.min(want, g.amp + step / WALK_IN);
@@ -603,14 +610,15 @@ export function gaitStep(
     }
     if (g.phase > 1e4) g.phase -= Math.floor(g.phase / TAU) * TAU;
   }
-  const walking = i.free && g.amp > 0;
+  const walking = (i.free && g.amp > 0) || i.led;
 
-  // Facing: the way the body travels while it walks, where it means to face when it stands; the
-  // head looks where the sim is heading before the body has come round, and the body rolls into
-  // the turn by how fast it turns.
+  // Facing: the way the body travels while it walks (with a little of where the sim means to go, so
+  // it leans into a corner before it is there), where it means to face when it stands; the head
+  // looks where the sim is heading before the body has come round, and the body rolls into the turn
+  // by how fast it turns.
   let face = i.heading;
   if (walking && g.speed > 0.12) {
-    const w = smoothstep(0.12, 0.45, g.speed) * g.amp;
+    const w = smoothstep(0.12, 0.45, g.speed) * g.amp * TRAVEL_FACE;
     face += angleDelta(face, Math.atan2(g.dvx, g.dvz)) * w;
   }
   if (!i.free || i.fresh || step <= 0) {
