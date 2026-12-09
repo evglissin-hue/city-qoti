@@ -115,11 +115,6 @@ function treeKinds(thin: number): {
   return { kinds, caches, lowCaches, owned };
 }
 
-/** C5E: the foliage shader's `tkind` attribute (1 for an evergreen, 0 for a deciduous tree). */
-export function markPine(g: BufferGeometry, pine: boolean): void {
-  markKind(g, pine ? 1 : 0);
-}
-
 /** P4E: the crown material's `tkind` (P9G: the tree table's `shade`; it lives in treeMaterial.ts). */
 export { markKind };
 

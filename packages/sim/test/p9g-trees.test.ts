@@ -20,7 +20,8 @@ function allButSpecies(seed: string): string {
   });
   parts.push(fnv64Hex(Uint8Array.from(v.map.tree, (t) => (t ? 1 + treeStage(t) : 0))));
   parts.push(JSON.stringify(v.meta), Array.from(v.worldgenRng).join(','));
-  return fnv64Hex(new TextEncoder().encode(parts.join('|')));
+  // Bytes of the text (all of it ASCII), without TextEncoder, which the sim's types do not know.
+  return fnv64Hex(Uint8Array.from(parts.join('|'), (c) => c.charCodeAt(0) & 255));
 }
 
 /** Recorded before P9G (scratch script over `generateValley`, same hash as above). */
@@ -89,8 +90,9 @@ describe('P9G: four more trees in the sim', () => {
       [
         {
           t: 1,
-          cmds: spots.map(([species, px, pz]) => ({
+          cmds: spots.map(([species, px, pz], seq) => ({
             seat: 0,
+            seq,
             cmd: { t: 'tree.plant' as const, species: species as never, x: px, z: pz },
           })),
         },
