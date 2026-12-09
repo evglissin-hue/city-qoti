@@ -78,6 +78,11 @@ export interface BarInputs {
   held?: readonly (DemandReason | undefined)[];
   /** P2: the hour of the next growth pass that may start a waiting lot (P9C: 9 to 16 by day, or 1). */
   nextHour?: number;
+  /**
+   * P9C2: the same per bar, in DEMAND_KINDS order, where it differs by kind: a day's pass takes only
+   * lots cut since the night, so a kind whose waiting land the night passed over waits for the night.
+   */
+  nextHours?: readonly number[];
 }
 
 /** The zones each bar answers to, in DEMAND_KINDS order. */
@@ -329,7 +334,8 @@ function standing(state: WorldState, x: BarInputs, i: number, bar: Bar): DemandR
     const last = was?.[was.length - 1];
     if (last && QUIET_HOLDS.includes(last.code)) return last;
   }
-  return x.nextHour !== undefined ? { code: 'lotWaiting', value: x.nextHour } : { code: 'lotWaiting' };
+  const hour = x.nextHours?.[i] ?? x.nextHour;
+  return hour !== undefined ? { code: 'lotWaiting', value: hour } : { code: 'lotWaiting' };
 }
 
 /** The bars in DEMAND_KINDS order. */
