@@ -10005,6 +10005,92 @@
           "cuts": { "pass": null, "value": "not a festival set" }
         }
       }
+    },
+    {
+      "kind": "piece",
+      "era": "old",
+      "phase": "night",
+      "energy": "gentle",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "Wqczq6HDTY6HXBwrBfwf",
+        "generation": "xtdRgTpEaFoQWeB0QfFM",
+        "prompt": "Very still night music: solo concert harp playing slow, sparse arpeggios while a fiddle far off holds long, quiet notes above it, 50 bpm, in G major. Hushed, spacious and calm, barely moving. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 60,
+        "asked": { "bpm": 50, "key": "G", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "dd1fc599fe450da04719c901f942cd45b8448acd12adbb0239d14131ffbed955",
+        "bytes": 1458322
+      },
+      "id": "old-night-gentle-2",
+      "overrides": {
+        "key": "G",
+        "mode": "major",
+        "note": "a sparse harp and a held fiddle that barely sound the seventh, so major and mixolydian tie (0.988 against 0.989); the final chord is G, the bass rests on D, the fifth, and G major is what was asked"
+      },
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-night-gentle-2.m4a",
+        "bytes": 976875,
+        "seconds": 60.011,
+        "lead": 0.15,
+        "tail": 58.8,
+        "lufs": -16.9,
+        "truePeak": -1.4,
+        "gain": 0.7079,
+        "bpm": 48.05,
+        "downbeat": 3.116,
+        "beatsPerBar": 4,
+        "key": "G",
+        "mode": "major",
+        "steadiness": 56,
+        "finalChord": 51.09,
+        "evidence": {
+          "finalRoot": "G",
+          "bassTop": "D",
+          "tonicShare": 0.11,
+          "modeMargin": 0.001,
+          "bassByBar": "G D E D A A D E A"
+        },
+        "measured": { "bpm": 48.05, "downbeat": 3.116, "key": "G", "mode": "mixolydian" },
+        "overridden": ["key", "mode"],
+        "gates": {
+          "drift": {
+            "pass": null,
+            "value": "56.0 ms (not gated: nothing in the game follows a piece's beat)"
+          },
+          "tempo": { "pass": true, "value": "48.05 against 50 asked, 3.9% (within 6%)" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "60.0 s against 60 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "override: G major (a sparse harp and a held fiddle that barely sound the seventh, so major and mixolydian tie (0.988 against 0.989); the final chord is G, the bass rests on D, the fifth, and G major is what was asked)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-19.9 LUFS after gain 0.708, target -19.9 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-4.4 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.05 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 42.2 dB within 6 s of the final chord (at least 20); the file ends at -88.7 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
     }
   ]
 }

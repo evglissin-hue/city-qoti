@@ -356,6 +356,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow fRGpAwbI9aKgyCCPiyya, node teek0Jp9a8laIPci3nL1, generation 0KpdJ5MODtBMFNwdBt1b
 - Prompt: Very quiet night music: a low wooden flute playing long, slow phrases over gentle guitar harmonics and a faint cello drone, 58 bpm, in A minor. Hushed, spacious and calm, like a still pond under the moon. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
+## Old night gentle 2
+
+- File: `old/old-night-gentle-2.m4a` (piece, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node Wqczq6HDTY6HXBwrBfwf, generation xtdRgTpEaFoQWeB0QfFM
+- Prompt: Very still night music: solo concert harp playing slow, sparse arpeggios while a fiddle far off holds long, quiet notes above it, 50 bpm, in G major. Hushed, spacious and calm, barely moving. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
 ## Old spring afternoon
 
 - File: `old/old-spring-afternoon.m4a` (piece, old era)
