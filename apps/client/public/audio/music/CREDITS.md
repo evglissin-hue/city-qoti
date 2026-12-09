@@ -212,6 +212,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow fRGpAwbI9aKgyCCPiyya, node Q0Fclc1dS773ACg6POIN, generation yG39mwYyED4wr98Bqyrv
 - Prompt: A bright village dance played by a small folk band: tin whistle melody, a guitar playing a boom-chick rhythm and a frame drum, a lively jig in 6/8 at 116 dotted-quarter beats a minute, in D major, with clear eight-bar phrases, each part played twice. Starts straight away with one bar of drum, joyful and danceable, no clapping. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
+## Old festival lantern night
+
+- File: `old/old-festival-lantern-night.m4a` (festival, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node yYn7khRjT7FXO15cXo5D, generation LPMysnHBVdZaVGdKPJj4
+- Prompt: A warm, swaying summer-night dance played by a village folk band: mandolin and concertina sharing the tune over strummed guitar, plucked double bass and a soft frame drum, a lilting schottische in 4/4, steady at 104 beats a minute from the first bar to the last, in G major, with clear eight-bar phrases, each part played twice. Starts straight away with one bar of drum, warm and swaying, no clapping. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
 ## Old festival village
 
 - File: `old/old-festival-village.m4a` (festival, old era)

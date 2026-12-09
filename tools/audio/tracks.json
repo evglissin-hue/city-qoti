@@ -11942,6 +11942,87 @@
           "cuts": { "pass": true, "value": "has cuts, has outro" }
         }
       }
+    },
+    {
+      "kind": "festival",
+      "era": "old",
+      "season": 1,
+      "ranks": [0, 1],
+      "meter": 4,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "yYn7khRjT7FXO15cXo5D",
+        "generation": "LPMysnHBVdZaVGdKPJj4",
+        "prompt": "A warm, swaying summer-night dance played by a village folk band: mandolin and concertina sharing the tune over strummed guitar, plucked double bass and a soft frame drum, a lilting schottische in 4/4, steady at 104 beats a minute from the first bar to the last, in G major, with clear eight-bar phrases, each part played twice. Starts straight away with one bar of drum, warm and swaying, no clapping. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 110,
+        "asked": { "bpm": 104, "key": "G", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "e5765f0616f4d0e9f6bf44a7f53c35747ee467cec93345c35eeaf1734c46b125",
+        "bytes": 2748562
+      },
+      "id": "old-festival-lantern-night",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-festival-lantern-night.m4a",
+        "bytes": 1853503,
+        "seconds": 113.771,
+        "lead": 0.5,
+        "tail": 113.25,
+        "lufs": -15.2,
+        "truePeak": -0.4,
+        "gain": 0.7498,
+        "bpm": 103,
+        "downbeat": 1.45,
+        "beatsPerBar": 4,
+        "key": "G",
+        "mode": "major",
+        "cuts": [20.091, 38.732, 57.372, 76.013, 94.654],
+        "outro": 106.303,
+        "steadiness": 10,
+        "finalChord": 110.063,
+        "evidence": {
+          "finalRoot": "G",
+          "bassTop": "G",
+          "tonicShare": 0.41,
+          "modeMargin": 0.047,
+          "bassByBar": "F F F F G G G G F# F# G G G G G D C# C G C C# C G Eb G D D G F# C# D C# G C# D G G C# A E F# C# C G G G"
+        },
+        "measured": { "bpm": 103, "downbeat": 1.45, "key": "G", "mode": "major", "outro": 106.303 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": true, "value": "10.0 ms (under 30)" },
+          "tempo": { "pass": true, "value": "103.00 against 104 asked, 1.0% (within 6%)" },
+          "range": { "pass": true, "value": "103.00 bpm (100 to 130)" },
+          "length": { "pass": true, "value": "113.8 s against 110 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "G major: final chord G, bass holds it in 41% of bars (most common G), mode margin 0.047 (at least 0.02)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-17.7 LUFS after gain 0.750, target -17.7 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-2.9 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.05 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 80.0 dB within 6 s of the final chord (at least 20); the file ends at -87.7 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": true, "value": "has cuts, has outro" }
+        }
+      }
     }
   ]
 }
