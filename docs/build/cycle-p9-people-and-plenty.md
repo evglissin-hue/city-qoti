@@ -312,3 +312,59 @@ It also fails if two species share a crown kind or a glyph. `packages/content/sr
 
 **Cost**: draws 119 to 163 on High in these scenes (budget 450). Triangles 3.7 M to 5.0 M with shadows, the most in the close shot of a wood's edge (budget 6 M). There is no measurement from before P9G to compare. The ScatterField has up to six kinds per species, so a valley with all six wild species can draw more kinds than before. Worth a look on Low and Medium in the master's perf pass.
 
+### P9D How people move
+
+**Where it lives.** `packages/art/src/walk.ts` is the walk's shape, one set of sums that is written into the resident shader (`walkGlsl`, `walkGlslConsts`, `workGlsl`) and read by the client (`walkLeg`, `walkBody`, `walkCycle`, `workLean`). `packages/art/src/materials.ts` (`qRigSetup`) is the rig: what each motion does with the head, arms, legs, the braid and the waist cloth. `apps/client/src/render/gait.ts` is the client's side, pure and tested (`gait.test.ts`): the follow, the walk's share and phase, the turn, a gait each, standing about, and the body's part in every motion (`poseBody`). The agents layer only asks it. The gallery's motion page (`apps/gallery/src/figures.ts`, `?scene=motion&sheet=walk|stops|turn|stand|motions`) makes the same calls, so a sheet shows what the game draws.
+
+**The gait model, and where each number comes from.**
+
+| Number | Value | From |
+|---|---|---|
+| A walk cycle at stride 0 | 0.212 figure units, 0.36 tiles at the folk's scale | `WALK.cycle`: the stride every staged walk already counted by, and 0.8 of a body height, a person's two steps |
+| The legs' swing at stride 0 | 0.466 rad either way | worked out from the rig's own hip height (`walkLegs`), so that a stance covers half a cycle; a longer leg swings less |
+| Cycle length | `2 * hip * sin(swing) / duty` | `walkCycle`; the client turns ground covered into phase by it, times the figure's own z scale, which is what plants the foot |
+| Duty (share of a cycle a foot is down) | 0.5 at a walk, 0.36 at a full run | `WALK.duty`, `WALK.dutyRun`: below a half there is a flight between steps |
+| Walk becomes run | stride offset 0.2 to 0.7 | `WALK.runFrom`, `WALK.runFull`; the sim's own run asks for at least 0.75 (`RUN_STRIDE`) |
+| The gear | up to +0.55 stride as speed goes from 1 to 2.7 times the figure's easy pace (2.3 cycles a second) | `gearStride`: on grass (1 tile a second) an adult walks briskly at about 4.9 steps a second, on a road (2 tiles a second) the stride is 0.64 and the figure trots with a flight, 5.3 steps a second. The sim's speeds are high for a body this size; a longer stride at a steady cadence reads better than a faster shuffle |
+| The follow | at most 0.1 tile behind, rate 12 a second, four times that in the last half of the leash | `followStep`: critically damped, the rate raised so it never passes its goal, snapped on a jump |
+| Walk in, walk out | 0.25 s, 0.35 s | `WALK_IN`, `WALK_OUT` (the brief's numbers); the phase runs on to `landPhase`, the next moment the feet pass |
+| Facing | 0.85 the way it travels, 0.15 the sim's heading | `TRAVEL_FACE`: the sim's heading snaps to eight ways and looks ahead, the drawn path does not |
+| Head lead | 0.85 of the turn to come, at most 0.62 rad | `HEAD_LEAD`, `HEAD_MAX` |
+| Roll into a turn | 0.035 rad for each rad a second, at most 0.11 | `TURN_ROLL`, `TURN_ROLL_MAX` |
+| Arm swing | 0.36 rad forward at stride 0, 0.78 of that back, times the figure's own arms and the stride up to 1.2 | the shader's walk branch; a run adds 0.5 rad and bends the elbow 1.05 |
+| A gait each | stride -0.12 to 0.15, arms in eighths from -0.25 to 0.25, posture -0.3 to 0.45, bounce 0.2 to 0.6 | `gaitTraits(id, stage)`; children +0.04 stride, more arms and bounce, a skip now and then; the young +0.06 and upright; elders -0.14, stooped (posture at most -0.35), bounce times 0.4 |
+| Mood and load | unhappy -0.45 posture, sleepy -0.5, a load -0.15 and a shorter stride with a lean | `gaitStep` |
+
+**What `iGait` holds.** `x` the walk's damp (0 the full walk, 1 none), or, standing at ease, how far through a small act (0 to 1). `y` the stride offset. `z` posture (-1 stooped to 1 upright). `w`, the spare channel P9E0 left: the head's turn on the neck (radians, held to plus or minus 1.9) plus four times the arm swing's offset in eighths: `packGaitAux(head, arms) = round(arms * 8) * 4 + head`; the shader takes it apart with `floor((w + 2) / 4)`. It is full: a new per-figure number has to ride in `iMotion` (the phase or the kind).
+
+**Motion ids** (`MOTION` in `@qoti/art`). Added: `stand` 29 (standing at ease: the phase is the weight on the legs, -1 the right to 1 the left; the kind is a `STAND` act: 0 still, 1 look, 2 hips, 3 stretch, 4 sky, 5 hat, 6 wave; `iGait.x` is the act's progress). Changed in meaning: `talk` 16 and `waveStill` 18 now read the weight from the phase too (the layer sends 0 for a staged one); walking (`AgentAnim.walk` 1, `carry` 2, `MOTION.wave` 17) the kind is `WALK_HELD` (1 the left hand full, 2 the right, 3 both: that arm keeps still); `sit` 19 takes `SIT_GROUND` (4) on top of its kind for a seat on the ground. Nothing renamed or removed. **The last id in use is 29; the next free id is 30.**
+
+**Which motions use which joints.**
+
+| Motion | Elbows | Knees | Body |
+|---|---|---|---|
+| walk, run, carry, walking wave | a light bend, more on the forward swing; a run pumps them; the carry holds both in | the swing knee folds and leads, the stance knee gives | rides the standing leg, rolls over it, shoulders against hips |
+| stand (and its acts), talk, standing wave | hands on hips, the brow, the hat, the wave and the talking hand are all from the elbow | the free knee eases | settles over the standing foot |
+| hop | a small bend, waving | crouch on the ground, tucked at the top | the client's hop |
+| work: hammer, dig, stir, sweep | the hammer falls from the elbow, the dig draws back, forearms level over the bowl, the upper hand works the broom | a little give with the stroke | bows at the hips (`WORK_LEAN`), legs upright |
+| dance, clap | soft elbows; the hands meet before the chest | the kicking knee bends | as before |
+| play (six kinds) | the bow, the drum strokes, the strum and the pipe's hands from the elbow; the fiddle's holding arm as it was | none | as before |
+| sit, paper, pipe, puff | forearms along the thighs, the paper held up, the pipe brought up | shins hang; knees up on the ground | rests on `SEAT_DROP` |
+| reach, throw, skip, turn, hold | a soft bend; the throw cocks and lets go; the rope's forearms | the skip tucks; the throw's stance | as before |
+| hand in hand | a slight bend | the walk's | the couple's |
+| umbrella, lamplighter's pole | left as they were: the canopy and the pole stand on the forearm's own angle | the walk's | the walk's |
+
+**Idles, and how they are chosen.** `weightAt(id, seconds stood)`: the weight settles on one leg over half a second and shifts every 6 to 14 s. `actAt(id, seconds stood, options)`: nothing for 2 s (`ACT_AFTER`), then time is cut into slots of 7 to 12 s by the id; a hash of the id and the slot picks a look round (34%), hands on hips (18%), a stretch (12%), a hand to the hat (14%, only with a hat) or nothing, and a second hash when in the slot it begins. Busy hands fall back to a look; the unhappy and the sleepy only look. A glance at the sky is set off by the weather turning (each figure 0.5 to 4 s later, by its id). An act begun within a second (`ACT_APART`) of a neighbor's within 1.5 tiles is let go, so two neighbors never move together. All of it is a pure sum of the id and the time, so nothing is kept and nothing touches the sim.
+
+**What P9J needs to add a motion.**
+1. Take the next id (30) in `MOTION`, add its `bool` at the top of `qRigSetup` and a branch in the head, the arm and the leg blocks (and in groups 5 and 6 if a braid or a coat's tails should stir).
+2. Joints: in the arm block set `elbow` (radians, positive bends the forearm forward), in the leg block `knee` (positive bends the shin back). To keep a foot under the hip when the knee bends, turn the thigh forward by `knee * Q_SHIN_SHARE`. An arm is bent at the elbow first, then turned about x (`qAx`, negative forward), z (`qAz`, `side` times positive is out) and y (`qAy`, minus `side` is inward).
+3. A thing in the hand rides the forearm. To put an elbow into a pose without moving the hand, take about half the bend off the shoulder (`qAx` nearer 0 by 0.52 of the elbow).
+4. The body's part (height, squash, lean, roll, turn) goes in `poseBody` in `gait.ts`; the layer and the gallery both read it. A lean over about 0.15 looks like a falling plank: bow at the hips instead, the way `WORK_LEAN` does (the client leans the body, the rig shifts it by `qBody` and turns the legs back by the same lean).
+5. `iMotion` is anim, phase, seed, and hold plus four times the kind. A staged pose gives `motion`, `phase`, `kind` and `lift`; a staged walk is stepped by the gait from the provider's phase (counted at 0.36 tiles a cycle), and its prop says which hand is full (`heldHand`). A seated pose's lift is the seat's top less `SEAT_DROP * 1.7`.
+6. Add a line to `STAGED` in `apps/gallery/src/figures.ts` and look at it: `?scene=motion&sheet=motions&list=<name>`.
+
+**Edits outside the owned paths.** `apps/client/src/render/momentPoses.ts` and `gatherings.ts`: the seat lifts read `SEAT_DROP` instead of the old body's 0.03 (the human's hips are higher, so a seated figure floated a fifth of a tile over its bench). `apps/gallery/src/main.ts`: the `motion` route.
+
+**Still open.** The contact sheets are of the bare body: the wardrobe, hats and props were not refit when they were taken, so a hammer or a pipe sits a little off the hand. The thigh's top shows as a notch at the waist on a long stride; that is the body's geometry. The instruments' arms keep the hand where it was but tilt the forearm about 0.25 rad, so the instruments want a look once they are refit. Folk still slide up to a tile onto a bench seat, as before.
+
