@@ -305,25 +305,6 @@ h4.flourish .muted {
   flex: none;
 }
 
-.good-timber {
-  --good: #d6b07a;
-}
-.good-stone {
-  --good: #b9b1a3;
-}
-.good-grain {
-  --good: #e0b84a;
-}
-.good-bread {
-  --good: #c98a4a;
-}
-.good-vegetables {
-  --good: #8db84a;
-}
-.good-fish {
-  --good: #6fb7c2;
-}
-
 .hearts {
   display: inline-flex;
   gap: 1px;
