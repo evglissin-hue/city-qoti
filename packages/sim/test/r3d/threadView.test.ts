@@ -51,8 +51,11 @@ function leadGood(text: string): number | undefined {
   return content.goods.findIndex((g) => g.name.toLowerCase() === word);
 }
 
-/** Whether door `a` reaches door `b` through the pairs in at most `hops` steps (any good). */
-function reaches(pairs: readonly ThreadPair[], a: EntityId, b: EntityId, hops = 3): boolean {
+/**
+ * Whether door `a` reaches door `b` through the pairs in at most `hops` steps (any good). Four: P9C's
+ * day sites drew timber from a lodge through three storehouses in turn, each passing it on.
+ */
+function reaches(pairs: readonly ThreadPair[], a: EntityId, b: EntityId, hops = 4): boolean {
   let frontier = new Set([a]);
   for (let i = 0; i < hops; i++) {
     const next = new Set<EntityId>();

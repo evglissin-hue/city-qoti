@@ -4,7 +4,8 @@
 // morning gets its site the same day. They borrow from the coming night: the allowance of starts
 // (GROWTH_PER_DAY, state.demand.starts) belongs to a night and to the day before it, so the day's
 // starts and the night's together are never more than the night alone would start. A day pass with
-// no allowance, no room under GROWTH_MAX_SITES or no free lot returns before it reads the town.
+// no allowance, no room under GROWTH_MAX_SITES, no builder without a site or no free lot returns
+// before it reads the town.
 // When a wanted kind does not start, the pass says why (Held) and the bars carry it. At 01:00 the
 // growth pass:
 //
@@ -71,6 +72,8 @@ import {
   type Services,
 } from './outlets';
 import { retoolPass } from './retool';
+import { isBuilderPlace, MAX_BUILDERS_PER_SITE } from '../construction';
+import { isProjectSite } from '../projects/api';
 import { SiteCache, unmetWant } from './site';
 import {
   countMakers,
@@ -775,26 +778,55 @@ function anyEmptyLot(state: WorldState): boolean {
 }
 
 /**
+ * P9C: true when some builder has no site to go to: the town's builders outnumber what its sites
+ * under construction can take (MAX_BUILDERS_PER_SITE each). A Village project's site takes no
+ * builders (P7I), so it does not count.
+ */
+export function buildersIdle(state: WorldState): boolean {
+  let builders = 0;
+  let sites = 0;
+  for (const b of state.buildings) {
+    if (b.stage === 'construction') {
+      if (!isProjectSite(state, b)) sites++;
+    } else if (b.stage === 'built' && b.rt && isBuilderPlace(content.buildingById.get(b.def))) {
+      builders += b.rt.workers.length;
+    }
+  }
+  return builders > sites * MAX_BUILDERS_PER_SITE;
+}
+
+/**
  * P9C: true when a day's pass may start a site, asked before it reads the town: the allowance has a
- * start left, fewer than GROWTH_MAX_SITES grown sites are going up, and some lot is free.
+ * start left, fewer than GROWTH_MAX_SITES grown sites are going up, some builder has no site
+ * (buildersIdle: a day's start never takes builders or timber from the sites in hand, the players'
+ * first essentials above all), and some lot is free.
  */
 function dayMayStart(state: WorldState): boolean {
   return (
-    startedOnAllowance(state) < GROWTH_PER_DAY && grownSites(state) < GROWTH_MAX_SITES && anyEmptyLot(state)
+    startedOnAllowance(state) < GROWTH_PER_DAY &&
+    grownSites(state) < GROWTH_MAX_SITES &&
+    buildersIdle(state) &&
+    anyEmptyLot(state)
   );
 }
 
 /**
- * The hour of the next growth pass that may start a waiting lot: the next day's pass while the
- * allowance it would borrow from has a start left, else the night's 01:00 while its own has, else the
- * first day pass after it (P9C).
+ * The hour of the next growth pass that may start a waiting lot: the next day's pass while a builder
+ * has no site and the allowance it would borrow from has a start left, else the night's 01:00 while
+ * its own has, else the first day pass after it (P9C).
  */
 export function nextGrowthHour(state: WorldState): number {
+  // Today's day passes start only while a builder has no site (buildersIdle); tomorrow's are taken
+  // as they come, since the sites in hand may be done by then.
+  const idle = buildersIdle(state);
+  let pastNight = false;
   for (let k = 1; k <= HOURS_PER_DAY; k++) {
     const tick = state.tick + k * TICKS_PER_HOUR;
     const hour = hourOf(tick);
     if (hour !== GROWTH_NIGHT_HOUR && !isDayHour(hour)) continue;
+    if (isDayHour(hour) && !idle && !pastNight) continue;
     if (startedOnAllowance(state, tick) < GROWTH_PER_DAY) return hour;
+    if (hour === GROWTH_NIGHT_HOUR) pastNight = true;
   }
   return GROWTH_NIGHT_HOUR;
 }
