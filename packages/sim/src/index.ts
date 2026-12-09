@@ -270,6 +270,8 @@ export {
 export { seasonReportView } from './view/season';
 export { emptySeasonsSlices, markFloodplain, seasonAt, startGuide } from './state/seasons';
 export { FESTIVAL_SITE_MAX, FESTIVAL_SITE_MIN } from './commands/festival';
+// P9I: the gathering check, for the Gather tool's tests and the autoplayer.
+export { gatheringBlocked } from './commands/gathering';
 export { WATCH_BUDGET_MAX, WATCH_MAX } from './commands/watch';
 export { addRenown, levelFor, renownEffect, renownLevel } from './systems/renown/api';
 export { festivalMorale } from './systems/festivals/api';

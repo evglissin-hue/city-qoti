@@ -292,7 +292,7 @@ export function computeAlerts(
       tone: 'news',
       icon: l.kind.startsWith('life-')
         ? (LIFE_ICON[l.kind.slice(5)] ?? 'heart')
-        : l.kind === 'festival'
+        : l.kind === 'festival' || l.kind === 'gathering'
           ? 'festival'
           : l.kind === 'shelf'
             ? 'decor'

@@ -64,6 +64,9 @@ export async function createFixtureValley(
   // P7I: ?project=sign:piles1 and the like put a Village project under way (app/projectFixture.ts).
   const project = new URLSearchParams(location.search).get('project');
   if (project) (await import('./projectFixture')).projectFixture(state, project);
+  // P9I: ?gathering=picnic:on and the like set a picnic or a tea party out (app/gatheringFixture.ts).
+  const gathering = new URLSearchParams(location.search).get('gathering');
+  if (gathering) (await import('./gatheringFixture')).gatheringFixture(state, gathering);
   state.settings.townName = townName;
   state.settings.valleyName = 'Fixture Vale';
   state.time.connected = [];
