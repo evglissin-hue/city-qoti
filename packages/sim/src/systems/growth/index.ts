@@ -30,6 +30,8 @@ import { content, type BuildingDef, type TradeDef } from '@qoti/content';
 import {
   DEMAND_KINDS,
   FIELD_GOOD_FERTILITY,
+  GROWTH_BY_DAY,
+  GROWTH_DAY_HOMES_ONLY,
   GROWTH_DAY_HOURS,
   GROWTH_NIGHT_HOUR,
   HOURS_PER_DAY,
@@ -767,7 +769,7 @@ function startedOnAllowance(state: WorldState, tick = state.tick): number {
 
 /** P9C: true when a day's pass runs at the hour. */
 function isDayHour(hour: number): boolean {
-  return hour >= GROWTH_DAY_HOURS[0] && hour <= GROWTH_DAY_HOURS[1];
+  return GROWTH_BY_DAY && hour >= GROWTH_DAY_HOURS[0] && hour <= GROWTH_DAY_HOURS[1];
 }
 
 /** True when some lot is free with a road at its frontage (Night.empty would not be empty). */
@@ -877,7 +879,7 @@ function growSites(
     }
     growFields(state, ctx);
   }
-  const started = startSites(state, ctx, night, already, held, tradesFor);
+  const started = startSites(state, ctx, night, already, held, tradesFor, day);
   // One business of a kind goes up at a time: a kind with its site going up waits on that one.
   for (const zones of BAR_ZONES) {
     if (zones === HOME_ZONES) continue;
@@ -896,6 +898,7 @@ function startSites(
   already: number,
   held: Held,
   tradesFor: (zoneId: string) => TradeDef[],
+  day: boolean,
 ): number {
   // Lots are scored through the day, a slice an hour (refreshDesirability, from the zoning pass).
   if (night.empty.length === 0) return 0;
@@ -912,6 +915,8 @@ function startSites(
     [[Zone.shops], demand.shops],
     [[Zone.crafts], demand.crafts],
   ];
+  // P9C: with GROWTH_DAY_HOMES_ONLY a day's pass starts homes only; businesses wait for the night.
+  if (day && GROWTH_DAY_HOMES_ONLY) for (const w of wants) if (w !== homes) w[1] = 0;
   // Shops wanted only for households out of reach must stand where they reach them.
   const reachOnly = night.crowded ? 0 : SHOP_HOUSEHOLDS;
   const reachOf = new Map<number, number>();

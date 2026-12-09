@@ -48,6 +48,10 @@ export const GROWTH_NIGHT_HOUR = 1;
  * (`docs/build/cycle-p2-playtest.md`, As built).
  */
 export const GROWTH_DAY_HOURS = [9, 16] as const;
+/** P9C: whether the day passes run at all. */
+export const GROWTH_BY_DAY: boolean = true;
+/** P9C: whether a day's pass starts homes only (businesses wait for the night). */
+export const GROWTH_DAY_HOMES_ONLY: boolean = true;
 /**
  * Playtest round five: from 22:00 to 06:00, while the town sleeps, each turn runs this many times
  * the ticks, so the night passes quickly at any speed.
