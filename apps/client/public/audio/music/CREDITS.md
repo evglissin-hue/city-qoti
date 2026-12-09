@@ -132,6 +132,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow fRGpAwbI9aKgyCCPiyya, node h9RTrL8ynm45w4jnYeHQ, generation CLXMYFsJwMkCOngMZ35J
 - Prompt: A tender slow folk air for an evening by the hearth: a wooden recorder melody over lute, with a soft cello drone, 72 bpm, in E minor. Wistful and warm, never sad. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
+## Old evening gentle 2
+
+- File: `old/old-evening-gentle-2.m4a` (piece, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node iIrGHLnX8QcOXOWEQMNG, generation 969k62NKvlZKZIomOkHJ
+- Prompt: A slow folk air for the end of the day, played by a small acoustic folk duo: concert harp and a low whistle sharing a long, singing melody, the harp rolling soft chords beneath, 60 bpm, in D major. Wistful but warm, never sad, breathing and unhurried. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
 ## Old festival hamlet
 
 - File: `old/old-festival-hamlet.m4a` (festival, old era)
@@ -331,6 +339,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
 - Generation: flow fRGpAwbI9aKgyCCPiyya, node PudABmxxZNCZSvwoguQu, generation EZNzInjZi2HmIbnjPYpF
 - Prompt: A delicate night lullaby: solo harp with soft hammered dulcimer touches over a very quiet low drone, 64 bpm, in D major. Sparse, slow and starlit. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
+## Old night bright 2
+
+- File: `old/old-night-bright-2.m4a` (piece, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node vybZCIT4kRBNqyk55QCI, generation gLF2SctYQ5TsJTZqCZSt
+- Prompt: A tiptoeing night lullaby played by a small acoustic ensemble: pizzicato strings and a soft glockenspiel picking out a gentle, music-box-like tune with a little forward motion, a plucked double bass underneath, 76 bpm, in F major. Small, soft and sleepy, light on its feet. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
 ## Old night gentle
 

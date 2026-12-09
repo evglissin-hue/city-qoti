@@ -9838,6 +9838,173 @@
           "cuts": { "pass": null, "value": "not a festival set" }
         }
       }
+    },
+    {
+      "kind": "piece",
+      "era": "old",
+      "phase": "evening",
+      "energy": "gentle",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "iIrGHLnX8QcOXOWEQMNG",
+        "generation": "969k62NKvlZKZIomOkHJ",
+        "prompt": "A slow folk air for the end of the day, played by a small acoustic folk duo: concert harp and a low whistle sharing a long, singing melody, the harp rolling soft chords beneath, 60 bpm, in D major. Wistful but warm, never sad, breathing and unhurried. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 80,
+        "asked": { "bpm": 60, "key": "D", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "88ef14680df1f5bbdc263cf687a245ba9723eedd3c320c8178803acd4b9bd0aa",
+        "bytes": 1938706
+      },
+      "id": "old-evening-gentle-2",
+      "overrides": {
+        "key": "D",
+        "mode": "major",
+        "note": "a harp and whistle duo with no bass instrument, so the bass reading follows the harp's rolled chords, mostly on their third (F#, then G and D, all in D major); the final chord is D major and major leads mixolydian by 0.039"
+      },
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-evening-gentle-2.m4a",
+        "bytes": 1292459,
+        "seconds": 80,
+        "lead": 0.65,
+        "tail": 78.45,
+        "lufs": -16.5,
+        "truePeak": -1,
+        "gain": 0.8709,
+        "bpm": 60.08,
+        "downbeat": 1.061,
+        "beatsPerBar": 4,
+        "key": "D",
+        "mode": "major",
+        "steadiness": 65,
+        "finalChord": 73.352,
+        "evidence": {
+          "finalRoot": "D",
+          "bassTop": "F#",
+          "tonicShare": 0.11,
+          "modeMargin": 0.039,
+          "bassByBar": "F# F# G F# F# G G F# F# F# D G A F# D A B F#"
+        },
+        "measured": { "bpm": 60.08, "downbeat": 1.061, "key": "D", "mode": "major" },
+        "overridden": ["key", "mode"],
+        "gates": {
+          "drift": {
+            "pass": null,
+            "value": "65.0 ms (not gated: nothing in the game follows a piece's beat)"
+          },
+          "tempo": { "pass": true, "value": "60.08 against 60 asked, 0.1% (within 6%)" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "80.0 s against 80 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "override: D major (a harp and whistle duo with no bass instrument, so the bass reading follows the harp's rolled chords, mostly on their third (F#, then G and D, all in D major); the final chord is D major and major leads mixolydian by 0.039)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-17.7 LUFS after gain 0.871, target -17.7 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-2.2 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.05 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 63.9 dB within 6 s of the final chord (at least 20); the file ends at -84.9 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "piece",
+      "era": "old",
+      "phase": "night",
+      "energy": "bright",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "vybZCIT4kRBNqyk55QCI",
+        "generation": "gLF2SctYQ5TsJTZqCZSt",
+        "prompt": "A tiptoeing night lullaby played by a small acoustic ensemble: pizzicato strings and a soft glockenspiel picking out a gentle, music-box-like tune with a little forward motion, a plucked double bass underneath, 76 bpm, in F major. Small, soft and sleepy, light on its feet. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 60,
+        "asked": { "bpm": 76, "key": "F", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "00fbf1ab46ad30f0a860d1036335a0d929d22e4c0bf87f6b1ea51bab0b498d13",
+        "bytes": 1458322
+      },
+      "id": "old-night-bright-2",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-night-bright-2.m4a",
+        "bytes": 975461,
+        "seconds": 60.011,
+        "lead": 0,
+        "tail": 56.55,
+        "lufs": -20.6,
+        "truePeak": -1.2,
+        "gain": 1.0232,
+        "bpm": 76,
+        "downbeat": -0.001,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 1,
+        "finalChord": 50.544,
+        "evidence": {
+          "finalRoot": "C",
+          "bassTop": "G",
+          "tonicShare": 0,
+          "modeMargin": 0.07,
+          "bassByBar": "G Eb G E G Eb G E G E G E G E G"
+        },
+        "measured": { "bpm": 76, "downbeat": -0.001, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": {
+            "pass": null,
+            "value": "1.0 ms (not gated: nothing in the game follows a piece's beat)"
+          },
+          "tempo": { "pass": true, "value": "76.00 against 76 asked, 0.0% (within 6%)" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "60.0 s against 60 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "C major: final chord C, bass holds it in 0% of bars (most common G, the fifth), mode margin 0.070 (at least 0.02)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-20.4 LUFS after gain 1.023, target -19.9 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.15 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 48.3 dB within 6 s of the final chord (at least 20); the file ends at -97.9 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
     }
   ]
 }
