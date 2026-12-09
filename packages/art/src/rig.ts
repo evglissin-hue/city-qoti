@@ -2,14 +2,33 @@
 // ShapeBuilder, but every face also records a paint channel and a rig group, written as the
 // `paint` and `rig` vertex attributes that the resident material reads:
 //
-// - paint 0 keeps the vertex color, 1 takes the instance color (clothes), 2 and 3 take the
-//   per-instance fur tints (main and light fur). Tinted faces store a white shade, so baked
-//   occlusion still darkens them.
+// - paint 0 keeps the vertex color, 1 takes the instance color (clothes), 2 and 3 take the two
+//   per-instance tints (P9E: skin, and hair on a head or the legs' cloth on a body). Tinted faces
+//   store a white shade, so baked occlusion still darkens them. P9E: 4 to 8 are switched paints (a
+//   beard, a mustache, the crown's hair, a sleeve, a waistcoat), see PAINT.
 // - rig 0 is rigid; the others swing in the vertex shader (see RIG and resident shader hooks).
 import { BufferGeometry, Color, Float32BufferAttribute, Uint8BufferAttribute, Vector3 } from 'three';
 import type { V3 } from './geometry';
 
-export const PAINT = { fixed: 0, cloth: 1, fur: 2, furLight: 3 } as const;
+/**
+ * P9E: `fur` is the skin and `furLight` the second tint: hair on a head, the legs' cloth on a body
+ * (the names stay, other code reads them). The switched paints, read by the resident material: a head's
+ * `beard`, `mustache` and `crown` hair are there when its instance color's r, g and b say so (hair
+ * tint, folded away otherwise); a body's `sleeve` (the forearm) is the instance color when the first
+ * tint is flagged and skin otherwise (a rolled sleeve), and its `vest` is the second tint when that one
+ * is flagged (a waistcoat cut from the trousers' cloth) and the instance color otherwise (the shirt).
+ */
+export const PAINT = {
+  fixed: 0,
+  cloth: 1,
+  fur: 2,
+  furLight: 3,
+  beard: 4,
+  mustache: 5,
+  crown: 6,
+  sleeve: 7,
+  vest: 8,
+} as const;
 export type Paint = (typeof PAINT)[keyof typeof PAINT];
 
 /** Rig groups and their pivots; the shader swings each group about its pivot. */
@@ -19,8 +38,12 @@ export const RIG = {
   armR: 2,
   legL: 3,
   legR: 4,
-  /** Ears wag on the head: they follow its turn (the shader nests the two). */
+  /**
+   * Rides the head and sways on it (the shader nests the two). P9E: a braid or a ponytail at the back
+   * of the head (the name is from the folk's first bodies).
+   */
   ears: 5,
+  /** P9E: sways about the body's own axis: a coat's tails, a skirt's hem, a scarf's ends. */
   tail: 6,
   /** P4F: the head (and what is worn on it) turns and nods about the neck. */
   head: 7,
@@ -52,31 +75,33 @@ export type Rig = (typeof RIG)[keyof typeof RIG];
 /** Pivots in figure space (feet at y 0, facing +z). The shader keeps a copy of these numbers. */
 export const RIG_PIVOTS: Record<Rig, V3> = {
   0: [0, 0, 0],
-  1: [0.068, 0.148, 0],
-  2: [-0.068, 0.148, 0],
-  3: [0.03, 0.072, 0],
-  4: [-0.03, 0.072, 0],
-  5: [0, 0.255, 0.01],
-  6: [0, 0.07, -0.06],
-  7: [0, 0.165, 0.004],
-  8: [0, 0.165, 0.004],
+  // P9E: the human figure's joints: shoulders, hips, the back of the head (a braid, a ponytail),
+  // the small of the back (a coat's tails, a skirt's hem, a scarf's ends) and the neck.
+  1: [0.048, 0.196, 0],
+  2: [-0.048, 0.196, 0],
+  3: [0.021, 0.118, 0],
+  4: [-0.021, 0.118, 0],
+  5: [0, 0.236, -0.024],
+  6: [0, 0.15, 0],
+  7: [0, 0.207, 0.002],
+  8: [0, 0.207, 0.002],
   // P9E0: the elbows and knees (a joint's ring bends about the same pivot as the part below it).
-  9: [0.069, 0.106, 0.004],
-  10: [-0.069, 0.106, 0.004],
-  11: [0.03, 0.05, 0],
-  12: [-0.03, 0.05, 0],
-  13: [0.069, 0.106, 0.004],
-  14: [-0.069, 0.106, 0.004],
-  15: [0.03, 0.05, 0],
-  16: [-0.03, 0.05, 0],
+  9: [0.048, 0.15, 0],
+  10: [-0.048, 0.15, 0],
+  11: [0.021, 0.064, 0],
+  12: [-0.021, 0.064, 0],
+  13: [0.048, 0.15, 0],
+  14: [-0.048, 0.15, 0],
+  15: [0.021, 0.064, 0],
+  16: [-0.021, 0.064, 0],
 };
 
 /**
  * P9E0: the joints of a limb: the group above it (an arm or a leg), the group below it (a forearm or
- * a shin) and the ring between them (half the bend). The heights are where today's body bends.
+ * a shin) and the ring between them (half the bend). The heights are where the body bends.
  */
-export const ELBOW_Y = 0.106;
-export const KNEE_Y = 0.05;
+export const ELBOW_Y = 0.15;
+export const KNEE_Y = 0.064;
 export const JOINTS = {
   elbowL: { y: ELBOW_Y, upper: RIG.armL, lower: RIG.forearmL, ring: RIG.elbowL },
   elbowR: { y: ELBOW_Y, upper: RIG.armR, lower: RIG.forearmR, ring: RIG.elbowR },
@@ -792,6 +817,9 @@ export class RigBuilder {
         const pv = paint[v]!;
         if (pv > PAINT.fur && pv < PAINT.furLight)
           tmp.setHex(by[2]!).lerp(mix.setHex(by[3]!), pv - PAINT.fur);
+        // P9E: a still figure wears its switched hair, a rolled sleeve and no waistcoat.
+        else if (pv >= PAINT.beard)
+          tmp.setHex(pv === PAINT.vest ? by[1]! : pv === PAINT.sleeve ? by[2]! : by[3]!);
         else tmp.setHex(by[pv]!);
         colors[v * 3] = colors[v * 3]! * tmp.r;
         colors[v * 3 + 1] = colors[v * 3 + 1]! * tmp.g;

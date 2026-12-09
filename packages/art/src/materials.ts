@@ -151,8 +151,14 @@ export const GAIT_SIZE = 4;
  * so that the near material, with `grow`, `surface` and `iGait`, stays within 16 vertex attributes.
  */
 export const FUR_ATTRIBUTE = 'iFur';
-export function packFur(c: Color): number {
-  return c.getHex();
+/**
+ * P9E: the two tints are skin (x) and, on a head, hair or, on a body, the legs' cloth (y). `flag`
+ * sets the tint's switch (its sign, the color is unchanged): on a body's skin, long sleeves instead
+ * of rolled ones (PAINT.sleeve); on its legs' cloth, a waistcoat cut from it (PAINT.vest).
+ */
+export function packFur(c: Color, flag = false): number {
+  const h = c.getHex();
+  return flag ? -(h + 1) : h;
 }
 
 /** P9E0: writes a gait into an `iGait` array at instance `i` (w, reserved, stays 0). */
@@ -221,7 +227,7 @@ export function createResidentMaterial(
       )
       .replace(
         '#include <begin_vertex>',
-        `#include <begin_vertex>\n${RESIDENT_GROW_VERTEX}\ntransformed = qRigPoint(transformed);`,
+        `#include <begin_vertex>\n${RESIDENT_GROW_VERTEX}\n${RESIDENT_SWITCH_VERTEX}\ntransformed = qRigPoint(transformed);`,
       )
       .replace('#include <color_vertex>', RESIDENT_COLOR_VERTEX);
     if (sf && lp)
@@ -420,7 +426,7 @@ void qRigSetup() {
     float side = qg < 1.5 ? 1.0 : -1.0;
     // P9E0: the elbow's flex; only the free arms (walking, idle) bend it, so hands on a thing stay put.
     float elbow = 0.0;
-    qPivot = vec3(0.068 * side, 0.148, 0.0);
+    qPivot = vec3(0.048 * side, 0.196, 0.0);
     // C4E: iMotion.w names an arm (1 or 2) held out to a partner's hand, swinging a little.
     if (hold > 0.5 && hold < 2.5 && abs(hold - qg) < 0.5) {
       qAz = side * 0.42;
@@ -537,7 +543,7 @@ void qRigSetup() {
     float side = qg < 3.5 ? 1.0 : -1.0;
     // P9E0: the knee's flex.
     float knee = 0.0;
-    qPivot = vec3(0.03 * side, 0.072, 0.0);
+    qPivot = vec3(0.021 * side, 0.118, 0.0);
     if (walk) {
       qAx = sin(ph) * side * 0.62 * gAmp;
       qShift = vec3(0.0, max(0.0, -cos(ph) * side) * 0.02 * gAmp, 0.0);
@@ -565,29 +571,29 @@ void qRigSetup() {
     } else if (throwing && side < 0.0) qAx = -0.25;
     if (side > 0.0) qKneeL = knee; else qKneeR = knee;
   } else if (qg > 4.5 && qg < 5.5) {
-    qPivot = vec3(0.0, 0.255, 0.01);
+    qPivot = vec3(0.0, 0.236, -0.024);
     if (walk) qAx = -0.08 + sin(ph * 2.0) * 0.1;
     else if (hop) qAx = -0.35;
     else if (talk) qAx = -0.1 + sin(t * 3.0 + seed) * 0.08;
     else qAx = sin(t * 2.3 + seed) * 0.05 + max(0.0, sin(t * 0.7 + seed * 3.0) - 0.96) * 4.0;
   } else if (qg > 5.5 && qg < 6.5) {
-    qPivot = vec3(0.0, 0.07, -0.06);
+    qPivot = vec3(0.0, 0.15, 0.0);
     qAy = walk ? sin(ph) * 0.3 : sit ? sin(t * 1.3 + seed) * 0.1 : sin(t * (hop || dance ? 12.0 : talk ? 4.0 : 2.6) + seed) * 0.22;
   }
   // P9E0: the vertex's own joint (the pivots are RIG_PIVOTS 9 to 12 in rig.ts): an elbow turns the
   // forearm forward (a negative turn about x), a knee the shin backward.
   if (qJw > 0.0) {
-    if (qg < 1.5) { qJoint = vec3(0.069, 0.106, 0.004); qBend = -qElbowL; }
-    else if (qg < 2.5) { qJoint = vec3(-0.069, 0.106, 0.004); qBend = -qElbowR; }
-    else if (qg < 3.5) { qJoint = vec3(0.03, 0.05, 0.0); qBend = qKneeL; }
-    else { qJoint = vec3(-0.03, 0.05, 0.0); qBend = qKneeR; }
+    if (qg < 1.5) { qJoint = vec3(0.048, 0.15, 0.0); qBend = -qElbowL; }
+    else if (qg < 2.5) { qJoint = vec3(-0.048, 0.15, 0.0); qBend = -qElbowR; }
+    else if (qg < 3.5) { qJoint = vec3(0.021, 0.064, 0.0); qBend = qKneeL; }
+    else { qJoint = vec3(-0.021, 0.064, 0.0); qBend = qKneeR; }
     qBend *= qJw;
   }
 }
 vec3 qRigPoint(vec3 p) {
   if (qJw > 0.0) p = qBendX(p - qJoint, qBend) + qJoint;
   p = qRot(p - qPivot) + qPivot + qShift;
-  if (qHb > 0.5) p = qHead(p - vec3(0.0, 0.165, 0.004)) + vec3(0.0, 0.165, 0.004);
+  if (qHb > 0.5) p = qHead(p - vec3(0.0, 0.207, 0.002)) + vec3(0.0, 0.207, 0.002);
   return p;
 }
 vec3 qRigNormal(vec3 n) {
@@ -606,11 +612,34 @@ const RESIDENT_COLOR_VERTEX = /* glsl */ `
 #ifdef USE_COLOR
   vColor.rgb *= color.rgb;
 #endif
+  // P9E: the two tints (skin, and hair or the legs' cloth), each with a switch in its sign (packFur).
+  float qTintA = iFur.x < 0.0 ? -iFur.x - 1.0 : iFur.x;
+  float qTintB = iFur.y < 0.0 ? -iFur.y - 1.0 : iFur.y;
+  vec3 qCloth = vec3(1.0);
 #ifdef USE_INSTANCING_COLOR
-  if (paint > 0.5 && paint < 1.5) vColor.rgb *= instanceColor.rgb;
+  qCloth = instanceColor.rgb;
 #endif
-  // P4F: paint 2 is the main fur, 3 the light fur, and between them a soft marking.
-  if (paint > 1.5) vColor.rgb *= mix(qFur(iFur.x), qFur(iFur.y), clamp(paint - 2.0, 0.0, 1.0));
+  // Paint 1 is the instance color (clothes); 2 the skin, 3 the second tint, and between them a soft
+  // blend (P4F); 4 to 6 a head's switched hair (a beard, a mustache, the crown); 7 a body's forearm (a
+  // sleeve when the skin tint is flagged, bare otherwise); 8 its waistcoat (the second tint when that
+  // one is flagged, the shirt otherwise).
+  if (paint > 0.5 && paint < 1.5) vColor.rgb *= qCloth;
+  else if (paint > 1.5 && paint < 3.5) vColor.rgb *= mix(qFur(qTintA), qFur(qTintB), clamp(paint - 2.0, 0.0, 1.0));
+  else if (paint > 3.5 && paint < 6.5) vColor.rgb *= qFur(qTintB);
+  else if (paint > 6.5 && paint < 7.5) vColor.rgb *= iFur.x < 0.0 ? qCloth : qFur(qTintA);
+  else if (paint > 7.5) vColor.rgb *= iFur.y < 0.0 ? qFur(qTintB) : qCloth;
+`;
+
+// P9E: a head's switched hair (a beard, a mustache, the crown: paint 4, 5, 6) is worn when the head's
+// instance color says so (r, g, b; a head has no cloth of its own); otherwise its vertices fold to one
+// point inside the head, so one head mesh serves the bearded and the bare, the thatched and the thin.
+const RESIDENT_SWITCH_VERTEX = /* glsl */ `
+#ifdef USE_INSTANCING_COLOR
+  if (paint > 3.5 && paint < 6.5) {
+    float qWorn = paint < 4.5 ? instanceColor.r : paint < 5.5 ? instanceColor.g : instanceColor.b;
+    if (qWorn < 0.5) transformed = vec3(0.0, 0.24, 0.0);
+  }
+#endif
 `;
 
 /** Translucent material for placement ghosts, tinted valid or invalid. */

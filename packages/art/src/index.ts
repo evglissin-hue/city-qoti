@@ -134,12 +134,31 @@ export { orchardTree, seasonOf } from './kits/village';
 export { backGarden } from './kits/gardens';
 export { businessParams, type BusinessLevel } from './kits/business';
 export {
+  FOLK_COLORS,
+  folkColor,
+  HAIR_COLORS,
+  HAIR_GREY,
+  HAIR_STYLES,
+  HAIR_WHITE,
+  personLook,
+  SKIN_TONES,
+  type Beard,
+  type Build,
+  type HairStyle,
+  type PersonLook,
+} from './kits/people';
+export {
+  bodyGeometry,
   CLOTH_COLORS,
   EXTRA_KINDS,
   extraGeometry,
+  figureGeometry,
   HAND_R,
   HAT_KINDS,
+  headGeometry,
+  headSwitches,
   isSpecies,
+  longHair,
   POLE_CARRY,
   POLE_GRIP,
   POLE_LIFT,
