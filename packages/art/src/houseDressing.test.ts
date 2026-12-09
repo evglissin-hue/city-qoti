@@ -7,7 +7,13 @@ import { content, type DressingSeason } from '@qoti/content';
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { anchorsFor } from './anchors';
-import { resolveDressing, subjectKey, validateDressingRules, type DressingSubject } from './dressing';
+import {
+  eavesLineOf,
+  resolveDressing,
+  subjectKey,
+  validateDressingRules,
+  type DressingSubject,
+} from './dressing';
 import { kitById } from './kits';
 import { EAVES_KINDS, eavesHooks } from './kits/homes';
 
@@ -129,5 +135,32 @@ describe('house dressing (P9H)', () => {
       } else expect(lights).toEqual([]);
     }
     expect(kitById.get('yard-window-candle')!.anchors?.({}).lights?.length).toBe(1);
+  });
+});
+
+describe('the eaves line (P9H)', () => {
+  it('finds the front eaves of every home kit, a storey or two up, across most of the front', () => {
+    for (const [id, size, entrance] of [
+      ['cottage', [2, 2], [1, 1]],
+      ['house', [2, 3], [1, 2]],
+      ['townhouse', [2, 2], [1, 1]],
+      ['herbalists-cottage', [2, 2], [1, 1]],
+    ] as const)
+      for (const seed of [1, 2, 3, 4, 5, 6]) {
+        const g = kitById
+          .get(id)!
+          .build({ size: [size[0], size[1]], entrance: [entrance[0], entrance[1]], seed });
+        const line = eavesLineOf(g, size[0]);
+        expect(line, `${id} ${seed}`).not.toBeNull();
+        expect(line!.y, `${id} ${seed}`).toBeGreaterThan(0.5);
+        expect(line!.y, `${id} ${seed}`).toBeLessThan(2.6);
+        expect(line!.x1 - line!.x0, `${id} ${seed}`).toBeGreaterThan(1);
+        // The wall is the front one, near the plot's street edge.
+        expect(line!.z, `${id} ${seed}`).toBeGreaterThan(size[1] - 0.8);
+      }
+  });
+
+  it('a bare plot has no eaves', () => {
+    expect(eavesLineOf(kitById.get('yard-pots')!.build({}), 1)).toBeNull();
   });
 });

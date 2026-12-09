@@ -643,3 +643,143 @@ function fitTurned(
   }
   return null;
 }
+
+// --- P9H: the eaves line. A garland or a lantern string hangs along the front's eaves, which stand
+// anywhere from three quarters of a tile (a cottage) to two and more (a town house), so the layer
+// measures them on the geometry the buildings layer draws, as it measures the facade for a sign. ---
+
+/** Cells a tile across and up the eaves grid. */
+const EAVES_CX = 16;
+const EAVES_CY = 32;
+/** How high the grid reaches, tiles. */
+const EAVES_HEIGHT = 3.4;
+/** The least run a garland is hung on, tiles. */
+export const EAVES_MIN_RUN = 0.5;
+
+/** Where the front's eaves run: from x0 to x1 at height y, the wall's face at depth z (kit-local). */
+export interface EavesLine {
+  x0: number;
+  x1: number;
+  y: number;
+  z: number;
+}
+
+/**
+ * The front eaves of a kit's geometry over a plot `width` tiles wide (the street face at +z), or
+ * null when it has none to hang a garland on. The faces that look at the street are drawn into a
+ * depth grid (the nearest wins), keeping how steep each is. The front wall is the depth most of the
+ * ground floor's cells share; each column climbs from the ground floor while it stays on that wall
+ * (windows sit a little in, boxes and frames a little out) and stops at the first roof or open sky:
+ * its eave. The line's height is the eave most columns share (a porch roof over the door is lower,
+ * a gable's peak higher), and it runs along the widest stretch of columns that reach it. Pure.
+ */
+export function eavesLineOf(geometry: BufferGeometry, width: number): EavesLine | null {
+  const nx = Math.max(1, Math.round(width * EAVES_CX));
+  const ny = Math.round(EAVES_HEIGHT * EAVES_CY);
+  const zBuf = new Float32Array(nx * ny).fill(-Infinity);
+  const steep = new Uint8Array(nx * ny);
+  const pos = geometry.getAttribute('position');
+  const index = geometry.getIndex();
+  const count = index ? index.count : pos.count;
+  const at = (i: number): number => (index ? index.getX(i) : i);
+  for (let t = 0; t + 2 < count; t += 3) {
+    const a = at(t);
+    const b = at(t + 1);
+    const c = at(t + 2);
+    const ax = pos.getX(a);
+    const ay = pos.getY(a);
+    const az = pos.getZ(a);
+    const bx = pos.getX(b);
+    const by = pos.getY(b);
+    const bz = pos.getZ(b);
+    const cx = pos.getX(c);
+    const cy = pos.getY(c);
+    const cz = pos.getZ(c);
+    const ux = bx - ax;
+    const uy = by - ay;
+    const uz = bz - az;
+    const vx = cx - ax;
+    const vy = cy - ay;
+    const vz = cz - az;
+    const nxx = uy * vz - uz * vy;
+    const nyy = uz * vx - ux * vz;
+    const nzz = ux * vy - uy * vx;
+    const len = Math.sqrt(nxx * nxx + nyy * nyy + nzz * nzz);
+    if (len < 1e-12 || nzz / len < 0.2) continue;
+    // A face that leans back more than a little is a roof (or a sill's slope), not wall.
+    const roof = Math.abs(nyy / len) > 0.35 ? 1 : 0;
+    const i0 = Math.max(0, Math.floor(Math.min(ax, bx, cx) * EAVES_CX));
+    const i1 = Math.min(nx - 1, Math.ceil(Math.max(ax, bx, cx) * EAVES_CX));
+    const j0 = Math.max(0, Math.floor(Math.min(ay, by, cy) * EAVES_CY));
+    const j1 = Math.min(ny - 1, Math.ceil(Math.max(ay, by, cy) * EAVES_CY));
+    for (let j = j0; j <= j1; j++) {
+      const y = (j + 0.5) / EAVES_CY;
+      for (let i = i0; i <= i1; i++) {
+        const x = (i + 0.5) / EAVES_CX;
+        const d1 = (x - bx) * (ay - by) - (ax - bx) * (y - by);
+        const d2 = (x - cx) * (by - cy) - (bx - cx) * (y - cy);
+        const d3 = (x - ax) * (cy - ay) - (cx - ax) * (y - ay);
+        if ((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)) continue;
+        const z = az + (nxx * (ax - x) + nyy * (ay - y)) / nzz;
+        const k = j * nx + i;
+        if (z > zBuf[k]!) {
+          zBuf[k] = z;
+          steep[k] = roof;
+        }
+      }
+    }
+  }
+  // The front wall: the depth most of the ground floor's upright cells share (to a hundredth).
+  const votes = new Map<number, number>();
+  for (let j = Math.round(0.2 * EAVES_CY); j < Math.round(0.6 * EAVES_CY); j++)
+    for (let i = 0; i < nx; i++) {
+      const k = j * nx + i;
+      if (zBuf[k] === -Infinity || steep[k]) continue;
+      const key = Math.round(zBuf[k]! * 100);
+      votes.set(key, (votes.get(key) ?? 0) + 1);
+    }
+  let wallKey = 0;
+  let best = 0;
+  for (const [key, n] of votes) if (n > best || (n === best && key > wallKey)) [wallKey, best] = [key, n];
+  if (best === 0) return null;
+  const wall = wallKey / 100;
+  const onWall = (k: number): boolean =>
+    zBuf[k] !== -Infinity && !steep[k] && zBuf[k]! >= wall - 0.08 && zBuf[k]! <= wall + 0.16;
+  // An upper floor may stand out over the street (a jetty) or behind a ledge: still wall.
+  const upper = (k: number): boolean =>
+    zBuf[k] !== -Infinity && !steep[k] && zBuf[k]! >= wall - 0.08 && zBuf[k]! <= wall + 0.4;
+  // Each column on the front wall at the ground floor has its eave over the topmost wall cell in it
+  // (a porch roof or a jetty's underside on the way up does not end the wall).
+  const start = Math.round(0.4 * EAVES_CY);
+  const eave = new Int32Array(nx).fill(-1);
+  for (let i = 0; i < nx; i++) {
+    if (!onWall(start * nx + i)) continue;
+    let top = start;
+    for (let j = start + 1; j < ny; j++) if (upper(j * nx + i)) top = j;
+    if (top + 1 < ny) eave[i] = top + 1;
+  }
+  const rows = new Map<number, number>();
+  for (const j of eave) if (j >= 0) rows.set(j, (rows.get(j) ?? 0) + 1);
+  let row = -1;
+  best = 0;
+  for (const [j, n] of rows) if (n > best || (n === best && j < row)) [row, best] = [j, n];
+  if (row < 0) return null;
+  // The widest stretch of columns that reach the line.
+  let runA = -1;
+  let runB = -1;
+  for (let i = 0; i < nx;) {
+    if (eave[i]! < row) {
+      i++;
+      continue;
+    }
+    let e = i;
+    while (e + 1 < nx && eave[e + 1]! >= row) e++;
+    if (e - i > runB - runA) [runA, runB] = [i, e];
+    i = e + 1;
+  }
+  if (runA < 0) return null;
+  const x0 = runA / EAVES_CX;
+  const x1 = (runB + 1) / EAVES_CX;
+  if (x1 - x0 < EAVES_MIN_RUN) return null;
+  return { x0, x1, y: row / EAVES_CY, z: wall };
+}

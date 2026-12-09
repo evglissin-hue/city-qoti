@@ -36,6 +36,8 @@ export {
   doorCorridor,
   DOOR_HALF,
   dressingCount,
+  EAVES_MIN_RUN,
+  eavesLineOf,
   fitPlacement,
   footprintOf,
   FRONT_OVERHANG,
@@ -51,6 +53,7 @@ export {
   validateDressingRules,
   type Clearance,
   type DressingSubject,
+  type EavesLine,
   type PieceBounds,
   type Placement,
 } from './dressing';
@@ -80,6 +83,7 @@ export {
   type KitPart,
 } from './kits';
 export { MASTER_EMBLEMS } from './kits/masterSign';
+export { EAVES_KINDS, EAVES_TOP, eavesHooks, type EavesKind } from './kits/homes';
 export { plaqueGeometry, ROSETTE_COLORS, rosetteGeometry } from './kits/show';
 export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';
 export type { AnimalKind } from './kits/types';
