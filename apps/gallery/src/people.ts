@@ -16,21 +16,25 @@ import {
   GAIT_ATTRIBUTE,
   GAIT_NONE,
   GAIT_SIZE,
+  HAT_SEAT,
   headGeometry,
   headSwitches,
   longHair,
   packFur,
   personLook,
+  propGeometry,
   residentLook,
   ridesHead,
   RIG,
   RIG_PIVOTS,
   SKIN_TONES,
+  wearCoat,
   writeGait,
   type Beard,
   type Build,
   type ExtraKind,
   type HairStyle,
+  type PropKind,
   type ResidentDetail,
   type ResidentLook,
   type ResidentLookInput,
@@ -95,31 +99,55 @@ export function headMatrix(look: ResidentLook): Matrix4 {
     .multiply(new Matrix4().makeTranslation(-px, -py, -pz));
 }
 
+/** The matrix of what is worn on the head: the head's, and the hat's room about its seat. */
+export function hatMatrix(look: ResidentLook): Matrix4 {
+  const [px, py, pz] = HAT_SEAT;
+  const [sx, sy, sz] = look.hatScale;
+  return headMatrix(look)
+    .multiply(new Matrix4().makeTranslation(px, py, pz))
+    .multiply(new Matrix4().makeScale(sx, sy, sz))
+    .multiply(new Matrix4().makeTranslation(-px, -py, -pz));
+}
+
 /** A person as the game draws one: the body, the head on its neck, and what they wear. */
 export function makePerson(
   look: ResidentLook,
   material: Material,
   detail: ResidentDetail = 'full',
   seed = 0,
+  prop: { kind: PropKind; color: number } | null = null,
 ): Figure {
   const group = new Group();
   const meshes: InstancedMesh[] = [];
   const unit = new Matrix4();
   const cloth = new Color(look.cloth);
+  const hat = hatMatrix(look);
   if (detail === 'simple' || detail === 'dot') {
     const long = longHair(look.hairStyle);
     const g = geometry(`far:${detail}:${long}`, () => bodyGeometry(detail, long));
     meshes.push(one(g, material, cloth, look.skin, look.hair, unit));
+    // Far folk wear their hats and the big pieces (the game's SIMPLE_EXTRAS).
+    if (detail === 'simple')
+      for (const e of look.extras) {
+        if (!e.kind.startsWith('hat:') && !FAR_EXTRAS.has(e.kind)) continue;
+        const eg = geometry(`${e.kind}:simple`, () => extraGeometry(e.kind, 'simple'));
+        meshes.push(
+          one(eg, material, new Color(e.color), look.skin, look.hair, ridesHead(e.kind) ? hat : unit),
+        );
+      }
   } else {
     const body = geometry(`body:${detail}`, () => bodyGeometry(detail));
     meshes.push(one(body, material, cloth, look.skin, look.legs, unit, look.sleeves, look.vest));
     const head = geometry(`head:${look.hairStyle}:${detail}`, () => headGeometry(look.hairStyle, detail));
-    const hm = headMatrix(look);
     const [r, g, b] = headSwitches(look.beard, look.bald);
-    meshes.push(one(head, material, new Color(r, g, b), look.skin, look.hair, hm));
+    meshes.push(one(head, material, new Color(r, g, b), look.skin, look.hair, headMatrix(look)));
     for (const e of look.extras) {
       const eg = geometry(`${e.kind}:${detail}`, () => extraGeometry(e.kind, detail));
-      meshes.push(one(eg, material, new Color(e.color), look.skin, look.hair, ridesHead(e.kind) ? hm : unit));
+      meshes.push(one(eg, material, new Color(e.color), look.skin, look.hair, ridesHead(e.kind) ? hat : unit));
+    }
+    if (prop) {
+      const pg = geometry(`prop:${prop.kind}:${detail}`, () => propGeometry(prop.kind, detail === 'near'));
+      meshes.push(one(pg, material, new Color(prop.color), look.skin, look.hair, unit));
     }
   }
   for (const m of meshes) group.add(m);
@@ -139,6 +167,20 @@ export function makePerson(
     },
   };
 }
+
+/** What far folk wear besides their hats (as the agents layer's SIMPLE_EXTRAS). */
+const FAR_EXTRAS: ReadonlySet<string> = new Set([
+  'apron',
+  'cloak',
+  'hood',
+  'overalls',
+  'scarf',
+  'shawl',
+  'skirt',
+]);
+
+const WINTER_WOOL = [0xc0523e, 0xd9a441, 0x3f6e8c, 0x7a9a5a, 0xd88a8a, 0xf2ead8];
+const WINTER_COATS = [0x5a4a3c, 0x46505c, 0x6b4a44, 0x4c5a48, 0x70604a, 0x3e4658];
 
 const FAMILIES = [
   'Thistlewood',
@@ -310,7 +352,23 @@ export function buildPeople(q: URLSearchParams, material: Material, nearMaterial
     if (q.get('bare') === '1') look.extras.length = 0;
     for (const kind of (q.get('wear') ?? '').split(',').filter(Boolean))
       look.extras.push({ kind: kind as ExtraKind, color: Number(q.get('color') ?? 0x8a5a3a) });
-    const fig = makePerson(look, level === 'near' ? nearMaterial : material, level, i * 1.7);
+    // `&winter=1`: wrapped up as the game wraps them: a coat, a knitted hat, a scarf in the folk's color.
+    if (q.get('winter') === '1') {
+      wearCoat(look, WINTER_COATS[(i * 5 + 1) % WINTER_COATS.length]!);
+      if (!look.extras.some((e) => e.kind.startsWith('hat:')))
+        look.extras.push({ kind: 'hat:knit', color: WINTER_WOOL[(i * 7 + 2) % WINTER_WOOL.length]! });
+      const k = look.extras.findIndex((e) => e.kind === 'kerchief');
+      if (k >= 0) look.extras[k] = { kind: 'scarf', color: look.folk };
+    }
+    // `&prop=broom`: something held, drawn with the figure's motion.
+    const propKind = q.get('prop') as PropKind | null;
+    const fig = makePerson(
+      look,
+      level === 'near' ? nearMaterial : material,
+      level,
+      i * 1.7,
+      propKind ? { kind: propKind, color: 0x7a2e2a } : null,
+    );
     // Families stand a little apart from each other.
     const x = (i - (inputs.length - 1) / 2) * gap + (familiesCast ? (Math.floor(i / 5) - 1.5) * 0.07 : 0);
     fig.group.position.set(x, 0, 0);
