@@ -84,6 +84,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow fRGpAwbI9aKgyCCPiyya, node uKNlcZhulqh88McFAJK4, generation KpQTBsldYCj7C8kGvC2o
 - Prompt: A lazy folk waltz in 3/4 for a warm afternoon in the shade: harp and cello in a lilting duet over soft nylon guitar, 84 bpm, in F major. Drowsy and sweet, unhurried from start to finish. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
+## Old afternoon gentle 2
+
+- File: `old/old-afternoon-gentle-2.m4a` (piece, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node Ovu2dnX2vrSkfPsFTOgg, generation RickK8JojmvdNkQ4bNTc
+- Prompt: Warm, ambling storybook folk for a slow village afternoon, played by a small acoustic folk band: a hammered dulcimer carrying a gentle, songlike melody with a cello singing a slow line underneath, over soft nylon guitar, an easy walking pace in 4/4, 92 bpm, in B-flat major. Unhurried and content from start to finish. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
 ## Old autumn afternoon
 
 - File: `old/old-autumn-afternoon.m4a` (piece, old era)
@@ -107,6 +115,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
 - Generation: flow fRGpAwbI9aKgyCCPiyya, node ml5C4uevIvCKgA24ZH62, generation n5YCBTPcwsfCa9lpSo3L
 - Prompt: A gently swung folk tune at dusk: fiddle and wooden flute trading phrases over a shuffling acoustic guitar and a walking plucked double bass, light brushes on a frame drum, 84 bpm, in B-flat major, with warm jazz-tinged chords. Sociable and glowing, like lanterns coming on. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
+## Old evening bright 2
+
+- File: `old/old-evening-bright-2.m4a` (piece, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node t6Cy6rEkXrrmaUM3l44I, generation 0JHToo25MQcPBSQ9ELCs
+- Prompt: A relaxed porch-band folk tune at dusk, played by a small acoustic folk band: a mandolin playing a sweet, easy melody over a plucked double bass and a lightly brushed frame drum, with nylon guitar comping warm, lightly jazzy sixth chords, a gentle swing, 100 bpm, in F major. Sociable and glowing, friends playing for the pleasure of it. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
 ## Old evening gentle
 

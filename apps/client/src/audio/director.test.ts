@@ -589,7 +589,16 @@ describe('recorded pieces (M1)', () => {
     expect(at(0, 2)).toBeUndefined();
     // The director's own step picks it too.
     const d = startDirector(0);
-    const c = stepDirector(d, 10, 18, 2, seededRand(1), len, { ...wctx(1, 'clear', true), festivalSeason: 2 }, own)!;
+    const c = stepDirector(
+      d,
+      10,
+      18,
+      2,
+      seededRand(1),
+      len,
+      { ...wctx(1, 'clear', true), festivalSeason: 2 },
+      own,
+    )!;
     expect(c.track?.id).toBe('autumn-set');
   });
 
