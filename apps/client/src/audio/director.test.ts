@@ -11,6 +11,7 @@ import {
   styleFor,
   FESTIVAL_STYLE_ID,
   KEYS,
+  chooseFestivalTrack,
   choosePiece,
   festivalFlags,
   FESTIVAL_SOON_HOUR,
@@ -20,6 +21,7 @@ import {
 } from './director';
 import { pick, seededRand } from './rng';
 import { eraOf, playSeconds, type Track } from './tracks';
+import { TRACKS } from './tracks.data';
 
 describe('music director', () => {
   it('follows the hour and the season', () => {
@@ -560,6 +562,45 @@ describe('recorded pieces (M1)', () => {
     const fest = styleFor(18, 0, wctx(0, 'clear', true));
     const c = choosePiece(fest, seededRand(1), [], wctx(0, 'clear', true), two, ['hamlet-set']);
     expect(c.track!.id).toBe('hamlet-set-2');
+  });
+
+  it("plays each festival's own set first, then the rank's, and only in its season (P9M)", () => {
+    const own = [
+      ...FIXTURES,
+      fixture({ id: 'spring-set', kind: 'festival', ranks: [0, 1], season: 0 }),
+      fixture({ id: 'autumn-set', kind: 'festival', ranks: [0, 1], season: 2 }),
+    ];
+    const at = (season: number | undefined, rank: number, recent: string[] = []): string | undefined => {
+      const w = { ...wctx(rank, 'clear', true), festivalSeason: season };
+      const fest = styleFor(18, season ?? 0, w);
+      return choosePiece(fest, seededRand(1), [], w, own, recent).track?.id;
+    };
+    expect(at(0, 0)).toBe('spring-set');
+    expect(at(0, 1)).toBe('spring-set');
+    expect(at(2, 1)).toBe('autumn-set');
+    // A festival with no set of its own, or no season told, plays the rank's set as before.
+    expect(at(1, 0)).toBe('hamlet-set');
+    expect(at(3, 1)).toBe('village-set');
+    expect(at(undefined, 1)).toBe('village-set');
+    // The evening alternates: after its own set, the rank's, then its own again.
+    expect(at(0, 0, ['spring-set'])).toBe('hamlet-set');
+    expect(at(0, 0, ['spring-set', 'hamlet-set'])).toBe('spring-set');
+    // A town is past the Old Age, so neither plays there.
+    expect(at(0, 2)).toBeUndefined();
+    // The director's own step picks it too.
+    const d = startDirector(0);
+    const c = stepDirector(d, 10, 18, 2, seededRand(1), len, { ...wctx(1, 'clear', true), festivalSeason: 2 }, own)!;
+    expect(c.track?.id).toBe('autumn-set');
+  });
+
+  it("gives every season's festival in the shipped library a set of its own at both Old Age ranks (P9M)", () => {
+    for (let season = 0; season < 4; season++)
+      for (const rank of [0, 1]) {
+        const t = chooseFestivalTrack(TRACKS, rank, [], season);
+        expect(t, `season ${season}, rank ${rank}`).toBeDefined();
+        if (TRACKS.some((x) => x.kind === 'festival' && x.season === season))
+          expect(t!.season, `season ${season}, rank ${rank}`).toBe(season);
+      }
   });
 
   it('times a recorded piece by playSeconds, and a composed one as before', () => {

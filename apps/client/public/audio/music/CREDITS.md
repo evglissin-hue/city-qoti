@@ -276,6 +276,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow fRGpAwbI9aKgyCCPiyya, node Kueo7lXcgExGbW8LczS2, generation BYhnJ4RK34F0n1PJvdwp
 - Prompt: Cheerful storybook folk for a village market morning: hammered dulcimer and wooden recorder trading a lilting tune in 6/8 over a strummed cittern and a light frame drum, about 100 bpm, in G major. Busy and sunny but never rushed, with a lift in the middle. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
+## Old morning bright 2
+
+- File: `old/old-morning-bright-2.m4a` (piece, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node y8zItU6e5MwZbKdvKNcj, generation QW8gQeaZZ0B0QXSwkfpw
+- Prompt: Fresh, lilting storybook folk for an early village morning, played by a small acoustic folk band: a bright tin whistle and a mandolin sharing a skipping tune in 6/8 over strummed nylon guitar and a light frame drum, about 112 bpm, in C major. Light and fresh, with a little lift in the second half. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
 ## Old morning gentle
 
 - File: `old/old-morning-gentle.m4a` (piece, old era)

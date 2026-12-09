@@ -79,7 +79,7 @@ describe('recorded music manifest', () => {
     }
   });
 
-  it('keeps the Old Age files under 32 MB', () => {
+  it('keeps the Old Age files under 60 MB', () => {
     const bytes = processed
       .filter((e) => e.era === 'old' && !isSoundKind(e.kind) && !isEventKind(e.kind))
       .reduce((a, e) => a + e.analysis!.bytes, 0);

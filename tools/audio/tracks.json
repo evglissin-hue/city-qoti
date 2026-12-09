@@ -9433,6 +9433,87 @@
           "cuts": { "pass": null, "value": "not a festival set" }
         }
       }
+    },
+    {
+      "id": "old-morning-bright-2",
+      "kind": "piece",
+      "era": "old",
+      "phase": "morning",
+      "energy": "bright",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "y8zItU6e5MwZbKdvKNcj",
+        "generation": "QW8gQeaZZ0B0QXSwkfpw",
+        "prompt": "Fresh, lilting storybook folk for an early village morning, played by a small acoustic folk band: a bright tin whistle and a mandolin sharing a skipping tune in 6/8 over strummed nylon guitar and a light frame drum, about 112 bpm, in C major. Light and fresh, with a little lift in the second half. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 80,
+        "asked": { "bpm": 112, "key": "C", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "d4d2241785589990c0d406f676a218454b9f8ad5a9e2e3ccc60d3d62dc3fe2dc",
+        "bytes": 1938706
+      },
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-morning-bright-2.m4a",
+        "bytes": 1302492,
+        "seconds": 80,
+        "lead": 0,
+        "tail": 79.9,
+        "lufs": -12.1,
+        "truePeak": -0.5,
+        "gain": 0.5069,
+        "bpm": 112,
+        "downbeat": 1.339,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "steadiness": 3,
+        "finalChord": 77.178,
+        "evidence": {
+          "finalRoot": "C",
+          "bassTop": "C",
+          "tonicShare": 0.69,
+          "modeMargin": 0.031,
+          "bassByBar": "C C C C C D D F F C C C C D D C C C C C F C C B C C C F F C C C F C C"
+        },
+        "measured": { "bpm": 112, "downbeat": 1.339, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": {
+            "pass": null,
+            "value": "3.0 ms (not gated: nothing in the game follows a piece's beat)"
+          },
+          "tempo": { "pass": true, "value": "112.00 against 112 asked, 0.0% (within 6%)" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "80.0 s against 80 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "C major: final chord C, bass holds it in 69% of bars (most common C), mode margin 0.031 (at least 0.02)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 0.507, target -18.0 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-6.4 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 61.7 dB within 6 s of the final chord (at least 20); the file ends at -72.6 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
     }
   ]
 }
