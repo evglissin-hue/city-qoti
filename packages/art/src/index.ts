@@ -255,6 +255,8 @@ export {
   walkLegs,
   walkRun,
   walkSwing,
+  WORK_LEAN,
+  workLean,
   type LegPose,
   type WalkBody,
   type WalkLegs,

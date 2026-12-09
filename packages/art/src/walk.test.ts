@@ -18,6 +18,9 @@ import {
   walkLegs,
   walkRun,
   walkSwing,
+  WORK_LEAN,
+  workGlsl,
+  workLean,
   type WalkLegs,
 } from './walk';
 
@@ -201,5 +204,40 @@ describe('the walk (P9D)', () => {
     const out = new Float32Array(4);
     writeGait(out, 0, { damp: 0.5, stride: 0.1, posture: -0.2, head: 0.25, arms: 0.25 });
     expect(out[3]).toBeCloseTo(8.25, 5);
+  });
+
+  it('gives the rig and the client one lean for each kind of work, and the feet stay put under it', () => {
+    // The rig's lines are written from the table the client reads, and they are in the shader.
+    const glsl = workGlsl();
+    for (const w of WORK_LEAN) {
+      expect(glsl).toContain(`sin(t * ${Number.isInteger(w.rate) ? w.rate.toFixed(1) : w.rate} + seed)`);
+      expect(glsl).toContain(`${w.base} + wBeat * ${w.swing}`);
+    }
+    const shader = {
+      uniforms: {},
+      vertexShader: ShaderLib.lambert.vertexShader,
+      fragmentShader: ShaderLib.lambert.fragmentShader,
+    } as unknown as Parameters<NonNullable<ReturnType<typeof createResidentMaterial>['onBeforeCompile']>>[0];
+    createResidentMaterial().onBeforeCompile(shader, null as never);
+    expect(shader.vertexShader).toContain(glsl);
+    expect(shader.vertexShader).toContain(
+      'qBody = vec3(0.0, (cos(wLean) - 1.0) * Q_HIP, -sin(wLean) * Q_HIP);',
+    );
+    expect(shader.vertexShader).toContain('qAx = -wLean - knee * Q_SHIN_SHARE;');
+    expect(shader.vertexShader).toContain(`const float Q_HIP = ${Number(walkLegs().hip.toFixed(4))}`);
+    for (let kind = 0; kind < 4; kind++) {
+      const w = WORK_LEAN[kind]!;
+      const at = workLean(kind, 1.3, 0.7);
+      expect(at.beat).toBeCloseTo(Math.sin(1.3 * w.rate + 0.7), 12);
+      expect(at.lean).toBeCloseTo(w.base + w.swing * at.beat, 12);
+      // The bow: the body leans by L about the feet, the rig shifts the figure by qBody and turns
+      // the legs back by L about the hips. A sole (the hip's height below the hip) ends where it stood.
+      const L = at.lean;
+      const hip = walkLegs().hip;
+      const body = [(Math.cos(L) - 1) * hip, -Math.sin(L) * hip];
+      // The leg turned by -L about the hip, in the leaning body's own frame (y up, z forward).
+      const sole = [hip - hip * Math.cos(L) + body[0]!, hip * Math.sin(L) + body[1]!];
+      expect(Math.hypot(sole[0]!, sole[1]!)).toBeLessThan(1e-12);
+    }
   });
 });

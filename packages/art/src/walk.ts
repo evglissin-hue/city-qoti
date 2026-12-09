@@ -236,3 +236,36 @@ export function walkCycle(stride: number, live = 1, legs: WalkLegs = walkLegs())
   const run = walkRun(stride);
   return (2 * legs.hip * Math.sin(walkSwing(stride, legs) * live)) / walkDuty(run);
 }
+
+/**
+ * P9D: the lean of a figure at work, by the work's kind (0 hammer or chop, 1 dig or rake, 2 stir or
+ * knead, 3 sweep or tidy): `base + swing * beat` radians forward, where the beat is the stroke,
+ * `sin(rate * seconds + seed)`, 1 at the blow, the thrust, the push. The client leans the whole body
+ * by it and the rig, told the same sums, bows the back at the hips instead of the ankles: one table
+ * for both, so they cannot drift apart.
+ */
+export const WORK_LEAN: readonly { rate: number; base: number; swing: number }[] = [
+  { rate: 9, base: 0.12, swing: 0.07 },
+  { rate: 4.5, base: 0.3, swing: 0.12 },
+  { rate: 6, base: 0.16, swing: 0.03 },
+  { rate: 3.6, base: 0.12, swing: 0.03 },
+];
+
+/** The work's stroke and the body's lean at a moment (see `WORK_LEAN`). */
+export function workLean(kind: number, seconds: number, seed: number): { beat: number; lean: number } {
+  const w = WORK_LEAN[kind] ?? WORK_LEAN[0]!;
+  const beat = Math.sin(seconds * w.rate + seed);
+  return { beat, lean: w.base + w.swing * beat };
+}
+
+/** `WORK_LEAN` for the rig: sets `wBeat` and `wLean` from `kind`, `t` and `seed`. */
+export function workGlsl(): string {
+  const row = (k: number): string => {
+    const w = WORK_LEAN[k]!;
+    return `{ wBeat = sin(t * ${f(w.rate)} + seed); wLean = ${f(w.base)} + wBeat * ${f(w.swing)}; }`;
+  };
+  return `if (kind < 0.5) ${row(0)}
+    else if (kind < 1.5) ${row(1)}
+    else if (kind < 2.5) ${row(2)}
+    else ${row(3)}`;
+}

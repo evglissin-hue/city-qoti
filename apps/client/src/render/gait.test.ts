@@ -13,6 +13,8 @@ import {
   walkLegs,
   walkRun,
   walkSwing,
+  WORK_LEAN,
+  workLean,
   type WalkLegs,
 } from '@qoti/art';
 import { describe, expect, it } from 'vitest';
@@ -28,8 +30,12 @@ import {
   gaitTraits,
   gearStride,
   landPhase,
+  newBodyPose,
   newGaitFrame,
   newGaitState,
+  poseBody,
+  SEAT_DROP,
+  SEAT_LOW,
   STAGED_STRIDE,
   stagedPhase,
   TRAITS_PLAIN,
@@ -742,5 +748,33 @@ describe('what the rig is told (P9D)', () => {
     f.phase = 4;
     expect(gaitMotion(f, true, false, false, 0)).toEqual({ motion: 2, phase: 4, kind: 0 });
     expect(f.gait.damp).toBe(1);
+  });
+});
+
+describe('work and seats (P9D)', () => {
+  it('leans the body at work by the lean the rig bows the back with, for every kind', () => {
+    const body = newBodyPose();
+    for (let kind = 0; kind < WORK_LEAN.length; kind++)
+      for (const clock of [0, 0.37, 1.9, 12.25])
+        for (const seed of [0, 2.4]) {
+          poseBody(4, kind, 0, clock, seed, 0, false, false, body);
+          expect(body.lean).toBe(workLean(kind, clock, seed).lean);
+          expect(body.lean).toBeGreaterThan(0);
+        }
+  });
+
+  it('seats a figure on the underside of its thighs, the soles near the ground on a bench', () => {
+    const legs = walkLegs();
+    // The thighs level, their underside is half a thigh's thickness under the hips.
+    expect(SEAT_DROP).toBeLessThan(legs.hip);
+    expect(SEAT_DROP).toBeGreaterThan(legs.hip - 0.03);
+    // On the game's bench (0.12 tiles) an adult's shins hang to within a twentieth of a tile of the
+    // ground, neither through it nor swinging high above it.
+    const sole = 0.12 - (SEAT_DROP - (legs.hip - legs.shin)) * SCALE;
+    expect(sole).toBeGreaterThan(-0.005);
+    expect(sole).toBeLessThan(0.05);
+    // A blanket on the grass is too low to hang them from: the knees come up instead.
+    expect(0.01).toBeLessThan(SEAT_LOW);
+    expect(0.12).toBeGreaterThan(SEAT_LOW);
   });
 });

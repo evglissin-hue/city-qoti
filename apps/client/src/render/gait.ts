@@ -17,6 +17,8 @@ import {
   walkBody,
   walkCycle,
   walkLegs,
+  WORK_LEAN,
+  workLean,
   type Gait,
   type StandAct,
   type WalkBody,
@@ -832,24 +834,22 @@ export function poseBody(
     // C5E: the dance turns about as it bounces, partners in step by their seed.
     if (hop === 2) out.turn = clock * 1.8 + seed;
   } else if (motion === AgentAnim.work) {
+    // The lean and the stroke are the rig's too (`WORK_LEAN` in @qoti/art): it bows the back at the
+    // hips by this lean and keeps the legs upright under it.
+    const w = workLean(kind, clock, seed);
+    out.lean = w.lean;
     if (kind === 1) {
       // Dig or rake: bent to the ground, a long slow pull.
-      const pull = Math.sin(clock * 4.5 + seed);
-      out.lean = 0.3 + pull * 0.12;
-      out.sy = 1 - Math.max(0, -pull) * 0.04;
+      out.sy = 1 - Math.max(0, -w.beat) * 0.04;
     } else if (kind === 2) {
       // Stir or knead: a steady lean over the bowl, rocking a little with the arms.
-      out.lean = 0.16 + Math.sin(clock * 6 + seed) * 0.03;
-      out.roll = Math.cos(clock * 6 + seed) * 0.03;
+      out.roll = Math.cos(clock * WORK_LEAN[2]!.rate + seed) * 0.03;
     } else if (kind === 3) {
       // Sweep or tidy: leaning into each stroke, swaying with the broom.
-      out.lean = 0.12 + Math.sin(clock * 3.6 + seed) * 0.03;
-      out.roll = Math.sin(clock * 3.6 + seed) * 0.05;
+      out.roll = w.beat * 0.05;
     } else {
       // Hammer or chop.
-      const k = Math.sin(clock * 9 + seed);
-      out.lean = 0.12 + k * 0.07;
-      out.sy = 1 - Math.max(0, -k) * 0.03;
+      out.sy = 1 - Math.max(0, -w.beat) * 0.03;
     }
   } else {
     // Seated, or standing in a staged pose: breathing, and the lean of the weary.

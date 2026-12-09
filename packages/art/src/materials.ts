@@ -28,7 +28,7 @@ import {
   SURFACE_LAYERS,
   SURFACES,
 } from './surface';
-import { walkGlsl, walkGlslConsts } from './walk';
+import { walkGlsl, walkGlslConsts, workGlsl } from './walk';
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
@@ -484,17 +484,15 @@ void qRigSetup() {
   bool sitPipe = sit && sitKind > 1.5 && sitKind < 2.5;
   float draw = (puff || sitPipe) ? smoothstep(0.35, 0.7, sin(t * 0.55 + seed)) : 0.0;
   // P9D: at work a figure bends at the hips, not at the ankles. wLean is the lean the client gives
-  // the whole body for this kind of work (poseBody in the client's gait.ts: the same sums of the
-  // same clock and seed, so keep the two in step); qBody carries the whole figure back and down by
-  // it and the legs turn upright again about the hips, so the feet stay where they stand while the
-  // back bows over the work. wBeat is the work's stroke (1 at the blow, the thrust, the push).
+  // the whole body for this kind of work (WORK_LEAN in walk.ts: one table writes these lines and
+  // the client's poseBody reads it, by the same clock and seed); qBody carries the whole figure
+  // back and down by it and the legs turn upright again about the hips, so the feet stay where they
+  // stand while the back bows over the work. wBeat is the work's stroke (1 at the blow, the thrust,
+  // the push).
   float wLean = 0.0;
   float wBeat = 0.0;
   if (work) {
-    if (kind < 0.5) { wBeat = sin(t * 9.0 + seed); wLean = 0.12 + wBeat * 0.07; }
-    else if (kind < 1.5) { wBeat = sin(t * 4.5 + seed); wLean = 0.3 + wBeat * 0.12; }
-    else if (kind < 2.5) { wBeat = sin(t * 6.0 + seed); wLean = 0.16 + wBeat * 0.03; }
-    else { wBeat = sin(t * 3.6 + seed); wLean = 0.12 + wBeat * 0.03; }
+    ${workGlsl()}
     qBody = vec3(0.0, (cos(wLean) - 1.0) * Q_HIP, -sin(wLean) * Q_HIP);
   }
   // The head, for the head itself and what rides it: it turns before the body does.
