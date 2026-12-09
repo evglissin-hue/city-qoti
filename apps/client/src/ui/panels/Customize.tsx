@@ -4,6 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
 import { placeName } from '../format';
 import { swatchGroups, swatchHex, type Swatch } from '../swatches';
+import { isHome, streetOf } from './dressStreet';
 import { Frame, Heading, Toggle, useInspect } from './parts';
 
 type Draft = Record<string, string | boolean | null | undefined>;
@@ -13,6 +14,8 @@ type Key = keyof BuildingCustom;
 /**
  * Paint and details for one building: wall, roof and accent swatches, roof material, window boxes,
  * shutters, chimney and a shop sign. Each choice is its own build.customize (and its own undo).
+ * P9H: a home's seasonal dressing (for one home or its whole street, one undo either way) and the
+ * bandstand's program.
  */
 export function CustomizePanel({ session }: { session: Session }) {
   const id = session.ui.customize.value;
@@ -37,6 +40,19 @@ export function CustomizePanel({ session }: { session: Session }) {
   const boxesOn =
     value('windowBoxes') === null ? def?.boxesByDefault === true && !b.lot : value('windowBoxes') === true;
   const shop = !def?.housing && def?.category !== 'civic';
+  const home = isHome(b);
+  const bandstand = b.def === 'bandstand';
+  const season = (m.clock.value?.season ?? 0) as 0 | 1 | 2 | 3;
+  const dressing = (value('dressing') as Dressing | null) ?? null;
+  const street = home ? streetOf(m, b) : null;
+  const dressStreet = () => {
+    if (!street) return;
+    const ids = street.homes.filter((h) => (m.buildings.get(h)?.custom?.dressing ?? null) !== dressing);
+    if (!ids.length) return;
+    session.undo.groupNext(ids.length, 'dressing the street');
+    for (const h of ids) session.submit({ t: 'build.customize', id: h, custom: { dressing } });
+    session.toast(STREET_DONE(ids.length, dressing));
+  };
   const close = () => (session.ui.customize.value = null);
   const commitSign = () => {
     const text = sign.trim().slice(0, MAX_SIGN_CHARS);
@@ -61,6 +77,8 @@ export function CustomizePanel({ session }: { session: Session }) {
         shutters={value('shutters') === true}
         chimney={value('chimney') !== false}
         sign={shop ? (value('sign') as string | null) : null}
+        dressing={home ? dressing : null}
+        season={season}
       />
       <SwatchRow
         label="Walls"
@@ -129,6 +147,58 @@ export function CustomizePanel({ session }: { session: Session }) {
           onPick={(v) => set({ windowFlowers: v === 'mixed' ? null : v })}
         />
       )}
+      {home && (
+        <section class="dressing-pick" data-testid="dressing-pick">
+          <Heading>Seasonal dressing</Heading>
+          <div class="choice-row" role="radiogroup" aria-label="Seasonal dressing">
+            {DRESSINGS.map(([id, label]) => (
+              <button
+                key={id ?? 'whim'}
+                type="button"
+                role="radio"
+                aria-checked={dressing === id}
+                class={dressing === id ? 'active' : ''}
+                data-testid={`dressing-${id ?? 'whim'}`}
+                onClick={() => set({ dressing: id })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p class="small muted choice-note">{dressingNote(dressing, season)}</p>
+          {street && street.homes.length > 1 && (
+            <div class="street-dress">
+              <button type="button" data-testid="dress-street" onClick={dressStreet}>
+                Dress the whole street
+              </button>
+              <span class="small muted">
+                {street.name ?? 'This row'}, {street.homes.length} homes
+              </span>
+            </div>
+          )}
+        </section>
+      )}
+      {bandstand && (
+        <section class="program-pick" data-testid="program-pick">
+          <Heading>Program</Heading>
+          <div class="choice-row" role="radiogroup" aria-label="Program">
+            {PROGRAMS.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={(value('tune') ?? 'airs') === id}
+                class={(value('tune') ?? 'airs') === id ? 'active' : ''}
+                data-testid={`tune-${id}`}
+                onClick={() => set({ tune: id })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p class="small muted choice-note">{PROGRAM_NOTE[(value('tune') as Tune | null) ?? 'airs']}</p>
+        </section>
+      )}
       {shop && (
         <label class="sign-field">
           <span>Sign over the door</span>
@@ -171,6 +241,63 @@ export function CustomizePanel({ session }: { session: Session }) {
     </Frame>
   );
 }
+
+type Dressing = 'plain' | 'door' | 'front';
+type Tune = 'airs' | 'reels' | 'waltzes' | 'rest';
+
+/** P9H: the four ways a home can dress for the seasons (null: as the household pleases). */
+export const DRESSINGS: readonly (readonly [Dressing | null, string])[] = [
+  [null, 'Their whim'],
+  ['plain', 'Plain'],
+  ['door', 'Doorstep'],
+  ['front', 'Door and eaves'],
+];
+
+const SEASON_NAMES = ['spring', 'summer', 'autumn', 'winter'] as const;
+/** This season's doorstep set, and what the eaves and windows add. */
+const DOOR_SET = [
+  'pots in bloom on the step',
+  'pots in bloom on the step',
+  'pumpkins on the step and a sheaf by the wall',
+  'a holly wreath on the door and a lantern on the step',
+] as const;
+const FRONT_SET = [
+  'blossom along the eaves',
+  'bunting along the eaves',
+  'turned leaves along the eaves and corn by the door',
+  'an evergreen swag, small lanterns along the eaves and a candle in each window',
+] as const;
+
+/** The line under the dressing choices: what this season's set is, in the panel's words. */
+export function dressingNote(d: Dressing | null, season: 0 | 1 | 2 | 3): string {
+  if (d === null) return 'Left to the household, who dress up when the mood takes them.';
+  if (d === 'plain') return 'Nothing seasonal, all year. Some people like a clear doorstep.';
+  const door = DOOR_SET[season];
+  const said = d === 'door' ? door : `${door}; ${FRONT_SET[season]}`;
+  return `This ${SEASON_NAMES[season]}: ${said}.`;
+}
+
+/** The toast once a street is dressed. */
+function STREET_DONE(n: number, d: Dressing | null): string {
+  if (d === null) return `${n} homes left to their own devices again.`;
+  if (d === 'plain') return `${n} homes kept plain. Very tidy.`;
+  return `${n} homes dressed for the season.`;
+}
+
+/** P9H: the bandstand's programs (absent plays airs). */
+export const PROGRAMS: readonly (readonly [Tune, string])[] = [
+  ['airs', 'Afternoon airs'],
+  ['reels', 'Dance tunes'],
+  ['waltzes', 'Evening waltzes'],
+  ['rest', 'Rest the band'],
+];
+
+const PROGRAM_NOTE: Readonly<Record<Tune, string>> = {
+  airs: 'Gentle tunes on fair afternoons, three to six, spring to autumn.',
+  reels: 'Reels and jigs. Feet will tap, and a few will be stepped on.',
+  waltzes: 'Slow and sweet, for strolling and other excuses to stand close.',
+  rest: 'The band takes its afternoons off. It says it has earned them.',
+};
 
 function signPlaceholder(def: string, trade?: string): string {
   if (trade === 'baker') return 'The Warm Loaf';
@@ -225,6 +352,8 @@ function HouseSketch(p: {
   shutters: boolean;
   chimney: boolean;
   sign: string | null;
+  dressing?: Dressing | null;
+  season?: 0 | 1 | 2 | 3;
 }) {
   return (
     <svg
@@ -271,6 +400,7 @@ function HouseSketch(p: {
           )}
         </g>
       ))}
+      {p.dressing && <DressingSketch dressing={p.dressing} season={p.season ?? 0} />}
       {p.sign && (
         <g>
           <rect x="70" y="40" width="60" height="11" rx="2" fill="#fbf1dc" />
@@ -280,6 +410,72 @@ function HouseSketch(p: {
         </g>
       )}
     </svg>
+  );
+}
+
+/** P9H: this season's set inked on the little house: the doorstep, then the eaves and windows. */
+function DressingSketch({ dressing, season }: { dressing: Dressing; season: 0 | 1 | 2 | 3 }) {
+  if (dressing === 'plain') return null;
+  const swag = (color: string, dots: string[]) => (
+    <g class="dress-eaves">
+      <path d="M52 53q12 7 24 0t24 0t24 0t24 0" fill="none" stroke={color} stroke-width="2.6" />
+      {[58, 70, 82, 94, 106, 118, 130, 142].map((x, i) => (
+        <circle key={x} cx={x} cy={55.5} r="2" fill={dots[i % dots.length]} stroke="none" />
+      ))}
+    </g>
+  );
+  return (
+    <g class="dress-sketch" data-testid="dress-sketch">
+      {season < 2 &&
+        [80, 120].map((x) => (
+          <g key={x}>
+            <path d={`M${x - 4} 102l1-7h6l1 7z`} fill="#b8673f" />
+            <circle cx={x} cy={93} r="3.4" fill={season === 0 ? '#f2b8c6' : '#e9707a'} stroke="none" />
+          </g>
+        ))}
+      {season === 2 && (
+        <g>
+          <circle cx={80} cy={98} r="4.6" fill="#e0782c" />
+          <circle cx={120} cy={99} r="3.6" fill="#e8a23a" />
+          <path d="M146 102l3-26 3 26z" fill="#d8b45e" />
+        </g>
+      )}
+      {season === 3 && (
+        <g>
+          <circle cx={100} cy={84} r="5.5" fill="none" stroke="#3f6b3c" stroke-width="3" />
+          <circle cx={100} cy={89} r="1.4" fill="#c23a32" stroke="none" />
+          <rect x={114} y={94} width={5} height={8} fill="#ffc977" />
+        </g>
+      )}
+      {dressing === 'front' &&
+        (season === 0 ? (
+          swag('#8fb86a', ['#f6c9d4', '#fbeef0'])
+        ) : season === 1 ? (
+          <g class="dress-eaves">
+            <path d="M52 53q24 6 48 0t48 0" fill="none" stroke="#f4ecdd" stroke-width="1" />
+            {[56, 66, 76, 86, 104, 114, 124, 134, 144].map((x, i) => (
+              <path
+                key={x}
+                d={`M${x - 3.5} ${54 + (i % 2)}h7l-3.5 7z`}
+                fill={['#e9707a', '#f3d35b', '#8fb8d9', '#9cc38a'][i % 4]}
+                stroke="none"
+              />
+            ))}
+          </g>
+        ) : season === 2 ? (
+          <g>
+            {swag('#a8452a', ['#d89a3a', '#c8642a'])}
+            <path d="M84 102l2-16 2 16z" fill="#cdb06a" />
+          </g>
+        ) : (
+          <g>
+            {swag('#2f5a35', ['#ffc977', '#c23a32'])}
+            {[68, 132].map((x) => (
+              <circle key={x} cx={x} cy={78} r="1.8" fill="#ffc977" stroke="none" />
+            ))}
+          </g>
+        ))}
+    </g>
   );
 }
 

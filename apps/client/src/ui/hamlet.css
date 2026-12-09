@@ -1591,6 +1591,43 @@ ul.status-list button {
   color: var(--paper);
 }
 
+/* P9H: seasonal dressing and the bandstand's program */
+
+.choice-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 2px 0 4px;
+}
+
+.choice-row button {
+  padding: 3px 4px;
+  font-size: 0.8rem;
+  line-height: 1.15;
+  box-shadow: none;
+}
+
+.choice-row button.active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.choice-note {
+  margin: 0 0 6px;
+}
+
+.street-dress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.street-dress button {
+  padding: 3px 10px;
+  font-size: 0.84rem;
+}
+
 .detail-toggles .toggle {
   margin: 2px 0;
 }

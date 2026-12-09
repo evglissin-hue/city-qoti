@@ -237,6 +237,44 @@ describe('customization', () => {
     view = await mount(h(CustomizePanel, { session }));
     expect(view.find('sign-input')).toBeNull();
   });
+
+  it('P9H: a home picks its seasonal dressing, for itself or its whole row', async () => {
+    const { session, submitted } = mockSession();
+    session.ui.customize.value = 3;
+    view = await mount(h(CustomizePanel, { session }));
+    expect(view.get('dressing-whim').getAttribute('aria-checked')).toBe('true');
+    expect(view.find('dress-sketch')).toBeNull();
+    await view.click('dressing-front');
+    expect(submitted).toEqual([{ t: 'build.customize', id: 3, custom: { dressing: 'front' } }]);
+    expect(view.get('dressing-front').getAttribute('aria-checked')).toBe('true');
+    expect(view.find('dress-sketch')).not.toBeNull();
+    expect(view.text()).toMatch(/This (spring|summer|autumn|winter): .+along the eaves/);
+    // The row: the cottage next door (a short gap) comes too; the one down the lane does not.
+    await view.click('dress-street');
+    const street = submitted.slice(1);
+    expect(street.some((c) => c.t === 'build.customize' && c.id === 4)).toBe(true);
+    expect(street.some((c) => c.t === 'build.customize' && c.id === 5)).toBe(false);
+    expect(street.every((c) => c.t === 'build.customize' && c.custom.dressing === 'front')).toBe(true);
+    expect(view.find('program-pick')).toBeNull();
+  });
+
+  it('P9H: a shop has no seasonal dressing; the bandstand has a program', async () => {
+    const { session, submitted } = mockSession();
+    session.ui.customize.value = 6;
+    view = await mount(h(CustomizePanel, { session }));
+    expect(view.find('dressing-pick')).toBeNull();
+    expect(view.find('program-pick')).toBeNull();
+    view.unmount();
+    const stand = { ...session.mirror.buildings.get(3)!, id: 77, def: 'bandstand' };
+    session.mirror.buildings.set(77, stand);
+    session.ui.customize.value = 77;
+    view = await mount(h(CustomizePanel, { session }));
+    expect(view.find('dressing-pick')).toBeNull();
+    expect(view.get('tune-airs').getAttribute('aria-checked')).toBe('true');
+    expect(view.text()).toContain('Rest the band');
+    await view.click('tune-rest');
+    expect(submitted).toEqual([{ t: 'build.customize', id: 77, custom: { tune: 'rest' } }]);
+  });
 });
 
 describe('while you were away', () => {
