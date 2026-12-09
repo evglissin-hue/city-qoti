@@ -3,7 +3,7 @@
 // reads back.
 import { ShaderLib } from 'three';
 import { describe, expect, it } from 'vitest';
-import { createResidentMaterial, packGaitAux, writeGait } from './materials';
+import { createResidentMaterial, MOTION, packGaitAux, writeGait } from './materials';
 import {
   legBack,
   legCycle,
@@ -204,6 +204,32 @@ describe('the walk (P9D)', () => {
     const out = new Float32Array(4);
     writeGait(out, 0, { damp: 0.5, stride: 0.1, posture: -0.2, head: 0.25, arms: 0.25 });
     expect(out[3]).toBeCloseTo(8.25, 5);
+  });
+
+  it('has the rig read every motion the client can ask for', () => {
+    // The class check for a new motion (P9J adds more): an id in MOTION that no line of the rig
+    // tests for would stand as an idle figure with nobody the wiser.
+    const shader = {
+      uniforms: {},
+      vertexShader: ShaderLib.lambert.vertexShader,
+      fragmentShader: ShaderLib.lambert.fragmentShader,
+    } as unknown as Parameters<NonNullable<ReturnType<typeof createResidentMaterial>['onBeforeCompile']>>[0];
+    createResidentMaterial().onBeforeCompile(shader, null as never);
+    const ranges = [...shader.vertexShader.matchAll(/anim > ([\d.]+) && anim < ([\d.]+)/g)].map(
+      (m) => [Number(m[1]), Number(m[2])] as const,
+    );
+    expect(ranges.length).toBeGreaterThan(10);
+    const ids = Object.entries(MOTION);
+    expect(ids.length).toBeGreaterThan(10);
+    for (const [name, id] of ids)
+      expect(
+        ranges.some(([a, b]) => id > a && id < b),
+        `MOTION.${name} (${id})`,
+      ).toBe(true);
+    // The ids are a run with no gaps and no doubles, so the next free one is the highest plus one.
+    const sorted = ids.map(([, id]) => id).sort((a, b) => a - b);
+    for (let i = 1; i < sorted.length; i++) expect(sorted[i]).toBe(sorted[i - 1]! + 1);
+    expect(sorted[0]).toBe(MOTION.talk);
   });
 
   it('gives the rig and the client one lean for each kind of work, and the feet stay put under it', () => {
