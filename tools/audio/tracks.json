@@ -11860,6 +11860,88 @@
           "cuts": { "pass": null, "value": "not a festival set" }
         }
       }
+    },
+    {
+      "kind": "festival",
+      "era": "old",
+      "season": 0,
+      "ranks": [0, 1],
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "KKzutdlUALJQGBp87sgP",
+        "generation": "YZGpEOeoJV7gdkIhEZZm",
+        "prompt": "A bright maypole dance for a spring fair, played by a village folk band: tin whistle and fiddle playing the tune together over strummed guitar, plucked double bass and a frame drum, a sprightly polka in 2/4, steady at 120 beats a minute from the first bar to the last, in A major, with clear eight-bar phrases, each part played twice. Starts straight away with one bar of drum, light and skipping, no clapping. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 110,
+        "asked": { "bpm": 120, "key": "A", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "d0093380c618712731a2748c4eb3e74d6c4f4d46fd35fd77ddb431f7c80936b5",
+        "bytes": 2658706
+      },
+      "id": "old-festival-blossom-fair",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-festival-blossom-fair.m4a",
+        "bytes": 1794382,
+        "seconds": 110.016,
+        "lead": 0.4,
+        "tail": 108.4,
+        "lufs": -11.1,
+        "truePeak": 0.5,
+        "gain": 0.4677,
+        "bpm": 119.99,
+        "downbeat": 0.756,
+        "beatsPerBar": 2,
+        "key": "G",
+        "mode": "major",
+        "cuts": [
+          8.757, 16.757, 24.758, 32.759, 40.759, 48.76, 56.761, 64.761, 72.762, 80.763, 88.763, 96.764
+        ],
+        "outro": 100.761,
+        "steadiness": 8,
+        "finalChord": 103.01,
+        "evidence": {
+          "finalRoot": "G",
+          "bassTop": "D",
+          "tonicShare": 0.07,
+          "modeMargin": 0.019,
+          "bassByBar": "G D G B D D Ab E D D D Eb Ab C# Ab Eb G F# D D D D G D D C# D D Bb D G C# C# D D D D D G D D G D D Bb D Ab D D D D D E C# F# D A Ab D D D D D D D D D D D D D D C# D D Eb D D D D D D D D D D D D C# C# D D C# D D D D D D D F# F#"
+        },
+        "measured": { "bpm": 119.99, "downbeat": 0.756, "key": "G", "mode": "major", "outro": 100.761 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": true, "value": "8.0 ms (under 30)" },
+          "tempo": { "pass": true, "value": "119.99 against 120 asked, 0.0% (within 6%)" },
+          "range": { "pass": true, "value": "119.99 bpm (100 to 130)" },
+          "length": { "pass": true, "value": "110.0 s against 110 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "G major: final chord G, bass holds it in 7% of bars (most common D, the fifth), mode margin 0.019 (at least 0.02; a near tie, settled by the asked mode)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-17.7 LUFS after gain 0.468, target -17.7 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-6.1 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.05 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 64.0 dB within 6 s of the final chord (at least 20); the file ends at -91.5 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": true, "value": "has cuts, has outro" }
+        }
+      }
     }
   ]
 }

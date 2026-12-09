@@ -196,6 +196,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node iIrGHLnX8QcOXOWEQMNG, generation 969k62NKvlZKZIomOkHJ
 - Prompt: A slow folk air for the end of the day, played by a small acoustic folk duo: concert harp and a low whistle sharing a long, singing melody, the harp rolling soft chords beneath, 60 bpm, in D major. Wistful but warm, never sad, breathing and unhurried. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
+## Old festival blossom fair
+
+- File: `old/old-festival-blossom-fair.m4a` (festival, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node KKzutdlUALJQGBp87sgP, generation YZGpEOeoJV7gdkIhEZZm
+- Prompt: A bright maypole dance for a spring fair, played by a village folk band: tin whistle and fiddle playing the tune together over strummed guitar, plucked double bass and a frame drum, a sprightly polka in 2/4, steady at 120 beats a minute from the first bar to the last, in A major, with clear eight-bar phrases, each part played twice. Starts straight away with one bar of drum, light and skipping, no clapping. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
 ## Old festival hamlet
 
 - File: `old/old-festival-hamlet.m4a` (festival, old era)
