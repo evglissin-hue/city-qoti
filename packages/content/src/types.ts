@@ -1795,7 +1795,7 @@ export interface StreetNamesTuning {
   /** Fruit tree decor def ids and the word they give. */
   orchardDecor: readonly string[];
   orchardWord: string;
-  /** Forest trees beside a run: [tree species (1 oak, 2 birch, 3 pine), word]. */
+  /** Forest trees beside a run: [tree species (the tree table's `species`), word]; P9G reads it from the table. */
   treeWords: readonly (readonly [species: number, word: string])[];
   /** Plain first words when nothing notable stands along a run. */
   fallbackWords: readonly string[];
