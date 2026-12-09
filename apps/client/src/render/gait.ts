@@ -365,6 +365,8 @@ export interface ActOptions {
   fidget: number;
   /** A sleepy or unhappy figure only looks about. */
   dull: boolean;
+  /** In a chat: nothing of its own (it may still wave to a friend or look up at the weather). */
+  busy?: boolean;
 }
 
 /** Seconds each act takes. */
@@ -400,7 +402,7 @@ export function actAt(
   out.u = 0;
   out.slot = -1;
   out.seconds = 0;
-  if (still < ACT_AFTER) return out;
+  if (still < ACT_AFTER || opts.busy) return out;
   const length = (7 + 5 * hash2(id, 31, 911)) / opts.fidget;
   const slot = Math.floor((still - ACT_AFTER) / length);
   const into = still - ACT_AFTER - slot * length;
