@@ -4,8 +4,10 @@
 import {
   legBack,
   legCycle,
+  MOTION,
   STAND,
   WALK,
+  WALK_HELD,
   walkCycle,
   walkLeg,
   walkLegs,
@@ -21,6 +23,7 @@ import {
   angleDelta,
   FOLLOW_MAX,
   followStep,
+  gaitMotion,
   gaitStep,
   gaitTraits,
   gearStride,
@@ -700,5 +703,44 @@ describe('standing about (P9D)', () => {
     expect(out.gait.damp).toBeCloseTo(0.4, 9);
     gaitStep(g, input({ clock: 1, waveU: 0.4, act: { ...FREE_HANDS, hands: false } }), 1 / 60, out);
     expect(out.act).toBe(STAND.still);
+  });
+
+  it('does nothing of its own in a chat, though it still waves to a friend', () => {
+    const chat: ActOptions = { ...FREE_HANDS, busy: true };
+    for (let still = 0; still < 200; still += 0.25) expect(actAt(7, still, chat).kind).toBe(STAND.still);
+    const g = newGaitState(0, 0, 0);
+    const out = newGaitFrame();
+    gaitStep(g, input({ clock: 1, waveU: 0.4, act: chat }), 1 / 60, out);
+    expect(out.act).toBe(STAND.wave);
+  });
+});
+
+describe('what the rig is told (P9D)', () => {
+  it('walks, carries and waves on the gait phase, with the full hands as the kind', () => {
+    const f = newGaitFrame();
+    f.walking = true;
+    f.phase = 2.5;
+    expect(gaitMotion(f, false, false, false, WALK_HELD.left)).toEqual({ motion: 1, phase: 2.5, kind: 1 });
+    expect(gaitMotion(f, true, true, false, 0).motion).toBe(2);
+    expect(gaitMotion(f, false, true, false, 0).motion).toBe(MOTION.wave);
+    // A word with a neighbor waits for the last step: walking wins over talking.
+    expect(gaitMotion(f, false, false, true, 0).motion).toBe(1);
+  });
+
+  it('stands at ease on the weight, with the act as the kind; a carrier stands with the legs at rest', () => {
+    const f = newGaitFrame();
+    f.weight = -0.8;
+    f.act = STAND.hips;
+    f.gait.damp = 0.3;
+    expect(gaitMotion(f, false, false, false, 3)).toEqual({
+      motion: MOTION.stand,
+      phase: -0.8,
+      kind: STAND.hips,
+    });
+    expect(f.gait.damp).toBe(0.3);
+    expect(gaitMotion(f, false, false, true, 3)).toEqual({ motion: MOTION.talk, phase: -0.8, kind: 0 });
+    f.phase = 4;
+    expect(gaitMotion(f, true, false, false, 0)).toEqual({ motion: 2, phase: 4, kind: 0 });
+    expect(f.gait.damp).toBe(1);
   });
 });

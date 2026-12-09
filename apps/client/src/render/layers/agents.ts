@@ -79,6 +79,7 @@ import { doingFreeProps } from '../doingPoses';
 import {
   ACT_AFTER,
   followStep,
+  gaitMotion,
   gaitStep,
   gaitTraits,
   newGaitFrame,
@@ -88,6 +89,7 @@ import {
   type GaitInput,
   type GaitState,
   type GaitTraits,
+  type RigMotion,
   type Stage,
 } from '../gait';
 import { POSE_ORDER } from '../poseProviders';
@@ -576,6 +578,7 @@ export function agentsLayer(): AgentsLayer {
     waveU: -1,
   };
   const gf = newGaitFrame();
+  const rigMotion: RigMotion = { motion: 0, phase: 0, kind: 0 };
   let weatherSeen: string | undefined;
   const sep = new SeparationField();
   let carts: CartsLayer | null = null;
@@ -1476,33 +1479,27 @@ export function agentsLayer(): AgentsLayer {
         lean = gf.lean;
         roll = gf.roll;
         yaw = gf.yaw;
-        if (gf.walking) {
-          // Walking: the gait's phase, and which hands are full (the rig keeps those arms still).
-          if (stagedWalk) motion = AgentAnim.walk;
-          else if (carrying) motion = AgentAnim.carry;
-          else motion = waving && !brolly ? MOTION.wave : AgentAnim.walk;
-          motionPhase = gf.phase;
-          motionKind = stagedWalk
+        // What the rig is told (gait.ts `gaitMotion`): walking, the gait's phase and which hands are
+        // full (the rig keeps those arms still); a carrier standing keeps both feet down, the bundle
+        // at the chest; else standing at ease, the phase the weight on the legs and the kind the
+        // small act in hand (a talker keeps its own motion and stands on the same legs).
+        const talking = motion === MOTION.talk;
+        gaitMotion(
+          gf,
+          carrying && !stagedWalk,
+          waving && !brolly && !stagedWalk,
+          talking,
+          stagedWalk
             ? heldHand(staged?.prop ?? '')
-            : manner.held | (flags & AgentFlags.lamplighter ? WALK_HELD.left : 0);
-        } else if (carrying) {
-          // A carrier who stands still keeps both feet down, the bundle at the chest.
-          motion = AgentAnim.carry;
-          motionPhase = gf.phase;
-          motionKind = 0;
-          gf.gait.damp = 1;
-        } else {
-          // Standing at ease: the phase is the weight on the legs, the kind the small act in hand
-          // (a talker keeps its own motion and stands on the same legs).
-          if (motion === MOTION.talk) {
-            motionKind = 0;
-            lean += Math.sin(clock * 2.2 + seed) * 0.03;
-          } else {
-            motion = MOTION.stand;
-            motionKind = gf.act;
-            if (nod) lean += Math.max(0, Math.sin(clock * 3.3 + seed)) * 0.07;
-          }
-          motionPhase = gf.weight;
+            : manner.held | (flags & AgentFlags.lamplighter ? WALK_HELD.left : 0),
+          rigMotion,
+        );
+        motion = rigMotion.motion;
+        motionPhase = rigMotion.phase;
+        motionKind = rigMotion.kind;
+        if (!gf.walking && !carrying) {
+          if (talking) lean += Math.sin(clock * 2.2 + seed) * 0.03;
+          else if (nod) lean += Math.max(0, Math.sin(clock * 3.3 + seed)) * 0.07;
         }
       } else if (skating) {
         // C5E: skaters glide: no steps, a lean into each long stroke, swaying side to side.

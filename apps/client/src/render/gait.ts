@@ -12,6 +12,7 @@
 //   the figure stands, its weight on one leg and the small acts of standing about.
 // - `gaitTraits`: a gait each, from the id's hash and the stage of life.
 import {
+  MOTION,
   STAND,
   walkBody,
   walkCycle,
@@ -21,6 +22,7 @@ import {
   type WalkBody,
   type WalkLegs,
 } from '@qoti/art';
+import { AgentAnim } from '@qoti/sim';
 import { hash2 } from './coords';
 
 const TAU = Math.PI * 2;
@@ -750,6 +752,45 @@ export function gaitStep(
       } else if (kind === STAND.sky) out.lean -= 0.06 * ae;
       else if (kind === STAND.hips) out.lean -= 0.025 * ae;
     }
+  }
+  return out;
+}
+
+/** What the rig is told for a figure: the motion, its phase and its kind (`iMotion` in @qoti/art). */
+export interface RigMotion {
+  motion: number;
+  phase: number;
+  kind: number;
+}
+
+/**
+ * The rig's motion for a figure the gait moves (a free one, or a staged walk), from the gait's frame:
+ * walking, the walk (or the carry, or the wave on the move) at the gait's phase, its kind the hands
+ * that are full (`WALK_HELD`); a carrier standing, the carry with the legs at rest; else standing at
+ * ease (or talking), the phase the weight on the legs and the kind the small act in hand. The agents
+ * layer and the gallery's motion page both ask this, so they cannot tell the rig different things.
+ */
+export function gaitMotion(
+  f: GaitFrame,
+  carrying: boolean,
+  waving: boolean,
+  talking: boolean,
+  held: number,
+  out: RigMotion = { motion: 0, phase: 0, kind: 0 },
+): RigMotion {
+  if (f.walking) {
+    out.motion = carrying ? AgentAnim.carry : waving ? MOTION.wave : AgentAnim.walk;
+    out.phase = f.phase;
+    out.kind = held;
+  } else if (carrying) {
+    out.motion = AgentAnim.carry;
+    out.phase = f.phase;
+    out.kind = 0;
+    f.gait.damp = 1;
+  } else {
+    out.motion = talking ? MOTION.talk : MOTION.stand;
+    out.phase = f.weight;
+    out.kind = talking ? 0 : f.act;
   }
   return out;
 }
