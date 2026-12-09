@@ -161,7 +161,7 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P9D How people move | P9 wave two | parallel (Fable) | `cycle-p9-people-and-plenty.md` | P9E0 | in progress |
 | P9E The human figure | P9 wave two | parallel (Fable) | `cycle-p9-people-and-plenty.md` | P9E0 | in progress |
 | P9G Four more trees | P9 wave two | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch |
-| P9H House dressing and the bandstand's program | P9 wave two | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | in progress |
+| P9H House dressing and the bandstand's program | P9 wave two | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch |
 | P9I Gatherings | P9 wave two | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch (save version 12) |
 | P9J Things people do | P9 wave three | parallel (Fable) | `cycle-p9-people-and-plenty.md` | P9D, P9E | waiting |
 | P9K Portraits and the folk in the interface | P9 wave three | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P9E, P9F | waiting |
