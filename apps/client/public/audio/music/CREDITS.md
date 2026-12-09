@@ -212,6 +212,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow fRGpAwbI9aKgyCCPiyya, node Q0Fclc1dS773ACg6POIN, generation yG39mwYyED4wr98Bqyrv
 - Prompt: A bright village dance played by a small folk band: tin whistle melody, a guitar playing a boom-chick rhythm and a frame drum, a lively jig in 6/8 at 116 dotted-quarter beats a minute, in D major, with clear eight-bar phrases, each part played twice. Starts straight away with one bar of drum, joyful and danceable, no clapping. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
+## Old festival harvest supper
+
+- File: `old/old-festival-harvest-supper.m4a` (festival, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node EzBhSAdtvYtLKxp1cs3C, generation FnZozOJ7lKR3zB6QoENN
+- Prompt: A stomping barn dance for a harvest supper, played by a village folk band: accordion and fiddle playing the tune together over a boom-chick guitar, plucked double bass and a stamping frame drum, a hearty polka in 2/4, steady at 126 beats a minute from the first bar to the last, in D major, with clear eight-bar phrases, each part played twice. Starts straight away with one bar of drum, hearty and foot-stomping, no clapping. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
 ## Old festival lantern night
 
 - File: `old/old-festival-lantern-night.m4a` (festival, old era)

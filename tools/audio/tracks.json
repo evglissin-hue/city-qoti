@@ -12111,6 +12111,88 @@
           "cuts": { "pass": null, "value": "not a festival set" }
         }
       }
+    },
+    {
+      "kind": "festival",
+      "era": "old",
+      "season": 2,
+      "ranks": [0, 1],
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "EzBhSAdtvYtLKxp1cs3C",
+        "generation": "FnZozOJ7lKR3zB6QoENN",
+        "prompt": "A stomping barn dance for a harvest supper, played by a village folk band: accordion and fiddle playing the tune together over a boom-chick guitar, plucked double bass and a stamping frame drum, a hearty polka in 2/4, steady at 126 beats a minute from the first bar to the last, in D major, with clear eight-bar phrases, each part played twice. Starts straight away with one bar of drum, hearty and foot-stomping, no clapping. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 110,
+        "asked": { "bpm": 126, "key": "D", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "0b784c57c963620493015d43f6c13f5241b2e65b604cc2ba02d4bc2274f03549",
+        "bytes": 2658706
+      },
+      "id": "old-festival-harvest-supper",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-festival-harvest-supper.m4a",
+        "bytes": 1787974,
+        "seconds": 110.016,
+        "lead": 0,
+        "tail": 109.65,
+        "lufs": -12.6,
+        "truePeak": -0.7,
+        "gain": 0.5559,
+        "bpm": 126,
+        "downbeat": 0.478,
+        "beatsPerBar": 2,
+        "key": "D",
+        "mode": "major",
+        "cuts": [
+          8.097, 15.716, 23.335, 30.954, 38.573, 46.192, 53.811, 61.43, 69.049, 76.668, 84.288, 91.907, 99.526
+        ],
+        "outro": 105.24,
+        "steadiness": 13,
+        "finalChord": 106.87,
+        "evidence": {
+          "finalRoot": "D",
+          "bassTop": "D",
+          "tonicShare": 0.3,
+          "modeMargin": 0.045,
+          "bassByBar": "E E E E E D B D C A A Bb B B A D C D D Bb E E C Eb C Ab D C B B C B Bb Bb B A C D C# E D D D C E D D A D C D G Eb B Eb B Bb D D Bb D Bb A A C A A Ab Ab G E C# D D D C# C# D Bb D C C D Ab Eb E B G D C# D D A C# A Ab A A Bb E Eb D Eb F# D D Ab D D D D"
+        },
+        "measured": { "bpm": 126, "downbeat": 0.478, "key": "D", "mode": "major", "outro": 105.24 },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": true, "value": "13.0 ms (under 30)" },
+          "tempo": { "pass": true, "value": "126.00 against 126 asked, 0.0% (within 6%)" },
+          "range": { "pass": true, "value": "126.00 bpm (100 to 130)" },
+          "length": { "pass": true, "value": "110.0 s against 110 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "D major: final chord D, bass holds it in 30% of bars (most common D), mode margin 0.045 (at least 0.02)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-17.7 LUFS after gain 0.556, target -17.7 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-5.8 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.15 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 62.4 dB within 6 s of the final chord (at least 20); the file ends at -85.1 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": true, "value": "has cuts, has outro" }
+        }
+      }
     }
   ]
 }
