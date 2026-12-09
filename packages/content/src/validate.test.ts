@@ -213,7 +213,15 @@ describe('content', () => {
       ].sort(),
     );
     expect(roads.map((r) => r.id).sort()).toEqual(['lane', 'path', 'street']);
-    expect(trees.map((t) => t.id).sort()).toEqual(['birch', 'maple', 'oak', 'pine', 'poplar', 'rowan', 'willow']);
+    expect(trees.map((t) => t.id).sort()).toEqual([
+      'birch',
+      'maple',
+      'oak',
+      'pine',
+      'poplar',
+      'rowan',
+      'willow',
+    ]);
   });
 
   it('gives buildings sane footprints, entrances, rules and costs', () => {
