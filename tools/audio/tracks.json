@@ -12023,6 +12023,94 @@
           "cuts": { "pass": true, "value": "has cuts, has outro" }
         }
       }
+    },
+    {
+      "kind": "piece",
+      "era": "old",
+      "phase": "evening",
+      "season": 3,
+      "energy": "gentle",
+      "meter": 3,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "uQF3mQDtMhvp2gfVjGIX",
+        "generation": "nTyUCqjT2BiOTcnKAfsO",
+        "prompt": "A cozy fireside waltz for a winter evening, played by a small acoustic folk band: concertina and fiddle sharing a warm, swaying tune in 3/4 over a plucked double bass that plays a low D on the first beat of every phrase, 92 bpm, in D major. Snug and content, gently rocking from start to finish, and coming to rest on a full D major chord with a low D in the bass. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 80,
+        "asked": { "bpm": 92, "key": "D", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "afc1cad0e0565b4c801196d11fbfaf710a44935092bd5547804cb9b71b351776",
+        "bytes": 1938706
+      },
+      "id": "old-winter-evening",
+      "overrides": {
+        "key": "D",
+        "mode": "mixolydian",
+        "note": "the final chord is D and the bass rests on D in 57% of bars, so only the mode margin misses: mixolydian leads major by 0.006, and the bass touches C natural in three bars, so the chimes take the mixolydian it plays (D major was asked; the second retake, kept)"
+      },
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-winter-evening.m4a",
+        "bytes": 1302961,
+        "seconds": 80,
+        "lead": 0.25,
+        "tail": 79.65,
+        "lufs": -15.4,
+        "truePeak": -1.1,
+        "gain": 0.7673,
+        "bpm": 92.01,
+        "downbeat": 1.299,
+        "beatsPerBar": 3,
+        "key": "D",
+        "mode": "mixolydian",
+        "steadiness": 20,
+        "finalChord": 70.92,
+        "evidence": {
+          "finalRoot": "D",
+          "bassTop": "D",
+          "tonicShare": 0.57,
+          "modeMargin": 0.006,
+          "bassByBar": "D D D D D D D B B C# D D D D A B B D D C# D C C C D D D D D B B G G C# D"
+        },
+        "measured": { "bpm": 92.01, "downbeat": 1.299, "key": "D", "mode": "mixolydian" },
+        "overridden": ["key", "mode"],
+        "gates": {
+          "drift": {
+            "pass": null,
+            "value": "20.0 ms (not gated: nothing in the game follows a piece's beat)"
+          },
+          "tempo": { "pass": true, "value": "92.01 against 92 asked, 0.0% (within 6%)" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "80.0 s against 80 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "override: D mixolydian (the final chord is D and the bass rests on D in 57% of bars, so only the mode margin misses: mixolydian leads major by 0.006, and the bass touches C natural in three bars, so the chimes take the mixolydian it plays (D major was asked; the second retake, kept))"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-17.7 LUFS after gain 0.767, target -17.7 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-3.4 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.05 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 32.1 dB within 6 s of the final chord (at least 20); the file ends at -73.7 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
     }
   ]
 }

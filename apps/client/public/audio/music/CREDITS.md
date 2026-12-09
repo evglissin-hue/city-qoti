@@ -516,6 +516,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node 2xD099wiJkBuXWxVV68t, generation fCz2Ip6eNuAWjBBn0VeL
 - Prompt: Sunny, open storybook folk for a summer morning, played by a small acoustic folk band: a fiddle playing a bright, springy tune over strummed acoustic guitar, a plucked double bass and a light frame drum, 120 bpm, in E major. Warm and wide awake, with a spring in its step. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
+## Old winter evening
+
+- File: `old/old-winter-evening.m4a` (piece, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node uQF3mQDtMhvp2gfVjGIX, generation nTyUCqjT2BiOTcnKAfsO
+- Prompt: A cozy fireside waltz for a winter evening, played by a small acoustic folk band: concertina and fiddle sharing a warm, swaying tune in 3/4 over a plucked double bass that plays a low D on the first beat of every phrase, 92 bpm, in D major. Snug and content, gently rocking from start to finish, and coming to rest on a full D major chord with a low D in the bass. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
 ## Old winter morning
 
 - File: `old/old-winter-morning.m4a` (piece, old era)
