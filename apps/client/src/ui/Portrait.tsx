@@ -38,7 +38,7 @@ const SMALL = 32;
 type Neckwear = 'kerchief' | 'scarf' | 'longscarf' | 'shawl';
 
 /** The shape of a face and shoulders for a stage and a build. */
-interface Frame {
+export interface Frame {
   cx: number;
   /** The head's middle, its half width and half height, the chin's half width. */
   hy: number;
@@ -51,7 +51,7 @@ interface Frame {
   nw: number;
 }
 
-function frameOf(look: ResidentLook, stage: string): Frame {
+export function frameOf(look: ResidentLook, stage: string): Frame {
   const child = stage === 'child';
   if (child) return { cx: 24, hy: 23.5, rx: 8.4, ry: 8.5, jaw: 5.4, sy: 37.4, sw: 11.5, nw: 2.6 };
   const b = look.build;
@@ -266,8 +266,8 @@ function beardOf(look: ResidentLook, f: Frame, hair: string): JSX.Element | null
   return null;
 }
 
-/** The hat the figure wears every day, simply but recognizably, over the hair. */
-function hatOf(kind: string, color: number, f: Frame, small: boolean): JSX.Element {
+/** The hat the figure wears every day, simply but recognizably, over the hair (exported for its test). */
+export function hatOf(kind: string, color: number, f: Frame, small: boolean): JSX.Element {
   const { cx, hy, rx, ry } = f;
   const L = cx - rx;
   const R = cx + rx;
