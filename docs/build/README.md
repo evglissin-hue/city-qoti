@@ -163,8 +163,9 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P9G Four more trees | P9 wave two | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch |
 | P9H House dressing and the bandstand's program | P9 wave two | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch |
 | P9I Gatherings | P9 wave two | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch (save version 12) |
-| P9J Things people do | P9 wave three | parallel (Fable) | `cycle-p9-people-and-plenty.md` | P9D, P9E | waiting |
-| P9K Portraits and the folk in the interface | P9 wave three | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P9E, P9F | waiting |
+| P9J Things people do | P9 wave three | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P9D, P9E | in progress: phase one (who, where and when, with stand-in poses); phase two (the new motions and props) waits for P9D and P9E |
+| P9K Portraits and the folk in the interface | P9 wave three | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P9E, P9F | in progress (on P9E's look function) |
+| P9M2 The rest of the credits | P9 wave three | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P9M | in progress (sounds for the new doings, more live tunes, more soundtrack if the service allows) |
 | P10 Village kinds | after P9 | not briefed | design in `docs/spec/15-progression.md` | P9 | design only (three kinds, the first slice named); waits on the owner's three answers |
 
 Status values: waiting (dependencies not merged), ready, in progress (add the session link), PR open (add the PR link), merged.

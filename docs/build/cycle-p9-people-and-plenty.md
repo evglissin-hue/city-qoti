@@ -44,8 +44,9 @@ Ground rules for every executor: read `CLAUDE.md`; your worktree may start from 
 | P9G | Four more trees | two | Opus | 5297 | 8907 |
 | P9H | House dressing and the bandstand's program | two | Opus | 5298 | 8908 |
 | P9I | Gatherings: a picnic and a tea party | two | Opus | 5299 | 8909 |
-| P9J | Things people do | three | Fable | 5300 | 8910 |
+| P9J | Things people do (two phases: plans first, motions and props after P9D and P9E) | three | Opus | 5300 | 8910 |
 | P9K | Portraits and the folk in the interface | three | Opus | 5301 | 8911 |
+| P9M2 | The rest of the credits: sounds for the new doings, more live tunes, more soundtrack | three | Opus | none | none |
 
 Wave one's briefs were given to their executors in full; in short:
 
