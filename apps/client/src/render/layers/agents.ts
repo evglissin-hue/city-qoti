@@ -82,8 +82,10 @@ import {
   gaitMotion,
   gaitStep,
   gaitTraits,
+  newBodyPose,
   newGaitFrame,
   newGaitState,
+  poseBody,
   weightAt,
   type ActOptions,
   type GaitInput,
@@ -579,6 +581,7 @@ export function agentsLayer(): AgentsLayer {
   };
   const gf = newGaitFrame();
   const rigMotion: RigMotion = { motion: 0, phase: 0, kind: 0 };
+  const body = newBodyPose();
   let weatherSeen: string | undefined;
   const sep = new SeparationField();
   let carts: CartsLayer | null = null;
@@ -1469,8 +1472,8 @@ export function agentsLayer(): AgentsLayer {
       let bob = 0;
       let sy: number;
       let sxz = 1;
-      let lean = 0;
-      let roll = 0;
+      let lean: number;
+      let roll: number;
       let yaw = h;
       if (free || stagedWalk) {
         bob = gf.y;
@@ -1509,58 +1512,18 @@ export function agentsLayer(): AgentsLayer {
         roll = stroke * 0.16;
         yaw += stroke * 0.22;
         motion = AgentAnim.idle;
-      } else if (motion === MOTION.dance) {
-        // P4F: a step and a hop twice a cycle, swaying side to side.
-        const k = Math.abs(Math.sin(motionPhase));
-        bob = k * 0.05;
-        sy = 0.96 + 0.08 * k;
-        sxz = 1.03 - 0.04 * k;
-        roll = Math.sin(motionPhase) * 0.1;
-        yaw += Math.sin(motionPhase * 0.5) * 0.25;
-      } else if (motion === MOTION.clap) {
-        const k = 0.5 + 0.5 * Math.cos(motionPhase * 2);
-        sy = 1 + 0.015 * k;
-        lean = 0.03 + 0.05 * k;
-        bob = Math.max(0, Math.sin(motionPhase * 4)) * 0.008;
-      } else if (motion === MOTION.play) {
-        // A bow over the instrument with the beat (the accordion squeezes in time, the fiddler sways).
-        const k = Math.sin(motionPhase * 2);
-        lean = 0.1 + 0.07 * k;
-        roll = Math.sin(motionPhase) * (motionKind === 0 ? 0.08 : 0.04);
-        sy = 1 - 0.015 * Math.max(0, -k);
-      } else if (shown === AgentAnim.hop) {
-        const k = Math.abs(Math.sin(clock * 5.5 + seed));
-        bob = k * (dancing ? 0.06 : 0.1);
-        sy = 0.9 + 0.18 * k;
-        sxz = 1.05 - 0.07 * k;
-        // C5E: the dance turns about as it bounces, partners in step by their seed.
-        if (dancing) yaw += clock * 1.8 + seed;
-      } else if (motion === AgentAnim.work) {
-        const k = Math.sin(clock * 9 + seed);
-        if (motionKind === 1) {
-          // Dig or rake: bent to the ground, a long slow pull.
-          const pull = Math.sin(clock * 4.5 + seed);
-          lean = 0.3 + pull * 0.12;
-          sy = 1 - Math.max(0, -pull) * 0.04;
-        } else if (motionKind === 2) {
-          // Stir or knead: a steady lean over the bowl, rocking a little with the arms.
-          lean = 0.16 + Math.sin(clock * 6 + seed) * 0.03;
-          sy = 1;
-          roll = Math.cos(clock * 6 + seed) * 0.03;
-        } else if (motionKind === 3) {
-          // Sweep or tidy: leaning into each stroke, swaying with the broom.
-          lean = 0.12 + Math.sin(clock * 3.6 + seed) * 0.03;
-          roll = Math.sin(clock * 3.6 + seed) * 0.05;
-          sy = 1;
-        } else {
-          lean = 0.12 + k * 0.07;
-          sy = 1 - Math.max(0, -k) * 0.03;
-        }
       } else {
-        // Seated, or standing in a staged pose: breathing, and the lean of the weary.
-        sy = 1 + Math.sin(clock * (sleepy ? 1.2 : 2) + seed) * 0.012;
-        lean = sleepy ? 0.14 : unhappy ? 0.1 : 0;
-        if (motion === MOTION.talk) lean += Math.sin(clock * 2.2 + seed) * 0.03;
+        // Every other motion's body (gait.ts `poseBody`): a dance, a clap, an instrument, the sim's
+        // hop (and the festival's dance, which turns about), the four kinds of work, a seat or a
+        // staged pose standing.
+        const hop = shown === AgentAnim.hop ? (dancing ? 2 : 1) : 0;
+        poseBody(motion, motionKind, motionPhase, clock, seed, hop, sleepy, unhappy, body);
+        bob = body.y;
+        sy = body.sy;
+        sxz = body.sxz;
+        lean = body.lean;
+        roll = body.roll;
+        yaw += body.turn;
         if (sb > 0) lean += (-0.06 - lean) * sb;
         // P9D: the rig reads the weight on the legs from the phase of the standing motions. A staged
         // figure just standing stands at ease like anyone (on one leg, then the other); one staged

@@ -756,6 +756,101 @@ export function gaitStep(
   return out;
 }
 
+/** The body's part in a motion, for the instance matrix. */
+export interface BodyPose {
+  /** Height over the ground (tiles), squash (y) and its widening (x and z). */
+  y: number;
+  sy: number;
+  sxz: number;
+  /** Lean forward, roll, and a turn added to the facing (radians). */
+  lean: number;
+  roll: number;
+  turn: number;
+}
+
+export function newBodyPose(): BodyPose {
+  return { y: 0, sy: 1, sxz: 1, lean: 0, roll: 0, turn: 0 };
+}
+
+/**
+ * The body's part in a motion that is not the gait's: a dance, a clap, an instrument, a hop, the four
+ * kinds of work, a seat or a staged pose standing. `phase` is the motion's own (radians), `clock` the
+ * layer's seconds, `seed` the figure's; `hop` is the sim's bounce (1 a hop, 2 the festival's dance,
+ * which also turns about), whatever motion a provider has staged over it. The agents layer and the
+ * gallery's motion page both ask this.
+ */
+export function poseBody(
+  motion: number,
+  kind: number,
+  phase: number,
+  clock: number,
+  seed: number,
+  hop: 0 | 1 | 2,
+  sleepy: boolean,
+  unhappy: boolean,
+  out: BodyPose,
+): BodyPose {
+  out.y = 0;
+  out.sy = 1;
+  out.sxz = 1;
+  out.lean = 0;
+  out.roll = 0;
+  out.turn = 0;
+  if (motion === MOTION.dance) {
+    // P4F: a step and a hop twice a cycle, swaying side to side.
+    const k = Math.abs(Math.sin(phase));
+    out.y = k * 0.05;
+    out.sy = 0.96 + 0.08 * k;
+    out.sxz = 1.03 - 0.04 * k;
+    out.roll = Math.sin(phase) * 0.1;
+    out.turn = Math.sin(phase * 0.5) * 0.25;
+  } else if (motion === MOTION.clap) {
+    const k = 0.5 + 0.5 * Math.cos(phase * 2);
+    out.sy = 1 + 0.015 * k;
+    out.lean = 0.03 + 0.05 * k;
+    out.y = Math.max(0, Math.sin(phase * 4)) * 0.008;
+  } else if (motion === MOTION.play) {
+    // A bow over the instrument with the beat (the accordion squeezes in time, the fiddler sways).
+    const k = Math.sin(phase * 2);
+    out.lean = 0.1 + 0.07 * k;
+    out.roll = Math.sin(phase) * (kind === 0 ? 0.08 : 0.04);
+    out.sy = 1 - 0.015 * Math.max(0, -k);
+  } else if (hop > 0) {
+    const k = Math.abs(Math.sin(clock * 5.5 + seed));
+    out.y = k * (hop === 2 ? 0.06 : 0.1);
+    out.sy = 0.9 + 0.18 * k;
+    out.sxz = 1.05 - 0.07 * k;
+    // C5E: the dance turns about as it bounces, partners in step by their seed.
+    if (hop === 2) out.turn = clock * 1.8 + seed;
+  } else if (motion === AgentAnim.work) {
+    if (kind === 1) {
+      // Dig or rake: bent to the ground, a long slow pull.
+      const pull = Math.sin(clock * 4.5 + seed);
+      out.lean = 0.3 + pull * 0.12;
+      out.sy = 1 - Math.max(0, -pull) * 0.04;
+    } else if (kind === 2) {
+      // Stir or knead: a steady lean over the bowl, rocking a little with the arms.
+      out.lean = 0.16 + Math.sin(clock * 6 + seed) * 0.03;
+      out.roll = Math.cos(clock * 6 + seed) * 0.03;
+    } else if (kind === 3) {
+      // Sweep or tidy: leaning into each stroke, swaying with the broom.
+      out.lean = 0.12 + Math.sin(clock * 3.6 + seed) * 0.03;
+      out.roll = Math.sin(clock * 3.6 + seed) * 0.05;
+    } else {
+      // Hammer or chop.
+      const k = Math.sin(clock * 9 + seed);
+      out.lean = 0.12 + k * 0.07;
+      out.sy = 1 - Math.max(0, -k) * 0.03;
+    }
+  } else {
+    // Seated, or standing in a staged pose: breathing, and the lean of the weary.
+    out.sy = 1 + Math.sin(clock * (sleepy ? 1.2 : 2) + seed) * 0.012;
+    out.lean = sleepy ? 0.14 : unhappy ? 0.1 : 0;
+    if (motion === MOTION.talk) out.lean += Math.sin(clock * 2.2 + seed) * 0.03;
+  }
+  return out;
+}
+
 /** What the rig is told for a figure: the motion, its phase and its kind (`iMotion` in @qoti/art). */
 export interface RigMotion {
   motion: number;
