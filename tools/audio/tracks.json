@@ -13804,6 +13804,254 @@
           "cuts": { "pass": null, "value": "not a festival set" }
         }
       }
+    },
+    {
+      "kind": "piece",
+      "era": "old",
+      "phase": "morning",
+      "energy": "bright",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "drDHfm7rQSXVahbpu2kJ",
+        "generation": "T19aNw7itidsnV31CuOG",
+        "prompt": "Bright, bustling storybook folk for a village morning, played by a small acoustic folk band: a hurdy-gurdy and a wooden recorder sharing a jaunty, dancing tune in 2/4 over strummed cittern, a plucked double bass playing a low A at the top of every bar, and a light frame drum, 108 bpm, in A major, the hurdy-gurdy's drone on A. Lively and sunny, with a little lift in the second half. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a full A major chord that rings out, no fade-out.",
+        "requestedSeconds": 80,
+        "asked": { "bpm": 108, "key": "A", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "282bc5fe9b107d2ee7914a04d2edb9892beadea884558cebbea63ef1d2aaec15",
+        "bytes": 1938706
+      },
+      "id": "old-morning-bright-3",
+      "overrides": {
+        "key": "A",
+        "mode": "major",
+        "note": "final chord A, the bass on E, the fifth, in most bars, and a major and mixolydian tie (0.877 and 0.886), the shape of P9M row 9; the asked mode settles it"
+      },
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-morning-bright-3.m4a",
+        "bytes": 1297561,
+        "seconds": 80,
+        "lead": 0.45,
+        "tail": 79.7,
+        "lufs": -11.7,
+        "truePeak": 0.1,
+        "gain": 0.4841,
+        "bpm": 108.02,
+        "downbeat": 1.356,
+        "beatsPerBar": 4,
+        "key": "A",
+        "mode": "major",
+        "steadiness": 20,
+        "finalChord": 74.966,
+        "evidence": {
+          "finalRoot": "A",
+          "bassTop": "E",
+          "tonicShare": 0.06,
+          "modeMargin": 0.009,
+          "bassByBar": "E E E A E E E D C D C# D C E E E E E D C# D D A E E E Ab G D D F# E E"
+        },
+        "measured": { "bpm": 108.02, "downbeat": 1.356, "key": "A", "mode": "mixolydian" },
+        "overridden": ["key", "mode"],
+        "gates": {
+          "drift": {
+            "pass": null,
+            "value": "20.0 ms (not gated: nothing in the game follows a piece's beat)"
+          },
+          "tempo": { "pass": true, "value": "108.02 against 108 asked, 0.0% (within 6%)" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "80.0 s against 80 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "override: A major (final chord A, the bass on E, the fifth, in most bars, and a major and mixolydian tie (0.877 and 0.886), the shape of P9M row 9; the asked mode settles it)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 0.484, target -18.0 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-6.2 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.05 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 72.8 dB within 6 s of the final chord (at least 20); the file ends at -82.7 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "piece",
+      "era": "old",
+      "phase": "afternoon",
+      "energy": "bright",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "n5F7jhIIW2xIyqIz1DgK",
+        "generation": "b5UYvbJXKWo9BEhfIZ8j",
+        "prompt": "Playful storybook folk for a busy village afternoon, played by a small acoustic folk band: a nimble clarinet and a plucked cittern trading a bouncy, good-humored tune over a walking plucked double bass and a lightly brushed frame drum, 104 bpm, in E-flat major. Sunny and sociable, with a call and response in the middle. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 80,
+        "asked": { "bpm": 104, "key": "Eb", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "ae797521d34a54c4b36d59a58464f4452cca6500b41b26eb36d1021b38fcac90",
+        "bytes": 1938706
+      },
+      "id": "old-afternoon-bright-3",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-afternoon-bright-3.m4a",
+        "bytes": 1304106,
+        "seconds": 80,
+        "lead": 0.5,
+        "tail": 79,
+        "lufs": -15.3,
+        "truePeak": -1,
+        "gain": 0.7498,
+        "bpm": 104.05,
+        "downbeat": 1.453,
+        "beatsPerBar": 4,
+        "key": "G",
+        "mode": "minor",
+        "steadiness": 13,
+        "finalChord": 77.282,
+        "evidence": {
+          "finalRoot": "G",
+          "bassTop": "G",
+          "tonicShare": 0.53,
+          "modeMargin": 0.179,
+          "bassByBar": "G G Eb G G G Eb G G G Eb F# G C Eb G G Eb Eb G G Eb Eb G G Eb Eb G F# Eb Eb G"
+        },
+        "measured": { "bpm": 104.05, "downbeat": 1.453, "key": "G", "mode": "minor" },
+        "overridden": [],
+        "gates": {
+          "drift": {
+            "pass": null,
+            "value": "13.0 ms (not gated: nothing in the game follows a piece's beat)"
+          },
+          "tempo": { "pass": true, "value": "104.05 against 104 asked, 0.0% (within 6%)" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "80.0 s against 80 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "G minor: final chord G, bass holds it in 53% of bars (most common G), mode margin 0.179 (at least 0.02)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-17.8 LUFS after gain 0.750, target -17.8 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-3.5 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.05 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 39.5 dB within 6 s of the final chord (at least 20); the file ends at -80.5 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "piece",
+      "era": "old",
+      "phase": "afternoon",
+      "energy": "gentle",
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_music_v2_5",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "jzBjDn96Ex7KVUyGZDbm",
+        "generation": "iHP8gyui2kZAPckOYuhE",
+        "prompt": "Soft, unhurried storybook folk for a quiet village afternoon, played by a small recorder consort: tenor and bass recorders weaving a gentle, songlike melody over a softly plucked lute and a plucked double bass, 76 bpm, in B-flat major. Calm and sweet, like dappled shade, unhurried from start to finish. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.",
+        "requestedSeconds": 80,
+        "asked": { "bpm": 76, "key": "Bb", "mode": "major" },
+        "plan": "Starter",
+        "date": "2026-12-09",
+        "license": "ElevenLabs Music, Starter, Indie Game",
+        "sha256": "cdd51f20b7cf4c08c901da81964b76defb2f67be46d889ee1106637d9b4aadd4",
+        "bytes": 1938706
+      },
+      "id": "old-afternoon-gentle-3",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-afternoon-gentle-3.m4a",
+        "bytes": 1304383,
+        "seconds": 80,
+        "lead": 0.7,
+        "tail": 79,
+        "lufs": -17,
+        "truePeak": -1.8,
+        "gain": 0.912,
+        "bpm": 74.97,
+        "downbeat": 1.958,
+        "beatsPerBar": 4,
+        "key": "C#",
+        "mode": "minor",
+        "steadiness": 35,
+        "finalChord": 74.687,
+        "evidence": {
+          "finalRoot": "C#",
+          "bassTop": "C#",
+          "tonicShare": 0.86,
+          "modeMargin": 0.186,
+          "bassByBar": "C# C# C# C# C# C# C# C# E C# C# C# C# C# Ab C# E C# C# C# C# C#"
+        },
+        "measured": { "bpm": 74.97, "downbeat": 1.958, "key": "C#", "mode": "minor" },
+        "overridden": [],
+        "gates": {
+          "drift": {
+            "pass": null,
+            "value": "35.0 ms (not gated: nothing in the game follows a piece's beat)"
+          },
+          "tempo": { "pass": true, "value": "74.97 against 76 asked, 1.4% (within 6%)" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "80.0 s against 80 requested (within 10%)" },
+          "key": {
+            "pass": true,
+            "value": "C# minor: final chord C#, bass holds it in 86% of bars (most common C#), mode margin 0.186 (at least 0.02)"
+          },
+          "tonal": { "pass": null, "value": "not a loop" },
+          "loudness": { "pass": true, "value": "-17.8 LUFS after gain 0.912, target -17.8 (within 1 LU)" },
+          "truePeak": { "pass": true, "value": "-2.6 dBTP after gain (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.10 s (under 2) between the lead and the final chord"
+          },
+          "ending": {
+            "pass": true,
+            "value": "falls 52.3 dB within 6 s of the final chord (at least 20); the file ends at -74.5 dBFS (under -40)"
+          },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
     }
   ]
 }

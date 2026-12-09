@@ -124,6 +124,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node mjzlqEmqY4VsSnLYp2CU, generation L0S8OGKnE2lrg0Lkn9KC
 - Prompt: A cheerful storybook folk hornpipe for a busy village afternoon, played by a small acoustic folk band: concertina and fiddle playing the tune together in a dotted, bouncing hornpipe swing over strummed guitar and a plucked double bass, 116 bpm, in D major. Busy and good-humored, with a call and response between concertina and fiddle in the middle. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
+## Old afternoon bright 3
+
+- File: `old/old-afternoon-bright-3.m4a` (piece, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node n5F7jhIIW2xIyqIz1DgK, generation b5UYvbJXKWo9BEhfIZ8j
+- Prompt: Playful storybook folk for a busy village afternoon, played by a small acoustic folk band: a nimble clarinet and a plucked cittern trading a bouncy, good-humored tune over a walking plucked double bass and a lightly brushed frame drum, 104 bpm, in E-flat major. Sunny and sociable, with a call and response in the middle. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
 ## Old afternoon gentle
 
 - File: `old/old-afternoon-gentle.m4a` (piece, old era)
@@ -139,6 +147,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node Ovu2dnX2vrSkfPsFTOgg, generation RickK8JojmvdNkQ4bNTc
 - Prompt: Warm, ambling storybook folk for a slow village afternoon, played by a small acoustic folk band: a hammered dulcimer carrying a gentle, songlike melody with a cello singing a slow line underneath, over soft nylon guitar, an easy walking pace in 4/4, 92 bpm, in B-flat major. Unhurried and content from start to finish. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
+## Old afternoon gentle 3
+
+- File: `old/old-afternoon-gentle-3.m4a` (piece, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node jzBjDn96Ex7KVUyGZDbm, generation iHP8gyui2kZAPckOYuhE
+- Prompt: Soft, unhurried storybook folk for a quiet village afternoon, played by a small recorder consort: tenor and bass recorders weaving a gentle, songlike melody over a softly plucked lute and a plucked double bass, 76 bpm, in B-flat major. Calm and sweet, like dappled shade, unhurried from start to finish. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
 
 ## Old autumn afternoon
 
@@ -435,6 +451,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node y8zItU6e5MwZbKdvKNcj, generation QW8gQeaZZ0B0QXSwkfpw
 - Prompt: Fresh, lilting storybook folk for an early village morning, played by a small acoustic folk band: a bright tin whistle and a mandolin sharing a skipping tune in 6/8 over strummed nylon guitar and a light frame drum, about 112 bpm, in C major. Light and fresh, with a little lift in the second half. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a clean final chord that rings out, no fade-out.
+
+## Old morning bright 3
+
+- File: `old/old-morning-bright-3.m4a` (piece, old era)
+- Made with: ElevenLabs, model eleven_music_v2_5, 2026-12-09
+- Plan and license: Starter, ElevenLabs Music, Starter, Indie Game
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node drDHfm7rQSXVahbpu2kJ, generation T19aNw7itidsnV31CuOG
+- Prompt: Bright, bustling storybook folk for a village morning, played by a small acoustic folk band: a hurdy-gurdy and a wooden recorder sharing a jaunty, dancing tune in 2/4 over strummed cittern, a plucked double bass playing a low A at the top of every bar, and a light frame drum, 108 bpm, in A major, the hurdy-gurdy's drone on A. Lively and sunny, with a little lift in the second half. Warm, intimate acoustic recording, natural and unpolished, no vocals, no modern drums or synths. Ends on a full A major chord that rings out, no fade-out.
 
 ## Old morning gentle
 
