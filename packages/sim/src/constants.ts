@@ -64,6 +64,15 @@ export const GROWTH_BY_DAY: boolean = false;
 /** P9C: whether a day's pass starts homes only (businesses wait for the night); tried, off. */
 export const GROWTH_DAY_HOMES_ONLY: boolean = false;
 /**
+ * P9C, the master's round: the rank from which the day passes run. A hamlet's builders plan by night
+ * as they always have, so the first days, where a start half a day sooner beside the players' first
+ * essentials moved the whole year, play exactly as before; the Village charter brings starts by day.
+ * 'hamlet' means from the first morning.
+ */
+export const GROWTH_DAY_FROM_RANK: 'hamlet' | 'village' | 'town' | 'city' = 'village';
+/** P9C: whether a day's start waits for a builder with no site (growth's buildersIdle). */
+export const GROWTH_DAY_IDLE_BUILDER: boolean = true;
+/**
  * Playtest round five: from 22:00 to 06:00, while the town sleeps, each turn runs this many times
  * the ticks, so the night passes quickly at any speed.
  */

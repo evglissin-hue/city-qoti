@@ -31,7 +31,9 @@ import {
   DEMAND_KINDS,
   FIELD_GOOD_FERTILITY,
   GROWTH_BY_DAY,
+  GROWTH_DAY_FROM_RANK,
   GROWTH_DAY_HOMES_ONLY,
+  GROWTH_DAY_IDLE_BUILDER,
   GROWTH_DAY_HOURS,
   GROWTH_NIGHT_HOUR,
   HOURS_PER_DAY,
@@ -767,9 +769,22 @@ function startedOnAllowance(state: WorldState, tick = state.tick): number {
   return s.day === allowanceNight(tick) ? s.n : 0;
 }
 
-/** P9C: true when a day's pass runs at the hour. */
-function isDayHour(hour: number): boolean {
-  return GROWTH_BY_DAY && hour >= GROWTH_DAY_HOURS[0] && hour <= GROWTH_DAY_HOURS[1];
+/**
+ * P9C: true when a day's pass runs at the hour: the switch is on, the valley holds the rank the day
+ * passes start from (GROWTH_DAY_FROM_RANK), and the hour is one of the builders' day.
+ */
+function isDayHour(state: WorldState, hour: number): boolean {
+  return (
+    GROWTH_BY_DAY &&
+    hour >= GROWTH_DAY_HOURS[0] &&
+    hour <= GROWTH_DAY_HOURS[1] &&
+    rankAtLeast(state, GROWTH_DAY_FROM_RANK)
+  );
+}
+
+/** P9C: a day's start waits for a builder with no site only while GROWTH_DAY_IDLE_BUILDER says so. */
+function buildersFree(state: WorldState): boolean {
+  return !GROWTH_DAY_IDLE_BUILDER || buildersIdle(state);
 }
 
 /** True when some lot is free with a road at its frontage (Night.empty would not be empty). */
@@ -807,7 +822,7 @@ function dayMayStart(state: WorldState): boolean {
   return (
     startedOnAllowance(state) < GROWTH_PER_DAY &&
     grownSites(state) < GROWTH_MAX_SITES &&
-    buildersIdle(state) &&
+    buildersFree(state) &&
     anyEmptyLot(state)
   );
 }
@@ -820,13 +835,13 @@ function dayMayStart(state: WorldState): boolean {
 export function nextGrowthHour(state: WorldState): number {
   // Today's day passes start only while a builder has no site (buildersIdle); tomorrow's are taken
   // as they come, since the sites in hand may be done by then.
-  const idle = buildersIdle(state);
+  const idle = buildersFree(state);
   let pastNight = false;
   for (let k = 1; k <= HOURS_PER_DAY; k++) {
     const tick = state.tick + k * TICKS_PER_HOUR;
     const hour = hourOf(tick);
-    if (hour !== GROWTH_NIGHT_HOUR && !isDayHour(hour)) continue;
-    if (isDayHour(hour) && !idle && !pastNight) continue;
+    if (hour !== GROWTH_NIGHT_HOUR && !isDayHour(state, hour)) continue;
+    if (isDayHour(state, hour) && !idle && !pastNight) continue;
     if (startedOnAllowance(state, tick) < GROWTH_PER_DAY) return hour;
     if (hour === GROWTH_NIGHT_HOUR) pastNight = true;
   }
@@ -1047,6 +1062,6 @@ export const growth: System = {
   tick(state, ctx) {
     const hour = hourOf(state.tick);
     if (hour === GROWTH_NIGHT_HOUR) growthPass(state, ctx);
-    else if (isDayHour(hour)) growthPass(state, ctx, true);
+    else if (isDayHour(state, hour)) growthPass(state, ctx, true);
   },
 };
