@@ -49,34 +49,36 @@ export const GROWTH_NIGHT_HOUR = 1;
  */
 export const GROWTH_DAY_HOURS = [9, 16] as const;
 /**
- * P9C: whether the day passes run at all. Off. Measured on the six bench seeds over 70 days
- * (`npm run tune -w @qoti/bench 70 <seed>`), three forms each moved the tuned years: borrowing
- * alone put the Village charter on oak from day 19 to 42 and on birch from 15 to 32; with a day's
- * start waiting for a builder with no site (buildersIdle), oak never took its charter and ended
- * 53 folk smaller, rowan 42 smaller with a lean day and 29 days in the red; that and homes only by
- * day put oak's
- * charter at day 31 and gave hazel five lean days. The town's early timber and builders are the
- * lever: a start half a day sooner beside the players' first essentials moves the whole year. While
- * off, growth runs at 01:00 only, with the same outcomes as before P9C, and the screen says 1:00
- * (`docs/build/cycle-p2-playtest.md`, P9C).
+ * P9C: whether the day passes run at all. On, in the form the master's round measured: from Village
+ * rank (GROWTH_DAY_FROM_RANK), only while a builder has no site (GROWTH_DAY_IDLE_BUILDER), only on
+ * lots cut since the night's pass (GROWTH_DAY_FRESH_LOTS) and only on materials the stores can spare
+ * (GROWTH_DAY_OWN_MATERIALS). Without those guards a start half a day sooner beside the players'
+ * first essentials moved the whole tuned year (charters late, towns in debt); with them the charter
+ * days hold on all six bench seeds and no seed has a lean day (`docs/build/cycle-p2-playtest.md`,
+ * P9C, has the tables). Off, growth runs at 01:00 only, as before P9C.
  */
-export const GROWTH_BY_DAY: boolean = false;
+export const GROWTH_BY_DAY: boolean = true;
 /** P9C: whether a day's pass starts homes only (businesses wait for the night); tried, off. */
 export const GROWTH_DAY_HOMES_ONLY: boolean = false;
 /**
  * P9C, the master's round: the rank from which the day passes run. A hamlet's builders plan by night
  * as they always have, so the first days, where a start half a day sooner beside the players' first
- * essentials moved the whole year, play exactly as before; the Village charter brings starts by day.
- * 'hamlet' means from the first morning.
+ * essentials moved the whole year, play exactly as before; the Village charter brings starts by day
+ * (its unlock list names 'builders-by-day' for the players, but growth asks the rank, so a Village
+ * claimed before P9C builds by day too). 'hamlet' means from the first morning.
  */
 export const GROWTH_DAY_FROM_RANK: 'hamlet' | 'village' | 'town' | 'city' = 'village';
-/** P9C: whether a day's start waits for a builder with no site (growth's buildersIdle). */
+/**
+ * P9C: whether a day's start waits for a builder with no site (growth's buildersIdle), so it never
+ * takes builders from the sites in hand. From Village rank without it (and without the two rules
+ * below), oak's town ended day 70 at 99 folk.
+ */
 export const GROWTH_DAY_IDLE_BUILDER: boolean = true;
 /**
  * P9C, the master's round: whether a day's pass starts only on lots cut since the night's pass. The
- * night has not looked at such a lot yet, so a start on it answers the players ("I zoned it, and the
- * builders came") without refilling the town's site slots through the day, which grew towns faster
- * than their treasuries followed.
+ * night has not looked at such a lot yet, so a start on it answers the players ("I zoned it today,
+ * the builders came today") without refilling the town's site slots through the day, which grew
+ * towns faster than their treasuries followed. A lot the night passed over waits for the night.
  */
 export const GROWTH_DAY_FRESH_LOTS: boolean = true;
 /**
