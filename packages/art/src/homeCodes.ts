@@ -3,6 +3,17 @@
 // clothes are drawn on it; the material shows one or the other by the hour and the weather, with no
 // geometry rebuilt and no work on the CPU. Codes above 5 never light: the night glow reads them as 0.
 //
+// The low codes (read by the night glow in apps/client/src/render/material.ts, the gallery's copy of it
+// and the tests that pin them):
+//   0     no glow
+//   1     a window pane: lit on a share of windows by the hour (and a candle behind it)
+//   2     a lantern flame: always on at night, the era's flame color, flickers, blooms
+//   3     a lamp the lamplighter lit: a flame that burns from dusk (lamplight.ts)
+//   4     P9A, a lit dial (GLOW_DIAL): a steady, soft ivory backlight for a flat face, such as the
+//         town hall's clock. Never flickers, never takes the era's flame color, stays under the bloom
+//         (a flame code on a flat panel read as a blown-out orange square)
+//   5     a level pennant: no light, a faint lift of its own color at night
+//
 //   6 + 0.9 * phase   an open shutter leaf (hidden once its window is shut)
 //   7 + 0.9 * phase   a closed shutter (shown once its window is shut)
 //   9 + 0.9 * phase   the seam of light round a closed shutter (shown with it, glowing at night)
@@ -12,6 +23,9 @@
 //
 // `phase` (0 to 1) is the window's place in the dusk: a window shuts once the share of shut windows
 // passes it, so a street closes up one window at a time.
+
+/** P9A: a lit dial: a flat face lit softly and steadily from behind at night (the town hall's clock). */
+export const GLOW_DIAL = 4;
 
 /** An open shutter leaf. */
 export const GLOW_SHUTTER_OPEN = 6;
