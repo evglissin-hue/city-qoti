@@ -1,6 +1,6 @@
 # 11. Residents
 
-Residents are individuals (P15), drawn as woodland folk (P16), written with warmth and wit (P4). All resident logic is deterministic sim code; visuals are in `17-presentation.md`.
+Residents are individuals (P15), people drawn as storybook figures in seven kinds of folk (P16), written with warmth and wit (P4). All resident logic is deterministic sim code; visuals are in `17-presentation.md`.
 
 **The redesign (owner, 2026-11-10)**: residents become the link between the lanes. Their evenings are the Hearth's economy [R2] and their bonds grow masters, who are where the town's variety comes from [R3] (`19-evenings.md`). Every business has a keeper [R1] (`13-ledger.md`). The notes tagged [R1] to [R3] below say what changes; the rest stands as built.
 
@@ -38,21 +38,23 @@ interface Household {
 }
 ```
 
-## Species
+## Folk
 
-Species shape tastes, never ability. No species is better or worse at any job.
+Every resident is one of seven kinds of folk, each named for what they like near home. Folk shape tastes, never ability: no folk is better or worse at any job. The name is the same for one or many ("one of the Riverfolk", "Riverfolk like the water").
 
-| Species | Likes (desirability bonus) | Dislikes | Look |
+| Folk | Id (kept) | Likes (desirability bonus) | Dislikes |
 |---|---|---|---|
-| Rabbit | gardens, flowers, quiet | noise | long ears, round body |
-| Badger | stone homes, workshops nearby | dense crowds | stripes, stocky |
-| Otter | water within 4 tiles, fish at market | far from water | sleek, long tail |
-| Fox | markets, busy streets, trade | quiet backwaters | pointed ears, bushy tail |
-| Mouse | dense cozy streets, bakeries | wide empty spaces | large round ears, small |
-| Hedgehog | hedgerows, gardens, night quiet | bright busy streets at night | spiny back |
-| Squirrel | trees, orchards, height | treeless streets | curled bushy tail |
+| Meadowfolk | `rabbit` | gardens, flowers, quiet | noise |
+| Hillfolk | `badger` | stone homes, workshops nearby | dense crowds |
+| Riverfolk | `otter` | water within 4 tiles, fish at market | far from water |
+| Marketfolk | `fox` | markets, busy streets, trade | quiet backwaters |
+| Lanefolk | `mouse` | dense cozy streets, bakeries | wide empty spaces |
+| Hedgefolk | `hedgehog` | hedgerows, gardens, night quiet | bright busy streets at night |
+| Woodfolk | `squirrel` | trees, orchards, height | treeless streets |
 
-Each like or dislike maps to a charm category or building tag with a weight *(tune: +-10 desirability)*. Arrivals pick homes with the best desirability for their species.
+Each like or dislike maps to a charm category or building tag with a weight *(tune: +-10 desirability)*. Arrivals pick homes with the best desirability for their folk.
+
+**The ids are historical (owner, 2026-12-09: the villagers are people).** Until P9 the seven were woodland species (Rabbit, Badger, Otter, Fox, Mouse, Hedgehog, Squirrel). The sim keeps those ids, the `species` field, `SpeciesId`, `SpeciesDef` and the art's `species` param, because the contracts are additive and saved valleys hold them; they are keys, never shown. Everything a player reads uses `SpeciesDef.name` and `.plural`, which are both the folk name. Given names keep each list's length and order (the name picker indexes them); six that only made sense for an animal were replaced in place (Reynard, Prickle, Nutkin, Scamper, Tufty and Scurry became Rafferty, Priscilla, Noisette, Sylvester, Timothy and Spinney). In sentences the folk name reads as a people's name: the inspector opens "A cheerful, generous soul of the Riverfolk.", its kicker reads "Riverfolk, adult, 30 years", the People list says "Riverfolk craftsperson" (not the echo "Riverfolk, Craftsfolk") and a portrait is announced as "One of the Riverfolk". As-built notes below that say rabbits, foxes or hedgehogs are history and mean those ids. The figures' look is rebuilt in P9E (`17-presentation.md`). Real animals stay animals: the Field Guide's wildlife, farm animals, pets and the wolf. `packages/content/src/folk.test.ts` fails on any content string that calls a villager an animal.
 
 ## Traits [I1]
 
@@ -79,7 +81,7 @@ Two per resident, compatible pairs only (no Cheerful + Grumpy).
 
 ## Names [I1]
 
-- Given names in species-flavored lists (rabbit: Clover, Hazel, Pip, Bramble; badger: Barnaby, Morwen, Tobias; otter: Wendell, Marina, Finn...). Family names from a shared pool (Thistledown, Bramblewick, Ashby, Millbrook, Underbank, Fernsby, Mossgrove, Puddleford, Hollins, Quill...).
+- Given names in folk-flavored lists (Meadowfolk: Clover, Hazel, Pip, Bramble; Hillfolk: Barnaby, Morwen, Tobias; Riverfolk: Wendell, Marina, Finn...). Family names from a shared pool (Thistledown, Bramblewick, Ashby, Millbrook, Underbank, Fernsby, Mossgrove, Puddleford, Hollins, Quill...).
 - Targets: 200 given and 100 family names in I1, 400 and 150 by I3. Content, not code.
 - A given + family pair is unique among current residents.
 
@@ -128,7 +130,7 @@ Default day, shifted by Night Owl (+2 h) and Early Bird (-2 h):
 - **Leisure spot**: the highest-charm reachable tile within 15 walking minutes, weighted by species tastes and traits; friends often choose the same spot.
 - **The round** [R2]: the evening's outings become a planned round of one to three places, with seats, routes that prefer the pleasant way, and treats bought where folk stop (`19-evenings.md`). The scoring below (appeal, charm, species, traits, friends, distance, whim) carries over as a place's draw and a resident's taste for it.
 - **Shopping**: when the pantry holds less than 2 days of food for the household, one adult walks to the nearest market stall with stock (or storehouse if no stall within 20 tiles) and carries back up to 4 units per trip, repeating until the pantry (8 units) is full or the outlet is empty.
-- **Night**: residents outdoors after 21:00 are rare; Night Owls and Hedgehogs are the exception.
+- **Night**: residents outdoors after 21:00 are rare; Night Owls and Hedgefolk are the exception.
 
 ## Movement [I1]
 
@@ -193,24 +195,24 @@ interface StoryArc {
 
 Initial cast:
 
-| Character | Species | Arc | Finale |
+| Character | Folk (id) | Arc | Finale |
 |---|---|---|---|
-| Captain Wendell Rook | otter | a retired river captain who misses the water; promenade, moorings, a riverside inn | Lighthouse landmark |
-| Pippa Quill | mouse | a young inventor; workshops, the water wheel, then the printing press | Water Wheel and Printing Press innovations |
-| Mother Thornbury | hedgehog | an herbalist; herb gardens, a clinic, the first remedies | Herbalist's Cottage and clinic upgrade |
-| Barnaby Ashcombe | badger | a stonemason; quarries, walls, the Watch, a proper bridge | Stone Bridge landmark |
-| Odette Fenwick | fox | a merchant; market days, the trading post, the first contract | Market Hall |
-| Juniper Reed | rabbit | a musician; a bandstand, festivals, a choir | Bandstand Green and festival music upgrade |
-| Myrtle Applewhite | squirrel | a beekeeper; flowers by the hives, orchards, honey at the market and a Treat to go with it (P7H) | Honey Stand |
-| Ansel Pendle | mouse | a clockmaker; a market to be on time for, a sundial where folk gather, a tower, quiet hours (P7H) | the Town Hall's bell chimes the valley's whole tune; Street Clock |
+| Captain Wendell Rook | Riverfolk (`otter`) | a retired river captain who misses the water; promenade, moorings, a riverside inn | Lighthouse landmark |
+| Pippa Quill | Lanefolk (`mouse`) | a young inventor; workshops, the water wheel, then the printing press | Water Wheel and Printing Press innovations |
+| Mother Thornbury | Hedgefolk (`hedgehog`) | an herbalist; herb gardens, a clinic, the first remedies | Herbalist's Cottage and clinic upgrade |
+| Barnaby Ashcombe | Hillfolk (`badger`) | a stonemason; quarries, walls, the Watch, a proper bridge | Stone Bridge landmark |
+| Odette Fenwick | Marketfolk (`fox`) | a merchant; market days, the trading post, the first contract | Market Hall |
+| Juniper Reed | Meadowfolk (`rabbit`) | a musician; a bandstand, festivals, a choir | Bandstand Green and festival music upgrade |
+| Myrtle Applewhite | Woodfolk (`squirrel`) | a beekeeper; flowers by the hives, orchards, honey at the market and a Treat to go with it (P7H) | Honey Stand |
+| Ansel Pendle | Lanefolk (`mouse`) | a clockmaker; a market to be on time for, a sundial where folk gather, a tower, quiet hours (P7H) | the Town Hall's bell chimes the valley's whole tune; Street Clock |
 
 Story residents never leave and are marked in the UI. Their letters are the main way new systems are introduced (P6: teach through residents).
 
 *As built (P7H)*: two more arcs come to a Village, written for the two of you (`content/src/beekeeper.ts`, `clockmaker.ts`):
 
 - **Both lanes in every step.** Each step's goal is an `all` with a part for the Hearth and a part for the Ledger, both things set down on the map; the letter gives each part to its keeper by name and the hint reads "The Hearth: ... The Ledger: ...". A solo player does both. A step may be told in parts (`StoryStep.parts`: a lane, its words and its goal; `goal` stays the `all` of them, held by a content test): the story view then carries each part with whether it is done, the stories pass sends `story.updated` when a tick changes, and the Letters panel shows a row and a tick for each part in place of the hint.
-- **Myrtle Applewhite, the beekeeper** (a squirrel, an elder) comes once a Village keeps bees (an apiary or Hives on Farmland). Five steps: three flowers within 3 tiles of an apiary and an orchard on Farmland; a seat within 2 tiles of an apiary and a rain barrel within 3; two apiaries and twelve honey in store; a bee skep stand (her second step unlocks it) within 3 tiles of the stall nearest her home and two honey on that stall; a seat within 3 tiles of an orchard and two kinds of Treats on offer. Finale: the Honey Stand (decor). She is a master beekeeper by her arc (`mastery: 'hives'`), by title: an elder keeps no job, so she brews no mead.
-- **Ansel Pendle, the clockmaker** (a mouse, an elder) comes once one story is finished or the Market Square stands. Four steps: a lantern within 2 tiles of the stall nearest his home and five kinds of goods on the market shelves (unlocks the sundial); two seats, a brass weathervane and a sundial within 3 tiles of the Town Hall; the Tower module on the Town Hall and a Trading Post (gives the Carts innovation if the town has not earned it); four lanterns within 4 tiles of the Town Hall and a Cart Shed. Finale: the Street Clock (decor), and the Town Hall's chime plays the valley's whole tune from then on (the client reads the finished `clockmaker` story view: `step >= steps`).
+- **Myrtle Applewhite, the beekeeper** (one of the Woodfolk, an elder) comes once a Village keeps bees (an apiary or Hives on Farmland). Five steps: three flowers within 3 tiles of an apiary and an orchard on Farmland; a seat within 2 tiles of an apiary and a rain barrel within 3; two apiaries and twelve honey in store; a bee skep stand (her second step unlocks it) within 3 tiles of the stall nearest her home and two honey on that stall; a seat within 3 tiles of an orchard and two kinds of Treats on offer. Finale: the Honey Stand (decor). She is a master beekeeper by her arc (`mastery: 'hives'`), by title: an elder keeps no job, so she brews no mead.
+- **Ansel Pendle, the clockmaker** (one of the Lanefolk, an elder) comes once one story is finished or the Market Square stands. Four steps: a lantern within 2 tiles of the stall nearest his home and five kinds of goods on the market shelves (unlocks the sundial); two seats, a brass weathervane and a sundial within 3 tiles of the Town Hall; the Tower module on the Town Hall and a Trading Post (gives the Carts innovation if the town has not earned it); four lanterns within 4 tiles of the Town Hall and a Cart Shed. Finale: the Street Clock (decor), and the Town Hall's chime plays the valley's whole tune from then on (the client reads the finished `clockmaker` story view: `step >= steps`).
 - **Staged arrivals.** The stories pass walks the rows in arc id order, so each of the two names the arcs it lets go first with the code `storySettled` (the arc's character lives here, or its arrival does not hold): the beekeeper yields to the herbalist and the stonemason, the clockmaker to those two and the beekeeper. The one empty home is never fought over.
 - **Condition codes** (`systems/stories/predicates.ts`): `decorBy` (ref `piece:host`: a built building answering to the host has `atLeast` pieces, by decor id or tag, `within` tiles), `fitted` (ref `module:host`), `storiesFinished` (`atLeast`) and `storySettled` (ref an arc).
 - **Looks.** No new species (arrival waves weigh every species, so a new one changes every seeded valley). The two dress by their arc (`storyOutfit(species, arc)`): Ansel in a bowler, a bow tie and a workbench apron, Myrtle in a straw hat, a pale smock apron and a honey kerchief.
@@ -221,7 +223,7 @@ Story residents never leave and are marked in the UI. Their letters are the main
 
 ## Client needs
 
-- Resident inspector: portrait, name, species, traits, household, home, job, mood with breakdown, needs, friends, wish, short bio and history.
+- Resident inspector: portrait, name, folk, traits, household, home, job, mood with breakdown, needs, friends, wish, short bio and history.
 - Follow camera on any resident.
 - Mood and wish bubbles above heads (toggleable).
 
