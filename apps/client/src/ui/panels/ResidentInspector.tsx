@@ -9,6 +9,7 @@ import { lettersOf, stepWord } from '../letters';
 import { openLetter } from './StoryLetter';
 import { Day, STOP_GLYPH } from './Day';
 import { stopWalk, toggleWalk, walkUi } from '../../app/walk';
+import { stagedBandDoing } from '../../render/bandstandPoses';
 import { stagedMusicianDoing } from '../../render/musicianPoses';
 import { nextStop } from './walkWords';
 import { Thread } from './Thread';
@@ -90,7 +91,8 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
   // P7F: where they are going next on tonight's round, as one small line.
   const next = detail ? nextStop(detail.round, !!detail.roundEarlier, m.clock.value.hour) : null;
   // P7C: a musician the sim has at home is out playing, as far as anyone can see.
-  const doing = stagedMusicianDoing(id) ?? detail?.doing;
+  // P9H: and one in the bandstand's band, or stopped to listen to it.
+  const doing = stagedBandDoing(id) ?? stagedMusicianDoing(id) ?? detail?.doing;
   const ageLine = [
     species?.name ?? r.species,
     STAGE_WORD[r.stage] ?? r.stage,
