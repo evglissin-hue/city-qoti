@@ -239,3 +239,23 @@ All 25 goods, and a new mark for the Wares family, redrawn as small painted mark
 
 The class check (`ui/goodIcons.test.ts`): every good in the content has a mark and a color said once, each shape carries exactly one tone class and no color of its own, no line is thinner than 1.2, the outline reads at 4 to 1 or better on the three papers, and the top bar's marks stay at 3 to 1 dimmed. Sheets and the Ledger top bar at three widths: `docs/build/screenshots/p9b-*.jpg`. Left for the master's round: the four Wanted glyphs and the Folk glyph are still thin grey line drawings and look pale beside the new marks.
 
+### P9E0 The rig's joints and the gait channel (merged)
+
+**Rig groups** (`packages/art/src/rig.ts`; ids 1 to 8 are unchanged):
+
+| Id | Name | What it is |
+|---|---|---|
+| 9, 10 | `forearmL`, `forearmR` | bends about the elbow, then follows its arm |
+| 11, 12 | `shinL`, `shinR` | bends about the knee, then follows its leg |
+| 13, 14 | `elbowL`, `elbowR` | the ring of vertices at the joint; takes half the bend, so the joint closes instead of cracking open |
+| 15, 16 | `kneeL`, `kneeR` | the same at the knee |
+
+- **Pivots**: elbows at `(±0.069, 0.106, 0.004)` (`ELBOW_Y`), knees at `(±0.03, 0.05, 0)` (`KNEE_Y`). The shader's copy is checked against `RIG_PIVOTS` by a test, so move both together.
+- **Helpers** in `rig.ts`: `JOINTS` (each joint's height and groups), `jointRing(...joints)` (tags the vertices lying on a joint's height with its ring group), `rigidLimb(rig)` (maps a forearm, shin or ring back to its whole limb), and on `RigBuilder` `rigAt` (a per-vertex group override) and `rigidJoints` (writes rigid limbs, for far folk).
+- **Shader angles** (`qRigSetup` in `packages/art/src/materials.ts`; radians, 0 is straight): `qElbowL`, `qElbowR` (positive flexes the forearm forward), `qKneeL`, `qKneeR` (positive flexes the shin backward). Each motion branch sets its side through a local `elbow` or `knee`; per vertex the shader uses `qJoint`, `qJw` (1 below the joint, 0.5 on the ring) and `qBend`.
+- **Where the joints bend today**: the walk, the carry and the run fold the knee through the swing (0.95 rad at its peak, straight at heel strike and through stance); free arms bend 0.25 at the elbow walking, with up to 0.3 more on the forward swing; the idle holds elbows at 0.25; seated, thighs at -1.4 and knees about 1.15 so the shins hang. Every other motion leaves the joints at 0, so hands on an umbrella, an instrument, a partner, a bundle or a paper stay where they were. P9D takes the joints through the rest.
+- **The gait channel**: a per-instance `iGait` on every mesh of the resident rig: `damp` (0 to 1, stills the walk's swings, the foot lift and the nod), `stride` (the swings are multiplied by `(1 - damp) * (1 + stride)`) and `posture` (pitches the head by `-posture * 0.12` and the free arms by `posture * 0.1`). All zeros is the old look. From `@qoti/art`: `interface Gait { damp; stride; posture }`, `GAIT_NONE`, `GAIT_ATTRIBUTE`, `GAIT_SIZE` (4; w is spare and kept at 0), `writeGait(out, i, gait?)`. In the game, `Pool.push(..., hold, gait)` in `apps/client/src/render/layers/agents.ts` (the resident loop builds one gait a figure and passes it to the body, clothes, staged wear, props and umbrella); in the gallery, `Figure.pose(anim, phase, hold, gait)`. A carrier standing still gets `GAIT_STILL` (damp 1), so both feet sit flat.
+- **The attribute limit, a hard rule for P9D and P9E**: adding `iGait` pushed the near level's program (surface patterns and lamplight) past the GPU's vertex attribute limit and near folk stopped drawing. The fix packed the two fur tints into one `vec2 iFur` (each tint its sRGB hex as an exact float, `packFur(color)`, unpacked to linear in the shader; `FUR_ATTRIBUTE`), which removed `iFur2`. A test holds the resident programs at 15 attributes or fewer. There is no slot left: anything new per instance goes in `iGait.w` or is packed into an attribute that exists.
+- **Tagging**: on the full and near bodies the forearm carries the hand, the shin carries the shoe, the near cuff sits on the elbow ring, trouser legs bend at the knee, and the staff, lantern, bouquet, broom, can, pipe and hammer ride the forearm. Simple and dot bodies and simple-level clothes stay rigid. No triangles and no draw calls were added.
+- **Open, for P9D**: a broom or the Watch's staff carried at a walk now swings further (the walk's elbow flex adds to the arm swing), so a hand that holds something may want the elbow at 0; the seat was not checked against a real bench in the game (the shins may meet the seat's front). The gallery's residents scene takes `extra`, `prop` and `hold` params. Shots: `docs/build/screenshots/p9e0-*.jpg`.
+
