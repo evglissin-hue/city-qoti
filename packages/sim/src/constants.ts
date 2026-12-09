@@ -48,10 +48,21 @@ export const GROWTH_NIGHT_HOUR = 1;
  * (`docs/build/cycle-p2-playtest.md`, As built).
  */
 export const GROWTH_DAY_HOURS = [9, 16] as const;
-/** P9C: whether the day passes run at all. */
-export const GROWTH_BY_DAY: boolean = true;
-/** P9C: whether a day's pass starts homes only (businesses wait for the night). */
-export const GROWTH_DAY_HOMES_ONLY: boolean = true;
+/**
+ * P9C: whether the day passes run at all. Off. Measured on the six bench seeds over 70 days
+ * (`npm run tune -w @qoti/bench 70 <seed>`), three forms each moved the tuned years: borrowing
+ * alone put the Village charter on oak from day 19 to 42 and on birch from 15 to 32; with a day's
+ * start waiting for a builder with no site (buildersIdle), oak never took its charter and ended
+ * 53 folk smaller, rowan 42 smaller with a lean day and 29 days in the red; that and homes only by
+ * day put oak's
+ * charter at day 31 and gave hazel five lean days. The town's early timber and builders are the
+ * lever: a start half a day sooner beside the players' first essentials moves the whole year. While
+ * off, growth runs at 01:00 only, with the same outcomes as before P9C, and the screen says 1:00
+ * (`docs/build/cycle-p2-playtest.md`, P9C).
+ */
+export const GROWTH_BY_DAY: boolean = false;
+/** P9C: whether a day's pass starts homes only (businesses wait for the night); tried, off. */
+export const GROWTH_DAY_HOMES_ONLY: boolean = false;
 /**
  * Playtest round five: from 22:00 to 06:00, while the town sleeps, each turn runs this many times
  * the ticks, so the night passes quickly at any speed.

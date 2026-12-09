@@ -41,6 +41,12 @@ import { villageFixture } from '../fixtures/village';
 import { lotsIn, paintZone, zoneNow } from '../growth/helpers';
 import { S } from '../helpers';
 
+// The day passes ship switched off (GROWTH_BY_DAY in constants.ts says why). These tests run them
+// switched on, as a tuning round would; growth-nightly.test.ts covers the game as it ships.
+vi.mock('../../src/constants', (original) =>
+  original<Record<string, unknown>>().then((actual) => ({ ...actual, GROWTH_BY_DAY: true })),
+);
+
 // A pass reads the town (readNight) by looking up the buildings' defs first: counting those calls
 // tells a day pass that returned early from one that read the town.
 vi.mock('../../src/systems/growth/defs', async (original) => {
