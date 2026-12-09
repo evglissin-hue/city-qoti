@@ -1,29 +1,66 @@
 // Resident figures for the gallery: a species mesh plus the clothes it wears, each a one-instance
 // InstancedMesh with the same per-instance attributes the game's agents layer uses.
+// P9D: and the motion page (?scene=motion, below): figures played through the game's own gait
+// (apps/client/src/render/gait.ts) and laid out as a contact sheet.
 import {
   extraGeometry,
   FUR_ATTRIBUTE,
   GAIT_ATTRIBUTE,
   GAIT_NONE,
   GAIT_SIZE,
+  kitById,
+  MOTION,
   packFur,
+  propGeometry,
   residentGeometry,
   residentLook,
+  STAND,
+  WALK_HELD,
   writeGait,
   type ExtraKind,
   type Gait,
+  type PropKind,
   type ResidentDetail,
   type ResidentLookInput,
+  type StandAct,
 } from '@qoti/art';
 import {
+  CanvasTexture,
   Color,
   Group,
   InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  NearestFilter,
+  PerspectiveCamera,
+  PlaneGeometry,
+  RepeatWrapping,
+  SRGBColorSpace,
   type BufferGeometry,
   type Material,
+  type Scene,
+  type WebGLRenderer,
 } from 'three';
+import {
+  actAt,
+  angleDelta,
+  followStep,
+  gaitMotion,
+  gaitStep,
+  gaitTraits,
+  newBodyPose,
+  newGaitFrame,
+  newGaitState,
+  poseBody,
+  type ActOptions,
+  type GaitInput,
+  type GaitTraits,
+  type RigMotion,
+  type Stage,
+} from '../../client/src/render/gait';
+import { makePerson } from './people';
 
 const geoCache = new Map<string, BufferGeometry>();
 
@@ -103,6 +140,600 @@ export function makeFigure(
         writeGait(g.array as Float32Array, 0, gait);
         g.needsUpdate = true;
       }
+    },
+  };
+}
+
+// ---------------------------------------------------------------- P9D: the motion page
+//
+// ?scene=motion&sheet=walk|stops|turn|stand|motions: how people move, as a contact sheet. Every
+// figure is moved by the game's own gait: a made-up path stands in for the sim, `followStep` eases
+// the drawn place after it, `gaitStep` gives the walk and the standing about, `gaitMotion` and
+// `poseBody` say what the rig and the body do, exactly as the agents layer asks them. The ground is
+// a checker a tenth of a tile to the square, and the camera keeps the figure in the middle of its
+// cell, so a foot on the ground can be seen to keep its square while the body passes over it.
+//   &sheet=walk    eight frames a stride, from the side and three-quarter, for &who=child,adult,elder
+//                  (&speed=1 tiles a second; &run=1 the sim's run; &carry=1; &mood=unhappy|sleepy;
+//                  &held=1|2|3 a full left hand, right hand or both)
+//   &sheet=stops   a stop and a start, eight frames each (&who=adult&speed=1)
+//   &sheet=turn    a corner walked, from above and from in front
+//   &sheet=stand   standing at ease: the weight on each leg, and each small act
+//   &sheet=motions &list=hop,hammer,dig,stir,sweep,dance,talk,wave,sit,paper,pipe,clap (four frames each)
+//   &bare=0        dressed as the look says (bare bodies by default); &level=near the near level
+
+/** The agents layer's FIGURE_SCALE: the one scale of the folk (tiles a figure unit). */
+const GAME_SCALE = 1.7;
+const DT = 1 / 120;
+const TAU = Math.PI * 2;
+
+/** One drawn frame of one figure: where it is, how its body rides, and what its rig is told. */
+interface Shot {
+  who: number;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  lean: number;
+  roll: number;
+  sy: number;
+  sxz: number;
+  motion: number;
+  phase: number;
+  kind: number;
+  hold: number;
+  gait: Gait;
+  /** The rig's clock (seconds). */
+  time: number;
+  prop?: PropKind;
+  /** Stand the bench under it (a seated shot). */
+  bench?: boolean;
+}
+
+/** A frame of a played take: the shot, when it was, and the walk's own phase (not wrapped). */
+interface Frame extends Shot {
+  t: number;
+  walkPhase: number;
+  walking: boolean;
+  act: StandAct;
+  /** How far through an act of standing (0 to 1). */
+  u: number;
+}
+
+/** Where the camera stands for a cell: round the figure from in front (radians), above level, and how far. */
+interface View {
+  yaw: number;
+  pitch: number;
+  dist: number;
+}
+
+const SIDE: View = { yaw: -Math.PI / 2, pitch: 0.06, dist: 2.3 };
+const QUARTER: View = { yaw: -0.75, pitch: 0.3, dist: 2.3 };
+const FRONT: View = { yaw: 0, pitch: 0.08, dist: 2.3 };
+const ABOVE: View = { yaw: -0.6, pitch: 0.72, dist: 2.6 };
+
+interface Cell {
+  shot: Shot;
+  view: View;
+  label: string;
+}
+
+interface Actor {
+  fig: Figure;
+  id: number;
+  stage: Stage;
+  traits: GaitTraits;
+  scale: [number, number, number];
+  props: Map<PropKind, InstancedMesh>;
+}
+
+/** What the sim would say of a walker at a time: where it is, where it is heading, whether it moves. */
+type Path = (t: number) => { x: number; z: number; heading: number; moving: boolean };
+
+interface PlayOptions {
+  carrying?: boolean;
+  running?: boolean;
+  unhappy?: boolean;
+  sleepy?: boolean;
+  /** Full hands on a walk (`WALK_HELD`). */
+  held?: number;
+  /** A hand held out to a partner (1 or 2) or up (3). */
+  hold?: number;
+  /** A wave to a friend from this time. */
+  waveAt?: number;
+  /** The weather turns at this time. */
+  skyAt?: number;
+  /** Start having stood this long, so a chosen act is at hand. */
+  stood?: number;
+  prop?: PropKind;
+}
+
+const HANDS: ActOptions = { hands: true, hat: true, fidget: 1, dull: false };
+
+/** Plays an actor along a path for `seconds` as the agents layer would, a frame each 1/120 s. */
+function play(who: number, a: Actor, path: Path, o: PlayOptions, seconds: number): Frame[] {
+  const p0 = path(0);
+  const g = newGaitState(p0.x, p0.z, p0.heading);
+  if (o.stood) g.still = o.stood;
+  const gf = newGaitFrame();
+  const rm: RigMotion = { motion: 0, phase: 0, kind: 0 };
+  let heading = p0.heading;
+  const frames: Frame[] = [];
+  const gin: GaitInput = {
+    id: a.id,
+    x: p0.x,
+    z: p0.z,
+    fresh: true,
+    simMoving: false,
+    free: true,
+    led: false,
+    heading,
+    lookHeading: heading,
+    scaleY: a.scale[1],
+    scaleZ: a.scale[2],
+    traits: a.traits,
+    unhappy: !!o.unhappy,
+    sleepy: !!o.sleepy,
+    carrying: !!o.carrying,
+    running: !!o.running,
+    act: { ...HANDS, hands: !o.held && !o.hold && !o.carrying, dull: !!o.unhappy || !!o.sleepy },
+    clock: 0,
+    neighborAct: -1e9,
+    waveU: -1,
+  };
+  for (let n = 0; n * DT <= seconds; n++) {
+    const t = n * DT;
+    const p = path(t);
+    followStep(g, p.x, p.z, DT, n === 0);
+    // The layer's own smoothing of the sim's heading.
+    heading += angleDelta(heading, p.heading) * (1 - Math.exp(-DT * 10));
+    gin.x = g.x;
+    gin.z = g.z;
+    gin.fresh = n === 0;
+    gin.simMoving = p.moving;
+    gin.heading = heading;
+    gin.lookHeading = p.heading;
+    gin.clock = t + (o.stood ?? 0);
+    const waving = o.waveAt !== undefined && t >= o.waveAt && t < o.waveAt + 1.3;
+    gin.waveU = waving ? (t - o.waveAt!) / 1.3 : -1;
+    if (o.skyAt !== undefined && Math.abs(t - o.skyAt) < DT / 2) g.skyAt = gin.clock;
+    gaitStep(g, gin, DT, gf);
+    gaitMotion(gf, !!o.carrying, waving, false, o.held ?? WALK_HELD.none, rm);
+    frames.push({
+      who,
+      x: g.x,
+      y: gf.y,
+      z: g.z,
+      yaw: gf.yaw,
+      lean: gf.lean,
+      roll: gf.roll,
+      sy: gf.sy,
+      sxz: gf.sxz,
+      motion: rm.motion,
+      phase: rm.phase,
+      kind: rm.kind,
+      hold: o.hold ?? 0,
+      gait: { ...gf.gait },
+      time: gin.clock,
+      ...(o.prop ? { prop: o.prop } : {}),
+      t,
+      walkPhase: g.phase,
+      walking: gf.walking,
+      act: gf.act,
+      u: gf.act === STAND.still ? 0 : gf.gait.damp,
+    });
+  }
+  return frames;
+}
+
+/** The frame nearest a time. */
+function at(frames: Frame[], t: number): Frame {
+  return frames[Math.min(frames.length - 1, Math.max(0, Math.round(t / DT)))]!;
+}
+
+/** `count` frames evenly through one stride, from the first right heel strike after `from` seconds. */
+function stride(frames: Frame[], from: number, count: number): Frame[] {
+  const out: Frame[] = [];
+  let i = Math.round(from / DT);
+  const start = Math.ceil((frames[i]!.walkPhase - Math.PI / 2) / TAU) * TAU + Math.PI / 2;
+  for (let k = 0; k < count; k++) {
+    const want = start + (k / count) * TAU;
+    while (i < frames.length - 1 && frames[i]!.walkPhase < want) i++;
+    out.push(frames[i]!);
+  }
+  return out;
+}
+
+/** A straight walk north (+z) at a speed, standing until `go` and stopping at `stop` (seconds). */
+function straight(speed: number, go = 0, stop = Infinity): Path {
+  return (t) => {
+    const walked = Math.max(0, Math.min(t, stop) - go);
+    return { x: 0, z: walked * speed, heading: 0, moving: t >= go && t < stop };
+  };
+}
+
+/**
+ * A corner: north to (0, `leg`), then east. The sim's heading looks 0.75 tiles ahead along the path
+ * and snaps to its eight directions, so it says north-east and then east before the corner is reached.
+ */
+function corner(speed: number, leg: number): Path {
+  const along = (d: number): [number, number] => (d < leg ? [0, d] : [d - leg, leg]);
+  return (t) => {
+    const d = t * speed;
+    const [x, z] = along(d);
+    const [ax, az] = along(d + 0.75);
+    const way = Math.atan2(ax - x, az - z);
+    return { x, z, heading: Math.round(way / (Math.PI / 4)) * (Math.PI / 4), moving: true };
+  };
+}
+
+/** A motion the gait does not move: a rig motion at frames through its cycle, with the body's part. */
+interface Staged {
+  motion: number;
+  kind?: number;
+  /** Frames through `span` radians of phase, or seconds of the rig's clock. */
+  by: 'phase' | 'time';
+  span: number;
+  from?: number;
+  hop?: 0 | 1 | 2;
+  prop?: PropKind;
+  bench?: boolean;
+  view?: View;
+}
+
+const STAGED: Record<string, Staged> = {
+  hop: { motion: 3, by: 'time', span: Math.PI / 5.5, hop: 1 },
+  hammer: { motion: 4, kind: 0, by: 'time', span: TAU / 9, prop: 'hammer' },
+  dig: { motion: 4, kind: 1, by: 'time', span: TAU / 4.5 },
+  stir: { motion: 4, kind: 2, by: 'time', span: TAU / 6 },
+  sweep: { motion: 4, kind: 3, by: 'time', span: TAU / 3.6, prop: 'broom' },
+  dance: { motion: MOTION.dance, by: 'phase', span: TAU },
+  talk: { motion: MOTION.talk, by: 'time', span: 2.1 },
+  wave: { motion: MOTION.waveStill, by: 'time', span: TAU / 10 },
+  sit: { motion: MOTION.sit, by: 'time', span: 3, bench: true },
+  paper: { motion: MOTION.sit, kind: 1, by: 'time', span: 3, prop: 'paper', bench: true },
+  pipe: { motion: MOTION.sit, kind: 2, by: 'time', span: 6, from: 0.5, prop: 'pipe', bench: true },
+  clap: { motion: MOTION.clap, by: 'phase', span: Math.PI },
+  fiddle: { motion: MOTION.play, kind: 0, by: 'phase', span: Math.PI },
+  accordion: { motion: MOTION.play, kind: 1, by: 'phase', span: Math.PI },
+  drum: { motion: MOTION.play, kind: 2, by: 'phase', span: Math.PI },
+  lute: { motion: MOTION.play, kind: 3, by: 'phase', span: Math.PI, prop: 'lute' },
+  recorder: { motion: MOTION.play, kind: 4, by: 'phase', span: Math.PI, prop: 'recorder' },
+  whistle: { motion: MOTION.play, kind: 5, by: 'phase', span: Math.PI },
+  reach: { motion: MOTION.reach, by: 'time', span: 3.9, prop: 'laundry' },
+  throw: { motion: MOTION.throw, by: 'phase', span: TAU },
+  skip: { motion: MOTION.skip, by: 'phase', span: TAU },
+  puff: { motion: MOTION.puff, by: 'time', span: 6, from: 0.5, prop: 'pipe' },
+  rope: { motion: MOTION.turn, by: 'phase', span: TAU },
+  hold: { motion: MOTION.hold, by: 'time', span: 3, prop: 'paper' },
+};
+
+const BODY = newBodyPose();
+
+function stagedShots(who: number, a: Actor, def: Staged, count: number): Shot[] {
+  const out: Shot[] = [];
+  for (let k = 0; k < count; k++) {
+    const v = (def.from ?? 0) + (k / count) * def.span;
+    const phase = def.by === 'phase' ? v : 0;
+    const time = def.by === 'time' ? v : 0;
+    const b = poseBody(def.motion, def.kind ?? 0, phase, time, 0, def.hop ?? 0, false, false, BODY);
+    // Seated, the body rests on the seat (the layer's SIT_DROP below its top) and leans back a little.
+    const seat = def.bench ? 0.12 - 0.03 * a.scale[1] : 0;
+    out.push({
+      who,
+      x: def.bench ? 0.085 : 0,
+      y: b.y + seat,
+      z: def.bench ? -0.012 : 0,
+      yaw: (def.bench ? Math.PI : 0) + b.turn,
+      lean: def.bench ? -0.06 : b.lean,
+      roll: b.roll,
+      sy: b.sy,
+      sxz: b.sxz,
+      motion: def.motion,
+      phase,
+      kind: def.kind ?? 0,
+      hold: 0,
+      gait: { damp: 0, stride: 0, posture: a.traits.posture },
+      time,
+      ...(def.prop ? { prop: def.prop } : {}),
+      ...(def.bench ? { bench: true } : {}),
+    });
+  }
+  return out;
+}
+
+/** The first moment (seconds stood) at which an actor would begin an act of a kind by its own count. */
+function actStart(a: Actor, kind: StandAct): number {
+  let was: StandAct = STAND.still;
+  for (let still = 2; still < 4000; still += 0.02) {
+    const now = actAt(a.id, still, HANDS).kind;
+    if (now === kind && was !== kind) return still;
+    was = now;
+  }
+  return -1;
+}
+
+export interface MotionPage {
+  group: Group;
+  cols: number;
+  rows: number;
+  text: string;
+  /** Draws the sheet into the whole canvas, a cell at a time; `setTime` sets the rig's clock. */
+  draw(
+    renderer: WebGLRenderer,
+    scene: Scene,
+    setTime: (t: number) => void,
+    width: number,
+    height: number,
+  ): void;
+}
+
+/** The checker a tenth of a tile to the square that the folk walk on. */
+function checker(): Mesh {
+  const c = document.createElement('canvas');
+  c.width = c.height = 2;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#8fae78';
+  g.fillRect(0, 0, 2, 2);
+  g.fillStyle = '#7d9f68';
+  g.fillRect(0, 0, 1, 1);
+  g.fillRect(1, 1, 1, 1);
+  const map = new CanvasTexture(c);
+  map.magFilter = NearestFilter;
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.repeat.set(200, 200);
+  map.colorSpace = SRGBColorSpace;
+  const mesh = new Mesh(new PlaneGeometry(40, 40), new MeshBasicMaterial({ map }));
+  mesh.rotation.x = -Math.PI / 2;
+  return mesh;
+}
+
+const STAGES: Stage[] = ['child', 'young', 'adult', 'elder'];
+
+export function buildMotionPage(
+  q: URLSearchParams,
+  material: Material,
+  nearMaterial: Material,
+  kitMaterial: Material,
+): MotionPage {
+  const group = new Group();
+  group.add(checker());
+  const level: ResidentDetail = q.get('level') === 'near' ? 'near' : 'full';
+  const bare = q.get('bare') !== '0';
+  const figureMaterial = level === 'near' ? nearMaterial : material;
+  const actors: Actor[] = [];
+  const actor = (stage: Stage): number => {
+    const found = actors.findIndex((a) => a.stage === stage);
+    if (found >= 0) return found;
+    // A resident the look function really gives: an id, a family name, a stage of life.
+    const id = 100 + STAGES.indexOf(stage) * 3;
+    const look = residentLook({
+      species: 'rabbit',
+      look: id,
+      stage,
+      id,
+      family: 'Thistlewood',
+      tier: 'settler',
+    });
+    if (bare) look.extras.length = 0;
+    const fig = makePerson(look, figureMaterial, level, 0);
+    fig.group.visible = false;
+    group.add(fig.group);
+    actors.push({
+      fig,
+      id,
+      stage,
+      traits: gaitTraits(id, stage),
+      scale: [look.scale[0] * GAME_SCALE, look.scale[1] * GAME_SCALE, look.scale[2] * GAME_SCALE],
+      props: new Map(),
+    });
+    return actors.length - 1;
+  };
+  const whoList = (q.get('who') ?? 'child,adult,elder')
+    .split(',')
+    .filter((s): s is Stage => (STAGES as string[]).includes(s));
+  const speed = Number(q.get('speed') ?? 1);
+  const mood = q.get('mood');
+  const options: PlayOptions = {
+    ...(q.get('run') === '1' ? { running: true } : {}),
+    ...(q.get('carry') === '1' ? { carrying: true } : {}),
+    ...(mood === 'unhappy' ? { unhappy: true } : {}),
+    ...(mood === 'sleepy' ? { sleepy: true } : {}),
+    ...(q.get('held') ? { held: Number(q.get('held')) } : {}),
+    ...(q.get('hold') ? { hold: Number(q.get('hold')) } : {}),
+    ...(q.get('prop') ? { prop: q.get('prop') as PropKind } : {}),
+  };
+  const sheet = q.get('sheet') ?? 'walk';
+  const cells: Cell[] = [];
+  let cols = 8;
+  let text: string;
+  const row = (shots: Shot[], view: View, label: (k: number) => string): void => {
+    shots.forEach((shot, k) => cells.push({ shot, view, label: label(k) }));
+  };
+
+  if (sheet === 'stops') {
+    const who = actor(whoList.length === 1 ? whoList[0]! : 'adult');
+    const a = actors[who]!;
+    const stop = play(who, a, straight(speed, 0, 3), options, 4.2);
+    const stopAt = [-0.1, 0, 0.07, 0.14, 0.21, 0.3, 0.45, 0.9];
+    row(
+      stopAt.map((d) => at(stop, 3 + d)),
+      SIDE,
+      (k) => `stop ${stopAt[k]! >= 0 ? '+' : ''}${stopAt[k]!.toFixed(2)} s`,
+    );
+    const start = play(who, a, straight(speed, 3), options, 4.2);
+    const startAt = [-0.05, 0.05, 0.12, 0.2, 0.3, 0.42, 0.55, 0.8];
+    row(
+      startAt.map((d) => at(start, 3 + d)),
+      SIDE,
+      (k) => `start ${startAt[k]! >= 0 ? '+' : ''}${startAt[k]!.toFixed(2)} s`,
+    );
+    text = `a stop and a start at ${speed} tiles a second (${a.stage}), from the side`;
+  } else if (sheet === 'turn') {
+    const who = actor(whoList.length === 1 ? whoList[0]! : 'adult');
+    const a = actors[who]!;
+    const leg = 3;
+    const frames = play(who, a, corner(speed, leg), options, (leg + 1.5) / speed);
+    // From 0.7 tiles before the corner to 0.55 past it.
+    const when = [-0.7, -0.5, -0.32, -0.16, 0, 0.16, 0.32, 0.55].map((d) => (leg + d) / speed);
+    for (const view of [ABOVE, FRONT])
+      row(
+        when.map((t) => at(frames, t)),
+        view,
+        (k) => `${view === ABOVE ? 'above' : 'front'} ${k + 1}`,
+      );
+    text = `a corner at ${speed} tiles a second (${a.stage}): the head first, the body after, a roll into it`;
+  } else if (sheet === 'stand') {
+    const who = actor(whoList.length === 1 ? whoList[0]! : 'adult');
+    const a = actors[who]!;
+    const still: Path = () => ({ x: 0, z: 0, heading: 0, moving: false });
+    const shots: Shot[] = [];
+    const labels: string[] = [];
+    // The weight on one leg and then the other.
+    const weight = play(who, a, still, options, 30);
+    const left = weight.find((f) => f.phase > 0.97) ?? weight[weight.length - 1]!;
+    const right = weight.find((f) => f.phase < -0.97) ?? weight[weight.length - 1]!;
+    shots.push(left, right);
+    labels.push('weight left', 'weight right');
+    const acts: [string, StandAct][] = [
+      ['a look round', STAND.look],
+      ['hands on hips', STAND.hips],
+      ['a stretch', STAND.stretch],
+      ['a hand to the hat', STAND.hat],
+    ];
+    for (const [name, kind] of acts) {
+      const from = actStart(a, kind);
+      if (from < 0) continue;
+      const take = play(who, a, still, { ...options, stood: from - 0.1 }, 7);
+      const mid = take.find((f) => f.act === kind && f.u >= (kind === STAND.look ? 0.25 : 0.5));
+      if (mid) {
+        shots.push(mid);
+        labels.push(name);
+      }
+    }
+    const sky = play(who, a, still, { ...options, stood: 3, skyAt: 0.2 }, 4);
+    const up = sky.find((f) => f.act === STAND.sky && f.u >= 0.5);
+    if (up) {
+      shots.push(up);
+      labels.push('a glance at the sky');
+    }
+    const wave = play(who, a, still, { ...options, stood: 3, waveAt: 0.2 }, 2);
+    const hi = wave.find((f) => f.act === STAND.wave && f.u >= 0.5);
+    if (hi) {
+      shots.push(hi);
+      labels.push('a wave');
+    }
+    cols = shots.length;
+    for (const view of [FRONT, QUARTER]) row(shots, view, (k) => labels[k]!);
+    text = `standing at ease (${a.stage}): the weight on each leg, and the small acts`;
+  } else if (sheet === 'motions') {
+    const who = actor(whoList.length === 1 ? whoList[0]! : 'adult');
+    const a = actors[who]!;
+    const list = (q.get('list') ?? 'hop,hammer,dig,sit,dance,clap').split(',').filter((n) => STAGED[n]);
+    cols = Number(q.get('frames') ?? 4) * 2;
+    for (const name of list) {
+      const def = STAGED[name]!;
+      const shots = stagedShots(who, a, def, cols / 2);
+      row(shots, def.view ?? QUARTER, (k) => `${name} ${k + 1}`);
+      row(shots, SIDE, (k) => `${name} ${k + 1} side`);
+    }
+    text = `motions (${a.stage}): ${list.join(', ')}; three-quarter then side`;
+  } else {
+    for (const stage of whoList.length > 0 ? whoList : (['adult'] as Stage[])) {
+      const who = actor(stage);
+      const a = actors[who]!;
+      const frames = play(who, a, straight(speed), options, 4 + 3 / Math.max(0.2, speed));
+      const shots = stride(frames, 3, cols);
+      for (const view of [SIDE, QUARTER])
+        row(shots, view, (k) => `${stage} ${view === SIDE ? 'side' : 'three-quarter'} ${k + 1}/${cols}`);
+    }
+    text = `a stride at ${speed} tiles a second, eight frames, from the side and three-quarter: ${whoList.join(', ')}`;
+  }
+  const rows = Math.ceil(cells.length / cols);
+
+  // The bench a seated shot sits on, the game's own kit.
+  const bench = new Mesh(kitById.get('bench')?.build({ seed: 1 }) ?? new PlaneGeometry(0, 0), kitMaterial);
+  bench.visible = false;
+  group.add(bench);
+
+  const prop = (a: Actor, kind: PropKind): InstancedMesh => {
+    let mesh = a.props.get(kind);
+    if (!mesh) {
+      const geo = propGeometry(kind, level === 'near').clone();
+      geo.setAttribute(
+        FUR_ATTRIBUTE,
+        new InstancedBufferAttribute(new Float32Array([0xffffff, 0xffffff]), 2),
+      );
+      geo.setAttribute('iMotion', new InstancedBufferAttribute(new Float32Array(4), 4));
+      geo.setAttribute(GAIT_ATTRIBUTE, new InstancedBufferAttribute(new Float32Array(GAIT_SIZE), GAIT_SIZE));
+      mesh = new InstancedMesh(geo, figureMaterial, 1);
+      mesh.setMatrixAt(0, new Matrix4());
+      mesh.setColorAt(0, new Color(0x7a9cc6));
+      mesh.frustumCulled = false;
+      a.props.set(kind, mesh);
+      a.fig.meshes.push(mesh);
+      a.fig.group.add(mesh);
+    }
+    return mesh;
+  };
+
+  const camera = new PerspectiveCamera(16, 1, 0.05, 60);
+  const labels = document.createElement('div');
+  labels.style.cssText =
+    'position:fixed;inset:0;pointer-events:none;font:11px/1.2 system-ui,sans-serif;color:#1c2a16';
+  document.body.appendChild(labels);
+  let labeled = '';
+
+  return {
+    group,
+    cols,
+    rows,
+    text,
+    draw(renderer, scene, setTime, width, height) {
+      const cw = width / cols;
+      const ch = height / rows;
+      const key = `${width}x${height}`;
+      if (key !== labeled) {
+        labeled = key;
+        labels.replaceChildren(
+          ...cells.map((c, i) => {
+            const d = document.createElement('div');
+            d.textContent = c.label;
+            d.style.cssText = `position:absolute;left:${(i % cols) * cw + 5}px;top:${Math.floor(i / cols) * ch + 4}px`;
+            return d;
+          }),
+        );
+      }
+      camera.aspect = cw / ch;
+      camera.updateProjectionMatrix();
+      renderer.setScissorTest(true);
+      cells.forEach((c, i) => {
+        const s = c.shot;
+        actors.forEach((a, k) => (a.fig.group.visible = k === s.who));
+        const a = actors[s.who]!;
+        for (const [kind, mesh] of a.props) mesh.visible = kind === s.prop;
+        if (s.prop) prop(a, s.prop).visible = true;
+        a.fig.group.position.set(s.x, s.y, s.z);
+        a.fig.group.rotation.set(s.lean, s.yaw, s.roll, 'YXZ');
+        a.fig.group.scale.set(a.scale[0] * s.sxz, a.scale[1] * s.sy, a.scale[2] * s.sxz);
+        a.fig.pose(s.motion, s.phase, s.hold + 4 * s.kind, s.gait);
+        bench.visible = !!s.bench;
+        setTime(s.time);
+        const v = c.view;
+        const ty = 0.235;
+        const flat = Math.cos(v.pitch) * v.dist;
+        camera.position.set(
+          s.x + Math.sin(v.yaw) * flat,
+          ty + Math.sin(v.pitch) * v.dist,
+          s.z + Math.cos(v.yaw) * flat,
+        );
+        camera.lookAt(s.x, ty, s.z);
+        const x = (i % cols) * cw;
+        const y = height - (Math.floor(i / cols) + 1) * ch;
+        renderer.setViewport(x, y, cw, ch);
+        renderer.setScissor(x, y, cw, ch);
+        renderer.render(scene, camera);
+      });
+      renderer.setScissorTest(false);
     },
   };
 }

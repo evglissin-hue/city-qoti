@@ -48,7 +48,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeFigure, type Figure } from './figures';
+import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './figures';
 import { buildPeople } from './people';
 import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
@@ -116,6 +116,8 @@ const residentNearMaterial = createResidentMaterial(undefined, undefined, true);
 const residentNearTime = residentNearMaterial.userData.time as { value: number };
 if (q.get('grow') === '0') (residentNearMaterial.userData.near as { value: Vector2 }).value.set(0, 0.001);
 else (residentNearMaterial.userData.near as { value: Vector2 }).value.set(1000, 2000);
+/** P9D: the motion page, when `?scene=motion` asks for it (it draws itself, a cell at a time). */
+let motionPage: MotionPage | null = null;
 /** Figures on show with their animation (AgentAnim number) and walk speed in cycles per second. */
 const figures: { fig: Figure; anim: number; speed: number; phase: number; hold?: number }[] = [];
 const sceneName = q.get('scene') ?? 'kit';
@@ -924,6 +926,13 @@ if (sceneName === 'lineup') {
   camera.updateProjectionMatrix();
   state.spin = false;
   info.textContent = sheet.text;
+} else if (sceneName === 'motion') {
+  // P9D: how people move, as a contact sheet (see figures.ts for the parameters).
+  motionPage = buildMotionPage(q, residentMaterial, residentNearMaterial, material);
+  holder.add(motionPage.group);
+  ground.visible = false;
+  state.spin = false;
+  info.textContent = motionPage.text;
 } else rebuild();
 applyLight();
 
@@ -944,6 +953,15 @@ renderer.setAnimationLoop(() => {
     for (const m of f.fig.meshes) m.position.y = (bob + hop) / f.fig.group.scale.y;
   }
   if (sceneName === 'swap') return;
+  if (motionPage) {
+    const setTime = (t: number): void => {
+      residentTime.value = t;
+      residentNearTime.value = t;
+    };
+    motionPage.draw(renderer, scene, setTime, window.innerWidth, window.innerHeight);
+    document.body.dataset.ready = '1';
+    return;
+  }
   controls.update();
   renderer.render(scene, camera);
 });
