@@ -1562,12 +1562,12 @@ const POPLAR_CLUMPS: readonly ClumpShape[] = [
   {
     y: 1.42,
     R: [0.2, 1.0, 0.2],
-    size: [0.15, 0.2, 0.15],
+    size: [0.18, 0.21, 0.18],
     tiers: [
-      { n: 3, ring: 0.6, y: -0.8, size: 1 },
-      { n: 3, ring: 0.65, y: -0.45, size: 1.05 },
-      { n: 3, ring: 0.6, y: -0.1, size: 1 },
-      { n: 3, ring: 0.5, y: 0.25, size: 0.9 },
+      { n: 3, ring: 0.55, y: -0.85, size: 1 },
+      { n: 4, ring: 0.6, y: -0.55, size: 1.05 },
+      { n: 4, ring: 0.6, y: -0.2, size: 1.05 },
+      { n: 3, ring: 0.5, y: 0.2, size: 0.95 },
       { n: 2, ring: 0.35, y: 0.58, size: 0.8 },
       { n: 1, ring: 0.05, y: 0.86, size: 0.65 },
     ],
@@ -1581,7 +1581,7 @@ const POPLAR_CLUMPS: readonly ClumpShape[] = [
   {
     y: 1.2,
     R: [0.15, 0.8, 0.15],
-    size: [0.13, 0.19, 0.13],
+    size: [0.16, 0.2, 0.16],
     tiers: [
       { n: 3, ring: 0.6, y: -0.8, size: 1 },
       { n: 3, ring: 0.6, y: -0.4, size: 1 },
@@ -1599,7 +1599,7 @@ const POPLAR_CLUMPS: readonly ClumpShape[] = [
   {
     y: 1.3,
     R: [0.3, 0.88, 0.3],
-    size: [0.16, 0.21, 0.16],
+    size: [0.19, 0.22, 0.19],
     tiers: [
       { n: 3, ring: 0.45, y: -0.8, size: 0.9 },
       { n: 4, ring: 0.65, y: -0.4, size: 1.05 },
