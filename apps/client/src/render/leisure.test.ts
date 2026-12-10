@@ -335,7 +335,7 @@ describe('the plans', () => {
     for (const d of day(m, 0, 23)) {
       const per = new Map<number, number>();
       for (const p of d.plans) if (p.site.farm) per.set(p.site.farm, (per.get(p.site.farm) ?? 0) + 1);
-      for (const n of per.values()) expect(n).toBeLessThanOrEqual(2);
+      for (const n of per.values()) expect(n).toBeLessThanOrEqual(FIELD_HANDS);
     }
     const spring = day(mirror('clear', 0), 0, 23).flatMap((d) => d.plans.filter((p) => p.kind === 'field'));
     expect(spring.length).toBeGreaterThan(0);

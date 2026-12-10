@@ -169,7 +169,7 @@ export const LEISURE_RULES: Readonly<Record<LeisureKind, LeisureRule>> = {
     weather: ['clear', 'cloudy', 'fog', 'heat'],
     cap: 3,
     slot: Math.round(TICKS_PER_HOUR * 1.5),
-    chance: 0.3,
+    chance: 0.4,
     reach: 14,
     near: 0,
     // A child out of school with a rod too (the sim says when they are free).
@@ -197,14 +197,14 @@ export const LEISURE_RULES: Readonly<Record<LeisureKind, LeisureRule>> = {
   garden: {
     kind: 'garden',
     hours: [
-      [7, 11],
-      [16.5, 19.5],
+      [7, 11.5],
+      [16.5, 20.5],
     ],
     seasons: [0, 1, 2],
     weather: DRY,
-    cap: 4,
+    cap: 6,
     slot: DOOR_SLOT,
-    chance: 0.22,
+    chance: 0.3,
     reach: 9,
     near: 0,
     who: grown,
@@ -224,18 +224,18 @@ export const LEISURE_RULES: Readonly<Record<LeisureKind, LeisureRule>> = {
     who: grown,
     salt: 421,
   },
-  // Firewood split by the house in autumn and winter.
+  // Firewood split by the house in autumn and winter, before work or in the day.
   chop: {
     kind: 'chop',
     hours: [
-      [8, 12],
+      [6.5, 12],
       [14, 17],
     ],
     seasons: [2, 3],
     weather: ['clear', 'cloudy', 'fog', 'snow'],
-    cap: 2,
+    cap: 3,
     slot: DOOR_SLOT,
-    chance: 0.18,
+    chance: 0.3,
     reach: 6,
     near: 0,
     who: grown,
@@ -246,13 +246,13 @@ export const LEISURE_RULES: Readonly<Record<LeisureKind, LeisureRule>> = {
     kind: 'market',
     hours: [
       [9, 13],
-      [15, 17.5],
+      [15, 18.5],
     ],
     seasons: [0, 1, 2, 3],
     weather: ['clear', 'cloudy', 'fog', 'heat', 'snow'],
     cap: 4,
     slot: DOOR_SLOT,
-    chance: 0.5,
+    chance: 0.75,
     reach: 14,
     near: 3,
     who: grown,
@@ -307,14 +307,14 @@ export const LEISURE_RULES: Readonly<Record<LeisureKind, LeisureRule>> = {
   rest: {
     kind: 'rest',
     hours: [
-      [10, 12],
-      [15, 20.5],
+      [9.5, 12.5],
+      [14.5, 21],
     ],
     seasons: [0, 1, 2],
     weather: DRY,
-    cap: 5,
+    cap: 6,
     slot: DOOR_SLOT,
-    chance: 0.12,
+    chance: 0.3,
     reach: 6,
     near: 0,
     who: (r, hour) => r.stage === 'elder' || (r.stage !== 'child' && hour >= 17),
@@ -325,12 +325,12 @@ export const LEISURE_RULES: Readonly<Record<LeisureKind, LeisureRule>> = {
   // not in the wet; at most FIELD_HANDS from a farm at once.
   field: {
     kind: 'field',
-    hours: [[8, 16.5]],
+    hours: [[8, 17]],
     seasons: [0, 1, 2],
     weather: DRY,
-    cap: 8,
+    cap: 10,
     slot: TICKS_PER_HOUR,
-    chance: 0.45,
+    chance: 0.65,
     reach: 30,
     near: 0,
     who: (r) => (r.stage === 'adult' || r.stage === 'young') && r.jobId !== 0,
@@ -341,12 +341,12 @@ export const LEISURE_RULES: Readonly<Record<LeisureKind, LeisureRule>> = {
   // most its `hands` out at once.
   trade: {
     kind: 'trade',
-    hours: [[8, 16.5]],
+    hours: [[8, 17]],
     seasons: [0, 1, 2, 3],
     weather: ['clear', 'cloudy', 'fog', 'heat', 'snow'],
-    cap: 8,
+    cap: 12,
     slot: TICKS_PER_HOUR,
-    chance: 0.5,
+    chance: 0.7,
     reach: 30,
     near: 0,
     who: (r) => r.stage !== 'child' && r.jobId !== 0,
@@ -358,15 +358,15 @@ export const LEISURE_RULES: Readonly<Record<LeisureKind, LeisureRule>> = {
 export const YOUNG_AND_OLD = 0.75;
 
 /** At most this many hands from one farm in its field at once. */
-export const FIELD_HANDS = 2;
+export const FIELD_HANDS = 3;
 /** At most this many places along one farm's field edge. */
 const FIELD_SPOTS = 5;
 /** A builders' yard's hands saw at a building site this near (tiles, across and along). */
 export const SITE_REACH = 14;
 
-/** The cap over every doing at once, growing gently with the town (a hamlet of 20 has 5, a village of 150 about 21). */
+/** The cap over every doing at once, growing gently with the town (a hamlet of 20 has 7, a village of 150 has 29). */
 export function leisureCap(residents: number): number {
-  return Math.max(3, Math.min(28, 3 + Math.floor(residents / 8)));
+  return Math.max(4, Math.min(32, 4 + Math.floor(residents / 6)));
 }
 
 let forced: LeisureKind | null = null;
