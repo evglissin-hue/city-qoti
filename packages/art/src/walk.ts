@@ -269,3 +269,65 @@ export function workGlsl(): string {
     else if (kind < 2.5) ${row(2)}
     else ${row(3)}`;
 }
+
+/**
+ * P9D: an arm's pose as the rig turns it: the elbow's flex (the forearm forward), then the whole arm
+ * about the shoulder: `ax` about x (negative is forward), `az` about z, `ay` about the upright.
+ */
+export interface ArmPose {
+  ax: number;
+  ay: number;
+  az: number;
+  elbow: number;
+}
+
+/**
+ * P9D: where a point of the forearm (given where it is as the arm hangs, such as the palm) is under
+ * an arm pose, in the figure's frame: the rig shader's own sums (`qRigPoint`), for the left arm
+ * (side 1) or the right (-1). A pose that holds a thing fixed in the figure's frame (an umbrella, a
+ * pole) is checked against the thing's grip with this.
+ */
+export function armPoint(
+  side: 1 | -1,
+  pose: Readonly<ArmPose>,
+  rest: readonly [number, number, number],
+): [number, number, number] {
+  const shoulder = RIG_PIVOTS[side > 0 ? RIG.armL : RIG.armR];
+  const elbow = RIG_PIVOTS[side > 0 ? RIG.forearmL : RIG.forearmR];
+  const rx = (y: number, z: number, a: number): [number, number] => [
+    y * Math.cos(a) - z * Math.sin(a),
+    y * Math.sin(a) + z * Math.cos(a),
+  ];
+  // The elbow's bend, about the elbow.
+  let x = rest[0] - elbow[0];
+  let [y, z] = rx(rest[1] - elbow[1], rest[2] - elbow[2], -pose.elbow);
+  x += elbow[0] - shoulder[0];
+  y += elbow[1] - shoulder[1];
+  z += elbow[2] - shoulder[2];
+  // The arm's swing about the shoulder: x, then z, then y.
+  [y, z] = rx(y, z, pose.ax);
+  const cz = Math.cos(pose.az);
+  const sz = Math.sin(pose.az);
+  [x, y] = [x * cz - y * sz, x * sz + y * cz];
+  const cy = Math.cos(pose.ay);
+  const sy = Math.sin(pose.ay);
+  [x, z] = [x * cy + z * sy, -x * sy + z * cy];
+  return [x + shoulder[0], y + shoulder[1], z + shoulder[2]];
+}
+
+/**
+ * P9D: the right arm holding something up (`HOLD_UP`: an umbrella's handle, a lantern's pole): the
+ * elbow down by the ribs and the forearm level, the fist in front of the shoulder at `HAND_UP`.
+ */
+export const ARM_UP: Readonly<ArmPose> = { ax: -0.45, ay: 0.29, az: 0, elbow: 1.38 };
+
+/**
+ * P9D: an arm whose hand is full on a walk (`WALK_HELD`), as the left arm has it: it hangs with the
+ * fist at the place a pole is held (`POLE_GRIP`). The right arm is its mirror.
+ */
+export const ARM_FULL: Readonly<ArmPose> = { ax: 0.09, ay: 0, az: 0.05, elbow: 0.26 };
+
+/** An arm pose's numbers as GLSL float literals, for the rig. */
+export function armGlsl(pose: Readonly<ArmPose>): { ax: string; ay: string; az: string; elbow: string } {
+  return { ax: f(pose.ax), ay: f(pose.ay), az: f(pose.az), elbow: f(pose.elbow) };
+}

@@ -4,7 +4,11 @@
 import { ShaderLib } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createResidentMaterial, MOTION, packGaitAux, writeGait } from './materials';
+import { HAND_R, HAND_UP, POLE_GRIP } from './kits/residents';
 import {
+  ARM_FULL,
+  ARM_UP,
+  armPoint,
   legBack,
   legCycle,
   legReach,
@@ -265,5 +269,30 @@ describe('the walk (P9D)', () => {
       const sole = [hip - hip * Math.cos(L) + body[0]!, hip * Math.sin(L) + body[1]!];
       expect(Math.hypot(sole[0]!, sole[1]!)).toBeLessThan(1e-12);
     }
+  });
+
+  it('puts the hand where a thing fixed in the figure is held: the raised fist, the pole', () => {
+    // The palm as the arm hangs (HAND_R is the right one; the left is its mirror).
+    const palmR: [number, number, number] = [HAND_R[0], HAND_R[1], HAND_R[2]];
+    const palmL: [number, number, number] = [-HAND_R[0], HAND_R[1], HAND_R[2]];
+    const off = (a: readonly number[], b: readonly number[]): number =>
+      Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+    // A hanging arm's palm is where it was built.
+    expect(off(armPoint(-1, { ax: 0, ay: 0, az: 0, elbow: 0 }, palmR), palmR)).toBeLessThan(1e-12);
+    // An umbrella's handle and a lantern's pole are built at HAND_UP; the raised arm's fist is there.
+    expect(off(armPoint(-1, ARM_UP, palmR), HAND_UP)).toBeLessThan(0.003);
+    // The lamplighter's pole stands at POLE_GRIP in the left hand, which keeps still on a walk.
+    expect(off(armPoint(1, ARM_FULL, palmL), POLE_GRIP)).toBeLessThan(0.003);
+    // And the rig is told those poses, not a copy of them.
+    const shader = {
+      uniforms: {},
+      vertexShader: ShaderLib.lambert.vertexShader,
+      fragmentShader: ShaderLib.lambert.fragmentShader,
+    } as unknown as Parameters<NonNullable<ReturnType<typeof createResidentMaterial>['onBeforeCompile']>>[0];
+    createResidentMaterial().onBeforeCompile(shader, null as never);
+    expect(shader.vertexShader).toContain(`qAx = ${ARM_UP.ax};`);
+    expect(shader.vertexShader).toContain(`elbow = ${ARM_UP.elbow};`);
+    expect(shader.vertexShader).toContain(`qAx = ${ARM_FULL.ax} + sway * 0.03;`);
+    expect(shader.vertexShader).toContain(`elbow = ${ARM_FULL.elbow} - fw`);
   });
 });

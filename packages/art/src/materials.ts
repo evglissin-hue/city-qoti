@@ -28,7 +28,7 @@ import {
   SURFACE_LAYERS,
   SURFACES,
 } from './surface';
-import { walkGlsl, walkGlslConsts, workGlsl } from './walk';
+import { ARM_FULL, ARM_UP, armGlsl, walkGlsl, walkGlslConsts, workGlsl } from './walk';
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
@@ -376,6 +376,10 @@ const RESIDENT_GROW_VERTEX = /* glsl */ `
 #endif
 `;
 
+// P9D: the two arm poses that hold something fixed in the figure's frame (walk.ts).
+const UP = armGlsl(ARM_UP);
+const FULL = armGlsl(ARM_FULL);
+
 const RESIDENT_VERTEX_HEAD = /* glsl */ `
 #ifdef Q_RESIDENT_NEAR
 attribute vec4 grow;
@@ -584,10 +588,12 @@ void qRigSetup() {
       qAx = -0.22 + (walk ? sin(ph) * 0.12 : 0.0);
       elbow = 0.2;
     } else if (hold > 2.5 && side < 0.0) {
-      // P5E: an umbrella's handle held up in front of the shoulder, steady while walking.
-      qAx = -1.45;
-      qAy = 0.35;
-      qAz = -0.12;
+      // P5E: an umbrella's handle held up in front of the shoulder, steady while walking. P9D: the
+      // elbow down and bent, the fist at HAND_UP (ARM_UP in walk.ts; a test holds the two together).
+      qAx = ${UP.ax};
+      qAy = ${UP.ay};
+      qAz = ${UP.az};
+      elbow = ${UP.elbow};
     } else if (reach) {
       // P5E: both hands up at a line, working along it a little.
       qAx = -2.17 + sin(t * 1.6 + seed + side) * 0.1;
@@ -656,9 +662,10 @@ void qRigSetup() {
       float sway = sin(t * 1.7 + seed) * gDamp;
       float full = side > 0.0 ? mod(heldArm, 2.0) : floor(heldArm * 0.5 + 0.01);
       if (full > 0.5) {
-        // The hand stays at the place a pole is held (POLE_GRIP), whatever the walker's posture.
-        qAx = 0.09 + sway * 0.03;
-        elbow = 0.26 - fw * 0.06 * min(1.0, gAmp);
+        // The hand stays at the place a pole is held (POLE_GRIP; ARM_FULL in walk.ts), whatever the
+        // walker's posture.
+        qAx = ${FULL.ax} + sway * 0.03;
+        elbow = ${FULL.elbow} - fw * 0.06 * min(1.0, gAmp);
       } else {
         qAx = -fw * (0.36 + 0.5 * gRun) * (fw > 0.0 ? 1.0 : 0.78) * gArm * min(gAmp, 1.2) + sway * 0.03 + gPost * 0.1;
         elbow = 0.25 + (0.06 + 0.22 * max(0.0, fw)) * min(1.0, gAmp) + 1.05 * gRun * gLive;
