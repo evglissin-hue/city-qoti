@@ -23,7 +23,7 @@ const SHOTS = {
   well: ['well', 'autumn', 'cloudy', 7, 8, 2.2, 0],
   chop: ['chop', 'autumn', 'clear', 9, 8, 1.3, 0],
   saw: ['saw', 'summer', 'clear', 10, 8, 1.3, 0],
-  market: ['market', 'summer', 'clear', 10, 9, 2.3, 0],
+  market: ['market', 'summer', 'clear', 15, 9, 2.3, 0],
   nap: ['nap', 'summer', 'clear', 13.5, 8, 0.8, 0],
   shelter: ['shelter', 'autumn', 'rain', 11, 9, 0.8, 0],
   warm: ['warm', 'winter', 'snow', 17, 8, 0.8, 0],
@@ -212,13 +212,14 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
       const m = q.mirror();
       const ray = (a) => {
         const tiles = [];
-        for (let s = 1.2; s <= d + 1.5; s += 0.5)
+        // Only what stands near the figure can hide it from a camera this high.
+        for (let s = 0.8; s <= Math.min(d + 1.5, 4); s += 0.4)
           tiles.push([Math.floor(x + Math.sin(a) * s), Math.floor(z + Math.cos(a) * s)]);
         return tiles;
       };
       let best = want;
       let least = Infinity;
-      for (const o of [0, 0.3, -0.3, 0.6, -0.6]) {
+      for (const o of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2]) {
         const n = ray(want + o).filter(([tx, tz]) => m.occupant(tx, tz)).length;
         if (n < least) [best, least] = [want + o, n];
       }
