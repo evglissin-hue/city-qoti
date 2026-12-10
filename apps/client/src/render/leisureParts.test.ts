@@ -31,9 +31,17 @@ import {
   tunePlaying,
 } from './gatheringActs';
 import { acquainted, GREET_CAP, planGreetings, type GreetPlan } from './greetings';
-import { canStand, frameRows, LEISURE_KINDS, seatLift, type FrameRow, type LeisurePlan } from './leisure';
+import {
+  canStand,
+  frameRows,
+  LEISURE_KINDS,
+  seatLift,
+  TRADE_ORDER,
+  type FrameRow,
+  type LeisurePlan,
+} from './leisure';
 import { SIT_LIFT } from './momentPoses';
-import { LEISURE_SOUNDS, leisureSoundSpots } from './leisurePoses';
+import { LEISURE_SOUNDS, leisureSoundSpots, TRADE_SOUNDS } from './leisurePoses';
 import { planSitting, SEAT_PIECES, type SitPlan } from './sitting';
 
 let view: ReturnType<typeof buildView>;
@@ -312,6 +320,13 @@ describe('the sound spots', () => {
     for (const s of all) if (s.play === 'every') expect(s.every![0]).toBeGreaterThanOrEqual(4);
     // Unique keys (the audio side keys a voice and its cooldown by them).
     expect(new Set(all.map((s) => s.key)).size).toBe(all.length);
+    // Every outdoor trade's work sounds by its own id, or keeps quiet.
+    const trades = TRADE_ORDER.map((_, i) => ({ ...plan('trade', 100 + i), variant: i }));
+    const heard = leisureSoundSpots(trades, () => true, [], [], 0, 1, q);
+    for (const w of TRADE_ORDER) {
+      const s = heard.find((x) => x.key === `leisure:trade:${100 + TRADE_ORDER.indexOf(w)}`);
+      expect(s?.sound ?? null, w).toBe(TRADE_SOUNDS[w]);
+    }
   });
 
   it('names only sounds that are recorded', () => {
@@ -319,6 +334,7 @@ describe('the sound spots', () => {
     const named = [
       ...Object.values(LEISURE_SOUNDS),
       ...Object.values(FIELD_SOUNDS),
+      ...Object.values(TRADE_SOUNDS),
       'shears-snip',
       'bucket-splash',
     ].filter((s): s is string => !!s);

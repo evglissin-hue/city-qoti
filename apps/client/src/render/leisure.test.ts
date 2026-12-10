@@ -26,11 +26,16 @@ import {
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { agentFrame } from '../../../../packages/sim/src/view/agents';
 import { createTickCtx, runTick } from '../../../../packages/sim/src/turn';
+import { MeshBasicMaterial, PerspectiveCamera, Scene } from 'three';
 import { readValleyFile } from '../app/valleyFile';
 import { Mirror } from '../state/mirror';
+import { createWorldEnv } from './env';
+import { dressingLayer } from './layers/dressing';
+import type { LayerContext } from './layers/types';
 import { homeDoors, hourOfTick, resetDoings } from './doingPoses';
 import {
   canStand,
+  FIELD_HANDS,
   frameRows,
   GARDEN_DEFS,
   hasUmbrella,
@@ -39,13 +44,17 @@ import {
   leisureCap,
   pathLength,
   pathWalkable,
+  PILE_CLEAR,
   planLeisure,
   resetLeisurePlans,
   ruleOpen,
   sitesOf,
+  TRADE_ORDER,
+  tradeRuleOf,
   type LeisureKind,
   type LeisurePlan,
 } from './leisure';
+import { woodpilesOf } from './woodpiles';
 import {
   carried,
   doingPose,
@@ -68,6 +77,8 @@ beforeAll(() => {
   const file = readValleyFile(new Uint8Array(bytes));
   state = deserialize(base64ToBytes(file.snapshot.data));
   view = buildView(state);
+  // The woodpiles where the dressing draws them (the same in every season the tests use).
+  dress(mirror('clear', 2));
   // One day of the sim, a frame an hour (the plans read who it has out of doors).
   const sim = deserialize(base64ToBytes(file.snapshot.data));
   const ctx = createTickCtx(sim);
@@ -93,6 +104,29 @@ function mirror(weather: WeatherKind = 'clear', season = 1): Mirror {
   m.clock.value = { ...m.clock.value, season: season as 0 | 1 | 2 | 3 };
   m.festival.value = null;
   return m;
+}
+
+/** The dressing layer drawn once over a Mirror, headless: it publishes the real woodpiles. */
+function dress(m: Mirror): ReturnType<typeof dressingLayer> {
+  const layer = dressingLayer();
+  const camera = new PerspectiveCamera(60, 1.6, 0.5, 500);
+  camera.position.set(130, 30, 120);
+  camera.lookAt(130, 0, 95);
+  camera.updateMatrixWorld();
+  const env = createWorldEnv(camera);
+  env.dressing = 'all';
+  env.shown.hour = 12;
+  env.shown.season = m.clock.value.season;
+  layer.init({
+    env,
+    mirror: m,
+    scene: new Scene(),
+    camera,
+    material: new MeshBasicMaterial(),
+    invalidate: () => {},
+  } as unknown as LayerContext);
+  layer.frame?.(0.016);
+  return layer;
 }
 
 const day0 = (): number => Math.floor((state.tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
@@ -290,6 +324,81 @@ describe('the plans', () => {
     expect(day(mirror('rain', 1), 0, 23).some((d) => d.plans.some((p) => p.kind === 'field'))).toBe(false);
   });
 
+  it('send hands of the outdoor trades out to their own place in work hours, by the trade and the weather', () => {
+    const m = mirror('clear', 1);
+    const all = day(m, 0, 23).flatMap((d) => d.plans.map((p) => ({ ...p, tick: d.tick })));
+    const trades = all.filter((p) => p.kind === 'trade');
+    const works = new Set(trades.map((p) => TRADE_ORDER[p.variant]));
+    // The yard's saw, the lodge's axe or pile, the fishery's bank, the stall, the orchard or hives.
+    expect(works.size).toBeGreaterThanOrEqual(5);
+    for (const p of trades) {
+      const r = m.residents.get(p.id)!;
+      const b = m.buildings.get(r.jobId)!;
+      const rule = tradeRuleOf(b)!;
+      expect(p.site.work).toBe(r.jobId);
+      expect(r.stage).not.toBe('child');
+      expect(p.site.works).toContain(TRADE_ORDER[p.variant]);
+      expect(rule.works).toContain(TRADE_ORDER[p.variant]);
+      const h = hourOfTick(p.tick);
+      expect(h >= 8 && h < 17, `trade at ${h}`).toBe(true);
+    }
+    // Each workplace keeps to its hands.
+    for (const d of day(m, 0, 23)) {
+      const per = new Map<number, number>();
+      for (const p of d.plans) {
+        const at = p.site.work ?? p.site.farm;
+        if (at) per.set(at, (per.get(at) ?? 0) + 1);
+      }
+      for (const [id, n] of per)
+        expect(n).toBeLessThanOrEqual(Math.max(FIELD_HANDS, tradeRuleOf(m.buildings.get(id)!)?.hands ?? 0));
+    }
+    // Winter keeps the axe going and the stalls minded; the wet keeps everyone in.
+    const winter = day(mirror('snow', 3), 0, 23).flatMap((d) => d.plans.filter((p) => p.kind === 'trade'));
+    expect(winter.every((p) => ['chop', 'stack', 'keep'].includes(TRADE_ORDER[p.variant]!))).toBe(true);
+    expect(day(mirror('rain', 1), 0, 23).some((d) => d.plans.some((p) => p.kind === 'trade'))).toBe(false);
+  });
+
+  it('stand a chopper by a woodpile the dressing drew, and walk the market along the fronts', () => {
+    const m = mirror('clear', 2);
+    const s = sitesOf(m);
+    const chops = [
+      ...(s.byKind.get('chop') ?? []),
+      ...(s.byKind.get('trade') ?? []).filter((x) => x.works?.includes('chop') || x.works?.includes('stack')),
+    ];
+    expect(chops.length).toBeGreaterThan(0);
+    for (const c of chops) {
+      const owner = c.work ?? Math.floor(c.key / 8);
+      const piles = woodpilesOf(owner);
+      expect(piles.length, `piles of ${owner}`).toBeGreaterThan(0);
+      const near = Math.min(...piles.map((p) => Math.hypot(p.x - c.x, p.z - c.z)));
+      expect(near, `${c.kind} ${c.key}`).toBeLessThan(0.9);
+      expect(near).toBeGreaterThanOrEqual(PILE_CLEAR);
+    }
+    for (const st of s.byKind.get('market') ?? [])
+      if (st.next)
+        for (const [x, z] of st.next.path) expect(canStand(m, x, z), `market ${st.key}`).toBe(true);
+  });
+
+  it('show five different doings at once on a fair summer morning and afternoon', () => {
+    const m = mirror('clear', 1);
+    if (process.env.P9J_COUNTS)
+      for (let h = 7; h < 18; h += 0.5)
+        console.log(
+          h,
+          plansAt(m, at(h))
+            .map((p) => (p.kind === 'trade' ? `trade:${TRADE_ORDER[p.variant]}` : p.kind))
+            .join(' '),
+        );
+    for (const hour of [10, 14]) {
+      const kinds = new Set(
+        plansAt(m, at(hour)).map((p) =>
+          p.kind === 'trade' ? `trade:${TRADE_ORDER[p.variant]}` : p.kind === 'field' ? 'field' : p.kind,
+        ),
+      );
+      expect(kinds.size, `${hour}: ${[...kinds].join(', ')}`).toBeGreaterThanOrEqual(5);
+    }
+  });
+
   it('send folk out of their own door along walkable ground, and only so far', () => {
     const m = mirror();
     const doors = new Map(homeDoors(m).map((h) => [h.household, h]));
@@ -301,9 +410,11 @@ describe('the plans', () => {
         expect(end[1]).toBeCloseTo(p.site.z, 5);
         if (p.from !== 'home') continue;
         const r = m.residents.get(p.id)!;
-        // A field hand comes out of their own farm's door to their own farm's field.
+        // A field hand comes out of their own farm's door to their own farm's field; a trade's hand
+        // out of their own workplace's door to its place.
         if (p.kind === 'field') expect(p.site.farm).toBe(r.jobId);
-        const h = p.kind === 'field' ? farmDoor(m, r.jobId) : doors.get(r.householdId)!;
+        if (p.kind === 'trade') expect(p.site.work).toBe(r.jobId);
+        const h = p.kind === 'field' || p.kind === 'trade' ? farmDoor(m, r.jobId) : doors.get(r.householdId)!;
         expect(Math.hypot(p.path[0]![0] - h.x, p.path[0]![1] - h.z)).toBeLessThan(0.3);
         expect(pathLength(p.path)).toBeLessThanOrEqual(LEISURE_RULES[p.kind].reach * 1.5 + 1.6);
       }
