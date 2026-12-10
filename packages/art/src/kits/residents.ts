@@ -143,6 +143,7 @@ export function isSpecies(id: string): id is SpeciesId {
 // The paints. Skin is the first tint; the second is hair on a head and the legs' cloth on a body.
 const skin: Channel = { hex: 0xffffff, paint: PAINT.fur };
 const hair: Channel = { hex: 0xffffff, paint: PAINT.furLight };
+const hairTint = hair;
 // V2C: clothes carry the cloth surface id (the resident material reads it later).
 const cloth: Channel = { hex: 0xffffff, paint: PAINT.cloth, surface: SURFACE.cloth };
 const fixed = (hex: number, rig?: Rig): Channel => ({ hex, ...(rig !== undefined ? { rig } : {}) });
@@ -188,6 +189,8 @@ const smoother = (rows: LatheRow[]): LatheRow[] =>
     (r) => r[1] === 0 && r[2] === 0,
   ).map(([y, rx, rz]) => ({ y: y!, rx: rx!, rz: rz! }));
 
+/** The fork of the legs: the seat ends here and the trouser legs part. */
+const FORK_Y = 0.109;
 /** The torso's slices, and its rings from under the jaw down: a neck, sloping shoulders, a chest, a waist, hips. */
 const TORSO_SEG = 10;
 const TORSO_ROWS: LatheRow[] = [
@@ -200,11 +203,16 @@ const TORSO_ROWS: LatheRow[] = [
   { y: 0.166, rx: 0.038, rz: 0.0256 },
   { y: 0.15, rx: 0.0338, rz: 0.0236 },
   { y: 0.145, rx: 0.0342, rz: 0.024 },
-  { y: 0.126, rx: 0.0388, rz: 0.0262 },
-  // The seat goes down into the thighs' tops at a shallow angle, so no rim shows where they meet.
-  { y: 0.108, rx: 0.036, rz: 0.0175 },
-  { y: 0.1, rx: 0, rz: 0 },
+  { y: 0.126, rx: 0.039, rz: 0.0258 },
+  // The seat ends at the fork, straight-sided and open (`body` closes it with a flat underside): the
+  // thighs come out from under it, so the join is one level line and not a rim round each leg.
+  { y: FORK_Y, rx: 0.0395, rz: 0.0245 },
 ];
+/** How far the hips' four corners (54 degrees off front and back) stand out, by ring: squarer hips hold the thighs. */
+const HIP_CORNERS = [1.05, 1.1, 1.1];
+const TORSO_HIPS = TORSO_ROWS.length - HIP_CORNERS.length;
+const torsoRadial = (i: number, j: number): number =>
+  i >= TORSO_HIPS && (j === 2 || j === 4 || j === 7 || j === 9) ? HIP_CORNERS[i - TORSO_HIPS]! : 1;
 /** The waist: shirts end and trousers, skirts and aprons begin. */
 export const WAIST_Y = 0.15;
 
@@ -408,10 +416,24 @@ function body(b: RigBuilder, mk: Make): void {
   const legs: Channel = mk.parts ? { ...hair, surface: SURFACE.cloth } : { ...cloth, shade: 0.5 };
   const sleeve: Channel = mk.parts ? { hex: 0xffffff, paint: PAINT.sleeve } : skin;
   const vest: Channel = mk.parts ? { hex: 0xffffff, paint: PAINT.vest, surface: SURFACE.cloth } : cloth;
+  // The seat's flat underside, a piece of its own so the seat's edge stays crisp.
+  const fork = TORSO_ROWS[TORSO_ROWS.length - 1]!;
+  b.lathe({
+    rows: [
+      { y: fork.y + 0.0004, rx: fork.rx - 0.0006, rz: fork.rz - 0.0006 },
+      { y: fork.y + 0.0004, rx: 0, rz: 0 },
+    ],
+    seg: TORSO_SEG,
+    phase: -Math.PI / TORSO_SEG,
+    radial: (_i, j) => torsoRadial(TORSO_ROWS.length - 1, j),
+    plainCaps: true,
+    face: () => shaded(legs, 0.8),
+  });
   b.lathe({
     rows: TORSO_ROWS,
     seg: TORSO_SEG,
     phase: -Math.PI / TORSO_SEG,
+    radial: torsoRadial,
     face: (i, j) => {
       const front = j === 0;
       // The neck, and the shirt's open collar below it.
@@ -457,15 +479,13 @@ function body(b: RigBuilder, mk: Make): void {
             : { ...skin, shade: i === 8 ? 0.94 : 1, rig: forearm },
     });
     // The leg: a trouser leg, thigh to the knee (KNEE_Y), shin to the hem over the shoe. Its top
-    // goes on up inside the hips, straight-sided past the hip's own height and closed over above:
-    // the thigh turns in the seat like a ball in a socket, no swing opens it, and where the two
-    // meet both face the same way, so the join is a crease and not a rim.
+    // goes on up inside the seat, a little slimmer than the seat at the fork and closed over above:
+    // the thigh turns in the seat like a ball in a socket, and no swing opens it.
     b.lathe({
       rows: [
-        { y: 0.138, rx: 0, rz: 0 },
-        { y: 0.129, rx: 0.0155, rz: 0.0215 },
-        { y: 0.118, rx: 0.0185, rz: 0.0228 },
-        { y: 0.1, rx: 0.018, rz: 0.0192 },
+        { y: 0.133, rx: 0, rz: 0 },
+        { y: 0.127, rx: 0.015, rz: 0.016 },
+        { y: FORK_Y, rx: 0.0178, rz: 0.019 },
         { y: 0.064, rx: 0.0158, rz: 0.0165 },
         { y: 0.04, rx: 0.0146, rz: 0.015 },
         { y: 0.0185, rx: 0.0136, rz: 0.014 },
@@ -474,9 +494,9 @@ function body(b: RigBuilder, mk: Make): void {
       cx: HIP_X * s,
       rig: leg,
       face: (i) =>
-        i <= 3
+        i <= 2
           ? { ...legs, rig: leg }
-          : { ...legs, shade: (legs.shade ?? 1) * (i === 5 ? 0.92 : 1), rig: shin },
+          : { ...legs, shade: (legs.shade ?? 1) * (i === 4 ? 0.92 : 1), rig: shin },
     });
     b.rigAt = null;
     b.ellipsoid([HIP_X * s, 0.0118, 0.0085], [0.0128, 0.0118, 0.0232], 6, 3, () => fixed(SHOE, shin));
@@ -594,8 +614,8 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
     },
   });
   if (style === 'bun') {
-    // Drawn back to a knot high on the back of the head.
-    b.ellipsoid([0, 0.2545, -0.0275], [0.0118, 0.0112, 0.0106], 6, 3, () => shaded(hairH, 0.94));
+    // Drawn back to a knot on the back of the head, low enough that a hat's brim clears it.
+    b.ellipsoid([0, 0.2452, -0.0272], [0.0114, 0.01, 0.0098], 6, 3, () => shaded(hairH, 0.94));
   } else if (style === 'braid') {
     // One long plait from the nape down between the shoulders, tied near its end. It sways on the
     // head (the ears' old group), hanging a little clear of the back.
@@ -934,12 +954,19 @@ export function longHair(style: HairStyle): boolean {
   return style === 'bob' || style === 'braid';
 }
 
+/** The far figure's hair and legs when its second tint holds both (the game's), see `packFurPair`. */
+const hairFar: Channel = { hex: 0xffffff, paint: PAINT.hairFar };
+const legsFar: Channel = { hex: 0xffffff, paint: PAINT.legsFar, surface: SURFACE.cloth };
+
 /**
  * The far figure: a person in a few dozen triangles, rigid limbs. A head with hair over the top and
- * back, a body in its clothes' color, arms that end in hands, legs a good deal darker, shoes.
+ * back, a body in its clothes' color, arms that end in hands, legs, shoes. With `pair` (the game's)
+ * its second tint is its hair and its legs' cloth together; without (a still, an old caller) it is
+ * the hair, and the legs are the shirt's cloth a good deal darker.
  */
-function buildSimple(b: RigBuilder, long: boolean): void {
-  const legs: Channel = { ...cloth, shade: 0.5 };
+function buildSimple(b: RigBuilder, long: boolean, pair = false): void {
+  const legs: Channel = pair ? legsFar : { ...cloth, shade: 0.5 };
+  const hair: Channel = pair ? hairFar : hairTint;
   b.lathe({
     rows: [
       { y: 0.208, rx: 0.011, rz: 0.011 },
@@ -989,7 +1016,7 @@ function buildSimple(b: RigBuilder, long: boolean): void {
 }
 
 /** A small soft dot for far folk: a head's worth of skin over cloth over legs, 16 triangles, never scaled up with distance. */
-function buildDot(b: RigBuilder): void {
+function buildDot(b: RigBuilder, pair = false): void {
   b.lathe({
     rows: [
       { y: 0.3, rx: 0, rz: 0 },
@@ -998,7 +1025,7 @@ function buildDot(b: RigBuilder): void {
       { y: 0.0, rx: 0, rz: 0 },
     ],
     seg: 4,
-    face: (i) => (i === 0 ? skin : i === 1 ? cloth : { ...cloth, shade: 0.5 }),
+    face: (i) => (i === 0 ? skin : i === 1 ? cloth : pair ? legsFar : { ...cloth, shade: 0.5 }),
   });
 }
 
@@ -1025,11 +1052,12 @@ function made(detail: ResidentDetail, make: (b: RigBuilder) => void, tints?: Tin
 /**
  * P9E: the body the game draws under a head: at the full and near levels the figure below the chin
  * (its second tint the legs' cloth, its sleeve and waistcoat switched, see PAINT); at the simple
- * level and as a dot the whole far figure (`long` for hair below the ears), whose second tint is hair.
+ * level and as a dot the whole far figure (`long` for hair below the ears), whose second tint is its
+ * hair and its legs' cloth together (`packFurPair`).
  */
 export function bodyGeometry(detail: ResidentDetail = 'full', long = false): BufferGeometry {
-  if (detail === 'dot') return made(detail, buildDot);
-  if (detail === 'simple') return made(detail, (b) => buildSimple(b, long));
+  if (detail === 'dot') return made(detail, (b) => buildDot(b, true));
+  if (detail === 'simple') return made(detail, (b) => buildSimple(b, long, true));
   return made(detail, (b) =>
     buildFigure(b, null, { near: detail === 'near', parts: true, beard: 'none', bald: false }),
   );
@@ -1155,7 +1183,15 @@ function onChest(x: number, y: number, lift: number, back = false): V3 {
 }
 
 /** A panel laid on the chest, `half` radians either side of the front, between two heights: a bib. */
-function panel(b: RigBuilder, y0: number, y1: number, half: number, lift: number, ch: Channel, rows = 3): void {
+function panel(
+  b: RigBuilder,
+  y0: number,
+  y1: number,
+  half: number,
+  lift: number,
+  ch: Channel,
+  rows = 3,
+): void {
   b.shadeAs(torsoNormal);
   for (let i = 0; i < rows; i++) {
     const ya = y0 + ((y1 - y0) * i) / rows;
@@ -1214,8 +1250,10 @@ function apron(b: RigBuilder): void {
 
 /** P9E: the folk's neckerchief: a folded band on the collar, its point down the chest, knotted at the nape. */
 function kerchief(b: RigBuilder): void {
-  torsoLathe(b, [wrap(0.2118, 0.0033), wrap(0.2055, 0.0036), wrap(0.2028, 0.0036), wrap(0.2004, 0.0036)], (i) =>
-    i === 2 ? shaded(cloth, 0.94) : cloth,
+  torsoLathe(
+    b,
+    [wrap(0.2118, 0.0033), wrap(0.2055, 0.0036), wrap(0.2028, 0.0036), wrap(0.2004, 0.0036)],
+    (i) => (i === 2 ? shaded(cloth, 0.94) : cloth),
   );
   // The point down the chest, in two rows so the chest does not come through it.
   b.shadeAs(torsoNormal);
@@ -1312,27 +1350,27 @@ function longScarf(b: RigBuilder): void {
 
 /** A knitted shawl over the shoulders, pinned at the chest, its point down the back. */
 function shawl(b: RigBuilder): void {
-  const low: LatheRow = { y: 0.1745, rx: 0.0642, rz: 0.0318 };
+  const low: LatheRow = { y: 0.1675, rx: 0.0652, rz: 0.0318 };
   torsoLathe(
     b,
     [
       { y: 0.2095, rx: 0.014, rz: 0.0142 },
-      { y: 0.2042, rx: 0.027, rz: 0.0195 },
-      { y: 0.2008, rx: 0.05, rz: 0.0252 },
-      { y: 0.1945, rx: 0.0628, rz: 0.0298 },
-      { y: 0.185, rx: 0.0648, rz: 0.0315 },
+      { y: 0.2045, rx: 0.026, rz: 0.019 },
+      { y: 0.2005, rx: 0.048, rz: 0.0245 },
+      { y: 0.193, rx: 0.062, rz: 0.029 },
+      { y: 0.181, rx: 0.0648, rz: 0.0312 },
       low,
     ],
-    (i) => (i === 4 ? shaded(cloth, 0.88) : i === 1 ? shaded(cloth, 0.95) : cloth),
+    (i) => (i === 4 ? shaded(cloth, 0.84) : i === 3 ? shaded(cloth, 0.93) : cloth),
   );
   // The point down the back and the crossed ends in front, from the lowest ring.
-  const edge = shaded(cloth, 0.88);
+  const edge = shaded(cloth, 0.84);
   const ring = (a: number): V3 => [low.rx * Math.sin(a), low.y, low.rz * Math.cos(a)];
   for (const s of [1, -1]) {
-    b.tri(ring(Math.PI), ring(Math.PI - s * 0.63), [0, 0.15, -0.0298], edge, [s * 0.2, 0, -1]);
-    b.tri(ring(0), ring(s * 0.3), [0, 0.1625, 0.0318], edge, [s * 0.2, 0, 1]);
+    b.tri(ring(Math.PI), ring(Math.PI - s * 0.63), [0, 0.142, -0.0292], edge, [s * 0.2, 0, -1]);
+    b.tri(ring(0), ring(s * 0.3), [0, 0.1555, 0.0312], edge, [s * 0.2, 0, 1]);
   }
-  b.nub([0, 0.1795, 0.0328], [0.0036, 0.0036, 0.002], fixed(palette.mustard));
+  b.nub([0, 0.1725, 0.0328], [0.0036, 0.0036, 0.002], fixed(palette.mustard));
 }
 
 /**
@@ -1352,12 +1390,7 @@ function cloak(b: RigBuilder): void {
   const cz = -0.003;
   const behind = (a: number): boolean => Math.abs(a) > 1.5;
   b.rigAt = hemRig;
-  torsoLathe(
-    b,
-    rows,
-    (i, a) => (i < 3 || behind(a) ? (i === 5 ? shaded(cloth, 0.86) : cloth) : null),
-    cz,
-  );
+  torsoLathe(b, rows, (i, a) => (i < 3 || behind(a) ? (i === 5 ? shaded(cloth, 0.86) : cloth) : null), cz);
   // Its lining, seen from the front past the arms.
   if (b.segScale >= 1) {
     const lining = shaded(cloth, 0.55);
@@ -1382,8 +1415,9 @@ function cloak(b: RigBuilder): void {
  * under a brow that overhangs it, a soft point at the back.
  */
 function hood(b: RigBuilder): void {
-  const c: V3 = [0, 0.2445, 0];
-  const r: V3 = [0.0312, 0.0338, 0.0335];
+  // Deep enough behind for a knot of hair.
+  const c: V3 = [0, 0.2445, -0.0035];
+  const r: V3 = [0.0312, 0.0338, 0.037];
   // Its slices as they are made (far folk get half), a face square to the front.
   const n = b.segScale < 1 ? 6 : 12;
   b.ellipsoid(
@@ -1406,6 +1440,7 @@ function hood(b: RigBuilder): void {
       { y: 0.2035, rx: 0.03, rz: 0.0258 },
     ],
     seg: 12,
+    cz: c[2],
     phase: -Math.PI / n,
     face: (i, j) => {
       const a = (j / n) * Math.PI * 2;
@@ -1414,9 +1449,9 @@ function hood(b: RigBuilder): void {
   });
   b.tube(
     [
-      [0, 0.2735, -0.019],
-      [0, 0.266, -0.036],
-      [0, 0.252, -0.043],
+      [0, 0.2735, -0.022],
+      [0, 0.266, -0.04],
+      [0, 0.252, -0.047],
     ],
     [0.0085, 0.0055, 0],
     4,
@@ -1694,18 +1729,30 @@ function hat(b: RigBuilder, kind: HatKind): void {
       );
       break;
     case 'beret':
-      // A band at the brow and a soft disc slouched to one side, a stalk on top.
+      // A band at the brow and a soft crown gathered into it, slouched to one side, a stalk on top.
       b.lathe({
         rows: [
-          { y: y + 0.0085, rx: HAT_RX + 0.0006, rz: HAT_RZ + 0.0006 },
+          { y: y + 0.0052, rx: HAT_RX + 0.0006, rz: HAT_RZ + 0.0006 },
           { y: y - 0.0005, rx: HAT_RX, rz: HAT_RZ },
         ],
         seg: 12,
         cz,
-        face: () => cloth,
+        face: () => shaded(cloth, 0.9),
       });
-      b.ellipsoid([0.0065, y + 0.0135, cz - 0.001], [0.0325, 0.0082, 0.033], 12, 2, () => cloth);
-      b.nub([0.0065, y + 0.0222, cz - 0.001], [0.002, 0.003, 0.002], cloth);
+      b.lathe({
+        rows: [
+          { y: y + 0.0168, rx: 0, rz: 0 },
+          { y: y + 0.0156, rx: 0.017, rz: 0.0176 },
+          { y: y + 0.0112, rx: 0.0318, rz: 0.0326 },
+          { y: y + 0.0072, rx: 0.0306, rz: 0.0316 },
+          { y: y + 0.004, rx: HAT_RX - 0.003, rz: HAT_RZ - 0.003 },
+        ],
+        seg: 12,
+        cx: 0.0048,
+        cz: cz - 0.001,
+        face: (i) => (i === 3 ? shaded(cloth, 0.84) : cloth),
+      });
+      b.nub([0.0048, y + 0.0178, cz - 0.001], [0.002, 0.0026, 0.002], cloth);
       break;
     case 'captain': {
       // A peaked cap: a dark band, a white top wider than the band, a black peak and a badge.
@@ -1866,18 +1913,36 @@ function sling(b: RigBuilder): void {
     cloth,
   );
   b.ellipsoid([-0.003, 0.165, 0.037], [0.0215, 0.0165, 0.0135], 8, 3, () => cloth);
-  const hc: V3 = [0.0085, 0.181, 0.0385];
-  b.ellipsoid(hc, [0.0098, 0.0098, 0.0098], 6, 3, (_x, ny, nz) =>
-    ny > 0.3 || nz < -0.1 ? fixed(0xf3ead8) : skin,
-  );
-  // Two eyes shut in sleep, only this close.
-  if (nearMake)
-    for (const s of [1, -1]) {
-      const p: V3 = [hc[0] + s * 0.0036, hc[1] - 0.0012, hc[2] + 0.0091];
+  // The small head, out of the top of the pouch against the chest: a face under a cream bonnet.
+  const hc: V3 = [0.0085, 0.1858, 0.0372];
+  const hr = 0.0104;
+  b.ellipsoid(hc, [hr, hr, hr], 8, 4, (_x, ny, nz) => (ny > 0.5 || nz < 0.2 ? fixed(0xf3ead8) : skin));
+  // Two eyes shut in sleep: a line each (a little box this close, which grows out of the face).
+  for (const s of [1, -1]) {
+    const p: V3 = [hc[0] + s * 0.0037, hc[1] - 0.0008, hc[2] + hr * 0.93];
+    if (nearMake) {
       b.grow(p);
-      b.box(p[0] - 0.0013, p[1] - 0.0004, p[2] - 0.0004, p[0] + 0.0013, p[1] + 0.0004, p[2] + 0.0006, fixed(INK));
+      b.box(
+        p[0] - 0.0013,
+        p[1] - 0.0004,
+        p[2] - 0.0004,
+        p[0] + 0.0013,
+        p[1] + 0.0004,
+        p[2] + 0.0006,
+        fixed(INK),
+      );
       b.grow(null);
+    } else if (b.segScale >= 1) {
+      b.quad(
+        [p[0] - 0.0014, p[1] + 0.0005, p[2]],
+        [p[0] + 0.0014, p[1] + 0.0005, p[2]],
+        [p[0] + 0.0014, p[1] - 0.0005, p[2]],
+        [p[0] - 0.0014, p[1] - 0.0005, p[2]],
+        fixed(INK),
+        [0, 0, 1],
+      );
     }
+  }
 }
 
 /**
@@ -1988,7 +2053,7 @@ function crown(b: RigBuilder): void {
     const a = (i / n) * Math.PI * 2;
     const c: V3 = [
       Math.sin(a) * (HAT_RX + 0.0012),
-      HAT_SEAT[1] + 0.004 + Math.cos(a) * 0.0018,
+      HAT_SEAT[1] + 0.0008 + Math.cos(a) * 0.002,
       HAT_SEAT[2] + Math.cos(a) * (HAT_RZ + 0.0012),
     ];
     if (i % 3 === 2) b.nub(c, [0.0046, 0.003, 0.0046], sprig());
@@ -2005,7 +2070,11 @@ function bouquet(b: RigBuilder): void {
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     b.nub(
-      [top[0] + Math.sin(a) * 0.0075, top[1] + 0.003 + Math.cos(a) * 0.004, top[2] + 0.003 - Math.cos(a) * 0.004],
+      [
+        top[0] + Math.sin(a) * 0.0075,
+        top[1] + 0.003 + Math.cos(a) * 0.004,
+        top[2] + 0.003 - Math.cos(a) * 0.004,
+      ],
       [0.0058, 0.005, 0.0058],
       flower(i, arm),
     );
@@ -2390,7 +2459,8 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
     input.tier === 'patron' ||
     frac(spare * 17) < (child ? 0.4 : 0.3);
   // The folk's color at the neck: whatever is worn there takes it, and a neckerchief if nothing is.
-  for (const e of extras) if (isNeckwear(e.kind)) e.color = folk;
+  // A story character's own scarf keeps its color (it is how they are picked out of a crowd).
+  if (!story) for (const e of extras) if (isNeckwear(e.kind)) e.color = folk;
   if (!has(isNeckwear)) extras.push({ kind: 'kerchief', color: folk });
   const [wide, deep] = BUILD_SCALE[person.build];
   const k = child ? CHILD_SCALE : 1;

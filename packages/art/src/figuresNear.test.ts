@@ -121,6 +121,12 @@ describe('the residents near level', () => {
       for (const [rig, ax, az] of poses) {
         const a = bounds(full, rig, ax, az);
         const b = bounds(near, rig, ax, az);
+        // P9E: a person has no tail, and only a plait rides the ears' group: a group the full level
+        // lacks, the near one lacks too.
+        if (!Number.isFinite(a[0]!)) {
+          expect(Number.isFinite(b[0]!), `rig ${rig} only at the near level`).toBe(false);
+          continue;
+        }
         // A coarse ring is inscribed in its round, so a small round part (a tail) gains a few millimeters.
         const tol = Math.max(0.009, size(a) * 0.06);
         for (let c = 0; c < 6; c++)
