@@ -44,6 +44,7 @@ import {
   type MomentReads,
 } from '../render/moments';
 import { musicPlanOf } from '../render/musicianPoses';
+import { bandPlanOf } from '../render/bandstandPoses';
 import { buskersAt, carolAt, musicTick, setMusiciansHour } from '../render/musicians';
 import { seasonsShowcase } from '../render/seasonsShowcase';
 import { townShowcase, type TownShowcaseOptions } from '../render/townShowcase';
@@ -957,6 +958,11 @@ export function installDebugHook(getSession: () => Session | null): void {
     },
     /** P7C: plans the music as at this hour and leaves the light alone (null follows the clock); for the numbers. */
     musiciansHour: (hour: number | null) => setMusiciansHour(hour),
+    /** P9H: today's band at the bandstand as staged (shots and e2e): players, listeners, the loop. */
+    band: () => {
+      const m = s()?.mirror;
+      return m ? { ...bandPlanOf(m), tick: musicTick(m.tick.value) } : null;
+    },
     /** P7C: the musicians out now and the carolers (shots and e2e): place or 'street', who, where. */
     musicians: () => {
       const m = s()?.mirror;

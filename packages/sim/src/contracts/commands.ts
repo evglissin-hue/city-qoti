@@ -178,6 +178,13 @@ export interface BuildingCustom {
   chimney?: boolean | null;
   /** Shop sign text, max 24 chars. */
   sign?: string | null;
+  /**
+   * P9H: a home's seasonal dressing (homes only). Absent is the household's own whim; 'plain' is
+   * nothing seasonal, 'door' this season's doorstep set always, 'front' the doorstep and the eaves.
+   */
+  dressing?: 'plain' | 'door' | 'front' | null;
+  /** P9H: the bandstand's program (the bandstand only). Absent plays airs; 'rest' keeps the band home. */
+  tune?: 'airs' | 'reels' | 'waltzes' | 'rest' | null;
 }
 
 export type CommandType = Command['t'];

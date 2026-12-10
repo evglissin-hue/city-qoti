@@ -36,6 +36,7 @@ import {
   GROWTH_DAY_HOMES_ONLY,
   GROWTH_DAY_IDLE_BUILDER,
   GROWTH_DAY_HOURS,
+  GROWTH_DAY_OWN_MATERIALS,
   GROWTH_NIGHT_HOUR,
   HOURS_PER_DAY,
   MAP_SIZE,
@@ -589,7 +590,13 @@ function affordable(
     if (g !== undefined && short < 0 && (free[g] ?? 0) * 100 < qty * GROWTH_SHARE) short = g;
   }
   if (short < 0) return true;
-  if (state.carrier.families[familyIndex('materials')]?.rule !== 'never' && !siteWaiting(state, zones)) {
+  // P9C: a day's start never sends the carrier shopping (GROWTH_DAY_OWN_MATERIALS, Why.own).
+  const bought = !why?.own;
+  if (
+    bought &&
+    state.carrier.families[familyIndex('materials')]?.rule !== 'never' &&
+    !siteWaiting(state, zones)
+  ) {
     return true;
   }
   if (why && why.short < 0) why.short = short;
@@ -605,6 +612,11 @@ interface Why {
   short: number;
   reach: boolean;
   fit: boolean;
+  /**
+   * P9C, an input: true when only materials the stores can spare count (a day's pass with
+   * GROWTH_DAY_OWN_MATERIALS), so a site that would go up on bought timber waits for the night.
+   */
+  own?: boolean;
 }
 
 /** Tiles past a storehouse's range a lot may lie and still be tried ("about in reach", a lot's width). */
@@ -975,7 +987,7 @@ function startSites(
         }
         return started;
       }
-      const why: Why = { short: -1, reach: false, fit: false };
+      const why: Why = { short: -1, reach: false, fit: false, own: day && GROWTH_DAY_OWN_MATERIALS };
       const shop = zones[0] === Zone.shops;
       // Shops go where they reach the most households without one, then by desirability; only lots
       // porters can about reach (canGrow checks the very door), the best few.

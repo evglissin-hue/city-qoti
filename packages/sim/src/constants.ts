@@ -80,6 +80,13 @@ export const GROWTH_DAY_IDLE_BUILDER: boolean = true;
  */
 export const GROWTH_DAY_FRESH_LOTS: boolean = true;
 /**
+ * P9C, the master's round: whether a day's start needs its materials in the town's own stores. The
+ * night may start one site a kind on timber the carrier buys; by day that pulled a poor town's
+ * purchases forward and into debt (birch: 6 days in the red became 28, and its lanes test failed),
+ * so a site that would go up on bought timber waits for the night as before.
+ */
+export const GROWTH_DAY_OWN_MATERIALS: boolean = true;
+/**
  * Playtest round five: from 22:00 to 06:00, while the town sleeps, each turn runs this many times
  * the ticks, so the night passes quickly at any speed.
  */

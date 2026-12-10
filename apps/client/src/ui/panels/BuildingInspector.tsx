@@ -22,6 +22,7 @@ import { priceText, zoneInk } from '../village';
 import { homeProgressLine, nextLevelLine } from './levelWords';
 import { keeperFamily, keeperLine, PinButton, businessName, statusIsTrouble, handsText } from './Businesses';
 import { Glyph } from '../icons';
+import { lookInput } from '../../render/lookInput';
 import { Portrait } from '../Portrait';
 import { BuildingMasterLines } from './masterLines';
 import { Thread } from './Thread';
@@ -617,13 +618,7 @@ function VillageDetail({
                       onClick={() => (session.ui.selection.value = { kind: 'resident', id: p.id })}
                     >
                       {r ? (
-                        <Portrait
-                          species={r.species}
-                          look={r.look}
-                          stage={r.stage}
-                          size={26}
-                          mood={r.moodBand}
-                        />
+                        <Portrait who={lookInput(session.mirror, r)} size={26} mood={r.moodBand} />
                       ) : (
                         <Glyph id="person" />
                       )}
