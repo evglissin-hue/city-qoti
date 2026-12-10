@@ -356,6 +356,22 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow 1QriqeVfjgqvkEpxXRzc, node IuyxMLFB6pjEXJZUvBmg, generation rfZfpvIXaIvn0NLxEAF6
 - Prompt: Inside a cottage on a cold evening: a fiddle played softly by the fireside, an old dance tune played slowly and fondly, with the crackle of the hearth.
 
+## Old loop cottage 4
+
+- File: `old/old-loop-cottage-4.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-10
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node bokGQl63vlPhW87L8kTu, generation xJMthufdd4WrrDS6oKd2
+- Prompt: Inside a cottage on a cold evening: a small harp played softly by the fireside, a slow, tender folk air in F major, close and clear, with the soft crackle of the hearth.
+
+## Old loop cottage 5
+
+- File: `old/old-loop-cottage-5.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-10
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node 982saD65JLLjzjVqSw9Q, generation EF4wNc50T1MDqA7SH0lv
+- Prompt: Inside a cottage on a cold evening: a wooden flute plays a wistful folk song in E minor by the fireside over a softly plucked lute, the flute close, clear and singing, phrase after phrase without stopping, a faint crackle of the hearth behind.
+
 ## Old loop fields
 
 - File: `old/old-loop-fields.m4a` (loop, old era)
@@ -436,6 +452,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node AAbPKNPznujdEgHaaz8d, generation xlyPaKCBsImPDV78trsk
 - Prompt: Someone playing a sweet, easy country tune on a fiddle on a village green, close and clear, phrase after phrase, with birdsong around.
 
+## Old loop green 6
+
+- File: `old/old-loop-green-6.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-10
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node B8yO5OwL0zT6ia5sk9N2, generation bApRFwhsAwRVZzPGDTGO
+- Prompt: Someone playing a bright, cheerful folk tune on a mandolin in A major on a village green, close and clear, phrase after phrase, with birdsong around.
+
 ## Old loop market
 
 - File: `old/old-loop-market.m4a` (loop, old era)
@@ -507,6 +531,22 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Plan and license: Starter, ElevenLabs Sound Effects, Starter
 - Generation: flow 1QriqeVfjgqvkEpxXRzc, node vr7JcfW0oKDheFxWx13g, generation eIEK7ApQ9iDknCGVGN46
 - Prompt: Inside a cozy, busy village tavern: a fiddle and a lute play a swaying, good-humored waltz over warm chatter, laughter and clinking mugs.
+
+## Old loop tavern 4
+
+- File: `old/old-loop-tavern-4.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-10
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node T4TcHzTHhTIPb56Xvdkb, generation 88Dra4EqkrmAkE3FQdKr
+- Prompt: Inside a cozy, busy village tavern: a hurdy-gurdy and a concertina play a rollicking jig in D major over warm chatter, laughter and clinking mugs.
+
+## Old loop tavern 5
+
+- File: `old/old-loop-tavern-5.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-10
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node wBfeQ92c5T8gi38fD3hy, generation Mtd2KoeRKdGVWxBif9LU
+- Prompt: Inside a cozy, busy village tavern: a tin whistle and a plucked cittern play a jaunty hornpipe in G major over warm chatter, laughter and clinking mugs.
 
 ## Old loop windmill
 

@@ -15166,6 +15166,367 @@
           "cuts": { "pass": null, "value": "not a festival set" }
         }
       }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "place": "tavern",
+      "hours": [17, 23],
+      "indoor": true,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "wBfeQ92c5T8gi38fD3hy",
+        "generation": "Mtd2KoeRKdGVWxBif9LU",
+        "prompt": "Inside a cozy, busy village tavern: a tin whistle and a plucked cittern play a jaunty hornpipe in G major over warm chatter, laughter and clinking mugs.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-10",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "cd78161fc3743775173f8416e520de11309a4bb040b0ef7346aae515d7658777",
+        "bytes": 498240
+      },
+      "id": "old-loop-tavern-5",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-loop-tavern-5.m4a",
+        "bytes": 247653,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -17.8,
+        "truePeak": -0.7,
+        "gain": 0.9772,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.301,
+        "steadiness": 0,
+        "finalChord": 29.983,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "30% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 0.977, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-6.1 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "place": "cottage",
+      "hours": [18, 22],
+      "seasons": [2, 3],
+      "indoor": true,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "bokGQl63vlPhW87L8kTu",
+        "generation": "xJMthufdd4WrrDS6oKd2",
+        "prompt": "Inside a cottage on a cold evening: a small harp played softly by the fireside, a slow, tender folk air in F major, close and clear, with the soft crackle of the hearth.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-10",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "67c430558086848082943b458e5daca2ac3b3fb87a24f1b3e3eac3b9c3ae0af4",
+        "bytes": 498240
+      },
+      "id": "old-loop-cottage-4",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-loop-cottage-4.m4a",
+        "bytes": 248579,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -24.5,
+        "truePeak": -1.1,
+        "gain": 1.8392,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.382,
+        "steadiness": 0,
+        "finalChord": 29.919,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "38% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-19.2 LUFS after gain 1.839, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-1.0 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "place": "cottage",
+      "hours": [18, 22],
+      "seasons": [2, 3],
+      "indoor": true,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "982saD65JLLjzjVqSw9Q",
+        "generation": "EF4wNc50T1MDqA7SH0lv",
+        "prompt": "Inside a cottage on a cold evening: a wooden flute plays a wistful folk song in E minor by the fireside over a softly plucked lute, the flute close, clear and singing, phrase after phrase without stopping, a faint crackle of the hearth behind.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-10",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "afa058a6ff52f8470f4b39bbb18f27bde3a37c22d6a7d2368f8a54175d6c1abb",
+        "bytes": 498240
+      },
+      "id": "old-loop-cottage-5",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-loop-cottage-5.m4a",
+        "bytes": 247662,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -26.5,
+        "truePeak": -12.7,
+        "gain": 2.6607,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.693,
+        "steadiness": 0,
+        "finalChord": 29.989,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "69% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 2.661, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-9.4 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.05 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "place": "green",
+      "hours": [10, 17],
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "B8yO5OwL0zT6ia5sk9N2",
+        "generation": "bApRFwhsAwRVZzPGDTGO",
+        "prompt": "Someone playing a bright, cheerful folk tune on a mandolin in A major on a village green, close and clear, phrase after phrase, with birdsong around.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-10",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "bc5ce11d32d2d7ce94dac5c37805ea6037cde76afabc4a1f33eb2d356b323e3b",
+        "bytes": 498240
+      },
+      "id": "old-loop-green-6",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-loop-green-6.m4a",
+        "bytes": 247860,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -32.3,
+        "truePeak": -13,
+        "gain": 5.188,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.805,
+        "steadiness": 0,
+        "finalChord": 29.989,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "81% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 5.188, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-3.9 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.05 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
+    },
+    {
+      "kind": "loop",
+      "era": "old",
+      "place": "tavern",
+      "hours": [17, 23],
+      "indoor": true,
+      "source": {
+        "service": "ElevenLabs",
+        "model": "eleven_text_to_sound_v3",
+        "flow": "JRYvloeQgGRM1IBtQFo9",
+        "node": "T4TcHzTHhTIPb56Xvdkb",
+        "generation": "88Dra4EqkrmAkE3FQdKr",
+        "prompt": "Inside a cozy, busy village tavern: a hurdy-gurdy and a concertina play a rollicking jig in D major over warm chatter, laughter and clinking mugs.",
+        "requestedSeconds": 30,
+        "plan": "Starter",
+        "date": "2026-12-10",
+        "license": "ElevenLabs Sound Effects, Starter",
+        "sha256": "a674d7e1b545b466ac8fe7b2858aebaaae43e256dd50382ff417ea35a0fe4a7e",
+        "bytes": 498240
+      },
+      "id": "old-loop-tavern-4",
+      "analysis": {
+        "tool": "audio:tracks 4",
+        "file": "old/old-loop-tavern-4.m4a",
+        "bytes": 247615,
+        "seconds": 30.016,
+        "lead": 0,
+        "tail": 30.016,
+        "lufs": -15.1,
+        "truePeak": 0.1,
+        "gain": 0.7161,
+        "bpm": 0,
+        "downbeat": 0,
+        "beatsPerBar": 4,
+        "key": "C",
+        "mode": "major",
+        "loopStart": 0.5,
+        "loopEnd": 29.516,
+        "tonal": 0.191,
+        "steadiness": 0,
+        "finalChord": 29.989,
+        "evidence": { "finalRoot": null, "bassTop": null, "tonicShare": 0, "modeMargin": 0, "bassByBar": "" },
+        "measured": { "bpm": 0, "downbeat": 0, "key": "C", "mode": "major" },
+        "overridden": [],
+        "gates": {
+          "drift": { "pass": null, "value": "not measured" },
+          "tempo": { "pass": null, "value": "none asked" },
+          "range": { "pass": null, "value": "not a festival set" },
+          "length": { "pass": true, "value": "30.0 s against 30 requested (within 10%)" },
+          "key": { "pass": null, "value": "not measured" },
+          "tonal": {
+            "pass": true,
+            "value": "19% of the 250 to 3000 Hz power in tonal peaks (at least 10%: a musician carries a tune)"
+          },
+          "loudness": { "pass": true, "value": "-18.0 LUFS after gain 0.716, target -18.0 (within 3 LU)" },
+          "truePeak": { "pass": true, "value": "-8.0 dBTP after gain and the musicians' level (under -1)" },
+          "clipping": {
+            "pass": true,
+            "value": "0 samples in flat tops (2 or more in a row at or over 0.999) in the download"
+          },
+          "silence": {
+            "pass": true,
+            "value": "longest silence 0.00 s (under 2) between the lead and the tail"
+          },
+          "ending": { "pass": null, "value": "a loop" },
+          "head": { "pass": null, "value": "not a spot" },
+          "seam": { "pass": null, "value": "not a looping spot" },
+          "sameKind": { "pass": null, "value": "not a recorded sound" },
+          "cuts": { "pass": null, "value": "not a festival set" }
+        }
+      }
     }
   ]
 }
