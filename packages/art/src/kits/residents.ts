@@ -22,6 +22,7 @@ import {
   type Rig,
 } from '../rig';
 import { SURFACE } from '../surface';
+import { handProp, isHandProp } from './handProps';
 import { HAND_UP, lantern as poleLantern, lute as heldLute, recorder, reedPipe } from './instruments';
 import { FOLK_COLORS, personLook, type Beard, type Build, type HairStyle } from './people';
 import type { Kit } from './types';
@@ -2693,41 +2694,71 @@ export const resident: Kit = {
  * a snowman.
  */
 export type PropKind =
+  | 'axe'
   | 'ball'
   | 'basket'
   | 'broom'
+  | 'bucket'
   | 'can'
   | 'chalk'
+  | 'concertina'
+  | 'crust'
+  | 'cup'
+  | 'fiddle'
+  | 'flowers'
   | 'hammer'
+  | 'hoe'
   | 'lantern'
   | 'laundry'
   | 'lute'
+  | 'marketbasket'
   | 'paper'
   | 'pipe'
   | 'plank'
   | 'recorder'
   | 'reedpipe'
+  | 'rod'
   | 'rope'
+  | 'saw'
+  | 'scythe'
+  | 'seedbag'
+  | 'sheaf'
+  | 'shears'
   | 'snowball'
   | 'snowman'
   | 'umbrella';
 
 export const PROP_KINDS: readonly PropKind[] = [
+  'axe',
   'ball',
   'basket',
   'broom',
+  'bucket',
   'can',
   'chalk',
+  'concertina',
+  'crust',
+  'cup',
+  'fiddle',
+  'flowers',
   'hammer',
+  'hoe',
   'lantern',
   'laundry',
   'lute',
+  'marketbasket',
   'paper',
   'pipe',
   'plank',
   'recorder',
   'reedpipe',
+  'rod',
   'rope',
+  'saw',
+  'scythe',
+  'seedbag',
+  'sheaf',
+  'shears',
   'snowball',
   'snowman',
   'umbrella',
@@ -3175,6 +3206,7 @@ export function propGeometry(kind: PropKind, near = false): BufferGeometry {
   else if (kind === 'rope') rope(b);
   else if (kind === 'snowball') snowball(b);
   else if (kind === 'snowman') snowman(b);
+  else if (isHandProp(kind)) handProp(b, kind);
   else umbrella(b);
   return b.build(0.3);
 }

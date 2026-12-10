@@ -28,6 +28,7 @@ import {
   SURFACE_LAYERS,
   SURFACES,
 } from './surface';
+import { sleepHemGlsl, sleepLegsGlsl, taskBeatGlsl, taskGlsl } from './tasks';
 import { ARM_FULL, ARM_UP, armGlsl, walkGlsl, walkGlslConsts, workGlsl } from './walk';
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
@@ -127,7 +128,35 @@ export const MOTION = {
    * far through the act the figure is (0 to 1). Talking and the standing wave read the weight too.
    */
   stand: 29,
+  /**
+   * P9J: a thing done with the hands, standing (fishing, the well, the woodpile, the fields, a fire):
+   * the kind is a `TASK` (tasks.ts), whose table the rig and the client both read; the phase is
+   * unused (the stroke runs on the clock and the figure's seed).
+   */
+  task: 30,
+  /**
+   * P9J: asleep out of doors: the kind is 0 sat on the ground with the back against a trunk, the legs
+   * out and the chin down (the hat's brim over the eyes), or 1 flat on the grass. The client lays the
+   * body back (`poseBody`) and the staged pose lifts it onto the ground.
+   */
+  sleep: 31,
 } as const;
+
+/** P9J: `MOTION.sleep`'s kinds. */
+export const SLEEP = { trunk: 0, flat: 1 } as const;
+
+/**
+ * P9J: seated (`MOTION.sit`), the kind for a hand to the mouth at a person's pace: a crust or a cup
+ * (the prop says which), as the pipe comes up but slower and with a pause.
+ */
+export const SIT_MOUTH = 3;
+
+/**
+ * P9J: a greeting on a walk (`MOTION.wave`), on top of its `WALK_HELD` kind: `4 * GREET.hat` a hand to
+ * the hat's brim, raised a touch from the elbow, with a small nod; `4 * GREET.nod` a nod for a bare
+ * head, the arms walking on.
+ */
+export const GREET = { wave: 0, hat: 1, nod: 2 } as const;
 
 /**
  * P9D: what a figure standing at ease (`MOTION.stand`) does with its hands and head, the motion's
@@ -447,7 +476,7 @@ vec3 qBendX(vec3 p, float a) {
   return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
 }
 // P9D: the walk's numbers and a leg's path through its cycle (walk.ts, where the client reads them too).
-${walkGlslConsts()}${walkGlsl()}
+${walkGlslConsts()}${walkGlsl()}${taskBeatGlsl()}
 void qRigSetup() {
   qPivot = vec3(0.0); qShift = vec3(0.0); qBody = vec3(0.0); qAx = 0.0; qAy = 0.0; qAz = 0.0; qHx = 0.0; qHy = 0.0; qHb = 0.0;
   qElbowL = 0.0; qElbowR = 0.0; qKneeL = 0.0; qKneeR = 0.0; qJoint = vec3(0.0); qJw = 0.0; qBend = 0.0;
@@ -505,15 +534,23 @@ void qRigSetup() {
   // For stand the kind is a small act (STAND) and the gait's damp how far through it (0 to 1): its
   // envelope ae rises over the first fifth and falls over the last.
   bool stand = anim > 28.5 && anim < 29.5;
+  // P9J: a thing done with the hands (MOTION.task, the kind a TASK) and asleep out of doors
+  // (MOTION.sleep, the kind a SLEEP).
+  bool task = anim > 29.5 && anim < 30.5;
+  bool sleep = anim > 30.5 && anim < 31.5;
   bool atEase = stand || talk || (wave && !walk);
   float weight = atEase ? clamp(ph, -1.0, 1.0) : 0.0;
   float act = stand ? kind : 0.0;
   float ae = stand ? smoothstep(0.0, 0.2, gDamp) * (1.0 - smoothstep(0.8, 1.0, gDamp)) : 0.0;
+  // P9J: a greeting on a walk rides the wave's kind above its held hands (GREET): 1 a hand to the hat,
+  // 2 a nod. gNod is the nod, twice in the greeting's few seconds.
+  float greet = walk && wave ? floor(kind * 0.25 + 0.01) : 0.0;
+  float gNod = greet > 0.5 ? max(0.0, sin(t * 2.4 + seed)) : 0.0;
   // A wave is from the elbow: walking or standing by its own motion, or as an act of standing at ease.
-  bool waving = wave || (act > 5.5 && act < 6.5);
+  bool waving = (wave && greet < 1.5) || (act > 5.5 && act < 6.5);
   float wv = wave ? 1.0 : ae;
   // P9D: walking, the kind says which hands are full (WALK_HELD): that arm keeps still.
-  float heldArm = walk ? kind : 0.0;
+  float heldArm = walk ? mod(kind, 4.0) : 0.0;
   // The pipe's draw: up to the mouth for a few seconds in every ten or so.
   // Seated (MOTION.sit), kind 1 reads a newspaper held up in both hands and kind 2 smokes a pipe.
   // P9D: four more (SIT_GROUND) sits on the ground with the knees up, for a seat too low to hang the
@@ -522,7 +559,10 @@ void qRigSetup() {
   float sitKind = sit ? mod(kind, 4.0) : 0.0;
   bool reading = sit && sitKind > 0.5 && sitKind < 1.5;
   bool sitPipe = sit && sitKind > 1.5 && sitKind < 2.5;
+  // P9J: kind 3 (SIT_MOUTH) a crust or a cup to the mouth, slower than the pipe and with a pause.
+  bool sitMouth = sit && sitKind > 2.5;
   float draw = (puff || sitPipe) ? smoothstep(0.35, 0.7, sin(t * 0.55 + seed)) : 0.0;
+  if (sitMouth) draw = smoothstep(0.55, 0.85, sin(t * 0.42 + seed));
   // P9D: at work a figure bends at the hips, not at the ankles. wLean is the lean the client gives
   // the whole body for this kind of work (WORK_LEAN in walk.ts: one table writes these lines and
   // the client's poseBody reads it, by the same clock and seed); qBody carries the whole figure
@@ -536,12 +576,24 @@ void qRigSetup() {
     ${workGlsl()}
     qBody = vec3(0.0, (cos(wLean) - 1.0) * Q_HIP, -sin(wLean) * Q_HIP);
   }
+  // P9J: a task (TASKS in tasks.ts, the client's taskBody reads the same table): each hand between
+  // its two poses on its own beat (tBeat the right and the body, tBeatL the left, a share of a cycle
+  // behind for hand over hand), and the bow at the hips as at work.
+  float tRate = 0.0; float tDuty = 1.0; float tRise = 0.5; float tLag = 0.0;
+  float tBeat = 0.0; float tBeatL = 0.0;
+  vec4 tRa = vec4(0.0); vec4 tRb = vec4(0.0); vec4 tLa = vec4(0.0); vec4 tLb = vec4(0.0);
+  vec2 tLeanAB = vec2(0.0); vec2 tKneeAB = vec2(0.0); vec2 tHeadAB = vec2(0.0);
+  if (task) {
+    ${taskGlsl()}
+    qBody = vec3(0.0, (cos(wLean) - 1.0) * Q_HIP, -sin(wLean) * Q_HIP);
+  }
   // The head, for the head itself and what rides it: it turns before the body does.
   if (qg > 4.5 && qg < 5.5 || qg > 6.5) {
     qHb = 1.0;
     // P9D: walking, the head rides level: a small nod with each step and a turn against the shoulders,
     // and as the walk damps away the quiet breath of standing comes in, so stopping has no jump.
-    if (walk) { qHx = sin(ph * 2.0) * 0.022 * gAmp + sin(t * 0.8 + seed) * 0.02 * gDamp; qHy = sin(ph) * 0.035 * gAmp; }
+    // P9J: a greeting nods (more for a bare head, a little under the hand at the hat).
+    if (walk) { qHx = sin(ph * 2.0) * 0.022 * gAmp + sin(t * 0.8 + seed) * 0.02 * gDamp + gNod * (greet > 1.5 ? 0.24 : 0.1); qHy = sin(ph) * 0.035 * gAmp; }
     else if (stand) {
       // Standing at ease the head is nearly still; the acts move it: a look one way and then the
       // other, a look about with the hands on the hips, back for a stretch, up at the sky, a dip to
@@ -567,6 +619,13 @@ void qRigSetup() {
     else if (skip) { qHx = 0.12 + sin(ph * 2.0) * 0.05; }
     else if (reading) { qHx = 0.2 + sin(t * 0.25 + seed) * 0.03; qHy = sin(t * 0.6 + seed) * 0.12; }
     else if (puff) { qHx = -0.06 - draw * 0.08; qHy = (sin(t * 0.4 + seed) * 0.3) * (1.0 - draw); }
+    // P9J: a sip or a bite: the head comes down to meet the hand a little, and looks about between.
+    else if (sitMouth) { qHx = 0.06 + draw * 0.06; qHy = (sin(t * 0.37 + seed) * 0.25) * (1.0 - draw); }
+    // P9J: at a task the head nods with the stroke and looks along the work a little.
+    else if (task) { qHx = mix(tHeadAB.x, tHeadAB.y, tBeat) + sin(t * 0.7 + seed) * 0.02; qHy = sin(t * 0.4 + seed) * 0.07; }
+    // P9J: asleep, the chin down on the chest against a trunk (the brim over the eyes), turned a
+    // little to one side flat on the grass.
+    else if (sleep) { qHx = kind < 0.5 ? 0.5 : 0.2; qHy = kind < 0.5 ? 0.12 : 0.45; }
     else if (turnRope) { qHx = 0.04; qHy = sin(t * 0.9 + seed) * 0.15; }
     else if (holding) { qHx = 0.14 + sin(t * 0.8 + seed) * 0.03; qHy = sin(t * 0.5 + seed) * 0.08; }
     else { qHx = sin(t * 0.8 + seed) * 0.03; qHy = (sin(t * 0.45 + seed) + 0.5 * sin(t * 0.93 + seed * 2.0)) * 0.34; }
@@ -595,6 +654,16 @@ void qRigSetup() {
       qAy = ${UP.ay};
       qAz = ${UP.az};
       elbow = ${UP.elbow};
+    } else if (task) {
+      // P9J: the task's two poses for this hand (solved with armPoint for the hand's place, and a
+      // tool held in both hands has the left on its grip in both: tasks.test.ts).
+      vec4 tp = side < 0.0 ? mix(tRa, tRb, tBeat) : mix(tLa, tLb, tBeatL);
+      qAx = tp.x; qAy = tp.y; qAz = tp.z; elbow = tp.w;
+    } else if (sleep) {
+      // P9J: asleep, the hands folded on the belly.
+      qAx = side < 0.0 ? -0.25 : -0.14;
+      qAy = -side * 0.62;
+      elbow = side < 0.0 ? 0.73 : 1.08;
     } else if (reach) {
       // P5E: both hands up at a line, working along it a little.
       qAx = -2.17 + sin(t * 1.6 + seed + side) * 0.1;
@@ -622,7 +691,7 @@ void qRigSetup() {
       qAy = -side * 0.12;
       qAz = side * 0.06;
       elbow = 0.96;
-    } else if ((puff || sitPipe) && side < 0.0) {
+    } else if ((puff || sitPipe || sitMouth) && side < 0.0) {
       // P5E: the pipe to the mouth, then down to the chest. P9D: the elbow brings it up: the elbow
       // stays down by the ribs and the forearm stands up, the fist at the mouth.
       qAx = mix(-0.5, -1.0, draw);
@@ -639,6 +708,12 @@ void qRigSetup() {
       qAx = -0.49 + sin(t * 0.8 + seed) * 0.03;
       qAy = -side * 0.07;
       elbow = 0.71;
+    } else if (greet > 0.5 && waving && side < 0.0) {
+      // P9J: the hat raised a touch: the hand up to the brim from the elbow (as standing at ease sets
+      // it straight), lifting with the nod.
+      qAx = -2.1 - gNod * 0.12;
+      qAy = 0.25;
+      elbow = 2.0 - gNod * 0.1;
     } else if (waving && side < 0.0) {
       // C4P: a hand up and waving to a friend. P9D: from the elbow: the upper arm lifts forward and
       // out to the side, the forearm stands up from it and rocks side to side about the upper arm.
@@ -814,6 +889,14 @@ void qRigSetup() {
       // P9D: upright under the bowed back (see wLean), the knees giving a little with the stroke.
       knee = 0.14 + (kind > 0.5 && kind < 1.5 ? 0.16 + wBeat * 0.12 : wBeat * 0.05);
       qAx = -wLean - knee * Q_SHIN_SHARE;
+    } else if (task) {
+      // P9J: the same under a task's bow, the knees by its table.
+      knee = mix(tKneeAB.x, tKneeAB.y, tBeat);
+      qAx = -wLean - knee * Q_SHIN_SHARE;
+    } else if (sleep) {
+      // P9J: the client lays the body back by SLEEP_LEAN; the legs lie out along the ground (against
+      // a trunk they turn forward by the rest of a right angle), the feet a little apart.
+      ${sleepLegsGlsl()}
     } else if (hop) {
       // P9D: a jump with the knees: a small crouch on the ground and the feet tucked up at the top
       // (air is the client's own hop height, poseBody in its gait.ts).
@@ -880,7 +963,9 @@ void qRigSetup() {
       qAy = wind * 0.5 * (1.0 - hem);
       qAx = -(sitLow ? 1.6 : 0.75) * hem;
       hemFold = (sitLow ? 1.3 : 0.4) * hem;
-    } else if (work) { qAy = wind; qAx = -wLean * hem; }
+    } else if (work || task) { qAy = wind; qAx = -wLean * hem; }
+    // P9J: asleep, a hem lies along the legs.
+    else if (sleep) { qAy = wind * 0.3; qAx = -${sleepHemGlsl()} * hem; }
     else if (hop) { qAy = wind; qAx = sin(t * 11.0 + seed) * 0.04; }
     else if (dance) { qAy = sin(ph) * 0.1; qAx = sin(ph * 2.0) * 0.03; }
     else qAy = wind;

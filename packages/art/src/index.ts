@@ -257,6 +257,20 @@ export {
   residentSnowFactor,
 } from './materials';
 export { HOLD_PAPER, packGaitAux, SIT_GROUND, STAND, WALK_HELD, type StandAct } from './materials';
+export { GREET, SIT_MOUTH, SLEEP } from './materials';
+export {
+  armRest,
+  SLEEP_LEAN,
+  SLEEP_LIFT,
+  TASK,
+  TASK_KINDS,
+  taskBeat,
+  taskBody,
+  TASKS,
+  type TaskDef,
+  type TaskKind,
+} from './tasks';
+export { HAND_PROPS, handPropTool, TOOL_GRIPS, type HandPropKind } from './kits/handProps';
 export {
   legBack,
   legCycle,
