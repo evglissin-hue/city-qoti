@@ -116,7 +116,7 @@ export const LEISURE_RULES: Readonly<Record<LeisureKind, LeisureRule>> = {
     who: grown,
     salt: 401,
   },
-  // An elder (and a child of the house after school) with a crust for the ducks on a pond.
+  // An elder, or a grown-up with the time, with a crust for the ducks on a pond.
   ducks: {
     kind: 'ducks',
     hours: [
