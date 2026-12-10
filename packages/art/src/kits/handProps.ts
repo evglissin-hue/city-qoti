@@ -372,15 +372,26 @@ function scythe(b: RigBuilder): void {
   stick(b, map, [add(h, u, 0.08), h, foot], [0.0026, 0.0026, 0.0028], wood(0x8a6a48, ARM));
   b.nub(map(add(h, u, 0.06)), [0.004, 0.004, 0.004], wood(0x6b4a30, ARM));
   b.nub(map(h), [0.0038, 0.0038, 0.0038], wood(0x6b4a30, ARM));
-  // The blade, along the ground to the left and ahead, tapering to its point and a little curved.
+  // The blade, along the ground to the left and ahead, tapering to its point and curving back like
+  // a crescent. P9J: long, broad and a light bright steel, so it reads from the play camera above.
   const along = norm([0.85, 0.1, 0.5]);
   const wide = norm(cross(along, [0, 1, 0]));
-  const p0 = foot;
-  const p1 = add(add(foot, along, 0.07), wide, 0.003);
-  const p2 = add(foot, along, 0.13);
-  const steel = ch(0xc0c4c8, ARM);
-  plate(b, map, [p0, p1, add(p1, wide, 0.009), add(p0, wide, 0.012)], steel);
-  plate(b, map, [p1, p2, add(p2, wide, 0.002), add(p1, wide, 0.009)], steel);
+  const steel = ch(0xe2e6ea, ARM);
+  // Out along the blade, the edge bending back toward `wide`, the lift off the grass (the swing
+  // tips the long blade down), and the blade's depth there.
+  const spine: [number, number, number, number][] = [
+    [0, 0, 0, 0.022],
+    [0.06, 0.004, 0.003, 0.02],
+    [0.12, 0.013, 0.008, 0.016],
+    [0.17, 0.027, 0.015, 0.01],
+    [0.205, 0.045, 0.022, 0.002],
+  ];
+  const pts = spine.map(([a, w, y]) => add(add(add(foot, along, a), wide, w), [0, 1, 0], y));
+  for (let i = 0; i + 1 < spine.length; i++) {
+    const p = pts[i]!;
+    const n = pts[i + 1]!;
+    plate(b, map, [p, n, add(n, wide, spine[i + 1]![3]), add(p, wide, spine[i]![3])], steel);
+  }
 }
 
 /** A hoe: the handle from the hands forward and down, the blade at its foot turned back toward them. */
