@@ -341,6 +341,10 @@ Forty-one new recordings from the rest of the month's credits (7,484 at the star
 
 **Budget.** The Old Age music budget went from 60 MB to 64 MB (`OLD_AGE_BUDGET` in `tools/audio/tracks.manifest.ts`, `docs/spec/22-quality.md`); 62.0 MB is on disk, fetched only as it plays.
 
+### P9M3 The last loops
+
+Five more half-minute loops from the 521 credits P9M2 left (300 charged, at 50 a take this time; 221 left, ledger in `docs/build/p9-takes.md`, P9M3): `old-loop-tavern-4` (hurdy-gurdy and concertina, a jig), `old-loop-tavern-5` (tin whistle and cittern, a hornpipe), `old-loop-cottage-4` (a small harp), `old-loop-cottage-5` (wooden flute over a lute; the first take was too quiet and too little tune under the hearth, the one retake passed) and `old-loop-green-6` (a mandolin). Each keeps its place's hours, and the tavern's and cottage's indoor flag and the cottage's autumn and winter, so the tune book picks them up with no code change: the tavern and the cottage now have five tunes, the green six. `apps/client/src/audio/tunes.test.ts` counts every place's tunes and hears each in as many days running. The Old Age music is 63.3 MB of its 64 MB.
+
 ### P9C Builders start by day
 
 The owner's playtest of 2026-12-09 asked why zoned lots only start building at 01:00; they approved retuning. Track P9C built day passes on each hour from 09:00 to 16:00 that only start sites and borrow from the coming night's allowance (`allowanceNight`), measured three forms that moved the tuned 70-day years too far, and shipped them off. The master added three guards and measured again; P9C2 switches on that form (`GROWTH_BY_DAY = true` in `packages/sim/src/constants.ts`):
