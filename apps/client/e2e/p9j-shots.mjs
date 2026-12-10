@@ -24,8 +24,8 @@ const SHOTS = {
   garden: ['garden', 'water', 'summer', 'clear', 8, 1.3, 0],
   snip: ['garden', 'snip', 'summer', 'clear', 8, 1.3, 0],
   market: ['market', null, 'summer', 'clear', 15, 0.9, 0],
-  // Low, under the tree's crown.
-  nap: ['nap', null, 'summer', 'clear', 13.5, 0.8, -0.6],
+  // Low, under the tree's crown, from the side.
+  nap: ['nap', null, 'summer', 'clear', 13.5, 1.6, -0.4],
   rest: ['rest', null, 'summer', 'clear', 17.5, 0.8, 0],
   hoe: ['field', 'hoe', 'summer', 'clear', 10, 1.3, 0],
   saw: ['trade', 'saw', 'summer', 'clear', 10, 1.3, 0],
@@ -34,14 +34,16 @@ const SHOTS = {
   stack: ['trade', 'stack', 'summer', 'clear', 10, 3.0, 0],
   'fishery-rod': ['trade', 'fish', 'summer', 'clear', 10, 1.5, 0],
   nets: ['trade', 'nets', 'summer', 'clear', 10, 0.9, 0],
-  keeper: ['trade', 'keep', 'summer', 'clear', 10, 0.3, 0],
+  // From the side and higher: a fruit bush stands before the stall.
+  keeper: ['trade', 'keep', 'summer', 'clear', 10, 2.0, 0.3],
   pick: ['trade', 'pick', 'summer', 'clear', 10, 1.0, 0],
   hives: ['trade', 'hives', 'summer', 'clear', 10, 1.0, 0],
   sit: ['sit', null, 'summer', 'clear', 15, 0.2, 0],
-  ducks: ['ducks', null, 'summer', 'clear', 10, 1.4, 0],
+  // Higher and further: the dug pond's new bank would otherwise rise past a low camera.
+  ducks: ['ducks', null, 'summer', 'clear', 10, 1.4, 0.35],
   sow: ['field', 'sow', 'spring', 'clear', 10, 1.3, 0],
-  // From the far side and higher: the home's own bush and the next roof stand on the near side.
-  chop: ['chop', null, 'autumn', 'clear', 9, 2.8, 0.3],
+  // Low, under the crown of the home's own tree.
+  chop: ['chop', null, 'autumn', 'clear', 9, 1.3, -0.5],
   scythe: ['field', 'scythe', 'autumn', 'clear', 10, 1.3, 0],
   bind: ['field', 'bind', 'autumn', 'clear', 10, 1.3, 0],
   well: ['well', null, 'autumn', 'cloudy', 7, 2.2, 0],
@@ -58,7 +60,7 @@ const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 /** Trees kept within this many tiles of the figure: its own tree for the nap and the shelter; none for a chop. */
 const KEEP = { nap: 2, shelter: 2, chop: 0.2, trade: 0.2 };
 /** Close shots taken from further out (seated groups). */
-const DIST = { nets: 4.5 };
+const DIST = { nets: 4.5, ducks: 4.5 };
 /** Seated or low: the crop's middle nearer the feet. */
 const LOW = ['nap', 'rest', 'sit', 'nets', 'picnic', 'tea'];
 
@@ -193,8 +195,12 @@ async function findSpot(what, work) {
           const near = points.filter((o) => Math.abs(o.x - p.x) + Math.abs(o.z - p.z) <= r);
           // The street: the most kinds, then the fewest tree crowns over them (an orchard hides its hands).
           let trees = 0;
-          if (what === 'street') for (const o of near) if (m.tree(Math.floor(o.x), Math.floor(o.z))) trees++;
-          const n = what === 'street' ? new Set(near.map((o) => o.k)).size - trees * 0.2 : near.length;
+          if (what === 'street')
+            for (const o of near)
+              for (let dz = -1; dz <= 1; dz++)
+                for (let dx = -1; dx <= 1; dx++)
+                  if (m.tree(Math.floor(o.x) + dx, Math.floor(o.z) + dz)) trees++;
+          const n = what === 'street' ? new Set(near.map((o) => o.k)).size - trees * 0.1 : near.length;
           if (n > most) [best, most] = [{ ...p, near: n, kinds: [...new Set(near.map((o) => o.k))] }, n];
         }
         // The street waits a while for five at once, then takes the best it has (the log says how many).
@@ -240,7 +246,7 @@ async function look(spot, yaw, d, tilt, keepTrees, keep) {
         if (n < least) [best, least] = [a, n];
       }
       if (!keepTrees)
-        for (const [rx, rz] of ray(best))
+        for (const [rx, rz] of [[Math.floor(x), Math.floor(z)], ...ray(best)])
           for (let dz = -1; dz <= 1; dz++)
             for (let dx = -1; dx <= 1; dx++) {
               const [tx, tz] = [rx + dx, rz + dz];
@@ -316,6 +322,23 @@ for (const [name, [what, work, season, weather, hour, yaw, tilt, extra = '']] of
   for (const [suffix, d, crop] of shots) {
     await look(spot, yaw, d, suffix ? -0.15 : tilt, street, keep);
     await page.waitForTimeout(wait);
+    if (crop) {
+      // The focus can sit off the figure where the ground was dug in the page (the ducks' pond): pan
+      // until the figure's feet are in the middle.
+      const moved = await page.evaluate(
+        ([x, z]) => {
+          const q = window.__qoti;
+          const s = q.screenOfFp(Math.round(x * 256), Math.round(z * 256));
+          if (!s || (Math.abs(s.x - 683) < 150 && Math.abs(s.y - 384) < 150)) return false;
+          const rig = q.renderer().rig;
+          rig.panByPixels(683 - s.x, 384 - s.y);
+          rig.snap();
+          return true;
+        },
+        [spot.x, spot.z],
+      );
+      if (moved) await page.waitForTimeout(wait);
+    }
     const file = `${out}/p9j-${name}${suffix}.jpg`;
     let clip;
     if (crop) {
@@ -348,6 +371,19 @@ for (const [name, [what, work, season, weather, hour, yaw, tilt, extra = '']] of
     name,
     JSON.stringify({ x: spot.x, z: spot.z, near: spot.near, kinds: spot.kinds, all: spot.all, words }),
   );
+  if (street) {
+    // What the hand props add: one draw a held kind (two with someone near), from the street's view.
+    const draws = await page.evaluate(() => {
+      const q = window.__qoti;
+      const held = [];
+      q.renderer().scene.traverse((o) => {
+        if (o.isInstancedMesh && o.geometry.name.startsWith('prop:') && o.count > 0)
+          held.push(`${o.geometry.name}x${o.count}`);
+      });
+      return { held, agents: q.layerDraws()?.agents };
+    });
+    console.log(name, 'props', JSON.stringify(draws));
+  }
 }
 await page?.close();
 await browser.close();

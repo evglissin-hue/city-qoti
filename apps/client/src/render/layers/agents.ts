@@ -984,9 +984,13 @@ export function agentsLayer(): AgentsLayer {
   }
 
   function propPool(kind: PropKind, close = false): Pool {
-    return close
-      ? pool(`prop:near:${kind}`, () => propGeometry(kind, true))
-      : pool(`prop:${kind}`, () => propGeometry(kind));
+    const key = close ? `prop:near:${kind}` : `prop:${kind}`;
+    // Named by its key (the pool's clone keeps it): the shots count the held kinds' draws by it.
+    return pool(key, () => {
+      const g = propGeometry(kind, close);
+      g.name = key;
+      return g;
+    });
   }
 
   /**
