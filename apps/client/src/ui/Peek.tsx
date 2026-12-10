@@ -13,6 +13,7 @@ import type { Session } from '../app/session';
 import { Glyph } from './icons';
 import { MOOD_WORD } from './hamlet';
 import { placeName } from './format';
+import { lookInput } from '../render/lookInput';
 import { Portrait } from './Portrait';
 import { buildingStatus, signTitle } from './panels/BuildingInspector';
 import { kindWord } from './panels/buildingWords';
@@ -269,7 +270,7 @@ function ResidentPeek({ session, id }: { session: Session; id: number }) {
   const band = r.moodBand;
   return (
     <div class="peek-person">
-      <Portrait species={r.species} look={r.look} stage={r.stage} size={40} mood={band} />
+      <Portrait who={lookInput(m, r)} size={40} mood={band} />
       <div>
         <div class="peek-head">
           <b>

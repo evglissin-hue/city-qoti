@@ -3,6 +3,7 @@ import type { ResidentView } from '@qoti/sim';
 import { useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
 import { folkAndTier, MOOD_WORD } from '../hamlet';
+import { lookInput } from '../../render/lookInput';
 import { Portrait } from '../Portrait';
 import { Empty, Frame } from './parts';
 
@@ -134,13 +135,7 @@ export function PeoplePanel({ session }: { session: Session }) {
                 return (
                   <li key={r.id}>
                     <button type="button" data-testid={`person-${r.id}`} onClick={() => pick(r)}>
-                      <Portrait
-                        species={r.species}
-                        look={r.look}
-                        stage={r.stage}
-                        size={34}
-                        mood={r.moodBand}
-                      />
+                      <Portrait who={lookInput(m, r)} size={34} mood={r.moodBand} />
                       <span class="who">
                         <b>
                           {r.given} {r.family}

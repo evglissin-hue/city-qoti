@@ -2,6 +2,7 @@ import type { LetterView } from '@qoti/sim';
 import type { Session } from '../../app/session';
 import { shortDate } from '../format';
 import { fillLetter, letterEnding, letterKey, stepWord } from '../letters';
+import { lookInput } from '../../render/lookInput';
 import { Portrait } from '../Portrait';
 
 /**
@@ -47,7 +48,7 @@ export function StoryLetterPanel({ session }: { session: Session }) {
       >
         <span class="postage" aria-hidden="true">
           {r ? (
-            <Portrait species={r.species} look={r.look} stage={r.stage} size={50} mood={r.moodBand} />
+            <Portrait who={lookInput(m, r)} size={50} mood={r.moodBand} />
           ) : (
             <span class="postage-initial">{letter.from.slice(0, 1)}</span>
           )}

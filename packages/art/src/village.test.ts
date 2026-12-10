@@ -182,8 +182,11 @@ describe('story characters and babies', () => {
   it('wear a signature outfit you can pick out', () => {
     for (const species of ['mouse', 'fox', 'rabbit']) {
       const story = residentLook({ species, look: 7, story: true }).extras.map((e) => e.kind);
-      expect(story.length, species).toBeGreaterThanOrEqual(3);
-      expect(story).toEqual(storyOutfit(species).map((e) => e.kind));
+      const outfit = storyOutfit(species).map((e) => e.kind);
+      expect(outfit.length, species).toBeGreaterThanOrEqual(3);
+      expect(story.slice(0, outfit.length)).toEqual(outfit);
+      // P9E: under the outfit they are dressed like anyone, the folk's color at the neck.
+      for (const k of story.slice(outfit.length)) expect(['skirt', 'kerchief'], species).toContain(k);
     }
   });
 

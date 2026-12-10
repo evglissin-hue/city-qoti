@@ -1,0 +1,650 @@
+// P9E: the villagers are people. Who each one looks like (skin, hair, build, a beard) by family name
+// and id; the body and the heads the game draws, within their triangle caps; and the wardrobe on the
+// new body: everything worn or held sits on it, hats on heads, hems on the group that sways them.
+import { Color, Vector3, type BufferGeometry, type Matrix4 } from 'three';
+import { describe, expect, it } from 'vitest';
+import {
+  FOLK_COLORS,
+  folkColor,
+  HAIR_COLORS,
+  HAIR_GREY,
+  HAIR_STYLES,
+  HAIR_WHITE,
+  personLook,
+  SKIN_TONES,
+} from './kits/people';
+import {
+  bodyGeometry,
+  CARRY_AT,
+  CARRY_SCALE,
+  EXTRA_KINDS,
+  extraGeometry,
+  farHair,
+  HAND_R,
+  HAND_UP,
+  HAT_KINDS,
+  HAT_SEAT,
+  hatMatrix,
+  headGeometry,
+  headMatrix,
+  headSwitches,
+  longHair,
+  PROP_KINDS,
+  propGeometry,
+  residentGeometry,
+  residentLook,
+  ridesHead,
+  SPECIES_IDS,
+  torsoAt,
+  WAIST_Y,
+  wearCoat,
+  type ExtraKind,
+} from './kits/residents';
+import { packFur, packFurPair, unpackFurPair } from './materials';
+import { PAINT, RIG, RIG_PIVOTS, RigBuilder, type Channel } from './rig';
+
+const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
+const set = (g: BufferGeometry, name: string): Set<number> => {
+  const a = g.getAttribute(name);
+  const s = new Set<number>();
+  for (let i = 0; i < a.count; i++) s.add(a.getX(i));
+  return s;
+};
+/** The bounds of a geometry's vertices on some rig groups (all when none are named). */
+function box(g: BufferGeometry, ...rigs: number[]): { min: number[]; max: number[]; n: number } {
+  const pos = g.getAttribute('position');
+  const rg = g.getAttribute('rig');
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  let n = 0;
+  for (let i = 0; i < pos.count; i++) {
+    if (rigs.length > 0 && !rigs.includes(rg.getX(i))) continue;
+    n++;
+    const p = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+    for (let c = 0; c < 3; c++) {
+      min[c] = Math.min(min[c]!, p[c]!);
+      max[c] = Math.max(max[c]!, p[c]!);
+    }
+  }
+  return { min, max, n };
+}
+
+const FAMILIES = ['Thistlewood', 'Marsh', 'Applewhite', 'Sedge', 'Quill', 'Fenwick', 'Reed', 'Pendle'];
+const STAGES = ['child', 'young', 'adult', 'elder'];
+
+describe('who a villager looks like (personLook)', () => {
+  it('is the same every time, and takes its colors from the palettes', () => {
+    for (const family of FAMILIES)
+      for (const stage of STAGES)
+        for (let id = 1; id < 60; id++) {
+          const p = personLook(id, family, stage);
+          expect(personLook(id, family, stage)).toEqual(p);
+          expect(SKIN_TONES).toContain(p.skin);
+          if (stage === 'elder') expect([HAIR_GREY, HAIR_WHITE]).toContain(p.hair);
+          else expect(HAIR_COLORS).toContain(p.hair);
+          expect(HAIR_STYLES).toContain(p.style);
+          expect(p.height).toBeGreaterThanOrEqual(0.97);
+          expect(p.height).toBeLessThanOrEqual(1.03);
+        }
+    expect(SKIN_TONES.length).toBeGreaterThanOrEqual(6);
+    expect(HAIR_COLORS.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('makes a family look like a family: skin within a step, hair within two', () => {
+    for (const family of FAMILIES) {
+      const kin = Array.from({ length: 40 }, (_, i) => personLook(100 + i * 7, family, 'adult'));
+      const skins = kin.map((p) => SKIN_TONES.indexOf(p.skin));
+      expect(Math.max(...skins) - Math.min(...skins), family).toBeLessThanOrEqual(2);
+      // A family's hair is one color and its two neighbors among those its skin goes with.
+      expect(new Set(kin.map((p) => p.hair)).size, family).toBeLessThanOrEqual(3);
+    }
+    // And families differ: across many names every skin tone and most hair colors turn up.
+    const names = Array.from({ length: 80 }, (_, i) => `Family${i}`);
+    const all = names.flatMap((n) => [5, 6, 7, 8].map((id) => personLook(id, n, 'adult')));
+    expect(new Set(all.map((p) => p.skin)).size).toBe(SKIN_TONES.length);
+    expect(new Set(all.map((p) => p.hair)).size).toBeGreaterThanOrEqual(6);
+  });
+
+  it('never beards a woman or a child, and a given name settles who is which', () => {
+    for (let id = 1; id < 300; id++) {
+      const p = personLook(id, 'Marsh', 'adult');
+      if (p.woman) {
+        expect(p.beard).toBe('none');
+        expect(p.bald).toBe(false);
+      }
+      const c = personLook(id, 'Marsh', 'child');
+      expect(c.beard).toBe('none');
+      expect(c.bald).toBe(false);
+      expect(c.build).not.toBe('stout');
+      const agatha = personLook(id, 'Marsh', 'elder', 'Agatha');
+      expect(agatha.woman).toBe(true);
+      expect(agatha.beard).toBe('none');
+      expect(personLook(id, 'Marsh', 'adult', 'Barnaby').woman).toBe(false);
+    }
+    // Some men are bearded, some wear a mustache, some elders have thinned on top.
+    const men = Array.from({ length: 300 }, (_, i) => personLook(i, 'Sedge', 'adult', 'Walter'));
+    expect(men.filter((p) => p.beard === 'beard').length).toBeGreaterThan(40);
+    expect(men.filter((p) => p.beard === 'mustache').length).toBeGreaterThan(20);
+    const elders = Array.from({ length: 300 }, (_, i) => personLook(i, 'Sedge', 'elder', 'Walter'));
+    expect(elders.filter((p) => p.bald).length).toBeGreaterThan(60);
+  });
+
+  it('gives each of the seven folk a color of its own', () => {
+    const colors = SPECIES_IDS.map((sp) => folkColor(sp));
+    expect(new Set(colors).size).toBe(7);
+    for (const sp of SPECIES_IDS) expect(FOLK_COLORS[sp]).toBe(folkColor(sp));
+    expect(folkColor('dragon')).toBe(folkColor('rabbit'));
+  });
+});
+
+describe('what a villager wears (residentLook)', () => {
+  const looks = SPECIES_IDS.flatMap((species) =>
+    STAGES.flatMap((stage) =>
+      Array.from({ length: 30 }, (_, i) =>
+        residentLook({ species, look: i * 13 + 1, stage, id: i * 13 + 1, family: FAMILIES[i % 8]! }),
+      ),
+    ),
+  );
+  const neck = (k: ExtraKind): boolean =>
+    k === 'kerchief' || k === 'scarf' || k === 'longscarf' || k === 'shawl';
+
+  it('shows the folk at the neck and nowhere else: one piece there, in its color', () => {
+    for (const l of looks) {
+      const worn = l.extras.filter((e) => neck(e.kind));
+      expect(worn.length, l.species).toBe(1);
+      expect(worn[0]!.color, l.species).toBe(folkColor(l.species));
+      expect(l.folk).toBe(folkColor(l.species));
+    }
+  });
+
+  it('is the person personLook describes, by id, family name and given name', () => {
+    const l = residentLook({
+      species: 'otter',
+      look: 9,
+      id: 41,
+      family: 'Marsh',
+      given: 'Agatha',
+      stage: 'elder',
+    });
+    const p = personLook(41, 'Marsh', 'elder', 'Agatha');
+    expect([l.skin, l.hair, l.hairStyle, l.build, l.beard, l.bald, l.woman]).toEqual([
+      p.skin,
+      p.hair,
+      p.style,
+      p.build,
+      p.beard,
+      p.bald,
+      p.woman,
+    ]);
+    // The old fields still read (fur was the body's color, furLight its second).
+    expect(l.fur).toBe(l.skin);
+    expect(l.furLight).toBe(l.hair);
+    // Without an id or a family (an old caller) it still dresses someone, the same every time.
+    expect(residentLook({ species: 'otter', look: 9 })).toEqual(residentLook({ species: 'otter', look: 9 }));
+  });
+
+  it('keeps children small with a child head, elders a little shorter, builds apart', () => {
+    for (const l of looks) {
+      expect(l.hatScale.every((v) => v >= 1 && v < 1.15)).toBe(true);
+      // The head's own size in the world: a child's is bigger for its body, never bigger than a grown one's.
+      const head = l.headScale[1] * l.scale[1];
+      expect(head).toBeGreaterThan(0.8);
+      expect(head).toBeLessThanOrEqual(1.04);
+    }
+    const child = residentLook({ species: 'fox', look: 3, id: 3, family: 'Reed', stage: 'child' });
+    const adult = residentLook({ species: 'fox', look: 3, id: 3, family: 'Reed', stage: 'adult' });
+    const elder = residentLook({ species: 'fox', look: 3, id: 3, family: 'Reed', stage: 'elder' });
+    expect(child.scale[1] / adult.scale[1]).toBeCloseTo(0.7, 2);
+    expect(elder.scale[1]).toBeLessThan(adult.scale[1]);
+    expect(elder.scale[1]).toBeGreaterThan(adult.scale[1] * 0.94);
+    const heights = looks.filter((l) => l.scale[1] > 0.9).map((l) => l.scale[1]);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.11);
+    expect(new Set(looks.map((l) => l.build)).size).toBe(3);
+  });
+
+  it('puts merchants and patrons in a coat, and anyone with wearCoat', () => {
+    for (let i = 0; i < 40; i++) {
+      const m = residentLook({ species: 'badger', look: i, id: i, family: 'Quill', tier: 'merchant' });
+      expect(m.extras.some((e) => e.kind === 'coat')).toBe(true);
+      expect(m.sleeves).toBe(true);
+      expect(m.vest).toBe(false);
+      expect(m.cloth).toBe(m.extras.find((e) => e.kind === 'coat')!.color);
+    }
+    const l = residentLook({ species: 'mouse', look: 5, id: 5, family: 'Marsh' });
+    const before = l.extras.length;
+    wearCoat(l, 0x45424c);
+    expect(l.cloth).toBe(0x45424c);
+    expect(l.extras.length).toBe(before + 1);
+    wearCoat(l, 0x112233);
+    expect(l.extras.length).toBe(before + 1);
+    expect(l.cloth).toBe(0x45424c);
+    // A shawl or a cloak is kept instead.
+    const shawled = residentLook({ species: 'hedgehog', look: 5, story: true });
+    expect(shawled.extras.some((e) => e.kind === 'shawl')).toBe(true);
+    wearCoat(shawled, 0x45424c);
+    expect(shawled.extras.some((e) => e.kind === 'coat')).toBe(false);
+  });
+
+  it("gives a skirt's wearer legs of the skirt's color, and overalls legs of their denim", () => {
+    let skirts = 0;
+    let overalls = 0;
+    for (const l of looks) {
+      const skirt = l.extras.find((e) => e.kind === 'skirt');
+      const bib = l.extras.find((e) => e.kind === 'overalls');
+      if (skirt) {
+        skirts++;
+        expect(l.legs).toBe(skirt.color);
+        expect(l.woman).toBe(true);
+      }
+      if (bib) {
+        overalls++;
+        expect(l.legs).toBe(bib.color);
+      }
+      expect(skirt && bib).toBeFalsy();
+    }
+    expect(skirts).toBeGreaterThan(100);
+    expect(overalls).toBeGreaterThan(10);
+  });
+});
+
+describe('the figure the game draws', () => {
+  it('is a body and one of six heads, within the triangle caps at every level', () => {
+    const body = bodyGeometry('full');
+    const near = bodyGeometry('near');
+    for (const style of HAIR_STYLES) {
+      const head = headGeometry(style);
+      const headNear = headGeometry(style, 'near');
+      // The caps are the whole figure's (hamlet.test.ts, figuresNear.test.ts): full under 900, near under 5400.
+      expect(tris(body) + tris(head), style).toBeLessThan(900);
+      expect(tris(near) + tris(headNear), style).toBeLessThan(5400);
+      expect(tris(headNear), style).toBeGreaterThan(tris(head) * 2);
+      // A head is all on the head's group (a plait on the ears', a blinking lid at the near level).
+      const groups = [...set(head, 'rig')].sort();
+      expect(groups, style).toEqual(style === 'braid' ? [RIG.ears, RIG.head] : [RIG.head]);
+      expect(set(headNear, 'rig').has(RIG.lid), style).toBe(true);
+      // Skin, hair, and the switched hair: a beard, a mustache, and a crown that can thin on short cuts.
+      const paints = set(head, 'paint');
+      for (const p of [PAINT.fur, PAINT.furLight, PAINT.beard, PAINT.mustache])
+        expect(paints.has(p), style).toBe(true);
+      expect(paints.has(PAINT.crown), style).toBe(style === 'crop' || style === 'part' || style === 'curls');
+      expect(paints.has(PAINT.cloth), style).toBe(false);
+      // It stands on the neck: nothing of it below the collar, its crown about 0.27.
+      const b = box(head, RIG.head);
+      expect(b.min[1]!, style).toBeGreaterThan(0.2);
+      expect(b.max[1]!, style).toBeGreaterThan(0.265);
+      expect(b.max[1]!, style).toBeLessThan(0.285);
+    }
+    // The body ends under the chin and wears its switched sleeve and waistcoat.
+    expect(box(body).max[1]!).toBeLessThan(0.22);
+    const paints = set(body, 'paint');
+    for (const p of [PAINT.cloth, PAINT.fur, PAINT.furLight, PAINT.sleeve, PAINT.vest])
+      expect(paints.has(p)).toBe(true);
+    expect(set(body, 'rig').has(RIG.head)).toBe(false);
+    expect(set(body, 'rig').has(RIG.tail)).toBe(false);
+  });
+
+  it('is one mesh when far, with its hair and its legs in one tint', () => {
+    for (const long of [false, true]) {
+      const far = bodyGeometry('simple', long);
+      expect(tris(far)).toBeLessThan(160);
+      const paints = set(far, 'paint');
+      expect(paints.has(PAINT.hairFar)).toBe(true);
+      expect(paints.has(PAINT.legsFar)).toBe(true);
+      expect(paints.has(PAINT.furLight)).toBe(false);
+      for (const id of set(far, 'rig')) expect(id).toBeLessThanOrEqual(RIG.lid);
+    }
+    expect(tris(bodyGeometry('simple', true))).toBeGreaterThan(tris(bodyGeometry('simple', false)));
+    const dot = bodyGeometry('dot');
+    expect(tris(dot)).toBeLessThanOrEqual(16);
+    expect(set(dot, 'paint').has(PAINT.legsFar)).toBe(true);
+    // A dot's head: a face of skin square to the front, hair on its other three (its top, from above).
+    const paint = dot.getAttribute('paint');
+    const pos = dot.getAttribute('position');
+    let skinFaces = 0;
+    let hairFaces = 0;
+    for (let t = 0; t < pos.count; t += 3) {
+      const p = paint.getX(t);
+      if (p !== PAINT.fur && p !== PAINT.hairFar) continue;
+      const z = (pos.getZ(t) + pos.getZ(t + 1) + pos.getZ(t + 2)) / 3;
+      const x = (pos.getX(t) + pos.getX(t + 1) + pos.getX(t + 2)) / 3;
+      if (p === PAINT.fur) {
+        skinFaces++;
+        expect(z).toBeGreaterThan(0.01);
+        expect(Math.abs(x)).toBeLessThan(1e-6);
+      } else hairFaces++;
+    }
+    expect([skinFaces, hairFaces]).toEqual([1, 3]);
+    // A whole figure by species id (stills, old callers) keeps the plain two tints.
+    for (const sp of SPECIES_IDS)
+      for (const level of ['simple', 'dot'] as const)
+        for (const p of set(residentGeometry(sp, level), 'paint'))
+          expect(p).toBeLessThanOrEqual(PAINT.furLight);
+    expect(longHair('bob') && longHair('braid')).toBe(true);
+    expect(longHair('crop') || longHair('bun') || longHair('curls') || longHair('part')).toBe(false);
+  });
+
+  it('gives a far child a bigger head on the same neck, for the same triangles', () => {
+    for (const long of [false, true]) {
+      const grown = bodyGeometry('simple', long);
+      const child = bodyGeometry('simple', long, true);
+      expect(tris(child)).toBe(tris(grown));
+      const g = box(grown, RIG.head);
+      const c = box(child, RIG.head);
+      // About 1.23 times as tall from the neck, a little rounder across.
+      const neck = RIG_PIVOTS[RIG.head][1];
+      expect((c.max[1]! - neck) / (g.max[1]! - neck)).toBeCloseTo(1.234, 2);
+      expect(c.max[0]! / g.max[0]!).toBeCloseTo(1.234 * 1.04, 2);
+      // The body under it is the same.
+      expect(box(child, RIG.none, RIG.armL, RIG.legL)).toEqual(box(grown, RIG.none, RIG.armL, RIG.legL));
+    }
+  });
+
+  it('sets a head on its neck by the look, and a hat on that head about its seat', () => {
+    const apply = (m: Matrix4, p: readonly number[]): number[] =>
+      new Vector3(p[0], p[1], p[2]).applyMatrix4(m).toArray();
+    const near = (a: number[], b: readonly number[]): void =>
+      a.forEach((v, i) => expect(v).toBeCloseTo(b[i]!, 6));
+    for (const stage of STAGES)
+      for (let id = 1; id < 40; id++) {
+        const look = residentLook({ species: 'otter', look: id, stage, id, family: FAMILIES[id % 8]! });
+        const head = headMatrix(look);
+        const pivot = RIG_PIVOTS[RIG.head];
+        // The neck stays where it is; the head grows from it by the look's head scale.
+        near(apply(head, pivot), pivot);
+        const [sx, sy, sz] = look.headScale;
+        near(apply(head, [pivot[0] + 0.01, pivot[1] + 0.03, pivot[2] + 0.02]), [
+          pivot[0] + 0.01 * sx,
+          pivot[1] + 0.03 * sy,
+          pivot[2] + 0.02 * sz,
+        ]);
+        // The hat's seat is the head's own; the hat is roomier about it by the hair's room.
+        const hat = hatMatrix(look);
+        near(apply(hat, HAT_SEAT), apply(head, HAT_SEAT));
+        const up = apply(hat, [HAT_SEAT[0], HAT_SEAT[1] + 0.01, HAT_SEAT[2]]);
+        expect(up[1]! - apply(hat, HAT_SEAT)[1]!).toBeCloseTo(0.01 * sy * look.hatScale[1], 6);
+        // A child's head is big for its body; a grown one's is its body's or a little less.
+        if (stage === 'child') expect(sy).toBeGreaterThan(1.15);
+        else expect(sy).toBeLessThan(1.12);
+      }
+  });
+
+  it('rests a carried bundle on the hands, in front of the chest', () => {
+    const front = torsoAt(CARRY_AT[1])[1];
+    expect(CARRY_AT[0]).toBe(0);
+    expect(CARRY_AT[1]).toBeGreaterThan(WAIST_Y - 0.01);
+    expect(CARRY_AT[1]).toBeLessThan(0.17);
+    // Its back (the kit's bundles are about 0.045 deep from their middle) clears the chest.
+    expect(CARRY_AT[2] - 0.045 * CARRY_SCALE).toBeGreaterThan(front - 0.002);
+    expect(CARRY_SCALE).toBeGreaterThan(0.7);
+    expect(CARRY_SCALE).toBeLessThanOrEqual(1);
+  });
+
+  it('switches a beard, a mustache and a thinning crown by the head instance color', () => {
+    expect(headSwitches('none', false)).toEqual([0, 0, 1]);
+    expect(headSwitches('mustache', false)).toEqual([0, 1, 1]);
+    expect(headSwitches('beard', true)).toEqual([1, 1, 0]);
+  });
+
+  it('keeps a thinning crown bald from afar: the far hair of a bald look is its skin', () => {
+    // A playtest found a man bald in his portrait and dark-crowned on a bench at game distance.
+    let bald = 0;
+    for (const stage of STAGES)
+      for (let id = 1; id < 400; id++) {
+        const look = residentLook({ species: 'badger', look: id, stage, id, family: FAMILIES[id % 8]! });
+        expect(farHair(look)).toBe(look.bald ? look.skin : look.hair);
+        if (look.bald) bald++;
+      }
+    expect(bald).toBeGreaterThan(0);
+    // The close head's crown is switched off for him (the skin under it shows), and only short cuts thin.
+    expect(headSwitches('none', true)[2]).toBe(0);
+  });
+
+  it('packs a tint with its switch, and a far figure hair and legs in one float', () => {
+    const c = new Color(0x8a5a3a);
+    expect(packFur(c)).toBe(0x8a5a3a);
+    expect(packFur(c, true)).toBe(-(0x8a5a3a + 1));
+    // Black with its switch set is still told from black without (the sign of -1).
+    expect(packFur(new Color(0), true)).toBe(-1);
+    for (const hair of [...HAIR_COLORS, HAIR_GREY, HAIR_WHITE])
+      for (const legs of [0x5b4a3a, 0x4f6d8f, 0xf3ead8, 0x000000, 0xffffff]) {
+        const v = packFurPair(new Color(hair), new Color(legs));
+        // Exact as a 32-bit float (below 2^24), so the shader reads back what was written.
+        expect(Math.fround(v)).toBe(v);
+        expect(v).toBeLessThan(16777216);
+        const [h, l] = unpackFurPair(v);
+        for (const [got, want] of [
+          [h, hair],
+          [l, legs],
+        ] as const)
+          for (const shift of [16, 8, 0])
+            expect(Math.abs(((got >> shift) & 255) - ((want >> shift) & 255))).toBeLessThanOrEqual(8);
+      }
+  });
+});
+
+describe('the wardrobe on the new body', () => {
+  const HELD: readonly ExtraKind[] = ['bouquet', 'lantern', 'pole', 'staff'];
+
+  it('sits everything worn on the body: nothing wider than a cloak, nothing under the feet', () => {
+    for (const kind of EXTRA_KINDS) {
+      if (HELD.includes(kind)) continue;
+      for (const level of ['full', 'near', 'simple'] as const) {
+        const b = box(extraGeometry(kind, level));
+        const label = `${kind} ${level}`;
+        expect(Math.max(-b.min[0]!, b.max[0]!), label).toBeLessThan(0.072);
+        expect(Math.max(-b.min[2]!, b.max[2]!), label).toBeLessThan(0.075);
+        expect(b.min[1]!, label).toBeGreaterThan(0.035);
+        expect(b.max[1]!, label).toBeLessThan(0.32);
+      }
+    }
+  });
+
+  it('seats every hat on the head: on its brow, over its crown, and turning with it', () => {
+    for (const hat of HAT_KINDS) {
+      const kind: ExtraKind = `hat:${hat}`;
+      expect(ridesHead(kind)).toBe(true);
+      for (const level of ['full', 'near', 'simple'] as const) {
+        const b = box(extraGeometry(kind, level));
+        const label = `${kind} ${level}`;
+        // Its band is at the seat (the top of the brow): no hat comes down over the eyes or floats.
+        expect(b.min[1]!, label).toBeGreaterThan(HAT_SEAT[1] - 0.014);
+        expect(b.min[1]!, label).toBeLessThan(HAT_SEAT[1] + 0.002);
+        // It covers the crown (0.2685) and no hat is taller than a top hat.
+        expect(b.max[1]!, label).toBeGreaterThan(0.27);
+        expect(b.max[1]!, label).toBeLessThan(0.31);
+        // Centered on the head, no wider than a wide brim.
+        expect(Math.abs(b.min[0]! + b.max[0]!), label).toBeLessThan(0.03);
+        expect(b.max[0]! - b.min[0]!, label).toBeGreaterThan(0.05);
+        expect(b.max[0]! - b.min[0]!, label).toBeLessThan(0.115);
+      }
+    }
+    for (const kind of ['bow', 'crown', 'goggles', 'hood'] as const) expect(ridesHead(kind)).toBe(true);
+    for (const kind of ['apron', 'kerchief', 'scarf', 'sling', 'satchel', 'coat'] as const)
+      expect(ridesHead(kind)).toBe(false);
+  });
+
+  it('hangs hems and scarf ends on the group that sways them, and nothing else there', () => {
+    for (const kind of ['apron', 'cloak', 'coat', 'skirt'] as const) {
+      const g = extraGeometry(kind);
+      const hem = box(g, RIG.tail);
+      expect(hem.n, kind).toBeGreaterThan(0);
+      // The hem hangs below the hips; what is above them stays with the body.
+      expect(hem.max[1]!, kind).toBeLessThan(0.135);
+      const still = box(g, RIG.none);
+      expect(still.n, kind).toBeGreaterThan(0);
+      expect(still.min[1]!, kind).toBeGreaterThanOrEqual(0.135);
+    }
+    for (const kind of ['scarf', 'longscarf'] as const) {
+      const g = extraGeometry(kind);
+      expect(box(g, RIG.tail).n, kind).toBeGreaterThan(0);
+      expect(box(g, RIG.none).n, kind).toBeGreaterThan(0);
+    }
+    // Nothing else is on the tail's group, and no piece is on the old ears' group.
+    for (const kind of EXTRA_KINDS) {
+      const groups = set(extraGeometry(kind), 'rig');
+      expect(groups.has(RIG.ears), kind).toBe(false);
+      if (!['apron', 'cloak', 'coat', 'skirt', 'scarf', 'longscarf'].includes(kind))
+        expect(groups.has(RIG.tail), kind).toBe(false);
+    }
+  });
+
+  it('puts what is held in a hand at the hand', () => {
+    // The right hand at rest, and held up (an umbrella, a lantern on its pole).
+    expect(HAND_R[0]).toBeCloseTo(RIG_PIVOTS[RIG.armR][0], 5);
+    expect(HAND_R[1]).toBeGreaterThan(0.09);
+    expect(HAND_R[1]).toBeLessThan(0.11);
+    const near = (
+      g: BufferGeometry,
+      p: readonly number[],
+      rig: number,
+      reach: number,
+      label: string,
+    ): void => {
+      const b = box(g, rig);
+      expect(b.n, label).toBeGreaterThan(0);
+      for (let c = 0; c < 3; c++) {
+        expect(b.min[c]!, `${label} axis ${c}`).toBeLessThan(p[c]! + reach);
+        expect(b.max[c]!, `${label} axis ${c}`).toBeGreaterThan(p[c]! - reach);
+      }
+    };
+    for (const kind of ['bouquet', 'lantern'] as const)
+      near(extraGeometry(kind), HAND_R, RIG.forearmR, 0.012, kind);
+    const left = [-HAND_R[0], HAND_R[1], HAND_R[2]];
+    near(extraGeometry('staff'), left, RIG.forearmL, 0.012, 'staff');
+    for (const kind of ['broom', 'can', 'hammer', 'pipe'] as const)
+      near(propGeometry(kind), HAND_R, RIG.forearmR, 0.012, kind);
+    for (const kind of ['umbrella', 'lantern'] as const)
+      near(propGeometry(kind), HAND_UP, RIG.none, 0.012, kind);
+    // What a figure holds stays within its reach (a ball, a rope, a washing line, a snowman, chalk
+    // on the ground and a plank across two hands are their own things).
+    const held = [
+      'basket',
+      'broom',
+      'can',
+      'hammer',
+      'lantern',
+      'lute',
+      'paper',
+      'pipe',
+      'recorder',
+      'reedpipe',
+    ];
+    for (const kind of held) expect(PROP_KINDS, kind).toContain(kind);
+    for (const kind of PROP_KINDS) {
+      if (!held.includes(kind) && kind !== 'umbrella') continue;
+      const b = box(propGeometry(kind));
+      expect(Math.max(-b.min[0]!, b.max[0]!), kind).toBeLessThan(0.16);
+      expect(b.max[1]!, kind).toBeLessThan(0.42);
+    }
+  });
+
+  it('carries the baby in the sling in the carrier own skin, under the chin', () => {
+    const sling = extraGeometry('sling');
+    expect(set(sling, 'paint').has(PAINT.fur)).toBe(true);
+    // Its band lies over the shoulder, under the chin (0.212); its pouch is in front of the chest.
+    const b = box(sling);
+    expect(b.max[1]!).toBeLessThan(0.212);
+    expect(b.max[2]!).toBeGreaterThan(0.04);
+  });
+});
+
+describe('what a close look found (the notes on the near level)', () => {
+  /** A triangle's corners and its unit normal's height. */
+  function faces(g: BufferGeometry): { ys: number[]; ny: number; rig: number }[] {
+    const pos = g.getAttribute('position');
+    const rg = g.getAttribute('rig');
+    const out: { ys: number[]; ny: number; rig: number }[] = [];
+    for (let t = 0; t < pos.count; t += 3) {
+      const p = [0, 1, 2].map((k) => new Vector3().fromBufferAttribute(pos, t + k));
+      const n = p[1]!.clone().sub(p[0]!).cross(p[2]!.clone().sub(p[0]!)).normalize();
+      out.push({ ys: p.map((v) => v.y), ny: n.y, rig: rg.getX(t) });
+    }
+    return out;
+  }
+
+  it('joins the sole of a shoe to its upper and closes it underneath: no band floats below a foot', () => {
+    for (const shin of [RIG.shinL, RIG.shinR]) {
+      const foot = faces(bodyGeometry('near')).filter((f) => f.rig === shin);
+      // A welt facing up between the sole's edge and the upper (the upper's own faces down there
+      // face down), and a flat underside for a lifted foot to show.
+      const welt = foot.filter((f) => Math.min(...f.ys) > 0.004 && Math.max(...f.ys) < 0.0075 && f.ny > 0.3);
+      const under = foot.filter((f) => Math.max(...f.ys) < 0.001 && f.ny < -0.9);
+      expect(welt.length).toBeGreaterThan(0);
+      expect(under.length).toBeGreaterThan(0);
+    }
+  });
+
+  /** How far outside the torso's ring at its height a point lies (0 on it, negative inside). */
+  function lift(x: number, y: number, z: number): number {
+    const [rx, rz] = torsoAt(y);
+    let lo = -0.012;
+    let hi = 0.03;
+    for (let k = 0; k < 40; k++) {
+      const mid = (lo + hi) / 2;
+      if (Math.hypot(x / Math.max(1e-5, rx + mid), z / Math.max(1e-5, rz + mid)) > 1) lo = mid;
+      else hi = mid;
+    }
+    return hi;
+  }
+
+  it('lays the straps of an apron and of overalls on the chest, under where a neckerchief lies', () => {
+    // The neckerchief's band is a shell 0.0033 off the collar and more: a strap that stays on the
+    // body and below that never pokes through it (the apron's loop was once a tube through the chest).
+    // Overalls' straps go over the shoulders beside the neckerchief; up the chest and down the back
+    // they lie on the body too (they were once tubes through the chest and the shoulder blade).
+    for (const [kind, top, most] of [
+      ['apron', 1, 0.0033],
+      ['overalls', 0.1965, 0.0052],
+    ] as const)
+      for (const level of ['full', 'near'] as const) {
+        const pos = extraGeometry(kind, level).getAttribute('position');
+        let n = 0;
+        for (let i = 0; i < pos.count; i++) {
+          const y = pos.getY(i);
+          if (y < 0.189 || y > top) continue;
+          n++;
+          const off = lift(pos.getX(i), y, pos.getZ(i));
+          expect(off, `${kind} ${level} at height ${y}`).toBeGreaterThan(-0.0008);
+          expect(off, `${kind} ${level} at height ${y}`).toBeLessThan(most);
+        }
+        expect(n, `${kind} ${level}`).toBeGreaterThan(0);
+      }
+    // Over the shoulders the straps lie flat on the slope: a round strap stood up off it like a
+    // horn either side of the neck (its top was at 0.2056).
+    for (const level of ['full', 'near'] as const)
+      expect(box(extraGeometry('overalls', level)).max[1]!, level).toBeLessThan(0.2035);
+  });
+
+  it('slants a hairline from one slice of the head to the next instead of stepping', () => {
+    const ink: Channel = { hex: 0x333333, paint: PAINT.fixed };
+    const strip = (slant: 0 | 1 | 2, fine: number): BufferGeometry => {
+      const b = new RigBuilder();
+      b.fine = fine;
+      b.lathe({
+        rows: [0.2, 0.1, 0].map((y) => ({ y, rx: 0.1, rz: 0.1 })),
+        seg: 4,
+        face: (_i, j) => (j === 0 ? ink : null),
+        slant: (i, j) => (i === 1 && j === 0 ? slant : 0),
+      });
+      return b.build(0.3);
+    };
+    // One slice of two faces: whole, it is four triangles; its lower face cut corner to corner, three.
+    expect(tris(strip(0, 1))).toBe(4);
+    expect(tris(strip(1, 1))).toBe(3);
+    expect(tris(strip(2, 1))).toBe(3);
+    // The half kept hangs from the top edge, by the slice before (the slice's own first edge, at
+    // +z) or by the slice after (its second edge, at +x).
+    const low = (g: BufferGeometry): number[] => {
+      const pos = g.getAttribute('position');
+      for (let i = 0; i < pos.count; i++)
+        if (pos.getY(i) < 0.001) return [pos.getX(i), pos.getZ(i)].map((v) => Math.round(v * 100) / 100);
+      return [];
+    };
+    expect(low(strip(1, 1))).toEqual([0, 0.1]);
+    expect(low(strip(2, 1))).toEqual([0.1, 0]);
+    // At the finer make the cut face is four: one whole above the slant, two halved on it, one gone.
+    expect(tris(strip(0, 2))).toBe(16);
+    expect(tris(strip(1, 2))).toBe(8 + 4);
+    expect(tris(strip(2, 2))).toBe(8 + 4);
+  });
+});
