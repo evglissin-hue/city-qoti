@@ -1,9 +1,9 @@
-// Residents on screen (docs/spec/17-presentation.md, "Residents on screen"): woodland folk walking,
-// carrying, hopping and working, interpolated between the worker's agent frames. Instanced by
-// species and level of detail (full figures near the camera, simple shapes further out, then
-// dots), with clothes and carried bundles as their own instanced meshes and soft blob shadows.
-// Walk bob, squash, lean and hops live in the instance matrices; arm swings, ears and tails in the
-// resident shader. Mood and wish bubbles float above heads when turned on. C4P: between walks, folk
+// Residents on screen (docs/spec/17-presentation.md, "Residents on screen"): the villagers walking,
+// carrying, hopping and working, interpolated between the worker's agent frames. P9E: they are
+// people, instanced as a body and a head (by its hair) at the close levels of detail, one simple
+// shape further out, then dots, with clothes and carried bundles as their own instanced meshes and
+// soft blob shadows. Walk bob, squash, lean and hops live in the instance matrices; arm swings, a
+// braid and a hem's sway in the resident shader. Mood and wish bubbles float above heads when turned on. C4P: between walks, folk
 // sit on benches near where they stand, turn to a neighbor for a chat, and wave to the ones they
 // know as they pass; all of it derived here from the frames, so the sim never hears of it.
 import {

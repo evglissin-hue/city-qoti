@@ -1,11 +1,13 @@
 // P9E shots (a script, not a spec): the folk on the grown fixture, before and after the human figure,
-// from the same cameras. Timed runs open the fixture (23:00), run the sim at speed 3 to each shot's
-// hour with the camera parked on empty ground, pause, and shoot where the most folk are out; staged
-// runs (a bench, the festival's ring, the harvest supper's tables, a wedding) need no clock.
+// from the same cameras. A run opens the fixture (23:00) and plays its steps in order: each step runs
+// the sim at speed 3 to its hour with the camera parked on empty ground, pauses, and shoots. Timed
+// steps shoot where the most folk are out, on the shops' street, or beside one grown-up on a walk;
+// staged steps stand a scene in this client's Mirror first (benches with sitters, the festival's
+// ring, the harvest supper's tables), with the folk who are out at that hour.
 //   QOTI_CLIENT_PORT=5295 QOTI_RELAY_PORT=8905 npm run dev
 //   QOTI_PREFIX=p9e-before QOTI_CAMS=/tmp/cams.json node apps/client/e2e/p9e-shots.mjs [run ...] [shot ...]
-// Runs: summer, winter, rain (timed), staged. The cameras found on a run are kept in QOTI_CAMS (a JSON
-// file) and used again when it has them, so an after is shot from its before's camera.
+// Runs: summer, winter, rain. The cameras found on a run are kept in QOTI_CAMS (a JSON file) and
+// used again when it has them, so an after is shot from its before's camera.
 // 1280 x 720 JPEG (quality 85) into docs/build/screenshots/<prefix>-<shot>.jpg, the interface hidden.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -19,47 +21,41 @@ const quality = process.env.QOTI_QUALITY ?? 'medium';
 const camsFile = process.env.QOTI_CAMS ?? '';
 const cams = camsFile && existsSync(camsFile) ? JSON.parse(readFileSync(camsFile, 'utf8')) : {};
 
-// Timed shots: [name, hour, spot, distance, tilt]. Spots: crowd (where the most folk are out),
-// street (the shops' middle), walk (beside one grown-up, the near level).
-// Staged shots: [name, stage, hour, distance, tilt, turn].
+// Steps: [name, the sim's hour, spot, distance, the hour the light is set to (the sim's when left out)].
+// Spots: crowd (where the most folk are out), street (the shops' middle), walk (beside one grown-up,
+// the near level), bench, ring and supper (staged).
 const RUNS = {
   summer: {
     query: '&season=summer&day=3&weather=clear',
-    shots: [
-      ['street-0800', 8, 'crowd', 10, -0.3],
-      ['street-0800-close', 8, 'crowd', 5, -0.42],
-      ['market-noon', 12, 'street', 11, -0.3],
-      ['market-noon-close', 12, 'crowd', 5, -0.42],
-      ['walk-near', 12, 'walk', 0, 0],
+    steps: [
+      ['street-0800', 8, 'crowd', 8],
+      ['street-0800-close', 8, 'crowd', 5],
+      ['market-noon', 12, 'street', 9],
+      ['market-noon-close', 12, 'crowd', 5],
+      ['walk-near', 12, 'walk', 0],
+      ['bench', 12, 'bench', 4.5],
+      ['bench-wide', 12, 'bench', 10],
+      ['festival-ring', 12, 'ring', 6.5, 14],
+      ['festival-ring-wide', 12, 'ring', 13, 14],
+      ['supper-night', 18.5, 'supper', 7, 20.5],
+      ['supper-night-close', 18.5, 'supper', 4.5, 20.5],
     ],
   },
   winter: {
     query: '&season=winter&day=3&weather=snow',
     weather: 'snow',
     season: 3,
-    shots: [
-      ['winter-street', 10, 'crowd', 10, -0.3],
-      ['winter-close', 10, 'crowd', 5, -0.42],
+    steps: [
+      ['winter-street', 10, 'crowd', 8],
+      ['winter-close', 10, 'crowd', 5],
     ],
   },
   rain: {
     query: '&season=spring&day=3&weather=rain',
     weather: 'rain',
-    shots: [
-      ['rain-street', 10, 'crowd', 10, -0.3],
-      ['rain-close', 10, 'crowd', 5, -0.42],
-    ],
-  },
-  staged: {
-    query: '&season=summer&day=3&weather=clear',
-    staged: [
-      ['bench', 'bench', 12, 4.5, -0.42, 0],
-      ['bench-wide', 'bench', 12, 10, -0.3, 0],
-      ['festival-ring', 'ring', 14, 6.5, -0.35, 0],
-      ['festival-ring-wide', 'ring', 14, 13, -0.3, 0],
-      ['supper-night', 'supper', 20.5, 7, -0.3, 0.5],
-      ['supper-night-close', 'supper', 20.5, 4.5, -0.42, 0.5],
-      ['wedding', 'wedding', 17.5, 6.5, -0.35, 0],
+    steps: [
+      ['rain-street', 10, 'crowd', 8],
+      ['rain-close', 10, 'crowd', 5],
     ],
   },
 };
@@ -78,7 +74,14 @@ async function open(run) {
   page.on('console', (m) => m.type() === 'error' && console.log('console:', m.text().slice(0, 300)));
   await page.route('**/api/**', (r) => r.abort());
   await page.goto(`${base}/?debug&fixture=grown&clean&noguide&fixedres&quality=${quality}${run.query}`);
-  await page.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 240000 });
+  // A dev server just started reloads the page once it has optimized its dependencies: wait until
+  // the game has stayed live for a few seconds.
+  for (let tries = 0; tries < 5; tries++) {
+    await page.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 240000 });
+    await page.waitForTimeout(4000);
+    const live = await page.evaluate(() => window.__qoti?.status() === 'live').catch(() => false);
+    if (live) break;
+  }
   for (const label of ['Done', 'Close', 'Later']) {
     const b = page.getByRole('button', { name: label, exact: true });
     if (await b.count())
@@ -91,15 +94,22 @@ async function open(run) {
   return page;
 }
 
-async function shoot(page, name, at, yaw, dist, tilt, hour) {
+const clock = (page) =>
+  page.evaluate(() => {
+    const c = window.__qoti.mirror().clock.value;
+    return c.day * 24 + c.hour + c.minute / 60;
+  });
+const speed = (page, v) => page.evaluate((s) => window.__qoti.submit({ t: 'time.setSpeed', speed: s }), v);
+
+async function shoot(page, name, at, yaw, dist, hour) {
   const cur = await page.evaluate(() => window.__qoti.renderer().rig.look.yaw);
   await page.evaluate(
-    ([x, z, d, tl, tn, h]) => {
+    ([x, z, d, tn, h]) => {
       window.__qoti.setHour(h);
-      // `look` adds the half tile; the spots are world tiles.
-      window.__qoti.look(x - 0.5, z - 0.5, d, tn, tl);
+      // `look` adds the half tile; the spots are world tiles. The turn is relative; the tilt is the game's own.
+      window.__qoti.look(x - 0.5, z - 0.5, d, tn, 0);
     },
-    [at[0], at[1], dist, tilt, yaw - cur, hour],
+    [at[0], at[1], dist, yaw - cur, hour],
   );
   await page.waitForTimeout(wait);
   const file = `${out}/${prefix}-${name}.jpg`;
@@ -112,14 +122,57 @@ async function shoot(page, name, at, yaw, dist, tilt, hour) {
   console.log(file, JSON.stringify(at.map((v) => +v.toFixed(2))), JSON.stringify(st));
 }
 
+/** Where the most folk are out within four tiles of one of them: [x, z, how many]. */
+const crowd = (page) =>
+  page.evaluate(() => {
+    const L = window.__qoti.mirror().agents.latest;
+    let best = null;
+    let bn = -1;
+    for (let o = 0; o + 8 <= L.length; o += 8) {
+      let n = 0;
+      let sx = 0;
+      let sz = 0;
+      for (let q = 0; q + 8 <= L.length; q += 8) {
+        if ((L[o + 1] - L[q + 1]) ** 2 + (L[o + 2] - L[q + 2]) ** 2 > 16) continue;
+        n++;
+        sx += L[q + 1];
+        sz += L[q + 2];
+      }
+      if (n > bn) {
+        bn = n;
+        best = [sx / n, sz / n, n];
+      }
+    }
+    return best;
+  });
+
+/** Open ground (no building, water or tree) for the folk showcase, the nearest such box to a point. */
+const openGround = (page, near) =>
+  page.evaluate(([sx, sz]) => {
+    const m = window.__qoti.mirror();
+    const free = (x, z) => !m.occupant(x, z) && !m.water(x, z) && !m.tree(x, z);
+    let best = null;
+    let bd = Infinity;
+    for (let z0 = Math.floor(sz) - 30; z0 <= sz + 30; z0++)
+      for (let x0 = Math.floor(sx) - 30; x0 <= sx + 30; x0++) {
+        const d = (x0 + 5 - sx) ** 2 + (z0 + 4 - sz) ** 2;
+        if (d >= bd) continue;
+        let ok = true;
+        for (let z = z0 - 1; ok && z <= z0 + 8; z++)
+          for (let x = x0 - 1; ok && x <= x0 + 10; x++) ok = free(x, z);
+        if (ok) [bd, best] = [d, [x0, z0]];
+      }
+    return best;
+  }, near);
+
 for (const [runName, run] of Object.entries(RUNS)) {
   if (runNames.length && !runNames.includes(runName)) continue;
-  const todo = [...(run.shots ?? []), ...(run.staged ?? [])].filter((s) => wanted(s[0]));
+  const todo = run.steps.filter((s) => wanted(s[0]));
   if (!todo.length) continue;
   const page = await open(run);
   // The URL pins the look; the folk dress by the Mirror's calendar and weather, so set them too.
-  const keepLook = async () => {
-    await page.evaluate(
+  const keepLook = () =>
+    page.evaluate(
       ([weather, season]) => {
         const m = window.__qoti.mirror();
         if (season !== null) m.clock.value = { ...m.clock.value, season };
@@ -127,22 +180,17 @@ for (const [runName, run] of Object.entries(RUNS)) {
       },
       [run.weather ?? null, run.season ?? null],
     );
-  };
-  const start = await page.evaluate(() => {
-    const c = window.__qoti.mirror().clock.value;
-    return c.day * 24 + c.hour + c.minute / 60;
-  });
-  for (const [name, hour, spot, dist, tilt] of run.shots ?? []) {
-    if (!wanted(name)) continue;
-    // The next time the clock reads the shot's hour: park the camera and run the sim there.
+  const start = await clock(page);
+  const street = (await page.evaluate(() => window.__qoti.grownInfo())).street;
+  let benchAt = null;
+  let ringAt = null;
+  let supperAt = null;
+  for (const [name, hour, spot, dist, light = hour] of todo) {
+    // The next time the clock reads the step's hour: park the camera and run the sim there.
     const target = Math.floor(start / 24) * 24 + hour + (start % 24 > hour ? 24 : 0);
-    const now = await page.evaluate(() => {
-      const c = window.__qoti.mirror().clock.value;
-      return c.day * 24 + c.hour + c.minute / 60;
-    });
-    if (now < target) {
+    if ((await clock(page)) < target) {
       await page.evaluate(() => window.__qoti.look(8, 8, 30, 0, 0));
-      await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 3 }));
+      await speed(page, 3);
       await page.waitForFunction(
         (tg) => {
           const c = window.__qoti.mirror().clock.value;
@@ -151,7 +199,7 @@ for (const [runName, run] of Object.entries(RUNS)) {
         target,
         { timeout: 1800000, polling: 250 },
       );
-      await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 0 }));
+      await speed(page, 0);
       await page.waitForTimeout(1500);
     }
     await keepLook();
@@ -177,11 +225,11 @@ for (const [runName, run] of Object.entries(RUNS)) {
       });
       console.log('walk with', id);
       if (id === null) continue;
-      await page.evaluate((h) => window.__qoti.setHour(h), hour);
+      await page.evaluate((h) => window.__qoti.setHour(h), light);
       await page.evaluate((r) => window.__qoti.renderer().walkWith(r), id);
-      await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 1 }));
+      await speed(page, 1);
       await page.waitForTimeout(9000);
-      await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 0 }));
+      await speed(page, 0);
       await page.waitForTimeout(2500);
       const file = `${out}/${prefix}-${name}.jpg`;
       await page.screenshot({ path: file, type: 'jpeg', quality: 85, timeout: 240000 });
@@ -190,88 +238,56 @@ for (const [runName, run] of Object.entries(RUNS)) {
       continue;
     }
     let cam = cams[name];
-    if (!cam) {
-      if (spot === 'street') {
-        cam = { at: (await page.evaluate(() => window.__qoti.grownInfo())).street, yaw: 0.5 };
-      } else {
-        // Where the most folk are out within four tiles of one of them.
-        const c = await page.evaluate(() => {
-          const L = window.__qoti.mirror().agents.latest;
-          let best = null;
-          let bn = -1;
-          for (let o = 0; o + 8 <= L.length; o += 8) {
-            let n = 0;
-            let sx = 0;
-            let sz = 0;
-            for (let q = 0; q + 8 <= L.length; q += 8) {
-              if ((L[o + 1] - L[q + 1]) ** 2 + (L[o + 2] - L[q + 2]) ** 2 > 16) continue;
-              n++;
-              sx += L[q + 1];
-              sz += L[q + 2];
-            }
-            if (n > bn) {
-              bn = n;
-              best = [sx / n, sz / n, n];
-            }
-          }
-          return best;
-        });
-        console.log(name, 'crowd', JSON.stringify(c));
-        cam = {
-          at: c ? [c[0], c[1]] : (await page.evaluate(() => window.__qoti.grownInfo())).street,
-          yaw: 0.5,
-        };
-      }
-      cams[name] = cam;
-    }
-    await shoot(page, name, cam.at, cam.yaw, dist, tilt, hour);
-  }
-  let benchAt = null;
-  let ringAt = null;
-  for (const [name, stage, hour, dist, tilt, turn] of run.staged ?? []) {
-    if (!wanted(name)) continue;
-    let at;
-    if (stage === 'bench') {
+    if (spot === 'bench') {
       // The folk showcase: two benches with sitters, a chat, two walkers who wave.
       if (!benchAt) {
-        const g = cams.benchGround ?? (await page.evaluate(() => window.__qoti.findOpenGround(9)));
+        const g = cams.benchGround ?? (await openGround(page, street));
         cams.benchGround = g;
-        const from = g?.from ?? [52, 104];
-        const r = await page.evaluate(([x, z]) => window.__qoti.folkShowcase(x + 4, z + 1), from);
+        console.log('bench ground', JSON.stringify(g));
+        const r = await page.evaluate(([x, z]) => window.__qoti.folkShowcase(x + 4.5, z + 0.5), g ?? street);
         benchAt = [r.center[0] + 1.6, r.center[1] + 1.2];
-        await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 1 }));
+        await speed(page, 1);
         await page.waitForTimeout(7000);
+        await speed(page, 0);
       }
-      at = benchAt;
-    } else if (stage === 'ring') {
-      // The seasons showcase stands a festival site in this Mirror; every resident dances at it.
+      cam = { at: benchAt, yaw: 0.5 };
+    } else if (spot === 'ring') {
+      // The seasons showcase stands a festival site in this Mirror; every resident out dances at it.
       if (!ringAt) {
         const sc = await page.evaluate(() => window.__qoti.seasonsShowcase());
         const f = sc.spots.find((p) => p[0] === 'festival');
         ringAt = f ? [f[1], f[2]] : sc.center;
         await page.evaluate(() => window.__qoti.festivalLive?.(true));
-        await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 1 }));
+        await speed(page, 1);
         await page.waitForTimeout(9000);
+        await speed(page, 0);
       }
-      at = ringAt;
-    } else {
-      // A moment started now in this client's view (the harvest supper's tables, a wedding).
-      const plan = await page.evaluate((k) => {
-        window.__qoti.moment(k, 0);
-        const all = window.__qoti.moments();
-        return all.find((p) => p.kind === k && p.key.endsWith('forced')) ?? all.find((p) => p.kind === k);
-      }, stage);
-      if (!plan?.at) {
-        console.log(name, 'no moment planned');
-        continue;
+      cam = { at: ringAt, yaw: 0.5 };
+    } else if (spot === 'supper') {
+      // The harvest supper's tables, started now in this client's view; the farm folk out take their seats.
+      if (!supperAt) {
+        await page.evaluate(() => window.__qoti.festivalLive?.(false));
+        const plan = await page.evaluate(() => {
+          window.__qoti.moment('supper', 0);
+          return window.__qoti.moments().find((p) => p.kind === 'supper');
+        });
+        if (!plan?.at) {
+          console.log(name, 'no supper planned');
+          continue;
+        }
+        await speed(page, 1);
+        await page.waitForTimeout(8000);
+        await speed(page, 0);
+        supperAt = [plan.at[0] + 0.5, plan.at[1] + 0.5];
       }
-      const back = stage === 'wedding' ? plan.outTicks + 30 : 0;
-      await page.evaluate(([k, a]) => window.__qoti.moment(k, a), [stage, back]);
-      await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 1 }));
-      await page.waitForTimeout(4000);
-      at = [plan.at[0] + 0.5, plan.at[1] + 0.5];
+      cam = { at: supperAt, yaw: 1 };
+    } else if (!cam) {
+      const c = spot === 'crowd' ? await crowd(page) : null;
+      if (spot === 'crowd') console.log(name, 'crowd', JSON.stringify(c));
+      cam = { at: c ? [c[0], c[1]] : street, yaw: 0.5 };
+      cams[name] = cam;
     }
-    await shoot(page, name, at, 0.5 + turn, dist, tilt, hour);
+    await shoot(page, name, cam.at, cam.yaw, dist, light);
   }
   await page.close();
 }

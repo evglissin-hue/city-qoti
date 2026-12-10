@@ -1,7 +1,8 @@
 // Gallery screenshots for art review (not a spec):
 //   node apps/gallery/e2e/shots.mjs <baseUrl> <outDir> <name>=<query> [<name>=<query> ...]
 // for example `c3d2-residents-day=scene=residents`. QOTI_CHROMIUM points at a preinstalled
-// Chromium when Playwright's bundled one is missing. SHOT_SIZE=WxH changes the viewport.
+// Chromium when Playwright's bundled one is missing. SHOT_SIZE=WxH changes the viewport;
+// SHOT_TYPE=jpeg writes JPEGs.
 import { chromium } from '@playwright/test';
 
 const [base, out, ...shots] = process.argv.slice(2);
@@ -19,8 +20,11 @@ for (const shot of shots) {
   page.on('console', (m) => m.type() === 'error' && console.error(`${name}: ${m.text()}`));
   await page.goto(`${base}/?${query}`);
   await page.waitForTimeout(Number(process.env.SHOT_WAIT ?? 2500));
-  await page.screenshot({ path: `${out}/${name}.png` });
-  console.log(`${out}/${name}.png`);
+  // SHOT_TYPE=jpeg writes <name>.jpg at quality 85 (the review shots in docs/build/screenshots).
+  const jpeg = process.env.SHOT_TYPE === 'jpeg';
+  const file = `${out}/${name}.${jpeg ? 'jpg' : 'png'}`;
+  await page.screenshot({ path: file, ...(jpeg && { type: 'jpeg', quality: 85 }) });
+  console.log(file);
   await page.close();
 }
 await browser.close();

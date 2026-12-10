@@ -2289,7 +2289,7 @@ function wear(b: RigBuilder, kind: ExtraKind): void {
  */
 export function storyOutfit(species: string, arc?: string): { kind: ExtraKind; color: number }[] {
   // P7H: two characters share a species with an earlier one, so their arcs dress them: Ansel Pendle
-  // the clockmaker (a mouse, as Pippa is) in a bowler, a bow tie and a workbench apron, and Myrtle
+  // the clockmaker (a mouse, as Pippa is) in a bowler and a workbench apron, and Myrtle
   // Applewhite the beekeeper (a squirrel) in a straw hat, a pale smock apron and a honey kerchief.
   if (arc === 'clockmaker')
     return [

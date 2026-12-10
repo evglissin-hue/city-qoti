@@ -89,8 +89,8 @@ export function createEmissiveKitMaterial(night = 1): MeshStandardMaterial {
 
 /**
  * C3D: the resident material. Vertex colors plus two per-vertex channels from rig.ts: `paint`
- * picks a tint (instance color for clothes, `iFur`'s two packed tints for fur), and `rig` swings arms,
- * feet, ears and tails about fixed pivots from the per-instance `iMotion` (anim, walk phase, seed,
+ * picks a tint (instance color for clothes, `iFur`'s two packed tints for skin and for hair or the
+ * legs' cloth, P9E), and `rig` swings arms, legs, a braid and a hem about fixed pivots from the per-instance `iMotion` (anim, walk phase, seed,
  * and C4E the arm held out to a partner's hand, 0 for none) and the shared `uTime` uniform (seconds, in `material.userData.time`). Anim numbers follow
  * AgentAnim: 0 idle, 1 walk, 2 carry, 3 hop, 4 work. Body bob and squash live in the instance
  * matrix, so carried bundles can share them.
@@ -146,8 +146,9 @@ export const GAIT_ATTRIBUTE = 'iGait';
 export const GAIT_SIZE = 4;
 
 /**
- * P9E0: a fur tint as the resident material's `iFur` reads it: its sRGB hex as a float (exact, below
- * 2^24). `iFur` (vec2) holds the main fur and the light fur; it replaced the two vec3 `iFur` and `iFur2`
+ * P9E0: a tint as the resident material's `iFur` reads it: its sRGB hex as a float (exact, below
+ * 2^24). `iFur` (vec2) holds the two tints (once the main fur and the light fur; the name stays, other
+ * code reads it); it replaced the two vec3 `iFur` and `iFur2`
  * so that the near material, with `grow`, `surface` and `iGait`, stays within 16 vertex attributes.
  */
 export const FUR_ATTRIBUTE = 'iFur';
