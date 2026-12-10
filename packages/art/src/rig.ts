@@ -17,6 +17,8 @@ import type { V3 } from './geometry';
  * tint, folded away otherwise); a body's `sleeve` (the forearm) is the instance color when the first
  * tint is flagged and skin otherwise (a rolled sleeve), and its `vest` is the second tint when that one
  * is flagged (a waistcoat cut from the trousers' cloth) and the instance color otherwise (the shirt).
+ * The far figure is one mesh, head and all: its second tint holds its hair and its legs' cloth, twelve
+ * bits each (`packFurPair`), read by `hairFar` and `legsFar`.
  */
 export const PAINT = {
   fixed: 0,
@@ -28,6 +30,8 @@ export const PAINT = {
   crown: 6,
   sleeve: 7,
   vest: 8,
+  hairFar: 9,
+  legsFar: 10,
 } as const;
 export type Paint = (typeof PAINT)[keyof typeof PAINT];
 
@@ -817,7 +821,9 @@ export class RigBuilder {
         const pv = paint[v]!;
         if (pv > PAINT.fur && pv < PAINT.furLight)
           tmp.setHex(by[2]!).lerp(mix.setHex(by[3]!), pv - PAINT.fur);
-        // P9E: a still figure wears its switched hair, a rolled sleeve and no waistcoat.
+        // P9E: a still figure wears its switched hair, a rolled sleeve and no waistcoat; a far one's
+        // legs are its shirt's cloth a good deal darker.
+        else if (pv === PAINT.legsFar) tmp.setHex(by[1]!).multiplyScalar(0.5);
         else if (pv >= PAINT.beard)
           tmp.setHex(pv === PAINT.vest ? by[1]! : pv === PAINT.sleeve ? by[2]! : by[3]!);
         else tmp.setHex(by[pv]!);

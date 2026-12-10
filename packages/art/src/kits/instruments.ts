@@ -25,7 +25,9 @@ export const LANTERN_LIGHT: V3 = [HAND_UP[0], 0.33, HAND_UP[2] + 0.003];
 export function lute(b: RigBuilder): void {
   const body: V3 = [-0.004, 0.138, 0.041];
   // The bowl, deep toward the player, with a flat pale face and a dark rose.
-  b.ellipsoid(body, [0.027, 0.0215, 0.0135], 8, 4, (_x, _y, z) => (z > 0.4 ? wood(0xe2c48e) : wood(0x9a6a3c)));
+  b.ellipsoid(body, [0.027, 0.0215, 0.0135], 8, 4, (_x, _y, z) =>
+    z > 0.4 ? wood(0xe2c48e) : wood(0x9a6a3c),
+  );
   b.nub([body[0], body[1], body[2] + 0.0136], [0.0058, 0.0058, 0.001], fixed(0x4a3524));
   // The neck, rising to the left, and the pegbox bent back from it.
   const nut: V3 = [0.052, 0.176, 0.0545];

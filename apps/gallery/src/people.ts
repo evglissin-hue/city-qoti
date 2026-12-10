@@ -21,6 +21,7 @@ import {
   headSwitches,
   longHair,
   packFur,
+  packFurPair,
   personLook,
   propGeometry,
   residentLook,
@@ -71,12 +72,14 @@ function one(
   matrix: Matrix4,
   flagA = false,
   flagB = false,
+  /** The second tint already packed (a far figure's hair and legs), instead of `tintB`. */
+  packedB?: number,
 ): InstancedMesh {
   const geo = g.clone();
   geo.setAttribute(
     FUR_ATTRIBUTE,
     new InstancedBufferAttribute(
-      new Float32Array([packFur(new Color(tintA), flagA), packFur(new Color(tintB), flagB)]),
+      new Float32Array([packFur(new Color(tintA), flagA), packedB ?? packFur(new Color(tintB), flagB)]),
       2,
     ),
   );
@@ -125,7 +128,8 @@ export function makePerson(
   if (detail === 'simple' || detail === 'dot') {
     const long = longHair(look.hairStyle);
     const g = geometry(`far:${detail}:${long}`, () => bodyGeometry(detail, long));
-    meshes.push(one(g, material, cloth, look.skin, look.hair, unit));
+    const pair = packFurPair(new Color(look.hair), new Color(look.legs));
+    meshes.push(one(g, material, cloth, look.skin, look.hair, unit, false, false, pair));
     // Far folk wear their hats and the big pieces (the game's SIMPLE_EXTRAS).
     if (detail === 'simple')
       for (const e of look.extras) {
@@ -143,7 +147,9 @@ export function makePerson(
     meshes.push(one(head, material, new Color(r, g, b), look.skin, look.hair, headMatrix(look)));
     for (const e of look.extras) {
       const eg = geometry(`${e.kind}:${detail}`, () => extraGeometry(e.kind, detail));
-      meshes.push(one(eg, material, new Color(e.color), look.skin, look.hair, ridesHead(e.kind) ? hat : unit));
+      meshes.push(
+        one(eg, material, new Color(e.color), look.skin, look.hair, ridesHead(e.kind) ? hat : unit),
+      );
     }
     if (prop) {
       const pg = geometry(`prop:${prop.kind}:${detail}`, () => propGeometry(prop.kind, detail === 'near'));
@@ -179,6 +185,7 @@ const FAR_EXTRAS: ReadonlySet<string> = new Set([
   'skirt',
 ]);
 
+const EACH_COLORS = [0x8a5a3a, 0x4f6a3e, 0x3b3229, 0xd9b96a, 0xc0523e, 0x46505c, 0xf3ead8, 0x6b4a44];
 const WINTER_WOOL = [0xc0523e, 0xd9a441, 0x3f6e8c, 0x7a9a5a, 0xd88a8a, 0xf2ead8];
 const WINTER_COATS = [0x5a4a3c, 0x46505c, 0x6b4a44, 0x4c5a48, 0x70604a, 0x3e4658];
 
@@ -352,6 +359,15 @@ export function buildPeople(q: URLSearchParams, material: Material, nearMaterial
     if (q.get('bare') === '1') look.extras.length = 0;
     for (const kind of (q.get('wear') ?? '').split(',').filter(Boolean))
       look.extras.push({ kind: kind as ExtraKind, color: Number(q.get('color') ?? 0x8a5a3a) });
+    // `&each=hat:knit,hat:cap,cloak.hood`: one entry a figure in turn (a `.` joins pieces), to see a rack of them.
+    const each = (q.get('each') ?? '').split(',').filter(Boolean);
+    if (each.length > 0)
+      each[i % each.length]!.split('.').forEach((kind, k) =>
+        look.extras.push({
+          kind: kind as ExtraKind,
+          color: Number(q.get('color') ?? EACH_COLORS[(i + k * 3) % EACH_COLORS.length]),
+        }),
+      );
     // `&winter=1`: wrapped up as the game wraps them: a coat, a knitted hat, a scarf in the folk's color.
     if (q.get('winter') === '1') {
       wearCoat(look, WINTER_COATS[(i * 5 + 1) % WINTER_COATS.length]!);

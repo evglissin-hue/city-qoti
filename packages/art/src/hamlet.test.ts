@@ -32,9 +32,10 @@ describe('residents', () => {
       expect(tris(full), sp).toBeLessThan(900);
       expect(tris(simple), sp).toBeLessThan(160);
       expect(tris(dot), sp).toBeLessThanOrEqual(16);
-      // About 0.3 tile tall, more with ears and tails.
-      expect(full.boundingBox!.max.y, sp).toBeGreaterThan(0.26);
-      expect(full.boundingBox!.max.y, sp).toBeLessThan(0.42);
+      // P9E: a person stands 0.27 of a tile to the crown, as the folk always did to theirs (doors,
+      // benches and props keep their fit); a thick head of hair adds a little.
+      expect(full.boundingBox!.max.y, sp).toBeGreaterThan(0.265);
+      expect(full.boundingBox!.max.y, sp).toBeLessThan(0.285);
     }
     for (const kind of EXTRA_KINDS) expect(tris(extraGeometry(kind)), kind).toBeGreaterThan(0);
   });
@@ -71,12 +72,15 @@ describe('residents', () => {
       expect(kinds).toEqual(expect.arrayContaining(['apron', 'hat:baker']));
       expect(kinds).not.toContain('overalls');
     }
-    // Story characters keep their signature outfit and nothing else.
-    expect(residentLook({ species: 'mouse', look: 3, story: true }).extras.map((e) => e.kind)).toEqual([
-      'hat:cap',
-      'goggles',
-      'satchel',
-    ]);
+    // Story characters keep their signature outfit. P9E: under it they are dressed like anyone
+    // (a skirt for some), with their folk's color at the neck.
+    for (let i = 0; i < 40; i++) {
+      const story = residentLook({ species: 'mouse', look: i, story: true });
+      const kinds = story.extras.map((e) => e.kind);
+      expect(kinds.slice(0, 3)).toEqual(['hat:cap', 'goggles', 'satchel']);
+      for (const k of kinds.slice(3)) expect(['skirt', 'kerchief']).toContain(k);
+      expect(story.extras.find((e) => e.kind === 'kerchief')?.color).toBe(story.folk);
+    }
   });
 });
 
