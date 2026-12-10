@@ -12,10 +12,11 @@ import {
   type ExtraKind,
   type ResidentLook,
 } from '@qoti/art';
-import { AgentFlags } from '@qoti/sim';
+import { AgentFlags, ResidentFlags, type ResidentView } from '@qoti/sim';
 import { Color, Matrix4, Scene, type InstancedBufferAttribute } from 'three';
 import { describe, expect, it } from 'vitest';
-import { dressFor, Pool } from './agents';
+import { lookInput, type LookSource } from '../lookInput';
+import { dressFor, figureLookInput, Pool } from './agents';
 
 const JOBS = [
   undefined,
@@ -142,6 +143,62 @@ describe('dressing for the weather and the night (P9E)', () => {
       expect(kinds(dry).some((k) => k.startsWith('hat:'))).toBe(false);
     }
     expect(hoods).toBeGreaterThan(10);
+  });
+});
+
+describe('who a figure is drawn as (P9E, P9K)', () => {
+  const resident = (over: Partial<ResidentView> = {}): ResidentView => ({
+    id: 12,
+    given: 'Clover',
+    family: 'Burrows-Quill',
+    species: 'rabbit',
+    stage: 'adult',
+    traits: [],
+    householdId: 3,
+    homeId: 4,
+    jobId: 9,
+    tier: 'craftsfolk',
+    wishId: 0,
+    moodBand: 3,
+    bond: 0,
+    look: 77,
+    flags: 0,
+    ...over,
+  });
+  const source: LookSource = {
+    buildings: new Map([[9, { def: 'bakery' }]]),
+    stories: new Map([['clockmaker', { arc: 'clockmaker', residentId: 40 }]]),
+  };
+
+  it("makes a resident's figure from the same input as their portrait", () => {
+    const cast = [
+      resident(),
+      resident({ id: 13, stage: 'child', jobId: 0, family: 'Thistledown' }),
+      resident({ id: 14, stage: 'elder', tier: 'patron' }),
+      resident({ id: 40, species: 'mouse', flags: ResidentFlags.story }),
+    ];
+    for (const r of cast)
+      for (const flags of [0, AgentFlags.child, AgentFlags.watch])
+        expect(figureLookInput(source, r, r.id, flags)).toEqual(lookInput(source, r));
+    // So the two are one person: the same skin, hair, build, hat and neckerchief.
+    for (const r of cast)
+      expect(residentLook(figureLookInput(source, r, r.id, 0))).toEqual(residentLook(lookInput(source, r)));
+    // The family a face runs in is the first half of a double name (lookInput's rule, not the layer's).
+    expect(figureLookInput(source, cast[0], 12, 0).family).toBe('Burrows');
+  });
+
+  it('gives a figure with no resident (a visitor passing through) a look from its id', () => {
+    const a = figureLookInput(source, undefined, 501, 0);
+    expect(a).toEqual({
+      species: SPECIES_IDS[501 % SPECIES_IDS.length],
+      look: 501 * 7 + 3,
+      stage: 'adult',
+      id: 501,
+    });
+    expect(figureLookInput(source, undefined, 501, AgentFlags.child).stage).toBe('child');
+    expect(figureLookInput(undefined, resident(), 12, 0).family).toBeUndefined();
+    // The same visitor is the same person every frame.
+    expect(residentLook(a)).toEqual(residentLook(figureLookInput(source, undefined, 501, 0)));
   });
 });
 

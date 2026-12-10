@@ -15,6 +15,7 @@ import {
   createResidentMaterial,
   EXTRA_KINDS,
   extraGeometry,
+  farHair,
   FUR_ATTRIBUTE,
   GAIT_ATTRIBUTE,
   GAIT_NONE,
@@ -46,6 +47,7 @@ import {
   type PropKind,
   type ResidentDetail,
   type ResidentLook,
+  type ResidentLookInput,
   wolfGeometry,
 } from '@qoti/art';
 import { content } from '@qoti/content';
@@ -54,7 +56,6 @@ import {
   AgentAnim,
   AgentFlags,
   DECOR_ROTATIONS,
-  ResidentFlags,
   START_HOUR,
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
@@ -87,6 +88,7 @@ import { groundY } from '../surface';
 import { BUBBLE_ICONS, iconAtlas, IconSprites } from '../icons';
 import { AgentPlayback } from '../agentPlayback';
 import { doingFreeProps } from '../doingPoses';
+import { lookInput, type LookResident, type LookSource } from '../lookInput';
 import { POSE_ORDER } from '../poseProviders';
 import {
   appendExtras,
@@ -282,6 +284,26 @@ const UMBRELLA_SHARE = 0.6;
 const WINTER_COATS = [0x5a4a3c, 0x46505c, 0x6b4a44, 0x4c5a48, 0x70604a, 0x3e4658];
 
 const isHat = (k: ExtraKind): boolean => k.startsWith('hat:');
+
+/**
+ * P9E: what a figure's look is made from. A resident's is `lookInput`'s (render/lookInput.ts, P9K),
+ * the same input their portrait in the interface is drawn from, so the two are one person; a figure
+ * the Mirror has no resident for (a visitor passing through) gets a look from its id.
+ */
+export function figureLookInput(
+  source: LookSource | undefined,
+  resident: LookResident | undefined,
+  id: number,
+  flags: number,
+): ResidentLookInput {
+  if (source && resident) return lookInput(source, resident);
+  return {
+    species: SPECIES_IDS[id % SPECIES_IDS.length]!,
+    look: id * 7 + 3,
+    stage: flags & AgentFlags.child ? 'child' : 'adult',
+    id,
+  };
+}
 
 /**
  * C5E: dresses a look for the season and the night's work. Raiders (any folk) wear storybook cloaks
@@ -707,29 +729,11 @@ export function agentsLayer(): AgentsLayer {
     );
   }
 
-  /** P7H: the arc a story character belongs to, so two of a species dress apart (art's storyOutfit). */
-  function storyArcOf(id: number): string | undefined {
-    for (const st of ctx?.mirror.stories.values() ?? []) if (st.residentId === id) return st.arc;
-    return undefined;
-  }
-
   function lookOf(id: number, flags: number): Look {
     let l = looks.get(id);
     if (l && l.dress === dressKey(flags)) return l;
     const r = ctx?.mirror.residents.get(id);
-    const job = r?.jobId ? ctx?.mirror.buildings.get(r.jobId)?.def : undefined;
-    // P9E: who they are goes in with the look seed (their id and names), so kin look alike and the
-    // portrait in the interface is the same person. A double name takes after its first half.
-    const look = residentLook({
-      species: r?.species ?? SPECIES_IDS[id % SPECIES_IDS.length]!,
-      look: r?.look ?? id * 7 + 3,
-      stage: r?.stage ?? (flags & AgentFlags.child ? 'child' : 'adult'),
-      id,
-      ...(r && { family: r.family.split('-')[0]?.trim() || r.family, given: r.given }),
-      ...(r?.tier && { tier: r.tier }),
-      ...(job && { job }),
-      ...((r?.flags ?? 0) & ResidentFlags.story ? { story: storyArcOf(id) ?? true } : {}),
-    });
+    const look = residentLook(figureLookInput(ctx?.mirror, r, id, flags));
     dressFor(look, id, flags, winter, raining);
     const skin = new Color(look.skin);
     const hair = new Color(look.hair);
@@ -743,7 +747,8 @@ export function agentsLayer(): AgentsLayer {
       hairTint: packFur(hair),
       bodySkin: packFur(skin, look.sleeves),
       bodyLegs: packFur(new Color(look.legs), look.vest),
-      farPair: packFurPair(hair, new Color(look.legs)),
+      // A thinning crown shows from afar too (`farHair`): the far figure's hair is its skin's color.
+      farPair: packFurPair(new Color(farHair(look)), new Color(look.legs)),
       headColor: new Color(beard, mustache, crown),
       headAt: headMatrix(look),
       hatAt: hatMatrix(look),

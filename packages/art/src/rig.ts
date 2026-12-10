@@ -172,6 +172,12 @@ export interface LatheOptions {
   radial?: (i: number, j: number) => number;
   /** Crisp color regions per face (a vest, a hem): a channel, null to skip the face, undefined for soft fur. */
   face?: (i: number, j: number, ang: number) => Channel | null | undefined;
+  /**
+   * P9E: a face cut corner to corner, keeping the half that hangs from its top edge: 1 keeps the
+   * half beside the slice before (j - 1), 2 the half beside the slice after (j + 1); 0 the whole
+   * face. A hairline that slants from one slice to the next instead of stepping.
+   */
+  slant?: (i: number, j: number) => 0 | 1 | 2;
   /** Soft fur markings per vertex from its smooth normal and position. */
   tint?: (n: V3, p: V3) => SoftPaint;
 }
@@ -529,6 +535,17 @@ export class RigBuilder {
       let ch: Channel | null | undefined = o.face ? o.face(fi, fj, sliceAngle(fj, seg0)) : undefined;
       if (ch === null) continue;
       ch = ch ? { ...ch, rig: ch.rig ?? rig } : soft;
+      const cut = o.slant ? o.slant(fi, fj) : 0;
+      if (cut) {
+        // Where this (finer) face lies in the cut one: whole above the slant, halved on it, gone below.
+        const along = f.j - fj * k;
+        const down = f.i - fi * k + (cut === 1 ? along : k - 1 - along);
+        if (down > k - 1) continue;
+        if (down === k - 1) {
+          this.tri(f.a, f.b, cut === 1 ? f.d : f.c, ch, f.n);
+          continue;
+        }
+      }
       const same = (p: V3, q: V3): boolean => key(p) === key(q);
       if (same(f.a, f.b)) this.tri(f.a, f.c, f.d, ch, f.n);
       else if (same(f.c, f.d)) this.tri(f.a, f.b, f.c, ch, f.n);

@@ -19,6 +19,7 @@ import {
   CARRY_SCALE,
   EXTRA_KINDS,
   extraGeometry,
+  farHair,
   HAND_R,
   HAND_UP,
   HAT_KINDS,
@@ -40,7 +41,7 @@ import {
   type ExtraKind,
 } from './kits/residents';
 import { packFur, packFurPair, unpackFurPair } from './materials';
-import { PAINT, RIG, RIG_PIVOTS } from './rig';
+import { PAINT, RIG, RIG_PIVOTS, RigBuilder, type Channel } from './rig';
 
 const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
 const set = (g: BufferGeometry, name: string): Set<number> => {
@@ -296,6 +297,23 @@ describe('the figure the game draws', () => {
     const dot = bodyGeometry('dot');
     expect(tris(dot)).toBeLessThanOrEqual(16);
     expect(set(dot, 'paint').has(PAINT.legsFar)).toBe(true);
+    // A dot's head: a face of skin square to the front, hair on its other three (its top, from above).
+    const paint = dot.getAttribute('paint');
+    const pos = dot.getAttribute('position');
+    let skinFaces = 0;
+    let hairFaces = 0;
+    for (let t = 0; t < pos.count; t += 3) {
+      const p = paint.getX(t);
+      if (p !== PAINT.fur && p !== PAINT.hairFar) continue;
+      const z = (pos.getZ(t) + pos.getZ(t + 1) + pos.getZ(t + 2)) / 3;
+      const x = (pos.getX(t) + pos.getX(t + 1) + pos.getX(t + 2)) / 3;
+      if (p === PAINT.fur) {
+        skinFaces++;
+        expect(z).toBeGreaterThan(0.01);
+        expect(Math.abs(x)).toBeLessThan(1e-6);
+      } else hairFaces++;
+    }
+    expect([skinFaces, hairFaces]).toEqual([1, 3]);
     // A whole figure by species id (stills, old callers) keeps the plain two tints.
     for (const sp of SPECIES_IDS)
       for (const level of ['simple', 'dot'] as const)
@@ -365,6 +383,20 @@ describe('the figure the game draws', () => {
     expect(headSwitches('none', false)).toEqual([0, 0, 1]);
     expect(headSwitches('mustache', false)).toEqual([0, 1, 1]);
     expect(headSwitches('beard', true)).toEqual([1, 1, 0]);
+  });
+
+  it('keeps a thinning crown bald from afar: the far hair of a bald look is its skin', () => {
+    // A playtest found a man bald in his portrait and dark-crowned on a bench at game distance.
+    let bald = 0;
+    for (const stage of STAGES)
+      for (let id = 1; id < 400; id++) {
+        const look = residentLook({ species: 'badger', look: id, stage, id, family: FAMILIES[id % 8]! });
+        expect(farHair(look)).toBe(look.bald ? look.skin : look.hair);
+        if (look.bald) bald++;
+      }
+    expect(bald).toBeGreaterThan(0);
+    // The close head's crown is switched off for him (the skin under it shows), and only short cuts thin.
+    expect(headSwitches('none', true)[2]).toBe(0);
   });
 
   it('packs a tint with its switch, and a far figure hair and legs in one float', () => {
@@ -513,5 +545,106 @@ describe('the wardrobe on the new body', () => {
     const b = box(sling);
     expect(b.max[1]!).toBeLessThan(0.212);
     expect(b.max[2]!).toBeGreaterThan(0.04);
+  });
+});
+
+describe('what a close look found (the notes on the near level)', () => {
+  /** A triangle's corners and its unit normal's height. */
+  function faces(g: BufferGeometry): { ys: number[]; ny: number; rig: number }[] {
+    const pos = g.getAttribute('position');
+    const rg = g.getAttribute('rig');
+    const out: { ys: number[]; ny: number; rig: number }[] = [];
+    for (let t = 0; t < pos.count; t += 3) {
+      const p = [0, 1, 2].map((k) => new Vector3().fromBufferAttribute(pos, t + k));
+      const n = p[1]!.clone().sub(p[0]!).cross(p[2]!.clone().sub(p[0]!)).normalize();
+      out.push({ ys: p.map((v) => v.y), ny: n.y, rig: rg.getX(t) });
+    }
+    return out;
+  }
+
+  it('joins the sole of a shoe to its upper and closes it underneath: no band floats below a foot', () => {
+    for (const shin of [RIG.shinL, RIG.shinR]) {
+      const foot = faces(bodyGeometry('near')).filter((f) => f.rig === shin);
+      // A welt facing up between the sole's edge and the upper (the upper's own faces down there
+      // face down), and a flat underside for a lifted foot to show.
+      const welt = foot.filter((f) => Math.min(...f.ys) > 0.004 && Math.max(...f.ys) < 0.0075 && f.ny > 0.3);
+      const under = foot.filter((f) => Math.max(...f.ys) < 0.001 && f.ny < -0.9);
+      expect(welt.length).toBeGreaterThan(0);
+      expect(under.length).toBeGreaterThan(0);
+    }
+  });
+
+  /** How far outside the torso's ring at its height a point lies (0 on it, negative inside). */
+  function lift(x: number, y: number, z: number): number {
+    const [rx, rz] = torsoAt(y);
+    let lo = -0.012;
+    let hi = 0.03;
+    for (let k = 0; k < 40; k++) {
+      const mid = (lo + hi) / 2;
+      if (Math.hypot(x / Math.max(1e-5, rx + mid), z / Math.max(1e-5, rz + mid)) > 1) lo = mid;
+      else hi = mid;
+    }
+    return hi;
+  }
+
+  it('lays the straps of an apron and of overalls on the chest, under where a neckerchief lies', () => {
+    // The neckerchief's band is a shell 0.0033 off the collar and more: a strap that stays on the
+    // body and below that never pokes through it (the apron's loop was once a tube through the chest).
+    // Overalls' straps go over the shoulders beside the neckerchief; up the chest and down the back
+    // they lie on the body too (they were once tubes through the chest and the shoulder blade).
+    for (const [kind, top, most] of [
+      ['apron', 1, 0.0033],
+      ['overalls', 0.1965, 0.0052],
+    ] as const)
+      for (const level of ['full', 'near'] as const) {
+        const pos = extraGeometry(kind, level).getAttribute('position');
+        let n = 0;
+        for (let i = 0; i < pos.count; i++) {
+          const y = pos.getY(i);
+          if (y < 0.189 || y > top) continue;
+          n++;
+          const off = lift(pos.getX(i), y, pos.getZ(i));
+          expect(off, `${kind} ${level} at height ${y}`).toBeGreaterThan(-0.0008);
+          expect(off, `${kind} ${level} at height ${y}`).toBeLessThan(most);
+        }
+        expect(n, `${kind} ${level}`).toBeGreaterThan(0);
+      }
+    // Over the shoulders the straps lie flat on the slope: a round strap stood up off it like a
+    // horn either side of the neck (its top was at 0.2056).
+    for (const level of ['full', 'near'] as const)
+      expect(box(extraGeometry('overalls', level)).max[1]!, level).toBeLessThan(0.2035);
+  });
+
+  it('slants a hairline from one slice of the head to the next instead of stepping', () => {
+    const ink: Channel = { hex: 0x333333, paint: PAINT.fixed };
+    const strip = (slant: 0 | 1 | 2, fine: number): BufferGeometry => {
+      const b = new RigBuilder();
+      b.fine = fine;
+      b.lathe({
+        rows: [0.2, 0.1, 0].map((y) => ({ y, rx: 0.1, rz: 0.1 })),
+        seg: 4,
+        face: (_i, j) => (j === 0 ? ink : null),
+        slant: (i, j) => (i === 1 && j === 0 ? slant : 0),
+      });
+      return b.build(0.3);
+    };
+    // One slice of two faces: whole, it is four triangles; its lower face cut corner to corner, three.
+    expect(tris(strip(0, 1))).toBe(4);
+    expect(tris(strip(1, 1))).toBe(3);
+    expect(tris(strip(2, 1))).toBe(3);
+    // The half kept hangs from the top edge, by the slice before (the slice's own first edge, at
+    // +z) or by the slice after (its second edge, at +x).
+    const low = (g: BufferGeometry): number[] => {
+      const pos = g.getAttribute('position');
+      for (let i = 0; i < pos.count; i++)
+        if (pos.getY(i) < 0.001) return [pos.getX(i), pos.getZ(i)].map((v) => Math.round(v * 100) / 100);
+      return [];
+    };
+    expect(low(strip(1, 1))).toEqual([0, 0.1]);
+    expect(low(strip(2, 1))).toEqual([0.1, 0]);
+    // At the finer make the cut face is four: one whole above the slant, two halved on it, one gone.
+    expect(tris(strip(0, 2))).toBe(16);
+    expect(tris(strip(1, 2))).toBe(8 + 4);
+    expect(tris(strip(2, 2))).toBe(8 + 4);
   });
 });

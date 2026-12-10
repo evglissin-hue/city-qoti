@@ -158,6 +158,7 @@ export {
   CLOTH_COLORS,
   EXTRA_KINDS,
   extraGeometry,
+  farHair,
   figureGeometry,
   HAND_R,
   HAND_UP,

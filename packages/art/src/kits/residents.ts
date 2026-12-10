@@ -589,11 +589,22 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
     return cut.loose ? Math.max(a, c) : Math.min(a, c);
   };
   const rows = HEAD_ROWS.slice(0, deepest + 1).map((r, i) => ({ ...r, y: r.y + cut.top * HAIR_UP[i]! }));
+  // Where a slice's hair ends short of its neighbor's, the hairline slants down to it over one more
+  // ring (half a face, lying on the skin), so it runs round the ear and the nape instead of stepping.
+  const slant = (j: number): 0 | 1 | 2 => {
+    if (cut.loose) return 0;
+    const n = hairCut(cut, j);
+    const next = hairCut(cut, (j + 1) % HEAD_SEG);
+    const prev = hairCut(cut, (j + HEAD_SEG - 1) % HEAD_SEG);
+    if (next > n && next >= prev) return 2;
+    return prev > n ? 1 : 0;
+  };
   b.lathe({
     rows,
     seg: HEAD_SEG,
     cz: HEAD_CZ,
     rig: H,
+    slant: (i, j) => (i === hairCut(cut, j) ? slant(j) : 0),
     radial: (i, j) => {
       if (i === 0) return 1;
       const r = HEAD_ROWS[i]!;
@@ -607,10 +618,10 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
     },
     face: (i, j) => {
       const n = hairCut(cut, j);
-      if (i >= n) return null;
+      if (i > n || (i === n && !slant(j))) return null;
       if (i < 2) return mk.parts || !mk.bald || !cut.thins ? crown : null;
       // The lowest ring of each face a shade darker, where the hair turns under or meets the skin.
-      return i === n - 1 && i >= 3 ? shaded(hairH, 0.88) : hairH;
+      return i >= n - 1 && i >= 3 ? shaded(hairH, 0.88) : hairH;
     },
   });
   if (style === 'bun') {
@@ -902,17 +913,21 @@ function tailoring(b: RigBuilder): void {
       rig: forearm,
     }));
     b.grow(null);
-    // The shoe's sole and heel.
+    // The shoe's sole: a welt that starts inside the upper (so no gap shows between them), stands a
+    // little proud of it and is closed underneath, where a lifted foot shows it.
     b.grow([HIP_X * s, 0.004, 0.0085]);
     b.lathe({
       rows: [
-        { y: 0.0048, rx: 0.0128, rz: 0.0236 },
-        { y: 0.0006, rx: 0.0124, rz: 0.0232 },
+        { y: 0.0068, rx: 0.0106, rz: 0.0194 },
+        { y: 0.0044, rx: 0.0121, rz: 0.0224 },
+        { y: 0.0006, rx: 0.0118, rz: 0.022 },
+        { y: 0.0004, rx: 0, rz: 0 },
       ],
       seg: 6,
       cx: HIP_X * s,
       cz: 0.0085,
       rig: shin,
+      plainCaps: true,
       face: () => fixed(0x2f241b, shin),
     });
     b.grow(null);
@@ -1020,8 +1035,14 @@ function buildSimple(b: RigBuilder, long: boolean, pair = false, child = false):
     );
 }
 
-/** A small soft dot for far folk: a head's worth of skin over cloth over legs, 16 triangles, never scaled up with distance. */
+/**
+ * A small soft dot for far folk: a head over cloth over legs, 16 triangles, never scaled up with
+ * distance. The head's front face is skin and its other three are its hair, so from above (where the
+ * player looks from) a dot's top is the color the close head's is; a bald head is drawn with its
+ * skin for hair.
+ */
 function buildDot(b: RigBuilder, pair = false): void {
+  const hair: Channel = pair ? hairFar : hairTint;
   b.lathe({
     rows: [
       { y: 0.3, rx: 0, rz: 0 },
@@ -1030,7 +1051,10 @@ function buildDot(b: RigBuilder, pair = false): void {
       { y: 0.0, rx: 0, rz: 0 },
     ],
     seg: 4,
-    face: (i) => (i === 0 ? skin : i === 1 ? cloth : pair ? legsFar : { ...cloth, shade: 0.5 }),
+    // One face square to the front.
+    phase: -Math.PI / 4,
+    face: (i, j) =>
+      i === 0 ? (j === 0 ? skin : hair) : i === 1 ? cloth : pair ? legsFar : { ...cloth, shade: 0.5 },
   });
 }
 
@@ -1082,6 +1106,15 @@ export function headGeometry(style: HairStyle, detail: 'full' | 'near' = 'full')
 /** P9E: a head's instance color for a beard and a thinning crown (r, g, b as `headGeometry` reads them). */
 export function headSwitches(beard: Beard, bald: boolean): V3 {
   return [beard === 'beard' ? 1 : 0, beard === 'none' ? 0 : 1, bald ? 0 : 1];
+}
+
+/**
+ * P9E: the color of a look's hair from afar (the far figure's and the dot's hair tint). A thinning
+ * crown is skin from above, which is where the players look from, so a bald head is bald at every
+ * level and not a dark cap of hair once the camera pulls back.
+ */
+export function farHair(look: Pick<ResidentLook, 'bald' | 'skin' | 'hair'>): number {
+  return look.bald ? look.skin : look.hair;
 }
 
 /**
@@ -1187,6 +1220,24 @@ function onChest(x: number, y: number, lift: number, back = false): V3 {
   return [x, y, (back ? -1 : 1) * (rz + lift) * Math.sqrt(1 - u * u)];
 }
 
+/**
+ * A point on the shoulder's slope over x and z, `lift` outside the torso: the height at which the
+ * torso's ring (grown by `lift`) passes through there, so it meets `onChest` at a strap's ends.
+ */
+function onShoulder(x: number, z: number, lift: number): V3 {
+  let lo = 0.19;
+  let hi = 0.2135;
+  for (let i = 0; i < 20; i++) {
+    const y = (lo + hi) / 2;
+    const [rx, rz] = torsoAt(y);
+    const u = x / (rx + lift);
+    const v = z / (rz + lift);
+    if (u * u + v * v < 1) lo = y;
+    else hi = y;
+  }
+  return [x, (lo + hi) / 2, z];
+}
+
 /** A panel laid on the chest, `half` radians either side of the front, between two heights: a bib. */
 function panel(
   b: RigBuilder,
@@ -1243,14 +1294,24 @@ function apron(b: RigBuilder): void {
   torsoLathe(b, [wrap(0.1535, 0.0045), wrap(0.1488, 0.0045)], (_i, a) => (Math.abs(a) < 1 ? null : edge));
   const back = torsoAt(0.151)[1] + 0.0055;
   for (const s of [1, -1]) b.nub([s * 0.0055, 0.1505, -back], [0.0055, 0.0032, 0.0022], edge);
-  // The loop round the neck.
-  const l = onTorso(0.5, 0.189, 0.003);
-  b.tube(
-    [l, [0.0125, 0.205, 0.005], [0, 0.2078, -0.0128], [-0.0125, 0.205, 0.005], [-l[0], l[1], l[2]]],
-    [0.0015, 0.0015, 0.0015, 0.0015, 0.0015],
-    3,
-    edge,
-  );
+  // The loop round the neck: a strap lying up the chest from each corner of the bib, to where it
+  // goes under the neckerchief or the scarf (everyone wears one; nothing pokes through it). Far folk
+  // go without: the bib and the skirt are the apron from there.
+  if (b.segScale < 1) return;
+  const corner = onTorso(0.5, 0.189, 0.003)[0];
+  for (const s of [1, -1])
+    ribbon(
+      b,
+      [
+        [s * 0.0136, 0.2022],
+        [s * 0.0146, 0.1985],
+        [s * 0.0164, 0.1938],
+        [s * (corner - 0.0022), 0.1888],
+      ],
+      0.0044,
+      0.003,
+      () => edge,
+    );
 }
 
 /** P9E: the folk's neckerchief: a folded band on the collar, its point down the chest, knotted at the nape. */
@@ -1582,7 +1643,7 @@ export const POLE_LIFT = 0.07;
  * against the chest. A person is slimmer than the bundles were cut for, so an armful is drawn a
  * little smaller.
  */
-export const CARRY_AT: V3 = [0, 0.147, 0.066];
+export const CARRY_AT: V3 = [0, 0.144, 0.063];
 export const CARRY_SCALE = 0.85;
 
 /**
@@ -1977,19 +2038,52 @@ function overalls(b: RigBuilder): void {
   panel(b, 0.187, 0.152, 0.5, 0.0028, cloth);
   panel(b, 0.1785, 0.166, 0.22, 0.0037, shaded(cloth, 0.84), 1);
   torsoLathe(b, [wrap(0.1535, 0.0032), wrap(0.1435, 0.0032)], () => shaded(cloth, 0.9));
+  // The straps: up the chest from the bib's corners, over the shoulders and crossed down the back
+  // to the waistband. They lie on the body all the way (a straight run would cut through the chest
+  // and show only its two ends), one a hair's breadth over the other where they cross.
+  const corner = onTorso(0.5, 0.187, 0.0034)[0];
   for (const s of [1, -1]) {
-    b.tube(
+    const lift = 0.0034;
+    ribbon(
+      b,
       [
-        onTorso(s * 0.5, 0.187, 0.0034),
-        [s * 0.026, 0.2034, 0.005],
-        [s * 0.022, 0.2015, -0.009],
-        [s * 0.011, 0.18, -0.0304],
-        [-s * 0.01, 0.154, -0.0278],
+        [s * 0.026, 0.1995],
+        [s * 0.0246, 0.1955],
+        [s * 0.0226, 0.1912],
+        [s * (corner - 0.0012), 0.187],
       ],
-      [0.0024, 0.0024, 0.0024, 0.0024, 0.0024],
-      4,
-      cloth,
+      0.0048,
+      lift,
+      () => cloth,
     );
+    // Closer on the back than on the chest: seen from the side, a strap that stands off shows air.
+    const backLift = 0.0024 + (s > 0 ? 0 : 0.0009);
+    ribbon(
+      b,
+      [
+        [s * 0.0246, 0.1995],
+        [s * 0.0222, 0.1955],
+        [s * 0.0195, 0.191],
+        [s * 0.0115, 0.1785],
+        [s * 0.001, 0.1655],
+        [-s * 0.0095, 0.1535],
+      ],
+      0.0048,
+      backLift,
+      () => cloth,
+      true,
+    );
+    // Over the shoulder, from the one to the other: flat on the slope (a round strap stood up off
+    // it like a horn either side of the neck).
+    const over = (k: number, e: number): V3 => {
+      const t = k / 3;
+      const x = s * (0.026 + (0.0246 - 0.026) * t) + e * 0.0024;
+      const zf = onChest(x, 0.1995, lift)[2];
+      const zb = onChest(x, 0.1995, backLift, true)[2];
+      return onShoulder(x, zf + (zb - zf) * t, lift + (backLift - lift) * t);
+    };
+    for (let k = 0; k < 3; k++)
+      b.quad(over(k, -1), over(k, 1), over(k + 1, 1), over(k + 1, -1), cloth, [0, 1, 0]);
     b.nub(onTorso(s * 0.5, 0.1845, 0.0044), [0.0024, 0.0024, 0.0014], fixed(BRASS));
   }
 }

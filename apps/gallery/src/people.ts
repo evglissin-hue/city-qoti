@@ -15,6 +15,7 @@ import {
   CARRY_AT,
   CARRY_SCALE,
   extraGeometry,
+  farHair,
   FUR_ATTRIBUTE,
   GAIT_ATTRIBUTE,
   GAIT_NONE,
@@ -111,7 +112,8 @@ export function makePerson(
   if (detail === 'simple' || detail === 'dot') {
     const long = longHair(look.hairStyle);
     const g = geometry(`far:${detail}:${long}:${look.child}`, () => bodyGeometry(detail, long, look.child));
-    const pair = packFurPair(new Color(look.hair), new Color(look.legs));
+    // A thinning crown shows from afar too: the far figure's hair is its skin's color (as the game's).
+    const pair = packFurPair(new Color(farHair(look)), new Color(look.legs));
     meshes.push(one(g, material, cloth, look.skin, look.hair, unit, false, false, pair));
     // Far folk wear their hats and the big pieces (the game's SIMPLE_EXTRAS); a hat sits on the
     // head's frame, without the room a close head of hair asks for.
