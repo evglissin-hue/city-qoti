@@ -1514,6 +1514,9 @@ export function agentsLayer(): AgentsLayer {
         if (staged.motion === MOTION.wave && motionKind >= 4 && !manner.hat)
           motionKind = (motionKind % 4) + 4 * GREET.nod;
         liftY = (staged.lift ?? 0) * k;
+        // P9J: hands busy with a scene's work let go of a partner's (two of a yard's hands are
+        // often a couple, side by side and facing the same way).
+        if (staged.motion !== AgentAnim.walk) hold = 0;
         if (staged.motion === MOTION.sit) stagedSitsNext.push(staged.x, staged.z);
         // P5E: a staged figure is not on a bench (a doorstep doing near one must not take its seat).
         if (t.seat >= 0 && staged.motion !== MOTION.sit) {

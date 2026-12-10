@@ -1,38 +1,54 @@
-// P9J shots (a script, not a spec): the things people do, phase one (stand-in poses), on the grown
-// valley.
-//   QOTI_CLIENT_PORT=5300 QOTI_RELAY_PORT=8910 npm run dev
+// P9J shots (a script, not a spec): the things people do on the grown valley, each close (about four
+// figure heights across) and at game size, and the village at 10:00 and
+// 14:00 for the five-at-once measure.
+//   (in apps/client) QOTI_CLIENT_PORT=5300 QOTI_RELAY_PORT=8910 npx vite --port 5300 --strictPort
 //   QOTI_CLIENT_PORT=5300 node apps/client/e2e/p9j-shots.mjs [shot ...]
-// Each doing is forced (`__qoti.forceLeisure`: only that doing, every place of it taken up), its
-// figures put at their places, and the camera looks at the busiest of them from in front.
-// 1366 x 768 JPEG (quality 85) into docs/build/screenshots/p9j-one-<shot>.jpg.
+// A doing is forced (`__qoti.forceLeisure`: only that doing, every place of it taken up; a work
+// picks among its plans), its figures put at their places, and the camera looks at the busiest
+// of them from in front. One page serves every shot of a season and weather.
+// JPEG (quality 85) into docs/build/screenshots/p9j-<shot>.jpg (1600 x 900, cropped from a view
+// drawn at twice the pixels) and p9j-<shot>-wide.jpg (1366 x 768).
 import { chromium } from '@playwright/test';
 
 const base = `http://localhost:${process.env.QOTI_CLIENT_PORT ?? 5300}`;
 const only = process.argv.slice(2);
 const out = process.env.QOTI_OUT ?? 'docs/build/screenshots';
-const wait = Number(process.env.QOTI_WAIT ?? 6000);
-const yawAdd = Number(process.env.QOTI_YAW ?? 0);
-const tiltAdd = Number(process.env.QOTI_TILT ?? 0);
-const distMul = Number(process.env.QOTI_DIST ?? 1);
+const wait = Number(process.env.QOTI_WAIT ?? 5000);
+/** Close: photo mode's nearest. Wide: a player's usual view of a street. */
+const CLOSE = Number(process.env.QOTI_CLOSE ?? 3);
+const WIDE = Number(process.env.QOTI_WIDE ?? 14);
 
-// name: [what, season, weather, hour, distance, yaw off the figure's front, tilt (added to a pitch of 1)]
+// name: [what, work (or null), season, weather, hour, yaw off the figure's front, tilt, url extra]
 const SHOTS = {
-  fish: ['fish', 'summer', 'clear', 7, 8, 1.5, 0],
-  ducks: ['ducks', 'summer', 'clear', 10, 8, 1.4, 0],
-  garden: ['garden', 'spring', 'clear', 8, 8, 1.3, 0],
-  well: ['well', 'autumn', 'cloudy', 7, 8, 2.2, 0],
-  chop: ['chop', 'autumn', 'clear', 9, 8, 1.3, 0],
-  saw: ['saw', 'summer', 'clear', 10, 8, 1.3, 0],
-  market: ['market', 'summer', 'clear', 15, 9, 2.3, 0],
-  nap: ['nap', 'summer', 'clear', 13.5, 8, 0.8, 0],
-  shelter: ['shelter', 'autumn', 'rain', 11, 9, 0.8, 0],
-  warm: ['warm', 'winter', 'snow', 17, 8, 0.8, 0],
-  rest: ['rest', 'summer', 'clear', 17.5, 8, 0.8, 0],
-  field: ['field', 'spring', 'clear', 10, 9, 1.3, 0],
-  sit: ['sit', 'summer', 'clear', 15, 7, 0.2, 0],
-  greet: ['greet', 'summer', 'clear', 16.5, 8, 0.8, 0],
-  picnic: ['picnic', 'summer', 'clear', 13, 10, 0.4, 0],
-  street: ['street', 'summer', 'clear', Number(process.env.QOTI_STREET_HOUR ?? 17.2), 12, 1.87, -0.15],
+  fish: ['fish', null, 'summer', 'clear', 7, 1.5, 0],
+  garden: ['garden', 'water', 'summer', 'clear', 8, 1.3, 0],
+  snip: ['garden', 'snip', 'summer', 'clear', 8, 1.3, 0],
+  market: ['market', null, 'summer', 'clear', 15, 2.3, 0],
+  nap: ['nap', null, 'summer', 'clear', 13.5, 0.8, 0],
+  rest: ['rest', null, 'summer', 'clear', 17.5, 0.8, 0],
+  hoe: ['field', 'hoe', 'summer', 'clear', 10, 1.3, 0],
+  saw: ['trade', 'saw', 'summer', 'clear', 10, 1.3, 0],
+  'lodge-chop': ['trade', 'chop', 'summer', 'clear', 10, 1.3, 0],
+  stack: ['trade', 'stack', 'summer', 'clear', 10, 2.5, 0],
+  'fishery-rod': ['trade', 'fish', 'summer', 'clear', 10, 1.5, 0],
+  nets: ['trade', 'nets', 'summer', 'clear', 10, 0.9, 0],
+  keeper: ['trade', 'keep', 'summer', 'clear', 10, 0.9, 0],
+  pick: ['trade', 'pick', 'summer', 'clear', 10, 1.0, 0],
+  hives: ['trade', 'hives', 'summer', 'clear', 10, 1.0, 0],
+  sit: ['sit', null, 'summer', 'clear', 15, 0.2, 0],
+  ducks: ['ducks', null, 'summer', 'clear', 10, 1.4, 0],
+  sow: ['field', 'sow', 'spring', 'clear', 10, 1.3, 0],
+  chop: ['chop', null, 'autumn', 'clear', 9, 1.3, 0],
+  scythe: ['field', 'scythe', 'autumn', 'clear', 10, 1.3, 0],
+  bind: ['field', 'bind', 'autumn', 'clear', 10, 1.3, 0],
+  well: ['well', null, 'autumn', 'cloudy', 7, 2.2, 0],
+  shelter: ['shelter', null, 'autumn', 'rain', 11, 0.8, 0],
+  warm: ['warm', null, 'winter', 'snow', 17, 0.8, 0],
+  greet: ['greet', null, 'summer', 'clear', 16.5, 0.8, 0, '&simhour=16.87'],
+  picnic: ['picnic', null, 'summer', 'clear', 13, 0.4, 0, '&gathering=picnic:on'],
+  tea: ['tea', null, 'summer', 'clear', 15.5, 0.4, 0, '&gathering=tea:on'],
+  morning: ['street', null, 'summer', 'clear', 10, 1.87, -0.15, '&simhour=10.37'],
+  afternoon: ['street', null, 'summer', 'clear', 14, 1.87, -0.15, '&simhour=14.37'],
 };
 
 const HOMES = ['cottage', 'house', 'townhouse', 'herbalists-cottage', 'farmhouse', 'longhouse', 'terrace'];
@@ -50,18 +66,23 @@ const browser = await chromium.launch({
   executablePath: process.env.QOTI_CHROMIUM ?? '/opt/pw-browsers/chromium',
   args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'],
 });
-for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entries(SHOTS)) {
-  if (only.length && !only.includes(name)) continue;
-  const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
+
+let page = null;
+let pageKey = '';
+let dug = false;
+
+async function open(season, weather, extra) {
+  const key = `${season}|${weather}|${extra}`;
+  if (page && key === pageKey) return;
+  await page?.close();
+  pageKey = key;
+  dug = false;
+  // Drawn at twice the pixels: a close shot is the middle half around the figure at full size.
+  page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 2 });
   page.on('pageerror', (e) => console.log('pageerror:', e.message));
   await page.route('**/api/**', (r) => r.abort());
-  // The sim's own frames (walkers, sitters) follow its clock, not the debug hour: greetings and the
-  // street open the valley with its sim run on to the hour (`?simhour`, app/fixture.ts).
-  const gathering =
-    (what === 'picnic' ? '&gathering=picnic:on' : '') +
-    (what === 'greet' || what === 'street' ? `&simhour=${hour + 0.37}` : '');
   await page.goto(
-    `${base}/?debug&fixture=grown&clean&noguide&fixedres&quality=medium&season=${season}&day=2&weather=${weather}${gathering}`,
+    `${base}/?debug&fixture=grown&clean&noguide&fixedres&dpr=2&quality=medium&season=${season}&day=2&weather=${weather}${extra}`,
   );
   await page.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 480000 });
   for (const label of ['Done', 'Close', 'Later', 'Thank you', 'Back to it']) {
@@ -72,65 +93,44 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
         .click()
         .catch(() => {});
   }
-  await page.evaluate(
-    ([weather, hour, picnic]) => {
-      const q = window.__qoti;
-      const m = q.mirror();
-      m.weather.value = { ...m.weather.value, today: weather };
-      if (!picnic) m.festival.value = null;
-      // A little past the hour: the debug hour holds the tick still, and a doing's window starts a
-      // little after its slot does, so a tick held on a slot's first tick is in nobody's window.
-      q.setHour(hour + 0.37);
-    },
-    [weather, hour, what === 'picnic'],
-  );
-  if (what === 'ducks') {
-    // Look only (this page's Mirror): the grown valley has no pond, so one is dug near a home.
-    const dug = await page.evaluate((homes) => {
-      const q = window.__qoti;
-      const m = q.mirror();
-      const free = (x, z) => !m.water(x, z) && !m.occupant(x, z) && !m.road(x, z);
-      for (const h of [...m.buildings.values()].filter((b) => homes.includes(b.def)))
-        for (let r = 3; r <= 9; r++)
-          for (let dz = -r; dz <= r; dz++)
-            for (let dx = -r; dx <= r; dx++) {
-              const [x0, z0] = [h.x + dx, h.z + dz];
-              let ok = true;
-              for (let z = z0 - 1; z <= z0 + 4 && ok; z++)
-                for (let x = x0 - 1; x <= x0 + 4 && ok; x++) ok = free(x, z);
-              if (!ok) continue;
-              q.paintLayer('tree', x0 - 1, z0 - 1, x0 + 4, z0 + 4, 0);
-              q.paintLayer('water', x0, z0, x0 + 3, z0 + 3, 3);
-              m.revision.value++;
-              return [x0, z0];
-            }
-      return null;
-    }, HOMES);
-    console.log('pond at', JSON.stringify(dug));
-  }
-  if (what === 'sit') {
-    const ids = await page.evaluate((seats) => {
-      const q = window.__qoti;
-      const m = q.mirror();
-      const all = [...m.decor.values()].filter((d) => seats.includes(d.def));
-      let best = [];
-      for (const d of all) {
-        const near = all.filter((o) => Math.abs(o.fx - d.fx) + Math.abs(o.fz - d.fz) <= 6 * 256);
-        if (near.length > best.length) best = near;
-      }
-      return q.sitters(best.slice(0, 3).map((d) => d.id));
-    }, SEATS);
-    console.log('sitters', JSON.stringify(ids));
-  }
-  const forced = !['sit', 'greet', 'picnic', 'street'].includes(what);
-  if (forced) await page.evaluate((k) => window.__qoti.forceLeisure(k), what);
-  // Plans come with the next frames; the figures are then put at their places.
-  let spot = null;
+  await page.addStyleTag({ content: '.game-ui { display: none !important; }' });
+  await page.evaluate(() => window.__qoti.renderer().photo.setPhoto(true));
+}
+
+/** Look only (this page's Mirror): the grown valley has no pond, so one is dug near a home. */
+async function digPond() {
+  if (dug) return;
+  dug = true;
+  const at = await page.evaluate((homes) => {
+    const q = window.__qoti;
+    const m = q.mirror();
+    const free = (x, z) => !m.water(x, z) && !m.occupant(x, z) && !m.road(x, z);
+    for (const h of [...m.buildings.values()].filter((b) => homes.includes(b.def)))
+      for (let r = 3; r <= 9; r++)
+        for (let dz = -r; dz <= r; dz++)
+          for (let dx = -r; dx <= r; dx++) {
+            const [x0, z0] = [h.x + dx, h.z + dz];
+            let ok = true;
+            for (let z = z0 - 1; z <= z0 + 4 && ok; z++)
+              for (let x = x0 - 1; x <= x0 + 4 && ok; x++) ok = free(x, z);
+            if (!ok) continue;
+            q.paintLayer('tree', x0 - 1, z0 - 1, x0 + 4, z0 + 4, 0);
+            q.paintLayer('water', x0, z0, x0 + 3, z0 + 3, 3);
+            m.revision.value++;
+            return [x0, z0];
+          }
+    return null;
+  }, HOMES);
+  console.log('pond at', JSON.stringify(at));
+}
+
+/** Where to look: the busiest place of the doing (or, for the street, of all of them). */
+async function findSpot(what, work) {
   const deadline = Date.now() + 40000;
-  for (let i = 0; i < 40 && !spot; i++) {
+  for (let i = 0; i < 40; i++) {
     await page.waitForTimeout(1500);
-    spot = await page.evaluate(
-      ([what, forced, deadline]) => {
+    const spot = await page.evaluate(
+      ([what, work, deadline]) => {
         const q = window.__qoti;
         q.leisureArrive();
         const st = q.leisure();
@@ -141,21 +141,29 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
           for (let o = 0; o + 8 <= a.length; o += 8) if (a[o] === id) return [a[o + 1], a[o + 2], a[o + 4]];
           return null;
         };
+        const forced = !['sit', 'greet', 'picnic', 'tea', 'street'].includes(what);
         let points = [];
-        if (forced) points = st.plans.filter((p) => p.kind === what && p.at).map((p) => ({ ...p }));
-        else if (what === 'field') points = st.fields.map((f) => ({ ...f, heading: 0 }));
+        if (forced)
+          points = st.plans
+            .filter((p) => p.kind === what && p.at && (!work || p.work === work))
+            .map((p) => ({ ...p }));
         else if (what === 'sit') points = st.sits.filter((p) => p.on !== 'ground');
         else if (what === 'greet')
           points = st.greets.flatMap(([a]) => {
             const p = pos(a);
             return p ? [{ id: a, x: p[0], z: p[1], heading: p[2] }] : [];
           });
-        else if (what === 'picnic') {
-          const g = m.gatherings.value.find((x) => x.kind === 'picnic');
+        else if (what === 'picnic' || what === 'tea') {
+          const g = m.gatherings.value.find((x) => x.kind === what);
           if (g) points = [{ id: 0, x: g.x + 0.5, z: g.z + 0.5, heading: 0, state: g.state }];
         } else {
           points = [
-            ...st.plans.filter((p) => p.at).map((p) => ({ ...p, k: p.kind })),
+            ...st.plans
+              .filter((p) => p.at)
+              .map((p) => ({
+                ...p,
+                k: p.kind === 'trade' || p.kind === 'garden' ? `${p.kind}:${p.work}` : p.kind,
+              })),
             ...st.fields.map((f) => ({ ...f, heading: 0, k: 'field' })),
             ...st.sits.map((p) => ({ ...p, k: 'sit' })),
             ...st.greets.flatMap(([a]) => {
@@ -178,7 +186,6 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
         // The street waits a while for five at once, then takes the best it has (the log says how many).
         if (what === 'street' && most < 5 && Date.now() < deadline) return null;
         if (what === 'street') {
-          // Look at the middle of the doings near it.
           const near = points.filter((o) => Math.abs(o.x - best.x) + Math.abs(o.z - best.z) <= r);
           best.x = near.reduce((s, o) => s + o.x, 0) / near.length;
           best.z = near.reduce((s, o) => s + o.z, 0) / near.length;
@@ -188,39 +195,35 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
         }
         return best;
       },
-      [what, forced, deadline],
+      [what, work, deadline],
     );
+    if (spot) return spot;
   }
-  if (!spot) {
-    console.log(name, 'nothing to look at');
-    await page.close();
-    continue;
-  }
-  await page.addStyleTag({ content: '.game-ui { display: none !important; }' });
-  await page.evaluate(() => window.__qoti.renderer().photo.setPhoto(true));
-  // The camera stands out in front of the figure (heading faces (sin, cos); the view starts at a
-  // yaw of 0.5 and the camera sits at the focus plus (sin yaw, cos yaw)).
-  // Close in, the rig keeps its focus under the middle of the view, so the focus is set a little in
-  // front of the figure, toward the camera (and `look` takes tiles: it adds half a tile itself).
-  // The rig rises over roofs and crowns, so of the yaws near the one asked for, the camera takes the
-  // one with the fewest buildings between it and the figure; trees in the way (not the figure's own)
-  // are cleared from this page's Mirror (look only).
+  return null;
+}
+
+/** The camera out in front of the spot, the yaw with the fewest buildings between; trees in the way cleared. */
+async function look(spot, yaw, d, tilt, keepTrees, keep) {
   const camYaw = await page.evaluate(
-    ([x, z, want, d, keepTrees, keep]) => {
+    ([x, z, want, d, keepTrees, keep, front]) => {
       const q = window.__qoti;
       const m = q.mirror();
       const ray = (a) => {
         const tiles = [];
-        // Only what stands near the figure can hide it from a camera this high.
         for (let s = 0.8; s <= Math.min(d + 1.5, 4); s += 0.4)
           tiles.push([Math.floor(x + Math.sin(a) * s), Math.floor(z + Math.cos(a) * s)]);
         return tiles;
       };
       let best = want;
       let least = Infinity;
-      for (const o of keepTrees ? [0] : [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2]) {
-        const n = ray(want + o).filter(([tx, tz]) => m.occupant(tx, tz)).length;
-        if (n < least) [best, least] = [want + o, n];
+      // The side asked for, then the same angle on the figure's other side, then a turn either way.
+      const mirror = 2 * front - want;
+      const tries = keepTrees
+        ? [want]
+        : [want, mirror, ...[0.3, 0.6, 0.9].flatMap((o) => [want + o, want - o, mirror + o, mirror - o])];
+      for (const a of tries) {
+        const n = ray(a).filter(([tx, tz]) => m.occupant(tx, tz)).length;
+        if (n < least) [best, least] = [a, n];
       }
       if (!keepTrees)
         for (const [rx, rz] of ray(best))
@@ -232,17 +235,9 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
             }
       return best;
     },
-    [
-      spot.x,
-      spot.z,
-      spot.heading + yaw + yawAdd,
-      d0 * distMul,
-      what === 'street',
-      ['nap', 'shelter'].includes(what) ? 2 : 0.6,
-    ],
+    [spot.x, spot.z, spot.heading + yaw, d, keepTrees, keep, spot.heading],
   );
-  const ahead = d0 * distMul * Number(process.env.QOTI_AHEAD ?? 0.12);
-  // The rig itself: the focus, the distance, a pitch (the zoom curve lowers it close in) and the yaw.
+  const ahead = d * 0.12;
   await page.evaluate(
     ([x, z, d, yawTo, pitch]) => {
       const rig = window.__qoti.renderer().rig;
@@ -250,25 +245,90 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
       rig.rotateBy(yawTo - rig.goal.yaw, 0);
       rig.snap();
     },
-    [
-      spot.x + Math.sin(camYaw) * ahead,
-      spot.z + Math.cos(camYaw) * ahead,
-      d0 * distMul,
-      camYaw,
-      1.0 + tilt + tiltAdd,
-    ],
+    [spot.x + Math.sin(camYaw) * ahead, spot.z + Math.cos(camYaw) * ahead, d, camYaw, 1.0 + tilt],
   );
-  await page.waitForTimeout(wait);
-  const file = `${out}/p9j-one-${name}.jpg`;
-  await page.screenshot({ path: file, type: 'jpeg', quality: 85, timeout: 240000 });
-  const extra = await page.evaluate(
-    ([id, x, z]) => ({
-      screen: window.__qoti.screenOfFp(Math.round(x * 256), Math.round(z * 256)),
-      words: id ? window.__qoti.leisure()?.plans.find((p) => p.id === id)?.words : null,
-    }),
-    [spot.id, spot.x, spot.z],
-  );
-  console.log(file, JSON.stringify(spot), JSON.stringify(extra));
-  await page.close();
 }
+
+for (const [name, [what, work, season, weather, hour, yaw, tilt, extra = '']] of Object.entries(SHOTS)) {
+  if (only.length && !only.includes(name)) continue;
+  await open(season, weather, extra);
+  await page.evaluate(
+    ([weather, hour, gathering]) => {
+      const q = window.__qoti;
+      const m = q.mirror();
+      m.weather.value = { ...m.weather.value, today: weather };
+      if (!gathering) m.festival.value = null;
+      q.setHour(hour + 0.37);
+    },
+    [weather, hour, what === 'picnic' || what === 'tea'],
+  );
+  if (what === 'ducks') await digPond();
+  if (what === 'sit') {
+    const ids = await page.evaluate((seats) => {
+      const q = window.__qoti;
+      const m = q.mirror();
+      const all = [...m.decor.values()].filter((d) => seats.includes(d.def));
+      let best = [];
+      for (const d of all) {
+        const near = all.filter((o) => Math.abs(o.fx - d.fx) + Math.abs(o.fz - d.fz) <= 6 * 256);
+        if (near.length > best.length) best = near;
+      }
+      return q.sitters(best.slice(0, 3).map((d) => d.id));
+    }, SEATS);
+    console.log('sitters', JSON.stringify(ids));
+  }
+  const forced = !['sit', 'greet', 'picnic', 'tea', 'street'].includes(what);
+  await page.evaluate(
+    ([k, w]) => window.__qoti.forceLeisure(k, w),
+    [forced ? what : null, what === 'trade' || what === 'garden' ? work : null],
+  );
+  const spot = await findSpot(what, work);
+  if (!spot) {
+    console.log(name, 'nothing to look at');
+    continue;
+  }
+  const keep = ['nap', 'shelter'].includes(what) ? 2 : 0.6;
+  const street = what === 'street';
+  const party = what === 'picnic' || what === 'tea';
+  const shots = street
+    ? [['', 12, false]]
+    : [
+        ['', party ? 5 : CLOSE, !party],
+        ['-wide', WIDE, false],
+      ];
+  for (const [suffix, d, crop] of shots) {
+    await look(spot, yaw, d, suffix ? -0.15 : tilt, street, keep);
+    await page.waitForTimeout(wait);
+    const file = `${out}/p9j-${name}${suffix}.jpg`;
+    let clip;
+    if (crop) {
+      // The middle half around the figure (its feet's screen point, lifted by about half its height).
+      const s = await page.evaluate(
+        ([x, z]) => window.__qoti.screenOfFp(Math.round(x * 256), Math.round(z * 256)),
+        [spot.x, spot.z],
+      );
+      // 800 by 450 of the 1366 by 768 view: about four figure heights across.
+      const cx = Math.max(400, Math.min(1366 - 400, s?.x ?? 683));
+      const cy = Math.max(225, Math.min(768 - 225, (s?.y ?? 384) - 90));
+      clip = { x: cx - 400, y: cy - 225, width: 800, height: 450 };
+    }
+    await page.screenshot({
+      path: file,
+      type: 'jpeg',
+      quality: 85,
+      timeout: 240000,
+      ...(clip ? { clip, scale: 'device' } : { scale: 'css' }),
+    });
+    console.log(file);
+  }
+  const words = await page.evaluate(
+    (id) => window.__qoti.leisure()?.plans.find((p) => p.id === id)?.words,
+    spot.id,
+  );
+  console.log(
+    name,
+    JSON.stringify({ x: spot.x, z: spot.z, near: spot.near, kinds: spot.kinds, all: spot.all, words }),
+  );
+}
+await page?.close();
 await browser.close();

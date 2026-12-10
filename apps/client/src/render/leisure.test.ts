@@ -47,8 +47,11 @@ import {
   PILE_CLEAR,
   planLeisure,
   resetLeisurePlans,
+  nearTrunk,
   ruleOpen,
+  setLeisureForce,
   sitesOf,
+  TRUNK_CLEAR,
   TRADE_ORDER,
   tradeRuleOf,
   type LeisureKind,
@@ -379,6 +382,30 @@ describe('the plans', () => {
         for (const [x, z] of st.next.path) expect(canStand(m, x, z), `market ${st.key}`).toBe(true);
   });
 
+  it('take up every place of a forced doing (the shots), and the work asked for', () => {
+    const m = mirror('clear', 1);
+    try {
+      for (const kind of LEISURE_KINDS) {
+        const sites = sitesOf(m).byKind.get(kind) ?? [];
+        // Shelter and warm take folk already out of doors; the grown valley has no fire to warm at.
+        if (sites.length === 0 || kind === 'shelter' || kind === 'warm') continue;
+        setLeisureForce(kind);
+        // At the doing's own first hour, when its folk are free.
+        const plans = plansAt(m, at(LEISURE_RULES[kind].hours[0]![0] + 0.37)).filter((p) => p.kind === kind);
+        expect(plans.length, kind).toBeGreaterThan(0);
+      }
+      for (const work of TRADE_ORDER) {
+        if (!(sitesOf(m).byKind.get('trade') ?? []).some((s) => s.works?.includes(work))) continue;
+        setLeisureForce('trade', work);
+        const plans = plansAt(m, at(10.37));
+        expect(plans.length, work).toBeGreaterThan(0);
+        expect(plans.every((p) => TRADE_ORDER[p.variant] === work)).toBe(true);
+      }
+    } finally {
+      setLeisureForce(null);
+    }
+  });
+
   it('show five different doings at once on a fair summer morning and afternoon', () => {
     const m = mirror('clear', 1);
     if (process.env.P9J_COUNTS)
@@ -453,6 +480,8 @@ describe('the class check: a whole day, several days and weathers', () => {
           expect(tx >= 0 && tz >= 0 && tx < MAP_SIZE && tz < MAP_SIZE).toBe(true);
           expect(m.water(tx, tz), `${p.kind} in water`).toBe(0);
           expect(m.occupant(tx, tz), `${p.kind} in a footprint`).toBe(0);
+          if (!p.site.what.startsWith('tree:'))
+            expect(nearTrunk(m, p.site.x, p.site.z, TRUNK_CLEAR), `${p.kind} ${p.id} in a trunk`).toBe(false);
           for (const [x, z, id] of spots)
             expect(Math.hypot(x - p.site.x, z - p.site.z), `${p.kind} ${p.id} on ${id}`).toBeGreaterThan(
               0.15,

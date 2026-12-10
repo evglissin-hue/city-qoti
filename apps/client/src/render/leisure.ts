@@ -370,13 +370,17 @@ export function leisureCap(residents: number): number {
 }
 
 let forced: LeisureKind | null = null;
+/** Debug only: the work a forced doing takes where its place offers it (a trade's work, the garden's 'water' or 'snip'). */
+let forcedWork: string | null = null;
 
 /**
  * Debug only (`__qoti.forceLeisure`, the shots): this doing at any hour, season and weather, every
- * place of it taken up (the caps still hold), and no other; null plans as usual.
+ * place of it taken up (the doing's and the town's caps lifted; a workplace's hands still hold),
+ * and no other; null plans as usual.
  */
-export function setLeisureForce(kind: LeisureKind | null): void {
+export function setLeisureForce(kind: LeisureKind | null, work: string | null = null): void {
   forced = kind;
+  forcedWork = work;
   resetLeisurePlans();
 }
 
@@ -392,6 +396,8 @@ export function ruleOpen(rule: LeisureRule, hour: number, season: number, weathe
 
 /** The end of the hours range holding `hour` (or `hour` itself when none does). */
 function hoursEnd(rule: LeisureRule, hour: number): number {
+  // Forced (debug): any hour from 6 to 22, as `ruleOpen` has it.
+  if (forced) return 22;
   for (const [a, b] of rule.hours) if (hour >= a && hour < b) return b;
   return hour;
 }
@@ -520,6 +526,24 @@ function besideTiles(
   return out.sort((a, b2) => a.k - b2.k || a.x - b2.x || a.z - b2.z);
 }
 
+/** A figure keeps this far (tiles) from a tree's trunk (the nap and a tree's shelter excepted). */
+export const TRUNK_CLEAR = 0.3;
+
+/** Whether a tree's trunk on this tile or one beside it stands within `r` of (x, z). */
+export function nearTrunk(m: Mirror, x: number, z: number, r: number): boolean {
+  const tx = Math.floor(x);
+  const tz = Math.floor(z);
+  for (let dz = -1; dz <= 1; dz++)
+    for (let dx = -1; dx <= 1; dx++) {
+      const ax = tx + dx;
+      const az = tz + dz;
+      if (ax < 0 || az < 0 || ax >= MAP_SIZE || az >= MAP_SIZE || !m.tree(ax, az)) continue;
+      const [cx, cz] = trunkAt(m, ax, az);
+      if ((cx - x) ** 2 + (cz - z) ** 2 < r * r) return true;
+    }
+  return false;
+}
+
 /** Where the trunk of the tree on a tile stands (as `layers/trees.ts` places it). */
 export function trunkAt(m: Mirror, x: number, z: number): [number, number] {
   let n = 0;
@@ -616,6 +640,8 @@ export function sitesOf(m: Mirror): Sites {
   if (hit?.key === key) return hit;
   const byKind = new Map<LeisureKind, Site[]>();
   const add = (s: Site): void => {
+    // Nobody stands in a tree's trunk, but the nap and the shelter under a tree, which lean on it.
+    if (!s.what.startsWith('tree:') && nearTrunk(m, s.x, s.z, TRUNK_CLEAR)) return;
     let list = byKind.get(s.kind);
     if (!list) byKind.set(s.kind, (list = []));
     list.push(s);
@@ -1232,13 +1258,14 @@ function stepBusy(m: Mirror, t0: number, t1: number): Set<number> {
 function pickFromHomes(m: Mirror, rule: LeisureRule, site: Site, slot: number): Pick | null {
   if (hash2(site.key, slot, rule.salt) >= (forced ? 1 : rule.chance)) return null;
   const start = slot * rule.slot;
-  const t0 = start + Math.floor(hash2(site.key, slot, rule.salt + 1) * 0.6 * rule.slot);
+  // Forced (debug): the whole slot, so a held tick always finds the place taken.
+  const t0 = start + (forced ? 0 : Math.floor(hash2(site.key, slot, rule.salt + 1) * 0.6 * rule.slot));
   const h0 = hourOfTick(t0);
   const season = m.clock.value.season;
   const weather = (m.weather.value?.today ?? 'clear') as WeatherKind;
   if (!ruleOpen(rule, h0, season, weather)) return null;
   const end = hoursEnd(rule, h0);
-  const len = Math.floor((0.5 + hash2(site.key, slot, rule.salt + 2) * 0.3) * rule.slot);
+  const len = forced ? rule.slot : Math.floor((0.5 + hash2(site.key, slot, rule.salt + 2) * 0.3) * rule.slot);
   const t1 = Math.min(t0 + len, t0 + Math.round((end - h0) * TICKS_PER_HOUR));
   if (t1 - t0 < rule.slot * 0.25) return null;
   const h1 = hourOfTick(t1 - 1);
@@ -1271,7 +1298,8 @@ function pickFromHomes(m: Mirror, rule: LeisureRule, site: Site, slot: number): 
         .sort((a, b) => a.id - b.id);
       if (kids.length > 0) other = kids[Math.floor(hash2(c.r.id, slot, 463) * kids.length)]!.id;
     }
-    const variant = rule.kind === 'garden' ? (hash2(c.r.id, slot, 467) < 0.55 ? 0 : 1) : 0;
+    const snip = forced && forcedWork ? forcedWork === 'snip' : hash2(c.r.id, slot, 467) >= 0.55;
+    const variant = rule.kind === 'garden' ? (snip ? 1 : 0) : 0;
     return { id: c.r.id, other, path, t0, t1, variant, household: c.h.household };
   }
   return null;
@@ -1301,7 +1329,7 @@ function pickWorkHand(m: Mirror, rule: LeisureRule, site: Site, slot: number): P
   const start = slot * rule.slot;
   // Starting anywhere in the slot (the window may run into the next), so hands come and go at
   // their own times rather than all on the hour.
-  const t0 = start + Math.floor(hash2(site.key, slot, rule.salt + 1) * 0.9 * rule.slot);
+  const t0 = start + (forced ? 0 : Math.floor(hash2(site.key, slot, rule.salt + 1) * 0.9 * rule.slot));
   const h0 = hourOfTick(t0);
   const season = m.clock.value.season;
   const weather = (m.weather.value?.today ?? 'clear') as WeatherKind;
@@ -1314,14 +1342,18 @@ function pickWorkHand(m: Mirror, rule: LeisureRule, site: Site, slot: number): P
     const works = site.works ?? t?.works ?? [];
     if (!t || works.length === 0) return null;
     if (!forced && (!t.seasons.includes(season) || !t.weather.includes(weather))) return null;
-    variant = TRADE_ORDER.indexOf(works[Math.floor(roll * works.length)]!);
+    const want = forced && works.includes(forcedWork as TradeWork) ? (forcedWork as TradeWork) : null;
+    if (forced && forcedWork && !want) return null;
+    variant = TRADE_ORDER.indexOf(want ?? works[Math.floor(roll * works.length)]!);
   } else {
     const work = fieldWorkKind(farm.def, season, roll);
     if (!work) return null;
     variant = FIELD_ORDER.indexOf(work);
   }
   const end = hoursEnd(rule, h0);
-  const len = Math.floor((0.55 + hash2(site.key, slot, rule.salt + 2) * 0.25) * rule.slot);
+  const len = forced
+    ? rule.slot
+    : Math.floor((0.55 + hash2(site.key, slot, rule.salt + 2) * 0.25) * rule.slot);
   const t1 = Math.min(t0 + len, t0 + Math.round((end - h0) * TICKS_PER_HOUR));
   if (t1 - t0 < rule.slot * 0.25) return null;
   const h1 = hourOfTick(t1 - 1);
@@ -1406,7 +1438,8 @@ export function planLeisure(
   const today = dayOfTick(tick);
   const sites = sitesOf(m);
   const rows = frameRows(frame);
-  const cap = leisureCap(m.residents.size);
+  // Forced (debug, the shots): every place taken up, so only a workplace's hands hold it back.
+  const cap = forced ? Infinity : leisureCap(m.residents.size);
   const taken = (id: number): boolean => busy.has(id) || out.has(id);
   // Two figures never stand on one spot (an awning and the eaves beside it, two doings by one door).
   const crowded = (x: number, z: number): boolean => {
@@ -1419,7 +1452,7 @@ export function planLeisure(
     const rule = LEISURE_RULES[kind];
     if (!ruleOpen(rule, hour, season, weather)) continue;
     const list = sites.byKind.get(kind) ?? [];
-    let n = 0;
+    let n = forced ? -Infinity : 0;
     const slot = Math.floor(tick / rule.slot);
     // From home (a hand at work: from the workplace): a pick a place and a slot, held through its window.
     if (rule.reach > 0)
