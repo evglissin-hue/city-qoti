@@ -132,9 +132,11 @@ describe('the rig joints (P9E0)', () => {
     expect(groups(extraGeometry('staff')).has(RIG.forearmL)).toBe(true);
     expect(groups(extraGeometry('lantern')).has(RIG.forearmR)).toBe(true);
     expect(groups(extraGeometry('bouquet')).has(RIG.forearmR)).toBe(true);
+    // P9E: overalls are a bib and straps; the body's own legs are their trousers (the legs' tint),
+    // so nothing of them has to bend at a knee.
     const overalls = groups(extraGeometry('overalls'));
     for (const id of [RIG.legL, RIG.shinL, RIG.kneeL, RIG.legR, RIG.shinR, RIG.kneeR])
-      expect(overalls.has(id)).toBe(true);
+      expect(overalls.has(id)).toBe(false);
     for (const kind of PROP_KINDS) {
       const s = groups(propGeometry(kind));
       expect(s.has(RIG.armR) || s.has(RIG.armL), kind).toBe(false);

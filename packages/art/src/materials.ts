@@ -209,6 +209,29 @@ export function packFur(c: Color, flag = false): number {
   return flag ? -(h + 1) : h;
 }
 
+/** A color's sRGB hex at four bits a channel (0xrgb), each channel rounded to the nearest sixteenth. */
+function hex12(c: Color): number {
+  const h = c.getHex();
+  const nib = (v: number): number => Math.round((v & 255) / 17);
+  return (nib(h >> 16) << 8) | (nib(h >> 8) << 4) | nib(h);
+}
+
+/**
+ * P9E: the far figure's second tint (`iFur.y`): its hair and its legs' cloth in one exact float,
+ * twelve bits each (PAINT.hairFar, PAINT.legsFar). A far figure is one instance of one mesh, head and
+ * all, and this is how it keeps the trousers or the skirt it wears up close.
+ */
+export function packFurPair(hair: Color, legs: Color): number {
+  return hex12(hair) * 4096 + hex12(legs);
+}
+
+/** P9E: the two colors of a `packFurPair` value as sRGB hexes (what the shader draws), for tests and stills. */
+export function unpackFurPair(v: number): [hair: number, legs: number] {
+  const wide = (h: number): number =>
+    (((h >> 8) & 15) * 17 * 65536) | ((((h >> 4) & 15) * 17) << 8) | ((h & 15) * 17);
+  return [wide(Math.floor(v / 4096)), wide(v % 4096)];
+}
+
 /** P9E0: writes a gait into an `iGait` array at instance `i`. P9D: w is the head and arms, packed (`packGaitAux`). */
 export function writeGait(out: Float32Array, i: number, gait: Readonly<Gait> = GAIT_NONE): void {
   out[i * 4] = gait.damp;
@@ -361,9 +384,15 @@ attribute vec4 iMotion;
 // P9E0: the gait (x walk damp, y stride offset, z posture, w reserved); all zeros is the plain walk.
 attribute vec4 iGait;
 uniform float uTime;
-vec3 qFur(float h) {
-  vec3 c = vec3(floor(h / 65536.0), mod(floor(h / 256.0), 256.0), mod(h, 256.0)) / 255.0;
+vec3 qLinear(vec3 c) {
   return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+}
+vec3 qFur(float h) {
+  return qLinear(vec3(floor(h / 65536.0), mod(floor(h / 256.0), 256.0), mod(h, 256.0)) / 255.0);
+}
+// P9E: one of the two twelve-bit colors of a far figure's second tint (0xrgb, see packFurPair).
+vec3 qFurHalf(float h) {
+  return qLinear(vec3(floor(h / 256.0), mod(floor(h / 16.0), 16.0), mod(h, 16.0)) / 15.0);
 }
 vec3 qPivot;
 vec3 qShift;
@@ -861,12 +890,17 @@ const RESIDENT_COLOR_VERTEX = /* glsl */ `
   // Paint 1 is the instance color (clothes); 2 the skin, 3 the second tint, and between them a soft
   // blend (P4F); 4 to 6 a head's switched hair (a beard, a mustache, the crown); 7 a body's forearm (a
   // sleeve when the skin tint is flagged, bare otherwise); 8 its waistcoat (the second tint when that
-  // one is flagged, the shirt otherwise).
+  // one is flagged, the shirt otherwise); 9 and 10 the far figure's hair and legs, the two halves of
+  // its second tint (packFurPair).
   if (paint > 0.5 && paint < 1.5) vColor.rgb *= qCloth;
   else if (paint > 1.5 && paint < 3.5) vColor.rgb *= mix(qFur(qTintA), qFur(qTintB), clamp(paint - 2.0, 0.0, 1.0));
   else if (paint > 3.5 && paint < 6.5) vColor.rgb *= qFur(qTintB);
   else if (paint > 6.5 && paint < 7.5) vColor.rgb *= iFur.x < 0.0 ? qCloth : qFur(qTintA);
-  else if (paint > 7.5) vColor.rgb *= iFur.y < 0.0 ? qFur(qTintB) : qCloth;
+  else if (paint > 7.5 && paint < 8.5) vColor.rgb *= iFur.y < 0.0 ? qFur(qTintB) : qCloth;
+  else if (paint > 8.5) {
+    float qHair = floor(qTintB / 4096.0);
+    vColor.rgb *= qFurHalf(paint < 9.5 ? qHair : qTintB - qHair * 4096.0);
+  }
 `;
 
 // P9E: a head's switched hair (a beard, a mustache, the crown: paint 4, 5, 6) is worn when the head's
