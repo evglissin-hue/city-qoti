@@ -717,7 +717,8 @@ void qRigSetup() {
       if (kind < 0.5) {
         // Hammer or chop: the right arm lifts the hammer by the head and brings it down from the
         // elbow; the left steadies the work.
-        if (side < 0.0) { float up = 0.5 - 0.5 * wBeat; qAx = mix(-0.45, -1.25, up); elbow = mix(0.3, 1.45, up); qAy = 0.22; }
+        // (At the top the shaft stands up before the brow: no further back, or the head has it.)
+        if (side < 0.0) { float up = 0.5 - 0.5 * wBeat; qAx = mix(-0.45, -1.2, up); elbow = mix(0.3, 0.8, up); qAy = 0.22; }
         else { qAx = -0.62 + wBeat * 0.04; qAy = -0.4; elbow = 0.8; }
       } else if (kind < 1.5) {
         // Dig or rake: a thrust with the arms nearly straight, then the elbows draw it back.
@@ -726,8 +727,10 @@ void qRigSetup() {
         // Stir or knead: the forearms level over the bowl, going round.
         qAx = -0.5 + wBeat * 0.1; qAy = -side * 0.45 + cos(t * 6.0 + seed) * 0.3; elbow = 0.95 + cos(t * 6.0 + seed) * 0.12;
       } else {
-        // Sweep or tidy: the lower hand's arm long on the broom, the upper hand's elbow working.
-        qAx = (side < 0.0 ? -0.6 : -0.5) + wBeat * 0.1; qAy = -side * 0.2 + wBeat * 0.45; elbow = side < 0.0 ? 0.3 : 0.65 - wBeat * 0.15;
+        // Sweep or tidy: the broom goes across in front of the feet, the right arm long on it (the
+        // bristles keep to the ground through the stroke) and the left hand on the handle's end.
+        if (side < 0.0) { qAx = -0.62 + wBeat * 0.06; qAy = 0.5 + wBeat * 0.25; elbow = 0.38 + wBeat * 0.05; }
+        else { qAx = -0.8 + wBeat * 0.2; qAy = -0.95 - wBeat * 0.1; elbow = 0.5 + wBeat * 0.25; }
       }
     } else if (talk && side * (fract(seed * 0.37) - 0.5) > 0.0) {
       // C4P: talking with one hand, the way folk do over a fence. P9D: from the elbow, the forearm
