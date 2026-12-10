@@ -154,4 +154,17 @@ Charter days are identical on every seed, no seed has a lean day, and the mean t
 
 The forms that did not hold: from Village rank with the idle builder rule only (birch 30 days in the red, rowan a lean day); the same without the idle builder rule (oak 99 folk); fresh lots from the first morning (oak 3 lean days and 32 days in the red, charter days moved on willow and alder); fresh lots from Village rank without the materials rule (birch 61 folk and 28 days in the red, and the lanes test failed on birch at 75%).
 
+**From the first morning, with every guard** (the master's last round, at 5ccc9698): `GROWTH_DAY_FROM_RANK = 'hamlet'` with the idle builder, fresh lots and own materials rules all on, against the shipped form on the same commit (the shipped form's rows match the table above line for line):
+
+| Seed | Shipped (from Village rank) | From the first morning |
+|---|---|---|
+| oak | 19; 46/98/113; 0; 24; -117 | 19; 47/99/152; 0; 11; -107 |
+| hazel | 13; 42/89/131; 0; 9; -111 | 13; 41/71/100; 0; 21; -100 |
+| willow | 13; 57/109/192; 0; 6; -41 | 19; 70/124/210; 0; 7; -57 |
+| birch | 15; 36/60/75; 0; 6; -44 | 15; 36/60/75; 0; 6; -44 |
+| alder | 19; 75/105/161; 0; 13; -152 | 13; 64/79/110; 0; 0; 23 |
+| rowan | 13; 72/106/146; 0; 23; -113 | 13; 62/123/150; 0; 5; -79 |
+
+The 70-day years hold on the whole (no lean day, 50 days in the red against 81, a mean town of 133 against 136, the same mean charter day, though willow's charter moves six days later and alder's six earlier). The hunt does not: `npm run audit -w @qoti/bench` flags the newcomer's hazel with four stalled sites (a well, a fishery, a cottage and a farmstead with every material in and no hammer for 48 hours, 21 folk at day 24 against 39) and leaves oak's year a hamlet of 34 at day 24, and the lanes test fails on willow's decisions (154 of 150). A hamlet has a builder or two, and a newcomer's day starts spread them over more sites than they can raise. So the rank guard stays: a hamlet plans by night.
+
 **P9C2, the bars**: with fresh lots only, the next pass that may start a waiting lot depends on the kind. Each bar now names its own kind's hour (`nextGrowthHour(state, fresh)`, `dayFresh` in `packages/sim/src/systems/growth/index.ts`): Homes land the night has seen says 1:00 while a Workshops lot cut that morning says the next hour. Before, a day's pass that found no fresh lot of a kind held it `outOfReach` and lit its bar ("too far from any storehouse") over land the night would start. A fresh lot turned down for materials by day says "the stores are too short of timber" until a pass finds otherwise, never the next hour. No saved state changed shape; birch and willow read 75 and 192 folk at day 70 as before.
