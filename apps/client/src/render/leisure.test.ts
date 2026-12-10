@@ -5,6 +5,7 @@
 // walkable ground and home again. The class check walks the grown valley's whole day at several
 // days and weathers: no staged figure on water, in a footprint or on another staged figure.
 import { readFileSync } from 'node:fs';
+import { MOTION, PROP_KINDS } from '@qoti/art';
 import { content } from '@qoti/content';
 import {
   AGENT_STRIDE,
@@ -25,11 +26,17 @@ import {
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { agentFrame } from '../../../../packages/sim/src/view/agents';
 import { createTickCtx, runTick } from '../../../../packages/sim/src/turn';
+import { MeshBasicMaterial, PerspectiveCamera, Scene } from 'three';
 import { readValleyFile } from '../app/valleyFile';
 import { Mirror } from '../state/mirror';
+import { createWorldEnv } from './env';
+import { dressingLayer } from './layers/dressing';
+import type { LayerContext } from './layers/types';
 import { homeDoors, hourOfTick, resetDoings } from './doingPoses';
 import {
   canStand,
+  FIELD_HANDS,
+  FLAT_REACH,
   frameRows,
   GARDEN_DEFS,
   hasUmbrella,
@@ -38,14 +45,28 @@ import {
   leisureCap,
   pathLength,
   pathWalkable,
+  PILE_CLEAR,
   planLeisure,
   resetLeisurePlans,
+  nearTrunk,
   ruleOpen,
+  setLeisureForce,
   sitesOf,
+  TRUNK_CLEAR,
+  TRADE_ORDER,
+  tradeRuleOf,
   type LeisureKind,
   type LeisurePlan,
 } from './leisure';
-import { leisurePoses, LEISURE_PRIORITY, leisureWords, resetLeisurePoses, doingPose } from './leisurePoses';
+import { woodpilesOf } from './woodpiles';
+import {
+  carried,
+  doingPose,
+  leisurePoses,
+  LEISURE_PRIORITY,
+  leisureWords,
+  resetLeisurePoses,
+} from './leisurePoses';
 import { DOINGS_PRIORITY } from './doingPoses';
 import { POSE_ORDER } from './poseProviders';
 import type { ExtraFigure } from './poses';
@@ -60,6 +81,8 @@ beforeAll(() => {
   const file = readValleyFile(new Uint8Array(bytes));
   state = deserialize(base64ToBytes(file.snapshot.data));
   view = buildView(state);
+  // The woodpiles where the dressing draws them (the same in every season the tests use).
+  dress(mirror('clear', 2));
   // One day of the sim, a frame an hour (the plans read who it has out of doors).
   const sim = deserialize(base64ToBytes(file.snapshot.data));
   const ctx = createTickCtx(sim);
@@ -85,6 +108,29 @@ function mirror(weather: WeatherKind = 'clear', season = 1): Mirror {
   m.clock.value = { ...m.clock.value, season: season as 0 | 1 | 2 | 3 };
   m.festival.value = null;
   return m;
+}
+
+/** The dressing layer drawn once over a Mirror, headless: it publishes the real woodpiles. */
+function dress(m: Mirror): ReturnType<typeof dressingLayer> {
+  const layer = dressingLayer();
+  const camera = new PerspectiveCamera(60, 1.6, 0.5, 500);
+  camera.position.set(130, 30, 120);
+  camera.lookAt(130, 0, 95);
+  camera.updateMatrixWorld();
+  const env = createWorldEnv(camera);
+  env.dressing = 'all';
+  env.shown.hour = 12;
+  env.shown.season = m.clock.value.season;
+  layer.init({
+    env,
+    mirror: m,
+    scene: new Scene(),
+    camera,
+    material: new MeshBasicMaterial(),
+    invalidate: () => {},
+  } as unknown as LayerContext);
+  layer.frame?.(0.016);
+  return layer;
 }
 
 const day0 = (): number => Math.floor((state.tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
@@ -154,6 +200,24 @@ describe('the places', () => {
           expect(near, `a bed by ${s.key}`).toBe(true);
         }
       }
+  });
+
+  it('lays a sleeper flat only where the whole body has room: no head in a wall, a pond or a trunk', () => {
+    const m = mirror();
+    const naps = sitesOf(m).byKind.get('nap') ?? [];
+    let flat = 0;
+    for (const s of naps) {
+      if (s.flat === undefined) continue;
+      flat++;
+      for (const k of [-1, -0.5, 0, 0.5, 1]) {
+        const px = s.x + Math.sin(s.flat) * FLAT_REACH * k;
+        const pz = s.z + Math.cos(s.flat) * FLAT_REACH * k;
+        expect(canStand(m, px, pz), `nap ${s.key} at ${k}`).toBe(true);
+        if (k !== 0) expect(nearTrunk(m, px, pz, 0.15), `nap ${s.key} trunk at ${k}`).toBe(false);
+      }
+    }
+    // Most old trees have room on one side or the other.
+    expect(flat).toBeGreaterThan(naps.length / 2);
   });
 });
 
@@ -282,6 +346,105 @@ describe('the plans', () => {
     expect(day(mirror('rain', 1), 0, 23).some((d) => d.plans.some((p) => p.kind === 'field'))).toBe(false);
   });
 
+  it('send hands of the outdoor trades out to their own place in work hours, by the trade and the weather', () => {
+    const m = mirror('clear', 1);
+    const all = day(m, 0, 23).flatMap((d) => d.plans.map((p) => ({ ...p, tick: d.tick })));
+    const trades = all.filter((p) => p.kind === 'trade');
+    const works = new Set(trades.map((p) => TRADE_ORDER[p.variant]));
+    // The yard's saw, the lodge's axe or pile, the fishery's bank, the stall, the orchard or hives.
+    expect(works.size).toBeGreaterThanOrEqual(5);
+    for (const p of trades) {
+      const r = m.residents.get(p.id)!;
+      const b = m.buildings.get(r.jobId)!;
+      const rule = tradeRuleOf(b)!;
+      expect(p.site.work).toBe(r.jobId);
+      expect(r.stage).not.toBe('child');
+      expect(p.site.works).toContain(TRADE_ORDER[p.variant]);
+      expect(rule.works).toContain(TRADE_ORDER[p.variant]);
+      const h = hourOfTick(p.tick);
+      expect(h >= 8 && h < 17, `trade at ${h}`).toBe(true);
+    }
+    // Each workplace keeps to its hands.
+    for (const d of day(m, 0, 23)) {
+      const per = new Map<number, number>();
+      for (const p of d.plans) {
+        const at = p.site.work ?? p.site.farm;
+        if (at) per.set(at, (per.get(at) ?? 0) + 1);
+      }
+      for (const [id, n] of per)
+        expect(n).toBeLessThanOrEqual(Math.max(FIELD_HANDS, tradeRuleOf(m.buildings.get(id)!)?.hands ?? 0));
+    }
+    // Winter keeps the axe going and the stalls minded; the wet keeps everyone in.
+    const winter = day(mirror('snow', 3), 0, 23).flatMap((d) => d.plans.filter((p) => p.kind === 'trade'));
+    expect(winter.every((p) => ['chop', 'stack', 'keep'].includes(TRADE_ORDER[p.variant]!))).toBe(true);
+    expect(day(mirror('rain', 1), 0, 23).some((d) => d.plans.some((p) => p.kind === 'trade'))).toBe(false);
+  });
+
+  it('stand a chopper by a woodpile the dressing drew, and walk the market along the fronts', () => {
+    const m = mirror('clear', 2);
+    const s = sitesOf(m);
+    const chops = [
+      ...(s.byKind.get('chop') ?? []),
+      ...(s.byKind.get('trade') ?? []).filter((x) => x.works?.includes('chop') || x.works?.includes('stack')),
+    ];
+    expect(chops.length).toBeGreaterThan(0);
+    for (const c of chops) {
+      const owner = c.work ?? Math.floor(c.key / 8);
+      const piles = woodpilesOf(owner);
+      expect(piles.length, `piles of ${owner}`).toBeGreaterThan(0);
+      const near = Math.min(...piles.map((p) => Math.hypot(p.x - c.x, p.z - c.z)));
+      expect(near, `${c.kind} ${c.key}`).toBeLessThan(0.9);
+      expect(near).toBeGreaterThanOrEqual(PILE_CLEAR);
+    }
+    for (const st of s.byKind.get('market') ?? [])
+      if (st.next)
+        for (const [x, z] of st.next.path) expect(canStand(m, x, z), `market ${st.key}`).toBe(true);
+  });
+
+  it('take up every place of a forced doing (the shots), and the work asked for', () => {
+    const m = mirror('clear', 1);
+    try {
+      for (const kind of LEISURE_KINDS) {
+        const sites = sitesOf(m).byKind.get(kind) ?? [];
+        // Shelter and warm take folk already out of doors; the grown valley has no fire to warm at.
+        if (sites.length === 0 || kind === 'shelter' || kind === 'warm') continue;
+        setLeisureForce(kind);
+        // At the doing's own first hour, when its folk are free.
+        const plans = plansAt(m, at(LEISURE_RULES[kind].hours[0]![0] + 0.37)).filter((p) => p.kind === kind);
+        expect(plans.length, kind).toBeGreaterThan(0);
+      }
+      for (const work of TRADE_ORDER) {
+        if (!(sitesOf(m).byKind.get('trade') ?? []).some((s) => s.works?.includes(work))) continue;
+        setLeisureForce('trade', work);
+        const plans = plansAt(m, at(10.37));
+        expect(plans.length, work).toBeGreaterThan(0);
+        expect(plans.every((p) => TRADE_ORDER[p.variant] === work)).toBe(true);
+      }
+    } finally {
+      setLeisureForce(null);
+    }
+  });
+
+  it('show five different doings at once on a fair summer morning and afternoon', () => {
+    const m = mirror('clear', 1);
+    if (process.env.P9J_COUNTS)
+      for (let h = 7; h < 18; h += 0.5)
+        console.log(
+          h,
+          plansAt(m, at(h))
+            .map((p) => (p.kind === 'trade' ? `trade:${TRADE_ORDER[p.variant]}` : p.kind))
+            .join(' '),
+        );
+    for (const hour of [10, 14]) {
+      const kinds = new Set(
+        plansAt(m, at(hour)).map((p) =>
+          p.kind === 'trade' ? `trade:${TRADE_ORDER[p.variant]}` : p.kind === 'field' ? 'field' : p.kind,
+        ),
+      );
+      expect(kinds.size, `${hour}: ${[...kinds].join(', ')}`).toBeGreaterThanOrEqual(5);
+    }
+  });
+
   it('send folk out of their own door along walkable ground, and only so far', () => {
     const m = mirror();
     const doors = new Map(homeDoors(m).map((h) => [h.household, h]));
@@ -293,9 +456,11 @@ describe('the plans', () => {
         expect(end[1]).toBeCloseTo(p.site.z, 5);
         if (p.from !== 'home') continue;
         const r = m.residents.get(p.id)!;
-        // A field hand comes out of their own farm's door to their own farm's field.
+        // A field hand comes out of their own farm's door to their own farm's field; a trade's hand
+        // out of their own workplace's door to its place.
         if (p.kind === 'field') expect(p.site.farm).toBe(r.jobId);
-        const h = p.kind === 'field' ? farmDoor(m, r.jobId) : doors.get(r.householdId)!;
+        if (p.kind === 'trade') expect(p.site.work).toBe(r.jobId);
+        const h = p.kind === 'field' || p.kind === 'trade' ? farmDoor(m, r.jobId) : doors.get(r.householdId)!;
         expect(Math.hypot(p.path[0]![0] - h.x, p.path[0]![1] - h.z)).toBeLessThan(0.3);
         expect(pathLength(p.path)).toBeLessThanOrEqual(LEISURE_RULES[p.kind].reach * 1.5 + 1.6);
       }
@@ -334,6 +499,8 @@ describe('the class check: a whole day, several days and weathers', () => {
           expect(tx >= 0 && tz >= 0 && tx < MAP_SIZE && tz < MAP_SIZE).toBe(true);
           expect(m.water(tx, tz), `${p.kind} in water`).toBe(0);
           expect(m.occupant(tx, tz), `${p.kind} in a footprint`).toBe(0);
+          if (!p.site.what.startsWith('tree:'))
+            expect(nearTrunk(m, p.site.x, p.site.z, TRUNK_CLEAR), `${p.kind} ${p.id} in a trunk`).toBe(false);
           for (const [x, z, id] of spots)
             expect(Math.hypot(x - p.site.x, z - p.site.z), `${p.kind} ${p.id} on ${id}`).toBeGreaterThan(
               0.15,
@@ -419,6 +586,32 @@ describe('the provider', () => {
         expect(w).not.toMatch(/\b(paw|burrow|den|whisker)/i);
       }
     for (const p of all) expect(doingPose(p, 3, 0).x).toBeCloseTo(p.site.x, 5);
+  });
+
+  it('poses every doing in a motion the rig knows, with a prop the kit builds, and carries only real props', () => {
+    // The rig reads the sim's own anims (idle, walk...) and the staged motions.
+    const motions = new Set<number>([...Object.values(AgentAnim), ...Object.values(MOTION)]);
+    const all = [
+      ...day(mirror('clear', 0), 0, 37),
+      ...day(mirror('clear', 1), 0, 37),
+      ...day(mirror('clear', 2), 0, 37),
+      ...day(mirror('snow', 3), 0, 37),
+      ...day(mirror('rain', 1), 0, 37),
+    ].flatMap((d) => d.plans);
+    const kinds = new Set<string>();
+    for (const p of all) {
+      kinds.add(p.kind);
+      for (const t of [0, 1.3, 7.9]) {
+        const s = doingPose(p, t, 0);
+        expect(motions.has(s.motion), `${p.kind} motion ${s.motion}`).toBe(true);
+        if (s.prop) expect(PROP_KINDS, `${p.kind} prop`).toContain(s.prop);
+      }
+      for (const home of [false, true]) {
+        const c = carried(p, home);
+        if (c) expect(PROP_KINDS).toContain(c);
+      }
+    }
+    expect(kinds.size).toBeGreaterThanOrEqual(8);
   });
 });
 

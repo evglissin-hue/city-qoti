@@ -13,7 +13,10 @@
 // - `gaitTraits`: a gait each, from the id's hash and the stage of life.
 import {
   MOTION,
+  SLEEP,
+  SLEEP_LEAN,
   STAND,
+  taskBody,
   walkBody,
   walkCycle,
   walkLegs,
@@ -861,6 +864,17 @@ export function poseBody(
       // Hammer or chop.
       out.sy = 1 - Math.max(0, -w.beat) * 0.03;
     }
+  } else if (motion === MOTION.task) {
+    // P9J: a task's bow at the hips and its turn (the scythe's sweep) from the table the rig reads
+    // (`TASKS` in @qoti/art), by the same clock and seed.
+    const w = taskBody(kind, clock, seed);
+    out.lean = w.lean;
+    out.turn = w.turn;
+    out.sy = 1 + Math.sin(clock * 2 + seed) * 0.008;
+  } else if (motion === MOTION.sleep) {
+    // P9J: laid back against a trunk or flat on the grass, the chest rising slowly.
+    out.lean = SLEEP_LEAN[kind === SLEEP.flat ? 1 : 0];
+    out.sxz = 1 + Math.max(0, Math.sin(clock * 1.1 + seed)) * 0.02;
   } else {
     // Seated, or standing in a staged pose: breathing, and the lean of the weary.
     out.sy = 1 + Math.sin(clock * (sleepy ? 1.2 : 2) + seed) * 0.012;

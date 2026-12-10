@@ -58,6 +58,7 @@ import { lampColor } from '../lighting';
 import { lotsFor, yardOf, type ScreenLots, type YardRect } from '../lots';
 import { levelFor, SMALL_RADIUS, type Level } from '../lod';
 import { groundY } from '../surface';
+import { setWoodpiles, woodpilesIn } from '../woodpiles';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -927,9 +928,15 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
         if (before.length > 0 || placements.length > 0) changed = true;
       }
       cache.set(b.id, entry);
+      // P9J: the woodpiles where they are drawn, for a chopper to stand by (render/woodpiles.ts).
+      setWoodpiles(
+        b.id,
+        woodpilesIn(entry.placements, (p) => worldOf(b, level, p, new Matrix4())),
+      );
     }
     for (const [id, c] of cache) {
       if (seen.has(id)) continue;
+      setWoodpiles(id, []);
       cache.delete(id);
       dropInsts(c);
       if (c.placements.length > 0) {

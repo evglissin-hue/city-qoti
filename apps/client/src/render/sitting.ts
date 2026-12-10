@@ -23,7 +23,7 @@ const arc = (r: number, cz: number, angles: readonly number[], out: 1 | -1): Pla
  * The seat pieces: the seat's height and its places, read off their kits (`packages/art`). The
  * agents layer's `SEAT_KITS` (C4P, P5H) has the first six; the rest are the round's other seats. A
  * seat piece not listed (a swing, the see-saw, the gazebo, the hammock) keeps its sitter standing.
- * P9J phase two: one table with `layers/agents.ts` once that file may be edited again.
+ * The agents layer keeps an idle resident off a seat a staged sitter has (`stagedSitAt`).
  */
 // prettier-ignore
 export const SEAT_PIECES: ReadonlyMap<string, { top: number; places: readonly Place[] }> = new Map([

@@ -35,6 +35,11 @@ export interface StagedPose {
   prop?: PropKind;
   /** P5G (additive): the cloth color for `wear` (hex); pieces with colors of their own ignore it. */
   wearTint?: number;
+  /**
+   * P9J (additive): a seated pose that is not the resident's own sit on a bench (a picnic guest, a
+   * tea party's), so no habit's paper or pipe comes out with it.
+   */
+  noHabit?: boolean;
 }
 
 /**

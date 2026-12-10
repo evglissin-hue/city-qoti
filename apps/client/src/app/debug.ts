@@ -31,8 +31,15 @@ import { audioEngine } from '../audio/install';
 import { ringChime } from '../audio/bells';
 import { LEVEL_ROWS, villageShowcase } from '../render/showcase';
 import { doingsState, setDoingsHour, type GameKind } from '../render/doingPoses';
-import { setLeisureForce, sitesOf, type LeisureKind } from '../render/leisure';
-import { leisureArriveAll, leisureArrived, leisureState, stagedLeisureDoing } from '../render/leisurePoses';
+import { setLeisureForce, sitesOf, TRADE_ORDER, type LeisureKind } from '../render/leisure';
+import {
+  leisureArriveAll,
+  leisureArrived,
+  leisureState,
+  resetLeisurePoses,
+  stagedLeisureDoing,
+} from '../render/leisurePoses';
+import { FIELD_ORDER } from '../render/fieldWork';
 import { doingsShowcase, sittersShowcase } from '../render/doingsShowcase';
 import { gatheringSeats, SEAT_REACH } from '../render/gatherings';
 import { gatherBlocked } from '../state/gatherCheck';
@@ -973,6 +980,15 @@ export function installDebugHook(getSession: () => Session | null): void {
           id: p.id,
           kind: p.kind,
           what: p.site.what,
+          // The field's or the trade's work, the garden's watering or snipping.
+          work:
+            p.kind === 'trade'
+              ? TRADE_ORDER[p.variant]
+              : p.kind === 'field'
+                ? FIELD_ORDER[p.variant]
+                : p.kind === 'garden'
+                  ? ['water', 'snip'][p.variant]
+                  : p.kind,
           from: p.from,
           x: p.site.x,
           z: p.site.z,
@@ -987,8 +1003,15 @@ export function installDebugHook(getSession: () => Session | null): void {
         sites: [...sitesOf(m).byKind].map(([k, v]) => [k, v.length]),
       };
     },
-    /** P9J: plans only this doing, at any hour and weather, every place of it taken up (null: as usual). */
-    forceLeisure: (kind: LeisureKind | null) => setLeisureForce(kind),
+    /**
+     * P9J: plans only this doing, at any hour and weather, every place of it taken up (null: as
+     * usual); `work` picks a trade's work or the garden's 'water' or 'snip' where a place offers it.
+     */
+    forceLeisure: (kind: LeisureKind | null, work: string | null = null) => {
+      setLeisureForce(kind, work);
+      // The shots: nobody left walking home from the doing forced before.
+      resetLeisurePoses();
+    },
     /** P9J (shots): every figure on its way out to a doing is put at its place now. */
     leisureArrive: () => leisureArriveAll(),
     /** P9J: grown residents seated on these seat pieces (decor ids) in this Mirror's frames, as the round seats them. */

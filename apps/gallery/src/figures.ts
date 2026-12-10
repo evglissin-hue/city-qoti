@@ -8,6 +8,7 @@ import {
   GAIT_ATTRIBUTE,
   GAIT_NONE,
   GAIT_SIZE,
+  GREET,
   HOLD_PAPER,
   kitById,
   MOTION,
@@ -16,7 +17,12 @@ import {
   residentGeometry,
   residentLook,
   SIT_GROUND,
+  SIT_MOUTH,
+  SLEEP,
+  SLEEP_LIFT,
   STAND,
+  TASK,
+  TASKS,
   WALK_HELD,
   wearCoat,
   writeGait,
@@ -390,6 +396,8 @@ interface Staged {
   /** Stand the game's bench under it; `seatTop` is how high the seat is (tiles). */
   bench?: boolean;
   seatTop?: number;
+  /** P9J: figure units off the ground (a sleeper's `SLEEP_LIFT`), times the figure's height. */
+  lift?: number;
   view?: View;
 }
 
@@ -429,7 +437,54 @@ const STAGED: Record<string, Staged> = {
   rope: { motion: MOTION.turn, by: 'phase', span: TAU },
   hold: { motion: MOTION.hold, by: 'time', span: 3, prop: 'plank' },
   crier: { motion: MOTION.hold, kind: HOLD_PAPER, by: 'time', span: 3, prop: 'paper' },
+  // P9J: the things people do (a stroke over its four frames), asleep, a bite and a sip, a greeting.
+  ...taskStaged('cast', TASK.cast, 'rod'),
+  ...taskStaged('scatter', TASK.scatter, 'crust'),
+  ...taskStaged('pour', TASK.pour, 'can'),
+  ...taskStaged('snip', TASK.snip, 'shears'),
+  ...taskStaged('draw', TASK.draw),
+  ...taskStaged('chop', TASK.chop, 'axe'),
+  ...taskStaged('saw', TASK.saw, 'saw'),
+  ...taskStaged('sow', TASK.sow, 'seedbag'),
+  ...taskStaged('hoe', TASK.hoe, 'hoe'),
+  ...taskStaged('scythe', TASK.scythe, 'scythe'),
+  ...taskStaged('bind', TASK.bind, 'sheaf'),
+  ...taskStaged('warm', TASK.warm),
+  ...taskStaged('browse', TASK.browse, 'marketbasket'),
+  sleep: { motion: MOTION.sleep, kind: SLEEP.trunk, by: 'time', span: 6, lift: SLEEP_LIFT[0] },
+  sleepflat: { motion: MOTION.sleep, kind: SLEEP.flat, by: 'time', span: 6, lift: SLEEP_LIFT[1] },
+  eat: {
+    motion: MOTION.sit,
+    kind: SIT_MOUTH + SIT_GROUND,
+    by: 'time',
+    span: 8,
+    from: 2,
+    prop: 'crust',
+    seatTop: 0.01,
+  },
+  sip: {
+    motion: MOTION.sit,
+    kind: SIT_MOUTH,
+    by: 'time',
+    span: 8,
+    from: 2,
+    prop: 'cup',
+    bench: true,
+    seatTop: 0.12,
+  },
+  hatlift: { motion: MOTION.wave, kind: 4 * GREET.hat, by: 'phase', span: TAU },
+  nod: { motion: MOTION.wave, kind: 4 * GREET.nod, by: 'phase', span: TAU },
+  fiddler: { motion: MOTION.play, kind: 0, by: 'phase', span: Math.PI, prop: 'fiddle' },
+  concertina: { motion: MOTION.play, kind: 1, by: 'phase', span: Math.PI, prop: 'concertina' },
 };
+
+/** P9J: a task's line for the sheet: its four frames run through one stroke. */
+function taskStaged(name: string, kind: number, prop?: PropKind): Record<string, Staged> {
+  const def = TASKS[kind as keyof typeof TASKS];
+  return {
+    [name]: { motion: MOTION.task, kind, by: 'time', span: def.duty / def.rate, ...(prop ? { prop } : {}) },
+  };
+}
 
 const BODY = newBodyPose();
 
@@ -441,7 +496,8 @@ function stagedShots(who: number, a: Actor, def: Staged, count: number): Shot[] 
     const time = def.by === 'time' ? v : 0;
     const b = poseBody(def.motion, def.kind ?? 0, phase, time, 0, def.hop ?? 0, false, false, BODY);
     // Seated, the body rests on the seat (the layer's SEAT_DROP below its top) and leans back a little.
-    const seat = def.seatTop !== undefined ? def.seatTop - SEAT_DROP * a.scale[1] : 0;
+    const seat =
+      (def.seatTop !== undefined ? def.seatTop - SEAT_DROP * a.scale[1] : 0) + (def.lift ?? 0) * a.scale[1];
     out.push({
       who,
       x: def.bench ? 0.085 : 0,

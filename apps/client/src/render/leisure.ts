@@ -7,10 +7,13 @@
 // sim already has idle outdoors nearby instead (sheltering from rain, warming hands, the market).
 // Nobody is chosen who is at work or asleep (the sim's day table, `homeFree`), a baby, or busy with
 // a moment, the festival, a gathering, the bandstand, the town's music or another doing (`busy`).
+// The hands of the farms and the outdoor trades are the other way round: at work by the sim's day,
+// some step out of their own workplace's door to its field, yard, woodpile, bank or stall front.
 //
 // Both seats plan the same from the same reads: every choice is a seeded hash of ids, places and
-// slots, never the local clock. The pose provider (`leisurePoses.ts`) stages the figures, publishes
-// the sounds and gives the card its words.
+// slots, never the local clock. One read is the picture's: where the dressing drew a woodpile
+// (`woodpiles.ts`), which both seats draw alike from shared state. The pose provider
+// (`leisurePoses.ts`) stages the figures, publishes the sounds and gives the card its words.
 import { content } from '@qoti/content';
 import {
   AGENT_STRIDE,
@@ -34,8 +37,10 @@ import type { Mirror } from '../state/mirror';
 import { fpToWorld, hash2 } from './coords';
 import { DOOR_SLOT, doorstepHouseholds, homeDoors, homeFree, hourOfTick, type HomeDoor } from './doingPoses';
 import { fieldWork as fieldWorkKind, FIELD_ORDER } from './fieldWork';
+import { SEAT_DROP } from './gait';
 import { findPath, walkable } from './moments';
 import { treeDefAt } from './treeTable';
+import { woodpileRevision, woodpilesOf, type Woodpile } from './woodpiles';
 
 // ------------------------------------------------------------------------------------- the rules
 
@@ -45,17 +50,18 @@ export type LeisureKind =
   | 'garden'
   | 'well'
   | 'chop'
-  | 'saw'
   | 'market'
   | 'nap'
   | 'shelter'
   | 'warm'
   | 'rest'
-  | 'field';
+  | 'field'
+  | 'trade';
 
 /** Every doing planned here, in the order the planner gives out places (first come, first served). */
 export const LEISURE_KINDS: readonly LeisureKind[] = [
   'field',
+  'trade',
   'shelter',
   'warm',
   'well',
@@ -63,11 +69,64 @@ export const LEISURE_KINDS: readonly LeisureKind[] = [
   'ducks',
   'garden',
   'chop',
-  'saw',
   'market',
   'nap',
   'rest',
 ];
+
+/**
+ * What a hand of an outdoor trade does outside the workplace in work hours (the 'trade' doing; a
+ * plan's `variant` is the index here): sawing at the builders' yard or a building site, splitting
+ * and stacking at the foresters' lodge's woodpile, a rod or the nets on the bank by the fishery,
+ * keeping a market stall's front, picking in the orchard, seeing to the hives.
+ */
+export type TradeWork = 'saw' | 'chop' | 'stack' | 'fish' | 'nets' | 'keep' | 'pick' | 'hives';
+export const TRADE_ORDER: readonly TradeWork[] = [
+  'saw',
+  'chop',
+  'stack',
+  'fish',
+  'nets',
+  'keep',
+  'pick',
+  'hives',
+];
+
+/** Each outdoor workplace (by its def, or a farmstead's trade): its works, seasons, weather and hands. */
+export interface TradeRule {
+  works: readonly TradeWork[];
+  seasons: readonly number[];
+  weather: readonly WeatherKind[];
+  /** At most this many of its hands out at once. */
+  hands: number;
+}
+
+const DRY_WORK: readonly WeatherKind[] = ['clear', 'cloudy', 'fog', 'heat'];
+const MARKET_WEATHER: readonly WeatherKind[] = ['clear', 'cloudy', 'fog', 'heat', 'snow'];
+
+export const TRADE_RULES: ReadonlyMap<string, TradeRule> = new Map<string, TradeRule>([
+  ['apiary', { works: ['hives'], seasons: [0, 1, 2], weather: ['clear', 'heat'], hands: 1 }],
+  ['builders-yard', { works: ['saw'], seasons: [0, 1, 2], weather: DRY_WORK, hands: 2 }],
+  ['fishery', { works: ['fish', 'nets'], seasons: [0, 1, 2], weather: DRY_WORK, hands: 2 }],
+  [
+    'foresters-lodge',
+    {
+      works: ['chop', 'stack'],
+      seasons: [0, 1, 2, 3],
+      weather: ['clear', 'cloudy', 'fog', 'snow'],
+      hands: 2,
+    },
+  ],
+  ['hives', { works: ['hives'], seasons: [0, 1, 2], weather: ['clear', 'heat'], hands: 1 }],
+  ['market-square', { works: ['keep'], seasons: [0, 1, 2, 3], weather: MARKET_WEATHER, hands: 2 }],
+  ['market-stall', { works: ['keep'], seasons: [0, 1, 2, 3], weather: MARKET_WEATHER, hands: 1 }],
+  ['orchard', { works: ['pick'], seasons: [1, 2], weather: DRY_WORK, hands: 2 }],
+]);
+
+/** The trade rule for a building: its farmstead trade's (the orchard, the hives), else its def's. */
+export function tradeRuleOf(b: BuildingView): TradeRule | undefined {
+  return (b.trade ? TRADE_RULES.get(b.trade) : undefined) ?? TRADE_RULES.get(b.def);
+}
 
 const DRY: readonly WeatherKind[] = ['clear', 'cloudy', 'fog', 'heat'];
 const FINE: readonly WeatherKind[] = ['clear', 'cloudy', 'heat'];
@@ -113,10 +172,11 @@ export const LEISURE_RULES: Readonly<Record<LeisureKind, LeisureRule>> = {
     chance: 0.3,
     reach: 14,
     near: 0,
-    who: grown,
+    // A child out of school with a rod too (the sim says when they are free).
+    who: anyone,
     salt: 401,
   },
-  // An elder, or a grown-up with the time, with a crust for the ducks on a pond.
+  // An elder, a grown-up with the time or a child, with a crust for the ducks on a pond.
   ducks: {
     kind: 'ducks',
     hours: [
@@ -130,7 +190,7 @@ export const LEISURE_RULES: Readonly<Record<LeisureKind, LeisureRule>> = {
     chance: 0.45,
     reach: 14,
     near: 0,
-    who: (r) => r.stage === 'elder' || r.stage === 'adult',
+    who: (r) => r.stage === 'elder' || r.stage === 'adult' || r.stage === 'child',
     salt: 409,
   },
   // Watering and snipping at the beds and planters, mornings and early evenings.
@@ -180,20 +240,6 @@ export const LEISURE_RULES: Readonly<Record<LeisureKind, LeisureRule>> = {
     near: 0,
     who: grown,
     salt: 431,
-  },
-  // A plank sawn at a building site or the builders' yard.
-  saw: {
-    kind: 'saw',
-    hours: [[9, 16]],
-    seasons: [0, 1, 2],
-    weather: DRY,
-    cap: 2,
-    slot: DOOR_SLOT,
-    chance: 0.4,
-    reach: 12,
-    near: 0,
-    who: (r) => r.stage === 'adult' || r.stage === 'young' || r.stage === 'elder',
-    salt: 433,
   },
   // A basket on the arm along the stalls.
   market: {
@@ -290,12 +336,33 @@ export const LEISURE_RULES: Readonly<Record<LeisureKind, LeisureRule>> = {
     who: (r) => (r.stage === 'adult' || r.stage === 'young') && r.jobId !== 0,
     salt: 811,
   },
+  // The outdoor trades (TRADE_RULES): a hand at work out of their own workplace's door to its yard,
+  // its woodpile, its bank or its stall front, and back; each trade's own seasons and weather, at
+  // most its `hands` out at once.
+  trade: {
+    kind: 'trade',
+    hours: [[8, 16.5]],
+    seasons: [0, 1, 2, 3],
+    weather: ['clear', 'cloudy', 'fog', 'heat', 'snow'],
+    cap: 8,
+    slot: TICKS_PER_HOUR,
+    chance: 0.5,
+    reach: 30,
+    near: 0,
+    who: (r) => r.stage !== 'child' && r.jobId !== 0,
+    salt: 823,
+  },
 };
+
+/** Elders and children come out a little more readily than the rest (their pick's hash shrinks by this). */
+export const YOUNG_AND_OLD = 0.75;
 
 /** At most this many hands from one farm in its field at once. */
 export const FIELD_HANDS = 2;
 /** At most this many places along one farm's field edge. */
 const FIELD_SPOTS = 5;
+/** A builders' yard's hands saw at a building site this near (tiles, across and along). */
+export const SITE_REACH = 14;
 
 /** The cap over every doing at once, growing gently with the town (a hamlet of 20 has 5, a village of 150 about 21). */
 export function leisureCap(residents: number): number {
@@ -303,13 +370,17 @@ export function leisureCap(residents: number): number {
 }
 
 let forced: LeisureKind | null = null;
+/** Debug only: the work a forced doing takes where its place offers it (a trade's work, the garden's 'water' or 'snip'). */
+let forcedWork: string | null = null;
 
 /**
  * Debug only (`__qoti.forceLeisure`, the shots): this doing at any hour, season and weather, every
- * place of it taken up (the caps still hold), and no other; null plans as usual.
+ * place of it taken up (the doing's and the town's caps lifted; a workplace's hands still hold),
+ * and no other; null plans as usual.
  */
-export function setLeisureForce(kind: LeisureKind | null): void {
+export function setLeisureForce(kind: LeisureKind | null, work: string | null = null): void {
   forced = kind;
+  forcedWork = work;
   resetLeisurePlans();
 }
 
@@ -325,6 +396,8 @@ export function ruleOpen(rule: LeisureRule, hour: number, season: number, weathe
 
 /** The end of the hours range holding `hour` (or `hour` itself when none does). */
 function hoursEnd(rule: LeisureRule, hour: number): number {
+  // Forced (debug): any hour from 6 to 22, as `ruleOpen` has it.
+  if (forced) return 22;
   for (const [a, b] of rule.hours) if (hour >= a && hour < b) return b;
   return hour;
 }
@@ -350,18 +423,53 @@ export interface Site {
   lift: number;
   /** Only this household's folk do it here (their woodpile, their step), or 0. */
   household: number;
-  /** The market: a second stall to move on to halfway through. */
-  next?: { x: number; z: number; heading: number };
+  /**
+   * The market: a second stall to move on to halfway through, and the way there along the stalls'
+   * fronts (world tiles, from this place to that one).
+   */
+  next?: { x: number; z: number; heading: number; path: [number, number][] };
   /** The field: the farm (building id) whose field it is; its hands come out of its door. */
   farm?: number;
+  /** An outdoor trade's place: the workplace (building id) whose hands work here. */
+  work?: number;
+  /** An outdoor trade's place: the works done here (a plan's variant picks one). */
+  works?: readonly TradeWork[];
+  /**
+   * The nap: the heading to lie flat along the trunk, where the whole body has room (no wall, water,
+   * decor or other trunk at the head or the feet); absent, the sleeper only sits against the trunk.
+   */
+  flat?: number;
+}
+
+/** A sleeper lying flat reaches this far (tiles) from where they lie, to the head and to the feet. */
+export const FLAT_REACH = 0.42;
+
+/** The nap's flat heading (across the trunk's way, either side), or nothing when neither has room. */
+function flatRoom(m: Mirror, x: number, z: number, heading: number): { flat?: number } {
+  for (const side of [Math.PI / 2, -Math.PI / 2]) {
+    const h = heading + side;
+    const ux = Math.sin(h) * FLAT_REACH;
+    const uz = Math.cos(h) * FLAT_REACH;
+    let room = true;
+    for (const k of [-1, -0.5, 0.5, 1]) {
+      const px = x + ux * k;
+      const pz = z + uz * k;
+      if (!canStand(m, px, pz) || decorAt(m, px, pz, 0.15) || nearTrunk(m, px, pz, 0.15)) room = false;
+    }
+    if (room) return { flat: h };
+  }
+  return {};
 }
 
 /** Two staged figures never stand closer than this (tiles). */
 export const CROWD = 0.3;
-/** P9I's blanket lift: seated on the ground. */
-export const GROUND_LIFT = -0.04;
-/** A seated figure's origin rides the seat's top less the rig's drop (as `momentPoses` SIT_LIFT). */
-export const seatLift = (top: number): number => top - 0.03 * 1.7;
+/**
+ * A seated figure's origin rides the seat's top less the rig's drop (P9D's `SEAT_DROP`, times the
+ * folk's scale, as the agents layer seats a bench sitter).
+ */
+export const seatLift = (top: number): number => top - SEAT_DROP * 1.7;
+/** Seated on the ground (P9I's blanket lift, as `gatherings.ts` has it). */
+export const GROUND_LIFT = 0.01 - (SEAT_DROP - 0.008) * 1.7;
 /** The low wall's coping (kits/decor.ts `low-wall`) and a doorstep's height (tiles). */
 export const WALL_TOP = 0.19;
 export const STEP_TOP = 0.06;
@@ -443,6 +551,24 @@ function besideTiles(
   return out.sort((a, b2) => a.k - b2.k || a.x - b2.x || a.z - b2.z);
 }
 
+/** A figure keeps this far (tiles) from a tree's trunk (the nap and a tree's shelter excepted). */
+export const TRUNK_CLEAR = 0.3;
+
+/** Whether a tree's trunk on this tile or one beside it stands within `r` of (x, z). */
+export function nearTrunk(m: Mirror, x: number, z: number, r: number): boolean {
+  const tx = Math.floor(x);
+  const tz = Math.floor(z);
+  for (let dz = -1; dz <= 1; dz++)
+    for (let dx = -1; dx <= 1; dx++) {
+      const ax = tx + dx;
+      const az = tz + dz;
+      if (ax < 0 || az < 0 || ax >= MAP_SIZE || az >= MAP_SIZE || !m.tree(ax, az)) continue;
+      const [cx, cz] = trunkAt(m, ax, az);
+      if ((cx - x) ** 2 + (cz - z) ** 2 < r * r) return true;
+    }
+  return false;
+}
+
 /** Where the trunk of the tree on a tile stands (as `layers/trees.ts` places it). */
 export function trunkAt(m: Mirror, x: number, z: number): [number, number] {
   let n = 0;
@@ -467,6 +593,56 @@ export function trunkAt(m: Mirror, x: number, z: number): [number, number] {
   return [x + 0.5 + jx, z + 0.5 + jz];
 }
 
+/** A figure keeps this far (tiles) from any woodpile's middle: clear of its 0.2 by 0.18 stack. */
+export const PILE_CLEAR = 0.25;
+
+function nearPile(piles: readonly Woodpile[], x: number, z: number, r: number): boolean {
+  return piles.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < r * r);
+}
+
+/**
+ * Where a chopper stands by a woodpile (render/woodpiles.ts): a little out from its face and to one
+ * side, facing along the wall and a touch out, so the axe comes down clear of the logs; null when
+ * the ground there is not open.
+ */
+export function besidePile(
+  m: Mirror,
+  p: Woodpile,
+  side: 1 | -1,
+  piles: readonly Woodpile[] = [p],
+): { x: number; z: number; heading: number; tx: number; tz: number } | null {
+  const ax = -p.fz * side;
+  const az = p.fx * side;
+  for (const out of [0.4, 0.55, 0.7]) {
+    const x = p.x + p.fx * out + ax * 0.32;
+    const z = p.z + p.fz * out + az * 0.32;
+    if (!canStand(m, x, z) || decorAt(m, x, z, 0.2) || nearPile(piles, x, z, PILE_CLEAR)) continue;
+    return {
+      x,
+      z,
+      heading: Math.atan2(ax + p.fx * 0.45, az + p.fz * 0.45),
+      tx: Math.floor(x),
+      tz: Math.floor(z),
+    };
+  }
+  return null;
+}
+
+/** Where a stacker stands at a woodpile: square in front of its face, facing it. */
+export function beforePile(
+  m: Mirror,
+  p: Woodpile,
+  piles: readonly Woodpile[] = [p],
+): { x: number; z: number; heading: number; tx: number; tz: number } | null {
+  for (const out of [0.3, 0.45, 0.6]) {
+    const x = p.x + p.fx * out;
+    const z = p.z + p.fz * out;
+    if (!canStand(m, x, z) || decorAt(m, x, z, 0.15) || nearPile(piles, x, z, PILE_CLEAR)) continue;
+    return { x, z, heading: Math.atan2(-p.fx, -p.fz), tx: Math.floor(x), tz: Math.floor(z) };
+  }
+  return null;
+}
+
 function waterWord(w: number): string {
   return w === POND ? 'the pond' : w === 4 ? 'the canal' : 'the river';
 }
@@ -484,11 +660,13 @@ const sitesCache = new WeakMap<Mirror, Sites>();
 
 /** Every place a doing may be done in this valley now, by kind (cached until the map, buildings, decor or folk change). */
 export function sitesOf(m: Mirror): Sites {
-  const key = `${m.revision.value}|${m.roadVersion}|${m.hamletRevision.value}|${m.placesRevision.value}|${m.buildings.size}|${m.decor.size}`;
+  const key = `${m.revision.value}|${m.roadVersion}|${m.hamletRevision.value}|${m.placesRevision.value}|${m.buildings.size}|${m.decor.size}|${woodpileRevision()}`;
   const hit = sitesCache.get(m);
   if (hit?.key === key) return hit;
   const byKind = new Map<LeisureKind, Site[]>();
   const add = (s: Site): void => {
+    // Nobody stands in a tree's trunk, but the nap and the shelter under a tree, which lean on it.
+    if (!s.what.startsWith('tree:') && nearTrunk(m, s.x, s.z, TRUNK_CLEAR)) return;
     let list = byKind.get(s.kind);
     if (!list) byKind.set(s.kind, (list = []));
     list.push(s);
@@ -632,6 +810,7 @@ export function sitesOf(m: Mirror): Sites {
   const buildings = [...m.buildings.values()].sort((a, b) => a.id - b.id);
   const homeOf = new Map<number, HomeDoor>();
   for (const d of doors) homeOf.set(d.building, d);
+  const yards = buildings.filter((b) => b.def === 'builders-yard' && b.stage === 'built');
   for (const b of buildings) {
     const def = content.buildingById.get(b.def);
     if (!def) continue;
@@ -663,23 +842,130 @@ export function sitesOf(m: Mirror): Sites {
       }
     }
     const home = homeOf.get(b.id);
-    if (built && (home || b.def === 'foresters-lodge')) {
-      const side = besideTiles(m, b, true)[0];
-      if (side) {
+    const piles = woodpilesOf(b.id);
+    /** The first clear stance beside any of the building's piles (either side), from `first` on. */
+    const choppers = (first: 1 | -1): ReturnType<typeof besidePile>[] => {
+      const out: ReturnType<typeof besidePile>[] = [];
+      for (const p of piles)
+        for (const side of [first, -first as 1 | -1]) {
+          const at = besidePile(m, p, side, piles);
+          if (at && !out.some((o) => o && Math.hypot(o.x - at.x, o.z - at.z) < CROWD)) out.push(at);
+        }
+      return out;
+    };
+    if (built && home && piles.length > 0) {
+      // Firewood split by the home's own woodpile, where the dressing drew it.
+      const at = choppers(hash2(b.id, 5, 613) < 0.5 ? 1 : -1)[0];
+      if (at)
         add({
           kind: 'chop',
           key: b.id * 8 + 6,
-          x: side.x + 0.5 + side.dx * 0.1,
-          z: side.z + 0.5 + side.dz * 0.1,
-          // Facing the woodpile along the wall.
-          heading: Math.atan2(-side.dx, -side.dz) + 0.6,
-          tx: side.x,
-          tz: side.z,
-          what: home ? 'home' : 'lodge',
+          ...at,
+          what: 'home',
           name: null,
           lift: 0,
-          household: home ? home.household : 0,
+          household: home.household,
         });
+    }
+    const trade = built ? tradeRuleOf(b) : undefined;
+    if (trade) {
+      const base = { kind: 'trade' as const, name: null, lift: 0, household: 0, work: b.id };
+      if (b.def === 'foresters-lodge') {
+        // Splitting beside the woodpiles and stacking at them, as drawn.
+        choppers(1)
+          .slice(0, 2)
+          .forEach((at, i) => {
+            if (at) add({ ...base, key: b.id * 8 + 3 + i * 1024, ...at, what: 'lodge', works: ['chop'] });
+          });
+        piles.slice(0, 2).forEach((p, i) => {
+          const at = beforePile(m, p, piles);
+          if (at) add({ ...base, key: b.id * 8 + 4 + i * 1024, ...at, what: 'lodge', works: ['stack'] });
+        });
+      } else if (b.def === 'builders-yard') {
+        // Sawing beside the yard, side on to the wall.
+        besideTiles(m, b, false)
+          .slice(0, 2)
+          .forEach((side, i) =>
+            add({
+              ...base,
+              key: b.id * 8 + 3 + i * 1024,
+              x: side.x + 0.5,
+              z: side.z + 0.5,
+              heading: Math.atan2(-side.dx, -side.dz) + Math.PI / 2,
+              tx: side.x,
+              tz: side.z,
+              what: 'yard',
+              works: ['saw'],
+            }),
+          );
+      } else if (b.def === 'fishery') {
+        // The bank by the fishery: a rod out, or the nets mended sat on the grass, facing the water.
+        const [x0, z0, x1, z1] = r;
+        const banks: { x: number; z: number; wx: number; wz: number; k: number }[] = [];
+        for (let z = z0 - 3; z <= z1 + 3; z++)
+          for (let x = x0 - 3; x <= x1 + 3; x++) {
+            if (x < 1 || z < 1 || x >= S - 1 || z >= S - 1) continue;
+            if (m.water(x, z) || m.occupant(x, z) || m.road(x, z)) continue;
+            const w = STEPS.find(([dx, dz]) => FISHING_WATER.has(m.water(x + dx, z + dz)));
+            if (!w) continue;
+            banks.push({ x, z, wx: w[0], wz: w[1], k: Math.abs(x + 0.5 - mx) + Math.abs(z + 0.5 - mz) });
+          }
+        banks.sort((a, c) => a.k - c.k || a.x - c.x || a.z - c.z);
+        let n = 0;
+        for (const e of banks) {
+          if (n >= 2) break;
+          const sx = e.x + 0.5 + e.wx * 0.3;
+          const sz = e.z + 0.5 + e.wz * 0.3;
+          if (decorAt(m, sx, sz, 0.25)) continue;
+          add({
+            ...base,
+            key: b.id * 8 + 3 + n * 1024,
+            x: sx,
+            z: sz,
+            heading: Math.atan2(e.wx, e.wz),
+            tx: e.x,
+            tz: e.z,
+            what: 'fishery',
+            works: ['fish', 'nets'],
+          });
+          n++;
+        }
+      } else if (b.def === 'market-stall' || b.def === 'market-square') {
+        // The keeper at the stall's front, by the counter, facing the street.
+        const [fx, fz] = front;
+        if (canStand(m, fx + 0.5, fz + 0.5)) {
+          const dx = mx - (fx + 0.5);
+          const dz = mz - (fz + 0.5);
+          const len = Math.hypot(dx, dz) || 1;
+          add({
+            ...base,
+            key: b.id * 8 + 3,
+            x: fx + 0.5 + (dx / len) * 0.24,
+            z: fz + 0.5 + (dz / len) * 0.24,
+            heading: Math.atan2(-dx, -dz),
+            tx: fx,
+            tz: fz,
+            what: 'stall',
+            works: ['keep'],
+          });
+        }
+      } else {
+        // The orchard and the hives: at the edge of the plot (not the door's side), facing in.
+        besideTiles(m, b, true)
+          .slice(0, 2)
+          .forEach((side, i) =>
+            add({
+              ...base,
+              key: b.id * 8 + 3 + i * 1024,
+              x: side.x + 0.5 - side.dx * 0.22,
+              z: side.z + 0.5 - side.dz * 0.22,
+              heading: Math.atan2(-side.dx, -side.dz),
+              tx: side.x,
+              tz: side.z,
+              what: trade.works[0] === 'pick' ? 'orchard' : 'hives',
+              works: trade.works,
+            }),
+          );
       }
     }
     if (home && built) {
@@ -701,21 +987,33 @@ export function sitesOf(m: Mirror): Sites {
           household: home.household,
         });
     }
-    if (!built || b.def === 'builders-yard') {
+    if (!built) {
+      // A building site: the nearest builders' yard's hands saw planks beside it.
+      let yard: BuildingView | null = null;
+      let yd = SITE_REACH + 1;
+      for (const y of yards) {
+        const d = Math.abs(y.x - b.x) + Math.abs(y.z - b.z);
+        if (d < yd) {
+          yd = d;
+          yard = y;
+        }
+      }
       const side = besideTiles(m, b, false)[0];
-      if (side && nearHome(side.x, side.z, 14))
+      if (side && yard)
         add({
-          kind: 'saw',
+          kind: 'trade',
           key: b.id * 8 + 0,
           x: side.x + 0.5,
           z: side.z + 0.5,
           heading: Math.atan2(-side.dx, -side.dz) + Math.PI / 2,
           tx: side.x,
           tz: side.z,
-          what: built ? 'yard' : 'site',
-          name: built ? null : (content.buildingById.get(b.def)?.name ?? null),
+          what: 'site',
+          name: content.buildingById.get(b.def)?.name ?? null,
           lift: 0,
           household: 0,
+          work: yard.id,
+          works: ['saw'],
         });
     }
     if (built && (b.def === 'market-stall' || b.def === 'market-square')) {
@@ -771,7 +1069,8 @@ export function sitesOf(m: Mirror): Sites {
         });
     }
   }
-  // The market moves on to the nearest other stall within six tiles.
+  // The market moves on to the nearest other stall within six tiles, along the open ground in front
+  // of the stalls (never through one).
   const stalls = byKind.get('market') ?? [];
   for (const s of stalls) {
     let best: Site | null = null;
@@ -783,7 +1082,12 @@ export function sitesOf(m: Mirror): Sites {
         best = o;
       }
     }
-    if (best) s.next = { x: best.x, z: best.z, heading: best.heading };
+    if (!best) continue;
+    const way =
+      s.tx === best.tx && s.tz === best.tz ? [] : findPath(m, [s.tx, s.tz], [best.tx, best.tz], 300);
+    if (!way) continue;
+    const path: [number, number][] = [[s.x, s.z], ...straighten(way).slice(1, -1), [best.x, best.z]];
+    s.next = { x: best.x, z: best.z, heading: best.heading, path };
   }
 
   // Big trees standing a little apart: their shade for a nap, their crown for shelter.
@@ -805,18 +1109,20 @@ export function sitesOf(m: Mirror): Sites {
         if (!canStand(m, sx, sz) || decorAt(m, sx, sz, 0.25) || !nearHome(sx, sz, 14)) continue;
         const word = treeDefAt(m.tree(x, z))?.name.toLowerCase() ?? 'tree';
         const name = `the old ${word}`;
+        const heading = Math.atan2(dx, dz);
         add({
           kind: 'nap',
           key: z * S + x,
           x: sx,
           z: sz,
-          heading: Math.atan2(dx, dz),
+          heading,
           tx: nx,
           tz: nz,
           what: `tree:${word}`,
           name,
           lift: GROUND_LIFT,
           household: 0,
+          ...flatRoom(m, sx, sz, heading),
         });
         add({
           kind: 'shelter',
@@ -979,13 +1285,14 @@ function stepBusy(m: Mirror, t0: number, t1: number): Set<number> {
 function pickFromHomes(m: Mirror, rule: LeisureRule, site: Site, slot: number): Pick | null {
   if (hash2(site.key, slot, rule.salt) >= (forced ? 1 : rule.chance)) return null;
   const start = slot * rule.slot;
-  const t0 = start + Math.floor(hash2(site.key, slot, rule.salt + 1) * 0.25 * rule.slot);
+  // Forced (debug): the whole slot, so a held tick always finds the place taken.
+  const t0 = start + (forced ? 0 : Math.floor(hash2(site.key, slot, rule.salt + 1) * 0.6 * rule.slot));
   const h0 = hourOfTick(t0);
   const season = m.clock.value.season;
   const weather = (m.weather.value?.today ?? 'clear') as WeatherKind;
   if (!ruleOpen(rule, h0, season, weather)) return null;
   const end = hoursEnd(rule, h0);
-  const len = Math.floor((0.5 + hash2(site.key, slot, rule.salt + 2) * 0.3) * rule.slot);
+  const len = forced ? rule.slot : Math.floor((0.5 + hash2(site.key, slot, rule.salt + 2) * 0.3) * rule.slot);
   const t1 = Math.min(t0 + len, t0 + Math.round((end - h0) * TICKS_PER_HOUR));
   if (t1 - t0 < rule.slot * 0.25) return null;
   const h1 = hourOfTick(t1 - 1);
@@ -1001,6 +1308,7 @@ function pickFromHomes(m: Mirror, rule: LeisureRule, site: Site, slot: number): 
       // The Riverfolk fish more than most.
       let k = hash2(id, slot * 31 + (site.key % 100003), rule.salt + 3);
       if (rule.kind === 'fish' && r.species === 'otter') k *= 0.4;
+      if (r.stage === 'elder' || r.stage === 'child') k *= YOUNG_AND_OLD;
       cands.push({ r, h, k });
     }
   }
@@ -1017,7 +1325,8 @@ function pickFromHomes(m: Mirror, rule: LeisureRule, site: Site, slot: number): 
         .sort((a, b) => a.id - b.id);
       if (kids.length > 0) other = kids[Math.floor(hash2(c.r.id, slot, 463) * kids.length)]!.id;
     }
-    const variant = rule.kind === 'garden' ? (hash2(c.r.id, slot, 467) < 0.55 ? 0 : 1) : 0;
+    const snip = forced && forcedWork ? forcedWork === 'snip' : hash2(c.r.id, slot, 467) >= 0.55;
+    const variant = rule.kind === 'garden' ? (snip ? 1 : 0) : 0;
     return { id: c.r.id, other, path, t0, t1, variant, household: c.h.household };
   }
   return null;
@@ -1034,32 +1343,51 @@ function buildingDoor(b: BuildingView): HomeDoor | null {
 }
 
 /**
- * Which of a farm's hands at work goes out to a place on its field in a slot, the season's work and
- * the way there; null when nobody does. Pure and cached, as `pickFromHomes`.
+ * Which of a workplace's hands at work goes out to one of its places in a slot (a farm's field, an
+ * outdoor trade's yard, woodpile, bank or stall front), what they do there and the way there; null
+ * when nobody does. Pure and cached, as `pickFromHomes`.
  */
-function pickFieldHand(m: Mirror, rule: LeisureRule, site: Site, slot: number): Pick | null {
+function pickWorkHand(m: Mirror, rule: LeisureRule, site: Site, slot: number): Pick | null {
   if (hash2(site.key, slot, rule.salt) >= (forced ? 1 : rule.chance)) return null;
-  const farm = site.farm ? m.buildings.get(site.farm) : undefined;
+  const place = site.farm ?? site.work;
+  const farm = place ? m.buildings.get(place) : undefined;
   const door = farm ? buildingDoor(farm) : null;
   if (!farm || !door) return null;
   const start = slot * rule.slot;
-  const t0 = start + Math.floor(hash2(site.key, slot, rule.salt + 1) * 0.2 * rule.slot);
+  // Starting anywhere in the slot (the window may run into the next), so hands come and go at
+  // their own times rather than all on the hour.
+  const t0 = start + (forced ? 0 : Math.floor(hash2(site.key, slot, rule.salt + 1) * 0.9 * rule.slot));
   const h0 = hourOfTick(t0);
   const season = m.clock.value.season;
   const weather = (m.weather.value?.today ?? 'clear') as WeatherKind;
   if (!ruleOpen(rule, h0, season, weather)) return null;
-  const work = fieldWorkKind(farm.def, season, hash2(site.key, slot, rule.salt + 4));
-  if (!work) return null;
+  const roll = hash2(site.key, slot, rule.salt + 4);
+  let variant: number;
+  if (rule.kind === 'trade') {
+    // The trade's own seasons and weather, then one of the place's works.
+    const t = tradeRuleOf(farm);
+    const works = site.works ?? t?.works ?? [];
+    if (!t || works.length === 0) return null;
+    if (!forced && (!t.seasons.includes(season) || !t.weather.includes(weather))) return null;
+    const want = forced && works.includes(forcedWork as TradeWork) ? (forcedWork as TradeWork) : null;
+    if (forced && forcedWork && !want) return null;
+    variant = TRADE_ORDER.indexOf(want ?? works[Math.floor(roll * works.length)]!);
+  } else {
+    const work = fieldWorkKind(farm.def, season, roll);
+    if (!work) return null;
+    variant = FIELD_ORDER.indexOf(work);
+  }
   const end = hoursEnd(rule, h0);
-  const len = Math.floor((0.55 + hash2(site.key, slot, rule.salt + 2) * 0.25) * rule.slot);
+  const len = forced
+    ? rule.slot
+    : Math.floor((0.55 + hash2(site.key, slot, rule.salt + 2) * 0.25) * rule.slot);
   const t1 = Math.min(t0 + len, t0 + Math.round((end - h0) * TICKS_PER_HOUR));
   if (t1 - t0 < rule.slot * 0.25) return null;
   const h1 = hourOfTick(t1 - 1);
-  const today = dayOfTick(t0);
-  // At work all through the window by the sim's day table (so indoors at the farm).
+  // At work all through the window by the sim's day table (so indoors at the workplace).
   const cands: { r: ResidentView; k: number }[] = [];
   for (const r of m.residents.values()) {
-    if (r.jobId !== farm.id || isBaby(r, today) || !rule.who(r, h0)) continue;
+    if (r.jobId !== farm.id || r.stage === 'child' || !rule.who(r, h0)) continue;
     if (homeFree(r, h0) || homeFree(r, h1) || h0 < 8 || h1 >= 17) continue;
     cands.push({ r, k: hash2(r.id, slot * 31 + (site.key % 100003), rule.salt + 3) });
   }
@@ -1068,7 +1396,14 @@ function pickFieldHand(m: Mirror, rule: LeisureRule, site: Site, slot: number): 
   if (!c) return null;
   const path = walkFromDoor(m, door, site);
   if (!path || pathLength(path) > rule.reach * 1.5 + 1) return null;
-  return { id: c.r.id, other: 0, path, t0, t1, variant: FIELD_ORDER.indexOf(work), household: 0 };
+  return { id: c.r.id, other: 0, path, t0, t1, variant, household: 0 };
+}
+
+/** At most this many of a workplace's hands at its places at once (a field's FIELD_HANDS, a trade's own). */
+export function workHands(m: Mirror, site: Site): number {
+  if (site.farm) return FIELD_HANDS;
+  const b = site.work ? m.buildings.get(site.work) : undefined;
+  return (b ? tradeRuleOf(b)?.hands : undefined) ?? 0;
 }
 
 /** A row of the sim's frame: who is out, where, doing what. */
@@ -1130,35 +1465,44 @@ export function planLeisure(
   const today = dayOfTick(tick);
   const sites = sitesOf(m);
   const rows = frameRows(frame);
-  const cap = leisureCap(m.residents.size);
+  // Forced (debug, the shots): every place taken up, so only a workplace's hands hold it back.
+  const cap = forced ? Infinity : leisureCap(m.residents.size);
   const taken = (id: number): boolean => busy.has(id) || out.has(id);
   // Two figures never stand on one spot (an awning and the eaves beside it, two doings by one door).
   const crowded = (x: number, z: number): boolean => {
     for (const p of out.values()) if ((p.site.x - x) ** 2 + (p.site.z - z) ** 2 < CROWD * CROWD) return true;
     return false;
   };
+  // A workplace's hands out at once, over its field and its trade's places together.
+  const hands = new Map<number, number>();
   for (const kind of LEISURE_KINDS) {
     const rule = LEISURE_RULES[kind];
     if (!ruleOpen(rule, hour, season, weather)) continue;
     const list = sites.byKind.get(kind) ?? [];
-    let n = 0;
+    let n = forced ? -Infinity : 0;
     const slot = Math.floor(tick / rule.slot);
-    // From home (a field hand: from the farm): a pick a place and a slot, held through its window.
-    const hands = new Map<number, number>();
+    // From home (a hand at work: from the workplace): a pick a place and a slot, held through its window.
     if (rule.reach > 0)
       for (const site of list) {
         if (n >= rule.cap || out.size >= cap) break;
-        if (site.farm && (hands.get(site.farm) ?? 0) >= FIELD_HANDS) continue;
-        const pk = `${kind}:${site.key}:${slot}`;
-        let p = picks.get(pk);
-        if (p === undefined)
-          picks.set(
-            pk,
-            (p = kind === 'field' ? pickFieldHand(m, rule, site, slot) : pickFromHomes(m, rule, site, slot)),
-          );
-        if (!p || tick < p.t0 || tick >= p.t1) continue;
+        const place = site.farm ?? site.work;
+        // A farm's field takes FIELD_HANDS; a trade's places its own `hands`.
+        if (place && (hands.get(place) ?? 0) >= workHands(m, site)) continue;
+        // A window may run on past its slot's end, so the slot before is asked first.
+        let p: Pick | null = null;
+        for (const s of [slot - 1, slot]) {
+          const pk = `${kind}:${site.key}:${s}`;
+          let q = picks.get(pk);
+          if (q === undefined)
+            picks.set(pk, (q = place ? pickWorkHand(m, rule, site, s) : pickFromHomes(m, rule, site, s)));
+          if (q && tick >= q.t0 && tick < q.t1) {
+            p = q;
+            break;
+          }
+        }
+        if (!p) continue;
         if (taken(p.id) || rows.has(p.id) || crowded(site.x, site.z)) continue;
-        if (site.farm) hands.set(site.farm, (hands.get(site.farm) ?? 0) + 1);
+        if (place) hands.set(place, (hands.get(place) ?? 0) + 1);
         const plan: LeisurePlan = {
           id: p.id,
           kind,

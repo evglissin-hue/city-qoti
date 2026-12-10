@@ -2,9 +2,9 @@
 // gatherings). P9I seats them; here each seated guest eats, lifts a cup, talks to a neighbor or just
 // sits, a turn of a few game minutes at a time, and at a picnic one guest plays a tune now and then.
 // Data, not motion: a pure function of the gathering, the seat and the game's tick, so both seats
-// see the same table. The stand-in poses use the seated rig's hand-to-mouth (the pipe's kind) and
-// the band's fiddle until phase two brings eating and a cup of their own.
-import { MOTION } from '@qoti/art';
+// see the same table. The seated rig brings a crust or a cup to the mouth; the player has the day's
+// fiddle or concertina.
+import { MOTION, SIT_MOUTH } from '@qoti/art';
 import { TICKS_PER_HOUR } from '@qoti/sim';
 import { TRACKS } from '../audio/tracks.data';
 import { hash2 } from './coords';
@@ -50,24 +50,42 @@ export function guestAct(g: ActGathering, index: number, tick: number): GuestAct
 }
 
 /**
- * A seated guest's pose for their act, from P9I's seated pose. P9J phase two: `eat` and `cup` get
- * motions of their own (a crust to the mouth, a cup lifted from the saucer) and the cup and crust
- * props; today they borrow the seated pipe's hand to the mouth (kind 2). The tune is the band's
- * fiddle (MOTION.play, kind 0), stood up on the blanket's edge.
+ * The picnic player's instrument on a day: the one that plays that day's tune (`picnicTune`: the
+ * fiddle's on even days, the concertina's on odd ones), as the rig's play kind and the prop.
  */
-export function actPose(base: StagedPose, act: GuestAct, now: number): StagedPose {
+export function picnicInstrument(day: number): { kind: number; prop: 'fiddle' | 'concertina' } {
+  return ((day % 2) + 2) % 2 === 0 ? { kind: 0, prop: 'fiddle' } : { kind: 1, prop: 'concertina' };
+}
+
+/**
+ * A seated guest's pose for their act, from P9I's seated pose: a crust or a cup to the mouth (the
+ * rig's seated `SIT_MOUTH`, the crust or the cup in the hand), a turn to a neighbor, or sitting; never
+ * the bench's paper or pipe. The picnic's player stands at the blanket's edge with the day's
+ * instrument (`day`, the gathering's).
+ */
+export function actPose(base: StagedPose, act: GuestAct, now: number, day = 0): StagedPose {
+  const seated: StagedPose = { ...base, noHabit: true };
   switch (act) {
     case 'eat':
+      return { ...seated, kind: SIT_MOUTH, prop: 'crust' };
     case 'cup':
-      // P9J phase two: MOTION.eat / MOTION.sip with the crust or the cup.
-      return { ...base, kind: 2 };
+      return { ...seated, kind: SIT_MOUTH, prop: 'cup' };
     case 'talk':
       // Turned a little further to the neighbor, the hands at rest.
-      return { ...base, heading: base.heading + Math.sin(now * 0.4) * 0.25 };
-    case 'tune':
-      return { ...base, motion: MOTION.play, kind: 0, phase: (now * 2.4) % (Math.PI * 2), lift: 0 };
+      return { ...seated, heading: base.heading + Math.sin(now * 0.4) * 0.25 };
+    case 'tune': {
+      const play = picnicInstrument(day);
+      return {
+        ...seated,
+        motion: MOTION.play,
+        kind: play.kind,
+        prop: play.prop,
+        phase: (now * 2.4) % (Math.PI * 2),
+        lift: 0,
+      };
+    }
     default:
-      return base;
+      return seated;
   }
 }
 

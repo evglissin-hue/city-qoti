@@ -100,7 +100,7 @@ export const gatheringPoses: PoseProvider = {
     // P9J: eating, a cup, a word with a neighbor, a tune (render/gatheringActs.ts).
     const g = planned?.find((v) => v.id === s.gathering);
     const base = seatedPose(s, f.now);
-    return g ? actPose(base, guestAct(g, s.index, f.mirror.tick.value), f.now) : base;
+    return g ? actPose(base, guestAct(g, s.index, f.mirror.tick.value), f.now, g.day) : base;
   },
 };
 
