@@ -680,20 +680,24 @@ void qRigSetup() {
     } else if (play) {
       if (kind < 0.5) {
         // Fiddle: the left hand holds it up at the chin, the right draws the bow.
-        // P9D: the bow is drawn from the elbow.
-        if (side > 0.0) { qAx = -2.1; qAy = -0.35; }
-        else { qAx = -0.94 + sin(ph * 4.0) * 0.08; qAy = 0.5 + sin(ph * 4.0) * 0.25; elbow = 0.6 + sin(ph * 4.0) * 0.2; }
+        // P9D: the band's three instruments stand on the stage before the players (bandProps in
+        // kits/festival.ts: 0.2 up and 0.06 forward in the figure's frame), so the hands go to
+        // them: the left under the fiddle's body, the right drawing the bow across it from the elbow.
+        float bow = sin(ph * 4.0);
+        if (side > 0.0) { qAx = -0.99; qAy = -0.51; elbow = 0.9; }
+        else { qAx = -1.02 - bow * 0.065; qAy = 0.45 + bow * 0.16; elbow = 1.47 - bow * 0.15; }
       } else if (kind < 1.5) {
-        // Accordion: both hands on its ends, pulling it wide and squeezing it shut.
-        qAx = -0.94;
-        qAy = -side * (0.3 + 0.32 * (0.5 + 0.5 * sin(ph * 2.0)));
-        elbow = 0.5;
+        // Accordion: a hand on each end, the elbows out, squeezing it a little in time.
+        qAx = -0.91;
+        qAy = side * (0.19 - 0.08 * (0.5 + 0.5 * sin(ph * 2.0)));
+        qAz = side * 0.1;
+        elbow = 1.21;
       } else if (kind < 2.5) {
-        // Drum: the hands strike in turn. P9D: from the elbow.
+        // Drum: the hands strike its skin in turn. P9D: from the elbow.
         float strike = max(0.0, sin(ph * 4.0 + (side < 0.0 ? 3.14159 : 0.0)));
-        qAx = -0.8 - strike * 0.15;
-        qAy = -side * 0.3;
-        elbow = 0.5 + strike * 0.65;
+        qAx = -0.67 - strike * 0.18;
+        qAy = -side * 0.38;
+        elbow = 1.23 + strike * 0.08;
       } else if (kind < 3.5) {
         // P7C, a lute: the left hand up the neck, the right strumming over the bowl.
         // P9D: the left elbow out and the forearm up to the nut, the right hand on the strings.
