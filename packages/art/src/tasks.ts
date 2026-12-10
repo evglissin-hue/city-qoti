@@ -152,9 +152,10 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     duty: 1,
     rise: 0.5,
     lag: 0,
-    right: [pose(0.17, 0.2, 0, 1.39), pose(-0.94, 0.1, 0, 0)],
+    // P9J: the teeth ride level along the plank on the sawhorse (`SAWHORSE_TOP`) through the stroke.
+    right: [pose(0.17, 0.2, 0, 1.39), pose(-0.94, 0.1, 0, 0.2)],
     left: still(pose(-0.77, -0.15, 0, 0)),
-    lean: [0.28, 0.32],
+    lean: [0.15, 0.18],
     knee: [0.15, 0.15],
     head: [0.35, 0.35],
     turn: [0, 0],

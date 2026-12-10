@@ -2720,6 +2720,7 @@ export type PropKind =
   | 'rod'
   | 'rope'
   | 'saw'
+  | 'sawhorse'
   | 'scythe'
   | 'seedbag'
   | 'sheaf'
@@ -2755,6 +2756,7 @@ export const PROP_KINDS: readonly PropKind[] = [
   'rod',
   'rope',
   'saw',
+  'sawhorse',
   'scythe',
   'seedbag',
   'sheaf',
@@ -2891,6 +2893,47 @@ function plank(b: RigBuilder): void {
   b.box(-0.135, 0.1425, 0.055, 0.135, 0.1535, 0.088, { ...wood, shade: 0.9 });
   b.box(-0.1615, 0.1425, 0.055, -0.16, 0.1645, 0.09, end);
   b.box(0.16, 0.1425, 0.055, 0.1615, 0.1645, 0.09, end);
+}
+
+/**
+ * P9J: the sawyer's sawhorse, in the figure's frame (its feet at the origin, facing +z): where the
+ * plank lies on it. The saw's teeth ride along `top` through the stroke (`TASK.saw`), across the
+ * plank at its right-hand end, past the trestle.
+ */
+export const SAWHORSE = { top: 0.042, x0: -0.088, x1: 0.12, z0: 0.133, z1: 0.195 } as const;
+
+/**
+ * P9J: a low trestle with a plank across it, the saw's kerf in the plank's overhanging end and a
+ * little sawdust under it. A ground piece drawn with the sawyer at their place and scale (agents
+ * layer), in the figure's frame but not the arm's or the bow's: it stays put while they saw.
+ */
+function sawhorse(b: RigBuilder): void {
+  const { top, x0, x1, z0, z1 } = SAWHORSE;
+  const wood: Channel = { ...fixed(0xdcb682), surface: SURFACE.woodGrain };
+  const frame: Channel = { ...fixed(0x8a6a48), surface: SURFACE.woodGrain };
+  const zc = (z0 + z1) / 2;
+  const t = 0.006;
+  const beam = top - t;
+  // The trestle: a beam along under the plank on two splayed pairs of legs.
+  b.box(-0.022, beam - 0.008, zc - 0.005, 0.092, beam, zc + 0.005, frame);
+  for (const x of [-0.014, 0.084])
+    for (const s of [-1, 1])
+      b.tube(
+        [
+          [x, beam - 0.004, zc],
+          [x + (x < 0.03 ? -0.006 : 0.006), 0.0025, zc + s * 0.034],
+        ],
+        [0.0032, 0.0032],
+        4,
+        frame,
+      );
+  // The plank across it, its end out past the trestle where the saw cuts.
+  b.box(x0, beam, z0, x1, top, z1, wood);
+  const cut = -0.047;
+  b.box(cut - 0.0012, top - 0.0005, z0 - 0.0004, cut + 0.0012, top + 0.0004, z1 + 0.0004, fixed(0x5a4530));
+  // Sawdust on the ground under the cut.
+  const dust = fixed(0xe8d4a8);
+  b.ellipsoid([cut, 0.0008, zc], [0.024, 0.0015, 0.03], 8, 2, () => dust);
 }
 
 /** P5E: a newspaper held open in front of the chest (sitting or standing with both hands forward). */
@@ -3204,6 +3247,7 @@ export function propGeometry(kind: PropKind, near = false): BufferGeometry {
   else if (kind === 'recorder') recorder(b);
   else if (kind === 'reedpipe') reedPipe(b);
   else if (kind === 'rope') rope(b);
+  else if (kind === 'sawhorse') sawhorse(b);
   else if (kind === 'snowball') snowball(b);
   else if (kind === 'snowman') snowman(b);
   else if (isHandProp(kind)) handProp(b, kind);

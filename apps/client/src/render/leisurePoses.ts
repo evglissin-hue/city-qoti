@@ -421,7 +421,8 @@ export function doingPose(p: LeisurePlan, t: number, tick: number): StagedPose {
     case 'trade':
       switch (TRADE_ORDER[p.variant]) {
         case 'saw':
-          return task(TASK.saw, 'saw');
+          // At a sawhorse, the teeth along the plank on it.
+          return task(TASK.saw, 'saw', { ground: 'sawhorse' });
         case 'chop':
           return task(TASK.chop, 'axe');
         case 'stack':
