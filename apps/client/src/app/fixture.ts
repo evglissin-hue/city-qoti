@@ -9,9 +9,14 @@ import { randomId } from '@qoti/protocol';
 import {
   base64ToBytes,
   bytesToBase64,
+  createTickCtx,
   deserialize,
+  runTick,
   serialize,
   SIM_VERSION,
+  START_HOUR,
+  TICKS_PER_DAY,
+  TICKS_PER_HOUR,
   type WorldState,
 } from '@qoti/sim';
 import { LocalRoom } from '../net/local';
@@ -67,6 +72,10 @@ export async function createFixtureValley(
   // P9I: ?gathering=picnic:on and the like set a picnic or a tea party out (app/gatheringFixture.ts).
   const gathering = new URLSearchParams(location.search).get('gathering');
   if (gathering) (await import('./gatheringFixture')).gatheringFixture(state, gathering);
+  // P9J: ?simhour=16.5 runs the fixture's own sim on to that hour of the day first, so its walkers
+  // and sitters are the afternoon's (the debug hour moves the light and the plans, not the sim).
+  const simHour = Number(new URLSearchParams(location.search).get('simhour') ?? NaN);
+  if (Number.isFinite(simHour)) runToHour(state, simHour);
   state.settings.townName = townName;
   state.settings.valleyName = 'Fixture Vale';
   state.time.connected = [];
@@ -82,6 +91,17 @@ export async function createFixtureValley(
   const v: RecentValley = { valleyId, seat: 0, token, mode: 'solo', name: townName, lastPlayed: Date.now() };
   rememberValley(v);
   return v;
+}
+
+/** P9J (debug): runs the sim on to the next time it is `hour` o'clock (at most a day). */
+function runToHour(state: WorldState, hour: number): void {
+  const ofDay = (t: number): number => (t + START_HOUR * TICKS_PER_HOUR) % TICKS_PER_DAY;
+  const want = Math.round(hour * TICKS_PER_HOUR) % TICKS_PER_DAY;
+  const ctx = createTickCtx(state);
+  for (let i = 0; i < TICKS_PER_DAY && ofDay(state.tick) !== want; i++) {
+    runTick(state, ctx);
+    ctx.events.length = 0;
+  }
 }
 
 /**

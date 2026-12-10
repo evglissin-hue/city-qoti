@@ -4,16 +4,21 @@
 // The client interpolates between frames. View code: floats are fine, nothing feeds back.
 // C3A: walks are smoothed (diagonals and rounded corners), walkers keep left, residents sharing a
 // tile spread round it, and idle residents face what they came to see.
+import { content } from '@qoti/content';
 import {
   AGENT_STRIDE,
   AgentAnim,
   AgentFlags,
+  DECOR_ROTATIONS,
   MAP_SIZE,
   ResidentFlags,
   RoundFlags,
   TICKS_PER_HOUR,
+  TILE_FP,
 } from '../constants';
-import type { AgentPose, AgentView, Cart, Resident, WorldState } from '../contracts';
+import type { AgentPose, AgentView, Cart, Decor, PlaceId, Resident, WorldState } from '../contracts';
+import { findById } from '../state/entities';
+import { placeById } from '../systems/places/api';
 import { tickOfDay } from '../systems/residents/time';
 import { stopNow } from '../systems/places/occupancy';
 import { isSkating } from '../systems/seasons/river';
@@ -63,6 +68,7 @@ export function agentFrame(state: WorldState): Float32Array {
   const festive = state.festival.live;
   const dancing = festive && hourOf(state.tick) >= DANCE_HOUR && bothConnected(state);
   const lampers = state.supplies.lamplighters.length > 0 ? state.supplies.lamplighters : null;
+  let seated: Sitter[] | null = null;
   let n = 0;
   for (const r of state.residents) {
     if (r.inside) continue;
@@ -91,11 +97,16 @@ export function agentFrame(state: WorldState): Float32Array {
       standing.set(r.tile, crowd + 1);
     }
     writeRow(scratch, n * AGENT_STRIDE, r, S, h, crowd, night, extra);
-    if (stop && stop.flags & RoundFlags.seated) scratch[n * AGENT_STRIDE + 5] = AgentAnim.sit;
+    if (stop && stop.flags & RoundFlags.seated) {
+      scratch[n * AGENT_STRIDE + 5] = AgentAnim.sit;
+      // P9J: remember the row, so the sitter can be put on the seat piece itself below.
+      (seated ??= []).push({ place: stop.place, id: r.id, row: n, child: r.stage === 'child' });
+    }
     if (guest && dancing && !r.move) scratch[n * AGENT_STRIDE + 5] = AgentAnim.dance;
     if (pose === 2) scratch[n * AGENT_STRIDE + 5] = AgentAnim.lightLamp;
     n++;
   }
+  if (seated) placeSitters(state, seated, scratch);
   // I2 (C4.0): carts out on the roads, as rows with anim `cart` and their first load good.
   for (const c of state.carts) {
     if (c.parked) continue;
@@ -130,6 +141,71 @@ export function agentFrame(state: WorldState): Float32Array {
   scratch = w.out;
   n = w.n;
   return scratch.slice(0, n * AGENT_STRIDE);
+}
+
+/** P9J: a resident seated on the round (their place, their id and their row in the frame). */
+interface Sitter {
+  place: PlaceId;
+  id: number;
+  row: number;
+  child: boolean;
+}
+
+/**
+ * P9J: where a seated resident sits. The round counts a place's seats, not which one is whose, so the
+ * view hands them out: the place's seat pieces (`DecorDef.seats`; the children's own, a swing or a
+ * see-saw, to children first) in id order, to its sitters in id order, a piece's seats filled before
+ * the next. A sitter's row is
+ * moved onto their piece's middle and turned the way its seat faces (the client puts them on the
+ * exact place on it); a place with no seat piece (a porch, a host's doorstep) leaves the row where it
+ * was. View only: nothing here is saved, hashed or read back by the sim.
+ */
+function placeSitters(state: WorldState, sitters: Sitter[], out: Float32Array): void {
+  const byPlace = new Map<PlaceId, Sitter[]>();
+  for (const s of sitters) {
+    let list = byPlace.get(s.place);
+    if (!list) byPlace.set(s.place, (list = []));
+    list.push(s);
+  }
+  for (const [placeId, list] of byPlace) {
+    const place = placeById(state, placeId);
+    if (!place) continue;
+    const grown: { d: Decor; seats: number }[] = [];
+    const small: { d: Decor; seats: number }[] = [];
+    for (const id of place.members) {
+      const d = findById(state.decor, id);
+      const def = d ? content.decorById.get(d.def) : undefined;
+      if (d && def?.seats) (def.childSeats ? small : grown).push({ d, seats: def.seats });
+    }
+    list.sort((a, b) => a.id - b.id);
+    const fill = { grown: [0, 0], small: [0, 0] };
+    for (const s of list) {
+      // Children take the children's seats first; grown-ups never do.
+      const pool = s.child && small.length > 0 ? small : grown;
+      if (pool.length === 0) continue;
+      const at = pool === small ? fill.small : fill.grown;
+      while (at[0]! < pool.length - 1 && at[1]! >= pool[at[0]!]!.seats) {
+        at[0]!++;
+        at[1] = 0;
+      }
+      // More sitters than seats (a seat freed and taken in one tick): the rest share the last piece.
+      const p = pool[at[0]!]!;
+      at[1]!++;
+      const o = s.row * AGENT_STRIDE;
+      out[o + 1] = p.d.fx / TILE_FP;
+      out[o + 2] = p.d.fz / TILE_FP;
+      out[o + 4] = seatHeading(p.d.rot);
+    }
+  }
+}
+
+/**
+ * P9J: the way a seat piece's sitters face, as the client's bench seats do: out from the piece's
+ * back (kit +z), so a rotation of 0 faces -z. Pi less the piece's turn, in (-pi, pi].
+ */
+export function seatHeading(rot: number): number {
+  const h = Math.PI - (rot * 2 * Math.PI) / DECOR_ROTATIONS;
+  return h > Math.PI ? h - 2 * Math.PI : h <= -Math.PI ? h + 2 * Math.PI : h;
 }
 
 const CART_HEADINGS = [HEAD_NZ, HEAD_PX, HEAD_PZ, HEAD_NX] as const;

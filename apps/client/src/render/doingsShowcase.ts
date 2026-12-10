@@ -70,3 +70,34 @@ export function doingsShowcase(
     },
   };
 }
+
+/**
+ * Debug only (P9J): sitters for a shot, in this client's Mirror only. Grown residents are written
+ * into the sim's frames as seated (`AgentAnim.sit`) on the given seat pieces, two a piece, where
+ * the sim's view would put them; the leisure provider then gives each a place on the piece.
+ */
+export function sittersShowcase(
+  mirror: Mirror,
+  pieces: readonly { fx: number; fz: number }[],
+): { ids: number[]; stop: () => void } {
+  const grown = [...mirror.residents.values()]
+    .filter((r) => r.stage !== 'child')
+    .map((r) => r.id)
+    .sort((a, b) => a - b);
+  const rows: number[][] = [];
+  pieces.forEach((p, k) => {
+    for (let i = 0; i < 2 && k * 2 + i < grown.length; i++)
+      rows.push([grown[k * 2 + i]!, p.fx / 256, p.fz / 256, 0, 0, AgentAnim.sit, 0, 0]);
+  });
+  const apply = mirror.applyAgents.bind(mirror);
+  const ids = new Set(rows.map((r) => r[0]!));
+  mirror.applyAgents = (turn, data, now) => {
+    const kept: number[] = [];
+    for (let o = 0; o + AGENT_STRIDE <= data.length; o += AGENT_STRIDE) if (!ids.has(data[o]!)) kept.push(o);
+    const merged = new Float32Array((kept.length + rows.length) * AGENT_STRIDE);
+    kept.forEach((o, i) => merged.set(data.subarray(o, o + AGENT_STRIDE), i * AGENT_STRIDE));
+    rows.forEach((r, i) => merged.set(r, (kept.length + i) * AGENT_STRIDE));
+    apply(turn, merged, now);
+  };
+  return { ids: [...ids], stop: () => (mirror.applyAgents = apply) };
+}
