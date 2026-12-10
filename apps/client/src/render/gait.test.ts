@@ -751,6 +751,63 @@ describe('what the rig is told (P9D)', () => {
   });
 });
 
+describe('slow frames (P9D)', () => {
+  it('keeps every figure upright at any frame time: the body never leans, rolls or rides out of bounds', () => {
+    // The bug this is for: the lean's spring, stepped once by a slow frame (a tenth of a second, as
+    // in a software renderer or on a weak machine), grew without end and laid folk flat on the
+    // ground. Every number the gait gives the body must stay sane however long a frame takes.
+    for (const dt of [1 / 144, 1 / 60, 1 / 30, 1 / 12, 0.1, 0.25, 1, 3])
+      for (const stage of ['child', 'adult', 'elder'] as Stage[])
+        for (const speed of [0.5, 1, 2, 6]) {
+          const g = newGaitState(0, 0, 0);
+          const f = newGaitFrame();
+          const traits = gaitTraits(41, stage);
+          let z = 0;
+          let x = 0;
+          let heading = 0;
+          const frames = Math.max(40, Math.round(24 / dt));
+          for (let n = 0; n < frames; n++) {
+            const t = n * dt;
+            // Walk, turn a corner, stop, set off again: every state the springs pass through.
+            const moving = t % 9 < 6;
+            if (moving) {
+              heading = t % 18 < 9 ? 0 : Math.PI / 2;
+              x += Math.sin(heading) * speed * dt;
+              z += Math.cos(heading) * speed * dt;
+            }
+            followStep(g, x, z, dt, n === 0);
+            gaitStep(
+              g,
+              input({
+                id: 41,
+                x: g.x,
+                z: g.z,
+                fresh: n === 0,
+                simMoving: moving,
+                heading,
+                lookHeading: heading,
+                traits,
+                running: speed > 3,
+                carrying: stage === 'adult' && speed === 0.5,
+                clock: t,
+              }),
+              dt,
+              f,
+            );
+            const where = `dt ${dt} ${stage} speed ${speed} t ${t.toFixed(2)}`;
+            expect(Math.abs(f.lean), `lean ${where}`).toBeLessThan(0.45);
+            expect(Math.abs(f.roll), `roll ${where}`).toBeLessThan(0.3);
+            expect(Math.abs(f.y), `height ${where}`).toBeLessThan(0.2);
+            expect(f.sy, `squash ${where}`).toBeGreaterThan(0.8);
+            expect(f.sy, `squash ${where}`).toBeLessThan(1.2);
+            expect(Math.abs(angleDelta(f.yaw, heading)), `facing ${where}`).toBeLessThan(Math.PI * 0.75);
+            expect(Number.isFinite(f.phase) && Number.isFinite(f.gait.stride), `finite ${where}`).toBe(true);
+            expect(Math.abs(f.gait.head ?? 0), `head ${where}`).toBeLessThanOrEqual(1.9);
+          }
+        }
+  });
+});
+
 describe('work and seats (P9D)', () => {
   it('leans the body at work by the lean the rig bows the back with, for every kind', () => {
     const body = newBodyPose();

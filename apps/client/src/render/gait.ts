@@ -70,6 +70,10 @@ const TRAVEL_FACE = 0.85;
 /** The body's roll into a turn: radians a radian a second of turning, and its limit. */
 const TURN_ROLL = 0.035;
 const TURN_ROLL_MAX = 0.11;
+/** The lean's spring: its rate (a second), the longest step it is integrated by, and the furthest a body leans. */
+const LEAN_RATE = 13;
+const LEAN_STEP = 1 / 60;
+const LEAN_MAX = 0.6;
 
 export type Stage = 'child' | 'young' | 'adult' | 'elder';
 
@@ -661,10 +665,16 @@ export function gaitStep(
     lean += g.amp * (0.045 + 0.09 * smoothstep(0, 0.7, g.stride) + (i.running ? 0.05 : 0));
     if (i.carrying) lean -= 0.07 * g.amp;
   }
-  if (step > 0) {
-    const rate = 13;
-    g.leanV += (rate * rate * (lean - g.lean) - 2 * 0.62 * rate * g.leanV) * step;
-    g.lean += g.leanV * step;
+  // Stepped in sixtieths at most: taken in one stride of a slow frame (a tenth of a second) this
+  // spring would grow instead of settling, and folk on a slow machine would end up flat on the ground.
+  for (let left = step; left > 1e-6; left -= LEAN_STEP) {
+    const h = Math.min(left, LEAN_STEP);
+    g.leanV += (LEAN_RATE * LEAN_RATE * (lean - g.lean) - 2 * 0.62 * LEAN_RATE * g.leanV) * h;
+    g.lean += g.leanV * h;
+  }
+  if (!(g.lean > -LEAN_MAX && g.lean < LEAN_MAX)) {
+    g.lean = clamp(lean, -LEAN_MAX, LEAN_MAX);
+    g.leanV = 0;
   }
 
   out.walking = walking;
