@@ -136,7 +136,7 @@ function hairOver(look: ResidentLook, f: Frame, small: boolean, hair: string, sw
         <path
           key={`side${side}`}
           data-part="hair"
-          d={`M${x0 + side * 0.6} ${hy + 2} L${x0 + side * 0.8} ${hy - 2.4} Q${x0 + side * 0.2} ${hy - 3.6} ${x0 - side * 1.3} ${hy - 2.6} L${x0 - side * 1.1} ${hy + 2} Z`}
+          d={`M${x0 + side * 0.5} ${hy - 0.4} L${x0 + side * 0.8} ${hy - 2.6} Q${x0 + side * 0.2} ${hy - 3.8} ${x0 - side * 1.3} ${hy - 2.8} L${x0 - side * 1.1} ${hy - 0.4} Z`}
           fill={hair}
         />,
       );
