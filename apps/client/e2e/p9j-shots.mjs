@@ -201,7 +201,8 @@ async function findSpot(what, work) {
                 for (let dx = -1; dx <= 1; dx++)
                   if (m.tree(Math.floor(o.x) + dx, Math.floor(o.z) + dz)) trees++;
           const n = what === 'street' ? new Set(near.map((o) => o.k)).size - trees * 0.1 : near.length;
-          if (n > most) [best, most] = [{ ...p, near: n, kinds: [...new Set(near.map((o) => o.k))] }, n];
+          // Ties go to the last (the ducks: the dug pond's west bank, where the camera looks over the water).
+          if (n >= most) [best, most] = [{ ...p, near: n, kinds: [...new Set(near.map((o) => o.k))] }, n];
         }
         // The street waits a while for five at once, then takes the best it has (the log says how many).
         if (what === 'street' && most < 5 && Date.now() < deadline) return null;
