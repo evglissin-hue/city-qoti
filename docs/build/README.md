@@ -163,7 +163,7 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P9G Four more trees | P9 wave two | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch |
 | P9H House dressing and the bandstand's program | P9 wave two | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch |
 | P9I Gatherings | P9 wave two | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P8 | merged into the P9 branch (save version 12) |
-| P9J Things people do | P9 wave three | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P9D, P9E | phase one (who, where and when, with stand-in poses) merged into the P9 branch; phase two (the new motions and props) in progress |
+| P9J Things people do | P9 wave three | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P9D, P9E | phase one (who, where and when, with stand-in poses) merged into the P9 branch; phase two (the motions and hand props, the outdoor trades at their places, woodpiles as drawn, the loose ends, the shots) built on its worktree, for the master's round |
 | P9K Portraits and the folk in the interface | P9 wave three | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P9E, P9F | merged into the P9 branch |
 | P9M2 The rest of the credits | P9 wave three | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P9M | merged into the P9 branch (41 recordings; 521 credits left; ledger in `p9-takes.md`) |
 | P10 Village kinds | after P9 | not briefed | design in `docs/spec/15-progression.md` | P9 | design only (three kinds, the first slice named); waits on the owner's three answers |
