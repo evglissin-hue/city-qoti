@@ -838,7 +838,13 @@ export function buildersIdle(state: WorldState): boolean {
   for (const b of state.buildings) {
     if (b.stage === 'construction') {
       if (!isProjectSite(state, b)) sites++;
-    } else if (b.stage === 'built' && b.rt && isBuilderPlace(content.buildingById.get(b.def))) {
+    } else if (
+      b.stage === 'built' &&
+      b.rt &&
+      // Most buildings have no workers at all (homes): they skip the def's lookup.
+      b.rt.workers.length > 0 &&
+      isBuilderPlace(content.buildingById.get(b.def))
+    ) {
       builders += b.rt.workers.length;
     }
   }
@@ -864,22 +870,26 @@ function dayMayStart(state: WorldState): boolean {
  * The hour of the next growth pass that may start a waiting lot: the next day's pass while a builder
  * has no site and the allowance it would borrow from has a start left, else the night's 01:00 while
  * its own has, else the first day pass after it (P9C). `fresh` says whether a lot a day's pass may
- * take waits for the kind asked about (dayFresh); without it, any free lot counts.
+ * take waits for the kind asked about (dayFresh); without it, any free lot counts. `idle` is
+ * `buildersFree(state)`, passed in by a caller that asks for several kinds at once: it walks every
+ * building, and asked five times a pass it cost the City's night a quarter more (the r1 growth bench).
  */
-export function nextGrowthHour(state: WorldState, fresh?: boolean): number {
+export function nextGrowthHour(state: WorldState, fresh?: boolean, idle = buildersFree(state)): number {
   // Today's day passes start only while a builder has no site (buildersIdle); tomorrow's are taken
   // as they come, since the sites in hand may be done by then.
-  const idle = buildersFree(state);
   // With GROWTH_DAY_FRESH_LOTS a day's pass takes only lots cut since the night, so today's count
   // while one waits, and tomorrow's never do for a lot that waits now.
   fresh ??= !GROWTH_DAY_FRESH_LOTS || anyEmptyLot(state, true);
+  // The rank is read once (isDayHour asks it each time): only the hour changes below.
+  const byDay = GROWTH_BY_DAY && rankAtLeast(state, GROWTH_DAY_FROM_RANK);
   let pastNight = false;
   for (let k = 1; k <= HOURS_PER_DAY; k++) {
     const tick = state.tick + k * TICKS_PER_HOUR;
     const hour = hourOf(tick);
-    if (hour !== GROWTH_NIGHT_HOUR && !isDayHour(state, hour)) continue;
-    if (isDayHour(state, hour) && !idle && !pastNight) continue;
-    if (isDayHour(state, hour) && (!fresh || (GROWTH_DAY_FRESH_LOTS && pastNight))) continue;
+    const dayHour = byDay && hour >= GROWTH_DAY_HOURS[0] && hour <= GROWTH_DAY_HOURS[1];
+    if (hour !== GROWTH_NIGHT_HOUR && !dayHour) continue;
+    if (dayHour && !idle && !pastNight) continue;
+    if (dayHour && (!fresh || (GROWTH_DAY_FRESH_LOTS && pastNight))) continue;
     if (startedOnAllowance(state, tick) < GROWTH_PER_DAY) return hour;
     if (hour === GROWTH_NIGHT_HOUR) pastNight = true;
   }
@@ -1088,11 +1098,13 @@ export function writeDemand(
   night: Night = readNight(state),
   held?: Held,
 ): void {
+  // One walk of the buildings for the five readings below (nextGrowthHour's `idle`).
+  const idle = buildersFree(state);
   const inputs: BarInputs = {
     ...(held && { held }),
-    nextHour: nextGrowthHour(state),
+    nextHour: nextGrowthHour(state, undefined, idle),
     // P9C2: each kind's own next hour: a day's pass may take only some lots (dayFresh).
-    nextHours: BAR_ZONES.map((zones) => nextGrowthHour(state, dayFresh(state, night, zones))),
+    nextHours: BAR_ZONES.map((zones) => nextGrowthHour(state, dayFresh(state, night, zones), idle)),
     needs: night.needs,
     cache: night.cache,
     services: night.services,
