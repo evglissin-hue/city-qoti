@@ -16,7 +16,14 @@ import type { Mirror } from '../state/mirror';
 import { stagedBandDoing } from './bandstandPoses';
 import { hash2 } from './coords';
 import { doingsState, doingsTick } from './doingPoses';
-import { FIELD_SOUNDS, FIELD_WORDS, planFieldWork, type FieldPlan } from './fieldWork';
+import {
+  FIELD_ORDER,
+  FIELD_SOUNDS,
+  FIELD_WORDS,
+  planFieldWork,
+  type FieldPlan,
+  type FieldWork,
+} from './fieldWork';
 import { actWords, picnicPlayer, picnicTune, tunePlaying } from './gatheringActs';
 import { gatheringSeats, seatedAct } from './gatherings';
 import { planGreetings, type GreetPlan } from './greetings';
@@ -105,6 +112,8 @@ export function leisureWords(p: LeisurePlan, n: number): string {
         : 'Warming their hands at the brazier';
     case 'rest':
       return s.what === 'wall' ? 'Sitting on the low wall, watching the street' : 'Sitting on the doorstep';
+    case 'field':
+      return pick(FIELD_WORDS[FIELD_ORDER[p.variant] ?? 'hoe']);
   }
 }
 
@@ -128,6 +137,8 @@ export const LEISURE_SOUNDS: Readonly<Record<LeisureKind, string | null>> = {
   shelter: 'awning-rain',
   warm: 'brazier-crackle',
   rest: null,
+  // By the work (FIELD_SOUNDS), one a farm: see `leisureSoundSpots`.
+  field: null,
 };
 
 /** A figure is at its doing (not walking to or from it). */
@@ -151,8 +162,29 @@ export function leisureSoundSpots(
 ): SoundSpot[] {
   const out: SoundSpot[] = [];
   const loops = new Set<number>();
+  const farms = new Set<number>();
+  const fieldSpot = (farm: number, work: FieldWork, x: number, z: number): void => {
+    const sound = FIELD_SOUNDS[work];
+    if (!sound || farms.has(farm)) return;
+    farms.add(farm);
+    out.push({
+      key: `leisure:field:${farm}`,
+      sound,
+      x,
+      z,
+      play: 'every',
+      every: work === 'scythe' ? [5, 12] : [10, 24],
+      gain: 0.24 * damp,
+      range: spotRange(9, q.distance),
+    });
+  };
   for (const p of plans) {
     if (!at(p) || p.second) continue;
+    if (p.kind === 'field') {
+      const work = FIELD_ORDER[p.variant];
+      if (work && p.site.farm) fieldSpot(p.site.farm, work, p.site.x, p.site.z);
+      continue;
+    }
     const sound = p.kind === 'garden' && p.variant === 1 ? 'shears-snip' : LEISURE_SOUNDS[p.kind];
     if (!sound) continue;
     const base = { x: p.site.x, z: p.site.z };
@@ -195,22 +227,7 @@ export function leisureSoundSpots(
         range: spotRange(6, q.distance),
       });
   }
-  const farms = new Set<number>();
-  for (const f of fields) {
-    const sound = FIELD_SOUNDS[f.work];
-    if (!sound || farms.has(f.farm)) continue;
-    farms.add(f.farm);
-    out.push({
-      key: `leisure:field:${f.farm}`,
-      sound,
-      x: f.x,
-      z: f.z,
-      play: 'every',
-      every: f.work === 'scythe' ? [5, 12] : [10, 24],
-      gain: 0.24 * damp,
-      range: spotRange(9, q.distance),
-    });
-  }
+  for (const f of fields) fieldSpot(f.farm, f.work, f.x, f.z);
   for (const g of gatherings) {
     if (g.state !== 'on' || !tunePlaying(g, tick)) continue;
     const sound = picnicTune(g.day);
@@ -368,6 +385,8 @@ export function doingPose(p: LeisurePlan, t: number, tick: number): StagedPose {
       return at(MOTION.hold, 0);
     case 'rest':
       return at(MOTION.sit, 0, { lift: s.lift, heading: s.heading + Math.sin(t * 0.15 + beat * 6) * 0.2 });
+    case 'field':
+      return fieldPose(p.id, s.heading, s.x, s.z, t);
   }
   void tick;
   return at(AgentAnim.idle);
@@ -378,14 +397,14 @@ function marketLeg(p: LeisurePlan, tick: number): number {
   return p.kind === 'market' && p.site.next && tick >= (p.t0 + p.t1) / 2 ? 1 : 0;
 }
 
-function fieldPose(f: FieldPlan, x: number, z: number, now: number): StagedPose {
+function fieldPose(id: number, heading: number, x: number, z: number, now: number): StagedPose {
   // P9J phase two: MOTION.sow (from a bag at the hip), MOTION.hoe, MOTION.scythe (the sweep from the
   // hips) and MOTION.bind (a sheaf gathered and tied), with the seed bag, the hoe, the scythe and
   // the sheaf. Today the dig stands in for all four.
   return {
     x,
     z,
-    heading: f.heading + Math.sin(now * 0.3 + f.id) * 0.15,
+    heading: heading + Math.sin(now * 0.3 + id) * 0.15,
     motion: AgentAnim.work,
     phase: 0,
     kind: 1,
@@ -558,7 +577,7 @@ export const leisurePoses: PoseProvider = {
     const r = runs.get(id);
     if (r) return runPose(r, id, x, z, f);
     const fp = fields.get(id);
-    if (fp) return fieldPose(fp, x, z, f.now);
+    if (fp) return fieldPose(fp.id, fp.heading, x, z, f.now);
     const s = sits.get(id);
     if (s) return { x: s.x, z: s.z, heading: s.heading, motion: MOTION.sit, phase: 0, lift: s.lift };
     const g = greets.get(id);
@@ -592,7 +611,9 @@ export function stagedLeisureDoing(m: Mirror, id: number, simDoing?: string | nu
   if (r && r.back !== 'chase') {
     const n = hash2(id, dayOf(tick), 29);
     if (r.back === 'path' && r.plan.kind === 'well') return 'Carrying a bucket home, slopping a little';
+    if (r.back === 'path' && r.plan.kind === 'field') return 'Back to the farm, boots first';
     if (r.back === 'path') return 'Heading home';
+    if (r.plan.kind === 'field' && !arrived(r)) return 'Off out to the field';
     return leisureWords(r.plan, n);
   }
   const f = fields.get(id);
@@ -619,6 +640,11 @@ export function stagedLeisureDoing(m: Mirror, id: number, simDoing?: string | nu
 export function leisureArrived(id: number): boolean {
   const r = runs.get(id);
   return !!r && arrived(r);
+}
+
+/** Debug (shots): every outing on its way out is put at its place now. */
+export function leisureArriveAll(): void {
+  for (const r of runs.values()) if (!r.back) r.d = pathLength(r.plan.path);
 }
 
 /** Tests and debug: the plans and figures now. */

@@ -1,5 +1,7 @@
 // P9J: field work by the season (docs/build/cycle-p9-people-and-plenty.md, P9J, doing 10). A farm
-// hand the sim has at work on their own farm's field does what the season asks of it: sowing in
+// hand at work in their own farm's field (staged out of the farm's door by `render/leisure.ts`, the
+// 'field' doing, since the sim keeps hands indoors at work; or a sim work row standing on the
+// field, `planFieldWork`) does what the season asks of it: sowing in
 // spring, hoeing between the rows in summer, scything and binding sheaves at harvest. Pure: the
 // work is chosen by the job (the trade's work motion, @qoti/art `workMotion`) and the season, and
 // who binds while the rest scythe by a hash of their id and the half hour, so both seats agree.
@@ -11,6 +13,9 @@ import { hash2 } from './coords';
 import type { FrameRow } from './leisure';
 
 export type FieldWork = 'sow' | 'hoe' | 'scythe' | 'bind';
+
+/** The works in order: a field plan's `variant` is the index of its work here. */
+export const FIELD_ORDER: readonly FieldWork[] = ['sow', 'hoe', 'scythe', 'bind'];
 
 /** The half hour a harvest hand keeps to scything or binding. */
 export const FIELD_SLOT = Math.round(TICKS_PER_HOUR * 0.5);

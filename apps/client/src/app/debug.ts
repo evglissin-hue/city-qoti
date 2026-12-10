@@ -31,8 +31,8 @@ import { audioEngine } from '../audio/install';
 import { ringChime } from '../audio/bells';
 import { LEVEL_ROWS, villageShowcase } from '../render/showcase';
 import { doingsState, setDoingsHour, type GameKind } from '../render/doingPoses';
-import { setLeisureForce, type LeisureKind } from '../render/leisure';
-import { leisureArrived, leisureState, stagedLeisureDoing } from '../render/leisurePoses';
+import { setLeisureForce, sitesOf, type LeisureKind } from '../render/leisure';
+import { leisureArriveAll, leisureArrived, leisureState, stagedLeisureDoing } from '../render/leisurePoses';
 import { doingsShowcase, sittersShowcase } from '../render/doingsShowcase';
 import { gatheringSeats, SEAT_REACH } from '../render/gatherings';
 import { gatherBlocked } from '../state/gatherCheck';
@@ -981,13 +981,16 @@ export function installDebugHook(getSession: () => Session | null): void {
           at: leisureArrived(p.id),
         })),
         fields: [...st.fields.values()].map((f) => ({ id: f.id, work: f.work, x: f.x, z: f.z })),
-        sits: [...st.sits.values()].map((p) => ({ id: p.id, on: p.on, x: p.x, z: p.z })),
+        sits: [...st.sits.values()].map((p) => ({ id: p.id, on: p.on, x: p.x, z: p.z, heading: p.heading })),
         greets: [...st.greets.values()].map((g) => [g.id, g.other]),
         runs: st.runs,
+        sites: [...sitesOf(m).byKind].map(([k, v]) => [k, v.length]),
       };
     },
     /** P9J: plans only this doing, at any hour and weather, every place of it taken up (null: as usual). */
     forceLeisure: (kind: LeisureKind | null) => setLeisureForce(kind),
+    /** P9J (shots): every figure on its way out to a doing is put at its place now. */
+    leisureArrive: () => leisureArriveAll(),
     /** P9J: grown residents seated on these seat pieces (decor ids) in this Mirror's frames, as the round seats them. */
     sitters: (pieceIds: number[]) => {
       const m = s()?.mirror;

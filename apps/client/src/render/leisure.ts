@@ -18,6 +18,7 @@ import {
   AgentFlags,
   DECOR_ROTATIONS,
   entranceTiles,
+  facing,
   footprintSize,
   MAP_SIZE,
   START_HOUR,
@@ -32,16 +33,29 @@ import {
 import type { Mirror } from '../state/mirror';
 import { fpToWorld, hash2 } from './coords';
 import { DOOR_SLOT, doorstepHouseholds, homeDoors, homeFree, hourOfTick, type HomeDoor } from './doingPoses';
+import { fieldWork as fieldWorkKind, FIELD_ORDER } from './fieldWork';
 import { findPath, walkable } from './moments';
 import { treeDefAt } from './treeTable';
 
 // ------------------------------------------------------------------------------------- the rules
 
 export type LeisureKind =
-  'fish' | 'ducks' | 'garden' | 'well' | 'chop' | 'saw' | 'market' | 'nap' | 'shelter' | 'warm' | 'rest';
+  | 'fish'
+  | 'ducks'
+  | 'garden'
+  | 'well'
+  | 'chop'
+  | 'saw'
+  | 'market'
+  | 'nap'
+  | 'shelter'
+  | 'warm'
+  | 'rest'
+  | 'field';
 
 /** Every doing planned here, in the order the planner gives out places (first come, first served). */
 export const LEISURE_KINDS: readonly LeisureKind[] = [
+  'field',
   'shelter',
   'warm',
   'well',
@@ -260,7 +274,28 @@ export const LEISURE_RULES: Readonly<Record<LeisureKind, LeisureRule>> = {
     who: (r, hour) => r.stage === 'elder' || (r.stage !== 'child' && hour >= 17),
     salt: 461,
   },
+  // Field work by the season: a farm hand at work out of the farm's door to the edge of its field
+  // (the sim keeps them indoors at work), what the season asks of it, and back. Not in winter, and
+  // not in the wet; at most FIELD_HANDS from a farm at once.
+  field: {
+    kind: 'field',
+    hours: [[8, 16.5]],
+    seasons: [0, 1, 2],
+    weather: DRY,
+    cap: 8,
+    slot: TICKS_PER_HOUR,
+    chance: 0.45,
+    reach: 30,
+    near: 0,
+    who: (r) => (r.stage === 'adult' || r.stage === 'young') && r.jobId !== 0,
+    salt: 811,
+  },
 };
+
+/** At most this many hands from one farm in its field at once. */
+export const FIELD_HANDS = 2;
+/** At most this many places along one farm's field edge. */
+const FIELD_SPOTS = 5;
 
 /** The cap over every doing at once, growing gently with the town (a hamlet of 20 has 5, a village of 150 about 21). */
 export function leisureCap(residents: number): number {
@@ -317,6 +352,8 @@ export interface Site {
   household: number;
   /** The market: a second stall to move on to halfway through. */
   next?: { x: number; z: number; heading: number };
+  /** The field: the farm (building id) whose field it is; its hands come out of its door. */
+  farm?: number;
 }
 
 /** Two staged figures never stand closer than this (tiles). */
@@ -796,6 +833,47 @@ export function sitesOf(m: Mirror): Sites {
         break;
       }
     }
+
+  // The fields: a few places along each digging farm's field edge, a step into the crop from open
+  // ground, facing along into the field.
+  const owner = m.layers.fieldOwner;
+  if (owner) {
+    const edges = new Map<number, { x: number; z: number; dx: number; dz: number; k: number }[]>();
+    for (let z = 1; z < S - 1; z++)
+      for (let x = 1; x < S - 1; x++) {
+        const f = owner[z * S + x] ?? 0;
+        if (!f || !canStand(m, x + 0.5, z + 0.5)) continue;
+        for (const [dx, dz] of STEPS) {
+          const wx = x + dx;
+          const wz = z + dz;
+          if ((owner[wz * S + wx] ?? 0) !== 0 || !walkable(m, wx + 0.5, wz + 0.5)) continue;
+          let list = edges.get(f);
+          if (!list) edges.set(f, (list = []));
+          list.push({ x, z, dx, dz, k: hash2(x, z, 813) });
+          break;
+        }
+      }
+    for (const [farm, list] of edges) {
+      const b = m.buildings.get(farm);
+      if (!b || b.stage !== 'built' || fieldWorkKind(b.def, 0, 0) === null) continue;
+      list.sort((a, c) => a.k - c.k || a.x - c.x || a.z - c.z);
+      for (const e of list.slice(0, FIELD_SPOTS))
+        add({
+          kind: 'field',
+          key: e.z * S + e.x + 2 * S * S,
+          x: e.x + 0.5 + e.dx * 0.2,
+          z: e.z + 0.5 + e.dz * 0.2,
+          heading: Math.atan2(-e.dx, -e.dz),
+          tx: e.x + e.dx,
+          tz: e.z + e.dz,
+          what: b.def,
+          name: null,
+          lift: 0,
+          household: 0,
+          farm,
+        });
+    }
+  }
   for (const list of byKind.values()) list.sort((a, b) => a.key - b.key);
   const out = { key, byKind };
   sitesCache.set(m, out);
@@ -944,6 +1022,54 @@ function pickFromHomes(m: Mirror, rule: LeisureRule, site: Site, slot: number): 
   return null;
 }
 
+/** A building's door as a walk's start (as `homeDoors` finds a home's). */
+function buildingDoor(b: BuildingView): HomeDoor | null {
+  const def = content.buildingById.get(b.def);
+  if (!def) return null;
+  const rot = b.rot as Rot4;
+  const [ex, ez] = entranceTiles(def, b.x, b.z, rot).entrance;
+  const [fx, fz] = facing(rot);
+  return { household: 0, building: b.id, x: ex + 0.5 + fx * 0.5, z: ez + 0.5 + fz * 0.5, fx, fz };
+}
+
+/**
+ * Which of a farm's hands at work goes out to a place on its field in a slot, the season's work and
+ * the way there; null when nobody does. Pure and cached, as `pickFromHomes`.
+ */
+function pickFieldHand(m: Mirror, rule: LeisureRule, site: Site, slot: number): Pick | null {
+  if (hash2(site.key, slot, rule.salt) >= (forced ? 1 : rule.chance)) return null;
+  const farm = site.farm ? m.buildings.get(site.farm) : undefined;
+  const door = farm ? buildingDoor(farm) : null;
+  if (!farm || !door) return null;
+  const start = slot * rule.slot;
+  const t0 = start + Math.floor(hash2(site.key, slot, rule.salt + 1) * 0.2 * rule.slot);
+  const h0 = hourOfTick(t0);
+  const season = m.clock.value.season;
+  const weather = (m.weather.value?.today ?? 'clear') as WeatherKind;
+  if (!ruleOpen(rule, h0, season, weather)) return null;
+  const work = fieldWorkKind(farm.def, season, hash2(site.key, slot, rule.salt + 4));
+  if (!work) return null;
+  const end = hoursEnd(rule, h0);
+  const len = Math.floor((0.55 + hash2(site.key, slot, rule.salt + 2) * 0.25) * rule.slot);
+  const t1 = Math.min(t0 + len, t0 + Math.round((end - h0) * TICKS_PER_HOUR));
+  if (t1 - t0 < rule.slot * 0.25) return null;
+  const h1 = hourOfTick(t1 - 1);
+  const today = dayOfTick(t0);
+  // At work all through the window by the sim's day table (so indoors at the farm).
+  const cands: { r: ResidentView; k: number }[] = [];
+  for (const r of m.residents.values()) {
+    if (r.jobId !== farm.id || isBaby(r, today) || !rule.who(r, h0)) continue;
+    if (homeFree(r, h0) || homeFree(r, h1) || h0 < 8 || h1 >= 17) continue;
+    cands.push({ r, k: hash2(r.id, slot * 31 + (site.key % 100003), rule.salt + 3) });
+  }
+  cands.sort((a, b) => a.k - b.k || a.r.id - b.r.id);
+  const c = cands[0];
+  if (!c) return null;
+  const path = walkFromDoor(m, door, site);
+  if (!path || pathLength(path) > rule.reach * 1.5 + 1) return null;
+  return { id: c.r.id, other: 0, path, t0, t1, variant: FIELD_ORDER.indexOf(work), household: 0 };
+}
+
 /** A row of the sim's frame: who is out, where, doing what. */
 export interface FrameRow {
   id: number;
@@ -990,7 +1116,7 @@ export function planLeisure(
   out: Map<number, LeisurePlan>,
 ): void {
   out.clear();
-  const key = `${sitesOf(m).key}|${m.weather.value?.today}|${m.clock.value.season}`;
+  const key = `${sitesOf(m).key}|${m.weather.value?.today}|${m.clock.value.season}|${forced ?? ''}`;
   if (key !== picksKey || picks.size > 4000) {
     picks.clear();
     picksKey = key;
@@ -1016,15 +1142,22 @@ export function planLeisure(
     const list = sites.byKind.get(kind) ?? [];
     let n = 0;
     const slot = Math.floor(tick / rule.slot);
-    // From home: a pick a place and a slot, held through its window.
+    // From home (a field hand: from the farm): a pick a place and a slot, held through its window.
+    const hands = new Map<number, number>();
     if (rule.reach > 0)
       for (const site of list) {
         if (n >= rule.cap || out.size >= cap) break;
+        if (site.farm && (hands.get(site.farm) ?? 0) >= FIELD_HANDS) continue;
         const pk = `${kind}:${site.key}:${slot}`;
         let p = picks.get(pk);
-        if (p === undefined) picks.set(pk, (p = pickFromHomes(m, rule, site, slot)));
+        if (p === undefined)
+          picks.set(
+            pk,
+            (p = kind === 'field' ? pickFieldHand(m, rule, site, slot) : pickFromHomes(m, rule, site, slot)),
+          );
         if (!p || tick < p.t0 || tick >= p.t1) continue;
         if (taken(p.id) || rows.has(p.id) || crowded(site.x, site.z)) continue;
+        if (site.farm) hands.set(site.farm, (hands.get(site.farm) ?? 0) + 1);
         const plan: LeisurePlan = {
           id: p.id,
           kind,

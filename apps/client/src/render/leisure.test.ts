@@ -5,16 +5,20 @@
 // walkable ground and home again. The class check walks the grown valley's whole day at several
 // days and weathers: no staged figure on water, in a footprint or on another staged figure.
 import { readFileSync } from 'node:fs';
+import { content } from '@qoti/content';
 import {
   AGENT_STRIDE,
   AgentAnim,
   base64ToBytes,
   buildView,
   deserialize,
+  entranceTiles,
+  facing,
   MAP_SIZE,
   START_HOUR,
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
+  type Rot4,
   type WeatherKind,
   type WorldState,
 } from '@qoti/sim';
@@ -105,6 +109,15 @@ function day(m: Mirror, d = 0, step = 50): { tick: number; plans: LeisurePlan[] 
 }
 
 const sig = (p: LeisurePlan) => [p.id, p.kind, p.site.key, p.t0, p.t1, p.from, p.other, p.path.length];
+
+/** A farm's door, as the planner walks its hands out of it. */
+function farmDoor(m: Mirror, farm: number): { x: number; z: number } {
+  const b = m.buildings.get(farm)!;
+  const def = content.buildingById.get(b.def)!;
+  const [ex, ez] = entranceTiles(def, b.x, b.z, b.rot as Rot4).entrance;
+  const [fx, fz] = facing(b.rot as Rot4);
+  return { x: ex + 0.5 + fx * 0.5 - fx * 0.22, z: ez + 0.5 + fz * 0.5 - fz * 0.22 };
+}
 
 describe('the places', () => {
   it('finds every kind of place in the grown valley', () => {
@@ -239,6 +252,36 @@ describe('the plans', () => {
     expect(summer.some((p) => p.kind === 'chop')).toBe(false);
   });
 
+  it('send farm hands at work out to their own field, the season saying what for, never in winter', () => {
+    const m = mirror('clear', 1);
+    const owner = m.layers.fieldOwner!;
+    const field = day(m, 0, 23).flatMap((d) => d.plans.map((p) => ({ ...p, tick: d.tick })));
+    const hands = field.filter((p) => p.kind === 'field');
+    expect(hands.length).toBeGreaterThan(0);
+    for (const p of hands) {
+      const r = m.residents.get(p.id)!;
+      // Their own farm's field tile, at work hours, a grown hand of that farm.
+      expect(owner[Math.floor(p.site.z) * MAP_SIZE + Math.floor(p.site.x)]).toBe(r.jobId);
+      expect(r.stage === 'adult' || r.stage === 'young').toBe(true);
+      const h = hourOfTick(p.tick);
+      expect(h >= 8 && h < 17, `field at ${h}`).toBe(true);
+      expect(p.variant).toBe(1); // summer: hoeing
+    }
+    // At most two from a farm at once.
+    for (const d of day(m, 0, 23)) {
+      const per = new Map<number, number>();
+      for (const p of d.plans) if (p.site.farm) per.set(p.site.farm, (per.get(p.site.farm) ?? 0) + 1);
+      for (const n of per.values()) expect(n).toBeLessThanOrEqual(2);
+    }
+    const spring = day(mirror('clear', 0), 0, 23).flatMap((d) => d.plans.filter((p) => p.kind === 'field'));
+    expect(spring.length).toBeGreaterThan(0);
+    expect(spring.every((p) => p.variant === 0)).toBe(true);
+    const autumn = day(mirror('clear', 2), 0, 23).flatMap((d) => d.plans.filter((p) => p.kind === 'field'));
+    expect(autumn.every((p) => p.variant === 2 || p.variant === 3)).toBe(true);
+    expect(day(mirror('clear', 3), 0, 23).some((d) => d.plans.some((p) => p.kind === 'field'))).toBe(false);
+    expect(day(mirror('rain', 1), 0, 23).some((d) => d.plans.some((p) => p.kind === 'field'))).toBe(false);
+  });
+
   it('send folk out of their own door along walkable ground, and only so far', () => {
     const m = mirror();
     const doors = new Map(homeDoors(m).map((h) => [h.household, h]));
@@ -249,7 +292,10 @@ describe('the plans', () => {
         expect(end[0]).toBeCloseTo(p.site.x, 5);
         expect(end[1]).toBeCloseTo(p.site.z, 5);
         if (p.from !== 'home') continue;
-        const h = doors.get(m.residents.get(p.id)!.householdId)!;
+        const r = m.residents.get(p.id)!;
+        // A field hand comes out of their own farm's door to their own farm's field.
+        if (p.kind === 'field') expect(p.site.farm).toBe(r.jobId);
+        const h = p.kind === 'field' ? farmDoor(m, r.jobId) : doors.get(r.householdId)!;
         expect(Math.hypot(p.path[0]![0] - h.x, p.path[0]![1] - h.z)).toBeLessThan(0.3);
         expect(pathLength(p.path)).toBeLessThanOrEqual(LEISURE_RULES[p.kind].reach * 1.5 + 1.6);
       }
