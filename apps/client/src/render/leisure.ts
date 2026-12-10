@@ -434,6 +434,31 @@ export interface Site {
   work?: number;
   /** An outdoor trade's place: the works done here (a plan's variant picks one). */
   works?: readonly TradeWork[];
+  /**
+   * The nap: the heading to lie flat along the trunk, where the whole body has room (no wall, water,
+   * decor or other trunk at the head or the feet); absent, the sleeper only sits against the trunk.
+   */
+  flat?: number;
+}
+
+/** A sleeper lying flat reaches this far (tiles) from where they lie, to the head and to the feet. */
+export const FLAT_REACH = 0.42;
+
+/** The nap's flat heading (across the trunk's way, either side), or nothing when neither has room. */
+function flatRoom(m: Mirror, x: number, z: number, heading: number): { flat?: number } {
+  for (const side of [Math.PI / 2, -Math.PI / 2]) {
+    const h = heading + side;
+    const ux = Math.sin(h) * FLAT_REACH;
+    const uz = Math.cos(h) * FLAT_REACH;
+    let room = true;
+    for (const k of [-1, -0.5, 0.5, 1]) {
+      const px = x + ux * k;
+      const pz = z + uz * k;
+      if (!canStand(m, px, pz) || decorAt(m, px, pz, 0.15) || nearTrunk(m, px, pz, 0.15)) room = false;
+    }
+    if (room) return { flat: h };
+  }
+  return {};
 }
 
 /** Two staged figures never stand closer than this (tiles). */
@@ -1084,18 +1109,20 @@ export function sitesOf(m: Mirror): Sites {
         if (!canStand(m, sx, sz) || decorAt(m, sx, sz, 0.25) || !nearHome(sx, sz, 14)) continue;
         const word = treeDefAt(m.tree(x, z))?.name.toLowerCase() ?? 'tree';
         const name = `the old ${word}`;
+        const heading = Math.atan2(dx, dz);
         add({
           kind: 'nap',
           key: z * S + x,
           x: sx,
           z: sz,
-          heading: Math.atan2(dx, dz),
+          heading,
           tx: nx,
           tz: nz,
           what: `tree:${word}`,
           name,
           lift: GROUND_LIFT,
           household: 0,
+          ...flatRoom(m, sx, sz, heading),
         });
         add({
           kind: 'shelter',

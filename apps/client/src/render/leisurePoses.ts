@@ -448,12 +448,12 @@ export function doingPose(p: LeisurePlan, t: number, tick: number): StagedPose {
       // The basket on the arm, a hand to the goods now and then.
       return task(TASK.browse, 'marketbasket');
     case 'nap': {
-      // Against the trunk with the chin down, or (one in three) flat out alongside the tree, never
-      // with the head through it.
-      const flat = beat > 0.66;
+      // Against the trunk with the chin down, or (one in three) flat out alongside the tree where the
+      // place has room for the whole body (`Site.flat`: no wall, water, bed or trunk at either end).
+      const flat = beat > 0.66 && s.flat !== undefined;
       return at(MOTION.sleep, 0, {
         kind: flat ? SLEEP.flat : SLEEP.trunk,
-        heading: flat ? s.heading + Math.PI / 2 : s.heading,
+        heading: flat ? (s.flat ?? s.heading) : s.heading,
         // The folk's scale (the agents layer's FIGURE_SCALE) times the rig's lift, figure units.
         lift: (flat ? SLEEP_LIFT[1] : SLEEP_LIFT[0]) * 1.7,
       });

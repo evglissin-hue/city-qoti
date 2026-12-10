@@ -11,7 +11,7 @@
 import { chromium } from '@playwright/test';
 
 const base = `http://localhost:${process.env.QOTI_CLIENT_PORT ?? 5300}`;
-const only = process.argv.slice(2);
+const only = [...process.argv.slice(2), ...(process.env.QOTI_SHOTS ?? '').split(',').filter(Boolean)];
 const out = process.env.QOTI_OUT ?? 'docs/build/screenshots';
 const wait = Number(process.env.QOTI_WAIT ?? 5000);
 /** Close: photo mode's nearest. Wide: a player's usual view of a street. */
@@ -23,22 +23,25 @@ const SHOTS = {
   fish: ['fish', null, 'summer', 'clear', 7, 1.5, 0],
   garden: ['garden', 'water', 'summer', 'clear', 8, 1.3, 0],
   snip: ['garden', 'snip', 'summer', 'clear', 8, 1.3, 0],
-  market: ['market', null, 'summer', 'clear', 15, 2.3, 0],
-  nap: ['nap', null, 'summer', 'clear', 13.5, 0.8, 0],
+  market: ['market', null, 'summer', 'clear', 15, 0.9, 0],
+  // Low, under the tree's crown.
+  nap: ['nap', null, 'summer', 'clear', 13.5, 0.8, -0.6],
   rest: ['rest', null, 'summer', 'clear', 17.5, 0.8, 0],
   hoe: ['field', 'hoe', 'summer', 'clear', 10, 1.3, 0],
   saw: ['trade', 'saw', 'summer', 'clear', 10, 1.3, 0],
   'lodge-chop': ['trade', 'chop', 'summer', 'clear', 10, 1.3, 0],
-  stack: ['trade', 'stack', 'summer', 'clear', 10, 2.5, 0],
+  // From the lodge's far side: the figure faces the pile and the lodge behind it.
+  stack: ['trade', 'stack', 'summer', 'clear', 10, 3.0, 0],
   'fishery-rod': ['trade', 'fish', 'summer', 'clear', 10, 1.5, 0],
   nets: ['trade', 'nets', 'summer', 'clear', 10, 0.9, 0],
-  keeper: ['trade', 'keep', 'summer', 'clear', 10, 0.9, 0],
+  keeper: ['trade', 'keep', 'summer', 'clear', 10, 0.3, 0],
   pick: ['trade', 'pick', 'summer', 'clear', 10, 1.0, 0],
   hives: ['trade', 'hives', 'summer', 'clear', 10, 1.0, 0],
   sit: ['sit', null, 'summer', 'clear', 15, 0.2, 0],
   ducks: ['ducks', null, 'summer', 'clear', 10, 1.4, 0],
   sow: ['field', 'sow', 'spring', 'clear', 10, 1.3, 0],
-  chop: ['chop', null, 'autumn', 'clear', 9, 1.3, 0],
+  // From the far side and higher: the home's own bush and the next roof stand on the near side.
+  chop: ['chop', null, 'autumn', 'clear', 9, 2.8, 0.3],
   scythe: ['field', 'scythe', 'autumn', 'clear', 10, 1.3, 0],
   bind: ['field', 'bind', 'autumn', 'clear', 10, 1.3, 0],
   well: ['well', null, 'autumn', 'cloudy', 7, 2.2, 0],
@@ -50,6 +53,14 @@ const SHOTS = {
   morning: ['street', null, 'summer', 'clear', 10, 1.87, -0.15, '&simhour=10.37'],
   afternoon: ['street', null, 'summer', 'clear', 14, 1.87, -0.15, '&simhour=14.37'],
 };
+
+const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+/** Trees kept within this many tiles of the figure: its own tree for the nap and the shelter; none for a chop. */
+const KEEP = { nap: 2, shelter: 2, chop: 0.2, trade: 0.2 };
+/** Close shots taken from further out (seated groups). */
+const DIST = { nets: 4.5 };
+/** Seated or low: the crop's middle nearer the feet. */
+const LOW = ['nap', 'rest', 'sit', 'nets', 'picnic', 'tea'];
 
 const HOMES = ['cottage', 'house', 'townhouse', 'herbalists-cottage', 'farmhouse', 'longhouse', 'terrace'];
 const SEATS = [
@@ -180,7 +191,10 @@ async function findSpot(what, work) {
         let most = -1;
         for (const p of points) {
           const near = points.filter((o) => Math.abs(o.x - p.x) + Math.abs(o.z - p.z) <= r);
-          const n = what === 'street' ? new Set(near.map((o) => o.k)).size : near.length;
+          // The street: the most kinds, then the fewest tree crowns over them (an orchard hides its hands).
+          let trees = 0;
+          if (what === 'street') for (const o of near) if (m.tree(Math.floor(o.x), Math.floor(o.z))) trees++;
+          const n = what === 'street' ? new Set(near.map((o) => o.k)).size - trees * 0.2 : near.length;
           if (n > most) [best, most] = [{ ...p, near: n, kinds: [...new Set(near.map((o) => o.k))] }, n];
         }
         // The street waits a while for five at once, then takes the best it has (the log says how many).
@@ -253,14 +267,17 @@ for (const [name, [what, work, season, weather, hour, yaw, tilt, extra = '']] of
   if (only.length && !only.includes(name)) continue;
   await open(season, weather, extra);
   await page.evaluate(
-    ([weather, hour, gathering]) => {
+    ([weather, hour, gathering, season]) => {
       const q = window.__qoti;
       const m = q.mirror();
       m.weather.value = { ...m.weather.value, today: weather };
+      // The URL's season dresses the look only; the plans read the clock's (the field's work, the
+      // orchard's months), so this page's Mirror is told the same season.
+      m.clock.value = { ...m.clock.value, season };
       if (!gathering) m.festival.value = null;
       q.setHour(hour + 0.37);
     },
-    [weather, hour, what === 'picnic' || what === 'tea'],
+    [weather, hour, what === 'picnic' || what === 'tea', SEASONS.indexOf(season)],
   );
   if (what === 'ducks') await digPond();
   if (what === 'sit') {
@@ -287,13 +304,13 @@ for (const [name, [what, work, season, weather, hour, yaw, tilt, extra = '']] of
     console.log(name, 'nothing to look at');
     continue;
   }
-  const keep = ['nap', 'shelter'].includes(what) ? 2 : 0.6;
+  const keep = KEEP[what] ?? 0.6;
   const street = what === 'street';
   const party = what === 'picnic' || what === 'tea';
   const shots = street
     ? [['', 12, false]]
     : [
-        ['', party ? 5 : CLOSE, !party],
+        ['', party ? 4 : (DIST[name] ?? CLOSE), true],
         ['-wide', WIDE, false],
       ];
   for (const [suffix, d, crop] of shots) {
@@ -308,8 +325,10 @@ for (const [name, [what, work, season, weather, hour, yaw, tilt, extra = '']] of
         [spot.x, spot.z],
       );
       // 800 by 450 of the 1366 by 768 view: about four figure heights across.
-      const cx = Math.max(400, Math.min(1366 - 400, s?.x ?? 683));
-      const cy = Math.max(225, Math.min(768 - 225, (s?.y ?? 384) - 90));
+      // A point off the view (a dug pond's ground, say) falls back to the view's middle, the focus.
+      const on = s && s.x >= 0 && s.x <= 1366 && s.y >= 0 && s.y <= 768;
+      const cx = Math.max(400, Math.min(1366 - 400, on ? s.x : 683));
+      const cy = Math.max(225, Math.min(768 - 225, (on ? s.y : 384) - (LOW.includes(what) ? 40 : 90)));
       clip = { x: cx - 400, y: cy - 225, width: 800, height: 450 };
     }
     await page.screenshot({

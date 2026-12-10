@@ -36,6 +36,7 @@ import { homeDoors, hourOfTick, resetDoings } from './doingPoses';
 import {
   canStand,
   FIELD_HANDS,
+  FLAT_REACH,
   frameRows,
   GARDEN_DEFS,
   hasUmbrella,
@@ -199,6 +200,24 @@ describe('the places', () => {
           expect(near, `a bed by ${s.key}`).toBe(true);
         }
       }
+  });
+
+  it('lays a sleeper flat only where the whole body has room: no head in a wall, a pond or a trunk', () => {
+    const m = mirror();
+    const naps = sitesOf(m).byKind.get('nap') ?? [];
+    let flat = 0;
+    for (const s of naps) {
+      if (s.flat === undefined) continue;
+      flat++;
+      for (const k of [-1, -0.5, 0, 0.5, 1]) {
+        const px = s.x + Math.sin(s.flat) * FLAT_REACH * k;
+        const pz = s.z + Math.cos(s.flat) * FLAT_REACH * k;
+        expect(canStand(m, px, pz), `nap ${s.key} at ${k}`).toBe(true);
+        if (k !== 0) expect(nearTrunk(m, px, pz, 0.15), `nap ${s.key} trunk at ${k}`).toBe(false);
+      }
+    }
+    // Most old trees have room on one side or the other.
+    expect(flat).toBeGreaterThan(naps.length / 2);
   });
 });
 
