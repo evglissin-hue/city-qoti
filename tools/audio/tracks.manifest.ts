@@ -31,7 +31,7 @@ export const SOUND_CREDITS_FILE = join(SOUND_DIR, 'CREDITS.md');
 
 /** Beds, shots and spots are recorded sounds (their own folder, credits and budget). */
 export const isSoundKind = (kind: TrackKind): boolean => kind === 'bed' || kind === 'shot' || kind === 'spot';
-/** The stingers, the title's theme and the moments' pieces: music outside an era's everyday 64 MB. */
+/** The stingers, the title's theme and the moments' pieces: music outside an era's everyday 65 MB. */
 export const isEventKind = (kind: TrackKind): boolean =>
   kind === 'stinger' || kind === 'theme' || kind === 'moment';
 /** Every kind the manifest knows. */
@@ -66,9 +66,10 @@ export const STINGER_IDS: readonly string[] = Object.keys(STINGER_SET);
  * everyday pieces, the four season slots, the festivals' own sets and ten more loops (about 22 MB).
  * The files are fetched only as they play, so the load is not affected. P9M2 (2026-12-09, the
  * owner's note to use the rest of the credits): 60 MB became 64 MB for three more everyday pieces
- * and sixteen more loops (about 8 MB, the pieces first, inside the old 60).
+ * and sixteen more loops (about 8 MB, the pieces first, inside the old 60). P9M3 (2026-12-10, the
+ * same note, the last raise): 64 MB became 65 MB for the last place tunes (64.0 MB on disk).
  */
-export const OLD_AGE_BUDGET = 64 * 1000 * 1000;
+export const OLD_AGE_BUDGET = 65 * 1000 * 1000;
 /** Beds, shots and spots in all (M1's was 5 MB). */
 export const SOUND_BUDGET = 12 * 1000 * 1000;
 /** The theme, the stingers and the moment pieces together, outside an era's everyday music. */

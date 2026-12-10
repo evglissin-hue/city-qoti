@@ -4,13 +4,14 @@ import { LOOP_PLACES, tunesOf, tuneOfTurn, turnOf } from './tunes';
 
 describe("the town's tunes in the shipped library", () => {
   // P7's three a place, P9M's fourth outdoors, P9M2's fifths (and the market's sixth), P9M3's
-  // fourths and fifths for the tavern and the cottage and the green's sixth.
+  // fourths, fifths and sixths for the tavern and the cottage, and the green's and the fields' sixth.
+  // The windmill's sixth failed its tonal gate and was dropped, so it keeps five.
   const COUNTS = new Map([
-    ['cottage', 5],
-    ['fields', 5],
+    ['cottage', 6],
+    ['fields', 6],
     ['green', 6],
     ['market', 6],
-    ['tavern', 5],
+    ['tavern', 6],
     ['windmill', 5],
   ]);
 
@@ -23,6 +24,9 @@ describe("the town's tunes in the shipped library", () => {
       'old-loop-cottage-4',
       'old-loop-cottage-5',
       'old-loop-green-6',
+      'old-loop-fields-6',
+      'old-loop-tavern-6',
+      'old-loop-cottage-6',
     ])
       expect(
         TRACKS.some((t) => t.id === id && t.kind === 'loop'),

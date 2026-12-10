@@ -372,6 +372,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node 982saD65JLLjzjVqSw9Q, generation EF4wNc50T1MDqA7SH0lv
 - Prompt: Inside a cottage on a cold evening: a wooden flute plays a wistful folk song in E minor by the fireside over a softly plucked lute, the flute close, clear and singing, phrase after phrase without stopping, a faint crackle of the hearth behind.
 
+## Old loop cottage 6
+
+- File: `old/old-loop-cottage-6.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-10
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node drbgzjvmjujFIHYiZkBb, generation LjJ6JI8WQUNOWHOX1tuN
+- Prompt: Inside a cottage on a cold evening: a cello played softly by the fireside, a slow, warm folk lullaby in C major, close and clear, phrase after phrase, with the soft crackle of the hearth.
+
 ## Old loop fields
 
 - File: `old/old-loop-fields.m4a` (loop, old era)
@@ -411,6 +419,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Plan and license: Starter, ElevenLabs Sound Effects, Starter
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node pXJRRqh0l1IpPB1jaZPC, generation wphHxO6Xu9E81DmJePuZ
 - Prompt: Someone playing a slow, easy folk tune on a small concertina out in the fields, close and clear, phrase after phrase without stopping, with birdsong around.
+
+## Old loop fields 6
+
+- File: `old/old-loop-fields-6.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-10
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node 2Fmd6H2BmQ4GTTmkCMbU, generation TctoK4HlXA8E4DKdLLaw
+- Prompt: Someone playing a sweet, unhurried country tune on a fiddle in D major out in the fields at morning, close and clear, phrase after phrase without stopping, with birdsong around.
 
 ## Old loop green
 
@@ -547,6 +563,14 @@ Music and town musicians the owner generated with ElevenLabs on the owner's own 
 - Plan and license: Starter, ElevenLabs Sound Effects, Starter
 - Generation: flow JRYvloeQgGRM1IBtQFo9, node wBfeQ92c5T8gi38fD3hy, generation Mtd2KoeRKdGVWxBif9LU
 - Prompt: Inside a cozy, busy village tavern: a tin whistle and a plucked cittern play a jaunty hornpipe in G major over warm chatter, laughter and clinking mugs.
+
+## Old loop tavern 6
+
+- File: `old/old-loop-tavern-6.m4a` (loop, old era)
+- Made with: ElevenLabs, model eleven_text_to_sound_v3, 2026-12-10
+- Plan and license: Starter, ElevenLabs Sound Effects, Starter
+- Generation: flow JRYvloeQgGRM1IBtQFo9, node LYog19ubq8biYnAydLMT, generation wy9zq3TR4rra8tXEM6WA
+- Prompt: Inside a cozy, busy village tavern: a hammered dulcimer and a wooden flute play a lively polka in A major over warm chatter, laughter and clinking mugs.
 
 ## Old loop windmill
 
