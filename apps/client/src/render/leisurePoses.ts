@@ -6,9 +6,9 @@
 // from the shared Mirror and tick; the local clock only walks the figures and drives the motion.
 // It also publishes the doings' sound spots and gives the resident's card its line.
 //
-// Every pose here is a stand-in built from the motions and props the rig has today; each is marked
-// `P9J phase two:` with the motion or prop that replaces it.
-import { MOTION, type PropKind } from '@qoti/art';
+// The poses are the rig's things people do (`MOTION.task` with its `TASK` kinds, `MOTION.sleep`, a
+// greeting on the walking wave) with the tools from the hand props kit.
+import { GREET, MOTION, SLEEP, SLEEP_LIFT, TASK, type PropKind } from '@qoti/art';
 import { gatheringById } from '@qoti/content';
 import { AgentAnim, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR, type GatheringView } from '@qoti/sim';
 import { spotRange, wetDamp } from '../audio/street';
@@ -297,8 +297,20 @@ function othersBusy(m: Mirror): { has(id: number): boolean } {
   };
 }
 
-function walkPose(x: number, z: number, heading: number, walked: number, carry = false): StagedPose {
-  return { x, z, heading, motion: carry ? AgentAnim.carry : AgentAnim.walk, phase: (walked / STRIDE) * TAU };
+function walkPose(x: number, z: number, heading: number, walked: number, prop?: PropKind): StagedPose {
+  return { x, z, heading, motion: AgentAnim.walk, phase: (walked / STRIDE) * TAU, ...(prop ? { prop } : {}) };
+}
+
+/**
+ * What a figure carries on the way to a doing or home from it, in the right hand: the basket to
+ * market and back, a full bucket home from the well, the snipped flowers home from the beds.
+ */
+export function carried(p: LeisurePlan, home: boolean): PropKind | undefined {
+  if (p.kind === 'market') return 'marketbasket';
+  if (!home) return undefined;
+  if (p.kind === 'well') return 'bucket';
+  if (p.kind === 'garden' && p.variant === 1) return 'flowers';
+  return undefined;
 }
 
 /** The point and heading at distance `d` along a path. */
@@ -337,77 +349,88 @@ export function doingPose(p: LeisurePlan, t: number, tick: number): StagedPose {
     phase,
     ...extra,
   });
+  const task = (kind: number, prop?: PropKind, extra: Partial<StagedPose> = {}): StagedPose =>
+    at(MOTION.task, 0, { kind, ...(prop ? { prop } : {}), ...extra });
   switch (p.kind) {
-    case 'fish': {
-      // P9J phase two: MOTION.cast (a cast from the shoulder and elbow) and the rod with its line and float.
-      const u = (t + beat * 14) % 14;
-      return u < 1.2 ? at(MOTION.throw, (u / 1.2) * TAU) : at(MOTION.hold, 0);
-    }
-    case 'ducks': {
-      if (p.second) {
-        // P9J phase two: MOTION.scatter with a crust of their own.
-        const u = (t + beat * 4) % 4;
-        return at(u < 1.5 ? MOTION.clap : AgentAnim.idle, u * 4);
-      }
-      // P9J phase two: MOTION.scatter (crumbs from the hand) and the crust prop.
-      const u = (t + beat * 5) % 5;
-      return u < 1 ? at(MOTION.throw, u * TAU) : at(AgentAnim.idle);
-    }
+    case 'fish':
+      // The rod held low over the water, cast now and then.
+      return task(TASK.cast, 'rod');
+    case 'ducks':
+      // Crumbs from a crust, underarm (a second hand at the pond has a crust of their own).
+      return task(TASK.scatter, 'crust');
     case 'garden':
-      // P9J phase two: watering is MOTION.pour with the watering can (the can exists); snipping is
-      // MOTION.snip with the shears prop. Today: the trowel's dig with the can, and both hands reaching.
+      // Watering the bed, or snipping at it with the shears.
       return p.variant === 0
-        ? at(AgentAnim.work, 0, { kind: 1, prop: 'can', heading: s.heading + Math.sin(t * 0.3) * 0.25 })
-        : at(MOTION.reach, 0, { heading: s.heading + Math.sin(t * 0.4) * 0.2 });
+        ? task(TASK.pour, 'can', { heading: s.heading + Math.sin(t * 0.3) * 0.25 })
+        : task(TASK.snip, 'shears', { heading: s.heading + Math.sin(t * 0.4) * 0.2 });
     case 'well':
-      // P9J phase two: MOTION.draw (the bucket hand over hand) and the bucket prop.
-      return at(MOTION.turn, ((t + beat * 3) / 1.6) * TAU);
+      // Hand over hand on the rope (the well's own bucket comes up; theirs goes home full).
+      return task(TASK.draw);
     case 'chop':
-      // P9J phase two: MOTION.chop (the axe from over the shoulder) and the axe prop; the hammer stands in.
-      return at(AgentAnim.work, 0, { kind: 0, prop: 'hammer' });
+      return task(TASK.chop, 'axe');
     case 'saw':
-      // P9J phase two: MOTION.saw (a two-handed saw, back and forth) and the saw prop.
-      return at(AgentAnim.work, 0, { kind: 3 });
-    case 'market': {
-      // A word with the keeper now and then. P9J phase two: the market basket on the arm (the
-      // laundry basket stands in) and a nod from MOTION.talk.
-      const u = (t + beat * 9) % 9;
-      return at(u < 3 ? MOTION.talk : AgentAnim.idle, 0, { prop: 'basket' as PropKind });
+      return task(TASK.saw, 'saw');
+    case 'market':
+      // The basket on the arm, a hand to the goods now and then.
+      return task(TASK.browse, 'marketbasket');
+    case 'nap': {
+      // Against the trunk with the chin down, or (one in three) flat out alongside the tree, never
+      // with the head through it.
+      const flat = beat > 0.66;
+      return at(MOTION.sleep, 0, {
+        kind: flat ? SLEEP.flat : SLEEP.trunk,
+        heading: flat ? s.heading + Math.PI / 2 : s.heading,
+        // The folk's scale (the agents layer's FIGURE_SCALE) times the rig's lift, figure units.
+        lift: (flat ? SLEEP_LIFT[1] : SLEEP_LIFT[0]) * 1.7,
+      });
     }
-    case 'nap':
-      // P9J phase two: MOTION.sleep (lying back against the trunk, the hat over the face).
-      return at(MOTION.sit, 0, { lift: s.lift });
     case 'shelter':
       // Standing out of the rain, looking out at it.
       return at(AgentAnim.idle, 0, { heading: s.heading + Math.sin(t * 0.2 + beat * 6) * 0.3 });
     case 'warm':
-      // P9J phase two: MOTION.warm (both hands held out to the fire, palms down).
-      return at(MOTION.hold, 0);
+      // Both hands out to the fire, rubbed now and then.
+      return task(TASK.warm);
     case 'rest':
       return at(MOTION.sit, 0, { lift: s.lift, heading: s.heading + Math.sin(t * 0.15 + beat * 6) * 0.2 });
     case 'field':
-      return fieldPose(p.id, s.heading, s.x, s.z, t);
+      return fieldPose(p.id, s.heading, s.x, s.z, t, FIELD_ORDER[p.variant] ?? 'hoe');
   }
   void tick;
   return at(AgentAnim.idle);
 }
+
+/** What each field work is done with. */
+const FIELD_TASK: Readonly<Record<FieldWork, { kind: number; prop: PropKind }>> = {
+  sow: { kind: TASK.sow, prop: 'seedbag' },
+  hoe: { kind: TASK.hoe, prop: 'hoe' },
+  scythe: { kind: TASK.scythe, prop: 'scythe' },
+  bind: { kind: TASK.bind, prop: 'sheaf' },
+};
 
 /** The market's second stall: halfway through the window they move on to it. */
 function marketLeg(p: LeisurePlan, tick: number): number {
   return p.kind === 'market' && p.site.next && tick >= (p.t0 + p.t1) / 2 ? 1 : 0;
 }
 
-function fieldPose(id: number, heading: number, x: number, z: number, now: number): StagedPose {
-  // P9J phase two: MOTION.sow (from a bag at the hip), MOTION.hoe, MOTION.scythe (the sweep from the
-  // hips) and MOTION.bind (a sheaf gathered and tied), with the seed bag, the hoe, the scythe and
-  // the sheaf. Today the dig stands in for all four.
+function fieldPose(
+  id: number,
+  heading: number,
+  x: number,
+  z: number,
+  now: number,
+  work: FieldWork,
+): StagedPose {
+  // The season's work: seed from the bag at the hip, the hoe, the scythe swept from the hips, a
+  // sheaf gathered and tied; facing a little this way and that along the row.
+  const w = FIELD_TASK[work];
   return {
     x,
     z,
-    heading: heading + Math.sin(now * 0.3 + id) * 0.15,
-    motion: AgentAnim.work,
+    heading: heading + Math.sin(now * 0.3 + id) * (work === 'scythe' ? 0.05 : 0.15),
+    motion: MOTION.task,
     phase: 0,
-    kind: 1,
+    kind: w.kind,
+    prop: w.prop,
   };
 }
 
@@ -418,10 +441,17 @@ function greetPose(g: GreetPlan, x: number, z: number): StagedPose | null {
   const face = Math.atan2(o.x - x, o.z - z);
   const self = rows.get(g.id);
   const along = self ? self.heading : face;
-  // Head and shoulders turned toward the friend, still walking on, a hand lifted.
-  // P9J phase two: MOTION.hatLift (the hat lifted from the elbow) for those who wear one.
+  // Head and shoulders turned toward the friend, still walking on: a hand to the hat's brim (the
+  // agents layer makes it a nod for a bare head).
   const d = Math.atan2(Math.sin(face - along), Math.cos(face - along));
-  return { x, z, heading: along + d * 0.55, motion: MOTION.wave, phase: (w.walked / STRIDE) * TAU };
+  return {
+    x,
+    z,
+    heading: along + d * 0.55,
+    motion: MOTION.wave,
+    phase: (w.walked / STRIDE) * TAU,
+    kind: 4 * GREET.hat,
+  };
 }
 
 function runPose(r: Run, id: number, x: number, z: number, f: PoseFrame): StagedPose | null {
@@ -449,9 +479,7 @@ function runPose(r: Run, id: number, x: number, z: number, f: PoseFrame): Staged
     r.x = at.x;
     r.z = at.z;
     r.heading = r.back ? at.heading + Math.PI : at.heading;
-    // A bucket comes home full. P9J phase two: the bucket and the bunch of flowers, carried.
-    const carry = r.back === 'path' && (p.kind === 'well' || (p.kind === 'garden' && p.variant === 1));
-    return walkPose(r.x, r.z, r.heading, r.walked, carry);
+    return walkPose(r.x, r.z, r.heading, r.walked, carried(p, r.back === 'path'));
   }
   if (marketLeg(p, tick) === 1 && p.site.next) {
     // On to the next stall, then browsing there.
@@ -464,7 +492,7 @@ function runPose(r: Run, id: number, x: number, z: number, f: PoseFrame): Staged
       r.x += (dx / len) * step;
       r.z += (dz / len) * step;
       r.walked += step;
-      return walkPose(r.x, r.z, Math.atan2(dx, dz), r.walked);
+      return walkPose(r.x, r.z, Math.atan2(dx, dz), r.walked, 'marketbasket');
     }
     const pose = doingPose({ ...p, site: { ...p.site, ...n } }, f.now, tick);
     return pose;
@@ -577,7 +605,7 @@ export const leisurePoses: PoseProvider = {
     const r = runs.get(id);
     if (r) return runPose(r, id, x, z, f);
     const fp = fields.get(id);
-    if (fp) return fieldPose(fp.id, fp.heading, x, z, f.now);
+    if (fp) return fieldPose(fp.id, fp.heading, x, z, f.now, fp.work);
     const s = sits.get(id);
     if (s) return { x: s.x, z: s.z, heading: s.heading, motion: MOTION.sit, phase: 0, lift: s.lift };
     const g = greets.get(id);

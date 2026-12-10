@@ -20,6 +20,7 @@ import {
   GAIT_ATTRIBUTE,
   GAIT_NONE,
   GAIT_SIZE,
+  GREET,
   HAIR_STYLES,
   hatMatrix,
   headGeometry,
@@ -198,6 +199,8 @@ const SEAT_KITS: ReadonlyMap<string, { top: number; places: readonly [number, nu
 ]);
 /** C4P: how far below the seat's top a sitting figure's origin is (figure units). P9D: the human body's (gait.ts). */
 const SIT_DROP = SEAT_DROP;
+/** P9J: a bench place within this of a staged sitter (tiles) is theirs. */
+const STAGED_SEAT = 0.22;
 
 interface Seat {
   x: number;
@@ -432,7 +435,10 @@ function heldHand(kind: string): number {
   return kind === 'lantern' ||
     kind === 'bouquet' ||
     kind === 'broom' ||
+    kind === 'bucket' ||
     kind === 'can' ||
+    kind === 'flowers' ||
+    kind === 'marketbasket' ||
     kind === 'pipe' ||
     kind === 'hammer'
     ? WALK_HELD.right
@@ -727,6 +733,12 @@ export function agentsLayer(): AgentsLayer {
   let seats: Seat[] = [];
   let seatsDirty = true;
   const seatOwner = new Map<number, number>();
+  /**
+   * P9J: where staged figures sit (x, z pairs: a sitter of the round, a guest), last frame's and this
+   * frame's: a bench place this close to one is taken, so an idle resident never sits in their lap.
+   */
+  let stagedSits: number[] = [];
+  let stagedSitsNext: number[] = [];
   const grid = new Map<number, number[]>();
   const waved = new Map<string, number>();
   // P5: the pose providers with anyone to stage this frame, and what they read (render/poses.ts);
@@ -1111,12 +1123,23 @@ export function agentsLayer(): AgentsLayer {
   }
 
   /** The nearest free seat within reach of (x, z), claimed for `id`, or -1. */
+  /** P9J: whether a staged figure sat within `STAGED_SEAT` of (x, z) last frame. */
+  function stagedSitAt(x: number, z: number): boolean {
+    for (let k = 0; k < stagedSits.length; k += 2) {
+      const dx = stagedSits[k]! - x;
+      const dz = stagedSits[k + 1]! - z;
+      if (dx * dx + dz * dz < STAGED_SEAT * STAGED_SEAT) return true;
+    }
+    return false;
+  }
+
   function claimSeat(x: number, z: number, id: number): number {
     let best = -1;
     let bd = SEAT_NEAR * SEAT_NEAR;
     for (let i = 0; i < seats.length; i++) {
       if (seatOwner.has(i)) continue;
       const st = seats[i]!;
+      if (stagedSitAt(st.x, st.z)) continue;
       const d = (st.x - x) * (st.x - x) + (st.z - z) * (st.z - z);
       if (d < bd) {
         bd = d;
@@ -1206,6 +1229,9 @@ export function agentsLayer(): AgentsLayer {
     serial++;
     if (seatsDirty) buildSeats();
     buildGrid();
+    // P9J: last frame's staged sitters are where an idle resident must not take a seat.
+    [stagedSits, stagedSitsNext] = [stagedSitsNext, stagedSits];
+    stagedSitsNext.length = 0;
     const sample = playback.sample();
     // Residents are drawn from the newer frame around the playback time, moved back toward the older.
     const simFrame = sample?.b.data ?? ag.latest;
@@ -1389,6 +1415,13 @@ export function agentsLayer(): AgentsLayer {
         t.seat = -1;
         t.sit = 0;
       }
+      // P9J: a staged sitter has come to this seat: get up and leave it to them.
+      const mine = t.seat >= 0 ? seats[t.seat] : undefined;
+      if (mine && stagedSitAt(mine.x, mine.z)) {
+        seatOwner.delete(t.seat);
+        t.seat = -1;
+        t.sit = 0;
+      }
       // P9D: a seat is taken once the walk has come to rest (the last step lands first).
       if (idle && !look.baby && !sleepy && hold === 0 && g.amp <= 0) {
         if (t.seat < 0 && (serial + id) % 6 === 0) t.seat = claimSeat(x, z, id);
@@ -1473,8 +1506,15 @@ export function agentsLayer(): AgentsLayer {
         t.face = h;
         motion = staged.motion;
         motionPhase = staged.phase;
-        motionKind = staged.kind ?? 0;
+        // P9J: a staged sitter of the round reads or smokes by their habit, as on their own bench; a
+        // guest (`noHabit`) does what their scene says.
+        const habit = staged.motion === MOTION.sit && !staged.noHabit && !staged.prop;
+        motionKind = staged.kind ?? (habit ? look.benchHabit : 0);
+        // P9J: a greeting is a hand to the hat's brim; a bare head nods instead.
+        if (staged.motion === MOTION.wave && motionKind >= 4 && !manner.hat)
+          motionKind = (motionKind % 4) + 4 * GREET.nod;
         liftY = (staged.lift ?? 0) * k;
+        if (staged.motion === MOTION.sit) stagedSitsNext.push(staged.x, staged.z);
         // P5E: a staged figure is not on a bench (a doorstep doing near one must not take its seat).
         if (t.seat >= 0 && staged.motion !== MOTION.sit) {
           if (seatOwner.get(t.seat) === id) seatOwner.delete(t.seat);
@@ -1684,10 +1724,15 @@ export function agentsLayer(): AgentsLayer {
       // The work motion or the instrument rides in the hold value (see the resident shader).
       // P7C: a caroler's lantern rides a pole in the same raised hand.
       const held = (umbrellaUp || staged?.prop === 'lantern' ? HOLD_UP : hold) + 4 * motionKind;
-      // P5E: what the figure holds: its staged scene's prop, or on a bench the paper or a pipe.
+      // P5E: what the figure holds: its staged scene's prop, or on a bench the paper or a pipe (P9J:
+      // never for a staged pose that says `noHabit`, a picnic's or a tea party's guest).
       const prop: PropKind | null =
         staged?.prop ??
-        (motion === MOTION.sit && look.benchHabit ? (look.benchHabit === 1 ? 'paper' : 'pipe') : null);
+        (motion === MOTION.sit && look.benchHabit && !staged?.noHabit
+          ? look.benchHabit === 1
+            ? 'paper'
+            : 'pipe'
+          : null);
       if (close) {
         if (isNear) drawn.near++;
         else drawn.full++;

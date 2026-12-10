@@ -34,6 +34,7 @@ import type { Mirror } from '../state/mirror';
 import { fpToWorld, hash2 } from './coords';
 import { DOOR_SLOT, doorstepHouseholds, homeDoors, homeFree, hourOfTick, type HomeDoor } from './doingPoses';
 import { fieldWork as fieldWorkKind, FIELD_ORDER } from './fieldWork';
+import { SEAT_DROP } from './gait';
 import { findPath, walkable } from './moments';
 import { treeDefAt } from './treeTable';
 
@@ -358,10 +359,13 @@ export interface Site {
 
 /** Two staged figures never stand closer than this (tiles). */
 export const CROWD = 0.3;
-/** P9I's blanket lift: seated on the ground. */
-export const GROUND_LIFT = -0.04;
-/** A seated figure's origin rides the seat's top less the rig's drop (as `momentPoses` SIT_LIFT). */
-export const seatLift = (top: number): number => top - 0.03 * 1.7;
+/**
+ * A seated figure's origin rides the seat's top less the rig's drop (P9D's `SEAT_DROP`, times the
+ * folk's scale, as the agents layer seats a bench sitter).
+ */
+export const seatLift = (top: number): number => top - SEAT_DROP * 1.7;
+/** Seated on the ground (P9I's blanket lift, as `gatherings.ts` has it). */
+export const GROUND_LIFT = 0.01 - (SEAT_DROP - 0.008) * 1.7;
 /** The low wall's coping (kits/decor.ts `low-wall`) and a doorstep's height (tiles). */
 export const WALL_TOP = 0.19;
 export const STEP_TOP = 0.06;

@@ -2,8 +2,9 @@
 // know each other and cross paths in the street turn their heads, lift a hand and walk on. Pure:
 // the sim's frame (who is walking where) and a hash of the pair and the quarter hour, so both seats
 // see the same two greet. Who knows whom is the agents layer's rule for a wave (`knows`): not
-// family (they walk together), and about a third of the town's pairs by a stable hash.
-// P9J phase two: the sim's friendships, if the Mirror ever carries them.
+// family (they walk together), and about a third of the town's pairs by a stable hash (the Mirror
+// carries no friendships). The agents layer turns the walker toward the other and lifts the hat, or
+// nods for a bare head (`GREET`).
 import { AgentAnim, TICKS_PER_HOUR, type ResidentView } from '@qoti/sim';
 import { hash2 } from './coords';
 import type { FrameRow } from './leisure';

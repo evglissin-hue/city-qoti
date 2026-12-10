@@ -5,6 +5,7 @@
 // walkable ground and home again. The class check walks the grown valley's whole day at several
 // days and weathers: no staged figure on water, in a footprint or on another staged figure.
 import { readFileSync } from 'node:fs';
+import { MOTION, PROP_KINDS } from '@qoti/art';
 import { content } from '@qoti/content';
 import {
   AGENT_STRIDE,
@@ -45,7 +46,14 @@ import {
   type LeisureKind,
   type LeisurePlan,
 } from './leisure';
-import { leisurePoses, LEISURE_PRIORITY, leisureWords, resetLeisurePoses, doingPose } from './leisurePoses';
+import {
+  carried,
+  doingPose,
+  leisurePoses,
+  LEISURE_PRIORITY,
+  leisureWords,
+  resetLeisurePoses,
+} from './leisurePoses';
 import { DOINGS_PRIORITY } from './doingPoses';
 import { POSE_ORDER } from './poseProviders';
 import type { ExtraFigure } from './poses';
@@ -419,6 +427,32 @@ describe('the provider', () => {
         expect(w).not.toMatch(/\b(paw|burrow|den|whisker)/i);
       }
     for (const p of all) expect(doingPose(p, 3, 0).x).toBeCloseTo(p.site.x, 5);
+  });
+
+  it('poses every doing in a motion the rig knows, with a prop the kit builds, and carries only real props', () => {
+    // The rig reads the sim's own anims (idle, walk...) and the staged motions.
+    const motions = new Set<number>([...Object.values(AgentAnim), ...Object.values(MOTION)]);
+    const all = [
+      ...day(mirror('clear', 0), 0, 37),
+      ...day(mirror('clear', 1), 0, 37),
+      ...day(mirror('clear', 2), 0, 37),
+      ...day(mirror('snow', 3), 0, 37),
+      ...day(mirror('rain', 1), 0, 37),
+    ].flatMap((d) => d.plans);
+    const kinds = new Set<string>();
+    for (const p of all) {
+      kinds.add(p.kind);
+      for (const t of [0, 1.3, 7.9]) {
+        const s = doingPose(p, t, 0);
+        expect(motions.has(s.motion), `${p.kind} motion ${s.motion}`).toBe(true);
+        if (s.prop) expect(PROP_KINDS, `${p.kind} prop`).toContain(s.prop);
+      }
+      for (const home of [false, true]) {
+        const c = carried(p, home);
+        if (c) expect(PROP_KINDS).toContain(c);
+      }
+    }
+    expect(kinds.size).toBeGreaterThanOrEqual(8);
   });
 });
 

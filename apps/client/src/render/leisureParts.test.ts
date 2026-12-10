@@ -2,7 +2,7 @@
 // (render/fieldWork.ts), the round's sitters on their seats (render/sitting.ts), greetings in
 // passing (render/greetings.ts), what a gathering's guests do (render/gatheringActs.ts) and the
 // sound spots (render/leisurePoses.ts).
-import { MOTION } from '@qoti/art';
+import { MOTION, PROP_KINDS, SIT_MOUTH } from '@qoti/art';
 import {
   AGENT_STRIDE,
   AgentAnim,
@@ -21,9 +21,18 @@ import { Mirror } from '../state/mirror';
 import { fpToWorld } from './coords';
 import { homeDoors } from './doingPoses';
 import { FIELD_SOUNDS, FIELD_WORDS, fieldWork, planFieldWork, type FieldPlan } from './fieldWork';
-import { actPose, actWords, guestAct, picnicPlayer, picnicTune, tunePlaying } from './gatheringActs';
+import {
+  actPose,
+  actWords,
+  guestAct,
+  picnicInstrument,
+  picnicPlayer,
+  picnicTune,
+  tunePlaying,
+} from './gatheringActs';
 import { acquainted, GREET_CAP, planGreetings, type GreetPlan } from './greetings';
-import { canStand, frameRows, LEISURE_KINDS, type FrameRow, type LeisurePlan } from './leisure';
+import { canStand, frameRows, LEISURE_KINDS, seatLift, type FrameRow, type LeisurePlan } from './leisure';
+import { SIT_LIFT } from './momentPoses';
 import { LEISURE_SOUNDS, leisureSoundSpots } from './leisurePoses';
 import { planSitting, SEAT_PIECES, type SitPlan } from './sitting';
 
@@ -115,7 +124,9 @@ describe('sitting for real', () => {
     expect(a.on).toBe(bench.id);
     expect(b.on).toBe(bench.id);
     expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeCloseTo(0.17, 2);
-    expect(a.lift).toBeGreaterThan(0);
+    // The origin rides the seat's top less the rig's seat drop, like the round's own bench sitters.
+    expect(a.lift).toBeCloseTo(seatLift(SEAT_PIECES.get('bench')!.top), 6);
+    expect(a.lift).toBeCloseTo(SIT_LIFT, 6);
     expect(a.heading).toBeCloseTo(b.heading, 6);
   });
 
@@ -228,7 +239,14 @@ describe("a gathering's guests", () => {
     expect(tunePlaying(picnic, 1000)).toBe(true);
     const seated = { x: 1, z: 2, heading: 0, motion: MOTION.sit, phase: 0, lift: -0.04 };
     expect(actPose(seated, 'tune', 1).motion).toBe(MOTION.play);
-    expect(actPose(seated, 'cup', 1)).toMatchObject({ motion: MOTION.sit, kind: 2 });
+    expect(actPose(seated, 'cup', 1)).toMatchObject({ motion: MOTION.sit, kind: SIT_MOUTH, prop: 'cup' });
+    expect(actPose(seated, 'eat', 1)).toMatchObject({ motion: MOTION.sit, prop: 'crust' });
+    // Every guest act holds its own prop or none: never the sitter's paper or pipe.
+    for (const act of ['sit', 'eat', 'cup', 'talk', 'tune'] as const) {
+      const p = actPose(seated, act, 1, 12);
+      expect(p.noHabit, act).toBe(true);
+      if (p.prop) expect(PROP_KINDS, act).toContain(p.prop);
+    }
     expect(actWords('picnic', 'tune')).toBe('Playing a tune at the picnic');
     expect(actWords('tea', 'talk')).toBeNull();
   });
@@ -237,6 +255,20 @@ describe("a gathering's guests", () => {
     expect(picnicTune(3, [])).toBeNull();
     expect(picnicTune(3, [{ id: 'picnic-tune-2' }])).toBe('picnic-tune-2');
     expect(picnicTune(4, [{ id: 'picnic-tune-1' }])).toBe('picnic-tune-1');
+  });
+
+  it("plays the instrument the day's tune is recorded on: a fiddle on even days, a concertina on odd", () => {
+    const both = [{ id: 'picnic-tune-1' }, { id: 'picnic-tune-2' }];
+    const seated = { x: 1, z: 2, heading: 0, motion: MOTION.sit, phase: 0, lift: -0.04 };
+    for (let day = 0; day < 6; day++) {
+      const play = picnicInstrument(day);
+      expect(picnicTune(day, both)).toBe(play.prop === 'fiddle' ? 'picnic-tune-1' : 'picnic-tune-2');
+      expect(actPose(seated, 'tune', 1, day)).toMatchObject({
+        motion: MOTION.play,
+        kind: play.kind,
+        prop: play.prop,
+      });
+    }
   });
 });
 
