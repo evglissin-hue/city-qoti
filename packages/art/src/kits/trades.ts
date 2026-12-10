@@ -30,6 +30,7 @@ import { customOf, FLOWERS, level, roofColor, streams } from './style';
 import type { Kit, KitAnchors, KitBuildOptions } from './types';
 import { herbalist } from './services';
 import { pileOf } from './goods';
+import { HIVE_STEP, type WorkSpot } from './farms';
 
 interface TradeSpec {
   seed: number;
@@ -459,6 +460,18 @@ function bathHouse(opts: KitBuildOptions | undefined): Built {
 
 // --- Apiary ------------------------------------------------------------------------------------
 
+/** The apiary's three box hives in a row toward the front (their entrances face it). */
+const apiaryHives = (d: number): [number, number][] => [0, 1, 2].map((i) => [0.35 + i * 0.5, d - 0.55]);
+
+/**
+ * P9J: where the apiary's keeper works, in kit space: a short step behind a hive (away from its
+ * entrance), on the open grass between the hives and the skep bench, facing it.
+ */
+export function apiaryWorkSpots(opts: KitBuildOptions | undefined): WorkSpot[] {
+  const [, d] = opts?.size ?? [2, 2];
+  return apiaryHives(d).map(([x, z]) => ({ at: [x, z - HIVE_STEP], face: [x, z] }));
+}
+
 function apiary(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [2, 2];
   const rnd = seeded((opts?.seed ?? 1) * 7 + 137);
@@ -513,9 +526,7 @@ function apiary(opts: KitBuildOptions | undefined): Built {
   // Box hives on stands in soft paint.
   s.surface(SURFACE.timber);
   const colors = [0xf4ecdd, 0x9cc3dd, 0xf3d35b, 0xb8d8a8];
-  for (let i = 0; i < 3; i++) {
-    const x = 0.35 + i * 0.5;
-    const z = d - 0.55;
+  for (const [i, [x, z]] of apiaryHives(d).entries()) {
     const c = colors[(i + Math.floor(rnd() * 4)) % 4]!;
     s.box(x - 0.1, 0, z - 0.1, x + 0.1, 0.1, z + 0.1, palette.darkWood);
     s.rbox(x - 0.12, 0.1, z - 0.12, x + 0.12, 0.3, z + 0.12, vary(c, rnd, 0.2), 0.008);

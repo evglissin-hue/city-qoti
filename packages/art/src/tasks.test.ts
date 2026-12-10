@@ -12,7 +12,7 @@ import {
   palmAt,
   TOOL_GRIPS,
 } from './kits/handProps';
-import { HAND_R, PROP_KINDS, propGeometry } from './kits/residents';
+import { HAND_R, PROP_KINDS, propGeometry, SAWHORSE } from './kits/residents';
 import { createResidentMaterial, GREET, MOTION, SIT_MOUTH, SLEEP } from './materials';
 import { RIG } from './rig';
 import {
@@ -154,6 +154,48 @@ describe('P9J things people do', () => {
         expect(inside, `${kind} through the body, pose ${key}`).toBe(0);
         expect(low, `${kind} into the ground, pose ${key}`).toBeGreaterThan(-0.004);
       }
+    }
+  });
+
+  it('runs the saw teeth along the plank on the sawhorse through the stroke, at the cut', () => {
+    const def = TASKS[TASK.saw];
+    const pos = handPropBuilder('saw').build().getAttribute('position');
+    const hip = walkLegs().hip;
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      const [a, b] = def.right;
+      const p: ArmPose = {
+        ax: a.ax + (b.ax - a.ax) * t,
+        ay: a.ay + (b.ay - a.ay) * t,
+        az: a.az + (b.az - a.az) * t,
+        elbow: a.elbow + (b.elbow - a.elbow) * t,
+      };
+      const lean = def.lean[0] + (def.lean[1] - def.lean[0]) * t;
+      let low: V3 = [0, Infinity, 0];
+      for (let v = 0; v < pos.count; v++) {
+        const q = armPoint(-1, p, [pos.getX(v), pos.getY(v), pos.getZ(v)]);
+        const y = q[1] + (Math.cos(lean) - 1) * hip;
+        const z = q[2] - Math.sin(lean) * hip;
+        const d: V3 = [
+          q[0],
+          y * Math.cos(lean) - z * Math.sin(lean),
+          y * Math.sin(lean) + z * Math.cos(lean),
+        ];
+        if (d[1] < low[1]) low = d;
+      }
+      // The teeth in the kerf or just above it, over the plank, never sawing the air beside it.
+      expect(low[1], `teeth height at ${t}`).toBeGreaterThan(SAWHORSE.top - 0.008);
+      expect(low[1], `teeth height at ${t}`).toBeLessThan(SAWHORSE.top + 0.01);
+      expect(low[0]).toBeGreaterThan(SAWHORSE.x0);
+      expect(low[0]).toBeLessThan(SAWHORSE.x1);
+      expect(low[2]).toBeGreaterThan(SAWHORSE.z0);
+      expect(low[2]).toBeLessThan(SAWHORSE.z1);
+    }
+    // The sawhorse stands on the ground, ahead of the feet.
+    const g = propGeometry('sawhorse').getAttribute('position');
+    for (let v = 0; v < g.count; v++) {
+      expect(g.getY(v)).toBeGreaterThan(-0.002);
+      expect(g.getZ(v)).toBeGreaterThan(0.09);
     }
   });
 

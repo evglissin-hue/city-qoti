@@ -40,6 +40,11 @@ export interface StagedPose {
    * tea party's), so no habit's paper or pipe comes out with it.
    */
   noHabit?: boolean;
+  /**
+   * P9J (additive): a piece on the ground that goes with the work (the sawyer's sawhorse), drawn at
+   * the figure's place, facing and scale but not with its arm or its bow, so it stays put.
+   */
+  ground?: PropKind;
 }
 
 /**

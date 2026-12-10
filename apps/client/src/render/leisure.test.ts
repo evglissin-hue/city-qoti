@@ -49,12 +49,15 @@ import {
   planLeisure,
   resetLeisurePlans,
   nearTrunk,
+  kitToWorld,
   ruleOpen,
   setLeisureForce,
   sitesOf,
+  SPOT_HOP,
   TRUNK_CLEAR,
   TRADE_ORDER,
   tradeRuleOf,
+  workSpotsOf,
   type LeisureKind,
   type LeisurePlan,
 } from './leisure';
@@ -177,7 +180,9 @@ describe('the places', () => {
     const m = mirror();
     for (const [kind, list] of sitesOf(m).byKind)
       for (const s of list) {
-        expect(canStand(m, s.x, s.z), `${kind} ${s.key} at ${s.x},${s.z}`).toBe(true);
+        // The orchard's pickers and the hives' keeper stand on their own lot's open ground.
+        if (s.face) expect(m.occupant(Math.floor(s.x), Math.floor(s.z)), `${kind} ${s.key}`).toBe(s.work);
+        else expect(canStand(m, s.x, s.z), `${kind} ${s.key} at ${s.x},${s.z}`).toBe(true);
         expect(m.water(s.tx, s.tz), `${kind} ${s.key} tile`).toBe(0);
         expect(m.occupant(s.tx, s.tz), `${kind} ${s.key} tile`).toBe(0);
         if (kind === 'fish' || (kind === 'ducks' && s.what === 'pond')) {
@@ -401,6 +406,39 @@ describe('the plans', () => {
         for (const [x, z] of st.next.path) expect(canStand(m, x, z), `market ${st.key}`).toBe(true);
   });
 
+  it('stand a picker at a tree the orchard draws and a keeper beside a hive, facing it, off the crops', () => {
+    const m = mirror('clear', 1);
+    const owner = m.layers.fieldOwner;
+    const spots = (sitesOf(m).byKind.get('trade') ?? []).filter(
+      (s) => s.works?.includes('pick') || s.works?.includes('hives'),
+    );
+    expect(spots.length).toBeGreaterThan(0);
+    for (const s of spots) {
+      const b = m.buildings.get(s.work!)!;
+      const drawn = workSpotsOf(b).map((w) => kitToWorld(b, w.face));
+      // At a tree or a hive the lot really draws, a step from it, facing it.
+      expect(s.face, `${s.what} ${s.key}`).toBeDefined();
+      const [fx, fz] = s.face!;
+      expect(Math.min(...drawn.map(([x, z]) => Math.hypot(x - fx, z - fz)))).toBeLessThan(1e-6);
+      const d = Math.hypot(fx - s.x, fz - s.z);
+      if (s.works?.includes('pick')) expect(d).toBeGreaterThan(0.28);
+      expect(d).toBeLessThan(0.36);
+      const turn = Math.atan2(
+        Math.sin(s.heading - Math.atan2(fx - s.x, fz - s.z)),
+        Math.cos(s.heading - Math.atan2(fx - s.x, fz - s.z)),
+      );
+      expect(Math.abs(turn)).toBeLessThan(1e-6);
+      // On the lot's own ground, never in a field's crop, and a short hop from an open tile.
+      expect(m.occupant(Math.floor(s.x), Math.floor(s.z))).toBe(b.id);
+      if (owner) expect(owner[Math.floor(s.z) * MAP_SIZE + Math.floor(s.x)] ?? 0).toBe(0);
+      expect(canStand(m, s.tx + 0.5, s.tz + 0.5)).toBe(true);
+      expect(Math.hypot(s.tx + 0.5 - s.x, s.tz + 0.5 - s.z)).toBeLessThan(SPOT_HOP);
+      // Clear of the lot's other trees and hives.
+      for (const [x, z] of drawn)
+        if (Math.hypot(x - fx, z - fz) > 1e-6) expect(Math.hypot(x - s.x, z - s.z)).toBeGreaterThan(0.3);
+    }
+  });
+
   it('take up every place of a forced doing (the shots), and the work asked for', () => {
     const m = mirror('clear', 1);
     try {
@@ -450,7 +488,7 @@ describe('the plans', () => {
     const doors = new Map(homeDoors(m).map((h) => [h.household, h]));
     for (const { plans } of day(m, 0, 61))
       for (const p of plans) {
-        expect(pathWalkable(m, p.path), `${p.kind} ${p.id}`).toBe(true);
+        expect(pathWalkable(m, p.path, p.site), `${p.kind} ${p.id}`).toBe(true);
         const end = p.path[p.path.length - 1]!;
         expect(end[0]).toBeCloseTo(p.site.x, 5);
         expect(end[1]).toBeCloseTo(p.site.z, 5);
@@ -498,7 +536,8 @@ describe('the class check: a whole day, several days and weathers', () => {
           const tz = Math.floor(p.site.z);
           expect(tx >= 0 && tz >= 0 && tx < MAP_SIZE && tz < MAP_SIZE).toBe(true);
           expect(m.water(tx, tz), `${p.kind} in water`).toBe(0);
-          expect(m.occupant(tx, tz), `${p.kind} in a footprint`).toBe(0);
+          // Never in a footprint but a picker's or a keeper's own lot, among its trees or hives.
+          expect(m.occupant(tx, tz), `${p.kind} in a footprint`).toBe(p.site.face ? p.site.work : 0);
           if (!p.site.what.startsWith('tree:'))
             expect(nearTrunk(m, p.site.x, p.site.z, TRUNK_CLEAR), `${p.kind} ${p.id} in a trunk`).toBe(false);
           for (const [x, z, id] of spots)
@@ -605,6 +644,8 @@ describe('the provider', () => {
         const s = doingPose(p, t, 0);
         expect(motions.has(s.motion), `${p.kind} motion ${s.motion}`).toBe(true);
         if (s.prop) expect(PROP_KINDS, `${p.kind} prop`).toContain(s.prop);
+        // The sawyer always has the sawhorse under the saw; nobody else leaves one about.
+        expect(s.ground, `${p.kind} ground`).toBe(s.prop === 'saw' ? 'sawhorse' : undefined);
       }
       for (const home of [false, true]) {
         const c = carried(p, home);

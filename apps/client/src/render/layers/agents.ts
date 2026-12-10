@@ -778,6 +778,12 @@ export function agentsLayer(): AgentsLayer {
   /** P9E: a figure's head and hat matrices this frame (its body's times the look's `headAt`, `hatAt`). */
   const headM = new Matrix4();
   const hatM = new Matrix4();
+  /** P9J: a staged pose's ground piece (the sawhorse): the figure's place, facing and scale, upright. */
+  const groundM = new Matrix4();
+  const groundQ = new Quaternion();
+  const groundAt = new Vector3();
+  const groundScale = new Vector3();
+  const UP = new Vector3(0, 1, 0);
   const local = new Matrix4();
   const q = new Quaternion();
   const e = new Euler(0, 0, 0, 'YXZ');
@@ -1708,6 +1714,14 @@ export function agentsLayer(): AgentsLayer {
       p.set(wx, wy + bob + liftY + seatLift, wz);
       s.set(kx * sxz, ky * sy, kz * sxz);
       m.compose(p, q, s);
+      // P9J: the work's piece on the ground (the sawhorse) stands where the figure stands, at its
+      // facing and scale, without the bow or the bob: one instanced draw for all of them.
+      if (staged?.ground && level !== 'dot') {
+        groundQ.setFromAxisAngle(UP, yaw);
+        groundAt.set(wx, wy + liftY, wz);
+        groundM.compose(groundAt, groundQ, groundScale.set(kx, ky, kz));
+        propPool(staged.ground).push(groundM, WHITE, WHITE, WHITE, 0, 0, 0);
+      }
 
       if (level === 'dot') {
         // P4F: a small constant dot, never grown with distance (it only gets smaller on screen).

@@ -137,6 +137,8 @@ export {
 export { orchardTree, seasonOf } from './kits/village';
 export { backGarden } from './kits/gardens';
 export { businessParams, type BusinessLevel } from './kits/business';
+export { farmWorkSpots, HIVE_STEP, pickReach, type WorkSpot } from './kits/farms';
+export { apiaryWorkSpots } from './kits/trades';
 export {
   FOLK_COLORS,
   folkColor,
@@ -180,6 +182,7 @@ export {
   residentGeometry,
   ROPE_SPAN,
   residentLook,
+  SAWHORSE,
   ridesHead,
   SPECIES_ART,
   SPECIES_IDS,
