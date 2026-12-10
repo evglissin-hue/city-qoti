@@ -66,9 +66,7 @@ export function WishesPanel({ session }: { session: Session }) {
             return (
               <li key={w.id} class={`wish lane-${w.lane} ${focus === w.id ? 'focused' : ''}`}>
                 <button type="button" class="wish-pick" data-testid={`wish-${w.id}`} onClick={() => pick(w)}>
-                  {r && (
-                    <Portrait who={lookInput(m, r)} size={40} mood={r.moodBand} />
-                  )}
+                  {r && <Portrait who={lookInput(m, r)} size={40} mood={r.moodBand} />}
                   <span class="wish-body">
                     <span class="wish-text">{w.text}</span>
                     {wants.get(w.id) && (
