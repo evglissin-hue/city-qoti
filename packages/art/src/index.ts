@@ -149,6 +149,8 @@ export {
 } from './kits/people';
 export {
   bodyGeometry,
+  CARRY_AT,
+  CARRY_SCALE,
   CLOTH_COLORS,
   EXTRA_KINDS,
   extraGeometry,
@@ -157,7 +159,9 @@ export {
   HAND_UP,
   HAT_KINDS,
   HAT_SEAT,
+  hatMatrix,
   headGeometry,
+  headMatrix,
   headSwitches,
   isSpecies,
   longHair,

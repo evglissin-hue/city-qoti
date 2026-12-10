@@ -5,7 +5,7 @@
 // instance (see rig.ts paint channels), so one body and six heads of hair serve the whole town at
 // each level of detail. Hats, aprons, coats and scarves are separate meshes worn on top, by job,
 // tier and weather. Who looks like what is `personLook` (people.ts).
-import type { BufferGeometry } from 'three';
+import { Matrix4, type BufferGeometry } from 'three';
 import { seeded, type V3 } from '../geometry';
 import { palette } from '../palette';
 import {
@@ -964,7 +964,7 @@ const legsFar: Channel = { hex: 0xffffff, paint: PAINT.legsFar, surface: SURFACE
  * its second tint is its hair and its legs' cloth together; without (a still, an old caller) it is
  * the hair, and the legs are the shirt's cloth a good deal darker.
  */
-function buildSimple(b: RigBuilder, long: boolean, pair = false): void {
+function buildSimple(b: RigBuilder, long: boolean, pair = false, child = false): void {
   const legs: Channel = pair ? legsFar : { ...cloth, shade: 0.5 };
   const hair: Channel = pair ? hairFar : hairTint;
   b.lathe({
@@ -1004,13 +1004,18 @@ function buildSimple(b: RigBuilder, long: boolean, pair = false): void {
     });
     b.nub([HIP_X * s, 0.011, 0.008], [0.0128, 0.011, 0.0228], fixed(SHOE, leg));
   }
-  // The head: skin at the face, hair over the top and the back.
-  const hc: V3 = [0, 0.2405, HEAD_CZ];
-  b.ellipsoid(hc, [0.0252, 0.0292, 0.0272], 6, 3, (_x, ny, nz) =>
+  // The head: skin at the face, hair over the top and the back. A child's is bigger for its body,
+  // about the neck, as `residentLook`'s headScale makes the close one.
+  const kxz = child ? CHILD_HEAD * CHILD_HEAD_ROUND : 1;
+  const ky = child ? CHILD_HEAD : 1;
+  const [px, py, pz] = RIG_PIVOTS[RIG.head];
+  const at = (c: V3): V3 => [px + (c[0] - px) * kxz, py + (c[1] - py) * ky, pz + (c[2] - pz) * kxz];
+  const size = (r: V3): V3 => [r[0] * kxz, r[1] * ky, r[2] * kxz];
+  b.ellipsoid(at([0, 0.2405, HEAD_CZ]), size([0.0252, 0.0292, 0.0272]), 6, 3, (_x, ny, nz) =>
     ny > 0.45 || nz < (long ? 0.35 : -0.05) ? onRig(hair, RIG.head) : onRig(skin, RIG.head),
   );
   if (long)
-    b.ellipsoid([0, 0.222, -0.012], [0.024, 0.02, 0.02], 5, 2, (_x, _y, nz) =>
+    b.ellipsoid(at([0, 0.222, -0.012]), size([0.024, 0.02, 0.02]), 5, 2, (_x, _y, nz) =>
       nz < 0.2 ? onRig(hair, RIG.head) : null,
     );
 }
@@ -1052,12 +1057,12 @@ function made(detail: ResidentDetail, make: (b: RigBuilder) => void, tints?: Tin
 /**
  * P9E: the body the game draws under a head: at the full and near levels the figure below the chin
  * (its second tint the legs' cloth, its sleeve and waistcoat switched, see PAINT); at the simple
- * level and as a dot the whole far figure (`long` for hair below the ears), whose second tint is its
- * hair and its legs' cloth together (`packFurPair`).
+ * level and as a dot the whole far figure (`long` for hair below the ears, `child` for a child's
+ * bigger head), whose second tint is its hair and its legs' cloth together (`packFurPair`).
  */
-export function bodyGeometry(detail: ResidentDetail = 'full', long = false): BufferGeometry {
+export function bodyGeometry(detail: ResidentDetail = 'full', long = false, child = false): BufferGeometry {
   if (detail === 'dot') return made(detail, (b) => buildDot(b, true));
-  if (detail === 'simple') return made(detail, (b) => buildSimple(b, long, true));
+  if (detail === 'simple') return made(detail, (b) => buildSimple(b, long, true, child));
   return made(detail, (b) =>
     buildFigure(b, null, { near: detail === 'near', parts: true, beard: 'none', bald: false }),
   );
@@ -1570,6 +1575,15 @@ export const POLE_CARRY = 0.62;
 export const POLE_REACH = 0.22;
 /** R3F: how far his hand rises (figure units) as he reaches the pole up to a lamp. */
 export const POLE_LIFT = 0.07;
+
+/**
+ * P9E: where a carried bundle rides in the figure's frame, and its scale against the kit's: its
+ * foot on the two hands of the carry pose (they meet at about 0.143 up and 0.057 forward), its back
+ * against the chest. A person is slimmer than the bundles were cut for, so an armful is drawn a
+ * little smaller.
+ */
+export const CARRY_AT: V3 = [0, 0.147, 0.066];
+export const CARRY_SCALE = 0.85;
 
 /**
  * P9E: where a hat sits: the middle of its band, at the top of the brow. What is worn on the head is
@@ -2099,6 +2113,31 @@ export function ridesHead(kind: ExtraKind): boolean {
   );
 }
 
+/**
+ * P9E: a look's head in its body's frame, written to `out`: the head's own scale about the neck
+ * (`RIG_PIVOTS[RIG.head]`). The game draws a head with the body's matrix times this.
+ */
+export function headMatrix(look: Pick<ResidentLook, 'headScale'>, out = new Matrix4()): Matrix4 {
+  const [px, py, pz] = RIG_PIVOTS[RIG.head];
+  const [sx, sy, sz] = look.headScale;
+  // T(p) S T(-p), written out.
+  return out.set(sx, 0, 0, px - sx * px, 0, sy, 0, py - sy * py, 0, 0, sz, pz - sz * pz, 0, 0, 0, 1);
+}
+
+/**
+ * P9E: what a look wears on its head (`ridesHead`) in its body's frame, written to `out`: the head's
+ * matrix, and the hat's room over the hair about `HAT_SEAT`.
+ */
+export function hatMatrix(look: Pick<ResidentLook, 'headScale' | 'hatScale'>, out = new Matrix4()): Matrix4 {
+  const [hx, hy, hz] = HAT_SEAT;
+  const [sx, sy, sz] = look.hatScale;
+  headMatrix(look, out);
+  return out.multiply(
+    HAT_ROOM_AT.set(sx, 0, 0, hx - sx * hx, 0, sy, 0, hy - sy * hy, 0, 0, sz, hz - sz * hz, 0, 0, 0, 1),
+  );
+}
+const HAT_ROOM_AT = new Matrix4();
+
 /** Geometry for something worn on top of the body (an apron, a scarf, a hat, a satchel...). */
 export function extraGeometry(kind: ExtraKind, detail: ResidentDetail = 'full'): BufferGeometry {
   const b = new RigBuilder();
@@ -2275,7 +2314,9 @@ export interface ResidentLook {
   bald: boolean;
   build: Build;
   woman: boolean;
-  /** P9E: trousers, or the stockings under a skirt: the body's second tint. */
+  /** P9E: a child (the far figure has a bigger head for one, `bodyGeometry`). */
+  child: boolean;
+  /** P9E: trousers, or a skirt's own cloth under it: the body's second tint. */
   legs: number;
   /** P9E: sleeves to the wrist (else rolled to the elbow). */
   sleeves: boolean;
@@ -2310,6 +2351,8 @@ export function workMotion(job?: string): WorkMotion {
 /** A child's body against an adult's, and its head against that body (so it stands about four heads tall). */
 const CHILD_SCALE = 0.7;
 const CHILD_HEAD = 1.234;
+/** A child's head is a little rounder: wider and deeper for its height. */
+const CHILD_HEAD_ROUND = 1.04;
 /** An elder's height against an adult's. */
 const ELDER_HEIGHT = 0.96;
 /** A build's width and depth against the middling one. */
@@ -2466,7 +2509,9 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
   const k = child ? CHILD_SCALE : 1;
   const scale: V3 = [k * wide, k * person.height * (stage === 'elder' ? ELDER_HEIGHT : 1), k * deep];
   const hk = CHILD_SCALE * CHILD_HEAD;
-  const headWorld: V3 = child ? [hk * 1.04, hk, hk * 1.04] : [wide ** 0.3, 1, deep ** 0.3];
+  const headWorld: V3 = child
+    ? [hk * CHILD_HEAD_ROUND, hk, hk * CHILD_HEAD_ROUND]
+    : [wide ** 0.3, 1, deep ** 0.3];
   const look: ResidentLook = {
     species: sp,
     fur: person.skin,
@@ -2482,6 +2527,7 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
     bald: person.bald,
     build: person.build,
     woman: person.woman,
+    child,
     legs,
     sleeves,
     vest,

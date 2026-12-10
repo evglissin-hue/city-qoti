@@ -8,7 +8,10 @@
 // know as they pass; all of it derived here from the frames, so the sim never hears of it.
 import {
   bindResidentMaterial,
+  bodyGeometry,
   bundleGeometry,
+  CARRY_AT,
+  CARRY_SCALE,
   createResidentMaterial,
   EXTRA_KINDS,
   extraGeometry,
@@ -16,23 +19,33 @@ import {
   GAIT_ATTRIBUTE,
   GAIT_NONE,
   GAIT_SIZE,
+  HAIR_STYLES,
+  hatMatrix,
+  headGeometry,
+  headMatrix,
+  headSwitches,
   HOLD_UP,
+  longHair,
   MOTION,
   packFur,
+  packFurPair,
   POLE_CARRY,
   POLE_GRIP,
   POLE_LIFT,
   POLE_REACH,
   POLE_TIP,
   propGeometry,
-  residentGeometry,
   residentLook,
+  ridesHead,
   SPECIES_IDS,
+  wearCoat,
   writeGait,
   type ExtraKind,
   type Gait,
+  type HairStyle,
   type PropKind,
   type ResidentDetail,
+  type ResidentLook,
   wolfGeometry,
 } from '@qoti/art';
 import { content } from '@qoti/content';
@@ -108,8 +121,8 @@ const STAGGER_OUT = 0.35;
  * doors and storeys. (Before P4F: 1.4 here and 1.15 in the spec.)
  */
 export const FIGURE_SCALE = 1.7;
-/** P4F: the figure kit's height from feet to the top of the head, figure units. */
-export const FIGURE_HEAD_TOP = 0.267;
+/** P4F: the figure kit's height from feet to the top of the head, figure units (P9E: a grown person's, hair and all). */
+export const FIGURE_HEAD_TOP = 0.27;
 /** P4F: far folk (the simple level) wear their hats and a few big pieces of clothing too. */
 const SIMPLE_EXTRAS: ReadonlySet<string> = new Set([
   'apron',
@@ -124,7 +137,11 @@ const SIMPLE_EXTRAS: ReadonlySet<string> = new Set([
 const BABY_DAYS = 24;
 /** C4E: partners closer than this walk side by side, hand in hand. */
 const COUPLE_NEAR = 0.9;
-const COUPLE_GAP = 0.105;
+/**
+ * Half the space between a couple's middles (tiles). P9E: a person's hand in the rig's hold pose is
+ * 0.086 figure units out from their middle, so at the folk's scale the two hands meet.
+ */
+const COUPLE_GAP = 0.146;
 const SLING_COLORS = [0xf3ead8, 0x8fa37a, 0xd48a86, 0x7fa7c4].map((h) => new Color(h));
 /** C4P: idle folk this close (tiles) turn to each other and chat. */
 const CHAT_NEAR = 0.75;
@@ -198,11 +215,27 @@ export interface AgentsLayer extends RenderLayer {
 
 interface Look {
   species: string;
-  fur: Color;
-  furLight: Color;
+  /** P9E: the shirt, blouse or coat: the body's instance color (and the far figure's). */
   cloth: Color;
+  /**
+   * P9E: the packed tints of each part (`packFur`). The body's: skin (flagged for sleeves to the
+   * wrist) and the legs' cloth (flagged for a waistcoat). The head's, and anything worn: skin and
+   * hair. The far figure's second: hair and legs together (`packFurPair`).
+   */
+  skinTint: number;
+  hairTint: number;
+  bodySkin: number;
+  bodyLegs: number;
+  farPair: number;
+  /** P9E: the head's switches as its instance color (`headSwitches`: a beard, a mustache, a thinning crown). */
+  headColor: Color;
+  /** P9E: the head and what is worn on it in the body's frame (`headMatrix`, `hatMatrix`). */
+  headAt: Matrix4;
+  hatAt: Matrix4;
+  hairStyle: HairStyle;
   scale: [number, number, number];
-  extras: { kind: ExtraKind; color: Color }[];
+  /** What they wear; `head` for a piece that rides the head (drawn with `hatAt`). */
+  extras: { kind: ExtraKind; color: Color; head: boolean }[];
   seed: number;
   /** C4P: their household, so family wave to each other. */
   household: number;
@@ -213,11 +246,16 @@ interface Look {
   partner: number;
   baby: boolean;
   sling: Color;
-  /** Pools resolved once, so the per-frame loop builds no keys. */
+  /**
+   * Pools resolved once, so the per-frame loop builds no keys. P9E: one body for everyone and a head
+   * by its hair at the full level; at the simple level the far figure, by whether its hair is long.
+   */
   full: Pool;
+  head: Pool;
   simple: Pool;
   /** P6G: the near level's pools, made when first drawn that close. */
   near: Pool | null;
+  nearHead: Pool | null;
   nearExtras: (Pool | undefined)[];
   extraPools: Pool[];
   /** P4F: the pieces far folk wear, as [index into extras, pool]. */
@@ -240,6 +278,62 @@ const WINTER_WOOL = [0xc0523e, 0xd9a441, 0x3f6e8c, 0x7a9a5a, 0xd88a8a, 0xf2ead8]
 const UMBRELLAS = [0x2e2a28, 0x7a2e2a, 0x2f5a3c, 0x2c3e5c, 0xc99a3a, 0xc0523e].map((h) => new Color(h));
 /** P5E: the share of folk out in the rain under an umbrella (the rest pull up a hood). */
 const UMBRELLA_SHARE = 0.6;
+/** P9E: winter coats of plain cloth: browns, slate, moss, a dark blue. */
+const WINTER_COATS = [0x5a4a3c, 0x46505c, 0x6b4a44, 0x4c5a48, 0x70604a, 0x3e4658];
+
+const isHat = (k: ExtraKind): boolean => k.startsWith('hat:');
+
+/**
+ * C5E: dresses a look for the season and the night's work. Raiders (any folk) wear storybook cloaks
+ * and hoods in muted plum, moss or slate, a loot sack over the shoulder; the Watch carries a lantern
+ * and a staff; in the rain those without an umbrella pull up a hood. P9E: in winter (or when their
+ * home is cold) everyone goes out in a coat and a knitted hat, the neckerchief changed for a scarf
+ * in their folk's color. One thing at most is worn on a head: a hat keeps a hood off, and a hair bow
+ * comes off under either.
+ */
+export function dressFor(
+  look: ResidentLook,
+  id: number,
+  flags: number,
+  winter: boolean,
+  raining: boolean,
+): void {
+  const extras = look.extras;
+  const covered = (): boolean => extras.some((e) => isHat(e.kind) || e.kind === 'hood');
+  const cover = (kind: ExtraKind, color: number): void => {
+    const bow = extras.findIndex((e) => e.kind === 'bow');
+    if (bow >= 0) extras.splice(bow, 1);
+    extras.push({ kind, color });
+  };
+  if (flags & AgentFlags.raider) {
+    const cloakColor = RAIDER_CLOAKS[Math.floor(hash2(id, 19, 3) * RAIDER_CLOAKS.length)]!;
+    extras.length = 0;
+    extras.push(
+      { kind: 'cloak', color: cloakColor },
+      { kind: 'hood', color: cloakColor },
+      { kind: 'sack', color: 0xb89c6c },
+    );
+    // Raiders read by their cloaks from afar too (the far figure is drawn in the body's cloth).
+    look.cloth = cloakColor;
+    look.sleeves = true;
+    look.vest = false;
+    return;
+  }
+  if (flags & AgentFlags.watch) {
+    extras.push({ kind: 'lantern', color: 0x3b3229 }, { kind: 'staff', color: 0x8a5a3a });
+    if (!covered()) cover('hat:felt', 0x4f6a3e);
+  }
+  // P5E: in the rain, those without an umbrella pull up a hood (a hat stays on).
+  if (raining && !(flags & AgentFlags.watch) && hash2(id, 29, 11) >= UMBRELLA_SHARE) {
+    if (!covered()) cover('hood', 0x5a6a4a + Math.floor(hash2(id, 31, 7) * 4) * 0x0a0806);
+  }
+  if (winter || flags & AgentFlags.cold) {
+    wearCoat(look, WINTER_COATS[Math.floor(hash2(id, 53, 7) * WINTER_COATS.length)]!);
+    if (!covered()) cover('hat:knit', WINTER_WOOL[Math.floor(hash2(id, 23, 9) * WINTER_WOOL.length)]!);
+    const neck = extras.findIndex((e) => e.kind === 'kerchief');
+    if (neck >= 0) extras[neck] = { kind: 'scarf', color: look.folk };
+  }
+}
 
 interface Track {
   x: number;
@@ -303,7 +397,7 @@ const GAIT_STILL: Readonly<Gait> = Object.freeze({ damp: 1, stride: 0, posture: 
 export class Pool {
   mesh: InstancedMesh;
   n = 0;
-  /** The two fur tints, packed (`packFur`). */
+  /** The two tints (skin and hair, or skin and the legs' cloth), packed (`packFur`, `packFurPair`). */
   private fur!: InstancedBufferAttribute;
   private motion!: InstancedBufferAttribute;
   /** P9E0: the figure's gait (see `Gait` in @qoti/art); zeros unless a push passes one. */
@@ -354,6 +448,24 @@ export class Pool {
     hold = 0,
     gait: Readonly<Gait> = GAIT_NONE,
   ): void {
+    this.pushTints(m, cloth, packFur(fur), packFur(fur2), anim, phase, seed, hold, gait);
+  }
+
+  /**
+   * P9E: `push` with the two tints already packed (`packFur` with its switch, or `packFurPair`), so
+   * a person's parts are pushed with what their look packed once.
+   */
+  pushTints(
+    m: Matrix4,
+    cloth: Color,
+    tintA: number,
+    tintB: number,
+    anim: number,
+    phase: number,
+    seed: number,
+    hold = 0,
+    gait: Readonly<Gait> = GAIT_NONE,
+  ): void {
     if (this.n >= this.mesh.instanceMatrix.count) {
       const old = this.mesh;
       const keep = { m: old.instanceMatrix.array, c: old.instanceColor!.array };
@@ -374,8 +486,8 @@ export class Pool {
     m.toArray(this.mesh.instanceMatrix.array as Float32Array, i * 16);
     cloth.toArray(this.mesh.instanceColor!.array as Float32Array, i * 3);
     const fa = this.fur.array as Float32Array;
-    fa[i * 2] = packFur(fur);
-    fa[i * 2 + 1] = packFur(fur2);
+    fa[i * 2] = tintA;
+    fa[i * 2 + 1] = tintB;
     const mo = this.motion.array as Float32Array;
     mo[i * 4] = anim;
     mo[i * 4 + 1] = phase;
@@ -548,6 +660,9 @@ export function agentsLayer(): AgentsLayer {
   let visibleCount = 0;
 
   const m = new Matrix4();
+  /** P9E: a figure's head and hat matrices this frame (its body's times the look's `headAt`, `hatAt`). */
+  const headM = new Matrix4();
+  const hatM = new Matrix4();
   const local = new Matrix4();
   const q = new Quaternion();
   const e = new Euler(0, 0, 0, 'YXZ');
@@ -592,39 +707,6 @@ export function agentsLayer(): AgentsLayer {
     );
   }
 
-  /**
-   * C5E: dress for the season and the night's work. Raiders (any species) wear storybook cloaks and
-   * hoods in muted plum, moss or slate, a loot sack over the shoulder; the Watch carries a lantern
-   * and a staff; in winter (or when their home is cold) folk wrap up in a knitted hat and a scarf.
-   */
-  function dress(id: number, flags: number, extras: { kind: ExtraKind; color: number }[]): void {
-    if (flags & AgentFlags.raider) {
-      const cloakColor = RAIDER_CLOAKS[Math.floor(hash2(id, 19, 3) * RAIDER_CLOAKS.length)]!;
-      extras.length = 0;
-      extras.push(
-        { kind: 'cloak', color: cloakColor },
-        { kind: 'hood', color: cloakColor },
-        { kind: 'sack', color: 0xb89c6c },
-      );
-      return;
-    }
-    if (flags & AgentFlags.watch) {
-      extras.push({ kind: 'lantern', color: 0x3b3229 }, { kind: 'staff', color: 0x8a5a3a });
-      if (!extras.some((e) => e.kind.startsWith('hat:'))) extras.push({ kind: 'hat:felt', color: 0x4f6a3e });
-    }
-    // P5E: in the rain, those without an umbrella pull up a hood (a hat stays on).
-    if (raining && !(flags & AgentFlags.watch) && hash2(id, 29, 11) >= UMBRELLA_SHARE) {
-      if (!extras.some((e) => e.kind.startsWith('hat:') || e.kind === 'hood'))
-        extras.push({ kind: 'hood', color: 0x5a6a4a + Math.floor(hash2(id, 31, 7) * 4) * 0x0a0806 });
-    }
-    if (winter || flags & AgentFlags.cold) {
-      const warm = WINTER_WOOL[Math.floor(hash2(id, 23, 9) * WINTER_WOOL.length)]!;
-      if (!extras.some((e) => e.kind.startsWith('hat:'))) extras.push({ kind: 'hat:knit', color: warm });
-      if (!extras.some((e) => e.kind === 'scarf' || e.kind === 'longscarf' || e.kind === 'kerchief'))
-        extras.push({ kind: 'scarf', color: warm });
-    }
-  }
-
   /** P7H: the arc a story character belongs to, so two of a species dress apart (art's storyOutfit). */
   function storyArcOf(id: number): string | undefined {
     for (const st of ctx?.mirror.stories.values() ?? []) if (st.residentId === id) return st.arc;
@@ -636,24 +718,38 @@ export function agentsLayer(): AgentsLayer {
     if (l && l.dress === dressKey(flags)) return l;
     const r = ctx?.mirror.residents.get(id);
     const job = r?.jobId ? ctx?.mirror.buildings.get(r.jobId)?.def : undefined;
+    // P9E: who they are goes in with the look seed (their id and names), so kin look alike and the
+    // portrait in the interface is the same person. A double name takes after its first half.
     const look = residentLook({
       species: r?.species ?? SPECIES_IDS[id % SPECIES_IDS.length]!,
       look: r?.look ?? id * 7 + 3,
       stage: r?.stage ?? (flags & AgentFlags.child ? 'child' : 'adult'),
+      id,
+      ...(r && { family: r.family.split('-')[0]?.trim() || r.family, given: r.given }),
       ...(r?.tier && { tier: r.tier }),
       ...(job && { job }),
       ...((r?.flags ?? 0) & ResidentFlags.story ? { story: storyArcOf(id) ?? true } : {}),
     });
-    dress(id, flags, look.extras);
-    // Raiders read by their cloaks from afar too (the simple figure and the dot take the vest color).
-    if (flags & AgentFlags.raider) look.cloth = look.extras[0]!.color;
+    dressFor(look, id, flags, winter, raining);
+    const skin = new Color(look.skin);
+    const hair = new Color(look.hair);
+    const [beard, mustache, crown] = headSwitches(look.beard, look.bald);
+    // The far figure's two heads of hair (short, or below the ears), and a child's bigger head.
+    const long = longHair(look.hairStyle);
     l = {
       species: look.species,
-      fur: new Color(look.fur),
-      furLight: new Color(look.furLight),
       cloth: new Color(look.cloth),
+      skinTint: packFur(skin),
+      hairTint: packFur(hair),
+      bodySkin: packFur(skin, look.sleeves),
+      bodyLegs: packFur(new Color(look.legs), look.vest),
+      farPair: packFurPair(hair, new Color(look.legs)),
+      headColor: new Color(beard, mustache, crown),
+      headAt: headMatrix(look),
+      hatAt: hatMatrix(look),
+      hairStyle: look.hairStyle,
       scale: look.scale,
-      extras: look.extras.map((x) => ({ kind: x.kind, color: new Color(x.color) })),
+      extras: look.extras.map((x) => ({ kind: x.kind, color: new Color(x.color), head: ridesHead(x.kind) })),
       seed: hash2(id, 3, 17) * 40,
       household: r?.householdId ?? 0,
       lane: LANES[Math.min(LANES.length - 1, Math.floor(hash2(id, 7, 29) * LANES.length))]!,
@@ -661,9 +757,13 @@ export function agentsLayer(): AgentsLayer {
       partner: r?.partner ?? 0,
       baby: babies.some((b) => b.id === id),
       sling: SLING_COLORS[Math.floor(hash2(id, 13, 5) * SLING_COLORS.length)]!,
-      full: pool(`${look.species}:full`, () => residentGeometry(look.species, 'full')),
-      simple: pool(`${look.species}:simple`, () => residentGeometry(look.species, 'simple')),
+      full: pool('body:full', () => bodyGeometry('full')),
+      head: pool(`head:${look.hairStyle}`, () => headGeometry(look.hairStyle)),
+      simple: pool(`body:simple:${long ? 'long' : 'short'}:${look.child ? 'child' : 'grown'}`, () =>
+        bodyGeometry('simple', long, look.child),
+      ),
       near: null,
+      nearHead: null,
       nearExtras: [],
       extraPools: [],
       simpleExtras: [],
@@ -731,8 +831,9 @@ export function agentsLayer(): AgentsLayer {
       breath.renderOrder = 3;
       ctx.scene.add(breath);
     }
-    // In figure space: from the mouth, drifting forward and up, swelling, then gone.
-    breathLocal.makeTranslation(0, 0.25 + u * 0.05, 0.08 + u * 0.08);
+    // In figure space: from the mouth (P9E: a person's, at 0.224 up and 0.03 forward), drifting
+    // forward and up, swelling, then gone.
+    breathLocal.makeTranslation(0, 0.229 + u * 0.05, 0.062 + u * 0.08);
     breathLocal.premultiply(fm);
     breathAt.setFromMatrixPosition(breathLocal);
     const k = Math.sin(u * Math.PI) * (0.7 + u * 0.9) * ky;
@@ -1397,11 +1498,14 @@ export function agentsLayer(): AgentsLayer {
 
       if (level === 'dot') {
         // P4F: a small constant dot, never grown with distance (it only gets smaller on screen).
-        dots ??= pool('dot', () => residentGeometry('rabbit', 'dot'));
-        dots.push(m, look.cloth, look.fur, look.furLight, 0, 0, 0);
+        dots ??= pool('dot', () => bodyGeometry('dot'));
+        dots.pushTints(m, look.cloth, look.skinTint, look.farPair, 0, 0, 0);
         drawn.dot++;
         continue;
       }
+      // P9E: the head's frame on this body (its own scale about the neck), and the hat's on that.
+      headM.multiplyMatrices(m, look.headAt);
+      if (close) hatM.multiplyMatrices(m, look.hatAt);
       // P5E: under an umbrella in the rain (the right hand up), unless the hands are busy.
       const umbrellaUp =
         look.umbrella !== null &&
@@ -1415,36 +1519,93 @@ export function agentsLayer(): AgentsLayer {
       const prop: PropKind | null =
         staged?.prop ??
         (motion === MOTION.sit && look.benchHabit ? (look.benchHabit === 1 ? 'paper' : 'pipe') : null);
-      (isNear
-        ? (look.near ??= pool(`${look.species}:near`, () => residentGeometry(look.species, 'near')))
-        : level === 'full'
-          ? look.full
-          : look.simple
-      ).push(m, look.cloth, look.fur, look.furLight, motion, motionPhase, seed, held, gait);
       if (close) {
         if (isNear) drawn.near++;
         else drawn.full++;
+        // P9E: a person is a body and a head: the body in its shirt's color with its skin and its
+        // legs' cloth, the head (by its hair) on the neck with its skin and hair.
+        (isNear ? (look.near ??= pool('body:near', () => bodyGeometry('near'))) : look.full).pushTints(
+          m,
+          look.cloth,
+          look.bodySkin,
+          look.bodyLegs,
+          motion,
+          motionPhase,
+          seed,
+          held,
+          gait,
+        );
+        (isNear
+          ? (look.nearHead ??= pool(`head:near:${look.hairStyle}`, () =>
+              headGeometry(look.hairStyle, 'near'),
+            ))
+          : look.head
+        ).pushTints(
+          headM,
+          look.headColor,
+          look.skinTint,
+          look.hairTint,
+          motion,
+          motionPhase,
+          seed,
+          held,
+          gait,
+        );
         // Clothes take the same motion: hats turn with the head, sleeves and trousers with the limbs.
         // P5G: a scene's head piece comes on in place of their hat, its scarf in place of theirs.
         for (let k = 0; k < look.extras.length; k++) {
-          if (staged?.wear && replaced(staged.wear, look.extras[k]!.kind)) continue;
-          const kind = look.extras[k]!.kind;
+          const x = look.extras[k]!;
+          if (staged?.wear && replaced(staged.wear, x.kind)) continue;
           (isNear
-            ? (look.nearExtras[k] ??= pool(`extra:near:${kind}`, () => extraGeometry(kind, 'near')))
+            ? (look.nearExtras[k] ??= pool(`extra:near:${x.kind}`, () => extraGeometry(x.kind, 'near')))
             : look.extraPools[k]!
-          ).push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held, gait);
+          ).pushTints(
+            x.head ? hatM : m,
+            x.color,
+            look.skinTint,
+            look.hairTint,
+            motion,
+            motionPhase,
+            seed,
+            held,
+            gait,
+          );
         }
+        // The baby in the sling takes after whoever carries it.
         if (slingers.has(id))
           (isNear
             ? pool('extra:near:sling', () => extraGeometry('sling', 'near'))
             : pool('extra:sling', () => extraGeometry('sling'))
-          ).push(m, look.sling, WHITE, WHITE, 0, 0, 0);
+          ).pushTints(m, look.sling, look.skinTint, look.hairTint, motion, motionPhase, seed, held, gait);
         if (prop) pushProp(prop, m, motion, motionPhase, seed, held, ky, isNear, gait);
       } else {
         drawn.simple++;
+        // P9E: the far figure is one mesh, its hair and its legs' cloth in one tint.
+        look.simple.pushTints(
+          m,
+          look.cloth,
+          look.skinTint,
+          look.farPair,
+          motion,
+          motionPhase,
+          seed,
+          held,
+          gait,
+        );
         for (const [k, pl] of look.simpleExtras) {
-          if (staged?.wear && replaced(staged.wear, look.extras[k]!.kind)) continue;
-          pl.push(m, look.extras[k]!.color, WHITE, WHITE, motion, motionPhase, seed, held, gait);
+          const x = look.extras[k]!;
+          if (staged?.wear && replaced(staged.wear, x.kind)) continue;
+          pl.pushTints(
+            x.head ? headM : m,
+            x.color,
+            look.skinTint,
+            look.hairTint,
+            motion,
+            motionPhase,
+            seed,
+            held,
+            gait,
+          );
         }
       }
       // P5G: what a staged scene dresses them in (a wedding's crown and bouquet), near and far.
@@ -1452,11 +1613,11 @@ export function agentsLayer(): AgentsLayer {
         const tint = staged.wearTint === undefined ? WHITE : wearColor.setHex(staged.wearTint);
         for (const w of staged.wear) {
           const key = isNear ? `extra:near:${w}` : level === 'full' ? `extra:${w}` : `extra:simple:${w}`;
-          pool(key, () => extraGeometry(w, level)).push(
-            m,
+          pool(key, () => extraGeometry(w, level)).pushTints(
+            ridesHead(w) ? (close ? hatM : headM) : m,
             tint,
-            WHITE,
-            WHITE,
+            look.skinTint,
+            look.hairTint,
             motion,
             motionPhase,
             seed,
@@ -1480,12 +1641,16 @@ export function agentsLayer(): AgentsLayer {
       // R3F: the lamplighter carries his pole near and far, so his light reads from the default view.
       if (flags & AgentFlags.lamplighter) pushPole(m, t, rawAnim === AgentAnim.lightLamp, dt, ky);
       if (carry > 0) {
-        local.makeTranslation(0, 0.1, 0.085);
+        // P9E: the bundle rests on the hands of the carry pose, against the chest (@qoti/art CARRY_AT).
+        local
+          .makeScale(CARRY_SCALE, CARRY_SCALE, CARRY_SCALE)
+          .setPosition(CARRY_AT[0], CARRY_AT[1], CARRY_AT[2]);
         local.premultiply(m);
         bundlePool(carry - 1).push(local, zero, WHITE, WHITE, 0, 0, 0);
       }
-      pushShadow(wx, wy, wz, (close ? 0.27 : 0.23) * kx);
-      if (close && (winter || flags & AgentFlags.cold) && !look.baby) pushBreath(m, seed, ky);
+      pushShadow(wx, wy, wz, (close ? 0.24 : 0.21) * kx);
+      // The breath leaves the mouth, which is the head's (a child's sits higher on its body).
+      if (close && (winter || flags & AgentFlags.cold) && !look.baby) pushBreath(headM, seed, ky);
       pushVisible(id, wx, wy + 0.15 * ky, wz, kx);
       if (bubbles && bubblesOn) {
         const icon =
@@ -1553,7 +1718,8 @@ export function agentsLayer(): AgentsLayer {
       shadowMaterial.alphaMap = shadowTex;
       bubbles = new IconSprites(c.scene, iconAtlas(BUBBLE_ICONS), BUBBLE_ICONS.length, 0.32);
       // Warm the pools so the first resident does not stall a frame on shader compiles.
-      for (const sp of SPECIES_IDS) pool(`${sp}:full`, () => residentGeometry(sp, 'full'));
+      pool('body:full', () => bodyGeometry('full'));
+      for (const style of HAIR_STYLES) pool(`head:${style}`, () => headGeometry(style));
       for (const kind of EXTRA_KINDS) pool(`extra:${kind}`, () => extraGeometry(kind));
     },
     update(change) {

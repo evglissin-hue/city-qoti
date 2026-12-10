@@ -1,7 +1,7 @@
 // P9E: the villagers are people. Who each one looks like (skin, hair, build, a beard) by family name
 // and id; the body and the heads the game draws, within their triangle caps; and the wardrobe on the
 // new body: everything worn or held sits on it, hats on heads, hems on the group that sways them.
-import { Color, type BufferGeometry } from 'three';
+import { Color, Vector3, type BufferGeometry, type Matrix4 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   FOLK_COLORS,
@@ -15,13 +15,17 @@ import {
 } from './kits/people';
 import {
   bodyGeometry,
+  CARRY_AT,
+  CARRY_SCALE,
   EXTRA_KINDS,
   extraGeometry,
   HAND_R,
   HAND_UP,
   HAT_KINDS,
   HAT_SEAT,
+  hatMatrix,
   headGeometry,
+  headMatrix,
   headSwitches,
   longHair,
   PROP_KINDS,
@@ -30,6 +34,8 @@ import {
   residentLook,
   ridesHead,
   SPECIES_IDS,
+  torsoAt,
+  WAIST_Y,
   wearCoat,
   type ExtraKind,
 } from './kits/residents';
@@ -297,6 +303,62 @@ describe('the figure the game draws', () => {
           expect(p).toBeLessThanOrEqual(PAINT.furLight);
     expect(longHair('bob') && longHair('braid')).toBe(true);
     expect(longHair('crop') || longHair('bun') || longHair('curls') || longHair('part')).toBe(false);
+  });
+
+  it('gives a far child a bigger head on the same neck, for the same triangles', () => {
+    for (const long of [false, true]) {
+      const grown = bodyGeometry('simple', long);
+      const child = bodyGeometry('simple', long, true);
+      expect(tris(child)).toBe(tris(grown));
+      const g = box(grown, RIG.head);
+      const c = box(child, RIG.head);
+      // About 1.23 times as tall from the neck, a little rounder across.
+      const neck = RIG_PIVOTS[RIG.head][1];
+      expect((c.max[1]! - neck) / (g.max[1]! - neck)).toBeCloseTo(1.234, 2);
+      expect(c.max[0]! / g.max[0]!).toBeCloseTo(1.234 * 1.04, 2);
+      // The body under it is the same.
+      expect(box(child, RIG.none, RIG.armL, RIG.legL)).toEqual(box(grown, RIG.none, RIG.armL, RIG.legL));
+    }
+  });
+
+  it('sets a head on its neck by the look, and a hat on that head about its seat', () => {
+    const apply = (m: Matrix4, p: readonly number[]): number[] =>
+      new Vector3(p[0], p[1], p[2]).applyMatrix4(m).toArray();
+    const near = (a: number[], b: readonly number[]): void =>
+      a.forEach((v, i) => expect(v).toBeCloseTo(b[i]!, 6));
+    for (const stage of STAGES)
+      for (let id = 1; id < 40; id++) {
+        const look = residentLook({ species: 'otter', look: id, stage, id, family: FAMILIES[id % 8]! });
+        const head = headMatrix(look);
+        const pivot = RIG_PIVOTS[RIG.head];
+        // The neck stays where it is; the head grows from it by the look's head scale.
+        near(apply(head, pivot), pivot);
+        const [sx, sy, sz] = look.headScale;
+        near(apply(head, [pivot[0] + 0.01, pivot[1] + 0.03, pivot[2] + 0.02]), [
+          pivot[0] + 0.01 * sx,
+          pivot[1] + 0.03 * sy,
+          pivot[2] + 0.02 * sz,
+        ]);
+        // The hat's seat is the head's own; the hat is roomier about it by the hair's room.
+        const hat = hatMatrix(look);
+        near(apply(hat, HAT_SEAT), apply(head, HAT_SEAT));
+        const up = apply(hat, [HAT_SEAT[0], HAT_SEAT[1] + 0.01, HAT_SEAT[2]]);
+        expect(up[1]! - apply(hat, HAT_SEAT)[1]!).toBeCloseTo(0.01 * sy * look.hatScale[1], 6);
+        // A child's head is big for its body; a grown one's is its body's or a little less.
+        if (stage === 'child') expect(sy).toBeGreaterThan(1.15);
+        else expect(sy).toBeLessThan(1.12);
+      }
+  });
+
+  it('rests a carried bundle on the hands, in front of the chest', () => {
+    const front = torsoAt(CARRY_AT[1])[1];
+    expect(CARRY_AT[0]).toBe(0);
+    expect(CARRY_AT[1]).toBeGreaterThan(WAIST_Y - 0.01);
+    expect(CARRY_AT[1]).toBeLessThan(0.17);
+    // Its back (the kit's bundles are about 0.045 deep from their middle) clears the chest.
+    expect(CARRY_AT[2] - 0.045 * CARRY_SCALE).toBeGreaterThan(front - 0.002);
+    expect(CARRY_SCALE).toBeGreaterThan(0.7);
+    expect(CARRY_SCALE).toBeLessThanOrEqual(1);
   });
 
   it('switches a beard, a mustache and a thinning crown by the head instance color', () => {

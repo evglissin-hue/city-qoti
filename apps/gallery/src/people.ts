@@ -11,13 +11,17 @@
 //   &only=3                   one of the twelve, close
 import {
   bodyGeometry,
+  bundleGeometry,
+  CARRY_AT,
+  CARRY_SCALE,
   extraGeometry,
   FUR_ATTRIBUTE,
   GAIT_ATTRIBUTE,
   GAIT_NONE,
   GAIT_SIZE,
-  HAT_SEAT,
+  hatMatrix,
   headGeometry,
+  headMatrix,
   headSwitches,
   longHair,
   packFur,
@@ -26,8 +30,6 @@ import {
   propGeometry,
   residentLook,
   ridesHead,
-  RIG,
-  RIG_PIVOTS,
   SKIN_TONES,
   wearCoat,
   writeGait,
@@ -92,26 +94,6 @@ function one(
   return mesh;
 }
 
-/** The head's matrix in the body's frame: its own scale about the neck. */
-export function headMatrix(look: ResidentLook): Matrix4 {
-  const [px, py, pz] = RIG_PIVOTS[RIG.head];
-  const [sx, sy, sz] = look.headScale;
-  return new Matrix4()
-    .makeTranslation(px, py, pz)
-    .multiply(new Matrix4().makeScale(sx, sy, sz))
-    .multiply(new Matrix4().makeTranslation(-px, -py, -pz));
-}
-
-/** The matrix of what is worn on the head: the head's, and the hat's room about its seat. */
-export function hatMatrix(look: ResidentLook): Matrix4 {
-  const [px, py, pz] = HAT_SEAT;
-  const [sx, sy, sz] = look.hatScale;
-  return headMatrix(look)
-    .multiply(new Matrix4().makeTranslation(px, py, pz))
-    .multiply(new Matrix4().makeScale(sx, sy, sz))
-    .multiply(new Matrix4().makeTranslation(-px, -py, -pz));
-}
-
 /** A person as the game draws one: the body, the head on its neck, and what they wear. */
 export function makePerson(
   look: ResidentLook,
@@ -119,6 +101,7 @@ export function makePerson(
   detail: ResidentDetail = 'full',
   seed = 0,
   prop: { kind: PropKind; color: number } | null = null,
+  bundle: string | null = null,
 ): Figure {
   const group = new Group();
   const meshes: InstancedMesh[] = [];
@@ -127,16 +110,24 @@ export function makePerson(
   const hat = hatMatrix(look);
   if (detail === 'simple' || detail === 'dot') {
     const long = longHair(look.hairStyle);
-    const g = geometry(`far:${detail}:${long}`, () => bodyGeometry(detail, long));
+    const g = geometry(`far:${detail}:${long}:${look.child}`, () => bodyGeometry(detail, long, look.child));
     const pair = packFurPair(new Color(look.hair), new Color(look.legs));
     meshes.push(one(g, material, cloth, look.skin, look.hair, unit, false, false, pair));
-    // Far folk wear their hats and the big pieces (the game's SIMPLE_EXTRAS).
+    // Far folk wear their hats and the big pieces (the game's SIMPLE_EXTRAS); a hat sits on the
+    // head's frame, without the room a close head of hair asks for.
     if (detail === 'simple')
       for (const e of look.extras) {
         if (!e.kind.startsWith('hat:') && !FAR_EXTRAS.has(e.kind)) continue;
         const eg = geometry(`${e.kind}:simple`, () => extraGeometry(e.kind, 'simple'));
         meshes.push(
-          one(eg, material, new Color(e.color), look.skin, look.hair, ridesHead(e.kind) ? hat : unit),
+          one(
+            eg,
+            material,
+            new Color(e.color),
+            look.skin,
+            look.hair,
+            ridesHead(e.kind) ? headMatrix(look) : unit,
+          ),
         );
       }
   } else {
@@ -157,6 +148,14 @@ export function makePerson(
     }
   }
   for (const m of meshes) group.add(m);
+  // A carried bundle rides where the game puts it, with no motion of its own.
+  if (bundle) {
+    const at = new Matrix4()
+      .makeScale(CARRY_SCALE, CARRY_SCALE, CARRY_SCALE)
+      .setPosition(CARRY_AT[0], CARRY_AT[1], CARRY_AT[2]);
+    const bg = geometry(`bundle:${bundle}`, () => bundleGeometry(bundle));
+    group.add(one(bg, material, new Color(0), 0xffffff, 0xffffff, at));
+  }
   group.scale.set(look.scale[0], look.scale[1], look.scale[2]);
   return {
     group,
@@ -352,6 +351,7 @@ export function buildPeople(q: URLSearchParams, material: Material, nearMaterial
   const figures: Figure[] = [];
   const gap = Number(q.get('gap') ?? (familiesCast ? 0.115 : 0.152));
   const names: string[] = [];
+  const bundles = (q.get('bundle') ?? '').split(',').filter(Boolean);
   inputs.forEach((input, i) => {
     const look = residentLook(input);
     if (!familiesCast && only === null) look.extras.push(...(TWELVE[i]!.more ?? []));
@@ -384,6 +384,8 @@ export function buildPeople(q: URLSearchParams, material: Material, nearMaterial
       level,
       i * 1.7,
       propKind ? { kind: propKind, color: 0x7a2e2a } : null,
+      // `&bundle=bread,logs`: a carried bundle each in turn (with `&anim=carry`).
+      bundles.length > 0 ? bundles[i % bundles.length]! : null,
     );
     // Families stand a little apart from each other.
     const x = (i - (inputs.length - 1) / 2) * gap + (familiesCast ? (Math.floor(i / 5) - 1.5) * 0.07 : 0);
