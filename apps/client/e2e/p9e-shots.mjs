@@ -21,9 +21,11 @@ const quality = process.env.QOTI_QUALITY ?? 'medium';
 const camsFile = process.env.QOTI_CAMS ?? '';
 const cams = camsFile && existsSync(camsFile) ? JSON.parse(readFileSync(camsFile, 'utf8')) : {};
 
-// Steps: [name, the sim's hour, spot, distance, the hour the light is set to (the sim's when left out)].
-// Spots: crowd (where the most folk are out), street (the shops' middle), walk (beside one grown-up,
-// the near level), bench, ring and supper (staged).
+// Steps: [name, the sim's hour, spot, distance, the hour the light is set to (the sim's when left
+// out), a turn of the camera about the spot (radians, a bench from its front)].
+// Spots: crowd (where the most folk are out), group (the tightest knot of them, for a close look at
+// the near level), street (the shops' middle), walk (beside one grown-up), bench, ring and supper
+// (staged).
 const RUNS = {
   summer: {
     query: '&season=summer&day=3&weather=clear',
@@ -33,8 +35,10 @@ const RUNS = {
       ['market-noon', 12, 'street', 9],
       ['market-noon-close', 12, 'crowd', 5],
       ['walk-near', 12, 'walk', 0],
+      ['noon-near', 12, 'group', 2.6],
       ['bench', 12, 'bench', 4.5],
       ['bench-wide', 12, 'bench', 10],
+      ['bench-front', 12, 'bench', 3.6, 12, Math.PI],
       ['festival-ring', 12, 'ring', 6.5, 14],
       ['festival-ring-wide', 12, 'ring', 13, 14],
       ['supper-night', 18.5, 'supper', 7, 20.5],
@@ -146,6 +150,24 @@ const crowd = (page) =>
     return best;
   });
 
+/** The one out of doors with the most company within a tile and a half, for a close look: [x, z, how many]. */
+const group = (page) =>
+  page.evaluate(() => {
+    const L = window.__qoti.mirror().agents.latest;
+    let best = null;
+    let bn = -1;
+    for (let o = 0; o + 8 <= L.length; o += 8) {
+      let n = 0;
+      for (let q = 0; q + 8 <= L.length; q += 8)
+        if ((L[o + 1] - L[q + 1]) ** 2 + (L[o + 2] - L[q + 2]) ** 2 < 2.25) n++;
+      if (n > bn) {
+        bn = n;
+        best = [L[o + 1], L[o + 2], n];
+      }
+    }
+    return best;
+  });
+
 /** Open ground (no building, water or tree) for the folk showcase, the nearest such box to a point. */
 const openGround = (page, near) =>
   page.evaluate(([sx, sz]) => {
@@ -185,7 +207,7 @@ for (const [runName, run] of Object.entries(RUNS)) {
   let benchAt = null;
   let ringAt = null;
   let supperAt = null;
-  for (const [name, hour, spot, dist, light = hour] of todo) {
+  for (const [name, hour, spot, dist, light = hour, turn = 0] of todo) {
     // The next time the clock reads the step's hour: park the camera and run the sim there.
     const target = Math.floor(start / 24) * 24 + hour + (start % 24 > hour ? 24 : 0);
     if ((await clock(page)) < target) {
@@ -250,7 +272,8 @@ for (const [runName, run] of Object.entries(RUNS)) {
         await page.waitForTimeout(7000);
         await speed(page, 0);
       }
-      cam = { at: benchAt, yaw: 0.5 };
+      // From the front the camera looks at the two benches themselves.
+      cam = { at: turn ? [benchAt[0] + 0.4, benchAt[1] - 0.7] : benchAt, yaw: 0.5 + turn };
     } else if (spot === 'ring') {
       // The seasons showcase stands a festival site in this Mirror; every resident out dances at it.
       if (!ringAt) {
@@ -282,8 +305,8 @@ for (const [runName, run] of Object.entries(RUNS)) {
       }
       cam = { at: supperAt, yaw: 1 };
     } else if (!cam) {
-      const c = spot === 'crowd' ? await crowd(page) : null;
-      if (spot === 'crowd') console.log(name, 'crowd', JSON.stringify(c));
+      const c = spot === 'crowd' ? await crowd(page) : spot === 'group' ? await group(page) : null;
+      if (spot !== 'street') console.log(name, spot, JSON.stringify(c));
       cam = { at: c ? [c[0], c[1]] : street, yaw: 0.5 };
       cams[name] = cam;
     }
