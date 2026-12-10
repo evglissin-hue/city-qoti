@@ -32,7 +32,7 @@ const SHOTS = {
   sit: ['sit', 'summer', 'clear', 15, 7, 0.2, 0],
   greet: ['greet', 'summer', 'clear', 16.5, 8, 0.8, 0],
   picnic: ['picnic', 'summer', 'clear', 13, 10, 0.4, 0],
-  street: ['street', 'summer', 'clear', 16.5, 18, 0.3, -0.1],
+  street: ['street', 'summer', 'clear', Number(process.env.QOTI_STREET_HOUR ?? 17.2), 12, 1.87, -0.15],
 };
 
 const HOMES = ['cottage', 'house', 'townhouse', 'herbalists-cottage', 'farmhouse', 'longhouse', 'terrace'];
@@ -55,7 +55,11 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => console.log('pageerror:', e.message));
   await page.route('**/api/**', (r) => r.abort());
-  const gathering = what === 'picnic' ? '&gathering=picnic:on' : '';
+  // The sim's own frames (walkers, sitters) follow its clock, not the debug hour: greetings and the
+  // street open the valley with its sim run on to the hour (`?simhour`, app/fixture.ts).
+  const gathering =
+    (what === 'picnic' ? '&gathering=picnic:on' : '') +
+    (what === 'greet' || what === 'street' ? `&simhour=${hour + 0.37}` : '');
   await page.goto(
     `${base}/?debug&fixture=grown&clean&noguide&fixedres&quality=medium&season=${season}&day=2&weather=${weather}${gathering}`,
   );
@@ -80,24 +84,6 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
     },
     [weather, hour, what === 'picnic'],
   );
-  if (['greet', 'street'].includes(what)) {
-    // The sim's own frames (walkers, sitters) follow its clock, not the debug hour: run it to the hour.
-    await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 3 }));
-    const reached = await page
-      .waitForFunction(
-        (h) => {
-          const t = window.__qoti.mirror().tick.value;
-          const hour = ((t + 6 * 200) % 4800) / 200;
-          return hour >= h && hour < h + 0.5;
-        },
-        hour,
-        { timeout: 600000, polling: 500 },
-      )
-      .then(() => true)
-      .catch(() => false);
-    await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 1 }));
-    console.log(name, 'sim at the hour:', reached);
-  }
   if (what === 'ducks') {
     // Look only (this page's Mirror): the grown valley has no pond, so one is dug near a home.
     const dug = await page.evaluate((homes) => {
@@ -140,10 +126,11 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
   if (forced) await page.evaluate((k) => window.__qoti.forceLeisure(k), what);
   // Plans come with the next frames; the figures are then put at their places.
   let spot = null;
+  const deadline = Date.now() + 40000;
   for (let i = 0; i < 40 && !spot; i++) {
     await page.waitForTimeout(1500);
     spot = await page.evaluate(
-      ([what, forced]) => {
+      ([what, forced, deadline]) => {
         const q = window.__qoti;
         q.leisureArrive();
         const st = q.leisure();
@@ -175,10 +162,12 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
               const p = pos(a);
               return p ? [{ id: a, x: p[0], z: p[1], heading: p[2], k: 'greet' }] : [];
             }),
+            // The doings before P9J count too: the doorstep's sweeping, laundry, pipe and chats.
+            ...q.doings().doors.map(([id, doing, x, z]) => ({ id, x, z, heading: 0, k: `door:${doing}` })),
           ];
         }
         if (!points.length) return null;
-        const r = what === 'street' ? 9 : 3;
+        const r = what === 'street' ? 11 : 3;
         let best = null;
         let most = -1;
         for (const p of points) {
@@ -186,10 +175,20 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
           const n = what === 'street' ? new Set(near.map((o) => o.k)).size : near.length;
           if (n > most) [best, most] = [{ ...p, near: n, kinds: [...new Set(near.map((o) => o.k))] }, n];
         }
-        if (what === 'street' && most < 5) return null;
+        // The street waits a while for five at once, then takes the best it has (the log says how many).
+        if (what === 'street' && most < 5 && Date.now() < deadline) return null;
+        if (what === 'street') {
+          // Look at the middle of the doings near it.
+          const near = points.filter((o) => Math.abs(o.x - best.x) + Math.abs(o.z - best.z) <= r);
+          best.x = near.reduce((s, o) => s + o.x, 0) / near.length;
+          best.z = near.reduce((s, o) => s + o.z, 0) / near.length;
+          const all = {};
+          for (const p of points) all[p.k] = (all[p.k] ?? 0) + 1;
+          best.all = all;
+        }
         return best;
       },
-      [what, forced],
+      [what, forced, deadline],
     );
   }
   if (!spot) {
@@ -219,7 +218,7 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
       };
       let best = want;
       let least = Infinity;
-      for (const o of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2]) {
+      for (const o of keepTrees ? [0] : [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2]) {
         const n = ray(want + o).filter(([tx, tz]) => m.occupant(tx, tz)).length;
         if (n < least) [best, least] = [want + o, n];
       }
