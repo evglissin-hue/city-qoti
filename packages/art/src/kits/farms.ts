@@ -581,38 +581,45 @@ function fruitTree(lot: Lot, x: number, z: number, k: number, light: boolean, da
   orchardTree(s, x, z, k, season, rnd, light, dabs);
 }
 
-function orchard(opts: KitBuildOptions | undefined): Built {
-  const lot = lotOf(opts, 63, 0xa8473b);
-  const { s, anchors, rnd, lvl, m } = lot;
-  const trees: [number, number][] =
-    lvl === 1
+/** The orchard's trees in the lot by level, before the house side's mirror (x from the house side). */
+function orchardTrees(lvl: BusinessLevel): [number, number][] {
+  return lvl === 1
+    ? [
+        [1.9, 0.65],
+        [2.6, 0.65],
+        [1.9, 1.5],
+        [2.6, 1.5],
+      ]
+    : lvl === 2
       ? [
           [1.9, 0.65],
           [2.6, 0.65],
           [1.9, 1.5],
           [2.6, 1.5],
+          [1.9, 2.2],
+          [2.6, 2.2],
         ]
-      : lvl === 2
-        ? [
-            [1.9, 0.65],
-            [2.6, 0.65],
-            [1.9, 1.5],
-            [2.6, 1.5],
-            [1.9, 2.2],
-            [2.6, 2.2],
-          ]
-        : [
-            [1.9, 0.65],
-            [2.6, 0.65],
-            [1.9, 1.5],
-            [2.6, 1.5],
-            [1.9, 2.2],
-            [2.6, 2.2],
-            [0.5, 1.22],
-            [1.2, 1.22],
-            [1.3, 0.55],
-          ];
-  const k = lvl === 3 ? 0.8 : 0.9;
+      : [
+          [1.9, 0.65],
+          [2.6, 0.65],
+          [1.9, 1.5],
+          [2.6, 1.5],
+          [1.9, 2.2],
+          [2.6, 2.2],
+          [0.5, 1.22],
+          [1.2, 1.22],
+          [1.3, 0.55],
+        ];
+}
+
+/** The orchard trees' size by level. */
+const orchardK = (lvl: BusinessLevel): number => (lvl === 3 ? 0.8 : 0.9);
+
+function orchard(opts: KitBuildOptions | undefined): Built {
+  const lot = lotOf(opts, 63, 0xa8473b);
+  const { s, anchors, rnd, lvl, m } = lot;
+  const trees = orchardTrees(lvl);
+  const k = orchardK(lvl);
   trees.forEach(([x, z], i) =>
     fruitTree(lot, m(x), z, k, lvl === 3 && i >= 2, lvl === 1 ? 110 : lvl === 2 ? 88 : undefined),
   );
@@ -821,6 +828,34 @@ function hiveBox(s: ShapeBuilder, x: number, z: number, hex: number, rnd: () => 
   );
 }
 
+/** The box hives in the lot by level, before the house side's mirror: a row at the back, a second at 3. */
+function hiveBoxes(lvl: BusinessLevel): [number, number][] {
+  return lvl === 1
+    ? [
+        [1.7, 0.8],
+        [2.4, 0.8],
+      ]
+    : lvl === 2
+      ? [
+          [1.5, 0.8],
+          [2.15, 0.8],
+          [2.75, 0.8],
+        ]
+      : [
+          [1.5, 0.8],
+          [2.15, 0.8],
+          [2.75, 0.8],
+          [1.8, 1.5],
+          [2.5, 1.5],
+        ];
+}
+
+/** The honey house's far corner in the lot by level (x, z), before the mirror. */
+const honeyHouse = (lvl: BusinessLevel): [number, number] => [
+  lvl === 1 ? 0.8 : lvl === 2 ? 0.95 : 1.1,
+  lvl === 1 ? 0.62 : 0.74,
+];
+
 function hives(opts: KitBuildOptions | undefined): Built {
   const lot = lotOf(opts, 66, 0xf3d35b);
   const { s, anchors, rnd, lvl, season, m } = lot;
@@ -837,25 +872,7 @@ function hives(opts: KitBuildOptions | undefined): Built {
   }
   // Painted box hives on stands in rows, and straw skeps on a bench.
   const colors = [0xf4ecdd, 0x9cc3dd, 0xf3d35b, 0xb8d8a8, 0xf4ecdd];
-  const boxes: [number, number][] =
-    lvl === 1
-      ? [
-          [1.7, 0.8],
-          [2.4, 0.8],
-        ]
-      : lvl === 2
-        ? [
-            [1.5, 0.8],
-            [2.15, 0.8],
-            [2.75, 0.8],
-          ]
-        : [
-            [1.5, 0.8],
-            [2.15, 0.8],
-            [2.75, 0.8],
-            [1.8, 1.5],
-            [2.5, 1.5],
-          ];
+  const boxes = hiveBoxes(lvl);
   boxes.forEach(([x, z], i) => hiveBox(s, m(x), z, colors[i % colors.length]!, rnd));
   const nSkeps = lvl === 1 ? 1 : lvl === 2 ? 2 : 3;
   const benchX = [0.3, 1.05];
@@ -868,8 +885,8 @@ function hives(opts: KitBuildOptions | undefined): Built {
     );
   }
   // The honey house at the back left: a little thatched or tiled shed that grows.
-  const ex = lvl === 1 ? 0.8 : lvl === 2 ? 0.95 : 1.1;
-  shed(lot, 0.16, 0.14, ex, lvl === 1 ? 0.62 : 0.74, {
+  const [ex, ez] = honeyHouse(lvl);
+  shed(lot, 0.16, 0.14, ex, ez, {
     wallH: 0.42,
     wall: 0xb08a5e,
     roof: 0xb8862e,
@@ -904,3 +921,58 @@ export const FARM_LOOKS: Readonly<Record<string, BusinessDraw>> = {
   'sheep-pasture': sheepRun,
   'vegetable-plot': marketGarden,
 };
+
+/** P9J: where a hand stands to work in a lot (kit space, as drawn) and the point they face. */
+export interface WorkSpot {
+  at: [number, number];
+  face: [number, number];
+}
+
+/** How far out from an orchard tree's trunk a picker stands: under the crown's edge, reaching in. */
+export const pickReach = (k: number): number => 0.02 + 0.34 * k;
+
+/** How far to the side of a box hive's middle its keeper stands (clear of the flower strips). */
+export const HIVE_STEP = 0.32;
+
+/**
+ * P9J: where the hands of a farm trade work in its lot, in kit space as the lot draws it (mirrored
+ * with the house). The orchard: a picker under each tree's crown on its open side (away from the
+ * lot's middle), facing the trunk, outer trees first. The hives: the keeper a short step to the
+ * side of a hive, in its row (the flower strips run between the rows), on open grass clear of the
+ * other hives and the honey house, facing it. Empty for the other looks. The leisure planner reads
+ * these, so a hand stands at a tree or a hive that is really drawn there.
+ */
+export function farmWorkSpots(look: string, opts: KitBuildOptions | undefined): WorkSpot[] {
+  const [w, d] = opts?.size ?? [3, 3];
+  const [ex] = opts?.entrance ?? [1, d - 1];
+  const left = ex + 0.5 <= w / 2 + 0.01;
+  const m = (x: number): number => (left ? x : w - x);
+  const lvl = levelOf(opts);
+  if (look === 'orchard') {
+    const r = pickReach(orchardK(lvl));
+    const cx = w / 2;
+    const cz = d / 2;
+    return orchardTrees(lvl)
+      .map(([x, z], i) => ({ x, z, i, len: Math.hypot(x - cx, z - cz) || 1 }))
+      .sort((a, b) => b.len - a.len || a.i - b.i)
+      .map((t) => ({
+        at: [m(t.x + ((t.x - cx) / t.len) * r), t.z + ((t.z - cz) / t.len) * r],
+        face: [m(t.x), t.z],
+      }));
+  }
+  if (look === 'apiary') {
+    const boxes = hiveBoxes(lvl);
+    const [hx, hz] = honeyHouse(lvl);
+    const out: WorkSpot[] = [];
+    for (const side of [1, -1])
+      for (const [x, z] of boxes) {
+        const sx = x + side * HIVE_STEP;
+        if (sx < 0.2 || sx > w - 0.15) continue;
+        if (boxes.some(([ox, oz]) => (ox !== x || oz !== z) && Math.hypot(ox - sx, oz - z) < 0.36)) continue;
+        if (sx < hx + 0.15 && z < hz + 0.15) continue;
+        out.push({ at: [m(sx), z], face: [m(x), z] });
+      }
+    return out;
+  }
+  return [];
+}

@@ -33,11 +33,14 @@ import {
   type Rot4,
   type WeatherKind,
 } from '@qoti/sim';
+import { apiaryWorkSpots, farmWorkSpots, type WorkSpot } from '@qoti/art';
+import { Matrix4, Vector3 } from 'three';
 import type { Mirror } from '../state/mirror';
 import { fpToWorld, hash2 } from './coords';
 import { DOOR_SLOT, doorstepHouseholds, homeDoors, homeFree, hourOfTick, type HomeDoor } from './doingPoses';
 import { fieldWork as fieldWorkKind, FIELD_ORDER } from './fieldWork';
 import { SEAT_DROP } from './gait';
+import { buildingKitOptions, buildingMatrix } from './kitGeometry';
 import { findPath, walkable } from './moments';
 import { treeDefAt } from './treeTable';
 import { woodpileRevision, woodpilesOf, type Woodpile } from './woodpiles';
@@ -439,6 +442,8 @@ export interface Site {
    * decor or other trunk at the head or the feet); absent, the sleeper only sits against the trunk.
    */
   flat?: number;
+  /** The orchard's tree trunk or the hive a hand works at (world tiles), as the lot draws it. */
+  face?: [number, number];
 }
 
 /** A sleeper lying flat reaches this far (tiles) from where they lie, to the head and to the feet. */
@@ -549,6 +554,27 @@ function besideTiles(
     push(x1 + 1, z, 1, 0);
   }
   return out.sort((a, b2) => a.k - b2.k || a.x - b2.x || a.z - b2.z);
+}
+
+/** A work spot inside a lot is walked to from an open tile beside it at most this far off (tiles). */
+export const SPOT_HOP = 1.6;
+
+/** The trees or hives a lot draws, where its hands work (kit space): the art's own work spots. */
+export function workSpotsOf(b: BuildingView): readonly WorkSpot[] {
+  const opts = buildingKitOptions(b);
+  if (b.def === 'apiary') return apiaryWorkSpots(opts);
+  const look = opts.params?.look;
+  return typeof look === 'string' ? farmWorkSpots(look, opts) : [];
+}
+
+const spotAt = new Vector3();
+const spotMatrix = new Matrix4();
+
+/** A point of a building's kit (kit space) in world tiles, as the buildings layer places the kit. */
+export function kitToWorld(b: BuildingView, [x, z]: readonly [number, number]): [number, number] {
+  buildingMatrix(b.def, b.x, b.z, b.rot as Rot4, 0, spotMatrix);
+  spotAt.set(x, 0, z).applyMatrix4(spotMatrix);
+  return [spotAt.x, spotAt.z];
 }
 
 /** A figure keeps this far (tiles) from a tree's trunk (the nap and a tree's shelter excepted). */
@@ -950,22 +976,40 @@ export function sitesOf(m: Mirror): Sites {
           });
         }
       } else {
-        // The orchard and the hives: at the edge of the plot (not the door's side), facing in.
-        besideTiles(m, b, true)
-          .slice(0, 2)
-          .forEach((side, i) =>
-            add({
-              ...base,
-              key: b.id * 8 + 3 + i * 1024,
-              x: side.x + 0.5 - side.dx * 0.22,
-              z: side.z + 0.5 - side.dz * 0.22,
-              heading: Math.atan2(-side.dx, -side.dz),
-              tx: side.x,
-              tz: side.z,
-              what: trade.works[0] === 'pick' ? 'orchard' : 'hives',
-              works: trade.works,
-            }),
-          );
+        // The orchard and the hives: where the lot really draws its trees and hives (the art's own
+        // work spots), a picker under a tree's crown facing the trunk, a keeper beside a hive
+        // facing it, walked to from the nearest open tile beside the lot.
+        const beside = besideTiles(m, b, false);
+        let n = 0;
+        for (const spot of workSpotsOf(b)) {
+          if (n >= 2) break;
+          const [ax, az] = kitToWorld(b, spot.at);
+          const [fx, fz] = kitToWorld(b, spot.face);
+          if (m.water(Math.floor(ax), Math.floor(az))) continue;
+          let way: (typeof beside)[number] | null = null;
+          let wd = SPOT_HOP;
+          for (const t of beside) {
+            const d = Math.hypot(t.x + 0.5 - ax, t.z + 0.5 - az);
+            if (d < wd) {
+              wd = d;
+              way = t;
+            }
+          }
+          if (!way) continue;
+          add({
+            ...base,
+            key: b.id * 8 + 3 + n * 1024,
+            x: ax,
+            z: az,
+            heading: Math.atan2(fx - ax, fz - az),
+            tx: way.x,
+            tz: way.z,
+            what: trade.works[0] === 'pick' ? 'orchard' : 'hives',
+            works: trade.works,
+            face: [fx, fz],
+          });
+          n++;
+        }
       }
     }
     if (home && built) {
@@ -1254,11 +1298,16 @@ export function walkFromDoor(m: Mirror, h: HomeDoor, site: Site): [number, numbe
   const fx = Math.floor(h.x + h.fx * 0.5);
   const fz = Math.floor(h.z + h.fz * 0.5);
   const inside: [number, number] = [h.x - h.fx * 0.22, h.z - h.fz * 0.22];
-  if (fx === site.tx && fz === site.tz) return [inside, [h.x, h.z], [site.x, site.z]];
+  if (fx === site.tx && fz === site.tz)
+    return site.face
+      ? [inside, [h.x, h.z], [fx + 0.5, fz + 0.5], [site.x, site.z]]
+      : [inside, [h.x, h.z], [site.x, site.z]];
   const way = findPath(m, [fx, fz], [site.tx, site.tz], 1500);
   if (!way) return null;
   const tiles = straighten(way);
-  tiles[tiles.length - 1] = [site.x, site.z];
+  // A place in its own lot (the orchard's trees, the hives) is a step in from the open tile beside it.
+  if (site.face) tiles.push([site.x, site.z]);
+  else tiles[tiles.length - 1] = [site.x, site.z];
   return [inside, [h.x, h.z], ...tiles];
 }
 
@@ -1585,7 +1634,9 @@ export function inFootprint(m: Mirror, x: number, z: number): boolean {
 }
 
 /** Whether every point of a path stands on walkable ground (roads, bridges, open ground). */
-export function pathWalkable(m: Mirror, path: readonly [number, number][]): boolean {
-  // The first point is just inside a door (the wall hides it) for a walk from home.
-  return path.slice(2).every(([x, z]) => walkable(m, x, z));
+export function pathWalkable(m: Mirror, path: readonly [number, number][], site?: Site): boolean {
+  // The first point is just inside a door (the wall hides it) for a walk from home; a place in its
+  // own lot (the orchard's trees, the hives) is the one step in from the open tile beside it.
+  const end = site?.face ? path.length - 1 : path.length;
+  return path.slice(2, end).every(([x, z]) => walkable(m, x, z));
 }
