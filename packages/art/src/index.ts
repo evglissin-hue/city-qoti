@@ -256,6 +256,28 @@ export {
   type Season,
   residentSnowFactor,
 } from './materials';
+export { HOLD_PAPER, packGaitAux, SIT_GROUND, STAND, WALK_HELD, type StandAct } from './materials';
+export {
+  legBack,
+  legCycle,
+  legReach,
+  ARM_FULL,
+  ARM_UP,
+  armPoint,
+  WALK,
+  walkBody,
+  walkCycle,
+  walkDuty,
+  walkLeg,
+  walkLegs,
+  walkRun,
+  walkSwing,
+  WORK_LEAN,
+  workLean,
+  type LegPose,
+  type WalkBody,
+  type WalkLegs,
+} from './walk';
 export {
   ACCENTS,
   LAMP_COLORS,

@@ -10,6 +10,7 @@ import { MOTION, TEA_TABLE } from '@qoti/art';
 import { gatheringById } from '@qoti/content';
 import type { GatheringView } from '@qoti/sim';
 import { hash2 } from './coords';
+import { SEAT_DROP } from './gait';
 import { SIT_LIFT } from './momentPoses';
 import type { PoseFrame, PoseProvider, StagedPose } from './poses';
 
@@ -22,7 +23,7 @@ export const SEAT_REACH = 1;
  * bench's height); on a blanket, low enough that they sit on the cloth with their knees up.
  */
 export const STOOL_LIFT = SIT_LIFT + (TEA_TABLE.seat - 0.12);
-export const BLANKET_LIFT = -0.04;
+export const BLANKET_LIFT = 0.01 - (SEAT_DROP - 0.008) * 1.7;
 
 /** One guest's seat: where they sit (tiles), which way they face, how high. */
 export interface GuestSeat {

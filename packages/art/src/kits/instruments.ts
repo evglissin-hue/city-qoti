@@ -14,9 +14,10 @@ const wood = (hex: number): Channel => ({ hex, surface: SURFACE.woodGrain });
 
 /**
  * P5E: where the raised right hand holds an umbrella's handle or a lantern's pole (the arm in
- * HOLD_UP), in the figure's frame.
+ * HOLD_UP), in the figure's frame. P9D: in front of the shoulder with the elbow bent (the rig's
+ * `ARM_UP` in walk.ts puts the fist here; walk.test.ts holds the two together).
  */
-export const HAND_UP: V3 = [-0.016, 0.186, 0.091];
+export const HAND_UP: V3 = [-0.028, 0.17, 0.066];
 
 /** Where the lantern's light sits in the figure's frame (the client's glow follows it). */
 export const LANTERN_LIGHT: V3 = [HAND_UP[0], 0.33, HAND_UP[2] + 0.003];

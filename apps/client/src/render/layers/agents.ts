@@ -38,7 +38,11 @@ import {
   propGeometry,
   residentLook,
   ridesHead,
+  HOLD_PAPER,
+  SIT_GROUND,
   SPECIES_IDS,
+  STAND,
+  WALK_HELD,
   wearCoat,
   writeGait,
   type ExtraKind,
@@ -89,6 +93,26 @@ import { BUBBLE_ICONS, iconAtlas, IconSprites } from '../icons';
 import { AgentPlayback } from '../agentPlayback';
 import { doingFreeProps } from '../doingPoses';
 import { lookInput, type LookResident, type LookSource } from '../lookInput';
+import {
+  ACT_AFTER,
+  followStep,
+  gaitMotion,
+  gaitStep,
+  gaitTraits,
+  newBodyPose,
+  newGaitFrame,
+  newGaitState,
+  poseBody,
+  SEAT_DROP,
+  SEAT_LOW,
+  weightAt,
+  type ActOptions,
+  type GaitInput,
+  type GaitState,
+  type GaitTraits,
+  type RigMotion,
+  type Stage,
+} from '../gait';
 import { POSE_ORDER } from '../poseProviders';
 import {
   appendExtras,
@@ -172,8 +196,8 @@ const SEAT_KITS: ReadonlyMap<string, { top: number; places: readonly [number, nu
   ['reading-nook', { top: 0.19, places: [[-0.18, 0.05], [0.02, 0.05]] }],
   ['swing-seat', { top: 0.24, places: [[-0.11, 0], [0.11, 0]] }],
 ]);
-/** C4P: how far below the figure's origin its seat is when sitting (figure units). */
-const SIT_DROP = 0.03;
+/** C4P: how far below the seat's top a sitting figure's origin is (figure units). P9D: the human body's (gait.ts). */
+const SIT_DROP = SEAT_DROP;
 
 interface Seat {
   x: number;
@@ -386,7 +410,37 @@ interface Track {
   reach: number;
   /** P4G: how far into the festival's dance this figure is, 0 (where they were) to 1 (in the pose). */
   fp: number;
+  /** P9D: how the figure moves (render/gait.ts): its eased place, its walk, its facing, its standing about. */
+  g: GaitState;
 }
+
+/**
+ * P9D: what a resident's gait needs that its look gives: its own way of walking, which hands are full
+ * on a walk (`WALK_HELD`: a staff in the left, a lantern or a posy in the right) and whether it wears
+ * a hat to set straight. Kept by id and made again when the look is.
+ */
+interface Manner {
+  look: Look;
+  traits: GaitTraits;
+  held: number;
+  hat: boolean;
+}
+
+/** P9D: what a hand holds by the forearm (the art kit binds these to it), as a `WALK_HELD` hand. */
+function heldHand(kind: string): number {
+  if (kind === 'staff') return WALK_HELD.left;
+  return kind === 'lantern' ||
+    kind === 'bouquet' ||
+    kind === 'broom' ||
+    kind === 'can' ||
+    kind === 'pipe' ||
+    kind === 'hammer'
+    ? WALK_HELD.right
+    : WALK_HELD.none;
+}
+
+/** P9D: folk within this many tiles are near enough to be seen together: their small acts keep apart. */
+const ACT_NEAR = 1.5;
 
 /** R3F: the most lamplighters' lights drawn at once. */
 const TIPS_MAX = 32;
@@ -408,9 +462,6 @@ export function polePose(reach: number, out = new Matrix4()): Matrix4 {
   out.setPosition(POLE_GRIP[0], POLE_GRIP[1] + POLE_LIFT * r, POLE_GRIP[2]);
   return out;
 }
-
-/** P9E0: a gait that settles the walk to the standing pose (a carrier standing still). */
-const GAIT_STILL: Readonly<Gait> = Object.freeze({ damp: 1, stride: 0, posture: 0 });
 
 /**
  * A growable InstancedMesh with the resident instance attributes. P9E0: exported for its tests; each
@@ -640,6 +691,36 @@ export function agentsLayer(): AgentsLayer {
   const slingers = new Set<number>();
   const hiddenBabies = new Set<number>();
   const tracks = new Map<number, Track>();
+  // P9D: each resident's manner of moving, what the gait is asked each frame and what it answers
+  // (one of each, filled per figure), and the weather the folk last saw (a turn has them look up).
+  const manners = new Map<number, Manner>();
+  const actOptions: ActOptions = { hands: true, hat: false, fidget: 1, dull: false };
+  const gin: GaitInput = {
+    id: 0,
+    x: 0,
+    z: 0,
+    fresh: false,
+    simMoving: false,
+    free: false,
+    led: false,
+    heading: 0,
+    lookHeading: 0,
+    scaleY: 1,
+    scaleZ: 1,
+    traits: gaitTraits(0, 'adult'),
+    unhappy: false,
+    sleepy: false,
+    carrying: false,
+    running: false,
+    act: null,
+    clock: 0,
+    neighborAct: -1e9,
+    waveU: -1,
+  };
+  const gf = newGaitFrame();
+  const rigMotion: RigMotion = { motion: 0, phase: 0, kind: 0 };
+  const body = newBodyPose();
+  let weatherSeen: string | undefined;
   const sep = new SeparationField();
   let carts: CartsLayer | null = null;
   /** C4P: bench seats (rebuilt when decor changes), who sits where, the last frame's neighbors. */
@@ -792,6 +873,23 @@ export function agentsLayer(): AgentsLayer {
     });
     looks.set(id, l);
     return l;
+  }
+
+  /** P9D: a resident's manner of moving, made with its look (a new stage of life or outfit makes both again). */
+  function mannerOf(id: number, look: Look, flags: number): Manner {
+    let mn = manners.get(id);
+    if (mn && mn.look === look) return mn;
+    const stage: Stage =
+      ctx?.mirror.residents.get(id)?.stage ?? (flags & AgentFlags.child ? 'child' : 'adult');
+    let held: number = WALK_HELD.none;
+    let hat = false;
+    for (const x of look.extras) {
+      held |= heldHand(x.kind);
+      if (x.kind.startsWith('hat:')) hat = true;
+    }
+    mn = { look, traits: gaitTraits(id, stage), held, hat };
+    manners.set(id, mn);
+    return mn;
   }
 
   function ensureShadows(n: number): InstancedMesh {
@@ -1085,11 +1183,18 @@ export function agentsLayer(): AgentsLayer {
     clock += dt;
     time.value = clock;
     nearTime.value = clock;
+    // P9D: when the weather turns, folk standing about glance up at it, each in their own moment.
+    if (today0 !== weatherSeen) {
+      if (weatherSeen !== undefined && today0 !== undefined)
+        for (const [id, t] of tracks) t.g.skyAt = clock + 0.5 + hash2(id, 47, 911) * 3.5;
+      weatherSeen = today0;
+    }
     const today = Math.floor((mirror.tick.value + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
     if (mirror.hamletRevision.value !== lookRevision || today !== babyDay) {
       lookRevision = mirror.hamletRevision.value;
       babyDay = today;
       looks.clear();
+      manners.clear();
       findBabies(today);
     }
     const ag = mirror.agents;
@@ -1190,6 +1295,7 @@ export function agentsLayer(): AgentsLayer {
           stag: 0,
           reach: 0,
           fp: 0,
+          g: newGaitState(x, z, heading),
         };
         tracks.set(id, t);
       }
@@ -1199,8 +1305,11 @@ export function agentsLayer(): AgentsLayer {
       t.z = z;
       t.seen = serial;
       if (step < 0.5) t.phase += (step / STRIDE) * Math.PI * 2;
-      if (moving) t.stag = Math.min(1, t.stag + (fresh ? 0 : step));
-      else t.stag = Math.max(0, t.stag - dt / STAGGER_OUT);
+      // P9D: the drawn figure follows the sim's place a little behind (at most a tenth of a tile, never
+      // past it), so setting off and arriving are not a jump in speed. Everything below draws from
+      // where the follow is; who is near whom still goes by the sim's place (t.x, t.z).
+      const g = t.g;
+      followStep(g, x, z, dt, fresh);
       t.bx = x;
       t.bz = z;
       t.solid = true;
@@ -1230,15 +1339,20 @@ export function agentsLayer(): AgentsLayer {
         continue;
       }
       const look = lookOf(id, flags);
+      const manner = mannerOf(id, look, flags);
       const walkLike = anim === AgentAnim.walk || anim === AgentAnim.carry;
       const shown =
         walkLike && !moving ? (anim === AgentAnim.carry ? AgentAnim.carry : AgentAnim.idle) : anim;
       let h = t.heading;
       // A lane by id and a little hang back, eased in over the first tile walked, then pushed
       // clear of whoever is close (separation.ts); couples, sitters and chats are placed below.
+      // P9D: the hang back is walked off after a stop over a time by its length (a long one in
+      // longer), so the last steps slow down instead of speeding up.
+      if (moving) t.stag = Math.min(1, t.stag + (fresh ? 0 : step));
+      else t.stag = Math.max(0, t.stag - dt / (STAGGER_OUT * (0.6 + look.stagger / STAGGER_MAX)));
       const back = look.stagger * ease(t.stag);
-      const baseX = x + Math.cos(h) * look.lane - Math.sin(h) * back;
-      const baseZ = z - Math.sin(h) * look.lane - Math.cos(h) * back;
+      const baseX = g.x + Math.cos(h) * look.lane - Math.sin(h) * back;
+      const baseZ = g.z - Math.sin(h) * look.lane - Math.cos(h) * back;
       sep.pushFor(id, baseX, baseZ, h, moving, t.fixed);
       t.bx = baseX;
       t.bz = baseZ;
@@ -1256,8 +1370,9 @@ export function agentsLayer(): AgentsLayer {
         if (dx * dx + dz * dz < COUPLE_NEAR * COUPLE_NEAR && Math.abs(angleDelta(h, pt.heading)) < 1.2) {
           const side = id < partner ? 1 : -1;
           h = h + angleDelta(h, pt.heading) * 0.5;
-          const mx = (x + pt.x) / 2;
-          const mz = (z + pt.z) / 2;
+          // P9D: between where the two are drawn (their follows), so the pair eases off and stops as one.
+          const mx = (g.x + pt.g.x) / 2;
+          const mz = (g.z + pt.g.z) / 2;
           wx = mx + Math.cos(h) * side * COUPLE_GAP;
           wz = mz - Math.sin(h) * side * COUPLE_GAP;
           // The hand toward the partner: the figure's -x arm when the partner is on that side.
@@ -1274,7 +1389,8 @@ export function agentsLayer(): AgentsLayer {
         t.seat = -1;
         t.sit = 0;
       }
-      if (idle && !look.baby && !sleepy && hold === 0) {
+      // P9D: a seat is taken once the walk has come to rest (the last step lands first).
+      if (idle && !look.baby && !sleepy && hold === 0 && g.amp <= 0) {
         if (t.seat < 0 && (serial + id) % 6 === 0) t.seat = claimSeat(x, z, id);
       }
       const sitting = t.seat >= 0 && idle;
@@ -1327,7 +1443,8 @@ export function agentsLayer(): AgentsLayer {
           return true;
         });
       }
-      if (canWave && t.wave > clock) motion = moving && !idle ? MOTION.wave : MOTION.waveStill;
+      // P9D: the wave itself is chosen with the gait below (from the elbow, walking or standing).
+      const waving = canWave && t.wave > clock;
       // The motion's phase (radians in its cycle) and kind (a trade's work motion, or for the band the
       // instrument: 0 fiddle, 1 accordion, 2 drum), and a hop off the ground (tiles). A resident at a
       // live festival's site takes the pose `festivalPose` gives below, which sets all three.
@@ -1380,6 +1497,76 @@ export function agentsLayer(): AgentsLayer {
 
       p.set(wx, wy + 0.15, wz);
       const d2 = p.distanceToSquared(camPos);
+
+      // P9D: the gait (render/gait.ts), asked for every figure, seen or not, so a walk is in step
+      // when it comes into view. A free figure (walking or standing: not staged, seated, skating,
+      // hopping or at work) is the gait's to move: its walk eases in and out with the speed it is
+      // drawn at, its steps are counted from the ground it covers (so a foot on the ground stays
+      // put), it faces the way it travels with its head leading a turn, and standing it shifts its
+      // weight and does the small things people do. A walk the sim has just ended (to work, to hop)
+      // is finished first, so the last step lands. A staged walk is led: the provider's place and
+      // facing, the gait's steps.
+      const unhappy = (flags & (AgentFlags.unhappy | AgentFlags.slow)) !== 0;
+      const skating = (flags & AgentFlags.skating) !== 0;
+      const tiny = look.baby ? 0.62 : 1;
+      const kx = look.scale[0] * FIGURE_SCALE * tiny;
+      const ky = look.scale[1] * FIGURE_SCALE * tiny;
+      const kz = look.scale[2] * FIGURE_SCALE * tiny;
+      const stagedWalk = staged !== null && staged.motion === AgentAnim.walk;
+      const free =
+        staged === null &&
+        sb === 0 &&
+        !skating &&
+        (anim === AgentAnim.idle || walkLike || (g.amp > 0 && !moving));
+      const carrying = anim === AgentAnim.carry;
+      // P5E: an umbrella in the rain takes the right hand (drawn below, when the motion allows).
+      const brolly = look.umbrella !== null && hold === 0 && staged === null;
+      gin.id = id;
+      gin.x = wx;
+      gin.z = wz;
+      gin.fresh = fresh;
+      gin.simMoving = moving || stagedWalk;
+      gin.free = free;
+      gin.led = stagedWalk;
+      gin.heading = h;
+      gin.lookHeading = L[o + 4]!;
+      gin.scaleY = ky;
+      gin.scaleZ = kz;
+      gin.traits = manner.traits;
+      gin.unhappy = unhappy;
+      gin.sleepy = sleepy;
+      gin.carrying = carrying && free;
+      gin.running = running;
+      gin.clock = clock;
+      gin.waveU = waving ? 1 - (t.wave - clock) / WAVE_SECONDS : -1;
+      gin.act = null;
+      gin.neighborAct = -1e9;
+      if (free && idle && d2 < simpleD2) {
+        // What its hands and head may do while it stands: nothing of its own in a chat (it may still
+        // wave to a friend or look up at the weather), and only a look about with full hands.
+        actOptions.hands =
+          hold === 0 &&
+          !brolly &&
+          manner.held === WALK_HELD.none &&
+          !slingers.has(id) &&
+          !(flags & AgentFlags.lamplighter);
+        actOptions.hat = manner.hat;
+        actOptions.fidget = manner.traits.fidget;
+        actOptions.dull = sleepy || unhappy;
+        actOptions.busy = face !== null;
+        gin.act = actOptions;
+        // Two neighbors never move together: when anyone in sight last began an act.
+        if (g.still > ACT_AFTER - 0.5) {
+          let last = -1e9;
+          eachNear(x, z, ACT_NEAR, (oid, o) => {
+            if (oid !== id && o.g.actFrom > last) last = o.g.actFrom;
+            return false;
+          });
+          gin.neighborAct = last;
+        }
+      }
+      gaitStep(g, gin, dt, gf);
+
       if (d2 > dotD2) continue;
       sphere.center.copy(p);
       if (!frustum.intersectsSphere(sphere)) continue;
@@ -1387,29 +1574,46 @@ export function agentsLayer(): AgentsLayer {
       const isNear = level === 'near';
       const close = isNear || level === 'full';
 
-      // A carrier who stands still keeps both feet down. P9E0: the gait settles the walk's legs (and
-      // knees) to the standing pose; `gait` is the one value every mesh of the figure is pushed with.
-      const carryStill = shown === AgentAnim.carry && !moving;
-      if (carryStill) motionPhase = 0;
-      const gait: Readonly<Gait> = carryStill ? GAIT_STILL : GAIT_NONE;
-      // Body motion: bob and squash, lean, roll, hops, breathing.
+      // P9E0: `gait` is the one value every mesh of the figure is pushed with. P9D: the gait's own
+      // (its posture and its head's turn ride along in every motion).
+      const gait: Readonly<Gait> = gf.gait;
+      // Body motion: the ride on the standing leg and the squash, lean, roll, hops, breathing.
       const seed = look.seed;
       let bob = 0;
       let sy: number;
       let sxz = 1;
-      let lean = 0;
-      let roll = 0;
+      let lean: number;
+      let roll: number;
       let yaw = h;
-      const unhappy = (flags & (AgentFlags.unhappy | AgentFlags.slow)) !== 0;
-      const skating = (flags & AgentFlags.skating) !== 0;
-      if (staged && staged.motion === AgentAnim.walk) {
-        // P5E: a staged walk or run (out of a door, a game of tag) bobs with its own steps.
-        const k = Math.abs(Math.cos(motionPhase));
-        bob = k * k * 0.045;
-        sy = 0.95 + 0.07 * k;
-        sxz = 1.03 - 0.035 * k;
-        roll = Math.sin(motionPhase) * 0.06;
-        lean = 0.1;
+      if (free || stagedWalk) {
+        bob = gf.y;
+        sy = gf.sy;
+        sxz = gf.sxz;
+        lean = gf.lean;
+        roll = gf.roll;
+        yaw = gf.yaw;
+        // What the rig is told (gait.ts `gaitMotion`): walking, the gait's phase and which hands are
+        // full (the rig keeps those arms still); a carrier standing keeps both feet down, the bundle
+        // at the chest; else standing at ease, the phase the weight on the legs and the kind the
+        // small act in hand (a talker keeps its own motion and stands on the same legs).
+        const talking = motion === MOTION.talk;
+        gaitMotion(
+          gf,
+          carrying && !stagedWalk,
+          waving && !brolly && !stagedWalk,
+          talking,
+          stagedWalk
+            ? heldHand(staged?.prop ?? '')
+            : manner.held | (flags & AgentFlags.lamplighter ? WALK_HELD.left : 0),
+          rigMotion,
+        );
+        motion = rigMotion.motion;
+        motionPhase = rigMotion.phase;
+        motionKind = rigMotion.kind;
+        if (!gf.walking && !carrying) {
+          if (talking) lean += Math.sin(clock * 2.2 + seed) * 0.03;
+          else if (nod) lean += Math.max(0, Math.sin(clock * 3.3 + seed)) * 0.07;
+        }
       } else if (skating) {
         // C5E: skaters glide: no steps, a lean into each long stroke, swaying side to side.
         const stroke = Math.sin(clock * 1.7 + seed);
@@ -1418,81 +1622,38 @@ export function agentsLayer(): AgentsLayer {
         roll = stroke * 0.16;
         yaw += stroke * 0.22;
         motion = AgentAnim.idle;
-      } else if (shown === AgentAnim.walk || (shown === AgentAnim.carry && moving)) {
-        // Up as the feet pass under the body, down with a little squash as a foot lands (feet are
-        // furthest apart at sin(phase) = +-1, see the rig in @qoti/art materials).
-        const k = Math.abs(Math.cos(t.phase));
-        bob = k * k * (unhappy ? 0.022 : shown === AgentAnim.carry ? 0.03 : 0.045);
-        sy = 0.95 + 0.07 * k;
-        sxz = 1.03 - 0.035 * k;
-        roll = Math.sin(t.phase) * 0.06;
-        lean = shown === AgentAnim.carry ? -0.03 : unhappy ? 0.16 : 0.1;
-        if (running) {
-          bob *= 1.3;
-          lean = 0.22;
-        }
-      } else if (motion === MOTION.dance) {
-        // P4F: a step and a hop twice a cycle, swaying side to side.
-        const k = Math.abs(Math.sin(motionPhase));
-        bob = k * 0.05;
-        sy = 0.96 + 0.08 * k;
-        sxz = 1.03 - 0.04 * k;
-        roll = Math.sin(motionPhase) * 0.1;
-        yaw += Math.sin(motionPhase * 0.5) * 0.25;
-      } else if (motion === MOTION.clap) {
-        const k = 0.5 + 0.5 * Math.cos(motionPhase * 2);
-        sy = 1 + 0.015 * k;
-        lean = 0.03 + 0.05 * k;
-        bob = Math.max(0, Math.sin(motionPhase * 4)) * 0.008;
-      } else if (motion === MOTION.play) {
-        // A bow over the instrument with the beat (the accordion squeezes in time, the fiddler sways).
-        const k = Math.sin(motionPhase * 2);
-        lean = 0.1 + 0.07 * k;
-        roll = Math.sin(motionPhase) * (motionKind === 0 ? 0.08 : 0.04);
-        sy = 1 - 0.015 * Math.max(0, -k);
-      } else if (shown === AgentAnim.hop) {
-        const k = Math.abs(Math.sin(clock * 5.5 + seed));
-        bob = k * (dancing ? 0.06 : 0.1);
-        sy = 0.9 + 0.18 * k;
-        sxz = 1.05 - 0.07 * k;
-        // C5E: the dance turns about as it bounces, partners in step by their seed.
-        if (dancing) yaw += clock * 1.8 + seed;
-      } else if (motion === AgentAnim.work) {
-        const k = Math.sin(clock * 9 + seed);
-        if (motionKind === 1) {
-          // Dig or rake: bent to the ground, a long slow pull.
-          const pull = Math.sin(clock * 4.5 + seed);
-          lean = 0.3 + pull * 0.12;
-          sy = 1 - Math.max(0, -pull) * 0.04;
-        } else if (motionKind === 2) {
-          // Stir or knead: a steady lean over the bowl, rocking a little with the arms.
-          lean = 0.16 + Math.sin(clock * 6 + seed) * 0.03;
-          sy = 1;
-          roll = Math.cos(clock * 6 + seed) * 0.03;
-        } else if (motionKind === 3) {
-          // Sweep or tidy: leaning into each stroke, swaying with the broom.
-          lean = 0.12 + Math.sin(clock * 3.6 + seed) * 0.03;
-          roll = Math.sin(clock * 3.6 + seed) * 0.05;
-          sy = 1;
-        } else {
-          lean = 0.12 + k * 0.07;
-          sy = 1 - Math.max(0, -k) * 0.03;
-        }
       } else {
-        sy = 1 + Math.sin(clock * (sleepy ? 1.2 : 2) + seed) * 0.012;
-        lean = sleepy ? 0.14 : unhappy ? 0.1 : 0;
-        if (motion === MOTION.talk) lean += Math.sin(clock * 2.2 + seed) * 0.03;
-        else if (nod) lean += Math.max(0, Math.sin(clock * 3.3 + seed)) * 0.07;
-        // A shift of weight now and then, unless facing someone or sitting (the head does the looking around).
-        if (idle && face === null && sb === 0) roll = Math.sin(clock * 0.55 + seed * 1.7) * 0.025;
+        // Every other motion's body (gait.ts `poseBody`): a dance, a clap, an instrument, the sim's
+        // hop (and the festival's dance, which turns about), the four kinds of work, a seat or a
+        // staged pose standing.
+        const hop = shown === AgentAnim.hop ? (dancing ? 2 : 1) : 0;
+        poseBody(motion, motionKind, motionPhase, clock, seed, hop, sleepy, unhappy, body);
+        bob = body.y;
+        sy = body.sy;
+        sxz = body.sxz;
+        lean = body.lean;
+        roll = body.roll;
+        yaw += body.turn;
         if (sb > 0) lean += (-0.06 - lean) * sb;
+        // P9D: the rig reads the weight on the legs from the phase of the standing motions. A staged
+        // figure just standing stands at ease like anyone (on one leg, then the other); one staged
+        // talking or waving keeps both feet square, whatever its provider counts in the phase.
+        if (staged && motion === AgentAnim.idle) {
+          motion = MOTION.stand;
+          motionKind = STAND.still;
+          motionPhase = weightAt(id, clock);
+        } else if (motion === MOTION.talk || motion === MOTION.waveStill) motionPhase = 0;
       }
+      // P9D: on a seat too low to hang the shins from (a blanket on the grass) the knees come up.
+      if (
+        motion === MOTION.sit &&
+        (staged ? (staged.lift ?? 0) + SIT_DROP * FIGURE_SCALE : seat ? seat.y - wy : 1) < SEAT_LOW
+      )
+        motionKind += SIT_GROUND;
+      // P9D: a paper held standing (a crier, a judge) is held as the seated reader holds it.
+      if (motion === MOTION.hold && staged?.prop === 'paper') motionKind = HOLD_PAPER;
       // A staged pose's own lean wins (P4G: at the fireworks the dancers and clappers look up).
       if (staged?.lean !== undefined) lean = staged.lean;
-      const tiny = look.baby ? 0.62 : 1;
-      const kx = look.scale[0] * FIGURE_SCALE * tiny;
-      const ky = look.scale[1] * FIGURE_SCALE * tiny;
-      const kz = look.scale[2] * FIGURE_SCALE * tiny;
       e.set(lean, yaw, roll);
       q.setFromEuler(e);
       // C4P: seated, the body rests on the bench instead of standing on the ground.
@@ -1516,7 +1677,10 @@ export function agentsLayer(): AgentsLayer {
         look.umbrella !== null &&
         hold === 0 &&
         !staged &&
-        (motion === AgentAnim.idle || motion === AgentAnim.walk || motion === MOTION.talk);
+        (motion === AgentAnim.idle ||
+          motion === AgentAnim.walk ||
+          motion === MOTION.talk ||
+          motion === MOTION.stand);
       // The work motion or the instrument rides in the hold value (see the resident shader).
       // P7C: a caroler's lantern rides a pole in the same raised hand.
       const held = (umbrellaUp || staged?.prop === 'lantern' ? HOLD_UP : hold) + 4 * motionKind;
