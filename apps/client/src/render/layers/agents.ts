@@ -27,6 +27,7 @@ import {
   propGeometry,
   residentGeometry,
   residentLook,
+  HOLD_PAPER,
   SIT_GROUND,
   SPECIES_IDS,
   STAND,
@@ -1543,6 +1544,8 @@ export function agentsLayer(): AgentsLayer {
         (staged ? (staged.lift ?? 0) + SIT_DROP * FIGURE_SCALE : seat ? seat.y - wy : 1) < SEAT_LOW
       )
         motionKind += SIT_GROUND;
+      // P9D: a paper held standing (a crier, a judge) is held as the seated reader holds it.
+      if (motion === MOTION.hold && staged?.prop === 'paper') motionKind = HOLD_PAPER;
       // A staged pose's own lean wins (P4G: at the fireworks the dancers and clappers look up).
       if (staged?.lean !== undefined) lean = staged.lean;
       e.set(lean, yaw, roll);

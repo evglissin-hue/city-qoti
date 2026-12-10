@@ -8,6 +8,7 @@ import {
   GAIT_ATTRIBUTE,
   GAIT_NONE,
   GAIT_SIZE,
+  HOLD_PAPER,
   kitById,
   MOTION,
   packFur,
@@ -17,6 +18,7 @@ import {
   SIT_GROUND,
   STAND,
   WALK_HELD,
+  wearCoat,
   writeGait,
   type ExtraKind,
   type Gait,
@@ -161,7 +163,8 @@ export function makeFigure(
 //   &sheet=turn    a corner walked, from above and from in front
 //   &sheet=stand   standing at ease: the weight on each leg, and each small act
 //   &sheet=motions &list=hop,hammer,dig,stir,sweep,dance,talk,wave,sit,paper,pipe,clap (four frames each)
-//   &bare=0        dressed as the look says (bare bodies by default); &level=near the near level
+//   &bare=0        dressed as the look says (bare bodies by default); &level=near the near level;
+//                  &wear=skirt,apron more to wear, &coat=1 a coat, &id=7 another resident
 
 /** The agents layer's FIGURE_SCALE: the one scale of the folk (tiles a figure unit). */
 const GAME_SCALE = 1.7;
@@ -211,6 +214,8 @@ interface View {
 const SIDE: View = { yaw: -Math.PI / 2, pitch: 0.06, dist: 2.3 };
 const QUARTER: View = { yaw: -0.75, pitch: 0.3, dist: 2.3 };
 const FRONT: View = { yaw: 0, pitch: 0.08, dist: 2.3 };
+/** A sitter on the bench (which faces the other way), from in front and above as the game looks down. */
+const BENCH: View = { yaw: Math.PI - 0.75, pitch: 0.5, dist: 2.3 };
 const ABOVE: View = { yaw: -0.6, pitch: 0.72, dist: 2.6 };
 /** From the side and further off, for a camera that stays put while the figure walks through. */
 const FAR: View = { yaw: -Math.PI / 2, pitch: 0.06, dist: 3.4 };
@@ -422,7 +427,8 @@ const STAGED: Record<string, Staged> = {
   skip: { motion: MOTION.skip, by: 'phase', span: TAU },
   puff: { motion: MOTION.puff, by: 'time', span: 6, from: 0.5, prop: 'pipe' },
   rope: { motion: MOTION.turn, by: 'phase', span: TAU },
-  hold: { motion: MOTION.hold, by: 'time', span: 3, prop: 'paper' },
+  hold: { motion: MOTION.hold, by: 'time', span: 3, prop: 'plank' },
+  crier: { motion: MOTION.hold, kind: HOLD_PAPER, by: 'time', span: 3, prop: 'paper' },
 };
 
 const BODY = newBodyPose();
@@ -506,6 +512,7 @@ function checker(): Mesh {
 }
 
 const STAGES: Stage[] = ['child', 'young', 'adult', 'elder'];
+const WEAR_COLORS = [0x8a5a3a, 0x4f6a3e, 0xc0523e, 0x46505c, 0xf3ead8];
 
 export function buildMotionPage(
   q: URLSearchParams,
@@ -523,7 +530,7 @@ export function buildMotionPage(
     const found = actors.findIndex((a) => a.stage === stage);
     if (found >= 0) return found;
     // A resident the look function really gives: an id, a family name, a stage of life.
-    const id = 100 + STAGES.indexOf(stage) * 3;
+    const id = Number(q.get('id') ?? 100 + STAGES.indexOf(stage) * 3);
     const look = residentLook({
       species: 'rabbit',
       look: id,
@@ -533,6 +540,13 @@ export function buildMotionPage(
       tier: 'settler',
     });
     if (bare) look.extras.length = 0;
+    // `&wear=skirt,apron` adds pieces to everyone and `&coat=1` a winter coat, to see how cloth moves.
+    for (const kind of (q.get('wear') ?? '').split(',').filter(Boolean))
+      look.extras.push({
+        kind: kind as ExtraKind,
+        color: WEAR_COLORS[look.extras.length % WEAR_COLORS.length]!,
+      });
+    if (q.get('coat') === '1') wearCoat(look, 0x5a4a3c);
     const fig = makePerson(look, figureMaterial, level, 0);
     fig.group.visible = false;
     group.add(fig.group);
@@ -651,7 +665,7 @@ export function buildMotionPage(
     for (const name of list) {
       const def = STAGED[name]!;
       const shots = stagedShots(who, a, def, cols / 2);
-      row(shots, def.view ?? QUARTER, (k) => `${name} ${k + 1}`);
+      row(shots, def.view ?? (def.bench ? BENCH : QUARTER), (k) => `${name} ${k + 1}`);
       row(shots, SIDE, (k) => `${name} ${k + 1} side`);
     }
     text = `motions (${a.stage}): ${list.join(', ')}; three-quarter then side`;

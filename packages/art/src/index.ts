@@ -247,7 +247,7 @@ export {
   type Season,
   residentSnowFactor,
 } from './materials';
-export { packGaitAux, SIT_GROUND, STAND, WALK_HELD, type StandAct } from './materials';
+export { HOLD_PAPER, packGaitAux, SIT_GROUND, STAND, WALK_HELD, type StandAct } from './materials';
 export {
   legBack,
   legCycle,
