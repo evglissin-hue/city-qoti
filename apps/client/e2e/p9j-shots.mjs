@@ -15,24 +15,24 @@ const yawAdd = Number(process.env.QOTI_YAW ?? 0);
 const tiltAdd = Number(process.env.QOTI_TILT ?? 0);
 const distMul = Number(process.env.QOTI_DIST ?? 1);
 
-// name: [what, season, weather, hour, distance, yaw off the figure's front, tilt]
+// name: [what, season, weather, hour, distance, yaw off the figure's front, tilt (added to a pitch of 1)]
 const SHOTS = {
-  fish: ['fish', 'summer', 'clear', 7, 5, 1.5, -0.15],
-  ducks: ['ducks', 'summer', 'clear', 10, 5, 0.7, -0.15],
-  garden: ['garden', 'spring', 'clear', 8, 5, 0.8, -0.15],
-  well: ['well', 'autumn', 'cloudy', 7, 5, 0.8, -0.15],
-  chop: ['chop', 'autumn', 'clear', 9, 5, 0.8, -0.15],
-  saw: ['saw', 'summer', 'clear', 10, 5, 0.8, -0.15],
-  market: ['market', 'summer', 'clear', 10, 6, 0.8, -0.15],
-  nap: ['nap', 'summer', 'clear', 13.5, 5, 0.8, -0.15],
-  shelter: ['shelter', 'autumn', 'rain', 11, 6, 0.8, -0.15],
-  warm: ['warm', 'winter', 'snow', 17, 5, 0.8, -0.15],
-  rest: ['rest', 'summer', 'clear', 17.5, 5, 0.8, -0.15],
-  field: ['field', 'summer', 'clear', 10, 7, 0.8, -0.2],
-  sit: ['sit', 'summer', 'clear', 15, 4, 0.2, -0.15],
-  greet: ['greet', 'summer', 'clear', 16.5, 6, 0.8, -0.15],
-  picnic: ['picnic', 'summer', 'clear', 13, 7, 0.4, -0.2],
-  street: ['street', 'summer', 'clear', 16.5, 16, 0.3, 0],
+  fish: ['fish', 'summer', 'clear', 7, 8, 1.5, 0],
+  ducks: ['ducks', 'summer', 'clear', 10, 8, 1.4, 0],
+  garden: ['garden', 'spring', 'clear', 8, 8, 1.3, 0],
+  well: ['well', 'autumn', 'cloudy', 7, 8, 2.2, 0],
+  chop: ['chop', 'autumn', 'clear', 9, 8, 1.3, 0],
+  saw: ['saw', 'summer', 'clear', 10, 8, 1.3, 0],
+  market: ['market', 'summer', 'clear', 10, 9, 2.3, 0],
+  nap: ['nap', 'summer', 'clear', 13.5, 8, 0.8, 0],
+  shelter: ['shelter', 'autumn', 'rain', 11, 9, 0.8, 0],
+  warm: ['warm', 'winter', 'snow', 17, 8, 0.8, 0],
+  rest: ['rest', 'summer', 'clear', 17.5, 8, 0.8, 0],
+  field: ['field', 'spring', 'clear', 10, 9, 1.3, 0],
+  sit: ['sit', 'summer', 'clear', 15, 7, 0.2, 0],
+  greet: ['greet', 'summer', 'clear', 16.5, 8, 0.8, 0],
+  picnic: ['picnic', 'summer', 'clear', 13, 10, 0.4, 0],
+  street: ['street', 'summer', 'clear', 16.5, 18, 0.3, -0.1],
 };
 
 const HOMES = ['cottage', 'house', 'townhouse', 'herbalists-cottage', 'farmhouse', 'longhouse', 'terrace'];
@@ -74,10 +74,30 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
       const m = q.mirror();
       m.weather.value = { ...m.weather.value, today: weather };
       if (!picnic) m.festival.value = null;
-      q.setHour(hour);
+      // A little past the hour: the debug hour holds the tick still, and a doing's window starts a
+      // little after its slot does, so a tick held on a slot's first tick is in nobody's window.
+      q.setHour(hour + 0.37);
     },
     [weather, hour, what === 'picnic'],
   );
+  if (['greet', 'street'].includes(what)) {
+    // The sim's own frames (walkers, sitters) follow its clock, not the debug hour: run it to the hour.
+    await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 3 }));
+    const reached = await page
+      .waitForFunction(
+        (h) => {
+          const t = window.__qoti.mirror().tick.value;
+          const hour = ((t + 6 * 200) % 4800) / 200;
+          return hour >= h && hour < h + 0.5;
+        },
+        hour,
+        { timeout: 600000, polling: 500 },
+      )
+      .then(() => true)
+      .catch(() => false);
+    await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 1 }));
+    console.log(name, 'sim at the hour:', reached);
+  }
   if (what === 'ducks') {
     // Look only (this page's Mirror): the grown valley has no pond, so one is dug near a home.
     const dug = await page.evaluate((homes) => {
@@ -116,7 +136,7 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
     }, SEATS);
     console.log('sitters', JSON.stringify(ids));
   }
-  const forced = !['field', 'sit', 'greet', 'picnic', 'street'].includes(what);
+  const forced = !['sit', 'greet', 'picnic', 'street'].includes(what);
   if (forced) await page.evaluate((k) => window.__qoti.forceLeisure(k), what);
   // Plans come with the next frames; the figures are then put at their places.
   let spot = null;
@@ -198,14 +218,18 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
       };
       let best = want;
       let least = Infinity;
-      for (const o of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.2, -2.2, Math.PI]) {
+      for (const o of [0, 0.3, -0.3, 0.6, -0.6]) {
         const n = ray(want + o).filter(([tx, tz]) => m.occupant(tx, tz)).length;
         if (n < least) [best, least] = [want + o, n];
       }
       if (!keepTrees)
-        for (const [tx, tz] of ray(best))
-          if (m.tree(tx, tz) && Math.abs(tx + 0.5 - x) + Math.abs(tz + 0.5 - z) > keep)
-            q.paintLayer('tree', tx, tz, tx, tz, 0);
+        for (const [rx, rz] of ray(best))
+          for (let dz = -1; dz <= 1; dz++)
+            for (let dx = -1; dx <= 1; dx++) {
+              const [tx, tz] = [rx + dx, rz + dz];
+              if (m.tree(tx, tz) && Math.abs(tx + 0.5 - x) + Math.abs(tz + 0.5 - z) > keep)
+                q.paintLayer('tree', tx, tz, tx, tz, 0);
+            }
       return best;
     },
     [
@@ -217,15 +241,21 @@ for (const [name, [what, season, weather, hour, d0, yaw, tilt]] of Object.entrie
       ['nap', 'shelter'].includes(what) ? 2 : 0.6,
     ],
   );
-  const ahead = d0 * distMul * Number(process.env.QOTI_AHEAD ?? 0.3);
+  const ahead = d0 * distMul * Number(process.env.QOTI_AHEAD ?? 0.12);
+  // The rig itself: the focus, the distance, a pitch (the zoom curve lowers it close in) and the yaw.
   await page.evaluate(
-    ([x, z, d, turn, tl]) => window.__qoti.look(x, z, d, turn, tl),
+    ([x, z, d, yawTo, pitch]) => {
+      const rig = window.__qoti.renderer().rig;
+      rig.focus(x, z, d, pitch);
+      rig.rotateBy(yawTo - rig.goal.yaw, 0);
+      rig.snap();
+    },
     [
-      spot.x - 0.5 + Math.sin(camYaw) * ahead,
-      spot.z - 0.5 + Math.cos(camYaw) * ahead,
+      spot.x + Math.sin(camYaw) * ahead,
+      spot.z + Math.cos(camYaw) * ahead,
       d0 * distMul,
-      camYaw - 0.5,
-      tilt + tiltAdd,
+      camYaw,
+      1.0 + tilt + tiltAdd,
     ],
   );
   await page.waitForTimeout(wait);

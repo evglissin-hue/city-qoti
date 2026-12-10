@@ -649,8 +649,9 @@ export function sitesOf(m: Mirror): Sites {
         add({
           kind: 'well',
           key: b.id * 8 + 5,
-          x: fx + 0.5 + (dx / len) * 0.12,
-          z: fz + 0.5 + (dz / len) * 0.12,
+          // At the rim: the far edge of the front tile, the well's own tile being its footprint.
+          x: fx + 0.5 + (dx / len) * 0.4,
+          z: fz + 0.5 + (dz / len) * 0.4,
           heading: Math.atan2(dx, dz),
           tx: fx,
           tz: fz,
