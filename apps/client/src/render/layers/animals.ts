@@ -576,7 +576,7 @@ export function animalsLayer(): AnimalsLayer {
         pl,
         cur,
         base,
-        b.pitch + chew - cur.pitch * 0.85,
+        b.pitch + chew - cur.pitch * 0.85 - Math.max(0, cur.pitch - 0.1) * 1.2,
         b.yaw + shake,
         tailSwing,
         0.03 + 0.3 * flick,

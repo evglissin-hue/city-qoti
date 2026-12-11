@@ -19,6 +19,7 @@ import {
   standingAnimal,
   standingDog,
   wildArt,
+  wolfGeometry,
   type ExtraKind,
   type KitBuildOptions,
   type PropKind,
@@ -587,6 +588,19 @@ function buildAnimals(): void {
     mesh.rotation.y = turn;
     holder.add(mesh);
   };
+  if (q.get('only') === 'dogs') {
+    // P11G: the eight dogs in a row, the wolf, and the yard cat's looks (sitting, loafing, curled).
+    for (let v = 0; v < 8; v++) put(standingDog(v, level), -1.4 + v * 0.4, 0);
+    put(wolfGeometry(0), 1.9, 0);
+    for (let seed = 0; seed < 12; seed++)
+      put(
+        kitById.get('yard-cat')!.build({ seed, lod: level === 'near' ? 'high' : 'low' }),
+        -1.4 + seed * 0.25,
+        -1.2,
+      );
+    info.textContent = `dogs: ${level}`;
+    return;
+  }
   for (let v = 0; v < 3; v++) {
     put(standingAnimal('sheep', v, v === 1 ? 0.6 : 0, level), -1.5 + v * 0.55, 0.5);
     put(standingAnimal('cow', v, v === 2 ? 0.5 : 0, level), -1.5 + v * 0.95, -0.35);

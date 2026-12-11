@@ -12,16 +12,19 @@ import {
   cartLoadGeometry,
   cartWheelGeometry,
   CARTER_SEAT,
+  CART_CANTER,
+  cartGait,
+  cartStrides,
   kitById,
   mixQuadPose,
   newQuadPose,
   PONY_OFFSET,
   quadGait,
   quadRest,
-  quadStride,
   WHEEL_RADIUS,
   WHEEL_X,
   usePatternLocal,
+  type CartStrides,
 } from '@qoti/art';
 import { content } from '@qoti/content';
 import { AGENT_STRIDE, AgentAnim } from '@qoti/sim';
@@ -96,6 +99,7 @@ export interface CartTrack {
   /** P11H: how far the walk has taken over from standing, and the trot from the walk (0 to 1). */
   move?: number;
   trot?: number;
+  canter?: number;
   seen: number;
   variant: number;
 }
@@ -139,6 +143,7 @@ export function cartsLayer(): CartsLayer {
   const walkPose = newQuadPose();
   const trotPose = newQuadPose();
   const pose = newQuadPose();
+  const strides: CartStrides = { walk: 0, trot: 0, canter: 0 };
   const nearCarters: (FramePool | undefined)[] = [];
   let near = 0;
   const camPos = new Vector3();
@@ -285,23 +290,30 @@ export function cartsLayer(): CartsLayer {
       const pony = close ? nearPony(v) : ponyParts[v]!;
       const art = pony.art;
       const legs = art.quad!.legs;
-      // P11H: a walk while slow, a trot once the walk would hurry past a pony's pace; the stride
-      // follows the speed (within the legs' reach) so the feet stay planted.
+      // P11H: a walk while slow, a trot once the walk would hurry past a pony's pace, a canter once
+      // the trot would beat past three a second (packages/art/src/cartGait.ts); each stride follows
+      // the speed within the legs' reach so the feet stay planted, and a change of gait blends.
       const rolling = t.speed > 0.05;
       const walkS = walkStride(art);
-      const trotWant = t.speed > walkS * 2.2 ? 1 : 0;
-      t.trot = (t.trot ?? 0) + (trotWant - (t.trot ?? 0)) * Math.min(1, dt * 3);
-      t.move = (t.move ?? 0) + ((rolling ? 1 : 0) - (t.move ?? 0)) * Math.min(1, dt * 4);
-      const trotS = quadStride(legs, 'trot', Math.max(t.speed, 0.01));
-      const stride = walkS + (trotS - walkS) * t.trot;
+      const gaitWant = cartGait(legs, walkS, t.speed);
+      const ease = (v: number | undefined, to: boolean, rate: number): number =>
+        (v ?? 0) + ((to ? 1 : 0) - (v ?? 0)) * Math.min(1, dt * rate);
+      t.trot = ease(t.trot, gaitWant !== 'walk', 3);
+      t.canter = ease(t.canter, gaitWant === 'canter', 2);
+      t.move = ease(t.move, rolling, 4);
+      const st = cartStrides(legs, walkS, t.speed, strides);
+      const s1 = st.walk + (st.trot - st.walk) * t.trot;
+      const stride = s1 + (st.canter - s1) * t.canter;
       t.gait += dist / stride;
       const breath = clock * 0.3 + (id % 7) / 7;
       quadRest(legs, 'stand', breath, stand);
       let cur = stand;
       if (t.move > 0.01) {
-        let go = quadGait(legs, 'walk', t.gait, walkS, walkPose);
+        let go = quadGait(legs, 'walk', t.gait, st.walk, walkPose);
         if (t.trot > 0.01)
-          go = mixQuadPose(go, quadGait(legs, 'trot', t.gait, trotS, trotPose), t.trot, walkPose);
+          go = mixQuadPose(go, quadGait(legs, 'trot', t.gait, st.trot, trotPose), t.trot, walkPose);
+        if (t.canter > 0.01)
+          go = mixQuadPose(go, quadGait(legs, CART_CANTER, t.gait, st.canter, trotPose), t.canter, walkPose);
         cur = mixQuadPose(stand, go, t.move, pose);
         // Leaning into the collar: the body a touch nose down and forward while it pulls.
         cur.pitch += 0.05 * t.move;

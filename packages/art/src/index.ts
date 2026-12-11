@@ -87,17 +87,35 @@ export { EAVES_KINDS, EAVES_TOP, eavesHooks, type EavesKind } from './kits/homes
 export { plaqueGeometry, ROSETTE_COLORS, rosetteGeometry } from './kits/show';
 export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';
 export type { AnimalKind } from './kits/types';
+export { animalArt, standingAnimal, type AnimalLevel, type AnimalArt } from './kits/animals';
 export {
-  animalArt,
   DOG_VARIANTS,
   dogArt,
-  standingAnimal,
+  newDogMatrices,
+  poseDog,
   standingDog,
-  type AnimalLevel,
+  wolfArt,
+  wolfBody,
   wolfGeometry,
-  type AnimalArt,
+  WOLF_VARIANTS,
   type DogArt,
-} from './kits/animals';
+  type DogMatrices,
+} from './kits/dogs';
+export {
+  blendQuadPose,
+  DOG_GAITS,
+  DOG_STRIDES,
+  dogGait,
+  dogLookFor,
+  dogRest,
+  dogShake,
+  dogStretch,
+  dogStride,
+  newDogLook,
+  type DogGait,
+  type DogLook,
+  type DogRest,
+} from './dogMotion';
 export {
   newQuadMatrices,
   poseQuad,
@@ -120,6 +138,7 @@ export {
   quadLeg,
   quadPivot,
   quadRest,
+  quadSolve,
   quadStride,
   restFoot,
   type QuadGaitDef,
@@ -132,6 +151,15 @@ export {
   type QV,
   type Wave,
 } from './quadGait';
+export {
+  CART_CANTER,
+  CART_TROT_HZ,
+  cartCanterCap,
+  cartGait,
+  cartStrides,
+  type CartGaitName,
+  type CartStrides,
+} from './cartGait';
 export { ICICLE_GLOW, ICICLE_MAX, ICICLE_RANKS } from './kits/roofs';
 export {
   clockHandArt,
@@ -148,7 +176,49 @@ export {
   type FlierKind,
   type StorkArt,
 } from './kits/birds';
-export { WILD_KINDS, wildArt, type WildArt, type WildKind } from './kits/wildlife';
+export {
+  DEER,
+  FOX,
+  HERON,
+  RABBIT,
+  RABBIT_COATS,
+  WILD_KINDS,
+  wildArt,
+  wildEar,
+  wildStick,
+  type WildArt,
+  type WildKind,
+  type WildPart,
+} from './kits/wildlife';
+export {
+  blendRabbit,
+  DEER_GRAZE,
+  deerGraze,
+  foxPaw,
+  foxPounce,
+  heronFly,
+  heronStalk,
+  heronStand,
+  heronStrike,
+  newDeerLook,
+  newFoxLook,
+  newHeronPose,
+  newRabbitPose,
+  newWildFrame,
+  poseDeer,
+  poseFox,
+  poseHeron,
+  poseRabbit,
+  rabbitHop,
+  rabbitMiss,
+  rabbitRest,
+  type DeerLook,
+  type FoxLook,
+  type HeronPose,
+  type RabbitDo,
+  type RabbitPose,
+  type WildFrame,
+} from './kits/wildMotion';
 export {
   BED_Y,
   CARTER_SEAT,

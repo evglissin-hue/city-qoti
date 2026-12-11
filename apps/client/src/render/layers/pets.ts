@@ -3,11 +3,30 @@
 // the family is out (`agentsLayer().positionOf`), the dog trots at their side and sits when they
 // stop; when the family is all indoors it is at home by the door: waiting there in the morning and
 // at dusk, flopped in the sun on a fine day, asleep on the step at night, and indoors in the rain.
-// Looks only: the sim never hears of the dogs. Parts as the farm animals' (kits/animals.ts `dogArt`):
-// a body, a head about the neck, a leg four times about its hips, and a tail that wags.
-import { DOG_VARIANTS, dogArt, type DogArt } from '@qoti/art';
+// Looks only: the sim never hears of the dogs. P11G: the parts of kits/dogs.ts `dogArt` on the shared
+// gait's bones (dogMotion.ts): a walk, a trot and (catching up) a gallop, sitting, lying, curled up
+// asleep, a stretch and a shake getting up from a long lie, a scratch, a sniff, the head on its owner.
+import {
+  blendQuadPose,
+  DOG_VARIANTS,
+  dogArt,
+  dogGait,
+  dogLookFor,
+  dogRest,
+  dogShake,
+  dogStretch,
+  dogStride,
+  newDogLook,
+  newDogMatrices,
+  newQuadPose,
+  poseDog,
+  quadHeight,
+  type DogArt,
+  type DogGait,
+  type DogRest,
+} from '@qoti/art';
 import { AGENT_STRIDE } from '@qoti/sim';
-import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import { Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { Mirror } from '../../state/mirror';
 import { hash2 } from '../coords';
 import { homeDoors, hourOfTick, standable, type HomeDoor } from '../doingPoses';
@@ -22,8 +41,8 @@ import type { LayerContext, RenderLayer } from './types';
 
 /** The share of households that keep a dog. */
 export const DOG_SHARE = 0.32;
-/** A dog's top trot (tiles a second); it ambles when close. */
-const DOG_PACE = 2.4;
+/** A dog's top speed (tiles a second), catching up; it ambles when close. */
+const DOG_PACE = 3;
 /** A dog goes out to one of its family who is out within this many tiles of it (else it stays home). */
 const FOLLOW_REACH = 8;
 /** At heel: beside the owner, a little behind (tiles, in the owner's frame: right, back). */
@@ -152,17 +171,47 @@ interface Dog {
   x: number;
   z: number;
   heading: number;
-  gait: number;
+  /** P11G: the gait's phase (cycles), its speed (tiles a second, eased), the gait and the one it changed from. */
+  phase: number;
+  speed: number;
+  gait: DogGait;
+  was: DogGait;
+  /** How far the change of gait has come (0 to 1), and how much it is moving at all (eased, 0 to 1). */
+  shift: number;
+  move: number;
   /** Sitting, lying (eased, 0 to 1 each) and the last owner's position (for their heading). */
   sit: number;
   lie: number;
   ox: number;
   oz: number;
   oh: number;
+  /** P11G: the head's turn toward its owner and the ears' prick (eased); an act under way, its start, the next one due. */
+  look: number;
+  ears: number;
+  act: DogAct | null;
+  actAt: number;
+  nextAct: number;
+  /** P11G: when it lay down (the clock, or -1 when up), so a long lie ends in a stretch and a shake. */
+  lay: number;
   seed: number;
   /** Placed yet (the first frame snaps it to where it should be). */
   placed: boolean;
 }
+
+/** P11G: the short acts a dog does: stretch and shake on getting up, scratch sitting, sniff on the move. */
+type DogAct = 'stretch' | 'shake' | 'scratch' | 'sniff';
+const ACT_LEN: Record<DogAct, number> = { stretch: 1.6, shake: 1.1, scratch: 1.8, sniff: 2.6 };
+/** P11G: the jointed legs within this share of the dogs' distance, the one-piece legs within the next. */
+const JOINTED = 0.5;
+const LEGGED = 0.75;
+/** P11G: a dog lain down this long (seconds) stretches and shakes as it gets up. */
+const LONG_LIE = 6;
+/**
+ * P11G: the top cadence of each gait (cycles a second). The folk walk a tile a second, a run for a
+ * dog's legs; past this the stride lengthens on the ground rather than the legs going faster, so a
+ * dog keeping up never scurries.
+ */
+const CADENCE: Record<DogGait, number> = { walk: 1.9, trot: 2.6, gallop: 2.9 };
 
 function angleDelta(a: number, b: number): number {
   let d = (b - a) % (Math.PI * 2);
@@ -193,34 +242,66 @@ export function petsLayer(): PetsLayer {
   const counts = { dogs: 0, out: 0 };
   let near = 0;
   let offSpots: (() => void) | null = null;
-  const pools = new Map<
-    number,
-    { body: FramePool; head: FramePool; leg: FramePool; tail: FramePool; art: DogArt }
-  >();
+  /** P11G: a dog's pools at a make: one per part; the far make's uppers share one pool (one geometry), and only it has the one-piece legs. */
+  interface DogPools {
+    art: DogArt;
+    body: FramePool;
+    head: FramePool;
+    ears: FramePool | null;
+    tail: FramePool;
+    upperFore: FramePool;
+    upperHind: FramePool;
+    lower: FramePool;
+    whole: FramePool | null;
+  }
+  const pools = new Map<number, DogPools>();
   const base = new Matrix4();
-  const part = new Matrix4();
-  const m = new Matrix4();
   const q = new Quaternion();
-  const e = new Euler(0, 0, 0, 'YXZ');
   const p = new Vector3();
   const one = new Vector3(1, 1, 1);
+  const up = new Vector3(0, 1, 0);
   const camPos = new Vector3();
+  const pose = newQuadPose();
+  const other = newQuadPose();
+  const still = newQuadPose();
+  const lain = newQuadPose();
+  const look = newDogLook();
+  const mats = newDogMatrices();
 
-  function poolsFor(variant: number, close = false) {
+  function poolsFor(variant: number, close = false): DogPools | null {
     const key = variant + (close ? 1000 : 0);
     let pl = pools.get(key);
     if (!pl && ctx) {
+      const c = ctx;
       const art = dogArt(variant, close ? 'near' : 'far');
+      const made = (g: BufferGeometry): FramePool => new FramePool(c.scene, g.clone(), c.material);
+      const limbs = art.quad.limbs;
+      const upperFore = made(limbs.upperFore);
       pl = {
         art,
-        body: new FramePool(ctx.scene, art.body.clone(), ctx.material),
-        head: new FramePool(ctx.scene, art.head.clone(), ctx.material),
-        leg: new FramePool(ctx.scene, art.leg.clone(), ctx.material),
-        tail: new FramePool(ctx.scene, art.tail.clone(), ctx.material),
+        body: made(art.body),
+        head: made(art.head),
+        ears: art.ears ? made(art.ears) : null,
+        tail: made(art.tail),
+        upperFore,
+        upperHind: limbs.upperHind === limbs.upperFore ? upperFore : made(limbs.upperHind),
+        lower: made(limbs.lower),
+        whole: close ? null : made(limbs.whole),
       };
       pools.set(key, pl);
     }
     return pl ?? null;
+  }
+
+  function each(pl: DogPools, f: (p: FramePool) => void): void {
+    f(pl.body);
+    f(pl.head);
+    if (pl.ears) f(pl.ears);
+    f(pl.tail);
+    f(pl.upperFore);
+    if (pl.upperHind !== pl.upperFore) f(pl.upperHind);
+    f(pl.lower);
+    if (pl.whole) f(pl.whole);
   }
 
   function collect(mirror: Mirror): void {
@@ -248,12 +329,23 @@ export function petsLayer(): PetsLayer {
         x: home.x,
         z: home.z,
         heading: 0,
-        gait: 0,
+        phase: 0,
+        speed: 0,
+        gait: 'walk',
+        was: 'walk',
+        shift: 1,
+        move: 0,
         sit: 0,
         lie: 0,
         ox: 0,
         oz: 0,
         oh: 0,
+        look: 0,
+        ears: 0,
+        act: null,
+        actAt: 0,
+        nextAct: 4 + hash2(home.household, 17, 5) * 12,
+        lay: -1,
         seed: hash2(home.household, 13, 7) * 40,
         placed: false,
       });
@@ -272,6 +364,14 @@ export function petsLayer(): PetsLayer {
     return null;
   }
 
+  /** P11G: the gait for a speed (tiles a second): a walk, a trot at heel, a gallop only to catch up. */
+  function gaitFor(art: DogArt, speed: number, catching: boolean): { gait: DogGait; stride: number } {
+    const legs = art.quad.legs;
+    const h = quadHeight(legs);
+    const g = dogStride(legs, catching ? speed : Math.min(speed, 10.9 * h));
+    return g;
+  }
+
   function draw(dt: number): boolean {
     if (!ctx) return false;
     const mirror = ctx.mirror;
@@ -281,17 +381,12 @@ export function petsLayer(): PetsLayer {
       collect(mirror);
     }
     clock += dt;
-    for (const pl of pools.values()) {
-      pl.body.begin();
-      pl.head.begin();
-      pl.leg.begin();
-      pl.tail.begin();
-    }
+    for (const pl of pools.values()) each(pl, (f) => f.begin());
     blobs?.begin();
     const tick = mirror.tick.value;
     const hour = ctx.env ? ctx.env.shown.hour : hourOfTick(tick);
     camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
-    // Dogs are small: drawn out to 30 tiles (or the detail distance, if nearer), legs and tail nearer still.
+    // Dogs are small: drawn out to 30 tiles (or the detail distance, if nearer), legs nearer still.
     const far = Math.min(30, (ctx.env?.detailDistance ?? 80) * 1.2);
     counts.out = 0;
     let busy = false;
@@ -330,6 +425,8 @@ export function petsLayer(): PetsLayer {
             d.placed = true;
             d.x = tx;
             d.z = tz;
+            d.lay = -1;
+            d.act = null;
             continue;
           }
         } else {
@@ -346,86 +443,132 @@ export function petsLayer(): PetsLayer {
         d.heading = face ?? d.heading;
       }
       // P6G: the near make inside its distance.
-      const pl = poolsFor(d.variant, animalNear(d.x - camPos.x, d.z - camPos.z, camPos.y, near));
+      const close = animalNear(d.x - camPos.x, d.z - camPos.z, camPos.y, near);
+      const pl = poolsFor(d.variant, close);
       const art = pl?.art;
       if (!pl || !art) continue;
-      // Trot toward the spot (faster when far behind), then settle into the pose.
-      let moved = 0;
+      const legs = art.quad.legs;
       const gap = Math.hypot(tx - d.x, tz - d.z);
-      if (gap > 0.05) {
-        const pace = Math.min(DOG_PACE, 0.6 + gap * 2.2);
+      // Getting up from a long lie: a stretch, then a shake, before it goes anywhere.
+      const lying = gap <= 0.12 && (want === 'flop' || want === 'sleep');
+      if (lying && d.lay < 0) d.lay = clock;
+      if (!lying && d.lay >= 0) {
+        if (clock - d.lay >= LONG_LIE && d.lie > 0.5) {
+          d.act = 'stretch';
+          d.actAt = clock;
+        }
+        d.lay = -1;
+      }
+      if (d.act && clock - d.actAt >= ACT_LEN[d.act]) {
+        if (d.act === 'stretch') {
+          d.act = 'shake';
+          d.actAt = clock;
+        } else {
+          d.act = null;
+          d.nextAct = clock + 6 + hash2(d.home.household, Math.floor(clock), 3) * 14;
+        }
+      }
+      const held = d.act === 'stretch' || d.act === 'shake';
+      // Toward the spot (faster when far behind), then settle into the pose.
+      let moved = 0;
+      if (gap > 0.05 && !held) {
+        const pace = Math.min(DOG_PACE, 0.5 + gap * 2.2);
         const s = Math.min(gap, pace * dt);
         d.x += ((tx - d.x) / gap) * s;
         d.z += ((tz - d.z) / gap) * s;
         moved = s;
         d.heading += angleDelta(d.heading, Math.atan2(tx - d.x, tz - d.z)) * Math.min(1, dt * 8);
-      } else if (face !== null) d.heading += angleDelta(d.heading, face) * Math.min(1, dt * 3);
+      } else if (face !== null && !held) d.heading += angleDelta(d.heading, face) * Math.min(1, dt * 3);
       const settled = gap <= 0.12;
       const sitting = settled && want === 'sit';
-      const lying = settled && (want === 'flop' || want === 'sleep');
-      d.sit += ((sitting ? 1 : 0) - d.sit) * Math.min(1, dt * 5);
-      d.lie += ((lying ? 1 : 0) - d.lie) * Math.min(1, dt * 3);
-      d.gait += (moved / art.stride) * Math.PI * 2;
+      d.sit += ((sitting && !held ? 1 : 0) - d.sit) * Math.min(1, dt * 5);
+      d.lie += ((lying ? 1 : 0) - d.lie) * Math.min(1, dt * 2.5);
+      // The speed and the gait: eased, and a change of gait blended over a moment.
+      d.speed += ((dt > 0 ? moved / dt : 0) - d.speed) * Math.min(1, dt * 6);
+      d.move += ((moved > 0 ? 1 : 0) - d.move) * Math.min(1, dt * 6);
+      const g = gaitFor(art, d.speed, gap > 0.8);
+      if (g.gait !== d.gait) {
+        d.was = d.gait;
+        d.gait = g.gait;
+        d.shift = 0;
+      }
+      d.shift = Math.min(1, d.shift + dt * 3);
+      d.phase = (d.phase + Math.min(d.speed / g.stride, CADENCE[g.gait]) * dt) % 1;
       if (moved > 0) busy = true;
+      // Acts now and then: a scratch sitting, a sniff along the ground at a walk.
+      if (!d.act && clock >= d.nextAct) {
+        if (d.sit > 0.9) d.act = 'scratch';
+        else if (d.move > 0.5 && d.gait === 'walk') d.act = 'sniff';
+        if (d.act) d.actAt = clock;
+        else d.nextAct = clock + 2;
+      }
+      if (d.act === 'scratch' && d.sit < 0.5) d.act = null;
+      if (d.act === 'sniff' && d.gait !== 'walk') d.act = null;
       const y = groundY(mirror, d.x, d.z);
       p.set(d.x, y, d.z);
-      if (p.distanceTo(camPos) > far) continue;
-      // The body: a trot's bob, the rump down to sit (a pitch back about the hind hips), low to lie.
-      const legLen = art.hips[0]![1];
-      const bob = moved > 0 ? Math.abs(Math.sin(d.gait)) * 0.012 : 0;
-      const sink = d.lie * legLen * 0.8;
-      const pitch = -0.55 * d.sit;
-      const roll = d.lie * (want === 'sleep' ? 0.35 : 0.18);
-      e.set(0, d.heading, roll);
-      q.setFromEuler(e);
-      p.set(d.x, y + bob - sink, d.z);
+      const dist = p.distanceTo(camPos);
+      if (dist > far) continue;
+      // The pose: the gait (and the one it is leaving), blended with the pose at rest.
+      const t = clock - d.actAt;
+      const actK = d.act ? Math.min(1, t / ACT_LEN[d.act]) : 0;
+      dogGait(legs, d.gait, d.phase, g.stride, pose);
+      if (d.shift < 1) blendQuadPose(dogGait(legs, d.was, d.phase, g.stride, other), pose, d.shift, pose);
+      const lie: DogRest = want === 'sleep' ? 'curl' : hash2(d.home.household, 23, 1) < 0.5 ? 'flop' : 'down';
+      const breath = clock * (want === 'sleep' ? 0.22 : 0.4);
+      if (d.act === 'stretch') dogStretch(legs, actK, still);
+      else if (d.act === 'shake') dogShake(legs, actK, still);
+      else {
+        dogRest(legs, 'stand', breath, still);
+        if (d.sit > 0.01)
+          blendQuadPose(
+            still,
+            dogRest(legs, d.act === 'scratch' ? 'scratch' : 'sit', t * 0.6, other),
+            d.sit,
+            still,
+          );
+        if (d.lie > 0.01) blendQuadPose(still, dogRest(legs, lie, breath, lain), d.lie, still);
+      }
+      blendQuadPose(still, pose, held ? 0 : d.move, pose);
+      // The look: the motion's own, the head turned on its owner, the ears up when it is watching.
+      const motion = held
+        ? d.act!
+        : d.move > 0.5
+          ? d.act === 'sniff'
+            ? 'sniff'
+            : d.gait
+          : d.lie > 0.5
+            ? lie
+            : d.sit > 0.5
+              ? d.act === 'scratch'
+                ? 'scratch'
+                : 'sit'
+              : 'stand';
+      dogLookFor(motion, held ? actK : d.move > 0.5 ? d.phase : clock * (d.sit > 0.5 ? 2.2 : 0.8), look);
+      const watching = owner !== null && motion !== 'sniff' && motion !== 'scratch' && !held;
+      const turn = watching ? angleDelta(d.heading, Math.atan2(owner.x - d.x, owner.z - d.z)) : 0;
+      d.look += (Math.max(-0.9, Math.min(0.9, turn)) - d.look) * Math.min(1, dt * 4);
+      const prick = watching && (clock - d.outAt < 3 || d.sit > 0.5) ? 1 : 0;
+      d.ears += (prick - d.ears) * Math.min(1, dt * 5);
+      look.headYaw += d.look * (1 - d.lie);
+      look.ears += 0.6 * d.ears;
+      q.setFromAxisAngle(up, d.heading);
       base.compose(p, q, one);
-      const hind = art.hips[2]!;
-      if (d.sit > 0.01) {
-        e.set(pitch, 0, 0);
-        q.setFromEuler(e);
-        part.compose(p.set(0, hind[1], hind[2]), q, one);
-        base.multiply(part).multiply(part.makeTranslation(0, -hind[1], -hind[2]));
-      }
-      pl.body.push(base);
+      poseDog(art, pose, look, base, mats);
+      pl.body.push(mats.body);
+      pl.head.push(mats.head);
+      pl.ears?.push(mats.ears);
+      pl.tail.push(mats.tail);
       blobs?.push(d.x, y, d.z, art.shadow * 0.55, art.shadow, d.heading);
-      // The head: level (raised against the sit), down asleep, a look about now and then.
-      const [nx, ny, nz] = art.neck;
-      const look = Math.sin(clock * 0.5 + d.seed) * (moved > 0 ? 0.15 : 0.45);
-      const headPitch = -pitch * 0.8 + (want === 'sleep' ? 0.55 * d.lie : want === 'flop' ? 0.2 * d.lie : 0);
-      e.set(headPitch, want === 'sleep' ? 0 : look, 0);
-      q.setFromEuler(e);
-      part.compose(p.set(nx, ny, nz), q, one);
-      m.multiplyMatrices(base, part).multiply(part.makeTranslation(-nx, -ny, -nz));
-      pl.head.push(m);
-      // The tail: a quick wag on the move or sitting up, slow at rest, still asleep.
-      const [tx0, ty0, tz0] = art.tailRoot;
-      const wagRate = want === 'sleep' ? 0 : moved > 0 || d.sit > 0.5 ? 13 : 4;
-      const wag = Math.sin(clock * wagRate + d.seed) * (want === 'sleep' ? 0 : 0.55);
-      e.set(-0.5 + d.sit * 0.9 + d.lie * 0.4, wag, 0);
-      q.setFromEuler(e);
-      pl.tail.push(m.multiplyMatrices(base, part.compose(p.set(tx0, ty0, tz0), q, one)));
-      // Legs: the diagonal pairs swing at a trot; front legs stay planted to sit; tucked away to lie.
-      if (d.lie < 0.7 && p.setFromMatrixPosition(base).distanceTo(camPos) < far * 0.7) {
-        art.hips.forEach(([hx, hy, hz], i) => {
-          const diag = i === 0 || i === 3 ? 0 : Math.PI;
-          const front = i < 2;
-          let swing = moved > 0 ? Math.sin(d.gait + diag) * 0.6 : 0;
-          if (front) swing += -pitch * d.sit;
-          else swing += -1.1 * d.sit;
-          e.set(swing, 0, 0);
-          q.setFromEuler(e);
-          part.compose(p.set(hx, hy, hz), q, one);
-          pl.leg.push(m.multiplyMatrices(base, part));
-        });
-      }
+      // The legs: on their bones near, one piece each a little further, none beyond.
+      if (close || dist < far * JOINTED)
+        for (let i = 0; i < 4; i++) {
+          (i < 2 ? pl.upperFore : pl.upperHind).push(mats.upper[i]!);
+          pl.lower.push(mats.lower[i]!);
+        }
+      else if (pl.whole && dist < far * LEGGED && d.lie < 0.5)
+        for (let i = 0; i < 4; i++) pl.whole.push(mats.whole[i]!);
     }
-    for (const pl of pools.values()) {
-      pl.body.finish();
-      pl.head.finish();
-      pl.leg.finish();
-      pl.tail.finish();
-    }
+    for (const pl of pools.values()) each(pl, (f) => f.finish());
     blobs?.end();
     return busy || dogs.length > 0;
   }
@@ -442,6 +585,11 @@ export function petsLayer(): PetsLayer {
       const out: Record<string, number[]> = {};
       const d = dogs.find((k) => k.placed);
       if (d) out.dog = [d.x, d.z, 0.5];
+      // P11G: a dog out at heel with one of its family, and one keeping its step at home.
+      const heel = dogs.find((k) => k.placed && k.out);
+      if (heel) out.dogHeel = [heel.x, heel.z, heel.heading];
+      const step = dogs.find((k) => k.placed && !k.out && k.mode !== 'indoor');
+      if (step) out.dogHome = [step.x, step.z, step.heading];
       return out;
     },
     init(c) {
@@ -496,12 +644,7 @@ export function petsLayer(): PetsLayer {
     dispose() {
       offSpots?.();
       offSpots = null;
-      for (const pl of pools.values()) {
-        pl.body.dispose();
-        pl.head.dispose();
-        pl.leg.dispose();
-        pl.tail.dispose();
-      }
+      for (const pl of pools.values()) each(pl, (f) => f.dispose());
       pools.clear();
     },
   };

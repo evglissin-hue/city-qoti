@@ -9,8 +9,27 @@
 //
 // To add an animal, one line in `BEASTS`: its parts at a make (`body`, `head` and `neck` if it has
 // one, `legs` from quadGait.ts and `limbs` from kits/limbs.ts) and the gaits and rests it has.
+// P11G: an animal may also bring its own gaits (`ownGaits`), poses and short acts of its own as rows
+// of frames (`acts`), and parts beyond the body, head and legs (`extra`: a dog's ears and tail),
+// posed with the rest by its `dress`.
 import {
   animalArt,
+  CART_CANTER,
+  cartGait,
+  cartStrides,
+  dogArt,
+  DOG_GAITS,
+  dogLookFor,
+  dogRest,
+  dogShake,
+  dogStretch,
+  dogStride,
+  newDogLook,
+  poseDog,
+  wolfArt,
+  type DogArt,
+  type DogGait,
+  type QuadGaitDef,
   newQuadMatrices,
   newQuadPose,
   poseQuad,
@@ -25,6 +44,7 @@ import {
   type QuadGaitName,
   type QuadLegs,
   type QuadLimbs,
+  type QuadMatrices,
   type QuadPose,
   type QuadRestName,
   type V3,
@@ -46,6 +66,7 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
+import { buildWildPage, WILD_BEASTS, type WildBeast } from './wildBeasts';
 
 /** An animal's parts at one make, as the beasts page draws them. */
 export interface BeastArt {
@@ -58,6 +79,22 @@ export interface BeastArt {
   tail?: BufferGeometry;
   tailRoot?: V3;
   graze?: number;
+  /** P11G: parts riding the body beyond the head (a dog's ears and tail), posed by the beast's `dress`. */
+  extra?: BufferGeometry[];
+}
+
+/** P11G: one of an animal's own gaits: its timings, and the speed (tiles a second) and stride to show it at. */
+export interface OwnGait {
+  name: string;
+  def: QuadGaitDef;
+  speed: number;
+  stride: number;
+}
+
+/** P11G: a pose or short act of an animal's own: `frames` cells through it (1 for a still pose), `t` 0 to 1 through it. */
+export interface BeastAct {
+  frames: number;
+  pose(out: QuadPose, t: number): QuadPose;
 }
 
 /** One animal on the page: its parts at a make, its gaits and rests, and its speed in each gait (tiles a second). */
@@ -70,6 +107,23 @@ export interface Beast {
   headPitch?: number;
   /** The ground a cycle covers in a gait (tiles), where the animal has its own (within the legs' reach). */
   stride?: Partial<Record<QuadGaitName, number>>;
+  /** P11G: its own gaits, shown instead of `gaits`. */
+  ownGaits?(legs: QuadLegs): OwnGait[];
+  /** P11G: its own poses and acts, shown after the rests. */
+  acts?(legs: QuadLegs): Record<string, BeastAct>;
+  /**
+   * P11G: poses everything for a cell (the motion's name, `t` through it, the pose already made),
+   * writing the body's, head's and legs' matrices into `out` and the extra parts' into `extra`.
+   */
+  dress?(
+    art: BeastArt,
+    pose: QuadPose,
+    motion: string,
+    t: number,
+    base: Matrix4,
+    out: QuadMatrices,
+    extra: Matrix4[],
+  ): void;
 }
 
 /** A farm animal's art with its jointed legs. */
@@ -87,26 +141,94 @@ const walk = (kind: 'cow' | 'pony' | 'sheep'): { speed: { walk: number }; stride
   return { speed: { walk: a.pace }, stride: { walk: a.stride } };
 };
 
+/** P11G: a dog's or the wolf's parts as the page draws them, its ears and tail as the extras. */
+const canine = (a: DogArt): BeastArt =>
+  ({
+    body: a.body,
+    head: a.head,
+    neck: a.neck,
+    ...a.quad,
+    extra: a.ears ? [a.ears, a.tail] : [a.tail],
+    dog: a,
+  }) as BeastArt;
+
+const DOG_SPEEDS: Record<DogGait, number> = { walk: 2.8, trot: 9, gallop: 20 };
+
+/** P11G: a dog (or the wolf) on the page: its walk, trot and gallop, its rests and acts, posed as the pets layer poses it. */
+const dogBeast = (make: (l: AnimalLevel) => DogArt): Beast => ({
+  make: (l) => canine(make(l)),
+  gaits: [],
+  rests: ['stand'],
+  ownGaits: (legs) =>
+    (['walk', 'trot', 'gallop'] as const).map((name) => {
+      const speed = DOG_SPEEDS[name] * quadHeight(legs);
+      return { name, def: DOG_GAITS[name], speed, stride: dogStride(legs, speed).stride };
+    }),
+  acts: (legs) => ({
+    sit: { frames: 1, pose: (o, t) => dogRest(legs, 'sit', t, o) },
+    down: { frames: 1, pose: (o, t) => dogRest(legs, 'down', t, o) },
+    flop: { frames: 1, pose: (o, t) => dogRest(legs, 'flop', t, o) },
+    curl: { frames: 1, pose: (o, t) => dogRest(legs, 'curl', t, o) },
+    stretch: { frames: 8, pose: (o, t) => dogStretch(legs, t, o) },
+    shake: { frames: 8, pose: (o, t) => dogShake(legs, t, o) },
+    scratch: { frames: 8, pose: (o, t) => dogRest(legs, 'scratch', t / 7, o) },
+    sniff: { frames: 1, pose: (o, t) => dogRest(legs, 'stand', t, o) },
+  }),
+  dress(art, pose, motion, t, base, out, extra) {
+    const a = (art as BeastArt & { dog: DogArt }).dog;
+    const look = dogLookFor(motion, t, newDogLook());
+    const m = { ...out, ears: a.ears ? extra[0]! : new Matrix4(), tail: extra[a.ears ? 1 : 0]! };
+    poseDog(a, pose, look, base, m);
+  },
+});
+
 /** The registered animals, one line each (alphabetical). `-c4e` entries are the old animals, for befores. */
-export const BEASTS: Record<string, Beast> = {
+export const BEASTS: Record<string, Beast | WildBeast> = {
+  collie: dogBeast((l) => dogArt(2, l)),
+  'collie-red': dogBeast((l) => dogArt(3, l)),
   cow: {
     make: (l) => farm(animalArt('cow', 0, l)),
     gaits: ['walk', 'trot'],
     rests: ['stand', 'cock', 'kneel', 'lie'],
     ...walk('cow'),
   },
+  deer: WILD_BEASTS.deer,
+  fox: WILD_BEASTS.fox,
+  heron: WILD_BEASTS.heron,
+  hound: dogBeast((l) => dogArt(6, l)),
+  'hound-tricolor': dogBeast((l) => dogArt(7, l)),
   pony: {
     make: (l) => farm(animalArt('pony', 0, l)),
     gaits: ['walk', 'trot', 'canter'],
     rests: ['stand', 'cock'],
     ...walk('pony'),
+    // The cart's gaits (cartGait.ts) at a walk, a trot and the road's 2.5 and 3.3 tiles a second.
+    ownGaits: (legs) => {
+      const w = Math.min(animalArt('pony').stride, quadStride(legs, 'walk', 1e3));
+      return ([0.4, 1.1, 2.5, 3.3] as const).map((speed) => {
+        const g = cartGait(legs, w, speed);
+        const s = cartStrides(legs, w, speed);
+        return {
+          name: `${g} ${speed}`,
+          def: g === 'canter' ? CART_CANTER : QUAD_GAITS[g],
+          speed,
+          stride: s[g],
+        };
+      });
+    },
   },
+  rabbit: WILD_BEASTS.rabbit,
   sheep: {
     make: (l) => farm(animalArt('sheep', 0, l)),
     gaits: ['walk', 'trot', 'canter'],
     rests: ['stand', 'cock', 'kneel', 'lie'],
     ...walk('sheep'),
   },
+  spaniel: dogBeast((l) => dogArt(4, l)),
+  'spaniel-golden': dogBeast((l) => dogArt(5, l)),
+  terrier: dogBeast((l) => dogArt(0, l)),
+  'terrier-gray': dogBeast((l) => dogArt(1, l)),
+  wolf: dogBeast((l) => wolfArt(0, l)),
 };
 
 /** The old farm animals (C4E): rigid legs swung from the hip in diagonal pairs, the body bobbing. */
@@ -121,6 +243,7 @@ interface Parts {
   /** The old one-piece legs (befores). */
   old: Mesh[];
   tail: Mesh | null;
+  extra: Mesh[];
 }
 
 interface Cell {
@@ -140,6 +263,9 @@ interface Cell {
   marks?: V3[];
   /** The head down to the grass. */
   graze?: boolean;
+  /** P11G: the motion's name and the time through it, for a beast's `dress`. */
+  motion: string;
+  t: number;
 }
 
 export interface BeastPage {
@@ -169,11 +295,14 @@ function checker(): Mesh {
 }
 
 export function buildBeastPage(q: URLSearchParams, material: Material): BeastPage {
+  const name = q.get('beast') ?? 'sheep';
+  const entry = BEASTS[name] ?? BEASTS.sheep!;
+  // P11F: the wild ones draw themselves (wildBeasts.ts).
+  if ('wild' in entry) return buildWildPage(q, material, entry);
+  const beast = entry;
   const group = new Group();
   group.add(checker());
-  const name = q.get('beast') ?? 'sheep';
   const old = OLD[name];
-  const beast = BEASTS[name] ?? BEASTS.sheep!;
   const sheet = q.get('sheet') === 'stand' ? 'stand' : 'motion';
   const marks = q.get('marks') !== '0';
   const levels: AnimalLevel[] = ['near', 'far'];
@@ -204,6 +333,7 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
       whole: four(a.limbs.whole),
       old: old ? four(old(level).leg) : [],
       tail: a.tail ? mesh(a.tail) : null,
+      extra: (a.extra ?? []).map(mesh),
     });
   }
   const dot = new CircleGeometry(0.006, 10).rotateX(-Math.PI / 2);
@@ -227,6 +357,15 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
     oldArt
       ? oldArt.stride
       : Math.min(beast.stride?.[g] ?? Infinity, quadStride(a0.legs, g, beast.stride?.[g] ? 1e3 : speedOf(g)));
+  // The gaits to show: the beast's own, or the shared ones at its speeds.
+  const moves: OwnGait[] = beast.ownGaits
+    ? beast.ownGaits(a0.legs)
+    : (beast.gaits.length ? beast.gaits : ['walk' as const]).map((g) => ({
+        name: g,
+        def: QUAD_GAITS[g],
+        speed: speedOf(g),
+        stride: strideOf(g),
+      }));
 
   const SIDE = Math.PI / 2;
   const QUARTER = Math.PI / 4;
@@ -239,8 +378,12 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
       quadRest(a0.legs, r, t, o);
   let cols = 8;
   if (sheet === 'motion') {
-    for (const g of pick.length ? pick : old ? ['walk' as const] : beast.gaits) {
-      const stride = strideOf(g);
+    const shown = pick.length
+      ? moves.filter((m) => (pick as string[]).includes(m.name))
+      : old
+        ? moves.slice(0, 1)
+        : moves;
+    for (const { name: g, def, speed, stride } of shown) {
       for (const [view, yaw] of [
         ['side', SIDE],
         ['three-quarter', QUARTER],
@@ -249,15 +392,18 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
         for (let k = 0; k < 8; k++) {
           const ph = k / 8;
           cells.push({
-            label: k === 0 ? `${g} ${view}, ${(speedOf(g) / stride).toFixed(2)} a second` : `${k}/8`,
+            label: k === 0 ? `${g} ${view}, ${(speed / stride).toFixed(2)} a second` : `${k}/8`,
             level,
             yaw,
             pitch: 0.12,
             dist: 1.1,
-            pose: (o) => quadGait(a0.legs, g, ph, stride, o),
+            pose: (o) => quadGait(a0.legs, def, ph, stride, o),
             travel: stride * ph,
-            look: stride * 0.5,
+            // P11G: a stride longer than the animal, followed (else it runs out of its cell).
+            look: stride > length ? stride * ph : stride * 0.5,
             marks: row,
+            motion: g,
+            t: ph,
           });
         }
       }
@@ -277,6 +423,8 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
           pose: rest(r),
           travel: 0,
           look: 0,
+          motion: r,
+          t: 0,
         });
     // Grazing: standing with the head down at the grass.
     if (!old && arts.get(level)!.graze !== undefined)
@@ -294,7 +442,35 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
           travel: 0,
           look: 0,
           graze: true,
+          motion: 'stand',
+          t: 0,
         });
+    // P11G: the beast's own poses (side and three-quarter) and acts (a row of frames from the side).
+    for (const [act, { frames, pose }] of Object.entries(beast.acts?.(a0.legs) ?? {})) {
+      const views: [string, number][] =
+        frames === 1
+          ? [
+              ['side', SIDE],
+              ['three-quarter', QUARTER],
+            ]
+          : [['side', SIDE]];
+      for (const [view, yaw] of views)
+        for (let k = 0; k < frames; k++) {
+          const t = frames === 1 ? 0 : k / frames;
+          cells.push({
+            label: k === 0 ? `${act} ${view}` : `${k}/${frames}`,
+            level,
+            yaw,
+            pitch: 0.12,
+            dist: 1.1,
+            pose: (o) => pose(o, t),
+            travel: 0,
+            look: 0,
+            motion: act,
+            t,
+          });
+        }
+    }
   } else {
     cols = 4;
     const views: [string, number, number][] = [
@@ -314,6 +490,8 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
           pose: rest('stand'),
           travel: 0,
           look: 0,
+          motion: 'stand',
+          t: 0,
         });
     // Game size: the play camera's 45 to 60 degrees from above, the animal some 40 px long.
     for (const lv of levels)
@@ -329,11 +507,13 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
           dist: 4,
           pose:
             view === 'game, walking'
-              ? (o) => quadGait(a0.legs, 'walk', 0.3, strideOf('walk'), o)
+              ? (o) => quadGait(a0.legs, moves[0]!.def, 0.3, moves[0]!.stride, o)
               : rest('stand'),
           travel: 0,
           look: 0,
           whole: view === 'game, far legs',
+          motion: view === 'game, walking' ? moves[0]!.name : 'stand',
+          t: 0.3,
         });
   }
   // `&cell=3` draws one cell over the whole page (a close look), `&ty=0.5` looks lower (share of the leg).
@@ -357,6 +537,7 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
   const pose = newQuadPose();
   const out = newQuadMatrices();
   const base = new Matrix4();
+  const extraM = [new Matrix4(), new Matrix4(), new Matrix4()];
   const m = new Matrix4();
   const e = new Matrix4();
   const text = `beasts: ${name}, ${sheet}${sheet === 'motion' ? `, ${level}` : ''}`;
@@ -405,6 +586,7 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
           for (const x of [...p.upper, ...p.lower]) x.visible = jointed;
           for (const x of p.whole) x.visible = on && !!c.whole && !old;
           for (const x of p.old) x.visible = on;
+          for (const x of p.extra) x.visible = on;
         }
         const a = arts.get(c.level)!;
         const p = parts.get(c.level)!;
@@ -441,8 +623,12 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
             out,
             a.neck,
             // The head held level against the body's own tip (kneeling pitches it forward).
-            (c.graze ? (a.graze ?? 0.8) : (beast.headPitch ?? 0.1)) - pose.pitch * 0.85,
+            (c.graze ? (a.graze ?? 0.8) : (beast.headPitch ?? 0.1)) -
+              pose.pitch * 0.85 -
+              Math.max(0, pose.pitch - 0.1) * 1.2,
           );
+          beast.dress?.(a, pose, c.motion, c.t, base, out, extraM);
+          p.extra.forEach((x, k) => x.matrix.copy(extraM[k]!));
           p.body.matrix.copy(out.body);
           // The tail hangs, swinging a little with the stride.
           if (p.tail)
