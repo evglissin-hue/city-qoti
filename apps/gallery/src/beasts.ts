@@ -45,6 +45,7 @@ import {
   type Scene,
   type WebGLRenderer,
 } from 'three';
+import { buildWildPage, WILD_BEASTS, type WildBeast } from './wildBeasts';
 
 /** An animal's parts at one make, as the beasts page draws them. */
 export interface BeastArt {
@@ -69,7 +70,11 @@ export interface Beast {
 const farm = (a: AnimalArt): BeastArt => ({ body: a.body, head: a.head, neck: a.neck, ...a.quad! });
 
 /** The registered animals, one line each (alphabetical). `-c4e` entries are the old animals, for befores. */
-export const BEASTS: Record<string, Beast> = {
+export const BEASTS: Record<string, Beast | WildBeast> = {
+  deer: WILD_BEASTS.deer,
+  fox: WILD_BEASTS.fox,
+  heron: WILD_BEASTS.heron,
+  rabbit: WILD_BEASTS.rabbit,
   sheep: {
     make: (l) => farm(animalArt('sheep', 0, l)),
     gaits: ['walk', 'trot', 'canter'],
@@ -136,11 +141,14 @@ function checker(): Mesh {
 }
 
 export function buildBeastPage(q: URLSearchParams, material: Material): BeastPage {
+  const name = q.get('beast') ?? 'sheep';
+  const entry = BEASTS[name] ?? BEASTS.sheep!;
+  // P11F: the wild ones draw themselves (wildBeasts.ts).
+  if ('wild' in entry) return buildWildPage(q, material, entry);
+  const beast = entry;
   const group = new Group();
   group.add(checker());
-  const name = q.get('beast') ?? 'sheep';
   const old = OLD[name];
-  const beast = BEASTS[name] ?? BEASTS.sheep!;
   const sheet = q.get('sheet') === 'stand' ? 'stand' : 'motion';
   const marks = q.get('marks') !== '0';
   const levels: AnimalLevel[] = ['near', 'far'];
