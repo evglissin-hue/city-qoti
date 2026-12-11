@@ -94,7 +94,7 @@ describe('art kits', () => {
         }
       } else if (kit.kind === 'decor') {
         // P4F: the resident kit is a full figure with legs, hands and a face. P11A: the finer figure
-        // (measured 1,214 to 1,284 by the head of hair; the cycle's cap is 1,400).
+        // (measured 1,238 to 1,308 by the head of hair; the cycle's cap is 1,400).
         expect(tris(kit.id, {}), kit.id).toBeLessThanOrEqual(kit.id === 'resident' ? 1400 : 400);
       } else if (kit.kind === 'vehicle' || kit.kind === 'animal') {
         // Drawn by the dozen as moving parts; the assembled kit is for portraits.

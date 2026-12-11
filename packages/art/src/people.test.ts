@@ -267,8 +267,8 @@ describe('the figure the game draws', () => {
       const head = headGeometry(style);
       const headNear = headGeometry(style, 'near');
       // P11A: the cycle's caps for the finer figure: full at most 1,400, near at most 6,500. Measured:
-      // the body 928 and 4,208, the heads 368 (bob) to 404 (curls) and 1,900 to 2,100, so the worst
-      // figure is 1,332 and 6,308.
+      // the body 952 and 4,256, the heads 368 (bob) to 404 (curls) and 1,900 to 2,100, so the worst
+      // figure is 1,356 and 6,356.
       expect(tris(body) + tris(head), style).toBeLessThanOrEqual(1400);
       expect(tris(near) + tris(headNear), style).toBeLessThanOrEqual(6500);
       expect(tris(headNear), style).toBeGreaterThan(tris(head) * 2);

@@ -411,14 +411,23 @@ const ARMS: Record<1 | -1, Form> = { 1: armForm(1), [-1]: armForm(-1) };
 
 /**
  * The leg's rings: [y, half width, front, back, power]. The top is a ball inside the seat (the thigh
- * turns in it like a ball in a socket, and no swing opens it), then a thigh fuller in front, three
+ * turns in it like a ball in a socket, and no swing opens it), a step out at the fork (`LEG_STEP`),
+ * then a thigh fuller in front, three
  * rings through the knee (`KNEE_BAND`), a calf behind the shin's line, an ankle, and the trouser hem.
  */
 const LEG_TOP = 0.1495;
+/**
+ * The thigh is cut at the fork: it comes to the seat's edge there at its full size, and what is of it
+ * above (the ball it turns on) is drawn in by a step this high, well clear of the seat's walls. A
+ * thigh that ran on up at its full size lay against those walls from inside and broke through them in
+ * teeth, the more as a leg eased forward.
+ */
+const LEG_STEP = 0.0008;
 const LEG_HEM = 0.019;
 const LEG_RINGS: [number, number, number, number, number][] = [
-  [0.1465, 0.0068, 0.0074, 0.0078, 2],
-  [FIGURE.hipY, 0.0106, 0.0112, 0.012, 2],
+  [0.1465, 0.0066, 0.0066, 0.0072, 2],
+  [FIGURE.hipY, 0.0098, 0.0092, 0.0104, 2],
+  [FIGURE.fork + LEG_STEP, 0.0102, 0.0096, 0.011, 2.2],
   [FIGURE.fork, 0.0128, 0.0125, 0.0138, 2.2],
   [0.106, 0.0118, 0.0128, 0.013, 2.1],
   [KNEE_Y + KNEE_BAND / 2, 0.0102, 0.0112, 0.0106, 2],

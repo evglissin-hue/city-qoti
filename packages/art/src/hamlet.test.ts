@@ -29,7 +29,7 @@ describe('residents', () => {
         expect(g.boundingBox!.min.y, sp).toBeGreaterThanOrEqual(-0.001);
       }
       // P4F: smooth bodies with legs, hands and faces. P11A: the finer figure, by the cycle's caps
-      // (measured: full 1,214 to 1,284, simple 182 or 186 with long hair).
+      // (measured: full 1,238 to 1,308, simple 182 or 186 with long hair).
       expect(tris(full), sp).toBeLessThanOrEqual(1400);
       expect(tris(simple), sp).toBeLessThanOrEqual(200);
       expect(tris(dot), sp).toBeLessThanOrEqual(16);

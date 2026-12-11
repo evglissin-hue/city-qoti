@@ -566,7 +566,7 @@ function crust(b: RigBuilder): void {
  */
 function fiddle(b: RigBuilder): void {
   const nut = palmAt({ ax: -0.99, ay: -0.51, az: 0, elbow: 0.9 }, 1);
-  const chin: V3 = [0.03, 0.203, 0.022];
+  const chin: V3 = [0.024, 0.2195, 0.017];
   const mid = add(chin, [nut[0] - chin[0], nut[1] - chin[1], nut[2] - chin[2]], 0.3);
   const varnish = wood(0x9a5a2a);
   b.ellipsoid(mid, [0.012, 0.005, 0.017], 8, 3, () => varnish);
