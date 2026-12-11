@@ -3,9 +3,30 @@
 // animals in them, purely for looks: they graze with their heads down, wander a few steps at an
 // unhurried pace with their legs in step with the ground covered, look up now and then, and lie
 // down for the night. Placement is seeded by building, so both players see the same flock.
-import { animalArt, artKitId, kitById, type AnimalArt, type AnimalKind, type AnimalLevel } from '@qoti/art';
+// P11H: on jointed legs in a true four-beat walk (packages/art/src/quadGait.ts), the feet planted;
+// grazing with the jaw working and a step forward now and then, a head up to look about, a shake of
+// the head, a flick of the tail, the weight on three legs at rest, and lying down and getting up
+// through the knees (forelegs first going down, the hind first getting up, as a cow and a sheep do).
+import {
+  animalArt,
+  artKitId,
+  kitById,
+  mixQuadPose,
+  newQuadMatrices,
+  newQuadPose,
+  poseQuad,
+  poseTail,
+  quadGait,
+  quadRest,
+  quadStride,
+  type AnimalArt,
+  type AnimalKind,
+  type AnimalLevel,
+  type QuadMatrices,
+  type QuadPose,
+} from '@qoti/art';
 import type { BuildingView } from '@qoti/sim';
-import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import { Euler, Matrix4, Quaternion, Vector3, type BufferGeometry, type Material, type Scene } from 'three';
 import { hash2 } from '../coords';
 import { drawDef } from '../defs';
 import { spotRange, wetDamp } from '../../audio/street';
@@ -21,18 +42,102 @@ interface Beast {
   variant: number;
   /** The pen in world units: corners of a rotated rect as origin and two edge vectors. */
   pen: { ox: number; oz: number; ux: number; uz: number; vx: number; vz: number };
+  /** P11H: the pen's key (its building and index), to keep penmates from standing in one another. */
+  herd: number;
   x: number;
   z: number;
   heading: number;
   tx: number;
   tz: number;
-  /** 'graze' heads down, 'look' heads up, 'walk' to the target. */
-  mode: 'graze' | 'look' | 'walk';
+  /** 'graze' heads down, 'look' heads up, 'walk' to the target, 'rest' lying down by day. */
+  mode: 'graze' | 'look' | 'walk' | 'rest';
   timer: number;
-  gait: number;
+  /** P11H: the walk's phase (cycles), and how far it has taken over from standing (0 to 1). */
+  phase: number;
+  move: number;
+  /** P11H: a walk that is a step or two while grazing (the head stays down). */
+  nibble: boolean;
   seed: number;
-  /** 0 standing, 1 lying down (night), eased. */
+  /** 0 standing, 1 lying down (night, or a rest by day): kneeling halfway. */
   rest: number;
+  /** P11H: the weight on three legs (0 to 1), the head's pitch and turn as drawn, and the clocks of a head shake and a tail flick. */
+  cock: number;
+  pitch: number;
+  yaw: number;
+  shake: number;
+  flick: number;
+}
+
+/** P11H: an animal's parts as instanced pools at one make: legs jointed near (and far, close in), one-piece further. */
+export interface QuadPools {
+  art: AnimalArt;
+  body: FramePool;
+  head: FramePool;
+  upper: FramePool;
+  lower: FramePool;
+  /** The near make's tail, a part of its own. */
+  tail: FramePool | null;
+  /** The far make's one-piece legs, past the jointed distance. */
+  whole: FramePool | null;
+}
+
+export function quadPools(scene: Scene, art: AnimalArt, material: Material, level: AnimalLevel): QuadPools {
+  const limbs = art.quad!.limbs;
+  const pool = (g: BufferGeometry): FramePool => new FramePool(scene, g.clone(), material);
+  return {
+    art,
+    body: pool(art.body),
+    head: pool(art.head),
+    upper: pool(limbs.upperFore),
+    lower: pool(limbs.lower),
+    tail: art.tail ? pool(art.tail) : null,
+    whole: level === 'far' ? pool(limbs.whole) : null,
+  };
+}
+
+export function eachPool(pl: QuadPools, f: (p: FramePool) => void): void {
+  for (const p of [pl.body, pl.head, pl.upper, pl.lower, pl.tail, pl.whole]) if (p) f(p);
+}
+
+const qm: QuadMatrices = newQuadMatrices();
+const tailM = new Matrix4();
+
+/**
+ * P11H: pushes a posed animal into its pools: the body, the head about its neck (`headPitch` + down,
+ * `headYaw`), the tail (near), and the legs jointed, whole (far away) or not at all.
+ */
+export function pushQuad(
+  pl: QuadPools,
+  pose: QuadPose,
+  base: Matrix4,
+  headPitch: number,
+  headYaw: number,
+  tailSwing: number,
+  tailLift: number,
+  legs: 'jointed' | 'whole' | 'none',
+): void {
+  const { legs: bones, limbs } = pl.art.quad!;
+  poseQuad(bones, limbs, pose, base, qm, pl.art.neck, headPitch, headYaw);
+  pl.body.push(qm.body);
+  pl.head.push(qm.head);
+  if (pl.tail) pl.tail.push(poseTail(qm.body, pl.art.tailRoot ?? [0, 0, 0], tailSwing, tailLift, tailM));
+  if (legs === 'jointed')
+    for (let i = 0; i < 4; i++) {
+      pl.upper.push(qm.upper[i]!);
+      pl.lower.push(qm.lower[i]!);
+    }
+  else if (legs === 'whole' && pl.whole) for (let i = 0; i < 4; i++) pl.whole.push(qm.whole[i]!);
+  else if (legs === 'whole')
+    for (let i = 0; i < 4; i++) {
+      pl.upper.push(qm.upper[i]!);
+      pl.lower.push(qm.lower[i]!);
+    }
+}
+
+/** P11H: the walk's stride for an animal: its own, within its legs' reach. */
+export function walkStride(art: AnimalArt): number {
+  const legs = art.quad!.legs;
+  return Math.min(art.stride, quadStride(legs, 'walk', 1e3));
 }
 
 /** Kits that keep animals (building their anchors is not free, so only these are asked). */
@@ -155,37 +260,31 @@ export function animalsLayer(): AnimalsLayer {
   let beasts: Beast[] = [];
   let herds: Herd[] = [];
   let offSpots: (() => void) | null = null;
-  const pools = new Map<string, { body: FramePool; head: FramePool; leg: FramePool; art: AnimalArt }>();
+  const pools = new Map<string, QuadPools>();
   let dirty = true;
   let clock = 0;
   let near = 0;
   let nearCount = 0;
   const m = new Matrix4();
   const base = new Matrix4();
-  const part = new Matrix4();
   const q = new Quaternion();
+  const stand = newQuadPose();
+  const walkPose = newQuadPose();
+  const kneel = newQuadPose();
+  const lie = newQuadPose();
+  const pose = newQuadPose();
   const e = new Euler(0, 0, 0, 'YXZ');
   const p = new Vector3();
   const one = new Vector3(1, 1, 1);
   const local = new Vector3();
   const camPos = new Vector3();
 
-  function poolsFor(
-    kind: AnimalKind,
-    variant: number,
-    level: AnimalLevel,
-  ): { body: FramePool; head: FramePool; leg: FramePool; art: AnimalArt } | null {
+  function poolsFor(kind: AnimalKind, variant: number, level: AnimalLevel): QuadPools | null {
     if (!ctx) return null;
     const key = `${kind}:${variant}:${level}`;
     let pl = pools.get(key);
     if (!pl) {
-      const art = animalArt(kind, variant, level);
-      pl = {
-        art,
-        body: new FramePool(ctx.scene, art.body.clone(), ctx.material),
-        head: new FramePool(ctx.scene, art.head.clone(), ctx.material),
-        leg: new FramePool(ctx.scene, art.leg.clone(), ctx.material),
-      };
+      pl = quadPools(ctx.scene, animalArt(kind, variant, level), ctx.material, level);
       pools.set(key, pl);
     }
     return pl;
@@ -253,6 +352,7 @@ export function animalsLayer(): AnimalsLayer {
           kind: pen.kind,
           variant: Math.floor(hash2(seed, 1, 3) * 3),
           pen: shape,
+          herd: b.id * 97 + pi * 13,
           x: 0,
           z: 0,
           heading: hash2(seed, 2, 5) * Math.PI * 2,
@@ -260,9 +360,16 @@ export function animalsLayer(): AnimalsLayer {
           tz: 0,
           mode: 'graze',
           timer: 1 + hash2(seed, 3, 7) * 6,
-          gait: 0,
+          phase: hash2(seed, 5, 1),
+          move: 0,
+          nibble: false,
           seed,
           rest: 0,
+          cock: 0,
+          pitch: 0.6,
+          yaw: 0,
+          shake: 9,
+          flick: 9,
         };
         [beast.x, beast.z] = inPen(beast, 0.15 + hash2(seed, 4, 9) * 0.7, 0.15 + hash2(seed, 6, 2) * 0.7);
         beast.tx = beast.x;
@@ -272,14 +379,58 @@ export function animalsLayer(): AnimalsLayer {
     });
   }
 
+  /** A point clamped inside a beast's pen (0.05 to 0.95 of each side). */
+  function inside(b: Beast, x: number, z: number): [number, number] {
+    const pn = b.pen;
+    const lenU = Math.hypot(pn.ux, pn.uz) || 1;
+    const lenV = Math.hypot(pn.vx, pn.vz) || 1;
+    const rx = x - pn.ox;
+    const rz = z - pn.oz;
+    const a = Math.min(0.95, Math.max(0.05, (rx * pn.ux + rz * pn.uz) / (lenU * lenU)));
+    const c = Math.min(0.95, Math.max(0.05, (rx * pn.vx + rz * pn.vz) / (lenV * lenV)));
+    return inPen(b, a, c);
+  }
+
+  /** P11H: how near the nearest penmate is to a place (tiles), the beast itself aside. */
+  function crowd(b: Beast, x: number, z: number): number {
+    let best = Infinity;
+    for (const o of beasts) {
+      if (o === b || o.herd !== b.herd) continue;
+      // A penmate on its way somewhere is reckoned where it is going.
+      const ox = o.mode === 'walk' ? o.tx : o.x;
+      const oz = o.mode === 'walk' ? o.tz : o.z;
+      best = Math.min(best, Math.hypot(ox - x, oz - z));
+    }
+    return best;
+  }
+
+  /** How far the beast turned on the spot this frame (radians), for its feet to step round. */
+  let turned = 0;
+
   function step(b: Beast, art: AnimalArt, dt: number, night: boolean): number {
-    const target = night ? 1 : 0;
-    b.rest += (target - b.rest) * Math.min(1, dt * 0.8);
+    // P11H: down and up through the knees at a steady pace, a few seconds each way.
+    const lying = night || b.mode === 'rest';
+    b.rest += Math.max(-dt * 0.3, Math.min(dt * 0.3, (lying ? 1 : 0) - b.rest));
+    b.shake += dt;
+    b.flick += dt;
+    turned = 0;
     if (night) {
-      b.mode = 'graze';
+      if (b.mode === 'walk') b.mode = 'graze';
       return 0;
     }
     b.timer -= dt;
+    if (b.mode === 'rest') {
+      if (b.timer <= 0) {
+        b.mode = 'graze';
+        b.timer = 4 + Math.random() * 6;
+      }
+      return 0;
+    }
+    // Still getting up: nothing else until it is on its feet.
+    if (b.rest > 0.01) return 0;
+    // A shake of the head now and then, and the tail at the flies.
+    if (b.shake > 6 && Math.random() < dt * 0.025) b.shake = 0;
+    if (b.flick > 2.5 && Math.random() < dt * 0.1) b.flick = 0;
     let moved = 0;
     if (b.mode === 'walk') {
       const dx = b.tx - b.x;
@@ -287,42 +438,62 @@ export function animalsLayer(): AnimalsLayer {
       const d = Math.sqrt(dx * dx + dz * dz);
       const want = Math.atan2(dx, dz);
       const turn = angleDelta(b.heading, want);
-      b.heading += Math.max(-1.6 * dt, Math.min(1.6 * dt, turn));
-      // Walk on once roughly facing the way; arrive and graze.
+      const t = Math.max(-1.2 * dt, Math.min(1.2 * dt, turn));
+      b.heading += t;
+      // Walk on once roughly facing the way (turning on the spot first steps round); arrive and graze.
       if (Math.abs(turn) < 0.9) {
-        const s = Math.min(d, art.pace * dt * (Math.abs(turn) < 0.3 ? 1 : 0.5));
+        const pace = art.pace * (b.nibble ? 0.45 : 1);
+        const s = Math.min(d, pace * dt * (Math.abs(turn) < 0.3 ? 1 : 0.5));
         b.x += Math.sin(b.heading) * s;
         b.z += Math.cos(b.heading) * s;
         moved = s;
-      }
-      if (d < 0.04 || b.timer < -6) {
+      } else turned = Math.abs(t);
+      if (d < 0.02 || b.timer < -8) {
         b.mode = 'graze';
+        b.nibble = false;
         b.timer = 4 + Math.random() * 7;
       }
     } else if (b.timer <= 0) {
-      const r = Math.random();
-      if (b.mode === 'graze' && r < 0.35) {
+      // Too close to a penmate (a body length), it moves off rather than standing in it.
+      const r = crowd(b, b.x, b.z) < art.shadow * 1.6 ? 0.99 : Math.random();
+      if (b.mode === 'graze' && r < 0.3) {
         b.mode = 'look';
-        b.timer = 1.5 + Math.random() * 2.5;
-      } else {
-        // A few steps to somewhere nearby in the pen.
+        b.timer = 1.5 + Math.random() * 3;
+      } else if (r < 0.37) {
+        // A lie down by day, to chew the cud.
+        b.mode = 'rest';
+        b.timer = 20 + Math.random() * 40;
+      } else if (b.mode === 'graze' && r < 0.75) {
+        // A step or two on to fresh grass, the head still down.
         b.mode = 'walk';
+        b.nibble = true;
+        b.timer = 0;
+        const reach = 0.05 + Math.random() * 0.08;
+        [b.tx, b.tz] = inside(b, b.x + Math.sin(b.heading) * reach, b.z + Math.cos(b.heading) * reach);
+      } else {
+        // A few steps to somewhere nearby in the pen, the roomiest of a few places tried.
+        b.mode = 'walk';
+        b.nibble = false;
         b.timer = 0;
         const pn = b.pen;
         const lenU = Math.hypot(pn.ux, pn.uz) || 1;
         const lenV = Math.hypot(pn.vx, pn.vz) || 1;
-        // Current position in pen coordinates, then a short hop from it.
-        const rx = b.x - pn.ox;
-        const rz = b.z - pn.oz;
-        const a = (rx * pn.ux + rz * pn.uz) / (lenU * lenU);
-        const c = (rx * pn.vx + rz * pn.vz) / (lenV * lenV);
-        const na = Math.min(0.95, Math.max(0.05, a + (Math.random() - 0.5) * (1.4 / lenU)));
-        const nc = Math.min(0.95, Math.max(0.05, c + (Math.random() - 0.5) * (1.4 / lenV)));
-        [b.tx, b.tz] = inPen(b, na, nc);
+        let room = -1;
+        for (let k = 0; k < 4; k++) {
+          const [x, z] = inside(
+            b,
+            b.x + ((Math.random() - 0.5) * 1.4 * pn.ux) / lenU + ((Math.random() - 0.5) * 1.4 * pn.vx) / lenV,
+            b.z + ((Math.random() - 0.5) * 1.4 * pn.uz) / lenU + ((Math.random() - 0.5) * 1.4 * pn.vz) / lenV,
+          );
+          const r = crowd(b, x, z);
+          if (r > room) [room, b.tx, b.tz] = [r, x, z];
+        }
       }
     }
     return moved;
   }
+
+  const ease = (t: number): number => t * t * (3 - 2 * t);
 
   function draw(dt: number): boolean {
     if (!ctx) return false;
@@ -331,15 +502,12 @@ export function animalsLayer(): AnimalsLayer {
       collect();
     }
     clock += dt;
-    for (const pl of pools.values()) {
-      pl.body.begin();
-      pl.head.begin();
-      pl.leg.begin();
-    }
+    for (const pl of pools.values()) eachPool(pl, (p) => p.begin());
     blobs?.begin();
     const night = (ctx.env?.night.value ?? 0) > 0.7;
     camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
-    const far = (ctx.env?.detailDistance ?? 80) * 1.5;
+    // P11H: legs jointed within the detail distance, one piece out to half as far again, none beyond.
+    const detail = ctx.env?.detailDistance ?? 80;
     nearCount = 0;
     for (const b of beasts) {
       // P6G: the near make inside its distance (the same forms, finer, with a face).
@@ -348,57 +516,74 @@ export function animalsLayer(): AnimalsLayer {
       const pl = poolsFor(b.kind, b.variant, close ? 'near' : 'far');
       if (!pl) continue;
       const art = pl.art;
+      const legs = art.quad!.legs;
+      const stride = walkStride(art);
       const moved = step(b, art, dt, night);
-      b.gait += (moved / art.stride) * Math.PI * 2;
+      // Turning on the spot, the feet step round the body's middle.
+      const half = Math.abs(legs[0].pivot[2] - legs[2].pivot[2]) / 2;
+      const stepping = moved > 0 || turned > 0;
+      b.phase += (moved + turned * half) / stride;
+      b.move += ((stepping ? 1 : 0) - b.move) * Math.min(1, dt * 4);
+      // The weight on three legs now and then while it stands.
+      const idle = !stepping && b.rest < 0.01;
+      const cockWant = idle && Math.sin(clock * 0.07 + b.seed * 1.7) > 0.35 ? 1 : 0;
+      b.cock += (cockWant - b.cock) * Math.min(1, dt * 1.2);
+      const breath = clock * 0.28 + (b.seed % 7) / 7;
+      quadRest(legs, 'stand', breath, stand);
+      if (b.cock > 0.01) mixQuadPose(stand, quadRest(legs, 'cock', breath, walkPose), ease(b.cock), stand);
+      let cur = stand;
+      if (b.move > 0.01)
+        cur = mixQuadPose(stand, quadGait(legs, 'walk', b.phase, stride, walkPose), b.move, pose);
+      if (b.rest > 0.001) {
+        // Down on the knees first, then the hind; up the same way back, the hind first.
+        quadRest(legs, 'kneel', breath, kneel);
+        if (b.rest < 0.5) cur = mixQuadPose(cur, kneel, ease(b.rest * 2), pose);
+        else cur = mixQuadPose(kneel, quadRest(legs, 'lie', breath, lie), ease((b.rest - 0.5) * 2), pose);
+      }
       const y = groundY(ctx.mirror, b.x, b.z);
-      const walking = moved > 0;
-      const bob = walking ? Math.abs(Math.sin(b.gait)) * 0.01 : 0;
-      // Lying down: the body sinks by the leg length and the legs fold away.
-      const legLen = art.hips[0]![1];
-      const sink = b.rest * legLen * 0.85;
       e.set(0, b.heading, 0);
       q.setFromEuler(e);
-      p.set(b.x, y + bob - sink, b.z);
+      p.set(b.x, y, b.z);
       base.compose(p, q, one);
-      pl.body.push(base);
       // V1C: a soft blob under each beast (they cast no sun shadow, render/layers/blobs.ts).
       blobs?.push(b.x, y, b.z, art.stride * 0.55, art.stride * 0.85, b.heading);
-      // Head: down to graze (with a little chew), level to look about, lowered asleep.
-      const grazing = b.mode === 'graze' && !night;
-      const chew = grazing ? Math.sin(clock * 3 + b.seed) * 0.05 : 0;
-      const pitch =
-        b.rest > 0.5
-          ? 0.35
-          : grazing
-            ? 0.75 + chew
-            : b.mode === 'look'
-              ? -0.12 + Math.sin(clock * 0.8 + b.seed) * 0.08
-              : 0.1;
-      const [nx, ny, nz] = art.neck;
-      e.set(pitch, b.mode === 'look' ? Math.sin(clock * 0.6 + b.seed) * 0.4 : 0, 0);
-      q.setFromEuler(e);
-      p.set(nx, ny, nz);
-      part.compose(p, q, one);
-      m.multiplyMatrices(base, part).multiply(part.makeTranslation(-nx, -ny, -nz));
-      pl.head.push(m);
+      // Head: down to the grass with the jaw working, up to look about, low and turned lying down.
+      const grazing = (b.mode === 'graze' || (b.mode === 'walk' && b.nibble)) && b.rest < 0.05 && !night;
+      const chew = grazing ? Math.sin(clock * 4.2 + b.seed) * 0.035 : 0;
+      const want = grazing
+        ? (art.graze ?? 0.8)
+        : b.mode === 'look'
+          ? -0.18 + Math.sin(clock * 0.8 + b.seed) * 0.06
+          : b.rest > 0.5
+            ? 0.2
+            : 0.12;
+      b.pitch += (want - b.pitch) * Math.min(1, dt * 2.2);
+      const yawWant =
+        b.mode === 'look'
+          ? Math.sin(clock * 0.6 + b.seed) * 0.45
+          : b.rest > 0.9
+            ? Math.sin(clock * 0.08 + b.seed) * 0.5
+            : 0;
+      b.yaw += (yawWant - b.yaw) * Math.min(1, dt * 2);
+      const shake = b.shake < 0.8 ? Math.sin(b.shake * 26) * 0.24 * (1 - b.shake / 0.8) : 0;
+      const flick = b.flick < 0.9 ? 1 - b.flick / 0.9 : 0;
+      const tailSwing =
+        Math.sin(clock * 1.1 + b.seed) * 0.05 + Math.sin(b.flick * 15) * 0.5 * flick + cur.roll * 2;
       p.setFromMatrixPosition(base);
-      if (b.rest < 0.6 && p.distanceTo(camPos) < far) {
-        art.hips.forEach(([hx, hy, hz], i) => {
-          const diag = i === 0 || i === 3 ? 0 : Math.PI;
-          const swing = walking ? Math.sin(b.gait + diag) * 0.5 : 0;
-          e.set(swing, 0, 0);
-          q.setFromEuler(e);
-          p.set(hx, hy, hz);
-          part.compose(p, q, one);
-          pl.leg.push(m.multiplyMatrices(base, part));
-        });
-      }
+      const dist = p.distanceTo(camPos);
+      const legsDrawn = dist < detail ? 'jointed' : dist < detail * 1.5 && b.rest < 0.3 ? 'whole' : 'none';
+      pushQuad(
+        pl,
+        cur,
+        base,
+        b.pitch + chew - cur.pitch * 0.85,
+        b.yaw + shake,
+        tailSwing,
+        0.03 + 0.3 * flick,
+        legsDrawn,
+      );
     }
-    for (const pl of pools.values()) {
-      pl.body.finish();
-      pl.head.finish();
-      pl.leg.finish();
-    }
+    for (const pl of pools.values()) eachPool(pl, (p) => p.finish());
     blobs?.end();
     return beasts.length > 0;
   }
@@ -444,11 +629,7 @@ export function animalsLayer(): AnimalsLayer {
     dispose() {
       offSpots?.();
       offSpots = null;
-      for (const pl of pools.values()) {
-        pl.body.dispose();
-        pl.head.dispose();
-        pl.leg.dispose();
-      }
+      for (const pl of pools.values()) eachPool(pl, (p) => p.dispose());
       pools.clear();
     },
   };

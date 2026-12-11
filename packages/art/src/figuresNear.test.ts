@@ -7,7 +7,7 @@ import { wildArt } from './kits/wildlife';
 import { EXTRA_KINDS, extraGeometry, residentGeometry, SPECIES_IDS } from './kits/residents';
 import { GROW, RIG, RIG_PIVOTS, refine, rigidLimb, type Rig } from './rig';
 
-const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
+const tris = (g?: BufferGeometry): number => (g ? g.getAttribute('position').count / 3 : 0);
 
 /**
  * Bounds of the vertices of one rig group, the group turned by `ax` (about x) and `az` about its pivot.
@@ -173,12 +173,14 @@ describe('the animals near make', () => {
     const b = g.boundingBox!;
     return [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z];
   };
-  const same = (a: BufferGeometry, b: BufferGeometry, what: string): void => {
-    const [x, y] = [box(a), box(b)];
+  const sameBox = (x: number[], y: number[], what: string): void => {
     const size = Math.max(x[3]! - x[0]!, x[4]! - x[1]!, x[5]! - x[2]!);
     for (let c = 0; c < 6; c++)
       expect(Math.abs(x[c]! - y[c]!), `${what} bound ${c}`).toBeLessThan(size * 0.08 + 0.004);
   };
+  const same = (a: BufferGeometry, b: BufferGeometry, what: string): void => sameBox(box(a), box(b), what);
+  const union = (a: number[], b: number[]): number[] =>
+    a.map((v, i) => (i < 3 ? Math.min(v, b[i]!) : Math.max(v, b[i]!)));
 
   it('sheep, cows and ponies: the far make finer, posed about the same pivots', () => {
     for (const kind of ['sheep', 'cow', 'pony'] as const)
@@ -188,15 +190,18 @@ describe('the animals near make', () => {
         expect(near.hips).toEqual(far.hips);
         expect(near.neck).toEqual(far.neck);
         expect(near.stride).toBe(far.stride);
-        same(far.body, near.body, `${kind} body`);
+        // P11H: the far body carries its tail baked in; the near tail is a part of its own.
+        sameBox(
+          box(far.body),
+          near.tail ? union(box(near.body), box(near.tail)) : box(near.body),
+          `${kind} body`,
+        );
         same(far.head, near.head, `${kind} head`);
         same(far.leg, near.leg, `${kind} leg`);
-        // The far make is about as heavy as the blobs it replaced (a sheep was 344, a cow 664).
-        const farTris = tris(far.body) + tris(far.head) + 4 * tris(far.leg);
-        expect(farTris, `${kind} far`).toBeLessThanOrEqual({ sheep: 360, cow: 664, pony: 620 }[kind]);
-        const nearTris = tris(near.body) + tris(near.head) + 4 * tris(near.leg);
-        expect(nearTris, `${kind} near`).toBeLessThan(3200);
-        expect(nearTris).toBeGreaterThan(farTris * 2);
+        // P11H: the triangle budget is on the jointed legs (the next test); here only that the near
+        // make is the finer one.
+        const whole = (a: typeof far): number => tris(a.body) + tris(a.head) + tris(a.tail) + 4 * tris(a.leg);
+        expect(whole(near), `${kind} near`).toBeGreaterThan(whole(far) * 2);
         // The kit material's attributes, smooth normals of unit length.
         for (const g of [near.body, near.head, near.leg]) {
           for (const name of ['position', 'normal', 'color', 'glow', 'surface'])
@@ -209,29 +214,29 @@ describe('the animals near make', () => {
   });
 
   it('P11H: the jointed legs (kits/limbs.ts), on the same bones at both makes, within the budget', () => {
-    for (const kind of ['sheep'] as const)
+    for (const kind of ['sheep', 'cow', 'pony'] as const)
       for (let v = 0; v < 3; v++) {
         const far = animalArt(kind, v, 'far');
         const near = animalArt(kind, v, 'near');
         const fq = far.quad!;
         const nq = near.quad!;
         expect(nq.legs).toEqual(fq.legs);
-        // Far: one upper for all four legs (one pool fewer); near: a foreleg's and a hind leg's.
+        // One upper for all four legs at both makes (a pool fewer, which the near tail takes).
         expect(fq.limbs.upperHind).toBe(fq.limbs.upperFore);
-        expect(nq.limbs.upperHind).not.toBe(nq.limbs.upperFore);
+        expect(nq.limbs.upperHind).toBe(nq.limbs.upperFore);
+        expect(near.tailRoot).toEqual(far.tailRoot);
+        expect(!!near.tail).toBe(true);
         same(fq.limbs.lower, nq.limbs.lower, `${kind} lower`);
         same(fq.limbs.upperFore, nq.limbs.upperFore, `${kind} upper`);
-        const legs = (q: typeof fq, near: boolean): number =>
-          2 * tris(q.limbs.upperFore) +
-          2 * tris(near ? q.limbs.upperHind : q.limbs.upperFore) +
-          4 * tris(q.limbs.lower);
-        // The brief's caps: far at most 1.4 times the old (sheep 360: 504), near 4,200. Measured: sheep
-        // far 478 (body 90, head 100, legs 288), near 3,336 (body 560, head 920, legs 1,856).
-        const farTris = tris(far.body) + tris(far.head) + legs(fq, false);
-        expect(farTris, `${kind} far jointed`).toBeLessThanOrEqual({ sheep: 504 }[kind]);
+        const legs = (q: typeof fq): number => 4 * tris(q.limbs.upperFore) + 4 * tris(q.limbs.lower);
+        // The brief's caps: far at most 1.4 times the old (sheep 504, cow 930, pony 868), the tail
+        // baked into the body; near at most 4,200 with its own tail. Measured (coat 0): sheep far 490,
+        // near 3,688; cow far 686, near 3,960; pony far 810, near 4,036.
+        const farTris = tris(far.body) + tris(far.head) + tris(far.tail) + legs(fq);
+        expect(farTris, `${kind} far jointed`).toBeLessThanOrEqual({ sheep: 504, cow: 930, pony: 868 }[kind]);
         expect(tris(far.body) + tris(far.head) + 4 * tris(fq.limbs.whole)).toBeLessThan(farTris);
         expect(
-          tris(near.body) + tris(near.head) + legs(nq, true),
+          tris(near.body) + tris(near.head) + tris(near.tail) + legs(nq),
           `${kind} near jointed`,
         ).toBeLessThanOrEqual(4200);
         for (const g of [nq.limbs.upperFore, nq.limbs.upperHind, nq.limbs.lower, fq.limbs.whole])

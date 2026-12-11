@@ -101,13 +101,16 @@ export {
 export {
   newQuadMatrices,
   poseQuad,
+  poseTail,
   quadLimbs,
   type LimbShape,
+  type QuadLimbOptions,
   type QuadLimbs,
   type QuadMatrices,
 } from './kits/limbs';
 export {
   bodyToTravel,
+  mixQuadPose,
   newQuadPose,
   QUAD_GAITS,
   quadCenter,

@@ -4,6 +4,8 @@
 // standing at the front board and a pony between the shafts whose legs walk in step with the ground
 // it covers. The sim moves carts a tile at a time; here they glide on a damped follow and turn at a
 // pony's pace, tilting with the slope, so they feel calm and heavy rather than skating.
+// P11H: the pony on jointed legs (packages/art/src/quadGait.ts) at a walk or a trot in time with the
+// cart's speed, its feet planted, leaning into the collar while it pulls and standing square at rest.
 import {
   animalArt,
   cartBodyGeometry,
@@ -11,11 +13,15 @@ import {
   cartWheelGeometry,
   CARTER_SEAT,
   kitById,
+  mixQuadPose,
+  newQuadPose,
   PONY_OFFSET,
+  quadGait,
+  quadRest,
+  quadStride,
   WHEEL_RADIUS,
   WHEEL_X,
   usePatternLocal,
-  type AnimalArt,
 } from '@qoti/art';
 import { content } from '@qoti/content';
 import { AGENT_STRIDE, AgentAnim } from '@qoti/sim';
@@ -36,7 +42,7 @@ import { hash2 } from '../coords';
 import { createWorldEnv } from '../env';
 import { createWorldMaterial } from '../material';
 import { FramePool } from '../pool';
-import { animalNear } from './animals';
+import { animalNear, eachPool, pushQuad, quadPools, walkStride, type QuadPools } from './animals';
 import { groundY } from '../surface';
 import { blobChannel, type BlobChannel } from './blobs';
 import type { LayerContext, RenderLayer } from './types';
@@ -84,8 +90,12 @@ export interface CartTrack {
   z: number;
   heading: number;
   wheel: number;
+  /** The pony's step: P11H counts it in cycles of its gait. */
   gait: number;
   speed: number;
+  /** P11H: how far the walk has taken over from standing, and the trot from the walk (0 to 1). */
+  move?: number;
+  trot?: number;
   seen: number;
   variant: number;
 }
@@ -120,10 +130,15 @@ export function cartsLayer(): CartsLayer {
   let lastLatest: Float32Array | null = null;
   const tracks = new Map<number, CartTrack>();
   const bodies: FramePool[] = [];
-  const ponyParts: { body: FramePool; head: FramePool; leg: FramePool; art: AnimalArt }[] = [];
+  const ponyParts: QuadPools[] = [];
   const carters: FramePool[] = [];
   // P6G: the ponies' and the carters' near make, built when a cart first comes that close.
-  const nearPonies: ((typeof ponyParts)[number] | undefined)[] = [];
+  const nearPonies: (QuadPools | undefined)[] = [];
+  // P11H: the pony's poses this frame (stand, walk, trot, and the blend).
+  const stand = newQuadPose();
+  const walkPose = newQuadPose();
+  const trotPose = newQuadPose();
+  const pose = newQuadPose();
   const nearCarters: (FramePool | undefined)[] = [];
   let near = 0;
   const camPos = new Vector3();
@@ -142,17 +157,10 @@ export function cartsLayer(): CartsLayer {
   const p = new Vector3();
   const one = new Vector3(1, 1, 1);
 
-  function nearPony(v: number): (typeof ponyParts)[number] {
+  function nearPony(v: number): QuadPools {
     let pp = nearPonies[v];
     if (!pp) {
-      const art = animalArt('pony', v, 'near');
-      const mat = material ?? ctx!.material;
-      pp = {
-        art,
-        body: new FramePool(ctx!.scene, art.body.clone(), mat),
-        head: new FramePool(ctx!.scene, art.head.clone(), mat),
-        leg: new FramePool(ctx!.scene, art.leg.clone(), mat),
-      };
+      pp = quadPools(ctx!.scene, animalArt('pony', v, 'near'), material ?? ctx!.material, 'near');
       nearPonies[v] = pp;
     }
     return pp;
@@ -209,17 +217,9 @@ export function cartsLayer(): CartsLayer {
     const alpha = sample?.alpha ?? 0;
     for (const pl of bodies) pl.begin();
     blobs?.begin();
-    for (const pp of ponyParts) {
-      pp.body.begin();
-      pp.head.begin();
-      pp.leg.begin();
-    }
+    for (const pp of ponyParts) eachPool(pp, (pl) => pl.begin());
     for (const c of carters) c.begin();
-    for (const pp of nearPonies) {
-      pp?.body.begin();
-      pp?.head.begin();
-      pp?.leg.begin();
-    }
+    for (const pp of nearPonies) if (pp) eachPool(pp, (pl) => pl.begin());
     for (const c of nearCarters) c?.begin();
     camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
     for (const pl of loads.values()) pl.begin();
@@ -284,9 +284,31 @@ export function cartsLayer(): CartsLayer {
       const close = animalNear(t.x - camPos.x, t.z - camPos.z, camPos.y, near);
       const pony = close ? nearPony(v) : ponyParts[v]!;
       const art = pony.art;
-      t.gait += (dist / art.stride) * Math.PI * 2;
-      const walking = t.speed > 0.05;
-      const bob = walking ? Math.abs(Math.sin(t.gait)) * 0.018 : Math.sin(clock * 1.3 + id) * 0.003;
+      const legs = art.quad!.legs;
+      // P11H: a walk while slow, a trot once the walk would hurry past a pony's pace; the stride
+      // follows the speed (within the legs' reach) so the feet stay planted.
+      const rolling = t.speed > 0.05;
+      const walkS = walkStride(art);
+      const trotWant = t.speed > walkS * 2.2 ? 1 : 0;
+      t.trot = (t.trot ?? 0) + (trotWant - (t.trot ?? 0)) * Math.min(1, dt * 3);
+      t.move = (t.move ?? 0) + ((rolling ? 1 : 0) - (t.move ?? 0)) * Math.min(1, dt * 4);
+      const trotS = quadStride(legs, 'trot', Math.max(t.speed, 0.01));
+      const stride = walkS + (trotS - walkS) * t.trot;
+      t.gait += dist / stride;
+      const breath = clock * 0.3 + (id % 7) / 7;
+      quadRest(legs, 'stand', breath, stand);
+      let cur = stand;
+      if (t.move > 0.01) {
+        let go = quadGait(legs, 'walk', t.gait, walkS, walkPose);
+        if (t.trot > 0.01)
+          go = mixQuadPose(go, quadGait(legs, 'trot', t.gait, trotS, trotPose), t.trot, walkPose);
+        cur = mixQuadPose(stand, go, t.move, pose);
+        // Leaning into the collar: the body a touch nose down and forward while it pulls.
+        cur.pitch += 0.05 * t.move;
+      }
+      const bob = rolling
+        ? Math.abs(Math.sin(t.gait * Math.PI * 2)) * 0.018
+        : Math.sin(clock * 1.3 + id) * 0.003;
 
       // The cart: body, wheels, load and the carter on the board.
       e.set(pitch, h, 0);
@@ -301,21 +323,29 @@ export function cartsLayer(): CartsLayer {
         at(base, CARTER_SEAT[0], CARTER_SEAT[1] - 0.06 + bob * 0.5, CARTER_SEAT[2], 0, m),
       );
 
-      // The pony: legs in diagonal pairs, the head nodding with the step.
+      // The pony: its head low and nodding with the step while it pulls, up and idling at rest.
       e.set(0, h, 0);
       q.setFromEuler(e);
       p.set(ponyX, py, ponyZ);
       base.compose(p, q, one);
-      pony.body.push(at(base, 0, bob, 0, 0, m));
-      const nod = walking ? Math.sin(t.gait * 2) * 0.06 : Math.sin(clock * 0.7 + id) * 0.05;
-      const [nx0, ny0, nz0] = art.neck;
-      at(base, nx0, ny0 + bob, nz0, nod, m);
-      pony.head.push(m.multiply(part.makeTranslation(-nx0, -ny0, -nz0)));
-      art.hips.forEach(([hx, hy, hz], i) => {
-        const diag = i === 0 || i === 3 ? 0 : Math.PI;
-        const swing = walking ? Math.sin(t.gait + diag) * 0.45 : 0;
-        pony.leg.push(at(base, hx, hy + bob, hz, swing, m));
-      });
+      const nod = Math.sin(t.gait * Math.PI * 4) * (0.05 - 0.03 * t.trot) * t.move;
+      const idle = Math.sin(clock * 0.7 + id) * 0.05 * (1 - t.move);
+      const headPitch = 0.1 + 0.12 * t.move + nod + idle - cur.pitch * 0.85;
+      const dx0 = ponyX - camPos.x;
+      const dz0 = ponyZ - camPos.z;
+      const far2 = dx0 * dx0 + dz0 * dz0 + (py - camPos.y) * (py - camPos.y);
+      const detail = ctx.env?.detailDistance ?? 80;
+      const tailSwing = Math.sin(clock * 0.9 + id) * 0.06 + cur.roll * 2;
+      pushQuad(
+        pony,
+        cur,
+        base,
+        headPitch,
+        0,
+        tailSwing,
+        0.04 + 0.12 * t.trot * t.move,
+        far2 < detail * detail ? 'jointed' : 'whole',
+      );
       // V1C: one long soft blob under the cart and its pony (render/layers/blobs.ts).
       blobs?.push(
         (t.x + ponyX) / 2,
@@ -330,17 +360,9 @@ export function cartsLayer(): CartsLayer {
     blobs?.end();
 
     for (const pl of bodies) pl.finish();
-    for (const pp of ponyParts) {
-      pp.body.finish();
-      pp.head.finish();
-      pp.leg.finish();
-    }
+    for (const pp of ponyParts) eachPool(pp, (pl) => pl.finish());
     for (const c of carters) c.finish();
-    for (const pp of nearPonies) {
-      pp?.body.finish();
-      pp?.head.finish();
-      pp?.leg.finish();
-    }
+    for (const pp of nearPonies) if (pp) eachPool(pp, (pl) => pl.finish());
     for (const c of nearCarters) c?.finish();
     for (const pl of loads.values()) pl.finish();
     wheels.finish();
@@ -382,13 +404,7 @@ export function cartsLayer(): CartsLayer {
       blobs = blobChannel(c, 'carts');
       for (let v = 0; v < VARIANTS; v++) {
         bodies.push(new FramePool(c.scene, cartBodyGeometry(v), mat));
-        const art = animalArt('pony', v);
-        ponyParts.push({
-          art,
-          body: new FramePool(c.scene, art.body.clone(), mat),
-          head: new FramePool(c.scene, art.head.clone(), mat),
-          leg: new FramePool(c.scene, art.leg.clone(), mat),
-        });
+        ponyParts.push(quadPools(c.scene, animalArt('pony', v), mat, 'far'));
       }
       wheels = new FramePool(c.scene, cartWheelGeometry(), mat);
       // P7A: the carts' wheels and hooves, and (the agent frames being read here) the footsteps.
@@ -418,17 +434,9 @@ export function cartsLayer(): CartsLayer {
     dispose() {
       for (const off of offSpots.splice(0)) off();
       for (const pl of bodies) pl.dispose();
-      for (const pp of ponyParts) {
-        pp.body.dispose();
-        pp.head.dispose();
-        pp.leg.dispose();
-      }
+      for (const pp of ponyParts) eachPool(pp, (pl) => pl.dispose());
       for (const c of carters) c.dispose();
-      for (const pp of nearPonies) {
-        pp?.body.dispose();
-        pp?.head.dispose();
-        pp?.leg.dispose();
-      }
+      for (const pp of nearPonies) if (pp) eachPool(pp, (pl) => pl.dispose());
       for (const c of nearCarters) c?.dispose();
       for (const pl of loads.values()) pl.dispose();
       wheels?.dispose();
