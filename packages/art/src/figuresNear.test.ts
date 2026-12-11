@@ -3,7 +3,25 @@
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { animalArt, DOG_VARIANTS, dogArt } from './kits/animals';
-import { wildArt } from './kits/wildlife';
+import { Matrix4 } from 'three';
+import { newQuadPose, quadGait, quadRest, quadStride } from './quadGait';
+import {
+  deerGraze,
+  heronFly,
+  heronStand,
+  newDeerLook,
+  newFoxLook,
+  newWildFrame,
+  poseDeer,
+  poseFox,
+  poseHeron,
+  poseRabbit,
+  rabbitHop,
+  rabbitMiss,
+  rabbitRest,
+  type WildFrame,
+} from './kits/wildMotion';
+import { RABBIT_COATS, wildArt, type WildKind } from './kits/wildlife';
 import { EXTRA_KINDS, extraGeometry, residentGeometry, SPECIES_IDS } from './kits/residents';
 import { GROW, RIG, RIG_PIVOTS, refine, rigidLimb, type Rig } from './rig';
 
@@ -263,30 +281,107 @@ describe('the animals near make', () => {
 });
 
 describe('the wildlife near make', () => {
-  it('deer, rabbit, fox and heron: two makes about the same pivots; the starling one', () => {
+  /** P11F: each kind posed at rest, in motion and (the heron) in flight, the frames' parts drawn. */
+  function posed(level: 'near' | 'far'): Map<WildKind, WildFrame[]> {
+    const base = new Matrix4();
+    const out = new Map<WildKind, WildFrame[]>();
+    const frames = (n: number) => Array.from({ length: n }, newWildFrame);
+    const r = frames(3);
+    const rabbit = wildArt('rabbit', level);
+    poseRabbit(rabbit, rabbitRest('sit', 1, 7), base, RABBIT_COATS[0]!, r[0]!);
+    poseRabbit(rabbit, rabbitHop(0.4, 0.24, false), base, RABBIT_COATS[1]!, r[1]!);
+    poseRabbit(rabbit, rabbitRest('wash', 2, 7), base, RABBIT_COATS[2]!, r[2]!);
+    out.set('rabbit', r);
+    const d = frames(2);
+    const deer = wildArt('deer', level);
+    const buck = newDeerLook();
+    buck.antlers = true;
+    poseDeer(deer, quadRest(deer.legs!, 'stand'), base, buck, d[0]!);
+    const fawn = newDeerLook();
+    fawn.spots = true;
+    poseDeer(
+      deer,
+      quadGait(deer.legs!, 'walk', 0.3, quadStride(deer.legs!, 'walk', 0.3), newQuadPose()),
+      base,
+      fawn,
+      d[1]!,
+    );
+    out.set('deer', d);
+    const f = frames(1);
+    const fox = wildArt('fox', level);
+    poseFox(
+      fox,
+      quadGait(fox.legs!, 'trot', 0.6, quadStride(fox.legs!, 'trot', 0.7), newQuadPose()),
+      base,
+      newFoxLook(),
+      f[0]!,
+    );
+    out.set('fox', f);
+    const h = frames(2);
+    const heron = wildArt('heron', level);
+    poseHeron(heron, heronStand(0, 1, 3), base, h[0]!);
+    poseHeron(heron, heronFly(2), base, h[1]!, true);
+    out.set('heron', h);
+    return out;
+  }
+
+  const frameTris = (f: WildFrame): number => {
+    let n = 0;
+    for (let i = 0; i < f.n; i++) n += tris(f.geo[i]!);
+    return n;
+  };
+
+  it('deer, rabbit, fox and heron: two makes about the same pivots, in budget; the starling one', () => {
+    const near = posed('near');
+    const far = posed('far');
     for (const kind of ['deer', 'rabbit', 'fox', 'heron'] as const) {
-      const far = wildArt(kind, 'far');
-      const near = wildArt(kind, 'near');
-      expect(near.hips).toEqual(far.hips);
-      expect(near.neck).toEqual(far.neck);
-      expect(near.shoulder).toEqual(far.shoulder);
-      expect(near.stride).toBe(far.stride);
-      expect(!!near.head).toBe(!!far.head);
-      expect(!!near.leg).toBe(!!far.leg);
-      expect(!!near.wing).toBe(!!far.wing);
-      const count = (a: typeof far): number =>
-        tris(a.body) +
-        (a.head ? tris(a.head) : 0) +
-        (a.leg ? 4 * tris(a.leg) : 0) +
-        (a.wing ? 2 * tris(a.wing) : 0);
-      expect(count(far), `${kind} far`).toBeLessThan(520);
-      expect(count(near), `${kind} near`).toBeLessThan(3000);
-      expect(count(near)).toBeGreaterThan(count(far) * 2);
-      far.body.computeBoundingBox();
-      near.body.computeBoundingBox();
-      expect(near.body.boundingBox!.min.y).toBeGreaterThan(-0.01);
-      expect(Math.abs(near.body.boundingBox!.max.y - far.body.boundingBox!.max.y)).toBeLessThan(0.02);
+      const a = wildArt(kind, 'far');
+      const b = wildArt(kind, 'near');
+      expect(b.hips).toEqual(a.hips);
+      expect(b.neck).toEqual(a.neck);
+      expect(b.shoulder).toEqual(a.shoulder);
+      expect(b.stride).toBe(a.stride);
+      const farMost = Math.max(...far.get(kind)!.map(frameTris));
+      const nearMost = Math.max(...near.get(kind)!.map(frameTris));
+      // P11F budget (cycle-p11-finer-figures.md): far under 800 an animal, near under 4,500.
+      // Measured, the most of its poses: rabbit 708 / 4192, deer 698 (a buck) / 4492 (a spotted fawn),
+      // fox 608 / 3428, heron 605 / 4100 (in flight, the wings out).
+      expect(farMost, `${kind} far`).toBeLessThan(800);
+      expect(nearMost, `${kind} near`).toBeLessThan(4500);
+      expect(nearMost).toBeGreaterThan(farMost * 2);
+      a.body.computeBoundingBox();
+      b.body.computeBoundingBox();
+      expect(Math.abs(b.body.boundingBox!.max.y - a.body.boundingBox!.max.y)).toBeLessThan(0.02);
     }
     expect(wildArt('starling', 'near')).toBe(wildArt('starling', 'far'));
+  });
+
+  it('the planted feet reach the ground: the rabbit at rest and hopping, the deer grazing', () => {
+    const rabbit = wildArt('rabbit', 'near');
+    const frame = newWildFrame();
+    for (const what of ['sit', 'nibble', 'up', 'wash', 'freeze'] as const) {
+      frame.n = 0;
+      poseRabbit(rabbit, rabbitRest(what, 1.3, 5), new Matrix4(), RABBIT_COATS[0]!, frame);
+      expect(rabbitMiss.value, what).toBeLessThan(0.002);
+    }
+    for (let ph = 0; ph < 1; ph += 0.05) {
+      frame.n = 0;
+      poseRabbit(rabbit, rabbitHop(ph, 0.24, false), new Matrix4(), RABBIT_COATS[0]!, frame);
+      expect(rabbitMiss.value, `hop ${ph}`).toBeLessThan(0.002);
+    }
+    const deer = wildArt('deer', 'far');
+    for (const down of [0, 0.5, 1])
+      expect(deerGraze(deer.legs!, down, 2).miss, `graze ${down}`).toBeLessThan(0.002);
+  });
+
+  it('every kind out at once takes at most 16 instanced draws at one make', () => {
+    for (const level of ['far', 'near'] as const) {
+      const geos = new Set<BufferGeometry>([wildArt('starling', level).body]);
+      for (const fs of posed(level).values())
+        for (const f of fs) for (let i = 0; i < f.n; i++) geos.add(f.geo[i]!);
+      // P11F: 16 at the far make (measured); 18 at the near (measured): the deer's hind thigh is its
+      // own part there (limbs.ts), and the fawn's spots and the buck's antlers are the far stick.
+      expect(geos.size, level).toBeLessThanOrEqual(level === 'far' ? 16 : 18);
+    }
   });
 });

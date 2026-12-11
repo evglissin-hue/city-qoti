@@ -412,6 +412,14 @@ function settle(legs: QuadLegs, pose: QuadPose, weight: readonly number[]): void
 
 const weights = [1, 1, 1, 1];
 
+/**
+ * P11F: solves every leg of a pose to its `feet` again after the caller moved the body (its rise,
+ * pitch, roll or sway), e.g. a deer's grazing stand with the forehand lowered; records the miss.
+ */
+export function quadSolve(legs: QuadLegs, pose: QuadPose): QuadPose {
+  return finish(legs, pose);
+}
+
 /** Solves every leg to its foot and records the worst miss of a planted one. */
 function finish(legs: QuadLegs, pose: QuadPose): QuadPose {
   frame(legs, pose);
