@@ -119,13 +119,16 @@ export {
 export {
   newQuadMatrices,
   poseQuad,
+  poseTail,
   quadLimbs,
   type LimbShape,
+  type QuadLimbOptions,
   type QuadLimbs,
   type QuadMatrices,
 } from './kits/limbs';
 export {
   bodyToTravel,
+  mixQuadPose,
   newQuadPose,
   QUAD_GAITS,
   quadCenter,
@@ -148,6 +151,15 @@ export {
   type QV,
   type Wave,
 } from './quadGait';
+export {
+  CART_CANTER,
+  CART_TROT_HZ,
+  cartCanterCap,
+  cartGait,
+  cartStrides,
+  type CartGaitName,
+  type CartStrides,
+} from './cartGait';
 export { ICICLE_GLOW, ICICLE_MAX, ICICLE_RANKS } from './kits/roofs';
 export {
   clockHandArt,

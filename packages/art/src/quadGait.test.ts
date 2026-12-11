@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { animalArt } from './kits/animals';
 import { newQuadMatrices, poseQuad } from './kits/limbs';
 import {
+  mixQuadPose,
   newQuadPose,
   QUAD_GAITS,
   quadFoot,
@@ -32,6 +33,8 @@ const dog = (): QuadLegs => {
 };
 const BUILDS: [string, () => QuadLegs][] = [
   ['sheep', sheep],
+  ['cow', () => animalArt('cow', 0, 'far').quad!.legs],
+  ['pony', () => animalArt('pony', 0, 'far').quad!.legs],
   ['dog', dog],
 ];
 const N = 96;
@@ -213,6 +216,46 @@ describe('quadGait', () => {
           expect(knee.distanceTo(top)).toBeLessThan(1e-6);
         }
       }
+    }
+  });
+
+  it('P11H: the farm animals walk at their own stride, feet planted, at an unhurried beat', () => {
+    const hz: Record<string, number> = {};
+    for (const kind of ['sheep', 'cow', 'pony'] as const) {
+      const a = animalArt(kind, 0, 'far');
+      const legs = a.quad!.legs;
+      const stride = Math.min(a.stride, quadStride(legs, 'walk', 1e3));
+      const pose = newQuadPose();
+      for (let k = 0; k < N; k++) {
+        quadGait(legs, 'walk', k / N, stride, pose);
+        expect(pose.miss, `${kind} walk at ${k}`).toBeLessThan(1e-9);
+      }
+      hz[kind] = a.pace / stride;
+    }
+    expect(hz.sheep).toBeGreaterThanOrEqual(0.9);
+    expect(hz.sheep).toBeLessThanOrEqual(1.2);
+    expect(hz.cow).toBeLessThan(hz.sheep!);
+  });
+
+  it('P11H: kneeling on the forelegs, the hind standing, and poses blending between', () => {
+    for (const [name, make] of BUILDS) {
+      const legs = make();
+      const stand = quadRest(legs, 'stand', 0);
+      const kneel = quadRest(legs, 'kneel', 0);
+      const lie = quadRest(legs, 'lie', 0);
+      expect(kneel.miss, name).toBeLessThan(1e-6);
+      expect(kneel.pitch, name).toBeGreaterThan(0.1);
+      expect(kneel.rise).toBeLessThan(stand.rise);
+      expect(kneel.rise).toBeGreaterThan(lie.rise);
+      expect(Math.abs(quadFoot(legs, kneel, 2)[1]), `${name} hind foot down`).toBeLessThan(1e-6);
+      const mid = mixQuadPose(stand, lie, 0.5);
+      expect(mid.rise).toBeCloseTo((stand.rise + lie.rise) / 2, 9);
+      expect(mid.upper[0]).toBeCloseTo((stand.upper[0]! + lie.upper[0]!) / 2, 9);
+      // The ends are the poses themselves, and a blend may write over its first pose.
+      expect(mixQuadPose(stand, lie, 0).rise).toBe(stand.rise);
+      const into = quadRest(legs, 'stand', 0);
+      mixQuadPose(into, lie, 1, into);
+      expect(into.rise).toBeCloseTo(lie.rise, 12);
     }
   });
 });
