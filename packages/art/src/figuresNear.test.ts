@@ -2,7 +2,8 @@
 // same silhouette, the same pose, and small details that grow from inside it.
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
-import { animalArt, DOG_VARIANTS, dogArt } from './kits/animals';
+import { animalArt } from './kits/animals';
+import { DOG_VARIANTS, dogArt, WOLF_VARIANTS, wolfArt, type DogArt } from './kits/dogs';
 import { Matrix4 } from 'three';
 import { newQuadPose, quadGait, quadRest, quadStride } from './quadGait';
 import {
@@ -26,6 +27,19 @@ import { EXTRA_KINDS, extraGeometry, residentGeometry, SPECIES_IDS } from './kit
 import { GROW, RIG, RIG_PIVOTS, refine, rigidLimb, type Rig } from './rig';
 
 const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
+/** P11G: a dog as drawn on jointed legs: the body, head, ears and tail, two of each upper and four lowers. */
+const jointedTris = (a: DogArt): number => {
+  const l = a.quad.limbs;
+  return (
+    tris(a.body) +
+    tris(a.head) +
+    (a.ears ? tris(a.ears) : 0) +
+    tris(a.tail) +
+    2 * tris(l.upperFore) +
+    2 * tris(l.upperHind) +
+    4 * tris(l.lower)
+  );
+};
 
 /**
  * Bounds of the vertices of one rig group, the group turned by `ax` (about x) and `az` about its pivot.
@@ -273,9 +287,25 @@ describe('the animals near make', () => {
       same(far.head, near.head, 'dog head');
       same(far.tail, near.tail, 'dog tail');
       const farTris = tris(far.body) + tris(far.head) + tris(far.tail) + 4 * tris(far.leg);
-      // A dog was 420.
-      expect(farTris).toBeLessThanOrEqual(430);
-      expect(tris(near.body) + tris(near.head) + tris(near.tail) + 4 * tris(near.leg)).toBeLessThan(2400);
+      // A dog was 420; P11G measured 430 to 448 on one-piece legs.
+      expect(farTris).toBeLessThanOrEqual(460);
+      // P11G: on jointed legs, measured 542 to 560 far and 3,416 to 3,598 near; the brief's caps.
+      expect(jointedTris(far)).toBeLessThanOrEqual(600);
+      expect(jointedTris(near)).toBeLessThanOrEqual(3600);
+      expect(far.ears).toBeNull();
+      expect(near.ears).not.toBeNull();
+      expect(near.quad.legs).toEqual(far.quad.legs);
+    }
+  });
+
+  it("the wolf: on the dog's bones, longer in the leg, within the dog's caps", () => {
+    for (let v = 0; v < WOLF_VARIANTS; v++) {
+      const far = wolfArt(v, 'far');
+      const near = wolfArt(v, 'near');
+      expect(far.breed).toBe(4);
+      expect(jointedTris(far)).toBeLessThanOrEqual(600);
+      expect(jointedTris(near)).toBeLessThanOrEqual(3600);
+      expect(far.hips[0]![1]).toBeGreaterThan(dogArt(6, 'far').hips[0]![1]);
     }
   });
 });
