@@ -11,6 +11,8 @@ import {
   kitById,
   markPlacement,
   doorCorridor,
+  EAVES_TOP,
+  eavesLineOf,
   placementFree,
   resolveDressing,
   rulesFor,
@@ -22,12 +24,14 @@ import {
   type AnchorRun,
   type Clearance,
   type DressingSubject,
+  type EavesLine,
   type GroundBox,
   type PieceBounds,
   type Placement,
 } from '@qoti/art';
 import {
   content,
+  type DressingChoice,
   type DressingRule,
   type DressingSeason,
   type DressingStat,
@@ -54,6 +58,7 @@ import { lampColor } from '../lighting';
 import { lotsFor, yardOf, type ScreenLots, type YardRect } from '../lots';
 import { levelFor, SMALL_RADIUS, type Level } from '../lod';
 import { groundY } from '../surface';
+import { setWoodpiles, woodpilesIn } from '../woodpiles';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -73,6 +78,13 @@ export const DRESSING_BUDGET = { triangles: 300_000, draws: 12 } as const;
 export const DRESSING_SEED = 0x5eed1e55;
 
 const SEASONS: readonly DressingSeason[] = ['spring', 'summer', 'autumn', 'winter'];
+const CHOICES: ReadonlySet<string> = new Set<DressingChoice>(['plain', 'door', 'front']);
+
+/** P9H: a home's seasonal dressing as its players chose it (`custom.dressing`), or undefined for its whim. */
+export function dressingChoice(b: BuildingView): DressingChoice | undefined {
+  const v = b.custom?.dressing;
+  return typeof v === 'string' && CHOICES.has(v) ? (v as DressingChoice) : undefined;
+}
 /** Tiers by standing, for the `cloth` stand-in. A change in the sim's `TierId` breaks this build. */
 const TIER_ORDER: Readonly<Record<DressingTier, number>> = {
   settler: 0,
@@ -108,7 +120,8 @@ function householdOf(mirror: Mirror, buildingId: number) {
 
 /**
  * What the resolver knows about one building. Shared state only: everything here is the same in
- * both seats' Mirrors. Never a seat's own state, never `custom` or anything one seat set alone.
+ * both seats' Mirrors. Never a seat's own state: P9H's `custom.dressing` is shared, set by a command
+ * either seat sent and the sim applied for both.
  * `place` is left out (R2's places are not on `main`: a gap until R2X).
  */
 export function dressingSubject(
@@ -130,6 +143,7 @@ export function dressingSubject(
     else kind = 'specialized';
   }
   const level = b.level ?? 1;
+  const choice = kind === 'home' ? dressingChoice(b) : undefined;
   const h = householdOf(mirror, b.id);
   const tier: DressingTier | undefined = h?.tier;
   const members = h?.members.length ?? 0;
@@ -175,6 +189,8 @@ export function dressingSubject(
     // only them).
     ...(kind === 'home' && weather === 'wet' ? { weather } : {}),
     stats,
+    // P9H: the players' seasonal dressing for a home (absent is the household's whim).
+    ...(choice ? { dressing: choice } : {}),
   };
 }
 
@@ -354,12 +370,26 @@ export function yardsLit(hour: number): boolean {
   return hour >= 17 && hour < 23;
 }
 
-/** How far a yard lamp throws, by kit (a sill lamp less far). */
+/** How far a yard lamp throws, by kit (a sill lamp less far; P9H's candle and eaves lanterns least). */
 function lampRadius(kit: string): number {
+  if (kit === 'yard-window-candle') return 0.45;
+  if (kit === 'yard-eaves-garland') return 0.6;
   return kit === 'yard-lamp' ? 1.3 : kit === 'yard-sill-lamp' ? 0.8 : 1.2;
 }
 
 const LAMP_INTENSITY = 0.85;
+/** P9H: a candle in a window or a lantern on a string is a small light: a touch of warm on the wall. */
+function lampIntensity(kit: string): number {
+  return kit === 'yard-window-candle' || kit === 'yard-eaves-garland' ? 0.4 : LAMP_INTENSITY;
+}
+
+/** P9H: pieces hung on the wall at a measured height: they keep the building's level, as sills do. */
+function wallHung(p: Placement): boolean {
+  return p.anchor === 'sills' || p.kit === 'yard-eaves-garland';
+}
+
+/** P9H: how far under the measured eave a garland's line hangs, tiles (under the roof's edge, not in it). */
+const EAVES_BELOW = 0.03;
 const GOODS_DISC: readonly [radius: number, intensity: number] = [1.1, 0.5];
 /** The share of the detail distance within which pieces draw near. */
 const NEAR_SHARE = 0.45;
@@ -434,6 +464,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
   const infos = new Map<string, PieceInfo | null>();
   const clearances = new Map<string, Clearance>();
   const facades = new Map<string, Facade>();
+  const eavesLines = new Map<string, EavesLine | null>();
   // The camera pass.
   const lastPos = new Vector3(Infinity, 0, 0);
   const lastDir = new Vector3();
@@ -507,6 +538,37 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
       facades.set(key, f);
     }
     return f;
+  }
+
+  /** P9H: the front eaves of the geometry the buildings layer draws for this building, cached. */
+  function eavesFor(b: BuildingView, width: number): EavesLine | null {
+    const key = `${buildingKey(b, 'high')}|${width}`;
+    if (eavesLines.has(key)) return eavesLines.get(key) ?? null;
+    if (eavesLines.size > 256) eavesLines.clear();
+    const g = buildingVariantGeometry(b, 'high');
+    const line = eavesLineOf(g, width);
+    g.dispose();
+    eavesLines.set(key, line);
+    return line;
+  }
+
+  /**
+   * P9H: a garland along the front eaves: centered on the measured run, its width (to an eighth of a
+   * tile, so a street of one kit shares a geometry) a little short of it, its line just under the
+   * eave against the front wall. Null when the front has no eaves to hang it on.
+   */
+  function fitEaves(b: BuildingView, size: readonly [number, number], r: Placement): Placement | null {
+    const line = eavesFor(b, size[0]);
+    if (!line) return null;
+    const width = Math.floor((line.x1 - line.x0 - 0.12) * 8) / 8;
+    if (width < 0.4) return null;
+    return {
+      ...r,
+      params: { ...r.params, width },
+      at: [(line.x0 + line.x1) / 2, line.y - EAVES_BELOW - EAVES_TOP, line.z],
+      yaw: 0,
+      scale: 1,
+    };
   }
 
   /**
@@ -602,6 +664,11 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
     for (const at of decorNear(b, extent, decor)) markPlacement(mask, { ...DECOR_STAND, at }, DECOR_BOUNDS);
     const out: Placement[] = [];
     for (const r of raw) {
+      if (r.kit === 'yard-eaves-garland') {
+        const q = fitEaves(b, size, r);
+        if (q) out.push(q);
+        continue;
+      }
       if (r.kit === 'yard-wreath') {
         const q = fitWreath(r, door, mask);
         if (q) out.push(q);
@@ -705,7 +772,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
     sclV.setScalar(p.scale);
     localM.compose(posV, quatQ, sclV);
     out.multiplyMatrices(baseM, localM);
-    if (p.anchor !== 'sills' && ctx) {
+    if (!wallHung(p) && ctx) {
       const e = out.elements;
       e[13] = groundY(ctx.mirror, e[12]!, e[14]!) + p.at[1];
     }
@@ -737,7 +804,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
           z: lampV.z,
           radius: lampRadius(p.kit),
           color,
-          intensity: LAMP_INTENSITY,
+          intensity: lampIntensity(p.kit),
         });
       }
       if (p.kit === 'goods-display') {
@@ -861,9 +928,15 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
         if (before.length > 0 || placements.length > 0) changed = true;
       }
       cache.set(b.id, entry);
+      // P9J: the woodpiles where they are drawn, for a chopper to stand by (render/woodpiles.ts).
+      setWoodpiles(
+        b.id,
+        woodpilesIn(entry.placements, (p) => worldOf(b, level, p, new Matrix4())),
+      );
     }
     for (const [id, c] of cache) {
       if (seen.has(id)) continue;
+      setWoodpiles(id, []);
       cache.delete(id);
       dropInsts(c);
       if (c.placements.length > 0) {
@@ -1021,6 +1094,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
       infos.clear();
       clearances.clear();
       facades.clear();
+      eavesLines.clear();
       cache.clear();
       ctx = null;
     },

@@ -1,6 +1,7 @@
 // A session stand-in for component tests: a Mirror loaded with the hamlet mocks, UI state, a
 // recorded submit and an inspect that answers with the mock details. Cast to Session for panels.
 import { signal } from '@preact/signals';
+import { content } from '@qoti/content';
 import {
   defaultSettings,
   type BuildingView,
@@ -139,7 +140,7 @@ export function mockInspect(kind: InspectKind, id: number): InspectResult {
           r,
           wish: undefined,
           friends: [],
-          bio: `A ${r.traits.join(' and ')} ${r.species}.`,
+          bio: `A ${r.traits.join(', ')} soul of the ${content.speciesById.get(r.species)?.plural ?? 'valley'}.`,
         };
   }
   const b = mockBuildings.find((x) => x.id === id) ?? extraBuildings.find((x) => x.id === id);

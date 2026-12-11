@@ -97,6 +97,7 @@ export { handsSpiral, HealthWatch, type HealthIssue, type HealthKind } from './v
 export { base64ToBytes, bytesToBase64 } from './state/base64';
 export { emptyCommunitySlices, SHOW_YEARS_KEPT } from './state/community';
 export { createValley, createWorld, defaultSettings } from './state/create';
+export { emptyGatheringsSlices } from './state/gatherings';
 export { createRuntime, emptyHamletSlices, goodsArray, isStandard } from './state/hamlet';
 export { insertBuilding } from './state/place';
 export { START_GOODS } from './systems/economy/start';
@@ -269,6 +270,8 @@ export {
 export { seasonReportView } from './view/season';
 export { emptySeasonsSlices, markFloodplain, seasonAt, startGuide } from './state/seasons';
 export { FESTIVAL_SITE_MAX, FESTIVAL_SITE_MIN } from './commands/festival';
+// P9I: the gathering check, for the Gather tool's tests and the autoplayer.
+export { gatheringBlocked } from './commands/gathering';
 export { WATCH_BUDGET_MAX, WATCH_MAX } from './commands/watch';
 export { addRenown, levelFor, renownEffect, renownLevel } from './systems/renown/api';
 export { festivalMorale } from './systems/festivals/api';

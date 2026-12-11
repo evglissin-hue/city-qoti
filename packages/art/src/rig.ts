@@ -2,14 +2,37 @@
 // ShapeBuilder, but every face also records a paint channel and a rig group, written as the
 // `paint` and `rig` vertex attributes that the resident material reads:
 //
-// - paint 0 keeps the vertex color, 1 takes the instance color (clothes), 2 and 3 take the
-//   per-instance fur tints (main and light fur). Tinted faces store a white shade, so baked
-//   occlusion still darkens them.
+// - paint 0 keeps the vertex color, 1 takes the instance color (clothes), 2 and 3 take the two
+//   per-instance tints (P9E: skin, and hair on a head or the legs' cloth on a body). Tinted faces
+//   store a white shade, so baked occlusion still darkens them. P9E: 4 to 8 are switched paints (a
+//   beard, a mustache, the crown's hair, a sleeve, a waistcoat), see PAINT.
 // - rig 0 is rigid; the others swing in the vertex shader (see RIG and resident shader hooks).
 import { BufferGeometry, Color, Float32BufferAttribute, Uint8BufferAttribute, Vector3 } from 'three';
 import type { V3 } from './geometry';
 
-export const PAINT = { fixed: 0, cloth: 1, fur: 2, furLight: 3 } as const;
+/**
+ * P9E: `fur` is the skin and `furLight` the second tint: hair on a head, the legs' cloth on a body
+ * (the names stay, other code reads them). The switched paints, read by the resident material: a head's
+ * `beard`, `mustache` and `crown` hair are there when its instance color's r, g and b say so (hair
+ * tint, folded away otherwise); a body's `sleeve` (the forearm) is the instance color when the first
+ * tint is flagged and skin otherwise (a rolled sleeve), and its `vest` is the second tint when that one
+ * is flagged (a waistcoat cut from the trousers' cloth) and the instance color otherwise (the shirt).
+ * The far figure is one mesh, head and all: its second tint holds its hair and its legs' cloth, twelve
+ * bits each (`packFurPair`), read by `hairFar` and `legsFar`.
+ */
+export const PAINT = {
+  fixed: 0,
+  cloth: 1,
+  fur: 2,
+  furLight: 3,
+  beard: 4,
+  mustache: 5,
+  crown: 6,
+  sleeve: 7,
+  vest: 8,
+  hairFar: 9,
+  legsFar: 10,
+} as const;
 export type Paint = (typeof PAINT)[keyof typeof PAINT];
 
 /** Rig groups and their pivots; the shader swings each group about its pivot. */
@@ -19,13 +42,34 @@ export const RIG = {
   armR: 2,
   legL: 3,
   legR: 4,
-  /** Ears wag on the head: they follow its turn (the shader nests the two). */
+  /**
+   * Rides the head and sways on it (the shader nests the two). P9E: a braid or a ponytail at the back
+   * of the head (the name is from the folk's first bodies).
+   */
   ears: 5,
+  /** P9E: sways about the body's own axis: a coat's tails, a skirt's hem, a scarf's ends. */
   tail: 6,
   /** P4F: the head (and what is worn on it) turns and nods about the neck. */
   head: 7,
   /** P6G: an eyelid (near level): rides the head and closes over the eye on a blink (see `grow`). */
   lid: 8,
+  /**
+   * P9E0: below the elbow (the forearm, the paw, what the hand holds): bends about the elbow, then
+   * follows its arm about the shoulder.
+   */
+  forearmL: 9,
+  forearmR: 10,
+  /** P9E0: below the knee (the shin and the shoe): bends about the knee, then follows its leg about the hip. */
+  shinL: 11,
+  shinR: 12,
+  /**
+   * P9E0: the ring at the elbow or the knee itself (and what sits on it, a cuff): bends half as far
+   * as the forearm or shin below it, so the joint closes smoothly instead of opening a crack.
+   */
+  elbowL: 13,
+  elbowR: 14,
+  kneeL: 15,
+  kneeR: 16,
   /** The old names of the legs (a foot was the whole leg before P4F). */
   footL: 3,
   footR: 4,
@@ -35,15 +79,58 @@ export type Rig = (typeof RIG)[keyof typeof RIG];
 /** Pivots in figure space (feet at y 0, facing +z). The shader keeps a copy of these numbers. */
 export const RIG_PIVOTS: Record<Rig, V3> = {
   0: [0, 0, 0],
-  1: [0.068, 0.148, 0],
-  2: [-0.068, 0.148, 0],
-  3: [0.03, 0.072, 0],
-  4: [-0.03, 0.072, 0],
-  5: [0, 0.255, 0.01],
-  6: [0, 0.07, -0.06],
-  7: [0, 0.165, 0.004],
-  8: [0, 0.165, 0.004],
+  // P9E: the human figure's joints: shoulders, hips, the back of the head (a braid, a ponytail),
+  // the small of the back (a coat's tails, a skirt's hem, a scarf's ends) and the neck.
+  1: [0.048, 0.196, 0],
+  2: [-0.048, 0.196, 0],
+  3: [0.021, 0.118, 0],
+  4: [-0.021, 0.118, 0],
+  5: [0, 0.236, -0.024],
+  6: [0, 0.15, 0],
+  7: [0, 0.207, 0.002],
+  8: [0, 0.207, 0.002],
+  // P9E0: the elbows and knees (a joint's ring bends about the same pivot as the part below it).
+  9: [0.048, 0.15, 0],
+  10: [-0.048, 0.15, 0],
+  11: [0.021, 0.064, 0],
+  12: [-0.021, 0.064, 0],
+  13: [0.048, 0.15, 0],
+  14: [-0.048, 0.15, 0],
+  15: [0.021, 0.064, 0],
+  16: [-0.021, 0.064, 0],
 };
+
+/**
+ * P9E0: the joints of a limb: the group above it (an arm or a leg), the group below it (a forearm or
+ * a shin) and the ring between them (half the bend). The heights are where the body bends.
+ */
+export const ELBOW_Y = 0.15;
+export const KNEE_Y = 0.064;
+export const JOINTS = {
+  elbowL: { y: ELBOW_Y, upper: RIG.armL, lower: RIG.forearmL, ring: RIG.elbowL },
+  elbowR: { y: ELBOW_Y, upper: RIG.armR, lower: RIG.forearmR, ring: RIG.elbowR },
+  kneeL: { y: KNEE_Y, upper: RIG.legL, lower: RIG.shinL, ring: RIG.kneeL },
+  kneeR: { y: KNEE_Y, upper: RIG.legR, lower: RIG.shinR, ring: RIG.kneeR },
+} as const;
+export type Joint = (typeof JOINTS)[keyof typeof JOINTS];
+
+/** P9E0: the limb a group below a joint (or on its ring) belongs to, for rigid limbs; other groups as they are. */
+export function rigidLimb(rig: Rig): Rig {
+  for (const j of Object.values(JOINTS)) if (rig === j.lower || rig === j.ring) return j.upper;
+  return rig;
+}
+
+/**
+ * P9E0: a `RigBuilder.rigAt` that moves the vertices lying on a joint's height (of the groups either
+ * side of it) to the joint's ring group, so the two parts meet there whatever the bend.
+ */
+export function jointRing(...joints: Joint[]): (p: V3, rig: Rig) => Rig {
+  return (p, rig) => {
+    for (const j of joints)
+      if ((rig === j.upper || rig === j.lower) && Math.abs(p[1] - j.y) < 1e-6) return j.ring;
+    return rig;
+  };
+}
 
 export interface Channel {
   hex: number;
@@ -85,6 +172,12 @@ export interface LatheOptions {
   radial?: (i: number, j: number) => number;
   /** Crisp color regions per face (a vest, a hem): a channel, null to skip the face, undefined for soft fur. */
   face?: (i: number, j: number, ang: number) => Channel | null | undefined;
+  /**
+   * P9E: a face cut corner to corner, keeping the half that hangs from its top edge: 1 keeps the
+   * half beside the slice before (j - 1), 2 the half beside the slice after (j + 1); 0 the whole
+   * face. A hairline that slants from one slice to the next instead of stepping.
+   */
+  slant?: (i: number, j: number) => 0 | 1 | 2;
   /** Soft fur markings per vertex from its smooth normal and position. */
   tint?: (n: V3, p: V3) => SoftPaint;
 }
@@ -187,6 +280,10 @@ export class RigBuilder {
   fine = 1;
   /** P4F: the rig group for faces whose channel names none (a hat builds on the head). */
   baseRig: Rig = RIG.none;
+  /** P9E0: while set, each vertex's rig group passes through it (a joint's ring, see `jointRing`). */
+  rigAt: ((p: V3, rig: Rig) => Rig) | null = null;
+  /** P9E0: when set, the parts below a joint are written as the limb above it (rigid limbs, far folk). */
+  rigidJoints = false;
   /** P4F: scales the slices (and rings) of the lathes, ellipsoids and tubes added after it set, for far folk. */
   segScale = 1;
   private paintAt: ((p: V3) => SoftPaint | null) | null = null;
@@ -257,7 +354,9 @@ export class RigBuilder {
       else this.nor.push(tn.x, tn.y, tn.z);
       this.col.push(tmp.r, tmp.g, tmp.b);
       this.paint.push(paint);
-      this.rig.push(ch.rig ?? this.baseRig);
+      const rig = ch.rig ?? this.baseRig;
+      const at = this.rigAt ? this.rigAt(p, rig) : rig;
+      this.rig.push(this.rigidJoints ? rigidLimb(at) : at);
       this.surfaces.push(ch.surface ?? this.surfaceValue);
     }
     return this;
@@ -436,6 +535,17 @@ export class RigBuilder {
       let ch: Channel | null | undefined = o.face ? o.face(fi, fj, sliceAngle(fj, seg0)) : undefined;
       if (ch === null) continue;
       ch = ch ? { ...ch, rig: ch.rig ?? rig } : soft;
+      const cut = o.slant ? o.slant(fi, fj) : 0;
+      if (cut) {
+        // Where this (finer) face lies in the cut one: whole above the slant, halved on it, gone below.
+        const along = f.j - fj * k;
+        const down = f.i - fi * k + (cut === 1 ? along : k - 1 - along);
+        if (down > k - 1) continue;
+        if (down === k - 1) {
+          this.tri(f.a, f.b, cut === 1 ? f.d : f.c, ch, f.n);
+          continue;
+        }
+      }
       const same = (p: V3, q: V3): boolean => key(p) === key(q);
       if (same(f.a, f.b)) this.tri(f.a, f.c, f.d, ch, f.n);
       else if (same(f.c, f.d)) this.tri(f.a, f.b, f.c, ch, f.n);
@@ -728,6 +838,11 @@ export class RigBuilder {
         const pv = paint[v]!;
         if (pv > PAINT.fur && pv < PAINT.furLight)
           tmp.setHex(by[2]!).lerp(mix.setHex(by[3]!), pv - PAINT.fur);
+        // P9E: a still figure wears its switched hair, a rolled sleeve and no waistcoat; a far one's
+        // legs are its shirt's cloth a good deal darker.
+        else if (pv === PAINT.legsFar) tmp.setHex(by[1]!).multiplyScalar(0.5);
+        else if (pv >= PAINT.beard)
+          tmp.setHex(pv === PAINT.vest ? by[1]! : pv === PAINT.sleeve ? by[2]! : by[3]!);
         else tmp.setHex(by[pv]!);
         colors[v * 3] = colors[v * 3]! * tmp.r;
         colors[v * 3 + 1] = colors[v * 3 + 1]! * tmp.g;

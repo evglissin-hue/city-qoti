@@ -3,6 +3,7 @@ import type { Session } from '../../app/session';
 import { shortDate } from '../format';
 import { Glyph } from '../icons';
 import { letterKey, lettersOf, stepWord } from '../letters';
+import { lookInput } from '../../render/lookInput';
 import { Portrait } from '../Portrait';
 import { LIFE_ICON } from '../village';
 import { Empty, Frame } from './parts';
@@ -96,7 +97,7 @@ function StoryCard({ session, s }: { session: Session; s: StoryView }) {
       <header>
         <button type="button" class="story-face" title="Look in on them" onClick={visit} disabled={!r}>
           {r ? (
-            <Portrait species={r.species} look={r.look} stage={r.stage} size={46} mood={r.moodBand} />
+            <Portrait who={lookInput(m, r)} size={46} mood={r.moodBand} />
           ) : (
             <span class="postage-initial">{s.name.slice(0, 1)}</span>
           )}

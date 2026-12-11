@@ -581,7 +581,7 @@ function PrintedBook(props: {
               <div class="sb-faces">
                 {h.folk.map((r) => (
                   <figure key={r.id} class="sb-face">
-                    <Portrait species={r.species} look={r.look} stage={r.stage} mood={r.moodBand} size={64} />
+                    <Portrait who={r.who} mood={r.moodBand} size={64} />
                     <figcaption>{r.given}</figcaption>
                   </figure>
                 ))}

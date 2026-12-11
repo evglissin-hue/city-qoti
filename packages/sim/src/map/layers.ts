@@ -1,5 +1,6 @@
 import { MAP_SIZE } from '../constants';
-import type { LayerName, MapLayers, Rect, Uint16LayerName } from '../contracts';
+import { content } from '@qoti/content';
+import type { LayerName, MapLayers, Rect, TreeSpecies, Uint16LayerName } from '../contracts';
 
 /** Fixed iteration order for layers (hashing, serialization, patches). */
 export const LAYER_NAMES: readonly LayerName[] = [
@@ -62,8 +63,16 @@ export const Road = { none: 0, path: 1, lane: 2, street: 3, avenue: 4 } as const
  */
 export const Flags = { floodplain: 1, valleyGate: 2, startArea: 4, stairs: 8, evening: 16 } as const;
 
-/** Tree layer value: species * 8 + stage. Species 1 oak, 2 birch, 3 pine; stage 0 sapling to 3 mature. */
-export const TREE_SPECIES = { oak: 1, birch: 2, pine: 3 } as const;
+/**
+ * Tree layer value: species * 8 + stage, stage 0 sapling to 3 mature. P9G: the species numbers are
+ * the tree table's (content `trees`: 1 oak, 2 birch, 3 pine, 4 willow, 5 maple, 6 poplar, 7 rowan);
+ * this map is read from it, so a new species needs no edit here.
+ */
+export const TREE_SPECIES: Readonly<Record<TreeSpecies, number>> = (() => {
+  const out = {} as Record<TreeSpecies, number>;
+  for (const t of content.trees) out[t.id as TreeSpecies] = t.species;
+  return out;
+})();
 export const TREE_MATURE = 3;
 
 export function treeValue(species: number, stage: number): number {

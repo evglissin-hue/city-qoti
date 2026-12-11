@@ -127,7 +127,9 @@ export class ToolManager {
       return !!d;
     }
     if (hit?.kind === 'tree') {
-      this.select('tree');
+      // P9G: with that tree's species.
+      const v = this.ctx.mirror.layers.tree[hit.id] ?? 0;
+      this.select('tree', content.trees.find((t) => t.species === v >> 3)?.id);
       return true;
     }
     if (hit?.kind === 'note') {

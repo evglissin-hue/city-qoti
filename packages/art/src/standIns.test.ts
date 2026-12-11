@@ -26,6 +26,11 @@ const PALE = 0.45;
 const FLOAT_MAX = 0.03;
 /** Placed sunk by the nature layer (rocks go 0.2 to 0.3 into the ground), so their base may stand off y 0. */
 const PLACED_SUNK: ReadonlySet<string> = new Set(['rock']);
+/**
+ * Hung from a line by its layer, not stood on the ground (P9H: the eaves garland's anchor is its line
+ * at `EAVES_TOP`, hung at a home's measured eave), so its lowest swag is off y 0 by design.
+ */
+const HUNG: ReadonlySet<string> = new Set(['yard-eaves-garland']);
 
 function footprint(kit: Kit): { size: [number, number]; entrance: [number, number] } {
   const def = content.buildings.find((b) => artKitId(b.art) === kit.id);
@@ -108,7 +113,7 @@ describe('stand-ins (P3C)', () => {
           const found = standIn(
             kit.build(opts),
             kit.kind === 'building',
-            PLACED_SUNK.has(kit.id),
+            PLACED_SUNK.has(kit.id) || HUNG.has(kit.id),
             opts.lod === 'low',
           );
           for (const f of found) bad.push(`${kit.id} ${JSON.stringify(opts)}: ${f}`);

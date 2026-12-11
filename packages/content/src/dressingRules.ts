@@ -162,6 +162,11 @@ export interface DressingWho {
  */
 export interface DressingCount {
   base: number;
+  /**
+   * P9H: one piece at each of the anchor's points (a candle in every front window), up to `max`;
+   * point anchors only (door, sills, eaves). `base` and the stat are then not read.
+   */
+  perPoint?: true;
   stat?: DressingStat;
   perUnit?: number;
   max: number;
@@ -186,7 +191,20 @@ export interface DressingRule {
   chance?: number;
   /** Kept on Low, which draws only signs and stock piles (`QualityPreset.dressing` 'some'). */
   low?: true;
+  /**
+   * P9H: the seasonal set the rule belongs to, which a home's `DressingChoice` turns on or off:
+   * `door` the doorstep set (pots, pumpkins, a wreath), `front` the eaves and windows (garlands,
+   * bunting, candles, the lantern string). A rule without it is never touched by the choice.
+   */
+  set?: 'door' | 'front';
 }
+
+/**
+ * P9H: a home's seasonal dressing as its players chose it (`BuildingCustom.dressing`). Absent is the
+ * household's own whim (each `door` rule by its chance, no `front` rule); `plain` is no seasonal
+ * rule at all; `door` every `door` rule, chance or not; `front` every `door` and `front` rule.
+ */
+export type DressingChoice = 'plain' | 'door' | 'front';
 
 /** The most pieces one rule puts on one plot, whatever its `max`. */
 export const DRESSING_MAX_PER_RULE = 24;
@@ -265,17 +283,26 @@ export const dressingRules: readonly DressingRule[] = [
 
   // P5F: homes that look lived in. The doorstep through the year, the weather at the door, and the
   // signs of who lives there. Washing and shutters follow the hour in the material (render/homes.ts).
-  { id: 'home-pots', who: { kind: ['home'], season: ['spring', 'summer'] }, anchor: 'door', piece: { kit: 'yard-pots' }, count: { base: 1, max: 1 }, seed: 601, chance: 0.55 },
-  { id: 'home-pumpkins', who: { kind: ['home'], season: ['autumn'] }, anchor: 'door', piece: { kit: 'yard-pumpkins' }, count: { base: 1, max: 1 }, seed: 602, chance: 0.6 },
-  { id: 'home-sheaf', who: { kind: ['home'], season: ['autumn'] }, anchor: 'eaves', piece: { kit: 'yard-sheaf' }, count: { base: 1, max: 1 }, seed: 603, chance: 0.35 },
-  { id: 'home-wreath', who: { kind: ['home'], season: ['winter'] }, anchor: 'door', piece: { kit: 'yard-wreath' }, count: { base: 1, max: 1 }, seed: 604, chance: 0.7 },
-  { id: 'home-lantern', who: { kind: ['home'], season: ['winter'] }, anchor: 'door', piece: { kit: 'yard-door-lantern' }, count: { base: 1, max: 1 }, seed: 605, chance: 0.4 },
+  { id: 'home-pots', who: { kind: ['home'], season: ['spring', 'summer'] }, anchor: 'door', piece: { kit: 'yard-pots' }, count: { base: 1, max: 1 }, seed: 601, chance: 0.55, set: 'door' },
+  { id: 'home-pumpkins', who: { kind: ['home'], season: ['autumn'] }, anchor: 'door', piece: { kit: 'yard-pumpkins' }, count: { base: 1, max: 1 }, seed: 602, chance: 0.6, set: 'door' },
+  { id: 'home-sheaf', who: { kind: ['home'], season: ['autumn'] }, anchor: 'eaves', piece: { kit: 'yard-sheaf' }, count: { base: 1, max: 1 }, seed: 603, chance: 0.35, set: 'door' },
+  { id: 'home-wreath', who: { kind: ['home'], season: ['winter'] }, anchor: 'door', piece: { kit: 'yard-wreath' }, count: { base: 1, max: 1 }, seed: 604, chance: 0.7, set: 'door' },
+  { id: 'home-lantern', who: { kind: ['home'], season: ['winter'] }, anchor: 'door', piece: { kit: 'yard-door-lantern' }, count: { base: 1, max: 1 }, seed: 605, chance: 0.4, set: 'door' },
   { id: 'home-boots-wet', who: { kind: ['home'], weather: ['wet'] }, anchor: 'door', piece: { kit: 'yard-boots' }, count: { base: 1, max: 1 }, seed: 606, chance: 0.6 },
   { id: 'home-toys', who: { kind: ['home'], atLeast: [['children', 1]] }, anchor: 'yard', piece: { kit: 'yard-toys' }, count: { base: 1, max: 1 }, seed: 607, chance: 0.8 },
   { id: 'home-swing', who: { kind: ['home'], atLeast: [['children', 1]] }, anchor: 'yard', piece: { kit: 'yard-swing-frame' }, count: { base: 1, max: 1 }, seed: 608, chance: 0.35 },
   { id: 'home-elder-bench', who: { kind: ['home'], atLeast: [['elders', 1]] }, anchor: 'eaves', piece: { kit: 'yard-elder-bench' }, count: { base: 1, max: 1 }, seed: 609, chance: 0.8 },
   { id: 'home-handcart', who: { kind: ['home'], season: ['spring', 'summer', 'autumn'], atLeast: [['members', 4]] }, anchor: 'yard', piece: { kit: 'yard-handcart' }, count: { base: 1, max: 1 }, seed: 610, chance: 0.5 },
   { id: 'home-washing-small', who: { kind: ['home'], atLeast: [['children', 1]] }, anchor: 'yard', piece: { kit: 'yard-washing-line', params: { small: true } }, count: { base: 1, max: 1 }, seed: 611, chance: 0.85 },
+
+  // P9H: the front dressed, only where the players chose 'front' (Customize, Seasonal dressing). The
+  // garland and the lantern string are hung along the eaves by the layer; candles stand on the sills.
+  { id: 'home-eaves-blossom', who: { kind: ['home'], season: ['spring'] }, anchor: 'front', piece: { kit: 'yard-eaves-garland', params: { kind: 'blossom' } }, count: { base: 1, max: 1 }, seed: 612, set: 'front' },
+  { id: 'home-eaves-bunting', who: { kind: ['home'], season: ['summer'] }, anchor: 'front', piece: { kit: 'yard-eaves-garland', params: { kind: 'bunting' } }, count: { base: 1, max: 1 }, seed: 613, set: 'front' },
+  { id: 'home-eaves-leaves', who: { kind: ['home'], season: ['autumn'] }, anchor: 'front', piece: { kit: 'yard-eaves-garland', params: { kind: 'leaves' } }, count: { base: 1, max: 1 }, seed: 614, set: 'front' },
+  { id: 'home-corn', who: { kind: ['home'], season: ['autumn'] }, anchor: 'door', piece: { kit: 'yard-corn' }, count: { base: 1, max: 1 }, seed: 615, set: 'front' },
+  { id: 'home-eaves-swag', who: { kind: ['home'], season: ['winter'] }, anchor: 'front', piece: { kit: 'yard-eaves-garland', params: { kind: 'evergreen' } }, count: { base: 1, max: 1 }, seed: 616, set: 'front' },
+  { id: 'home-window-candles', who: { kind: ['home'], season: ['winter'] }, anchor: 'sills', piece: { kit: 'yard-window-candle' }, count: { base: 1, max: 8, perPoint: true }, seed: 617, set: 'front' },
 
   // By level: a level 2 business hangs a painted sign and sets goods out front; level 3 adds an
   // awning (on the street trades) and a bigger yard.

@@ -192,7 +192,7 @@ export const merchant: StoryArc = {
     {
       letter: [
         'To both of you,',
-        'I sat by the flowers for an hour yesterday and sold a scarf to a passing squirrel without even trying. You see? Business.',
+        'I sat by the flowers for an hour yesterday and sold a scarf to a passing woodcutter without even trying. You see? Business.',
         'Now I must be frank. I have spent my life crying my wares down drafty lanes, and a good merchant does no such thing: she sets out her stalls in one place, everything a household wants under one sky, and lets the town come to her. That wants a Market Square, and a square wants a village. The County keeps a Charter on the board at the Town Hall: so many residents, so much food put by, so many wishes granted. Claim it, then build the square on a lane or a street.',
         'I have already ordered the waistcoat. I will be at the square early, pretending not to watch.',
         'Expectantly,',
@@ -272,7 +272,7 @@ export const musician: StoryArc = {
     {
       letter: [
         'Dear both,',
-        'I have been playing on my doorstep in the evenings and the audience is growing. Last night it was three residents, a hedgehog who said he was only passing, and a moth.',
+        'I have been playing on my doorstep in the evenings and the audience is growing. Last night it was three residents, a hedge-trimmer who said he was only passing, and a moth.',
         'Music carries better somewhere lovely. Flowers, trees, a bench or two, a lantern for the evenings: the charm overlay shows how lovely a place is, from bare to blooming. If the lane by my house were properly charming I would play there every night, and I am told the neighbors would be thrilled, or at least awake.',
         'Hopefully, in three-four time,',
         'Juniper',
@@ -333,7 +333,7 @@ export const musician: StoryArc = {
   finale: {
     letter: [
       'Dear both,',
-      'Last night I played until the lanterns burned low, and half the village stayed. A badger danced. I have it on good authority that he has never danced before, and he is now insufferable about it.',
+      'Last night I played until the lanterns burned low, and half the village stayed. One of the Hillfolk danced. I have it on good authority that he has never danced before, and he is now insufferable about it.',
       'When I came over the hill, {town} sounded like hammering. It still does, a little, in the mornings. But in the evenings it sounds like folk talking on benches, a couple who met by the well, and two people who plan things together and mostly agree. That is the tune of a place, and I think it is a good one.',
       'I have written out plans for a bandstand on a green, with room for a choir. The festivals will never sound the same. I am staying, obviously. Somebody has to get that whistler to his fifth note.',
       'With all my heart and most of my strings,',

@@ -1,8 +1,9 @@
 // The four demand bars (docs/spec/13-ledger.md, Demand): Homes, Shops, Workshops, Farmland, 0 to 100,
 // each with up to three reasons, strongest first. A bar is quiet while a free, suitable lot of its
 // zone waits (growth is on its way) and lit when the town needs more zoned land, so it asks only when
-// it needs the player. Written after the 01:00 growth pass, and again when the zoning pass or the
-// zone commands change the free lots (refreshLit).
+// it needs the player. Written after each growth pass that reads the town (01:00, and P9C's day passes
+// from 09:00 to 16:00), and again when the zoning pass or the zone commands change the free lots
+// (refreshLit).
 //
 // P2 (the R1 playtest): a wanted bar's last reason says where it truly stands. Lit: no land zoned
 // for it is free (needsLand), land is zoned but no street has cut it into lots (noRoad), the free
@@ -75,8 +76,13 @@ export interface BarInputs {
    * DEMAND_KINDS order (absent between passes, when a hold the last pass found still stands).
    */
   held?: readonly (DemandReason | undefined)[];
-  /** P2: the hour of the next growth pass that may start a waiting lot (1 or 13). */
+  /** P2: the hour of the next growth pass that may start a waiting lot (P9C: 9 to 16 by day, or 1). */
   nextHour?: number;
+  /**
+   * P9C2: the same per bar, in DEMAND_KINDS order, where it differs by kind: a day's pass takes only
+   * lots cut since the night, so a kind whose waiting land the night passed over waits for the night.
+   */
+  nextHours?: readonly number[];
 }
 
 /** The zones each bar answers to, in DEMAND_KINDS order. */
@@ -328,7 +334,8 @@ function standing(state: WorldState, x: BarInputs, i: number, bar: Bar): DemandR
     const last = was?.[was.length - 1];
     if (last && QUIET_HOLDS.includes(last.code)) return last;
   }
-  return x.nextHour !== undefined ? { code: 'lotWaiting', value: x.nextHour } : { code: 'lotWaiting' };
+  const hour = x.nextHours?.[i] ?? x.nextHour;
+  return hour !== undefined ? { code: 'lotWaiting', value: hour } : { code: 'lotWaiting' };
 }
 
 /** The bars in DEMAND_KINDS order. */

@@ -18,6 +18,7 @@ import {
   type RoadKind,
   type SeasonPlanInput,
   type SeatId,
+  type TreeSpecies,
   type Turn,
 } from '@qoti/sim';
 import type { Mirror, MirrorChange } from './mirror';
@@ -30,6 +31,8 @@ export interface UndoEntry {
   intact(m: Mirror): boolean;
   /** Earthworks: the last command seq and turn folded in, so one gesture is one undo. */
   group?: { seq: number; turn: number; heights: Map<number, number> };
+  /** P9H: commands sent together as one gesture (`UndoStack.groupNext`, a dressed street): one undo. */
+  batch?: number;
 }
 
 /** What a command needs remembered from before it ran, to build its inverse later. */
@@ -57,6 +60,8 @@ interface Pending {
   turn: number;
   /** Turn when submitted, to give up on commands that never show up. */
   since: number;
+  /** P9H: the gesture it was sent in, and what undoing the gesture is called. */
+  batch?: { id: number; label: string };
 }
 
 const ROAD_VALUE: Record<RoadKind, number> = { path: 1, lane: 2, street: 3 };
@@ -413,7 +418,7 @@ function inverseOf(p: Pending, m: Mirror, change: MirrorChange, seat: SeatId): U
         const species = content.trees.find((t) => t.species === treeSpecies(v));
         if (!v || !species) return;
         felled.push([x, z]);
-        inverse.push({ t: 'tree.plant', species: species.id as 'oak' | 'birch' | 'pine', x, z });
+        inverse.push({ t: 'tree.plant', species: species.id as TreeSpecies, x, z });
       });
       if (!inverse.length) return null;
       return {
@@ -573,6 +578,10 @@ export class UndoStack {
   readonly undoSeqs = new Set<number>();
   /** How many entries can be undone, for the UI. */
   readonly size = signal(0);
+  /** P9H: the gesture the next `batchLeft` submitted commands belong to. */
+  private batch: { id: number; label: string } | null = null;
+  private batchLeft = 0;
+  private batches = 0;
 
   constructor(
     private readonly seat: SeatId,
@@ -586,7 +595,18 @@ export class UndoStack {
 
   submitted(seq: number, cmd: Command, before: Before, lastTurn: number): void {
     if (seq < 0) return;
-    this.pending.push({ seq, cmd, before, turn: 0, since: lastTurn });
+    const batch = this.batchLeft > 0 && this.batch ? this.batch : undefined;
+    if (batch && --this.batchLeft === 0) this.batch = null;
+    this.pending.push({ seq, cmd, before, turn: 0, since: lastTurn, ...(batch ? { batch } : {}) });
+  }
+
+  /**
+   * P9H: the next `count` commands submitted are one gesture (dressing a whole street): they undo
+   * together, as one entry called `label`, with one Ctrl+Z. Call just before submitting them.
+   */
+  groupNext(count: number, label: string): void {
+    this.batch = count > 0 ? { id: ++this.batches, label } : null;
+    this.batchLeft = Math.max(0, count);
   }
 
   /** A turn from the room, before the worker runs it: notes which turn carried each command. */
@@ -613,6 +633,10 @@ export class UndoStack {
         continue;
       }
       const entry = inverseOf(p, m, change, this.seat);
+      if (entry && p.batch) {
+        entry.batch = p.batch.id;
+        entry.label = p.batch.label;
+      }
       if (entry) this.push(entry);
     }
     this.pending = keep;
@@ -621,6 +645,13 @@ export class UndoStack {
   private push(entry: UndoEntry): void {
     // One earthworks gesture is many commands in a row: they undo together, last one first.
     const top = this.entries[this.entries.length - 1];
+    // P9H: so is a gesture sent as a batch (a dressed street), whichever turns carried it.
+    if (entry.batch !== undefined && top?.batch === entry.batch) {
+      const was = top.intact;
+      top.inverse = [...entry.inverse, ...top.inverse];
+      top.intact = (mm) => was(mm) && entry.intact(mm);
+      return;
+    }
     if (
       entry.group &&
       top?.group &&
@@ -655,6 +686,8 @@ export class UndoStack {
     this.entries.length = 0;
     this.pending = [];
     this.undoSeqs.clear();
+    this.batch = null;
+    this.batchLeft = 0;
     this.size.value = 0;
   }
 

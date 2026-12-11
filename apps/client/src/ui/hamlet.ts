@@ -105,3 +105,19 @@ export const TIER_WORD: Record<string, string> = {
   merchant: 'Merchant',
   patron: 'Patron',
 };
+
+/** P9F: one person of a tier, lowercase, to follow a folk name ("Riverfolk craftsperson"). */
+const TIER_ONE: Record<string, string> = {
+  settler: 'settler',
+  craftsfolk: 'craftsperson',
+  merchant: 'merchant',
+  patron: 'patron',
+};
+
+/**
+ * P9F: a resident's folk and tier as one short label. The folk name works as an adjective, so
+ * "Riverfolk craftsperson" reads as a person, not the echo of "Riverfolk, Craftsfolk".
+ */
+export function folkAndTier(folk: string, tier: string): string {
+  return `${folk} ${TIER_ONE[tier] ?? tier}`;
+}

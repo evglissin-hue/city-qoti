@@ -1,5 +1,6 @@
 import { content } from '@qoti/content';
-import { MAP_SIZE, treeSpecies, treeStage, type PlaceView, type SeatId, type StreetView } from '@qoti/sim';
+import { MAP_SIZE, treeStage, type PlaceView, type SeatId, type StreetView } from '@qoti/sim';
+import { treeDefAt } from '../../render/treeTable';
 import type { Session } from '../../app/session';
 import { BuildingInspector } from './BuildingInspector';
 import { decorLine } from './buildingWords';
@@ -7,7 +8,6 @@ import { PlaceCard, StreetLines } from './PlaceCard';
 import { ResidentInspector } from './ResidentInspector';
 
 const TERRAIN_NAMES = ['Grass', 'Meadow', 'Forest floor', 'Sand', 'Rock', 'Mountain', 'Water', 'Field'];
-const SPECIES = ['', 'Oak', 'Birch', 'Pine'];
 const STAGES = ['sapling', 'young', 'grown', 'mature'];
 
 function seatName(session: Session, seat: SeatId): string {
@@ -60,8 +60,11 @@ export function InspectorPanel({ session }: { session: Session }) {
   } else if (sel.kind === 'tree') {
     const v = m.tree(sel.x, sel.z);
     if (!v) return null;
-    title = SPECIES[treeSpecies(v)] ?? 'Tree';
-    lines.push(`A ${STAGES[treeStage(v)] ?? ''} tree.`);
+    // P9G: the species' name and line from the tree table.
+    const def = treeDefAt(v);
+    title = def?.name ?? 'Tree';
+    lines.push(`A ${STAGES[treeStage(v)] ?? ''} ${def ? def.name.toLowerCase() : 'tree'}.`);
+    if (def) lines.push(def.line);
     remove = () => session.submit({ t: 'tree.remove', tiles: [[sel.x, sel.z]] });
   } else if (sel.kind === 'tile') {
     const idx = sel.z * MAP_SIZE + sel.x;

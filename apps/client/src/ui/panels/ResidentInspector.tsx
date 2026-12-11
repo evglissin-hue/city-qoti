@@ -9,10 +9,13 @@ import { lettersOf, stepWord } from '../letters';
 import { openLetter } from './StoryLetter';
 import { Day, STOP_GLYPH } from './Day';
 import { stopWalk, toggleWalk, walkUi } from '../../app/walk';
+import { stagedBandDoing } from '../../render/bandstandPoses';
 import { stagedMusicianDoing } from '../../render/musicianPoses';
+import { stagedLeisureDoing } from '../../render/leisurePoses';
 import { nextStop } from './walkWords';
 import { Thread } from './Thread';
 import { Glyph } from '../icons';
+import { lookInput } from '../../render/lookInput';
 import { Portrait } from '../Portrait';
 import { ResidentMasterLines } from './masterLines';
 import { chipWords, kindGlyph } from './cardWords';
@@ -90,7 +93,13 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
   // P7F: where they are going next on tonight's round, as one small line.
   const next = detail ? nextStop(detail.round, !!detail.roundEarlier, m.clock.value.hour) : null;
   // P7C: a musician the sim has at home is out playing, as far as anyone can see.
-  const doing = stagedMusicianDoing(id) ?? detail?.doing;
+  // P9H: and one in the bandstand's band, or stopped to listen to it.
+  // P9J: and the things people do (fishing, the ducks, the field by the season, a picnic's tune).
+  const doing =
+    stagedBandDoing(id) ??
+    stagedMusicianDoing(id) ??
+    stagedLeisureDoing(m, id, detail?.doing) ??
+    detail?.doing;
   const ageLine = [
     species?.name ?? r.species,
     STAGE_WORD[r.stage] ?? r.stage,
@@ -121,7 +130,7 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
       onClose={close}
     >
       <div class="resident-top">
-        <Portrait species={r.species} look={r.look} stage={r.stage} size={60} mood={band} />
+        <Portrait who={lookInput(m, r)} size={60} mood={band} />
         <div class="resident-facts">
           <div class="chip-row">
             <span data-testid="mood-word" class={`band-${band}`}>

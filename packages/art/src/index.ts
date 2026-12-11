@@ -1,6 +1,7 @@
 export { mixHex, seeded, ShapeBuilder, vary, type V3 } from './geometry';
 export {
   decodeHomeGlow,
+  GLOW_DIAL,
   GLOW_SHUTTER_OPEN,
   GLOW_SHUTTER_SEAM,
   GLOW_SHUTTER_SHUT,
@@ -35,6 +36,8 @@ export {
   doorCorridor,
   DOOR_HALF,
   dressingCount,
+  EAVES_MIN_RUN,
+  eavesLineOf,
   fitPlacement,
   footprintOf,
   FRONT_OVERHANG,
@@ -50,6 +53,7 @@ export {
   validateDressingRules,
   type Clearance,
   type DressingSubject,
+  type EavesLine,
   type PieceBounds,
   type Placement,
 } from './dressing';
@@ -79,6 +83,7 @@ export {
   type KitPart,
 } from './kits';
 export { MASTER_EMBLEMS } from './kits/masterSign';
+export { EAVES_KINDS, EAVES_TOP, eavesHooks, type EavesKind } from './kits/homes';
 export { plaqueGeometry, ROSETTE_COLORS, rosetteGeometry } from './kits/show';
 export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';
 export type { AnimalKind } from './kits/types';
@@ -132,13 +137,41 @@ export {
 export { orchardTree, seasonOf } from './kits/village';
 export { backGarden } from './kits/gardens';
 export { businessParams, type BusinessLevel } from './kits/business';
+export { farmWorkSpots, HIVE_STEP, pickReach, type WorkSpot } from './kits/farms';
+export { apiaryWorkSpots } from './kits/trades';
 export {
+  FOLK_COLORS,
+  folkColor,
+  HAIR_COLORS,
+  HAIR_GREY,
+  HAIR_STYLES,
+  HAIR_WHITE,
+  personLook,
+  SKIN_TONES,
+  type Beard,
+  type Build,
+  type HairStyle,
+  type PersonLook,
+} from './kits/people';
+export {
+  bodyGeometry,
+  CARRY_AT,
+  CARRY_SCALE,
   CLOTH_COLORS,
   EXTRA_KINDS,
   extraGeometry,
+  farHair,
+  figureGeometry,
   HAND_R,
+  HAND_UP,
   HAT_KINDS,
+  HAT_SEAT,
+  hatMatrix,
+  headGeometry,
+  headMatrix,
+  headSwitches,
   isSpecies,
+  longHair,
   POLE_CARRY,
   POLE_GRIP,
   POLE_LIFT,
@@ -149,9 +182,12 @@ export {
   residentGeometry,
   ROPE_SPAN,
   residentLook,
+  SAWHORSE,
+  ridesHead,
   SPECIES_ART,
   SPECIES_IDS,
   storyOutfit,
+  wearCoat,
   workMotion,
   type ExtraKind,
   type HatKind,
@@ -178,7 +214,18 @@ export {
   storeyWall,
 } from './kits/rows';
 export { BUNDLE_GOODS, bundleGeometry, crateOf, GOOD_COLORS, pileLevel, pileOf } from './kits/goods';
-export { PAINT, RIG, RIG_PIVOTS, RigBuilder, type Channel } from './rig';
+export {
+  ELBOW_Y,
+  JOINTS,
+  KNEE_Y,
+  PAINT,
+  RIG,
+  RIG_PIVOTS,
+  RigBuilder,
+  jointRing,
+  type Channel,
+  type Joint,
+} from './rig';
 export { beam, cylX, cylZ, panel } from './shapes';
 export {
   bindResidentMaterial,
@@ -187,22 +234,67 @@ export {
   createKitMaterial,
   createLeanKitMaterial,
   createResidentMaterial,
+  FUR_ATTRIBUTE,
+  GAIT_ATTRIBUTE,
+  GAIT_NONE,
+  GAIT_SIZE,
   KIT_FRESNEL_GLSL,
   KIT_PATTERN_LOCAL,
   kitSurfaceUniforms,
   HOLD_UP,
   MOTION,
+  packFur,
+  packFurPair,
   patchKitShader,
   SEASON_LOOK,
   setKitMaterialHooks,
   surfaceTable,
+  unpackFurPair,
   usePatternLocal,
+  writeGait,
+  type Gait,
   type KitLampOptions,
   type KitMaterialHooks,
   type KitSurfaceUniforms,
   type Season,
   residentSnowFactor,
 } from './materials';
+export { HOLD_PAPER, packGaitAux, SIT_GROUND, STAND, WALK_HELD, type StandAct } from './materials';
+export { GREET, SIT_MOUTH, SLEEP } from './materials';
+export {
+  armRest,
+  SLEEP_LEAN,
+  SLEEP_LIFT,
+  TASK,
+  TASK_KINDS,
+  taskBeat,
+  taskBody,
+  TASKS,
+  type TaskDef,
+  type TaskKind,
+} from './tasks';
+export { HAND_PROPS, handPropTool, TOOL_GRIPS, type HandPropKind } from './kits/handProps';
+export {
+  legBack,
+  legCycle,
+  legReach,
+  ARM_FULL,
+  ARM_UP,
+  armPoint,
+  WALK,
+  walkBody,
+  walkCycle,
+  walkDuty,
+  walkLeg,
+  walkLegs,
+  walkRun,
+  walkSwing,
+  WORK_LEAN,
+  workLean,
+  type LegPose,
+  type WalkBody,
+  type WalkLegs,
+} from './walk';
 export {
   ACCENTS,
   LAMP_COLORS,
@@ -270,6 +362,7 @@ export {
   supperTable,
   weddingArch,
 } from './kits/moments';
+export { gatheringPieces, TEA_TABLE, type GatheringPiece } from './kits/gatherings';
 export { fitModules, moduleAnchors } from './kits/modules';
 export {
   BRAZIER_FIRE,

@@ -16,6 +16,7 @@ import { serviceNeedWords, weightsOf } from '../systems/services/weights';
 import { tierProgress } from '../systems/tiers/api';
 import { dayIndex } from '../systems/residents/time';
 import { doorOf } from '../systems/residents/places';
+import { gatheringDoing } from '../systems/gatherings/override';
 import { nameOf, residentView, wishView } from './hamlet';
 import { storyView } from './village';
 import { residentEvening, roundStopViews } from './evenings';
@@ -95,7 +96,8 @@ function doingText(state: WorldState, r: Resident): string {
       return `Off to the ${placeName(state, a.outlet)} for groceries`;
     }
     case 'leisure':
-      return spotText(state, a.tile, !walking);
+      // P9I: a guest at a picnic or a tea party.
+      return gatheringDoing(state, r) ?? spotText(state, a.tile, !walking);
     case 'visit': {
       const name = nameOf(state, a.friend) || 'a friend';
       return walking ? `On the way to see ${name}` : `Having tea with ${name}`;
@@ -161,6 +163,7 @@ const MODIFIER_TEXT: readonly [kind: string, text: string][] = [
   ['fresh-start', 'New in town'],
   ['lean-times', 'Lean times'],
   ['lost', 'Got lost'],
+  ['gathering', 'A lovely afternoon out'],
 ];
 
 /**
@@ -275,11 +278,14 @@ function bioText(r: Resident): string {
     const def = content.traitById.get(t);
     return def ? (def.adjective ?? def.name.toLowerCase()) : t;
   });
-  const who = `${traits.join(', ')} ${sp?.name.toLowerCase() ?? 'resident'}`;
+  // P9F: the folk are people, so the opener reads "A cheerful, generous soul of the Riverfolk."
+  const of = sp ? ` of the ${sp.plural}` : '';
+  const who = `${traits.join(', ')} soul${of}`;
   const article = /^[aeiou]/.test(who) ? 'An' : 'A';
+  const opener = traits.length > 0 ? `${article} ${who}.` : sp ? `One of the ${sp.plural}.` : 'A resident.';
   const bios = sp?.bios ?? [];
   const line = bios.length > 0 ? ` ${bios[r.look % bios.length]!.split('{name}').join(r.given)}` : '';
-  return `${article} ${who}.${line}`;
+  return `${opener}${line}`;
 }
 
 export function residentDetail(state: WorldState, id: EntityId): ResidentDetail | null {

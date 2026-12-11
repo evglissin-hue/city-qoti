@@ -2,6 +2,7 @@
 // materials and renderOrder, not from this list.
 import { agentsLayer } from './agents';
 import { animalsLayer } from './animals';
+import { bandstandLayer } from './bandstand';
 import { birdsLayer } from './birds';
 import { blobsLayer } from './blobs';
 import { buildingsLayer } from './buildings';
@@ -17,6 +18,7 @@ import { festivalFxLayer } from './festivalFx';
 import { fieldsLayer } from './fields';
 import { floodLayer } from './flood';
 import { forestFloorLayer } from './forestFloor';
+import { gatheringsLayer } from './gatherings';
 import { ghostsLayer } from './ghosts';
 import { horizonLayer } from './horizon';
 import { lightsLayer } from './lights';
@@ -51,6 +53,7 @@ import { windToysLayer } from './windToys';
 export const layerFactories: readonly LayerFactory[] = [
   agentsLayer,
   animalsLayer,
+  bandstandLayer,
   birdsLayer,
   blobsLayer,
   buildingsLayer,
@@ -66,6 +69,7 @@ export const layerFactories: readonly LayerFactory[] = [
   fieldsLayer,
   floodLayer,
   forestFloorLayer,
+  gatheringsLayer,
   ghostsLayer,
   horizonLayer,
   lightsLayer,

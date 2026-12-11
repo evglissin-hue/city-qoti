@@ -4,6 +4,7 @@
 // and accent swatches, roof material, window boxes, shutters, chimney, sign) from `opts.params`.
 import type { ShapeBuilder } from '../geometry';
 import { seeded, vary, type V3 } from '../geometry';
+import { GLOW_DIAL } from '../homeCodes';
 import { palette, PLASTERS } from '../palette';
 import { beam, panel } from '../shapes';
 import {
@@ -1188,21 +1189,109 @@ function hall(opts: KitBuildOptions | undefined): Built {
   vanePost(s, cx, ty + 1.94, cz);
   s.surface(SURFACE.plain);
   anchors.vanes = [[cx, ty + 1.94, cz]];
-  // Clock face: always lit at night.
-  const face = cz + tw + 0.012;
+  // P9A: a round dial on each of the tower's four faces, lit softly from behind at night, with the
+  // hands the client turns at each `clocks` anchor (P7E). One lantern hangs in the belfry.
+  anchors.clocks = [];
+  for (const [nx, nz] of [
+    [0, 1],
+    [1, 0],
+    [0, -1],
+    [-1, 0],
+  ] as const)
+    anchors.clocks.push(clockDial(s, cx + nx * tw, ty + 0.62, cz + nz * tw, nx, nz));
+  // The lantern hangs from the roof beam beside the bell, a small flame in an ink cage.
+  const lx = cx + 0.17;
+  const lz = cz + 0.19;
+  s.box(lx - 0.004, ty + 1.2, lz - 0.004, lx + 0.004, ty + 1.32, lz + 0.004, palette.ink);
+  s.box(lx - 0.03, ty + 1.14, lz - 0.03, lx + 0.03, ty + 1.17, lz + 0.03, palette.ink);
+  s.box(lx - 0.03, ty + 1.17, lz - 0.03, lx - 0.024, ty + 1.2, lz - 0.024, palette.ink);
   s.glow(2);
-  s.cylinder(cx, face, 0.17, 0.17, ty + 0.62, ty + 0.62, palette.white, 10);
-  s.box(cx - 0.16, ty + 0.47, face, cx + 0.16, ty + 0.77, face + 0.012, 0xfaf3df);
+  s.blob(lx, ty + 1.185, lz, 0.024, 0.034, 0.024, 0xfff0c8, 0);
   s.glow(0);
-  s.box(cx - 0.18, ty + 0.45, face - 0.004, cx + 0.18, ty + 0.79, face + 0.008, palette.timber);
-  // P7E: the hands keep the game's time (the client draws them at the anchor); a boss at the middle.
-  s.box(cx - 0.012, ty + 0.608, face + 0.012, cx + 0.012, ty + 0.632, face + 0.02, palette.ink);
-  anchors.clocks = [{ center: [cx, ty + 0.62, face + 0.013], normal: [0, 0, 1], radius: 0.15 }];
-  anchors.lights!.push([cx, ty + 0.62, face + 0.05]);
+  s.box(lx - 0.03, ty + 1.2, lz - 0.03, lx + 0.03, ty + 1.215, lz + 0.03, palette.ink);
+  anchors.lights!.push([cx, ty + 0.62, cz + tw + 0.05]);
   if (c.chimney ?? true)
     anchors.smoke!.push(chimneyPart(s, x1 - 0.5, z0 + 0.5, sh.top - 0.1, sh.ridge - 0.1, palette.brick));
   if (c.sign) signBoard(s, front, doorU, 1.18, 0.6, 0.05, anchors);
   return { s, anchors };
+}
+
+/**
+ * P9A: a clock dial standing on a wall: a dark timber bezel, a round ivory face lit from behind at
+ * night (`GLOW_DIAL`: steady, never a flame), twelve ink hour ticks (the quarters longer and
+ * broader) and a boss. `(nx, nz)` is the wall's outward normal (a unit axis) and `(wx, wy, wz)` the
+ * point on the wall at the dial's center. The hands are the client's (windToys.ts), drawn just proud
+ * of the boss at the returned anchor. Under 80 triangles.
+ */
+function clockDial(
+  s: ShapeBuilder,
+  wx: number,
+  wy: number,
+  wz: number,
+  nx: number,
+  nz: number,
+): NonNullable<KitAnchors['clocks']>[number] {
+  const out: V3 = [nx, 0, nz];
+  // The viewer's right looking at the wall (up x normal), as the client's hands use.
+  const rx = nz;
+  const rz = -nx;
+  const at = (u: number, v: number, d: number): V3 => [wx + rx * u + nx * d, wy + v, wz + rz * u + nz * d];
+  const bezel = 0.17;
+  const rad = 0.15;
+  const dFace = 0.0145;
+  const dTick = 0.0165;
+  const dBoss = 0.0185;
+  // The timber bezel: a square plate a little proud of the wall, the face set into its front.
+  const [ax, , az] = at(-bezel, 0, 0);
+  const [bx, , bz] = at(bezel, 0, 0.014);
+  s.box(
+    Math.min(ax, bx),
+    wy - bezel,
+    Math.min(az, bz),
+    Math.max(ax, bx),
+    wy + bezel,
+    Math.max(az, bz),
+    palette.timber,
+  );
+  // The face: a twelve-sided disc of ivory, glowing steadily at night.
+  s.glow(GLOW_DIAL);
+  const segs = 12;
+  for (let i = 0; i < segs; i++) {
+    const a0 = (i / segs) * Math.PI * 2;
+    const a1 = ((i + 1) / segs) * Math.PI * 2;
+    s.tri(
+      at(0, 0, dFace),
+      at(Math.cos(a0) * rad, Math.sin(a0) * rad, dFace),
+      at(Math.cos(a1) * rad, Math.sin(a1) * rad, dFace),
+      0xfaf3df,
+      out,
+    );
+  }
+  s.glow(0);
+  // Hour ticks at the rim: thin ink quads along the radius, the quarters longer and broader.
+  s.detail(() => {
+    for (let h = 0; h < 12; h++) {
+      const a = (h / 12) * Math.PI * 2;
+      const quarter = h % 3 === 0;
+      const r0 = quarter ? 0.1 : 0.115;
+      const r1 = 0.142;
+      const hw = quarter ? 0.0085 : 0.0055;
+      const dx = Math.sin(a);
+      const dy = Math.cos(a);
+      s.quad(
+        at(dx * r0 - dy * hw, dy * r0 + dx * hw, dTick),
+        at(dx * r0 + dy * hw, dy * r0 - dx * hw, dTick),
+        at(dx * r1 + dy * hw, dy * r1 - dx * hw, dTick),
+        at(dx * r1 - dy * hw, dy * r1 + dx * hw, dTick),
+        palette.ink,
+        out,
+      );
+    }
+  });
+  // The boss at the middle: a small ink diamond.
+  const bs = 0.016;
+  s.quad(at(-bs, 0, dBoss), at(0, -bs, dBoss), at(bs, 0, dBoss), at(0, bs, dBoss), palette.ink, out);
+  return { center: at(0, 0, 0.02), normal: [nx, 0, nz], radius: rad };
 }
 
 export const townHall: Kit = {

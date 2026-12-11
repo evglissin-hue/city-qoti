@@ -13,18 +13,24 @@ import {
   kitSurfaceUniforms,
   palette,
   patchKitShader,
+  propGeometry,
   setKitMaterialHooks,
   SPECIES_IDS,
   standingAnimal,
   standingDog,
   wildArt,
+  type ExtraKind,
   type KitBuildOptions,
+  type PropKind,
   type WildKind,
   type Season,
 } from '@qoti/art';
 import { content } from '@qoti/content';
 import type { BufferGeometry, Vector2 } from 'three';
 import {
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
   CanvasTexture,
   Color,
   DirectionalLight,
@@ -42,8 +48,9 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeFigure, type Figure } from './figures';
-import { buildSeasons, SEASON_NAMES } from './seasons';
+import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './figures';
+import { buildPeople } from './people';
+import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
 import { buildTrades } from './trades';
 import { buildYards } from './yards';
@@ -76,16 +83,22 @@ material.onBeforeCompile = (shader) => {
   patchKitShader(shader, kitUniforms);
   shader.uniforms.uNight = nightUniform;
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')
+    .replace(
+      '#include <common>',
+      '#include <common>\nattribute float glow;\nvarying float vGlow;\nvarying float vDial;',
+    )
     .replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvGlow = glow > 4.5 ? 0.0 : min(glow, 1.0);\nif (glow > 6.5 && glow < 7.95) transformed = vec3(0.0);',
+      '#include <begin_vertex>\nvGlow = glow > 4.5 ? 0.0 : min(glow, 1.0);\nvDial = glow > 3.5 && glow < 4.5 ? 1.0 : 0.0;\nif (glow > 6.5 && glow < 7.95) transformed = vec3(0.0);',
     );
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vGlow;')
+    .replace(
+      '#include <common>',
+      '#include <common>\nuniform float uNight;\nvarying float vGlow;\nvarying float vDial;',
+    )
     .replace(
       '#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.8, 0.5) * vGlow * uNight * 1.4 + qKitGlint(vGlow * uNight);',
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance += (vDial > 0.5 ? vec3(1.0, 0.87, 0.64) * 0.75 / 1.4 : vec3(1.0, 0.8, 0.5)) * vGlow * uNight * 1.4 + qKitGlint(vGlow * uNight);',
     );
 };
 material.customProgramCacheKey = () => 'gallery-lean-kit';
@@ -103,6 +116,8 @@ const residentNearMaterial = createResidentMaterial(undefined, undefined, true);
 const residentNearTime = residentNearMaterial.userData.time as { value: number };
 if (q.get('grow') === '0') (residentNearMaterial.userData.near as { value: Vector2 }).value.set(0, 0.001);
 else (residentNearMaterial.userData.near as { value: Vector2 }).value.set(1000, 2000);
+/** P9D: the motion page, when `?scene=motion` asks for it (it draws itself, a cell at a time). */
+let motionPage: MotionPage | null = null;
 /** Figures on show with their animation (AgentAnim number) and walk speed in cycles per second. */
 const figures: { fig: Figure; anim: number; speed: number; phase: number; hold?: number }[] = [];
 const sceneName = q.get('scene') ?? 'kit';
@@ -145,7 +160,14 @@ function lineup(set: string): boolean {
     // V1C: each tree at both levels: stages 0 to 3 near, then stages 1 and 3 far, and a hedgerow
     // row; the label gives the triangles of a mature tree at each level.
     const counts: string[] = [];
-    ['oak', 'birch', 'pine', 'hedgerow'].forEach((id, row) => {
+    // P9G: every forest species in the tree table, then the hedgerow.
+    [
+      ...content.trees
+        .slice()
+        .sort((a, b) => a.species - b.species)
+        .map((t) => t.art.kit),
+      'hedgerow',
+    ].forEach((id, row) => {
       const kit = kitById.get(id)!;
       const opts: KitBuildOptions[] =
         id === 'hedgerow'
@@ -612,6 +634,27 @@ const speciesParam = q.get('species');
 /** P6G: `&level=near` shows the near level (`full` by default), `&bare=1` the front row alone. */
 const levelParam = q.get('level') === 'near' ? 'near' : 'full';
 const kindParam = Number(q.get('kind') ?? 0);
+/**
+ * P9E0: `&extra=staff,lantern` adds clothes or held things to every figure, `&prop=umbrella` a prop
+ * (as the game draws it, with the figure's motion), `&hold=3` the hold value (3 holds the right hand up).
+ */
+const extraParam = (q.get('extra') ?? '').split(',').filter(Boolean) as ExtraKind[];
+const propParam = q.get('prop') as PropKind | null;
+const holdParam = Number(q.get('hold') ?? 0);
+
+/** P9E0: a prop as one more mesh of the figure, so its pose reaches it. */
+function addProp(fig: Figure, kind: PropKind, color: number): void {
+  const geo = propGeometry(kind, levelParam === 'near').clone();
+  geo.setAttribute('iFur', new InstancedBufferAttribute(new Float32Array([0xffffff, 0xffffff]), 2));
+  geo.setAttribute('iMotion', new InstancedBufferAttribute(new Float32Array(4), 4));
+  geo.setAttribute('iGait', new InstancedBufferAttribute(new Float32Array(4), 4));
+  const mesh = new InstancedMesh(geo, residentMaterial, 1);
+  mesh.setMatrixAt(0, new Matrix4());
+  mesh.setColorAt(0, new Color(color));
+  mesh.frustumCulled = false;
+  fig.meshes.push(mesh);
+  fig.group.add(mesh);
+}
 
 /** All seven species in a row: adults in work clothes at the front, a second outfit and a child behind. */
 function buildResidents(): void {
@@ -635,7 +678,9 @@ function buildResidents(): void {
         levelParam === 'near' ? residentNearMaterial : residentMaterial,
         levelParam,
         i + k,
+        extraParam.map((kind) => ({ kind, color: 0x8a5a3a })),
       );
+      if (propParam) addProp(fig, propParam, 0x7a9cc6);
       fig.group.position.set(x + (k === 1 ? 0.12 : 0), 0, z);
       holder.add(fig.group);
       const anim = animParam ? (ANIMS[animParam] ?? 0) : k === 1 ? 1 : 0;
@@ -644,7 +689,7 @@ function buildResidents(): void {
         anim,
         speed: phParam !== null ? 0 : 2.4 + i * 0.1,
         phase: phParam !== null ? Number(phParam) : i,
-        hold: kindParam * 4,
+        hold: kindParam * 4 + holdParam,
       });
     }
   });
@@ -790,7 +835,22 @@ if (sceneName === 'lineup') {
   controls.target.set(Number(q.get('tx') ?? 0), Number(q.get('ty') ?? 0.7), Number(q.get('tz') ?? 0));
   ground.scale.setScalar(2);
   state.spin = false;
-  info.textContent = `seasons, left to right: ${SEASON_NAMES.join(', ')} (oak, birch, pine, apple, cherry, pear)`;
+  info.textContent = `seasons, left to right: ${SEASON_NAMES.join(', ')}`;
+} else if (sceneName === 'grove') {
+  // P9G: the seven forest trees at their four stages, in each season.
+  const { group, size } = buildGrove(
+    state.seed,
+    Number(q.get('day') ?? 3),
+    q.get('lod') === 'low' ? 'low' : 'high',
+  );
+  holder.add(group);
+  const dist = Number(q.get('dist') ?? size[0] * 0.62 + 2);
+  const yaw = Number(q.get('yaw') ?? 0);
+  camera.position.set(Math.sin(yaw) * dist, dist * Number(q.get('pitch') ?? 0.55), Math.cos(yaw) * dist);
+  controls.target.set(Number(q.get('tx') ?? 0), Number(q.get('ty') ?? 0.4), Number(q.get('tz') ?? 0));
+  ground.scale.setScalar(4);
+  state.spin = false;
+  info.textContent = `grove: ${SEASON_NAMES.join(', ')}, stages 0 to 3 each; rows ${GROVE_ROWS.join(', ')}`;
 } else if (sceneName === 'trades') {
   // R1E: every trade at levels 1 to 3 (and level 3 far), and the specialized buildings.
   const { group, size, counts } = buildTrades(q, material, state.seed);
@@ -842,6 +902,39 @@ if (sceneName === 'lineup') {
     controls.target.set(cam[3]!, cam[4]!, cam[5]!);
   }
   state.spin = false;
+} else if (sceneName === 'people') {
+  // P9E: the people sheet, drawn as the game draws them (see people.ts for the parameters).
+  const sheet = buildPeople(q, residentMaterial, residentNearMaterial);
+  holder.add(sheet.group);
+  // A name from ANIMS, or a motion's number (the doings and the stand have no name here).
+  const anim = animParam ? (ANIMS[animParam] ?? (Number(animParam) || 0)) : 0;
+  sheet.figures.forEach((fig, i) =>
+    figures.push({
+      fig,
+      anim,
+      speed: phParam !== null ? 0 : 2.2,
+      phase: phParam !== null ? Number(phParam) : i,
+      hold: kindParam * 4 + holdParam,
+    }),
+  );
+  // The row fills the frame's width at `dist`; the camera looks from `pitch` degrees above level.
+  const dist = Number(q.get('dist') ?? Math.max(0.7, sheet.width * 1.08));
+  const pitch = (Number(q.get('pitch') ?? 8) * Math.PI) / 180;
+  const ty = Number(q.get('ty') ?? 0.14);
+  camera.position.set(Number(q.get('tx') ?? 0), ty + Math.sin(pitch) * dist, Math.cos(pitch) * dist);
+  controls.target.set(Number(q.get('tx') ?? 0), ty, 0);
+  camera.near = 0.02;
+  camera.updateProjectionMatrix();
+  state.spin = false;
+  info.textContent = sheet.text;
+} else if (sceneName === 'motion') {
+  // P9D: how people move, as a contact sheet (see figures.ts for the parameters).
+  motionPage = buildMotionPage(q, residentMaterial, residentNearMaterial, material);
+  holder.add(motionPage.group);
+  ground.visible = false;
+  state.spin = false;
+  info.textContent = motionPage.text;
+  document.body.dataset.text = motionPage.text;
 } else rebuild();
 applyLight();
 
@@ -862,6 +955,15 @@ renderer.setAnimationLoop(() => {
     for (const m of f.fig.meshes) m.position.y = (bob + hop) / f.fig.group.scale.y;
   }
   if (sceneName === 'swap') return;
+  if (motionPage) {
+    const setTime = (t: number): void => {
+      residentTime.value = t;
+      residentNearTime.value = t;
+    };
+    motionPage.draw(renderer, scene, setTime, window.innerWidth, window.innerHeight);
+    document.body.dataset.ready = '1';
+    return;
+  }
   controls.update();
   renderer.render(scene, camera);
 });

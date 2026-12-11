@@ -133,6 +133,7 @@ describe('systems and views', () => {
       ['festivalEvening', 77],
       ['festivals', 75],
       ['gaps', 79],
+      ['gatherings', 49],
       ['growth', 26],
       ['guide', 99],
       ['habitats', 76],

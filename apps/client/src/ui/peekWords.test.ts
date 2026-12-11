@@ -96,9 +96,17 @@ describe('what the ground says', () => {
 
   it('names a tree and how grown it is', () => {
     expect(lines(words('tree', at(4, 4), (m) => (m.layers.tree[at(4, 4)] = 2 * 8 + 3)))).toBe(
-      'Birch | Grown: a forester would call it timber.',
+      'Birch | Grown: a forester would call it timber. Pale, papery and first into leaf.',
     );
     expect(words('tree', at(4, 4), (m) => (m.layers.tree[at(4, 4)] = 3 * 8))?.lines[0]).toMatch(/sapling/);
+  });
+
+  it('P9G: names every species in the tree table, with its own line', () => {
+    for (const t of content.trees) {
+      const w = words('tree', at(4, 4), (m) => (m.layers.tree[at(4, 4)] = t.species * 8 + 2));
+      expect(w?.title, t.id).toBe(t.name);
+      expect(w?.lines, t.id).toContain(t.line);
+    }
   });
 
   it('names a piece and what it adds, and reads a note', () => {

@@ -3,6 +3,7 @@
 // arm that holds them.
 import { describe, expect, it } from 'vitest';
 import { HOLD_UP, MOTION } from './materials';
+import { HAND_PROPS } from './kits/handProps';
 import { PROP_KINDS, propGeometry } from './kits/residents';
 import { RIG } from './rig';
 
@@ -25,15 +26,25 @@ describe('the doings', () => {
     expect(HOLD_UP).toBe(3);
   });
 
-  it('build every prop small, and bind the held ones to the right arm', () => {
+  it('build every prop small, and bind the held ones to the right hand (P9E0: its forearm)', () => {
     for (const kind of PROP_KINDS) {
       const g = propGeometry(kind);
       const tris = g.getAttribute('position').count / 3;
       expect(tris, kind).toBeGreaterThan(4);
       expect(tris, kind).toBeLessThan(700);
       const rig = g.getAttribute('rig').array as ArrayLike<number>;
-      const onArm = Array.from(rig).some((r) => r === RIG.armR);
-      expect(onArm, kind).toBe(['broom', 'can', 'hammer', 'pipe'].includes(kind));
+      const onHand = Array.from(rig).some((r) => r === RIG.forearmR);
+      // P9J: the hand props in the hand too (the fiddle's bow in it); the concertina, the seed bag and
+      // the sheaf are held still in the figure's frame.
+      const held = ['broom', 'can', 'hammer', 'pipe'].concat(
+        HAND_PROPS.filter((k) => k !== 'concertina' && k !== 'seedbag' && k !== 'sheaf'),
+      );
+      expect(onHand, kind).toBe(held.includes(kind));
+      // A held thing rides the hand, so it stays in it when the elbow bends: none on the upper arm.
+      expect(
+        Array.from(rig).some((r) => r === RIG.armR || r === RIG.armL),
+        kind,
+      ).toBe(false);
     }
   });
 });

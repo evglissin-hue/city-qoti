@@ -15,6 +15,7 @@ import type {
   Wish,
 } from './hamlet';
 import type { ProjectsState, ShowState, WishMemory } from './community';
+import type { GatheringsState } from './gatherings';
 import type { EntityId, Lens, Rect, Rot4, SeatId, Speed } from './ids';
 import type {
   CommissionsState,
@@ -299,4 +300,7 @@ export interface WorldState {
   projects: ProjectsState;
   /** The County Show's results (P7J). */
   show: ShowState;
+  // P9 slice (P9I, save version 12). Sandbox valleys keep it empty.
+  /** Picnics and tea parties: those set out and under way, and the log of kinds held. */
+  gatherings: GatheringsState;
 }

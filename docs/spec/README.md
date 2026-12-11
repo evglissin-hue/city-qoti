@@ -9,7 +9,7 @@ Status: v1, accepted 2026-10-25. Built in iterations I0 to I5, with visual overh
 | `01-principles.md` | The 54 numbered principles (P1 to P54). Source of truth for intent. |
 | `02-game-overview.md` | Lanes, loops, time and calendar, scale targets, starting state, glossary. |
 | `10-world-and-building.md` | Units, map layers, valley generation, terrain, roads, placement, decor, trees, parcels, customization. |
-| `11-residents.md` | Residents, species, traits, households, arrival, life events, schedules, movement, needs, mood, friendships, bonds, story characters. |
+| `11-residents.md` | Residents, the seven folk, traits, households, arrival, life events, schedules, movement, needs, mood, friendships, bonds, story characters. |
 | `12-hearth.md` | Charm, Pattern Book, wishes, festivals, nature and Field Guide, Chronicle, district styles. |
 | `13-ledger.md` | The zones-first Ledger [R1]: families and flavors, specialized buildings, zones, businesses and trades, households, the carrier, the season plan, tiers, levers, reports. |
 | `archive/13-ledger-chains.md` | The chain economy of I1 to I3 as built. It describes the code until R1X merges, and holds the fine print of the sections `13-ledger.md` marks as kept. |

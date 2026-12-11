@@ -5,20 +5,24 @@ import { describe, expect, it } from 'vitest';
 import { animalArt, DOG_VARIANTS, dogArt } from './kits/animals';
 import { wildArt } from './kits/wildlife';
 import { EXTRA_KINDS, extraGeometry, residentGeometry, SPECIES_IDS } from './kits/residents';
-import { GROW, RIG, RIG_PIVOTS, refine, type Rig } from './rig';
+import { GROW, RIG, RIG_PIVOTS, refine, rigidLimb, type Rig } from './rig';
 
 const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
 
-/** Bounds of the vertices of one rig group, the group turned by `ax` (about x) and `az` about its pivot. */
+/**
+ * Bounds of the vertices of one rig group, the group turned by `ax` (about x) and `az` about its pivot.
+ * P9E0: a limb is the whole limb, the parts below its joint (unbent) with it.
+ */
 function bounds(g: BufferGeometry, rig: number | null, ax = 0, az = 0, grown = true): number[] {
   const pos = g.getAttribute('position');
   const rg = g.getAttribute('rig');
   const grow = g.getAttribute('grow');
   const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   for (let i = 0; i < pos.count; i++) {
-    if (rig !== null && rg.getX(i) !== rig) continue;
+    const limb = rigidLimb(rg.getX(i) as Rig);
+    if (rig !== null && limb !== rig) continue;
     if (!grown && grow && grow.getW(i) > 0) continue;
-    const pv = RIG_PIVOTS[rg.getX(i) as Rig];
+    const pv = RIG_PIVOTS[limb];
     let x = pos.getX(i) - pv[0];
     let y = pos.getY(i) - pv[1];
     let z = pos.getZ(i) - pv[2];
@@ -117,6 +121,12 @@ describe('the residents near level', () => {
       for (const [rig, ax, az] of poses) {
         const a = bounds(full, rig, ax, az);
         const b = bounds(near, rig, ax, az);
+        // P9E: a person has no tail, and only a plait rides the ears' group: a group the full level
+        // lacks, the near one lacks too.
+        if (!Number.isFinite(a[0]!)) {
+          expect(Number.isFinite(b[0]!), `rig ${rig} only at the near level`).toBe(false);
+          continue;
+        }
         // A coarse ring is inscribed in its round, so a small round part (a tail) gains a few millimeters.
         const tol = Math.max(0.009, size(a) * 0.06);
         for (let c = 0; c < 6; c++)

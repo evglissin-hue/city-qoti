@@ -64,6 +64,9 @@ export const villageCharter: CharterDef = {
     'carts',
     'street',
     'loans',
+    // P9C: builders start a lot zoned today the same day. A word for the players only: growth asks
+    // the rank (GROWTH_DAY_FROM_RANK), so a Village claimed before this line builds by day too.
+    'builders-by-day',
   ],
   proclamation: 'By order of the County, {town} is a village. Somebody fetch the bunting.',
   // C5.0: the first winter after the claim seals it (C5A runs the trial; the rank is granted at the

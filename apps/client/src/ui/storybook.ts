@@ -22,6 +22,8 @@ import {
   type TownBookPageView,
   type TownBookView,
 } from '@qoti/sim';
+import type { ResidentLookInput } from '@qoti/art';
+import { lookInput } from '../render/lookInput';
 import type { Mirror } from '../state/mirror';
 import { chapterDone, CHAPTER_CHARTER } from './chapter';
 import { pictureFor, type PictureRef } from './pictures';
@@ -82,7 +84,16 @@ export interface StoryPage {
 export interface StoryHousehold {
   id: EntityId;
   family: string;
-  folk: { id: EntityId; given: string; species: string; look: number; stage: string; moodBand: number }[];
+  folk: {
+    id: EntityId;
+    given: string;
+    species: string;
+    look: number;
+    stage: string;
+    moodBand: number;
+    /** P9K: who they look like, the figure's own input (render/lookInput.ts), for the portrait. */
+    who: ResidentLookInput;
+  }[];
 }
 
 /**
@@ -284,6 +295,7 @@ export function storyHouseholds(m: Mirror): StoryHousehold[] {
         look: r.look,
         stage: r.stage,
         moodBand: r.moodBand,
+        who: lookInput(m, r),
       }));
     if (folk.length) out.push({ id: h.id, family: h.family, folk });
   }

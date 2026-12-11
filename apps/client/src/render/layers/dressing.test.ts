@@ -637,6 +637,8 @@ describe('dressingLayer, front and door pieces fit every plot they match (V3X)',
         const b = building(1, def.id, {
           ...(trade ? { trade, level: 3 } : {}),
           ...(rule.who.master ? { master: true } : {}),
+          // P9H: the front set dresses only a home its players dressed at the front.
+          ...(rule.set === 'front' ? { custom: { dressing: 'front' } } : {}),
         });
         const households: Partial<HouseholdView>[] =
           def.category === 'home'
@@ -695,4 +697,83 @@ describe('dressingLayer, front and door pieces fit every plot they match (V3X)',
       }
     });
   }
+});
+
+// --- P9H: the players' seasonal dressing ------------------------------------------------------------
+
+describe('dressingLayer, house dressing (P9H)', () => {
+  const home = (dressing?: string) => building(1, 'cottage', dressing ? { custom: { dressing } } : {});
+  const households = [{ id: 5, homeId: 1, tier: 'settler', members: [1, 2] }] as Partial<HouseholdView>[];
+  const SET = new Map(content.dressingRules.filter((r) => r.set).map((r) => [r.id, r.set!]));
+
+  it('reads the choice off a home, never off another building', () => {
+    const m = mirrorOf({ buildings: [home('front')], households });
+    expect(dressingSubject(m, home('front')).dressing).toBe('front');
+    expect(dressingSubject(m, home()).dressing).toBeUndefined();
+    expect(dressingSubject(m, home('tinsel')).dressing).toBeUndefined();
+    const shop = building(2, 'workshop', { trade: 'carpenter', custom: { dressing: 'front' } });
+    expect(dressingSubject(m, shop).dressing).toBeUndefined();
+  });
+
+  it('a front home in winter wears the swag and lanterns at its eaves and a candle in each window', () => {
+    const { layer, env } = setup({ buildings: [home('front')], households, season: 3 });
+    env.shown.hour = 12;
+    layer.frame?.(0.016);
+    const placed = layer.placementsOf(1);
+    const swag = placed.find((p) => p.rule === 'home-eaves-swag');
+    expect(swag).toBeDefined();
+    // Hung under the measured eave, well up the wall, across most of the front.
+    expect(swag!.at[1]).toBeGreaterThan(0.4);
+    expect(Number(swag!.params?.width)).toBeGreaterThan(1);
+    expect(placed.filter((p) => p.rule === 'home-window-candles').length).toBeGreaterThan(0);
+    expect(placed.some((p) => p.rule === 'home-wreath')).toBe(true);
+    expect(placed.some((p) => p.rule === 'home-lantern')).toBe(true);
+    // At night the candles and the lanterns are small lights.
+    env.shown.hour = 19;
+    layer.frame?.(0.016);
+    const discs = [...env.lightWriter.discs()];
+    expect(discs.length).toBeGreaterThan(2);
+    expect(discs.every((d) => d.radius <= 1.3)).toBe(true);
+    expect(discs.some((d) => d.radius < 0.7 && d.intensity < 0.5)).toBe(true);
+  });
+
+  it('a plain home wears nothing seasonal in any season; a door home its doorstep set', () => {
+    for (const season of [0, 1, 2, 3] as const) {
+      const plain = setup({ buildings: [home('plain')], households, season });
+      plain.layer.frame?.(0.016);
+      expect(plain.layer.placementsOf(1).filter((p) => SET.has(p.rule))).toEqual([]);
+      const door = setup({ buildings: [home('door')], households, season });
+      door.layer.frame?.(0.016);
+      const got = door.layer.placementsOf(1).filter((p) => SET.has(p.rule));
+      expect(got.length, `season ${season}`).toBeGreaterThan(0);
+      expect(got.every((p) => SET.get(p.rule) === 'door')).toBe(true);
+    }
+  });
+
+  it('a choice redresses the home; taking it back restores the whim exactly', () => {
+    const { layer, mirror } = setup({ buildings: [home()], households, season: 1 });
+    layer.frame?.(0.016);
+    const whim = layer.placementsOf(1);
+    mirror.buildings.set(1, home('front'));
+    layer.update(change({ buildings: true }));
+    expect(layer.frame?.(0.016)).toBe(true);
+    expect(layer.placementsOf(1).some((p) => p.rule === 'home-eaves-bunting')).toBe(true);
+    mirror.buildings.set(1, home());
+    layer.update(change({ buildings: true }));
+    layer.frame?.(0.016);
+    expect(layer.placementsOf(1)).toEqual(whim);
+  });
+
+  it('follows the season shown: blossom, bunting, leaves and corn, then the swag', () => {
+    const want = ['home-eaves-blossom', 'home-eaves-bunting', 'home-eaves-leaves', 'home-eaves-swag'];
+    const { layer, env } = setup({ buildings: [home('front')], households, season: 0 });
+    for (const season of [0, 1, 2, 3] as const) {
+      env.shown.season = season;
+      layer.frame?.(0.016);
+      const rules = layer.placementsOf(1).map((p) => p.rule);
+      for (const [i, id] of want.entries())
+        expect(rules.includes(id), `${id} in ${season}`).toBe(i === season);
+      expect(rules.includes('home-corn'), `corn in ${season}`).toBe(season === 2);
+    }
+  });
 });

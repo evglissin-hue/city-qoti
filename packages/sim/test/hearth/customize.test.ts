@@ -90,4 +90,49 @@ describe('build.customize', () => {
     settle(g.state);
     expect(charm(g.state, 'charmNature', bakery.x, bakery.z - 1)).toBeGreaterThan(plain);
   });
+  it('P9H: a home takes a seasonal dressing, free, and stays on the ladder', () => {
+    for (const dressing of ['plain', 'door', 'front'] as const) {
+      const { ctx, b } = customize({ dressing });
+      expect(rejection(ctx)).toBeUndefined();
+      expect(b.custom).toEqual({ dressing });
+      // A look only: the P1 ladder still dresses a home its players only dressed for the season.
+      expect(b.handmade).toBe(false);
+    }
+    const f = hamletFixture();
+    const id = f.b.cottages[0];
+    run(f.state, { t: 'build.customize', id, custom: { wall: 'rose', dressing: 'front' } }, 0, 1);
+    const b = findById(f.state.buildings, id)!;
+    expect(b.custom).toEqual({ wall: 'rose', dressing: 'front' });
+    expect(b.handmade).toBe(true);
+    run(f.state, { t: 'build.customize', id, custom: { dressing: null } }, 0, 2);
+    expect(b.custom).toEqual({ wall: 'rose' });
+  });
+
+  it('P9H: dressing is for homes, a program for the bandstand, and only known values', () => {
+    expect(rejection(customize({ dressing: 'tinsel' }).ctx)).toBe('INVALID');
+    expect(rejection(customize({ tune: 'airs' }).ctx)).toBe('INVALID');
+    const f = hamletFixture();
+    const bakery = f.b.bakery;
+    expect(
+      rejection(run(f.state, { t: 'build.customize', id: bakery, custom: { dressing: 'door' } }, 0, 1)),
+    ).toBe('INVALID');
+    // The hamlet has no bandstand: stand one in for a cottage.
+    const stand = findById(f.state.buildings, f.b.cottages[1]!)!;
+    stand.def = 'bandstand';
+    for (const tune of ['airs', 'reels', 'waltzes', 'rest'] as const) {
+      const ctx = run(f.state, { t: 'build.customize', id: stand.id, custom: { tune } }, 0, 2);
+      expect(rejection(ctx), tune).toBeUndefined();
+      expect(stand.custom).toEqual({ tune });
+    }
+    expect(stand.handmade).toBe(false);
+    const bad = run(
+      f.state,
+      { t: 'build.customize', id: stand.id, custom: { tune: 'polka' as 'airs' } },
+      0,
+      3,
+    );
+    expect(rejection(bad)).toBe('INVALID');
+    const dressed = run(f.state, { t: 'build.customize', id: stand.id, custom: { dressing: 'front' } }, 0, 4);
+    expect(rejection(dressed)).toBe('INVALID');
+  });
 });

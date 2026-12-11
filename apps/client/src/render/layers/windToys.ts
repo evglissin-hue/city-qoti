@@ -153,7 +153,10 @@ export function windToysLayer(): RenderLayer {
         p.set(0, 0, big ? 0.006 : 0.001)
           .applyQuaternion(c.face)
           .add(c.center);
-        sc.set(c.radius * (big ? 0.11 : 0.17), c.radius * (big ? 0.86 : 0.56), 0.1);
+        // P9A: broad enough to read from a street's height (they were a sixth of a hair): the hour
+        // hand shorter and broader, the minute hand reaching the ticks. The geometry is 0.1 wide and
+        // 0.05 deep, so z 0.1 leaves a 0.005 slab standing just proud of the dial.
+        sc.set(c.radius * (big ? 0.8 : 1.2), c.radius * (big ? 0.72 : 0.5), 0.1);
         handPool.push(m.compose(p, q, sc));
       }
     }

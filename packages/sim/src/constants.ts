@@ -36,22 +36,58 @@ export const WORK_HOURS = [8, 17] as const;
  */
 export const BUILD_HOURS = [8, 19] as const;
 /**
- * P2 (the R1 playtest): hours at which the growth pass runs. The night's pass does everything; the
- * midday one only starts sites, on what the day's allowance has left, so land zoned in the morning
- * need not wait for the night. Twelve hours apart (the growth system's `every`).
+ * The hour of the night's growth pass, which retools, gives farms their fields and starts sites
+ * (docs/spec/13-ledger.md, Zoning and growth).
  */
-export const GROWTH_HOURS = [1, 13] as const;
+export const GROWTH_NIGHT_HOUR = 1;
 /**
- * P2: whether the 13:00 pass runs at all. Off. Measured on the six bench seeds over 70 days, a
- * midday start in each form tried (every day; only in a town with nothing under construction; that
- * and homes only) moved R1X's tuned years past their targets: the Village charter a season late on
- * willow, birch and oak, lean days on oak, hazel stalled at 52 folk with homes only. Sites started
- * half a day sooner put a season's books in the red and the Charter's season in surplus slips one.
- * The pass is built and tested (growthPass's `midday`) for a tuning round to switch on and tune
- * with (`docs/build/cycle-p2-playtest.md`, As built). While off, growth runs at 01:00 only, on the
- * same schedule and with the same outcomes as before P2.
+ * P9C (the owner's playtest of 2026-12-09): the day's growth passes, one on each hour from the first
+ * to the last, inclusive, inside the builders' day. They only start sites, and every site they start
+ * is borrowed from the coming night's allowance, so over a day and the night after it the town starts
+ * no more than the night alone would. P2's midday pass added starts instead and moved the tuned years
+ * (`docs/build/cycle-p2-playtest.md`, As built).
  */
-export const GROWTH_MIDDAY: boolean = false;
+export const GROWTH_DAY_HOURS = [9, 16] as const;
+/**
+ * P9C: whether the day passes run at all. On, in the form the master's round measured: from Village
+ * rank (GROWTH_DAY_FROM_RANK), only while a builder has no site (GROWTH_DAY_IDLE_BUILDER), only on
+ * lots cut since the night's pass (GROWTH_DAY_FRESH_LOTS) and only on materials the stores can spare
+ * (GROWTH_DAY_OWN_MATERIALS). Without those guards a start half a day sooner beside the players'
+ * first essentials moved the whole tuned year (charters late, towns in debt); with them the charter
+ * days hold on all six bench seeds and no seed has a lean day (`docs/build/cycle-p2-playtest.md`,
+ * P9C, has the tables). Off, growth runs at 01:00 only, as before P9C.
+ */
+export const GROWTH_BY_DAY: boolean = true;
+/** P9C: whether a day's pass starts homes only (businesses wait for the night); tried, off. */
+export const GROWTH_DAY_HOMES_ONLY: boolean = false;
+/**
+ * P9C, the master's round: the rank from which the day passes run. A hamlet's builders plan by night
+ * as they always have, so the first days, where a start half a day sooner beside the players' first
+ * essentials moved the whole year, play exactly as before; the Village charter brings starts by day
+ * (its unlock list names 'builders-by-day' for the players, but growth asks the rank, so a Village
+ * claimed before P9C builds by day too). 'hamlet' means from the first morning.
+ */
+export const GROWTH_DAY_FROM_RANK: 'hamlet' | 'village' | 'town' | 'city' = 'village';
+/**
+ * P9C: whether a day's start waits for a builder with no site (growth's buildersIdle), so it never
+ * takes builders from the sites in hand. From Village rank without it (and without the two rules
+ * below), oak's town ended day 70 at 99 folk.
+ */
+export const GROWTH_DAY_IDLE_BUILDER: boolean = true;
+/**
+ * P9C, the master's round: whether a day's pass starts only on lots cut since the night's pass. The
+ * night has not looked at such a lot yet, so a start on it answers the players ("I zoned it today,
+ * the builders came today") without refilling the town's site slots through the day, which grew
+ * towns faster than their treasuries followed. A lot the night passed over waits for the night.
+ */
+export const GROWTH_DAY_FRESH_LOTS: boolean = true;
+/**
+ * P9C, the master's round: whether a day's start needs its materials in the town's own stores. The
+ * night may start one site a kind on timber the carrier buys; by day that pulled a poor town's
+ * purchases forward and into debt (birch: 6 days in the red became 28, and its lanes test failed),
+ * so a site that would go up on bought timber waits for the night as before.
+ */
+export const GROWTH_DAY_OWN_MATERIALS: boolean = true;
 /**
  * Playtest round five: from 22:00 to 06:00, while the town sleeps, each turn runs this many times
  * the ticks, so the night passes quickly at any speed.

@@ -3,10 +3,12 @@
 // field is optional; null clears it back to the kit default (false turns a detail off). Any change marks the building
 // handmade. Window boxes count as a small flower piece for charm, so the charm chunk is marked.
 // `windowFlowers` picks their bloom color (art only; 'mixed' is the default mix).
+// P9H: `dressing` (homes only) and `tune` (the bandstand only) are looks, not work: a change of
+// only those leaves `handmade` alone, so a dressed street still climbs the P1 ladder, and costs nothing.
 import { content, type SwatchGroup } from '@qoti/content';
 import { MAX_SIGN_CHARS } from '../constants';
 import type { BuildingCustom, RejectReason } from '../contracts';
-import { buildingRect } from '../conditions/geo';
+import { buildingRect, isHomeDef } from '../conditions/geo';
 import { windowBoxesOn } from '../rules/windowBoxes';
 import { findById } from '../state/entities';
 import { markCharmDirty, markCharmSoon } from '../systems/hearth/charm/dirty';
@@ -34,7 +36,14 @@ const KNOWN = new Set<string>([
   'shutters',
   'chimney',
   'sign',
+  'dressing',
+  'tune',
 ]);
+/** P9H: the seasonal dressing a home can be told to wear, and the bandstand's programs. */
+const DRESSINGS: ReadonlySet<string> = new Set(['plain', 'door', 'front']);
+const TUNES: ReadonlySet<string> = new Set(['airs', 'reels', 'waltzes', 'rest']);
+/** The fields that are only a look: changing them alone does not make a building handmade. */
+const LOOKS: ReadonlySet<string> = new Set(['dressing', 'tune']);
 
 const SWATCHES = new Map<SwatchGroup, Set<string>>();
 for (const s of content.swatches) {
@@ -71,6 +80,15 @@ function validateCustom(custom: BuildingCustom): RejectReason | null {
   const sign = custom.sign;
   if (sign !== undefined && sign !== null && (typeof sign !== 'string' || signText(sign) === null))
     return 'INVALID';
+  const dressing = custom.dressing;
+  if (
+    dressing !== undefined &&
+    dressing !== null &&
+    (typeof dressing !== 'string' || !DRESSINGS.has(dressing))
+  )
+    return 'INVALID';
+  const tune = custom.tune;
+  if (tune !== undefined && tune !== null && (typeof tune !== 'string' || !TUNES.has(tune))) return 'INVALID';
   return null;
 }
 
@@ -80,7 +98,13 @@ export const customize: HandlerFor<'build.customize'> = {
     if (typeof cmd.custom !== 'object' || cmd.custom === null || Array.isArray(cmd.custom)) return 'INVALID';
     const bad = validateCustom(cmd.custom);
     if (bad) return bad;
-    return findById(state.buildings, cmd.id) ? null : 'NOT_FOUND';
+    const b = findById(state.buildings, cmd.id);
+    if (!b) return 'NOT_FOUND';
+    // P9H: dressing is for homes, a program for the bandstand.
+    const def = content.buildingById.get(b.def);
+    if (cmd.custom.dressing !== undefined && !isHomeDef(def)) return 'INVALID';
+    if (cmd.custom.tune !== undefined && b.def !== 'bandstand') return 'INVALID';
+    return null;
   },
   apply(state, _seat, cmd, ctx) {
     const b = findById(state.buildings, cmd.id)!;
@@ -92,6 +116,8 @@ export const customize: HandlerFor<'build.customize'> = {
     for (const field of FLAG_FIELDS) apply1(custom, field, cmd.custom[field]);
     const sign = cmd.custom.sign;
     apply1(custom, 'sign', typeof sign === 'string' ? signText(sign) : sign);
+    apply1(custom, 'dressing', cmd.custom.dressing);
+    apply1(custom, 'tune', cmd.custom.tune);
     const ordered: Record<string, string | boolean> = {};
     let fields = 0;
     for (const k of KNOWN) {
@@ -101,7 +127,10 @@ export const customize: HandlerFor<'build.customize'> = {
     }
     if (fields > 0) b.custom = ordered;
     else delete b.custom;
-    b.handmade = true;
+    let work = false;
+    for (const k of KNOWN)
+      if (!LOOKS.has(k) && (cmd.custom as Record<string, unknown>)[k] !== undefined) work = true;
+    if (work) b.handmade = true;
     ctx.events.push({ e: 'building.updated', b: buildingView(b) });
     if (windowBoxesOn(b, def) !== before) {
       markCharmDirty(state, buildingRect(b));

@@ -13,7 +13,8 @@
 // the settling at 17:30, the lamps out at 07:00), 81 townbook (21:20, after the gaps), 87 masters
 // (23:45, after the levels) and 88 callings (15:00, its old slot); docs/build/r3-wave-notes.md. P7I:
 // 48 projects (hourly, before the residents think: the work day's 09:00 and 16:00). P7J adds
-// 89 show (21:00 on the show's day: the County Show's judging).
+// 89 show (21:00 on the show's day: the County Show's judging). P9I: 49 gatherings (every quarter hour,
+// before the residents think: a picnic's guests are asked at its hour and set off the same hour).
 import type { System } from '../contracts';
 import { achievements } from './achievements';
 import { carrier } from './carrier';
@@ -28,6 +29,7 @@ import { dressing } from './dressing';
 import { economy } from './economy';
 import { festivalEvening, festivals } from './festivals';
 import { gaps } from './gaps';
+import { gatherings } from './gatherings';
 import { growth } from './growth';
 import { guide } from './guide';
 import { habitats } from './habitats';
@@ -90,6 +92,7 @@ export const systems: readonly System[] = [
   festivalEvening,
   festivals,
   gaps,
+  gatherings,
   growth,
   guide,
   habitats,
