@@ -208,6 +208,41 @@ describe('the animals near make', () => {
       }
   });
 
+  it('P11H: the jointed legs (kits/limbs.ts), on the same bones at both makes, within the budget', () => {
+    for (const kind of ['sheep'] as const)
+      for (let v = 0; v < 3; v++) {
+        const far = animalArt(kind, v, 'far');
+        const near = animalArt(kind, v, 'near');
+        const fq = far.quad!;
+        const nq = near.quad!;
+        expect(nq.legs).toEqual(fq.legs);
+        // Far: one upper for all four legs (one pool fewer); near: a foreleg's and a hind leg's.
+        expect(fq.limbs.upperHind).toBe(fq.limbs.upperFore);
+        expect(nq.limbs.upperHind).not.toBe(nq.limbs.upperFore);
+        same(fq.limbs.lower, nq.limbs.lower, `${kind} lower`);
+        same(fq.limbs.upperFore, nq.limbs.upperFore, `${kind} upper`);
+        const legs = (q: typeof fq, near: boolean): number =>
+          2 * tris(q.limbs.upperFore) +
+          2 * tris(near ? q.limbs.upperHind : q.limbs.upperFore) +
+          4 * tris(q.limbs.lower);
+        // The brief's caps: far at most 1.4 times the old (sheep 360: 504), near 4,200. Measured: sheep
+        // far 478 (body 90, head 100, legs 288), near 3,336 (body 560, head 920, legs 1,856).
+        const farTris = tris(far.body) + tris(far.head) + legs(fq, false);
+        expect(farTris, `${kind} far jointed`).toBeLessThanOrEqual({ sheep: 504 }[kind]);
+        expect(tris(far.body) + tris(far.head) + 4 * tris(fq.limbs.whole)).toBeLessThan(farTris);
+        expect(
+          tris(near.body) + tris(near.head) + legs(nq, true),
+          `${kind} near jointed`,
+        ).toBeLessThanOrEqual(4200);
+        for (const g of [nq.limbs.upperFore, nq.limbs.upperHind, nq.limbs.lower, fq.limbs.whole])
+          for (const name of ['position', 'normal', 'color', 'glow', 'surface'])
+            expect(g.getAttribute(name)).toBeTruthy();
+        // Each part hangs from its pivot: the lower's sole at its bone's end, on the ground.
+        nq.limbs.lower.computeBoundingBox();
+        expect(nq.limbs.lower.boundingBox!.min.y).toBeCloseTo(-nq.limbs.built.lower, 3);
+      }
+  });
+
   it('dogs: every breed and coat at both makes, the tail on its root', () => {
     for (let v = 0; v < DOG_VARIANTS; v++) {
       const far = dogArt(v, 'far');

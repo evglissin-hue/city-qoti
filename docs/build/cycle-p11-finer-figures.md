@@ -159,3 +159,10 @@ After each wave: every diff read against its track and the hard rules, merged (P
 ## As built
 
 (each track adds its section here)
+
+### P11H, step one: the shared limb and gait (branch `p11h-farm`)
+
+- `packages/art/src/quadGait.ts` (pure): `quadLeg` (a leg from its two bones and standing angles, its pivot put at the height that stands it on y 0; a foreleg's knee bends forward, a hind leg's hock back; a foreleg's pivot slides 30% of its foot's travel inside the body, as a shoulder blade does, so a near-straight foreleg still sweeps a step), `quadGait(legs, gait, phase, stride)` for `walk` (lateral sequence, a foot down 65%), `trot` (diagonals, 42%), `canter` (three beats, left lead), `bound` (hind pair, fore pair) and `hop` (forefeet, then the hind feet together outside and ahead), `quadRest` for `stand` (breathing), `cock` (hind left on its toe, hip dropped) and `lie`, `quadStride` (stride from speed, within reach). Stance feet are solved by two-bone IK with the body lowered (`settle`) wherever a planted foot would be out of reach.
+- `packages/art/src/kits/limbs.ts`: `quadLimbs` (upper fore, upper hind, a shared lower with a ball at each joint, a knob behind, a cloven or whole hoof or a paw with toes; `whole` one-piece standing leg for far away; far shares one upper) and `poseQuad` (pose to Matrix4s).
+- The sheep has `AnimalArt.quad` (additive); the client layer still draws the old one-piece legs until step two. Triangles: sheep far jointed 478 (cap 504), near 3,336 (cap 4,200); legs far 288 (24 an upper, 48 a lower), near 1,856 (140 an upper, 324 a lower).
+- Gallery: `?scene=beasts` (`apps/gallery/src/beasts.ts`), the sheets in `p11h-sheep-*.jpg`; `apps/client/e2e/p11h-beasts-shot.mjs` shoots it with its labels. Tests: `packages/art/src/quadGait.test.ts`, the farm part of `figuresNear.test.ts`.

@@ -48,6 +48,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildBeastPage, type BeastPage } from './beasts';
 import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './figures';
 import { buildPeople } from './people';
 import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
@@ -118,6 +119,8 @@ if (q.get('grow') === '0') (residentNearMaterial.userData.near as { value: Vecto
 else (residentNearMaterial.userData.near as { value: Vector2 }).value.set(1000, 2000);
 /** P9D: the motion page, when `?scene=motion` asks for it (it draws itself, a cell at a time). */
 let motionPage: MotionPage | null = null;
+/** P11H: the beasts page, when `?scene=beasts` asks for it (beasts.ts). */
+let beastPage: BeastPage | null = null;
 /** Figures on show with their animation (AgentAnim number) and walk speed in cycles per second. */
 const figures: { fig: Figure; anim: number; speed: number; phase: number; hold?: number }[] = [];
 const sceneName = q.get('scene') ?? 'kit';
@@ -927,6 +930,13 @@ if (sceneName === 'lineup') {
   camera.updateProjectionMatrix();
   state.spin = false;
   info.textContent = sheet.text;
+} else if (sceneName === 'beasts') {
+  beastPage = buildBeastPage(q, material);
+  holder.add(beastPage.group);
+  ground.visible = false;
+  state.spin = false;
+  info.textContent = beastPage.text;
+  document.body.dataset.text = beastPage.text;
 } else if (sceneName === 'motion') {
   // P9D: how people move, as a contact sheet (see figures.ts for the parameters).
   motionPage = buildMotionPage(q, residentMaterial, residentNearMaterial, material);
@@ -955,6 +965,11 @@ renderer.setAnimationLoop(() => {
     for (const m of f.fig.meshes) m.position.y = (bob + hop) / f.fig.group.scale.y;
   }
   if (sceneName === 'swap') return;
+  if (beastPage) {
+    beastPage.draw(renderer, scene, window.innerWidth, window.innerHeight);
+    document.body.dataset.ready = '1';
+    return;
+  }
   if (motionPage) {
     const setTime = (t: number): void => {
       residentTime.value = t;
