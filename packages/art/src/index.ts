@@ -98,6 +98,37 @@ export {
   type AnimalArt,
   type DogArt,
 } from './kits/animals';
+export {
+  newQuadMatrices,
+  poseQuad,
+  quadLimbs,
+  type LimbShape,
+  type QuadLimbs,
+  type QuadMatrices,
+} from './kits/limbs';
+export {
+  bodyToTravel,
+  newQuadPose,
+  QUAD_GAITS,
+  quadCenter,
+  quadFoot,
+  quadGait,
+  quadHeight,
+  quadLeg,
+  quadPivot,
+  quadRest,
+  quadStride,
+  restFoot,
+  type QuadGaitDef,
+  type QuadGaitName,
+  type QuadLeg,
+  type QuadLegInit,
+  type QuadLegs,
+  type QuadPose,
+  type QuadRestName,
+  type QV,
+  type Wave,
+} from './quadGait';
 export { ICICLE_GLOW, ICICLE_MAX, ICICLE_RANKS } from './kits/roofs';
 export {
   clockHandArt,

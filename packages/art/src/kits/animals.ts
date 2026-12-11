@@ -9,6 +9,8 @@
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Uint8BufferAttribute } from 'three';
 import { seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { PAINT, RigBuilder, type Channel, type LatheRow } from '../rig';
+import { quadLeg, type QuadLegs } from '../quadGait';
+import { quadLimbs, type QuadLimbs } from './limbs';
 import type { AnimalKind, Kit } from './types';
 
 export interface AnimalArt {
@@ -25,6 +27,8 @@ export interface AnimalArt {
   pace: number;
   /** Radius for a soft ground shadow. */
   shadow: number;
+  /** P11H: the jointed legs (kits/limbs.ts) on their bones (quadGait.ts), where the animal has them. */
+  quad?: { legs: QuadLegs; limbs: QuadLimbs };
 }
 
 /** P6G: an animal's two makes: `far` as the camera's opening view sees it, `near` the same forms finer, with a face. */
@@ -270,9 +274,36 @@ function sheep(variant: number, level: AnimalLevel): AnimalArt {
         );
     }
   });
+  // P11H: fine legs under the fleece, the forelegs nearly straight, the hind in a shallow Z.
+  const fore = { upper: 0.058, lower: 0.06, bend: 1 as const, rest: [0.2, -0.1] as [number, number] };
+  const hind = { upper: 0.062, lower: 0.058, bend: -1 as const, rest: [-0.32, 0.2] as [number, number] };
+  const legs: QuadLegs = [
+    quadLeg({ x: 0.056, z: 0.1, ...fore }),
+    quadLeg({ x: -0.056, z: 0.1, ...fore }),
+    quadLeg({ x: 0.056, z: -0.1, ...hind }),
+    quadLeg({ x: -0.056, z: -0.1, ...hind }),
+  ];
+  const hoof = 0x1e1a17;
+  const limbs = quadLimbs(
+    level,
+    tints,
+    legs,
+    { top: 0.017, joint: 0.0112, shank: 0.0074, foot: 'cloven', footColor: hoof, footR: 0.0106, light: 0.42 },
+    {
+      top: 0.022,
+      depth: 1.35,
+      joint: 0.012,
+      shank: 0.0074,
+      foot: 'cloven',
+      footColor: hoof,
+      footR: 0.0106,
+      light: 0.5,
+    },
+  );
   return {
     body,
     head,
+    quad: { legs, limbs },
     leg: legPart(level, tints, 0.1, 0.019, 0x1e1a17),
     hips: [
       [0.06, 0.1, 0.1],
