@@ -34,13 +34,13 @@ Ground rules for every executor: read `CLAUDE.md`; your worktree may start from 
 | Track | What | Wave | Model | Client port | Relay port |
 |---|---|---|---|---|---|
 | P9A | The town hall clock | one | Sonnet | 5291 | 8901 |
-| P9B | The goods icons | one | Fable | 5292 | 8902 |
+| P9B | The goods icons | one | the master's tier | 5292 | 8902 |
 | P9C | Builders start by day | one | Opus | none | none |
 | P9E0 | The rig's joints and the gait channel | one | Opus | 5293 | 8903 |
 | P9F | From species to folk (words and docs) | one | Opus | 5296 | 8906 |
 | P9M | More music | one | Opus | none | none |
-| P9D | How people move | two | Fable | 5294 | 8904 |
-| P9E | The human figure | two | Fable | 5295 | 8905 |
+| P9D | How people move | two | the master's tier | 5294 | 8904 |
+| P9E | The human figure | two | the master's tier | 5295 | 8905 |
 | P9G | Four more trees | two | Opus | 5297 | 8907 |
 | P9H | House dressing and the bandstand's program | two | Opus | 5298 | 8908 |
 | P9I | Gatherings: a picnic and a tea party | two | Opus | 5299 | 8909 |
