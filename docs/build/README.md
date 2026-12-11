@@ -171,7 +171,7 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P11A The figure and its rig | P11 wave one | parallel (Fable) | `cycle-p11-finer-figures.md` | P9 | in progress on `claude/beautiful-mayer-wnqnza` |
 | P11H The shared limb and gait, then the farm animals | P11 wave one | parallel (Opus) | `cycle-p11-finer-figures.md` | P9 | in progress on `claude/beautiful-mayer-wnqnza` |
 | P11F The wild ones | P11 wave one | parallel (Opus) | `cycle-p11-finer-figures.md` | P11H step one | waiting |
-| P11G The dogs, the cat and the wolf | P11 wave one | parallel (Opus) | `cycle-p11-finer-figures.md` | P11H step one | waiting |
+| P11G The dogs, the cat and the wolf | P11 wave one | parallel (Opus) | `cycle-p11-finer-figures.md` | P11H step one | built on `p11g-dogs`, awaiting the master |
 | P11B The wardrobe on the new body | P11 wave two | parallel (Opus) | `cycle-p11-finer-figures.md` | P11A | waiting |
 | P11C How they move, with a spine | P11 wave two | parallel (Opus) | `cycle-p11-finer-figures.md` | P11A | waiting |
 
