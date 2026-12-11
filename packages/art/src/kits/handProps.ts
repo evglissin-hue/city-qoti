@@ -10,7 +10,7 @@
 // grip stays on the handle. `TOOL_GRIPS` names where the left hand holds each two-handed tool;
 // tasks.test.ts holds the left hand there in both poses of the stroke.
 import type { Channel, Rig } from '../rig';
-import { RIG, RIG_PIVOTS, RigBuilder } from '../rig';
+import { PALM_R as RIG_PALM_R, RIG, RigBuilder } from '../rig';
 import { SURFACE } from '../surface';
 import { armRest, TASK, TASKS } from '../tasks';
 import { armPoint, type ArmPose } from '../walk';
@@ -61,7 +61,7 @@ export function isHandProp(kind: string): kind is HandPropKind {
 }
 
 /** The right palm as the arm hangs (the residents kit's `HAND_R`; a test holds the two together). */
-export const PALM_R: V3 = [-RIG_PIVOTS[RIG.armL][0], 0.099, 0.002];
+export const PALM_R: V3 = RIG_PALM_R;
 const PALM_L: V3 = [-PALM_R[0], PALM_R[1], PALM_R[2]];
 
 /**

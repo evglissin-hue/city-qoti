@@ -4,9 +4,10 @@
 // figure, and the rig's play motion (materials.ts, kinds 3 to 5) puts the hands on it: a lute across
 // the chest, a recorder and a shepherd's pipe at the mouth. The carolers' lantern rides a short pole
 // in the right hand (the arm in HOLD_UP, as under an umbrella). P9E: fitted to the human figure: the
-// mouth is at about (0, 0.224, 0.03), the raised hand at HAND_UP.
-import type { Channel, RigBuilder } from '../rig';
+// mouth is at `MOUTH`, the raised hand at HAND_UP.
+import { PALM_R, type Channel, type RigBuilder } from '../rig';
 import { SURFACE } from '../surface';
+import { ARM_UP, armPoint } from '../walk';
 
 type V3 = [number, number, number];
 const fixed = (hex: number): Channel => ({ hex });
@@ -15,12 +16,19 @@ const wood = (hex: number): Channel => ({ hex, surface: SURFACE.woodGrain });
 /**
  * P5E: where the raised right hand holds an umbrella's handle or a lantern's pole (the arm in
  * HOLD_UP), in the figure's frame. P9D: in front of the shoulder with the elbow bent (the rig's
- * `ARM_UP` in walk.ts puts the fist here; walk.test.ts holds the two together).
+ * `ARM_UP` in walk.ts puts the fist here; walk.test.ts holds the two together). P11A: the rig's own
+ * answer for that pose, so it follows the arm.
  */
-export const HAND_UP: V3 = [-0.028, 0.17, 0.066];
+export const HAND_UP: V3 = armPoint(-1, ARM_UP, PALM_R);
 
 /** Where the lantern's light sits in the figure's frame (the client's glow follows it). */
-export const LANTERN_LIGHT: V3 = [HAND_UP[0], 0.33, HAND_UP[2] + 0.003];
+export const LANTERN_LIGHT: V3 = [HAND_UP[0], HAND_UP[1] + 0.16, HAND_UP[2] + 0.003];
+
+/**
+ * P11A: where a pipe meets the lips, in the figure's frame: the mouth's height on the head
+ * (kits/residents.ts, `MOUTH_Y`) and just in front of it.
+ */
+export const MOUTH: V3 = [0, 0.2336, 0.0198];
 
 /** A lute: a pear of pale wood across the belly, the neck up to the left hand, the head bent back. */
 export function lute(b: RigBuilder): void {
@@ -48,7 +56,7 @@ export function lute(b: RigBuilder): void {
 
 /** A pipe of one bore from the mouth down and forward: `len` long, `bell` wide at its foot. */
 function bore(b: RigBuilder, len: number, bell: number, ch: Channel, band: Channel): void {
-  const top: V3 = [0, 0.2228, 0.0305];
+  const top: V3 = [MOUTH[0], MOUTH[1], MOUTH[2]];
   const dy = -0.8;
   const dz = 0.6;
   const at = (t: number): V3 => [0, top[1] + dy * len * t, top[2] + dz * len * t];

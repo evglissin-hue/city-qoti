@@ -54,11 +54,11 @@ const LIVE_FLOOR = 0.22;
 export const STAGED_STRIDE = 0.36;
 /**
  * How far above its origin a seated figure's seat is (figure units): the underside of its thighs
- * when they are level (the hips at 0.118 less half a thigh). A seated figure's origin is put this
+ * when they are level (P11A: the hips at 0.138 less half a thigh). A seated figure's origin is put this
  * far, times its height scale, below the top of what it sits on; its shins hang from there, and on
  * a bench of the game's height an adult's soles come to rest a little above the ground.
  */
-export const SEAT_DROP = 0.1;
+export const SEAT_DROP = 0.125;
 /** A seat lower than this over the ground (tiles) is sat on with the knees up (`SIT_GROUND`), not the shins hanging. */
 export const SEAT_LOW = 0.06;
 /** Seconds standing before the first small act. */

@@ -70,64 +70,243 @@ export const RIG = {
   elbowR: 14,
   kneeL: 15,
   kneeR: 16,
-  /** The old names of the legs (a foot was the whole leg before P4F). */
+  /**
+   * P11A: below the ankle (the shoe): bends about the ankle, then follows its shin about the knee and
+   * its leg about the hip, so a foot can lie level under a leaning shin and roll from heel to toe.
+   */
+  shoeL: 17,
+  shoeR: 18,
+  /** The old names of the legs (a foot was the whole leg before P4F; the foot itself is `shoeL`, `shoeR`). */
   footL: 3,
   footR: 4,
 } as const;
 export type Rig = (typeof RIG)[keyof typeof RIG];
 
-/** Pivots in figure space (feet at y 0, facing +z). The shader keeps a copy of these numbers. */
+/**
+ * P11A: the figure's landmarks (figure units, feet at y 0, facing +z, +x the figure's left; a
+ * grown-up), from the table in docs/build/cycle-p11-finer-figures.md. About six and a half heads to
+ * the crown, which stays where P9E had it. The rig's pivots below, the body (kits/residents.ts) and
+ * the shader's copies (materials.ts) are all written from these.
+ */
+export const FIGURE = {
+  crown: 0.2685,
+  chin: 0.227,
+  /** The neck's pivot: the head turns and nods here. */
+  neck: 0.224,
+  neckZ: 0.0005,
+  /** The shoulder joints, and the widest of the chest under them. */
+  shoulderX: 0.031,
+  shoulderY: 0.214,
+  chest: 0.2,
+  waist: 0.165,
+  /** The hip joints, and the fork of the legs under them. */
+  hipX: 0.017,
+  hipY: 0.138,
+  fork: 0.128,
+  /**
+   * The arm hangs a little out from the shoulder (a person's does: the hands clear the hips), so the
+   * elbow, the wrist and the palm are each further from the middle than the joint above.
+   */
+  elbow: 0.172,
+  elbowX: 0.0335,
+  wrist: 0.134,
+  wristX: 0.0358,
+  /** The middle of the palm and the fingertips as the arm hangs. */
+  palm: 0.1225,
+  palmX: 0.0365,
+  fingertips: 0.106,
+  knee: 0.074,
+  /** The ankle joint: its height, and how far behind the leg's line it lies. */
+  ankle: 0.013,
+  ankleZ: -0.0015,
+  /** The foot, heel to toe, from the leg's line: the ball of the foot is where it rolls at the push. */
+  heelZ: -0.0125,
+  ballZ: 0.0165,
+  toeZ: 0.0255,
+} as const;
+
+/**
+ * P11A: the spine: everything above the waist turns about this point at the small of the back (a
+ * bow, a lean, a twist; `qSpine` in the resident shader). Arms, the head and what rides it take the
+ * whole turn, legs none, and the trunk and what is worn on it a share by rest height through the
+ * band `SPINE_BAND` about the waist, so a bow curves the back instead of tipping a plank.
+ */
+export const SPINE_PIVOT: V3 = [0, 0.16, -0.004];
+export const SPINE_BAND: readonly [number, number] = [0.145, 0.19];
+
+/**
+ * P11A: the refit. The wardrobe was cut for P9E's body (five heads tall, a wider and deeper trunk, a
+ * bigger head); until P11B cuts it again it is built as it was and moved onto this figure: each
+ * height of the old body to the height of the same landmark here (`refitY`), and across and through
+ * by the old trunk's and head's radii against the new (kits/residents.ts, `refit`). Pairs of [P9E's
+ * height, this figure's], rising: the ground, the trouser hem, the knee, the fork, the hips, the
+ * belt's two edges, the ribs, the chest, the shoulder's corner, the slope to the neck, the neck's
+ * foot and top, the crown.
+ */
+export const REFIT_HEIGHTS: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [0.0185, 0.019],
+  [0.064, FIGURE.knee],
+  [0.109, FIGURE.fork],
+  [0.126, 0.14],
+  [0.145, 0.1605],
+  [0.15, 0.1665],
+  [0.166, 0.181],
+  [0.182, FIGURE.chest],
+  [0.193, 0.2166],
+  [0.1985, 0.2184],
+  [0.2015, 0.2202],
+  [0.2045, 0.2215],
+  [0.215, 0.2305],
+  [0.2685, FIGURE.crown],
+  [0.5, 0.5],
+];
+
+/** P11A: where a height of P9E's body is on this figure (see `REFIT_HEIGHTS`). */
+export function refitY(y: number): number {
+  const t = REFIT_HEIGHTS;
+  if (y <= t[0]![0]) return y;
+  for (let i = 0; i < t.length - 1; i++) {
+    const [a0, b0] = t[i]!;
+    const [a1, b1] = t[i + 1]!;
+    if (y <= a1) return b0 + ((y - a0) / (a1 - a0)) * (b1 - b0);
+  }
+  return y;
+}
+
+/**
+ * P11A: the lines the shader reads on what is worn (they were literals in it): below `HEM_LINE` the
+ * waist cloth's group is a hem (the wardrobe's `HEM_Y`, a hair over it); a seated hem folds down at
+ * `HEM_FOLD.bench` (and `.ground` for a seat on the ground), over `below` and `above` that line.
+ */
+export const HEM_Y = refitY(0.135);
+export const HEM_LINE = HEM_Y + 0.0005;
+export const HEM_FOLD = { bench: refitY(0.085), ground: refitY(0.11), below: 0.024, above: 0.0144 } as const;
+
+/**
+ * P11A: where a hat sits (the middle of its band, at the top of the brow), four fifths of the way up
+ * the head. The residents kit's `HAT_SEAT`; here so the shader can read it.
+ */
+export const HEAD_CZ = 0.001;
+export const HAT_SEAT_AT: V3 = [0, FIGURE.chin + (FIGURE.crown - FIGURE.chin) * 0.8, HEAD_CZ];
+/** P11A: the point inside the head a switched-off beard, mustache or crown of hair folds away to. */
+export const HEAD_FOLD: V3 = [0, 0.248, HEAD_CZ];
+
+/** P11A: a vertex's share of the spine's turn by its rig group and rest height (the shader's own sum). */
+export function spineShare(rig: number, y: number): number {
+  const g = Math.floor(rig + 0.5);
+  if (g === RIG.none || g === RIG.tail) {
+    const u = Math.min(1, Math.max(0, (y - SPINE_BAND[0]) / (SPINE_BAND[1] - SPINE_BAND[0])));
+    return u * u * (3 - 2 * u);
+  }
+  const limb = rigidLimb(g as Rig);
+  return limb === RIG.legL || limb === RIG.legR ? 0 : 1;
+}
+
+/**
+ * Pivots in figure space (feet at y 0, facing +z). P11A: written from `FIGURE`, and the shader's
+ * copies are written from these (materials.ts), so the two cannot part.
+ */
 export const RIG_PIVOTS: Record<Rig, V3> = {
   0: [0, 0, 0],
-  // P9E: the human figure's joints: shoulders, hips, the back of the head (a braid, a ponytail),
-  // the small of the back (a coat's tails, a skirt's hem, a scarf's ends) and the neck.
-  1: [0.048, 0.196, 0],
-  2: [-0.048, 0.196, 0],
-  3: [0.021, 0.118, 0],
-  4: [-0.021, 0.118, 0],
-  5: [0, 0.236, -0.024],
-  6: [0, 0.15, 0],
-  7: [0, 0.207, 0.002],
-  8: [0, 0.207, 0.002],
-  // P9E0: the elbows and knees (a joint's ring bends about the same pivot as the part below it).
-  9: [0.048, 0.15, 0],
-  10: [-0.048, 0.15, 0],
-  11: [0.021, 0.064, 0],
-  12: [-0.021, 0.064, 0],
-  13: [0.048, 0.15, 0],
-  14: [-0.048, 0.15, 0],
-  15: [0.021, 0.064, 0],
-  16: [-0.021, 0.064, 0],
+  // The shoulders, the hips, the back of the head (a braid, a ponytail), the waist (a coat's tails, a
+  // skirt's hem, a scarf's ends) and the neck.
+  1: [FIGURE.shoulderX, FIGURE.shoulderY, 0],
+  2: [-FIGURE.shoulderX, FIGURE.shoulderY, 0],
+  3: [FIGURE.hipX, FIGURE.hipY, 0],
+  4: [-FIGURE.hipX, FIGURE.hipY, 0],
+  5: [0, 0.2445, -0.0165],
+  6: [0, FIGURE.waist, 0],
+  7: [0, FIGURE.neck, FIGURE.neckZ],
+  8: [0, FIGURE.neck, FIGURE.neckZ],
+  // P9E0: the elbows and knees (a joint's rings bend about the same pivot as the part below it).
+  9: [FIGURE.elbowX, FIGURE.elbow, 0],
+  10: [-FIGURE.elbowX, FIGURE.elbow, 0],
+  11: [FIGURE.hipX, FIGURE.knee, 0],
+  12: [-FIGURE.hipX, FIGURE.knee, 0],
+  13: [FIGURE.elbowX, FIGURE.elbow, 0],
+  14: [-FIGURE.elbowX, FIGURE.elbow, 0],
+  15: [FIGURE.hipX, FIGURE.knee, 0],
+  16: [-FIGURE.hipX, FIGURE.knee, 0],
+  // P11A: the ankles.
+  17: [FIGURE.hipX, FIGURE.ankle, FIGURE.ankleZ],
+  18: [-FIGURE.hipX, FIGURE.ankle, FIGURE.ankleZ],
 };
 
 /**
  * P9E0: the joints of a limb: the group above it (an arm or a leg), the group below it (a forearm or
- * a shin) and the ring between them (half the bend). The heights are where the body bends.
+ * a shin) and the rings between them. The heights are where the body bends. P11A: `band` is half the
+ * height of the run of rings through the joint: a vertex's share of the bend runs from 0 at its top
+ * to 1 at its foot (`jointShare`), so a bent elbow or knee is a curve and not a corner.
  */
-export const ELBOW_Y = 0.15;
-export const KNEE_Y = 0.064;
+export const ELBOW_Y = FIGURE.elbow;
+export const KNEE_Y = FIGURE.knee;
+export const ELBOW_BAND = 0.01;
+export const KNEE_BAND = 0.014;
 export const JOINTS = {
-  elbowL: { y: ELBOW_Y, upper: RIG.armL, lower: RIG.forearmL, ring: RIG.elbowL },
-  elbowR: { y: ELBOW_Y, upper: RIG.armR, lower: RIG.forearmR, ring: RIG.elbowR },
-  kneeL: { y: KNEE_Y, upper: RIG.legL, lower: RIG.shinL, ring: RIG.kneeL },
-  kneeR: { y: KNEE_Y, upper: RIG.legR, lower: RIG.shinR, ring: RIG.kneeR },
+  elbowL: { y: ELBOW_Y, band: ELBOW_BAND, upper: RIG.armL, lower: RIG.forearmL, ring: RIG.elbowL },
+  elbowR: { y: ELBOW_Y, band: ELBOW_BAND, upper: RIG.armR, lower: RIG.forearmR, ring: RIG.elbowR },
+  kneeL: { y: KNEE_Y, band: KNEE_BAND, upper: RIG.legL, lower: RIG.shinL, ring: RIG.kneeL },
+  kneeR: { y: KNEE_Y, band: KNEE_BAND, upper: RIG.legR, lower: RIG.shinR, ring: RIG.kneeR },
 } as const;
 export type Joint = (typeof JOINTS)[keyof typeof JOINTS];
 
-/** P9E0: the limb a group below a joint (or on its ring) belongs to, for rigid limbs; other groups as they are. */
+/**
+ * P9E0: the limb a group below a joint (or on its rings) belongs to, for rigid limbs; other groups as
+ * they are. P11A: a foot is its leg's, and a ring's share (`ringShare`) is dropped.
+ */
 export function rigidLimb(rig: Rig): Rig {
-  for (const j of Object.values(JOINTS)) if (rig === j.lower || rig === j.ring) return j.upper;
-  return rig;
+  const g = Math.floor(rig + 0.5);
+  for (const j of Object.values(JOINTS)) if (g === j.lower || g === j.ring) return j.upper;
+  if (g === RIG.shoeL) return RIG.legL;
+  if (g === RIG.shoeR) return RIG.legR;
+  return g as Rig;
 }
 
 /**
- * P9E0: a `RigBuilder.rigAt` that moves the vertices lying on a joint's height (of the groups either
- * side of it) to the joint's ring group, so the two parts meet there whatever the bend.
+ * P11A: how a graded joint is written with no new attribute: a ring vertex's `rig` value is its
+ * ring's id plus its share of the bend less a half (kept within `RING_SPAN` of the id, so the id is
+ * the value rounded). A plain ring id is a share of a half, as P9E0's single ring was.
+ */
+export const RING_SPAN = 0.45;
+export function ringValue(ring: Rig, share: number): Rig {
+  return (ring + Math.min(RING_SPAN, Math.max(-RING_SPAN, share - 0.5))) as Rig;
+}
+/** P11A: the middle of the left palm as the arm hangs (the right is its mirror): where a hand holds a thing. */
+export const PALM_L: V3 = [FIGURE.palmX, FIGURE.palm, 0.0015];
+export const PALM_R: V3 = [-FIGURE.palmX, FIGURE.palm, 0.0015];
+
+/** P11A: a `rig` value's group id, and its share of its joint's bend (0 above a joint, 1 below it). */
+export function rigGroup(value: number): Rig {
+  return Math.floor(value + 0.5) as Rig;
+}
+export function ringShare(value: number): number {
+  const g = rigGroup(value);
+  if (g >= RIG.elbowL && g <= RIG.kneeR) return 0.5 + (value - g);
+  return (g >= RIG.forearmL && g <= RIG.shinR) || g >= RIG.shoeL ? 1 : 0;
+}
+
+/** P11A: a height's share of a joint's bend: 0 at the top of its band, 1 at its foot, eased. */
+export function jointShare(j: Joint, y: number): number {
+  const u = Math.min(1, Math.max(0, (j.y + j.band - y) / (2 * j.band)));
+  return u * u * (3 - 2 * u);
+}
+
+/**
+ * P9E0: a `RigBuilder.rigAt` that puts the vertices at a joint (of the groups either side of it) on
+ * the joint's rings, so the two parts meet there whatever the bend. P11A: every vertex within the
+ * joint's band, with its share of the bend by its height; above the band it is the upper part's and
+ * below it the lower's, whichever the face was given.
  */
 export function jointRing(...joints: Joint[]): (p: V3, rig: Rig) => Rig {
   return (p, rig) => {
-    for (const j of joints)
-      if ((rig === j.upper || rig === j.lower) && Math.abs(p[1] - j.y) < 1e-6) return j.ring;
+    for (const j of joints) {
+      if (rig !== j.upper && rig !== j.lower) continue;
+      const share = jointShare(j, p[1]);
+      if (share <= 0.02) return j.upper;
+      if (share >= 0.98) return j.lower;
+      return ringValue(j.ring, share);
+    }
     return rig;
   };
 }
@@ -180,6 +359,13 @@ export interface LatheOptions {
   slant?: (i: number, j: number) => 0 | 1 | 2;
   /** Soft fur markings per vertex from its smooth normal and position. */
   tint?: (n: V3, p: V3) => SoftPaint;
+  /**
+   * P11A: moves each vertex once it is on its ring (a chest flatter in front than at the sides, a
+   * calf behind the shin's line, a brow over an eye): a sculpt by place, so the finer make follows
+   * the same form on its own rings. A pole stays one point (give every point of a ring at a pole the
+   * same place).
+   */
+  warp?: (p: V3, i: number, j: number) => V3;
 }
 
 /** P6G: one ring of a lofted skin: its middle on the spine and its half sizes to the side and up. */
@@ -306,6 +492,44 @@ export class RigBuilder {
   grow(anchor: V3 | ((p: V3) => V3) | null, mode: number = GROW.near): this {
     this.growNow = anchor ? [anchor, mode] : null;
     if (anchor) this.grew = true;
+    return this;
+  }
+
+  /**
+   * P11A: moves every vertex added so far (and where each grown detail grows from) through `map`,
+   * given its place and its rig group; the normals follow the map (a stretch tilts them). The refit
+   * of the wardrobe onto a new body is one of these (kits/residents.ts).
+   */
+  move(map: (p: V3, rig: number) => V3): this {
+    const e = 2e-4;
+    for (let v = 0; v < this.rig.length; v++) {
+      const rig = this.rig[v]!;
+      const p: V3 = [this.pos[v * 3]!, this.pos[v * 3 + 1]!, this.pos[v * 3 + 2]!];
+      const q = map(p, rig);
+      // Two directions in the surface, mapped: the new normal is square to both.
+      tn.set(this.nor[v * 3]!, this.nor[v * 3 + 1]!, this.nor[v * 3 + 2]!);
+      ta.set(Math.abs(tn.y) < 0.9 ? 0 : 1, Math.abs(tn.y) < 0.9 ? 1 : 0, 0);
+      ta.crossVectors(tn, ta).normalize();
+      tb.crossVectors(tn, ta);
+      const qa = map([p[0] + ta.x * e, p[1] + ta.y * e, p[2] + ta.z * e], rig);
+      const qb = map([p[0] + tb.x * e, p[1] + tb.y * e, p[2] + tb.z * e], rig);
+      ta.set(qa[0] - q[0], qa[1] - q[1], qa[2] - q[2]);
+      tb.set(qb[0] - q[0], qb[1] - q[1], qb[2] - q[2]);
+      ta.cross(tb);
+      if (ta.lengthSq() > 0) {
+        ta.normalize();
+        this.nor[v * 3] = ta.x;
+        this.nor[v * 3 + 1] = ta.y;
+        this.nor[v * 3 + 2] = ta.z;
+      }
+      this.pos[v * 3] = q[0];
+      this.pos[v * 3 + 1] = q[1];
+      this.pos[v * 3 + 2] = q[2];
+      const g = map([this.grows[v * 4]!, this.grows[v * 4 + 1]!, this.grows[v * 4 + 2]!], rig);
+      this.grows[v * 4] = g[0];
+      this.grows[v * 4 + 1] = g[1];
+      this.grows[v * 4 + 2] = g[2];
+    }
     return this;
   }
 
@@ -479,7 +703,8 @@ export class RigBuilder {
       Array.from({ length: seg }, (_, j) => {
         const a = (j / seg) * Math.PI * 2 + phase;
         const f = radial(i, j);
-        return [cx + r.rx * f * Math.sin(a), r.y, cz + r.rz * f * Math.cos(a)] as V3;
+        const p: V3 = [cx + r.rx * f * Math.sin(a), r.y, cz + r.rz * f * Math.cos(a)];
+        return o.warp ? o.warp(p, i / k, j / k) : p;
       }),
     );
     const sums = new Map<string, Vector3>();

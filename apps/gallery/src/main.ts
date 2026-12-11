@@ -8,6 +8,7 @@ import {
   createPatternArray,
   isRowKit,
   createResidentMaterial,
+  useRigTest,
   kitById,
   kits,
   kitSurfaceUniforms,
@@ -904,7 +905,13 @@ if (sceneName === 'lineup') {
   state.spin = false;
 } else if (sceneName === 'people') {
   // P9E: the people sheet, drawn as the game draws them (see people.ts for the parameters).
-  const sheet = buildPeople(q, residentMaterial, residentNearMaterial);
+  // P11A: `&sheet=rig` gives each figure a material of its own, its joints and spine set by hand.
+  const sheet = buildPeople(q, residentMaterial, residentNearMaterial, (near, pose) => {
+    const m = createResidentMaterial(undefined, undefined, near);
+    if (near) (m.userData.near as { value: Vector2 }).value.set(1000, 2000);
+    useRigTest(m).set(pose[0], pose[1], pose[2], pose[3]);
+    return m;
+  });
   holder.add(sheet.group);
   // A name from ANIMS, or a motion's number (the doings and the stand have no name here).
   const anim = animParam ? (ANIMS[animParam] ?? (Number(animParam) || 0)) : 0;

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { animalArt, DOG_VARIANTS, dogArt } from './kits/animals';
 import { wildArt } from './kits/wildlife';
 import { EXTRA_KINDS, extraGeometry, residentGeometry, SPECIES_IDS } from './kits/residents';
-import { GROW, RIG, RIG_PIVOTS, refine, rigidLimb, type Rig } from './rig';
+import { GROW, RIG, RIG_PIVOTS, refine, rigGroup, rigidLimb, type Rig } from './rig';
 
 const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
 
@@ -66,7 +66,8 @@ describe('the residents near level', () => {
       let details = 0;
       let lids = 0;
       for (let i = 0; i < pos.count; i++) {
-        expect(groups.has(rg.getX(i))).toBe(true);
+        // P11A: a joint's ring carries its share of the bend in its fraction (`ringValue`).
+        expect(groups.has(rigGroup(rg.getX(i)))).toBe(true);
         expect(paint.getX(i)).toBeGreaterThanOrEqual(0);
         expect(paint.getX(i)).toBeLessThanOrEqual(3);
         const mode = grow.getW(i);
@@ -135,8 +136,11 @@ describe('the residents near level', () => {
     });
 
     it(`${sp}: within the triangle budgets`, () => {
-      expect(tris(residentGeometry(sp, 'full'))).toBeLessThan(900);
-      expect(tris(residentGeometry(sp, 'near'))).toBeLessThan(5400);
+      // P11A: the finer figure (the caps are the cycle's: 1,400 and 6,500). Measured: full 1,214 to
+      // 1,284 by the head of hair, near 5,800 to 6,090 (a stills' figure is made with its own beard
+      // or none; the game's body and worst head, with every switched part, are 1,332 and 6,308).
+      expect(tris(residentGeometry(sp, 'full'))).toBeLessThanOrEqual(1400);
+      expect(tris(residentGeometry(sp, 'near'))).toBeLessThanOrEqual(6500);
       expect(tris(residentGeometry(sp, 'near'))).toBeGreaterThan(tris(residentGeometry(sp, 'full')) * 2);
     });
   }
