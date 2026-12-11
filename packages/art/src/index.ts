@@ -88,7 +88,34 @@ export { plaqueGeometry, ROSETTE_COLORS, rosetteGeometry } from './kits/show';
 export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';
 export type { AnimalKind } from './kits/types';
 export { animalArt, standingAnimal, type AnimalLevel, type AnimalArt } from './kits/animals';
-export { DOG_VARIANTS, dogArt, standingDog, wolfGeometry, type DogArt } from './kits/dogs';
+export {
+  DOG_VARIANTS,
+  dogArt,
+  newDogMatrices,
+  poseDog,
+  standingDog,
+  wolfArt,
+  wolfBody,
+  wolfGeometry,
+  WOLF_VARIANTS,
+  type DogArt,
+  type DogMatrices,
+} from './kits/dogs';
+export {
+  blendQuadPose,
+  DOG_GAITS,
+  DOG_STRIDES,
+  dogGait,
+  dogLookFor,
+  dogRest,
+  dogShake,
+  dogStretch,
+  dogStride,
+  newDogLook,
+  type DogGait,
+  type DogLook,
+  type DogRest,
+} from './dogMotion';
 export {
   newQuadMatrices,
   poseQuad,
@@ -108,6 +135,7 @@ export {
   quadLeg,
   quadPivot,
   quadRest,
+  quadSolve,
   quadStride,
   restFoot,
   type QuadGaitDef,

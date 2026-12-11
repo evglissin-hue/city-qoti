@@ -412,6 +412,15 @@ function settle(legs: QuadLegs, pose: QuadPose, weight: readonly number[]): void
 
 const weights = [1, 1, 1, 1];
 
+/**
+ * P11G: solves every leg to its foot target (`pose.feet`, travel frame) for the body as the pose
+ * has it, and records the worst miss of a planted foot: for poses of an animal's own (a dog's sit),
+ * set the body and the feet, then call this.
+ */
+export function quadSolve(legs: QuadLegs, pose: QuadPose): QuadPose {
+  return finish(legs, pose);
+}
+
 /** Solves every leg to its foot and records the worst miss of a planted one. */
 function finish(legs: QuadLegs, pose: QuadPose): QuadPose {
   frame(legs, pose);
@@ -427,16 +436,17 @@ function finish(legs: QuadLegs, pose: QuadPose): QuadPose {
 /**
  * The animal at `phase` (0 to 1) of a gait's cycle, covering `stride` tiles a cycle. The travel frame
  * moves forward `stride * phase` through the cycle; add that to place the body, and a planted foot
- * then stays put on the ground.
+ * then stays put on the ground. P11G: `gait` may also be a gait's definition of an animal's own (a
+ * dog's gallop, dogMotion.ts).
  */
 export function quadGait(
   legs: QuadLegs,
-  gait: QuadGaitName,
+  gait: QuadGaitName | QuadGaitDef,
   phase: number,
   stride: number,
   out: QuadPose = newQuadPose(),
 ): QuadPose {
-  const g = QUAD_GAITS[gait];
+  const g = typeof gait === 'string' ? QUAD_GAITS[gait] : gait;
   const ph = frac(phase);
   const h = quadHeight(legs);
   const half = Math.abs(legs[0].pivot[0]) || 0.05;

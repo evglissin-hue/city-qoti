@@ -65,9 +65,10 @@ describe('dogs', () => {
       expect(a.hips).toHaveLength(4);
       a.body.computeBoundingBox();
       const b = a.body.boundingBox!;
-      // Shorter than a resident's waist is high, and about a third of a tile long.
+      // Shorter than a resident's waist is high; P11G's breeds at their own sizes, the terrier's
+      // body 0.106 tiles long and the hound's about a third of a tile.
       expect(b.max.y).toBeLessThan(0.22);
-      expect(b.max.z - b.min.z).toBeGreaterThan(0.15);
+      expect(b.max.z - b.min.z).toBeGreaterThan(0.09);
       expect(b.max.z - b.min.z).toBeLessThan(0.4);
       for (const g of [a.body, a.head, a.leg, a.tail])
         expect(g.getAttribute('position').count).toBeGreaterThan(0);

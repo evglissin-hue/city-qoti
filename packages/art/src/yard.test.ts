@@ -10,6 +10,8 @@ interface Spec {
   big?: boolean;
   /** Rough size target in tiles: width (x), depth (z), height (y); the box may be 30 percent over. */
   size?: { w?: number; d?: number; h?: number };
+  /** Its own near triangle cap, where it is sculpted past the pieces' 160. */
+  near?: number;
 }
 
 const SPECS: Spec[] = [
@@ -21,7 +23,8 @@ const SPECS: Spec[] = [
   { id: 'yard-skep', size: { w: 0.16, h: 0.22 } },
   { id: 'yard-pram', size: { d: 0.3 } },
   { id: 'yard-boots', size: { w: 0.12 } },
-  { id: 'yard-cat', size: { w: 0.14, d: 0.14 } },
+  // P11G: the cat sculpted as a cat, measured 292 (loaf) to 466 (sitting) at the near make.
+  { id: 'yard-cat', size: { w: 0.14, d: 0.14 }, near: 480 },
   { id: 'yard-washing-line', big: true, size: { w: 0.9, h: 0.5 } },
   { id: 'yard-sign', size: { h: 0.5 } },
   { id: 'yard-awning', big: true, size: { w: 0.9, d: 0.42 } },
@@ -80,7 +83,7 @@ describe('yard and goods pieces (V3A)', () => {
           const far = tris(kit().build({ seed: v.seed, params, lod: 'low' }));
           const label = `${spec.id} ${v.seed} ${v.good ?? v.emblem ?? ''}`;
           expect(near, label).toBeGreaterThan(0);
-          expect(near, `${label} near`).toBeLessThanOrEqual(spec.big ? 320 : 160);
+          expect(near, `${label} near`).toBeLessThanOrEqual(spec.near ?? (spec.big ? 320 : 160));
           expect(far, `${label} far`).toBeGreaterThan(0);
           expect(far, `${label} far`).toBeLessThanOrEqual(spec.big ? 40 : 24);
           expect(far, label).toBeLessThan(near);

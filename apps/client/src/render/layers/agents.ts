@@ -53,7 +53,6 @@ import {
   type ResidentDetail,
   type ResidentLook,
   type ResidentLookInput,
-  wolfGeometry,
 } from '@qoti/art';
 import { content } from '@qoti/content';
 import {
@@ -126,6 +125,7 @@ import {
 import { pushEase, SeparationField } from '../separation';
 import type { CartsLayer } from './carts';
 import type { LayerContext, RenderLayer } from './types';
+import { wolfPoser, type WolfPush } from './wolves';
 
 /**
  * Walk cycle length in tiles: one full cycle is two steps. Short, quick steps suit small woodland
@@ -648,6 +648,9 @@ export function agentsLayer(): AgentsLayer {
   const nearRange = nearMaterial.userData.near as { value: Vector2 };
   let near = 0;
   const pools = new Map<string, Pool>();
+  // P11G: the wolves' poser, pushing into the pools above.
+  const wolves = wolfPoser();
+  const wolfPush: WolfPush = (key, make, mm) => pool(key, make).push(mm, zero, WHITE, WHITE, 0, 0, 0);
   let dots: Pool | null = null;
   const bundles = new Map<number, Pool>();
   let shadows: InstancedMesh | null = null;
@@ -1266,6 +1269,7 @@ export function agentsLayer(): AgentsLayer {
     const simpleD2 = fullD2 * 6.25;
     const dotD2 = fullD2 * 64;
     freeD2 = simpleD2;
+    wolves.sweep();
     const smooth = 1 - Math.exp(-dt * 10);
     const pushK = pushEase(dt);
 
@@ -1359,13 +1363,8 @@ export function agentsLayer(): AgentsLayer {
         if (d2 > simpleD2) continue;
         sphere.center.copy(p);
         if (!frustum.intersectsSphere(sphere)) continue;
-        const trot = moving ? Math.abs(Math.sin(t.phase * 1.6)) : 0;
-        e.set(moving ? -0.04 + trot * 0.05 : 0, t.heading, 0);
-        q.setFromEuler(e);
-        p.set(x, wy + trot * 0.025, z);
-        s.set(1.1, 1.1, 1.1);
-        m.compose(p, q, s);
-        pool(`wolf:${id % 3}`, () => wolfGeometry(id % 3)).push(m, zero, WHITE, WHITE, 0, 0, 0);
+        // P11G: on the dog's bones (wolves.ts), the legs jointed near and one piece further.
+        wolves.draw(wolfPush, id, x, wy, z, t.heading, step, dt, d2 < simpleD2 * 0.25 ? 'jointed' : 'whole');
         pushShadow(x, wy, z, 0.3);
         continue;
       }
