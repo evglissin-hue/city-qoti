@@ -2,7 +2,8 @@
 // same silhouette, the same pose, and small details that grow from inside it.
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
-import { animalArt, DOG_VARIANTS, dogArt } from './kits/animals';
+import { animalArt } from './kits/animals';
+import { DOG_VARIANTS, dogArt } from './kits/dogs';
 import { wildArt } from './kits/wildlife';
 import { EXTRA_KINDS, extraGeometry, residentGeometry, SPECIES_IDS } from './kits/residents';
 import { GROW, RIG, RIG_PIVOTS, refine, rigidLimb, type Rig } from './rig';
