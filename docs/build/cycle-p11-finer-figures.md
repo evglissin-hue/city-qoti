@@ -1,0 +1,161 @@
+# P11: finer figures, the villagers and the animals remade and moving better
+
+**Iteration**: after P9 (P10, village kinds, still waits on the owner). **Wave**: serial (a master and two waves of builders). **Branch**: `claude/beautiful-mayer-wnqnza`.
+**Depends on**: P9 ([evglissin-hue/city-qoti#85](https://github.com/evglissin-hue/city-qoti/pull/85)). **Runs alongside**: nothing.
+
+## The owner's words (2026-12-11)
+
+> there's recently been some changes shipped. i would like some quality improvements to villager models, just think overall quality of models and animation. also maybe for some animals, rabbit for example looks quite underwhelming now.
+
+Asked which way the villagers should go, the owner chose **more realistic** (over "the same figurine, refined" and "more stylized"): taller, slimmer proportions, a smaller head, finer features. Asked where it matters: **both evenly**, the play camera and the close view. Asked which animals: **all four groups**, the wild rabbit, the other wildlife, the dogs and pets, the farm animals. Delivery: one cycle, one pull request.
+
+## Goal
+
+When this cycle is done a villager is a small, well-made person and not a peg doll: about six and a half heads tall at the same standing height, with a neck, sloping shoulders, a chest and a waist, arms and legs that taper and bend without a crack, hands and feet with shape, a face with features in the right places and hair that lies in locks. They move with a spine: shoulders turn against the hips on a walk, a worker bends at the waist and not like a plank, and a body at rest stands like someone and breathes. Their clothes, hats and tools fit the new body. The animals are remade to the same hand: a rabbit with haunches, paws, cheeks and a scut that sits, washes and bolts; a deer, a fox and a heron with real legs and gaits; dogs that are dogs and not toys; sheep, cows and ponies that graze, walk and stand with weight. At the play camera all of them read better than before, and close up they hold up to a long look.
+
+## What the master saw (2026-12-11, `main` at 26ab8622)
+
+Looked at on the gallery's sheets (`?scene=people`, `?scene=motion`, `?scene=animals`) and P9's shots.
+
+1. **The villagers read as wooden peg figures.** Five heads tall with the shoulders 36% of the height across; the sleeve is a capsule bolted to a box of a chest; the arms and legs are straight tubes; the trousers step out at the hips like shorts worn over them; the hands are mitts; the hair is a cap; the face's features are small on a wide egg. One body serves men and women.
+2. **They move like planks.** The torso is one rigid piece (rig group 0), so every bow, lean and turn is the whole body tipping from the feet; the elbows and knees are one ring bending by half, so a bent arm is two tubes meeting at a corner; the feet are part of the shins, so there is no heel or toe to a step; a figure standing still stands to attention with its arms out from its sides.
+3. **The rabbit is a lump with ears.** One loft for the body, an ellipsoid head, no legs, no feet, no cheeks, an eye that hardly shows; it moves as one piece.
+4. **The other animals are toys.** Legs are straight pegs swung from the hip with no knee or hock; heads are blobs on blobs; the dogs' heads are a ball with a ball for a muzzle; nothing has weight in how it stands.
+
+## The master's decisions
+
+- **Proportions.** A grown-up keeps the crown at 0.2685 figure units (`FIGURE_HEAD_TOP` 0.27), so doors, benches and the camera's framing hold, and becomes about 6.5 heads tall. The table below is the target; the builder tunes by eye within a few percent and writes down what was built.
+- **One body still, slimmer.** Men and women share the body (the look's `woman` flag chooses clothes and hair, and the builds' scales stay); the body is sculpted so that both read. No second body pool.
+- **A spine with no new attribute.** The resident programs are at the attribute limit. The spine is a last stage in the rig's vertex code that turns everything above the waist about a pivot at the small of the back, weighted by the vertex's group (arms, forearms, head and what rides it: all of it; legs: none) and, for the trunk and what is worn on it, by its rest height through the waist. The motions set its three angles as they set the arms'. Every mesh drawn with the resident material follows with no change to its geometry.
+- **Joints that close.** The elbow and the knee get a short run of rings whose share of the bend steps from 0 to 1 (the share written in spare bits of the `rig` attribute, or as more ring groups: the builder's call, no new attribute), a ball at the shoulder and the hip, and an ankle so a foot can roll from heel to toe.
+- **The animals keep their layers and gain joints.** Each animal's parts stay instanced meshes posed by matrices on the CPU; legs gain a second segment (knee and hock) where the animal has one, and heads, ears and tails become parts where a motion needs them. Draw calls may rise by the parts added, within the budget below.
+- **Budgets.** Medium's frame holds 300 draws and 3 M triangles (`docs/spec/22-quality.md`); the grown village draws 239 and 1.44 M today. This cycle may add at most 25 draws and 0.25 M triangles there. A triangle cap in a test is raised only with the measured number beside it.
+- **No change to the sim, to saves or to contracts.** Everything here is art and rendering.
+
+### The figure's measures (figure units, feet at y 0; a grown-up)
+
+| Landmark | Today | Target |
+|---|---|---|
+| Crown | 0.2685 | 0.2685 |
+| Chin | 0.2122 | 0.227 (a head 0.0415 high, about 0.031 wide and 0.036 deep) |
+| Shoulder joint (pivots 1, 2) | (±0.048, 0.196) | (±0.031, 0.214); the shoulders about 0.08 across with the arms |
+| Neck pivot (7, 8) | y 0.207 | y 0.224 |
+| Chest, widest | y 0.19, 0.085 across | y 0.20, about 0.062 across |
+| Waist (`WAIST_Y`) | 0.15 | 0.165, about 0.05 across |
+| Hip joint (pivots 3, 4) | (±0.021, 0.118) | (±0.017, 0.138) |
+| Fork of the legs | 0.109 | 0.128 |
+| Elbow | 0.15 | 0.172 |
+| Wrist | 0.114 | 0.134 |
+| Fingertips, arm hanging | 0.09 | 0.106 |
+| Knee | 0.064 | 0.074 |
+| Ankle | none | 0.013 |
+| Foot | a round shoe | about 0.038 long, heel to toe |
+
+A child stays the body at 0.7 with a bigger head on the neck (about five heads now); an elder stays 0.96 tall. Limbs must not vanish at the play camera: no arm or leg thinner than 3.2% of the height (0.0086 across) at the full level, and the simple level may be a little stouter than the full one so a figure 30 px tall still shows two legs and two arms.
+
+## Common rules for every track
+
+- First: `git merge claude/beautiful-mayer-wnqnza` into your worktree, work on a branch named for your track (`p11a-figure`, `p11h-farm`, ...), run `npm ci`, commit in small steps, do not push. Read `CLAUDE.md`, this file's top and your own track; nothing else unless your track names it.
+- **Look at what you make, often.** The gallery (`cd apps/gallery && npx vite --port <your port>`; ports: A 5181, H 5182, F 5183, G 5184, B 5185, C 5186) and Playwright's Chromium on the software renderer (`apps/client/e2e/p6g-gallery-shot.mjs` shows the launch arguments; `QOTI_GALLERY_PORT` and `QOTI_OUT` point it). Take a before of every sheet from the camera you will use for the after, before you change anything. Look at every shot yourself and fix what you see; a number passing is not the look passing. Judge at two sizes each time: close (a figure 300 px or more) and game size (30 to 60 px, from above at 45 to 60 degrees).
+- The game, when you need it: `QOTI_CLIENT_PORT` and `QOTI_RELAY_PORT` move its servers (use your gallery port plus 100 and plus 200); `?debug&fixture=grown&clean&noguide&fixedres&quality=medium` and the `__qoti` hooks (`look`, `setHour`, `p6gSpots`, `wildlife`, `wildlifeSpots`, `doingsShowcase`) set a scene. The software renderer draws one or two frames a second: judge motion on contact sheets.
+- Style: realistic in proportion and anatomy, quiet in detail. These are small painted figures of real people and real animals, in the Painted Miniature's soft palette and flat, warm shading: nothing photoreal, nothing uncanny, nothing busy. When in doubt, a better silhouette over another detail.
+- Tests: update the tests your change moves and add the ones your track lists; a cap is raised only with the measured number in the test's comment. Before you report: `npm run typecheck`, `npm run lint` and the tests you touched (`npx vitest run <paths>`), all passing.
+- Shots go in `docs/build/screenshots/p11<track>-*.jpg` (JPEG, quality about 82), a before and an after from the same camera.
+- Report (in your final message, and as an "As built" section for your track at the end of this file): what you built with the numbers that matter (triangles per level, pivots, draws), the edits outside your paths, what you looked at, what you doubt or left. Be factual.
+
+## The tracks
+
+### P11A: the figure and its rig (wave one; model: Fable)
+
+**Owns**: the body, the head, the face and the hair in `packages/art/src/kits/residents.ts` (about lines 159 to 1150), `packages/art/src/rig.ts`, the rig's vertex code in `packages/art/src/materials.ts` (`qRigPoint`, `qRigNormal`, the pivots, the joints, the new spine; not the motions' angles beyond what keeps them standing), `packages/art/src/walk.ts` where it reads the pivots, `packages/art/src/kits/people.ts`, the figure's tests (`people.test.ts`, `joints.test.ts`, `figuresNear.test.ts`, `hamlet.test.ts`, `walk.test.ts`, `gait.test.ts`), `apps/gallery/src/people.ts`.
+
+1. **The body to the measures above**, at the full and the near level: a neck that shows; shoulders that slope into the arm under a rounded cap centered on the joint, so the arm turns in a socket and no sleeve is bolted on; a chest flatter in front and behind than at the sides, a waist, a pelvis; trousers that run from the belt down the leg with no step at the hip (a ball at the thigh's top inside the seat); upper arms and forearms that taper to a wrist; thighs, knees, calves and ankles; a foot with a heel and a toe in a shoe with a welt; a hand with a palm, a thumb and the fingers as one slightly curled mitt (near: the fingers' lines). The arm at rest hangs close to the side, the palm toward the thigh.
+2. **The head**: a skull and a jaw (not an egg), about 0.0415 high; a brow ridge and eye sockets that catch shade, eyes that read as eyes at 300 px (a dark iris, a hint of the white at the near level, a lid line; the blink stays), a nose with a bridge, a mouth with a lower lip's shade, ears, a chin; a child's face rounder and its eyes lower and wider. At game size a face must still read as a face: check, and keep the eyes dark and big enough to hold at 40 px.
+3. **Hair in locks, not a cap**: the six styles (`HAIR_STYLES`: crop, part, bob, bun, braid, curls) rebuilt on the smaller head with a hairline, a parting, volume that stands off the skull and breaks into a few large locks at the edge; beards and mustaches to match; a thinning crown still switches. Same paints and switches, same pools (one body, six heads).
+4. **The far levels** (`buildSimple`, `buildDot`) to the new measures: the simple figure still shows a head, shoulders, two arms, a waist and two legs at 30 px.
+5. **The rig**: `RIG_PIVOTS`, `ELBOW_Y`, `KNEE_Y` and every copy of them in the shader moved to the measures (write the shader's literals from the TypeScript constants where you can, so they cannot drift again). Add: (a) **graded joints**: three or four rings through each elbow and knee whose share of the bend runs from 0 to 1, with no new attribute; (b) **ankles**: groups 17 and 18 (the foot), bending about the ankle after the shin, with `qAnkleL` and `qAnkleR` for the motions to set (the walk gets a plain heel strike and toe-off from you: the foot level in stance, the toe down at push-off, up at the strike); (c) **the spine**: `qSpine` (three angles: bend forward, lean sideways, twist) applied last in `qRigPoint` and `qRigNormal` about a pivot at the small of the back (0, 0.16, about -0.004), weighted 1 for groups 1, 2, 5, 7, 8, 9, 10, 13, 14, 0 for the legs' groups and the feet, and for group 0 and group 6 by rest height through a band about the waist (smoothstep from about 0.145 to 0.19). The walk gets from you a small counter-twist of the shoulders against the hips (about 0.07 rad at stride 0, more at a run) and the stand a breath (the chest's rise and fall, not the whole figure's scale); the rest of the motions are P11C's. Mind the head and hat matrices (`headMatrix`, `hatMatrix`), which scale about the neck after the shader's turn: a child bowing must keep its head on its neck.
+6. **Everything that rides the body still sits on it.** Do not re-cut the wardrobe (P11B does). Move it: one refit in one place (a piecewise map from the old landmarks to the new in y, and the old torso's and head's radii to the new at each height) through which the clothes, hats, extras and props pass until P11B re-cuts them; hats by `hatMatrix` and `HAT_SEAT`; the hand anchors (`HAND_R`, `HAND_UP`, `POLE_GRIP`, `CARRY_AT`, `handProps.ts` `PALM_R`, the mouth in `instruments.ts`) moved to where the new arm puts the hand in the poses they were solved for, re-solving `ARM_UP` and `ARM_FULL` if needed so `walk.test.ts` holds. Seats: `SEAT_DROP` to the new hip. The game must run and nothing may float or be worn inside out; fine fit is P11B's and P11C's.
+7. **The gallery**: `?scene=people` gains `&old=1` only if it is cheap; otherwise the befores are P9E's sheets retaken now from your cameras. Sheets: twelve people front, three-quarter, side, back and from above at close and at game size, full, near, simple and dot; one figure large at the near level (face, hands, feet); a child and an elder; an arm and a leg bent through 0, 45, 90 and 130 degrees (the joints closing); a bow of 30 and 60 degrees and a twist of 30 (the spine).
+
+**Acceptance**: side by side with P9E's sheet nobody would pick the old figure; the proportions measure within 3% of the table (a test reads them off the geometry); a bent elbow and knee show no crack and no corner at the near level; the spine bends a dressed figure without tearing shirt from trousers; triangles: full body and head together at most 1,400 (from 888), near at most 6,500 (from 4,848), simple at most 200, dot 16; 15 attributes; draws unchanged; typecheck, lint and the art and client tests pass.
+
+### P11B: the wardrobe on the new body (wave two, after P11A; model: Opus)
+
+**Owns**: the clothes, hats, extras and props in `packages/art/src/kits/residents.ts` (from about line 1156), `kits/handProps.ts`, `kits/instruments.ts`, `tailoring` and what is worn in `people.test.ts`, the look assignment and dress in `apps/client/src/render/layers/agents.ts` (`dressFor`, `lookOf`), `apps/client/src/ui/Portrait.tsx` (the bust to the new head and shoulders, lightly), `apps/gallery/src/people.ts` wear pages.
+
+1. Take every garment off P11A's refit and cut it for the new body: shirts with a collar and a placket that follows the chest, rolled sleeves with a cuff's thickness, waistcoats, coats with lapels, a hem and skirts that hang from the waist and flare, trousers' creases as shade, skirts and dresses with a waistband and folds (a few broad vertical folds as geometry at the near level and as shade at the full one), aprons with a bib that lies on the chest and ties behind, shawls and cloaks that fall from the shoulders' slope, scarves and neckerchiefs with a knot, overalls, the story outfits, the Watch and the raiders. A woman's and a man's cut should differ in the clothes (a waist seam, a skirt's line, a coat's length), since the body is one.
+2. The eleven hats on the smaller head with hair under and round them (a brim's thickness, a band, a crown with a dent where a felt has one), bows, goggles, hoods, flower crowns.
+3. Props and tools at the scale of the new hand: nothing thicker than the hand can close on, grips where P11C's poses put the palm (build from the anchor constants, never a literal), the bundle, the sling and its baby, umbrellas, lanterns, the instruments (the mouth and the chin moved).
+4. Winter dress and rain dress on the new body; the far levels' color blocking so a trade still reads at 40 px.
+5. Tests: every extra and hat on every look sits on the body (the existing checks, to the new numbers); no garment vertex inside the body at rest by more than a hair; hems on the tail group; caps (clothes near at most 1,400 a piece).
+
+**Acceptance**: garments read as cloth cut for this body, close and at game size; a trade's dress still tells the trade; nothing clips at rest, on a walk, seated or bowed 45 degrees; typecheck, lint, tests.
+
+### P11C: how they move, with a spine (wave two, after P11A; model: Opus)
+
+**Owns**: the motions in `packages/art/src/materials.ts` (`qRigSetup`), `packages/art/src/walk.ts`, `packages/art/src/tasks.ts`, `apps/client/src/render/gait.ts`, the per-frame motion in `layers/agents.ts`, the seated and staged heights (`momentPoses.ts`, `gatherings.ts`, `leisure.ts`, `leisurePoses.ts`, `doingPoses.ts`, `layers/musicians.ts`), the values of the hand anchors, `apps/gallery/src/figures.ts`, their tests.
+
+1. **The walk**: with the longer legs, re-derive the cycle; shoulders against hips through the spine, the hips' drop to the swing side, a heel strike and a toe-off through the ankle, the arms swinging from the shoulder close to the body with the elbow easing, the head steady. The run, the carry (the spine leans against the load), children, elders, the unhappy and the sleepy: each with what the spine and the ankle add.
+2. **Standing**: weight on one leg with the hip out and the shoulders level over it (contrapposto through the spine), arms at rest by the sides, a breath; the idle acts redone from the waist and shoulder (the look round turns the chest a little after the head; the stretch arches the back).
+3. **Every motion in `qRigSetup` and every task in `tasks.ts`**: bend at the waist where a person would (the hammer, the dig, the sweep, the scythe, the hoe, the chop, picking, reaching, the bow, the throw, the dance, the seat's slouch, the sleep), keep the feet planted and the hands on what they hold. Re-solve every hand pose for the new arm with `armPoint` and hold each to its anchor in a test, as `walk.test.ts` does for two today. Seats at the new hip and knee heights on every seat kind (bench, stool, ground, blanket), feet on the ground.
+4. **The stops, starts and turns** kept from P9D; check each with the spine in.
+5. **The gallery's motion page**: every sheet retaken; add a sheet for the spine's part in each motion.
+
+**Acceptance**: no motion tips the figure as a plank; in the walk's side sheet the shoulders and hips counter-turn and a foot rolls; every held thing stays in the hand through its motion (tested); seated folk sit on their seats with feet down; no new attribute, draw or mesh; frame time on Medium within noise; typecheck, lint, tests.
+
+### P11H: the shared limb and gait, then the farm animals (wave one; model: Opus)
+
+**Owns**: `packages/art/src/kits/animals.ts` (the shared helpers and the sheep, the cow and the pony; not the dog or the wolf after your first step), new `packages/art/src/kits/limbs.ts` and `packages/art/src/quadGait.ts`, new `apps/gallery/src/beasts.ts` and its route, `apps/client/src/render/layers/animals.ts`, the ponies in `layers/carts.ts`, the hens in `kits/details.ts`, the farm animals' part of `figuresNear.test.ts`.
+
+**Step one, reported before step two** (P11F and P11G wait on it):
+1. `kits/limbs.ts`: a jointed leg for any four-legged animal: an upper and a lower part with a ball at the joint so it closes at any bend, the joint's place, the rest angles (a hind leg stands in a shallow Z with the hock behind, a foreleg nearly straight with its knee in front), a hoof (whole or cloven) or a paw with toes, at the `far` and `near` makes. Far away (past the distance where legs are drawn jointed) a leg stays one piece, in the standing shape.
+2. `quadGait.ts`, pure, shared by the client and the gallery as `walk.ts` is: the footfalls of a walk (four beats, lateral sequence, a foot down about 65% of the cycle), a trot (diagonal pairs), a canter or bound (hind pair then fore pair, a flight between) and a hop (the rabbit's: the hind feet push together and land outside the forefeet); for a leg at a phase, the foot's place (planted through its stance, moving back at ground speed; lifted through an arc in its swing) solved to the two parts' angles; the body's rise, pitch, roll and sway and the head's nod for each gait; standing weight (a hind leg cocked at rest). A helper that turns it into the parts' matrices. Tests: planted feet do not slide, the beats are in order, angles stay inside a joint's range.
+3. `apps/gallery/src/beasts.ts` (`?scene=beasts`): any registered animal, standing sheets (side, three-quarter, front, above; near and far; close and game size) and motion contact sheets (eight frames a cycle, side and three-quarter) for each gait and each resting pose; one line to register an animal. Prove all three on the **sheep**, then report (commit, and say so in a message) so the other animal tracks can build on it.
+
+**Step two**:
+4. **Sheep, cows, ponies remade**: real conformation (a sheep's deep body on fine legs under the fleece, a cow's hip bones, barrel and dewlap, a pony's shoulder, croup, arched neck and jaw), heads with a skull's planes (eye sockets, cheek, muzzle, nostrils), ears that can turn, tails that hang and switch, the three coats each. The harness stays on the cart pony.
+5. **Motion**: walking in a true four-beat walk with planted feet, grazing with the neck down and the jaw working and a step forward now and then, looking up with the ears turning, lying down and getting up through a real sequence (not sinking), a tail flick, a head shake, weight shifted to three legs at rest; the cart's pony at a walk and a trot in time with the cart's speed, leaning into the collar.
+6. Hens, if time: a body of their own where the static kits place them, a peck and a scratch if a layer draws them; otherwise leave them and say so.
+
+**Budget**: far makes at most 1.4 times today's caps (sheep 360, cow 664, pony 620), near at most 4,200; at most two more instanced pools per animal kind in view at a level than today.
+
+**Acceptance**: on the contact sheets each animal walks without sliding and reads as its kind in silhouette alone; close up each holds a long look; in a pasture at the play camera the flock looks alive (grazing, a step, a head up) and not a row of toys; typecheck, lint, tests.
+
+### P11F: the wild ones (wave one, after P11H's step one; model: Opus)
+
+**Owns**: `packages/art/src/kits/wildlife.ts`, `apps/client/src/render/layers/wildlife.ts`, their tests and their part of `figuresNear.test.ts`, their lines in the beasts page.
+
+1. **The rabbit first** (the owner named it): a rabbit's shape from life: the long hind feet flat on the ground under a rounded haunch, short forelegs under the chest, an arched back, a head with cheeks, a blunt nose, a dark eye high on the side with a pale ring, long ears that stand, turn and lie back, a white scut, a paler belly and nape, a wild-rabbit coat with some variety (two or three coats by seed). Parts: body, head, ears, forelegs, hind legs, so it can **hop** (push, stretch, land on the forefeet, gather), **sit up** on its haunches with the forepaws tucked and the ears up, **wash** its face with its forepaws, **nibble** with the nose working, **freeze** with one ear turned, and **bolt** in long low bounds with the scut flashing. Near and far makes; at the play camera a rabbit must read as a rabbit by its ears and its hop.
+2. **The deer**: a roe deer's fine legs with hocks, a neck and head that graze and lift, ears that flick, a tail, a buck with small antlers in season if cheap, a fawn's spots; the walk in four beats, the alert stand, the bound on the shared gait.
+3. **The fox**: a head, a neck, a brush as their own parts on jointed legs; a trot with the brush trailing level, a pause to look with one forepaw raised, the pounce if cheap.
+4. **The heron**: a neck that folds into its S and strikes, legs with a backward knee that stalk one slow step at a time, wings that fold and open with a hand and an arm part, the slow flight with the neck drawn in and legs trailing.
+5. The starlings stay unless a shape pass is nearly free.
+
+**Budget**: the wildlife layer at most 16 instanced draws when every kind is out (from 9); far makes under 800 triangles an animal, near under 4,500.
+
+**Acceptance**: the owner's rabbit is no longer underwhelming: on its sheet and in the game it is plainly a rabbit doing rabbit things; the other three move like their kinds; `planWildlife` and its tests are untouched in behavior; typecheck, lint, tests.
+
+### P11G: the dogs, the cat and the wolf (wave one, after P11H's step one; model: Opus)
+
+**Owns**: the dog and the wolf in `packages/art/src/kits/animals.ts` (move them to a new `kits/dogs.ts` and re-export the same names), `apps/client/src/render/layers/pets.ts`, the wolf's pose in `layers/agents.ts`, the yard cat in `kits/yard.ts`, their tests, their lines in the beasts page.
+
+1. **Four breeds that are those breeds** (terrier, collie, spaniel, hound, two coats each): a dog's skeleton under each (deep chest, tucked belly, the hind leg's stifle and hock, paws with toes), heads with a stop, a muzzle with a nose leather, lips and a jaw, eyes under a brow, the breed's ears as moving parts, the breed's coat (the collie's ruff and feathering, the spaniel's ears and skirts, the terrier's wire and beard, the hound's short coat and long ears) and tail.
+2. **Motion** on the shared gait: a walk and a trot at heel with planted paws, a sit that folds the hind legs properly, a down, a curl asleep with slow breathing, a stretch and a shake on getting up, the head following its owner, ears pricking, a wag that is the tail's and the hips' at once, a sniff along the ground now and then, a scratch.
+3. **The cat**: the yard cat's near make as a cat (sitting upright with the tail round its feet, loafing, curled), a tail tip that twitches and an ear that turns if the dressing layer can carry a moving part cheaply; otherwise the sculpt alone.
+4. **The wolf** on the dog's skeleton, leaner and longer in the leg, with a loping trot.
+
+**Budget**: far at most 600 triangles a dog, near at most 3,600; at most three more pools per dog variant in view at a level.
+
+**Acceptance**: each breed is named at a glance from its silhouette; the dog at heel looks like a dog walking with someone; `dogOf`, `dogAtHome` and their tests untouched in behavior; typecheck, lint, tests.
+
+## The master's rounds
+
+After each wave: every diff read against its track and the hard rules, merged (P11H's step one first; P11A before P11B and P11C), then typecheck, lint, the unit tests and the build. After wave two: the bench, the full e2e with its reference shots retaken, the perf numbers on Medium in the grown village against `main` (draws, triangles, the agents, animals, pets and wildlife layers), and the player's chair: a street at 08:00, the market at noon, a bench, the tavern's tables, a festival ring, winter coats, rain, a pasture, a paddock, a cart, a dog at heel, the meadow's rabbits at dusk, the near level on a walk with a villager, each against its P9 or P6 shot from the same camera. Nothing here touches the sim, so the dead-end hunt is run once at the end to show it still passes. What each round found and fixed is recorded below.
+
+### What the rounds found
+
+(to be written)
+
+## As built
+
+(each track adds its section here)
