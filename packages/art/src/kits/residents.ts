@@ -652,14 +652,15 @@ const along = (c: V3, u: V3, a: number, v: V3, b: number, n: V3, h: number): V3 
   c[2] + u[2] * a + v[2] * b + n[2] * h,
 ];
 
-/** A thin painted stroke through points (x, y) laid on a surface. */
+/** A thin painted stroke through points (x, y) laid on a surface; `w` its width, or its width at each point. */
 function stroke(
   b: RigBuilder,
   on: (x: number, y: number) => V3,
   pts: [number, number][],
-  w: number,
+  w: number | readonly number[],
   ch: Channel,
 ): void {
+  const wide = (k: number): number => (typeof w === 'number' ? w : w[k]!);
   for (let i = 0; i < pts.length - 1; i++) {
     const [x0, y0] = pts[i]!;
     const [x1, y1] = pts[i + 1]!;
@@ -669,7 +670,7 @@ function stroke(
       const dx = c[0] - a[0];
       const dy = c[1] - a[1];
       const l = Math.sqrt(dx * dx + dy * dy) || 1;
-      return [(-dy / l) * w * 0.5, (dx / l) * w * 0.5];
+      return [(-dy / l) * wide(k) * 0.5, (dx / l) * wide(k) * 0.5];
     };
     const [ax, ay] = side(i);
     const [bx, by] = side(i + 1);
@@ -1109,10 +1110,10 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
 
 /** The brow's line on one side (s is 1 or -1): a low arch, its outer end a little down. */
 const browLine = (s: number): [number, number][] => [
-  [s * 0.0034, BROW_Y - 0.0003],
-  [s * 0.0066, BROW_Y + 0.0007],
-  [s * 0.0091, BROW_Y + 0.0005],
-  [s * 0.0112, BROW_Y - 0.0005],
+  [s * 0.0031, BROW_Y - 0.0012],
+  [s * 0.0064, BROW_Y - 0.0004],
+  [s * 0.009, BROW_Y - 0.0003],
+  [s * 0.011, BROW_Y - 0.0012],
 ];
 
 /**
@@ -1144,8 +1145,12 @@ function face(b: RigBuilder): void {
     { ...skin, shade: 0.87, rig: H },
   );
   for (const s of [1, -1]) {
-    disc(b, EYE_X * s, EYE_Y, 0.0021, 0.0024, 6, 0.0006, fixed(INK, H));
-    stroke(b, (x, y) => onHead(x, y, 0.0007), browLine(s), 0.0015, { ...hair, shade: 0.62, rig: H });
+    disc(b, EYE_X * s, EYE_Y, 0.002, 0.002, 6, 0.0006, fixed(INK, H));
+    stroke(b, (x, y) => onHead(x, y, 0.0007), browLine(s), [0.001, 0.0012, 0.001, 0.0005], {
+      ...hair,
+      shade: 0.66,
+      rig: H,
+    });
   }
 }
 
@@ -1318,83 +1323,129 @@ function faceNear(b: RigBuilder): void {
     rig: H,
     face: (i, j) => (j === 2 || j === 3 ? null : { ...skin, shade: i >= 4 ? 0.86 : 1, rig: H }),
   });
-  // The mouth: the line of the lips, the upper lip's color over it and the lower lip's soft light.
-  const lips: [number, number][] = [-1, -0.5, 0, 0.5, 1].map((u) => [
-    u * 0.0044,
-    MOUTH_Y - 0.0001 + 0.0004 * u * u,
-  ]);
-  stroke(b, (x, y) => onHead(x, y, 0.0007), lips, 0.001, { ...skin, shade: 0.42, rig: H });
-  b.grow(onHead(0, MOUTH_Y, 0.0004));
+  // The mouth: two lips with the line between them. The upper lip has its bow and turns down to the
+  // line (so it sits in its own shade), the lower is fuller and turns up to the light, and the line
+  // runs a little past them and up into the corners, tucked into the cheek.
+  const MW = 0.0042;
+  const us = [-1, -0.62, -0.26, 0, 0.26, 0.62, 1];
+  const lineY = (u: number): number => MOUTH_Y - 0.0001 + 0.00035 * u * u;
+  const upperY = (u: number): number =>
+    lineY(u) + 0.00115 * (1 - u * u) ** 0.8 - 0.00028 * bump(u / 0.2) + 0.00012;
+  const lowerY = (u: number): number => lineY(u) - 0.0016 * (1 - u * u) ** 0.7 - 0.00012;
+  const lip = (u: number, y: number, lift: number): V3 => onHead(u * MW, y, lift);
   stroke(
     b,
     (x, y) => onHead(x, y, 0.0005),
-    [
-      [-0.0031, MOUTH_Y + 0.0008],
-      [0, MOUTH_Y + 0.0011],
-      [0.0031, MOUTH_Y + 0.0008],
-    ],
-    0.0008,
-    { ...skin, shade: 0.84, rig: H },
+    [-1.13, ...us, 1.13].map((u) => [u * MW, lineY(u)]),
+    [0.0002, 0.0005, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0005, 0.0002],
+    { ...skin, shade: 0.4, rig: H },
   );
-  stroke(
-    b,
-    (x, y) => onHead(x, y, 0.0005),
-    [
-      [-0.003, MOUTH_Y - 0.0014],
-      [0, MOUTH_Y - 0.0018],
-      [0.003, MOUTH_Y - 0.0014],
-    ],
-    0.0012,
-    { ...skin, shade: 0.9, rig: H },
-  );
-  b.grow(null);
+  const upperLip: Channel = { ...skin, shade: 0.84, rig: H };
+  const lowerLip: Channel = { ...skin, shade: 0.9, rig: H };
+  for (let i = 0; i < us.length - 1; i++) {
+    const u0 = us[i]!;
+    const u1 = us[i + 1]!;
+    const m0 = (lineY(u0) + lowerY(u0)) / 2;
+    const m1 = (lineY(u1) + lowerY(u1)) / 2;
+    const full0 = 0.0005 + 0.0005 * (1 - u0 * u0);
+    const full1 = 0.0005 + 0.0005 * (1 - u1 * u1);
+    b.quad(
+      lip(u0, upperY(u0), 0.0007),
+      lip(u1, upperY(u1), 0.0007),
+      lip(u1, lineY(u1) + 0.00012, 0.0005),
+      lip(u0, lineY(u0) + 0.00012, 0.0005),
+      upperLip,
+      [0, 0, 1],
+    );
+    b.quad(
+      lip(u0, lineY(u0) - 0.00012, 0.0005),
+      lip(u1, lineY(u1) - 0.00012, 0.0005),
+      lip(u1, m1, full1),
+      lip(u0, m0, full0),
+      shaded(lowerLip, 1.06),
+      [0, 0, 1],
+    );
+    b.quad(
+      lip(u0, m0, full0),
+      lip(u1, m1, full1),
+      lip(u1, lowerY(u1), 0.0003),
+      lip(u0, lowerY(u0), 0.0003),
+      lowerLip,
+      [0, 0, 1],
+    );
+  }
   for (const s of [1, -1]) {
     // The brow on a smooth arc, in the hair's color.
+    // It follows the brow bone: low and fullest toward the nose, rising to its arch two thirds of the
+    // way out and thinning to nothing at its tail.
     const arc: [number, number][] = [0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => [
-      s * (0.0034 + 0.0078 * u),
-      BROW_Y - 0.0003 + 0.004 * u * (1 - u) - 0.0002 * u,
+      s * (0.0031 + 0.0079 * u),
+      BROW_Y -
+        0.0013 +
+        0.0011 * Math.sin(Math.min(1, u / 0.65) * (Math.PI / 2)) -
+        0.0009 * Math.max(0, u - 0.65),
     ]);
-    stroke(b, (x, y) => onHead(x, y, 0.0008), arc, 0.0014, { ...hair, shade: 0.62, rig: H });
-    // The eye: an almond of white in the socket and a dark iris a little proud of it.
+    stroke(b, (x, y) => onHead(x, y, 0.0008), arc, [0.0009, 0.0011, 0.001, 0.0008, 0.0006, 0.0002], {
+      ...hair,
+      shade: 0.68,
+      rig: H,
+    });
+    // The eye: a narrow almond of white in the socket (not a bright one: it is in the lid's shade) and
+    // a dark iris whose top the upper lid covers, so the eye rests instead of staring.
     const ec = onHead(EYE_X * s, EYE_Y, 0.0002);
     const hn = headNormal(ec);
     const nl = Math.hypot(hn[0] * 0.7, hn[1] * 0.4, hn[2]);
     const n: V3 = [(hn[0] * 0.7) / nl, (hn[1] * 0.4) / nl, hn[2] / nl];
     const u = across(n);
     const v = cross(n, u);
-    const [wu, wv, wh] = [0.003, 0.0019, 0.0005];
-    b.dome(ec, n, u, wu, wv, wh, 10, 2, fixed(0xe9e3d8, H));
-    const [ru, rv, eh] = [0.00165, 0.00178, 0.001];
-    b.dome(ec, n, u, ru, rv, eh, 10, 3, (r) => fixed(r === 0 ? INK : 0x3b2a1f, H));
+    const [wu, wv, wh] = [0.0028, 0.00138, 0.0004];
+    b.dome(ec, n, u, wu, wv, wh, 10, 2, fixed(0xcdc6ba, H));
+    const [ru, rv, eh] = [0.00132, 0.00134, 0.0007];
+    const ic = along(ec, u, 0, v, 0.00008, n, 0);
+    b.dome(ic, n, u, ru, rv, eh, 10, 3, (r) => fixed(r === 0 ? INK : 0x3b2a1f, H));
     // A small soft light in it, up and out, only this close.
-    const hi = along(ec, u, ru * 0.32 * s, v, rv * 0.36, n, eh * 0.93);
+    const hi = along(ic, u, ru * 0.32 * s, v, rv * 0.2, n, eh * 0.95);
     b.grow(hi);
-    b.dome(hi, n, u, 0.00045, 0.00048, 0.00015, 6, 1, fixed(0xd6d0c6, H));
+    b.dome(hi, n, u, 0.00034, 0.00036, 0.00012, 6, 1, fixed(0xd6d0c6, H));
     b.grow(null);
-    // The line of the upper lid along the white, and the crease of the lid above it.
+    // The line of the upper lid along the white, coming down over the top of the iris at its middle,
+    // the crease of the lid above it, and a hint of the lower lid.
     const rim = (a: number, k: number, lift: number): V3 =>
       along(ec, u, wu * k * Math.cos(a), v, wv * k * Math.sin(a), n, lift);
+    const lash = (a: number): number => 0.97 - 0.24 * Math.sin(a) ** 2;
     for (let i = 0; i < 6; i++) {
-      const a0 = 0.12 + (i / 6) * (Math.PI - 0.24);
-      const a1 = 0.12 + ((i + 1) / 6) * (Math.PI - 0.24);
+      const a0 = 0.1 + (i / 6) * (Math.PI - 0.2);
+      const a1 = 0.1 + ((i + 1) / 6) * (Math.PI - 0.2);
       b.quad(
-        rim(a0, 0.97, 0.0007),
-        rim(a1, 0.97, 0.0007),
-        rim(a1, 1.24, 0.0006),
-        rim(a0, 1.24, 0.0006),
-        { ...skin, shade: 0.42, rig: H },
+        rim(a0, lash(a0), 0.0009),
+        rim(a1, lash(a1), 0.0009),
+        rim(a1, 1.22, 0.0007),
+        rim(a0, 1.22, 0.0007),
+        { ...skin, shade: 0.3, rig: H },
         n,
       );
     }
     b.grow(rim(Math.PI / 2, 1.5, 0.0004));
+    for (let i = 0; i < 3; i++) {
+      const a0 = Math.PI + 0.55 + (i / 3) * (Math.PI - 1.1);
+      const a1 = Math.PI + 0.55 + ((i + 1) / 3) * (Math.PI - 1.1);
+      b.quad(
+        rim(a0, 1.04, 0.0005),
+        rim(a1, 1.04, 0.0005),
+        rim(a1, 1.3, 0.0004),
+        rim(a0, 1.3, 0.0004),
+        { ...skin, shade: 0.86, rig: H },
+        n,
+      );
+    }
     for (let i = 0; i < 5; i++) {
       const a0 = 0.5 + (i / 5) * (Math.PI - 1);
       const a1 = 0.5 + ((i + 1) / 5) * (Math.PI - 1);
       b.quad(
-        rim(a0, 1.55, 0.0005),
-        rim(a1, 1.55, 0.0005),
-        rim(a1, 1.8, 0.0005),
-        rim(a0, 1.8, 0.0005),
+        rim(a0, 1.7, 0.0005),
+        rim(a1, 1.7, 0.0005),
+        rim(a1, 1.98, 0.0005),
+        rim(a0, 1.98, 0.0005),
         { ...skin, shade: 0.8, rig: H },
         n,
       );
