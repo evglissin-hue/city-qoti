@@ -43,6 +43,16 @@ export interface LimbShape {
   light?: number;
   /** The share of the lower from the foot up in the light coat (white socks). */
   sock?: number;
+  /** P11H: the near make's slices round a leg (default 10), and the far make's (default 5). */
+  seg?: number;
+  farSeg?: number;
+  /** P11H: the knob behind the joint at the near make (default true). */
+  knob?: boolean;
+}
+
+/** P11H: how the parts are shared. `shareUpper`: one upper for all four legs at the near make too (one pool fewer). */
+export interface QuadLimbOptions {
+  shareUpper?: boolean;
 }
 
 /** The parts of an animal's legs at one make, and the bone lengths each was built for. */
@@ -86,7 +96,7 @@ function upperPart(b: RigBuilder, near: boolean, len: number, s: LimbShape): voi
   b.fine = 1;
   b.lathe({
     rows: rows.map(([y, rx, rz]) => ({ y, rx, rz })),
-    seg: near ? 10 : 5,
+    seg: near ? (s.seg ?? 10) : (s.farSeg ?? 5),
     tint: s.light
       ? (_n, p) => ({ t: ss(-len * (s.light! + 0.12), -len * (s.light! - 0.12), p[1]) })
       : undefined,
@@ -125,9 +135,14 @@ function lowerPart(b: RigBuilder, near: boolean, len: number, s: LimbShape): voi
         [footTop - fr * 0.2, 0, 0],
       ];
   b.fine = 1;
-  b.lathe({ rows: rows.map(([y, rx, rz]) => ({ y, rx, rz })), seg: near ? 10 : 5, tint });
+  b.lathe({
+    rows: rows.map(([y, rx, rz]) => ({ y, rx, rz })),
+    seg: near ? (s.seg ?? 10) : (s.farSeg ?? 5),
+    tint,
+  });
   // A knob behind the joint (the point of the hock, the back of the knee).
-  if (near) b.ellipsoid([0, j * 0.35, -j * 0.72], [j * 0.55, j * 0.7, j * 0.5], 6, 3, () => FUR_SOFT);
+  if (near && s.knob !== false)
+    b.ellipsoid([0, j * 0.35, -j * 0.72], [j * 0.55, j * 0.7, j * 0.5], 6, 3, () => FUR_SOFT);
   foot(b, near, sole, footTop, fr, s);
 }
 
@@ -143,7 +158,7 @@ function foot(b: RigBuilder, near: boolean, sole: number, top: number, fr: numbe
       { y: sole, rx: fr * 0.85, rz: fr },
       { y: sole, rx: 0, rz: 0 },
     ];
-    b.lathe({ rows, seg: near ? 10 : 5, cz: fr * 0.25 });
+    b.lathe({ rows, seg: near ? (s.seg ?? 10) : (s.farSeg ?? 5), cz: fr * 0.25 });
     if (near)
       for (const x of [-0.55, -0.19, 0.19, 0.55])
         b.ellipsoid(
@@ -165,7 +180,7 @@ function foot(b: RigBuilder, near: boolean, sole: number, top: number, fr: numbe
         { y: sole, rx: r, rz: r * 1.12 },
         { y: sole, rx: 0, rz: 0 },
       ],
-      seg: near ? 10 : 5,
+      seg: near ? (s.seg ?? 10) : (s.farSeg ?? 5),
       cx,
       cz: fr * 0.18,
       face: () => ch,
@@ -182,7 +197,7 @@ function foot(b: RigBuilder, near: boolean, sole: number, top: number, fr: numbe
         { y: top - h * 0.3, rx: fr * 0.86, rz: fr * 0.84 },
         { y: top - h * 0.3, rx: 0, rz: 0 },
       ],
-      seg: 10,
+      seg: s.seg ?? 10,
       cz: fr * 0.12,
       face: () => ch,
     });
@@ -219,11 +234,12 @@ export function quadLimbs(
   legs: QuadLegs,
   fore: LimbShape,
   hind: LimbShape,
+  opts: QuadLimbOptions = {},
 ): QuadLimbs {
   const [fl, , hl] = legs;
+  const own = level === 'near' && !opts.shareUpper;
   const upperFore = part(level, tints, (b, near) => upperPart(b, near, fl.upper, fore));
-  const upperHind =
-    level === 'near' ? part(level, tints, (b, near) => upperPart(b, near, hl.upper, hind)) : upperFore;
+  const upperHind = own ? part(level, tints, (b, near) => upperPart(b, near, hl.upper, hind)) : upperFore;
   const lower = part(level, tints, (b, near) => lowerPart(b, near, fl.lower, fore));
   const whole = part('far', tints, (b) => wholePart(b, fl, fore));
   return {
@@ -233,7 +249,7 @@ export function quadLimbs(
     whole,
     built: {
       upperFore: fl.upper,
-      upperHind: level === 'near' ? hl.upper : fl.upper,
+      upperHind: own ? hl.upper : fl.upper,
       lower: fl.lower,
       whole: fl.pivot[1],
     },
@@ -323,4 +339,17 @@ export function poseQuad(
       .multiply(mB.makeScale(1, p[1] / limbs.built.whole, 1));
   }
   return out;
+}
+
+/**
+ * P11H: a tail hung from `root` on the body's matrix: `swing` to the side (rad, + toward +x) and
+ * `lift` out from the breech (rad, + up and back). For a tail drawn as a part of its own.
+ */
+export function poseTail(body: Matrix4, root: V3, swing: number, lift: number, out: Matrix4): Matrix4 {
+  return out
+    .copy(body)
+    .multiply(mA.makeTranslation(root[0], root[1], root[2]))
+    .multiply(mB.makeRotationZ(-swing))
+    .multiply(mA.makeRotationX(lift))
+    .multiply(mB.makeTranslation(-root[0], -root[1], -root[2]));
 }
