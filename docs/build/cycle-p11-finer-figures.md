@@ -154,7 +154,22 @@ After each wave: every diff read against its track and the hard rules, merged (P
 
 ### What the rounds found
 
-(to be written)
+Every track had two rounds: the builder's own, then the master's look at its sheets and at the game, with notes back.
+
+**Round one, each track's sheets against P9's and P6's.**
+
+- **P11H (limb and gait, the farm animals)**: the shared leg and gait landed first so the other animal tracks built on one solver. Found: the cart pony trotted at 6 to 8 beats a second at road speed (a blur of legs), and the kneeling cow put her muzzle through the ground. Fixed: the pony walks, trots and canters by the cart's speed (`cartGait.ts`; a trot never beats past 3 a second, a road canter above), and the head lifts as the body tips. Left: at 2.5 to 3.3 tiles a second the canter still beats 3.9 to 5.1 a second; calmer needs slower carts, which is the sim's.
+- **P11F (the wild ones)**: round one's animals moved well but were built of sticks and tubes, and the rabbit was a dark smudge at the play camera with a doll's eye. Round two sculpted mass into legs and bodies (thighs in the body's own skin, a deep chest and a tuck on the deer, a shorter fox with a ruff), made the rabbit lighter and bigger (`RABBIT_SIZE` 1.5) with pale ear insides and a white scut, gave the three an eye with a lid's rim, and rounded the heron's wing.
+- **P11G (dogs, cat, wolf)**: round one's dogs were half the size they should be beside people, the terrier read as a small hound, mouths read as teeth, the cats were faceted and feet slid before a gait changed. Round two set each breed's size (withers 0.10 to 0.16 tiles, the wolf 0.20), remade the terrier's head, drew the mouth as a line, lofted the cats smooth and made a gait upshift at its cadence cap. It also found and fixed a coat shade that rendered black under the chest.
+- **P11A (the figure and its rig)**: the body and the spine were right at the first look. Found on the near sheets: beards as dark blocks on the cheeks, eyes wide open so every face stared, a mouth as a flat strip, a zigzag fringe and a helmet of hair, a child with an adult's brow, a braid that stood off a child's back. Round two fixed each (a beard along the jaw, lidded eyes, lips, hairlines cut per style, a child's face by the head's scale, the braid on the back).
+- **P11B (the wardrobe)**: the refit went in round one. Found on the merged tree: the coat's parted front read as a square hole, every man seemed to wear shorts over his trousers (the seat and the thigh lit apart), the overalls' bib carried a stray patch, the apron was a board, cuffs stood proud like bangles, skirt folds did not read. Round two fixed all six.
+- **P11C (motion)**: seats, work and the stand were right at the first look. Found: a skirt swung as one rigid bell, the runner's planted foot sank, arms hung as rods, the fiddle sat off the hand, the concertina and the paper were held at arm's length. Round two fixed each; the master set the reading pose's numbers in the wardrobe's file once both rounds had met.
+
+**The master's own fixes.** Two rounds meeting put the near figure 2 triangles over its cap (the cuff's roll went from five rows to four). A far grown-up's enlarged head (presence, below) would have taken part of the child's face in the shader: the switch now starts above it, with a test.
+
+**The player's chair (the grown village in the game, P9E's cameras).** The street at 08:00, the market at noon, a bench, the festival ring, the harvest supper and a walk beside a villager, against P9E's shots. Close in, the new folk read as people. At the play camera they had lost presence against P9's chunkier figures: thin, with pin heads at 20 pixels. Fixed in P11C's round two (`render/presence.ts`): beyond the near level a figure takes up to 1.14 in breadth and 1.2 in the head with distance, so the slim figure is as made up close and reads from afar. P9's figures still read a little bigger from far off; that is the price of the slimmer build the owner chose, and the two numbers in `PRESENCE` are where to turn it.
+
+**The frame.** The grown village on Medium (`apps/client/e2e/layer-cost.mjs`, main pass, against `main` on the same machine): the village view 860,872 triangles and 163 draws against 852,871 and 154 (the figures 15,851 against 11,017; the farm animals 4,508 against 3,271; the wild ones 2,328 against 408); the street view 562,382 and 182 against 555,688 and 170. Inside the cycle's allowance of 25 draws and 0.25 M triangles, at the same software frame time.
 
 ## As built
 
