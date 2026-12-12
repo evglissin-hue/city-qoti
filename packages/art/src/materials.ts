@@ -1156,9 +1156,9 @@ void qRigSetup() {
       // C4P: seated, the legs come forward off the edge of the bench and swing a little. P9E0: the
       // thighs level and the knees bent, so the shins hang down over the edge.
       // P9D: on the ground the knees come up and the soles rest on it.
-      // P11C: at the new hip and knee: on a bench (the client leans the body back by 0.06) the thighs
-      // lie level on the seat and the shins hang near upright, the feet a touch ahead of the knees
-      // and swinging a little; on the ground the knees come up and the feet are drawn in, flat.
+      // P11C: at the new hip and knee: on a bench the thighs lie near level on the seat (dipping
+      // 0.06 to the knee) and the shins hang near upright, swinging a little; on the ground the
+      // knees come up and the feet are drawn in, flat.
       if (sitLow) { qAx = -2.17; knee = 1.56 + sin(t * 1.3 + seed + side) * 0.03; qAz = side * 0.08; }
       else { qAx = -1.51; knee = 1.54 + sin(t * 2.1 + seed + side) * 0.06; qAz = side * 0.03; }
       // P11A: the soles level, on the ground or over it.

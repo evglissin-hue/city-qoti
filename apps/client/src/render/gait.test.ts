@@ -42,6 +42,7 @@ import {
   TRAITS_PLAIN,
   WALK_IN,
   WALK_OUT,
+  walkPose,
   weightAt,
   type ActOptions,
   type GaitInput,
@@ -838,5 +839,23 @@ describe('work and seats (P9D)', () => {
     // A blanket on the grass is too low to hang them from: the knees come up instead.
     expect(0.01).toBeLessThan(SEAT_LOW);
     expect(0.12).toBeGreaterThan(SEAT_LOW);
+  });
+});
+
+describe('P11C: the walk through the spine', () => {
+  it('drops and turns the hips one way while the rig takes the shoulders the other', () => {
+    // At phase pi/2 the client tips the figure to its left (roll below 0) and turns its front to the
+    // left (twist above 0); the rig's spine writes -sin(ph) in both, leaning and turning the
+    // shoulders back to the right, so the head rides steady over the standing foot.
+    const t = gaitTraits(3, 'adult');
+    const pose = walkPose(Math.PI / 2, 1, 1, t, 1);
+    expect(pose.roll).toBeLessThan(0);
+    expect(pose.twist).toBeGreaterThan(0);
+    const half = walkPose((3 * Math.PI) / 2, 1, 1, t, 1);
+    expect(half.roll).toBeCloseTo(-pose.roll, 12);
+    expect(half.twist).toBeCloseTo(-pose.twist, 12);
+    // Stopped, nothing rolls or turns.
+    const still = walkPose(Math.PI / 2, 1, 0, t, 1);
+    expect(Math.abs(still.roll) + Math.abs(still.twist)).toBe(0);
   });
 });
