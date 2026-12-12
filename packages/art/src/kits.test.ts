@@ -94,7 +94,7 @@ describe('art kits', () => {
         }
       } else if (kit.kind === 'decor') {
         // P4F: the resident kit is a full figure with legs, hands and a face. P11A: the finer figure
-        // (measured 1,238 to 1,308 by the head of hair; the cycle's cap is 1,400). P11G: the yard cat
+        // (measured 1,264 to 1,344 by the head of hair; the cycle's cap is 1,400). P11G: the yard cat
         // sculpted as a cat, measured 729 to 889 (yard.test.ts holds it to 890).
         const cap = kit.id === 'resident' ? 1400 : kit.id === 'yard-cat' ? 890 : 400;
         expect(tris(kit.id, {}), kit.id).toBeLessThanOrEqual(cap);

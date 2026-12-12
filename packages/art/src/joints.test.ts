@@ -395,6 +395,17 @@ describe('the rig joints (P9E0)', () => {
     expect(posed.customProgramCacheKey()).not.toBe(game.customProgramCacheKey());
   });
 
+  it("P11A round two: reshapes a child's face and tucks its plait by the head's own scale, in the shader", () => {
+    const v = shaderText();
+    // No mesh of its own (no new draw): the scale in iFur.z says whose head it is.
+    expect(v).toContain('vec3 qChildFace(vec3 p, float kid)');
+    expect(v).toContain('else if (hs.y > 1.1) p = qChildFace(p, smoothstep(1.1, 1.28, hs.y));');
+    expect(v).toContain('if (qg > 4.5 && qg < 5.5) qPlait = 1.0;');
+    // A grown head's scale is 1 on every axis: packed, it still reads as no child.
+    expect(unpackScale(packScale([1, 1, 1]))[1]).toBeLessThan(1.1);
+    expect(unpackScale(packScale([1.3 * 1.08, 1.3, 1.3]))[1]).toBeGreaterThan(1.28);
+  });
+
   it('packs a fur tint as its exact sRGB hex', () => {
     expect(packFur(new Color(0x8a5a3a))).toBe(0x8a5a3a);
     expect(Math.fround(packFur(new Color(0xffffff)))).toBe(0xffffff);

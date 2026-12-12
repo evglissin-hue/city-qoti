@@ -12,6 +12,7 @@ import { palette } from '../palette';
 import {
   ELBOW_BAND,
   ELBOW_Y,
+  FACE,
   FIGURE,
   GROW,
   HAT_SEAT_AT,
@@ -538,11 +539,11 @@ const SKULL: Form = form([
 const SKULL_ROWS: LatheRow[] = [apex(CROWN_Y), ...formRows(SKULL), apex(CHIN_Y)];
 
 // The face's landmarks (figure units): the eyes at the middle of the head's height, as a grown face has them.
-const EYE_X = 0.0066;
-const EYE_Y = 0.2466;
-const BROW_Y = 0.2512;
-const NOSE_Y = 0.2404;
-const MOUTH_Y = 0.2338;
+const EYE_X = FACE.eyeX;
+const EYE_Y = FACE.eyeY;
+const BROW_Y = FACE.browY;
+const NOSE_Y = FACE.noseY;
+const MOUTH_Y = FACE.mouthY;
 const EAR_Y = 0.2438;
 
 /**
