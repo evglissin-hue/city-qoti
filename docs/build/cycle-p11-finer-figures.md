@@ -160,6 +160,71 @@ After each wave: every diff read against its track and the hard rules, merged (P
 
 (each track adds its section here)
 
+### P11A: the figure and its rig
+
+Branch `p11a-figure`. Everything below is in `packages/art/src/rig.ts` (`FIGURE`, the landmarks every pivot, form and shader literal is written from), `kits/residents.ts`, `materials.ts` and `walk.ts`.
+
+**The measures as built** (read off the near level's geometry by `people.test.ts`, "P11A: the figure's measures", each within 3% of the table):
+
+| Measure | Table | Built |
+|---|---|---|
+| Crown, chin, head | 0.2685, 0.227, 0.0415 high, 0.031 wide, 0.036 deep | as the table (a crop of hair adds up to 0.0025 behind) |
+| Neck pivot | y 0.224 | (0, 0.224, 0.0005) |
+| Shoulder joint | (±0.031, 0.214) | as the table; 0.08 across with the arms |
+| Chest, waist | 0.062 across at 0.20, 0.05 at 0.165 | as the table |
+| Hip joint, fork | (±0.017, 0.138), 0.128 | as the table |
+| Elbow, wrist, fingertips | 0.172, 0.134, 0.106 | as the table; the arm hangs a little out, so the elbow is at x 0.0335 and the wrist at 0.0358 |
+| Knee, ankle, foot | 0.074, 0.013, 0.038 long | as the table; the ankle joint lies 0.0015 behind the leg's line |
+| Child, elder | 0.7 with a bigger head, 0.96 | 0.7 with the head at 1.3 (and 1.08 rounder across), 0.96 |
+| Thinnest limb at full | 0.0086 | 0.0086 or more from the wrist and the hem up (the six-sided limbs are set out to their rounds' thickness) |
+
+Two measures are tuned, both by eye: the arm's cap tops out at 0.2168, only 0.0028 above the joint, so the shoulders slope into it (a cap centered on the joint stood up like an epaulette); and the palm's middle is at (±0.0365, 0.1225).
+
+**Triangles** (measured, the caps in brackets): the game's body 952 full and 4,256 near; the six heads 368 to 404 full and 1,900 to 2,100 near; the worst body and head 1,356 (1,400) and 6,356 (6,500); the stills' `residentGeometry` 1,238 to 1,308 and 5,848 to 6,138; simple 182 (186 with long hair) (200); dot 16 (16). **Attributes**: 15 slots in the busiest program, unchanged (`joints.test.ts` counts them). **Draws**: unchanged (no new mesh, pool or material).
+
+**The rig.** Groups 17 and 18 are the feet (`RIG.shoeL`, `shoeR`), turning at the ankles. The pivots, all from `FIGURE`: shoulders (±0.031, 0.214, 0), hips (±0.017, 0.138, 0), elbows (±0.0335, 0.172, 0), knees (±0.017, 0.074, 0), ankles (±0.017, 0.013, -0.0015), neck (0, 0.224, 0.0005), hair behind the head (0, 0.2445, -0.0165), waist (0, 0.165, 0).
+
+- **Graded joints, no new attribute.** A joint ring's `rig` value is its group plus its share of the bend less a half, held within ±0.45 (`ringValue`, `rigGroup`, `ringShare`, `jointShare`, `jointRing` in rig.ts); the shader reads the group as `floor(rig + 0.5)` and the share as the rest. The elbow grades over 0.02 of height (`ELBOW_BAND` 0.01 either way), the knee over 0.028. Anything that reads the `rig` attribute as a whole number must go through `rigGroup`.
+- **The spine**: `qSpine` in the shader, a vec3 of radians: x a bow forward, y a lean to the figure's left, z a twist to its left, about `SPINE_PIVOT` (0, 0.16, -0.004). Arms, the head and what rides it take all of it, legs and feet none, and the trunk and what is worn on it a share by rest height through `SPINE_BAND` 0.145 to 0.19 (`spineShare`), so shirt and trousers stay one surface. It is applied last, after the limb's own turn and the head's. P11A sets only the walk's counter-twist (`WALK.twist` 0.07, `twistRun` 0.07 more at a run; the head turns back by the same). **P11C drives the rest**: set `qSpine` per motion in `qRigSetup` next to that line. The old whole-body leans (`wLean` with `qBody`) are still there for work and tasks and can move onto `qSpine.x`.
+- **A scaled head under the spine.** The head and a hat ride the instance matrix (a child's head is scaled about its neck), so the shader has to know that scale to bow them with the body: `iFur` is now a vec4 (`FUR_SIZE` 4, still one slot), z the head's scale and w the hat's, packed by `packScale`. The client's `Pool` and the gallery write them. This was not in the brief.
+- **Ankles**: `qFootRoll` (heel strike, flat stance, toe-off, from `walkFoot` in walk.ts) and `qFootHold` (a foot kept level under a bent leg: seated, kneeling, a hop).
+- **Breath**: `qBreath`, 0 to 1, where a figure is still (standing, talking, seated, the end of a walk): the chest rises 0.0011 and swells 5.5% forward (`BREATH`), carrying the head.
+- **The test pose**: `useRigTest(material)` (define `Q_RIG_TEST`, uniform `uRigTest`: elbow, knee, bow, twist in radians) is what the gallery's `?scene=people&sheet=rig&who=N` uses for the bend sheets. The game never sets it.
+
+**The body.** One sculpt on forms (rows of rings laid on by `sculpt`), ten sides round the trunk and six round a limb at full, doubled at near. The thigh is cut at the fork: it meets the seat's edge at full size there and steps in above it, because a thigh that ran up inside the seat at full size broke through its walls in teeth (the seat's lower edge is one level line; when a leg eases the step shows as a small clean ledge). At near the nose is one loft; at full a wedge.
+
+**The refit** (`refitWorn`, `refitTrunk`, `refitHead`, `refitProp` in residents.ts, `refitY` and `REFIT_HEIGHTS` in rig.ts). The wardrobe is still cut for P9E's body and moved onto this one in one place: each height of the old body goes to the height of the same landmark here; across and through, a point keeps its angle round the old trunk's ring and its distance off it (up to 0.004; beyond that it draws in to 62%) on the new ring; what rides the head is scaled about the hat's seat (0.6 across, 0.64 up, 0.655 deep). What a hand holds is built from the hand's own place and needs no refit.
+
+**Outside the owned paths** (each small, each needed for the figure to hold together):
+
+- `apps/client/src/render/layers/agents.ts`: the pool's fur attribute is 4 floats; the head's and hat's packed scale is written for heads and what rides them. `agentsLook.test.ts` follows.
+- `apps/client/src/render/gait.ts`: `SEAT_DROP` 0.1 to 0.125 (the new hip).
+- `packages/art/src/tasks.ts`: the left-hand poses of chop, hoe and scythe re-solved for the new arm so the two-handed grips in `tasks.test.ts` still close. Provisional: P11C owns them.
+- `packages/art/src/kits/handProps.ts`, `instruments.ts`: the palm and the raised hand are the rig's; the mouth for a pipe and the fiddle's chin end moved to the new head.
+- `packages/art/src/index.ts`: exports `FUR_SIZE`, `packScale`, `unpackScale`, `useRigTest`.
+- `packages/art/src/kits.test.ts`, `hamlet.test.ts`, `figuresNear.test.ts`: the cycle's caps with the measured counts.
+- `SAWHORSE.top` in residents.ts 0.042 to 0.063, so the saw's teeth still meet it.
+
+**For P11B (the wardrobe).**
+
+- Everything worn is the old cut moved by the refit, so it fits but is not tailored. Where it shows most (`p11a-near-right`, `p11a-near-turned-right`): the coat balloons over the hips and its sleeves are fat and stiff with puffed caps; kerchiefs and scarves sit high and wide and hide the neck; a blouse's sleeve caps stand out past the shoulder; nothing follows the new shoulder slope. Cut each on `TORSO` and the arm and leg forms and drop it from `refitWorn`; when the last is gone the P9E forms (`P9E_TORSO_ROWS`, `torsoAt`, `REFIT_HEIGHTS`) can go.
+- In a deep bow (60 degrees) a kerchief's back tails and a skirt's waistband lift off the back, and a braid sticks out stiffly (it rides the head group). Hems and tails hang on the tail group and take the spine by rest height.
+- Bundles look large on the slimmer body (`CARRY_SCALE`), and the carry hands cross a little past the middle on the narrower shoulders.
+- A bob's open edge at the face shows thin dark lines up close.
+- The child wears the grown-up's head meshes at 1.3: its face is not a child's (the brow reads adult).
+- Hats are scaled by `REFIT_HEAD`: brims came out a little narrow and thin, and the bowler sits high.
+- The beards are P11A's and still read blocky on the cheeks at the near level (`p11a-near-left`, the third figure): a finer edge is left undone.
+- The broom's, the tools' and the instruments' literals were solved for the old arm; those built from a hand's place are right, the rest are near enough to hold but not exact.
+
+**For P11C (motion with a spine).**
+
+- `qSpine` is yours for every motion but the walk's twist; lean with the spine and take the old `wLean` body shift out where the spine replaces it. The client's `poseBody` still breathes the whole figure up and down; the shader's `qBreath` now does it in the chest, so one of them should go.
+- The arm is shorter in reach and set closer (shoulder x 0.031, was 0.048): every two-handed pose, the carry, the fiddle, the read and the wave were solved for the old arm. Chop, hoe and scythe are re-solved (numerically, to pass the grip test) but not looked at as motion. The fiddle player's left hand is too low for a fiddle at the shoulder.
+- Seated: `SEAT_DROP` 0.125 puts the soles on the ground on a bench; the ground seat and the kneel were not retuned.
+- The feet roll on a walk and hold level elsewhere; a dance, a hop's landing and a sweep could use `qFootBend` too.
+
+**Shots** (`docs/build/screenshots/p11a-*.jpg`, each `p11a-before-*` from the same camera on `main`): `front`, `three-quarter`, `side`, `back`, `above` (the twelve, full level); `bare-front`, `bare-side`; `game-size`, `game-size-simple`, `game-size-dot` (the play camera); `near-left`, `near-mid`, `near-right`, `near-turned-left`, `near-turned-right` (near, at 300 px and more); `near-one`, `near-one-side`, `near-one-bare`; `near-face`, `near-face-turned`, `near-hands`, `near-feet`, `hips-near`; `child`, `elder`; `rig-bare`, `rig-dressed`, `rig-child` (rest, elbow and knee at 45, 90 and 130 degrees, a bow of 30 and of 60, a twist of 30); `bend-close`, `bow-close-dressed`, `child-bow`; `walk-side`, `walk-three-quarter`, `motion-walk-adult`, `motion-walk-adult-dressed`, `motion-run`, `motion-stand`, `motion-work`, `motion-seats`, `motion-doings`; `simple-front`.
+
 ### P11H, step one: the shared limb and gait (branch `p11h-farm`)
 
 - `packages/art/src/quadGait.ts` (pure): `quadLeg` (a leg from its two bones and standing angles, its pivot put at the height that stands it on y 0; a foreleg's knee bends forward, a hind leg's hock back; a foreleg's pivot slides 30% of its foot's travel inside the body, as a shoulder blade does, so a near-straight foreleg still sweeps a step), `quadGait(legs, gait, phase, stride)` for `walk` (lateral sequence, a foot down 65%), `trot` (diagonals, 42%), `canter` (three beats, left lead), `bound` (hind pair, fore pair) and `hop` (forefeet, then the hind feet together outside and ahead), `quadRest` for `stand` (breathing), `cock` (hind left on its toe, hip dropped) and `lie`, `quadStride` (stride from speed, within reach). Stance feet are solved by two-bone IK with the body lowered (`settle`) wherever a planted foot would be out of reach.

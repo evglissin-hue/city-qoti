@@ -28,9 +28,10 @@ describe('residents', () => {
         expect(g.getAttribute('rig').count, sp).toBe(g.getAttribute('position').count);
         expect(g.boundingBox!.min.y, sp).toBeGreaterThanOrEqual(-0.001);
       }
-      // P4F: smooth bodies with legs, hands and faces: under 900 with a hat, simple under 160.
-      expect(tris(full), sp).toBeLessThan(900);
-      expect(tris(simple), sp).toBeLessThan(160);
+      // P4F: smooth bodies with legs, hands and faces. P11A: the finer figure, by the cycle's caps
+      // (measured: full 1,238 to 1,308, simple 182 or 186 with long hair).
+      expect(tris(full), sp).toBeLessThanOrEqual(1400);
+      expect(tris(simple), sp).toBeLessThanOrEqual(200);
       expect(tris(dot), sp).toBeLessThanOrEqual(16);
       // P9E: a person stands 0.27 of a tile to the crown, as the folk always did to theirs (doors,
       // benches and props keep their fit); a thick head of hair adds a little.

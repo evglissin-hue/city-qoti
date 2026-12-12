@@ -17,6 +17,7 @@ import {
   extraGeometry,
   farHair,
   FUR_ATTRIBUTE,
+  FUR_SIZE,
   GAIT_ATTRIBUTE,
   GAIT_NONE,
   GAIT_SIZE,
@@ -31,6 +32,7 @@ import {
   MOTION,
   packFur,
   packFurPair,
+  packScale,
   POLE_CARRY,
   POLE_GRIP,
   POLE_LIFT,
@@ -261,6 +263,9 @@ interface Look {
   /** P9E: the head and what is worn on it in the body's frame (`headMatrix`, `hatMatrix`). */
   headAt: Matrix4;
   hatAt: Matrix4;
+  /** P11A: the scales of those two, packed for the rig's spine (`packScale` of the look's `headScale`, `hatScale`). */
+  headPack: number;
+  hatPack: number;
   hairStyle: HairStyle;
   scale: [number, number, number];
   /** What they wear; `head` for a piece that rides the head (drawn with `hatAt`). */
@@ -476,7 +481,10 @@ export function polePose(reach: number, out = new Matrix4()): Matrix4 {
 export class Pool {
   mesh: InstancedMesh;
   n = 0;
-  /** The two tints (skin and hair, or skin and the legs' cloth), packed (`packFur`, `packFurPair`). */
+  /**
+   * The two tints (skin and hair, or skin and the legs' cloth), packed (`packFur`, `packFurPair`), and
+   * (P11A) for what rides a head the scales its matrix gives it (`packScale`), which the spine reads.
+   */
   private fur!: InstancedBufferAttribute;
   private motion!: InstancedBufferAttribute;
   /** P9E0: the figure's gait (see `Gait` in @qoti/art); zeros unless a push passes one. */
@@ -498,7 +506,7 @@ export class Pool {
       a.setUsage(DynamicDrawUsage);
       return a;
     };
-    this.fur = attr(2);
+    this.fur = attr(FUR_SIZE);
     this.motion = attr(4);
     this.gait = attr(GAIT_SIZE);
     g.setAttribute(FUR_ATTRIBUTE, this.fur);
@@ -544,6 +552,9 @@ export class Pool {
     seed: number,
     hold = 0,
     gait: Readonly<Gait> = GAIT_NONE,
+    /** P11A: for a head or a thing on it: the look's `headPack`, and for a hat at its own scale `hatPack`. */
+    headPack = 0,
+    hatPack = 0,
   ): void {
     if (this.n >= this.mesh.instanceMatrix.count) {
       const old = this.mesh;
@@ -565,8 +576,10 @@ export class Pool {
     m.toArray(this.mesh.instanceMatrix.array as Float32Array, i * 16);
     cloth.toArray(this.mesh.instanceColor!.array as Float32Array, i * 3);
     const fa = this.fur.array as Float32Array;
-    fa[i * 2] = tintA;
-    fa[i * 2 + 1] = tintB;
+    fa[i * FUR_SIZE] = tintA;
+    fa[i * FUR_SIZE + 1] = tintB;
+    fa[i * FUR_SIZE + 2] = headPack;
+    fa[i * FUR_SIZE + 3] = hatPack;
     const mo = this.motion.array as Float32Array;
     mo[i * 4] = anim;
     mo[i * 4 + 1] = phase;
@@ -854,6 +867,8 @@ export function agentsLayer(): AgentsLayer {
       headColor: new Color(beard, mustache, crown),
       headAt: headMatrix(look),
       hatAt: hatMatrix(look),
+      headPack: packScale(look.headScale),
+      hatPack: packScale(look.hatScale),
       hairStyle: look.hairStyle,
       scale: look.scale,
       extras: look.extras.map((x) => ({ kind: x.kind, color: new Color(x.color), head: ridesHead(x.kind) })),
@@ -1784,6 +1799,7 @@ export function agentsLayer(): AgentsLayer {
           seed,
           held,
           gait,
+          look.headPack,
         );
         // Clothes take the same motion: hats turn with the head, sleeves and trousers with the limbs.
         // P5G: a scene's head piece comes on in place of their hat, its scarf in place of theirs.
@@ -1803,6 +1819,8 @@ export function agentsLayer(): AgentsLayer {
             seed,
             held,
             gait,
+            x.head ? look.headPack : 0,
+            x.head ? look.hatPack : 0,
           );
         }
         // The baby in the sling takes after whoever carries it.
@@ -1839,6 +1857,7 @@ export function agentsLayer(): AgentsLayer {
             seed,
             held,
             gait,
+            x.head ? look.headPack : 0,
           );
         }
       }
@@ -1847,8 +1866,9 @@ export function agentsLayer(): AgentsLayer {
         const tint = staged.wearTint === undefined ? WHITE : wearColor.setHex(staged.wearTint);
         for (const w of staged.wear) {
           const key = isNear ? `extra:near:${w}` : level === 'full' ? `extra:${w}` : `extra:simple:${w}`;
+          const rides = ridesHead(w);
           pool(key, () => extraGeometry(w, level)).pushTints(
-            ridesHead(w) ? (close ? hatM : headM) : m,
+            rides ? (close ? hatM : headM) : m,
             tint,
             look.skinTint,
             look.hairTint,
@@ -1857,6 +1877,8 @@ export function agentsLayer(): AgentsLayer {
             seed,
             held,
             gait,
+            rides ? look.headPack : 0,
+            rides && close ? look.hatPack : 0,
           );
         }
       }

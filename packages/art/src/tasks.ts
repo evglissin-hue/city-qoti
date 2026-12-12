@@ -141,7 +141,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     rise: 0.72,
     lag: 0,
     right: [pose(-0.87, 0.57, -0.13, 0), pose(-2.09, 0.31, 0.04, 1.93)],
-    left: [pose(-0.62, -0.79, -0.24, 0.68), pose(-1.71, -1.4, -0.03, 0.54)],
+    // P11A: the left hand solved again for the new arm (its shoulder is nearer the middle).
+    left: [pose(-0.17, -0.66, -0.15, 1.33), pose(-1.34, -1.42, -0.05, 1.46)],
     lean: [0.24, 0.02],
     knee: [0.2, 0.12],
     head: [0.3, 0],
@@ -178,7 +179,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     rise: 0.6,
     lag: 0,
     right: [pose(-0.6, 0.4, -0.06, 1.17), pose(-0.89, 0.34, 0.03, 0)],
-    left: [pose(-1, -0.9, -0.43, 0.3), pose(-1.11, -0.9, -0.22, 0)],
+    // P11A: the left hand solved again for the new arm.
+    left: [pose(-0.42, -0.8, -0.37, 1.29), pose(-0.45, -0.78, -0.2, 1.09)],
     lean: [0.16, 0.26],
     knee: [0.15, 0.25],
     head: [0.3, 0.4],
@@ -190,7 +192,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     rise: 0.5,
     lag: 0,
     right: still(pose(-0.81, 0.33, -0.09, 0)),
-    left: still(pose(-0.41, -0.44, -0.2, 1.41)),
+    // P11A: the left hand solved again for the new arm.
+    left: still(pose(-0.25, -0.17, -0.09, 1.67)),
     lean: [0.2, 0.26],
     knee: [0.2, 0.2],
     head: [0.3, 0.3],
