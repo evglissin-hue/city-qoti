@@ -41,17 +41,7 @@ import {
   type ExtraKind,
 } from './kits/residents';
 import { packFur, packFurPair, unpackFurPair } from './materials';
-import {
-  FIGURE,
-  HEM_Y,
-  JOINTS,
-  PAINT,
-  RIG,
-  RIG_PIVOTS,
-  rigGroup,
-  RigBuilder,
-  type Channel,
-} from './rig';
+import { FIGURE, HEM_Y, JOINTS, PAINT, RIG, RIG_PIVOTS, rigGroup, RigBuilder, type Channel } from './rig';
 
 const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
 const set = (g: BufferGeometry, name: string): Set<number> => {
@@ -196,7 +186,8 @@ describe('what a villager wears (residentLook)', () => {
 
   it('keeps children small with a child head, elders a little shorter, builds apart', () => {
     for (const l of looks) {
-      expect(l.hatScale.every((v) => v >= 1 && v < 1.15)).toBe(true);
+      // P11B: up to 1.17 across over curls, which stand off the smaller head further than a crop.
+      expect(l.hatScale.every((v) => v >= 1 && v < 1.2)).toBe(true);
       // The head's own size in the world: a child's is bigger for its body, never bigger than a grown one's.
       const head = l.headScale[1] * l.scale[1];
       expect(head).toBeGreaterThan(0.8);
@@ -635,6 +626,44 @@ describe('the wardrobe on the new body', () => {
         expect(b.min[1]!, label).toBeGreaterThan(0.035);
         expect(b.max[1]!, label).toBeLessThan(0.32);
       }
+    }
+  });
+
+  it('P11B: cuts nothing worn on the trunk inside the body at rest, by more than a hair', () => {
+    // Every vertex of what rides the trunk (not the head, not a hand), from the fork to the neck, lies
+    // on or outside the trunk's own surface: a shell cut on the figure, not moved onto it.
+    for (const kind of EXTRA_KINDS) {
+      if (HELD.includes(kind) || ridesHead(kind)) continue;
+      for (const level of ['full', 'near'] as const) {
+        const g = extraGeometry(kind, level);
+        const pos = g.getAttribute('position');
+        const rg = g.getAttribute('rig');
+        let worst = Infinity;
+        for (let i = 0; i < pos.count; i++) {
+          const y = pos.getY(i);
+          // Up to where the shoulder starts to turn over: above it the trunk is a flat top, where a
+          // horizontal lift means nothing (the inside of a rope's bend over it reads as deep), and the
+          // straps that cross it have their own test above.
+          if (y < FIGURE.fork || y > 0.212) continue;
+          const group = rigGroup(rg.getX(i));
+          if (group !== RIG.none && group !== RIG.tail) continue;
+          worst = Math.min(worst, trunkLift([pos.getX(i), y, pos.getZ(i)]));
+        }
+        expect(worst, `${kind} ${level}`).toBeGreaterThan(-0.0004);
+      }
+    }
+  });
+
+  it('P11B: keeps each piece of clothing within the near cap, and the far ones lighter', () => {
+    // The cycle's cap: clothes near at most 1,400 a piece. Measured: the coat 894 near (the most), the
+    // sling 888, a skirt 680, the felt hat 800; at full the most is the coat at 270.
+    for (const kind of EXTRA_KINDS) {
+      const near = tris(extraGeometry(kind, 'near'));
+      const full = tris(extraGeometry(kind, 'full'));
+      const simple = tris(extraGeometry(kind, 'simple'));
+      expect(near, kind).toBeLessThanOrEqual(1400);
+      expect(full, kind).toBeLessThanOrEqual(300);
+      expect(simple, kind).toBeLessThanOrEqual(full);
     }
   });
 

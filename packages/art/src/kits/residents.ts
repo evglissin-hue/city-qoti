@@ -1671,7 +1671,6 @@ const SKIRT_ROWS: FormRow[] = [
   [0.122, 0.0318, 0.0224, 0.0238, 2.05, 0, 0],
   [0.104, 0.033, 0.025, 0.0262, 2, 0, 0],
   [0.08, 0.035, 0.0278, 0.0286, 2, 0, 0],
-  [0.056, 0.0368, 0.0302, 0.0306, 2, 0, 0],
   [0.037, 0.0378, 0.0314, 0.0316, 2, 0, 0],
   [0.0362, 0.0354, 0.029, 0.0292, 2, 0, 0],
 ];
@@ -1943,16 +1942,16 @@ function longScarf(b: RigBuilder): void {
  */
 const MANTLE: FormRow[] = [
   [NECK_FOOT - 0.0004, 0.0162, 0.011, 0.0136, 2.1, 0, 0],
-  [0.218, 0.0272, 0.0148, 0.016, 2.3, 0, 0],
-  [0.2158, 0.0382, 0.0182, 0.0176, 2.6, 0, 0],
-  [0.2122, 0.0428, 0.0208, 0.0188, 2.6, 0, 0],
-  [0.2045, 0.0442, 0.0226, 0.0194, 2.6, 0, 0],
+  [0.2184, 0.0252, 0.0142, 0.0156, 2.2, 0, 0],
+  [0.2166, 0.0334, 0.017, 0.0168, 2.3, 0, 0],
+  [0.2136, 0.0393, 0.0196, 0.0182, 2.3, 0, 0],
+  [0.2078, 0.0412, 0.0218, 0.019, 2.2, 0, 0],
 ];
 
 /** A knitted shawl over the shoulders, pinned at the chest, its point down the back. */
 function shawl(b: RigBuilder): void {
-  const low: FormRow = [0.1885, 0.0444, 0.0242, 0.0204, 2.5, 0, 0];
-  garment(b, [...MANTLE, [0.196, 0.0444, 0.0236, 0.02, 2.5, 0, 0], low], (i) =>
+  const low: FormRow = [0.1885, 0.0416, 0.0236, 0.0202, 2.1, 0, 0];
+  garment(b, [...MANTLE, [0.197, 0.0416, 0.023, 0.0198, 2.15, 0, 0], low], (i) =>
     i === 5 ? shaded(cloth, 0.84) : i === 2 ? shaded(cloth, 0.93) : cloth,
   );
   // The point down the back and the crossed ends in front, from the lowest ring.
@@ -1978,10 +1977,10 @@ function shawl(b: RigBuilder): void {
 function cloak(b: RigBuilder): void {
   const rows: FormRow[] = [
     ...MANTLE,
-    [0.17, 0.0452, 0.025, 0.0238, 2.4, 0, -0.0015],
-    [0.13, 0.0458, 0.0278, 0.031, 2.2, 0, -0.0015],
-    [0.1, 0.046, 0.03, 0.0346, 2.1, 0, -0.0015],
-    [0.072, 0.046, 0.031, 0.0372, 2, 0, -0.0015],
+    [0.19, 0.0418, 0.0232, 0.0202, 2.15, 0, -0.0008],
+    [0.15, 0.0428, 0.0262, 0.0272, 2.1, 0, -0.0015],
+    [0.11, 0.0434, 0.0288, 0.0336, 2, 0, -0.0015],
+    [0.074, 0.0436, 0.03, 0.0366, 2, 0, -0.0015],
   ];
   const behind = (a: number): boolean => Math.abs(a) > 1.5;
   b.rigAt = hemRig;
@@ -2070,9 +2069,10 @@ function sack(b: RigBuilder): void {
       neck,
       onChest(0.0175, 0.211, 0.0024, true),
       [over[0], over[1] + 0.0002, 0],
+      onShoulder(0.0196, 0.0075, 0.0026),
       onChest(0.019, 0.207, 0.0022),
     ],
-    [0.0016, 0.0016, 0.0016, 0.0016],
+    [0.0016, 0.0016, 0.0016, 0.0016, 0.0016],
     3,
     rope,
   );
@@ -2423,10 +2423,10 @@ const LEATHER_DARK = 0x6b4a30;
  * A band across the body from the left shoulder: up the chest from (x, y) and down the back to
  * (bx, by), over the shoulder's slope, as points `lift` off the body (a strap's or a sling's line).
  */
-function overLeftShoulder(x: number, y: number, bx: number, by: number, lift: number): [V3[], V3[]] {
+function overLeftShoulder(x: number, y: number, bx: number, by: number, lift: number, n = 4): [V3[], V3[]] {
   const top = onShoulder(0.0215, 0, lift);
-  const front = sash(x, y, 0.02, top[1] - 0.0034, lift);
-  const back = sash(0.02, top[1] - 0.0034, bx, by, lift, true);
+  const front = sash(x, y, 0.02, top[1] - 0.0034, lift, false, n);
+  const back = sash(0.02, top[1] - 0.0034, bx, by, lift, true, n);
   front.push(top);
   return [front, [top, ...back]];
 }
@@ -2436,8 +2436,8 @@ function satchel(b: RigBuilder): void {
   const strap = fixed(LEATHER_DARK);
   const lift = 0.0021;
   const [front, back] = overLeftShoulder(-0.0262, 0.152, -0.017, 0.15, lift);
-  const side = trunkRow(0.146, lift + 0.0004);
-  front.unshift([-side[1], 0.146, 0.004], [-side[1] + 0.001, 0.142, -0.008]);
+  const side = trunkRow(0.146, lift + 0.0026);
+  front.unshift([-side[1], 0.146, 0.004], [-side[1] + 0.0004, 0.142, -0.008]);
   front.reverse();
   const r = (pts: V3[]): number[] => pts.map(() => 0.0016);
   b.tube(front, r(front), 4, strap);
@@ -2512,7 +2512,7 @@ function lute(b: RigBuilder): void {
 function sling(b: RigBuilder): void {
   const lift = 0.0036;
   const [front, back] = overLeftShoulder(0.0105, 0.1905, -0.0215, 0.158, lift);
-  const side = trunkRow(0.158, lift);
+  const side = trunkRow(0.158, lift + 0.0012);
   const under: V3[] = [
     back[back.length - 1]!,
     [-side[1], 0.158, -0.003],
@@ -2522,7 +2522,7 @@ function sling(b: RigBuilder): void {
     b.tube(
       pts,
       pts.map(() => 0.0032),
-      5,
+      4,
       cloth,
     );
   const pz = formAt(TORSO, 0.181)[2]! + 0.0118;
