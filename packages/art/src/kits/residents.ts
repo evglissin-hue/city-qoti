@@ -1522,9 +1522,9 @@ function tailoring(b: RigBuilder): void {
     b.rigAt = jointRing(s > 0 ? JOINTS.elbowL : JOINTS.elbowR);
     b.grow([s * FIGURE.elbowX, sleeveEnd + 0.002, 0]);
     // P11B: a soft roll (a hard ring read as a band clamped on the arm), its top easing out of the sleeve.
-    const proud = [0.0001, 0.0006, 0.0009, 0.0007, 0.0001];
+    const proud = [0.0001, 0.0007, 0.0009, 0.0001];
     b.lathe({
-      rows: [0.005, 0.0034, 0.0016, 0.0001, -0.0011].map((dy) => ({ y: sleeveEnd + dy, rx: 1, rz: 1 })),
+      rows: [0.005, 0.003, 0.0008, -0.0011].map((dy) => ({ y: sleeveEnd + dy, rx: 1, rz: 1 })),
       seg: 6,
       rig: arm,
       warp: (p, i) => {
