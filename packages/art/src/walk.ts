@@ -407,11 +407,11 @@ export const BOW_HIPS = 0.55;
 /**
  * P11C: standing at ease, the weight on one leg: the rig carries the figure `shift` toward it
  * (figure units) and slants the legs back to the feet, the client rolls the figure by `tilt` radians
- * so the hip on that side rides up (which takes back 0.138 times the tilt of the shift: the hips end
- * about 0.006 over the standing leg), and the spine leans back by the tilt, so the shoulders stay
+ * so the hip on that side rides up (which takes back some of the shift: the hips end about 0.009
+ * over the standing leg; P11C round two made both larger, to read at 300 px), and the spine leans back by the tilt, so the shoulders stay
  * level over the standing leg.
  */
-export const STAND_HIP = { shift: 0.0108, tilt: 0.035 } as const;
+export const STAND_HIP = { shift: 0.016, tilt: 0.05 } as const;
 
 /**
  * P11C: the spine's turn as the rig makes it (`qSpineTurn` in the resident shader): `spine` is the

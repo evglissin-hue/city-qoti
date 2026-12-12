@@ -951,7 +951,7 @@ void qRigSetup() {
         elbow = ${FULL.elbow} - fw * 0.06 * min(1.0, gAmp);
       } else {
         qAx = -fw * (0.36 + 0.5 * gRun) * (fw > 0.0 ? 1.0 : 0.78) * gArm * min(gAmp, 1.2) + sway * 0.03 + gPost * 0.1;
-        elbow = 0.25 + (0.06 + 0.22 * max(0.0, fw)) * min(1.0, gAmp) + 1.05 * gRun * gLive;
+        elbow = 0.3 + (0.06 + 0.22 * max(0.0, fw)) * min(1.0, gAmp) + 1.05 * gRun * gLive;
       }
       // P11C: close by the side (the new arm hangs a little out of itself), and the hand comes in a
       // little toward the middle as it swings forward, as a person's does.
@@ -1048,10 +1048,12 @@ void qRigSetup() {
       qAz = side * (sitLow ? ${GROUND.az} : ${SIT.az});
       elbow = sitLow ? ${GROUND.elbow} : ${SIT.elbow};
     } else {
-      qAx = sin(t * 1.7 + seed) * 0.03 + gPost * 0.1;
+      // P11C round two: the hands hang a little forward of the hip seam.
+      qAx = sin(t * 1.7 + seed) * 0.03 + gPost * 0.1 - 0.07;
       qAz = side * (0.05 + 0.02 * sin(t * 1.7 + seed));
-      // P9E0: standing, the arms keep a light bend instead of hanging as rods.
-      elbow = 0.25;
+      // P9E0: standing, the arms keep a light bend instead of hanging as rods. P11C round two: a
+      // little more of it (about 19 degrees).
+      elbow = 0.33;
       // P9D: the acts of standing at ease, each eased in and out by ae from the hanging arm.
       if (ae > 0.0) {
         if (act > 1.5 && act < 2.5) {
