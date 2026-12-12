@@ -223,7 +223,55 @@ Two measures are tuned, both by eye: the arm's cap tops out at 0.2168, only 0.00
 - Seated: `SEAT_DROP` 0.125 puts the soles on the ground on a bench; the ground seat and the kneel were not retuned.
 - The feet roll on a walk and hold level elsewhere; a dance, a hop's landing and a sweep could use `qFootBend` too.
 
+**Round two: the heads** (after the master's look at the near sheets; shots `p11a-r2-*.jpg`). The body's counts stand; the heads are now 396 (bob) to 432 (braid) at full and 1,878 to 2,152 at near, the worst body and head 1,384 (1,400) and 6,408 (6,500); still 15 attribute slots and no new draw.
+
+1. **Beard**: a form on the skull's own vertices, cut through its faces along one line (`BEARD_LINE`): from the sideburn at the eyes' height before the ear, in a hollow curve across the cheek to the mouth's corner, and under the lower lip. It lies down onto the skin along that line and thickens toward the jaw, and ends in a blunt point under the chin. The mustache droops to the mouth's corners, where the beard meets it. There is no stubble kind; none was added.
+2. **Eyes and brows** (near): the white is narrower and lower (0.0056 by 0.0028, was 0.006 by 0.0038) and duller, the iris smaller with the upper lid's line coming down over its top, and a hint of the lower lid; the brow is a tapering stroke that follows the brow bone and thins to nothing at its tail. At full the eye dots are a touch smaller and the brow thinner and lower.
+3. **Mouth** (near): an upper lip with its bow, a fuller lower lip that catches the light, the line between them running a little past and up into the corners. Lips are the skin's paint a shade darker (a vertex's color only shades a tinted paint, so they cannot be redder than the skin).
+4. **Hair**: the shell is cut through the skull's faces along a hairline per style (`HAIR[style].line`, a height every 15 degrees from the brow round to the nape, `right` for the other side), so the line curves round the brow, comes down as a sideburn before the ear, rises over it and follows the neck at the nape; `part` is swept from a parting. Hair that lies on the head thins onto the skin along the line (no rim, no points); the bob keeps its thickness and is closed from its edge in to the skin, so no look in under it finds its inside.
+5. **The child's face**: no mesh of its own. The shader reshapes the grown head where the head's instance scale says it is a child's (`qChildFace` in materials.ts, by `iFur.z`): eyes 28% bigger and a little lower, finer brows, a smaller nose, rounder cheeks, the jaw 12% narrower and the chin up.
+6. **The plait**: it stood off a child's back because the head's scale carried it out; below the nape it now keeps the body's own depth (`qPlait`, the same place in the shader), so at rest and in a bow it lies along the back.
+
+Outside residents.ts for round two: `rig.ts` gains `FACE` (the face's landmarks, shared with the shader); `materials.ts` gains `qChildFace` and `qPlait` in the rig's own vertex code (`qRigPoint` and the spine's share block), not in any motion.
+
+Left: a thinning crown still ends in steps at the sides (the crown's paint is switched by whole faces); a hat still sits on the hair it was fitted to (the hair's thickness at the crown is unchanged, so P11B's hats are not disturbed); the child's morph is tuned on two faces only.
+
 **Shots** (`docs/build/screenshots/p11a-*.jpg`, each `p11a-before-*` from the same camera on `main`): `front`, `three-quarter`, `side`, `back`, `above` (the twelve, full level); `bare-front`, `bare-side`; `game-size`, `game-size-simple`, `game-size-dot` (the play camera); `near-left`, `near-mid`, `near-right`, `near-turned-left`, `near-turned-right` (near, at 300 px and more); `near-one`, `near-one-side`, `near-one-bare`; `near-face`, `near-face-turned`, `near-hands`, `near-feet`, `hips-near`; `child`, `elder`; `rig-bare`, `rig-dressed`, `rig-child` (rest, elbow and knee at 45, 90 and 130 degrees, a bow of 30 and of 60, a twist of 30); `bend-close`, `bow-close-dressed`, `child-bow`; `walk-side`, `walk-three-quarter`, `motion-walk-adult`, `motion-walk-adult-dressed`, `motion-run`, `motion-stand`, `motion-work`, `motion-seats`, `motion-doings`; `simple-front`.
+
+### P11B: the wardrobe on the new body (branch `p11b-wardrobe`)
+
+Everything below is in `packages/art/src/kits/residents.ts` (from the clothes on), `kits/handProps.ts`, `kits/instruments.ts` and `people.test.ts`.
+
+**The refit is gone.** `refitWorn`, `refitTrunk`, `refitHead`, `refitProp`, the P9E torso (`P9E_TORSO_ROWS`, `torsoAt`, `onTorso`, `torsoNormal`) and the old pivots are deleted from residents.ts, and `refitY` and `REFIT_HEIGHTS` from rig.ts. Nothing uses them: every garment, hat, extra and prop is cut from `FIGURE`, `TORSO` and the hand's own place.
+
+**What was cut, by family.**
+
+- **Round the trunk** (`garment`, `trunkRow`, `overSkirt`): a lathe laid on `TORSO` with the trunk's own slices, so a garment follows the shoulder slope, the chest and the waist by construction. Folds (`folds`) are a radial ripple near only; at full, alternate slices are shaded (`foldShade`) so a skirt reads pleated from the play camera with no extra triangles.
+- **Skirts** hang from a waistband just above the waist (0.168), flare from the hip to a hem 1.4 times the hip across, ripple most near the hem (`skirtFolds`), and turn in at the hem. **Coats** are the trunk to the waist and a skirt to the knee from `overSkirt`, parted in front below the waist (with a lining) so a stride does not push a knee through; a stand collar, lapels and buttons. **Overalls**: a bib with a pocket, a waistband and straps over the shoulder slope (`onShoulder`).
+- **The apron**: a bib panel on the chest's normal, lifted clear of a winter coat's waist, a skirt over the hips with folds, ties to a bow at the back with tails, and a loop round the neck. It is no longer a flat board.
+- **At the neck** (`NECK_FOOT`, `MANTLE`): the kerchief is a three-ring band low on the neck with its point down the back and a front point under a knot at the throat; scarves sit on the collarbone, not under the chin. The shawl and the cloak are cut from one mantle over the shoulders (the cloak to the calf, lined).
+- **Across the body** (`overLeftShoulder`, `sash`): satchel, sling (with the baby's head on the chest), sack and lute straps run over the left shoulder and round under the right arm on the trunk.
+- **Hats**: seated on the new head (`HAT_Y` 0.2565, 0.0162 across and 0.0192 deep at the band), with thick brims (an edge and an underside), a dented felt crown with its band and a feather, a smaller toque, a lower bowler, a bigger cap's peak. `HAT_ROOM` gives a bob, curls and a part a little more room (curls 1.17 across; `people.test.ts` now allows up to 1.2).
+- **Sleeves**: the arm's cap drops to 0.2163 with two softer cap rings, so the step at the shoulder is gone; a rolled cuff is a soft roll with its own shade, not a hard ring.
+- **Bundles**: `CARRY_SCALE` 0.85 to 0.74.
+- **Props from the hand**: the plank, the paper and the laundry are built from `armPoint` in their poses (hold, read, reach); the seed bag from `SEEDBAG_TOP` (handProps.ts, its strap now with the clothes); shears and concertina ends from the palms; the held lute from two arm poses (`LUTE_LEFT`, `LUTE_RIGHT` in instruments.ts).
+
+**Triangles** (full / near / simple, before and after; the cap 1,400 near a piece): apron 78/272/52 to 126/464/80; cloak 128/438/68 to 168/568/88; coat 168/702/114 to 270/894/138; kerchief 74/294/50 to 54/214/38; long scarf 84/264/60 to 104/344/72; overalls 96/236/88 to 100/280/92; sack 64/328/30 to 76/376/42; satchel 88/296/74 to 128/456/104; scarf 68/248/44 to 88/328/56; shawl 112/452/72 to 132/532/84; skirt 100/400/60 to 180/680/108; sling 134/608/46 to 204/888/106; lute 72/320/40 to 80/368/52. Hats: bowler 132/552 to 156/648, cap 76/360 to 84/408, felt 120/512 to 192/800, souwester and top 108/456 to 132/552, straw 132/552 to 156/648, wide 144/608 to 168/704; baker, beret, captain and knit unchanged. Props: the seed bag 80/368 to 120/528, the rest unchanged. The worst near piece is the coat at 894 (was 702); the worst full piece the coat at 270. The worst dressed figure at full (coat and felt hat) gains 174 triangles; a grown village draws its people mostly at full and simple, so even 150 such figures add about 26 k, inside the cycle's 0.25 M. **Draws, pools, attributes**: unchanged.
+
+**Tests** (`people.test.ts`): nothing worn on the trunk (not riding the head, not held) sinks into it at rest by more than 0.0004, at full and near, from the fork to where the shoulder turns over (the straps over its crown have their own test); every piece within 1,400 near and 300 full, simple no more than full; the straps follow the new shoulder.
+
+**Not done, or not right.**
+
+- Trousers still crease by geometry, not by shade.
+- A woman's and a man's cut of the same garment would need new extra kinds; not done.
+- The sheaf's literals and the fiddle's chin end were not re-solved; the carry hands still cross a little past the middle (P11C's pose; the bundle is smaller, so it shows less).
+- Seated on a bench, an apron's skirt lets the thighs show through on the lap (it was so before).
+- The rope of a sack bends sharply over the shoulder's crown; at near the inside of its bend dips under the shoulder (invisible, but the reason the test stops below the crown).
+- The 45 and 60 degree bow sheets (`sheet=rig&who=7`, `who=1`, `who=8`) were checked: the kerchief's point and the skirt's band now lie on the back through a bow, as the spine shares them by rest height. Not checked in every outfit at 60 degrees.
+
+**Outside the owned paths**: `packages/art/src/rig.ts` (the refit removed; `HEM_Y` and `HEM_FOLD` written as literals with the same values); the arm's cap rows and the cuff in residents.ts' body section (the brief's sleeve caps).
+
+**Shots** (`docs/build/screenshots/p11b-before-*.jpg` from the branch's start, `p11b-after-*.jpg` the same cameras): `near-left`, `near-mid`, `near-right`, `near-turned-right`, `game-size`, `winter`, `rig-dressed`.
 
 ### P11H, step one: the shared limb and gait (branch `p11h-farm`)
 

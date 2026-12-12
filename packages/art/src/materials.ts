@@ -29,8 +29,10 @@ import {
   SURFACES,
 } from './surface';
 import {
+  FACE,
   FIGURE,
   HAT_SEAT_AT,
+  HEAD_CZ,
   HEAD_FOLD,
   HEM_FOLD,
   HEM_LINE,
@@ -564,6 +566,7 @@ vec3 qSpine;
 float qSw;
 float qTrunk;
 float qBreath;
+float qPlait;
 vec3 qSpineTurn(vec3 p, float w) {
   float c = cos(qSpine.x * w), s = sin(qSpine.x * w);
   p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
@@ -605,7 +608,7 @@ void qRigSetup() {
   qPivot = vec3(0.0); qShift = vec3(0.0); qBody = vec3(0.0); qAx = 0.0; qAy = 0.0; qAz = 0.0; qHx = 0.0; qHy = 0.0; qHb = 0.0;
   qElbowL = 0.0; qElbowR = 0.0; qKneeL = 0.0; qKneeR = 0.0; qJoint = vec3(0.0); qJw = 0.0; qBend = 0.0;
   qAnkleL = 0.0; qAnkleR = 0.0; qFoot = 0.0; qFootBend = 0.0; qAnkleP = vec3(0.0);
-  qSpine = vec3(0.0); qSw = 0.0; qTrunk = 0.0; qBreath = 0.0;
+  qSpine = vec3(0.0); qSw = 0.0; qTrunk = 0.0; qBreath = 0.0; qPlait = 0.0;
   // P9E0: below a joint (9 to 12) or on its rings (13 to 16), a vertex swings with its limb (qg, 1 to 4).
   // P11A: a ring vertex's value is its ring's id plus its share of the bend less a half (ringValue in
   // rig.ts), so a joint is a run of rings from none of the bend to all of it; a foot (17, 18) is below
@@ -625,6 +628,7 @@ void qRigSetup() {
     qTrunk = 1.0;
     qSw = smoothstep(${gl(SPINE_BAND[0])}, ${gl(SPINE_BAND[1])}, position.y);
   } else if (qg < 2.5 || qg > 4.5) qSw = 1.0;
+  if (qg > 4.5 && qg < 5.5) qPlait = 1.0;
   // P9E0: the gait: gAmp scales the walk's swings (damped to none, a longer or shorter stride), gPost
   // stoops (below 0) or straightens (above 0) the head and the free arms.
   // P9D: gLive is the walk's share (1 less the damp), gSwing the legs' reach either way for the stride
@@ -1247,7 +1251,45 @@ void qRigSetup() {
     qBend = hemFold * qJw;
   }
 }
+// P11A round two: a child's face on the grown-up's head. A child's head is the same mesh scaled up
+// about its neck (the scale in iFur.z says who is one), so its face is reshaped here instead of in a
+// mesh of its own (no new draw): the eyes bigger and a little lower on the face, the brows finer, the
+// nose smaller, the cheeks rounder, and the jaw and chin drawn in and up.
+vec3 qChildFace(vec3 p, float kid) {
+  float ax = abs(p.x);
+  float f = kid * smoothstep(${gl(HEAD_CZ + 0.006)}, ${gl(HEAD_CZ + 0.011)}, p.z) * (1.0 - smoothstep(0.0118, 0.0136, ax));
+  if (f > 0.0) {
+    if (paint > 2.5 && paint < 3.5 && p.y > ${gl(FACE.browY - 0.0027)} && p.y < ${gl(FACE.browY + 0.0013)})
+      p.y = ${gl(FACE.browY - 0.0009)} + (p.y - ${gl(FACE.browY - 0.0009)}) * mix(1.0, 0.6, f);
+    float zf = ${gl(HEAD_CZ + 0.0183)};
+    if (ax < 0.005 && p.y > ${gl(FACE.noseY - 0.0028)} && p.y < ${gl(FACE.noseY + 0.0096)} && p.z > zf) {
+      p.z = zf + (p.z - zf) * mix(1.0, 0.5, f);
+      p.x *= mix(1.0, 0.76, f);
+    }
+    vec2 d = vec2(ax - ${gl(FACE.eyeX)}, p.y - ${gl(FACE.eyeY)});
+    d *= 0.28 * f * (1.0 - smoothstep(0.7, 1.0, length(d / vec2(0.0046, 0.0036))));
+    p.x += sign(p.x) * d.x;
+    p.y += d.y - 0.0012 * f * smoothstep(${gl(FACE.noseY + 0.0001)}, ${gl(FACE.noseY + 0.0041)}, p.y) * (1.0 - smoothstep(${gl(FACE.browY + 0.0013)}, ${gl(FACE.browY + 0.0033)}, p.y));
+    vec2 c = vec2(ax - 0.0096, p.y - ${gl(FACE.noseY - 0.0012)}) / 0.0042;
+    p.z += 0.0007 * f * exp(-dot(c, c));
+  }
+  if (paint > 1.5 && paint < 2.5) {
+    float t = kid * (1.0 - smoothstep(0.229, 0.24, p.y));
+    p.x *= 1.0 - 0.12 * t;
+    p.y += (${gl(FACE.mouthY + 0.0007)} - p.y) * 0.14 * t;
+  }
+  return p;
+}
 vec3 qRigPoint(vec3 p) {
+  if (qHb > 0.5 && iFur.z > 1.5) {
+    vec3 hs = qUnpackScale(iFur.z);
+    // A plait on a head scaled about its neck would stand that much further off the back: below the
+    // nape it keeps the body's own depth.
+    if (qPlait > 0.5) {
+      float nz = ${gl(RIG_PIVOTS[RIG.head][2])};
+      p.z = nz + (p.z - nz) * mix(1.0, 1.0 / hs.z, 1.0 - smoothstep(0.225, 0.2405, p.y));
+    } else if (hs.y > 1.1) p = qChildFace(p, smoothstep(1.1, 1.28, hs.y));
+  }
   if (qFoot > 0.5) p = qBendX(p - qAnkleP, qFootBend) + qAnkleP;
   if (qJw > 0.0) p = qBendX(p - qJoint, qBend) + qJoint;
   p = qRot(p - qPivot) + qPivot + qShift;
