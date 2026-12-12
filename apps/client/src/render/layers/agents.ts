@@ -33,6 +33,7 @@ import {
   packFur,
   packFurPair,
   packScale,
+  unpackScale,
   POLE_CARRY,
   POLE_GRIP,
   POLE_LIFT,
@@ -115,6 +116,7 @@ import {
   type RigMotion,
   type Stage,
 } from '../gait';
+import { presenceAt } from '../presence';
 import { POSE_ORDER } from '../poseProviders';
 import {
   appendExtras,
@@ -266,6 +268,9 @@ interface Look {
   /** P11A: the scales of those two, packed for the rig's spine (`packScale` of the look's `headScale`, `hatScale`). */
   headPack: number;
   hatPack: number;
+  /** P11C round two: the look's own head and hat scales, for the head presence makes further off. */
+  headScale: [number, number, number];
+  hatScale: [number, number, number];
   hairStyle: HairStyle;
   scale: [number, number, number];
   /** What they wear; `head` for a piece that rides the head (drawn with `hatAt`). */
@@ -794,6 +799,14 @@ export function agentsLayer(): AgentsLayer {
   /** P9E: a figure's head and hat matrices this frame (its body's times the look's `headAt`, `hatAt`). */
   const headM = new Matrix4();
   const hatM = new Matrix4();
+  /** P11C round two: a figure's presence this frame (render/presence.ts) and its head as it makes it. */
+  const presence = { breadth: 1, head: 1 };
+  const presentHead: { headScale: [number, number, number]; hatScale: [number, number, number] } = {
+    headScale: [1, 1, 1],
+    hatScale: [1, 1, 1],
+  };
+  const presentHeadAt = new Matrix4();
+  const presentHatAt = new Matrix4();
   /** P9J: a staged pose's ground piece (the sawhorse): the figure's place, facing and scale, upright. */
   const groundM = new Matrix4();
   const groundQ = new Quaternion();
@@ -869,6 +882,8 @@ export function agentsLayer(): AgentsLayer {
       hatAt: hatMatrix(look),
       headPack: packScale(look.headScale),
       hatPack: packScale(look.hatScale),
+      headScale: look.headScale,
+      hatScale: look.hatScale,
       hairStyle: look.hairStyle,
       scale: look.scale,
       extras: look.extras.map((x) => ({ kind: x.kind, color: new Color(x.color), head: ridesHead(x.kind) })),
@@ -1640,6 +1655,8 @@ export function agentsLayer(): AgentsLayer {
       const level = residentLevel(d2, near, detail);
       const isNear = level === 'near';
       const close = isNear || level === 'full';
+      // P11C round two: further off, a little breadth and a little more head (render/presence.ts).
+      presenceAt(Math.sqrt(d2), near, presence);
 
       // P9E0: `gait` is the one value every mesh of the figure is pushed with. P9D: the gait's own
       // (its posture and its head's turn ride along in every motion).
@@ -1726,7 +1743,7 @@ export function agentsLayer(): AgentsLayer {
       // C4P: seated, the body rests on the bench instead of standing on the ground.
       const seatLift = seat && sb > 0 && !staged ? (seat.y - SIT_DROP * ky - wy) * sb : 0;
       p.set(wx, wy + bob + liftY + seatLift, wz);
-      s.set(kx * sxz, ky * sy, kz * sxz);
+      s.set(kx * sxz * presence.breadth, ky * sy, kz * sxz * presence.breadth);
       m.compose(p, q, s);
       // P9J: the work's piece on the ground (the sawhorse) stands where the figure stands, at its
       // facing and scale, without the bow or the bob: one instanced draw for all of them.
@@ -1745,8 +1762,26 @@ export function agentsLayer(): AgentsLayer {
         continue;
       }
       // P9E: the head's frame on this body (its own scale about the neck), and the hat's on that.
-      headM.multiplyMatrices(m, look.headAt);
-      if (close) hatM.multiplyMatrices(m, look.hatAt);
+      // P11C round two: with presence the head grows by `presence.head` all round (the body's breadth
+      // already widens it by `presence.breadth`), about the neck as its own scale is; the packed scale
+      // the spine reads is the one drawn (unpacked again, so the two agree to the bit).
+      let headAt = look.headAt;
+      let hatAt = look.hatAt;
+      let headPack = look.headPack;
+      if (presence.head > 1) {
+        const hs = look.headScale;
+        const across = presence.head / presence.breadth;
+        headPack = packScale([hs[0] * across, hs[1] * presence.head, hs[2] * across]);
+        const u = unpackScale(headPack);
+        presentHead.headScale[0] = u[0];
+        presentHead.headScale[1] = u[1];
+        presentHead.headScale[2] = u[2];
+        presentHead.hatScale = look.hatScale;
+        headAt = headMatrix(presentHead, presentHeadAt);
+        hatAt = hatMatrix(presentHead, presentHatAt);
+      }
+      headM.multiplyMatrices(m, headAt);
+      if (close) hatM.multiplyMatrices(m, hatAt);
       // P5E: under an umbrella in the rain (the right hand up), unless the hands are busy.
       const umbrellaUp =
         look.umbrella !== null &&
@@ -1799,7 +1834,7 @@ export function agentsLayer(): AgentsLayer {
           seed,
           held,
           gait,
-          look.headPack,
+          headPack,
         );
         // Clothes take the same motion: hats turn with the head, sleeves and trousers with the limbs.
         // P5G: a scene's head piece comes on in place of their hat, its scarf in place of theirs.
@@ -1819,7 +1854,7 @@ export function agentsLayer(): AgentsLayer {
             seed,
             held,
             gait,
-            x.head ? look.headPack : 0,
+            x.head ? headPack : 0,
             x.head ? look.hatPack : 0,
           );
         }
@@ -1857,7 +1892,7 @@ export function agentsLayer(): AgentsLayer {
             seed,
             held,
             gait,
-            x.head ? look.headPack : 0,
+            x.head ? headPack : 0,
           );
         }
       }
@@ -1877,7 +1912,7 @@ export function agentsLayer(): AgentsLayer {
             seed,
             held,
             gait,
-            rides ? look.headPack : 0,
+            rides ? headPack : 0,
             rides && close ? look.hatPack : 0,
           );
         }
