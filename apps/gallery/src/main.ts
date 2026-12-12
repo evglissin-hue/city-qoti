@@ -20,6 +20,8 @@ import {
   standingDog,
   wildArt,
   wolfGeometry,
+  dogScale,
+  WOLF_SCALE,
   type ExtraKind,
   type KitBuildOptions,
   type PropKind,
@@ -590,8 +592,10 @@ function buildAnimals(): void {
   };
   if (q.get('only') === 'dogs') {
     // P11G: the eight dogs in a row, the wolf, and the yard cat's looks (sitting, loafing, curled).
-    for (let v = 0; v < 8; v++) put(standingDog(v, level), -1.4 + v * 0.4, 0);
-    put(wolfGeometry(0), 1.9, 0);
+    // At the size the game draws them (round two: a third of a villager for a collie).
+    const sized = (g: BufferGeometry, k: number): BufferGeometry => g.clone().scale(k, k, k);
+    for (let v = 0; v < 8; v++) put(sized(standingDog(v, level), dogScale(v)), -1.4 + v * 0.4, 0);
+    put(sized(wolfGeometry(0), WOLF_SCALE), 1.9, 0);
     for (let seed = 0; seed < 12; seed++)
       put(
         kitById.get('yard-cat')!.build({ seed, lod: level === 'near' ? 'high' : 'low' }),

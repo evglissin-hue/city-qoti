@@ -23,8 +23,8 @@ const SPECS: Spec[] = [
   { id: 'yard-skep', size: { w: 0.16, h: 0.22 } },
   { id: 'yard-pram', size: { d: 0.3 } },
   { id: 'yard-boots', size: { w: 0.12 } },
-  // P11G: the cat sculpted as a cat, measured 292 (loaf) to 466 (sitting) at the near make.
-  { id: 'yard-cat', size: { w: 0.14, d: 0.14 }, near: 480 },
+  // P11G: the cat sculpted as a cat, round two finer: measured 729 (loaf) to 889 (sitting) near.
+  { id: 'yard-cat', size: { w: 0.14, d: 0.14 }, near: 890 },
   { id: 'yard-washing-line', big: true, size: { w: 0.9, h: 0.5 } },
   { id: 'yard-sign', size: { h: 0.5 } },
   { id: 'yard-awning', big: true, size: { w: 0.9, d: 0.42 } },

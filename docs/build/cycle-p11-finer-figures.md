@@ -198,6 +198,15 @@ After each wave: every diff read against its track and the hard rules, merged (P
 - Gallery: `?scene=beasts&beast=<terrier|collie|spaniel|hound|wolf>` and the coats' entries for the motion sheets; `?scene=animals&only=dogs` for the lineup and the cats. `apps/client/e2e/p11g-game-shots.mjs` for the game shots.
 - Shots: `p11g-lineup-*.jpg` (before and after, side, three-quarter, game size, the cats), `p11g-sheet-<breed>.jpg` (each gait and pose), `p11g-game-*.jpg` (at heel and on the step, play camera and close).
 - Left: the sniff and the scratch are looks over the rests, not their own leg work beyond the scratching foot; the far cat is still a box.
+- Round two (the master's notes):
+  - Size: the canines are drawn at their breed's scale beside the folk (`dogScale`, `WOLF_SCALE` in kits/dogs.ts; pets.ts, wolves.ts and the gallery's line-up apply it). At the withers a terrier stands 0.100 tiles, a spaniel 0.120, a collie 0.154, a hound 0.160 and the wolf 0.200, against a villager's 0.46; `pets.test.ts` holds the withers between 0.095 and 0.165.
+  - The terrier remade square: 0.10 high and 0.096 long, an upright neck, a short boxy head with a strong square muzzle and a blunt end, a fuller beard, heavier brows, bigger folded ears and a rougher wire outline.
+  - Heads: the mouth a thin dark line under the lip, the chin's light below it; the neck runs on into the back of the skull. Any coat share past the light is clamped (it was rendering black under the chest of the terrier and the wolf).
+  - Paws: the near make's lower leg is the dogs' own now, a pastern into one paw shape with the toes as grooves (216 triangles a lower, from 320).
+  - Gaits: `dogGaitFor` (dogMotion.ts) goes up a gait when a gait's cadence cap is reached (walk, trot, gallop) before the stride outruns the feet; the feet slide only past the gallop's own cap. Tested in `dogMotion.test.ts`.
+  - The cat: its rounded forms lofted for smooth normals (the builder's ellipsoid is faceted), cheeks, ears with a pink inside, the legs and tail lofted along their curve: 729 (loaf) to 889 (sitting) triangles, the cap 890 in `yard.test.ts` (and the decor cap in `kits.test.ts` raised for the cat alone).
+  - Triangles now: dogs far 560 to 572 jointed (448 to 460 on one-piece legs), near 3,076 to 3,202; the wolf 554 and 3,164.
+
 
 ### P11H, step two: the sheep, the cow and the pony remade, and how they move (branch `p11h-farm`)
 

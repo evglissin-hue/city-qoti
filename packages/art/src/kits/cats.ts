@@ -20,6 +20,7 @@ const CAT_COATS: { fur: number; light: number; tabby: boolean }[] = [
 const IRIS = 0xb8c25a;
 const NOSE = 0xc98a86;
 const LID = 0x1a1614;
+const INNER = 0xd9a8a0;
 
 const furCh = (t: number, shade = 1): Channel => ({
   hex: 0xffffff,
@@ -48,7 +49,51 @@ function sculpt(b: RigBuilder, pose: CatPose, tabby: boolean, bib: boolean): voi
       const band = tabby ? 0.5 + 0.5 * Math.sin(Math.atan2(nx, nz) * 5 + ny * 3) : 1;
       return furCh(Math.max(under, front), tabby ? 0.78 + 0.22 * ss(0.25, 0.6, band) : 1);
     };
-  const plain = coat(0);
+  // A rounded form as a loft along z (smooth normals, where the builder's ellipsoid is faceted).
+  const egg = (c: V3, r: V3, light: number, seg: number, rings: number, fixed?: number): void => {
+    const rs = [];
+    for (let i = 0; i <= rings; i++) {
+      const t = -1 + (2 * i) / rings;
+      const k = Math.sqrt(Math.max(0, 1 - t * t));
+      rs.push({ p: [c[0], c[1], c[2] + t * r[2]] as V3, rx: r[0] * k, ry: r[1] * k });
+    }
+    b.loft({
+      rings: rs,
+      seg,
+      tint: (n) => {
+        const ch = fixed !== undefined ? furCh(fixed) : coat(light)(n[0], n[1], n[2]);
+        return {
+          t: (ch.paint as number) - PAINT.fur,
+          ...(ch.shade !== undefined ? { shade: ch.shade } : {}),
+        };
+      },
+    });
+  }; // A tail or a leg as a loft along its points (smooth, closed at the tip); a tabby's tail banded.
+  const rope = (
+    points: V3[],
+    radii: number[],
+    seg: number,
+    chs: Channel | ((i: number) => Channel),
+  ): void => {
+    const last = points.length - 1;
+    const a = points[last - 1]!;
+    const z = points[last]!;
+    const tip: V3 = [z[0] + (z[0] - a[0]) * 0.15, z[1] + (z[1] - a[1]) * 0.15, z[2] + (z[2] - a[2]) * 0.15];
+    const p0 = points[0]!;
+    b.loft({
+      rings: [...points.map((p, i) => ({ p, rx: radii[i]!, ry: radii[i]! })), { p: tip, rx: 0, ry: 0 }],
+      seg,
+      tint: (_n, q) => {
+        const along = Math.hypot(q[0] - p0[0], q[1] - p0[1], q[2] - p0[2]);
+        const ch = typeof chs === 'function' ? chs(Math.floor(along / 0.013)) : chs;
+        return {
+          t: (ch.paint as number) - PAINT.fur,
+          ...(ch.shade !== undefined ? { shade: ch.shade } : {}),
+        };
+      },
+    });
+  };
+
   const head = (c: V3, turn: number, sleepy: boolean): void => {
     const s = Math.sin(turn);
     const k = Math.cos(turn);
@@ -57,14 +102,18 @@ function sculpt(b: RigBuilder, pose: CatPose, tabby: boolean, bib: boolean): voi
       c[1] + y,
       c[2] - x * s + z * k,
     ];
-    b.ellipsoid(c, [0.027, 0.023, 0.024], 8, 5, coat(0.6));
+    // A small neat skull, the cheeks full below the eyes.
+    egg(c, [0.024, 0.021, 0.022], 0.6, 11, 6);
+    for (const x of [-1, 1]) egg(at(x * 0.012, -0.007, 0.008), [0.014, 0.012, 0.014], 0.8, 7, 4);
     // The muzzle's two pads and a chin, light; the nose a small pink wedge.
-    for (const x of [-0.007, 0.007])
-      b.ellipsoid(at(x, -0.006, 0.02), [0.009, 0.007, 0.007], 4, 2, () => furCh(1));
+    for (const x of [-0.007, 0.007]) egg(at(x, -0.006, 0.02), [0.009, 0.007, 0.007], 0, 8, 4, 1);
     b.ellipsoid(at(0, -0.001, 0.024), [0.0045, 0.003, 0.003], 4, 2, () => hexOf(NOSE));
     // The ears: a cone each, tipped out a little.
-    for (const x of [-1, 1])
-      b.tube([at(x * 0.015, 0.014, 0.0), at(x * 0.021, 0.037, -0.003)], [0.0105, 0.0004], 5, furCh(0, 0.85));
+    for (const x of [-1, 1]) {
+      b.tube([at(x * 0.014, 0.012, 0.0), at(x * 0.02, 0.034, -0.003)], [0.0105, 0.0004], 6, furCh(0, 0.85));
+      // The ear's inside, pale pink, facing forward.
+      b.tube([at(x * 0.0145, 0.013, 0.004), at(x * 0.0195, 0.03, 0.0015)], [0.0068, 0.0003], 4, hexOf(INNER));
+    }
     for (const x of [-1, 1]) {
       const e = at(x * 0.011, 0.004, 0.02);
       if (sleepy)
@@ -81,10 +130,10 @@ function sculpt(b: RigBuilder, pose: CatPose, tabby: boolean, bib: boolean): voi
   };
   if (pose === 'sit') {
     // The haunches, the chest rising out of them, the forelegs straight down to the paws in front.
-    b.ellipsoid([0, 0.034, -0.016], [0.041, 0.035, 0.043], 9, 5, coat());
-    b.ellipsoid([0, 0.072, 0.006], [0.029, 0.045, 0.028], 8, 5, coat());
+    egg([0, 0.034, -0.016], [0.041, 0.035, 0.043], 0.9, 11, 6);
+    egg([0, 0.072, 0.006], [0.029, 0.045, 0.028], 0.9, 10, 6);
     for (const x of [-0.013, 0.013]) {
-      b.tube(
+      rope(
         [
           [x, 0.07, 0.018],
           [x, 0.03, 0.026],
@@ -94,13 +143,12 @@ function sculpt(b: RigBuilder, pose: CatPose, tabby: boolean, bib: boolean): voi
         5,
         furCh(bib ? 1 : 0.3),
       );
-      b.ellipsoid([x, 0.005, 0.034], [0.0095, 0.0055, 0.012], 5, 3, () => furCh(bib ? 1 : 0.3));
+      egg([x, 0.0055, 0.034], [0.0095, 0.0055, 0.012], 0, 8, 4, bib ? 1 : 0.3);
     }
-    for (const x of [-0.034, 0.034])
-      b.ellipsoid([x, 0.006, 0.014], [0.01, 0.006, 0.016], 5, 3, () => furCh(0.3));
+    for (const x of [-0.034, 0.034]) egg([x, 0.006, 0.014], [0.01, 0.006, 0.016], 0, 8, 4, 0.3);
     head([0, 0.123, 0.022], 0, false);
     // The tail round the feet, its tip over the right forepaw.
-    b.tube(
+    rope(
       [
         [-0.022, 0.01, -0.055],
         [0.032, 0.009, -0.045],
@@ -109,17 +157,17 @@ function sculpt(b: RigBuilder, pose: CatPose, tabby: boolean, bib: boolean): voi
         [0.012, 0.007, 0.045],
       ],
       [0.009, 0.0085, 0.008, 0.0075, 0.005],
-      6,
+      5,
       tabby ? (i: number) => furCh(0, i % 2 ? 0.75 : 1) : furCh(0),
     );
     return;
   }
   if (pose === 'loaf') {
     // A loaf: the body low and long, the paws tucked out of sight, the head up a little, eyes half shut.
-    b.ellipsoid([0, 0.033, -0.006], [0.039, 0.033, 0.06], 9, 5, coat());
-    b.ellipsoid([0, 0.04, 0.044], [0.03, 0.03, 0.024], 8, 5, coat());
+    egg([0, 0.033, -0.006], [0.039, 0.033, 0.06], 0.9, 14, 9);
+    egg([0, 0.04, 0.044], [0.03, 0.03, 0.024], 0.9, 12, 6);
     head([0, 0.07, 0.062], 0.15, true);
-    b.tube(
+    rope(
       [
         [0, 0.012, -0.062],
         [-0.034, 0.009, -0.046],
@@ -127,16 +175,16 @@ function sculpt(b: RigBuilder, pose: CatPose, tabby: boolean, bib: boolean): voi
         [-0.04, 0.007, 0.026],
       ],
       [0.0085, 0.008, 0.0075, 0.005],
-      6,
+      5,
       tabby ? (i: number) => furCh(0, i % 2 ? 0.75 : 1) : furCh(0),
     );
     return;
   }
   // Curled: a round of cat, the head laid on the flank, the tail round over the nose.
-  b.ellipsoid([0, 0.027, -0.004], [0.052, 0.027, 0.048], 10, 5, coat(0.4));
-  b.ellipsoid([0.006, 0.026, 0.038], [0.034, 0.022, 0.022], 8, 5, plain);
+  egg([0, 0.027, -0.004], [0.052, 0.027, 0.048], 0.4, 14, 9);
+  egg([0.006, 0.026, 0.038], [0.034, 0.022, 0.022], 0, 12, 6);
   head([0.026, 0.044, 0.03], 1.1, true);
-  b.tube(
+  rope(
     [
       [-0.05, 0.012, -0.02],
       [-0.048, 0.012, 0.03],
@@ -145,7 +193,7 @@ function sculpt(b: RigBuilder, pose: CatPose, tabby: boolean, bib: boolean): voi
       [0.05, 0.02, 0.046],
     ],
     [0.0085, 0.0085, 0.008, 0.0075, 0.005],
-    6,
+    5,
     tabby ? (i: number) => furCh(0, i % 2 ? 0.75 : 1) : furCh(0),
   );
 }

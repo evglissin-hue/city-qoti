@@ -11,16 +11,16 @@ import {
   DOG_VARIANTS,
   dogArt,
   dogGait,
+  dogGaitFor,
   dogLookFor,
   dogRest,
+  dogScale,
   dogShake,
   dogStretch,
-  dogStride,
   newDogLook,
   newDogMatrices,
   newQuadPose,
   poseDog,
-  quadHeight,
   type DogArt,
   type DogGait,
   type DogRest,
@@ -258,7 +258,7 @@ export function petsLayer(): PetsLayer {
   const base = new Matrix4();
   const q = new Quaternion();
   const p = new Vector3();
-  const one = new Vector3(1, 1, 1);
+  const size = new Vector3(1, 1, 1);
   const up = new Vector3(0, 1, 0);
   const camPos = new Vector3();
   const pose = newQuadPose();
@@ -362,14 +362,6 @@ export function petsLayer(): PetsLayer {
       if (at && (at.x - d.x) ** 2 + (at.z - d.z) ** 2 < FOLLOW_REACH * FOLLOW_REACH) return at;
     }
     return null;
-  }
-
-  /** P11G: the gait for a speed (tiles a second): a walk, a trot at heel, a gallop only to catch up. */
-  function gaitFor(art: DogArt, speed: number, catching: boolean): { gait: DogGait; stride: number } {
-    const legs = art.quad.legs;
-    const h = quadHeight(legs);
-    const g = dogStride(legs, catching ? speed : Math.min(speed, 10.9 * h));
-    return g;
   }
 
   function draw(dt: number): boolean {
@@ -486,14 +478,17 @@ export function petsLayer(): PetsLayer {
       // The speed and the gait: eased, and a change of gait blended over a moment.
       d.speed += ((dt > 0 ? moved / dt : 0) - d.speed) * Math.min(1, dt * 6);
       d.move += ((moved > 0 ? 1 : 0) - d.move) * Math.min(1, dt * 6);
-      const g = gaitFor(art, d.speed, gap > 0.8);
+      // The gait in the dog's own size: a trot at heel, a gallop to catch up or when the trot's
+      // cadence is spent, the stride outrunning the feet only past the gallop's.
+      const k = dogScale(d.variant);
+      const g = dogGaitFor(legs, d.speed / k, CADENCE, gap > 0.8 ? 'gallop' : 'trot');
       if (g.gait !== d.gait) {
         d.was = d.gait;
         d.gait = g.gait;
         d.shift = 0;
       }
       d.shift = Math.min(1, d.shift + dt * 3);
-      d.phase = (d.phase + Math.min(d.speed / g.stride, CADENCE[g.gait]) * dt) % 1;
+      d.phase = (d.phase + g.rate * dt) % 1;
       if (moved > 0) busy = true;
       // Acts now and then: a scratch sitting, a sniff along the ground at a walk.
       if (!d.act && clock >= d.nextAct) {
@@ -552,13 +547,13 @@ export function petsLayer(): PetsLayer {
       look.headYaw += d.look * (1 - d.lie);
       look.ears += 0.6 * d.ears;
       q.setFromAxisAngle(up, d.heading);
-      base.compose(p, q, one);
+      base.compose(p, q, size.setScalar(k));
       poseDog(art, pose, look, base, mats);
       pl.body.push(mats.body);
       pl.head.push(mats.head);
       pl.ears?.push(mats.ears);
       pl.tail.push(mats.tail);
-      blobs?.push(d.x, y, d.z, art.shadow * 0.55, art.shadow, d.heading);
+      blobs?.push(d.x, y, d.z, art.shadow * 0.55 * k, art.shadow * k, d.heading);
       // The legs: on their bones near, one piece each a little further, none beyond.
       if (close || dist < far * JOINTED)
         for (let i = 0; i < 4; i++) {

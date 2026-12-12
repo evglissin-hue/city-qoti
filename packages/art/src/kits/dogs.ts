@@ -97,17 +97,17 @@ interface Breed {
 const BREEDS: Breed[] = [
   // A wiry little terrier, tan with a grizzled saddle, or gray.
   {
-    H: 0.088,
-    L: 0.094,
-    W: 0.02,
+    H: 0.1,
+    L: 0.096,
+    W: 0.023,
     deep: 0.46,
-    tuck: 0.56,
-    neck: [0.34, 0.8, 0.85],
-    head: 0.046,
-    skull: [0.24, 0.21],
-    stop: 0.035,
-    muzzle: [0.16, 0.14],
-    tilt: 0.12,
+    tuck: 0.58,
+    neck: [0.3, 1.0, 0.86],
+    head: 0.038,
+    skull: [0.25, 0.2],
+    stop: 0.02,
+    muzzle: [0.2, 0.19],
+    tilt: 0.06,
     ears: 'button',
     tail: 'carrot',
     tailLen: 0.42,
@@ -219,7 +219,7 @@ const WOLF = 4;
 export const DOG_VARIANTS = 8;
 
 const NOSE = 0x231c18;
-const MOUTH = 0x3a2a26;
+const MOUTH = 0x1e1614;
 const FURC: Channel = { hex: 0xffffff, paint: PAINT.fur };
 /** Fur between the coat and the light (a grizzle, a fringe), or the coat darkened. */
 const mix = (t: number, shade = 1): Channel => ({
@@ -287,7 +287,7 @@ function bodyMarks(fr: Frame, n: V3, p: V3): { t: number; shade?: number } {
   switch (breed) {
     case 0:
       // Tan or gray, a grizzled saddle down the back, the belly paler.
-      return { t: under * 0.7 + chest * 0.4, shade: 1 - 0.38 * back * ss(0.5, 0.2, Math.abs(z + 0.02)) };
+      return { t: under * 0.7 + chest * 0.4, shade: 1 - 0.62 * back * ss(0.5, 0.25, Math.abs(z + 0.04)) };
     case 1:
       // A white chest and belly running up into the collar.
       return { t: Math.max(under * 0.8, chest * ss(0.78, 0.65, y)) };
@@ -344,7 +344,7 @@ function bodyPart(b: RigBuilder, fr: Frame, near: boolean): void {
             const below = ss(0.55, 0.95, -Math.cos(a));
             return (
               1 +
-              (br.wire ? 0.05 * ripple(u, a) : 0) +
+              (br.wire ? 0.09 * ripple(u, a) : 0) +
               br.feather *
                 0.16 *
                 below *
@@ -354,7 +354,11 @@ function bodyPart(b: RigBuilder, fr: Frame, near: boolean): void {
             );
           }
         : undefined,
-    tint: (n, p) => bodyMarks(fr, n, p),
+    // Clamped: a share past the light reads as black.
+    tint: (n, p) => {
+      const m = bodyMarks(fr, n, p);
+      return { ...m, t: Math.min(1, Math.max(0, m.t)) };
+    },
   });
 }
 
@@ -378,8 +382,9 @@ function headPart(b: RigBuilder, fr: Frame, near: boolean, withEars: boolean): v
       { p: at(-0.15), rx: thick * W * 0.78 * ruff, ry: thick * W * 0.85 * ruff },
       { p: at(0.25), rx: thick * W * 0.78 * ruff, ry: thick * W * 0.9 * ruff },
       { p: at(0.7), rx: thick * W * 0.66 * ruff, ry: thick * W * 0.74 * ruff },
-      { p: at(1.05, 0.04 * hl), rx: sw * hl * 0.9, ry: sh * hl * 0.85 },
-      { p: at(1.25, 0.12 * hl), rx: 0, ry: 0 },
+      { p: at(1.0, 0.03 * hl), rx: sw * hl * 0.85, ry: sh * hl * 0.85 },
+      { p: at(1.3, 0.1 * hl), rx: sw * hl * 0.6, ry: sh * hl * 0.6 },
+      { p: at(1.45, 0.12 * hl), rx: 0, ry: 0 },
     ],
     seg: near ? 10 : 7,
     radial: collie || breed === WOLF ? (u, a) => 1 + 0.06 * ripple(u * 2, a) * ss(0.9, 0.4, u) : undefined,
@@ -400,28 +405,33 @@ function headPart(b: RigBuilder, fr: Frame, near: boolean, withEars: boolean): v
   b.fine = fine;
   b.loft({
     rings: [
-      { p: hp(fr, 0, 0.05), rx: 0, ry: 0 },
-      { p: hp(fr, 0.07, 0.05), rx: sw * 0.68 * hl, ry: sh * 0.66 * hl },
+      { p: hp(fr, -0.02, 0.02), rx: 0, ry: 0 },
+      { p: hp(fr, 0.05, 0.03), rx: sw * 0.8 * hl, ry: sh * 0.8 * hl },
       { p: hp(fr, 0.24, 0.04), rx: sw * hl, ry: sh * hl },
       { p: hp(fr, 0.42, 0.02), rx: sw * 0.84 * hl, ry: sh * 0.86 * hl },
       { p: hp(fr, 0.52, cyS), rx: ((sw * 0.84 + mw) / 2) * hl, ry: ((sh * 0.86 + md) / 2) * hl },
       { p: hp(fr, 0.61, cyM), rx: mw * hl, ry: md * hl },
       { p: hp(fr, 0.8, cyM - 0.005), rx: mw * 0.95 * hl, ry: md * 0.97 * hl },
-      { p: hp(fr, 0.95, cyM), rx: mw * 0.8 * hl, ry: md * 0.84 * hl },
-      { p: hp(fr, 1, cyM + md * 0.15), rx: 0, ry: 0 },
+      { p: hp(fr, 0.95, cyM), rx: mw * (br.wire ? 0.97 : 0.8) * hl, ry: md * (br.wire ? 0.97 : 0.84) * hl },
+      {
+        p: hp(fr, br.wire ? 0.99 : 1, cyM + md * 0.15),
+        rx: br.wire ? mw * 0.5 * hl : 0,
+        ry: br.wire ? md * 0.5 * hl : 0,
+      },
+      ...(br.wire ? [{ p: hp(fr, 1.0, cyM + md * 0.15), rx: 0, ry: 0 }] : []),
     ],
     seg: 7,
-    radial: br.wire ? (u, a) => 1 + 0.06 * ripple(u, a) : undefined,
+    radial: br.wire ? (u, a) => 1 + 0.08 * ripple(u, a) : undefined,
     tint: (n, p) => {
       const [s, up, x] = headCoords(fr, p);
       const muzzle = ss(0.55, 0.68, s);
       const blaze = ss(0.07, 0.03, Math.abs(x)) * ss(0.25, 0.35, s) * ss(0, 0.4, n[1] + n[2] * 0.5);
-      const chin = ss(cyM, cyM - md * 0.6, up) * ss(0.5, 0.6, s);
+      const chin = ss(cyM - md * 0.7, cyM - md * 0.95, up) * ss(0.5, 0.6, s);
       switch (breed) {
         case 0:
           return { t: Math.max(muzzle * 0.6, chin), shade: 1 - 0.25 * ss(0.5, 0.2, s) * ss(0.3, 0.8, n[1]) };
         case 1:
-          return { t: Math.max(muzzle * ss(0.2, -0.4, n[1] - 0.2) * 1.1, blaze, chin) };
+          return { t: Math.max(Math.min(1, muzzle * ss(0.2, -0.4, n[1] - 0.2) * 1.1), blaze, chin) };
         case 2:
           return { t: coat === 0 ? Math.max(muzzle, blaze) : Math.max(muzzle * 0.5, chin * 0.5) };
         case 3:
@@ -465,11 +475,11 @@ function headPart(b: RigBuilder, fr: Frame, near: boolean, withEars: boolean): v
     for (const s of [-1, 1])
       b.tube(
         [
-          hp(fr, 0.56, cyM - md * 0.5, s * mw * 0.9),
-          hp(fr, 0.8, cyM - md * 0.55, s * mw * 0.96),
-          hp(fr, 0.97, cyM - md * 0.35, s * mw * 0.55),
+          hp(fr, 0.58, cyM - md * 0.45, s * mw * 0.93),
+          hp(fr, 0.8, cyM - md * 0.6, s * mw * 0.95),
+          hp(fr, 0.96, cyM - md * 0.6, s * mw * 0.6),
         ],
-        [0.009 * hl, 0.01 * hl, 0.006 * hl],
+        [0.005 * hl, 0.006 * hl, 0.004 * hl],
         4,
         hexOf(MOUTH),
       );
@@ -481,7 +491,11 @@ function headPart(b: RigBuilder, fr: Frame, near: boolean, withEars: boolean): v
     if (near)
       b.ellipsoid(
         hp(fr, 0.43, 0.04 + 0.28 * sh + 0.055, s * sw * 0.64),
-        [0.06 * hl, br.wire ? 0.04 * hl : 0.025 * hl, 0.05 * hl],
+        [
+          br.wire ? 0.075 * hl : 0.06 * hl,
+          br.wire ? 0.05 * hl : 0.025 * hl,
+          br.wire ? 0.065 * hl : 0.05 * hl,
+        ],
         6,
         3,
         () => (br.wire ? mix(0.6) : FURC),
@@ -489,7 +503,7 @@ function headPart(b: RigBuilder, fr: Frame, near: boolean, withEars: boolean): v
   }
   // A terrier's beard and whiskered muzzle.
   if (br.wire) {
-    b.ellipsoid(hp(fr, 0.84, cyM - md * 0.8), [mw * 0.85 * hl, md * 0.7 * hl, 0.16 * hl], 7, 3, () =>
+    b.ellipsoid(hp(fr, 0.83, cyM - md * 0.55), [mw * 1.04 * hl, md * 0.85 * hl, 0.22 * hl], 7, 3, () =>
       mix(0.75),
     );
     if (near)
@@ -525,7 +539,7 @@ function earsPart(b: RigBuilder, fr: Frame, near: boolean): void {
         : wolf
           ? P(0.12, sh * 2.45, sw * 0.86)
           : P(0.3, sh * 1.95, sw * 0.88);
-      const w = (wolf ? 0.17 : button ? 0.12 : 0.14) * hl;
+      const w = (wolf ? 0.17 : button ? 0.15 : 0.14) * hl;
       b.loft({
         rings: [
           { p: root, rx: w, ry: 0.025 * hl },
@@ -712,6 +726,46 @@ function hindUpper(b: RigBuilder, fr: Frame, near: boolean, len: number, j: numb
     );
 }
 
+/**
+ * The near make's lower leg: the ball at the joint, the cannon, the pastern, and one paw shaped as a
+ * paw (the heel pad behind, the toes in front as shallow grooves across its top), not a stack of beads.
+ */
+function nearLower(b: RigBuilder, len: number, j: number, k: number, fr: number, sock: number): void {
+  const sole = -len;
+  const footTop = sole + fr * 1.05;
+  const tint = sock
+    ? (_n: V3, p: V3) => ({ t: ss(sole + len * (sock + 0.08), sole + len * (sock - 0.08), p[1]) })
+    : undefined;
+  const rows: [number, number, number][] = [
+    [j, 0, 0],
+    [j * 0.7, j * 0.72, j * 0.72],
+    [0, j * 1.02, j * 1.06],
+    [-len * 0.16, k * 1.18, k * 1.28],
+    [-len * 0.34, k, k * 1.1],
+    [footTop + fr * 0.2, k * 0.95, k * 1.02],
+    [footTop - fr * 0.35, k * 0.9, k * 0.95],
+    [footTop - fr * 0.6, 0, 0],
+  ];
+  b.fine = 1;
+  b.lathe({ rows: rows.map(([y, rx, rz]) => ({ y, rx, rz })), seg: 10, tint });
+  // The paw, heel to toes: rings across it, each resting on the ground.
+  const ring = (z: number, w: number, h: number) => ({ p: [0, sole + h, z] as V3, rx: w, ry: h });
+  b.loft({
+    rings: [
+      { p: [0, sole + fr * 0.45, -fr * 0.55] as V3, rx: 0, ry: 0 },
+      ring(-fr * 0.42, fr * 0.6, fr * 0.42),
+      ring(-fr * 0.05, fr * 0.9, fr * 0.55),
+      ring(fr * 0.45, fr * 0.95, fr * 0.46),
+      ring(fr * 0.85, fr * 0.78, fr * 0.32),
+      { p: [0, sole + fr * 0.22, fr * 1.02] as V3, rx: 0, ry: 0 },
+    ],
+    seg: 12,
+    // Three grooves between four toes over the front half of the top.
+    radial: (u, a) => 1 - 0.14 * ss(0.45, 0.7, u) * Math.max(0, Math.cos(a * 8)),
+    tint: sock ? () => ({ t: 1 }) : undefined,
+  });
+}
+
 /** The far make's pastern and paw in one lathe: the shared lower part's toes are lost at that size. */
 function farLower(b: RigBuilder, len: number, j: number, k: number, fr: number, sock: number): void {
   const sole = -len;
@@ -790,6 +844,12 @@ function canine(breed: number, coat: number, level: AnimalLevel): DogArt {
     },
     { top: 0.08 * H, joint: j, shank: 0.038 * H, foot: 'paw', footColor },
   );
+  const sockOf =
+    breed === 1 || breed === 3 ? 0.9 : breed === 2 && coat === 0 ? 0.9 : breed === WOLF ? 0.5 : 0;
+  if (near)
+    limbs.lower = part(level, { fur: c, light: pale ? light : c }, (b) =>
+      nearLower(b, legs[0].lower, j, 0.038 * H, 0.056 * H, sockOf),
+    );
   if (!near) {
     const sock =
       breed === 1 || breed === 3 ? 0.9 : breed === 2 && coat === 0 ? 0.9 : breed === WOLF ? 0.5 : 0;
@@ -823,6 +883,20 @@ function canine(breed: number, coat: number, level: AnimalLevel): DogArt {
     breed,
     quad: { legs, limbs },
   };
+}
+
+/**
+ * P11G round two: the scale each breed is drawn at beside the folk (a grown villager stands 0.46
+ * tiles), so at the withers a terrier stands 0.10, a spaniel 0.12, a collie 0.155, a hound 0.16.
+ */
+const BREED_SCALE = [1, 1.17, 1, 1.08];
+/** The wolf's, to about 0.2 at the withers. */
+export const WOLF_SCALE = 1.05;
+
+/** The scale a dog's look (0 to DOG_VARIANTS - 1) is drawn at. */
+export function dogScale(variant: number): number {
+  const v = ((Math.floor(variant) % DOG_VARIANTS) + DOG_VARIANTS) % DOG_VARIANTS;
+  return BREED_SCALE[Math.floor(v / 2)]!;
 }
 
 const dogs = new Map<string, DogArt>();
