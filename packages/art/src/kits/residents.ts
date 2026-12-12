@@ -1875,15 +1875,17 @@ function garment(
   rows: FormRow[],
   face: (i: number, front: number) => Channel | null,
   more?: (p: V3, a: number) => V3,
+  /** P11B: more slices round (an apron's front, cut finer for its folds); the far figure keeps six. */
+  slices = TORSO_SEG,
 ): void {
   // The far figure's torso has six slices, a vertex at the front (asked for as twelve: it halves them).
   const far = b.segScale < 1;
-  const seg = far ? 6 : TORSO_SEG;
+  const seg = far ? 6 : slices;
   const f = form(rows);
   b.lathe({
     rows: formRows(f),
-    seg: far ? 12 : TORSO_SEG,
-    ...(far ? {} : { phase: FRONTED }),
+    seg: far ? 12 : slices,
+    ...(far ? {} : { phase: -Math.PI / slices }),
     warp: sculpt(f, more),
     face: (i, j) => {
       const a = ((j + (far ? 0.5 : 0)) / seg) * Math.PI * 2;
@@ -1931,7 +1933,21 @@ const SKIRT_ROWS: FormRow[] = [
 ];
 const SKIRT_FORM = form(SKIRT_ROWS);
 /** Where a skirt's folds begin: they deepen from the hips to the knee. */
-const skirtFolds = (y: number): number => 0.07 * (1 - ease(0.07, 0.142, y));
+/**
+ * P11B: a skirt's own folds, five round so each has four vertices at the near level (seven aliased
+ * into ripples too fine to read): broad and deep from the hip down.
+ */
+const SKIRT_FOLDS = 5;
+const skirtFoldDepth = (y: number): number => 0.12 * (1 - ease(0.06, 0.15, y));
+/**
+ * The skirt's folds in shade too: its ten slices fall alternately on a fold's crest and in its
+ * hollow (five folds), so every other slice is a shade darker from the band down; at the near
+ * level that lays the shadow in the hollows the geometry makes, at the full level it is the folds.
+ */
+function skirtFoldShade(b: RigBuilder, a: number): Channel {
+  if (b.segScale < 1 || Math.round((a * TORSO_SEG) / (Math.PI * 2)) % 2 === 0) return cloth;
+  return shaded(cloth, 0.89);
+}
 /**
  * A ring `off` outside the skirt at a height. What hangs over a skirt (an apron, a coat's skirts) is
  * made of these at the skirt's own heights, so it is a shell on the skirt and nothing comes through.
@@ -2033,12 +2049,21 @@ function apron(b: RigBuilder): void {
   panel(b, top, 0.1735, 0.52, 0.0029, cloth, 4);
   b.rigAt = hemRig;
   const ys = [0.174, 0.166, 0.159, 0.148, 0.138, 0.122, 0.104, 0.086, 0.076];
+  // P11B: cut finer round than the trunk (twenty slices) so its front carries three soft folds at the
+  // near level (and their shade at the full), and its lower corners round up off the hem.
+  const ripple = folds(b, 9, (y) => 0.09 * (1 - ease(0.08, 0.15, y)));
+  const rounded = (p: V3, a: number): V3 => {
+    const q = ripple(p, a);
+    const t = Math.max(0, Math.min(1, (Math.abs(a) - 0.5) / 0.6));
+    return [q[0], q[1] + 0.013 * t * t * (1 - ease(0.076, 0.1, q[1])), q[2]];
+  };
   garment(
     b,
     // Outside a coat's skirts (0.0014 over the skirt) by a fold's depth, so a baker in a winter coat keeps it under.
     ys.map((y) => overSkirt(y, 0.0038)),
-    (i, a) => (Math.abs(a) < 1.05 ? (i === ys.length - 2 ? edge : foldShade(b, cloth, a)) : null),
-    folds(b, 9, (y) => 0.6 * skirtFolds(y)),
+    (i, a) => (Math.abs(a) < 1.1 ? (i === ys.length - 2 ? edge : foldShade(b, cloth, a)) : null),
+    rounded,
+    20,
   );
   b.rigAt = null;
   // The ties round the waist, with their bow at the back and its two ends hanging.
@@ -2830,10 +2855,8 @@ function skirt(b: RigBuilder): void {
         ? shaded(cloth, i === 0 ? 0.9 : 0.84)
         : i >= SKIRT_ROWS.length - 2
           ? shaded(cloth, 0.6)
-          : i >= 4
-            ? foldShade(b, cloth, a)
-            : cloth,
-    folds(b, 7, skirtFolds),
+          : skirtFoldShade(b, a),
+    folds(b, SKIRT_FOLDS, skirtFoldDepth),
   );
   b.rigAt = null;
 }
