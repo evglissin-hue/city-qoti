@@ -64,6 +64,7 @@ import {
   newGaitState,
   poseBody,
   SEAT_DROP,
+  SEAT_LOW,
   type ActOptions,
   type GaitInput,
   type GaitTraits,
@@ -169,6 +170,9 @@ export function makeFigure(
 //   &sheet=turn    a corner walked, from above and from in front
 //   &sheet=stand   standing at ease: the weight on each leg, and each small act
 //   &sheet=motions &list=hop,hammer,dig,stir,sweep,dance,talk,wave,sit,paper,pipe,clap (four frames each)
+//   &sheet=spine   P11C: the spine's part in each motion: the bare figure in each, from the side and
+//                  from in front (&list= the motions, as for &sheet=motions; two frames each)
+//   &views=side,quarter,front,above,back  the rows of a walk or stand sheet (P11C); &zoom=0.6 nearer
 //   &bare=0        dressed as the look says (bare bodies by default); &level=near the near level;
 //                  &wear=skirt,apron more to wear, &coat=1 a coat, &id=7 another resident
 
@@ -223,6 +227,15 @@ const FRONT: View = { yaw: 0, pitch: 0.08, dist: 2.3 };
 /** A sitter on the bench (which faces the other way), from in front and above as the game looks down. */
 const BENCH: View = { yaw: Math.PI - 0.75, pitch: 0.5, dist: 2.3 };
 const ABOVE: View = { yaw: -0.6, pitch: 0.72, dist: 2.6 };
+/** P11C: from behind, to see the hips and the shoulders on a walk. */
+const BACK: View = { yaw: Math.PI, pitch: 0.12, dist: 2.3 };
+const NAMED_VIEWS: Record<string, View> = {
+  side: SIDE,
+  quarter: QUARTER,
+  front: FRONT,
+  above: ABOVE,
+  back: BACK,
+};
 /** From the side and further off, for a camera that stays put while the figure walks through. */
 const FAR: View = { yaw: -Math.PI / 2, pitch: 0.06, dist: 3.4 };
 
@@ -495,9 +508,13 @@ function stagedShots(who: number, a: Actor, def: Staged, count: number): Shot[] 
     const phase = def.by === 'phase' ? v : 0;
     const time = def.by === 'time' ? v : 0;
     const b = poseBody(def.motion, def.kind ?? 0, phase, time, 0, def.hop ?? 0, false, false, BODY);
-    // Seated, the body rests on the seat (the layer's SEAT_DROP below its top) and leans back a little.
+    // Seated, the body rests on the seat (the layer's SEAT_DROP below its top) and leans back a little;
+    // P11C: on the ground as the game seats it (`GROUND_LIFT` in leisure.ts).
     const seat =
-      (def.seatTop !== undefined ? def.seatTop - SEAT_DROP * a.scale[1] : 0) + (def.lift ?? 0) * a.scale[1];
+      (def.seatTop !== undefined
+        ? def.seatTop - (SEAT_DROP - (def.seatTop < SEAT_LOW ? 0.008 : 0)) * a.scale[1]
+        : 0) +
+      (def.lift ?? 0) * a.scale[1];
     out.push({
       who,
       x: def.bench ? 0.085 : 0,
@@ -631,6 +648,13 @@ export function buildMotionPage(
     ...(q.get('prop') ? { prop: q.get('prop') as PropKind } : {}),
   };
   const sheet = q.get('sheet') ?? 'walk';
+  // P11C: the rows a walk or a stand sheet is seen from, and how near the camera stands.
+  const views = (fallback: View[]): View[] => {
+    const named = (q.get('views') ?? '').split(',').flatMap((n) => (NAMED_VIEWS[n] ? [NAMED_VIEWS[n]] : []));
+    return named.length > 0 ? named : fallback;
+  };
+  const viewName = (v: View): string => Object.entries(NAMED_VIEWS).find(([, w]) => w === v)?.[0] ?? 'view';
+  const zoom = Number(q.get('zoom') ?? 1);
   const cells: Cell[] = [];
   let cols = 8;
   let text: string;
@@ -711,8 +735,22 @@ export function buildMotionPage(
       labels.push('a wave');
     }
     cols = shots.length;
-    for (const view of [FRONT, QUARTER]) row(shots, view, (k) => labels[k]!);
+    for (const view of views([FRONT, QUARTER])) row(shots, view, (k) => labels[k]!);
     text = `standing at ease (${a.stage}): the weight on each leg, and the small acts`;
+  } else if (sheet === 'spine') {
+    // P11C: a cell a motion at the middle of its stroke, the side above and the front below, so the
+    // bend at the waist, the hips' share and the shoulders' turn can be read across every motion.
+    const who = actor(whoList.length === 1 ? whoList[0]! : 'adult');
+    const a = actors[who]!;
+    const list = (
+      q.get('list') ?? 'hammer,dig,sweep,chop,hoe,scythe,bind,reach,throw,dance,sit,ground,sleep,clap,fiddler'
+    )
+      .split(',')
+      .filter((n) => STAGED[n]);
+    cols = list.length;
+    const mids = list.map((name) => stagedShots(who, a, STAGED[name]!, 2)[1]!);
+    for (const view of views([SIDE, FRONT])) row(mids, view, (k) => `${list[k]} ${viewName(view)}`);
+    text = `the spine's part in each motion (${a.stage}), the side and the front`;
   } else if (sheet === 'motions') {
     const who = actor(whoList.length === 1 ? whoList[0]! : 'adult');
     const a = actors[who]!;
@@ -743,8 +781,8 @@ export function buildMotionPage(
           cells.push({ shot, view: FAR, label: `${stage}, the camera fixed ${k + 1}/${n}`, at: mid }),
         );
       } else
-        for (const view of [SIDE, QUARTER])
-          row(shots, view, (k) => `${stage} ${view === SIDE ? 'side' : 'three-quarter'} ${k + 1}/${n}`);
+        for (const view of views([SIDE, QUARTER]))
+          row(shots, view, (k) => `${stage} ${viewName(view)} ${k + 1}/${n}`);
       const first = shots[0]!;
       const last = shots[n - 1]!;
       const steps = ((last.walkPhase - first.walkPhase) / Math.PI / Math.max(1e-6, last.t - first.t)).toFixed(
@@ -830,12 +868,13 @@ export function buildMotionPage(
         setTime(s.time);
         const v = c.view;
         const ty = 0.235;
-        const flat = Math.cos(v.pitch) * v.dist;
+        const dist = v.dist * zoom;
+        const flat = Math.cos(v.pitch) * dist;
         const cx = c.at?.x ?? s.x;
         const cz = c.at?.z ?? s.z;
         camera.position.set(
           cx + Math.sin(v.yaw) * flat,
-          ty + Math.sin(v.pitch) * v.dist,
+          ty + Math.sin(v.pitch) * dist,
           cz + Math.cos(v.yaw) * flat,
         );
         camera.lookAt(cx, ty, cz);

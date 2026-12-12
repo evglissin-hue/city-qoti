@@ -381,10 +381,12 @@ export {
   taskBeat,
   taskBody,
   TASKS,
+  TURN_HIPS,
   type TaskDef,
   type TaskKind,
 } from './tasks';
 export { HAND_PROPS, handPropTool, TOOL_GRIPS, type HandPropKind } from './kits/handProps';
+export { FIDDLE_CHIN, HELD, type HeldPose } from './armPoses';
 export {
   legBack,
   legCycle,
@@ -392,6 +394,9 @@ export {
   ARM_FULL,
   ARM_UP,
   armPoint,
+  BOW_HIPS,
+  spineTurn,
+  STAND_HIP,
   WALK,
   walkBody,
   walkCycle,
