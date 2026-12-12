@@ -1304,7 +1304,7 @@ vec3 qRigPoint(vec3 p) {
     if (qPlait > 0.5) {
       float nz = ${gl(RIG_PIVOTS[RIG.head][2])};
       p.z = nz + (p.z - nz) * mix(1.0, 1.0 / hs.z, 1.0 - smoothstep(0.225, 0.2405, p.y));
-    } else if (hs.y > 1.1) p = qChildFace(p, smoothstep(1.1, 1.28, hs.y));
+    } else if (hs.y > 1.22) p = qChildFace(p, smoothstep(1.22, 1.29, hs.y));
   }
   if (qFoot > 0.5) p = qBendX(p - qAnkleP, qFootBend) + qAnkleP;
   if (qJw > 0.0) p = qBendX(p - qJoint, qBend) + qJoint;

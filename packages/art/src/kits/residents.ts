@@ -1847,7 +1847,8 @@ export function residentGeometry(species: string, detail: ResidentDetail = 'full
 // own place in its pose (`armPoint`, `HAND_R`, `HAND_UP`).
 
 /** The rig's poses for reading a paper, holding a thing on both palms and reaching up to a line (materials.ts). */
-const READ_POSE: ArmPose = { ax: -0.71, ay: 0.12, az: -0.06, elbow: 0.96 };
+// P11C: the right arm's mirror of `HELD.read` (armPoses.ts): elbows by the ribs, the paper before the chest.
+const READ_POSE: ArmPose = { ax: -0.154, ay: -0.176, az: 0.06, elbow: 1.502 };
 const HOLD_POSE: ArmPose = { ax: -0.49, ay: 0.07, az: 0, elbow: 0.71 };
 const REACH_POSE: ArmPose = { ax: -2.17, ay: 0.25, az: -0.1, elbow: 0.35 };
 
