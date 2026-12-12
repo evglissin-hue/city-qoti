@@ -386,6 +386,7 @@ export {
   type TaskKind,
 } from './tasks';
 export { HAND_PROPS, handPropTool, TOOL_GRIPS, type HandPropKind } from './kits/handProps';
+export { FIDDLE_CHIN, HELD, type HeldPose } from './armPoses';
 export {
   legBack,
   legCycle,

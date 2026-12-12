@@ -39,11 +39,10 @@ import {
   SPINE_BAND,
   SPINE_PIVOT,
 } from './rig';
+import { HELD } from './armPoses';
 import { sleepHemGlsl, sleepLegsGlsl, taskBeatGlsl, taskGlsl, TURN_HIPS } from './tasks';
 import {
   ARM_FULL,
-  ARM_HAT,
-  ARM_SHADE,
   ARM_UP,
   armGlsl,
   BOW_HIPS,
@@ -476,9 +475,16 @@ const RESIDENT_GROW_VERTEX = /* glsl */ `
 // P9D: the two arm poses that hold something fixed in the figure's frame (walk.ts).
 const UP = armGlsl(ARM_UP);
 const FULL = armGlsl(ARM_FULL);
-// P11C: the right hand to the hat's brim, and up to shade the eyes.
-const HAT = armGlsl(ARM_HAT);
-const SHADE = armGlsl(ARM_SHADE);
+// P11C: the poses that put a hand on something (armPoses.ts).
+const HAT = armGlsl(HELD.hat.pose);
+const SHADE = armGlsl(HELD.shade.pose);
+const CARRY = armGlsl(HELD.carry.pose);
+const SIT = armGlsl(HELD.sit.pose);
+const GROUND = armGlsl(HELD.ground.pose);
+const CLAP_IN = armGlsl(HELD.clapIn.pose);
+const CLAP_OUT = armGlsl(HELD.clapOut.pose);
+const FIDDLE = armGlsl(HELD.fiddle.pose);
+const BOW = armGlsl(HELD.bow.pose);
 
 // P11A: the rig's places as GLSL, written from rig.ts so the shader holds no copy of its own.
 const gl = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(Number(n.toFixed(5))));
@@ -904,7 +910,7 @@ void qRigSetup() {
     } else if (greet > 0.5 && waving && side < 0.0) {
       // P9J: the hat raised a touch: the hand up to the brim from the elbow (as standing at ease sets
       // it straight), lifting with the nod. P11C: solved for the new arm, the elbow out to the side
-      // and the hand at the brim's front (ARM_HAT in walk.ts).
+      // and the hand at the brim's front (HELD.hat in armPoses.ts).
       qAx = ${HAT.ax} - gNod * 0.12;
       qAy = ${HAT.ay};
       qAz = ${HAT.az};
@@ -920,10 +926,10 @@ void qRigSetup() {
       // P4F: the bundle held against the chest, both hands in to the middle.
       // P11C: solved for the new arm: the hands under the bundle's foot either side of the middle
       // (CARRY_AT), the elbows out a little from the ribs; they no longer cross.
-      qAx = -0.206 + sin(ph * 2.0) * 0.03;
-      qAy = -side * 0.527;
-      qAz = side * 0.233;
-      elbow = 1.141;
+      qAx = ${CARRY.ax} + sin(ph * 2.0) * 0.03;
+      qAy = side * ${CARRY.ay};
+      qAz = side * ${CARRY.az};
+      elbow = ${CARRY.elbow};
     } else if (walk) {
       // Opposite to the same side's leg. P9E0: a light bend at the elbow, a little more as the arm
       // comes forward. P9D: fw is 1 at this arm's reach forward and -1 at its reach back; the swing
@@ -943,7 +949,10 @@ void qRigSetup() {
         qAx = -fw * (0.36 + 0.5 * gRun) * (fw > 0.0 ? 1.0 : 0.78) * gArm * min(gAmp, 1.2) + sway * 0.03 + gPost * 0.1;
         elbow = 0.25 + (0.06 + 0.22 * max(0.0, fw)) * min(1.0, gAmp) + 1.05 * gRun * gLive;
       }
-      qAz = side * (0.05 + 0.02 * sway + 0.04 * gRun * gLive);
+      // P11C: close by the side (the new arm hangs a little out of itself), and the hand comes in a
+      // little toward the middle as it swings forward, as a person's does.
+      qAz = side * (0.02 + 0.02 * sway + 0.06 * gRun * gLive);
+      if (full < 0.5) qAy = -side * 0.16 * max(0.0, fw) * min(gAmp, 1.0);
     } else if (hop) {
       qAz = side * (2.2 + sin(t * 9.0 + seed) * 0.25);
       elbow = 0.3 + sin(t * 9.0 + seed + side) * 0.15;
@@ -952,20 +961,24 @@ void qRigSetup() {
       qAx = -0.2 + sin(ph) * 0.2 * side;
       elbow = 0.4 + sin(ph * 2.0 + side) * 0.25;
     } else if (clap) {
-      // P9D: the elbows bent, the hands meeting before the chest.
+      // P9D: the elbows bent, the hands meeting before the chest. P11C: solved for the new arm, the
+      // hands meet at the middle and part a shoulder's width (HELD.clapIn, clapOut).
       float pulse = 0.5 + 0.5 * cos(ph * 2.0);
-      qAx = -0.6;
-      qAy = -side * (0.3 + 0.38 * pulse);
-      elbow = 1.0;
+      qAx = mix(${CLAP_OUT.ax}, ${CLAP_IN.ax}, pulse);
+      qAy = side * mix(${CLAP_OUT.ay}, ${CLAP_IN.ay}, pulse);
+      qAz = side * mix(${CLAP_OUT.az}, ${CLAP_IN.az}, pulse);
+      elbow = mix(${CLAP_OUT.elbow}, ${CLAP_IN.elbow}, pulse);
     } else if (play) {
       if (kind < 0.5) {
         // Fiddle: the left hand holds it up at the chin, the right draws the bow.
         // P9D: the band's three instruments stand on the stage before the players (bandProps in
         // kits/festival.ts: 0.2 up and 0.06 forward in the figure's frame), so the hands go to
         // them: the left under the fiddle's body, the right drawing the bow across it from the elbow.
+        // P11C: the left hand up at the fiddle's neck out to the left front at the shoulder's height,
+        // the elbow under it; the bow drawn across before the chest (HELD.fiddle, bow).
         float bow = sin(ph * 4.0);
-        if (side > 0.0) { qAx = -0.99; qAy = -0.51; elbow = 0.9; }
-        else { qAx = -1.02 - bow * 0.065; qAy = 0.45 + bow * 0.16; elbow = 1.47 - bow * 0.15; }
+        if (side > 0.0) { qAx = ${FIDDLE.ax}; qAy = ${FIDDLE.ay}; qAz = ${FIDDLE.az}; elbow = ${FIDDLE.elbow}; }
+        else { qAx = ${BOW.ax} - bow * 0.05; qAy = ${BOW.ay} + bow * 0.2; qAz = ${BOW.az}; elbow = ${BOW.elbow} - bow * 0.15; }
       } else if (kind < 1.5) {
         // Accordion: a hand on each end, the elbows out, squeezing it a little in time.
         qAx = -0.91;
@@ -1026,10 +1039,10 @@ void qRigSetup() {
       // P9D: seated, the forearms rest along the thighs; on the ground, the hands at the knees.
       // P11C: solved for the new arm and the slouch: the hands on the thighs by the knees, and on
       // the raised knees.
-      qAx = sitLow ? -0.265 : -0.067;
-      qAy = -side * (sitLow ? 0.29 : 0.35);
-      qAz = side * (sitLow ? 0.097 : 0.092);
-      elbow = sitLow ? 1.566 : 1.157;
+      qAx = sitLow ? ${GROUND.ax} : ${SIT.ax};
+      qAy = side * (sitLow ? ${GROUND.ay} : ${SIT.ay});
+      qAz = side * (sitLow ? ${GROUND.az} : ${SIT.az});
+      elbow = sitLow ? ${GROUND.elbow} : ${SIT.elbow};
     } else {
       qAx = sin(t * 1.7 + seed) * 0.03 + gPost * 0.1;
       qAz = side * (0.05 + 0.02 * sin(t * 1.7 + seed));
@@ -1052,13 +1065,13 @@ void qRigSetup() {
           elbow = mix(0.25, 0.5 - 0.3 * top, ae);
         } else if (act > 3.5 && act < 4.5 && side < 0.0) {
           // A look at the sky: the right hand up to shade the brow. P11C: over the eyes, the elbow
-          // out (ARM_SHADE).
+          // out (HELD.shade).
           qAx = mix(qAx, ${SHADE.ax}, ae);
           qAy = ${SHADE.ay} * ae;
           qAz = mix(qAz, ${SHADE.az}, ae);
           elbow = mix(0.25, ${SHADE.elbow}, ae);
         } else if (act > 4.5 && act < 5.5 && side < 0.0) {
-          // A hand to the hat, and a small tug to set it straight. P11C: at the brim (ARM_HAT).
+          // A hand to the hat, and a small tug to set it straight. P11C: at the brim (HELD.hat).
           qAx = mix(qAx, ${HAT.ax} + sin(gDamp * 22.0) * 0.05, ae);
           qAy = ${HAT.ay} * ae;
           qAz = mix(qAz, ${HAT.az}, ae);

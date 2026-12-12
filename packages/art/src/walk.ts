@@ -514,20 +514,6 @@ export const ARM_UP: Readonly<ArmPose> = { ax: -0.45, ay: 0.29, az: 0, elbow: 1.
  */
 export const ARM_FULL: Readonly<ArmPose> = { ax: 0.09, ay: 0, az: 0.05, elbow: 0.26 };
 
-/**
- * P11C: the right hand to the hat's brim (a greeting on a walk, setting a hat straight standing): the
- * elbow out to the side and up, the hand at the brim's front corner (`HAT_BRIM_HAND`).
- */
-export const ARM_HAT: Readonly<ArmPose> = { ax: -1.486, ay: -0.37, az: -0.659, elbow: 2.063 };
-export const HAT_BRIM_HAND: readonly [number, number, number] = [-0.019, 0.25, 0.027];
-
-/**
- * P11C: the right hand up to shade the eyes for a look at the sky (with the spine's arch of 0.1): the
- * hand before the brow (`SHADE_HAND`), the elbow out.
- */
-export const ARM_SHADE: Readonly<ArmPose> = { ax: -1.495, ay: -0.243, az: -0.962, elbow: 1.747 };
-export const SHADE_HAND: readonly [number, number, number] = [-0.006, 0.249, 0.034];
-
 /** An arm pose's numbers as GLSL float literals, for the rig. */
 export function armGlsl(pose: Readonly<ArmPose>): { ax: string; ay: string; az: string; elbow: string } {
   return { ax: f(pose.ax), ay: f(pose.ay), az: f(pose.az), elbow: f(pose.elbow) };
