@@ -262,7 +262,7 @@ Everything below is in `packages/art/src/kits/residents.ts` (from the clothes on
 
 **Not done, or not right.**
 
-- Trousers still crease by geometry, not by shade.
+- Trousers crease by shade (round two); the knee still bends by geometry.
 - A woman's and a man's cut of the same garment would need new extra kinds; not done.
 - The sheaf's literals and the fiddle's chin end were not re-solved; the carry hands still cross a little past the middle (P11C's pose; the bundle is smaller, so it shows less).
 - Seated on a bench, an apron's skirt lets the thighs show through on the lap (it was so before).
@@ -272,6 +272,18 @@ Everything below is in `packages/art/src/kits/residents.ts` (from the clothes on
 **Outside the owned paths**: `packages/art/src/rig.ts` (the refit removed; `HEM_Y` and `HEM_FOLD` written as literals with the same values); the arm's cap rows and the cuff in residents.ts' body section (the brief's sleeve caps).
 
 **Shots** (`docs/build/screenshots/p11b-before-*.jpg` from the branch's start, `p11b-after-*.jpg` the same cameras): `near-left`, `near-mid`, `near-right`, `near-turned-right`, `game-size`, `winter`, `rig-dressed`.
+
+**Round two** (after the coordinator's notes, on P11A's round two heads):
+
+- **Coat**: the fronts meet down to the waist and part below it as a narrow inverted V (`coatFronts`: two flaps a side, the wearer's left on top, overlapping at the top, lining showing only in the V at near), the hem level and shaded as a band. The skirt stands a little forward of the thighs so a stride stays inside it. Sleeves: the arm's cap is slimmer (`ARM_TOP` 0.2152, cap rings narrower) and `shoulderSlope` lays the cap's outer top down the shoulder, so the seam sits on the slope with no puff.
+- **Trousers**: one cloth, one shade from waistband to hem. The band was lighting: the seat lathe and the thigh lathe met with different normals. A new optional `normal` hook on `LatheOptions` (rig.ts) lets the seat blend into each thigh's normal (`seatNormal`), and `crease` turns the normal a touch down the front of each leg for a soft crease line by shade alone.
+- **Overalls**: the pocket is centered on the bib in the overalls' cloth a shade darker with a darker hem strip; the straps run to the bib's corners with a button each. What read as an offset lighter square was mostly the scarf's front end in a folk color near the shirt's; the scarf's front end is shorter.
+- **Apron**: cut with twenty slices; the lower corners are rounded, the hem shaded, nine soft folds near that only stand outward (shade at full), and it stands a little forward from the hips down so it follows the skirt, and a winter coat, under it.
+- **Cuffs**: the roll's relief is 0.0004 at most (was 0.0009) and its shade 0.92; it reads as a seam, not a bangle. Still four rows.
+- **Skirt**: five broad folds (`SKIRT_FOLDS`), deeper from the hip down, with alternate slices shaded at near and full.
+- **Counts** (full / near / simple): apron 190/720/80, coat 256/1062/138, overalls 104/292/96, scarf 88/328/56, skirt 180/680/108; the worst near piece is the coat at 1,062. Near body 4,256 (long and child the same), worst near head 2,152, together 6,408.
+- **Still not right**: at the gallery's widest stride (`only=8&anim=walk&ph=0.3&turn=0.5`) the forward thigh grazes the inside of the coat's front near the top of the V; at an ordinary stride and through a 45 degree bow it stays inside. A scarf in nearly the shirt's color still blurs with the bib at a glance.
+- **Shots**: the `p11b-after-*` set retaken (the round-one set may have been taken from another checkout's gallery), plus `p11b-r2-coat-walk`, `p11b-r2-coat-bow`, `p11b-r2-near-coat` and `p11b-r2-near-left`.
 
 ### P11H, step one: the shared limb and gait (branch `p11h-farm`)
 
