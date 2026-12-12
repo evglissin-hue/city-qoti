@@ -355,7 +355,7 @@ function armLine(y: number): [number, number] {
   return [e[1], e[2]];
 }
 /** The top of the shoulder's cap and the fingertips. */
-const ARM_TOP = 0.2163;
+const ARM_TOP = 0.2152;
 const ARM_TIP = FIGURE.fingertips;
 /**
  * The arm's rings: [y, half width, half depth, power]. A cap rounded over the joint, the upper arm,
@@ -363,9 +363,9 @@ const ARM_TIP = FIGURE.fingertips;
  * palm broad front to back and thin, turned to the thigh, the fingers one mitt.
  */
 const ARM_RINGS: [number, number, number, number][] = [
-  [0.2149, 0.0058, 0.0062, 2],
-  [0.2112, 0.0079, 0.0087, 2],
-  [0.19, 0.0072, 0.008, 2],
+  [0.2139, 0.0058, 0.0062, 2],
+  [0.2104, 0.0072, 0.0079, 2],
+  [0.19, 0.0068, 0.0076, 2],
   [ELBOW_Y + ELBOW_BAND / 2, 0.0064, 0.0068, 2],
   [ELBOW_Y, 0.0062, 0.0065, 2],
   [ELBOW_Y - ELBOW_BAND / 2, 0.0062, 0.0066, 2],
@@ -702,6 +702,18 @@ function crease(s: number, p: V3, n: V3): V3 {
   return [n[0] * c + n[2] * si, n[1], n[2] * c - n[0] * si];
 }
 
+/**
+ * P11B: the cap of the arm runs on down the shoulder's slope: its outer side drops, so the shoulder
+ * seam lies on the slope and no round puff stands above the line from the neck (a cap cut level
+ * read as a puffed sleeve, the more under a coat).
+ */
+function shoulderSlope(s: number, p: V3): V3 {
+  if (p[1] <= 0.2) return p;
+  const out = (p[0] - s * FIGURE.shoulderX) * s;
+  const k = Math.max(-0.2, Math.min(1, out / 0.0074));
+  return [p[0], p[1] - 0.0042 * ease(0.2, ARM_TOP, p[1]) * k, p[2]];
+}
+
 /** The fingers' curl in toward the thigh, below the palm's widest ring. */
 const HAND_CURL_Y = 0.1215;
 function handCurl(s: number, q: V3): V3 {
@@ -769,7 +781,7 @@ function body(b: RigBuilder, mk: Make): void {
       rows: [apex(ARM_TOP), ...formRows(A), apex(ARM_TIP)],
       seg: 6,
       rig: arm,
-      warp: sculpt(A, (p) => handCurl(s, p), limb),
+      warp: sculpt(A, (p) => shoulderSlope(s, handCurl(s, p)), limb),
       face: (i) =>
         i <= ARM_SLEEVE
           ? { ...cloth, shade: i === ARM_SLEEVE ? 0.93 : 1 }
@@ -1535,7 +1547,7 @@ function faceNear(b: RigBuilder): void {
  */
 function tailoring(b: RigBuilder): void {
   const trim: Channel = { ...cloth, shade: 0.82 };
-  const cuff: Channel = { ...cloth, shade: 0.9 };
+  const cuff: Channel = { ...cloth, shade: 0.92 };
   const neck = TORSO.rows[1]![0];
   for (const s of [1, -1] as const) {
     // A leaf of collar lying on each side of the open neck.
@@ -1565,7 +1577,7 @@ function tailoring(b: RigBuilder): void {
     b.rigAt = jointRing(s > 0 ? JOINTS.elbowL : JOINTS.elbowR);
     b.grow([s * FIGURE.elbowX, sleeveEnd + 0.002, 0]);
     // P11B: a soft roll (a hard ring read as a band clamped on the arm), its top easing out of the sleeve.
-    const proud = [0.0001, 0.0007, 0.0009, 0.0001];
+    const proud = [0, 0.0003, 0.0004, 0];
     b.lathe({
       rows: [0.005, 0.003, 0.0008, -0.0011].map((dy) => ({ y: sleeveEnd + dy, rx: 1, rz: 1 })),
       seg: 6,
@@ -2131,13 +2143,13 @@ function scarf(b: RigBuilder): void {
     [
       [0.0072, NECK_FOOT - 0.0016],
       [0.0082, 0.212],
-      [0.0088, 0.2],
-      [0.0088, 0.188],
-      [0.0088, 0.1825],
+      [0.0086, 0.2015],
+      [0.0086, 0.1965],
+      [0.0086, 0.1935],
     ],
-    0.0082,
+    0.0078,
     0.0036,
-    (i) => (i === 3 ? shaded(end, 0.8) : end),
+    (i) => (i === 3 ? shaded(end, 0.82) : end),
   );
 }
 
@@ -2834,7 +2846,9 @@ function overalls(b: RigBuilder): void {
   const top = 0.2035;
   const lift = 0.0018;
   panel(b, top, 0.1665, 0.5, lift, cloth, 4);
-  panel(b, 0.196, 0.184, 0.22, lift + 0.0008, shaded(cloth, 0.84), 1);
+  // The pocket, in the middle of the bib, of its own cloth a shade darker, its hem a shade more.
+  panel(b, 0.1935, 0.1815, 0.24, lift + 0.0006, shaded(cloth, 0.88), 1);
+  panel(b, 0.1935, 0.1925, 0.24, lift + 0.0007, shaded(cloth, 0.78), 1);
   garment(b, [trunkRow(0.1676, 0.0022), trunkRow(0.1588, 0.0022)], () => shaded(cloth, 0.9));
   // The straps: up the chest from the bib's corners, over the shoulders and crossed down the back
   // to the waistband. They lie on the body all the way (a straight run would cut through the chest
@@ -2896,22 +2910,34 @@ function overalls(b: RigBuilder): void {
 function coat(b: RigBuilder): void {
   const trim = shaded(cloth, 0.8);
   b.rigAt = hemRig;
-  const ys = [0.168, 0.159, 0.148, 0.138, 0.122, 0.104, 0.095];
-  const rows = [trunkRow(0.176, 0.0026), ...ys.map((y) => overSkirt(y, 0.0014))];
-  // Its skirts part in front below the waist, so a stride shows the legs between them and not a knee
-  // through the cloth; the lining shows in the parting.
+  // P11B: out of the body's own front (the shirt is the coat's color) with no lip at its top, close
+  // over the waist, then the skirts over the hips to the hem.
+  // The skirts stand off more toward the hem, room for a knee coming forward on a stride.
+  // [height, off all round, more in front]
+  const skirts: [number, number, number][] = [
+    [0.148, 0.0016, 0],
+    [0.138, 0.0018, 0.0018],
+    [0.122, 0.0022, 0.0052],
+    [0.104, 0.0026, 0.0074],
+    [0.095, 0.0027, 0.0078],
+  ];
+  const rows = [
+    trunkRow(0.186, 0.0003),
+    trunkRow(0.168, 0.0027),
+    trunkRow(0.159, 0.0028),
+    ...skirts.map(([y, off, fore]): FormRow => {
+      const r = overSkirt(y, off);
+      r[2] = r[2]! + fore;
+      return r;
+    }),
+  ];
+  // The fronts meet down to the waist and part below it in a narrow inverted V (`coatFronts`), so a
+  // stride shows a little of the legs and the lining between them and never a knee through the cloth.
   const OPEN = 3;
-  const parted = (i: number, a: number): boolean => i >= OPEN && Math.abs(a) < 0.4;
-  garment(b, rows, (i, a) =>
-    parted(i, a)
-      ? null
-      : i === rows.length - 2
-        ? shaded(cloth, 0.86)
-        : i >= OPEN && Math.abs(a) < 1
-          ? shaded(cloth, 0.95)
-          : cloth,
-  );
-  if (b.segScale >= 1) {
+  const fine = b.segScale >= 1;
+  const parted = (i: number, a: number): boolean => fine && i >= OPEN && Math.abs(a) < 0.4;
+  garment(b, rows, (i, a) => (parted(i, a) ? null : i === rows.length - 2 ? shaded(cloth, 0.86) : cloth));
+  if (fine) {
     const lining = shaded(cloth, 0.5);
     const f = form(rows);
     const at = (i: number, j: number): V3 => {
@@ -2920,13 +2946,15 @@ function coat(b: RigBuilder): void {
       p[1] = y;
       return p;
     };
-    for (let i = OPEN; i < rows.length - 1; i++)
+    // At the full level only the hem's band is lined: that is all of the inside the play camera sees.
+    for (let i = b.fine > 1 ? OPEN : rows.length - 2; i < rows.length - 1; i++)
       for (let j = 0; j < TORSO_SEG; j++) {
         const a = (j / TORSO_SEG) * Math.PI * 2;
         if (parted(i, a > Math.PI ? a - Math.PI * 2 : a)) continue;
         const mid = at(i, j);
         b.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), lining, [-mid[0], 0, -mid[2]]);
       }
+    coatFronts(b, f, rows[OPEN]![0], rows[rows.length - 1]![0], lining);
   }
   b.rigAt = null;
   garment(
@@ -2956,8 +2984,58 @@ function coat(b: RigBuilder): void {
   b.shadeAs(null);
   const button = fixed(0x2f2a26);
   for (const y of [0.1855, 0.177]) b.nub(onBody(0, y, 0.0018), [0.0017, 0.0017, 0.001], button);
-  const sk = overSkirt(0.163, 0.0014);
+  const sk = trunkRow(0.163, 0.0028);
   b.nub([0, 0.163, sk[2]! + 0.0006], [0.0017, 0.0017, 0.001], button);
+}
+
+/**
+ * P11B: a coat's two fronts below the waist, over the slice the skirts leave open: each from under
+ * the cloth beside it to an edge that crosses the middle a little at the top (the wearer's left over
+ * the right) and stands off it at the hem, so the parting is a narrow inverted V with the lining
+ * just showing, and the hem stays level.
+ */
+function coatFronts(b: RigBuilder, f: Form, top: number, hem: number, lining: Channel): void {
+  const rowsN = b.fine > 1 ? 6 : 2;
+  const cols = b.fine > 1 ? 3 : 2;
+  const under = Math.PI / TORSO_SEG + 0.06;
+  for (const s of [1, -1] as const) {
+    const lift = s > 0 ? 0.0004 : 0.0001;
+    const inner = lining;
+    const at = (i: number, k: number, inside: boolean): V3 => {
+      const u = i / rowsN;
+      const y = top + (hem - top) * u;
+      const edge = s * (-0.05 + 0.2 * u);
+      const v = k / cols;
+      const a = s * under + (edge - s * under) * v;
+      const l = inside ? lift * v - 0.0003 : -0.0002 + (lift + 0.0002) * v;
+      const p = ringPoint(formAt(f, y), a, 1, l);
+      p[1] = y;
+      return p;
+    };
+    for (let i = 0; i < rowsN; i++)
+      for (let k = 0; k < cols; k++) {
+        const out = at(i, k, false);
+        const face = i === rowsN - 1 ? shaded(cloth, 0.86) : cloth;
+        b.quad(at(i, k, false), at(i, k + 1, false), at(i + 1, k + 1, false), at(i + 1, k, false), face, [
+          out[0],
+          0,
+          out[2],
+        ]);
+        b.quad(at(i, k, true), at(i, k + 1, true), at(i + 1, k + 1, true), at(i + 1, k, true), inner, [
+          -out[0],
+          0,
+          -out[2],
+        ]);
+      }
+    // The front's edge, a sliver of lining turned to the middle.
+    for (let i = 0; i < rowsN; i++) {
+      const o0 = at(i, cols, false);
+      const o1 = at(i + 1, cols, false);
+      const n0 = at(i, cols, true);
+      const n1 = at(i + 1, cols, true);
+      b.quad(o0, o1, n1, n0, inner, [-s, 0, 0.3]);
+    }
+  }
 }
 
 /** C4P: a ribbon tied in the hair, above the brow and a little to one side (it rides the head). */
