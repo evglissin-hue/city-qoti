@@ -238,6 +238,41 @@ Left: a thinning crown still ends in steps at the sides (the crown's paint is sw
 
 **Shots** (`docs/build/screenshots/p11a-*.jpg`, each `p11a-before-*` from the same camera on `main`): `front`, `three-quarter`, `side`, `back`, `above` (the twelve, full level); `bare-front`, `bare-side`; `game-size`, `game-size-simple`, `game-size-dot` (the play camera); `near-left`, `near-mid`, `near-right`, `near-turned-left`, `near-turned-right` (near, at 300 px and more); `near-one`, `near-one-side`, `near-one-bare`; `near-face`, `near-face-turned`, `near-hands`, `near-feet`, `hips-near`; `child`, `elder`; `rig-bare`, `rig-dressed`, `rig-child` (rest, elbow and knee at 45, 90 and 130 degrees, a bow of 30 and of 60, a twist of 30); `bend-close`, `bow-close-dressed`, `child-bow`; `walk-side`, `walk-three-quarter`, `motion-walk-adult`, `motion-walk-adult-dressed`, `motion-run`, `motion-stand`, `motion-work`, `motion-seats`, `motion-doings`; `simple-front`.
 
+### P11B: the wardrobe on the new body (branch `p11b-wardrobe`)
+
+Everything below is in `packages/art/src/kits/residents.ts` (from the clothes on), `kits/handProps.ts`, `kits/instruments.ts` and `people.test.ts`.
+
+**The refit is gone.** `refitWorn`, `refitTrunk`, `refitHead`, `refitProp`, the P9E torso (`P9E_TORSO_ROWS`, `torsoAt`, `onTorso`, `torsoNormal`) and the old pivots are deleted from residents.ts, and `refitY` and `REFIT_HEIGHTS` from rig.ts. Nothing uses them: every garment, hat, extra and prop is cut from `FIGURE`, `TORSO` and the hand's own place.
+
+**What was cut, by family.**
+
+- **Round the trunk** (`garment`, `trunkRow`, `overSkirt`): a lathe laid on `TORSO` with the trunk's own slices, so a garment follows the shoulder slope, the chest and the waist by construction. Folds (`folds`) are a radial ripple near only; at full, alternate slices are shaded (`foldShade`) so a skirt reads pleated from the play camera with no extra triangles.
+- **Skirts** hang from a waistband just above the waist (0.168), flare from the hip to a hem 1.4 times the hip across, ripple most near the hem (`skirtFolds`), and turn in at the hem. **Coats** are the trunk to the waist and a skirt to the knee from `overSkirt`, parted in front below the waist (with a lining) so a stride does not push a knee through; a stand collar, lapels and buttons. **Overalls**: a bib with a pocket, a waistband and straps over the shoulder slope (`onShoulder`).
+- **The apron**: a bib panel on the chest's normal, lifted clear of a winter coat's waist, a skirt over the hips with folds, ties to a bow at the back with tails, and a loop round the neck. It is no longer a flat board.
+- **At the neck** (`NECK_FOOT`, `MANTLE`): the kerchief is a three-ring band low on the neck with its point down the back and a front point under a knot at the throat; scarves sit on the collarbone, not under the chin. The shawl and the cloak are cut from one mantle over the shoulders (the cloak to the calf, lined).
+- **Across the body** (`overLeftShoulder`, `sash`): satchel, sling (with the baby's head on the chest), sack and lute straps run over the left shoulder and round under the right arm on the trunk.
+- **Hats**: seated on the new head (`HAT_Y` 0.2565, 0.0162 across and 0.0192 deep at the band), with thick brims (an edge and an underside), a dented felt crown with its band and a feather, a smaller toque, a lower bowler, a bigger cap's peak. `HAT_ROOM` gives a bob, curls and a part a little more room (curls 1.17 across; `people.test.ts` now allows up to 1.2).
+- **Sleeves**: the arm's cap drops to 0.2163 with two softer cap rings, so the step at the shoulder is gone; a rolled cuff is a soft roll with its own shade, not a hard ring.
+- **Bundles**: `CARRY_SCALE` 0.85 to 0.74.
+- **Props from the hand**: the plank, the paper and the laundry are built from `armPoint` in their poses (hold, read, reach); the seed bag from `SEEDBAG_TOP` (handProps.ts, its strap now with the clothes); shears and concertina ends from the palms; the held lute from two arm poses (`LUTE_LEFT`, `LUTE_RIGHT` in instruments.ts).
+
+**Triangles** (full / near / simple, before and after; the cap 1,400 near a piece): apron 78/272/52 to 126/464/80; cloak 128/438/68 to 168/568/88; coat 168/702/114 to 270/894/138; kerchief 74/294/50 to 54/214/38; long scarf 84/264/60 to 104/344/72; overalls 96/236/88 to 100/280/92; sack 64/328/30 to 76/376/42; satchel 88/296/74 to 128/456/104; scarf 68/248/44 to 88/328/56; shawl 112/452/72 to 132/532/84; skirt 100/400/60 to 180/680/108; sling 134/608/46 to 204/888/106; lute 72/320/40 to 80/368/52. Hats: bowler 132/552 to 156/648, cap 76/360 to 84/408, felt 120/512 to 192/800, souwester and top 108/456 to 132/552, straw 132/552 to 156/648, wide 144/608 to 168/704; baker, beret, captain and knit unchanged. Props: the seed bag 80/368 to 120/528, the rest unchanged. The worst near piece is the coat at 894 (was 702); the worst full piece the coat at 270. The worst dressed figure at full (coat and felt hat) gains 174 triangles; a grown village draws its people mostly at full and simple, so even 150 such figures add about 26 k, inside the cycle's 0.25 M. **Draws, pools, attributes**: unchanged.
+
+**Tests** (`people.test.ts`): nothing worn on the trunk (not riding the head, not held) sinks into it at rest by more than 0.0004, at full and near, from the fork to where the shoulder turns over (the straps over its crown have their own test); every piece within 1,400 near and 300 full, simple no more than full; the straps follow the new shoulder.
+
+**Not done, or not right.**
+
+- Trousers still crease by geometry, not by shade.
+- A woman's and a man's cut of the same garment would need new extra kinds; not done.
+- The sheaf's literals and the fiddle's chin end were not re-solved; the carry hands still cross a little past the middle (P11C's pose; the bundle is smaller, so it shows less).
+- Seated on a bench, an apron's skirt lets the thighs show through on the lap (it was so before).
+- The rope of a sack bends sharply over the shoulder's crown; at near the inside of its bend dips under the shoulder (invisible, but the reason the test stops below the crown).
+- The 45 and 60 degree bow sheets (`sheet=rig&who=7`, `who=1`, `who=8`) were checked: the kerchief's point and the skirt's band now lie on the back through a bow, as the spine shares them by rest height. Not checked in every outfit at 60 degrees.
+
+**Outside the owned paths**: `packages/art/src/rig.ts` (the refit removed; `HEM_Y` and `HEM_FOLD` written as literals with the same values); the arm's cap rows and the cuff in residents.ts' body section (the brief's sleeve caps).
+
+**Shots** (`docs/build/screenshots/p11b-before-*.jpg` from the branch's start, `p11b-after-*.jpg` the same cameras): `near-left`, `near-mid`, `near-right`, `near-turned-right`, `game-size`, `winter`, `rig-dressed`.
+
 ### P11H, step one: the shared limb and gait (branch `p11h-farm`)
 
 - `packages/art/src/quadGait.ts` (pure): `quadLeg` (a leg from its two bones and standing angles, its pivot put at the height that stands it on y 0; a foreleg's knee bends forward, a hind leg's hock back; a foreleg's pivot slides 30% of its foot's travel inside the body, as a shoulder blade does, so a near-straight foreleg still sweeps a step), `quadGait(legs, gait, phase, stride)` for `walk` (lateral sequence, a foot down 65%), `trot` (diagonals, 42%), `canter` (three beats, left lead), `bound` (hind pair, fore pair) and `hop` (forefeet, then the hind feet together outside and ahead), `quadRest` for `stand` (breathing), `cock` (hind left on its toe, hip dropped) and `lie`, `quadStride` (stride from speed, within reach). Stance feet are solved by two-bone IK with the body lowered (`settle`) wherever a planted foot would be out of reach.
