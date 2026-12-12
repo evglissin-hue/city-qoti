@@ -188,6 +188,12 @@ export const HEM_FOLD = { bench: refitY(0.085), ground: refitY(0.11), below: 0.0
  * the head. The residents kit's `HAT_SEAT`; here so the shader can read it.
  */
 export const HEAD_CZ = 0.001;
+/**
+ * P11A round two: the face's landmarks on the head (figure units): the eyes at the middle of the
+ * head's height, as a grown face has them. The head's kit builds on them and the resident shader's
+ * child's face (materials.ts) reads them.
+ */
+export const FACE = { eyeX: 0.0066, eyeY: 0.2466, browY: 0.2512, noseY: 0.2404, mouthY: 0.2338 } as const;
 export const HAT_SEAT_AT: V3 = [0, FIGURE.chin + (FIGURE.crown - FIGURE.chin) * 0.8, HEAD_CZ];
 /** P11A: the point inside the head a switched-off beard, mustache or crown of hair folds away to. */
 export const HEAD_FOLD: V3 = [0, 0.248, HEAD_CZ];

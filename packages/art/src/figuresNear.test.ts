@@ -168,9 +168,9 @@ describe('the residents near level', () => {
     });
 
     it(`${sp}: within the triangle budgets`, () => {
-      // P11A: the finer figure (the caps are the cycle's: 1,400 and 6,500). Measured: full 1,238 to
-      // 1,308 by the head of hair, near 5,848 to 6,138 (a stills' figure is made with its own beard
-      // or none; the game's body and worst head, with every switched part, are 1,356 and 6,356).
+      // P11A: the finer figure (the caps are the cycle's: 1,400 and 6,500). Measured: full 1,264 to
+      // 1,344 by the head of hair, near 5,894 to 6,232 (a stills' figure is made with its own beard
+      // or none; the game's body and worst head, with every switched part, are 1,384 and 6,408).
       expect(tris(residentGeometry(sp, 'full'))).toBeLessThanOrEqual(1400);
       expect(tris(residentGeometry(sp, 'near'))).toBeLessThanOrEqual(6500);
       expect(tris(residentGeometry(sp, 'near'))).toBeGreaterThan(tris(residentGeometry(sp, 'full')) * 2);

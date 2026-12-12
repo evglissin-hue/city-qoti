@@ -267,8 +267,8 @@ describe('the figure the game draws', () => {
       const head = headGeometry(style);
       const headNear = headGeometry(style, 'near');
       // P11A: the cycle's caps for the finer figure: full at most 1,400, near at most 6,500. Measured:
-      // the body 952 and 4,256, the heads 368 (bob) to 404 (curls) and 1,900 to 2,100, so the worst
-      // figure is 1,356 and 6,356.
+      // the body 952 and 4,256, the heads 396 (bob) to 432 (braid) and 1,878 to 2,152, so the worst
+      // figure is 1,384 and 6,408 (round two's hairline, beard and lips included).
       expect(tris(body) + tris(head), style).toBeLessThanOrEqual(1400);
       expect(tris(near) + tris(headNear), style).toBeLessThanOrEqual(6500);
       expect(tris(headNear), style).toBeGreaterThan(tris(head) * 2);
@@ -434,6 +434,52 @@ describe('the figure the game draws', () => {
           for (const shift of [16, 8, 0])
             expect(Math.abs(((got >> shift) & 255) - ((want >> shift) & 255))).toBeLessThanOrEqual(8);
       }
+  });
+});
+
+describe('P11A round two: the head', () => {
+  const pts = (g: BufferGeometry, paint: number): [number, number, number][] => {
+    const pos = g.getAttribute('position');
+    const pa = g.getAttribute('paint');
+    const out: [number, number, number][] = [];
+    for (let i = 0; i < pos.count; i++)
+      if (pa.getX(i) === paint) out.push([pos.getX(i), pos.getY(i), pos.getZ(i)]);
+    return out;
+  };
+
+  it('grows a beard along the jaw: from the sideburn at the eyes down to under the lip, clear of the mouth', () => {
+    for (const detail of ['full', 'near'] as const) {
+      const beard = pts(headGeometry('crop', detail), PAINT.beard);
+      expect(beard.length).toBeGreaterThan(60);
+      // Its top is the sideburn before the ear, at the eyes' height and no higher.
+      const top = beard.reduce((a, b) => (b[1] > a[1] ? b : a));
+      expect(top[1]).toBeLessThan(0.2466 + 0.0005);
+      expect(top[1]).toBeGreaterThan(0.243);
+      expect(Math.abs(top[0])).toBeGreaterThan(0.012);
+      // Before the face it stays under the lower lip, and the cheek beside the nose is bare.
+      for (const [x, y] of beard) {
+        if (Math.abs(x) < 0.003) expect(y).toBeLessThan(0.2338 - 0.0018);
+        if (Math.abs(x) < 0.008) expect(y).toBeLessThan(0.2338 + 0.0012);
+      }
+      // It ends in a point under the chin.
+      expect(Math.min(...beard.map((q) => q[1]))).toBeLessThan(0.2245);
+    }
+  });
+
+  it('cuts each head of hair along a hairline that clears the brow and comes down before the ear', () => {
+    for (const style of HAIR_STYLES) {
+      const hair = pts(headGeometry(style, 'near'), PAINT.furLight).concat(
+        pts(headGeometry(style, 'near'), PAINT.crown),
+      );
+      // On the brow's middle (the eyebrows aside, which are hair's color and lie lower) the hair ends
+      // above the brow; a bob's fringe comes lowest.
+      const front = hair.filter((q) => Math.abs(q[0]) < 0.0025 && q[2] > 0.012 && q[1] > 0.2525);
+      expect(front.length, style).toBeGreaterThan(0);
+      expect(Math.min(...front.map((q) => q[1])), style).toBeGreaterThan(0.2535);
+      // Before the ear it comes down at least to the eyes' height (a sideburn, or a bob's side).
+      const side = hair.filter((q) => Math.abs(q[0]) > 0.013 && q[2] > 0.001 && q[2] < 0.01);
+      expect(Math.min(...side.map((q) => q[1])), style).toBeLessThan(0.2475);
+    }
   });
 });
 
