@@ -1221,8 +1221,8 @@ void qRigSetup() {
       // Seated, a hem lies forward over the lap and folds down past the knees (hemFold, below)
       // instead of hanging through the seat; on the ground it goes up over the raised knees.
       qAy = wind * 0.5 * (1.0 - hem);
-      qAx = -(sitLow ? 1.6 : 0.75) * hem;
-      hemFold = (sitLow ? 1.3 : 0.4) * hem;
+      qAx = -(sitLow ? 1.6 : 1.0) * hem;
+      hemFold = (sitLow ? 1.3 : 0.85) * hem;
     } else if (work || task) { qAy = wind; qAx = -wHip * hem; }
     // P9J: asleep, a hem lies along the legs.
     else if (sleep) { qAy = wind * 0.3; qAx = -${sleepHemGlsl()} * hem; }
