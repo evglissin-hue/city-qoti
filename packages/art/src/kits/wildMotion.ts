@@ -24,7 +24,7 @@ import {
   type QuadPose,
 } from '../quadGait';
 import { newQuadMatrices, poseQuad } from './limbs';
-import { DEER, DEER_SPOTS, FOX, HERON, RABBIT, wildStick, type WildArt } from './wildlife';
+import { DEER, DEER_SPOTS, EAR_LIFT, FOX, HERON, RABBIT, wildStick, type WildArt } from './wildlife';
 
 // ---------------------------------------------------------------- the frame
 
@@ -86,6 +86,9 @@ const mT = new Matrix4();
 const mR = new Matrix4();
 const cTint = new Color();
 const cTint2 = new Color();
+const earTint = new Color();
+/** The fox's forearm: its coat darkening into the stocking. */
+const foxMid = new Color(FOX.thigh).lerp(new Color(FOX.stocking), 0.45);
 
 /**
  * A stick's matrix: from `a` (its top) to `b` (its foot), radius `r` (and `rz` front to back), its
@@ -255,7 +258,7 @@ export function rabbitRest(
     base.rise = breath - 0.002;
     base.head[0] = 0.62 + Math.sin(t * 17) * 0.025 * smooth(-0.2, 0.3, Math.sin(t * 1.3 + seed));
     base.head[1] = 0.18 * look;
-    setEars(base, 0.75 + 0.1 * lookB, 0.25, 0.85, 0.35);
+    setEars(base, 0.42 + 0.1 * lookB, 0.25, 0.55, 0.35);
     for (const s of [0, 1]) base.foreGround[s]![2] = R.paw[2] + 0.008;
   } else if (what === 'up') {
     // Up on the haunches, tall, the forepaws tucked to the chest, the ears high, the head level.
@@ -502,17 +505,19 @@ export function poseRabbit(art: WildArt, p: RabbitPose, base: Matrix4, coat: num
     .multiply(mR.makeRotationZ(p.head[2]))
     .multiply(mT.makeTranslation(-nx, -ny, -nz));
   cTint.setHex(R.fur).multiply(cTint2.setHex(coat));
+  earTint.copy(cTint).multiplyScalar(EAR_LIFT);
   for (const s of [0, 1]) {
     const sx = s === 0 ? 1 : -1;
     const back = p.ears[s * 3]!;
     const turn = p.ears[s * 3 + 1]!;
     const splay = p.ears[s * 3 + 2]!;
-    emit(frame, parts.ear, cTint)
+    emit(frame, parts.ear, earTint)
       .copy(mHead)
       .multiply(mT.makeTranslation(sx * R.ear[0], R.ear[1], R.ear[2]))
       .multiply(mR.makeRotationY(sx * turn))
       .multiply(mR.makeRotationZ(-sx * splay))
-      .multiply(mR.makeRotationX(-back));
+      .multiply(mR.makeRotationX(-back))
+      .multiply(mT.makeScale(1.12, 1.2, 1.1));
   }
   // The legs, solved in the travel frame (then placed by `base`).
   sideV.set(1, 0, 0).transformDirection(mBody);
@@ -533,9 +538,10 @@ export function poseRabbit(art: WildArt, p: RabbitPose, base: Matrix4, coat: num
     // The toe the foot ends at, its length kept.
     vA.subVectors(toeV, hockV).setLength(R.foot);
     toeV.copy(hockV).add(vA);
+    // The shank: thick at the knee (inside the thigh), fine at the hock.
     emit(frame, parts.stick, cTint).multiplyMatrices(
       base,
-      stickM(scratchM, kneeV, hockV, 0.0085, sideV, 0.0095),
+      stickM(scratchM, kneeV, hockV, 0.0115, sideV, 0.0135),
     );
     emit(frame, parts.foot, coat).multiplyMatrices(base, aimM(scratchM, hockV, toeV, sideV));
     // Fore: the shoulder, the elbow back, the paw on the ground or tucked to the chest.
@@ -560,26 +566,36 @@ export function poseRabbit(art: WildArt, p: RabbitPose, base: Matrix4, coat: num
       pawV.copy(elV).add(vA);
     }
     if (p.tuck < 0.5 && p.face < 0.5 && p.planted[2 + s]) miss = Math.max(miss, short);
-    emit(frame, parts.stick, cTint).multiplyMatrices(base, stickM(scratchM, shV, elV, 0.0068, sideV));
+    emit(frame, parts.stick, cTint).multiplyMatrices(base, stickM(scratchM, shV, elV, 0.0092, sideV, 0.0105));
     emit(frame, parts.stick, cTint).multiplyMatrices(
       base,
-      stickM(scratchM, elV, pawV, 0.0052, sideV, 0.0058),
+      stickM(scratchM, elV, pawV, 0.0066, sideV, 0.0072),
     );
+    // The forepaw: the hind foot's shape, small, from the wrist forward (curled down when tucked).
+    vA.subVectors(pawV, elV).normalize();
+    vC.copy(fwdV)
+      .addScaledVector(vA, 1.2 * Math.max(p.tuck, p.face))
+      .normalize();
+    vB.copy(pawV).addScaledVector(vC, 0.01);
+    emit(frame, parts.foot, coat)
+      .multiplyMatrices(base, aimM(scratchM, pawV, vB, sideV))
+      .multiply(mT.makeTranslation(0, 0, -0.003))
+      .multiply(mR.makeScale(0.62, 0.75, 0.32));
   }
   rabbitMiss.value = miss;
   // The scut: tucked against the rump, or up and showing its white.
   const [tx, ty, tz] = R.tail;
   vA.set(tx, ty, tz).applyMatrix4(mBody);
   const up = p.tail;
-  vB.set(0, lerp(0.55, 1, up), lerp(-0.85, -0.25, up))
+  vB.set(0, lerp(0.75, 1, up), lerp(-0.75, -0.25, up))
     .normalize()
     .transformDirection(mBody);
-  vC.copy(vA).addScaledVector(vB, 0.017);
+  vC.copy(vA).addScaledVector(vB, 0.019);
   cTint2
     .setHex(R.fur)
     .multiply(cTint.setHex(coat))
-    .lerp(cTint.setHex(0xf7f4ee), 0.45 + 0.55 * up);
-  emit(frame, parts.stick, cTint2).multiplyMatrices(base, stickM(scratchM, vA, vC, 0.0105, sideV, 0.0092));
+    .lerp(cTint.setHex(0xffffff), 0.72 + 0.28 * up);
+  emit(frame, parts.stick, cTint2).multiplyMatrices(base, stickM(scratchM, vA, vC, 0.0125, sideV, 0.011));
 }
 
 // ---------------------------------------------------------------- the deer
@@ -625,7 +641,11 @@ export function poseDeer(art: WildArt, q: QuadPose, base: Matrix4, look: DeerLoo
     emit(frame, i < 2 ? parts.upper : parts.upperHind, look.coat).copy(qm.upper[i]!);
     emit(frame, parts.lower, look.coat).copy(qm.lower[i]!);
   }
-  cTint.setHex(D.fur).multiply(look.coat);
+  // The ears a touch darker behind than the coat, pale inside (see EAR_LIFT).
+  cTint
+    .setHex(D.fur)
+    .multiply(look.coat)
+    .multiplyScalar(1 + (EAR_LIFT - 1) * 0.8);
   for (const s of [0, 1]) {
     const sx = s === 0 ? 1 : -1;
     const f = look.flick[s]!;
@@ -735,9 +755,32 @@ export function poseFox(art: WildArt, q: QuadPose, base: Matrix4, look: FoxLook,
     elV.applyMatrix4(legW);
     sideV.set(1, 0, 0).transformDirection(legW);
     const hind = i >= 2;
-    stickM(scratchM, vA, elV, hind ? 0.0125 : 0.0098, sideV, hind ? 0.016 : 0.011);
-    emit(frame, parts.stick, hind ? F.thigh : F.stocking).copy(scratchM);
-    stickM(scratchM, elV, pawV, 0.0068, sideV, 0.0074);
+    // P11F round two: limbs with mass. The upper: the shoulder and arm, or the thigh, in the coat.
+    stickM(scratchM, vA, elV, hind ? 0.0165 : 0.013, sideV, hind ? 0.024 : 0.017);
+    emit(frame, parts.stick, hind ? F.thigh : F.fur).copy(scratchM);
+    if (!art.near) {
+      // Far away the lower leg is one bone, its color between the coat and the stocking.
+      stickM(scratchM, elV, pawV, 0.0078, sideV, 0.0085);
+      emit(frame, parts.stick, hind ? F.stocking : foxMid).copy(scratchM);
+      continue;
+    }
+    if (hind) {
+      // The hock down in the stocking.
+      stickM(scratchM, elV, pawV, 0.0085, sideV, 0.0095);
+      emit(frame, parts.stick, F.stocking).copy(scratchM);
+    } else {
+      // The forearm, darkening toward the wrist; the stocking from the wrist down.
+      vB.lerpVectors(elV, pawV, 0.5);
+      stickM(scratchM, elV, vB, 0.0095, sideV, 0.0105);
+      emit(frame, parts.stick, foxMid).copy(scratchM);
+      stickM(scratchM, vB, pawV, 0.0068, sideV, 0.0074);
+      emit(frame, parts.stick, F.stocking).copy(scratchM);
+    }
+    // A neat paw, forward from the foot.
+    fwdV.set(0, 0, 1).transformDirection(bodyW).setY(0).normalize();
+    vB.copy(pawV).addScaledVector(fwdV, 0.012);
+    vB.y = pawV.y;
+    stickM(scratchM, vB, pawV, 0.0062, sideV, 0.0046);
     emit(frame, parts.stick, F.stocking).copy(scratchM);
   }
 }
@@ -1095,9 +1138,11 @@ export function poseHeron(art: WildArt, p: HeronPose, base: Matrix4, frame: Wild
         .multiply(mT.makeTranslation(sx * H.shoulder[0], H.shoulder[1], H.shoulder[2] + 0.03))
         .multiply(mR.makeRotationY(sx * sweep))
         .multiply(mR.makeRotationZ(sx * p.beat));
+      const arm = H.arm * (0.6 + 0.4 * p.open);
       emit(frame, parts.wing, H.gray)
         .copy(mHead)
-        .multiply(mT.makeScale(sx * H.arm * (0.6 + 0.4 * p.open), 1, chord));
+        .multiply(mT.makeTranslation(sx * arm, 0, 0))
+        .multiply(mT.makeScale(-sx * arm * 1.04, 1, chord));
       emit(frame, parts.wing, 0x4a4d57)
         .copy(mHead)
         .multiply(mT.makeTranslation(sx * H.arm * (0.6 + 0.4 * p.open) * 0.94, 0, 0))
