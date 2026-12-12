@@ -568,18 +568,22 @@ function skullAt(y: number, a: number, lift = 0): V3 {
   return [p[0] + Math.sin(a) * lift, p[1], p[2] + Math.cos(a) * lift];
 }
 
+/** The skull's rings as they are made, `k` times finer than its own: [y, rx, rz] of the lathe's unit rings. */
+const skullRows = (k: number): number[][] =>
+  refine(
+    SKULL_ROWS.map((r) => [r.y, r.rx, r.rz]),
+    k,
+    [1, 2],
+    (r) => r[1] === 0 && r[2] === 0,
+  );
+
 /** The skull as it is made (the full level's rings and slices, or the near level's): its vertices. */
 const skullGrids = new Map<boolean, V3[][]>();
 function skullGrid(): V3[][] {
   let g = skullGrids.get(nearMake);
   if (!g) {
     const k = nearMake ? 2 : 1;
-    const rows = refine(
-      SKULL_ROWS.map((r) => [r.y, r.rx, r.rz]),
-      k,
-      [1, 2],
-      (r) => r[1] === 0 && r[2] === 0,
-    );
+    const rows = skullRows(k);
     const seg = HEAD_SEG * k;
     g = rows.map((r) =>
       Array.from({ length: seg }, (_, j) => {
@@ -874,12 +878,13 @@ interface HairCut {
   top: number;
   edge: number;
   /**
-   * How many rings down the hair comes on each of the six faces from the front round to the back of
-   * the head's left side (15, 45, ... 165 degrees): 2 leaves a brow clear (the hairline), 4 ends at
-   * the brow's height before the ear, 7 hangs to the mouth's height (the nape), 8 to the jaw. `right`
-   * when the two sides differ.
+   * The hairline (P11A round two): how far down the skull's rings the hair comes, every half slice
+   * (15 degrees) from the middle of the brow round the head's left side to the middle of the nape.
+   * Ring 2 is a high forehead, 4 the brow's height, 5 the eyes' (a sideburn before the ear), 7 the
+   * mouth's (the nape), 8 the jaw. It may fall between rings: the hair's shell is cut along the line,
+   * not by whole faces. `right` when the two sides differ (a parting, a sweep).
    */
-  cut: number[];
+  line: number[];
   right?: number[];
   /** Soft lumps (curls) instead of locks. */
   lumps?: number;
@@ -894,21 +899,56 @@ interface HairCut {
   part?: number;
 }
 
+const NAPE = [5.5, 6.6, 7.0, 7.25, 7.35, 7.4];
 const HAIR: Record<HairStyle, HairCut> = {
-  crop: { top: 0.0022, edge: 0.55, cut: [2, 3, 4, 6, 7, 7], thins: true, loose: false },
+  crop: {
+    top: 0.0022,
+    edge: 0.55,
+    line: [2.3, 2.32, 2.45, 2.85, 3.7, 5.2, 4.75, ...NAPE],
+    thins: true,
+    loose: false,
+  },
+  // Parted on the left and swept across the brow to the right.
   part: {
     top: 0.0036,
     edge: 0.45,
-    cut: [3, 3, 4, 6, 7, 7],
-    right: [2, 3, 4, 6, 7, 7],
+    line: [2.75, 2.3, 2.4, 2.85, 3.7, 5.2, 4.75, ...NAPE],
+    right: [2.75, 3.05, 3.25, 3.4, 3.9, 5.2, 4.75, ...NAPE],
     thins: true,
     loose: false,
     part: 1,
   },
-  bob: { top: 0.0032, edge: 1.3, cut: [3, 6, 8, 8, 8, 8], thins: false, loose: true },
-  bun: { top: 0.0022, edge: 0.55, cut: [2, 3, 4, 6, 6, 6], thins: false, loose: false },
-  braid: { top: 0.0026, edge: 0.55, cut: [2, 3, 5, 6, 7, 7], thins: false, loose: false },
-  curls: { top: 0.0054, edge: 0.75, cut: [3, 4, 5, 6, 7, 7], lumps: 0.38, thins: true, loose: false },
+  // A fringe on the brow and the sides hanging to the jaw.
+  bob: {
+    top: 0.0032,
+    edge: 1.3,
+    line: [3.1, 3.15, 3.5, 5.2, 7.3, 7.9, 8, 8, 8, 8, 8, 8, 8],
+    thins: false,
+    loose: true,
+  },
+  // Drawn back off the brow and up off the nape.
+  bun: {
+    top: 0.0022,
+    edge: 0.55,
+    line: [2.3, 2.32, 2.45, 2.8, 3.5, 5, 4.75, 5.4, 6.2, 6.6, 6.8, 6.9, 6.9],
+    thins: false,
+    loose: false,
+  },
+  braid: {
+    top: 0.0026,
+    edge: 0.55,
+    line: [2.45, 2.42, 2.55, 2.95, 3.7, 5.2, 4.75, ...NAPE],
+    thins: false,
+    loose: false,
+  },
+  curls: {
+    top: 0.0054,
+    edge: 0.75,
+    line: [2.85, 2.9, 3.0, 3.3, 3.95, 5.2, 4.75, ...NAPE],
+    lumps: 0.38,
+    thins: true,
+    loose: false,
+  },
 };
 /**
  * How much of a ring's hair thickness stands up (the crown) and how much stands out (the sides), by
@@ -918,15 +958,21 @@ const HAIR_UP = [1, 0.85, 0.35, 0.1, 0, 0, 0, 0, 0, 0, 0];
 const HAIR_OUT = [0, 0.55, 0.9, 1, 1, 1, 1, 1, 1, 1, 1];
 /** How far hair that lies down at its edge still stands off the skin there. */
 const HAIR_SEAM = 0.0003;
+/** How many rings in from its line hair that lies on the head comes to its full thickness. */
+const HAIR_LIE = 0.9;
 /** How deep the groove between two locks is, as a part of the hair's thickness there. */
 const HAIR_GROOVE = 0.34;
 /** The skull's widest ring: loose hair hangs from it instead of following the jaw in. */
 const HAIR_HANG = 5;
 
-/** How far down the hair comes on a face of the head (rings). */
-function hairCut(c: HairCut, j: number): number {
-  const k = j < HEAD_SEG / 2 ? j : HEAD_SEG - 1 - j;
-  return (j >= HEAD_SEG / 2 && c.right ? c.right : c.cut)[k]!;
+/** How far down the hair comes (rings) at an angle round the head, in slices from the front (0 to `HEAD_SEG`). */
+function hairLine(c: HairCut, j: number): number {
+  const u = ((j % HEAD_SEG) + HEAD_SEG) % HEAD_SEG;
+  return u <= HEAD_SEG / 2 ? lerpAt(c.line, u * 2) : lerpAt(c.right ?? c.line, (HEAD_SEG - u) * 2);
+}
+/** Whether a face of the skull lies wholly under the hair. */
+function hairCovers(c: HairCut, i: number, j: number): boolean {
+  return Math.min(hairLine(c, j), hairLine(c, j + 0.5), hairLine(c, j + 1)) >= i + 1;
 }
 
 const lerpAt = (t: readonly number[], i: number): number => {
@@ -955,65 +1001,79 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
     seg: HEAD_SEG,
     rig: H,
     warp: skullWarp,
-    face: (i, j) => {
-      if (i >= hairCut(cut, j) || (thin && thins(i, j))) return skinH;
-      return cut.loose && i >= 3 && (side(j) <= 2 || i >= 7) ? skinH : null;
-    },
+    face: (i, j) => (!hairCovers(cut, i, j) || (thin && thins(i, j)) ? skinH : null),
   });
-  // The hair: the skull's rings a little way up and out, cut off at each face's length. A vertex's
-  // hair ends where the shorter of its two faces does; there it lies down onto the skin. It is combed
+  // The hair: the skull's rings a little way up and out, cut along the hairline (each face of the
+  // grid cut where the line crosses its edges, so the line curves round the brow, the ear and the
+  // nape instead of stepping or pointing). Hair that lies on the head thins down onto the skin along
+  // the line, so it has no rim; loose hair keeps its thickness and is closed underneath. It is combed
   // in locks: every other slice is a groove between two of them.
-  const deepest = Math.max(...cut.cut, ...(cut.right ?? []));
+  const deepest = Math.min(SKULL_ROWS.length - 2, Math.ceil(Math.max(...cut.line, ...(cut.right ?? []))));
   const crown: Channel = mk.parts && cut.thins ? { hex: 0xffffff, paint: PAINT.crown, rig: H } : hairH;
-  const endAt = (j: number): number => {
-    const a = hairCut(cut, j);
-    const c = hairCut(cut, (j + HEAD_SEG - 1) % HEAD_SEG);
-    return cut.loose ? Math.max(a, c) : Math.min(a, c);
-  };
-  /** The hair's thickness at a vertex of the skull's own rings and slices. */
+  /** The hair's own thickness at a vertex of the skull's own rings and slices. */
   const thick = (i: number, j: number): number => {
     if (i === 0) return cut.top;
-    const end = endAt(j);
-    if (!cut.loose && i >= end) return HAIR_SEAM;
+    const end = Math.max(1, hairLine(cut, j));
     let th = cut.top * (1 + (cut.edge - 1) * Math.min(1, i / end) ** 1.6);
     if (cut.lumps) th *= 1 + cut.lumps * ((i + j) % 2 === 0 ? 1 : -1);
     else if (j % 2 === 1) th *= 1 - HAIR_GROOVE;
     if (cut.part === j) th *= 0.4;
     return Math.max(HAIR_SEAM, th);
   };
-  const hairWarp = (p: V3, i: number, j: number): V3 => {
-    const a = Math.atan2(p[0], p[2]);
-    const m = Math.hypot(p[0], p[2]);
-    // Between the skull's own vertices (the near level's finer make), the thickness between theirs.
+  const g = skullGrid();
+  const k = g[0]!.length / HEAD_SEG;
+  const seg = HEAD_SEG * k;
+  const raw = skullRows(k);
+  const lerp3 = (a: V3, c: V3, t: number): V3 => [
+    a[0] + (c[0] - a[0]) * t,
+    a[1] + (c[1] - a[1]) * t,
+    a[2] + (c[2] - a[2]) * t,
+  ];
+  /** Where the hair's shell starts from at a vertex of the grid: the skull, or for loose hair below the head's widest ring, a fall from it. */
+  const root = (I: number, J: number): V3 => {
+    const r = raw[I]!;
+    const a = (J / seg) * Math.PI * 2;
+    const pt: V3 = [r[1]! * Math.sin(a), r[0]!, r[2]! * Math.cos(a)];
+    const i = I / k;
+    if (cut.loose && i > HAIR_HANG) {
+      const q = ringPoint(
+        SKULL.rows[HAIR_HANG - 1]!,
+        a,
+        Math.hypot(pt[0], pt[2]) * (1 - 0.035 * (i - HAIR_HANG)),
+      );
+      q[1] = pt[1];
+      return q;
+    }
+    return skullWarp(pt);
+  };
+  /** A point between the grid's vertices along an edge of a face: of the hair's roots, or of the skin. */
+  const between = (of: (I: number, J: number) => V3, I: number, J: number): V3 => {
+    const i0 = Math.floor(I + 1e-9);
+    const j0 = Math.floor(J + 1e-9);
+    if (I - i0 > 1e-9) return lerp3(of(i0, j0), of(i0 + 1, j0), I - i0);
+    if (J - j0 > 1e-9) return lerp3(of(i0, j0), of(i0, j0 + 1), J - j0);
+    return of(i0, j0);
+  };
+  const skinAt = (I: number, J: number): V3 => g[I]![J % seg]!;
+  const under = (I: number, J: number): number => hairLine(cut, J / k) - I / k;
+  const hairAt = (I: number, J: number): V3 => {
+    const i = I / k;
+    const j = J / k;
     const i0 = Math.floor(i);
     const j0 = Math.floor(j) % HEAD_SEG;
     const i1 = Math.min(deepest, i0 + 1);
     const j1 = (j0 + 1) % HEAD_SEG;
     const u = i - i0;
     const v = j - Math.floor(j);
-    const th =
+    let th =
       (thick(i0, j0) * (1 - v) + thick(i0, j1) * v) * (1 - u) +
       (thick(i1, j0) * (1 - v) + thick(i1, j1) * v) * u;
-    let q: V3;
-    if (cut.loose && i > HAIR_HANG) {
-      // Loose hair hangs from the head's widest ring, drawing in a little toward its ends.
-      const wide = SKULL.rows[HAIR_HANG - 1]!;
-      q = ringPoint(wide, a, m * (1 - 0.035 * (i - HAIR_HANG)));
-      q[1] = p[1];
-    } else q = skullWarp(p);
+    if (!cut.loose) th = HAIR_SEAM + (th - HAIR_SEAM) * Math.min(1, Math.max(0, under(I, J)) / HAIR_LIE);
+    const q = between(root, I, J);
+    const a = (J / seg) * Math.PI * 2;
     const up = lerpAt(HAIR_UP, i);
     const out = lerpAt(HAIR_OUT, i);
     return [q[0] + Math.sin(a) * th * out, q[1] + th * up, q[2] + Math.cos(a) * th * out];
-  };
-  // Where a slice's hair ends short of its neighbor's, the hairline slants down to it over one more
-  // ring (half a face, lying on the skin), so it runs round the ear and the nape instead of stepping.
-  const slant = (j: number): 0 | 1 | 2 => {
-    if (cut.loose) return 0;
-    const n = hairCut(cut, j);
-    const next = hairCut(cut, (j + 1) % HEAD_SEG);
-    const prev = hairCut(cut, (j + HEAD_SEG - 1) % HEAD_SEG);
-    if (next > n && next >= prev) return 2;
-    return prev > n ? 1 : 0;
   };
   /** A face's paint: the switched crown where the head can thin, and every other lock a shade darker. */
   const lock = (i: number, j: number): Channel | null => {
@@ -1021,49 +1081,68 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
     if (thins(i, j) && !mk.parts && mk.bald) return null;
     return Math.floor(((j + 1) % HEAD_SEG) / 2) % 2 && !cut.lumps ? shaded(base, 0.89) : base;
   };
-  b.lathe({
-    rows: SKULL_ROWS.slice(0, deepest + 1),
-    seg: HEAD_SEG,
-    rig: H,
-    warp: hairWarp,
-    slant: (i, j) => (i === hairCut(cut, j) ? slant(j) : 0),
-    face: (i, j) => {
-      const n = hairCut(cut, j);
-      if (i > n || (i === n && !slant(j))) return null;
-      const ch = lock(i, j);
-      // The lowest ring of each face a shade darker, where the hair turns under or meets the skin.
-      return ch && i >= n - 1 && i >= 3 ? shaded(ch, 0.88) : ch;
-    },
-  });
-  // The ends of the locks along the hairline: a point of hair lying on the skin under each face that
-  // ends level (a fringe on the brow, the nape), so the edge is hair and not a drawn line.
-  if (!cut.loose) {
-    const g = skullGrid();
-    const k = g[0]!.length / HEAD_SEG;
-    const lift = (p: V3, a: number, by: number): V3 => [
-      p[0] + Math.sin(a) * by,
-      p[1],
-      p[2] + Math.cos(a) * by,
-    ];
-    for (let j = 0; j < HEAD_SEG; j++) {
-      const n = hairCut(cut, j);
-      if (slant(j) || n >= SKULL_ROWS.length - 2) continue;
-      const ch = lock(n, j);
-      if (!ch) continue;
-      const a0 = (j / HEAD_SEG) * Math.PI * 2;
-      const a1 = ((j + 1) / HEAD_SEG) * Math.PI * 2;
-      const am = (a0 + a1) / 2;
-      const y0 = SKULL_ROWS[n]!.y;
-      const y1 = SKULL_ROWS[n + 1]!.y;
-      const tip = lift(skullAt(y0 + (y1 - y0) * 0.6, am), am, HAIR_SEAM + 0.0004);
-      // Along the face's top edge as it is made (the near level's has a vertex at its middle).
-      for (let m = 0; m < k; m++) {
-        const p0 = lift(g[n * k]![(j * k + m) % (HEAD_SEG * k)]!, a0, HAIR_SEAM);
-        const p1 = lift(g[n * k]![(j * k + m + 1) % (HEAD_SEG * k)]!, a1, HAIR_SEAM);
-        b.tri(p0, p1, tip, shaded(ch, 0.9), [Math.sin(am), 0.2, Math.cos(am)]);
+  b.shadeAs((q) => headNormal(q));
+  for (let I = 0; I < deepest * k; I++)
+    for (let J = 0; J < seg; J++) {
+      const corners: [number, number][] = [
+        [I, J],
+        [I, J + 1],
+        [I + 1, J + 1],
+        [I + 1, J],
+      ];
+      const poly: [number, number][] = [];
+      const edge: boolean[] = [];
+      for (let c = 0; c < 4; c++) {
+        const p0 = corners[c]!;
+        const p1 = corners[(c + 1) % 4]!;
+        const d0 = under(p0[0], p0[1]);
+        const d1 = under(p1[0], p1[1]);
+        if (d0 >= 0) {
+          poly.push(p0);
+          edge.push(d0 < 1e-9);
+        }
+        if (d0 >= 0 !== d1 >= 0) {
+          const t = d0 / (d0 - d1);
+          if (t > 0.03 && t < 0.97) {
+            poly.push([p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t]);
+            edge.push(true);
+          } else if (d0 < 0 && t >= 0.97) {
+            poly.push(p1);
+            edge.push(true);
+          } else if (d0 >= 0 && t <= 0.03) edge[edge.length - 1] = true;
+        }
       }
+      if (poly.length < 3) continue;
+      const ci = Math.floor(I / k);
+      const cj = Math.floor(J / k);
+      let ch = lock(ci, cj);
+      if (!ch) continue;
+      // Toward its edge a shade darker, where the hair turns under or meets the skin.
+      if (ci >= 3 && under(I + 0.5, J + 0.5) < 1) ch = shaded(ch, 0.9);
+      const am = ((J + 0.5) / seg) * Math.PI * 2;
+      const n: V3 = [Math.sin(am), 0.2, Math.cos(am)];
+      const pts = poly.map(([pi, pj]) => hairAt(pi, pj));
+      for (let c = 1; c < pts.length - 1; c++) b.tri(pts[0]!, pts[c]!, pts[c + 1]!, ch, n);
+      // Loose hair is closed along its edge, from the hair in to the skin, so no look in under it
+      // finds its inside.
+      if (cut.loose)
+        for (let c = 0; c < poly.length; c++) {
+          const d = (c + 1) % poly.length;
+          if (!edge[c] || !edge[d]) continue;
+          if (Math.abs(poly[c]![0] - poly[d]![0]) < 1e-9 && under(I + 0.5, J + 0.5) > 0.5) continue;
+          b.shadeAs(null);
+          b.quad(
+            pts[c]!,
+            pts[d]!,
+            between(skinAt, poly[d]![0], poly[d]![1]),
+            between(skinAt, poly[c]![0], poly[c]![1]),
+            shaded(ch, 0.6),
+            [n[0] * 0.3, -1, n[2] * 0.3],
+          );
+          b.shadeAs((q) => headNormal(q));
+        }
     }
-  }
+  b.shadeAs(null);
   if (style === 'bun') {
     // Drawn back to a knot on the back of the head, low enough that a hat's brim clears it.
     b.ellipsoid([0, 0.2502, HEAD_CZ - 0.0205], [0.0072, 0.0066, 0.0062], 6, 3, () => shaded(hairH, 0.92));
@@ -1286,12 +1365,7 @@ function whiskers(b: RigBuilder, mk: Make): void {
     // The mustache under the nose: fullest either side of the middle, drooping to the mouth's corners
     // (where a beard's line meets it).
     const at = (x: number, y: number): V3 => onHead(x, y, 0.0009);
-    b.tube(
-      [at(-0.0061, 0.2347), at(-0.0032, 0.2365), at(0, 0.2369), at(0.0032, 0.2365), at(0.0061, 0.2347)],
-      [0.0004, 0.0012, 0.001, 0.0012, 0.0004],
-      4,
-      stacheCh,
-    );
+    b.tube([at(-0.0061, 0.2347), at(0, 0.2372), at(0.0061, 0.2347)], [0.0004, 0.0013, 0.0004], 4, stacheCh);
   }
 }
 
