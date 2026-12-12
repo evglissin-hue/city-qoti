@@ -168,12 +168,12 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P9M2 The rest of the credits | P9 wave three | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P9M | merged into `main` by P9 ([evglissin-hue/city-qoti#85](https://github.com/evglissin-hue/city-qoti/pull/85)) (41 recordings; 521 credits left; ledger in `p9-takes.md`) |
 | P9M3 The last loops | P9 master's round | parallel (Opus) | `cycle-p9-people-and-plenty.md` | P9M2 | merged into `main` by P9 ([evglissin-hue/city-qoti#85](https://github.com/evglissin-hue/city-qoti/pull/85)) (eight loops; 21 credits left; ledger in `p9-takes.md`) |
 | P10 Village kinds | after P9 | not briefed | design in `docs/spec/15-progression.md` | P9 | design only (three kinds, the first slice named); waits on the owner's three answers |
-| P11A The figure and its rig | P11 wave one | parallel (Fable) | `cycle-p11-finer-figures.md` | P9 | built on `claude/beautiful-mayer-wnqnza`, two rounds; in the P11 pull request |
-| P11H The shared limb and gait, then the farm animals | P11 wave one | parallel (Opus) | `cycle-p11-finer-figures.md` | P9 | built on `claude/beautiful-mayer-wnqnza`, two rounds; in the P11 pull request |
-| P11F The wild ones | P11 wave one | parallel (Opus) | `cycle-p11-finer-figures.md` | P11H step one | built on `claude/beautiful-mayer-wnqnza`, two rounds; in the P11 pull request |
-| P11G The dogs, the cat and the wolf | P11 wave one | parallel (Opus) | `cycle-p11-finer-figures.md` | P11H step one | built on `claude/beautiful-mayer-wnqnza`, two rounds; in the P11 pull request |
-| P11B The wardrobe on the new body | P11 wave two | parallel (Opus) | `cycle-p11-finer-figures.md` | P11A | built on `claude/beautiful-mayer-wnqnza`, two rounds; in the P11 pull request |
-| P11C How they move, with a spine | P11 wave two | parallel (Opus) | `cycle-p11-finer-figures.md` | P11A | built on `claude/beautiful-mayer-wnqnza`, two rounds; in the P11 pull request |
+| P11A The figure and its rig | P11 wave one | parallel (Fable) | `cycle-p11-finer-figures.md` | P9 | built on `claude/beautiful-mayer-wnqnza`, two rounds; in [evglissin-hue/city-qoti#86](https://github.com/evglissin-hue/city-qoti/pull/86) |
+| P11H The shared limb and gait, then the farm animals | P11 wave one | parallel (Opus) | `cycle-p11-finer-figures.md` | P9 | built on `claude/beautiful-mayer-wnqnza`, two rounds; in [evglissin-hue/city-qoti#86](https://github.com/evglissin-hue/city-qoti/pull/86) |
+| P11F The wild ones | P11 wave one | parallel (Opus) | `cycle-p11-finer-figures.md` | P11H step one | built on `claude/beautiful-mayer-wnqnza`, two rounds; in [evglissin-hue/city-qoti#86](https://github.com/evglissin-hue/city-qoti/pull/86) |
+| P11G The dogs, the cat and the wolf | P11 wave one | parallel (Opus) | `cycle-p11-finer-figures.md` | P11H step one | built on `claude/beautiful-mayer-wnqnza`, two rounds; in [evglissin-hue/city-qoti#86](https://github.com/evglissin-hue/city-qoti/pull/86) |
+| P11B The wardrobe on the new body | P11 wave two | parallel (Opus) | `cycle-p11-finer-figures.md` | P11A | built on `claude/beautiful-mayer-wnqnza`, two rounds; in [evglissin-hue/city-qoti#86](https://github.com/evglissin-hue/city-qoti/pull/86) |
+| P11C How they move, with a spine | P11 wave two | parallel (Opus) | `cycle-p11-finer-figures.md` | P11A | built on `claude/beautiful-mayer-wnqnza`, two rounds; in [evglissin-hue/city-qoti#86](https://github.com/evglissin-hue/city-qoti/pull/86) |
 
 Status values: waiting (dependencies not merged), ready, in progress (add the session link), PR open (add the PR link), merged.
 
