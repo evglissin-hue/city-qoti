@@ -354,7 +354,7 @@ function armLine(y: number): [number, number] {
   return [e[1], e[2]];
 }
 /** The top of the shoulder's cap and the fingertips. */
-const ARM_TOP = 0.2168;
+const ARM_TOP = 0.2163;
 const ARM_TIP = FIGURE.fingertips;
 /**
  * The arm's rings: [y, half width, half depth, power]. A cap rounded over the joint, the upper arm,
@@ -362,8 +362,8 @@ const ARM_TIP = FIGURE.fingertips;
  * palm broad front to back and thin, turned to the thigh, the fingers one mitt.
  */
 const ARM_RINGS: [number, number, number, number][] = [
-  [0.2154, 0.0056, 0.0062, 2],
-  [0.212, 0.0082, 0.009, 2],
+  [0.2149, 0.0058, 0.0062, 2],
+  [0.2112, 0.0079, 0.0087, 2],
   [0.19, 0.0072, 0.008, 2],
   [ELBOW_Y + ELBOW_BAND / 2, 0.0064, 0.0068, 2],
   [ELBOW_Y, 0.0062, 0.0065, 2],
@@ -1292,6 +1292,7 @@ function faceNear(b: RigBuilder): void {
  */
 function tailoring(b: RigBuilder): void {
   const trim: Channel = { ...cloth, shade: 0.82 };
+  const cuff: Channel = { ...cloth, shade: 0.9 };
   const neck = TORSO.rows[1]![0];
   for (const s of [1, -1] as const) {
     // A leaf of collar lying on each side of the open neck.
@@ -1320,9 +1321,10 @@ function tailoring(b: RigBuilder): void {
     const sleeveEnd = ARM_RINGS[ARM_SLEEVE]![0];
     b.rigAt = jointRing(s > 0 ? JOINTS.elbowL : JOINTS.elbowR);
     b.grow([s * FIGURE.elbowX, sleeveEnd + 0.002, 0]);
-    const proud = [0.0003, 0.0011, 0.0011, 0.0002];
+    // P11B: a soft roll (a hard ring read as a band clamped on the arm), its top easing out of the sleeve.
+    const proud = [0.0001, 0.0006, 0.0009, 0.0007, 0.0001];
     b.lathe({
-      rows: [0.0048, 0.0032, 0.0004, -0.0012].map((dy) => ({ y: sleeveEnd + dy, rx: 1, rz: 1 })),
+      rows: [0.005, 0.0034, 0.0016, 0.0001, -0.0011].map((dy) => ({ y: sleeveEnd + dy, rx: 1, rz: 1 })),
       seg: 6,
       rig: arm,
       warp: (p, i) => {
@@ -1335,7 +1337,7 @@ function tailoring(b: RigBuilder): void {
         q[1] = p[1];
         return q;
       },
-      face: () => trim,
+      face: () => cuff,
     });
     b.grow(null);
     // The fingers: three lines down the back of the hand, where the mitt would part.
@@ -1739,14 +1741,11 @@ function panel(
       for (let c = 0; c < cols; c++) {
         const a0 = (s * half * c) / cols;
         const a1 = (s * half * (c + 1)) / cols;
-        b.quad(
-          onBody(a0, ya, lift),
-          onBody(a1, ya, lift),
-          onBody(a1, yb, lift),
-          onBody(a0, yb, lift),
-          ch,
-          [s * 0.3, 0, 1],
-        );
+        b.quad(onBody(a0, ya, lift), onBody(a1, ya, lift), onBody(a1, yb, lift), onBody(a0, yb, lift), ch, [
+          s * 0.3,
+          0,
+          1,
+        ]);
       }
   }
   b.shadeAs(null);
@@ -1829,12 +1828,14 @@ function apron(b: RigBuilder): void {
 }
 
 /**
- * The folk's neckerchief: a rolled band low on the neck, lying on the collarbones, knotted in front
- * a little to one side with its two short ends down the chest, the point of it on the upper back.
+ * The folk's neckerchief: a rolled band low on the neck, lying on the collarbones, its point down the
+ * chest under a knot at the throat (the folk's color reads there from afar), its back on the upper back.
  */
 function kerchief(b: RigBuilder): void {
-  garment(b, [trunkRow(0.2234, 0.0013), trunkRow(0.2216, 0.0021), trunkRow(NECK_FOOT - 0.0004, 0.0016)], (i) =>
-    i === 1 ? shaded(cloth, 0.93) : cloth,
+  garment(
+    b,
+    [trunkRow(0.2234, 0.0013), trunkRow(0.2216, 0.0021), trunkRow(NECK_FOOT - 0.0004, 0.0016)],
+    (i) => (i === 1 ? shaded(cloth, 0.93) : cloth),
   );
   // The point down the back, lying on it.
   b.shadeAs(bodyNormal);
@@ -1848,33 +1849,18 @@ function kerchief(b: RigBuilder): void {
       [0, 0.3, -1],
     );
   b.shadeAs(null);
-  // The knot, and its two ends.
-  const knot = onChest(0.003, NECK_FOOT - 0.0014, 0.0034);
-  b.nub(knot, [0.0028, 0.0024, 0.0019], shaded(cloth, 0.86));
-  if (b.segScale >= 1) {
-    ribbon(
-      b,
-      [
-        [0.0018, NECK_FOOT - 0.0026],
-        [0.0004, 0.2135],
-        [-0.0012, 0.2105],
-      ],
-      0.0034,
-      0.0021,
-      () => cloth,
-    );
-    ribbon(
-      b,
-      [
-        [0.0046, NECK_FOOT - 0.0026],
-        [0.0068, 0.2145],
-        [0.0086, 0.2118],
-      ],
-      0.003,
-      0.002,
-      () => shaded(cloth, 0.92),
-    );
+  // The point in front, over the collar's leaves, and the knot at the throat above it.
+  b.shadeAs(bodyNormal);
+  const front = 0.0024;
+  const pt = onChest(0.0006, 0.2062, front);
+  for (const s of [1, -1]) {
+    const side = onBody(s * 0.62, NECK_FOOT - 0.0006, front);
+    const mid = onBody(s * 0.3, 0.2135, front);
+    b.tri(onBody(0, NECK_FOOT - 0.0012, front), side, mid, cloth, [0, 0.2, 1]);
+    b.tri(onBody(0, NECK_FOOT - 0.0012, front), mid, pt, s > 0 ? cloth : shaded(cloth, 0.94), [0, 0.2, 1]);
   }
+  b.shadeAs(null);
+  b.nub(onChest(0.0012, NECK_FOOT - 0.0019, 0.0036), [0.0026, 0.0022, 0.0018], shaded(cloth, 0.86));
 }
 
 /** The roll of a scarf wound round the neck, low on it and down onto the collarbones. */
@@ -2078,7 +2064,12 @@ function sack(b: RigBuilder): void {
   b.nub(neck, [0.0045, 0.004, 0.004], rope);
   const over = onShoulder(0.02, 0, 0.0022);
   b.tube(
-    [neck, onChest(0.0175, 0.211, 0.0024, true), [over[0], over[1] + 0.0002, 0], onChest(0.019, 0.207, 0.0022)],
+    [
+      neck,
+      onChest(0.0175, 0.211, 0.0024, true),
+      [over[0], over[1] + 0.0002, 0],
+      onChest(0.019, 0.207, 0.0022),
+    ],
     [0.0016, 0.0016, 0.0016, 0.0016],
     3,
     rope,
@@ -2301,7 +2292,7 @@ function hat(b: RigBuilder, kind: HatKind): void {
     case 'cap':
       // A flat cap: a low soft crown that falls forward over the peak, and a short stiff peak.
       dome(0.0148, cloth, 0.0007, y, 0.0012);
-      b.ellipsoid([0, y + 0.0005, cz + 0.0196], [0.0118, 0.0016, 0.0082], 8, 2, () => shaded(cloth, 0.8));
+      b.ellipsoid([0, y + 0.0006, cz + 0.0204], [0.0128, 0.0017, 0.0096], 8, 2, () => shaded(cloth, 0.8));
       b.nub([0, y + 0.0148, cz + 0.0012], [0.0015, 0.0009, 0.0015], shaded(cloth, 0.9));
       break;
     case 'straw':
@@ -2520,7 +2511,11 @@ function sling(b: RigBuilder): void {
   const lift = 0.0036;
   const [front, back] = overLeftShoulder(0.0105, 0.1905, -0.0215, 0.158, lift);
   const side = trunkRow(0.158, lift);
-  const under: V3[] = [back[back.length - 1]!, [-side[1], 0.158, -0.003], ...sash(-0.0235, 0.1625, -0.0135, 0.1745, lift, false, 3)];
+  const under: V3[] = [
+    back[back.length - 1]!,
+    [-side[1], 0.158, -0.003],
+    ...sash(-0.0235, 0.1625, -0.0135, 0.1745, lift, false, 3),
+  ];
   for (const pts of [front, back, under])
     b.tube(
       pts,
@@ -2657,11 +2652,37 @@ function coat(b: RigBuilder): void {
   const trim = shaded(cloth, 0.8);
   b.rigAt = hemRig;
   const ys = [0.168, 0.159, 0.148, 0.138, 0.122, 0.104, 0.095];
-  garment(
-    b,
-    [trunkRow(0.176, 0.0026), ...ys.map((y) => overSkirt(y, 0.0014))],
-    (i) => (i === ys.length - 1 ? shaded(cloth, 0.86) : cloth),
+  const rows = [trunkRow(0.176, 0.0026), ...ys.map((y) => overSkirt(y, 0.0014))];
+  // Its skirts part in front below the waist, so a stride shows the legs between them and not a knee
+  // through the cloth; the lining shows in the parting.
+  const OPEN = 3;
+  const parted = (i: number, a: number): boolean => i >= OPEN && Math.abs(a) < 0.4;
+  garment(b, rows, (i, a) =>
+    parted(i, a)
+      ? null
+      : i === rows.length - 2
+        ? shaded(cloth, 0.86)
+        : i >= OPEN && Math.abs(a) < 1
+          ? shaded(cloth, 0.95)
+          : cloth,
   );
+  if (b.segScale >= 1) {
+    const lining = shaded(cloth, 0.5);
+    const f = form(rows);
+    const at = (i: number, j: number): V3 => {
+      const y = rows[i]![0];
+      const p = ringPoint(formAt(f, y), (j / TORSO_SEG) * Math.PI * 2 + FRONTED, 1, -0.0003);
+      p[1] = y;
+      return p;
+    };
+    for (let i = OPEN; i < rows.length - 1; i++)
+      for (let j = 0; j < TORSO_SEG; j++) {
+        const a = (j / TORSO_SEG) * Math.PI * 2;
+        if (parted(i, a > Math.PI ? a - Math.PI * 2 : a)) continue;
+        const mid = at(i, j);
+        b.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), lining, [-mid[0], 0, -mid[2]]);
+      }
+  }
   b.rigAt = null;
   garment(
     b,
@@ -2679,11 +2700,13 @@ function coat(b: RigBuilder): void {
       trim,
       [s * 0.3, 0.2, 1],
     );
-    b.tri(onBody(s * 0.1, 0.2025, lift), onBody(s * 0.46, 0.2035, lift), onBody(s * 0.06, 0.1875, lift), trim, [
-      s * 0.3,
-      0,
-      1,
-    ]);
+    b.tri(
+      onBody(s * 0.1, 0.2025, lift),
+      onBody(s * 0.46, 0.2035, lift),
+      onBody(s * 0.06, 0.1875, lift),
+      trim,
+      [s * 0.3, 0, 1],
+    );
   }
   b.shadeAs(null);
   const button = fixed(0x2f2a26);
@@ -3191,12 +3214,12 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
 
 /** How much roomier a hat is over each head of hair (across, up, deep), about `HAT_SEAT`. */
 const HAT_ROOM: Record<HairStyle, V3> = {
-  bob: [1.04, 1.02, 1.04],
+  bob: [1.06, 1.04, 1.07],
   braid: [1, 1, 1],
   bun: [1, 1, 1],
   crop: [1, 1, 1],
-  curls: [1.11, 1.07, 1.11],
-  part: [1.03, 1.03, 1.03],
+  curls: [1.17, 1.12, 1.17],
+  part: [1.04, 1.04, 1.05],
 };
 
 /**
