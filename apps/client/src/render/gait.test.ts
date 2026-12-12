@@ -609,7 +609,10 @@ describe('a gait each (P9D)', () => {
     let f = newGaitFrame();
     walk(g, 2.5, 2, 1 / 60, { running: true }, (x) => (f = x));
     expect(walkRun(f.gait.stride)).toBeGreaterThan(0.9);
-    expect(g.lean).toBeGreaterThan(0.15);
+    // P11C round two: the run's lean is the spine's (WALK.bowRun); the ankles' stays small, so a
+    // planted foot ahead of them does not sink.
+    expect(g.lean).toBeGreaterThan(0.04);
+    expect(g.lean).toBeLessThan(0.08);
   });
 });
 

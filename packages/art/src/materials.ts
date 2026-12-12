@@ -485,6 +485,8 @@ const SIT = armGlsl(HELD.sit.pose);
 const GROUND = armGlsl(HELD.ground.pose);
 const CLAP_IN = armGlsl(HELD.clapIn.pose);
 const CLAP_OUT = armGlsl(HELD.clapOut.pose);
+const CONCERTINA = armGlsl(HELD.concertina.pose);
+const READ = armGlsl(HELD.read.pose);
 const FIDDLE = armGlsl(HELD.fiddle.pose);
 const BOW = armGlsl(HELD.bow.pose);
 
@@ -890,10 +892,11 @@ void qRigSetup() {
     } else if (reading || (holding && kind > 0.5)) {
       // P5E: the paper held up open before the face, a page turned now and then. P9D: a hand at
       // each edge of it (the paper is 0.088 wide, 0.083 in front), seated or standing (HOLD_PAPER).
-      qAx = -0.71 + max(0.0, sin(t * 0.3 + seed) - 0.9) * 1.2 * side;
-      qAy = -side * 0.12;
-      qAz = side * 0.06;
-      elbow = 0.96;
+      // P11C round two: before the chest, the elbows down by the ribs (HELD.read).
+      qAx = ${READ.ax} + max(0.0, sin(t * 0.3 + seed) - 0.9) * 1.2 * side;
+      qAy = side * ${READ.ay};
+      qAz = side * (${READ.az});
+      elbow = ${READ.elbow};
     } else if ((puff || sitPipe || sitMouth) && side < 0.0) {
       // P5E: the pipe to the mouth, then down to the chest. P9D: the elbow brings it up: the elbow
       // stays down by the ribs and the forearm stands up, the fist at the mouth.
@@ -951,7 +954,7 @@ void qRigSetup() {
         elbow = ${FULL.elbow} - fw * 0.06 * min(1.0, gAmp);
       } else {
         qAx = -fw * (0.36 + 0.5 * gRun) * (fw > 0.0 ? 1.0 : 0.78) * gArm * min(gAmp, 1.2) + sway * 0.03 + gPost * 0.1;
-        elbow = 0.25 + (0.06 + 0.22 * max(0.0, fw)) * min(1.0, gAmp) + 1.05 * gRun * gLive;
+        elbow = 0.3 + (0.06 + 0.22 * max(0.0, fw)) * min(1.0, gAmp) + 1.05 * gRun * gLive;
       }
       // P11C: close by the side (the new arm hangs a little out of itself), and the hand comes in a
       // little toward the middle as it swings forward, as a person's does.
@@ -985,10 +988,12 @@ void qRigSetup() {
         else { qAx = ${BOW.ax} - bow * 0.05; qAy = ${BOW.ay} + bow * 0.2; qAz = ${BOW.az}; elbow = ${BOW.elbow} - bow * 0.15; }
       } else if (kind < 1.5) {
         // Accordion: a hand on each end, the elbows out, squeezing it a little in time.
-        qAx = -0.91;
-        qAy = side * (0.19 - 0.08 * (0.5 + 0.5 * sin(ph * 2.0)));
-        qAz = side * 0.1;
-        elbow = 1.21;
+        // P11C round two: at the belly, the elbows bent (HELD.concertina), the hands drawing it open
+        // and shut.
+        qAx = ${CONCERTINA.ax};
+        qAy = side * (${CONCERTINA.ay} + 0.05 * sin(ph * 2.0));
+        qAz = side * (${CONCERTINA.az});
+        elbow = ${CONCERTINA.elbow};
       } else if (kind < 2.5) {
         // Drum: the hands strike its skin in turn. P9D: from the elbow.
         float strike = max(0.0, sin(ph * 4.0 + (side < 0.0 ? 3.14159 : 0.0)));
@@ -1048,10 +1053,12 @@ void qRigSetup() {
       qAz = side * (sitLow ? ${GROUND.az} : ${SIT.az});
       elbow = sitLow ? ${GROUND.elbow} : ${SIT.elbow};
     } else {
-      qAx = sin(t * 1.7 + seed) * 0.03 + gPost * 0.1;
+      // P11C round two: the hands hang a little forward of the hip seam.
+      qAx = sin(t * 1.7 + seed) * 0.03 + gPost * 0.1 - 0.07;
       qAz = side * (0.05 + 0.02 * sin(t * 1.7 + seed));
-      // P9E0: standing, the arms keep a light bend instead of hanging as rods.
-      elbow = 0.25;
+      // P9E0: standing, the arms keep a light bend instead of hanging as rods. P11C round two: a
+      // little more of it (about 19 degrees).
+      elbow = 0.33;
       // P9D: the acts of standing at ease, each eased in and out by ae from the hanging arm.
       if (ae > 0.0) {
         if (act > 1.5 && act < 2.5) {
@@ -1219,8 +1226,17 @@ void qRigSetup() {
     // wardrobe) and not a scarf's end on the chest, which only stirs.
     float hem = position.y < ${gl(HEM_LINE)} ? 1.0 : 0.0;
     if (walk) {
-      qAy = wind + sin(ph) * 0.07 * gAmp;
-      qAx = (0.02 + 0.04 * gRun) * gLive + sin(ph * 2.0) * 0.012 * gAmp;
+      qAy = wind + sin(ph) * 0.05 * gAmp;
+      qAx = (0.01 + 0.02 * gRun) * gLive + sin(ph * 2.0) * 0.008 * gAmp;
+      // P11C round two: a hem is not one rigid bell. It takes about half the legs' spread: its front
+      // goes with the leg that is ahead and its back with the leg behind (each the thighs' own angle
+      // through the cycle, qLeg), so a long skirt widens with the stride instead of tipping back.
+      if (hem > 0.5) {
+        float aR = qLeg(fract(ph * 0.15915494 + 0.25), gSwing, gLive, gRun).x;
+        float aL = qLeg(fract(ph * 0.15915494 + 0.75), gSwing, gLive, gRun).x;
+        float front = smoothstep(-0.012, 0.012, position.z);
+        qAx += mix(max(aR, aL), min(aR, aL), front) * ${gl(WALK.hemShare)} * (1.0 - ${gl(WALK.hemRun)} * gRun);
+      }
     } else if (sit) {
       // Seated, a hem lies forward over the lap and folds down past the knees (hemFold, below)
       // instead of hanging through the seat; on the ground it goes up over the raised knees.

@@ -10,6 +10,7 @@
 // grip stays on the handle. `TOOL_GRIPS` names where the left hand holds each two-handed tool;
 // tasks.test.ts holds the left hand there in both poses of the stroke.
 import type { Channel, Rig } from '../rig';
+import { FIDDLE_CHIN, HELD } from '../armPoses';
 import { PALM_R as RIG_PALM_R, RIG, RigBuilder } from '../rig';
 import { SURFACE } from '../surface';
 import { armRest, TASK, TASKS } from '../tasks';
@@ -562,15 +563,17 @@ function crust(b: RigBuilder): void {
  * puts it there), and the bow in the right hand across the strings.
  */
 function fiddle(b: RigBuilder): void {
-  const nut = palmAt({ ax: -0.99, ay: -0.51, az: 0, elbow: 0.9 }, 1);
-  const chin: V3 = [0.024, 0.2195, 0.017];
+  // P11C round two: from the held poses the rig draws (`HELD.fiddle`, `HELD.bow`), so the neck is in
+  // the left hand and the bow in the right on the new arm.
+  const nut = palmAt(HELD.fiddle.pose, 1);
+  const chin: V3 = [FIDDLE_CHIN[0], FIDDLE_CHIN[1], FIDDLE_CHIN[2]];
   const mid = add(chin, [nut[0] - chin[0], nut[1] - chin[1], nut[2] - chin[2]], 0.3);
   const varnish = wood(0x9a5a2a);
   b.ellipsoid(mid, [0.012, 0.005, 0.017], 8, 3, () => varnish);
   b.tube([add(mid, [0, 0.002, 0.014]), add(nut, [0, 0.002, 0])], [0.0025, 0.002], 4, ch(0x3b3229));
   b.nub(add(nut, [0, 0.002, 0.004]), [0.003, 0.003, 0.004], ch(0x3b3229));
   // The bow rides the right forearm, built where the play pose's bow hand is at the middle of a stroke.
-  const bowPose: ArmPose = { ax: -1.02, ay: 0.45, az: 0, elbow: 1.47 };
+  const bowPose: ArmPose = HELD.bow.pose;
   const hb = palmAt(bowPose);
   const bowAlong = norm([0.9, -0.12, -0.25]);
   stick(
@@ -585,18 +588,34 @@ function fiddle(b: RigBuilder): void {
 
 /** A concertina between the hands (the rig's play kind 1), red ends and a pale pleated bellows. */
 function concertina(b: RigBuilder): void {
-  // P11B: its ends in the two palms of the play pose, the bellows between them.
-  const r = palmAt({ ax: -0.91, ay: -0.15, az: -0.1, elbow: 1.21 });
+  // P11B: its ends in the two palms of the play pose, the bellows between them. P11C round two: at
+  // the belly (`HELD.concertina`), each end riding its own forearm, so the hands draw it open and
+  // shut; the bellows reach a little into the ends, so the gap never shows.
+  const left = HELD.concertina.pose;
+  const right: ArmPose = { ax: left.ax, ay: -left.ay, az: -left.az, elbow: left.elbow };
+  const r = palmAt(right);
   const x = Math.abs(r[0]) - 0.002;
   const y = r[1];
   const z = r[2];
-  const end = ch(0x8c2f2f);
   const e = 0.01;
-  for (const s of [-1, 1])
-    b.box(s > 0 ? x - e : -x, y - 0.013, z - 0.01, s > 0 ? x : -x + e, y + 0.013, z + 0.01, end);
-  const w = 2 * (x - e);
+  for (const side of [-1, 1] as const) {
+    const pose = side > 0 ? left : right;
+    const map = (p: V3): V3 => armRest(side, pose, p);
+    const cx = side * (x - e / 2);
+    slab(
+      b,
+      map,
+      [cx, y, z],
+      [e / 2, 0, 0],
+      [0, 0.013, 0],
+      [0, 0, 0.01],
+      ch(0x8c2f2f, side > 0 ? RIG.forearmL : RIG.forearmR),
+    );
+  }
+  const inner = x - e + 0.003;
+  const w = 2 * inner;
   for (let i = 0; i < 6; i++) {
-    const x0 = -(x - e) + (i * w) / 6;
+    const x0 = -inner + (i * w) / 6;
     b.box(x0, y - 0.0105, z - 0.008, x0 + w / 6, y + 0.0105, z + 0.008, ch(i % 2 ? 0xe8dcc0 : 0xcfc0a0));
   }
 }

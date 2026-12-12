@@ -54,10 +54,14 @@ export const WALK = {
   hipDrop: 0.023,
   shoulders: 0.012,
   /** P11C: a run bows the back forward by this much more (radians), and a load leans it back by `carry`. */
-  bowRun: 0.1,
+  bowRun: 0.2,
   carry: 0.12,
   /** P11C: how far a stoop (a posture below 0: an elder, the weary) bows the spine, radians at -1. */
   stoop: 0.24,
+  /** P11C round two: the share of the legs' spread a hem takes (its front with the leg ahead, its back with the leg behind). */
+  hemShare: 0.5,
+  /** P11C round two: how much less of it at a run (the legs' spread is wide; a skirt does not follow it all). */
+  hemRun: 0.45,
   /**
    * P11A: the foot's roll through a step, radians from level: the toe up as the heel strikes (gone
    * by `strike` of the stance), the heel up as the toe pushes off (from `push` of the stance on, and
@@ -403,11 +407,11 @@ export const BOW_HIPS = 0.55;
 /**
  * P11C: standing at ease, the weight on one leg: the rig carries the figure `shift` toward it
  * (figure units) and slants the legs back to the feet, the client rolls the figure by `tilt` radians
- * so the hip on that side rides up (which takes back 0.138 times the tilt of the shift: the hips end
- * about 0.006 over the standing leg), and the spine leans back by the tilt, so the shoulders stay
+ * so the hip on that side rides up (which takes back some of the shift: the hips end about 0.009
+ * over the standing leg; P11C round two made both larger, to read at 300 px), and the spine leans back by the tilt, so the shoulders stay
  * level over the standing leg.
  */
-export const STAND_HIP = { shift: 0.0108, tilt: 0.035 } as const;
+export const STAND_HIP = { shift: 0.016, tilt: 0.05 } as const;
 
 /**
  * P11C: the spine's turn as the rig makes it (`qSpineTurn` in the resident shader): `spine` is the

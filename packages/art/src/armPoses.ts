@@ -48,6 +48,21 @@ export const HELD = {
    */
   fiddle: held(1, { ax: -0.916, ay: 0.422, az: 0.281, elbow: 1.206 }, [0.066, 0.212, 0.07], [0.07, 0, 0]),
   bow: held(-1, { ax: -0.384, ay: 0.501, az: -0.28, elbow: 1.913 }, [-0.012, 0.207, 0.052], [0.07, 0, 0]),
+  /**
+   * P11C round two: a concertina at the belly, the elbows bent by the ribs and the hands on its ends
+   * (they draw it open and shut about this), over the player's bow of 0.07.
+   */
+  concertina: held(
+    1,
+    { ax: -0.213, ay: 0.134, az: -0.067, elbow: 1.503 },
+    [0.042, 0.177, 0.058],
+    [0.07, 0, 0],
+  ),
+  /**
+   * P11C round two: a paper read seated (or held up standing): the elbows down by the ribs, the
+   * forearms forward, a hand at each edge so the paper stands before the chest, not the face.
+   */
+  read: held(1, { ax: -0.154, ay: 0.176, az: -0.06, elbow: 1.502 }, [0.044, 0.175, 0.055], [0.05, 0, 0]),
 } as const satisfies Record<string, HeldPose>;
 
 /** Where the fiddle rests under the chin, on the left collarbone (the fiddle runs from here to `HELD.fiddle.at`). */
