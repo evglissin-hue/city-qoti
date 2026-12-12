@@ -73,6 +73,10 @@ const EASY_L = pose(0, 0, 0.05, 0.25);
 /**
  * The hands' poses were solved with `armPoint` for where each hand should be (and, for a tool held
  * in both, the left hand on the tool's own grip in both poses: `tasks.test.ts` holds them there).
+ * P11C: solved again for the new arm (its shoulder 0.031 from the middle, was 0.048): a hand that
+ * works before the body keeps the old arm's distance from the middle, so two hands meet and no longer
+ * cross (the shears, the rope, the axe, the sheaf, the fire), the elbows out a little from the ribs;
+ * the left hand on a two-handed tool's grip in both poses. `tasks.test.ts` holds both.
  */
 export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
   [TASK.cast]: {
@@ -80,7 +84,7 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     duty: 0.22,
     rise: 0.45,
     lag: 0,
-    right: [pose(-0.38, 0.2, 0, 0.89), pose(-2.48, 0.27, 0.05, 1.57)],
+    right: [pose(-0.361, 0.097, -0.084, 0.901), pose(-2.48, 0.27, 0.05, 1.57)],
     left: still(EASY_L),
     lean: [0.04, -0.02],
     knee: [0.1, 0.12],
@@ -93,7 +97,7 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     rise: 0.5,
     lag: 0,
     right: [pose(0.04, -0.06, 0, 0.82), pose(-1.15, 0, 0.08, 0)],
-    left: still(pose(-0.19, -0.46, -0.01, 1.09)),
+    left: still(pose(-0.102, -0.361, 0.078, 1.175)),
     lean: [0.08, 0.12],
     knee: [0.1, 0.16],
     head: [0.25, 0.18],
@@ -116,8 +120,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     duty: 0.5,
     rise: 0.5,
     lag: 0,
-    right: [pose(-0.85, 0.49, -0.18, 0.53), pose(-0.85, 0.62, -0.18, 0.6)],
-    left: still(pose(-1.05, -0.52, 0.17, 0)),
+    right: [pose(-0.717, 0.418, -0.281, 0.714), pose(-0.633, 0.652, -0.474, 0.838)],
+    left: still(pose(-0.675, -0.648, 0.525, 0.456)),
     lean: [0.12, 0.12],
     knee: [0.1, 0.1],
     head: [0.3, 0.32],
@@ -128,8 +132,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     duty: 1,
     rise: 0.5,
     lag: 0.5,
-    right: [pose(-1.29, 0.56, 0.25, 0.86), pose(-0.99, 0.6, -0.14, 0)],
-    left: [pose(-1.29, -0.56, -0.25, 0.86), pose(-0.99, -0.6, 0.14, 0)],
+    right: [pose(-1.169, 0.295, -0.547, 1.034), pose(-0.499, 0.891, -0.613, 0.506)],
+    left: [pose(-1.169, -0.295, 0.547, 1.034), pose(-0.499, -0.891, 0.613, 0.506)],
     lean: [0.05, 0.12],
     knee: [0.1, 0.18],
     head: [0.2, 0.25],
@@ -140,8 +144,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     duty: 0.6,
     rise: 0.72,
     lag: 0,
-    right: [pose(-0.87, 0.57, -0.13, 0), pose(-2.09, 0.31, 0.04, 1.93)],
-    left: [pose(-0.62, -0.79, -0.24, 0.68), pose(-1.71, -1.4, -0.03, 0.54)],
+    right: [pose(-0.53, 0.664, -0.367, 0.444), pose(-2.09, 0.31, 0.04, 1.93)],
+    left: [pose(-0.342, -0.74, -0.217, 1.119), pose(-2.045, -0.076, 1.124, 1.484)],
     lean: [0.24, 0.02],
     knee: [0.2, 0.12],
     head: [0.3, 0],
@@ -153,8 +157,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     rise: 0.5,
     lag: 0,
     // P9J: the teeth ride level along the plank on the sawhorse (`SAWHORSE_TOP`) through the stroke.
-    right: [pose(0.17, 0.2, 0, 1.39), pose(-0.94, 0.1, 0, 0.2)],
-    left: still(pose(-0.77, -0.15, 0, 0)),
+    right: [pose(0.181, 0.109, -0.134, 1.372), pose(-0.983, -0.004, -0.063, 0.115)],
+    left: still(pose(-0.761, -0.066, 0.084, 0)),
     lean: [0.15, 0.18],
     knee: [0.15, 0.15],
     head: [0.35, 0.35],
@@ -177,8 +181,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     duty: 1,
     rise: 0.6,
     lag: 0,
-    right: [pose(-0.6, 0.4, -0.06, 1.17), pose(-0.89, 0.34, 0.03, 0)],
-    left: [pose(-1, -0.9, -0.43, 0.3), pose(-1.11, -0.9, -0.22, 0)],
+    right: [pose(-0.536, 0.27, -0.097, 1.258), pose(-0.638, 0.414, -0.223, 0.361)],
+    left: [pose(-0.612, -1.08, 0.068, 1.067), pose(-0.657, -1.031, 0.1, 0.764)],
     lean: [0.16, 0.26],
     knee: [0.15, 0.25],
     head: [0.3, 0.4],
@@ -189,8 +193,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     duty: 1,
     rise: 0.5,
     lag: 0,
-    right: still(pose(-0.81, 0.33, -0.09, 0)),
-    left: still(pose(-0.41, -0.44, -0.2, 1.41)),
+    right: still(pose(-0.673, 0.234, -0.152, 0.218)),
+    left: still(pose(-0.299, -0.326, -0.148, 1.613)),
     lean: [0.2, 0.26],
     knee: [0.2, 0.2],
     head: [0.3, 0.3],
@@ -201,8 +205,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     duty: 0.8,
     rise: 0.5,
     lag: 0,
-    right: [pose(-0.78, -0.58, 0.13, 0), pose(-0.83, 0.5, 0, 0)],
-    left: [pose(-0.75, 0.17, 0.29, 0), pose(-0.83, -0.5, 0, 0)],
+    right: [pose(-0.78, -0.58, 0.13, 0), pose(-0.464, 0.725, -0.353, 0.448)],
+    left: [pose(-0.75, 0.17, 0.29, 0), pose(-0.464, -0.725, 0.353, 0.448)],
     lean: [0.55, 0.62],
     knee: [0.25, 0.3],
     head: [0.35, 0.35],
@@ -213,8 +217,8 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     duty: 0.35,
     rise: 0.5,
     lag: 0,
-    right: [pose(-1.27, 0.21, 0.11, 0), pose(-1.28, 0.41, 0.11, 0)],
-    left: [pose(-1.27, -0.21, -0.11, 0), pose(-1.28, -0.41, -0.11, 0)],
+    right: [pose(-1.087, 0.173, -0.154, 0.296), pose(-0.783, 0.696, -0.818, 0.492)],
+    left: [pose(-1.087, -0.173, 0.154, 0.296), pose(-0.783, -0.696, 0.818, 0.492)],
     lean: [0.06, 0.06],
     knee: [0.08, 0.08],
     head: [0.05, 0.05],
@@ -226,13 +230,20 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     rise: 0.5,
     lag: 0,
     right: still(pose(0.05, 0, -0.06, 0.25)),
-    left: [EASY_L, pose(-0.9, -0.2, 0.05, 0.6)],
+    left: [EASY_L, pose(-0.875, -0.083, 0.088, 0.636)],
     lean: [0.03, 0.1],
     knee: [0.06, 0.08],
     head: [0.15, 0.25],
     turn: [0, 0],
   },
 };
+
+/**
+ * P11C: the share of a task's turn (the scythe's sweep, the sower's arc) the client turns the whole
+ * figure by; the rig turns the rest through the spine, so the feet stay planted while the shoulders
+ * swing.
+ */
+export const TURN_HIPS = 0.25;
 
 /** The task kinds in order, for the shader's chain and the tests. */
 export const TASK_KINDS: readonly TaskKind[] = Object.values(TASK);
@@ -295,7 +306,7 @@ export function taskGlsl(): string {
     const d = TASKS[k];
     const test =
       i === TASK_KINDS.length - 1 ? 'else' : `${i === 0 ? 'if' : 'else if'} (kind < ${f(k + 0.5)})`;
-    return `${test} { tRate = ${f(d.rate)}; tDuty = ${f(d.duty)}; tRise = ${f(d.rise)}; tLag = ${f(d.lag)}; tRa = ${v4(d.right[0])}; tRb = ${v4(d.right[1])}; tLa = ${v4(d.left[0])}; tLb = ${v4(d.left[1])}; tLeanAB = vec2(${f(d.lean[0])}, ${f(d.lean[1])}); tKneeAB = vec2(${f(d.knee[0])}, ${f(d.knee[1])}); tHeadAB = vec2(${f(d.head[0])}, ${f(d.head[1])}); }`;
+    return `${test} { tRate = ${f(d.rate)}; tDuty = ${f(d.duty)}; tRise = ${f(d.rise)}; tLag = ${f(d.lag)}; tRa = ${v4(d.right[0])}; tRb = ${v4(d.right[1])}; tLa = ${v4(d.left[0])}; tLb = ${v4(d.left[1])}; tLeanAB = vec2(${f(d.lean[0])}, ${f(d.lean[1])}); tKneeAB = vec2(${f(d.knee[0])}, ${f(d.knee[1])}); tHeadAB = vec2(${f(d.head[0])}, ${f(d.head[1])}); tTurnAB = vec2(${f(d.turn[0])}, ${f(d.turn[1])}); }`;
   });
   return `${rows.join('\n    ')}
     tBeat = qTaskBeat(t * tRate + seed * 0.159, tDuty, tRise);

@@ -5,8 +5,10 @@ import {
   createResidentMaterial,
   EXTRA_KINDS,
   FUR_ATTRIBUTE,
+  FUR_SIZE,
   packFur,
   packFurPair,
+  packScale,
   residentLook,
   SPECIES_IDS,
   type ExtraKind,
@@ -214,17 +216,34 @@ describe('the pools of a person (P9E)', () => {
     // The second push outgrows the one-instance mesh: the first instance's tints carry over.
     pool.pushTints(m, new Color(0x7fa7c4), packFur(skin), packFurPair(hair, legs), 0, 0, 0);
     pool.push(m, hair, skin, hair, 0, 0, 0);
+    // P11A: a head and a hat carry the scales of their matrices for the rig's spine (`packScale`).
+    const headPack = packScale([1.3, 1.3, 1.3]);
+    const hatPack = packScale([1.0625, 1.03125, 1.0625]);
+    pool.pushTints(m, hair, packFur(skin), packFur(hair), 0, 0, 0, 0, undefined, headPack, hatPack);
     pool.finish();
     const f = pool.mesh.geometry.getAttribute(FUR_ATTRIBUTE) as InstancedBufferAttribute;
-    expect(pool.mesh.count).toBe(3);
-    expect(Array.from(f.array.slice(0, 6))).toEqual([
+    expect(pool.mesh.count).toBe(4);
+    expect(f.itemSize).toBe(FUR_SIZE);
+    // Two tints an instance, then the two scales (0 for a body: none).
+    expect(Array.from(f.array.slice(0, 16))).toEqual([
       packFur(skin, true),
       packFur(legs, true),
+      0,
+      0,
       packFur(skin),
       packFurPair(hair, legs),
+      0,
+      0,
       packFur(skin),
       packFur(hair),
+      0,
+      0,
+      packFur(skin),
+      packFur(hair),
+      headPack,
+      hatPack,
     ]);
+    expect(Math.fround(headPack)).toBe(headPack);
     // A switched tint is told from a plain one by its sign.
     expect(packFur(skin, true)).toBeLessThan(0);
     expect(packFur(skin)).toBeGreaterThanOrEqual(0);

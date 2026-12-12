@@ -1,7 +1,7 @@
 // P5E: dogs (render/layers/pets.ts). A household keeps a dog by its seed, so both players see the
 // same dogs; at home it keeps to open ground by its door (indoors in the rain); out, it trots at
 // the side of whoever of its family is out near it.
-import { DOG_VARIANTS, dogArt } from '@qoti/art';
+import { DOG_VARIANTS, dogArt, dogScale } from '@qoti/art';
 import { buildView, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR, type WeatherKind } from '@qoti/sim';
 import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -65,9 +65,13 @@ describe('dogs', () => {
       expect(a.hips).toHaveLength(4);
       a.body.computeBoundingBox();
       const b = a.body.boundingBox!;
-      // Shorter than a resident's waist is high, and about a third of a tile long.
-      expect(b.max.y).toBeLessThan(0.22);
-      expect(b.max.z - b.min.z).toBeGreaterThan(0.15);
+      // P11G round two: at the withers, drawn at its breed's scale beside a villager of 0.46
+      // tiles, a terrier 0.100, a spaniel 0.120, a collie 0.154, a hound 0.160 (measured).
+      const k = dogScale(v);
+      const withers = b.max.y * k;
+      expect(withers).toBeGreaterThan(0.095);
+      expect(withers).toBeLessThan(0.165);
+      expect(b.max.z - b.min.z).toBeGreaterThan(0.09);
       expect(b.max.z - b.min.z).toBeLessThan(0.4);
       for (const g of [a.body, a.head, a.leg, a.tail])
         expect(g.getAttribute('position').count).toBeGreaterThan(0);

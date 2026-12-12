@@ -10,7 +10,8 @@
 // grip stays on the handle. `TOOL_GRIPS` names where the left hand holds each two-handed tool;
 // tasks.test.ts holds the left hand there in both poses of the stroke.
 import type { Channel, Rig } from '../rig';
-import { RIG, RIG_PIVOTS, RigBuilder } from '../rig';
+import { FIDDLE_CHIN, HELD } from '../armPoses';
+import { PALM_R as RIG_PALM_R, RIG, RigBuilder } from '../rig';
 import { SURFACE } from '../surface';
 import { armRest, TASK, TASKS } from '../tasks';
 import { armPoint, type ArmPose } from '../walk';
@@ -61,7 +62,7 @@ export function isHandProp(kind: string): kind is HandPropKind {
 }
 
 /** The right palm as the arm hangs (the residents kit's `HAND_R`; a test holds the two together). */
-export const PALM_R: V3 = [-RIG_PIVOTS[RIG.armL][0], 0.099, 0.002];
+export const PALM_R: V3 = RIG_PALM_R;
 const PALM_L: V3 = [-PALM_R[0], PALM_R[1], PALM_R[2]];
 
 /**
@@ -423,33 +424,30 @@ function shears(b: RigBuilder): void {
   const map = on(def.right[0]);
   const hr = palmAt(def.right[0]);
   const hl = palmAt(def.left[0], 1);
-  const mid: V3 = [0, 0.156, 0.088];
+  // P11B: the pivot just before the two fists, the blades on ahead from it.
+  const mid: V3 = [(hr[0] + hl[0]) / 2, (hr[1] + hl[1]) / 2 + 0.002, Math.max(hr[2], hl[2]) + 0.014];
   const grip = wood(0x7a4a2c, ARM);
   stick(b, map, [hr, mid], [0.0022, 0.0018], grip);
   stick(b, map, [hl, mid], [0.0022, 0.0018], grip);
   const steel = ch(0xc0c4c8, ARM);
   for (const s of [-1, 1]) {
-    const tip: V3 = [s * 0.002, 0.168, 0.14];
+    const tip: V3 = [mid[0] + s * 0.002, mid[1] + 0.012, mid[2] + 0.05];
     plate(b, map, [mid, add(mid, [s * 0.002, 0.005, 0]), add(tip, [0, 0.001, 0]), tip], steel);
   }
 }
 
+/**
+ * P11B: where the seed bag's strap meets its neck: the bag hangs at the right hip, in front of the
+ * hand, and the strap runs up over the left shoulder (the residents kit lays it on the body).
+ */
+export const SEEDBAG_TOP: V3 = [-0.0285, 0.1385, 0.0305];
+
 /** A seed bag of sacking at the right hip on a strap over the left shoulder, a handful of seed showing. */
 function seedbag(b: RigBuilder): void {
   const sack = ch(0xb39a6c, undefined, SURFACE.woodGrain);
-  b.ellipsoid([-0.052, 0.108, 0.046], [0.019, 0.021, 0.017], 8, 4, () => sack);
-  b.nub([-0.052, 0.127, 0.046], [0.012, 0.003, 0.01], ch(0x6b5a3a));
-  b.tube(
-    [
-      [-0.044, 0.126, 0.054],
-      [-0.02, 0.165, 0.05],
-      [0.018, 0.193, 0.038],
-      [0.043, 0.206, 0.002],
-    ],
-    [0.0022, 0.0022, 0.0022, 0.0022],
-    4,
-    ch(0x6b4a30),
-  );
+  const [x, y, z] = SEEDBAG_TOP;
+  b.ellipsoid([x - 0.0035, y - 0.0145, z - 0.002], [0.0135, 0.0152, 0.0118], 8, 4, () => sack);
+  b.nub([x - 0.0035, y - 0.0012, z - 0.002], [0.0085, 0.0022, 0.0072], ch(0x6b5a3a));
 }
 
 /** A sheaf of wheat held up before the body in both arms, tied about its middle, the ears at the top. */
@@ -565,15 +563,17 @@ function crust(b: RigBuilder): void {
  * puts it there), and the bow in the right hand across the strings.
  */
 function fiddle(b: RigBuilder): void {
-  const nut = palmAt({ ax: -0.99, ay: -0.51, az: 0, elbow: 0.9 }, 1);
-  const chin: V3 = [0.03, 0.203, 0.022];
+  // P11C round two: from the held poses the rig draws (`HELD.fiddle`, `HELD.bow`), so the neck is in
+  // the left hand and the bow in the right on the new arm.
+  const nut = palmAt(HELD.fiddle.pose, 1);
+  const chin: V3 = [FIDDLE_CHIN[0], FIDDLE_CHIN[1], FIDDLE_CHIN[2]];
   const mid = add(chin, [nut[0] - chin[0], nut[1] - chin[1], nut[2] - chin[2]], 0.3);
   const varnish = wood(0x9a5a2a);
   b.ellipsoid(mid, [0.012, 0.005, 0.017], 8, 3, () => varnish);
   b.tube([add(mid, [0, 0.002, 0.014]), add(nut, [0, 0.002, 0])], [0.0025, 0.002], 4, ch(0x3b3229));
   b.nub(add(nut, [0, 0.002, 0.004]), [0.003, 0.003, 0.004], ch(0x3b3229));
   // The bow rides the right forearm, built where the play pose's bow hand is at the middle of a stroke.
-  const bowPose: ArmPose = { ax: -1.02, ay: 0.45, az: 0, elbow: 1.47 };
+  const bowPose: ArmPose = HELD.bow.pose;
   const hb = palmAt(bowPose);
   const bowAlong = norm([0.9, -0.12, -0.25]);
   stick(
@@ -588,15 +588,35 @@ function fiddle(b: RigBuilder): void {
 
 /** A concertina between the hands (the rig's play kind 1), red ends and a pale pleated bellows. */
 function concertina(b: RigBuilder): void {
-  const r = palmAt({ ax: -0.91, ay: -0.15, az: -0.1, elbow: 1.21 });
+  // P11B: its ends in the two palms of the play pose, the bellows between them. P11C round two: at
+  // the belly (`HELD.concertina`), each end riding its own forearm, so the hands draw it open and
+  // shut; the bellows reach a little into the ends, so the gap never shows.
+  const left = HELD.concertina.pose;
+  const right: ArmPose = { ax: left.ax, ay: -left.ay, az: -left.az, elbow: left.elbow };
+  const r = palmAt(right);
+  const x = Math.abs(r[0]) - 0.002;
   const y = r[1];
   const z = r[2];
-  const end = ch(0x8c2f2f);
-  for (const s of [-1, 1])
-    b.box(s > 0 ? 0.046 : -0.058, y - 0.016, z - 0.012, s > 0 ? 0.058 : -0.046, y + 0.016, z + 0.012, end);
+  const e = 0.01;
+  for (const side of [-1, 1] as const) {
+    const pose = side > 0 ? left : right;
+    const map = (p: V3): V3 => armRest(side, pose, p);
+    const cx = side * (x - e / 2);
+    slab(
+      b,
+      map,
+      [cx, y, z],
+      [e / 2, 0, 0],
+      [0, 0.013, 0],
+      [0, 0, 0.01],
+      ch(0x8c2f2f, side > 0 ? RIG.forearmL : RIG.forearmR),
+    );
+  }
+  const inner = x - e + 0.003;
+  const w = 2 * inner;
   for (let i = 0; i < 6; i++) {
-    const x0 = -0.046 + (i * 0.092) / 6;
-    b.box(x0, y - 0.013, z - 0.01, x0 + 0.092 / 6, y + 0.013, z + 0.01, ch(i % 2 ? 0xe8dcc0 : 0xcfc0a0));
+    const x0 = -inner + (i * w) / 6;
+    b.box(x0, y - 0.0105, z - 0.008, x0 + w / 6, y + 0.0105, z + 0.008, ch(i % 2 ? 0xe8dcc0 : 0xcfc0a0));
   }
 }
 

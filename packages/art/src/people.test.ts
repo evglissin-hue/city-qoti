@@ -35,19 +35,20 @@ import {
   residentLook,
   ridesHead,
   SPECIES_IDS,
-  torsoAt,
+  trunkLift,
   WAIST_Y,
   wearCoat,
   type ExtraKind,
 } from './kits/residents';
 import { packFur, packFurPair, unpackFurPair } from './materials';
-import { PAINT, RIG, RIG_PIVOTS, RigBuilder, type Channel } from './rig';
+import { FIGURE, HEM_Y, JOINTS, PAINT, RIG, RIG_PIVOTS, rigGroup, RigBuilder, type Channel } from './rig';
 
 const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
 const set = (g: BufferGeometry, name: string): Set<number> => {
   const a = g.getAttribute(name);
   const s = new Set<number>();
-  for (let i = 0; i < a.count; i++) s.add(a.getX(i));
+  // P11A: a joint's ring carries its share of the bend in its fraction: the group is what counts here.
+  for (let i = 0; i < a.count; i++) s.add(name === 'rig' ? rigGroup(a.getX(i)) : a.getX(i));
   return s;
 };
 /** The bounds of a geometry's vertices on some rig groups (all when none are named). */
@@ -58,7 +59,7 @@ function box(g: BufferGeometry, ...rigs: number[]): { min: number[]; max: number
   const max = [-Infinity, -Infinity, -Infinity];
   let n = 0;
   for (let i = 0; i < pos.count; i++) {
-    if (rigs.length > 0 && !rigs.includes(rg.getX(i))) continue;
+    if (rigs.length > 0 && !rigs.includes(rigGroup(rg.getX(i)))) continue;
     n++;
     const p = [pos.getX(i), pos.getY(i), pos.getZ(i)];
     for (let c = 0; c < 3; c++) {
@@ -185,7 +186,8 @@ describe('what a villager wears (residentLook)', () => {
 
   it('keeps children small with a child head, elders a little shorter, builds apart', () => {
     for (const l of looks) {
-      expect(l.hatScale.every((v) => v >= 1 && v < 1.15)).toBe(true);
+      // P11B: up to 1.17 across over curls, which stand off the smaller head further than a crop.
+      expect(l.hatScale.every((v) => v >= 1 && v < 1.2)).toBe(true);
       // The head's own size in the world: a child's is bigger for its body, never bigger than a grown one's.
       const head = l.headScale[1] * l.scale[1];
       expect(head).toBeGreaterThan(0.8);
@@ -254,9 +256,11 @@ describe('the figure the game draws', () => {
     for (const style of HAIR_STYLES) {
       const head = headGeometry(style);
       const headNear = headGeometry(style, 'near');
-      // The caps are the whole figure's (hamlet.test.ts, figuresNear.test.ts): full under 900, near under 5400.
-      expect(tris(body) + tris(head), style).toBeLessThan(900);
-      expect(tris(near) + tris(headNear), style).toBeLessThan(5400);
+      // P11A: the cycle's caps for the finer figure: full at most 1,400, near at most 6,500. Measured:
+      // the body 952 and 4,256, the heads 396 (bob) to 432 (braid) and 1,878 to 2,152, so the worst
+      // figure is 1,384 and 6,408 (round two's hairline, beard and lips included).
+      expect(tris(body) + tris(head), style).toBeLessThanOrEqual(1400);
+      expect(tris(near) + tris(headNear), style).toBeLessThanOrEqual(6500);
       expect(tris(headNear), style).toBeGreaterThan(tris(head) * 2);
       // A head is all on the head's group (a plait on the ears', a blinking lid at the near level).
       const groups = [...set(head, 'rig')].sort();
@@ -274,8 +278,8 @@ describe('the figure the game draws', () => {
       expect(b.max[1]!, style).toBeGreaterThan(0.265);
       expect(b.max[1]!, style).toBeLessThan(0.285);
     }
-    // The body ends under the chin and wears its switched sleeve and waistcoat.
-    expect(box(body).max[1]!).toBeLessThan(0.22);
+    // The body ends in a neck that goes up inside the jaw, and wears its switched sleeve and waistcoat.
+    expect(box(body).max[1]!).toBeLessThan(FIGURE.chin + 0.005);
     const paints = set(body, 'paint');
     for (const p of [PAINT.cloth, PAINT.fur, PAINT.furLight, PAINT.sleeve, PAINT.vest])
       expect(paints.has(p)).toBe(true);
@@ -286,7 +290,8 @@ describe('the figure the game draws', () => {
   it('is one mesh when far, with its hair and its legs in one tint', () => {
     for (const long of [false, true]) {
       const far = bodyGeometry('simple', long);
-      expect(tris(far)).toBeLessThan(160);
+      // P11A: the cycle's cap is 200 (measured 182, and 186 with long hair).
+      expect(tris(far)).toBeLessThanOrEqual(200);
       const paints = set(far, 'paint');
       expect(paints.has(PAINT.hairFar)).toBe(true);
       expect(paints.has(PAINT.legsFar)).toBe(true);
@@ -330,10 +335,11 @@ describe('the figure the game draws', () => {
       expect(tris(child)).toBe(tris(grown));
       const g = box(grown, RIG.head);
       const c = box(child, RIG.head);
-      // About 1.23 times as tall from the neck, a little rounder across.
+      // About 1.3 times as tall from the neck (P11A: the head is smaller, a child's stays big on its
+      // body), a little rounder across.
       const neck = RIG_PIVOTS[RIG.head][1];
-      expect((c.max[1]! - neck) / (g.max[1]! - neck)).toBeCloseTo(1.234, 2);
-      expect(c.max[0]! / g.max[0]!).toBeCloseTo(1.234 * 1.04, 2);
+      expect((c.max[1]! - neck) / (g.max[1]! - neck)).toBeCloseTo(1.3, 2);
+      expect(c.max[0]! / g.max[0]!).toBeCloseTo(1.3 * 1.08, 2);
       // The body under it is the same.
       expect(box(child, RIG.none, RIG.armL, RIG.legL)).toEqual(box(grown, RIG.none, RIG.armL, RIG.legL));
     }
@@ -369,12 +375,11 @@ describe('the figure the game draws', () => {
   });
 
   it('rests a carried bundle on the hands, in front of the chest', () => {
-    const front = torsoAt(CARRY_AT[1])[1];
     expect(CARRY_AT[0]).toBe(0);
     expect(CARRY_AT[1]).toBeGreaterThan(WAIST_Y - 0.01);
-    expect(CARRY_AT[1]).toBeLessThan(0.17);
+    expect(CARRY_AT[1]).toBeLessThan(FIGURE.chest - 0.02);
     // Its back (the kit's bundles are about 0.045 deep from their middle) clears the chest.
-    expect(CARRY_AT[2] - 0.045 * CARRY_SCALE).toBeGreaterThan(front - 0.002);
+    expect(trunkLift([0, CARRY_AT[1], CARRY_AT[2] - 0.045 * CARRY_SCALE])).toBeGreaterThan(-0.002);
     expect(CARRY_SCALE).toBeGreaterThan(0.7);
     expect(CARRY_SCALE).toBeLessThanOrEqual(1);
   });
@@ -422,6 +427,237 @@ describe('the figure the game draws', () => {
   });
 });
 
+describe('P11A round two: the head', () => {
+  const pts = (g: BufferGeometry, paint: number): [number, number, number][] => {
+    const pos = g.getAttribute('position');
+    const pa = g.getAttribute('paint');
+    const out: [number, number, number][] = [];
+    for (let i = 0; i < pos.count; i++)
+      if (pa.getX(i) === paint) out.push([pos.getX(i), pos.getY(i), pos.getZ(i)]);
+    return out;
+  };
+
+  it('grows a beard along the jaw: from the sideburn at the eyes down to under the lip, clear of the mouth', () => {
+    for (const detail of ['full', 'near'] as const) {
+      const beard = pts(headGeometry('crop', detail), PAINT.beard);
+      expect(beard.length).toBeGreaterThan(60);
+      // Its top is the sideburn before the ear, at the eyes' height and no higher.
+      const top = beard.reduce((a, b) => (b[1] > a[1] ? b : a));
+      expect(top[1]).toBeLessThan(0.2466 + 0.0005);
+      expect(top[1]).toBeGreaterThan(0.243);
+      expect(Math.abs(top[0])).toBeGreaterThan(0.012);
+      // Before the face it stays under the lower lip, and the cheek beside the nose is bare.
+      for (const [x, y] of beard) {
+        if (Math.abs(x) < 0.003) expect(y).toBeLessThan(0.2338 - 0.0018);
+        if (Math.abs(x) < 0.008) expect(y).toBeLessThan(0.2338 + 0.0012);
+      }
+      // It ends in a point under the chin.
+      expect(Math.min(...beard.map((q) => q[1]))).toBeLessThan(0.2245);
+    }
+  });
+
+  it('cuts each head of hair along a hairline that clears the brow and comes down before the ear', () => {
+    for (const style of HAIR_STYLES) {
+      const hair = pts(headGeometry(style, 'near'), PAINT.furLight).concat(
+        pts(headGeometry(style, 'near'), PAINT.crown),
+      );
+      // On the brow's middle (the eyebrows aside, which are hair's color and lie lower) the hair ends
+      // above the brow; a bob's fringe comes lowest.
+      const front = hair.filter((q) => Math.abs(q[0]) < 0.0025 && q[2] > 0.012 && q[1] > 0.2525);
+      expect(front.length, style).toBeGreaterThan(0);
+      expect(Math.min(...front.map((q) => q[1])), style).toBeGreaterThan(0.2535);
+      // Before the ear it comes down at least to the eyes' height (a sideburn, or a bob's side).
+      const side = hair.filter((q) => Math.abs(q[0]) > 0.013 && q[2] > 0.001 && q[2] < 0.01);
+      expect(Math.min(...side.map((q) => q[1])), style).toBeLessThan(0.2475);
+    }
+  });
+});
+
+describe("P11A: the figure's measures, read off the geometry", () => {
+  // The cycle's table (figure units, feet at y 0); each within 3% of it. They are read off the near
+  // level, the finest make of the forms both levels lie on (a ring of the full level is the same
+  // round with fewer sides).
+  const within = (got: number, want: number, label: string): void => {
+    expect(got, label).toBeGreaterThan(want * 0.97);
+    expect(got, label).toBeLessThan(want * 1.03);
+  };
+  interface Vert {
+    x: number;
+    y: number;
+    z: number;
+    rig: number;
+    paint: number;
+  }
+  const verts = (g: BufferGeometry): Vert[] => {
+    const pos = g.getAttribute('position');
+    const rg = g.getAttribute('rig');
+    const paint = g.getAttribute('paint');
+    const grow = g.getAttribute('grow');
+    // The forms themselves: not the small things that grow out of them up close (buttons, a cuff).
+    return Array.from({ length: pos.count }, (_, i) => ({
+      x: pos.getX(i),
+      y: pos.getY(i),
+      z: pos.getZ(i),
+      rig: rigGroup(rg.getX(i)),
+      paint: paint.getX(i),
+      detail: grow ? grow.getW(i) > 0 : false,
+    })).filter((v) => !v.detail);
+  };
+  const span = (vs: Vert[], axis: 'x' | 'y' | 'z'): [number, number] => [
+    Math.min(...vs.map((v) => v[axis])),
+    Math.max(...vs.map((v) => v[axis])),
+  ];
+  /** The rings of a part (its vertices by height), each its height and how far across and through it is. */
+  const rings = (vs: Vert[]): { y: number; across: number; through: number }[] => {
+    const by = new Map<number, Vert[]>();
+    for (const v of vs) {
+      const k = Math.round(v.y * 1e5);
+      by.set(k, [...(by.get(k) ?? []), v]);
+    }
+    // A ring of a part, not the few points of a thumb that share a height.
+    return [...by.entries()]
+      .map(([k, r]) => {
+        const [x0, x1] = span(r, 'x');
+        const [z0, z1] = span(r, 'z');
+        return { y: k / 1e5, across: x1 - x0, through: z1 - z0 };
+      })
+      .filter((r) => r.across > 0.004 && r.through > 0.004);
+  };
+  const body = verts(bodyGeometry('near'));
+  const head = verts(headGeometry('crop', 'near'));
+  const ARM_L: number[] = [RIG.armL, RIG.forearmL, RIG.elbowL];
+  const LEG_L: number[] = [RIG.legL, RIG.shinL, RIG.kneeL];
+
+  it('stands six and a half heads tall: the crown, the chin and the head on its neck', () => {
+    const skin = head.filter((v) => v.paint === PAINT.fur);
+    within(span(skin, 'y')[1], 0.2685, 'crown');
+    within(span(skin, 'y')[0], 0.227, 'chin');
+    within(span(skin, 'y')[1] - span(skin, 'y')[0], 0.0415, 'head height');
+    expect(FIGURE.crown).toBe(0.2685);
+    expect(FIGURE.chin).toBe(0.227);
+    // Across at the brow (above the ears) and through from the brow to the back of the hair: the
+    // skull is 0.036 deep, and a crop of hair lies up to 0.0025 thick on the back of it.
+    const brow = skin.filter((v) => v.y > 0.249 && v.y < 0.262);
+    within(span(brow, 'x')[1] - span(brow, 'x')[0], 0.031, 'head width');
+    const depth =
+      span(brow, 'z')[1] -
+      span(
+        head.filter((v) => v.rig === RIG.head),
+        'z',
+      )[0];
+    expect(depth).toBeGreaterThan(0.036 * 0.97);
+    expect(depth).toBeLessThan(0.036 * 1.03 + 0.0025);
+    expect(RIG_PIVOTS[RIG.head][1]).toBe(0.224);
+    // The neck goes up from the shoulders to inside the jaw, narrower than the head.
+    const neck = rings(body.filter((v) => v.rig === RIG.none && v.y > 0.2216));
+    expect(neck.length).toBeGreaterThan(0);
+    for (const r of neck) expect(r.across).toBeLessThan(0.02);
+  });
+
+  it('has shoulders that slope to the joints, a chest, a waist and hips', () => {
+    expect(RIG_PIVOTS[RIG.armL]).toEqual([0.031, 0.214, 0]);
+    expect(RIG_PIVOTS[RIG.legL]).toEqual([0.017, 0.138, 0]);
+    // The arm's cap is centered on the joint, and the shoulders are 0.08 across with the arms.
+    const cap = body.filter((v) => ARM_L.includes(v.rig) && v.y > 0.209 && v.y < 0.2145);
+    within((span(cap, 'x')[0] + span(cap, 'x')[1]) / 2, 0.031, 'shoulder joint x');
+    const high = body.filter((v) => v.y > 0.2 && v.y < 0.216);
+    within(span(high, 'x')[1] - span(high, 'x')[0], 0.08, 'shoulders with arms');
+    // The trunk's rings: widest at the chest, narrowest at the waist, the fork under the seat.
+    const trunk = rings(body.filter((v) => v.rig === RIG.none));
+    const chest = trunk.filter((r) => r.y > 0.175).sort((a, b) => b.across - a.across)[0]!;
+    within(chest.y, 0.2, 'chest height');
+    within(chest.across, 0.062, 'chest width');
+    const waist = trunk.filter((r) => r.y > 0.15 && r.y < 0.19).sort((a, b) => a.across - b.across)[0]!;
+    within(waist.y, 0.165, 'waist height');
+    within(waist.across, 0.05, 'waist width');
+    // Flatter front to back than across, everywhere from the hips to the shoulders.
+    for (const r of trunk)
+      if (r.y > 0.13 && r.y < 0.215) expect(r.through, `at ${r.y}`).toBeLessThan(r.across * 0.75);
+    within(Math.min(...trunk.map((r) => r.y)), 0.128, 'fork');
+    // The slope: from the neck's foot the shoulder line falls to the joint, never rising.
+    const slope = trunk.filter((r) => r.y > 0.2145 && r.y < 0.2216).sort((a, b) => b.y - a.y);
+    expect(slope.length).toBeGreaterThanOrEqual(3);
+    for (let i = 1; i < slope.length; i++) expect(slope[i]!.across).toBeGreaterThan(slope[i - 1]!.across);
+  });
+
+  it('has arms to mid thigh and legs half its height: elbow, wrist, fingertips, knee, ankle, foot', () => {
+    expect(RIG_PIVOTS[RIG.forearmL][1]).toBe(0.172);
+    expect(RIG_PIVOTS[RIG.shinL][1]).toBe(0.074);
+    expect(RIG_PIVOTS[RIG.shoeL][1]).toBe(0.013);
+    expect([JOINTS.elbowL.y, JOINTS.kneeL.y]).toEqual([0.172, 0.074]);
+    const arm = body.filter((v) => ARM_L.includes(v.rig));
+    // The sleeve (rolled or long) ends at the wrist, the hand at the fingertips.
+    within(
+      span(
+        arm.filter((v) => v.paint === PAINT.sleeve),
+        'y',
+      )[0],
+      0.134,
+      'wrist',
+    );
+    within(span(arm, 'y')[0], 0.106, 'fingertips');
+    // The arm at rest hangs close to the side: the hand's middle within a finger of the hip's side.
+    const hand = arm.filter((v) => v.y < 0.13);
+    const hip = body.filter((v) => v.rig === RIG.none && v.y > 0.13 && v.y < 0.15);
+    expect(span(hand, 'x')[0] - span(hip, 'x')[1]).toBeLessThan(0.006);
+    expect(span(hand, 'x')[0]).toBeGreaterThan(span(hip, 'x')[1] - 0.001);
+    // The palm is turned to the thigh: the hand is broader front to back than across.
+    const palm = rings(hand).filter((r) => r.y > 0.112 && r.y < 0.124);
+    expect(palm.length).toBeGreaterThan(0);
+    for (const r of palm) expect(r.through).toBeGreaterThan(r.across * 1.4);
+    const shoe = body.filter((v) => v.rig === RIG.shoeL);
+    within(span(shoe, 'z')[1] - span(shoe, 'z')[0], 0.038, 'foot length');
+    expect(span(shoe, 'z')[0]).toBeLessThan(FIGURE.heelZ + 0.001);
+    expect(span(shoe, 'z')[1]).toBeGreaterThan(FIGURE.ballZ);
+    // A thigh, a knee, a calf behind the shin's line, an ankle: the leg tapers, and the calf swells back.
+    const leg = rings(body.filter((v) => LEG_L.includes(v.rig)));
+    const at = (y: number): { y: number; across: number; through: number } =>
+      leg.sort((a, b) => Math.abs(a.y - y) - Math.abs(b.y - y))[0]!;
+    expect(at(0.106).across).toBeGreaterThan(at(0.074).across);
+    expect(at(0.074).across).toBeGreaterThan(at(0.03).across);
+    expect(at(0.05).through).toBeGreaterThan(at(0.074).through * 0.98);
+  });
+
+  it('keeps every limb at the full level at least 0.0086 across, from the wrist and the hem up', () => {
+    const full = verts(bodyGeometry('full'));
+    const arm = rings(full.filter((v) => ARM_L.includes(v.rig) && v.y >= FIGURE.wrist - 1e-6 && v.y < 0.213));
+    const leg = rings(full.filter((v) => LEG_L.includes(v.rig) && v.y < FIGURE.hipY));
+    expect(arm.length).toBeGreaterThanOrEqual(7);
+    expect(leg.length).toBeGreaterThanOrEqual(8);
+    for (const r of [...arm, ...leg]) {
+      expect(r.across, `across at ${r.y}`).toBeGreaterThanOrEqual(0.0086);
+      expect(r.through, `through at ${r.y}`).toBeGreaterThanOrEqual(0.0086);
+    }
+    // And the full level's rings are as thick as the near level's rounds: within a tenth either way.
+    const fine = rings(body.filter((v) => ARM_L.includes(v.rig)));
+    for (const r of arm) {
+      const f = fine.sort((a, b) => Math.abs(a.y - r.y) - Math.abs(b.y - r.y))[0]!;
+      expect(r.across / f.across, `arm at ${r.y}`).toBeGreaterThan(0.9);
+      expect(r.across / f.across, `arm at ${r.y}`).toBeLessThan(1.1);
+    }
+  });
+
+  it('keeps a child at seven tenths with a bigger head (about five heads) and an elder a little shorter', () => {
+    const tall = (stage: string): { heads: number; height: number } => {
+      const look = residentLook({ species: 'otter', look: 5, stage, id: 5, family: 'Marsh' });
+      const neck = RIG_PIVOTS[RIG.head][1];
+      const headTall = (FIGURE.crown - FIGURE.chin) * look.headScale[1] * look.scale[1];
+      const height = (neck + (FIGURE.crown - neck) * look.headScale[1]) * look.scale[1];
+      return { heads: height / headTall, height };
+    };
+    const adult = tall('adult');
+    const child = tall('child');
+    const elder = tall('elder');
+    expect(adult.heads).toBeGreaterThan(6.2);
+    expect(adult.heads).toBeLessThan(6.8);
+    expect(child.heads).toBeGreaterThan(4.8);
+    expect(child.heads).toBeLessThan(5.5);
+    expect(child.height / adult.height).toBeGreaterThan(0.68);
+    expect(child.height / adult.height).toBeLessThan(0.78);
+    expect(elder.height / adult.height).toBeCloseTo(0.96, 1);
+  });
+});
+
 describe('the wardrobe on the new body', () => {
   const HELD: readonly ExtraKind[] = ['bouquet', 'lantern', 'pole', 'staff'];
 
@@ -439,6 +675,44 @@ describe('the wardrobe on the new body', () => {
     }
   });
 
+  it('P11B: cuts nothing worn on the trunk inside the body at rest, by more than a hair', () => {
+    // Every vertex of what rides the trunk (not the head, not a hand), from the fork to the neck, lies
+    // on or outside the trunk's own surface: a shell cut on the figure, not moved onto it.
+    for (const kind of EXTRA_KINDS) {
+      if (HELD.includes(kind) || ridesHead(kind)) continue;
+      for (const level of ['full', 'near'] as const) {
+        const g = extraGeometry(kind, level);
+        const pos = g.getAttribute('position');
+        const rg = g.getAttribute('rig');
+        let worst = Infinity;
+        for (let i = 0; i < pos.count; i++) {
+          const y = pos.getY(i);
+          // Up to where the shoulder starts to turn over: above it the trunk is a flat top, where a
+          // horizontal lift means nothing (the inside of a rope's bend over it reads as deep), and the
+          // straps that cross it have their own test above.
+          if (y < FIGURE.fork || y > 0.212) continue;
+          const group = rigGroup(rg.getX(i));
+          if (group !== RIG.none && group !== RIG.tail) continue;
+          worst = Math.min(worst, trunkLift([pos.getX(i), y, pos.getZ(i)]));
+        }
+        expect(worst, `${kind} ${level}`).toBeGreaterThan(-0.0004);
+      }
+    }
+  });
+
+  it('P11B: keeps each piece of clothing within the near cap, and the far ones lighter', () => {
+    // The cycle's cap: clothes near at most 1,400 a piece. Measured: the coat 894 near (the most), the
+    // sling 888, a skirt 680, the felt hat 800; at full the most is the coat at 270.
+    for (const kind of EXTRA_KINDS) {
+      const near = tris(extraGeometry(kind, 'near'));
+      const full = tris(extraGeometry(kind, 'full'));
+      const simple = tris(extraGeometry(kind, 'simple'));
+      expect(near, kind).toBeLessThanOrEqual(1400);
+      expect(full, kind).toBeLessThanOrEqual(300);
+      expect(simple, kind).toBeLessThanOrEqual(full);
+    }
+  });
+
   it('seats every hat on the head: on its brow, over its crown, and turning with it', () => {
     for (const hat of HAT_KINDS) {
       const kind: ExtraKind = `hat:${hat}`;
@@ -452,9 +726,10 @@ describe('the wardrobe on the new body', () => {
         // It covers the crown (0.2685) and no hat is taller than a top hat.
         expect(b.max[1]!, label).toBeGreaterThan(0.27);
         expect(b.max[1]!, label).toBeLessThan(0.31);
-        // Centered on the head, no wider than a wide brim.
+        // Centered on the head, as wide as it is with its hair (0.031 across at its widest; a cap
+        // measures 0.0316) and no wider than a wide brim.
         expect(Math.abs(b.min[0]! + b.max[0]!), label).toBeLessThan(0.03);
-        expect(b.max[0]! - b.min[0]!, label).toBeGreaterThan(0.05);
+        expect(b.max[0]! - b.min[0]!, label).toBeGreaterThan(0.031);
         expect(b.max[0]! - b.min[0]!, label).toBeLessThan(0.115);
       }
     }
@@ -468,11 +743,11 @@ describe('the wardrobe on the new body', () => {
       const g = extraGeometry(kind);
       const hem = box(g, RIG.tail);
       expect(hem.n, kind).toBeGreaterThan(0);
-      // The hem hangs below the hips; what is above them stays with the body.
-      expect(hem.max[1]!, kind).toBeLessThan(0.135);
+      // The hem hangs below the hips (`HEM_Y`); what is above them stays with the body.
+      expect(hem.max[1]!, kind).toBeLessThan(HEM_Y);
       const still = box(g, RIG.none);
       expect(still.n, kind).toBeGreaterThan(0);
-      expect(still.min[1]!, kind).toBeGreaterThanOrEqual(0.135);
+      expect(still.min[1]!, kind).toBeGreaterThanOrEqual(HEM_Y - 1e-6);
     }
     for (const kind of ['scarf', 'longscarf'] as const) {
       const g = extraGeometry(kind);
@@ -490,9 +765,11 @@ describe('the wardrobe on the new body', () => {
 
   it('puts what is held in a hand at the hand', () => {
     // The right hand at rest, and held up (an umbrella, a lantern on its pole).
-    expect(HAND_R[0]).toBeCloseTo(RIG_PIVOTS[RIG.armR][0], 5);
-    expect(HAND_R[1]).toBeGreaterThan(0.09);
-    expect(HAND_R[1]).toBeLessThan(0.11);
+    // P11A: the palm of the hanging right arm: a little outside the shoulder, between the wrist and the fingertips.
+    expect(HAND_R[0]).toBeCloseTo(-FIGURE.palmX, 5);
+    expect(-HAND_R[0]).toBeGreaterThan(-RIG_PIVOTS[RIG.armR][0]);
+    expect(HAND_R[1]).toBeGreaterThan(FIGURE.fingertips);
+    expect(HAND_R[1]).toBeLessThan(FIGURE.wrist);
     const near = (
       g: BufferGeometry,
       p: readonly number[],
@@ -541,10 +818,11 @@ describe('the wardrobe on the new body', () => {
   it('carries the baby in the sling in the carrier own skin, under the chin', () => {
     const sling = extraGeometry('sling');
     expect(set(sling, 'paint').has(PAINT.fur)).toBe(true);
-    // Its band lies over the shoulder, under the chin (0.212); its pouch is in front of the chest.
+    // Its band lies over the shoulder, under the chin; its pouch is in front of the chest.
     const b = box(sling);
-    expect(b.max[1]!).toBeLessThan(0.212);
-    expect(b.max[2]!).toBeGreaterThan(0.04);
+    expect(b.max[1]!).toBeLessThan(FIGURE.chin);
+    // P11A: the chest is 0.018 deep in front now; the pouch stands out to 0.032.
+    expect(b.max[2]!).toBeGreaterThan(0.03);
   });
 });
 
@@ -557,35 +835,26 @@ describe('what a close look found (the notes on the near level)', () => {
     for (let t = 0; t < pos.count; t += 3) {
       const p = [0, 1, 2].map((k) => new Vector3().fromBufferAttribute(pos, t + k));
       const n = p[1]!.clone().sub(p[0]!).cross(p[2]!.clone().sub(p[0]!)).normalize();
-      out.push({ ys: p.map((v) => v.y), ny: n.y, rig: rg.getX(t) });
+      out.push({ ys: p.map((v) => v.y), ny: n.y, rig: rigGroup(rg.getX(t)) });
     }
     return out;
   }
 
   it('joins the sole of a shoe to its upper and closes it underneath: no band floats below a foot', () => {
-    for (const shin of [RIG.shinL, RIG.shinR]) {
-      const foot = faces(bodyGeometry('near')).filter((f) => f.rig === shin);
-      // A welt facing up between the sole's edge and the upper (the upper's own faces down there
-      // face down), and a flat underside for a lifted foot to show.
-      const welt = foot.filter((f) => Math.min(...f.ys) > 0.004 && Math.max(...f.ys) < 0.0075 && f.ny > 0.3);
+    // P11A: a shoe turns at the ankle on a group of its own.
+    for (const shoe of [RIG.shoeL, RIG.shoeR]) {
+      const foot = faces(bodyGeometry('near')).filter((f) => f.rig === shoe);
+      // A welt facing up between the sole's edge and the upper (the upper spreads to it over the
+      // toe), and a flat underside for a lifted foot to show.
+      const welt = foot.filter((f) => Math.min(...f.ys) > 0.002 && Math.max(...f.ys) < 0.009 && f.ny > 0.3);
       const under = foot.filter((f) => Math.max(...f.ys) < 0.001 && f.ny < -0.9);
       expect(welt.length).toBeGreaterThan(0);
       expect(under.length).toBeGreaterThan(0);
     }
   });
 
-  /** How far outside the torso's ring at its height a point lies (0 on it, negative inside). */
-  function lift(x: number, y: number, z: number): number {
-    const [rx, rz] = torsoAt(y);
-    let lo = -0.012;
-    let hi = 0.03;
-    for (let k = 0; k < 40; k++) {
-      const mid = (lo + hi) / 2;
-      if (Math.hypot(x / Math.max(1e-5, rx + mid), z / Math.max(1e-5, rz + mid)) > 1) lo = mid;
-      else hi = mid;
-    }
-    return hi;
-  }
+  /** How far outside the trunk at its height a point lies (0 on it, negative inside). */
+  const lift = (x: number, y: number, z: number): number => trunkLift([x, y, z]);
 
   it('lays the straps of an apron and of overalls on the chest, under where a neckerchief lies', () => {
     // The neckerchief's band is a shell 0.0033 off the collar and more: a strap that stays on the
@@ -593,15 +862,18 @@ describe('what a close look found (the notes on the near level)', () => {
     // Overalls' straps go over the shoulders beside the neckerchief; up the chest and down the back
     // they lie on the body too (they were once tubes through the chest and the shoulder blade).
     for (const [kind, top, most] of [
-      ['apron', 1, 0.0033],
-      ['overalls', 0.1965, 0.0052],
+      // P11B: cut on the figure, the straps lie 0.0017 to 0.0018 off the body (measured along the line
+      // from the trunk's middle, which on the shoulder's slope reads a little more).
+      ['apron', 1, 0.0034],
+      ['overalls', 0.2135, 0.0034],
     ] as const)
       for (const level of ['full', 'near'] as const) {
         const pos = extraGeometry(kind, level).getAttribute('position');
         let n = 0;
         for (let i = 0; i < pos.count; i++) {
           const y = pos.getY(i);
-          if (y < 0.189 || y > top) continue;
+          // From the bib's top (0.2035 to 0.2045) up the chest.
+          if (y < 0.2047 || y > top) continue;
           n++;
           const off = lift(pos.getX(i), y, pos.getZ(i));
           expect(off, `${kind} ${level} at height ${y}`).toBeGreaterThan(-0.0008);
@@ -612,7 +884,7 @@ describe('what a close look found (the notes on the near level)', () => {
     // Over the shoulders the straps lie flat on the slope: a round strap stood up off it like a
     // horn either side of the neck (its top was at 0.2056).
     for (const level of ['full', 'near'] as const)
-      expect(box(extraGeometry('overalls', level)).max[1]!, level).toBeLessThan(0.2035);
+      expect(box(extraGeometry('overalls', level)).max[1]!, level).toBeLessThan(0.2205);
   });
 
   it('slants a hairline from one slice of the head to the next instead of stepping', () => {
