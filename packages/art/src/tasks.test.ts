@@ -14,7 +14,7 @@ import {
 } from './kits/handProps';
 import { HAND_R, PROP_KINDS, propGeometry, SAWHORSE } from './kits/residents';
 import { createResidentMaterial, GREET, MOTION, SIT_MOUTH, SLEEP } from './materials';
-import { RIG } from './rig';
+import { RIG, SPINE_PIVOT } from './rig';
 import {
   armRest,
   SLEEP_LEAN,
@@ -24,9 +24,10 @@ import {
   taskBody,
   taskGlsl,
   TASKS,
+  TURN_HIPS,
   type TaskKind,
 } from './tasks';
-import { armPoint, walkLegs, type ArmPose } from './walk';
+import { armPoint, BOW_HIPS, spineTurn, walkLegs, type ArmPose } from './walk';
 
 type V3 = [number, number, number];
 const off = (a: readonly number[], b: readonly number[]): number =>
@@ -42,10 +43,14 @@ function shaderText(): string {
   return shader.vertexShader;
 }
 
-/** A point of the figure at a task's key pose as drawn: the rig's bow (qBody) and the client's lean. */
-function drawn(kind: TaskKind, key: 0 | 1, p: V3): V3 {
+/**
+ * A point of the figure (above the waist) at a task's key pose as drawn: P11C: the spine's share of
+ * the bow and the turn, then the rig's bow at the hips (qBody) and the client's lean by the hips' share.
+ */
+function drawn(kind: TaskKind, key: 0 | 1, q: V3): V3 {
   const def = TASKS[kind];
-  const lean = def.lean[key];
+  const lean = def.lean[key] * BOW_HIPS;
+  const p = spineTurn(q, [def.lean[key] * (1 - BOW_HIPS), 0, def.turn[key] * (1 - TURN_HIPS)], SPINE_PIVOT);
   const hip = walkLegs().hip;
   const y = p[1] + (Math.cos(lean) - 1) * hip;
   const z = p[2] - Math.sin(lean) * hip;
@@ -170,10 +175,16 @@ describe('P9J things people do', () => {
         az: a.az + (b.az - a.az) * t,
         elbow: a.elbow + (b.elbow - a.elbow) * t,
       };
-      const lean = def.lean[0] + (def.lean[1] - def.lean[0]) * t;
+      const bow = def.lean[0] + (def.lean[1] - def.lean[0]) * t;
+      // P11C: the spine's share of the bow, then the hips'.
+      const lean = bow * BOW_HIPS;
       let low: V3 = [0, Infinity, 0];
       for (let v = 0; v < pos.count; v++) {
-        const q = armPoint(-1, p, [pos.getX(v), pos.getY(v), pos.getZ(v)]);
+        const q = spineTurn(
+          armPoint(-1, p, [pos.getX(v), pos.getY(v), pos.getZ(v)]),
+          [bow * (1 - BOW_HIPS), 0, 0],
+          SPINE_PIVOT,
+        );
         const y = q[1] + (Math.cos(lean) - 1) * hip;
         const z = q[2] - Math.sin(lean) * hip;
         const d: V3 = [

@@ -12,11 +12,14 @@
 //   the figure stands, its weight on one leg and the small acts of standing about.
 // - `gaitTraits`: a gait each, from the id's hash and the stage of life.
 import {
+  BOW_HIPS,
   MOTION,
   SLEEP,
   SLEEP_LEAN,
   STAND,
+  STAND_HIP,
   taskBody,
+  TURN_HIPS,
   walkBody,
   walkCycle,
   walkLegs,
@@ -54,11 +57,11 @@ const LIVE_FLOOR = 0.22;
 export const STAGED_STRIDE = 0.36;
 /**
  * How far above its origin a seated figure's seat is (figure units): the underside of its thighs
- * when they are level (the hips at 0.118 less half a thigh). A seated figure's origin is put this
+ * when they are level (P11A: the hips at 0.138 less half a thigh). A seated figure's origin is put this
  * far, times its height scale, below the top of what it sits on; its shins hang from there, and on
  * a bench of the game's height an adult's soles come to rest a little above the ground.
  */
-export const SEAT_DROP = 0.1;
+export const SEAT_DROP = 0.125;
 /** A seat lower than this over the ground (tiles) is sat on with the knees up (`SIT_GROUND`), not the shins hanging. */
 export const SEAT_LOW = 0.06;
 /** Seconds standing before the first small act. */
@@ -359,8 +362,10 @@ export function walkPose(
   out.y = body.y * scaleY;
   out.sy = 1 + (0.022 * k - 0.012) * spring;
   out.sxz = 1 - (0.012 * k - 0.006) * spring;
-  out.roll = Math.sin(phase) * traits.sway * live;
-  out.twist = -Math.sin(phase) * traits.twist * live;
+  // P11C: the hips drop to the swinging side and turn forward with the swinging leg; the rig's spine
+  // takes the shoulders back level over the standing foot and turns them the other way.
+  out.roll = -Math.sin(phase) * traits.sway * live;
+  out.twist = Math.sin(phase) * traits.twist * live;
   return out;
 }
 
@@ -663,10 +668,14 @@ export function gaitStep(
 
   // The lean: into the walk by how hard it goes, back a little under a load, the weary forward; a
   // spring a touch loose, so the body rocks once as it stops.
-  let lean = t.lean + (i.unhappy ? 0.07 : 0) + (i.sleepy ? 0.1 : 0) - t.posture * 0.02;
+  // P11C: the weary and a load are the spine's now (a stoop by the posture, the back against the
+  // load); the whole body only leans into the walk from the ankles, and a little for the weary.
+  let lean = t.lean + (i.unhappy ? 0.025 : 0) + (i.sleepy ? 0.035 : 0) - t.posture * 0.02;
   if (walking) {
-    lean += g.amp * (0.045 + 0.09 * smoothstep(0, 0.7, g.stride) + (i.running ? 0.05 : 0));
-    if (i.carrying) lean -= 0.07 * g.amp;
+    // P11C round two: the ankles' lean is small (tipped about the feet, a planted foot ahead of them
+    // sinks and the one behind lifts); a run's lean is the spine's (WALK.bowRun).
+    lean += g.amp * (0.03 + 0.03 * smoothstep(0, 0.7, g.stride));
+    if (i.carrying) lean -= 0.02 * g.amp;
   }
   // Stepped in sixtieths at most: taken in one stride of a slow frame (a tenth of a second) this
   // spring would grow instead of settling, and folk on a slow machine would end up flat on the ground.
@@ -725,9 +734,9 @@ export function gaitStep(
   const w = weightAt(i.id, g.still);
   g.weight = w;
   out.weight = w;
-  // Breathing, and the weight over one foot.
-  out.sy = 1 + Math.sin(i.clock * (i.sleepy ? 1.2 : 1.9) + i.id * 1.7) * 0.007;
-  out.roll = -w * 0.04 - clamp(g.yawV * TURN_ROLL * 0.4, -0.04, 0.04);
+  // The weight over one foot (P11C: the hip up on its side, `STAND_HIP`; the rig shifts the hips over
+  // it and keeps the shoulders level). The breath is the rig's, in the chest.
+  out.roll = w * STAND_HIP.tilt - clamp(g.yawV * TURN_ROLL * 0.4, -0.04, 0.04);
   // The small acts: a wave to a friend (the layer's), a glance at the sky when the weather turns,
   // else the figure's own by its id and the time stood. One begun within a second of a neighbor's
   // is let go (or, the sky, put off), so two neighbors never move together.
@@ -770,11 +779,8 @@ export function gaitStep(
       out.act = kind;
       gait.damp = clamp(u, 0, 1);
       const ae = smoothstep(0, 0.2, u) * (1 - smoothstep(0.8, 1, u));
-      if (kind === STAND.stretch) {
-        out.sy += 0.022 * ae;
-        out.lean -= 0.07 * ae;
-      } else if (kind === STAND.sky) out.lean -= 0.06 * ae;
-      else if (kind === STAND.hips) out.lean -= 0.025 * ae;
+      // P11C: the arch of a stretch or a look up is the spine's; a stretch still rises a little.
+      if (kind === STAND.stretch) out.sy += 0.012 * ae;
     }
   }
   return out;
@@ -830,13 +836,15 @@ export function poseBody(
     out.turn = Math.sin(phase * 0.5) * 0.25;
   } else if (motion === MOTION.clap) {
     const k = 0.5 + 0.5 * Math.cos(phase * 2);
-    out.sy = 1 + 0.015 * k;
-    out.lean = 0.03 + 0.05 * k;
+    // P11C: the bow with each clap is the spine's.
+    out.sy = 1 + 0.008 * k;
+    out.lean = 0.01;
     out.y = Math.max(0, Math.sin(phase * 4)) * 0.008;
   } else if (motion === MOTION.play) {
     // A bow over the instrument with the beat (the accordion squeezes in time, the fiddler sways).
+    // P11C: mostly through the spine; the body itself only rocks a little.
     const k = Math.sin(phase * 2);
-    out.lean = 0.1 + 0.07 * k;
+    out.lean = 0.02 + 0.02 * k;
     out.roll = Math.sin(phase) * (kind === 0 ? 0.08 : 0.04);
     out.sy = 1 - 0.015 * Math.max(0, -k);
   } else if (hop > 0) {
@@ -849,8 +857,9 @@ export function poseBody(
   } else if (motion === AgentAnim.work) {
     // The lean and the stroke are the rig's too (`WORK_LEAN` in @qoti/art): it bows the back at the
     // hips by this lean and keeps the legs upright under it.
+    // P11C: the hips' share of it (`BOW_HIPS`); the spine bows the rest.
     const w = workLean(kind, clock, seed);
-    out.lean = w.lean;
+    out.lean = w.lean * BOW_HIPS;
     if (kind === 1) {
       // Dig or rake: bent to the ground, a long slow pull.
       out.sy = 1 - Math.max(0, -w.beat) * 0.04;
@@ -867,19 +876,17 @@ export function poseBody(
   } else if (motion === MOTION.task) {
     // P9J: a task's bow at the hips and its turn (the scythe's sweep) from the table the rig reads
     // (`TASKS` in @qoti/art), by the same clock and seed.
+    // P11C: the hips' share of the bow and of the turn; the rig's spine does the rest.
     const w = taskBody(kind, clock, seed);
-    out.lean = w.lean;
-    out.turn = w.turn;
-    out.sy = 1 + Math.sin(clock * 2 + seed) * 0.008;
+    out.lean = w.lean * BOW_HIPS;
+    out.turn = w.turn * TURN_HIPS;
   } else if (motion === MOTION.sleep) {
     // P9J: laid back against a trunk or flat on the grass, the chest rising slowly.
     out.lean = SLEEP_LEAN[kind === SLEEP.flat ? 1 : 0];
-    out.sxz = 1 + Math.max(0, Math.sin(clock * 1.1 + seed)) * 0.02;
   } else {
-    // Seated, or standing in a staged pose: breathing, and the lean of the weary.
-    out.sy = 1 + Math.sin(clock * (sleepy ? 1.2 : 2) + seed) * 0.012;
-    out.lean = sleepy ? 0.14 : unhappy ? 0.1 : 0;
-    if (motion === MOTION.talk) out.lean += Math.sin(clock * 2.2 + seed) * 0.03;
+    // Seated, or standing in a staged pose: the lean of the weary. P11C: the breath is the rig's (in
+    // the chest), and so is a talker's sway.
+    out.lean = sleepy ? 0.05 : unhappy ? 0.035 : 0;
   }
   return out;
 }

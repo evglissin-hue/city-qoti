@@ -28,8 +28,33 @@ import {
   SURFACE_LAYERS,
   SURFACES,
 } from './surface';
-import { sleepHemGlsl, sleepLegsGlsl, taskBeatGlsl, taskGlsl } from './tasks';
-import { ARM_FULL, ARM_UP, armGlsl, walkGlsl, walkGlslConsts, workGlsl } from './walk';
+import {
+  FACE,
+  FIGURE,
+  HAT_SEAT_AT,
+  HEAD_CZ,
+  HEAD_FOLD,
+  HEM_FOLD,
+  HEM_LINE,
+  RIG,
+  RIG_PIVOTS,
+  SPINE_BAND,
+  SPINE_PIVOT,
+} from './rig';
+import { HELD } from './armPoses';
+import { sleepHemGlsl, sleepLegsGlsl, taskBeatGlsl, taskGlsl, TURN_HIPS } from './tasks';
+import {
+  ARM_FULL,
+  ARM_UP,
+  armGlsl,
+  BOW_HIPS,
+  STAND_HIP,
+  WALK,
+  walkFootGlsl,
+  walkGlsl,
+  walkGlslConsts,
+  workGlsl,
+} from './walk';
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
@@ -236,6 +261,34 @@ export function packGaitAux(head = 0, arms = 0): number {
  */
 export const FUR_ATTRIBUTE = 'iFur';
 /**
+ * P11A: `iFur` is a vec4 (still one attribute slot): x and y the two tints, z and w the scale the
+ * instance matrix gives a head about the neck and a hat about its seat on that (`packScale` of a
+ * look's `headScale` and `hatScale`; 0 where there is none: a body, a thing in a hand). The spine
+ * reads them to carry a head with the neck it sits on. A buffer of two numbers an instance still
+ * draws (the GPU reads z as 0 and w as 1: none).
+ */
+export const FUR_SIZE = 4;
+
+/** P11A: a scale as one exact float for `iFur.z` or `.w`: eight bits an axis, 0.5 to 2.49 in steps of 1/128. */
+export function packScale(s: readonly [number, number, number]): number {
+  const q = (v: number): number => Math.min(255, Math.max(0, Math.round((v - 0.5) * 128)));
+  return q(s[0]) + q(s[1]) * 256 + q(s[2]) * 65536;
+}
+
+/** P11A: the scale the shader reads back from a `packScale` value (below 1.5: none). */
+export function unpackScale(v: number): [number, number, number] {
+  if (v < 1.5) return [1, 1, 1];
+  const z = Math.floor(v / 65536);
+  const y = Math.floor((v - z * 65536) / 256);
+  return [(v - z * 65536 - y * 256) / 128 + 0.5, y / 128 + 0.5, z / 128 + 0.5];
+}
+
+/**
+ * P11A: the breath of a figure standing still, figure units: how far the shoulders and the head rise,
+ * how much the chest swells forward (as a share of its depth from the back), and where the back is.
+ */
+export const BREATH = { rise: 0.0011, swell: 0.055, back: 0.013 } as const;
+/**
  * P9E: the two tints are skin (x) and, on a head, hair or, on a body, the legs' cloth (y). `flag`
  * sets the tint's switch (its sign, the color is unchanged): on a body's skin, long sleeves instead
  * of rolled ones (PAINT.sleeve); on its legs' cloth, a waistcoat cut from it (PAINT.vest).
@@ -325,6 +378,7 @@ export function createResidentMaterial(
     const { surface: sf, lamp: lp } = m.userData.residentBinding as ResidentBinding;
     shader.uniforms.uTime = time;
     shader.uniforms.uNear = nearRange;
+    if (m.userData.rigTest) shader.uniforms.uRigTest = m.userData.rigTest as { value: Vector4 };
     if (sf) patchKitShader(shader, sf, lp);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${RESIDENT_VERTEX_HEAD}`)
@@ -345,9 +399,23 @@ export function createResidentMaterial(
   };
   m.customProgramCacheKey = () => {
     const { surface: sf, lamp: lp } = m.userData.residentBinding as ResidentBinding;
-    return `qoti-resident${sf ? '-surface' : ''}${sf && lp ? '-lamp' : ''}${near ? '-near' : ''}`;
+    const test = m.userData.rigTest ? '-rigtest' : '';
+    return `qoti-resident${sf ? '-surface' : ''}${sf && lp ? '-lamp' : ''}${near ? '-near' : ''}${test}`;
   };
   return m;
+}
+
+/**
+ * P11A: for the gallery's joint sheets: makes a resident material add a pose of its own to whatever
+ * the motion gives, and returns it to be set: x the elbows' flex, y the knees', z the spine's bow
+ * forward, w its twist (radians). A define, so the game's programs are untouched.
+ */
+export function useRigTest(m: MeshLambertMaterial): Vector4 {
+  const pose = new Vector4();
+  m.userData.rigTest = { value: pose };
+  m.defines = { ...m.defines, Q_RIG_TEST: '' };
+  m.needsUpdate = true;
+  return pose;
 }
 
 /** V2A: the define that lays a kit material's patterns from local position (`usePatternLocal`). */
@@ -409,6 +477,29 @@ const RESIDENT_GROW_VERTEX = /* glsl */ `
 // P9D: the two arm poses that hold something fixed in the figure's frame (walk.ts).
 const UP = armGlsl(ARM_UP);
 const FULL = armGlsl(ARM_FULL);
+// P11C: the poses that put a hand on something (armPoses.ts).
+const HAT = armGlsl(HELD.hat.pose);
+const SHADE = armGlsl(HELD.shade.pose);
+const CARRY = armGlsl(HELD.carry.pose);
+const SIT = armGlsl(HELD.sit.pose);
+const GROUND = armGlsl(HELD.ground.pose);
+const CLAP_IN = armGlsl(HELD.clapIn.pose);
+const CLAP_OUT = armGlsl(HELD.clapOut.pose);
+const CONCERTINA = armGlsl(HELD.concertina.pose);
+const READ = armGlsl(HELD.read.pose);
+const FIDDLE = armGlsl(HELD.fiddle.pose);
+const BOW = armGlsl(HELD.bow.pose);
+
+// P11A: the rig's places as GLSL, written from rig.ts so the shader holds no copy of its own.
+const gl = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(Number(n.toFixed(5))));
+const glv = (v: readonly number[]): string => `vec3(${v.map(gl).join(', ')})`;
+/** A pivot that is mirrored for the right side: its x times `side`. */
+const glSide = (v: readonly number[]): string => `vec3(${gl(v[0]!)} * side, ${gl(v[1]!)}, ${gl(v[2]!)})`;
+const P_SHOULDER = RIG_PIVOTS[RIG.armL];
+const P_HIP = RIG_PIVOTS[RIG.legL];
+const P_NECK = glv(RIG_PIVOTS[RIG.head]);
+const P_SPINE = glv(SPINE_PIVOT);
+const P_SEAT = glv(HAT_SEAT_AT);
 
 const RESIDENT_VERTEX_HEAD = /* glsl */ `
 #ifdef Q_RESIDENT_NEAR
@@ -419,7 +510,13 @@ attribute float paint;
 attribute float rig;
 // P9E0: the two fur tints, each its sRGB hex as one exact float (0xrrggbb, see packFur), so the near
 // material's attributes stay within the 16 a GPU must offer once iGait is in.
-attribute vec2 iFur;
+// P11A: a vec4 with no more attribute slots than the vec2 it was: z and w are the scale the instance
+// matrix gives a head about the neck and a hat about its seat (packScale; 0, or a buffer of two
+// numbers, is none), which the spine needs to carry a head with the neck it sits on.
+attribute vec4 iFur;
+#ifdef Q_RIG_TEST
+uniform vec4 uRigTest;
+#endif
 attribute vec4 iMotion;
 // P9E0: the gait (x walk damp, y stride offset, z posture, w reserved); all zeros is the plain walk.
 attribute vec4 iGait;
@@ -455,6 +552,38 @@ float qKneeR;
 vec3 qJoint;
 float qJw;
 float qBend;
+// P11A: the ankles' flex in radians (0 the foot square to the shin, positive the toe down); qRigSetup
+// sets the one on this vertex's side. qFoot is 1 on a vertex of a foot, qFootBend its turn about its
+// ankle (qAnkleP), which it takes before the knee's and the hip's.
+float qAnkleL;
+float qAnkleR;
+float qFoot;
+float qFootBend;
+vec3 qAnkleP;
+// P11A: the spine: a bow forward (x), a lean to the figure's left (y) and a twist to its left (z),
+// radians, about the small of the back; every vertex above the waist takes it last, by its share qSw
+// (arms, the head and what rides it all of it, legs none, the trunk and what is worn on it by rest
+// height through the waist). qBreath is the breath in the chest (0 out to 1 in).
+vec3 qSpine;
+float qSw;
+float qTrunk;
+float qBreath;
+float qPlait;
+vec3 qSpineTurn(vec3 p, float w) {
+  float c = cos(qSpine.x * w), s = sin(qSpine.x * w);
+  p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
+  c = cos(qSpine.y * w); s = sin(qSpine.y * w);
+  p = vec3(p.x * c + p.y * s, -p.x * s + p.y * c, p.z);
+  c = cos(qSpine.z * w); s = sin(qSpine.z * w);
+  return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
+}
+// P11A: a scale packed by packScale (eight bits an axis, 0.5 to 2.49); below 1.5 is none.
+vec3 qUnpackScale(float v) {
+  if (v < 1.5) return vec3(1.0);
+  float z = floor(v / 65536.0);
+  float y = floor((v - z * 65536.0) / 256.0);
+  return vec3(v - z * 65536.0 - y * 256.0, y, z) / 128.0 + 0.5;
+}
 vec3 qRot(vec3 p) {
   float c = cos(qAx), s = sin(qAx);
   p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
@@ -476,16 +605,32 @@ vec3 qBendX(vec3 p, float a) {
   return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
 }
 // P9D: the walk's numbers and a leg's path through its cycle (walk.ts, where the client reads them too).
-${walkGlslConsts()}${walkGlsl()}${taskBeatGlsl()}
+${walkGlslConsts()}${walkGlsl()}${walkFootGlsl()}${taskBeatGlsl()}
 void qRigSetup() {
   qPivot = vec3(0.0); qShift = vec3(0.0); qBody = vec3(0.0); qAx = 0.0; qAy = 0.0; qAz = 0.0; qHx = 0.0; qHy = 0.0; qHb = 0.0;
   qElbowL = 0.0; qElbowR = 0.0; qKneeL = 0.0; qKneeR = 0.0; qJoint = vec3(0.0); qJw = 0.0; qBend = 0.0;
-  // P9E0: below a joint (9 to 12) or on its ring (13 to 16), a vertex swings with its limb (qg, 1 to 4).
-  float qg = rig;
-  if (rig > 8.5 && rig < 16.5) {
-    qJw = rig > 12.5 ? 0.5 : 1.0;
-    qg = rig - (rig > 12.5 ? 12.0 : 8.0);
+  qAnkleL = 0.0; qAnkleR = 0.0; qFoot = 0.0; qFootBend = 0.0; qAnkleP = vec3(0.0);
+  qSpine = vec3(0.0); qSw = 0.0; qTrunk = 0.0; qBreath = 0.0; qPlait = 0.0;
+  // P9E0: below a joint (9 to 12) or on its rings (13 to 16), a vertex swings with its limb (qg, 1 to 4).
+  // P11A: a ring vertex's value is its ring's id plus its share of the bend less a half (ringValue in
+  // rig.ts), so a joint is a run of rings from none of the bend to all of it; a foot (17, 18) is below
+  // its knee and bends at its ankle too.
+  float qr = floor(rig + 0.5);
+  float qg = qr;
+  if (qr > 8.5 && qr < 16.5) {
+    qJw = qr > 12.5 ? 0.5 + (rig - qr) : 1.0;
+    qg = qr - (qr > 12.5 ? 12.0 : 8.0);
+  } else if (qr > 16.5) {
+    qJw = 1.0;
+    qFoot = 1.0;
+    qg = qr - 14.0;
   }
+  // P11A: the vertex's share of the spine (spineShare in rig.ts).
+  if (qr < 0.5 || (qr > 5.5 && qr < 6.5)) {
+    qTrunk = 1.0;
+    qSw = smoothstep(${gl(SPINE_BAND[0])}, ${gl(SPINE_BAND[1])}, position.y);
+  } else if (qg < 2.5 || qg > 4.5) qSw = 1.0;
+  if (qg > 4.5 && qg < 5.5) qPlait = 1.0;
   // P9E0: the gait: gAmp scales the walk's swings (damped to none, a longer or shorter stride), gPost
   // stoops (below 0) or straightens (above 0) the head and the free arms.
   // P9D: gLive is the walk's share (1 less the damp), gSwing the legs' reach either way for the stride
@@ -569,12 +714,16 @@ void qRigSetup() {
   // back and down by it and the legs turn upright again about the hips, so the feet stay where they
   // stand while the back bows over the work. wBeat is the work's stroke (1 at the blow, the thrust,
   // the push).
+  // P11C: the bow is shared (BOW_HIPS in walk.ts): wHip of it at the hips (the client tips the figure
+  // by it and qBody stands the legs back up under it), the rest through the spine (qSpine.x, below).
   float wLean = 0.0;
+  float wHip = 0.0;
   float wBeat = 0.0;
   float hemFold = 0.0;
   if (work) {
     ${workGlsl()}
-    qBody = vec3(0.0, (cos(wLean) - 1.0) * Q_HIP, -sin(wLean) * Q_HIP);
+    wHip = wLean * ${gl(BOW_HIPS)};
+    qBody = vec3(0.0, (cos(wHip) - 1.0) * Q_HIP, -sin(wHip) * Q_HIP);
   }
   // P9J: a task (TASKS in tasks.ts, the client's taskBody reads the same table): each hand between
   // its two poses on its own beat (tBeat the right and the body, tBeatL the left, a share of a cycle
@@ -582,18 +731,72 @@ void qRigSetup() {
   float tRate = 0.0; float tDuty = 1.0; float tRise = 0.5; float tLag = 0.0;
   float tBeat = 0.0; float tBeatL = 0.0;
   vec4 tRa = vec4(0.0); vec4 tRb = vec4(0.0); vec4 tLa = vec4(0.0); vec4 tLb = vec4(0.0);
-  vec2 tLeanAB = vec2(0.0); vec2 tKneeAB = vec2(0.0); vec2 tHeadAB = vec2(0.0);
+  vec2 tLeanAB = vec2(0.0); vec2 tKneeAB = vec2(0.0); vec2 tHeadAB = vec2(0.0); vec2 tTurnAB = vec2(0.0);
   if (task) {
     ${taskGlsl()}
-    qBody = vec3(0.0, (cos(wLean) - 1.0) * Q_HIP, -sin(wLean) * Q_HIP);
+    wHip = wLean * ${gl(BOW_HIPS)};
+    qBody = vec3(0.0, (cos(wHip) - 1.0) * Q_HIP, -sin(wHip) * Q_HIP);
   }
+  // P11A: the spine. P11C: every motion bends it where a person would, so nothing tips as a plank.
+  // A stoop (gPost below 0: an elder, the weary, a load) bows it, a tall carriage lifts the chest.
+  float stoop = max(0.0, -gPost) * ${gl(WALK.stoop)} - max(0.0, gPost) * 0.03;
+  if (walk) {
+    // The shoulders turn against the hips (the client turns the hips with the leg by about
+    // WALK.pelvis; the shoulder goes forward with its arm, more at a run), lean back over the
+    // standing foot as the hips drop to the swinging side, and a run bows forward; all fading with
+    // the walk's damp. A load leans the back against it.
+    float wa = min(gAmp, 1.3);
+    qSpine = vec3(
+      stoop + ${gl(WALK.bowRun)} * gRun * gLive - (carry ? ${gl(WALK.carry)} : 0.0),
+      -sin(ph) * ${gl(WALK.hipDrop + WALK.shoulders)} * wa,
+      -sin(ph) * (${gl(WALK.twist + WALK.pelvis)} + ${gl(WALK.twistRun)} * gRun) * wa);
+  } else if (carry) qSpine.x = stoop - ${gl(WALK.carry)};
+  else if (atEase) {
+    // The weight on one leg: the client tips the hips up over it (STAND_HIP), the spine brings the
+    // shoulders back level above it. The acts move the chest: it follows the head round a little
+    // after it, arches for a stretch and a look at the sky, and the hands on the hips push it out.
+    float way = fract(seed * 0.618) < 0.5 ? 1.0 : -1.0;
+    qSpine = vec3(stoop, weight * ${gl(STAND_HIP.tilt)}, 0.0);
+    qBody.x = weight * ${gl(STAND_HIP.shift)};
+    if (act > 0.5 && act < 1.5) qSpine.z = ae * sin(gDamp * 6.28318 - 0.5) * 0.22 * way;
+    else if (act > 1.5 && act < 2.5) qSpine.x -= ae * 0.05;
+    else if (act > 2.5 && act < 3.5) qSpine.x -= ae * (0.1 + 0.08 * sin(gDamp * 3.14159));
+    else if (act > 3.5 && act < 4.5) qSpine.x -= ae * 0.1;
+    if (talk) qSpine += vec3(sin(t * 2.2 + seed) * 0.035, sin(t * 1.1 + seed) * 0.02, sin(t * 0.7 + seed) * 0.06);
+  }
+  else if (work) qSpine = vec3(wLean - wHip, 0.0, (kind < 0.5 ? 0.06 : kind > 2.5 ? -0.12 : 0.0) * wBeat);
+  else if (task) qSpine = vec3(wLean - wHip, 0.0, mix(tTurnAB.x, tTurnAB.y, tBeat) * ${gl(1 - TURN_HIPS)});
+  else if (sit) qSpine.x = stoop * 0.5 + (sitLow ? 0.16 : reading ? 0.05 : 0.1);
+  else if (sleep) qSpine.x = kind < 0.5 ? 0.16 : 0.0;
+  else if (dance) qSpine = vec3(0.03, sin(ph * 2.0) * 0.05, sin(ph) * 0.14);
+  else if (clap) qSpine.x = 0.03 + 0.06 * (0.5 + 0.5 * cos(ph * 2.0));
+  else if (play) qSpine = vec3(0.07 + 0.06 * sin(ph * 2.0), 0.0, kind < 0.5 ? sin(ph) * 0.05 : 0.0);
+  else if (reach) qSpine.x = -0.12;
+  else if (throwing) {
+    float u = fract(ph / 6.28318);
+    float wind = smoothstep(0.0, 0.45, u) * (1.0 - smoothstep(0.55, 0.68, u));
+    qSpine = vec3(0.12 - 0.2 * wind, 0.0, 0.3 * wind - 0.15);
+  }
+  else if (skip) qSpine.x = 0.06;
+  else if (turnRope) qSpine = vec3(0.04, 0.0, sin(ph) * 0.1);
+  else if (holding) qSpine.x = 0.05;
+  else if (hop) qSpine.x = 0.05 + 0.08 * abs(sin(t * 5.5 + seed));
+  // P11A: the breath: the chest rises and falls where a figure is still enough to show it (standing,
+  // talking, seated, holding), and comes in as a walk damps away.
+  // P11C: and asleep, slow and deep (the client no longer breathes the whole figure).
+  if (!(hop || work || task || dance || clap || skip || throwing || turnRope))
+    qBreath = (walk ? gDamp : 1.0) * (0.5 + 0.5 * sin(t * (sleep ? 1.1 : sit ? 1.5 : 1.8) + seed * 1.3));
+#ifdef Q_RIG_TEST
+  qSpine.x += uRigTest.z;
+  qSpine.z += uRigTest.w;
+#endif
   // The head, for the head itself and what rides it: it turns before the body does.
   if (qg > 4.5 && qg < 5.5 || qg > 6.5) {
     qHb = 1.0;
     // P9D: walking, the head rides level: a small nod with each step and a turn against the shoulders,
     // and as the walk damps away the quiet breath of standing comes in, so stopping has no jump.
     // P9J: a greeting nods (more for a bare head, a little under the hand at the hat).
-    if (walk) { qHx = sin(ph * 2.0) * 0.022 * gAmp + sin(t * 0.8 + seed) * 0.02 * gDamp + gNod * (greet > 1.5 ? 0.24 : 0.1); qHy = sin(ph) * 0.035 * gAmp; }
+    if (walk) { qHx = sin(ph * 2.0) * 0.022 * gAmp + sin(t * 0.8 + seed) * 0.02 * gDamp + gNod * (greet > 1.5 ? 0.24 : 0.1) - qSpine.x * 0.6; qHy = -sin(ph) * ${gl(WALK.pelvis)} * gAmp - qSpine.z; }
     else if (stand) {
       // Standing at ease the head is nearly still; the acts move it: a look one way and then the
       // other, a look about with the hands on the hips, back for a stretch, up at the sky, a dip to
@@ -629,7 +832,9 @@ void qRigSetup() {
     else if (turnRope) { qHx = 0.04; qHy = sin(t * 0.9 + seed) * 0.15; }
     else if (holding) { qHx = 0.14 + sin(t * 0.8 + seed) * 0.03; qHy = sin(t * 0.5 + seed) * 0.08; }
     else { qHx = sin(t * 0.8 + seed) * 0.03; qHy = (sin(t * 0.45 + seed) + 0.5 * sin(t * 0.93 + seed * 2.0)) * 0.34; }
-    qHx -= gPost * 0.12;
+    // P11C: a stoop is the spine's now; the head comes up a little out of it to look ahead.
+    qHx -= gPost * 0.05;
+    if (!walk) qHx -= stoop * 0.5;
     // P9D: the head's own turn from the gait (it looks into a turn before the body follows).
     qHy += gHead;
   }
@@ -637,7 +842,7 @@ void qRigSetup() {
     float side = qg < 1.5 ? 1.0 : -1.0;
     // P9E0: the elbow's flex; only the free arms (walking, idle) bend it, so hands on a thing stay put.
     float elbow = 0.0;
-    qPivot = vec3(0.048 * side, 0.196, 0.0);
+    qPivot = ${glSide(P_SHOULDER)};
     // C4E: iMotion.w names an arm (1 or 2) held out to a partner's hand, swinging a little.
     // P9D: every motion below bends the elbow as a person's arm would. Where a hand holds a thing
     // the hand stays about where it was and only the elbow drops (the upper arm less far round, the
@@ -687,10 +892,11 @@ void qRigSetup() {
     } else if (reading || (holding && kind > 0.5)) {
       // P5E: the paper held up open before the face, a page turned now and then. P9D: a hand at
       // each edge of it (the paper is 0.088 wide, 0.083 in front), seated or standing (HOLD_PAPER).
-      qAx = -0.71 + max(0.0, sin(t * 0.3 + seed) - 0.9) * 1.2 * side;
-      qAy = -side * 0.12;
-      qAz = side * 0.06;
-      elbow = 0.96;
+      // P11C round two: before the chest, the elbows down by the ribs (HELD.read).
+      qAx = ${READ.ax} + max(0.0, sin(t * 0.3 + seed) - 0.9) * 1.2 * side;
+      qAy = side * ${READ.ay};
+      qAz = side * (${READ.az});
+      elbow = ${READ.elbow};
     } else if ((puff || sitPipe || sitMouth) && side < 0.0) {
       // P5E: the pipe to the mouth, then down to the chest. P9D: the elbow brings it up: the elbow
       // stays down by the ribs and the forearm stands up, the fist at the mouth.
@@ -710,10 +916,12 @@ void qRigSetup() {
       elbow = 0.71;
     } else if (greet > 0.5 && waving && side < 0.0) {
       // P9J: the hat raised a touch: the hand up to the brim from the elbow (as standing at ease sets
-      // it straight), lifting with the nod.
-      qAx = -2.1 - gNod * 0.12;
-      qAy = 0.25;
-      elbow = 2.0 - gNod * 0.1;
+      // it straight), lifting with the nod. P11C: solved for the new arm, the elbow out to the side
+      // and the hand at the brim's front (HELD.hat in armPoses.ts).
+      qAx = ${HAT.ax} - gNod * 0.12;
+      qAy = ${HAT.ay};
+      qAz = ${HAT.az};
+      elbow = ${HAT.elbow} - gNod * 0.1;
     } else if (waving && side < 0.0) {
       // C4P: a hand up and waving to a friend. P9D: from the elbow: the upper arm lifts forward and
       // out to the side, the forearm stands up from it and rocks side to side about the upper arm.
@@ -723,10 +931,12 @@ void qRigSetup() {
       elbow = mix(0.25, 1.5, wv);
     } else if (carry) {
       // P4F: the bundle held against the chest, both hands in to the middle.
-      qAx = -0.6 + sin(ph * 2.0) * 0.03;
-      qAy = -side * 0.72;
-      qShift = vec3(-side * 0.006, 0.0, 0.0);
-      elbow = 0.68;
+      // P11C: solved for the new arm: the hands under the bundle's foot either side of the middle
+      // (CARRY_AT), the elbows out a little from the ribs; they no longer cross.
+      qAx = ${CARRY.ax} + sin(ph * 2.0) * 0.03;
+      qAy = side * ${CARRY.ay};
+      qAz = side * ${CARRY.az};
+      elbow = ${CARRY.elbow};
     } else if (walk) {
       // Opposite to the same side's leg. P9E0: a light bend at the elbow, a little more as the arm
       // comes forward. P9D: fw is 1 at this arm's reach forward and -1 at its reach back; the swing
@@ -744,9 +954,12 @@ void qRigSetup() {
         elbow = ${FULL.elbow} - fw * 0.06 * min(1.0, gAmp);
       } else {
         qAx = -fw * (0.36 + 0.5 * gRun) * (fw > 0.0 ? 1.0 : 0.78) * gArm * min(gAmp, 1.2) + sway * 0.03 + gPost * 0.1;
-        elbow = 0.25 + (0.06 + 0.22 * max(0.0, fw)) * min(1.0, gAmp) + 1.05 * gRun * gLive;
+        elbow = 0.3 + (0.06 + 0.22 * max(0.0, fw)) * min(1.0, gAmp) + 1.05 * gRun * gLive;
       }
-      qAz = side * (0.05 + 0.02 * sway + 0.04 * gRun * gLive);
+      // P11C: close by the side (the new arm hangs a little out of itself), and the hand comes in a
+      // little toward the middle as it swings forward, as a person's does.
+      qAz = side * (0.02 + 0.02 * sway + 0.06 * gRun * gLive);
+      if (full < 0.5) qAy = -side * 0.16 * max(0.0, fw) * min(gAmp, 1.0);
     } else if (hop) {
       qAz = side * (2.2 + sin(t * 9.0 + seed) * 0.25);
       elbow = 0.3 + sin(t * 9.0 + seed + side) * 0.15;
@@ -755,26 +968,32 @@ void qRigSetup() {
       qAx = -0.2 + sin(ph) * 0.2 * side;
       elbow = 0.4 + sin(ph * 2.0 + side) * 0.25;
     } else if (clap) {
-      // P9D: the elbows bent, the hands meeting before the chest.
+      // P9D: the elbows bent, the hands meeting before the chest. P11C: solved for the new arm, the
+      // hands meet at the middle and part a shoulder's width (HELD.clapIn, clapOut).
       float pulse = 0.5 + 0.5 * cos(ph * 2.0);
-      qAx = -0.6;
-      qAy = -side * (0.3 + 0.38 * pulse);
-      elbow = 1.0;
+      qAx = mix(${CLAP_OUT.ax}, ${CLAP_IN.ax}, pulse);
+      qAy = side * mix(${CLAP_OUT.ay}, ${CLAP_IN.ay}, pulse);
+      qAz = side * mix(${CLAP_OUT.az}, ${CLAP_IN.az}, pulse);
+      elbow = mix(${CLAP_OUT.elbow}, ${CLAP_IN.elbow}, pulse);
     } else if (play) {
       if (kind < 0.5) {
         // Fiddle: the left hand holds it up at the chin, the right draws the bow.
         // P9D: the band's three instruments stand on the stage before the players (bandProps in
         // kits/festival.ts: 0.2 up and 0.06 forward in the figure's frame), so the hands go to
         // them: the left under the fiddle's body, the right drawing the bow across it from the elbow.
+        // P11C: the left hand up at the fiddle's neck out to the left front at the shoulder's height,
+        // the elbow under it; the bow drawn across before the chest (HELD.fiddle, bow).
         float bow = sin(ph * 4.0);
-        if (side > 0.0) { qAx = -0.99; qAy = -0.51; elbow = 0.9; }
-        else { qAx = -1.02 - bow * 0.065; qAy = 0.45 + bow * 0.16; elbow = 1.47 - bow * 0.15; }
+        if (side > 0.0) { qAx = ${FIDDLE.ax}; qAy = ${FIDDLE.ay}; qAz = ${FIDDLE.az}; elbow = ${FIDDLE.elbow}; }
+        else { qAx = ${BOW.ax} - bow * 0.05; qAy = ${BOW.ay} + bow * 0.2; qAz = ${BOW.az}; elbow = ${BOW.elbow} - bow * 0.15; }
       } else if (kind < 1.5) {
         // Accordion: a hand on each end, the elbows out, squeezing it a little in time.
-        qAx = -0.91;
-        qAy = side * (0.19 - 0.08 * (0.5 + 0.5 * sin(ph * 2.0)));
-        qAz = side * 0.1;
-        elbow = 1.21;
+        // P11C round two: at the belly, the elbows bent (HELD.concertina), the hands drawing it open
+        // and shut.
+        qAx = ${CONCERTINA.ax};
+        qAy = side * (${CONCERTINA.ay} + 0.05 * sin(ph * 2.0));
+        qAz = side * (${CONCERTINA.az});
+        elbow = ${CONCERTINA.elbow};
       } else if (kind < 2.5) {
         // Drum: the hands strike its skin in turn. P9D: from the elbow.
         float strike = max(0.0, sin(ph * 4.0 + (side < 0.0 ? 3.14159 : 0.0)));
@@ -827,15 +1046,19 @@ void qRigSetup() {
       elbow = 1.15 + sin(t * 3.1 + seed + 0.8) * 0.4;
     } else if (sit) {
       // P9D: seated, the forearms rest along the thighs; on the ground, the hands at the knees.
-      qAx = sitLow ? -0.9 : -0.25;
-      qAy = -side * (sitLow ? 0.15 : 0.3);
-      qAz = side * 0.04;
-      elbow = sitLow ? 0.5 : 0.95;
+      // P11C: solved for the new arm and the slouch: the hands on the thighs by the knees, and on
+      // the raised knees.
+      qAx = sitLow ? ${GROUND.ax} : ${SIT.ax};
+      qAy = side * (sitLow ? ${GROUND.ay} : ${SIT.ay});
+      qAz = side * (sitLow ? ${GROUND.az} : ${SIT.az});
+      elbow = sitLow ? ${GROUND.elbow} : ${SIT.elbow};
     } else {
-      qAx = sin(t * 1.7 + seed) * 0.03 + gPost * 0.1;
+      // P11C round two: the hands hang a little forward of the hip seam.
+      qAx = sin(t * 1.7 + seed) * 0.03 + gPost * 0.1 - 0.07;
       qAz = side * (0.05 + 0.02 * sin(t * 1.7 + seed));
-      // P9E0: standing, the arms keep a light bend instead of hanging as rods.
-      elbow = 0.25;
+      // P9E0: standing, the arms keep a light bend instead of hanging as rods. P11C round two: a
+      // little more of it (about 19 degrees).
+      elbow = 0.33;
       // P9D: the acts of standing at ease, each eased in and out by ae from the hanging arm.
       if (ae > 0.0) {
         if (act > 1.5 && act < 2.5) {
@@ -852,47 +1075,72 @@ void qRigSetup() {
           qAz = side * mix(0.05, 2.4 + 0.2 * top, ae);
           elbow = mix(0.25, 0.5 - 0.3 * top, ae);
         } else if (act > 3.5 && act < 4.5 && side < 0.0) {
-          // A look at the sky: the right hand up to shade the brow.
-          qAx = mix(qAx, -1.92, ae);
-          qAy = 0.5 * ae;
-          elbow = mix(0.25, 1.9, ae);
+          // A look at the sky: the right hand up to shade the brow. P11C: over the eyes, the elbow
+          // out (HELD.shade).
+          qAx = mix(qAx, ${SHADE.ax}, ae);
+          qAy = ${SHADE.ay} * ae;
+          qAz = mix(qAz, ${SHADE.az}, ae);
+          elbow = mix(0.25, ${SHADE.elbow}, ae);
         } else if (act > 4.5 && act < 5.5 && side < 0.0) {
-          // A hand to the hat, and a small tug to set it straight.
-          qAx = mix(qAx, -2.1 + sin(gDamp * 22.0) * 0.05, ae);
-          qAy = 0.25 * ae;
-          elbow = mix(0.25, 2.0, ae);
+          // A hand to the hat, and a small tug to set it straight. P11C: at the brim (HELD.hat).
+          qAx = mix(qAx, ${HAT.ax} + sin(gDamp * 22.0) * 0.05, ae);
+          qAy = ${HAT.ay} * ae;
+          qAz = mix(qAz, ${HAT.az}, ae);
+          elbow = mix(0.25, ${HAT.elbow}, ae);
         }
       }
     }
+#ifdef Q_RIG_TEST
+    elbow += uRigTest.x;
+#endif
     if (side > 0.0) qElbowL = elbow; else qElbowR = elbow;
+    // P11A: the shoulders rise a little with the breath.
+    qShift.y += ${gl(BREATH.rise)} * qBreath;
   } else if (qg > 2.5 && qg < 4.5) {
     // P4F: legs swing at the hip and the foot lifts as it comes through, in step with the distance walked.
     float side = qg < 3.5 ? 1.0 : -1.0;
     // P9E0: the knee's flex.
     float knee = 0.0;
-    qPivot = vec3(0.021 * side, 0.118, 0.0);
+    // P11A: the ankle's flex, and where the foot is carried to as it rolls (up, forward). A foot that
+    // stands is kept level under its shin (planted); the walk rolls it from the heel to the toe.
+    float ankle = 0.0;
+    vec2 roll = vec2(0.0);
+    bool planted = false;
+    qPivot = ${glSide(P_HIP)};
+    qAnkleP = ${glSide(RIG_PIVOTS[RIG.shoeL])};
     if (walk) {
       // P9D: the leg's path through the cycle (qLeg, walk.ts): on the ground it turns back evenly as
       // the body passes over it, so the foot stays where it landed; in the air the knee folds, leads
       // the foot through and straightens for the heel's strike. The right heel strikes at a quarter
       // turn of the phase, the left at three quarters.
-      vec3 lg = qLeg(fract(ph * 0.15915494 + (side > 0.0 ? 0.25 : 0.75)), gSwing, gLive, gRun);
+      float lc = fract(ph * 0.15915494 + (side > 0.0 ? 0.25 : 0.75));
+      vec3 lg = qLeg(lc, gSwing, gLive, gRun);
       qAx = lg.x;
       knee = lg.y;
       qShift = vec3(0.0, lg.z, 0.0);
+      // P11A: the foot through the step (walk.ts): level on the ground, the toe up a little as the
+      // heel strikes, the heel up as the toe pushes off, about the heel and the ball of the foot.
+      vec3 ft = qFootRoll(lc, gSwing, lg.x + lg.y, gLive, gRun);
+      ankle = ft.x;
+      roll = ft.yz;
     } else if (atEase) {
       // P9D: standing at ease, the leg without the weight eases: its knee gives and the thigh comes
       // forward by the shin's share, so the foot stays where it stands.
       knee = 0.46 * max(0.0, -weight * side);
       qAx = -knee * Q_SHIN_SHARE;
+      // P11C: the hips shifted over the standing leg (qBody), the legs slant back to the feet.
+      qAz = -weight * ${gl(Number((STAND_HIP.shift / RIG_PIVOTS[RIG.legL][1]).toFixed(4)))};
+      planted = true;
     } else if (work) {
       // P9D: upright under the bowed back (see wLean), the knees giving a little with the stroke.
       knee = 0.14 + (kind > 0.5 && kind < 1.5 ? 0.16 + wBeat * 0.12 : wBeat * 0.05);
-      qAx = -wLean - knee * Q_SHIN_SHARE;
+      qAx = -wHip - knee * Q_SHIN_SHARE;
+      planted = true;
     } else if (task) {
       // P9J: the same under a task's bow, the knees by its table.
       knee = mix(tKneeAB.x, tKneeAB.y, tBeat);
-      qAx = -wLean - knee * Q_SHIN_SHARE;
+      qAx = -wHip - knee * Q_SHIN_SHARE;
+      planted = true;
     } else if (sleep) {
       // P9J: the client lays the body back by SLEEP_LEAN; the legs lie out along the ground (against
       // a trunk they turn forward by the rest of a right angle), the feet a little apart.
@@ -904,6 +1152,8 @@ void qRigSetup() {
       knee = 0.22 + 0.85 * air;
       qAx = -0.08 - 0.42 * air;
       qShift = vec3(0.0, 0.006 * air, 0.0);
+      // P11A: the toes point down in the air and come level to land.
+      ankle = 0.75 * air - (qAx + knee) * (1.0 - air);
     } else if (dance) {
       // A step and a kick, alternating, one foot always on the ground. P9D: the kicking leg's knee
       // bends as it lifts.
@@ -911,12 +1161,19 @@ void qRigSetup() {
       qAx = sin(ph) * side * 0.6 - kick * 0.2;
       knee = 0.08 + kick * 0.75;
       qShift = vec3(0.0, kick * 0.014, 0.0);
+      // P11A: the standing foot level, the kicking one pointed.
+      ankle = mix(-(qAx + knee), 0.45, min(1.0, kick * 2.0));
     } else if (sit) {
       // C4P: seated, the legs come forward off the edge of the bench and swing a little. P9E0: the
       // thighs level and the knees bent, so the shins hang down over the edge.
       // P9D: on the ground the knees come up and the soles rest on it.
-      if (sitLow) { qAx = -2.3; knee = 2.05 + sin(t * 1.3 + seed + side) * 0.04; qAz = side * 0.06; }
-      else { qAx = -1.4; knee = 1.15 + sin(t * 2.1 + seed + side) * 0.12; }
+      // P11C: at the new hip and knee: on a bench the thighs lie near level on the seat (dipping
+      // 0.06 to the knee) and the shins hang near upright, swinging a little; on the ground the
+      // knees come up and the feet are drawn in, flat.
+      if (sitLow) { qAx = -2.17; knee = 1.56 + sin(t * 1.3 + seed + side) * 0.03; qAz = side * 0.08; }
+      else { qAx = -1.51; knee = 1.54 + sin(t * 2.1 + seed + side) * 0.06; qAz = side * 0.03; }
+      // P11A: the soles level, on the ground or over it.
+      planted = true;
     } else if (clap) qShift = vec3(0.0, max(0.0, sin(ph * 4.0)) * 0.006, 0.0);
     else if (skip) {
       // P5E: the feet tuck up on each jump (the body's lift is in the instance matrix).
@@ -925,18 +1182,32 @@ void qRigSetup() {
       qAx = -0.4 * up;
       knee = 0.12 + 0.85 * up;
       qShift = vec3(0.0, up * 0.006, 0.0);
+      ankle = 0.6 * up - (qAx + knee) * (1.0 - up);
     } else if (throwing) {
       // P5E: the right foot forward. P9D: both knees a little bent, as for a throw.
       knee = 0.18;
       qAx = (side < 0.0 ? -0.25 : 0.1) - knee * Q_SHIN_SHARE;
+      planted = true;
     }
-    if (side > 0.0) qKneeL = knee; else qKneeR = knee;
+#ifdef Q_RIG_TEST
+    knee += uRigTest.y;
+#endif
+    if (planted) {
+      vec3 ft = qFootHold(qAx + knee);
+      ankle = ft.x;
+      roll = ft.yz;
+    }
+    if (side > 0.0) { qKneeL = knee; qAnkleL = ankle; } else { qKneeR = knee; qAnkleR = ankle; }
+    if (qFoot > 0.5) {
+      qFootBend = ankle;
+      qShift += vec3(0.0, roll);
+    }
   } else if (qg > 4.5 && qg < 5.5) {
     // P9E: what hangs from the back of the head (a braid, a tail of hair); it rides the head and
     // hangs about 0.012 clear of the back. P9D: a gentle lag behind the head and nothing more: it
     // only ever swings out from the back (a positive turn), a little with each step and each hop,
     // with a small side to side on a walk, and the walk's share fades with its damp.
-    qPivot = vec3(0.0, 0.236, -0.024);
+    qPivot = ${glv(RIG_PIVOTS[RIG.ears])};
     float still = 0.012 + sin(t * 1.1 + seed) * 0.01;
     if (walk) {
       qAx = mix(still, 0.03 + (0.5 + 0.5 * sin(ph * 2.0)) * (0.05 + 0.07 * gRun), gLive);
@@ -949,21 +1220,30 @@ void qRigSetup() {
     // P9E: cloth that hangs from the waist (coat tails, a hem, the ends of a scarf). P9D: a small
     // sway, not a wag: it follows the hips on a walk and trails a little behind (more at a run),
     // flaps with a hop or a dance step, and otherwise only stirs as if in a light wind.
-    qPivot = vec3(0.0, 0.15, 0.0);
+    qPivot = ${glv(RIG_PIVOTS[RIG.tail])};
     float wind = sin(t * 0.9 + seed) * 0.02 + sin(t * 2.3 + seed * 1.7) * 0.008;
     // What hangs below the hips (a skirt's, an apron's or a coat's hem, a cloak's fall: HEM_Y in the
     // wardrobe) and not a scarf's end on the chest, which only stirs.
-    float hem = position.y < 0.1355 ? 1.0 : 0.0;
+    float hem = position.y < ${gl(HEM_LINE)} ? 1.0 : 0.0;
     if (walk) {
-      qAy = wind + sin(ph) * 0.07 * gAmp;
-      qAx = (0.02 + 0.04 * gRun) * gLive + sin(ph * 2.0) * 0.012 * gAmp;
+      qAy = wind + sin(ph) * 0.05 * gAmp;
+      qAx = (0.01 + 0.02 * gRun) * gLive + sin(ph * 2.0) * 0.008 * gAmp;
+      // P11C round two: a hem is not one rigid bell. It takes about half the legs' spread: its front
+      // goes with the leg that is ahead and its back with the leg behind (each the thighs' own angle
+      // through the cycle, qLeg), so a long skirt widens with the stride instead of tipping back.
+      if (hem > 0.5) {
+        float aR = qLeg(fract(ph * 0.15915494 + 0.25), gSwing, gLive, gRun).x;
+        float aL = qLeg(fract(ph * 0.15915494 + 0.75), gSwing, gLive, gRun).x;
+        float front = smoothstep(-0.012, 0.012, position.z);
+        qAx += mix(max(aR, aL), min(aR, aL), front) * ${gl(WALK.hemShare)} * (1.0 - ${gl(WALK.hemRun)} * gRun);
+      }
     } else if (sit) {
       // Seated, a hem lies forward over the lap and folds down past the knees (hemFold, below)
       // instead of hanging through the seat; on the ground it goes up over the raised knees.
       qAy = wind * 0.5 * (1.0 - hem);
-      qAx = -(sitLow ? 1.6 : 0.75) * hem;
-      hemFold = (sitLow ? 1.3 : 0.4) * hem;
-    } else if (work || task) { qAy = wind; qAx = -wLean * hem; }
+      qAx = -(sitLow ? 1.6 : 1.0) * hem;
+      hemFold = (sitLow ? 1.3 : 0.85) * hem;
+    } else if (work || task) { qAy = wind; qAx = -wHip * hem; }
     // P9J: asleep, a hem lies along the legs.
     else if (sleep) { qAy = wind * 0.3; qAx = -${sleepHemGlsl()} * hem; }
     else if (hop) { qAy = wind; qAx = sin(t * 11.0 + seed) * 0.04; }
@@ -973,30 +1253,91 @@ void qRigSetup() {
   // P9E0: the vertex's own joint (the pivots are RIG_PIVOTS 9 to 12 in rig.ts): an elbow turns the
   // forearm forward (a negative turn about x), a knee the shin backward.
   if (qJw > 0.0) {
-    if (qg < 1.5) { qJoint = vec3(0.048, 0.15, 0.0); qBend = -qElbowL; }
-    else if (qg < 2.5) { qJoint = vec3(-0.048, 0.15, 0.0); qBend = -qElbowR; }
-    else if (qg < 3.5) { qJoint = vec3(0.021, 0.064, 0.0); qBend = qKneeL; }
-    else { qJoint = vec3(-0.021, 0.064, 0.0); qBend = qKneeR; }
+    if (qg < 1.5) { qJoint = ${glv(RIG_PIVOTS[RIG.forearmL])}; qBend = -qElbowL; }
+    else if (qg < 2.5) { qJoint = ${glv(RIG_PIVOTS[RIG.forearmR])}; qBend = -qElbowR; }
+    else if (qg < 3.5) { qJoint = ${glv(RIG_PIVOTS[RIG.shinL])}; qBend = qKneeL; }
+    else { qJoint = ${glv(RIG_PIVOTS[RIG.shinR])}; qBend = qKneeR; }
     qBend *= qJw;
   }
   // P9D: a seated hem's fold at the knees: below the knee line the cloth turns back down, by the
   // vertex's own height (the hem's rings are level, so a ring folds whole).
   if (hemFold > 0.0) {
-    qJoint = vec3(0.0, sitLow ? 0.11 : 0.085, 0.0);
-    qJw = 1.0 - smoothstep(qJoint.y - 0.02, qJoint.y + 0.012, position.y);
+    qJoint = vec3(0.0, sitLow ? ${gl(HEM_FOLD.ground)} : ${gl(HEM_FOLD.bench)}, 0.0);
+    qJw = 1.0 - smoothstep(qJoint.y - ${gl(HEM_FOLD.below)}, qJoint.y + ${gl(HEM_FOLD.above)}, position.y);
     qBend = hemFold * qJw;
   }
 }
+// P11A round two: a child's face on the grown-up's head. A child's head is the same mesh scaled up
+// about its neck (the scale in iFur.z says who is one), so its face is reshaped here instead of in a
+// mesh of its own (no new draw): the eyes bigger and a little lower on the face, the brows finer, the
+// nose smaller, the cheeks rounder, and the jaw and chin drawn in and up.
+vec3 qChildFace(vec3 p, float kid) {
+  float ax = abs(p.x);
+  float f = kid * smoothstep(${gl(HEAD_CZ + 0.006)}, ${gl(HEAD_CZ + 0.011)}, p.z) * (1.0 - smoothstep(0.0118, 0.0136, ax));
+  if (f > 0.0) {
+    if (paint > 2.5 && paint < 3.5 && p.y > ${gl(FACE.browY - 0.0027)} && p.y < ${gl(FACE.browY + 0.0013)})
+      p.y = ${gl(FACE.browY - 0.0009)} + (p.y - ${gl(FACE.browY - 0.0009)}) * mix(1.0, 0.6, f);
+    float zf = ${gl(HEAD_CZ + 0.0183)};
+    if (ax < 0.005 && p.y > ${gl(FACE.noseY - 0.0028)} && p.y < ${gl(FACE.noseY + 0.0096)} && p.z > zf) {
+      p.z = zf + (p.z - zf) * mix(1.0, 0.5, f);
+      p.x *= mix(1.0, 0.76, f);
+    }
+    vec2 d = vec2(ax - ${gl(FACE.eyeX)}, p.y - ${gl(FACE.eyeY)});
+    d *= 0.28 * f * (1.0 - smoothstep(0.7, 1.0, length(d / vec2(0.0046, 0.0036))));
+    p.x += sign(p.x) * d.x;
+    p.y += d.y - 0.0012 * f * smoothstep(${gl(FACE.noseY + 0.0001)}, ${gl(FACE.noseY + 0.0041)}, p.y) * (1.0 - smoothstep(${gl(FACE.browY + 0.0013)}, ${gl(FACE.browY + 0.0033)}, p.y));
+    vec2 c = vec2(ax - 0.0096, p.y - ${gl(FACE.noseY - 0.0012)}) / 0.0042;
+    p.z += 0.0007 * f * exp(-dot(c, c));
+  }
+  if (paint > 1.5 && paint < 2.5) {
+    float t = kid * (1.0 - smoothstep(0.229, 0.24, p.y));
+    p.x *= 1.0 - 0.12 * t;
+    p.y += (${gl(FACE.mouthY + 0.0007)} - p.y) * 0.14 * t;
+  }
+  return p;
+}
 vec3 qRigPoint(vec3 p) {
+  if (qHb > 0.5 && iFur.z > 1.5) {
+    vec3 hs = qUnpackScale(iFur.z);
+    // A plait on a head scaled about its neck would stand that much further off the back: below the
+    // nape it keeps the body's own depth.
+    if (qPlait > 0.5) {
+      float nz = ${gl(RIG_PIVOTS[RIG.head][2])};
+      p.z = nz + (p.z - nz) * mix(1.0, 1.0 / hs.z, 1.0 - smoothstep(0.225, 0.2405, p.y));
+    } else if (hs.y > 1.22) p = qChildFace(p, smoothstep(1.22, 1.29, hs.y));
+  }
+  if (qFoot > 0.5) p = qBendX(p - qAnkleP, qFootBend) + qAnkleP;
   if (qJw > 0.0) p = qBendX(p - qJoint, qBend) + qJoint;
   p = qRot(p - qPivot) + qPivot + qShift;
-  if (qHb > 0.5) p = qHead(p - vec3(0.0, 0.207, 0.002)) + vec3(0.0, 0.207, 0.002);
+  if (qHb > 0.5) p = qHead(p - ${P_NECK}) + ${P_NECK};
+  // P11A: the breath: the chest swells forward from the back and rises, and carries the neck and the
+  // head up with it; what is worn close on the chest goes with it, what is held out before it does not.
+  if (qBreath > 0.0) {
+    if (qTrunk > 0.5) {
+      float up = smoothstep(${gl(FIGURE.waist)}, ${gl(FIGURE.chest)}, position.y);
+      float close = (1.0 - smoothstep(0.03, 0.045, abs(position.z))) * (1.0 - smoothstep(0.045, 0.06, abs(position.x)));
+      p.z += (p.z + ${gl(BREATH.back)}) * ${gl(BREATH.swell)} * qBreath * up * close * (1.0 - smoothstep(${gl(FIGURE.shoulderY)}, ${gl(FIGURE.neck)}, position.y));
+      p.y += ${gl(BREATH.rise)} * qBreath * up * close;
+    } else if (qHb > 0.5) p.y += ${gl(BREATH.rise)} * qBreath;
+  }
+  if (qSw > 0.0 && qSpine != vec3(0.0)) {
+    if (qHb > 0.5 && iFur.z > 1.5) {
+      // The instance matrix scales a head about its neck (S) and a hat about its seat on that (H):
+      // the spine turns the head where the body's frame has it, so through that scale and back.
+      vec3 S = qUnpackScale(iFur.z);
+      vec3 L = S * qUnpackScale(iFur.w);
+      vec3 a = ${P_NECK} - S * ${P_NECK} + (S - L) * ${P_SEAT};
+      p = (qSpineTurn(L * p + a - ${P_SPINE}, 1.0) + ${P_SPINE} - a) / L;
+    } else p = qSpineTurn(p - ${P_SPINE}, qSw) + ${P_SPINE};
+  }
   return p + qBody;
 }
 vec3 qRigNormal(vec3 n) {
+  if (qFoot > 0.5) n = qBendX(n, qFootBend);
   if (qJw > 0.0) n = qBendX(n, qBend);
   n = qRot(n);
-  return qHb > 0.5 ? qHead(n) : n;
+  if (qHb > 0.5) n = qHead(n);
+  return qSw > 0.0 ? qSpineTurn(n, qSw) : n;
 }
 `;
 
@@ -1039,7 +1380,7 @@ const RESIDENT_SWITCH_VERTEX = /* glsl */ `
 #ifdef USE_INSTANCING_COLOR
   if (paint > 3.5 && paint < 6.5) {
     float qWorn = paint < 4.5 ? instanceColor.r : paint < 5.5 ? instanceColor.g : instanceColor.b;
-    if (qWorn < 0.5) transformed = vec3(0.0, 0.24, 0.0);
+    if (qWorn < 0.5) transformed = ${glv(HEAD_FOLD)};
   }
 #endif
 `;

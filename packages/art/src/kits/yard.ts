@@ -7,6 +7,7 @@ import { palette } from '../palette';
 import { beam, cylX, cylZ, panel } from '../shapes';
 import { washingGlow } from '../homeCodes';
 import { SURFACE } from '../surface';
+import { catCoat, catNear, catPose } from './cats';
 import { farBox, farCylinder } from './decorFar';
 import { GOOD_COLORS as C } from './goods';
 import type { Kit, KitAnchors, KitBuildOptions } from './types';
@@ -482,42 +483,22 @@ export const yardBoots: Kit = piece('yard-boots', 58, ({ s, rnd, seed }) => {
 
 const COATS = [0xc9884a, 0x8f8d88, 0x34302f, 0xe6d4b0] as const;
 
-export const yardCat: Kit = piece('yard-cat', 59, ({ s, rnd, seed }) => {
-  const coat = vary(COATS[Math.abs(seed) % 4]!, rnd, 0.5);
-  const dark = mixHex(coat, 0x1e1a18, 0.35);
-  const curled = Math.floor(Math.abs(seed) / 4) % 2 === 1;
-  s.levels(
-    () => {
-      s.surface(SURFACE.plain);
-      if (curled) {
-        s.blob(0, 0.044, 0, 0.06, 0.04, 0.052, coat, 1, rnd, 0.004);
-        s.blob(0.005, 0.047, 0.05, 0.03, 0.027, 0.027, coat, 1, rnd, 0.002);
-        s.blob(0.05, 0.015, 0.035, 0.016, 0.014, 0.025, dark, 0);
-        s.blob(0.07, 0.014, 0.0, 0.016, 0.014, 0.025, dark, 0);
-      } else {
-        s.blob(0, 0.058, -0.01, 0.045, 0.058, 0.05, coat, 1, rnd, 0.004);
-        s.blob(0, 0.122, 0.022, 0.034, 0.03, 0.03, coat, 1, rnd, 0.002);
-        for (const x of [-0.022, 0.022]) s.blob(x, 0.029, 0.04, 0.012, 0.025, 0.014, coat, 0);
-        for (const [x, z] of [
-          [0.052, -0.04],
-          [0.07, 0.0],
-          [0.062, 0.04],
-        ] as const)
-          s.blob(x, 0.017, z, 0.015, 0.013, 0.02, dark, 0);
-      }
-      const earY = curled ? 0.07 : 0.146;
-      const earZ = curled ? 0.052 : 0.024;
-      for (const x of [-0.02, 0.02]) s.cylinder(x, earZ, 0.012, 0, earY, earY + 0.024, dark, 3);
-      s.box(-0.016, earY - 0.02, earZ + 0.025, -0.008, earY - 0.013, earZ + 0.03, 0xa8c26a);
-      s.box(0.008, earY - 0.02, earZ + 0.025, 0.016, earY - 0.013, earZ + 0.03, 0xa8c26a);
-    },
-    () => {
-      s.surface(SURFACE.plain);
-      if (curled) farBox(s, -0.055, 0, -0.05, 0.055, 0.08, 0.075, coat);
-      else farBox(s, -0.045, 0, -0.06, 0.045, 0.15, 0.05, coat);
-    },
-  );
+/** P11G: the far make, a box or two of the near make's pose (kits/cats.ts) in its coat. */
+const farCat: Kit = piece('yard-cat', 59, ({ s, seed }) => {
+  const coat = COATS[catCoat(seed)]!;
+  const pose = catPose(seed);
+  s.surface(SURFACE.plain);
+  if (pose === 'curl') farBox(s, -0.055, 0, -0.05, 0.055, 0.055, 0.065, coat);
+  else if (pose === 'loaf') farBox(s, -0.04, 0, -0.065, 0.04, 0.09, 0.08, coat);
+  else farBox(s, -0.045, 0, -0.06, 0.045, 0.15, 0.05, coat);
 });
+
+/** P11G: the yard cat, its near make sculpted as a cat (kits/cats.ts), its far make a box. */
+export const yardCat: Kit = {
+  id: 'yard-cat',
+  kind: 'decor',
+  build: (opts) => ((opts?.lod ?? 'high') === 'high' ? catNear(opts?.seed ?? 59) : farCat.build(opts)),
+};
 
 // --- 10. washing line ----------------------------------------------------------------------------
 

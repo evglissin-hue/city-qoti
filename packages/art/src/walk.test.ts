@@ -9,6 +9,8 @@ import {
   ARM_FULL,
   ARM_UP,
   armPoint,
+  BOW_HIPS,
+  STAND_HIP,
   legBack,
   legCycle,
   legReach,
@@ -16,6 +18,9 @@ import {
   walkBody,
   walkCycle,
   walkDuty,
+  walkFeet,
+  walkFoot,
+  walkFootGlsl,
   walkGlsl,
   walkGlslConsts,
   walkLeg,
@@ -184,9 +189,72 @@ describe('the walk (P9D)', () => {
     const v = s.vertexShader;
     expect(v).toContain('vec3 qLeg(float c, float swing, float live, float run)');
     expect(v).toContain(`const float Q_SWING = ${Number(walkLegs().swing.toFixed(4))}`);
-    expect(v).toContain('qLeg(fract(ph * 0.15915494');
+    expect(v).toContain('float lc = fract(ph * 0.15915494');
+    expect(v).toContain('qLeg(lc, gSwing, gLive, gRun)');
+    // P11A: and the foot's roll at the ankle, from the same place in the cycle.
+    expect(v).toContain('vec3 qFootRoll(float c, float swing, float shin, float live, float run)');
+    expect(v).toContain('qFootRoll(lc, gSwing, lg.x + lg.y, gLive, gRun)');
     // No em dash or stray template text in the shader.
     expect(v).not.toMatch(/\$\{|undefined|NaN/);
+  });
+
+  it("P11A: the shader's foot is the client's foot, and it rolls from the heel to the toe", () => {
+    // `qFootRoll` read back as JavaScript, as `shaderLeg` reads `qLeg`.
+    const src = walkFootGlsl();
+    const head = 'vec3 qFootRoll(float c, float swing, float shin, float live, float run) {';
+    const from = src.indexOf(head);
+    expect(from).toBeGreaterThanOrEqual(0);
+    const body = src.slice(from + head.length, src.indexOf('\n}', from));
+    const js = body
+      .replace(/\bfloat /g, 'let ')
+      .replace(/vec3\(([^()]*)\)/g, '[$1]')
+      .replace(/\b(sin|min|max|cos)\(/g, 'Math.$1(');
+    expect(js).not.toMatch(/vec|mix|step|fract|clamp/);
+    const q = new Function('c', 'swing', 'shin', 'live', 'run', js) as (...a: number[]) => number[];
+    const legs = walkLegs();
+    const feet = walkFeet();
+    let n = 0;
+    for (const stride of STRIDES) {
+      const run = walkRun(stride);
+      for (const live of [0, 0.3, 1]) {
+        const swing = walkSwing(stride, legs) * live;
+        let last: number | null = null;
+        for (let i = 0; i <= 400; i++) {
+          const c = (i % 400) / 400;
+          const leg = walkLeg(c, swing, live, run, legs);
+          const shin = leg.hip + leg.knee;
+          const a = q(c, swing, shin, live, run);
+          const b = walkFoot(c, swing, shin, live, run, feet);
+          expect(a[0]).toBeCloseTo(b.ankle, 5);
+          expect(a[1]).toBeCloseTo(b.y, 6);
+          expect(a[2]).toBeCloseTo(b.z, 6);
+          // The foot's own turn (the ankle's flex and the shin's lean) never jumps: the heel's
+          // strike, the roll onto the sole, the push off the toe and the swing run into each other.
+          const foot = b.ankle + shin;
+          if (last !== null) expect(Math.abs(foot - last), `stride ${stride} at ${c}`).toBeLessThan(0.09);
+          last = foot;
+          n++;
+        }
+        if (live < 1) continue;
+        const duty = walkDuty(run);
+        const at = (c: number): number => {
+          const leg = walkLeg(c, swing, live, run, legs);
+          return walkFoot(c, swing, leg.hip + leg.knee, live, run, feet).ankle + leg.hip + leg.knee;
+        };
+        // The toe is up as the heel strikes, the sole lies level under the body, and the heel is up
+        // as the toe pushes off (more at a run).
+        expect(at(0.001)).toBeCloseTo(-WALK.toeUp, 1);
+        expect(at(duty * 0.45)).toBeCloseTo(0, 6);
+        expect(at(duty - 0.001)).toBeCloseTo(WALK.heelUp + WALK.heelUpRun * run, 1);
+        // A foot level under a leaning shin is carried to where it stood: its sole on the ground.
+        const mid = walkLeg(duty * 0.45, swing, live, run, legs);
+        expect(walkFoot(duty * 0.45, swing, mid.hip + mid.knee, live, run, feet).y).toBeCloseTo(
+          feet.ankleY * (1 - Math.cos(mid.hip + mid.knee)) + feet.ankleZ * Math.sin(mid.hip + mid.knee),
+          9,
+        );
+      }
+    }
+    expect(n).toBeGreaterThan(1000);
   });
 
   it('packs the head turn and the arm swing into one number the shader takes apart', () => {
@@ -250,10 +318,14 @@ describe('the walk (P9D)', () => {
     } as unknown as Parameters<NonNullable<ReturnType<typeof createResidentMaterial>['onBeforeCompile']>>[0];
     createResidentMaterial().onBeforeCompile(shader, null as never);
     expect(shader.vertexShader).toContain(glsl);
+    // P11C: the hips take BOW_HIPS of the bow (the client's lean, qBody and the legs) and the spine
+    // the rest.
+    expect(shader.vertexShader).toContain(`wHip = wLean * ${BOW_HIPS};`);
     expect(shader.vertexShader).toContain(
-      'qBody = vec3(0.0, (cos(wLean) - 1.0) * Q_HIP, -sin(wLean) * Q_HIP);',
+      'qBody = vec3(0.0, (cos(wHip) - 1.0) * Q_HIP, -sin(wHip) * Q_HIP);',
     );
-    expect(shader.vertexShader).toContain('qAx = -wLean - knee * Q_SHIN_SHARE;');
+    expect(shader.vertexShader).toContain('qAx = -wHip - knee * Q_SHIN_SHARE;');
+    expect(shader.vertexShader).toContain('else if (work) qSpine = vec3(wLean - wHip,');
     expect(shader.vertexShader).toContain(`const float Q_HIP = ${Number(walkLegs().hip.toFixed(4))}`);
     for (let kind = 0; kind < 4; kind++) {
       const w = WORK_LEAN[kind]!;
@@ -262,7 +334,7 @@ describe('the walk (P9D)', () => {
       expect(at.lean).toBeCloseTo(w.base + w.swing * at.beat, 12);
       // The bow: the body leans by L about the feet, the rig shifts the figure by qBody and turns
       // the legs back by L about the hips. A sole (the hip's height below the hip) ends where it stood.
-      const L = at.lean;
+      const L = at.lean * BOW_HIPS;
       const hip = walkLegs().hip;
       const body = [(Math.cos(L) - 1) * hip, -Math.sin(L) * hip];
       // The leg turned by -L about the hip, in the leaning body's own frame (y up, z forward).
@@ -294,5 +366,63 @@ describe('the walk (P9D)', () => {
     expect(shader.vertexShader).toContain(`elbow = ${ARM_UP.elbow};`);
     expect(shader.vertexShader).toContain(`qAx = ${ARM_FULL.ax} + sway * 0.03;`);
     expect(shader.vertexShader).toContain(`elbow = ${ARM_FULL.elbow} - fw`);
+  });
+  it('seats the new legs: thighs level on a bench, shins near upright, knees up on the ground', () => {
+    // P11C: read the seated leg back out of the shader and check its shape (the body sits upright,
+    // its slouch is in the spine above the hips).
+    const shader = {
+      uniforms: {},
+      vertexShader: ShaderLib.lambert.vertexShader,
+      fragmentShader: ShaderLib.lambert.fragmentShader,
+    } as unknown as Parameters<NonNullable<ReturnType<typeof createResidentMaterial>['onBeforeCompile']>>[0];
+    createResidentMaterial().onBeforeCompile(shader, null as never);
+    const v = shader.vertexShader;
+    const low = /if \(sitLow\) \{ qAx = (-?[\d.]+); knee = ([\d.]+) \+/.exec(v);
+    const bench = /else \{ qAx = (-?[\d.]+); knee = ([\d.]+) \+ sin\(t \* 2\.1/.exec(v);
+    expect(low).not.toBeNull();
+    expect(bench).not.toBeNull();
+    // Angles from straight down, forward positive.
+    const benchThigh = -Number(bench![1]);
+    const benchShin = benchThigh - Number(bench![2]);
+    expect(Math.abs(benchThigh - Math.PI / 2)).toBeLessThan(0.08);
+    expect(Math.abs(benchShin)).toBeLessThan(0.12);
+    const lowThigh = -Number(low![1]);
+    const lowShin = lowThigh - Number(low![2]);
+    expect(lowThigh).toBeGreaterThan(Math.PI / 2 + 0.3);
+    expect(lowShin).toBeGreaterThan(0);
+    expect(lowShin).toBeLessThan(0.9);
+  });
+
+  it('stands on one leg: the hips shift over it and that leg turns back so the foot stays put', () => {
+    const shader = {
+      uniforms: {},
+      vertexShader: ShaderLib.lambert.vertexShader,
+      fragmentShader: ShaderLib.lambert.fragmentShader,
+    } as unknown as Parameters<NonNullable<ReturnType<typeof createResidentMaterial>['onBeforeCompile']>>[0];
+    createResidentMaterial().onBeforeCompile(shader, null as never);
+    const v = shader.vertexShader;
+    expect(v).toContain(`qBody.x = weight * ${STAND_HIP.shift};`);
+    const turn = /qAz = -weight \* ([\d.]+);/.exec(v);
+    expect(turn).not.toBeNull();
+    // The sole, a hip's height below the hip, swings back by about the shift.
+    const hip = walkLegs().hip;
+    const drift = STAND_HIP.shift - hip * Math.sin(Number(turn![1]));
+    expect(Math.abs(drift)).toBeLessThan(0.002);
+  });
+  it('opens a hem with the stride: its front with the leg ahead, its back with the leg behind', () => {
+    const shader = {
+      uniforms: {},
+      vertexShader: ShaderLib.lambert.vertexShader,
+      fragmentShader: ShaderLib.lambert.fragmentShader,
+    } as unknown as Parameters<NonNullable<ReturnType<typeof createResidentMaterial>['onBeforeCompile']>>[0];
+    createResidentMaterial().onBeforeCompile(shader, null as never);
+    const v = shader.vertexShader;
+    expect(v).toContain(`qAx += mix(max(aR, aL), min(aR, aL), front) * ${WALK.hemShare}`);
+    // About half the legs' spread at a walk, less at a run, and the old rigid trail kept small.
+    expect(WALK.hemShare).toBeGreaterThan(0.35);
+    expect(WALK.hemShare).toBeLessThan(0.65);
+    expect(WALK.hemRun).toBeGreaterThan(0);
+    expect(WALK.hemRun).toBeLessThan(1);
+    expect(v).toContain('qAx = (0.01 + 0.02 * gRun) * gLive');
   });
 });

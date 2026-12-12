@@ -17,6 +17,7 @@ import {
   extraGeometry,
   farHair,
   FUR_ATTRIBUTE,
+  FUR_SIZE,
   GAIT_ATTRIBUTE,
   GAIT_NONE,
   GAIT_SIZE,
@@ -31,6 +32,8 @@ import {
   MOTION,
   packFur,
   packFurPair,
+  packScale,
+  unpackScale,
   POLE_CARRY,
   POLE_GRIP,
   POLE_LIFT,
@@ -53,7 +56,6 @@ import {
   type ResidentDetail,
   type ResidentLook,
   type ResidentLookInput,
-  wolfGeometry,
 } from '@qoti/art';
 import { content } from '@qoti/content';
 import {
@@ -114,6 +116,7 @@ import {
   type RigMotion,
   type Stage,
 } from '../gait';
+import { presenceAt } from '../presence';
 import { POSE_ORDER } from '../poseProviders';
 import {
   appendExtras,
@@ -126,6 +129,7 @@ import {
 import { pushEase, SeparationField } from '../separation';
 import type { CartsLayer } from './carts';
 import type { LayerContext, RenderLayer } from './types';
+import { wolfPoser, type WolfPush } from './wolves';
 
 /**
  * Walk cycle length in tiles: one full cycle is two steps. Short, quick steps suit small woodland
@@ -261,6 +265,12 @@ interface Look {
   /** P9E: the head and what is worn on it in the body's frame (`headMatrix`, `hatMatrix`). */
   headAt: Matrix4;
   hatAt: Matrix4;
+  /** P11A: the scales of those two, packed for the rig's spine (`packScale` of the look's `headScale`, `hatScale`). */
+  headPack: number;
+  hatPack: number;
+  /** P11C round two: the look's own head and hat scales, for the head presence makes further off. */
+  headScale: [number, number, number];
+  hatScale: [number, number, number];
   hairStyle: HairStyle;
   scale: [number, number, number];
   /** What they wear; `head` for a piece that rides the head (drawn with `hatAt`). */
@@ -476,7 +486,10 @@ export function polePose(reach: number, out = new Matrix4()): Matrix4 {
 export class Pool {
   mesh: InstancedMesh;
   n = 0;
-  /** The two tints (skin and hair, or skin and the legs' cloth), packed (`packFur`, `packFurPair`). */
+  /**
+   * The two tints (skin and hair, or skin and the legs' cloth), packed (`packFur`, `packFurPair`), and
+   * (P11A) for what rides a head the scales its matrix gives it (`packScale`), which the spine reads.
+   */
   private fur!: InstancedBufferAttribute;
   private motion!: InstancedBufferAttribute;
   /** P9E0: the figure's gait (see `Gait` in @qoti/art); zeros unless a push passes one. */
@@ -498,7 +511,7 @@ export class Pool {
       a.setUsage(DynamicDrawUsage);
       return a;
     };
-    this.fur = attr(2);
+    this.fur = attr(FUR_SIZE);
     this.motion = attr(4);
     this.gait = attr(GAIT_SIZE);
     g.setAttribute(FUR_ATTRIBUTE, this.fur);
@@ -544,6 +557,9 @@ export class Pool {
     seed: number,
     hold = 0,
     gait: Readonly<Gait> = GAIT_NONE,
+    /** P11A: for a head or a thing on it: the look's `headPack`, and for a hat at its own scale `hatPack`. */
+    headPack = 0,
+    hatPack = 0,
   ): void {
     if (this.n >= this.mesh.instanceMatrix.count) {
       const old = this.mesh;
@@ -565,8 +581,10 @@ export class Pool {
     m.toArray(this.mesh.instanceMatrix.array as Float32Array, i * 16);
     cloth.toArray(this.mesh.instanceColor!.array as Float32Array, i * 3);
     const fa = this.fur.array as Float32Array;
-    fa[i * 2] = tintA;
-    fa[i * 2 + 1] = tintB;
+    fa[i * FUR_SIZE] = tintA;
+    fa[i * FUR_SIZE + 1] = tintB;
+    fa[i * FUR_SIZE + 2] = headPack;
+    fa[i * FUR_SIZE + 3] = hatPack;
     const mo = this.motion.array as Float32Array;
     mo[i * 4] = anim;
     mo[i * 4 + 1] = phase;
@@ -648,6 +666,9 @@ export function agentsLayer(): AgentsLayer {
   const nearRange = nearMaterial.userData.near as { value: Vector2 };
   let near = 0;
   const pools = new Map<string, Pool>();
+  // P11G: the wolves' poser, pushing into the pools above.
+  const wolves = wolfPoser();
+  const wolfPush: WolfPush = (key, make, mm) => pool(key, make).push(mm, zero, WHITE, WHITE, 0, 0, 0);
   let dots: Pool | null = null;
   const bundles = new Map<number, Pool>();
   let shadows: InstancedMesh | null = null;
@@ -778,6 +799,14 @@ export function agentsLayer(): AgentsLayer {
   /** P9E: a figure's head and hat matrices this frame (its body's times the look's `headAt`, `hatAt`). */
   const headM = new Matrix4();
   const hatM = new Matrix4();
+  /** P11C round two: a figure's presence this frame (render/presence.ts) and its head as it makes it. */
+  const presence = { breadth: 1, head: 1 };
+  const presentHead: { headScale: [number, number, number]; hatScale: [number, number, number] } = {
+    headScale: [1, 1, 1],
+    hatScale: [1, 1, 1],
+  };
+  const presentHeadAt = new Matrix4();
+  const presentHatAt = new Matrix4();
   /** P9J: a staged pose's ground piece (the sawhorse): the figure's place, facing and scale, upright. */
   const groundM = new Matrix4();
   const groundQ = new Quaternion();
@@ -851,6 +880,10 @@ export function agentsLayer(): AgentsLayer {
       headColor: new Color(beard, mustache, crown),
       headAt: headMatrix(look),
       hatAt: hatMatrix(look),
+      headPack: packScale(look.headScale),
+      hatPack: packScale(look.hatScale),
+      headScale: look.headScale,
+      hatScale: look.hatScale,
       hairStyle: look.hairStyle,
       scale: look.scale,
       extras: look.extras.map((x) => ({ kind: x.kind, color: new Color(x.color), head: ridesHead(x.kind) })),
@@ -1266,6 +1299,7 @@ export function agentsLayer(): AgentsLayer {
     const simpleD2 = fullD2 * 6.25;
     const dotD2 = fullD2 * 64;
     freeD2 = simpleD2;
+    wolves.sweep();
     const smooth = 1 - Math.exp(-dt * 10);
     const pushK = pushEase(dt);
 
@@ -1359,13 +1393,8 @@ export function agentsLayer(): AgentsLayer {
         if (d2 > simpleD2) continue;
         sphere.center.copy(p);
         if (!frustum.intersectsSphere(sphere)) continue;
-        const trot = moving ? Math.abs(Math.sin(t.phase * 1.6)) : 0;
-        e.set(moving ? -0.04 + trot * 0.05 : 0, t.heading, 0);
-        q.setFromEuler(e);
-        p.set(x, wy + trot * 0.025, z);
-        s.set(1.1, 1.1, 1.1);
-        m.compose(p, q, s);
-        pool(`wolf:${id % 3}`, () => wolfGeometry(id % 3)).push(m, zero, WHITE, WHITE, 0, 0, 0);
+        // P11G: on the dog's bones (wolves.ts), the legs jointed near and one piece further.
+        wolves.draw(wolfPush, id, x, wy, z, t.heading, step, dt, d2 < simpleD2 * 0.25 ? 'jointed' : 'whole');
         pushShadow(x, wy, z, 0.3);
         continue;
       }
@@ -1626,6 +1655,8 @@ export function agentsLayer(): AgentsLayer {
       const level = residentLevel(d2, near, detail);
       const isNear = level === 'near';
       const close = isNear || level === 'full';
+      // P11C round two: further off, a little breadth and a little more head (render/presence.ts).
+      presenceAt(Math.sqrt(d2), near, presence);
 
       // P9E0: `gait` is the one value every mesh of the figure is pushed with. P9D: the gait's own
       // (its posture and its head's turn ride along in every motion).
@@ -1712,7 +1743,7 @@ export function agentsLayer(): AgentsLayer {
       // C4P: seated, the body rests on the bench instead of standing on the ground.
       const seatLift = seat && sb > 0 && !staged ? (seat.y - SIT_DROP * ky - wy) * sb : 0;
       p.set(wx, wy + bob + liftY + seatLift, wz);
-      s.set(kx * sxz, ky * sy, kz * sxz);
+      s.set(kx * sxz * presence.breadth, ky * sy, kz * sxz * presence.breadth);
       m.compose(p, q, s);
       // P9J: the work's piece on the ground (the sawhorse) stands where the figure stands, at its
       // facing and scale, without the bow or the bob: one instanced draw for all of them.
@@ -1731,8 +1762,26 @@ export function agentsLayer(): AgentsLayer {
         continue;
       }
       // P9E: the head's frame on this body (its own scale about the neck), and the hat's on that.
-      headM.multiplyMatrices(m, look.headAt);
-      if (close) hatM.multiplyMatrices(m, look.hatAt);
+      // P11C round two: with presence the head grows by `presence.head` all round (the body's breadth
+      // already widens it by `presence.breadth`), about the neck as its own scale is; the packed scale
+      // the spine reads is the one drawn (unpacked again, so the two agree to the bit).
+      let headAt = look.headAt;
+      let hatAt = look.hatAt;
+      let headPack = look.headPack;
+      if (presence.head > 1) {
+        const hs = look.headScale;
+        const across = presence.head / presence.breadth;
+        headPack = packScale([hs[0] * across, hs[1] * presence.head, hs[2] * across]);
+        const u = unpackScale(headPack);
+        presentHead.headScale[0] = u[0];
+        presentHead.headScale[1] = u[1];
+        presentHead.headScale[2] = u[2];
+        presentHead.hatScale = look.hatScale;
+        headAt = headMatrix(presentHead, presentHeadAt);
+        hatAt = hatMatrix(presentHead, presentHatAt);
+      }
+      headM.multiplyMatrices(m, headAt);
+      if (close) hatM.multiplyMatrices(m, hatAt);
       // P5E: under an umbrella in the rain (the right hand up), unless the hands are busy.
       const umbrellaUp =
         look.umbrella !== null &&
@@ -1785,6 +1834,7 @@ export function agentsLayer(): AgentsLayer {
           seed,
           held,
           gait,
+          headPack,
         );
         // Clothes take the same motion: hats turn with the head, sleeves and trousers with the limbs.
         // P5G: a scene's head piece comes on in place of their hat, its scarf in place of theirs.
@@ -1804,6 +1854,8 @@ export function agentsLayer(): AgentsLayer {
             seed,
             held,
             gait,
+            x.head ? headPack : 0,
+            x.head ? look.hatPack : 0,
           );
         }
         // The baby in the sling takes after whoever carries it.
@@ -1840,6 +1892,7 @@ export function agentsLayer(): AgentsLayer {
             seed,
             held,
             gait,
+            x.head ? headPack : 0,
           );
         }
       }
@@ -1848,8 +1901,9 @@ export function agentsLayer(): AgentsLayer {
         const tint = staged.wearTint === undefined ? WHITE : wearColor.setHex(staged.wearTint);
         for (const w of staged.wear) {
           const key = isNear ? `extra:near:${w}` : level === 'full' ? `extra:${w}` : `extra:simple:${w}`;
+          const rides = ridesHead(w);
           pool(key, () => extraGeometry(w, level)).pushTints(
-            ridesHead(w) ? (close ? hatM : headM) : m,
+            rides ? (close ? hatM : headM) : m,
             tint,
             look.skinTint,
             look.hairTint,
@@ -1858,6 +1912,8 @@ export function agentsLayer(): AgentsLayer {
             seed,
             held,
             gait,
+            rides ? headPack : 0,
+            rides && close ? look.hatPack : 0,
           );
         }
       }

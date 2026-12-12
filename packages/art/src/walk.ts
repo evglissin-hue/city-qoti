@@ -4,7 +4,8 @@
 // legs do: a foot on the ground stays where it landed, and the hips ride at the height the standing
 // leg gives them. The numbers come from the rig's own hip and knee (`RIG_PIVOTS`), so they follow the
 // body when its legs change. A test runs the GLSL text against `walkLeg` and fails when they part.
-import { RIG, RIG_PIVOTS } from './rig';
+import { FIGURE, RIG, RIG_PIVOTS, type Rig } from './rig';
+import type { V3 } from './geometry';
 
 /** The walk's shape. Lengths are in figure units (feet at y 0), angles in radians. */
 export const WALK = {
@@ -33,6 +34,45 @@ export const WALK = {
   lift: 0.005,
   /** A full run's flight between steps, as a share of the leg's length. */
   flight: 0.14,
+  /**
+   * P11A: the spine's twist on a walk, radians either way at stride 0, and what a full run adds: the
+   * shoulders turn against the hips, each going forward with its arm.
+   */
+  twist: 0.07,
+  twistRun: 0.07,
+  /**
+   * P11C: the hips' own turn on a walk, radians either way: the hip goes forward with its leg (the
+   * client turns the whole figure by the walker's `twist` trait, about this much). The spine turns the
+   * shoulders back through it and on by `twist`, so the shoulders and the hips counter-turn.
+   */
+  pelvis: 0.04,
+  /**
+   * P11C: the spine's lean over the standing foot on a walk, radians: the client drops the hips to the
+   * swinging side by the walker's `sway` trait (about `hipDrop`), and the spine carries the shoulders
+   * back over the standing foot by that and `shoulders` more.
+   */
+  hipDrop: 0.023,
+  shoulders: 0.012,
+  /** P11C: a run bows the back forward by this much more (radians), and a load leans it back by `carry`. */
+  bowRun: 0.2,
+  carry: 0.12,
+  /** P11C: how far a stoop (a posture below 0: an elder, the weary) bows the spine, radians at -1. */
+  stoop: 0.24,
+  /** P11C round two: the share of the legs' spread a hem takes (its front with the leg ahead, its back with the leg behind). */
+  hemShare: 0.5,
+  /** P11C round two: how much less of it at a run (the legs' spread is wide; a skirt does not follow it all). */
+  hemRun: 0.45,
+  /**
+   * P11A: the foot's roll through a step, radians from level: the toe up as the heel strikes (gone
+   * by `strike` of the stance), the heel up as the toe pushes off (from `push` of the stance on, and
+   * what a run adds), and the lift of the toe as the foot swings through, so it clears the ground.
+   */
+  toeUp: 0.2,
+  heelUp: 0.26,
+  heelUpRun: 0.2,
+  strike: 0.22,
+  push: 0.62,
+  clear: 0.2,
 } as const;
 
 /** The leg as the rig has it: the hip's and the knee's heights, the two bones, and the walk's swing at stride 0. */
@@ -126,6 +166,111 @@ export function walkLeg(
     out.stance = false;
   }
   return out;
+}
+
+/** P11A: one foot at a moment of its cycle (see `walkFoot`). */
+export interface FootPose {
+  /** The ankle's flex: 0 the foot square to the shin, positive the toe down. */
+  ankle: number;
+  /** Where the foot is carried to from where its shin has it, figure units up and forward. */
+  y: number;
+  z: number;
+}
+
+/** P11A: the foot as the rig has it: the ankle over the sole, and the heel and the ball it rolls on. */
+export interface WalkFeet {
+  ankleY: number;
+  ankleZ: number;
+  heelZ: number;
+  ballZ: number;
+}
+
+export function walkFeet(): WalkFeet {
+  const ankle = RIG_PIVOTS[RIG.shoeL];
+  return { ankleY: ankle[1], ankleZ: ankle[2], heelZ: FIGURE.heelZ, ballZ: FIGURE.ballZ };
+}
+
+/**
+ * P11A: a foot's turn `foot` (radians from level, positive the toe down) under a shin leaning `shin`
+ * (the hip's angle and the knee's together), about a point `zq` along its sole: the ankle's flex, and
+ * how far the foot is carried so that point of the sole stays where the leg's own sole is. The leg
+ * turns about its sole's middle (a point under the ankle), so a level foot (`foot` 0) is carried
+ * back under a shin that leans, and stays where it landed.
+ */
+export function footAt(foot: number, shin: number, zq: number, feet: WalkFeet, out: FootPose): FootPose {
+  out.ankle = foot - shin;
+  out.y =
+    zq * Math.sin(foot) +
+    feet.ankleY * (Math.cos(foot) - Math.cos(shin)) -
+    feet.ankleZ * (Math.sin(foot) - Math.sin(shin));
+  out.z =
+    zq * (1 - Math.cos(foot)) +
+    feet.ankleY * (Math.sin(foot) - Math.sin(shin)) +
+    feet.ankleZ * (Math.cos(foot) - Math.cos(shin));
+  return out;
+}
+
+/**
+ * P11A: one foot through its cycle, the twin of the shader's `qFootRoll`: level on the ground, the
+ * toe up a little as the heel strikes, the heel up as the toe pushes off (about the heel, then the
+ * ball of the foot), and through the air from the one to the other. `shin` is the shin's lean (the
+ * hip's angle and the knee's from `walkLeg`, together); the rest as `walkLeg`.
+ */
+export function walkFoot(
+  c: number,
+  swing: number,
+  shin: number,
+  live: number,
+  run: number,
+  feet: WalkFeet = walkFeet(),
+  out: FootPose = { ankle: 0, y: 0, z: 0 },
+): FootPose {
+  const duty = walkDuty(run);
+  const st = c < duty;
+  const u = st ? c / duty : (c - duty) / (1 - duty);
+  const amp = Math.min(1, live * 1.5);
+  const toe = WALK.toeUp * amp;
+  const heel = (WALK.heelUp + WALK.heelUpRun * run) * amp;
+  const a = Math.max(0, 1 - u / WALK.strike);
+  const b = Math.max(0, (u - WALK.push) / (1 - WALK.push));
+  const footSt = heel * b * b - toe * a * a;
+  const footSw = shin + (heel - swing) + (2 * swing - toe - heel) * u - WALK.clear * amp * 4 * u * (1 - u);
+  const foot = st ? footSt : footSw;
+  const zqSt = foot < 0 ? feet.heelZ : feet.ballZ;
+  const zq = st ? zqSt : feet.ballZ + (feet.heelZ - feet.ballZ) * u;
+  return footAt(foot, shin, zq, feet, out);
+}
+
+/**
+ * P11A: the shader's copy of `walkFoot` and `footAt`, in the same plain subset as `walkGlsl`:
+ * `qFootRoll(c, swing, shin, live, run)` gives x the ankle's flex, y and z where the foot is carried;
+ * `qFootHold(shin)` the same for a foot that stands level under a leaning shin.
+ */
+export function walkFootGlsl(feet: WalkFeet = walkFeet()): string {
+  const carry = (foot: string, zq: string): string => `
+  float y = ${zq} * sin(${foot}) + ${f(feet.ankleY)} * (cos(${foot}) - cos(shin)) - ${f(feet.ankleZ)} * (sin(${foot}) - sin(shin));
+  float z = ${zq} * (1.0 - cos(${foot})) + ${f(feet.ankleY)} * (sin(${foot}) - sin(shin)) + ${f(feet.ankleZ)} * (cos(${foot}) - cos(shin));`;
+  return /* glsl */ `
+vec3 qFootRoll(float c, float swing, float shin, float live, float run) {
+  float duty = ${f(WALK.duty)} - ${f(WALK.dutyRun)} * run;
+  float st = c < duty ? 1.0 : 0.0;
+  float u = st > 0.5 ? c / duty : (c - duty) / (1.0 - duty);
+  float amp = min(1.0, live * 1.5);
+  float toe = ${f(WALK.toeUp)} * amp;
+  float heel = (${f(WALK.heelUp)} + ${f(WALK.heelUpRun)} * run) * amp;
+  float a = max(0.0, 1.0 - u / ${f(WALK.strike)});
+  float b = max(0.0, (u - ${f(WALK.push)}) / (1.0 - ${f(WALK.push)}));
+  float footSt = heel * b * b - toe * a * a;
+  float footSw = shin + (heel - swing) + (2.0 * swing - toe - heel) * u - ${f(WALK.clear)} * amp * 4.0 * u * (1.0 - u);
+  float foot = st > 0.5 ? footSt : footSw;
+  float zqSt = foot < 0.0 ? ${f(feet.heelZ)} : ${f(feet.ballZ)};
+  float zq = st > 0.5 ? zqSt : ${f(feet.ballZ)} + (${f(feet.heelZ)} - ${f(feet.ballZ)}) * u;${carry('foot', 'zq')}
+  return vec3(foot - shin, y, z);
+}
+vec3 qFootHold(float shin) {${carry('0.0', '0.0')}
+  return vec3(-shin, y, z);
+}
+`;
 }
 
 /**
@@ -251,6 +396,50 @@ export const WORK_LEAN: readonly { rate: number; base: number; swing: number }[]
   { rate: 3.6, base: 0.12, swing: 0.03 },
 ];
 
+/**
+ * P11C: a bow at work or at a task is shared between the hips and the spine. This share of it the
+ * client tips the whole figure by (`poseBody`) and the rig stands the legs back up under (`qBody`), so
+ * the pelvis tips over the thighs; the rest the rig bows through the spine above the waist, so the
+ * back curves over the work instead of tipping as one plank.
+ */
+export const BOW_HIPS = 0.55;
+
+/**
+ * P11C: standing at ease, the weight on one leg: the rig carries the figure `shift` toward it
+ * (figure units) and slants the legs back to the feet, the client rolls the figure by `tilt` radians
+ * so the hip on that side rides up (which takes back some of the shift: the hips end about 0.009
+ * over the standing leg; P11C round two made both larger, to read at 300 px), and the spine leans back by the tilt, so the shoulders stay
+ * level over the standing leg.
+ */
+export const STAND_HIP = { shift: 0.016, tilt: 0.05 } as const;
+
+/**
+ * P11C: the spine's turn as the rig makes it (`qSpineTurn` in the resident shader): `spine` is the
+ * bow forward (x), the lean to the figure's left (y) and the twist to its left (z), radians, taken
+ * by `share` of a point `p` about `pivot` (the small of the back). For tests and the kits that need to
+ * know where a point above the waist goes.
+ */
+export function spineTurn(
+  p: readonly [number, number, number],
+  spine: readonly [number, number, number],
+  pivot: readonly [number, number, number],
+  share = 1,
+): [number, number, number] {
+  let x = p[0] - pivot[0];
+  let y = p[1] - pivot[1];
+  let z = p[2] - pivot[2];
+  let c = Math.cos(spine[0] * share);
+  let s = Math.sin(spine[0] * share);
+  [y, z] = [y * c - z * s, y * s + z * c];
+  c = Math.cos(spine[1] * share);
+  s = Math.sin(spine[1] * share);
+  [x, y] = [x * c + y * s, -x * s + y * c];
+  c = Math.cos(spine[2] * share);
+  s = Math.sin(spine[2] * share);
+  [x, z] = [x * c + z * s, -x * s + z * c];
+  return [x + pivot[0], y + pivot[1], z + pivot[2]];
+}
+
 /** The work's stroke and the body's lean at a moment (see `WORK_LEAN`). */
 export function workLean(kind: number, seconds: number, seed: number): { beat: number; lean: number } {
   const w = WORK_LEAN[kind] ?? WORK_LEAN[0]!;
@@ -285,15 +474,17 @@ export interface ArmPose {
  * P9D: where a point of the forearm (given where it is as the arm hangs, such as the palm) is under
  * an arm pose, in the figure's frame: the rig shader's own sums (`qRigPoint`), for the left arm
  * (side 1) or the right (-1). A pose that holds a thing fixed in the figure's frame (an umbrella, a
- * pole) is checked against the thing's grip with this.
+ * pole) is checked against the thing's grip with this. P11A: `pivots` is the rig to turn it on (this
+ * figure's; the refit asks for P9E's, to find where a thing built for the old arm was held).
  */
 export function armPoint(
   side: 1 | -1,
   pose: Readonly<ArmPose>,
   rest: readonly [number, number, number],
+  pivots: Readonly<Record<Rig, V3>> = RIG_PIVOTS,
 ): [number, number, number] {
-  const shoulder = RIG_PIVOTS[side > 0 ? RIG.armL : RIG.armR];
-  const elbow = RIG_PIVOTS[side > 0 ? RIG.forearmL : RIG.forearmR];
+  const shoulder = pivots[side > 0 ? RIG.armL : RIG.armR];
+  const elbow = pivots[side > 0 ? RIG.forearmL : RIG.forearmR];
   const rx = (y: number, z: number, a: number): [number, number] => [
     y * Math.cos(a) - z * Math.sin(a),
     y * Math.sin(a) + z * Math.cos(a),

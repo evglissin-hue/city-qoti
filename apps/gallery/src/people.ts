@@ -9,6 +9,9 @@
 //   &anim=walk&ph=1.2         a motion (as ?scene=residents)
 //   &lamp=1&night=1           by lamplight
 //   &only=3                   one of the twelve, close
+//   &sheet=rig&who=0          P11A: one of the twelve seven times over, the joints and the spine set by
+//                             hand: elbows and knees at 0, 45, 90 and 130 degrees, a bow of 30 and of
+//                             60, a twist of 30 (the material's `useRigTest`)
 import {
   bodyGeometry,
   bundleGeometry,
@@ -17,6 +20,7 @@ import {
   extraGeometry,
   farHair,
   FUR_ATTRIBUTE,
+  FUR_SIZE,
   GAIT_ATTRIBUTE,
   GAIT_NONE,
   GAIT_SIZE,
@@ -27,6 +31,7 @@ import {
   longHair,
   packFur,
   packFurPair,
+  packScale,
   personLook,
   propGeometry,
   residentLook,
@@ -77,13 +82,21 @@ function one(
   flagB = false,
   /** The second tint already packed (a far figure's hair and legs), instead of `tintB`. */
   packedB?: number,
+  /** P11A: for what rides the head: its scale about the neck and a hat's about its seat, packed (`packScale`). */
+  headPack = 0,
+  hatPack = 0,
 ): InstancedMesh {
   const geo = g.clone();
   geo.setAttribute(
     FUR_ATTRIBUTE,
     new InstancedBufferAttribute(
-      new Float32Array([packFur(new Color(tintA), flagA), packedB ?? packFur(new Color(tintB), flagB)]),
-      2,
+      new Float32Array([
+        packFur(new Color(tintA), flagA),
+        packedB ?? packFur(new Color(tintB), flagB),
+        headPack,
+        hatPack,
+      ]),
+      FUR_SIZE,
     ),
   );
   geo.setAttribute('iMotion', new InstancedBufferAttribute(new Float32Array([0, 0, 0, 0]), 4));
@@ -109,6 +122,9 @@ export function makePerson(
   const unit = new Matrix4();
   const cloth = new Color(look.cloth);
   const hat = hatMatrix(look);
+  // P11A: the spine carries a head by the scale its matrix gives it (`iFur.z`, `.w`).
+  const headPack = packScale(look.headScale);
+  const hatPack = packScale(look.hatScale);
   if (detail === 'simple' || detail === 'dot') {
     const long = longHair(look.hairStyle);
     const g = geometry(`far:${detail}:${long}:${look.child}`, () => bodyGeometry(detail, long, look.child));
@@ -121,6 +137,7 @@ export function makePerson(
       for (const e of look.extras) {
         if (!e.kind.startsWith('hat:') && !FAR_EXTRAS.has(e.kind)) continue;
         const eg = geometry(`${e.kind}:simple`, () => extraGeometry(e.kind, 'simple'));
+        const rides = ridesHead(e.kind);
         meshes.push(
           one(
             eg,
@@ -128,7 +145,11 @@ export function makePerson(
             new Color(e.color),
             look.skin,
             look.hair,
-            ridesHead(e.kind) ? headMatrix(look) : unit,
+            rides ? headMatrix(look) : unit,
+            false,
+            false,
+            undefined,
+            rides ? headPack : 0,
           ),
         );
       }
@@ -137,11 +158,37 @@ export function makePerson(
     meshes.push(one(body, material, cloth, look.skin, look.legs, unit, look.sleeves, look.vest));
     const head = geometry(`head:${look.hairStyle}:${detail}`, () => headGeometry(look.hairStyle, detail));
     const [r, g, b] = headSwitches(look.beard, look.bald);
-    meshes.push(one(head, material, new Color(r, g, b), look.skin, look.hair, headMatrix(look)));
+    meshes.push(
+      one(
+        head,
+        material,
+        new Color(r, g, b),
+        look.skin,
+        look.hair,
+        headMatrix(look),
+        false,
+        false,
+        undefined,
+        headPack,
+      ),
+    );
     for (const e of look.extras) {
       const eg = geometry(`${e.kind}:${detail}`, () => extraGeometry(e.kind, detail));
+      const rides = ridesHead(e.kind);
       meshes.push(
-        one(eg, material, new Color(e.color), look.skin, look.hair, ridesHead(e.kind) ? hat : unit),
+        one(
+          eg,
+          material,
+          new Color(e.color),
+          look.skin,
+          look.hair,
+          rides ? hat : unit,
+          false,
+          false,
+          undefined,
+          rides ? headPack : 0,
+          rides ? hatPack : 0,
+        ),
       );
     }
     if (prop) {
@@ -342,13 +389,35 @@ export interface PeopleSheet {
   text: string;
 }
 
-export function buildPeople(q: URLSearchParams, material: Material, nearMaterial: Material): PeopleSheet {
+/** P11A: the rig sheet's poses, degrees: the elbows' and the knees' flex, the spine's bow and twist. */
+const RIG_SHEET: readonly (readonly [elbow: number, knee: number, bow: number, twist: number])[] = [
+  [0, 0, 0, 0],
+  [45, 45, 0, 0],
+  [90, 90, 0, 0],
+  [130, 130, 0, 0],
+  [0, 0, 30, 0],
+  [0, 0, 60, 0],
+  [0, 0, 0, 30],
+];
+
+export function buildPeople(
+  q: URLSearchParams,
+  material: Material,
+  nearMaterial: Material,
+  /** P11A: a material of its own with the joints and the spine set by hand (radians), for `&sheet=rig`. */
+  posed?: (near: boolean, pose: readonly [number, number, number, number]) => Material,
+): PeopleSheet {
   const level = (q.get('level') ?? 'full') as ResidentDetail;
   const turn = Number(q.get('turn') ?? 0);
   const only = q.get('only');
   const familiesCast = q.get('cast') === 'families';
   let inputs = familiesCast ? families() : TWELVE.map((w, i) => cast(w, i + 1));
   if (only !== null) inputs = [inputs[Number(only) % inputs.length]!];
+  const rig = q.get('sheet') === 'rig' && posed !== undefined;
+  if (rig) {
+    const who = inputs[Number(q.get('who') ?? 0) % inputs.length]!;
+    inputs = RIG_SHEET.map(() => who);
+  }
   const group = new Group();
   const figures: Figure[] = [];
   const gap = Number(q.get('gap') ?? (familiesCast ? 0.115 : 0.152));
@@ -356,7 +425,7 @@ export function buildPeople(q: URLSearchParams, material: Material, nearMaterial
   const bundles = (q.get('bundle') ?? '').split(',').filter(Boolean);
   inputs.forEach((input, i) => {
     const look = residentLook(input);
-    if (!familiesCast && only === null) look.extras.push(...(TWELVE[i]!.more ?? []));
+    if (!familiesCast && only === null && !rig) look.extras.push(...(TWELVE[i]!.more ?? []));
     // `&bare=1`: the body and head alone; `&wear=apron,coat` adds pieces to everyone.
     if (q.get('bare') === '1') look.extras.length = 0;
     for (const kind of (q.get('wear') ?? '').split(',').filter(Boolean))
@@ -380,9 +449,15 @@ export function buildPeople(q: URLSearchParams, material: Material, nearMaterial
     }
     // `&prop=broom`: something held, drawn with the figure's motion.
     const propKind = q.get('prop') as PropKind | null;
+    const rad = Math.PI / 180;
+    const pose = RIG_SHEET[i % RIG_SHEET.length]!;
     const fig = makePerson(
       look,
-      level === 'near' ? nearMaterial : material,
+      rig
+        ? posed!(level === 'near', [pose[0] * rad, pose[1] * rad, pose[2] * rad, pose[3] * rad])
+        : level === 'near'
+          ? nearMaterial
+          : material,
       level,
       i * 1.7,
       propKind ? { kind: propKind, color: 0x7a2e2a } : null,
@@ -396,7 +471,9 @@ export function buildPeople(q: URLSearchParams, material: Material, nearMaterial
     group.add(fig.group);
     figures.push(fig);
     names.push(
-      `${input.stage} ${look.build} ${look.hairStyle}${look.beard !== 'none' ? ` ${look.beard}` : ''}`,
+      rig
+        ? `elbow ${pose[0]} knee ${pose[1]} bow ${pose[2]} twist ${pose[3]}`
+        : `${input.stage} ${look.build} ${look.hairStyle}${look.beard !== 'none' ? ` ${look.beard}` : ''}`,
     );
   });
   if (q.get('lamp') === '1') {

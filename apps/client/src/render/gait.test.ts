@@ -2,6 +2,7 @@
 // in and out and lands its last step, a foot on the ground stays put at every speed, the head leads a
 // turn, a gait each, and the small acts of standing about.
 import {
+  BOW_HIPS,
   legBack,
   legCycle,
   MOTION,
@@ -41,6 +42,7 @@ import {
   TRAITS_PLAIN,
   WALK_IN,
   WALK_OUT,
+  walkPose,
   weightAt,
   type ActOptions,
   type GaitInput,
@@ -593,9 +595,12 @@ describe('a gait each (P9D)', () => {
     walk(loaded, 1, 2, 1 / 60, { carrying: true }, (f) => (b = f));
     walk(sad, 1, 2, 1 / 60, { unhappy: true }, (f) => (c = f));
     expect(b.gait.stride).toBeLessThan(a.gait.stride - 0.05);
-    expect(loaded.lean).toBeLessThan(plain.lean - 0.03);
+    // P11C: the back leans against the load and the weary stoop through the rig's spine (by the
+    // posture); the whole body only leans a little either way.
+    expect(loaded.lean).toBeLessThan(plain.lean - 0.01);
+    expect(b.gait.posture).toBeLessThan(a.gait.posture - 0.1);
     expect(c.gait.posture).toBeLessThan(a.gait.posture - 0.3);
-    expect(sad.lean).toBeGreaterThan(plain.lean + 0.03);
+    expect(sad.lean).toBeGreaterThan(plain.lean + 0.01);
     expect(c.gait.stride).toBeLessThan(a.gait.stride);
   });
 
@@ -604,7 +609,10 @@ describe('a gait each (P9D)', () => {
     let f = newGaitFrame();
     walk(g, 2.5, 2, 1 / 60, { running: true }, (x) => (f = x));
     expect(walkRun(f.gait.stride)).toBeGreaterThan(0.9);
-    expect(g.lean).toBeGreaterThan(0.15);
+    // P11C round two: the run's lean is the spine's (WALK.bowRun); the ankles' stays small, so a
+    // planted foot ahead of them does not sink.
+    expect(g.lean).toBeGreaterThan(0.04);
+    expect(g.lean).toBeLessThan(0.08);
   });
 });
 
@@ -815,7 +823,8 @@ describe('work and seats (P9D)', () => {
       for (const clock of [0, 0.37, 1.9, 12.25])
         for (const seed of [0, 2.4]) {
           poseBody(4, kind, 0, clock, seed, 0, false, false, body);
-          expect(body.lean).toBe(workLean(kind, clock, seed).lean);
+          // P11C: the hips' share of it; the rig's spine bows the rest.
+          expect(body.lean).toBe(workLean(kind, clock, seed).lean * BOW_HIPS);
           expect(body.lean).toBeGreaterThan(0);
         }
   });
@@ -833,5 +842,23 @@ describe('work and seats (P9D)', () => {
     // A blanket on the grass is too low to hang them from: the knees come up instead.
     expect(0.01).toBeLessThan(SEAT_LOW);
     expect(0.12).toBeGreaterThan(SEAT_LOW);
+  });
+});
+
+describe('P11C: the walk through the spine', () => {
+  it('drops and turns the hips one way while the rig takes the shoulders the other', () => {
+    // At phase pi/2 the client tips the figure to its left (roll below 0) and turns its front to the
+    // left (twist above 0); the rig's spine writes -sin(ph) in both, leaning and turning the
+    // shoulders back to the right, so the head rides steady over the standing foot.
+    const t = gaitTraits(3, 'adult');
+    const pose = walkPose(Math.PI / 2, 1, 1, t, 1);
+    expect(pose.roll).toBeLessThan(0);
+    expect(pose.twist).toBeGreaterThan(0);
+    const half = walkPose((3 * Math.PI) / 2, 1, 1, t, 1);
+    expect(half.roll).toBeCloseTo(-pose.roll, 12);
+    expect(half.twist).toBeCloseTo(-pose.twist, 12);
+    // Stopped, nothing rolls or turns.
+    const still = walkPose(Math.PI / 2, 1, 0, t, 1);
+    expect(Math.abs(still.roll) + Math.abs(still.twist)).toBe(0);
   });
 });
