@@ -1168,6 +1168,16 @@ function nose(b: RigBuilder): void {
   }
 }
 
+/** The beard: the ring of the skull its sideburn starts from (the eyes' height), and the slices from the front it covers. */
+const BEARD_TOP = 5;
+const BEARD_SLICES = 3;
+/**
+ * The beard's upper line: the ring of the skull it lies on (and between rings), every half slice
+ * from the front round to the ear: under the lower lip, by the mouth's corner, across the cheek in a
+ * hollow curve, up to the sideburn at the eyes' height.
+ */
+const BEARD_LINE = [7.62, 7.18, 6.95, 6.55, 6.1, 5.55, 5];
+
 /**
  * A beard (down the cheeks from the ears, round the jaw and under the mouth, a little below the
  * chin) and a mustache. On the game's heads both are switched paints, there or folded away by the
@@ -1178,41 +1188,105 @@ function whiskers(b: RigBuilder, mk: Make): void {
   const beardCh: Channel = mk.parts ? { hex: 0xffffff, paint: PAINT.beard, rig: H } : onRig(hair, H);
   const stacheCh: Channel = mk.parts ? { hex: 0xffffff, paint: PAINT.mustache, rig: H } : onRig(hair, H);
   if (mk.parts || mk.beard === 'beard') {
-    // The skull's rings from the eyes' height (where short hair ends before the ear) to the jaw, a
-    // little way out, then one under the chin and a point below it.
-    const from = 5;
-    const jaw = SKULL_ROWS[SKULL_ROWS.length - 2]!.y;
-    const out = [0.0003, 0.0007, 0.0016, 0.0026, 0.003];
-    const rows: LatheRow[] = [
-      ...SKULL_ROWS.slice(from, SKULL_ROWS.length - 1),
-      { y: 0.2258, rx: 1, rz: 1 },
-      apex(0.2238),
-    ];
-    b.lathe({
-      rows,
-      seg: HEAD_SEG,
-      rig: H,
-      warp: (p, i) => {
-        const a = Math.atan2(p[0], p[2]);
-        const m = Math.hypot(p[0], p[2]);
-        const q = skullWarp([p[0], Math.max(p[1], jaw), p[2]]);
-        const by = lerpAt(out, i) * Math.min(1, m);
-        // Under the chin the beard comes to a point below the chin's front.
-        return [q[0] + Math.sin(a) * by, p[1], q[2] + Math.cos(a) * by + (p[1] < jaw ? 0.004 * (1 - m) : 0)];
-      },
-      face: (i, j) => {
-        const k = j < HEAD_SEG / 2 ? j : HEAD_SEG - 1 - j;
-        // Only the front of the head: a sideburn before the ear, the cheeks, then all round the jaw.
-        if (k > 2) return null;
-        if (i === 0) return k === 2 ? beardCh : null;
-        if (i === 1) return k >= 1 ? beardCh : null;
-        return i >= 3 ? shaded(beardCh, 0.92) : beardCh;
-      },
-    });
+    // P11A round two: a form on the skull's own vertices (so it never dips under the skin's flats),
+    // not a patch of whole faces. Its upper edge runs in one line from the sideburn before the ear
+    // down across the cheek to the corner of the mouth and on to the chin under the lower lip; it
+    // lies down onto the skin along that line and thickens toward the jaw, and ends below the chin
+    // in a blunt point.
+    const g = skullGrid();
+    const k = g[0]!.length / HEAD_SEG;
+    const seg = HEAD_SEG * k;
+    const jawRow = SKULL_ROWS.length - 2;
+    const full = [0.0008, 0.0012, 0.0019, 0.0027, 0.003];
+    /** How far under the beard's line a point of the skull's grid is, in rings. */
+    const under = (I: number, J: number): number => I / k - lerpAt(BEARD_LINE, (J / k) * 2);
+    const thick = (I: number, J: number): number => {
+      const d = Math.min(1, Math.max(0, under(I, J)) / 1.2);
+      // It thins again toward the ear along the jaw, so no edge stands open under the lobe.
+      const back = Math.min(1, (BEARD_SLICES - J / k) / 0.75);
+      return HAIR_SEAM + lerpAt(full, I / k - BEARD_TOP) * d * Math.max(0, back);
+    };
+    /** A point of the beard over the skull's grid (between its vertices along an edge of a face). */
+    const at = (s: number, I: number, J: number): V3 => {
+      const i0 = Math.min(g.length - 1, Math.floor(I + 1e-9));
+      const j0 = Math.floor(J + 1e-9);
+      const fi = I - i0;
+      const fj = J - j0;
+      const col = (j: number): V3 => {
+        const lo = g[i0]![(s > 0 ? j : seg - j) % seg]!;
+        if (fi < 1e-9) return lo;
+        const hi = g[i0 + 1]![(s > 0 ? j : seg - j) % seg]!;
+        return [lo[0] + (hi[0] - lo[0]) * fi, lo[1] + (hi[1] - lo[1]) * fi, lo[2] + (hi[2] - lo[2]) * fi];
+      };
+      let q = col(j0);
+      if (fj > 1e-9) {
+        const r = col(j0 + 1);
+        q = [q[0] + (r[0] - q[0]) * fj, q[1] + (r[1] - q[1]) * fj, q[2] + (r[2] - q[2]) * fj];
+      }
+      const ang = ((s * J) / seg) * Math.PI * 2;
+      const th = thick(I, J);
+      return [q[0] + Math.sin(ang) * th, q[1], q[2] + Math.cos(ang) * th];
+    };
+    // Under the jaw: a ring drawn in and down from the jaw's, and the point.
+    const point: V3 = [0, 0.2242, HEAD_CZ + 0.0072];
+    const tuck = (s: number, J: number): V3 => {
+      const q = at(s, jawRow * k, J);
+      return [q[0] * 0.6, 0.2259, point[2] + (q[2] - point[2]) * 0.6];
+    };
+    b.shadeAs((q) => headNormal(q));
+    for (const s of [1, -1]) {
+      for (let I = BEARD_TOP * k; I < jawRow * k; I++)
+        for (let J = 0; J < BEARD_SLICES * k; J++) {
+          // The face of the skull's grid, cut along the beard's line (its edges cut where the line crosses them).
+          const corners: [number, number][] = [
+            [I, J],
+            [I, J + 1],
+            [I + 1, J + 1],
+            [I + 1, J],
+          ];
+          const poly: [number, number][] = [];
+          for (let c = 0; c < 4; c++) {
+            const p0 = corners[c]!;
+            const p1 = corners[(c + 1) % 4]!;
+            const d0 = under(p0[0], p0[1]);
+            const d1 = under(p1[0], p1[1]);
+            if (d0 >= 0) poly.push(p0);
+            if (d0 >= 0 !== d1 >= 0) {
+              const t = d0 / (d0 - d1);
+              if (t > 0.02 && t < 0.98) poly.push([p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t]);
+              else if (d0 < 0 && t >= 0.98) poly.push(p1);
+            }
+          }
+          if (poly.length < 3) continue;
+          const ch = I / k >= BEARD_TOP + 2 ? shaded(beardCh, 0.93) : beardCh;
+          const am = ((J + 0.5) / seg) * Math.PI * 2;
+          const n: V3 = [s * Math.sin(am), 0, Math.cos(am)];
+          const pts = poly.map(([pi, pj]) => at(s, pi, pj));
+          for (let c = 1; c < pts.length - 1; c++) b.tri(pts[0]!, pts[c]!, pts[c + 1]!, ch, n);
+        }
+      for (let J = 0; J < BEARD_SLICES * k; J++) {
+        const n: V3 = [
+          s * Math.sin(((J + 0.5) / seg) * Math.PI * 2),
+          -1,
+          Math.cos(((J + 0.5) / seg) * Math.PI * 2),
+        ];
+        const ch = shaded(beardCh, 0.86);
+        b.quad(at(s, jawRow * k, J), at(s, jawRow * k, J + 1), tuck(s, J + 1), tuck(s, J), ch, n);
+        b.tri(tuck(s, J), tuck(s, J + 1), point, ch, n);
+      }
+    }
+    b.shadeAs(null);
   }
   if (mk.parts || mk.beard !== 'none') {
-    const at = (x: number, y: number): V3 => onHead(x, y, 0.001);
-    b.tube([at(-0.0054, 0.2358), at(0, 0.2376), at(0.0054, 0.2358)], [0.0006, 0.0015, 0.0006], 4, stacheCh);
+    // The mustache under the nose: fullest either side of the middle, drooping to the mouth's corners
+    // (where a beard's line meets it).
+    const at = (x: number, y: number): V3 => onHead(x, y, 0.0009);
+    b.tube(
+      [at(-0.0061, 0.2347), at(-0.0032, 0.2365), at(0, 0.2369), at(0.0032, 0.2365), at(0.0061, 0.2347)],
+      [0.0004, 0.0012, 0.001, 0.0012, 0.0004],
+      4,
+      stacheCh,
+    );
   }
 }
 
