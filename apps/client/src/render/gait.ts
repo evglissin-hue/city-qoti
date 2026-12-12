@@ -672,7 +672,9 @@ export function gaitStep(
   // load); the whole body only leans into the walk from the ankles, and a little for the weary.
   let lean = t.lean + (i.unhappy ? 0.025 : 0) + (i.sleepy ? 0.035 : 0) - t.posture * 0.02;
   if (walking) {
-    lean += g.amp * (0.045 + 0.09 * smoothstep(0, 0.7, g.stride) + (i.running ? 0.05 : 0));
+    // P11C round two: the ankles' lean is small (tipped about the feet, a planted foot ahead of them
+    // sinks and the one behind lifts); a run's lean is the spine's (WALK.bowRun).
+    lean += g.amp * (0.03 + 0.03 * smoothstep(0, 0.7, g.stride));
     if (i.carrying) lean -= 0.02 * g.amp;
   }
   // Stepped in sixtieths at most: taken in one stride of a slow frame (a tenth of a second) this

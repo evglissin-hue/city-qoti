@@ -1219,8 +1219,17 @@ void qRigSetup() {
     // wardrobe) and not a scarf's end on the chest, which only stirs.
     float hem = position.y < ${gl(HEM_LINE)} ? 1.0 : 0.0;
     if (walk) {
-      qAy = wind + sin(ph) * 0.07 * gAmp;
-      qAx = (0.02 + 0.04 * gRun) * gLive + sin(ph * 2.0) * 0.012 * gAmp;
+      qAy = wind + sin(ph) * 0.05 * gAmp;
+      qAx = (0.01 + 0.02 * gRun) * gLive + sin(ph * 2.0) * 0.008 * gAmp;
+      // P11C round two: a hem is not one rigid bell. It takes about half the legs' spread: its front
+      // goes with the leg that is ahead and its back with the leg behind (each the thighs' own angle
+      // through the cycle, qLeg), so a long skirt widens with the stride instead of tipping back.
+      if (hem > 0.5) {
+        float aR = qLeg(fract(ph * 0.15915494 + 0.25), gSwing, gLive, gRun).x;
+        float aL = qLeg(fract(ph * 0.15915494 + 0.75), gSwing, gLive, gRun).x;
+        float front = smoothstep(-0.012, 0.012, position.z);
+        qAx += mix(max(aR, aL), min(aR, aL), front) * ${gl(WALK.hemShare)} * (1.0 - ${gl(WALK.hemRun)} * gRun);
+      }
     } else if (sit) {
       // Seated, a hem lies forward over the lap and folds down past the knees (hemFold, below)
       // instead of hanging through the seat; on the ground it goes up over the raised knees.

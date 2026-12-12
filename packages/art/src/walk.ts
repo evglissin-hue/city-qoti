@@ -54,10 +54,14 @@ export const WALK = {
   hipDrop: 0.023,
   shoulders: 0.012,
   /** P11C: a run bows the back forward by this much more (radians), and a load leans it back by `carry`. */
-  bowRun: 0.1,
+  bowRun: 0.2,
   carry: 0.12,
   /** P11C: how far a stoop (a posture below 0: an elder, the weary) bows the spine, radians at -1. */
   stoop: 0.24,
+  /** P11C round two: the share of the legs' spread a hem takes (its front with the leg ahead, its back with the leg behind). */
+  hemShare: 0.5,
+  /** P11C round two: how much less of it at a run (the legs' spread is wide; a skirt does not follow it all). */
+  hemRun: 0.45,
   /**
    * P11A: the foot's roll through a step, radians from level: the toe up as the heel strikes (gone
    * by `strike` of the stance), the heel up as the toe pushes off (from `push` of the stance on, and
