@@ -1775,12 +1775,14 @@ const NECK_FOOT = TORSO.rows[2]![0];
 function apron(b: RigBuilder): void {
   const edge = shaded(cloth, 0.88);
   const top = 0.2045;
-  panel(b, top, 0.1685, 0.52, 0.0017, cloth, 4);
+  // The bib lies over a coat's waist (0.0026 off the body) when a baker wraps up for winter.
+  panel(b, top, 0.1735, 0.52, 0.0029, cloth, 4);
   b.rigAt = hemRig;
-  const ys = [0.169, 0.159, 0.148, 0.138, 0.122, 0.104, 0.086, 0.076];
+  const ys = [0.174, 0.166, 0.159, 0.148, 0.138, 0.122, 0.104, 0.086, 0.076];
   garment(
     b,
-    ys.map((y) => overSkirt(y, 0.0016)),
+    // Outside a coat's skirts (0.0014 over the skirt) by a fold's depth, so a baker in a winter coat keeps it under.
+    ys.map((y) => overSkirt(y, 0.0038)),
     (i, a) => (Math.abs(a) < 1.05 ? (i === ys.length - 2 ? edge : foldShade(b, cloth, a)) : null),
     folds(b, 9, (y) => 0.6 * skirtFolds(y)),
   );
@@ -1810,7 +1812,7 @@ function apron(b: RigBuilder): void {
   // goes under the neckerchief or the scarf (everyone wears one; nothing pokes through it). Far folk
   // go without: the bib and the skirt are the apron from there.
   if (b.segScale < 1) return;
-  const corner = onBody(0.52, top, 0.0017)[0];
+  const corner = onBody(0.52, top, 0.0029)[0];
   for (const s of [1, -1])
     ribbon(
       b,
