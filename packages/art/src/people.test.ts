@@ -46,7 +46,6 @@ import {
   HEM_Y,
   JOINTS,
   PAINT,
-  refitY,
   RIG,
   RIG_PIVOTS,
   rigGroup,
@@ -788,18 +787,18 @@ describe('what a close look found (the notes on the near level)', () => {
     // Overalls' straps go over the shoulders beside the neckerchief; up the chest and down the back
     // they lie on the body too (they were once tubes through the chest and the shoulder blade).
     for (const [kind, top, most] of [
-      // P11A: the refit keeps cloth as far off the body as it was up to 0.004; measured along the line
-      // from the trunk's middle (on the shoulder's slope that reads a little more), the loop is 0.0036 off.
-      ['apron', 1, 0.004],
-      ['overalls', refitY(0.1965), 0.0052],
+      // P11B: cut on the figure, the straps lie 0.0017 to 0.0018 off the body (measured along the line
+      // from the trunk's middle, which on the shoulder's slope reads a little more).
+      ['apron', 1, 0.0034],
+      ['overalls', 0.2135, 0.0034],
     ] as const)
       for (const level of ['full', 'near'] as const) {
         const pos = extraGeometry(kind, level).getAttribute('position');
         let n = 0;
         for (let i = 0; i < pos.count; i++) {
           const y = pos.getY(i);
-          // P11A: the heights are P9E's, where the refit puts them on this figure (`refitY`).
-          if (y < refitY(0.189) || y > top) continue;
+          // From the bib's top (0.2035 to 0.2045) up the chest.
+          if (y < 0.2047 || y > top) continue;
           n++;
           const off = lift(pos.getX(i), y, pos.getZ(i));
           expect(off, `${kind} ${level} at height ${y}`).toBeGreaterThan(-0.0008);
@@ -810,7 +809,7 @@ describe('what a close look found (the notes on the near level)', () => {
     // Over the shoulders the straps lie flat on the slope: a round strap stood up off it like a
     // horn either side of the neck (its top was at 0.2056).
     for (const level of ['full', 'near'] as const)
-      expect(box(extraGeometry('overalls', level)).max[1]!, level).toBeLessThan(refitY(0.2035));
+      expect(box(extraGeometry('overalls', level)).max[1]!, level).toBeLessThan(0.2205);
   });
 
   it('slants a hairline from one slice of the head to the next instead of stepping', () => {

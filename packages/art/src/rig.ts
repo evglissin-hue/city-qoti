@@ -135,53 +135,14 @@ export const SPINE_PIVOT: V3 = [0, 0.16, -0.004];
 export const SPINE_BAND: readonly [number, number] = [0.145, 0.19];
 
 /**
- * P11A: the refit. The wardrobe was cut for P9E's body (five heads tall, a wider and deeper trunk, a
- * bigger head); until P11B cuts it again it is built as it was and moved onto this figure: each
- * height of the old body to the height of the same landmark here (`refitY`), and across and through
- * by the old trunk's and head's radii against the new (kits/residents.ts, `refit`). Pairs of [P9E's
- * height, this figure's], rising: the ground, the trouser hem, the knee, the fork, the hips, the
- * belt's two edges, the ribs, the chest, the shoulder's corner, the slope to the neck, the neck's
- * foot and top, the crown.
- */
-export const REFIT_HEIGHTS: readonly (readonly [number, number])[] = [
-  [0, 0],
-  [0.0185, 0.019],
-  [0.064, FIGURE.knee],
-  [0.109, FIGURE.fork],
-  [0.126, 0.14],
-  [0.145, 0.1605],
-  [0.15, 0.1665],
-  [0.166, 0.181],
-  [0.182, FIGURE.chest],
-  [0.193, 0.2166],
-  [0.1985, 0.2184],
-  [0.2015, 0.2202],
-  [0.2045, 0.2215],
-  [0.215, 0.2305],
-  [0.2685, FIGURE.crown],
-  [0.5, 0.5],
-];
-
-/** P11A: where a height of P9E's body is on this figure (see `REFIT_HEIGHTS`). */
-export function refitY(y: number): number {
-  const t = REFIT_HEIGHTS;
-  if (y <= t[0]![0]) return y;
-  for (let i = 0; i < t.length - 1; i++) {
-    const [a0, b0] = t[i]!;
-    const [a1, b1] = t[i + 1]!;
-    if (y <= a1) return b0 + ((y - a0) / (a1 - a0)) * (b1 - b0);
-  }
-  return y;
-}
-
-/**
  * P11A: the lines the shader reads on what is worn (they were literals in it): below `HEM_LINE` the
  * waist cloth's group is a hem (the wardrobe's `HEM_Y`, a hair over it); a seated hem folds down at
  * `HEM_FOLD.bench` (and `.ground` for a seat on the ground), over `below` and `above` that line.
+ * P11B: the wardrobe is cut for this figure, so these are its own heights (they were P9E's moved).
  */
-export const HEM_Y = refitY(0.135);
+export const HEM_Y = 0.1497;
 export const HEM_LINE = HEM_Y + 0.0005;
-export const HEM_FOLD = { bench: refitY(0.085), ground: refitY(0.11), below: 0.024, above: 0.0144 } as const;
+export const HEM_FOLD = { bench: 0.0992, ground: 0.1287, below: 0.024, above: 0.0144 } as const;
 
 /**
  * P11A: where a hat sits (the middle of its band, at the top of the brow), four fifths of the way up

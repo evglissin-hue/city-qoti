@@ -5,13 +5,18 @@
 // the chest, a recorder and a shepherd's pipe at the mouth. The carolers' lantern rides a short pole
 // in the right hand (the arm in HOLD_UP, as under an umbrella). P9E: fitted to the human figure: the
 // mouth is at `MOUTH`, the raised hand at HAND_UP.
-import { PALM_R, type Channel, type RigBuilder } from '../rig';
+import { PALM_L, PALM_R, type Channel, type RigBuilder } from '../rig';
 import { SURFACE } from '../surface';
-import { ARM_UP, armPoint } from '../walk';
+import { ARM_UP, armPoint, type ArmPose } from '../walk';
 
 type V3 = [number, number, number];
 const fixed = (hex: number): Channel => ({ hex });
 const wood = (hex: number): Channel => ({ hex, surface: SURFACE.woodGrain });
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+
+/** P11B: the rig's lute pose at the middle of a strum (materials.ts, play kind 3): the left hand up the neck, the right on the strings. */
+const LUTE_LEFT: ArmPose = { ax: -0.22, ay: -0.02, az: 0.25, elbow: 1.8 };
+const LUTE_RIGHT: ArmPose = { ax: -0.5, ay: 0.68, az: 0, elbow: 0.7 };
 
 /**
  * P5E: where the raised right hand holds an umbrella's handle or a lantern's pole (the arm in
@@ -32,24 +37,27 @@ export const MOUTH: V3 = [0, 0.2336, 0.0198];
 
 /** A lute: a pear of pale wood across the belly, the neck up to the left hand, the head bent back. */
 export function lute(b: RigBuilder): void {
-  const body: V3 = [-0.004, 0.138, 0.041];
+  // P11B: the bowl under the strumming right hand of the rig's lute pose (materials.ts, play kind 3),
+  // its back clear of the belly; the nut in the left hand up the neck.
+  const strum = armPoint(-1, LUTE_RIGHT, PALM_R);
+  const nut = add(armPoint(1, LUTE_LEFT, PALM_L), [0, 0.0004, 0.0012]);
+  const body: V3 = [strum[0] - 0.0035, strum[1] - 0.003, strum[2] - 0.0122];
   // The bowl, deep toward the player, with a flat pale face and a dark rose.
-  b.ellipsoid(body, [0.027, 0.0215, 0.0135], 8, 4, (_x, _y, z) =>
+  b.ellipsoid(body, [0.0228, 0.0182, 0.0114], 8, 4, (_x, _y, z) =>
     z > 0.4 ? wood(0xe2c48e) : wood(0x9a6a3c),
   );
-  b.nub([body[0], body[1], body[2] + 0.0136], [0.0058, 0.0058, 0.001], fixed(0x4a3524));
+  b.nub([body[0], body[1], body[2] + 0.0115], [0.0049, 0.0049, 0.001], fixed(0x4a3524));
   // The neck, rising to the left, and the pegbox bent back from it.
-  const nut: V3 = [0.052, 0.176, 0.0545];
-  b.tube([[body[0] + 0.021, body[1] + 0.0095, body[2] + 0.004], nut], [0.0046, 0.0036], 4, wood(0x5a4030));
-  b.tube([nut, [0.062, 0.18, 0.042]], [0.004, 0.0032], 4, wood(0x7a5636));
+  b.tube([add(body, [0.0178, 0.008, 0.0034]), nut], [0.0036, 0.0029], 4, wood(0x5a4030));
+  b.tube([nut, add(nut, [0.0085, 0.0034, -0.0106])], [0.0032, 0.0026], 4, wood(0x7a5636));
   // The bridge.
   b.box(
-    body[0] - 0.016,
-    body[1] - 0.0035,
-    body[2] + 0.0125,
-    body[0] - 0.0115,
-    body[1] + 0.0035,
-    body[2] + 0.0152,
+    body[0] - 0.0136,
+    body[1] - 0.003,
+    body[2] + 0.0106,
+    body[0] - 0.0098,
+    body[1] + 0.003,
+    body[2] + 0.0129,
     fixed(0x4a3524),
   );
 }
