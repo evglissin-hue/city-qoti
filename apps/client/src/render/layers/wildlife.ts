@@ -665,10 +665,10 @@ const HOP = 0.26;
 const HOP_TIME = 0.42;
 const BOLT = 0.5;
 /**
- * P11F: rabbits are drawn a third larger than life: true to size one sank into the meadow grass and
+ * P11F: rabbits are drawn half again larger than life: true to size one sank into the meadow grass and
  * was a brown dot at the play camera; at this size its ears and hop read there.
  */
-const RABBIT_SIZE = 1.3;
+const RABBIT_SIZE = 1.5;
 /** How fast each flees (tiles a second). */
 const FLEE: Partial<Record<WildKind, number>> = { deer: 2.6, rabbit: 3.2 };
 /** P11F: a fox crossing's pace (tiles a second), and its pause halfway (seconds). */
