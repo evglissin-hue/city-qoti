@@ -171,6 +171,8 @@ Every track had two rounds: the builder's own, then the master's look at its she
 
 **The frame.** The grown village on Medium (`apps/client/e2e/layer-cost.mjs`, main pass, against `main` on the same machine): the village view 860,872 triangles and 163 draws against 852,871 and 154 (the figures 15,851 against 11,017; the farm animals 4,508 against 3,271; the wild ones 2,328 against 408); the street view 562,382 and 182 against 555,688 and 170. Inside the cycle's allowance of 25 draws and 0.25 M triangles, at the same software frame time.
 
+**The checks on the final tree.** Typecheck, lint and the build pass; the unit tests pass (619 files, 5,914 tests). The bench passes with every budget met on a quiet machine (one run taken while two builders were rendering read `r3a settling` at 6.1 ms against its 5 ms; the simulation is untouched, and the rerun passed). The dead-end hunt passes (no dead-end flags, no stuck commands, no Hearth site stalled) and the lanes test passes (Ledger 82 of 150 in 70 days). End to end, on one worker: 98 tests, 94 passed, 3 skipped, 1 failed, and that one is the coop spec's latency bar (a cottage seen by the other seat within 250 ms; 1,172 ms here), which fails the same way on `main` in a software container (see P5H's and P9's reports). `git diff origin/main` over `packages/sim`, `packages/content`, `packages/protocol`, `apps/server` and `tools` is empty.
+
 ## As built
 
 (each track adds its section here)
