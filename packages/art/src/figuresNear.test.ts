@@ -287,9 +287,9 @@ describe('the animals near make', () => {
       same(far.head, near.head, 'dog head');
       same(far.tail, near.tail, 'dog tail');
       const farTris = tris(far.body) + tris(far.head) + tris(far.tail) + 4 * tris(far.leg);
-      // A dog was 420; P11G measured 430 to 448 on one-piece legs.
+      // A dog was 420; P11G round two measured 448 to 460 on one-piece legs.
       expect(farTris).toBeLessThanOrEqual(460);
-      // P11G: on jointed legs, measured 542 to 560 far and 3,416 to 3,598 near; the brief's caps.
+      // P11G round two: on jointed legs, measured 560 to 572 far and 3,076 to 3,202 near; the brief's caps.
       expect(jointedTris(far)).toBeLessThanOrEqual(600);
       expect(jointedTris(near)).toBeLessThanOrEqual(3600);
       expect(far.ears).toBeNull();

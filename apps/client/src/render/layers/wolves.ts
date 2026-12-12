@@ -6,14 +6,15 @@ import {
   blendQuadPose,
   dogGait,
   dogRest,
-  dogStride,
+  dogGaitFor,
   newDogLook,
   newDogMatrices,
   newQuadPose,
   poseDog,
-  quadHeight,
   wolfArt,
   wolfBody,
+  WOLF_SCALE,
+  type DogGait,
 } from '@qoti/art';
 import { Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 
@@ -27,7 +28,7 @@ interface WolfTrack {
 }
 
 /** The loping trot's top cadence (cycles a second): faster than this, the stride lengthens. */
-const LOPE = 2.2;
+const LOPE: Record<DogGait, number> = { walk: 1.7, trot: 2.2, gallop: 2.6 };
 
 export function wolfPoser(): {
   draw(
@@ -66,16 +67,15 @@ export function wolfPoser(): {
       t.seen = serial;
       const speed = dt > 0 && step < 0.5 ? step / dt : 0;
       t.speed += (speed - t.speed) * Math.min(1, dt * 6);
-      const h = quadHeight(art.quad.legs);
-      const g = dogStride(art.quad.legs, Math.min(t.speed, 10.9 * h));
-      t.phase = (t.phase + Math.min(t.speed / g.stride, LOPE) * dt) % 1;
-      const moving = Math.min(1, t.speed / (1.5 * h));
+      const g = dogGaitFor(art.quad.legs, t.speed / WOLF_SCALE, LOPE, 'trot');
+      t.phase = (t.phase + g.rate * dt) % 1;
+      const moving = Math.min(1, t.speed / (1.5 * WOLF_SCALE * art.quad.legs[0].pivot[1]));
       dogGait(art.quad.legs, g.gait, t.phase, g.stride, pose);
       dogRest(art.quad.legs, 'stand', 0, still);
       blendQuadPose(still, pose, moving, pose);
       look.headPitch = 0.12;
       q.setFromAxisAngle(up, heading);
-      base.compose(p.set(x, y, z), q, one);
+      base.compose(p.set(x, y, z), q, one.setScalar(WOLF_SCALE));
       poseDog(art, pose, look, base, mats);
       push(`wolf:body:${v}`, () => wolfBody(v), mats.body);
       const limbs = art.quad.limbs;

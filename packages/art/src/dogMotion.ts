@@ -91,6 +91,37 @@ export function dogStride(legs: QuadLegs, speed: number): { gait: DogGait; strid
   return { gait, stride: h * (strides[0] + (strides[1] - strides[0]) * Math.sqrt(u)) };
 }
 
+/** A stride for a gait at a speed (tiles a second), within that gait's range of strides. */
+function strideIn(legs: QuadLegs, gait: DogGait, speed: number): number {
+  const h = quadHeight(legs);
+  const { speeds, strides } = DOG_STRIDES[gait];
+  const u = Math.min(1, Math.max(0, (speed / h - speeds[0]) / (speeds[1] - speeds[0])));
+  return h * (strides[0] + (strides[1] - strides[0]) * Math.sqrt(u));
+}
+
+/**
+ * The gait, stride and cadence (cycles a second) for a speed, no faster than `top` unless the
+ * cadence would pass its cap: then it goes up a gait (walk, trot, gallop) before the stride is let
+ * outrun the feet, so the feet only slide past the gallop's own cap.
+ */
+export function dogGaitFor(
+  legs: QuadLegs,
+  speed: number,
+  cadence: Record<DogGait, number>,
+  top: DogGait = 'gallop',
+): { gait: DogGait; stride: number; rate: number } {
+  let { gait, stride } = dogStride(legs, speed);
+  if (ORDER.indexOf(gait) > ORDER.indexOf(top)) {
+    gait = top;
+    stride = strideIn(legs, gait, speed);
+  }
+  while (speed / stride > cadence[gait] && gait !== 'gallop') {
+    gait = ORDER[ORDER.indexOf(gait) + 1]!;
+    stride = Math.max(stride, strideIn(legs, gait, speed));
+  }
+  return { gait, stride, rate: Math.min(speed / stride, cadence[gait]) };
+}
+
 /** `a` eased toward `b` by `k` (0 to 1), into `out` (which may be `a`). Angles are near enough to blend straight. */
 export function blendQuadPose(a: QuadPose, b: QuadPose, k: number, out: QuadPose = newQuadPose()): QuadPose {
   const m = (x: number, y: number): number => x + (y - x) * k;

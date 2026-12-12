@@ -93,8 +93,10 @@ describe('art kits', () => {
           }
         }
       } else if (kit.kind === 'decor') {
-        // P4F: the resident kit is a full figure with legs, hands and a face (under 900).
-        expect(tris(kit.id, {}), kit.id).toBeLessThan(kit.id === 'resident' ? 900 : 400);
+        // P4F: the resident kit is a full figure with legs, hands and a face (under 900). P11G: the
+        // yard cat sculpted as a cat, measured 729 to 889 (yard.test.ts holds it to 890).
+        const cap = kit.id === 'resident' ? 900 : kit.id === 'yard-cat' ? 891 : 400;
+        expect(tris(kit.id, {}), kit.id).toBeLessThan(cap);
       } else if (kit.kind === 'vehicle' || kit.kind === 'animal') {
         // Drawn by the dozen as moving parts; the assembled kit is for portraits.
         expect(tris(kit.id, {}), kit.id).toBeLessThan(kit.kind === 'vehicle' ? 2400 : 900);
