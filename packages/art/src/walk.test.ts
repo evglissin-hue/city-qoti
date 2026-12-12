@@ -9,6 +9,7 @@ import {
   ARM_FULL,
   ARM_UP,
   armPoint,
+  BOW_HIPS,
   legBack,
   legCycle,
   legReach,
@@ -316,10 +317,14 @@ describe('the walk (P9D)', () => {
     } as unknown as Parameters<NonNullable<ReturnType<typeof createResidentMaterial>['onBeforeCompile']>>[0];
     createResidentMaterial().onBeforeCompile(shader, null as never);
     expect(shader.vertexShader).toContain(glsl);
+    // P11C: the hips take BOW_HIPS of the bow (the client's lean, qBody and the legs) and the spine
+    // the rest.
+    expect(shader.vertexShader).toContain(`wHip = wLean * ${BOW_HIPS};`);
     expect(shader.vertexShader).toContain(
-      'qBody = vec3(0.0, (cos(wLean) - 1.0) * Q_HIP, -sin(wLean) * Q_HIP);',
+      'qBody = vec3(0.0, (cos(wHip) - 1.0) * Q_HIP, -sin(wHip) * Q_HIP);',
     );
-    expect(shader.vertexShader).toContain('qAx = -wLean - knee * Q_SHIN_SHARE;');
+    expect(shader.vertexShader).toContain('qAx = -wHip - knee * Q_SHIN_SHARE;');
+    expect(shader.vertexShader).toContain('else if (work) qSpine = vec3(wLean - wHip,');
     expect(shader.vertexShader).toContain(`const float Q_HIP = ${Number(walkLegs().hip.toFixed(4))}`);
     for (let kind = 0; kind < 4; kind++) {
       const w = WORK_LEAN[kind]!;
@@ -328,7 +333,7 @@ describe('the walk (P9D)', () => {
       expect(at.lean).toBeCloseTo(w.base + w.swing * at.beat, 12);
       // The bow: the body leans by L about the feet, the rig shifts the figure by qBody and turns
       // the legs back by L about the hips. A sole (the hip's height below the hip) ends where it stood.
-      const L = at.lean;
+      const L = at.lean * BOW_HIPS;
       const hip = walkLegs().hip;
       const body = [(Math.cos(L) - 1) * hip, -Math.sin(L) * hip];
       // The leg turned by -L about the hip, in the leaning body's own frame (y up, z forward).

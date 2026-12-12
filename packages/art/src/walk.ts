@@ -41,6 +41,24 @@ export const WALK = {
   twist: 0.07,
   twistRun: 0.07,
   /**
+   * P11C: the hips' own turn on a walk, radians either way: the hip goes forward with its leg (the
+   * client turns the whole figure by the walker's `twist` trait, about this much). The spine turns the
+   * shoulders back through it and on by `twist`, so the shoulders and the hips counter-turn.
+   */
+  pelvis: 0.04,
+  /**
+   * P11C: the spine's lean over the standing foot on a walk, radians: the client drops the hips to the
+   * swinging side by the walker's `sway` trait (about `hipDrop`), and the spine carries the shoulders
+   * back over the standing foot by that and `shoulders` more.
+   */
+  hipDrop: 0.023,
+  shoulders: 0.012,
+  /** P11C: a run bows the back forward by this much more (radians), and a load leans it back by `carry`. */
+  bowRun: 0.1,
+  carry: 0.12,
+  /** P11C: how far a stoop (a posture below 0: an elder, the weary) bows the spine, radians at -1. */
+  stoop: 0.24,
+  /**
    * P11A: the foot's roll through a step, radians from level: the toe up as the heel strikes (gone
    * by `strike` of the stance), the heel up as the toe pushes off (from `push` of the stance on, and
    * what a run adds), and the lift of the toe as the foot swings through, so it clears the ground.
@@ -374,6 +392,50 @@ export const WORK_LEAN: readonly { rate: number; base: number; swing: number }[]
   { rate: 3.6, base: 0.12, swing: 0.03 },
 ];
 
+/**
+ * P11C: a bow at work or at a task is shared between the hips and the spine. This share of it the
+ * client tips the whole figure by (`poseBody`) and the rig stands the legs back up under (`qBody`), so
+ * the pelvis tips over the thighs; the rest the rig bows through the spine above the waist, so the
+ * back curves over the work instead of tipping as one plank.
+ */
+export const BOW_HIPS = 0.55;
+
+/**
+ * P11C: standing at ease, the weight on one leg: the rig carries the figure `shift` toward it
+ * (figure units) and slants the legs back to the feet, the client rolls the figure by `tilt` radians
+ * so the hip on that side rides up (which takes back 0.138 times the tilt of the shift: the hips end
+ * about 0.006 over the standing leg), and the spine leans back by the tilt, so the shoulders stay
+ * level over the standing leg.
+ */
+export const STAND_HIP = { shift: 0.0108, tilt: 0.035 } as const;
+
+/**
+ * P11C: the spine's turn as the rig makes it (`qSpineTurn` in the resident shader): `spine` is the
+ * bow forward (x), the lean to the figure's left (y) and the twist to its left (z), radians, taken
+ * by `share` of a point `p` about `pivot` (the small of the back). For tests and the kits that need to
+ * know where a point above the waist goes.
+ */
+export function spineTurn(
+  p: readonly [number, number, number],
+  spine: readonly [number, number, number],
+  pivot: readonly [number, number, number],
+  share = 1,
+): [number, number, number] {
+  let x = p[0] - pivot[0];
+  let y = p[1] - pivot[1];
+  let z = p[2] - pivot[2];
+  let c = Math.cos(spine[0] * share);
+  let s = Math.sin(spine[0] * share);
+  [y, z] = [y * c - z * s, y * s + z * c];
+  c = Math.cos(spine[1] * share);
+  s = Math.sin(spine[1] * share);
+  [x, y] = [x * c + y * s, -x * s + y * c];
+  c = Math.cos(spine[2] * share);
+  s = Math.sin(spine[2] * share);
+  [x, z] = [x * c + z * s, -x * s + z * c];
+  return [x + pivot[0], y + pivot[1], z + pivot[2]];
+}
+
 /** The work's stroke and the body's lean at a moment (see `WORK_LEAN`). */
 export function workLean(kind: number, seconds: number, seed: number): { beat: number; lean: number } {
   const w = WORK_LEAN[kind] ?? WORK_LEAN[0]!;
@@ -451,6 +513,20 @@ export const ARM_UP: Readonly<ArmPose> = { ax: -0.45, ay: 0.29, az: 0, elbow: 1.
  * fist at the place a pole is held (`POLE_GRIP`). The right arm is its mirror.
  */
 export const ARM_FULL: Readonly<ArmPose> = { ax: 0.09, ay: 0, az: 0.05, elbow: 0.26 };
+
+/**
+ * P11C: the right hand to the hat's brim (a greeting on a walk, setting a hat straight standing): the
+ * elbow out to the side and up, the hand at the brim's front corner (`HAT_BRIM_HAND`).
+ */
+export const ARM_HAT: Readonly<ArmPose> = { ax: -1.486, ay: -0.37, az: -0.659, elbow: 2.063 };
+export const HAT_BRIM_HAND: readonly [number, number, number] = [-0.019, 0.25, 0.027];
+
+/**
+ * P11C: the right hand up to shade the eyes for a look at the sky (with the spine's arch of 0.1): the
+ * hand before the brow (`SHADE_HAND`), the elbow out.
+ */
+export const ARM_SHADE: Readonly<ArmPose> = { ax: -1.495, ay: -0.243, az: -0.962, elbow: 1.747 };
+export const SHADE_HAND: readonly [number, number, number] = [-0.006, 0.249, 0.034];
 
 /** An arm pose's numbers as GLSL float literals, for the rig. */
 export function armGlsl(pose: Readonly<ArmPose>): { ax: string; ay: string; az: string; elbow: string } {

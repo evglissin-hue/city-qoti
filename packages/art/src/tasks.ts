@@ -237,6 +237,13 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
   },
 };
 
+/**
+ * P11C: the share of a task's turn (the scythe's sweep, the sower's arc) the client turns the whole
+ * figure by; the rig turns the rest through the spine, so the feet stay planted while the shoulders
+ * swing.
+ */
+export const TURN_HIPS = 0.25;
+
 /** The task kinds in order, for the shader's chain and the tests. */
 export const TASK_KINDS: readonly TaskKind[] = Object.values(TASK);
 
@@ -298,7 +305,7 @@ export function taskGlsl(): string {
     const d = TASKS[k];
     const test =
       i === TASK_KINDS.length - 1 ? 'else' : `${i === 0 ? 'if' : 'else if'} (kind < ${f(k + 0.5)})`;
-    return `${test} { tRate = ${f(d.rate)}; tDuty = ${f(d.duty)}; tRise = ${f(d.rise)}; tLag = ${f(d.lag)}; tRa = ${v4(d.right[0])}; tRb = ${v4(d.right[1])}; tLa = ${v4(d.left[0])}; tLb = ${v4(d.left[1])}; tLeanAB = vec2(${f(d.lean[0])}, ${f(d.lean[1])}); tKneeAB = vec2(${f(d.knee[0])}, ${f(d.knee[1])}); tHeadAB = vec2(${f(d.head[0])}, ${f(d.head[1])}); }`;
+    return `${test} { tRate = ${f(d.rate)}; tDuty = ${f(d.duty)}; tRise = ${f(d.rise)}; tLag = ${f(d.lag)}; tRa = ${v4(d.right[0])}; tRb = ${v4(d.right[1])}; tLa = ${v4(d.left[0])}; tLb = ${v4(d.left[1])}; tLeanAB = vec2(${f(d.lean[0])}, ${f(d.lean[1])}); tKneeAB = vec2(${f(d.knee[0])}, ${f(d.knee[1])}); tHeadAB = vec2(${f(d.head[0])}, ${f(d.head[1])}); tTurnAB = vec2(${f(d.turn[0])}, ${f(d.turn[1])}); }`;
   });
   return `${rows.join('\n    ')}
     tBeat = qTaskBeat(t * tRate + seed * 0.159, tDuty, tRise);

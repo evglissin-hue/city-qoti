@@ -2,6 +2,7 @@
 // in and out and lands its last step, a foot on the ground stays put at every speed, the head leads a
 // turn, a gait each, and the small acts of standing about.
 import {
+  BOW_HIPS,
   legBack,
   legCycle,
   MOTION,
@@ -593,9 +594,12 @@ describe('a gait each (P9D)', () => {
     walk(loaded, 1, 2, 1 / 60, { carrying: true }, (f) => (b = f));
     walk(sad, 1, 2, 1 / 60, { unhappy: true }, (f) => (c = f));
     expect(b.gait.stride).toBeLessThan(a.gait.stride - 0.05);
-    expect(loaded.lean).toBeLessThan(plain.lean - 0.03);
+    // P11C: the back leans against the load and the weary stoop through the rig's spine (by the
+    // posture); the whole body only leans a little either way.
+    expect(loaded.lean).toBeLessThan(plain.lean - 0.01);
+    expect(b.gait.posture).toBeLessThan(a.gait.posture - 0.1);
     expect(c.gait.posture).toBeLessThan(a.gait.posture - 0.3);
-    expect(sad.lean).toBeGreaterThan(plain.lean + 0.03);
+    expect(sad.lean).toBeGreaterThan(plain.lean + 0.01);
     expect(c.gait.stride).toBeLessThan(a.gait.stride);
   });
 
@@ -815,7 +819,8 @@ describe('work and seats (P9D)', () => {
       for (const clock of [0, 0.37, 1.9, 12.25])
         for (const seed of [0, 2.4]) {
           poseBody(4, kind, 0, clock, seed, 0, false, false, body);
-          expect(body.lean).toBe(workLean(kind, clock, seed).lean);
+          // P11C: the hips' share of it; the rig's spine bows the rest.
+          expect(body.lean).toBe(workLean(kind, clock, seed).lean * BOW_HIPS);
           expect(body.lean).toBeGreaterThan(0);
         }
   });

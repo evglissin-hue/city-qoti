@@ -381,6 +381,7 @@ export {
   taskBeat,
   taskBody,
   TASKS,
+  TURN_HIPS,
   type TaskDef,
   type TaskKind,
 } from './tasks';
@@ -392,6 +393,9 @@ export {
   ARM_FULL,
   ARM_UP,
   armPoint,
+  BOW_HIPS,
+  spineTurn,
+  STAND_HIP,
   WALK,
   walkBody,
   walkCycle,
