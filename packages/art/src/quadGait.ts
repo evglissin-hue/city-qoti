@@ -67,7 +67,8 @@ export function quadLeg(o: QuadLegInit): QuadLeg {
 }
 
 export type QuadGaitName = 'walk' | 'trot' | 'canter' | 'bound' | 'hop';
-export type QuadRestName = 'stand' | 'cock' | 'lie';
+/** P11H step two adds `kneel`: down on the forelegs' knees, the hind legs standing (halfway to lying, a cow's way down and up). */
+export type QuadRestName = 'stand' | 'cock' | 'lie' | 'kneel';
 
 /** A body motion through a cycle: amplitude, the phase of its peak, and how many times a cycle. */
 export type Wave = readonly [amp: number, at: number, times: number];
@@ -521,27 +522,73 @@ export function quadRest(legs: QuadLegs, rest: QuadRestName, t = 0, out: QuadPos
     out.planted[2] = false;
   }
   if (rest === 'lie') return lie(legs, out, breath);
+  if (rest === 'kneel') return kneel(legs, out, breath);
   for (let i = 0; i < 4; i++) weights[i] = out.planted[i] ? 1 : 0;
   settle(legs, out, weights);
   return finish(legs, out);
+}
+
+/** Folds leg `i` as it lies (the knee forward, the hock back) and says how far its pivot comes down. */
+function foldLeg(leg: QuadLeg, out: QuadPose, i: number): number {
+  const fore = leg.bend > 0;
+  const a = clamp(fore ? 1.25 : -1.2, leg.swing[0], leg.swing[1]);
+  const fold = clamp(2.5, leg.fold[0], leg.fold[1]);
+  out.upper[i] = a;
+  out.lower[i] = a - leg.bend * fold;
+  out.splay[i] = 0;
+  out.planted[i] = false;
+  // How far the pivot comes down for the joint to rest on the ground (its knob about a tenth of the bone).
+  return leg.pivot[1] - leg.upper * Math.cos(a) - 0.12 * leg.upper;
+}
+
+function kneel(legs: QuadLegs, out: QuadPose, breath: number): QuadPose {
+  // The forelegs folded as lying, the hind feet where they stood: the body tips forward about the hips.
+  const dropF = (foldLeg(legs[0], out, 0) + foldLeg(legs[1], out, 1)) / 2;
+  const zf = (legs[0].pivot[2] + legs[1].pivot[2]) / 2;
+  const zh = (legs[2].pivot[2] + legs[3].pivot[2]) / 2;
+  out.rise = -dropF / 2 + breath * 0.004 * quadHeight(legs);
+  out.pitch = Math.atan2(dropF, zf - zh || 1);
+  out.roll = 0;
+  out.sway = 0;
+  frame(legs, out);
+  let miss = 0;
+  for (let i = 0; i < 4; i++) {
+    if (i < 2) footAt(legs[i]!, out, i, out.feet[i]!);
+    else miss = Math.max(miss, solve(legs[i]!, out, i, out.feet[i]!));
+  }
+  out.miss = miss;
+  return out;
+}
+
+/**
+ * P11H: a pose between two (`t` 0 gives `a`, 1 gives `b`), for getting up and lying down and for easing
+ * between a gait and standing. Angles and offsets blend; a foot counts as planted by the nearer pose.
+ */
+export function mixQuadPose(a: QuadPose, b: QuadPose, t: number, out: QuadPose = newQuadPose()): QuadPose {
+  const u = clamp(t, 0, 1);
+  const mix = (x: number, y: number): number => x + (y - x) * u;
+  out.rise = mix(a.rise, b.rise);
+  out.sway = mix(a.sway, b.sway);
+  out.pitch = mix(a.pitch, b.pitch);
+  out.roll = mix(a.roll, b.roll);
+  out.nod = mix(a.nod, b.nod);
+  for (let i = 0; i < 4; i++) {
+    out.upper[i] = mix(a.upper[i]!, b.upper[i]!);
+    out.lower[i] = mix(a.lower[i]!, b.lower[i]!);
+    out.splay[i] = mix(a.splay[i]!, b.splay[i]!);
+    out.shift[i] = mix(a.shift[i]!, b.shift[i]!);
+    out.planted[i] = u < 0.5 ? a.planted[i]! : b.planted[i]!;
+    for (let c = 0; c < 3; c++) out.feet[i]![c] = mix(a.feet[i]![c]!, b.feet[i]![c]!);
+  }
+  out.miss = Math.max(a.miss, b.miss);
+  return out;
 }
 
 function lie(legs: QuadLegs, out: QuadPose, breath: number): QuadPose {
   // The forelegs folded at the knee, cannons back under the forearms; the hind legs with the hock
   // back on the ground and the cannon forward under the belly. Within each leg's ranges.
   const drops: number[] = [];
-  for (let i = 0; i < 4; i++) {
-    const leg = legs[i]!;
-    const fore = leg.bend > 0;
-    const a = clamp(fore ? 1.25 : -1.2, leg.swing[0], leg.swing[1]);
-    const fold = clamp(2.5, leg.fold[0], leg.fold[1]);
-    out.upper[i] = a;
-    out.lower[i] = a - leg.bend * fold;
-    out.splay[i] = 0;
-    out.planted[i] = false;
-    // How far the pivot comes down for the joint to rest on the ground (its knob about a tenth of the bone).
-    drops.push(leg.pivot[1] - leg.upper * Math.cos(a) - 0.12 * leg.upper);
-  }
+  for (let i = 0; i < 4; i++) drops.push(foldLeg(legs[i]!, out, i));
   const dropF = (drops[0]! + drops[1]!) / 2;
   const dropH = (drops[2]! + drops[3]!) / 2;
   const zf = (legs[0].pivot[2] + legs[1].pivot[2]) / 2;
