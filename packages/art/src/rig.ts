@@ -333,6 +333,11 @@ export interface LatheOptions {
    * same place).
    */
   warp?: (p: V3, i: number, j: number) => V3;
+  /**
+   * P11B: turns a vertex's smooth normal once it is summed (cloth that should light as one piece
+   * across two lathes, a crease down a trouser leg). Gets the place and the normal, gives a normal.
+   */
+  normal?: (p: V3, n: V3) => V3;
 }
 
 /** P6G: one ring of a lofted skin: its middle on the spine and its half sizes to the side and up. */
@@ -708,7 +713,13 @@ export class RigBuilder {
       v.normalize();
       normals.set(k, [v.x, v.y, v.z]);
     }
-    this.normalAt = (p) => normals.get(key(p)) ?? null;
+    const turn = o.normal;
+    this.normalAt = turn
+      ? (p) => {
+          const n = normals.get(key(p));
+          return n ? turn(p, n) : null;
+        }
+      : (p) => normals.get(key(p)) ?? null;
     const tint = o.tint;
     if (tint) {
       const tints = new Map<string, SoftPaint>();

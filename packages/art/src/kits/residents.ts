@@ -661,6 +661,47 @@ interface Make {
   bald: boolean;
 }
 
+/**
+ * P11B: the trousers light as one cloth from the belt to the hem. The seat and the thighs are two
+ * lathes whose smooth normals tip apart at the fork (the seat draws in under, the thigh's top ring
+ * takes the ledge it steps out on), which read as a darker band over the hips ending in a hard
+ * line, shorts over trousers. Below `TROUSER_TOP` both keep only a little of their tilt.
+ */
+const TROUSER_TOP = 0.1606;
+function trouserNormal(n: V3): V3 {
+  const y = n[1] * 0.15;
+  const l = Math.sqrt(n[0] * n[0] + y * y + n[2] * n[2]) || 1;
+  return [n[0] / l, y / l, n[2] / l];
+}
+/**
+ * P11B: toward the fork the seat is the two thighs' tops joined, so it lights as they do: its normal
+ * turns from the trunk's to the nearer thigh's own (out from that leg's line), all of it at the fork.
+ */
+function seatNormal(p: V3, n: V3): V3 {
+  const t = 1 - ease(FIGURE.fork, 0.153, p[1]);
+  if (t <= 0) return n;
+  const cx = p[0] >= 0 ? HIP_X : -HIP_X;
+  const lx = (p[0] - cx) / 0.0128 ** 2;
+  const lz = p[2] / (p[2] >= 0 ? 0.0125 : 0.0138) ** 2;
+  const ll = Math.sqrt(lx * lx + lz * lz) || 1;
+  const m: V3 = [n[0] * (1 - t) + (lx / ll) * t, n[1] * (1 - t), n[2] * (1 - t) + (lz / ll) * t];
+  const l = Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]) || 1;
+  return [m[0] / l, m[1] / l, m[2] / l];
+}
+/**
+ * P11B: a pressed crease down the front of each trouser leg, in the shading alone: either side of
+ * the leg's front line the normal turns a little away from it, so the light parts there softly.
+ */
+function crease(s: number, p: V3, n: V3): V3 {
+  const a = Math.atan2(p[0] - s * HIP_X, p[2]);
+  const along = ease(0.024, 0.04, p[1]) * (1 - ease(0.1, FIGURE.fork, p[1]));
+  const d = 0.3 * along * Math.max(-1, Math.min(1, a / 0.25)) * Math.max(0, 1 - Math.abs(a) / 1.2);
+  if (d === 0) return n;
+  const c = Math.cos(d);
+  const si = Math.sin(d);
+  return [n[0] * c + n[2] * si, n[1], n[2] * c - n[0] * si];
+}
+
 /** The fingers' curl in toward the thigh, below the palm's widest ring. */
 const HAND_CURL_Y = 0.1215;
 function handCurl(s: number, q: V3): V3 {
@@ -701,6 +742,7 @@ function body(b: RigBuilder, mk: Make): void {
     seg: TORSO_SEG,
     phase: -Math.PI / TORSO_SEG,
     warp: sculpt(TORSO, seatSculpt),
+    normal: (p, n) => (p[1] <= TROUSER_TOP ? seatNormal(p, trouserNormal(n)) : n),
     face: (i, j) => {
       const front = j === 0;
       // The neck, and the shirt's open collar below it.
@@ -766,6 +808,7 @@ function body(b: RigBuilder, mk: Make): void {
         },
         limb,
       ),
+      normal: (p, n) => (p[1] <= FIGURE.fork + 0.0001 ? crease(s, p, trouserNormal(n)) : n),
       face: (i) => ({ ...legs, shade: (legs.shade ?? 1) * (i === LEG_RINGS.length - 1 ? 0.92 : 1) }),
     });
     // The hem's underside, in to the shoe.
