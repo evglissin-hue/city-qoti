@@ -2051,16 +2051,23 @@ function apron(b: RigBuilder): void {
   const ys = [0.174, 0.166, 0.159, 0.148, 0.138, 0.122, 0.104, 0.086, 0.076];
   // P11B: cut finer round than the trunk (twenty slices) so its front carries three soft folds at the
   // near level (and their shade at the full), and its lower corners round up off the hem.
-  const ripple = folds(b, 9, (y) => 0.09 * (1 - ease(0.08, 0.15, y)));
+  // Its folds only stand out from where it hangs (never in toward a coat under it).
+  const depth = (y: number): number => 0.09 * (1 - ease(0.08, 0.15, y));
   const rounded = (p: V3, a: number): V3 => {
-    const q = ripple(p, a);
+    const k = b.fine > 1 ? 1 + depth(p[1]) * 0.5 * (1 + Math.cos(9 * a)) : 1;
+    const q: V3 = [p[0] * k, p[1], p[2] * k];
     const t = Math.max(0, Math.min(1, (Math.abs(a) - 0.5) / 0.6));
     return [q[0], q[1] + 0.013 * t * t * (1 - ease(0.076, 0.1, q[1])), q[2]];
   };
   garment(
     b,
-    // Outside a coat's skirts (0.0014 over the skirt) by a fold's depth, so a baker in a winter coat keeps it under.
-    ys.map((y) => overSkirt(y, 0.0038)),
+    // Outside a coat's skirts by a fold's depth, so a baker in a winter coat keeps it under: the coat
+    // stands forward toward its hem (`coat`), so the apron does too, a little more.
+    ys.map((y, i) => {
+      const r = overSkirt(y, 0.0038);
+      r[2] = r[2]! + [0, 0, 0, 0.0002, 0.001, 0.003, 0.0044, 0.004, 0.0034][i]!;
+      return r;
+    }),
     (i, a) => (Math.abs(a) < 1.1 ? (i === ys.length - 2 ? edge : foldShade(b, cloth, a)) : null),
     rounded,
     20,
@@ -2939,10 +2946,10 @@ function coat(b: RigBuilder): void {
   // [height, off all round, more in front]
   const skirts: [number, number, number][] = [
     [0.148, 0.0016, 0],
-    [0.138, 0.0018, 0.0018],
-    [0.122, 0.0022, 0.0052],
-    [0.104, 0.0026, 0.0074],
-    [0.095, 0.0027, 0.0078],
+    [0.138, 0.0018, 0.001],
+    [0.122, 0.0022, 0.003],
+    [0.104, 0.0026, 0.0042],
+    [0.095, 0.0027, 0.0044],
   ];
   const rows = [
     trunkRow(0.186, 0.0003),
