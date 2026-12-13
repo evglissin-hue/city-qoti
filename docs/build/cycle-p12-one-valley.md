@@ -20,7 +20,7 @@ The numbers are the review's fifteen ideas. Each track's Today line is its trace
 ## The master's decisions
 
 - **Save version 13 belongs to P12.0 alone.** Its migration declares every new saved field, empty. Five tracks save nothing (the table).
-- **The same dangers, shown and shared.** Nothing new attacks and nobody is hurt. The Hearth reads the pressure as a band in words, never the number (P36). On Peaceful the raid tracks stay silent.
+- **The same dangers, shown and shared.** Nothing new attacks, nobody is hurt, and every threat stays telegraphed (P36 names "a scout's report"). The Hearth reads the pressure as a band in words, never the number. On Peaceful the raid tracks stay silent.
 - **A load each way stays.** One cart space for imports and exports to fight over was dropped: R1X gave the cart a full load each way because a Village that bought every morning sold nothing. The scarce thing is the room out.
 - **Either seat can close anything new**, so a solo founder is never stuck.
 - **Every number is a starting point**, marked _(tune)_.
@@ -78,7 +78,7 @@ The numbers are the review's fifteen ideas. Each track's Today line is its trace
 
 ### P12D: Turn-out days
 
-- **Player**: when a flood, an early frost or a raid is forecast, the alert and the season card offer **Call a turn-out** to either seat, once a season, and say who will come, which workplaces lose the day and what will be spared. The town then does it in view: sandbags, straw over the wheat, a door kept all evening.
+- **Player**: when a flood, an early frost or a raid is forecast, the alert offers **Call a turn-out** to either seat, once a season, and says who will come, which workplaces lose the day and what will be spared. The town then does it in view: sandbags, straw over the wheat, a door kept all evening.
 - **Rules** (all _(tune)_): `planVolunteers` with an ask of 8, from 09:00 to 16:00 on the eve; a later call gets the hours left. Flood: two hands sandbag one floodplain building, richest store first, and it loses nothing. Frost: a hand covers 12 field tiles. Raid: that evening the hands stand at the richest store's door, which holds as a place does (P12A).
 - **Today**: `packages/sim/src/systems/projects/api.ts` (`planVolunteers`), `packages/sim/src/systems/projects/override.ts`, `packages/sim/src/systems/weather/index.ts` (`flood`), `packages/sim/src/systems/production/fields.ts` (`frostFields`); events are forecast 1 to 2 days ahead.
 - **Contracts, saves**: command `turnOut.call`; `projects.turnOut` (P12.0 declares it).
@@ -87,7 +87,7 @@ The numbers are the review's fifteen ideas. Each track's Today line is its trace
 
 ### P12E: Scars and anniversaries
 
-- **Player**: after a flood, a raid or a wolf night that cost something, the spot keeps a mark: the building says "The water stood here, Spring 3 of year 2." The Hearth gets one memorial piece for it (a high-water post, a mended-gate plaque, a wolf weathervane). A year on, folk gather there on the day; after two kept years it is a Town Book page and a festival twist.
+- **Player**: after a flood, a raid or a wolf night that cost something, the spot keeps a mark: the building says "The water stood here, Spring 3 of year 2." The Hearth gets one memorial piece for it (a high-water post, a mended-gate plaque, a wolf stone). A year on, folk gather there on the day; after two kept years it is a Town Book page and a festival twist.
 - **Rules** (all _(tune)_): one mark a kind; a later trouble adds a line. The memorial stands within 3 tiles of the mark and belongs to the nearest place. On the day that place draws 15 more, and 12 visitors keep the anniversary. Its pages carry no leaning and sit outside the book's count and hints.
 - **Today**: Chronicle entries with a snapshot tile from `packages/sim/src/systems/weather/index.ts`, `packages/sim/src/systems/raids/run.ts` and `packages/sim/src/systems/raids/wolves.ts`; customs in `packages/content/src/townBook.ts`; twists in `packages/content/src/customTwists.ts`.
 - **Contracts, saves**: `marks` (P12.0 declares it); `CustomDef.kind: 'anniversary'`, additive; three locked decor pieces.
@@ -108,8 +108,8 @@ The numbers are the review's fifteen ideas. Each track's Today line is its trace
 - **Player**: a carpenter with two at the bench makes settles for the Hearth, a weaver awnings, a chandler candle stands, each costing a little of the trade's good. In return a place the Hearth built calls the trade that suits it to the next free lot nearby.
 - **Rules** (all _(tune)_): `TradeDef.unlocks` opens its pieces for good when a business of the trade first reaches level 2, as `MasterDef.unlocks` does; a piece costs 2 of the trade's good, refunded when removed. The trade score gains a term, `place`: 125 for a lot within 3 tiles of a pattern site a Town Book specialty pairs with a good the trade or its master makes (cider maker, baker, hives, orchard), else 100. Need stays in the product, so no place calls a trade the town has no use for.
 - **Clear to the player**:
-  1. **First meeting**: from the first day the pieces sit on the Decor picker's earn shelf under "With a trade", and a carpenter's road to level 2 says "At level 2: settles for the Hearth."
-  2. **A locked piece says** who makes it and the next step: "No carpenter yet. Zone Workshops in reach of a sawmill."
+  1. **First meeting**: from the first day the pieces sit locked on the Decor picker's shelf, labeled "With a trade", and a carpenter's road to level 2 says "At level 2: settles for the Hearth."
+  2. **A locked piece says**, on hover, who makes it and the next step: "No carpenter yet. Zone Workshops in reach of a sawmill."
   3. **The pull, before**: under the Zones overlay a free lot in reach of a calling place wears the pattern's glyph beside the trade's icon, and the lot's peek and the place's card say "Calls: a cider maker". **After**: the business's card keeps "By the Orchard Path, which suits it."
   4. **The valley says**, in the evening edition: "A cider maker has opened by the Orchard Path. The path asked for one.", crediting the seat that laid the pattern.
 - **Today**: `packages/sim/src/systems/growth/trades.ts` (`tradeTerms`), `packages/content/src/townBook.ts` (the pairs), `packages/sim/src/systems/economy/decorCost.ts`, `apps/client/src/input/catalog.ts` (`earnHow`), `apps/client/src/ui/panels/levelWords.ts`, `apps/client/src/ui/peekWords.ts`.
@@ -129,21 +129,21 @@ The numbers are the review's fifteen ideas. Each track's Today line is its trace
 
 So the automation the owner asks for exists, and the "world market" is these two neighbors read as one price a good.
 
-**P10, carried forward.** Stays: its rule ("every town imports through the carrier and pays for it with something"; a kind is what that something is), callings earned from the Town Book, the lean in one line on the New Valley screen, guests' coins booked as `visitors`. Changes: three kinds become five leans (the owner splits the works into fishing, farming and making); the lean is picked, P10's first question; the works' standing order becomes standing a good. Waits: guests as walkers, the pilgrims' way, terraces, the mill race. Its second question is settled by default: one lean a valley, callings earned as today.
+**P10, carried forward.** Stays: its rule ("every town imports through the carrier and pays for it with something"; a kind is what that something is), callings earned from the Town Book, the lean in one line on the New Valley screen, guests' coins booked as `visitors`. Changes: three kinds become five leans (the owner splits the works into fishing, farming and making); the lean is picked, P10's first question; the works' standing order becomes standing a good. Waits (dropped from this cycle, kept in the design): guests as walkers, the pilgrims' way, terraces, the mill race. Its second question is settled by default: one lean a valley, callings earned as today.
 
 ### P12H: a valley with a lean, picked
 
 - **Player**: New Valley offers three valleys side by side, each a small painted map, a name and one line ("Hazelmere: a broad, slow river, and more fish than sense"). Pick one, or draw three more. A lean is an abundance and an invitation, never a lock: every valley can do everything, and what it lacks it can import.
 
-| Lean   | What the generator turns up                | So, by rules that exist                     | Named sooner for              |
-| ------ | ------------------------------------------ | ------------------------------------------- | ----------------------------- |
-| River  | a river twice as wide, more floodplain     | more bank to build on, a bigger catch       | fish, smoked fish             |
-| Plain  | fertility 80 or more across the floor      | a full crop nearly anywhere                 | grain, bread, cheese          |
-| Works  | twice the stone and clay, old forest       | quarry, brickworks and sawmill sites near   | furniture, cloth, brick, toys |
-| Garden | a lake, old trees, wildflower meadow       | charm and habitats at once; visitors' coins | honey, cider, jam, cordial    |
-| Shrine | an old shrine on high ground with a spring | visitors' coins from the first season       | candles, mead                 |
+| Lean   | What the generator turns up                | So, by rules that exist                     | Its goods (standing counts double) |
+| ------ | ------------------------------------------ | ------------------------------------------- | ---------------------------------- |
+| River  | a river twice as wide, more floodplain     | more bank to build on, a bigger catch       | fish, smoked fish                  |
+| Plain  | fertility 80 or more across the floor      | a full crop nearly anywhere                 | grain, bread, cheese               |
+| Works  | twice the stone and clay, old forest       | quarry, brickworks and sawmill sites near   | furniture, cloth, brick, toys      |
+| Garden | a lake, old trees, wildflower meadow       | charm and habitats at once; visitors' coins | honey, cider, jam, cordial         |
+| Shrine | an old shrine on high ground with a spring | visitors' coins from the first season       | candles, mead                      |
 
-- **Rules** (all _(tune)_): `settings.lean`, optional, fixed at founding; the three offered differ in lean. The generator pushes dials it has (river width, fertility, deposits, forest) and adds one landmark, from its own RNG stream, keeping today's guarantees (stone and clay in reach, a level start on workable soil, the valley road). One new reader: a fishery's catch runs from 1000 permille on today's three-tile river to 1500 on broad water. A Garden or Shrine landmark draws day visitors before any calling: half of `visitorPennies`, shown as view-only walkers. A lean grants no calling.
+- **Rules** (all _(tune)_): `settings.lean`, optional, fixed at founding; the three offered differ in lean. The generator pushes dials it has (river width, fertility, deposits, forest) and adds the lake or the shrine, from its own RNG stream, keeping today's guarantees (stone and clay in reach, a level start on workable soil, the valley road). One new reader: a fishery's catch runs from 1000 permille on today's three-tile river to 1500 on broad water. A Garden or Shrine landmark draws day visitors before any calling: half of `visitorPennies`, shown as view-only walkers. A lean grants no calling.
 - **Today**: `packages/sim/src/map/worldgen.ts` (`generateValley` ignores its settings), `packages/sim/src/contracts/settings.ts`, `apps/client/src/app/title/NewValley.tsx`, `apps/client/src/app/title/actions.ts` (`createBody`).
 - **Contracts, saves**: `ValleySettings.lean` (P12.0 declares it); older valleys have none.
 - **Checks**: 200 seeds a lean keep every worldgen guarantee; a valley with no lean hashes as on `main`; the autoplayer reaches Village rank in every lean, so none is a trap.
@@ -168,7 +168,7 @@ So the automation the owner asks for exists, and the "world market" is these two
 1. **P12.0 first**: every other track reads its field, its `spared` hook or a saved field it declares.
 2. **Wave one, side by side.** P12D's raid case waits for P12A.
 3. **Wave two**: P12E marks what P12D and P12F spared or lost; P12I is last, because it retunes the year once.
-4. **Then the standing loop** (`docs/spec/31-parallel-development.md`): the audit, the lanes test, two rounds from the player's chair, one of them solo.
+4. **Then the standing loop** (`docs/spec/31-parallel-development.md`), with one round played solo.
 
 ## Not in this cycle
 
@@ -179,7 +179,7 @@ So the automation the owner asks for exists, and the "world market" is these two
 
 Each has the default the build takes if nobody answers.
 
-1. **Tools.** The example good does not exist: R1 removed tools with the chains. Default: no new good; a Works valley is known for furniture, cloth, brick, toys and coats. If yes: one made good from timber and stone, and a toolmaker trade.
+1. **Tools.** The example good does not exist: R1 removed tools with the chains. Default: no new good; a Works valley is known for furniture, cloth, brick and toys. If yes: one made good from timber and stone, and a toolmaker trade.
 2. **Guests.** Default: day visitors stay a daily sum; P10's guests who walk in and stop at places wait.
 3. **How many leans.** Default: all five. The alternative: River, Plain and Works first.
 4. **Trade pieces.** Default: earned once and kept, not only while the business stands.
