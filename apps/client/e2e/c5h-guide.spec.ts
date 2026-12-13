@@ -164,3 +164,27 @@ test('a valley made with the box unticked shows no guide', async ({ browser }) =
   for (const id of ['guide-letter', 'guide-card', 'guide-outline', 'guide-pin', 'guide-chip'])
     await baseExpect(p.getByTestId(id)).toHaveCount(0);
 });
+
+// The surveyor writes to one founder in a solo valley: by the name typed on the title screen, or
+// "founder" when none was typed; a valley for two still opens "Dear both,".
+for (const [typed, salutation] of [
+  ['Kat', 'Dear Kat,'],
+  ['', 'Dear founder,'],
+] as const) {
+  test(`a solo valley's welcome opens "${salutation}" and leaves two short lists`, async ({ browser }) => {
+    test.setTimeout(600_000);
+    const p = await (await browser.newContext()).newPage();
+    await p.goto(`/${GUIDE_QUERY}`);
+    await p.getByTestId('new-solo').click();
+    await baseExpect(p.getByTestId('guide-new')).toBeChecked();
+    if (typed) await p.getByPlaceholder('What should the valley call you?').fill(typed);
+    await p.getByTestId('found-valley').click();
+    await waitLive(p);
+    const letter = p.getByTestId('guide-letter');
+    await expect(letter).toBeVisible();
+    await baseExpect(letter).toHaveAttribute('data-step', 'welcome');
+    await baseExpect(letter).toContainText(salutation);
+    await baseExpect(letter).toContainText('two short lists');
+    await baseExpect(letter).not.toContainText('Dear both');
+  });
+}
