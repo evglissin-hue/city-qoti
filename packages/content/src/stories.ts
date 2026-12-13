@@ -170,6 +170,11 @@ export const merchant: StoryArc = {
       goal: { count: { what: 'togetherSites', atLeast: 1 } },
       reward: { bond: 1, mood: 10 },
       hint: 'A pattern site with pieces placed by each of you.',
+      // One founder has one pair of hands: the same ask without the second (StoryStep.solo).
+      solo: {
+        goal: { count: { what: 'patternsDiscovered', atLeast: 1 } },
+        hint: 'A pattern discovered in the Pattern Book, all your own work.',
+      },
     },
     {
       letter: [
@@ -289,9 +294,16 @@ export const musician: StoryArc = {
         'Harmoniously,',
         'Juniper',
       ].join('\n'),
-      goal: { count: { what: 'plansApproved', atLeast: 1 } },
+      // The guide's together task asks the same: a plan approved, or a request met. A closed gap
+      // counts as a request met (the town writes those itself), so one founder can answer it too.
+      goal: {
+        any: [
+          { count: { what: 'plansApproved', atLeast: 1 } },
+          { count: { what: 'requestsFulfilled', atLeast: 1 } },
+        ],
+      },
       reward: { bond: 1, coins: 20 },
-      hint: 'Draw a plan, talk it over and approve it.',
+      hint: 'One gap closed. From Village rank the town posts a gap on a fair evening when the Hearth is waiting on the Ledger or the Ledger on the Hearth, and says what would close it.',
     },
     {
       letter: [

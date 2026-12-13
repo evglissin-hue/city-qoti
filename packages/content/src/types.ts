@@ -1205,6 +1205,13 @@ export interface StoryStep {
   /** Shown in the story panel while the step is open. */
   hint: string;
   /**
+   * Additive: what the step asks in a valley one seat ever joined, when its own goal needs a partner.
+   * The stories pass and the story view read these in place of `goal` and `hint` while the valley has
+   * one seat; nothing is saved, so a partner joining later puts the step's own goal and hint back.
+   * Absent: the step asks the same of one founder as of two.
+   */
+  solo?: { goal: Condition; hint: string };
+  /**
    * P7 (P7H, additive): the step's goal told as parts, one a lane, for arcs written for both players.
    * `goal` stays the `all` of the parts' goals (a content test holds the two together); the story
    * view carries each part's words and whether it is done, so the Letters panel shows a row and a

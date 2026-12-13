@@ -21,6 +21,7 @@ import { doorOf, vacantHomes } from '../residents/places';
 import { announceHousehold, announceResident, announceTown } from '../residents/records';
 import { dayIndex, tickOfDay } from '../residents/time';
 import { storyStep } from './api';
+import { stepAsk } from './predicates';
 import { bumpPlaceInputs } from '../places/inputs';
 
 /** Hours between the hello letter and the first step's letter. */
@@ -74,27 +75,35 @@ function hasStoryRow(state: WorldState, arc: string): boolean {
 }
 
 /**
- * P7H: what each arc's open step last showed of its parts ("step:101"), by world. Not saved state: it
+ * P7H: what each arc's open step last showed of its parts ("step:101", then "s" or "p" for a step with
+ * a solo ask: the solo hint or the pair's), by world. Not saved state: it
  * only spares the clients an event an hour for a step whose ticks have not changed (a seat that loads
  * a valley gets the views in its snapshot, and the first change after that as an event).
  */
 const partsSeen = new WeakMap<WorldState, Map<string, string>>();
 
-/** Sends `story.updated` for every arrived arc whose open step's parts changed since the last look. */
+/**
+ * Sends `story.updated` for every arrived arc whose open step's parts changed since the last look, and
+ * for a step with a solo ask when the hint it shows changed (a partner joined a valley of one seat).
+ */
 export function announceParts(state: WorldState, ctx: TickCtx): void {
   let seen = partsSeen.get(state);
   for (const s of state.stories) {
     if (!s.residentId || s.step < 0) continue;
-    if (!content.storyById.get(s.arc)?.steps[s.step]?.parts) continue;
+    const step = content.storyById.get(s.arc)?.steps[s.step];
+    if (!step || (!step.parts && !step.solo)) continue;
     const view = storyView(state, s);
     let key = `${s.step}:`;
     for (const p of view.parts ?? []) key += p.done ? '1' : '0';
+    if (step.solo) key += stepAsk(state, step) === step.solo ? 's' : 'p';
     if (!seen) partsSeen.set(state, (seen = new Map()));
     const last = seen.get(s.arc);
     seen.set(s.arc, key);
     if (last === key) continue;
-    // A step just opened went out with its letter: nothing done yet is nothing to say.
-    if (!key.includes('1') && !last?.startsWith(`${s.step}:`)) continue;
+    const sameStep = !!last?.startsWith(`${s.step}:`);
+    // A step just opened went out with its letter: nothing done yet is nothing to say. A step with
+    // no parts speaks only when the hint of the step already on show changed.
+    if (!sameStep && (!step.parts || !key.includes('1'))) continue;
     ctx.events.push({ e: 'story.updated', s: view });
   }
 }
@@ -115,8 +124,9 @@ export function advanceStories(state: WorldState, ctx: TickCtx): string | null {
       if (state.tick - s.stepTick >= SETTLE_TICKS && storyStep(state, ctx, s.arc)) return s.arc;
       continue;
     }
-    const step = arc.steps[s.step]!;
-    if (state.tick - s.stepTick < STEP_GAP || !evaluate(state, step.goal, storyBinding(state, r))) continue;
+    // A step with a solo goal asks that one while only one seat has ever joined (stepAsk).
+    const goal = stepAsk(state, arc.steps[s.step]!).goal;
+    if (state.tick - s.stepTick < STEP_GAP || !evaluate(state, goal, storyBinding(state, r))) continue;
     if (!storyStep(state, ctx, s.arc)) continue;
     if (s.step >= arc.steps.length) {
       chronicle(state, ctx, 'story-finale', {

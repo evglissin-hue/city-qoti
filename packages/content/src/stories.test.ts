@@ -1,7 +1,27 @@
 // Story characters and life lines (C4D): well-formed arcs, characters made of real species and
 // compatible traits, letters that use only {town}, hints with no placeholders, and clean words.
 import { describe, expect, it } from 'vitest';
-import { content, lifePhrases, stories } from './index';
+import { type Condition, content, lifePhrases, stories } from './index';
+
+/**
+ * Counters one founder can never move. Four take a second seat (pieces or credit from two seats);
+ * `plansApproved` takes a plan, and nobody can draw one since the Plans book left the interface.
+ */
+const PARTNER_ONLY: ReadonlySet<string> = new Set([
+  'builtTogether',
+  'gapsClosedEachSeat',
+  'pagesTogether',
+  'plansApproved',
+  'togetherSites',
+]);
+
+/** True when every way to meet the condition runs through a partner-only counter. */
+function needsPartner(cond: Condition): boolean {
+  if ('all' in cond) return cond.all.some(needsPartner);
+  if ('any' in cond) return cond.any.every(needsPartner);
+  if ('count' in cond) return PARTNER_ONLY.has(cond.count.what) && (cond.count.atLeast ?? 0) > 0;
+  return false;
+}
 
 const EM_DASH = /—|–/;
 const BRITISH = /\b(colour|favour|honour|neighbour|centre|grey|travell|organis|realis|fulfil\b|whilst)/i;
@@ -64,6 +84,39 @@ describe('story arcs', () => {
       }
       expect(new Set(letters).size, a.id).toBe(letters.length);
       for (const s of a.steps) clean(s.hint, [], `${a.id} hint`);
+    }
+  });
+
+  it('tells a goal that needs a partner from one with another way round', () => {
+    const together: Condition = { count: { what: 'togetherSites', atLeast: 1 } };
+    const plan: Condition = { count: { what: 'plansApproved', atLeast: 1 } };
+    const gap: Condition = { count: { what: 'requestsFulfilled', atLeast: 1 } };
+    expect(needsPartner(together)).toBe(true);
+    expect(needsPartner(plan)).toBe(true);
+    expect(needsPartner(gap)).toBe(false);
+    expect(needsPartner({ all: [gap, together] })).toBe(true);
+    expect(needsPartner({ any: [plan, gap] })).toBe(false);
+    expect(needsPartner({ any: [plan, together] })).toBe(true);
+    expect(needsPartner({ count: { what: 'builtTogether', atMost: 0 } })).toBe(false);
+  });
+
+  it('never ask one founder for a second pair of hands', () => {
+    for (const a of stories) {
+      expect(needsPartner(a.arrival), `${a.id} arrival needs a partner`).toBe(false);
+      a.steps.forEach((s, i) => {
+        const where = `${a.id} step ${i + 1}`;
+        if (!s.solo) {
+          expect(needsPartner(s.goal), `${where} needs a partner and has no solo goal`).toBe(false);
+          return;
+        }
+        // A solo ask is for a step whose own goal needs a partner, and needs none itself.
+        expect(needsPartner(s.goal), `${where} has a solo ask it does not need`).toBe(true);
+        expect(needsPartner(s.solo.goal), `${where}: the solo goal needs a partner`).toBe(false);
+        // The view's parts are the pair's, so a step told in parts has no solo ask.
+        expect(s.parts, `${where} has parts and a solo ask`).toBeUndefined();
+        clean(s.solo.hint, [], `${where} solo hint`);
+        expect(s.solo.hint, where).not.toBe(s.hint);
+      });
     }
   });
 });

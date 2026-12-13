@@ -56,6 +56,7 @@ import { seasonNow } from '../systems/seasons/api';
 import { MAX_BUILDERS_PER_SITE } from '../systems/construction';
 import { available } from '../systems/logistics/tasks';
 import { allowedWork } from '../systems/production/status';
+import { stepAsk } from '../systems/stories/predicates';
 import { supplyGapClosable } from '../systems/supplies/api';
 import { lamplighterJobs } from '../systems/supplies/lamplighter';
 import { LAMPLIGHTER_RANK, shortages, slotPriority } from '../systems/residents/jobs';
@@ -1198,7 +1199,8 @@ export class HealthWatch {
     const stories = new Set<string>();
     for (const st of state.stories) {
       const step = st.step < 0 ? undefined : content.storyById.get(st.arc)?.steps[st.step];
-      if (!step || achievable(state, step.goal)) continue;
+      // The goal the step asks now: its solo one in a valley of one seat (stepAsk).
+      if (!step || achievable(state, stepAsk(state, step).goal)) continue;
       const key = `${st.arc}:${st.step}`;
       stories.add(key);
       const since = this.storySince.get(key) ?? now;
