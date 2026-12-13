@@ -333,5 +333,15 @@ describe('the letters in a solo valley', () => {
     expect(founderName('Player 1')).toBe('founder');
     expect(founderName('')).toBe('founder');
     expect(founderName(undefined)).toBe('founder');
+    // The welcome opens a turn before the seat takes its name: the name typed on this device stands in.
+    expect(founderName('Player 1', 'Kat')).toBe('Kat');
+    expect(founderName(undefined, 'Kat')).toBe('Kat');
+    expect(founderName('Odile', 'Kat')).toBe('Odile');
+    expect(founderName('Player 1', '')).toBe('founder');
+  });
+
+  it('tell Settings nothing about a partner', () => {
+    expect(guideCopy.settingsHintSolo).not.toMatch(/partner/i);
+    expect(guideCopy.settingsHint).toMatch(/partner/i);
   });
 });

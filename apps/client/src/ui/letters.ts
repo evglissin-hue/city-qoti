@@ -9,6 +9,15 @@ export function letterKey(l: { arc: string; step: number }): string {
   return `${l.arc}:${l.step}`;
 }
 
+/**
+ * A seat's name as a letter may use it after "Dear": the name its player gave, or null for a seat
+ * nobody named (the sim calls it "Player 1", which nobody would put on an envelope).
+ */
+export function givenName(name: string | undefined): string | null {
+  const given = name?.trim() ?? '';
+  return given && !/^Player \d+$/.test(given) ? given : null;
+}
+
 /** Fills {town} and {seat} (the reader's name). */
 export function fillLetter(text: string, town: string, reader: string): string {
   return text.split('{town}').join(town).split('{seat}').join(reader);

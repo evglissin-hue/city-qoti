@@ -1,7 +1,7 @@
 import type { LetterView } from '@qoti/sim';
 import type { Session } from '../../app/session';
 import { shortDate } from '../format';
-import { fillLetter, letterEnding, letterKey, stepWord } from '../letters';
+import { fillLetter, givenName, letterEnding, letterKey, stepWord } from '../letters';
 import { lookInput } from '../../render/lookInput';
 import { Portrait } from '../Portrait';
 
@@ -16,7 +16,7 @@ export function StoryLetterPanel({ session }: { session: Session }) {
   const story = m.stories.get(letter.arc);
   const r = m.residents.get(letter.residentId);
   const me = m.seats.value.find((s) => s.seat === session.seat);
-  const reader = me?.name || 'neighbor';
+  const reader = givenName(me?.name) ?? 'neighbor';
   const town = m.settings.value.townName;
   const lines = fillLetter(letter.text, town, reader)
     .split('\n')

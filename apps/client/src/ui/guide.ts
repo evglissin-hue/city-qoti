@@ -4,6 +4,7 @@
 // welcome, and the words the guide uses outside its letters. No DOM writes here.
 import { content } from '@qoti/content';
 import type { GuideTaskView, GuideView, Lens } from '@qoti/sim';
+import { givenName } from './letters';
 import { toolGroups } from './toolGroups';
 
 const LENS_NAME: Record<Lens, string> = { hearth: 'Hearth', ledger: 'Ledger' };
@@ -13,6 +14,8 @@ export const guideCopy = {
   show: 'Show the founding guide',
   showHint: 'a County surveyor writes for the first few days',
   settingsHint: 'Just for you; your partner keeps theirs.',
+  /** The Settings line in a solo valley, where there is no partner to keep theirs. */
+  settingsHintSolo: 'Put it away or bring it back any time.',
   /** The list card. */
   heading: "Tobias's list",
   count: (done: number, of: number) => `${done} of ${of}`,
@@ -149,11 +152,12 @@ export function soloLetter(id: string, letter: string): string {
 
 /**
  * Who the surveyor writes to in a solo valley: the founder by name, or "founder" for a seat nobody
- * named (the sim calls it "Player 1", which no surveyor would put on an envelope).
+ * named (the sim calls it "Player 1", which no surveyor would put on an envelope). `typed` is the
+ * name on this device's profile: a new valley's welcome opens a turn or two before the seat takes
+ * it, and the letter should not read "Dear founder," for that moment.
  */
-export function founderName(name: string | undefined): string {
-  const given = name?.trim() ?? '';
-  return given && !/^Player \d+$/.test(given) ? given : 'founder';
+export function founderName(name: string | undefined, typed?: string): string {
+  return givenName(name) ?? givenName(typed) ?? 'founder';
 }
 
 const PLACE_NAMES: Record<'start' | 'gate' | 'storehouse', string> = {
