@@ -26,6 +26,15 @@ export const firstDays: GuideDef = {
     'I will be about for a few days with my chain and my opinions.',
     'Tobias Merriweather, County Surveyor',
   ].join('\n'),
+  // A solo valley has one founder, who keeps both lists; the surveyor writes to them by name.
+  salutationSolo: 'Dear {seat},',
+  welcomeSolo: [
+    'Dear {seat},',
+    'The County has signed {town} over to you: a hall, a storehouse, two families, and a lane that runs from the gate to your door and stops, as lanes do when nobody tells them otherwise.',
+    "I have left you two short lists, since a town wants both halves however many founders it has. The Ledger's is the working town: lanes, land and larder. The Hearth's is the part folk write home about: paths, flowers and somewhere to sit. Take them in any order; I will tick them off as I walk round.",
+    'I will be about for a few days with my chain and my opinions.',
+    'Tobias Merriweather, County Surveyor',
+  ].join('\n'),
   steps: [
     // The Ledger's list.
     {

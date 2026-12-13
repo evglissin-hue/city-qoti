@@ -12,6 +12,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   edgeChip,
+  founderName,
   guideCopy,
   guideList,
   guideShown,
@@ -24,6 +25,7 @@ import {
   pointDone,
   pointTargets,
   soloGuide,
+  soloLetter,
   withPartner,
   type GuideUiNow,
   type Rect,
@@ -277,5 +279,59 @@ describe('who sees the guide', () => {
     expect(parts.body.length).toBeGreaterThanOrEqual(2);
     const welcome = letterParts(content.guide.welcome ?? '');
     expect(welcome.signature).toMatch(/County Surveyor/);
+  });
+});
+
+describe('the letters in a solo valley', () => {
+  // Every page a lone founder can open: the welcome, each task still on the lists, both farewells.
+  const g = step(undefined);
+  const pages: [string, GuideView][] = [
+    ['welcome', g],
+    ...content.guide.steps.filter((s) => s.lens !== 'both').map((s): [string, GuideView] => [s.id, g]),
+    ['farewell', { ...g, id: 'farewell', letter: content.guide.farewell ?? '' }],
+    ['farewell', { ...g, id: 'farewell', letter: content.guide.farewellAfterPippa ?? '' }],
+  ];
+  // Words that only make sense written to a pair.
+  const PAIR = /\b(dear both|both of you|each of you|two of you|one of you|each other|partner(ship)?)\b/i;
+
+  it('are written to one founder, on every page', () => {
+    expect(pages.length).toBeGreaterThan(10);
+    for (const [id, view] of pages) {
+      const { letter } = noteText(id, view, true);
+      expect(letter, id).not.toMatch(PAIR);
+      const parts = letterParts(letter.split('{seat}').join('Kat'));
+      expect(parts.salutation, id).toBe('Dear Kat,');
+      expect(parts.signature, id).toMatch(/Tobias Merriweather/);
+      expect(parts.body.length, id).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('say the one founder keeps both lists, and change nothing else', () => {
+    const solo = noteText('welcome', g, true).letter;
+    expect(solo).toContain('two short lists');
+    expect(solo).toContain('{town}');
+    for (const [id, view] of pages.slice(1)) {
+      const pair = noteText(id, view).letter.split('\n');
+      const one = noteText(id, view, true).letter.split('\n');
+      expect(one.slice(1), id).toEqual(pair.slice(1));
+    }
+  });
+
+  it('leave a valley for two as written', () => {
+    expect(letterParts(noteText('welcome', g).letter).salutation).toBe('Dear both,');
+    expect(noteText('welcome', g).letter).toBe(content.guide.welcome);
+    expect(noteText('timber', g).letter).toBe(content.guide.steps.find((s) => s.id === 'timber')!.letter);
+  });
+
+  it('leave a letter with no salutation alone', () => {
+    expect(soloLetter('timber', 'No greeting.\nTobias')).toBe('No greeting.\nTobias');
+  });
+
+  it('name the founder, and never an unnamed seat', () => {
+    expect(founderName('Kat')).toBe('Kat');
+    expect(founderName('  Kat ')).toBe('Kat');
+    expect(founderName('Player 1')).toBe('founder');
+    expect(founderName('')).toBe('founder');
+    expect(founderName(undefined)).toBe('founder');
   });
 });

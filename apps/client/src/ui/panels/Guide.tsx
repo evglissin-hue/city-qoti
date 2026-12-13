@@ -6,6 +6,7 @@ import { levelY } from '../../render/coords';
 import { cardQueue } from '../cards';
 import {
   edgeChip,
+  founderName,
   guideCopy,
   guideList,
   guideShown,
@@ -362,8 +363,12 @@ function GuideNote({
   const id = pages[at] ?? 'welcome';
   const town = session.mirror.settings.value.townName;
   const me = session.mirror.seats.value.find((s) => s.seat === session.seat);
-  const note = noteText(id, g);
-  const { salutation, body, signature } = letterParts(fillLetter(note.letter, town, me?.name || 'neighbor'));
+  // A solo valley has one founder: the surveyor writes to them by name (it reads "Dear both" again
+  // from the day the valley moves online).
+  const solo = session.target.mode === 'solo';
+  const note = noteText(id, g, solo);
+  const reader = solo ? founderName(me?.name) : me?.name || 'neighbor';
+  const { salutation, body, signature } = letterParts(fillLetter(note.letter, town, reader));
   const farewell = id === 'farewell';
   const task = g.tasks?.find((t) => t.id === id);
   const lane: GuideView['lens'] = task?.lens ?? 'both';

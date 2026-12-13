@@ -1562,6 +1562,16 @@ export interface GuideDef {
   farewell?: string;
   /** C5H: the last letter when Pippa Quill already lives in the valley. */
   farewellAfterPippa?: string;
+  /**
+   * The welcome in a solo valley, where one founder keeps both lists ({town}, and {seat} for the
+   * founder's name). Absent, a solo valley reads `welcome`.
+   */
+  welcomeSolo?: string;
+  /**
+   * How every letter of the guide opens in a solo valley ({seat} for the founder's name), in place of
+   * its own salutation to the pair. Absent, the letters open as written.
+   */
+  salutationSolo?: string;
 }
 
 // --- The evening round (R2.0) -----------------------------------------------------------------
