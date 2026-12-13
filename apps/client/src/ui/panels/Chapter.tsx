@@ -8,6 +8,11 @@ const FLAGS = ['#d07f6c', '#e0b84a', '#7f9c6c', '#5f93b3', '#8a5d78', '#c48a3f']
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** Whose work the chapter counts: the pair's, or in a solo valley (`solo`) the one founder's. */
+export function chapterMade(solo: boolean): string {
+  return solo ? 'Here is what you made in' : 'Here is what the two of you made in';
+}
+
 /**
  * The Village chapter (playtest item 13): once the First Winter has been weathered, a card in the
  * rank-up style with the story so far, what is still open, and the way to a new valley. Each seat
@@ -66,8 +71,8 @@ export function ChapterPanel({ session }: { session: Session }) {
         <p class="kicker">The Village chapter</p>
         <h2>{story.town} stood its first winter</h2>
         <p class="proclamation">
-          The County has counted the chimneys and sealed the Charter. Here is what the two of you made in{' '}
-          {story.valley}.
+          The County has counted the chimneys and sealed the Charter.{' '}
+          {chapterMade(session.target.mode === 'solo')} {story.valley}.
         </p>
         <p class="chapter-print">
           <button

@@ -14,7 +14,7 @@ import { InspectorPanel } from './Inspector';
 import { LettersPanel } from './Letters';
 import { NotebookPanel } from './Notebook';
 import { PlansPanel } from './Plans';
-import { RankUpPanel } from './RankUp';
+import { openTo, RankUpPanel } from './RankUp';
 import { AskDialog, RequestsPanel } from './Requests';
 import { StoryLetterPanel } from './StoryLetter';
 
@@ -326,5 +326,22 @@ describe('inspectors in the village', () => {
     view = await mount(h(InspectorPanel, { session }));
     expect(view.get('building-lot').textContent).toContain('homes lot');
     expect(view.get('building-lot').textContent).toContain('timber');
+  });
+});
+
+describe('the rank-up in a solo valley', () => {
+  it('opens the new rank to one founder, and to both in a valley for two', async () => {
+    const { session } = mockVillageSession();
+    expect(session.target.mode).toBe('solo');
+    session.ui.rankUp.value = { rank: 'village', text: '' };
+    view = await mount(h(RankUpPanel, { session }));
+    const alone = view.get('rank-up').textContent ?? '';
+    expect(alone).toContain('Now open to you:');
+    expect(alone).not.toMatch(/you both/i);
+    view.unmount();
+    session.target.mode = 'online';
+    view = await mount(h(RankUpPanel, { session }));
+    expect(view.get('rank-up').textContent).toContain('Now open to you both:');
+    expect(openTo(false)).toBe('Now open to you both:');
   });
 });
