@@ -452,6 +452,7 @@ export const chronicle: readonly ChronicleTemplate[] = [
   SC.flood,
   C.founding,
   Gu.guideDone,
+  Gu.guideDoneSolo,
   C.householdArrived,
   C.householdLeft,
   Ma.masterLost,

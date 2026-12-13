@@ -225,3 +225,14 @@ export const guideDone: ChronicleTemplate = {
     '{surveyor} wrote the last line in the County survey of {town}: "Lane, homes, timber, soil and a larder; a path, flowers, a bench, a pond and a wish; and a partnership. Will do nicely."',
   ],
 };
+
+// Chronicle kind for the guide's end in a valley of one seat (one line in the registry):
+//   guide-done-solo   {surveyor}
+export const guideDoneSolo: ChronicleTemplate = {
+  kind: 'guide-done-solo',
+  text: [
+    '{surveyor}, the County surveyor, rolled up the maps and left {town} in the hands of its founder, with a note to the County that it would do.',
+    'The County surveyor, {surveyor}, signed off on {town} this hour and took the coach home. The chain and the opinions went too.',
+    '{surveyor} wrote the last line in the County survey of {town}: "Lane, homes, timber, soil and a larder; a path, flowers, a bench, a pond and a wish; and one founder doing the work of two. Will do nicely."',
+  ],
+};

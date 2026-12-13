@@ -96,6 +96,7 @@ describe('the Chronicle', () => {
     wolves: ['place'],
     // I3 (C5H)
     'guide-done': ['surveyor'],
+    'guide-done-solo': ['surveyor'],
     // P1 (callings)
     calling: ['calling', 'credit'],
     // R3H

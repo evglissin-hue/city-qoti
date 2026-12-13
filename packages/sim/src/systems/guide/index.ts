@@ -15,7 +15,7 @@ import { isStandard } from '../../state/hamlet';
 import { guideView } from '../../view/seasons';
 import { chronicle } from '../chronicle/api';
 import { dayIndex } from '../economy/time';
-import { taskSkipped, taskTicked } from './tasks';
+import { soloValley, taskSkipped, taskTicked } from './tasks';
 
 export { guideFinished, soloValley, taskSkipped, taskTicked, TOGETHER_STEP } from './tasks';
 
@@ -86,7 +86,8 @@ export function stepDone(state: WorldState, index: number): boolean {
  * The Chronicle line for the guide's end. The variant goes by the day (no RNG draw), and the entry
  * takes the half step below the next id instead of an id of its own: unique (every entity id is
  * whole), in order among the entries (loading sorts them by id), and every id after it is what it
- * would have been without the guide. P8: a guide can now finish in any hour, so in the valley's
+ * would have been without the guide. A valley of one seat gets its own kind, `guide-done-solo`,
+ * which never credits a partnership. P8: a guide can now finish in any hour, so in the valley's
  * first hour the Chronicle may write its founding line first in the same call; that line keeps the
  * whole id it would have taken at the next entry anyway, and the guide's is the last one written.
  */
@@ -94,7 +95,7 @@ function farewellLine(state: WorldState, ctx: TickCtx): void {
   const next = state.nextId;
   const entries = state.chronicle.length;
   const events = ctx.events.length;
-  chronicle(state, ctx, 'guide-done', {
+  chronicle(state, ctx, soloValley(state) ? 'guide-done-solo' : 'guide-done', {
     text: [['surveyor', `${content.guide.from.given} ${content.guide.from.family}`]],
     seats: [...state.time.connected],
     variant: dayIndex(state.tick),
