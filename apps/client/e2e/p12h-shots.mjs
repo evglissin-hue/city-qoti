@@ -13,7 +13,7 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
 page.on('pageerror', (e) => console.log('pageerror:', e.message));
 await page.route('**/api/**', (r) => r.abort());
-await page.goto(`http://localhost:${port}/?debug&quality=low`);
+await page.goto(`http://localhost:${port}/?debug&quality=low&noguide`);
 
 const mapsReady = () =>
   page.waitForFunction(() => document.querySelectorAll('.tf-valley-map.is-ready').length === 3, null, {
@@ -46,7 +46,7 @@ for (const lean of only.split(',')) {
   const at = await page.evaluate((l) => {
     const mark = l === 'garden' ? 'old-summerhouse' : l === 'shrine' ? 'old-shrine' : null;
     const piece = mark ? window.__qoti.decorOf(mark)[0] : null;
-    const [x0, z0, x1, z1] = window.__qoti.startArea();
+    const [x0, z0, x1, z1] = window.__qoti.mirror().meta.startArea;
     return {
       start: [(x0 + x1) / 2, (z0 + z1) / 2],
       piece,
