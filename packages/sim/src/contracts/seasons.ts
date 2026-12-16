@@ -7,6 +7,7 @@
 // and morale, all recoverable.
 import type { MoveState } from './hamlet';
 import type { EntityId, Rect, SeatId } from './ids';
+import type { RaidHeld } from './onevalley';
 import type { TradeLogEntry } from './village';
 
 /** Season index: 0 spring, 1 summer, 2 autumn, 3 winter (SEASON_IDS in constants). */
@@ -321,6 +322,11 @@ export interface LiveRaid {
   watch: WatchInRaid[];
   bell: boolean;
   lanterns: boolean;
+  /**
+   * P12 (P12.0 declares; P12A writes at the raid's start): the spots that hold tonight, sorted by id.
+   * Absent on a raid begun before save version 13, which plays out as raids did.
+   */
+  held?: RaidHeld[];
 }
 
 export interface TrialState {

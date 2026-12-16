@@ -77,6 +77,11 @@ export interface CarrierState {
   history?: number[][];
   /** Day index of the boat's last call at the River Dock; absent before its first. */
   boatDay?: number;
+  // P12 (P12.0, save version 13; P12I writes). docs/build/cycle-p12-one-valley.md, The trade page.
+  /** Units the town has ever sold out of the valley, by good index: what a good's standing is counted from. */
+  shipped: number[];
+  /** Goods put first (good indexes, in the order they leave when the room out runs short); empty for today's order. */
+  first: number[];
 }
 
 // --- The season plan ---------------------------------------------------------------------------

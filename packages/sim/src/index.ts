@@ -98,6 +98,8 @@ export { base64ToBytes, bytesToBase64 } from './state/base64';
 export { emptyCommunitySlices, SHOW_YEARS_KEPT } from './state/community';
 export { createValley, createWorld, defaultSettings } from './state/create';
 export { emptyGatheringsSlices } from './state/gatherings';
+export { emptyOneValleySlices, markOf, sortMarks } from './state/onevalley';
+export { emptyTurnOut } from './state/community';
 export { createRuntime, emptyHamletSlices, goodsArray, isStandard } from './state/hamlet';
 export { insertBuilding } from './state/place';
 export { START_GOODS } from './systems/economy/start';
@@ -331,6 +333,22 @@ export {
   watchStrength,
   wealth,
 } from './systems/threats/api';
+// P12 (P12.0): watched ground and what a flood spares.
+export {
+  invalidateWatched,
+  WATCHED_FOLK,
+  WATCHED_PLACE_REACH,
+  WATCHED_POST_REACH,
+  WATCHED_USUAL,
+  watchedDistance,
+  watchedNow,
+  watchedTiles,
+  watchedTonight,
+  watchedView,
+} from './systems/threats/watched';
+export { SPARED_ASKS, sparedBy } from './systems/weather/spared';
+export { activeTurnOut, keptDoor, sandbagged } from './systems/projects/turnout';
+export type { FloodToll } from './systems/weather';
 // I3 (C5D): the threat schedule, the Watch and raids, for the autoplayer, the tuner and the bench.
 export { raidsPossible, thresholdFor } from './systems/threats/pressure';
 export { DUTY_EVERY } from './systems/watch';

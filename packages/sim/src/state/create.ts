@@ -10,6 +10,7 @@ import { emptyCommunitySlices } from './community';
 import { emptyGatheringsSlices } from './gatherings';
 import { emptyEveningsSlices } from './evenings';
 import { emptyMastersSlices } from './masters';
+import { emptyOneValleySlices } from './onevalley';
 import { emptyZonesSlices } from './zones';
 import { SAVE_VERSION } from './version';
 
@@ -57,6 +58,7 @@ export function createWorld(seed: string, settings: ValleySettings): WorldState 
     ...emptyMastersSlices(),
     ...emptyCommunitySlices(),
     ...emptyGatheringsSlices(),
+    ...emptyOneValleySlices(),
   };
   // I3 (C5.0): every valley knows its floodplain; new standard valleys open the first days guide.
   markFloodplain(state.map);

@@ -83,6 +83,8 @@ interface SaveFile {
   show: WorldState['show'];
   // P9 (P9I)
   gatherings: WorldState['gatherings'];
+  // P12 (P12.0)
+  marks: WorldState['marks'];
   /** Absent until the first calling is earned. */
   calling?: string;
 }
@@ -159,6 +161,7 @@ export function serialize(state: WorldState): Uint8Array {
     projects: state.projects,
     show: state.show,
     gatherings: state.gatherings,
+    marks: state.marks,
     ...(state.calling !== undefined && { calling: state.calling }),
   };
   // mtime 0 keeps the bytes a pure function of the state.
@@ -283,6 +286,7 @@ function build(save: SaveFile): WorldState {
     projects: save.projects,
     show: save.show,
     gatherings: save.gatherings,
+    marks: save.marks,
     ...(save.calling !== undefined && { calling: save.calling }),
   };
 }

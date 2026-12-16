@@ -1,0 +1,126 @@
+// P12 contracts (P12.0): one valley. docs/build/cycle-p12-one-valley.md and docs/build/p12-wave-notes.md.
+// Watched ground (derived, never saved), the valley's lean, turn-out days, marks, and the reasons a
+// flood spares a building. Additive changes only during the P12 waves. Lists are sorted as each field
+// says (ids compared with `<`, never localeCompare); every number that tunes play is in content or in
+// the system that owns the rule, never here. Save version 13 adds the saved fields, all empty.
+import type { EntityId, SeatId } from './ids';
+
+// --- Watched ground (P12.0; P12A, P12B and P12C read it) ---------------------------------------
+
+/**
+ * Why a tile is watched, as bit flags in one byte a tile (`watchedTiles`, `WatchedView`):
+ * - `lit` (1): on or next to a lantern lit tonight;
+ * - `folk` (2): within reach of a place with a crowd on its seats right now;
+ * - `post` (4): within reach of a Watch member at their guard point during a raid;
+ * - `tower` (8): in the range of a tower with a crew during a raid;
+ * - `usual` (16): within reach of a place that drew a crowd on the last closed evening. Not eyes right
+ *   now: what the town expects of tonight, for a judgment made before the evening fills (P12B).
+ * The values live in `WATCHED` (src/constants.ts).
+ */
+export type WatchedFlags = number;
+
+/**
+ * `watched.updated` (P12.0): a copy of the watched flags for the Threat overlay's wash, one byte a
+ * tile (index z * MAP_SIZE + x), replaced whole like `footfall.updated` and never patched. Sent hourly
+ * from 17:00 to 21:00, hourly through a raid, and at 06:00.
+ */
+export interface WatchedView {
+  flags: Uint8Array;
+}
+
+// --- Holding ground on a raid night (P12A; P12D's kept door) -------------------------------------
+
+/**
+ * A spot that holds through a raid: judged once as the raid starts (P12A) and kept on the live raid
+ * (`LiveRaid.held`), so both seats and a seat that joins mid-raid read the same night. Its folk stay
+ * out and take no fright; raiders skirt its tiles and lose heart on them.
+ */
+export interface RaidHeld {
+  /** A place's id (`PlaceId`), or `door:<building id>` for the door a turn-out keeps (P12D). */
+  id: string;
+  /** The tiles it holds, sorted. */
+  tiles: number[];
+  /** The residents holding it, sorted by id. */
+  folk: EntityId[];
+}
+
+/** A held spot as the client sees it (`RaidView.held`). */
+export interface RaidHeldView {
+  id: string;
+  /** Its name for the raid's card ("the Benches by the Well", "the storehouse door"). */
+  name: string;
+  tiles: number[];
+  folk: number;
+}
+
+// --- The lean (P12H) ---------------------------------------------------------------------------
+
+/**
+ * What a valley leans to: an abundance the generator turns up and an invitation, never a lock. Fixed
+ * at founding (`ValleySettings.lean`); a valley from before save version 13 has none. The values live
+ * in `LEAN_IDS` (src/constants.ts); content's `LeanDef` rows say what each means.
+ */
+export type LeanId = 'river' | 'plain' | 'works' | 'garden' | 'shrine';
+
+// --- Turn-out days (P12D) ----------------------------------------------------------------------
+
+/** What a turn-out answers: a flood, an early frost or a raid, forecast and not yet come. */
+export type TurnOutKind = 'flood' | 'frost' | 'raid';
+
+/** The turn-out called: the town's hands for a day, and what they will spare. */
+export interface TurnOut {
+  kind: TurnOutKind;
+  /** The seat that called it. */
+  calledBy: SeatId;
+  calledTick: number;
+  /** The day the hands turn out (days since the valley began): the eve of the trouble. */
+  day: number;
+  /** The day the trouble comes (days since the valley began). */
+  troubleDay: number;
+  /** Residents who turned out, sorted by id (empty until the day's first hour of work). */
+  volunteers: EntityId[];
+  /**
+   * What the hands have made safe so far, sorted by id: buildings sandbagged (a flood), or the store
+   * whose door they keep (a raid). Empty for a frost.
+   */
+  buildings: EntityId[];
+  /** Field tiles covered with straw (a frost), sorted. Empty otherwise. */
+  tiles: number[];
+}
+
+export interface TurnOutState {
+  /** The turn-out called and not yet past its trouble, or null. */
+  active: TurnOut | null;
+  /** The absolute season (year * 4 + season) of the last call, or -1: one a season. */
+  lastSeason: number;
+}
+
+// --- Marks (P12E) ------------------------------------------------------------------------------
+
+/** The troubles that leave a mark: one mark a kind. */
+export type MarkKind = 'flood' | 'raid' | 'wolves';
+
+/** One trouble on a mark: the day it came (days since the valley began). */
+export interface MarkLine {
+  day: number;
+}
+
+/** What a spot keeps of a trouble that cost something. */
+export interface Mark {
+  kind: MarkKind;
+  /** Where it happened. */
+  tile: number;
+  /** The building that says so on its card, or 0 (none, or gone since). */
+  buildingId: EntityId;
+  /** One line a trouble, oldest first; a later trouble of the kind adds a line, never a mark. */
+  lines: MarkLine[];
+  /** The memorial piece standing for it (a Decor id), or 0 until the Hearth places one. */
+  memorialId: EntityId;
+  /** Years whose anniversary was kept, oldest first (years since the valley began). */
+  kept: number[];
+}
+
+// --- What a flood spares (P12.0's hook; P12D and P12F answer it) -------------------------------
+
+/** Why the water left a building alone: a turn-out's sandbags, or the bank's shelter. */
+export type SparedBy = 'sandbags' | 'shelter';

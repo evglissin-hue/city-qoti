@@ -8,6 +8,7 @@ import { emptySeasonsSlices } from '../src/state/seasons';
 import { emptyVillageSlices } from '../src/state/village';
 import { emptyCommunitySlices } from '../src/state/community';
 import { emptyGatheringsSlices } from '../src/state/gatherings';
+import { emptyOneValleySlices } from '../src/state/onevalley';
 import { emptyEveningsSlices } from '../src/state/evenings';
 import { emptyMastersSlices } from '../src/state/masters';
 import { emptyZonesSlices } from '../src/state/zones';
@@ -60,6 +61,7 @@ export function flatWorld(): WorldState {
     ...emptyMastersSlices(),
     ...emptyCommunitySlices(),
     ...emptyGatheringsSlices(),
+    ...emptyOneValleySlices(),
   };
 }
 

@@ -2,6 +2,7 @@
 import type { RejectReason } from './commands';
 import type { FinishedProjectView, ProjectView, ShowResultView } from './community';
 import type { GatheringView } from './gatherings';
+import type { WatchedView } from './onevalley';
 import type { EntityId, LayerName, Rect, SeatId } from './ids';
 import type { ValleySettings } from './settings';
 import type {
@@ -186,7 +187,10 @@ export type SimEvent =
   | { e: 'show.judged'; r: ShowResultView }
   // P9 (P9I): gatherings.
   /** The gatherings changed: one set out, begun, ended, called off or cleared. Every gathering, sorted by id. */
-  | { e: 'gathering.updated'; g: GatheringView[] };
+  | { e: 'gathering.updated'; g: GatheringView[] }
+  // P12 (P12.0): one valley (docs/build/cycle-p12-one-valley.md).
+  /** Watched ground: hourly from 17:00 to 21:00, hourly through a raid, and at 06:00 (P12.0). */
+  | { e: 'watched.updated'; w: WatchedView };
 
 export interface LayerPatch {
   layer: LayerName;

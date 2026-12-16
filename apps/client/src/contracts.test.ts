@@ -85,6 +85,8 @@ describe('I0 contracts', () => {
       | 'guide'
       // R2 (R2.0)
       | 'eveningLingers'
+      // P12 (P12.0)
+      | 'lean'
     >();
   });
 
@@ -284,6 +286,8 @@ describe('I0 contracts', () => {
       | 'show'
       // P9 (P9I)
       | 'gatherings'
+      // P12 (P12.0)
+      | 'watched'
     >();
     expectTypeOf<ViewSnapshot['meta']>().toEqualTypeOf<WorldState['meta']>();
     expectTypeOf<keyof ClockView>().toEqualTypeOf<
@@ -392,6 +396,8 @@ describe('I0 contracts', () => {
       | 'story.updated'
       // P9 (P9I)
       | 'gathering.updated'
+      // P12 (P12.0)
+      | 'watched.updated'
     >();
     expectTypeOf<keyof LayerPatch>().toEqualTypeOf<'layer' | 'rect' | 'data'>();
   });

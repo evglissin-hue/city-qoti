@@ -65,6 +65,8 @@ export function emptyCarrier(): CarrierState {
     bought: Array.from({ length: CARRIER_DAYS }, () => new Array<number>(n).fill(0)),
     sold: Array.from({ length: CARRIER_DAYS }, () => new Array<number>(n).fill(0)),
     offers: [],
+    shipped: new Array<number>(n).fill(0),
+    first: [],
   };
 }
 

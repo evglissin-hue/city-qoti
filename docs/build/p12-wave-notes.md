@@ -1,0 +1,72 @@
+# P12 wave notes: how the tracks meet
+
+Read this with `cycle-p12-one-valley.md` (the brief) and your own task brief. P12.0 fixed the saved shapes and the handshakes; these notes say who owns which file and where two tracks touch, so the pieces fit when the master merges them. If something here is wrong for your track, do the sensible thing, keep it additive, and say so in your report.
+
+## How the wave works
+
+- **One branch.** The master's branch holds P12.0. Every executor works in its own worktree, first merges the master's branch, commits there in small steps and does not push. The master reviews each diff, merges, and runs the full checks.
+- **Wave one**, side by side: P12A, P12B, P12C, P12D, P12F, P12G, P12H. **Wave two**: P12E, then P12I last (it retunes the year once).
+- **Contracts are additive** (`docs/spec/31-parallel-development.md`): new optional fields, new union members, new types. A new command or event goes in the contracts file in a commit of its own. Nothing is renamed or removed.
+- **Saves are at version 13**, and 13 is P12.0's alone. No track bumps it. Every saved field a track writes is already declared (below); if you find you need another, stop and report.
+- **Numbers.** Every number in the brief is a starting point marked _(tune)_. Put it in content (an optional field on the tuning type and its value in your file) or as a named, exported constant at the top of the system that owns the rule, never a bare literal in the middle of a function.
+- **The machine is small** (4 cores, shared by every executor). Run `npm run typecheck`, `npm run lint` and the tests you touched (`npx vitest run <paths>`), not the whole suite; run a bench or the audit only when your acceptance checks name it. The master runs everything at the merge.
+- **Words.** No em dashes anywhere. In-game text is warm, dry and witty, never babyish; US spelling; no exclamation marks. A solo valley never mentions a partner (see `soloWords` and the solo voice work in `packages/content/src/guide.ts` and the panels): any new line that names "your partner" or "both of you" needs its solo reading.
+- **Either seat can do anything new**, so a solo founder is never stuck: no new command is refused for the lens of the seat that sent it.
+
+## What P12.0 gives you
+
+| Thing | Where | For |
+| --- | --- | --- |
+| `SAVE_VERSION` 13, `migrate12to13` | `packages/sim/src/state/{version,migrate13}.ts`, `test/p12-0/saves.test.ts` | everyone |
+| The P12 types | `packages/sim/src/contracts/onevalley.ts` | everyone |
+| `WATCHED` bits, `WATCHED_NOW`, `WATCHED_TONIGHT`, `LEAN_IDS`, `MARK_KINDS`, `TURN_OUT_KINDS` | `packages/sim/src/constants.ts` | A, B, C, H, E, D |
+| `watchedTiles`, `watchedNow`, `watchedTonight`, `watchedDistance`, `invalidateWatched`, `watchedView` | `packages/sim/src/systems/threats/watched.ts` | A, B, C |
+| `watched.updated`, `WorldView.watched`, the mirror's `watched` signal | `contracts/events.ts`, `contracts/views.ts`, `apps/client/src/state/mirror.ts` | B (draws the wash) |
+| `sparedBy`, `SPARED_ASKS`; `flood` returns a `FloodToll` | `packages/sim/src/systems/weather/{spared,index}.ts` | D, F, E |
+| `sandbagged`, `keptDoor`, `activeTurnOut` | `packages/sim/src/systems/projects/turnout.ts` | D writes, A reads `keptDoor` |
+| `sheltered` (answers no until P12F) | `packages/sim/src/systems/weather/shelter.ts` | F |
+| `LiveRaid.held`, `RaidHeld`, `RaidView.held`, `RaidHeldView` | `contracts/seasons.ts`, `contracts/seasonViews.ts`, `contracts/onevalley.ts` | A writes, D adds its door |
+| `state.marks`, `markOf`, `sortMarks` | `contracts/state.ts`, `state/onevalley.ts` | E |
+| `projects.turnOut` (`TurnOutState`), `emptyTurnOut` | `contracts/community.ts`, `state/community.ts` | D |
+| `carrier.shipped`, `carrier.first` | `contracts/zones.ts`, `state/zones.ts` | I |
+| `settings.lean` (`LeanId`) | `contracts/settings.ts` | H |
+
+### Watched ground
+
+`watchedTiles(state)` returns one byte of `WATCHED` flags a tile, memoized by tick and turn. It is a pure function of saved state: read it as often as you like, never write to it, never keep the buffer past the tick. If you change what it is made of inside a tick (move a Watch member, light a lantern) and read again before the tick ends, call `invalidateWatched`.
+
+- **Now** (`WATCHED_NOW`: light, a crowd of 6 at a place, a Watch member out in the raid, a crewed tower): what a raider or the scout meets. P12A and P12C use this.
+- **Tonight** (`WATCHED_TONIGHT`: light, a place that drew 12 visitors on the last closed evening, the Watch, a tower the Watch would crew): what the town expects of the evening ahead, for a judgment made before the benches fill. P12B's homes that stay in and its `darkDoor` gap use this, so a household's evening does not hinge on who happened to be sitting where at one tick.
+- Light is the raids' own `litTiles` (the night settled last), so it reads the same by day: the overlay can show at noon where the town will have eyes at dusk.
+
+### Master's calls beyond the brief
+
+- **`LiveRaid.held` is saved** (optional, declared by P12.0). The brief says P12A saves nothing, but a place judged at 18:00 has to still be held at 23:00 for both seats and for a seat that joins mid-raid, and that judgment cannot be made again from the state later in the night. An optional field on the live raid is the smallest honest home for it.
+- **A spared building stays dry**: the flood does not set `rt.flooded` on it, so it works through the flood.
+- **The Threat overlay's wash is drawn by P12B**, which owns the overlays' lens rows; P12.0 delivers the data to the mirror.
+- **P12D's raid case does not wait for P12A.** P12D writes `keptDoor` (a `RaidHeld` with id `door:<building id>`); P12A's raid start asks it and treats what it returns exactly as a held place. Neither track edits the other's file.
+
+## Who owns what
+
+Outside your paths: small, necessary edits only (a registry line, an export, an additive contract field), listed in your report.
+
+| Track | Owns | Touches lightly |
+| --- | --- | --- |
+| P12A | `systems/raids/{run,grid}.ts` (held spots, the step cost, fright), `systems/defenses/index.ts` (the drain on held tiles), `systems/watch/overrides.ts` (`bellIndoors`), `view` of the raid (`RaidView.held`), the raid card's words, `tools/bench/src/raids.bench.ts` | `systems/residents` (folk who stay out) |
+| P12B | `apps/client/src/ui/lenses.ts` (the overlays' rows), the Threat and Floodplain overlays' drawing incl. the watched wash, `ui/panels/Watch.tsx`, `view/season/threat.ts` (`pressureBand`), `systems/residents/evening.ts` (homes that stay in), `content/gaps.ts` and `systems/gaps` (`darkDoor`), `view/health.ts` (`gapClosable`) | `GAP_KINDS`, `GapKind`, `GapDef.from` |
+| P12C | `systems/threats/pressure.ts` (the scout's judging, the two signs), a new `systems/threats/scout.ts`, `view/season/visitors.ts` (his walker, his footprints), the edition's and the Threat panel's words for him | `systems/raids/grid.ts` read only (ask P12A's planned path through an exported function; if you must export one from `run.ts` or `grid.ts`, add it at the end of the file and change nothing else there) |
+| P12D | `systems/projects/turnout.ts` and a new `commands/turnOut.ts`, `systems/projects/override.ts` (the hands' day), `frostFields` in `systems/production/fields.ts` (covered tiles), the alert's button and its words, the turn-out's view and client panel | `systems/weather/index.ts` only if the frost needs it |
+| P12F | `systems/weather/shelter.ts`, the silt in `flood` (`systems/weather/index.ts`) and its read in `cropGrowth` (`systems/production/fields.ts`), the forecast's exposed buildings (view and words), the Floodplain overlay's shelter reading (data only; coordinate drawing with P12B by adding a view field, not by editing its overlay code) | `content/nature.ts` (shelter points) |
+| P12G | `systems/growth/trades.ts` (`place` term), `content` trades, the three trade pieces (content and art kits), `systems/economy/decorCost.ts`, `apps/client/src/input/catalog.ts`, `ui/panels/levelWords.ts`, `ui/peekWords.ts`, the Zones overlay's calling glyph, the edition's line | `hearth.unlocked` writers |
+| P12H | `map/worldgen.ts`, a new `content/leans.ts`, `apps/client/src/app/title/{NewValley.tsx,actions.ts}` and the three-valleys picker, the fishery's catch reader, the landmarks (content, art), day visitors before a calling (`visitorPennies`, `view/season/visitors.ts` for their walkers) | `packages/protocol` if valley creation validates settings |
+| P12E | `state.marks` writers (a new `systems/marks/`), the three memorial pieces, `content/townBook.ts` and `content/customTwists.ts` (anniversaries), the building card's mark line, the Town Book's anniversary pages | the three troubles' own files, one call each |
+| P12I | `systems/carrier/`, `commands/carrier.ts` (`carrier.setFirst`), `view/zones` (`BalancesView.trade`), `ui/panels/Balances.tsx` (the trade tab), `systems/commissions` (asked-for goods), the retune | `tools/bench` (`npm run tune` table) |
+
+P12C and P12H both add view-only walkers in `view/season/visitors.ts`: each adds its own function and its own id base, and one line where the frame is assembled.
+
+## Checks that belong to everyone
+
+- A valley with no lean and no P12 feature in play must behave as it did: the P12 fields are empty and every new rule is inert on empty.
+- Peaceful valleys: the raid tracks (A, C, and D's raid case) stay silent.
+- The dead-end hunt (`npm run audit -w @qoti/bench`) must not gain a flag from your track, solo included. A new command needs a button; a new wish, gap or hint must be meetable.
+- Determinism in `packages/sim`: no `Math.random`, `Date`, timers, `Math.sin` and friends, no `**`, no object-key iteration; ids compared with `<`. A derived value memoized across ticks must key on everything it reads, or a seat that joins later reads something else.

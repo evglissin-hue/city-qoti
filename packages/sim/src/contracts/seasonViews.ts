@@ -2,6 +2,7 @@
 // renown, commissions, the River Dock, nature, threats, the Watch, raids, trials and the guide.
 // docs/spec/20-architecture.md, "I3 contracts". Views name goods and content by id, never by index.
 import type { EntityId, SeatId } from './ids';
+import type { RaidHeldView } from './onevalley';
 import type { RaidBand, RaidSide, SeasonIndex, WeatherKind } from './seasons';
 
 export interface WeatherEventView {
@@ -202,6 +203,8 @@ export interface RaidView {
   lanterns: boolean;
   /** Captured raiders waiting for bandit.decide. */
   captures: EntityId[];
+  /** P12 (P12A, additive): the spots holding tonight, sorted by id; absent or empty when none. */
+  held?: RaidHeldView[];
 }
 
 export interface RaidResultView {

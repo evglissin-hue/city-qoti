@@ -15,6 +15,7 @@
 // 48 projects (hourly, before the residents think: the work day's 09:00 and 16:00). P7J adds
 // 89 show (21:00 on the show's day: the County Show's judging). P9I: 49 gatherings (every quarter hour,
 // before the residents think: a picnic's guests are asked at its hour and set off the same hour).
+// P12.0: 85 watched (on the hour through the evening and a raid: sends the watched flags, changes nothing).
 import type { System } from '../contracts';
 import { achievements } from './achievements';
 import { carrier } from './carrier';
@@ -69,6 +70,7 @@ import { trees } from './trees';
 import { trials } from './trials';
 import { warmth } from './warmth';
 import { watch } from './watch';
+import { watched } from './threats/watchedSystem';
 import { weather } from './weather';
 import { wildlife } from './wildlife';
 import { zoning } from './zoning';
@@ -128,6 +130,7 @@ export const systems: readonly System[] = [
   wages,
   warmth,
   watch,
+  watched,
   weather,
   wildlife,
   wishes,

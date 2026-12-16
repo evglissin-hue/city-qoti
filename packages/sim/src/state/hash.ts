@@ -161,6 +161,8 @@ export function hashState(state: WorldState): string {
       show: state.show,
       // P9 (P9I)
       gatherings: state.gatherings,
+      // P12 (P12.0)
+      marks: state.marks,
     }),
   );
   return h.hex();
