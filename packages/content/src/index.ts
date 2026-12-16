@@ -29,6 +29,7 @@ import * as I from './innovations';
 import * as Le from './leans';
 import * as L from './lives';
 import * as Ma from './masters';
+import * as Mk from './marks';
 import * as MD from './masterDecor';
 import { familyNames } from './names';
 import * as N from './neighbors';
@@ -108,6 +109,7 @@ import type {
 export { callingPhrases } from './callings';
 export { chroniclePhrases } from './chronicle';
 export { MASTERY, masterWords } from './masters';
+export { markPhrases, markWords, type MarkWords } from './marks';
 export { festivalTuning } from './festivals';
 export { floodShelter } from './nature';
 export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
@@ -206,11 +208,13 @@ export const decor: readonly DecorDef[] = [
   VD.fountain,
   CD.gardenBridge,
   Th.gateBanner,
+  Mk.gatePlaque,
   CD.gazebo,
   CD.hammock,
   D.hangingLantern,
   D.hedge,
   D.herbPlanter,
+  Mk.highWaterPost,
   Bk.honeyStand,
   VD.lampPost,
   D.lantern,
@@ -253,6 +257,7 @@ export const decor: readonly DecorDef[] = [
   D.wildflowerVerge,
   D.wildflowers,
   CD.wishingWell,
+  Mk.wolfStone,
 ];
 
 // prettier-ignore
@@ -443,6 +448,7 @@ export const achievements: readonly AchievementDef[] = [
 // prettier-ignore
 export const chronicle: readonly ChronicleTemplate[] = [
   C.achievement,
+  Mk.anniversaryPage,
   Th.banditHome,
   Th.banditSent,
   Pj.barnDance,
@@ -640,6 +646,9 @@ export const festivals: readonly FestivalDef[] = [
 
 // prettier-ignore
 export const twists: readonly FestivalTwistDef[] = [
+  CT.anniversaryGateNight,
+  CT.anniversaryHighWaterDay,
+  CT.anniversaryWolfStoneNight,
   Fe.costumeParade,
   CT.customBuntingSeason,
   CT.customEveningWalk,
@@ -826,6 +835,14 @@ export const customs: readonly CustomDef[] = [
   TB.winterFires,
 ];
 
+/** P12E: the anniversaries a mark's memorial can become, one line each in id order (never in `customs`). */
+// prettier-ignore
+export const anniversaries: readonly CustomDef[] = [
+  TB.gateNight,
+  TB.highWaterDay,
+  TB.wolfStoneNight,
+];
+
 // prettier-ignore
 export const callings: readonly CallingDef[] = [
   Cl.gardenVillage,
@@ -944,6 +961,8 @@ export const content: Content = {
   specialtyById: byId(specialties),
   customs,
   customById: byId(customs),
+  anniversaries,
+  anniversaryById: byId(anniversaries),
   townBook: TB.TOWN_BOOK,
   callings,
   callingById: byId(callings),

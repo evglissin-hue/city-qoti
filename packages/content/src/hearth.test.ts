@@ -50,6 +50,8 @@ describe('wishes', () => {
 describe('the Chronicle', () => {
   const PARAMS: Record<string, string[]> = {
     achievement: ['achievement', 'description', 'credit'],
+    // P12E: an anniversary kept two years earns its page at the back of the Town Book.
+    'anniversary-page': ['page', 'place', 'text'],
     'first-of': ['good'],
     founding: ['season', 'founders'],
     // P7J: the County Show.

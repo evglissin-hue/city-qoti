@@ -53,6 +53,7 @@ import { addMoodModifier } from '../residents/api';
 import { frontOf, heldValue, valuables } from '../threats/api';
 import { invalidateRaiderGrid, raiderGrid, wallAt } from './grid';
 import { HELD_NERVE, heldBuilding, holding, holdingNow, judgeHeld, onHeldGround } from './held';
+import { markRaid } from '../marks/write';
 
 const S = MAP_SIZE;
 
@@ -644,6 +645,7 @@ export function endRaid(state: WorldState, ctx: TickCtx): void {
     // The night's record, from saved state: a seat that joined at midnight reads the same card.
     held: heldViews(state, raid.held ?? []),
   };
+  markRaid(state, ctx, raid, card.damage);
   t.scheduled = null;
   for (const w of raid.watch) {
     const res = findById(state.residents, w.resident);

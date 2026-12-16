@@ -10,6 +10,7 @@ import {
 } from '@qoti/sim';
 import type { TilePick } from '../../render/api';
 import { rejectText } from '../../ui/messages';
+import { memorialHint } from '../../ui/scars';
 import { costBlock, decorChoices, tradePieceShort } from '../catalog';
 import { composedRun, dragTiles, isRunnable, type Piece } from '../compose/runs';
 import { isFacingSeat, seatRotation } from '../compose/seat';
@@ -118,7 +119,8 @@ export function decorTool(ctx: ToolContext): Tool {
           : decorPlacement(def, tile.fx, tile.fz, at);
     const why = check.ok ? null : (short ?? rejectText(check.reason));
     ctx.render.setGhost({ kind: 'decor', def: def.id, fx: tile.fx, fz: tile.fz, rot: at, valid: check.ok });
-    cursorHint(why, cx, cy);
+    // P12E: a memorial piece says whether it would stand for its mark here.
+    cursorHint(check.ok ? memorialHint(ctx.mirror, def.id, tile.fx, tile.fz) : why, cx, cy);
     return { def, fx: tile.fx, fz: tile.fz, rot: at, check, why };
   }
 

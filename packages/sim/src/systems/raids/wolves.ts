@@ -18,6 +18,7 @@ import { dayIndex, hourOf } from '../economy/time';
 import { isFarm } from '../production/fields';
 import { addMoodModifier } from '../residents/api';
 import { frontOf, litTiles } from '../threats/api';
+import { markWolves } from '../marks/write';
 
 const S = MAP_SIZE;
 /** Wolves are about from 21:00 to 05:00, at the farm at 01:00. */
@@ -198,6 +199,7 @@ function morning(state: WorldState, ctx: TickCtx): void {
     refs: p.farm ? [p.farm.id] : [],
     snapshot: { focus: [at % S, Math.floor(at / S)], radius: 10 },
   });
+  markWolves(state, ctx, p.farm);
 }
 
 /** Yield hook: a farm the wolves scared last night makes half as much today. */

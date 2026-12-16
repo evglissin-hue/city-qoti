@@ -466,6 +466,9 @@ export interface Content {
   specialtyById: ReadonlyMap<string, SpecialtyDef>;
   customs: readonly CustomDef[];
   customById: ReadonlyMap<string, CustomDef>;
+  /** P12E: the anniversaries a mark's memorial can become (kind 'anniversary'), sorted by id; never in `customs`. */
+  anniversaries: readonly CustomDef[];
+  anniversaryById: ReadonlyMap<string, CustomDef>;
   townBook: TownBookTuning;
   /** The three callings, earned through the Town Book's leanings (no command picks one), sorted by id. */
   callings: readonly CallingDef[];
@@ -1364,6 +1367,11 @@ export interface FestivalTwistDef {
    * twist): offered only once this custom's page is found (a content custom id).
    */
   custom?: string;
+  /**
+   * P12E: an anniversary's twist, offered once its page is found (a content anniversary id); it holds
+   * when the festival's ground covers the mark's memorial.
+   */
+  anniversary?: string;
 }
 
 export type HabitatName = 'pollinator' | 'wetland' | 'hedgerow' | 'woodland' | 'meadow' | 'garden';
@@ -2010,13 +2018,20 @@ export interface SpecialtyDef {
  */
 export interface CustomDef {
   id: string;
-  kind: 'day' | 'supply';
+  /**
+   * P12E adds 'anniversary': a mark's day kept two years (content.anniversaries, never in `customs`).
+   * Its page is read from the valley's marks, never stored among the book's pages, so it carries no
+   * leaning the book counts: no calling, hint, feat or wish reads it.
+   */
+  kind: 'day' | 'supply' | 'anniversary';
   /** day: the pattern the place is a site of; absent with `host`, or for any place. */
   pattern?: string;
   /** day: a host building's def id (the tavern) instead of a pattern. */
   host?: string;
   /** supply: which supply was kept. */
   supply?: SupplyKind;
+  /** anniversary (P12E): the trouble whose mark it remembers (the sim's MarkKind). */
+  mark?: 'flood' | 'raid' | 'wolves';
   /** Its name ("Market Night"); {place} and {day} are filled by the sim. */
   name: string;
   leaning: Leaning;

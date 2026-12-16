@@ -24,6 +24,7 @@ import { buildingView, decorView } from '../view';
 import { shutsDoor } from './decor';
 import { type HandlerFor, tilesChangedFor, worldChanged } from './util';
 import { bumpPlaceInputs } from '../systems/places/inputs';
+import { settleMemorials } from '../systems/marks/write';
 
 function decorRect(fx: number, fz: number): [number, number, number, number] {
   const x = Math.floor(fx / TILE_FP);
@@ -68,6 +69,7 @@ export const moveDecor: HandlerFor<'decor.move'> = {
     worldChanged(state, from, walls);
     worldChanged(state, decorRect(d.fx, d.fz), walls);
     markCharmSoon(state);
+    settleMemorials(state, ctx);
   },
 };
 

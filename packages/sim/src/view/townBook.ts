@@ -13,6 +13,7 @@ import type {
 } from '../contracts';
 import { placeState, shownName } from '../state/evenings';
 import { fillText } from './hamlet';
+import { anniversaryPages } from './marks';
 
 /**
  * A page's words with {place} and {day} filled: the place's name now, and the day of its season in
@@ -79,5 +80,9 @@ export function townBookView(state: WorldState): TownBookView {
     });
   }
   const leanings = LEANINGS.map((l) => book.pages.filter((p) => p.leaning === l).length);
-  return { pages, hints, callings, leanings };
+  const view: TownBookView = { pages, hints, callings, leanings };
+  // P12E: anniversaries kept two years, at the back of the book and outside its count.
+  const anniversaries = anniversaryPages(state);
+  if (anniversaries.length > 0) view.anniversaries = anniversaries;
+  return view;
 }

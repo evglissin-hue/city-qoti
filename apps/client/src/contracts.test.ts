@@ -297,6 +297,8 @@ describe('I0 contracts', () => {
       | 'turnOut'
       // P12 (P12F)
       | 'shelter'
+      // P12 (P12E)
+      | 'marks'
     >();
     expectTypeOf<ViewSnapshot['meta']>().toEqualTypeOf<WorldState['meta']>();
     expectTypeOf<keyof ClockView>().toEqualTypeOf<
@@ -411,6 +413,8 @@ describe('I0 contracts', () => {
       | 'turnOut.updated'
       // P12 (P12F)
       | 'shelter.updated'
+      // P12 (P12E)
+      | 'marks.updated'
     >();
     expectTypeOf<keyof LayerPatch>().toEqualTypeOf<'layer' | 'rect' | 'data'>();
   });

@@ -26,6 +26,7 @@ import { sellsTreats } from '../systems/market/round';
 import { keptInLine } from '../systems/residents/evening';
 import { placeById, placeServes } from '../systems/places/api';
 import { floodEditionLines } from './bank';
+import { marksEditionLines } from './marks';
 import { capitalized, folkText, gapClosedText, gapView, outletName, seatNames } from './gaps';
 import { turnOutEditionLine } from './turnOut';
 
@@ -189,6 +190,8 @@ export function eveningView(state: WorldState): EveningView | null {
   if (scout) extra.push({ text: scout, seats: [], refs: [] });
   // P12F: the evening of a flood, what the bank kept dry and what took the water.
   for (const line of floodEditionLines(state, t.day)) extra.push(line);
+  // P12E: a mark made today, and an anniversary kept (or not) tonight.
+  for (const line of marksEditionLines(state, t.day)) extra.push(line);
   // P12G: a business that opened today by a place that called its trade (the Chronicle's line).
   const called = calledToday(state, t.day);
   // P12B: households that kept their doors shut while a raid's signs were out (said after the count).

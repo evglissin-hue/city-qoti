@@ -43,6 +43,7 @@ import { capacityOf, served, specializedReach } from '../systems/specialized/api
 import { specializedClimb } from '../systems/levels/specialized';
 import type { ServiceKind } from '../systems/services/weights';
 import { bankDetail } from './bank';
+import { buildingMarkDetail } from './marks';
 
 export { residentDetail };
 
@@ -357,6 +358,8 @@ export function buildingDetail(state: WorldState, id: EntityId): BuildingDetail 
   Object.assign(detail, buildingMastery(state, b), buildingSupplies(state, b));
   // P12F: a building on the floodplain, what keeps a flood off it.
   Object.assign(detail, bankDetail(state, b));
+  // P12E: the mark a trouble left on it, and its anniversary's standing.
+  Object.assign(detail, buildingMarkDetail(state, b));
   return detail;
 }
 

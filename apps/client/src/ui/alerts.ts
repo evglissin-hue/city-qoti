@@ -31,6 +31,7 @@ import { askText } from './panels/Requests';
 import type { Letter } from './state';
 import { FAMILY_WORD, inPlay, LIFE_ICON, priceText } from './village';
 import { seasonAlerts } from './seasonAlerts';
+import { markAlerts } from './scars';
 import { specializedLevelAlerts } from './specializedAlerts';
 
 export type AlertAction =
@@ -229,6 +230,8 @@ export function computeAlerts(
 
   out.push(...villageAlerts(m, who));
   out.push(...seasonAlerts(m));
+  // P12E: a mark's anniversary, on its eve and its day.
+  out.push(...markAlerts(m));
   // P7I: a project stage's materials are in and no work day is called: the Hearth's to call.
   const project = m.project.value;
   const stage = project ? content.projectById.get(project.def)?.stages[project.stage] : undefined;

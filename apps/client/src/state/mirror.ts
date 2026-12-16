@@ -73,6 +73,7 @@ import {
   type FootfallView,
   type TurnOutView,
   type ShelterView,
+  type MarksView,
   type WatchedView,
   type GapsView,
   type PlaceId,
@@ -310,6 +311,8 @@ export class Mirror implements MapReader {
   readonly turnOut = signal<TurnOutView | null>(null);
   /** P12 (P12F): the bank's shelter per chunk (0 to 100), replaced whole on shelter.updated (the Floodplain overlay). */
   readonly shelter = signal<ShelterView | null>(null);
+  /** P12 (P12E): the valley's marks, their memorials and anniversaries, replaced whole on marks.updated. */
+  readonly marks = signal<MarksView | null>(null);
   private placeTiles: { rev: number; at: Map<number, PlaceId>; members: Map<EntityId, PlaceId> } | null =
     null;
   private streetTiles: { rev: number; at: Map<number, EntityId> } | null = null;
@@ -436,6 +439,7 @@ export class Mirror implements MapReader {
     this.watched.value = view.watched ?? null;
     this.turnOut.value = view.turnOut ?? null;
     this.shelter.value = view.shelter ?? null;
+    this.marks.value = view.marks ?? null;
     this.agents = { prev: EMPTY_FRAME, prevAt: 0, latest: EMPTY_FRAME, latestAt: 0, t: view.lastTurn };
     this.revision.value++;
     this.hamletRevision.value++;
@@ -821,6 +825,9 @@ export class Mirror implements MapReader {
         case 'shelter.updated':
           this.shelter.value = e.s;
           change.shelter = true;
+          break;
+        case 'marks.updated':
+          this.marks.value = e.m;
           break;
       }
     }

@@ -215,6 +215,11 @@ describe('catalog', () => {
     expect(how('birdbath').line).toBe(lockHint(m, 'birdbath'));
     expect(how('ornamental-tree').line).toContain('master forester');
     expect(how('brazier').line).toBe('Comes with the Village Charter.');
+    // P12E: a memorial waits on its trouble, and says so in its own words.
+    expect(how('wolf-stone')).toEqual({
+      label: 'Left by trouble',
+      line: content.decorById.get('wolf-stone')!.earn,
+    });
     // Every locked piece outside the festival shed has a path: none says only "in time". (A lean's
     // landmark comes with the valley and is never on the picker: P12H.)
     for (const d of content.decor.filter(

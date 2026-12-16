@@ -8,6 +8,7 @@
 import type { CustomDef, Leaning, RestKind, SupplyKind } from '@qoti/content';
 import type { PlaceId } from './evenings';
 import type { EntityId, SeatId } from './ids';
+import type { AnniversaryPageView } from './onevalley';
 
 export type { Leaning, RestKind, SupplyKind };
 
@@ -205,6 +206,11 @@ export interface TownBookView {
   callings: CallingView[];
   /** Pages found by leaning, in LEANINGS order. */
   leanings: number[];
+  /**
+   * P12E: anniversaries kept two years, as pages at the back of the book: outside `pages`, the
+   * leanings, the hints and the callings. Absent or empty with none.
+   */
+  anniversaries?: AnniversaryPageView[];
 }
 
 // --- Follow the thread (R3D) ---------------------------------------------------------------------
