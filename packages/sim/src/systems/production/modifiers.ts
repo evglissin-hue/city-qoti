@@ -7,6 +7,7 @@
 import type { BuildingDef, ProductionMethod } from '@qoti/content';
 import type { Building, WorldState } from '../../contracts';
 import { quietYield } from '../festivals/levers';
+import { broadWater } from './catch';
 import { pests, pollinators } from '../nature/effects';
 import { seasonalGrowth } from '../seasons/growing';
 import { frozenRiver } from '../seasons/river';
@@ -24,6 +25,7 @@ export type YieldModifier = (
 // Registry: one line per source, alphabetical by id.
 // prettier-ignore
 export const yieldModifiers: readonly [id: string, modifier: YieldModifier][] = [
+  ['broad-water', broadWater],
   ['frozen-river', frozenRiver],
   ['pests', pests],
   ['pollinators', pollinators],

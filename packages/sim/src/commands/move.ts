@@ -16,6 +16,7 @@ import { movedReaches, readerWithout, staysPut } from '../rules/without';
 import { findById } from '../state/entities';
 import { isStandard, TOWN_HALL } from '../state/hamlet';
 import { worldIndex } from '../state/worldIndex';
+import { isLandmarkDef } from '../state/lean';
 import { emitBuilding } from '../systems/economy/emit';
 import { markCharmDirty, markCharmSoon } from '../systems/hearth/charm/dirty';
 import { doorTile } from '../systems/movement/api';
@@ -38,6 +39,8 @@ export const moveDecor: HandlerFor<'decor.move'> = {
     if (!d) return 'NOT_FOUND';
     const def = content.decorById.get(d.def);
     if (!def) return 'INVALID';
+    // P12H: a lean's landmark came with the valley and stays where it stood.
+    if (isLandmarkDef(d.def)) return 'NOT_ALLOWED';
     const result = canPlaceDecor(
       readerWithout(worldIndex(state).reader, { decor: d.id }),
       def,

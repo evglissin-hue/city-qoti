@@ -50,6 +50,7 @@ export {
   initValley,
   inviteFragment,
   MAX_IMPORT_CHARS,
+  NEW_VALLEY_LEANS,
   normalizeSettings,
   type CreateValleyRequest,
   type ImportedSnapshot,
