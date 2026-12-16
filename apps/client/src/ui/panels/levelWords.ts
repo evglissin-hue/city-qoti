@@ -1,7 +1,7 @@
 // The road to the next level, in words: what a business needs to climb (and how far along it is),
 // and what a home still wants for its next tier. Pure, so the inspectors only print the lines.
 import { content, type TradeDef } from '@qoti/content';
-import { LEVEL_DOWN_DAYS, LEVEL_UP_DAYS, SHOP_CUSTOMERS } from '@qoti/sim';
+import { LEVEL_DOWN_DAYS, LEVEL_UP_DAYS, SHOP_CUSTOMERS, TRADE_PIECES_LEVEL } from '@qoti/sim';
 import type { BusinessView, ResidentDetail } from '@qoti/sim';
 import { goodName } from '../format';
 import { TIER_WORD } from '../hamlet';
@@ -27,11 +27,40 @@ function roomWords(trade: TradeDef, to: number): string {
   return `${to >= 3 ? 'a street' : 'a lane'} at the door`;
 }
 
+/** "settles", "candle stands": a piece's name as several of it, for "At level 2: settles for the Hearth." */
+export function piecesWord(id: string): string {
+  const name = (content.decorById.get(id)?.name ?? id).toLowerCase();
+  return /(s|sh|ch|x)$/.test(name) ? `${name}es` : `${name}s`;
+}
+
+/**
+ * P12G: what level 2 brings a trade that makes Hearth pieces, while they are still to be opened:
+ * "At level 2: settles for the Hearth." Null when the trade makes none, or all are open (`unlocked`,
+ * the town view's list; absent counts nothing open).
+ */
+export function piecesPromise(trade: TradeDef, unlocked?: readonly string[]): string | null {
+  const shut = (trade.unlocks ?? []).filter((u) => !unlocked?.includes(u));
+  if (shut.length === 0) return null;
+  return `At level ${TRADE_PIECES_LEVEL}: ${list(shut.map(piecesWord))} for the Hearth.`;
+}
+
 /**
  * One or two short sentences on a business's climb: the days so far, what a good day is, and the
- * room it wants. Null when the trade is unknown. Numbers come from the sim's own constants.
+ * room it wants. Null when the trade is unknown. Numbers come from the sim's own constants. P12G: a
+ * trade that makes Hearth pieces says so on its road to level 2, until they are open (`unlocked`).
  */
 export function nextLevelLine(
+  view: Pick<BusinessView, 'level' | 'levelDays' | 'graceDays' | 'masterId'>,
+  trade: TradeDef | undefined,
+  unlocked?: readonly string[],
+): string | null {
+  const line = climbLine(view, trade);
+  if (!line || !trade || view.level >= TRADE_PIECES_LEVEL) return line;
+  const promise = piecesPromise(trade, unlocked);
+  return promise ? `${line} ${promise}` : line;
+}
+
+function climbLine(
   view: Pick<BusinessView, 'level' | 'levelDays' | 'graceDays' | 'masterId'>,
   trade: TradeDef | undefined,
 ): string | null {

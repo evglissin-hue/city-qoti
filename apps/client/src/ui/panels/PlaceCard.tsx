@@ -22,6 +22,7 @@ import { placeGlyph, wantGlyph } from './cardWords';
 import { Count, Frame, GlyphButton, GlyphRow, MiniBar, More, Sparkline, StatusChip, Tip } from './parts';
 import { setGroundLayer, tilePairs } from '../groundHighlight';
 import { Thread } from './Thread';
+import { placeCallLines } from '../callWords';
 import { Dial } from './villageParts';
 import './place.css';
 
@@ -422,6 +423,8 @@ export function PlaceCard({
   const goes = p.kinds.length ? `A place to ${kindsWords(p.kinds)}` : 'A place';
   const sum = drawSum(p);
   const eatKind = p.kinds.includes('eat');
+  // P12G: a pattern site calling a trade the town needs to the free lots near it.
+  const calls = placeCallLines(m, p.id);
 
   return (
     <Frame
@@ -528,6 +531,12 @@ export function PlaceCard({
       )}
 
       <PlaceSupplies session={session} p={p} />
+
+      {calls.length > 0 && (
+        <p class="small place-calls" data-testid="place-calls">
+          <Glyph id="trade" /> {calls.join(' ')}
+        </p>
+      )}
 
       {p.wants.length > 0 && (
         <ul class="wants want-lines" data-testid="place-wants">

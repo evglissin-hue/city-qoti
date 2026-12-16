@@ -10,7 +10,7 @@ import {
 } from '@qoti/sim';
 import type { TilePick } from '../../render/api';
 import { rejectText } from '../../ui/messages';
-import { costBlock, decorChoices } from '../catalog';
+import { costBlock, decorChoices, tradePieceShort } from '../catalog';
 import { composedRun, dragTiles, isRunnable, type Piece } from '../compose/runs';
 import { isFacingSeat, seatRotation } from '../compose/seat';
 import type { ToolContext } from '../context';
@@ -69,11 +69,19 @@ export function decorTool(ctx: ToolContext): Tool {
     dragTo = null;
   }
 
-  function showRun(): { def: string; pieces: Piece[]; reason: RejectReason | null } | null {
+  function showRun(): {
+    def: string;
+    pieces: Piece[];
+    reason: RejectReason | null;
+    why: string | null;
+  } | null {
     const def = content.decorById.get(variant.value);
     if (!def || !dragFrom || !dragTo) return null;
     const pieces = composedRun(ctx.mirror, def, dragFrom, dragTo);
-    const blocked: RejectReason | null = pieces.length === 0 ? 'OCCUPIED' : blockedFor(def.id, pieces.length);
+    const cost: RejectReason | null = pieces.length === 0 ? 'OCCUPIED' : blockedFor(def.id, pieces.length);
+    // P12G: a run of a trade's piece (candle stands) wants the trade's good for every one.
+    const short = cost ? null : tradePieceShort(ctx.mirror, def, pieces.length);
+    const blocked: RejectReason | null = cost ?? (short ? 'CANNOT_AFFORD' : null);
     const room = ctx.mirror.decor.size + pieces.length > DECOR_CAP ? 'TOO_MANY' : null;
     // As the sim: a run that shuts a door in is CUT_OFF (a leftover gap in the composed run is fine).
     const shut = pieces.length > 0 && ctx.mirror.decorShutsDoor(pieces) ? 'CUT_OFF' : null;
@@ -81,8 +89,9 @@ export function decorTool(ctx: ToolContext): Tool {
     if (pieces.length > 0)
       ctx.render.setGhost({ kind: 'decorRun', def: def.id, segments: pieces, valid: !reason });
     else ctx.render.setGhost(null);
-    cursorHint(reason ? rejectText(reason) : null, cx, cy);
-    return { def: def.id, pieces, reason };
+    const why = reason ? (reason === blocked && short ? short : rejectText(reason)) : null;
+    cursorHint(why, cx, cy);
+    return { def: def.id, pieces, reason, why };
   }
 
   function preview() {
@@ -98,14 +107,19 @@ export function decorTool(ctx: ToolContext): Tool {
     }
     const at = rotationAt(def, tile.fx, tile.fz);
     const blocked = blockedFor(def.id, 1);
+    // P12G: a trade's piece wants its trade's good in the stores, and says so plainly.
+    const short = blocked ? null : tradePieceShort(ctx.mirror, def);
     const check: Placement = blocked
       ? { ok: false, reason: blocked }
-      : ctx.mirror.decor.size >= DECOR_CAP
-        ? { ok: false, reason: 'TOO_MANY' }
-        : decorPlacement(def, tile.fx, tile.fz, at);
+      : short
+        ? { ok: false, reason: 'CANNOT_AFFORD' }
+        : ctx.mirror.decor.size >= DECOR_CAP
+          ? { ok: false, reason: 'TOO_MANY' }
+          : decorPlacement(def, tile.fx, tile.fz, at);
+    const why = check.ok ? null : (short ?? rejectText(check.reason));
     ctx.render.setGhost({ kind: 'decor', def: def.id, fx: tile.fx, fz: tile.fz, rot: at, valid: check.ok });
-    cursorHint(check.ok ? null : rejectText(check.reason), cx, cy);
-    return { def, fx: tile.fx, fz: tile.fz, rot: at, check };
+    cursorHint(why, cx, cy);
+    return { def, fx: tile.fx, fz: tile.fz, rot: at, check, why };
   }
 
   function placeHere() {
@@ -113,7 +127,7 @@ export function decorTool(ctx: ToolContext): Tool {
     if (!spot) return;
     if (spot.check.ok)
       ctx.submit({ t: 'decor.place', def: spot.def.id, fx: spot.fx, fz: spot.fz, rot: spot.rot });
-    else ctx.ui.toast(rejectText(spot.check.reason));
+    else ctx.ui.toast(spot.why ?? rejectText(spot.check.reason));
   }
 
   function finishRun() {
@@ -123,7 +137,7 @@ export function decorTool(ctx: ToolContext): Tool {
     resetDrag();
     cursorHint(null);
     if (!run || !from || !to) return;
-    if (run.reason) ctx.ui.toast(rejectText(run.reason));
+    if (run.reason) ctx.ui.toast(run.why ?? rejectText(run.reason));
     else
       ctx.submit({
         t: 'decor.placeRun',

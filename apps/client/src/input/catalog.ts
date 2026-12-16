@@ -9,7 +9,18 @@ import {
   type DecorDef,
   type ValleyMode,
 } from '@qoti/content';
-import { countsAsBuilt, PENNIES_PER_COIN, type Lens, type RejectReason } from '@qoti/sim';
+import {
+  aTrade,
+  countsAsBuilt,
+  LEVEL_UP_DAYS,
+  PENNIES_PER_COIN,
+  TRADE_DAY_HOURS,
+  TRADE_PIECES_LEVEL,
+  type BusinessView,
+  type Lens,
+  type RejectReason,
+} from '@qoti/sim';
+import type { TradeDef } from '@qoti/content';
 import type { Mirror } from '../state/mirror';
 import { currentFestivalPlan } from '../ui/seasons';
 import { RANK_WORD, rankAtLeast } from '../ui/village';
@@ -178,7 +189,7 @@ export function unlockedIds(m: Mirror): ReadonlySet<string> {
   return new Set(m.town.value?.unlocked ?? []);
 }
 
-export type DecorGroup = 'festival' | 'seats' | 'lights' | 'greenery' | 'water' | 'odds';
+export type DecorGroup = 'festival' | 'seats' | 'lights' | 'greenery' | 'water' | 'odds' | 'trade';
 
 export const DECOR_GROUP_LABEL: Record<DecorGroup, string> = {
   festival: 'Festival',
@@ -187,11 +198,19 @@ export const DECOR_GROUP_LABEL: Record<DecorGroup, string> = {
   greenery: 'Greenery',
   water: 'By the water',
   odds: 'Odds and ends',
+  trade: 'With a trade',
 };
 
-const DECOR_GROUP_ORDER: DecorGroup[] = ['festival', 'seats', 'lights', 'greenery', 'water', 'odds'];
+const DECOR_GROUP_ORDER: DecorGroup[] = ['festival', 'seats', 'lights', 'greenery', 'water', 'odds', 'trade'];
+
+/** P12G: the trade that makes a piece (`TradeDef.unlocks`), if any. */
+export function tradeOfPiece(id: string): TradeDef | undefined {
+  return content.trades.find((t) => t.unlocks?.includes(id));
+}
 
 export function decorGroup(def: DecorDef): DecorGroup {
+  // P12G: a trade's pieces keep a shelf of their own, locked or open, so the first meeting shows them.
+  if (tradeOfPiece(def.id)) return 'trade';
   const t = def.tags;
   if (t.includes('seat') && !t.includes('wall')) return 'seats';
   if (t.includes('light')) return 'lights';
@@ -256,6 +275,9 @@ export interface EarnHow {
 
 export function earnHow(m: Mirror, def: DecorDef): EarnHow {
   const own = def.earn;
+  // P12G: a trade's piece says who makes it and the next step, from the town as it stands.
+  const trade = tradeOfPiece(def.id);
+  if (trade) return { label: 'With a trade', line: own ?? tradePieceLine(m, trade) };
   const feat = content.achievements.find((a) => a.rewards?.includes(def.id));
   if (feat) return { label: `A feat: ${feat.name}`, line: own ?? `Earned with the feat ${feat.name}.` };
   if (content.patterns.some((p) => p.unlocks.includes(def.id)))
@@ -291,6 +313,130 @@ export function earnHow(m: Mirror, def: DecorDef): EarnHow {
   if (content.show?.prizes.includes(def.id))
     return { label: 'The County Show', line: own ?? 'Win Best Village at the County Show.' };
   return { label: 'In time', line: own ?? lockHint(m, def.id) };
+}
+
+/** "a sawmill", "an apiary". */
+function withArticle(name: string): string {
+  const lower = name.toLowerCase();
+  return /^[aeiou]/.test(lower) ? `an ${lower}` : `a ${lower}`;
+}
+
+/**
+ * P12G: where a trade grows, from its own content (its zone and what its lot must offer, else the
+ * raw goods it takes), never a sentence written for one trade: "Zone Workshops in reach of a sawmill."
+ */
+export function tradeGrowsWhere(t: TradeDef): string {
+  const zone = content.zoneById.get(t.zone)?.name ?? t.zone;
+  const w = t.wants;
+  const where: string[] = [];
+  if (w.reach) where.push(`in reach of ${withArticle(content.buildingById.get(w.reach)?.name ?? w.reach)}`);
+  if (w.households) where.push('near homes');
+  if (w.fertility) where.push('on good soil');
+  if (w.pollinators) where.push('among the flowers');
+  if (where.length === 0 && t.from.length > 0) {
+    const goods = t.from.map((g) => (content.goodById.get(g)?.name ?? g).toLowerCase());
+    where.push(`with ${goods.join(' and ')} coming in`);
+  }
+  const tail =
+    where.length === 0 ? '' : where[0]!.startsWith('with') ? `, ${where[0]}` : ` ${where.join(' and ')}`;
+  return `Zone ${zone}${tail}.`;
+}
+
+/** The business of the trade furthest along: the highest level, then the most good days, then the lowest id. */
+function leadingBusiness(m: Pick<Mirror, 'businesses'>, t: TradeDef): BusinessView | undefined {
+  let best: BusinessView | undefined;
+  for (const b of m.businesses.values()) {
+    if (b.trade !== t.id) continue;
+    if (
+      !best ||
+      b.level > best.level ||
+      (b.level === best.level && b.levelDays > best.levelDays) ||
+      (b.level === best.level && b.levelDays === best.levelDays && b.id < best.id)
+    )
+      best = b;
+  }
+  return best;
+}
+
+/**
+ * P12G: a locked trade piece's hover line, true of the town as it stands: no business of the trade
+ * yet (and where one grows), one going up, one on its way to level 2 (its good days and what a good
+ * day asks), or one at level 2 already (open at the day's end).
+ */
+export function tradePieceLine(
+  m: Pick<Mirror, 'businesses' | 'buildings' | 'residents'>,
+  t: TradeDef,
+): string {
+  const name = t.name.toLowerCase();
+  const lead = leadingBusiness(m, t);
+  const built = lead ? m.buildings.get(lead.id)?.stage !== 'construction' : false;
+  if (!lead) return `No ${name} yet. ${tradeGrowsWhere(t)}`;
+  if (!built)
+    return `${capitalFirst(aTrade(t.name))} is going up. At level ${TRADE_PIECES_LEVEL} it makes these.`;
+  const family = lead.keeperId ? m.residents.get(lead.keeperId)?.family : undefined;
+  const who = family ? `The ${family} ${name}` : `The ${name}`;
+  if (lead.level >= TRADE_PIECES_LEVEL)
+    return `${who} is at level ${lead.level}. These open at the day's end.`;
+  if (lead.levelDays < 0)
+    return `${who} is at level ${lead.level} and having a poor run: a good day sells four fifths of what it makes${
+      t.from.length
+        ? `, never short of ${t.from.map((g) => (content.goodById.get(g)?.name ?? g).toLowerCase()).join(' or ')}`
+        : ''
+    }.`;
+  const days = Math.max(0, lead.levelDays);
+  const hands = t.crew[TRADE_PIECES_LEVEL - 1] ?? 0;
+  return `${who} is at level ${lead.level}, ${days} of ${LEVEL_UP_DAYS} good days toward level ${TRADE_PIECES_LEVEL}. It wants steady custom and a lane at the door, then ${hands} at the bench make these.`;
+}
+
+function capitalFirst(text: string): string {
+  return text.length > 0 ? text[0]!.toUpperCase() + text.slice(1) : text;
+}
+
+/**
+ * P12G: why a trade piece cannot be paid for, or null: the trade's good is not in the town's stores
+ * (standard valleys only). "No furniture in the stores. The carpenter makes two a day."
+ */
+export function tradePieceShort(m: Pick<Mirror, 'settings' | 'stocks'>, def: DecorDef, n = 1): string | null {
+  if (m.settings.value.mode !== 'standard') return null;
+  const t = tradeOfPiece(def.id);
+  if (!t) return null;
+  for (const [good, per] of def.cost?.goods ?? []) {
+    const have = m.stocks.value?.lines.find((l) => l.good === good)?.stock;
+    if (have === undefined || have >= per * n) continue;
+    const word = (content.goodById.get(good)?.name ?? good).toLowerCase();
+    const day = madeADay(t);
+    const makes = day > 0 ? ` The ${t.name.toLowerCase()} makes ${countWord(day)} a day.` : '';
+    return `No ${word} in the stores.${makes}`;
+  }
+  return null;
+}
+
+/** What one hand at a business of the trade makes in a working day (the sim's TRADE_DAY_HOURS), from its method. */
+export function madeADay(t: TradeDef): number {
+  const m = t.method;
+  if (!m) return 0;
+  const out = m.outputs.find(([g]) => g === t.makes)?.[1] ?? 0;
+  return out * Math.floor(TRADE_DAY_HOURS / Math.max(1, m.hours));
+}
+
+const WORDS = [
+  'no',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+];
+
+function countWord(n: number): string {
+  return WORDS[n] ?? String(n);
 }
 
 /**
