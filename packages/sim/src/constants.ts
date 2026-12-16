@@ -542,3 +542,5 @@ export const LEAN_IDS = ['river', 'plain', 'works', 'garden', 'shrine'] as const
 export const MARK_KINDS = ['flood', 'raid', 'wolves'] as const;
 /** What a turn-out answers (TurnOutKind). Append-only. */
 export const TURN_OUT_KINDS = ['flood', 'frost', 'raid'] as const;
+/** P12G: the Chronicle kind of a business opened by a place that called its trade (content's `tradeCalled`). */
+export const TRADE_CALLED_KIND = 'trade-called';

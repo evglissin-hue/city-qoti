@@ -56,6 +56,7 @@ import * as T from './trees';
 import * as Th from './threats';
 import * as Tr from './traits';
 import * as Td from './trades';
+import * as TD from './tradeDecor';
 import * as VB from './villageBuildings';
 import * as VD from './villageDecor';
 import * as VP from './villagePatterns';
@@ -117,6 +118,7 @@ export { STREET_NAMES } from './streetNames';
 export { scoutWords } from './threats';
 export { SUPPLIES } from './supplies';
 export { TOWN_BOOK, townBookPhrases } from './townBook';
+export { TRADE_PIECE_GOODS } from './trades';
 export { lifePhrases } from './lives';
 export { familyNames, valleyNamePrefixes, valleyNameSuffixes } from './names';
 export { villagePhrases } from './villageText';
@@ -174,6 +176,7 @@ export const buildings: readonly BuildingDef[] = [
 export const decor: readonly DecorDef[] = [
   D.appleTree,
   ND.arborSeat,
+  TD.awning,
   D.barrels,
   D.bench,
   CD.birdTable,
@@ -182,6 +185,7 @@ export const decor: readonly DecorDef[] = [
   VD.brazier,
   Fe.bunting,
   VD.cafeTable,
+  TD.candleStand,
   CD.carvedHedgehog,
   MD.carvedStone,
   D.cherryTree,
@@ -235,6 +239,7 @@ export const decor: readonly DecorDef[] = [
   Si.roseArch,
   CD.scarecrow,
   ND.seeSaw,
+  TD.settle,
   D.signpost,
   CD.skepStand,
   Ck.streetClock,
@@ -485,6 +490,7 @@ export const chronicle: readonly ChronicleTemplate[] = [
   L.storyFinale,
   C.threatDial,
   TB.townBookPage,
+  Td.tradeCalled,
   SC.trialFailed,
   SC.trialPassed,
   L.wedding,

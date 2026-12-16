@@ -6,6 +6,7 @@ import type { Lens } from '@qoti/sim';
 import type { FunctionComponent } from 'preact';
 import type { Session } from '../../app/session';
 import { Blueprints } from '../Blueprints';
+import { CallTags } from '../CallTags';
 import { GapTags } from '../GapTags';
 import { Minimap } from '../Minimap';
 import { Peek } from '../Peek';
@@ -78,6 +79,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'balances', side: 'book', component: BalancesPanel, lens: 'ledger', label: 'Balances', icon: 'chart', key: 'm', modes: STANDARD, order: 10 },
   { id: 'blueprints', side: 'world', component: Blueprints },
   { id: 'businesses', side: 'book', component: BusinessesPanel, lens: 'ledger', label: 'Businesses', icon: 'building', key: 'l', modes: STANDARD, order: 30 },
+  { id: 'call-tags', side: 'world', component: CallTags },
   { id: 'chapter', side: 'overlay', component: ChapterPanel, modes: STANDARD },
   { id: 'charter', side: 'book', component: CharterPanel, lens: 'shared', label: 'Charter', icon: 'charter', key: 'h', modes: STANDARD, hidden: true },
   { id: 'chronicle', side: 'book', component: ChroniclePanel, lens: 'hearth', label: 'Chronicle', icon: 'chronicle', key: 'c', modes: STANDARD, order: 30 },

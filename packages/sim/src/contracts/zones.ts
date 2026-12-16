@@ -248,6 +248,30 @@ export interface DemandBarView {
 /** `demand.updated`: the four bars, in DEMAND_KINDS order. */
 export interface DemandView {
   bars: DemandBarView[];
+  /**
+   * P12 (P12G): pattern sites calling a trade the town needs to the free lots near them (the Zones
+   * overlay's glyph, a lot's peek, a place's card), sorted by place then trade. Absent when none.
+   */
+  calls?: TradeCallView[];
+}
+
+/**
+ * P12 (P12G): a pattern site a Town Book specialty pairs with a good a trade (or its master) makes,
+ * while the town needs that trade: it calls the trade to the free lots near it (13-ledger.md,
+ * Choosing a trade: place).
+ */
+export interface TradeCallView {
+  /** The site's place id (`site:<pattern>:<anchor>`). */
+  place: string;
+  pattern: string;
+  /** The site's anchor tile. */
+  anchor: number;
+  /** The trade called (content trade id). */
+  trade: string;
+  /** The good the specialty pairs the pattern with (its icon). */
+  good: string;
+  /** Free lots of the trade's zone within PLACE_CALL_TILES whose ground suits the trade, sorted ids. */
+  lots: EntityId[];
 }
 
 /** A flavor of a family, as the Balances book shows it. */

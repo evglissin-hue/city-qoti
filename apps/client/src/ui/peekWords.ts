@@ -7,6 +7,7 @@ import { treeDefAt } from '../render/treeTable';
 import type { Mirror } from '../state/mirror';
 import { decorLine } from './panels/buildingWords';
 import { placeName } from './format';
+import { callsLine, lotCalls, patternName } from './callWords';
 
 /** A ground hover's words. `glyph` is an icon id from icons.tsx. */
 export interface PeekWords {
@@ -89,7 +90,15 @@ export function lotWords(m: Mirror, x: number, z: number): PeekWords | null {
   const b = lot.buildingId ? m.buildings.get(lot.buildingId) : undefined;
   if (!b) {
     const who = homes ? 'a family' : def.id === 'farms' ? 'a farmer' : 'a business';
-    return { glyph, title, lines: [`Waiting for ${who}.`] };
+    // P12G: a place nearby calling a trade the town needs to this lot.
+    const calls = lotCalls(m, lot.id);
+    const called = callsLine(calls);
+    if (!called) return { glyph, title, lines: [`Waiting for ${who}.`] };
+    return {
+      glyph,
+      title,
+      lines: [`Waiting for ${who}.`, `${called.slice(0, -1)}, from ${patternName(calls[0]!.pattern)}.`],
+    };
   }
   if (b.stage === 'construction')
     return { glyph: 'building', title, lines: [`A ${placeName(b).toLowerCase()} is going up.`] };

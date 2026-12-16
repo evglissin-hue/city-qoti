@@ -2,7 +2,7 @@
 import { content } from '@qoti/content';
 import { LEVEL_DOWN_DAYS, LEVEL_UP_DAYS, SHOP_CUSTOMERS } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
-import { homeProgressLine, nextLevelLine } from './levelWords';
+import { homeProgressLine, nextLevelLine, piecesPromise, piecesWord } from './levelWords';
 
 const trade = (id: string) => content.tradeById.get(id)!;
 
@@ -85,5 +85,22 @@ describe('homeProgressLine', () => {
   it('adds nothing without progress', () => {
     expect(homeProgressLine(undefined)).toBeNull();
     expect(homeProgressLine({ next: 'merchant', days: 0, needed: 3 })).toBeNull();
+  });
+});
+
+describe('P12G: the pieces a trade makes, on its road to level 2', () => {
+  it('names them as several, and says so below level 2 until they are open', () => {
+    expect(piecesWord('settle')).toBe('settles');
+    expect(piecesWord('candle-stand')).toBe('candle stands');
+    expect(piecesWord('awning')).toBe('awnings');
+    expect(piecesPromise(trade('carpenter'))).toBe('At level 2: settles for the Hearth.');
+    expect(piecesPromise(trade('carpenter'), ['settle'])).toBeNull();
+    expect(piecesPromise(trade('baker'))).toBeNull();
+    expect(nextLevelLine({ level: 1, levelDays: 0 }, trade('carpenter'))).toMatch(
+      / At level 2: settles for the Hearth\.$/,
+    );
+    expect(nextLevelLine({ level: 1, levelDays: 0 }, trade('carpenter'), ['settle'])).not.toContain('Hearth');
+    expect(nextLevelLine({ level: 2, levelDays: 0 }, trade('carpenter'))).not.toContain('Hearth');
+    expect(nextLevelLine({ level: 1, levelDays: 0 }, trade('baker'))).not.toContain('Hearth');
   });
 });

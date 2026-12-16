@@ -1,13 +1,16 @@
 // Decor costs (playtest round seven). A piece whose def has `cost` is paid for when it is placed
 // and refunded in full when it is removed, so undo and a change of mind are fair: coins from and to
-// the treasury (booked as construction and refunds), goods taken from the storehouses in id order
-// and returned to the storehouse nearest the piece. Sandbox valleys charge nothing, and pieces
+// the treasury (booked as construction and refunds), goods taken from the town's stock (the
+// storehouses first, in id order, then the makers' shelves, then any other store: P12G, so a settle
+// can be paid for with furniture still on the carpenter's shelf, and the picker's count, the stocks
+// view, is the count the sim charges against) and returned to the storehouse nearest the piece. Sandbox valleys charge nothing, and pieces
 // with no cost (all the older ones) never touch the books.
 import type { DecorDef } from '@qoti/content';
 import { content } from '@qoti/content';
 import { MAP_SIZE, PENNIES_PER_COIN, TILE_FP } from '../../constants';
 import type { RejectReason, TickCtx, WorldState } from '../../contracts';
 import { isStandard } from '../../state/hamlet';
+import { keepsNoStock } from '../../view/hamlet';
 import { isStorehouse, stowNearest } from '../logistics/stores';
 import { book, spendBlocked } from './api';
 import { emitMoney } from './emit';
@@ -17,14 +20,34 @@ function priced(state: WorldState, def: DecorDef): boolean {
   return isStandard(state) && !!def.cost && ((def.cost.coins ?? 0) > 0 || (def.cost.goods?.length ?? 0) > 0);
 }
 
-/** Goods in the town's storehouses, by good index. */
+/** Goods in the town's stock (every built building that keeps stock: its store and its shelf), by good index. */
 function storehouseStock(state: WorldState, good: number): number {
   let n = 0;
   for (const b of state.buildings) {
-    if (b.stage !== 'built' || !b.rt || !isStorehouse(content.buildingById.get(b.def))) continue;
-    n += b.rt.store[good] ?? 0;
+    if (b.stage !== 'built' || !b.rt || keepsNoStock(content.buildingById.get(b.def))) continue;
+    n += (b.rt.store[good] ?? 0) + (b.rt.output[good] ?? 0);
   }
   return n;
+}
+
+/** Takes up to `want` of a good from the town's stock: storehouses, then shelves, then other stores. Returns what is still wanted. */
+function takeStock(state: WorldState, g: number, want: number): number {
+  for (let pass = 0; pass < 3 && want > 0; pass++) {
+    for (const b of state.buildings) {
+      if (want <= 0) break;
+      if (b.stage !== 'built' || !b.rt) continue;
+      const def = content.buildingById.get(b.def);
+      if (keepsNoStock(def)) continue;
+      const store = isStorehouse(def);
+      if (pass === 0 ? !store : pass === 2 && store) continue;
+      const from = pass === 1 ? b.rt.output : b.rt.store;
+      const take = Math.min(want, from[g] ?? 0);
+      if (take <= 0) continue;
+      from[g]! -= take;
+      want -= take;
+    }
+  }
+  return want;
 }
 
 /** CANNOT_AFFORD or LEAN_TIMES for `n` pieces of a def, else null. Pure. */
@@ -71,15 +94,7 @@ export function chargeDecor(state: WorldState, ctx: TickCtx, def: DecorDef, n = 
   for (const [good, per] of def.cost!.goods ?? []) {
     const g = content.goodIndex.get(good);
     if (g === undefined) continue;
-    let want = per * n;
-    for (const b of state.buildings) {
-      if (want <= 0) break;
-      if (b.stage !== 'built' || !b.rt || !isStorehouse(content.buildingById.get(b.def))) continue;
-      const take = Math.min(want, b.rt.store[g] ?? 0);
-      if (take <= 0) continue;
-      b.rt.store[g]! -= take;
-      want -= take;
-    }
+    const want = takeStock(state, g, per * n);
     const used = per * n - want;
     state.economy.today.consumed[g]! += used;
     state.economy.season.consumed[g]! += used;

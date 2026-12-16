@@ -246,7 +246,19 @@ export {
   servedIds,
   withinReach,
 } from './systems/specialized/api';
-export { tradeScore } from './systems/growth/trades';
+export {
+  PLACE_CALL_TILES,
+  PLACE_CALLED,
+  patternsCalling,
+  siteNearLot,
+  TRADE_DAY_HOURS,
+  TRADE_PIECES_LEVEL,
+  tradeGoods,
+  tradeScore,
+  tradesCalledBy,
+} from './systems/growth/trades';
+// P12G: a place calls a trade (the words the client says it in).
+export { aTrade, patternNoun, tradeCalls } from './systems/growth/calls';
 export { worldIndex, type WorldIndex } from './state/worldIndex';
 export { SIM_VERSION } from './version.generated';
 // I3 (C5.0): the season views, hooks and cross-track APIs for the client and the bench.

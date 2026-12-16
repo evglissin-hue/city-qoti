@@ -592,6 +592,12 @@ export interface TradeDef {
   requires?: { rank?: RankName; innovation?: string };
   /** Trait ids that make a resident keen to keep it (the keeper term: Sweet Tooth bakes). */
   keepers?: string[];
+  /**
+   * P12 (P12G): Hearth pieces it makes (decor ids), opened for good into `hearth.unlocked` the first
+   * time a business of the trade reaches level 2, as `MasterDef.unlocks` does. Each costs
+   * TRADE_PIECE_GOODS of the trade's good when placed.
+   */
+  unlocks?: string[];
 }
 
 /** What a trade wants of its lot. Every field is a condition; absent means none. */
