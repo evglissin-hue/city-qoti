@@ -123,6 +123,46 @@ From I3, farming becomes seasonal: wheat sown in spring, harvested in autumn; fi
 - **Weather** at 00:04: today comes off the forecast (one day ahead, two with the Barometer) and the next day is rolled from the season's odds (content). Rain: farms +10% and one in two evening outings stays in; storm: everyone stays in for the evening and one roof in eight loses 10 condition; fog: C5D's warnings; snow: every tile 30% slower for residents, carts and raiders (`walk` 1300, permille of tile ticks); heat: wells serve a fifth fewer.
 - **Events** are scheduled on day 1 of their season at odds x the economy dial (flood 450, drought 400, early frost 350, cold snap 550, circus 600, permille), never two of their seasons running, with a 1 to 2 day forecast (`event.forecast` and an alert). The flood keeps buildings on the floodplain under water until it ends (`isFlooded`), takes a fifth of their condition and a fifth of each stored good, at most 20 a good. Raised foundations wait for I4's levees. The circus wants Village rank and a Village Green: an evening's joy for everyone (+8, fading over two days) and 20 pennies a resident booked as `visitors`. On the circus day its visitors (one for every five residents, 6 to 16) walk in at the valley gate in time for the show at 19:00, stand round the green, and from 21:00 walk home again, through the gate by a quarter to midnight; a green too far from the gate for that draws none. They are view only (agent rows with `AgentFlags.visitor` and ids from 2^23, worked out from the event and the clock along one cached path): nothing about them is saved or hashed, and they cannot be inspected. The latest of each event stays in `weather.events` after it ends; the views show only those to come or on.
 
+## One valley [P12]
+
+P12 (`docs/build/cycle-p12-one-valley.md`) makes each lane's work matter to the other's. Every number below is a starting point _(tune)_.
+
+### Watched ground (P12.0)
+
+- One reading of where the town has eyes, a flag byte a tile (`systems/threats/watched.ts`, memoized by tick and turn, never saved): **lit** (the lanterns the raids count), **folk** (6 or more present at a place, grown 2 tiles), **usual** (a place that drew 12 visitors on the last closed evening), **post** (a Watch member out in a raid, 3 tiles about) and **tower** (a crewed tower's range; outside a raid, the towers the Watch would crew).
+- **Now** is lit, folk, post and tower: what a raider or the scout meets. **Tonight** is lit, usual, post and tower: what the town expects of the evening ahead, for a judgment made before the benches fill.
+- The Threat overlay, in both lenses, washes watched ground a pale blue under the Watch's deep blue and the orange edge (`watched.updated`, hourly through the evening and a raid, and at 06:00).
+
+### Eyes on the street (P12A)
+
+- As a raid starts (18:00) every place with 6 folk present and a lit tile on its ground or within 2 tiles of it **holds**, and so does a turn-out's kept door. The list is saved on the live raid (`LiveRaid.held`), so both seats and a seat that joins mid-raid read the same night and the same card.
+- A place holds until 23:00, a kept door until the raid ends. While a spot holds: its folk stay out, bell or no bell, evening work or no, and take no fright; its building (a host place's, the kept door's store) is no raid target; raiders plan round its tiles (6 more a step) and cross only when there is no other way.
+- A raider on holding ground loses heart at the lantern's rate for each neighbor holding it (six folk: 24 units a tick, on top of any light). A raider under 9 morale of 10 will not step onto holding ground at all and breaks off. A fresh raider crosses: a crowd under a lantern turns a band that the town's other defenses have already shaken.
+- The raid bar says who holds ("Holding at the Mill Green: six neighbors and a lantern."), and the result card keeps the list. Nobody is hurt.
+
+### Danger in both lenses (P12B)
+
+- The Hearth's overlay list gains Floodplain and Threat. The Watch board reads the bandits' interest as a band in words in both lenses (`ThreatView.pressureBand`: calm, rising, high); the number stays the Ledger's.
+- **Homes that stay in**: while a raid's signs are out, at 17:00, a household whose door is more than 6 tiles from ground watched tonight keeps its door shut for the evening, farthest first, never more than half the housed households, never in a storm (which keeps everyone in anyway) and never on Peaceful. A kept-in evening counts against nobody's evenings need, as a storm night does not. The inspector and the edition say why, and name the street. A lit lantern line brings them out the evening after it is lit.
+- **The dark door** (the fifth gap, lane Hearth): while the band is rising or high, one of the three richest stores whose door front is not watched tonight two evenings running opens it; it closes the evening the front is watched, crediting whoever laid a lit lantern within a tile of the door. The Watch board names it as the weak spot. It is never opened unless a lantern the town has would fit by the door.
+
+### The scout (P12C)
+
+- On the raid's eve a stranger walks the way the band's first raider will take, from its side to the richest store's door, between 19:00 and 20:30 (a view-only walker). At 20:30 the walk is judged: with 6 or more of its tiles watched now he was **seen**, and the raid comes 2 raiders smaller (never under the smallest raid); otherwise he was not, and the next morning his footprints show the way he took.
+- Two signs join tracks, crows and the letter: `scout` (unseen, with the footprints drawn on the ground until the raid) and `scout-seen`. The edition says which.
+
+### Turn-out days (P12D)
+
+- Once a season either seat may call a turn-out against a forecast flood, early frost or raid (`turnOut.call`, from the alert's card, which shows before the call who would come, which workplaces lose hands for the day and what would be left to the trouble). The hands are the volunteers a community project would get (eight in a fair mood, a few more when moods are high), from 09:00 on the trouble's eve (a call later that day starts on its half hour and does less), or named at 16:00 on a raid's own day, the Watch excepted.
+- **Flood**: a pair of hands sandbags one floodplain building in a work day, stores first and richest first, so eight spare four; a sandbagged building is spared whole and stays dry. **Frost**: each hand covers 12 tiles of standing wheat with straw in the day, ripest first; covered tiles keep their crop. **Raid**: nobody loses a working hour; the hands keep the richest store's door from dusk until the raid ends, a held spot like a holding place (above), so that store is no target.
+- The button refuses, with its reason, when nothing would be spared. The edition tells the day.
+
+### Water meadows (P12F)
+
+- **Shelter** is counted per 16 by 16 chunk from what stands on the bank (a floodplain tile or a tile beside one, so reeds in the shallows count): a reed bed 25, a pond tile 14, a hedge 14, a planted tree 6 (wild trees do not count). At 100 the flood spares every building of the chunk. Eight hedges, never locked, do it alone where the bank has room; about one floodplain chunk in eight has too little open bank for that, and there reeds in the shallows or a turn-out's sandbags do it.
+- **Silt**: a flood halves the young crop on floodplain field tiles (ripe sheaves are left) and for a year after its start those tiles grow as if 20 more fertile (at most 100). Nothing is saved: the silt is read from the latest flood in `weather.events`.
+- A coming flood's forecast names each building still exposed, richest first, with what would shelter it; a building's card on the floodplain says what guards it. The Floodplain overlay shades green where a chunk is sheltered in full. The edition the evening of a flood says what the bank kept dry and what took the water.
+
 ## Difficulty dials
 
 Set together when creating a valley; either seat can change them any time, the partner is notified and the Chronicle notes it.
