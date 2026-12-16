@@ -163,6 +163,35 @@ P12 (`docs/build/cycle-p12-one-valley.md`) makes each lane's work matter to the 
 - **Silt**: a flood halves the young crop on floodplain field tiles (ripe sheaves are left) and for a year after its start those tiles grow as if 20 more fertile (at most 100). Nothing is saved: the silt is read from the latest flood in `weather.events`.
 - A coming flood's forecast names each building still exposed, richest first, with what would shelter it; a building's card on the floodplain says what guards it. The Floodplain overlay shades green where a chunk is sheltered in full. The edition the evening of a flood says what the bank kept dry and what took the water.
 
+### Scars and anniversaries (P12E)
+
+- A trouble that cost something leaves a **mark** on the spot, one a kind (`state.marks`, saved): a flood that stood in a building marks the richest one it reached, a raid that got away with goods marks the store it took the most from (or, having only done damage, the building most of its band went for), and a wolf night marks the farm the pack came down to. A later trouble of the kind adds a line, never a second mark, and one the town turned away adds a line that says how ("and the sandbags held", "and the reeds kept it off", "and the town sent them off with nothing"). A mark keeps its first line and the latest five. The marked building's card reads the lines.
+- The mark unlocks its **memorial** for the Hearth, for good (high-water post, mended-gate plaque, wolf stone; the picker's shelf says "Left by trouble" until then). A piece within 3 tiles of the mark stands for it, and the placement ghost says whether it would. It belongs to the nearest place with ground within 6 tiles of it (a porch never counts).
+- **The day**: a year on, and each year after, a letter at 07:00 says it is the day; the memorial's place draws 15 more that evening, as a custom's day does; and 12 visitors there at the 21:00 close keep the year. The edition says how it went either way. Two kept years give the anniversary a **page at the back of the Town Book** (Mended Gate Night, High Water Day, Wolf Stone Night), read from the mark and outside the book's count: no calling, hint, feat or wish reads it. With its page an anniversary offers a festival twist, which holds when the festival's ground covers the memorial.
+- Everything here is inert in a valley no trouble has cost anything: the system returns at once on an empty list.
+
+### Trades make pieces, patterns call trades (P12G)
+
+- **Pieces**: when a business of the trade first reaches level 2 its pieces open for the Hearth, for good (`TradeDef.unlocks`): the carpenter's settle, the weaver's awning, the chandler's candle stand. A piece costs 2 of the trade's good, taken from the town's whole stock (storehouses first, then the makers' own shelves) and refunded when removed. They sit locked on the Decor picker's shelf "With a trade" from the first day, and a locked piece says on hover who makes it and the first step still missing, the sawmill's innovation included. Nothing free before P12 gained a lock or a price.
+- **Calls**: the trade score gains a term, `place`: 125 for a free lot within 3 tiles of a pattern site that a Town Book specialty pairs with a good the trade or its master makes, else 100. Need stays in the product, so no place calls a trade the town has no use for. Under the Zones overlay the lot wears the pattern's glyph beside the trade's icon; the lot's peek and the place's card say "Calls: a cider maker"; the business's card keeps "By the Orchard Path, which suits it."; and the edition the day it opens credits the seat that laid the pattern.
+- The carpenter waits on a sawmill, and so on the Water Wheel innovation, and the weaver stands most surely on a pinned lot: neither is a dead end (every step is in the valley's reach at Hamlet rank), and the hover line names the step.
+
+### A valley with a lean, picked (P12H)
+
+- New Valley offers three valleys side by side, each a small painted map of the land as it will be, a name and one line; "Draw three more" draws again. The three differ in lean. No card is preselected, and a valley founded without one (or any older valley) has no lean and plays, and hashes, as before P12.
+- A **lean** (`settings.lean`, fixed at founding) is an abundance and an invitation, never a lock:
+
+| Lean   | What the generator turns up                 | Its goods (standing counts double) |
+| ------ | ------------------------------------------- | ---------------------------------- |
+| River  | a river twice as wide, more low bank        | fish, smoked fish                  |
+| Plain  | fertility 80 or more across the floor       | grain, bread, cheese               |
+| Works  | twice the stone and clay, old forest        | furniture, cloth, brick, toys      |
+| Garden | a lake, old trees, wildflower meadow        | honey, cider, jam, cordial         |
+| Shrine | an old shrine on high ground, with a spring | candles, mead                      |
+
+- The generator pushes dials it has and keeps every guarantee it made before (stone and clay in reach, a level start on workable soil, the valley road), checked over 200 seeds a lean. One new reader: a fishery's catch runs from 1000 permille on a three-tile river to 1500 on broad water.
+- The Garden's old summerhouse and the Shrine's old shrine are **landmarks**: founded with the valley, never placed, moved or removed by a seat. Before any calling a landmark draws day visitors at half of a calling's coins, booked as `visitors` and shown as view-only walkers. A lean grants no calling.
+
 ## Difficulty dials
 
 Set together when creating a valley; either seat can change them any time, the partner is notified and the Chronicle notes it.
