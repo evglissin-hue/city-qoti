@@ -37,6 +37,8 @@ import { seasonAt } from '../state/seasons';
 import { dayIndex } from '../systems/economy/time';
 import { twistsOffered } from '../systems/festivals/twists';
 import { guideFinished, taskSkipped, taskTicked } from '../systems/guide/tasks';
+import { placeIndex } from '../systems/places';
+import { placeNameFor } from '../systems/places/names';
 import { weatherCardLines } from './season/weather';
 
 const goodId = (i: number): string => content.goods[i]?.id ?? '';
@@ -284,7 +286,10 @@ function heldName(state: WorldState, id: string): string {
     return name ? `the ${name.toLowerCase()} door` : 'a kept door';
   }
   const row = placeState(state, id);
-  return row ? shownName(row) : 'a corner of the town';
+  if (row) return shownName(row);
+  // A place the evenings have not met yet has no row: its generated name, as a row would take it.
+  const place = placeIndex(state).byId.get(id);
+  return place ? placeNameFor(state, place, new Set()) : 'a corner of the town';
 }
 
 /** P12A: the spots holding tonight, as the raid's card shows them (sorted by id, as held). */
