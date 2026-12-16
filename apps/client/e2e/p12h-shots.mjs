@@ -27,7 +27,12 @@ await page.screenshot({ path: `${out}/picker.png` });
 console.log(`${out}/picker.png`);
 
 for (const lean of only.split(',')) {
-  if (!(await page.getByTestId('valley-picker').isVisible().catch(() => false))) {
+  if (
+    !(await page
+      .getByTestId('valley-picker')
+      .isVisible()
+      .catch(() => false))
+  ) {
     await page.getByTestId('new-solo').click({ timeout: 240000 });
   }
   // Deal until a card of this lean is on offer.
@@ -42,14 +47,21 @@ for (const lean of only.split(',')) {
     const mark = l === 'garden' ? 'old-summerhouse' : l === 'shrine' ? 'old-shrine' : null;
     const piece = mark ? window.__qoti.decorOf(mark)[0] : null;
     const [x0, z0, x1, z1] = window.__qoti.startArea();
-    return { start: [(x0 + x1) / 2, (z0 + z1) / 2], piece, lean: window.__qoti.mirror?.().settings?.value?.lean };
+    return {
+      start: [(x0 + x1) / 2, (z0 + z1) / 2],
+      piece,
+      lean: window.__qoti.mirror?.().settings?.value?.lean,
+    };
   }, lean);
   await page.evaluate(() => window.__qoti.setHour?.(11));
   // From above, over the town and (where there is one) its landmark.
   const [sx, sz] = at.start;
   const [cx, cz] = at.piece ? [(sx + at.piece[0]) / 2, (sz + at.piece[1]) / 2] : [sx, sz];
   const span = at.piece ? Math.hypot(at.piece[0] - sx, at.piece[1] - sz) : 0;
-  await page.evaluate(([x, z, d]) => window.__qoti.look(x, z, d, 0, -0.5), [cx, cz, Math.max(90, span * 1.6)]);
+  await page.evaluate(
+    ([x, z, d]) => window.__qoti.look(x, z, d, 0, -0.5),
+    [cx, cz, Math.max(90, span * 1.6)],
+  );
   await page.waitForTimeout(4000);
   await page.screenshot({ path: `${out}/${lean}.png` });
   console.log(`${out}/${lean}.png`, seed, JSON.stringify(at));

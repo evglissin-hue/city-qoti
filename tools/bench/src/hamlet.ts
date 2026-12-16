@@ -549,7 +549,12 @@ function newHamlet(
   standIn: boolean,
   lean?: ValleySettings['lean'],
 ): Hamlet {
-  const world = createValley(seed, { ...defaultSettings(), mode: 'standard', economy, ...(lean && { lean }) });
+  const world = createValley(seed, {
+    ...defaultSettings(),
+    mode: 'standard',
+    economy,
+    ...(lean && { lean }),
+  });
   world.time.connected = [0];
   world.time.desired = [1, 1, 1, 1];
   return { world, ctx: createTickCtx(world), stats: { meals: 0, hungry: 0, shopped: 0 }, standIn };

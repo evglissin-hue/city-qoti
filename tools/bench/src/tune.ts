@@ -32,7 +32,9 @@ const threat = (process.argv[7] ?? 'standard') as 'peaceful' | 'standard' | 'fie
 // P12H: TUNE_LEAN=river (plain, works, garden, shrine) founds the valley with that lean.
 const lean = (process.env.TUNE_LEAN || undefined) as ValleySettings['lean'];
 const run = autoplay(seed, days, { economy, villageDay, handsOff, village: true, threat, onDay, lean });
-console.log(`Autoplay ${seed}${lean ? ` (${lean})` : ''}, ${economy}, ${days} days (${((performance.now() - t0) / 1000).toFixed(1)} s)`);
+console.log(
+  `Autoplay ${seed}${lean ? ` (${lean})` : ''}, ${economy}, ${days} days (${((performance.now() - t0) / 1000).toFixed(1)} s)`,
+);
 console.log(formatDays(run.days));
 console.log(`\nLedger view\n${formatLedger(run.days)}`);
 if (run.street) {
