@@ -43,7 +43,7 @@ export function fairMood(state: WorldState): void {
   for (const r of state.residents) r.mood = 55;
 }
 
-function setFloodplain(state: WorldState, b: Building): void {
+export function setFloodplain(state: WorldState, b: Building): void {
   const def = content.buildingById.get(b.def)!;
   const [w, d] = footprintSize(def, b.rot);
   for (let z = b.z; z < b.z + d; z++)
