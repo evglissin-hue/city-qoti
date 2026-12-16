@@ -20,7 +20,10 @@ export function toolsForLens(tools: readonly Tool[], lens: Lens): Tool[] {
   return tools.filter((t) => t.lane === 'shared' || t.lane === lens);
 }
 
-/** I1 (C3E): overlay toggles in each lens's toolbar (render OverlayKind ids), alphabetical. */
+/**
+ * I1 (C3E): overlay toggles in each lens's toolbar (render OverlayKind ids), alphabetical (by id, then
+ * lens). P12B: both lenses see the danger (Floodplain and Threat), as both see the Town.
+ */
 export interface OverlayDef {
   id: string;
   lens: Lens;
@@ -36,6 +39,7 @@ export const overlays: readonly OverlayDef[] = [
   { id: 'bubbles', lens: 'hearth', label: 'Moods', icon: 'charm', hint: 'What everyone is thinking, give or take' },
   { id: 'charm', lens: 'hearth', label: 'Charm', icon: 'charm', hint: 'Where the valley feels lovely, and where it could' },
   { id: 'coverage', lens: 'ledger', label: 'Wells', icon: 'coverage', hint: 'Which homes a well reaches' },
+  { id: 'floodplain', lens: 'hearth', label: 'Floodplain', icon: 'floodplain', hint: 'Low ground the river claims in a flood' },
   { id: 'floodplain', lens: 'ledger', label: 'Floodplain', icon: 'floodplain', hint: 'Low ground the river claims in a flood' },
   { id: 'flows', lens: 'ledger', label: 'Flows', icon: 'flows', hint: 'Where the porters carry things' },
   { id: 'habitats', lens: 'hearth', label: 'Habitats', icon: 'habitats', hint: 'Where the wild things like to be, each habitat in its own color' },
@@ -43,7 +47,8 @@ export const overlays: readonly OverlayDef[] = [
   { id: 'needs', lens: 'ledger', label: 'Needs', icon: 'needs', hint: 'How content each home is, ringed by its tier', village: true },
   { id: 'resources', lens: 'ledger', label: 'Soil and stone', icon: 'soilstone', hint: 'Rich soil, clay and stone across the valley' },
   { id: 'status', lens: 'ledger', label: 'Status', icon: 'status', hint: 'Buildings that want attention' },
-  { id: 'threat', lens: 'ledger', label: 'Threat', icon: 'threat', hint: 'What the Watch can see, and where trouble is expected from' },
+  { id: 'threat', lens: 'hearth', label: 'Threat', icon: 'threat', hint: 'Pale blue where the town has eyes tonight, deep blue what the Watch can see, orange where trouble is expected from' },
+  { id: 'threat', lens: 'ledger', label: 'Threat', icon: 'threat', hint: 'Pale blue where the town has eyes tonight, deep blue what the Watch can see, orange where trouble is expected from' },
   { id: 'town', lens: 'hearth', label: 'Town', icon: 'town', hint: 'Where folk go of an evening, and where the goods go by day' },
   { id: 'town', lens: 'ledger', label: 'Town', icon: 'town', hint: 'Where the goods go by day, and who walks past the stalls at dusk' },
   { id: 'traffic', lens: 'ledger', label: 'Traffic', icon: 'traffic', hint: 'Where the carts crowd the roads', village: true },

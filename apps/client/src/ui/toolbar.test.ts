@@ -141,7 +141,9 @@ describe('lens toolbars', () => {
     expect(ids(view.root, 'overlay-').filter((id) => id !== 'list')).toEqual([
       'bubbles',
       'charm',
+      'floodplain',
       'habitats',
+      'threat',
       'town',
       'warmth',
     ]);

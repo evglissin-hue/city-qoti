@@ -1,7 +1,9 @@
 // I3 (C5F): the Watch, a duty roster pinned to a board. Who is on it and who is on duty today, how
 // many the town wants and what it spends a day, training and morale with what lifts it, and the
-// posture: up to three guard points placed on the map. The Ledger also sees the pressure.
-import { WATCH_POSTURE_MAX, type MoodBand } from '@qoti/sim';
+// posture: up to three guard points placed on the map. The Ledger also sees the pressure. P12B: both
+// lenses read the bandits' interest as a band in words (never the number on the Hearth), and the board
+// names the weak spot when a rich store's door is left dark.
+import { MAP_SIZE, WATCH_POSTURE_MAX, type GapView, type MoodBand, type PressureBand } from '@qoti/sim';
 import type { Session } from '../../app/session';
 import { CompassArrow } from '../art';
 import { personName } from '../format';
@@ -12,6 +14,18 @@ import { Empty, Frame, Meter } from './parts';
 /** The panel's caps match the commands' (watch.setTarget and watch.setBudget). */
 const TARGET_MAX = 40;
 const BUDGET_MAX = 50;
+
+/** P12B: the bandits' interest in the town, in words, by band (both lenses; the number is the Ledger's). */
+export const PRESSURE_WORD: Record<PressureBand, string> = {
+  calm: 'The bandits have not given the town a second look. Long may it last.',
+  rising: "Word of the town's stores has reached the wrong sort of people. They are asking about the roads.",
+  high: 'The bandits are taking a keen interest. A raid is likely before long.',
+};
+
+/** P12B: the open dark-door gaps, the weak spots the board names. */
+export function weakSpots(open: readonly GapView[] | undefined): GapView[] {
+  return (open ?? []).filter((g) => g.kind === 'darkDoor');
+}
 
 /** What lifts or lowers Watch morale, in words (C5D computes the number; this explains it). */
 export function moraleParts(
@@ -52,6 +66,40 @@ export function moraleParts(
   ];
 }
 
+/** P12B: the bandits' interest in words and the weak spot, in both lenses, with or without a Watch. */
+function Danger({ session }: { session: Session }) {
+  const m = session.mirror;
+  const band = m.threat.value?.pressureBand;
+  const weak = weakSpots(m.gaps.value?.open);
+  return (
+    <>
+      {band && (
+        <p class="small" data-testid="watch-band" data-band={band}>
+          {PRESSURE_WORD[band]}
+        </p>
+      )}
+      {weak.length > 0 && (
+        <section class="board-note weak-spot" data-testid="watch-weak-spot">
+          <h4>The weak spot</h4>
+          {weak.map((g) => (
+            <p key={g.id}>
+              <button
+                type="button"
+                class="link-button"
+                data-testid={`weak-spot-${g.id}`}
+                onClick={() => session.render?.focus(g.tile % MAP_SIZE, Math.floor(g.tile / MAP_SIZE))}
+              >
+                {g.text}
+              </button>{' '}
+              <span class="muted small">{g.closes}</span>
+            </p>
+          ))}
+        </section>
+      )}
+    </>
+  );
+}
+
 export function WatchPanel({ session }: { session: Session }) {
   const m = session.mirror;
   void m.hamletRevision.value;
@@ -67,6 +115,7 @@ export function WatchPanel({ session }: { session: Session }) {
     return (
       <Frame id="watch" class="book-panel watch-board" onClose={close} title="The Watch">
         <Empty>No Watch yet. A Watch House at Village rank, and volunteers will come.</Empty>
+        <Danger session={session} />
       </Frame>
     );
   }
@@ -98,6 +147,7 @@ export function WatchPanel({ session }: { session: Session }) {
           </p>
         </section>
       )}
+      <Danger session={session} />
       {ledger && t?.pressure !== undefined && (
         <Meter
           label="Bandits' interest in the town"
