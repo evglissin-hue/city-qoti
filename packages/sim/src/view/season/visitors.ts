@@ -181,10 +181,15 @@ export function writeVisitorRows(
 
 /** Day visitor ids, clear of the circus's (at most MAX_VISITORS from VISITOR_ID_BASE). */
 export const DAY_VISITOR_ID_BASE = VISITOR_ID_BASE + 1024;
-/** They set off from the gate from 10:00, a few minutes apart, and leave the landmark from 14:00. */
-const DAY_OUT = 10 * TICKS_PER_HOUR;
+/**
+ * They set off from the gate from 09:00, a few minutes apart, stay at the landmark an hour at least
+ * and leave it from 14:00, to be through the gate by 19:30. A landmark further than that allows draws
+ * coins but no walkers.
+ */
+const DAY_OUT = 9 * TICKS_PER_HOUR;
 const DAY_LEAVE = 14 * TICKS_PER_HOUR;
-const DAY_HOME_BY = 18 * TICKS_PER_HOUR;
+const DAY_STAY = TICKS_PER_HOUR;
+const DAY_HOME_BY = 19.5 * TICKS_PER_HOUR;
 const DAY_GAP = 20;
 /** A walker for every this many pennies the day's visitors spend, within these bounds. */
 const PENNIES_A_WALKER = 120;
@@ -244,8 +249,8 @@ export function writeDayVisitorRows(
   const [mx, mz] = centerOf(mark);
   for (let k = 0; k < count; k++) {
     const setOff = DAY_OUT + k * DAY_GAP;
-    const leave = Math.min(Math.max(DAY_LEAVE + k * DAY_GAP, setOff + walk), DAY_HOME_BY - walk);
-    if (leave < setOff + walk) continue;
+    const leave = Math.min(Math.max(DAY_LEAVE + k * DAY_GAP, setOff + walk + DAY_STAY), DAY_HOME_BY - walk);
+    if (leave < setOff + walk + DAY_STAY) continue;
     if (tod < setOff || tod >= leave + walk) continue;
     let x: number;
     let z: number;

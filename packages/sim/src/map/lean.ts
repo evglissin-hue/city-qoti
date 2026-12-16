@@ -53,9 +53,11 @@ export function applyLean(
   const decor = content.leanById.get(lean)?.landmark?.decor;
   let landmark: Landmark | null = null;
   if (dials.lake) {
-    const lake = dig(map, rng, dials.lake, lakeSeed(map, rng, dist, clear, start), dist, clear, LAKE_RIVER_GAP);
+    // On the town's side of the river, so the walk to it needs no bridge.
+    const side = reachable(map, start);
+    const lake = dig(map, rng, dials.lake, lakeSeed(map, rng, dist, clear, start, side), dist, clear, LAKE_RIVER_GAP);
     shore(map, rng, lake);
-    const spot = lake.length ? besideWater(map, lake, clear, start) : -1;
+    const spot = lake.length ? besideWater(map, lake, clear, start, reachable(map, start)) : -1;
     if (decor && spot >= 0) landmark = { decor, x: spot % S, z: (spot - (spot % S)) / S };
   }
   if (dials.shrineSpring) {
@@ -87,6 +89,30 @@ function clearance(map: MapLayers, start: Rect): Uint8Array {
         const nz = z + dz;
         if (nx >= 0 && nz >= 0 && nx < S && nz < S) out[nz * S + nx] = 1;
       }
+  }
+  return out;
+}
+
+/**
+ * 1 on every dry tile a walker can reach from the middle of the start area: no water, and no step of
+ * two levels or more (movement/astar.ts treats one as a cliff). The landmarks stand on these, so the
+ * day visitors can always walk to them.
+ */
+function reachable(map: MapLayers, start: Rect): Uint8Array {
+  const out = new Uint8Array(S * S);
+  const [x0, z0, x1, z1] = start;
+  const from = ((z0 + z1) >> 1) * S + ((x0 + x1) >> 1);
+  const queue = [from];
+  out[from] = 1;
+  for (let h = 0; h < queue.length; h++) {
+    const i = queue[h]!;
+    const x = i % S;
+    for (const n of [x > 0 ? i - 1 : -1, x < S - 1 ? i + 1 : -1, i - S, i + S]) {
+      if (n < 0 || n >= S * S || out[n] || map.water[n]) continue;
+      if (Math.abs(map.height[n]! - map.height[i]!) >= 2) continue;
+      out[n] = 1;
+      queue.push(n);
+    }
   }
   return out;
 }
@@ -161,25 +187,35 @@ function extraDeposits(map: MapLayers, rng: Rng, factor: number, dist: Uint16Arr
 }
 
 /** Garden: the middle of the lake, on low ground near the start where it can be. */
-function lakeSeed(map: MapLayers, rng: Rng, dist: Uint16Array, clear: Uint8Array, start: Rect): number {
+function lakeSeed(
+  map: MapLayers,
+  rng: Rng,
+  dist: Uint16Array,
+  clear: Uint8Array,
+  start: Rect,
+  side: Uint8Array,
+): number {
   const near: number[] = [];
   const far: number[] = [];
   const [x0, z0, x1, z1] = start;
   const cx = (x0 + x1) >> 1;
   const cz = (z0 + z1) >> 1;
-  for (let z = BORDER + 6; z < S - BORDER - 6; z += 2)
-    for (let x = BORDER + 6; x < S - BORDER - 6; x += 2) {
-      const i = z * S + x;
-      if (!diggable(map, i, clear) || dist[i]! < LAKE_RIVER_GAP + 3 || dist[i]! > 30) continue;
-      // Low ground all round the middle, so the lake has room to be round.
-      let room = true;
-      for (let dz = -2; dz <= 2 && room; dz++)
-        for (let dx = -2; dx <= 2 && room; dx++) if (!diggable(map, i + dz * S + dx, clear)) room = false;
-      if (!room) continue;
-      (Math.abs(x - cx) + Math.abs(z - cz) <= LANDMARK_REACH ? near : far).push(i);
-    }
-  const list = near.length ? near : far;
-  return list.length ? list[rng.int(list.length)]! : -1;
+  // Low ground all round the middle, so the lake has room to be round; less room if none has more.
+  for (const r of [2, 1, 0]) {
+    for (let z = BORDER + 6; z < S - BORDER - 6; z += 2)
+      for (let x = BORDER + 6; x < S - BORDER - 6; x += 2) {
+        const i = z * S + x;
+        if (!side[i] || !diggable(map, i, clear) || dist[i]! < LAKE_RIVER_GAP + 2 || dist[i]! > 60) continue;
+        let room = true;
+        for (let dz = -r; dz <= r && room; dz++)
+          for (let dx = -r; dx <= r && room; dx++) if (!diggable(map, i + dz * S + dx, clear)) room = false;
+        if (!room) continue;
+        (Math.abs(x - cx) + Math.abs(z - cz) <= LANDMARK_REACH ? near : far).push(i);
+      }
+    const list = near.length ? near : far;
+    if (list.length) return list[rng.int(list.length)]!;
+  }
+  return -1;
 }
 
 /** Low, open land a pond may lie on (as a dug pond: level 1 or less). */
@@ -289,26 +325,46 @@ function ringDistance(map: MapLayers, from: readonly number[], reach: number): U
 }
 
 /** Garden: the summerhouse's tile: dry level ground beside the lake, nearest the start. */
-function besideWater(map: MapLayers, lake: readonly number[], clear: Uint8Array, start: Rect): number {
-  const near = ringDistance(map, lake, 2);
+function besideWater(
+  map: MapLayers,
+  lake: readonly number[],
+  clear: Uint8Array,
+  start: Rect,
+  walk: Uint8Array,
+): number {
+  const near = ringDistance(map, lake, 4);
   const [x0, z0, x1, z1] = start;
   const cx = (x0 + x1) >> 1;
   const cz = (z0 + z1) >> 1;
-  let best = -1;
-  let bestD = Infinity;
-  for (let i = 0; i < S * S; i++) {
-    if (near[i] !== 2) continue;
-    const x = i % S;
-    const z = (i - x) / S;
-    if (!inside(x, z, BORDER + 2) || !standable(map, i, clear)) continue;
-    const d = Math.abs(x - cx) + Math.abs(z - cz);
-    if (d < bestD) {
-      bestD = d;
-      best = i;
+  // Two tiles back from the water on a 3 x 3 of dry ground if there is one; else further back, or
+  // on any dry tile a walker reaches.
+  for (const [ring, roomy] of [
+    [2, true],
+    [3, true],
+    [2, false],
+    [3, false],
+    [4, false],
+  ] as const) {
+    let best = -1;
+    let bestD = Infinity;
+    for (let i = 0; i < S * S; i++) {
+      if (near[i] !== ring || !walk[i]) continue;
+      const x = i % S;
+      const z = (i - x) / S;
+      if (!inside(x, z, BORDER + 2) || clear[i]) continue;
+      if (roomy ? !standable(map, i, clear) : map.terrain[i] === Terrain.rock) continue;
+      const d = Math.abs(x - cx) + Math.abs(z - cz);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    if (best >= 0) {
+      settle(map, best);
+      return best;
     }
   }
-  if (best >= 0) settle(map, best);
-  return best;
+  return -1;
 }
 
 /** A 3 x 3 of dry land around `i`, off the road, out of the start area, within a level of it. */
@@ -325,13 +381,11 @@ function standable(map: MapLayers, i: number, clear: Uint8Array): boolean {
   return true;
 }
 
-/** Levels the 3 x 3 round a landmark to its own height and clears its trees and stone. */
+/** Clears the 3 x 3 round a landmark of trees and stone (its ground stays as it lay: no new cliffs). */
 function settle(map: MapLayers, i: number): void {
-  const h = map.height[i]!;
   for (let dz = -1; dz <= 1; dz++)
     for (let dx = -1; dx <= 1; dx++) {
       const n = i + dz * S + dx;
-      map.height[n] = h;
       map.tree[n] = 0;
       map.deposit[n] = Deposit.none;
       if (map.terrain[n] === Terrain.forestFloor) map.terrain[n] = Terrain.grass;
@@ -352,6 +406,7 @@ function shrineSite(
   const [x0, z0, x1, z1] = start;
   const cx = (x0 + x1) >> 1;
   const cz = (z0 + z1) >> 1;
+  const walk = reachable(map, start);
   const springNear = (i: number): number => {
     const x = i % S;
     const z = (i - x) / S;
@@ -382,7 +437,7 @@ function shrineSite(
         const i = z * S + x;
         const h = map.height[i]!;
         if (h < minH || h > 10 || Math.abs(x - cx) + Math.abs(z - cz) > LANDMARK_REACH) continue;
-        if (!standable(map, i, clear)) continue;
+        if (!walk[i] || !standable(map, i, clear)) continue;
         // On the rise: nothing higher right beside it.
         let top = true;
         for (const n of [i - 2, i + 2, i - 2 * S, i + 2 * S]) if (map.height[n]! > h) top = false;
