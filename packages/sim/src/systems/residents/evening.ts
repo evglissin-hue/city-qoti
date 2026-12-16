@@ -30,6 +30,14 @@ import { doorOf, isWorkingAge } from './places';
 import { tonightStops } from './round';
 import { dayIndex, HOUR, tickOfDay } from './time';
 
+// P12B's numbers, all _(tune)_.
+/** A household whose door is more than this many tiles from ground watched tonight stays in _(tune)_. */
+export const STAY_IN_DISTANCE = 6;
+/** The most of the town's households that stay in, permille _(tune)_: never more than half. */
+export const STAY_IN_SHARE = 500;
+/** How far the ranking looks when more households qualify than may stay in (farthest first). */
+const STAY_IN_RANK_LIMIT = 40;
+
 /**
  * The stops of tonight's round (R2A's `tonightStops`: the evening round planned today), or for an
  * elder, who has no evening window, today's afternoon round (R2X: their outing is the afternoon, and
@@ -143,13 +151,6 @@ export function closeEvening(state: WorldState, _ctx: TickCtx): void {
 }
 
 // --- P12B: homes that stay in while a raid's signs are out ---------------------------------------
-
-/** A household whose door is more than this many tiles from ground watched tonight stays in _(tune)_. */
-export const STAY_IN_DISTANCE = 6;
-/** The most of the town's households that stay in, permille _(tune)_: never more than half. */
-export const STAY_IN_SHARE = 500;
-/** How far the ranking looks when more households qualify than may stay in (farthest first). */
-const STAY_IN_RANK_LIMIT = 40;
 
 /** A raid's signs are out (a raid is telegraphed, and the valley is not Peaceful). */
 export function signsOut(state: WorldState): boolean {

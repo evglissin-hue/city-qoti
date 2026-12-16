@@ -348,6 +348,10 @@ export {
 } from './systems/threats/watched';
 export { SPARED_ASKS, sparedBy } from './systems/weather/spared';
 export { activeTurnOut, keptDoor, sandbagged } from './systems/projects/turnout';
+// P12B: homes that stay in while a raid's signs are out, and the dark door.
+export { signsOut, STAY_IN_DISTANCE, STAY_IN_SHARE, stayInTonight } from './systems/residents/evening';
+export { householdKeptIn, KEPT_IN, keptIn } from './systems/residents/keptIn';
+export { richestStores } from './systems/gaps/darkDoor';
 export type { FloodToll } from './systems/weather';
 // I3 (C5D): the threat schedule, the Watch and raids, for the autoplayer, the tuner and the bench.
 export { raidsPossible, thresholdFor } from './systems/threats/pressure';

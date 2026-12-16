@@ -15,7 +15,7 @@ export const WATCHED_WASH_MASK = WATCHED_TONIGHT | WATCHED_NOW;
 /** The wash's tint: Okabe and Ito's sky blue, the overlay's blue family, lighter than the Watch's reach. */
 export const WATCHED_WASH_COLOR = 0x56b4e9;
 /** The wash's strongest alpha: soft, so roofs and lanterns read through it. */
-export const WATCHED_WASH_ALPHA = 0.26;
+export const WATCHED_WASH_ALPHA = 0.3;
 
 /** True when the tile is watched by the wash's reading (0 outside the map). */
 export function washed(flags: Uint8Array, x: number, z: number): number {
