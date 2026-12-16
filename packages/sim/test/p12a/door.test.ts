@@ -3,8 +3,9 @@
 // the bell and take no fright, and the result card names it.
 import { describe, expect, it, vi } from 'vitest';
 import { MAP_SIZE, TICKS_PER_HOUR } from '../../src/constants';
-import type { RaidHeld, SimEvent } from '../../src/contracts';
+import type { SimEvent } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
+import { keptDoor } from '../../src/systems/projects/turnout';
 import { holding, holdingNow, HOLD_UNTIL_HOUR } from '../../src/systems/raids/held';
 import { raidTargets, startRaid } from '../../src/systems/raids/run';
 import { frontOf, raidStartTick } from '../../src/systems/threats/api';
@@ -14,12 +15,9 @@ import { raidView } from '../../src/view/seasons';
 import { placeFree } from '../fixtures/seasonsPlace';
 import { threatFixture } from '../fixtures/threat';
 
-const stub = vi.hoisted(() => ({ door: null as RaidHeld | null }));
-
-vi.mock('../../src/systems/projects/turnout', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../src/systems/projects/turnout')>()),
-  keptDoor: () => stub.door,
-}));
+// Every export of the turn-out module becomes a spy that still calls through; the test answers for
+// keptDoor once, as P12D will.
+vi.mock('../../src/systems/projects/turnout', { spy: true });
 
 const S = MAP_SIZE;
 
@@ -40,10 +38,14 @@ describe("a turn-out's kept door", () => {
       r.activity = { kind: 'leisure', tile: door };
     }
     const ids = hands.map((r) => r.id).sort((a, b) => a - b);
-    stub.door = { id: `door:${store.id}`, tiles: [door, door + 1, door - 1], folk: ids };
+    vi.mocked(keptDoor).mockReturnValueOnce({
+      id: `door:${store.id}`,
+      tiles: [door, door + 1, door - 1],
+      folk: ids,
+    });
     const ctx = createTickCtx(s);
     startRaid(s, ctx);
-    stub.door = null;
+    expect(keptDoor).toHaveBeenCalled();
 
     expect(s.raid!.held!.map((h) => h.id)).toEqual([`door:${store.id}`]);
     expect(s.raid!.held![0]!.folk).toEqual(ids);
