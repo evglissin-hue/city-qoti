@@ -23,6 +23,7 @@ import { crateNews, crateNewsDay } from '../systems/supplies/crateNews';
 import { scoutHook } from '../systems/threats/scoutHook';
 import { sellsTreats } from '../systems/market/round';
 import { placeById, placeServes } from '../systems/places/api';
+import { floodEditionLines } from './bank';
 import { capitalized, folkText, gapClosedText, gapView, outletName, seatNames } from './gaps';
 import { turnOutEditionLine } from './turnOut';
 
@@ -170,6 +171,8 @@ export function eveningView(state: WorldState): EveningView | null {
   // P12C: the stranger who walked the raid's way at dusk, seen or not.
   const scout = scoutHook.readers?.news(state, t.day) ?? null;
   if (scout) extra.push({ text: scout, seats: [], refs: [] });
+  // P12F: the evening of a flood, what the bank kept dry and what took the water.
+  for (const line of floodEditionLines(state, t.day)) extra.push(line);
   const news = t.out > 0 || closedToday.length > 0 || openedToday.length > 0 || crate || extra.length > 0;
   const tally = { ...t };
   if (!news) return { tally, lines: [{ text: honestLine(state), seats: [], refs: [] }], places };

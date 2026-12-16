@@ -4,6 +4,7 @@
 // says (ids compared with `<`, never localeCompare); every number that tunes play is in content or in
 // the system that owns the rule, never here. Save version 13 adds the saved fields, all empty.
 import type { RejectReason } from './commands';
+import type { ShelterKind } from '@qoti/content';
 import type { EntityId, SeatId } from './ids';
 
 // --- Watched ground (P12.0; P12A, P12B and P12C read it) ---------------------------------------
@@ -165,3 +166,37 @@ export interface Mark {
 
 /** Why the water left a building alone: a turn-out's sandbags, or the bank's shelter. */
 export type SparedBy = 'sandbags' | 'shelter';
+
+// --- Water meadows (P12F) ----------------------------------------------------------------------
+
+/**
+ * `shelter.updated` and `WorldView.shelter` (P12F): the bank's shelter, 0 to the content's `full`
+ * (100), for every chunk with floodplain in it, sorted by chunk. Derived, never saved; sent whole when
+ * any chunk's reading moves (checked on the hour), for the Floodplain overlay.
+ */
+export interface ShelterView {
+  chunks: [chunk: number, shelter: number][];
+}
+
+/** A building on the floodplain that a coming flood would reach: neither sandbagged nor sheltered. */
+export interface FloodExposedView {
+  id: EntityId;
+  /** Its name for the words ("the sawmill", "the Underbank bakery"). */
+  name: string;
+  /** Its chunk's shelter now, 0 to 100. */
+  shelter: number;
+  /** Reed beds more that would shelter it (the most points a piece gives), at least 1. */
+  reeds: number;
+}
+
+/** A building on the floodplain, for its card (`BuildingDetail.bank`). */
+export interface BuildingBankView {
+  /** Its chunk's shelter, 0 to 100. */
+  shelter: number;
+  /** The water would leave it alone now: sandbags (a turn-out) or the bank's shelter; null on bare bank. */
+  spared: SparedBy | null;
+  /** What shelters its chunk: [kind, pieces or pond tiles], largest share first, nothing at 0. */
+  guards: [kind: ShelterKind, n: number][];
+  /** Reed beds more that would shelter it, 0 when it is sheltered. */
+  reeds: number;
+}

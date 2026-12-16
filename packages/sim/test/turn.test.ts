@@ -156,6 +156,7 @@ describe('systems and views', () => {
       ['scout', 83],
       ['seasons', 12],
       ['services', 56],
+      ['shelter', 15],
       ['show', 89],
       ['stories', 96],
       ['supplies', 57],

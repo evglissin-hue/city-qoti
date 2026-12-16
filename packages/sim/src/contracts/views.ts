@@ -25,7 +25,7 @@ import type { LotKind, PlanItem, RankId, RequestAsk } from './village';
 import type { BalancesView, BusinessView, DemandView } from './zones';
 import type { EveningView, FootfallView, GapsView, PlacesView, RoundStopView, StreetView } from './evenings';
 import type { SuppliesView, TownBookView } from './masters';
-import type { TurnOutView, WatchedView } from './onevalley';
+import type { BuildingBankView, ShelterView, TurnOutView, WatchedView } from './onevalley';
 
 export interface BuildingView {
   id: EntityId;
@@ -172,6 +172,8 @@ export interface ViewSnapshot {
   watched?: WatchedView;
   /** P12 (P12D): the turn-out offered and under way. */
   turnOut?: TurnOutView;
+  /** P12 (P12F): the bank's shelter per chunk, for the Floodplain overlay. */
+  shelter?: ShelterView;
   // R3 (R3.0)
   /** Tonight's lamps, resting pieces and candle-lit homes (R3A; R3F draws them). */
   supplies?: SuppliesView;
@@ -529,6 +531,8 @@ export interface BuildingDetail {
   candle?: number;
   /** A specialized building that climbs levels: how its climb stands (R3H). */
   climb?: SpecializedClimbView;
+  /** P12 (P12F): a building on the floodplain: what keeps a flood off it, or what would. */
+  bank?: BuildingBankView;
 }
 
 /**
