@@ -290,6 +290,9 @@ export function earnHow(m: Mirror, def: DecorDef): EarnHow {
   // P7J: the County Show's Best Village prizes.
   if (content.show?.prizes.includes(def.id))
     return { label: 'The County Show', line: own ?? 'Win Best Village at the County Show.' };
+  // P12E: a memorial comes with the trouble that leaves its mark (systems/marks in the sim).
+  if (def.tags.includes('memorial'))
+    return { label: 'Left by trouble', line: own ?? 'Comes after a hard night the town remembers.' };
   return { label: 'In time', line: own ?? lockHint(m, def.id) };
 }
 

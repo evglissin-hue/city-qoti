@@ -162,6 +162,7 @@ export const anniversaryPage: ChronicleTemplate = {
   text: [
     'A page at the back of the Town Book: {page}, at {place}. {text}',
     'Two years kept, and the Town Book has a page for it at the back: {page}, at {place}. {text}',
+    'Some days the town keeps without being asked. {page}, at {place}, now has its page at the back of the Town Book. {text}',
   ],
   notable: true,
 };

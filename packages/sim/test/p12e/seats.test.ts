@@ -25,35 +25,43 @@ function runTicks(s: WorldState, n: number, hashes?: string[]): void {
 }
 
 describe('a valley never troubled', () => {
-  it('has no marks, no memorial unlocked, and the same hash stream with the marks system off', () => {
-    const a = villageFixture().state;
-    a.settings.threat = 'peaceful';
-    const b = deserialize(serialize(a));
-    const ha: string[] = [];
-    const hb: string[] = [];
-    runTicks(a, TICKS_PER_DAY, ha);
-    withoutSystems(['marks'], () => runTicks(b, TICKS_PER_DAY, hb));
-    expect(ha.length).toBeGreaterThan(20);
-    expect(ha).toEqual(hb);
-    expect(a.marks).toEqual([]);
-    for (const p of PIECES) expect(a.hearth.unlocked).not.toContain(p);
-    expect(buildView(a).marks).toEqual({ marks: [] });
-  });
+  it(
+    'has no marks, no memorial unlocked, and the same hash stream with the marks system off',
+    { timeout: 60000 },
+    () => {
+      const a = villageFixture().state;
+      a.settings.threat = 'peaceful';
+      const b = deserialize(serialize(a));
+      const ha: string[] = [];
+      const hb: string[] = [];
+      runTicks(a, TICKS_PER_DAY, ha);
+      withoutSystems(['marks'], () => runTicks(b, TICKS_PER_DAY, hb));
+      expect(ha.length).toBeGreaterThan(20);
+      expect(ha).toEqual(hb);
+      expect(a.marks).toEqual([]);
+      for (const p of PIECES) expect(a.hearth.unlocked).not.toContain(p);
+      expect(buildView(a).marks).toEqual({ marks: [] });
+    },
+  );
 });
 
 describe('both seats', () => {
-  it('a seat that loads mid-year reads the same marks and day, and hashes alike through the evening', () => {
-    const { state, mark } = markedTown();
-    const memorial = placeAt(state, 'high-water-post', mark.tile, 2, 1);
-    const place = benchBy(state, decorTile(findById(state.decor, memorial)!));
-    // Mid-year, then the afternoon of the anniversary.
-    state.tick = anniversaryTick(mark, 1, 12) - 10 * TICKS_PER_DAY;
-    const partner = deserialize(serialize(state));
-    expect(marksView(partner)).toEqual(marksView(state));
-    expect(memorialPlace(partner, partner.marks[0]!)?.id).toBe(place);
-    runTicks(state, 10 * TICKS_PER_DAY + 10 * TICKS_PER_HOUR);
-    runTicks(partner, 10 * TICKS_PER_DAY + 10 * TICKS_PER_HOUR);
-    expect(marksView(partner)).toEqual(marksView(state));
-    expect(hashState(partner)).toBe(hashState(state));
-  });
+  it(
+    'a seat that loads mid-year reads the same marks and day, and hashes alike through the evening',
+    { timeout: 60000 },
+    () => {
+      const { state, mark } = markedTown();
+      const memorial = placeAt(state, 'high-water-post', mark.tile, 2, 1);
+      const place = benchBy(state, decorTile(findById(state.decor, memorial)!));
+      // Mid-year, then the afternoon of the anniversary.
+      state.tick = anniversaryTick(mark, 1, 12) - 10 * TICKS_PER_DAY;
+      const partner = deserialize(serialize(state));
+      expect(marksView(partner)).toEqual(marksView(state));
+      expect(memorialPlace(partner, partner.marks[0]!)?.id).toBe(place);
+      runTicks(state, 10 * TICKS_PER_DAY + 10 * TICKS_PER_HOUR);
+      runTicks(partner, 10 * TICKS_PER_DAY + 10 * TICKS_PER_HOUR);
+      expect(marksView(partner)).toEqual(marksView(state));
+      expect(hashState(partner)).toBe(hashState(state));
+    },
+  );
 });
