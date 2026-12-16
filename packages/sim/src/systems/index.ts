@@ -18,6 +18,7 @@
 // P12.0: 85 watched (on the hour through the evening and a raid: sends the watched flags, changes nothing).
 // P12C: 83 scout (20:30: judges the stranger who walked the raid's way on its eve).
 // P12F: 15 shelter (on the hour: sends the bank's shelter and a coming flood's exposed buildings when they move).
+// P12E: 61 marks (hourly, ten ticks past: settles the memorials, the anniversary's morning and its evening after 21:00).
 import type { System } from '../contracts';
 import { achievements } from './achievements';
 import { carrier } from './carrier';
@@ -46,6 +47,7 @@ import { levels } from './levels';
 import { loans } from './loans';
 import { logistics } from './logistics';
 import { market } from './market';
+import { marks } from './marks';
 import { masters } from './masters';
 import { baskets } from './market/baskets';
 import { wages } from './market/wages';
@@ -107,6 +109,7 @@ export const systems: readonly System[] = [
   loans,
   logistics,
   market,
+  marks,
   masters,
   movement,
   patterns,

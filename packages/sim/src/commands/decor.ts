@@ -13,6 +13,7 @@ import { markCharmSoon } from '../systems/hearth/charm/dirty';
 import { decorView } from '../view';
 import { checkIds, type HandlerFor, takeId, worldChanged } from './util';
 import { bumpPlaceInputs } from '../systems/places/inputs';
+import { settleMemorials } from '../systems/marks/write';
 
 /** Rect of tiles around a decor center, for charm and walkability. */
 function decorRect(fx: number, fz: number): [number, number, number, number] {
@@ -79,6 +80,8 @@ function addDecor(
   ctx.events.push({ e: 'decor.added', d: decorView(d) });
   worldChanged(state, decorRect(fx, fz), !!content.decorById.get(def)?.blocksWalking);
   markCharmSoon(state);
+  // P12E: a memorial piece within reach of its mark stands for it.
+  settleMemorials(state, ctx);
 }
 
 export const place: HandlerFor<'decor.place'> = {
@@ -184,5 +187,6 @@ export const remove: HandlerFor<'decor.remove'> = {
       worldChanged(state, decorRect(d.fx, d.fz), !!content.decorById.get(d.def)?.blocksWalking);
       markCharmSoon(state);
     }
+    settleMemorials(state, ctx);
   },
 };

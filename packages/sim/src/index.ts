@@ -366,6 +366,23 @@ export { signsOut, STAY_IN_DISTANCE, STAY_IN_SHARE, stayInTonight } from './syst
 export { householdKeptIn, KEPT_IN, keptIn } from './systems/residents/keptIn';
 export { richestStores } from './systems/gaps/darkDoor';
 export type { FloodToll } from './systems/weather';
+// P12E: scars and anniversaries.
+export {
+  ANNIVERSARY_DRAW,
+  ANNIVERSARY_PAGE_YEARS,
+  ANNIVERSARY_VISITORS,
+  anniversaryFound,
+  anniversaryYear,
+  decorTile,
+  MARK_REACH,
+  markDateText,
+  MEMORIAL_PLACE_REACH,
+  memorialPiece,
+  nextAnniversary,
+  withinMarkReach,
+} from './systems/marks/api';
+export { markFlood, markRaid, markTrouble, markWolves, settleMemorials } from './systems/marks/write';
+export { anniversaryPages, buildingMarkDetail, marksEditionLines, marksView } from './view/marks';
 // I3 (C5D): the threat schedule, the Watch and raids, for the autoplayer, the tuner and the bench.
 export { raidsPossible, SIGN_IDS, thresholdFor } from './systems/threats/pressure';
 export { DUTY_EVERY } from './systems/watch';

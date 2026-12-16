@@ -72,6 +72,7 @@ import { eveningView, footfallView, gapsView, placesView, streetViews } from './
 import { watchedView } from '../systems/threats/watched';
 import { turnOutView } from '../systems/projects/turnout';
 import { shelterView } from './bank';
+import { marksView } from './marks';
 
 export function clockView(state: WorldState): ClockView {
   const view: ClockView = { tick: state.tick, speed: effectiveSpeed(state), ...calendar(state.tick) };
@@ -198,6 +199,7 @@ export function buildView(state: WorldState): ViewSnapshot {
     watched: watchedView(state),
     turnOut: turnOutView(state),
     shelter: shelterView(state),
+    marks: marksView(state),
     // R3 (R3.0)
     supplies: suppliesView(state),
     townBook: townBookView(state),

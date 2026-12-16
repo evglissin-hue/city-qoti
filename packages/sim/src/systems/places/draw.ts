@@ -13,6 +13,7 @@ import { PlaceFeature, type PlaceExtra } from './build';
 import { findById } from '../../state/entities';
 import { decorLit, pieceRests } from '../supplies/api';
 import { customToday, placeSpecialty } from '../townbook/api';
+import { anniversaryDraws } from '../marks/api';
 
 const P = content.places;
 const WINTER = 3;
@@ -59,6 +60,8 @@ export function refreshDraws(
   const litBonus = P.litBonus;
   const cold = -P.winterPenalty;
   const book = state.townBook.pages.length > 0;
+  // P12E: a mark's anniversary draws to its memorial's place as a custom's day does (null with none).
+  const anniversaries = anniversaryDraws(state, places);
   for (let i = 0; i < places.length; i++) {
     const p = places[i]!;
     const x = extras[i]!;
@@ -85,7 +88,7 @@ export function refreshDraws(
     parts.winter = winter && !(x.exempt || p.warm) ? cold : 0;
     // The Town Book's parts: none before its first page (the draw runs each tick; keep it cheap).
     parts.specialty = book ? placeSpecialty(state, p) : 0;
-    parts.custom = book ? customToday(state, p) : 0;
+    parts.custom = (book ? customToday(state, p) : 0) + (anniversaries?.get(p.id) ?? 0);
     const total =
       parts.charm +
       parts.site +
