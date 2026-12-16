@@ -2,7 +2,7 @@
 import type { RejectReason } from './commands';
 import type { FinishedProjectView, ProjectView, ShowResultView } from './community';
 import type { GatheringView } from './gatherings';
-import type { ShelterView, TurnOutView, WatchedView } from './onevalley';
+import type { MarksView, ShelterView, TurnOutView, WatchedView } from './onevalley';
 import type { EntityId, LayerName, Rect, SeatId } from './ids';
 import type { ValleySettings } from './settings';
 import type {
@@ -194,7 +194,9 @@ export type SimEvent =
   /** The turn-out offered, called and under way: hourly (P12D). */
   | { e: 'turnOut.updated'; o: TurnOutView }
   /** The bank's shelter per chunk moved (P12F): checked on the hour, the whole reading. */
-  | { e: 'shelter.updated'; s: ShelterView };
+  | { e: 'shelter.updated'; s: ShelterView }
+  /** The valley's marks moved (P12E): one made or added to, a memorial placed or taken up, a year kept. */
+  | { e: 'marks.updated'; m: MarksView };
 
 export interface LayerPatch {
   layer: LayerName;

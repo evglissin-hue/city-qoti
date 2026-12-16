@@ -142,9 +142,17 @@ export interface TurnOutView {
 /** The troubles that leave a mark: one mark a kind. */
 export type MarkKind = 'flood' | 'raid' | 'wolves';
 
+/**
+ * Why a later trouble of a mark's kind cost nothing (P12E): sandbags or the bank's shelter kept a
+ * flood off, the town repelled a raid with nothing lost, or every farm was fenced or lit for the wolves.
+ */
+export type MarkSpared = SparedBy | 'repelled' | 'guarded';
+
 /** One trouble on a mark: the day it came (days since the valley began). */
 export interface MarkLine {
   day: number;
+  /** P12E: the trouble came and the town turned it away (a mark's later lines only; absent: it cost). */
+  spared?: MarkSpared;
 }
 
 /** What a spot keeps of a trouble that cost something. */
@@ -199,4 +207,63 @@ export interface BuildingBankView {
   guards: [kind: ShelterKind, n: number][];
   /** Reed beds more that would shelter it, 0 when it is sheltered. */
   reeds: number;
+}
+
+// --- Scars and anniversaries (P12E) -------------------------------------------------------------
+
+/** A mark as both lenses see it (`marks.updated`, `WorldView.marks`): enough for the feed and the picker. */
+export interface MarkView {
+  kind: MarkKind;
+  /** Where it happened (the memorial stands within `MARK_REACH` tiles of it). */
+  tile: number;
+  /** The building that says so on its card, or 0 (none, or gone since). */
+  buildingId: EntityId;
+  /** The card's words, one a trouble, oldest first. */
+  lines: string[];
+  /** The memorial piece's decor def id for this kind (it is unlocked while the mark stands). */
+  piece: string;
+  /** The memorial standing for it, or 0; and its tile, or -1. */
+  memorialId: EntityId;
+  memorialTile: number;
+  /** The place the memorial belongs to (the nearest, within reach), or null. */
+  placeId: string | null;
+  placeName: string | null;
+  /** The day of its first trouble: its day comes round each year after (days since the valley began). */
+  first: number;
+  /** The next day it will be remembered (today until its evening closes), or -1 with no memorial or place. */
+  next: number;
+  /** Years kept (years since the valley began), oldest first. */
+  kept: number[];
+  /** Two years kept: it has a page at the back of the Town Book. */
+  page: boolean;
+}
+
+/** `marks.updated` (P12E): every mark, in MARK_KINDS order, sent whole when any reading moves (hourly). */
+export interface MarksView {
+  marks: MarkView[];
+}
+
+/** A building's mark, for its card (`BuildingDetail.mark`). */
+export interface BuildingMarkView {
+  kind: MarkKind;
+  /** One a trouble, oldest first ("The water stood here, Spring 3 of year 2."). */
+  lines: string[];
+  /** The anniversary's standing: what would make one, when the next is, and the years kept. */
+  standing: string[];
+}
+
+/**
+ * An anniversary's page (`TownBookView.anniversaries`): read from a mark with two years kept, never
+ * stored among the book's pages, so it sits outside the count, the hints and the callings.
+ */
+export interface AnniversaryPageView {
+  /** The content anniversary id. */
+  def: string;
+  kind: MarkKind;
+  name: string;
+  /** Its words, with the day of the year and the place filled. */
+  text: string;
+  placeName: string;
+  /** Years kept, oldest first. */
+  kept: number[];
 }
