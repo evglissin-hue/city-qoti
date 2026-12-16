@@ -115,7 +115,7 @@ export const markWords: Readonly<Record<'flood' | 'raid' | 'wolves', MarkWords>>
     first: 'The wolves came down to this farm, {date}.',
     again: 'The wolves came back, {date}.',
     spared: {
-      guarded: 'The wolves came prowling in {date} and found every farm fenced or lit.',
+      guarded: 'The wolves came prowling in {date} and went home hungry.',
     },
     made: 'The wolves had a long look at {building} in the night. A wolf stone within three tiles of it would let the town remember, and the wolves too. The Hearth can set one now.',
     edition: 'The wolves came down to {building} in the night. The animals have been told it was a dream.',

@@ -39,6 +39,8 @@ function contentConditions(): { counts: [string, string | undefined][]; conds: C
       counts.set(`${c.what}|${ref ?? ''}`, [c.what, ref]);
     }
     if (['condition', 'goal', 'target', 'when', 'arrival'].includes(key)) conds.push(v as Condition);
+    // A test's walk over content, never sim state: the order of keys changes nothing it asserts.
+    // eslint-disable-next-line no-restricted-properties
     for (const [k, x] of Object.entries(o)) walk(x, k);
   };
   walk(content, '');
