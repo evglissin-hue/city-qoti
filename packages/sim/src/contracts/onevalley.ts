@@ -129,8 +129,11 @@ export interface TurnOutView {
   active: TurnOut | null;
   /** The absolute season of the last call, or -1. */
   lastSeason: number;
-  /** While the hands work: where each stands, [resident, tile], by resident id (the poses). */
-  at: [EntityId, number][];
+  /**
+   * While the hands work: where each stands and the tile they work at (the door, the building's front,
+   * the field tile), [resident, stand tile, work tile], by resident id (the poses).
+   */
+  at: [EntityId, number, number][];
 }
 
 // --- Marks (P12E) ------------------------------------------------------------------------------

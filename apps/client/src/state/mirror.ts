@@ -71,6 +71,7 @@ import {
   type EntityId,
   type EveningView,
   type FootfallView,
+  type TurnOutView,
   type WatchedView,
   type GapsView,
   type PlaceId,
@@ -302,6 +303,8 @@ export class Mirror implements MapReader {
   readonly footfall = signal<FootfallView | null>(null);
   /** P12 (P12.0): the watched flags, replaced whole on watched.updated (the Threat overlay's wash). */
   readonly watched = signal<WatchedView | null>(null);
+  /** P12 (P12D): the turn-out offered and under way, replaced whole on turnOut.updated (hourly). */
+  readonly turnOut = signal<TurnOutView | null>(null);
   private placeTiles: { rev: number; at: Map<number, PlaceId>; members: Map<EntityId, PlaceId> } | null =
     null;
   private streetTiles: { rev: number; at: Map<number, EntityId> } | null = null;
@@ -426,6 +429,7 @@ export class Mirror implements MapReader {
     this.evening.value = view.evening ?? null;
     this.footfall.value = view.footfall ?? null;
     this.watched.value = view.watched ?? null;
+    this.turnOut.value = view.turnOut ?? null;
     this.agents = { prev: EMPTY_FRAME, prevAt: 0, latest: EMPTY_FRAME, latestAt: 0, t: view.lastTurn };
     this.revision.value++;
     this.hamletRevision.value++;
@@ -804,6 +808,9 @@ export class Mirror implements MapReader {
         case 'watched.updated':
           this.watched.value = e.w;
           change.watched = true;
+          break;
+        case 'turnOut.updated':
+          this.turnOut.value = e.o;
           break;
       }
     }

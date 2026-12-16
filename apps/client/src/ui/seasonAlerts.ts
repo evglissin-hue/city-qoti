@@ -15,6 +15,7 @@ import {
   today,
   whenWord,
 } from './seasons';
+import { losingLine, offerAlertText, sparedLine, underWayLine, whoLine } from './turnOutWords';
 
 /** Festival prep: nag from this many days out, if nothing is planned. */
 const FESTIVAL_PREP_DAYS = 3;
@@ -103,6 +104,9 @@ export function seasonAlerts(m: Mirror): Alert[] {
       }),
     );
   }
+
+  // P12D: a turn-out, offered against trouble forecast (either lens may call it), or under way.
+  out.push(...turnOutAlerts(m, day));
 
   // Festival prep
   const f = m.festival.value;
@@ -198,6 +202,50 @@ export function seasonAlerts(m: Mirror): Alert[] {
           text: 'Wolves about tonight. Lit lanterns keep them at the edge of things; folk may want to be home early.',
         },
       ),
+    );
+  }
+  return out;
+}
+
+/**
+ * P12D: the turn-out's lines, the same in both lenses. An offer that can be called says what it would
+ * do (the gist in the line, who comes and who loses the day in the hover and the note); one under way
+ * says how it goes. Both open the turn-out card, where the button is.
+ */
+export function turnOutAlerts(m: Mirror, day: number): Alert[] {
+  const v = m.turnOut.value;
+  if (!v) return [];
+  const building = (id: number) => m.buildings.get(id);
+  const out: Alert[] = [];
+  const action = { kind: 'panel', panel: 'turn-out' } as const;
+  if (v.active) {
+    const a = v.active;
+    out.push(
+      ...both({
+        key: `turn-out-on-${a.kind}-${a.troubleDay}`,
+        tone: 'quiet',
+        icon: 'project',
+        text: underWayLine(a, day, m.clock.value.hour, building),
+        action,
+      }),
+    );
+    return out;
+  }
+  for (const o of v.offers) {
+    if (o.blocked) continue;
+    const who = whoLine(o, day);
+    const losing = losingLine(o, building);
+    out.push(
+      ...both({
+        key: `turn-out-${o.kind}-${o.troubleDay}`,
+        tone: 'warn',
+        icon: 'project',
+        text: offerAlertText(o),
+        short: `Call a turn-out against ${o.kind === 'raid' ? 'the raiders' : `the ${o.kind}`}?`,
+        title: `${offerAlertText(o)} ${who} ${losing} ${sparedLine(o, building)}`,
+        note: `${who} ${losing}`,
+        action,
+      }),
     );
   }
   return out;

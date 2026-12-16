@@ -78,6 +78,6 @@ function hasId(list: readonly number[], id: number): boolean {
 export function turnOutHand(state: WorldState, r: Resident, _hour: number): Activity | null {
   const t = state.projects.turnOut.active;
   if (!t || t.volunteers.length === 0 || !hasId(t.volunteers, r.id)) return null;
-  const tile = workSpots(state).get(r.id);
-  return tile === undefined ? null : { kind: 'leisure', tile };
+  const spot = workSpots(state).get(r.id);
+  return spot ? { kind: 'leisure', tile: spot.stand } : null;
 }

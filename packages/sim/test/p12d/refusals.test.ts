@@ -85,12 +85,13 @@ describe('the turn-out button refuses, with its reason', () => {
 });
 
 describe('a solo valley', () => {
-  it('calls a turn-out from either seat (either lens)', () => {
-    for (const seat of [0, 1] as const) {
+  it('calls a turn-out from either lens', () => {
+    for (const lens of ['hearth', 'ledger'] as const) {
       const { state } = floodTown();
-      state.seats = state.seats.filter((s) => s.id === seat);
-      expect(rejection(run(state, CALL, seat))).toBeUndefined();
-      expect(state.projects.turnOut.active!.calledBy).toBe(seat);
+      state.seats = state.seats.filter((s) => s.seat === 0);
+      state.seats[0]!.lens = lens;
+      expect(rejection(run(state, CALL, 0))).toBeUndefined();
+      expect(state.projects.turnOut.active!.calledBy).toBe(0);
     }
   });
 });

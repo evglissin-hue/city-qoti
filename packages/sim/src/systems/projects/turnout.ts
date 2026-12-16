@@ -279,8 +279,8 @@ export function turnOutView(state: WorldState): TurnOutView {
   const o = state.projects.turnOut;
   const a = o.active;
   const offers = a || !isStandard(state) ? [] : troubles(state).map((t) => offerFor(state, t));
-  const at: [EntityId, number][] = [];
-  for (const [id, tile] of workSpots(state)) at.push([id, tile]);
+  const at: [EntityId, number, number][] = [];
+  for (const [id, spot] of workSpots(state)) at.push([id, spot.stand, spot.work]);
   at.sort((x, y) => x[0] - y[0]);
   return {
     offers,
@@ -470,22 +470,28 @@ function stillComing(state: WorldState, t: TurnOut): boolean {
 
 // --- Where the hands stand ---------------------------------------------------------------------
 
-let spotsMemo: { state: WorldState; tick: number; spots: Map<EntityId, number> } | null = null;
+/** Where a hand stands, and the tile they work at (the building's front, the door, the field tile). */
+export interface WorkSpot {
+  stand: number;
+  work: number;
+}
+
+let spotsMemo: { state: WorldState; tick: number; spots: Map<EntityId, WorkSpot> } | null = null;
 
 /**
  * Where each hand works this hour, by resident id: beside the building being sandbagged (two to a
  * building), at the field tiles still to cover, or before the kept door from dusk. Empty outside the
  * turn-out's hours. Memoized by tick: a pure function of saved state.
  */
-export function workSpots(state: WorldState): Map<EntityId, number> {
+export function workSpots(state: WorldState): Map<EntityId, WorkSpot> {
   if (spotsMemo && spotsMemo.state === state && spotsMemo.tick === state.tick) return spotsMemo.spots;
   const spots = computeSpots(state);
   spotsMemo = { state, tick: state.tick, spots };
   return spots;
 }
 
-function computeSpots(state: WorldState): Map<EntityId, number> {
-  const out = new Map<EntityId, number>();
+function computeSpots(state: WorldState): Map<EntityId, WorkSpot> {
+  const out = new Map<EntityId, WorkSpot>();
   const t = state.projects.turnOut.active;
   if (!t || t.volunteers.length === 0 || dayIndex(state.tick) !== t.day) return out;
   const hour = hourOf(state.tick);
@@ -496,7 +502,7 @@ function computeSpots(state: WorldState): Map<EntityId, number> {
     const front = frontOf(store);
     for (const id of t.volunteers) {
       const tile = standNear(state, front, TURN_OUT_DOOR_REACH, id);
-      if (tile >= 0) out.set(id, tile);
+      if (tile >= 0) out.set(id, { stand: tile, work: front });
     }
     return out;
   }
@@ -507,9 +513,9 @@ function computeSpots(state: WorldState): Map<EntityId, number> {
     if (pending.length === 0) pending = ranked.filter((b) => hasSorted(t.buildings, b.id));
     if (pending.length === 0) return out;
     t.volunteers.forEach((id, i) => {
-      const b = pending[(i >> 1) % pending.length]!;
-      const tile = standNear(state, frontOf(b), 1, id);
-      if (tile >= 0) out.set(id, tile);
+      const front = frontOf(pending[(i >> 1) % pending.length]!);
+      const tile = standNear(state, front, 1, id);
+      if (tile >= 0) out.set(id, { stand: tile, work: front });
     });
     return out;
   }
@@ -520,7 +526,7 @@ function computeSpots(state: WorldState): Map<EntityId, number> {
   t.volunteers.forEach((id, i) => {
     const at = pending[(i * TURN_OUT_STRAW) % pending.length]!;
     const tile = standNear(state, at, 1, id);
-    if (tile >= 0) out.set(id, tile);
+    if (tile >= 0) out.set(id, { stand: tile, work: at });
   });
   return out;
 }
