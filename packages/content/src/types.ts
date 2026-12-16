@@ -1499,6 +1499,11 @@ export interface CommissionDef {
   builds?: string;
   /** One line for the commission card, in the asker's voice. */
   blurb?: string;
+  /**
+   * P12I: offered only while the good it names is asked for by name (its standing at 150 or more:
+   * docs/build/cycle-p12-one-valley.md, The trade page). Absent: offered as any ask is.
+   */
+  askedFor?: true;
 }
 
 /**
