@@ -261,7 +261,6 @@ describe('the trade page', () => {
       boughtPennies: 0,
       stock: 10,
       over: 0,
-      price: 400,
       shipped: 0,
       standing: 0,
       factor: 1,

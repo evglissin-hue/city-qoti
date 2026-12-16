@@ -342,8 +342,6 @@ export interface TradeGoodView {
   stock: number;
   /** A good on sale: units over what its family keeps, waiting for room on the cart. */
   over: number;
-  /** Pennies a unit: the best neighbor's price today on its side (what it sells or buys at); 0 when nobody trades it. */
-  price: number;
   /** Units ever shipped out of the valley, and the standing they make. */
   shipped: number;
   standing: number;

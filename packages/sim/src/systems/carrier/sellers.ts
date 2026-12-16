@@ -22,9 +22,17 @@ export function someoneSells(state: WorldState, good: number): boolean {
 
 /** P12I: true when some neighbor trading with the valley buys the good (so the carrier can sell it). */
 export function someoneBuys(state: WorldState, good: number): boolean {
-  const id = content.goods[good]?.id;
-  for (const n of content.neighbors) {
-    if (neighborTrades(state, n.id) && n.buys.some(([g]) => g === id)) return true;
+  let byGood = BUYS_AT_RANK.get(state.charter.rank);
+  if (!byGood) {
+    // Content and the rank decide it, so it is worked out once a rank (P12I: the trade page asks for
+    // every good on every visit).
+    byGood = content.goods.map((g) =>
+      content.neighbors.some((n) => neighborTrades(state, n.id) && n.buys.some(([x]) => x === g.id)),
+    );
+    BUYS_AT_RANK.set(state.charter.rank, byGood);
   }
-  return false;
+  return byGood[good] ?? false;
 }
+
+/** someoneBuys by rank, then by good index. */
+const BUYS_AT_RANK = new Map<string, boolean[]>();

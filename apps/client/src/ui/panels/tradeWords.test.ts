@@ -50,7 +50,6 @@ function good(patch: Partial<TradeGoodView>): TradeGoodView {
     boughtPennies: 0,
     stock: 0,
     over: 0,
-    price: 400,
     shipped: 0,
     standing: 0,
     factor: 1,

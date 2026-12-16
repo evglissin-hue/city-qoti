@@ -10,6 +10,7 @@
 import { content } from '@qoti/content';
 import { CARRIER_HOUR, GOOD_FAMILIES, RANKS } from '../constants';
 import type {
+  Building,
   BuyerView,
   EditionLine,
   MasterHintView,
@@ -37,15 +38,7 @@ import {
   standingFactor,
   standingOf,
 } from '../systems/carrier/standing';
-import {
-  activeDeal,
-  bestNeighbor,
-  BOAT_UNITS,
-  POST_CART_UNITS,
-  POST_CARTS_MAX,
-  termsFor,
-  tradingPost,
-} from '../systems/carrier/terms';
+import { BOAT_UNITS, POST_CART_UNITS, POST_CARTS_MAX, termsFor, tradingPost } from '../systems/carrier/terms';
 import { dayIndex, hourOf } from '../systems/economy/time';
 import { listText } from '../systems/economy';
 import { masterMakes } from '../systems/masters/api';
@@ -97,12 +90,17 @@ function siteTotal(state: WorldState): number {
  * winter mark; what places want tonight is not counted here), shared among the family's goods as the
  * cart sells them, the most held first; a master's good by its own keep too.
  */
-function surplus(state: WorldState, stock: readonly number[], uses: readonly number[]): number[] {
+function surplus(
+  state: WorldState,
+  stock: readonly number[],
+  uses: readonly number[],
+  sitesKnown?: number,
+): number[] {
   const n = content.goods.length;
   const over = new Array<number>(n).fill(0);
   const c = state.carrier;
   const stands = marksStand(state);
-  let sites = -1;
+  let sites = sitesKnown ?? -1;
   for (let f = 0; f < GOOD_FAMILIES.length; f++) {
     const t = c.families[f]!;
     if (!t.sell || t.rule === 'never') continue;
@@ -179,6 +177,8 @@ export function tradePageView(
   stock: readonly number[],
   uses: readonly number[],
   made: ReadonlySet<string>,
+  /** What the carrier's visit already found (the Trading Post, the Materials sites need); else looked up. */
+  found?: { post: Building | null; sites: number },
 ): TradePageView {
   const c = state.carrier;
   const n = content.goods.length;
@@ -186,11 +186,10 @@ export function tradePageView(
   const soldRow = c.sold[last] ?? [];
   const boughtRow = c.bought[last] ?? [];
   const pennies = visitPennies(state);
-  const over = surplus(state, stock, uses);
+  const over = surplus(state, stock, uses, found?.sites);
   const known = knownFor(state);
-  const post = tradingPost(state);
+  const post = found ? found.post : tradingPost(state);
   const terms = termsFor(state, !!post);
-  const deal = activeDeal(state);
   const lean = leanGoods(state);
   const soldEver = new Array<number>(n).fill(0);
   const boughtEver = new Array<number>(n).fill(0);
@@ -221,8 +220,6 @@ export function tradePageView(
     else if (bought > 0 || (boughtEver[g]! > 0 && soldEver[g]! === 0 && has <= (over[g] ?? 0))) list = 'buy';
     else if (kept !== null) list = 'keep';
     else list = 'sell';
-    const selling = list !== 'buy';
-    const best = bestNeighbor(state, g, selling, terms, deal);
     const row: TradeGoodView = {
       good: id,
       list,
@@ -232,7 +229,6 @@ export function tradePageView(
       boughtPennies: pennies.bought[g] ?? 0,
       stock: has,
       over: list === 'sell' ? (over[g] ?? 0) : 0,
-      price: best?.price ?? 0,
       shipped,
       standing: standingOf(state, g),
       factor: standingFactor(state, g),

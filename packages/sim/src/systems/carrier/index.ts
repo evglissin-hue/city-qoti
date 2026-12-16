@@ -949,6 +949,7 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
       stock,
       uses: day.use,
       made: content.goods.flatMap((g, i) => (seen.made[i] ? [g.id] : [])),
+      visit: { post: seen.post ?? null, sites: seen.siteTotal },
     }),
   });
 }
