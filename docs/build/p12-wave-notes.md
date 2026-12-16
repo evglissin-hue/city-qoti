@@ -70,3 +70,13 @@ P12C and P12H both add view-only walkers in `view/season/visitors.ts`: each adds
 - Peaceful valleys: the raid tracks (A, C, and D's raid case) stay silent.
 - The dead-end hunt (`npm run audit -w @qoti/bench`) must not gain a flag from your track, solo included. A new command needs a button; a new wish, gap or hint must be meetable.
 - Determinism in `packages/sim`: no `Math.random`, `Date`, timers, `Math.sin` and friends, no `**`, no object-key iteration; ids compared with `<`. A derived value memoized across ticks must key on everything it reads, or a seat that joins later reads something else.
+
+## Settled at the merges
+
+- **One `firstRaiderPath`** (`systems/raids/run.ts`): P12C's, which takes the side. P12A's copy was dropped at the merge.
+- **The edition's shared list** (`view/evening.ts`, `extra`): each track pushes its lines there, in the order the edition leads with (the turn-out, the scout, the flood). P12B's kept-in line sits after the evening's count, where it reads best.
+- **The nerve rule** (P12A): four units a tick is about a tenth of a point a crossing, so the brief's check (a holding square turns back two raiders) could not pass on the drain alone. A raider under `HELD_NERVE` (9 of 10) will not step onto holding ground, and the drain is the lantern's rate for each neighbor holding the spot. A fresh raider still crosses, so a holding square matters most beside the town's other defenses.
+- **The held list is the night's record**: never emptied; what holds now is read from the record and the clock (places to 23:00, kept doors to the raid's end), and the result card reads the record.
+- **The kept door** (P12D with P12A): the hands keep the door from dusk until the raid ends, not until midnight; the work spots are memoized by tick, turn, the raid and the scheduled raid's day. `test/p12d/doorHolds.test.ts` checks the two tracks together.
+- **The bank** (P12F): a piece counts on a floodplain tile or a tile beside one, so reeds in the shallows count; wild trees do not count (many bank chunks would start at 100). About one floodplain chunk in eight has too little open bank for eight hedges; sandbags or reeds do it there. The Floodplain overlay's green was added by the master after P12B's merge (`render/overlayFloodDraw.ts`).
+- **A hidden book needs a way in**: the toolbar test's `OPENERS` lists the turn-out card (it opens from the feed's line).
