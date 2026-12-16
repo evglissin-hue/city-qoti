@@ -13,6 +13,9 @@ test('the Balances book sets the carrier terms and undoes them', async ({ page }
   await page.getByTestId('lens-ledger').click();
   await page.keyboard.press('m');
   await expect(page.getByTestId('balances')).toBeVisible();
+  // P12I: the book opens on the trade page; the families are the second tab.
+  await expect(page.getByTestId('trade-page')).toBeVisible();
+  await page.getByTestId('balances-families').click();
   for (const f of ['food', 'fuel', 'materials', 'wares', 'treats']) {
     await expect(page.getByTestId(`balance-row-${f}`)).toBeVisible();
   }

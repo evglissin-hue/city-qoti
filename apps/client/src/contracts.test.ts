@@ -173,6 +173,8 @@ describe('I0 contracts', () => {
       | 'project.cancel'
       // P12 (P12D)
       | 'turnOut.call'
+      // P12 (P12I)
+      | 'carrier.setFirst'
     >();
     expectTypeOf<SeatedCommand>().toEqualTypeOf<{ seat: SeatId; seq: number; cmd: Command }>();
     expectTypeOf<Turn>().toEqualTypeOf<{ t: number; cmds: SeatedCommand[] }>();

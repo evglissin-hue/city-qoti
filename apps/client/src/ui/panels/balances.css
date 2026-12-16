@@ -248,3 +248,65 @@
   display: grid;
   gap: 8px;
 }
+
+/* P12I: the trade page. */
+.trade-page {
+  display: grid;
+  gap: 8px;
+}
+
+.trade-head {
+  border-bottom: 1.5px dashed var(--line);
+  padding-bottom: 6px;
+}
+
+.trade-head p {
+  margin: 0 0 3px;
+}
+
+.trade-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.trade-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: start;
+}
+
+.trade-row p {
+  margin: 0;
+}
+
+.trade-standing {
+  margin-top: 2px;
+}
+
+.trade-side {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+.trade-name {
+  font-size: 0.75em;
+  padding: 1px 6px;
+  border-radius: 8px;
+  white-space: nowrap;
+  border: 1.5px solid var(--line);
+}
+
+.trade-name.asked {
+  color: var(--ochre-deep);
+  border-color: color-mix(in srgb, var(--ochre-deep) 50%, transparent);
+}
+
+.trade-name.known {
+  color: var(--sage-deep);
+  border-color: var(--sage-deep);
+}

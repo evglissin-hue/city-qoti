@@ -43,7 +43,7 @@ export type PurseTab = 'budget' | 'taxes' | 'loans';
 
 // I2 (C4F)
 /** R1C: the Balances book's two tabs. */
-export type BalancesTab = 'families' | 'neighbors';
+export type BalancesTab = 'trade' | 'families' | 'neighbors';
 
 /** A plan being sketched: commands the tools would have sent, kept here until proposed. */
 export interface Sketch {
@@ -105,7 +105,7 @@ export function createUiState() {
     /** The good whose price history the Balances book draws large. */
     marketGood: signal<string | null>(null),
     // R1C
-    balancesTab: signal<BalancesTab>('families'),
+    balancesTab: signal<BalancesTab>('trade'),
     purseTab: signal<PurseTab>('budget'),
     /** The family whose row the Balances book holds open (the top bar's chips set it). */
     balancesFamily: signal<GoodFamily | null>(null),
