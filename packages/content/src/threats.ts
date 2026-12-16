@@ -126,3 +126,12 @@ export const stoneBridge: BuildingDef = {
   tags: ['landmark', 'bridge'],
   requires: { story: true },
 };
+
+/**
+ * P12C: the evening edition's line about the scout on the eve of a raid. `{store}` is the store he
+ * asked after ("storehouse"), `{side}` the way he came ("north").
+ */
+export const scoutWords = {
+  seen: 'A stranger in a coat too large for him asked the way to the {store}. Nobody told him. He left by the {side} road, quickly.',
+  unseen: 'Somebody walked the {side} lane after dark. Nobody saw who.',
+} as const;

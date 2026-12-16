@@ -111,6 +111,7 @@ export { PLACES } from './places';
 export { placeWords } from './placeWords';
 export { showBar, showDefend, showNotes, showWords } from './show';
 export { STREET_NAMES } from './streetNames';
+export { scoutWords } from './threats';
 export { SUPPLIES } from './supplies';
 export { TOWN_BOOK, townBookPhrases } from './townBook';
 export { lifePhrases } from './lives';

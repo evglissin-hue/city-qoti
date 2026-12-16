@@ -619,3 +619,18 @@ export function endRaid(state: WorldState, ctx: TickCtx): void {
   ctx.events.push({ e: 'threat.updated', t: threatView(state) });
   ctx.events.push({ e: 'watch.updated', w: watchView(state) });
 }
+
+/**
+ * P12C: the way the band's first raider would walk tonight from `side` to the richest store's door,
+ * planned on the state as it stands exactly as `startRaid` plans it: the spawn tile, then each tile
+ * to the door. Empty with no store worth robbing, or no way there.
+ */
+export function firstRaiderPath(state: WorldState, side: RaidSide): number[] {
+  const target = raidTargets(state)[0];
+  if (!target) return [];
+  const goal = frontOf(target);
+  const from = spawnTiles(state, side, 1, goal)[0];
+  if (from === undefined || from === goal) return [];
+  const path = findPath(raiderGrid(state), state.map.height, from, goal);
+  return path && path.length > 0 ? [from, ...path] : [];
+}

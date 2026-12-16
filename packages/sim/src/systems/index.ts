@@ -16,6 +16,7 @@
 // 89 show (21:00 on the show's day: the County Show's judging). P9I: 49 gatherings (every quarter hour,
 // before the residents think: a picnic's guests are asked at its hour and set off the same hour).
 // P12.0: 85 watched (on the hour through the evening and a raid: sends the watched flags, changes nothing).
+// P12C: 83 scout (20:30: judges the stranger who walked the raid's way on its eve).
 import type { System } from '../contracts';
 import { achievements } from './achievements';
 import { carrier } from './carrier';
@@ -55,6 +56,7 @@ import { raids } from './raids';
 import { renown } from './renown';
 import { requests } from './requests';
 import { residents } from './residents';
+import { scout } from './threats/scoutSystem';
 import { seasons } from './seasons';
 import { services } from './services';
 import { show } from './show';
@@ -114,6 +116,7 @@ export const systems: readonly System[] = [
   renown,
   requests,
   residents,
+  scout,
   seasons,
   services,
   show,
