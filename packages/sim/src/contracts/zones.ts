@@ -307,7 +307,7 @@ export interface BalancesView {
   plan: SeasonPlan;
   offers: DealOffer[];
   /** P12I: the trade page (the Balances book's first tab). Optional for the contract's sake; the sim always fills it. */
-  trade?: TradeView;
+  trade?: TradePageView;
 }
 
 // --- P12I: the trade page ------------------------------------------------------------------------
@@ -352,7 +352,7 @@ export interface TradeGoodView {
   /** A lean good, and a master's good. */
   lean: boolean;
   master: boolean;
-  /** Asked for by name (standing at `TradeView.askedAt`), and one of the goods the town is known for. */
+  /** Asked for by name (standing at `TradePageView.askedAt`), and one of the goods the town is known for. */
   asked: boolean;
   known: boolean;
   /** Made in the valley: a built business or specialized building makes it. */
@@ -388,7 +388,7 @@ export interface MasterHintView {
 }
 
 /** `BalancesView.trade`: the steward's page. */
-export interface TradeView {
+export interface TradePageView {
   /** In list order (sell, buy, keep); within a list the asked-for and known-for goods first, then by coins at the last visit. */
   goods: TradeGoodView[];
   /** The last visit: units out by the cart, the boat and the buyer's cart, and the room they had. */
