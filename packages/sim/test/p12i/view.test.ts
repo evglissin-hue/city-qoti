@@ -89,6 +89,19 @@ describe('the trade page view', () => {
     expect(row(s, 'cider')!.over).toBe(12);
   });
 
+  it('says nothing stayed behind when the cart went out with room to spare', () => {
+    // The grown fixture's page said "Out 7 of 20, with room to spare" beside "42 stayed behind":
+    // stock made after the visit is not the cart's doing.
+    const f = village();
+    const s = f.state;
+    stock(s, f.b.storehouses[0], 'cider', 10);
+    visit(s);
+    stock(s, f.b.storehouses[0], 'cider', 40);
+    const p = page(s);
+    expect(p.out).toBeLessThan(p.room);
+    expect(p.goods.every((g) => g.over === 0)).toBe(true);
+  });
+
   it('puts asked-for and known-for goods first, reads their standing and the buyer', () => {
     const f = village();
     const s = f.state;

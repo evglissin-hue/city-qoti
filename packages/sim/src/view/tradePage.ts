@@ -285,10 +285,14 @@ export function tradePageView(
       reach: BUYER_LIVELY_REACH,
     };
   }
+  const room = cartRoom + (boat ? BOAT_UNITS : 0) + buyerThen;
+  // Nothing stayed behind for want of room while the cart went out with room to spare: what a
+  // neighbor would not take, or the keep held back, is not the cart's doing.
+  if (out < room) for (const row of goods) row.over = 0;
   return {
     goods,
     out,
-    room: cartRoom + (boat ? BOAT_UNITS : 0) + buyerThen,
+    room,
     cartRoom,
     boat,
     post: !!post,
