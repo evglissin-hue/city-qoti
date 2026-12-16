@@ -552,6 +552,15 @@ Defined in P7.0 (2026-12), additive. The types are in `packages/sim/src/contract
 - `ViewSnapshot` gains `project`, `projectsDone` and `show` (`view/community.ts`), kept by the client's Mirror from the snapshot and the three events (a judging replaces its year's result and the newest eight stay).
 - Story rows are made at the stories pass, not by a migration: `ensureStoryRows` gives every content arc without a row one (no character yet) before the hourly gate, so an arc added to content later (P7H) reaches older valleys.
 
+## P12 contracts
+
+P12.0 (`docs/build/cycle-p12-one-valley.md`, `docs/build/p12-wave-notes.md`); the types are in `packages/sim/src/contracts/onevalley.ts`. Save version 13.
+
+- **Watched ground** is derived, never saved: `watchedTiles(state)` (`systems/threats/watched.ts`) returns one byte of `WATCHED` flags a tile (`lit`, `folk`, `post`, `tower`, `usual`), a pure function of saved state memoized by tick and turn. `WATCHED_NOW` is what a raider or the scout meets; `WATCHED_TONIGHT` swaps the live crowd for the places that drew one on the last closed evening, for a judgment made before the benches fill. The `watched` system (order 85) sends `watched.updated` on the hour from 17:00 to 21:00, through a raid, and at 06:00; `WorldView.watched` carries it at join. It changes no state.
+- **What a flood spares**: `flood` asks `sparedBy` (`systems/weather/spared.ts`), one reason a line in order (`sandbags` from a turn-out, `shelter` from the bank), and returns a `FloodToll` (the buildings hit, and those spared with the reason). A spared building loses nothing and stays dry.
+- **Saved, all empty until a track writes**: `marks` (`Mark[]`, one a `MarkKind`, in `MARK_KINDS` order), `projects.turnOut` (`TurnOutState`), `carrier.shipped` and `carrier.first`, `settings.lean` (`LeanId`, founding only), and `LiveRaid.held` (`RaidHeld[]`, judged as a raid starts).
+- **Views**: `RaidView.held` (`RaidHeldView[]`), `WorldView.watched` (`WatchedView`).
+
 ## Redesign outline [R1 to R3, V2 to V4]
 
 Written 2026-11-10 with the redesign's spec (`13-ledger.md`, `19-evenings.md`, `17-presentation.md`, `30-roadmap.md`). It names where the work lands so the contracts cycles (R1.0, R2.0, R3.0, V2.0, V3.0, V4.0) can write the exact types here, as C4.0, C5.0 and V1.0 did. Paths are as they stand on `main` today.
