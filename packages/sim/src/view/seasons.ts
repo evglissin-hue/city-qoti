@@ -34,12 +34,13 @@ import { dayIndex } from '../systems/economy/time';
 import { twistsOffered } from '../systems/festivals/twists';
 import { guideFinished, taskSkipped, taskTicked } from '../systems/guide/tasks';
 import { weatherCardLines } from './season/weather';
+import { floodExposed } from './bank';
 
 const goodId = (i: number): string => content.goods[i]?.id ?? '';
 const tileXZ = (t: number): [number, number] => [t % MAP_SIZE, Math.floor(t / MAP_SIZE)];
 
 export function weatherEventView(state: WorldState, v: WeatherEvent): WeatherEventView {
-  return {
+  const view: WeatherEventView = {
     id: v.id,
     event: v.event,
     name: content.eventById.get(v.event)?.name ?? v.event,
@@ -48,6 +49,9 @@ export function weatherEventView(state: WorldState, v: WeatherEvent): WeatherEve
     forecastTick: v.forecastTick,
     active: state.tick >= v.start && state.tick < v.end,
   };
+  // P12F: a flood still to come names the buildings it would reach.
+  if (v.event === 'flood' && state.tick < v.start) view.exposed = floodExposed(state, v);
+  return view;
 }
 
 export function weatherView(state: WorldState): WeatherView {

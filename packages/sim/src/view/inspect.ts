@@ -42,6 +42,7 @@ import { servedBy } from '../systems/services/coverage';
 import { capacityOf, served, specializedReach } from '../systems/specialized/api';
 import { specializedClimb } from '../systems/levels/specialized';
 import type { ServiceKind } from '../systems/services/weights';
+import { bankDetail } from './bank';
 
 export { residentDetail };
 
@@ -354,6 +355,8 @@ export function buildingDetail(state: WorldState, id: EntityId): BuildingDetail 
   if (def && rt) addVillageDetail(state, b, def, detail);
   // R3.0: masters (R3B), the lamplighter and a home's candle (R3A).
   Object.assign(detail, buildingMastery(state, b), buildingSupplies(state, b));
+  // P12F: a building on the floodplain, what keeps a flood off it.
+  Object.assign(detail, bankDetail(state, b));
   return detail;
 }
 

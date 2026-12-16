@@ -16,6 +16,7 @@
 // 89 show (21:00 on the show's day: the County Show's judging). P9I: 49 gatherings (every quarter hour,
 // before the residents think: a picnic's guests are asked at its hour and set off the same hour).
 // P12.0: 85 watched (on the hour through the evening and a raid: sends the watched flags, changes nothing).
+// P12F: 15 shelter (on the hour: sends the bank's shelter and a coming flood's exposed buildings when they move).
 import type { System } from '../contracts';
 import { achievements } from './achievements';
 import { carrier } from './carrier';
@@ -57,6 +58,7 @@ import { requests } from './requests';
 import { residents } from './residents';
 import { seasons } from './seasons';
 import { services } from './services';
+import { shelter } from './weather/shelterSystem';
 import { show } from './show';
 import { stories } from './stories';
 import { supplies } from './supplies';
@@ -116,6 +118,7 @@ export const systems: readonly System[] = [
   residents,
   seasons,
   services,
+  shelter,
   show,
   stories,
   supplies,

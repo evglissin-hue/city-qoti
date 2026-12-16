@@ -71,6 +71,7 @@ import {
   type EntityId,
   type EveningView,
   type FootfallView,
+  type ShelterView,
   type WatchedView,
   type GapsView,
   type PlaceId,
@@ -150,6 +151,8 @@ export interface MirrorChange {
   footfall: boolean;
   /** P12 (P12.0): the watched flags arrived in this update. */
   watched?: boolean;
+  /** P12 (P12F): the bank's shelter arrived in this update. */
+  shelter?: boolean;
   /** The evening edition, when evening.closed arrived in this update (21:00). */
   evening: EveningView | null;
 }
@@ -302,6 +305,8 @@ export class Mirror implements MapReader {
   readonly footfall = signal<FootfallView | null>(null);
   /** P12 (P12.0): the watched flags, replaced whole on watched.updated (the Threat overlay's wash). */
   readonly watched = signal<WatchedView | null>(null);
+  /** P12 (P12F): the bank's shelter per chunk (0 to 100), replaced whole on shelter.updated (the Floodplain overlay). */
+  readonly shelter = signal<ShelterView | null>(null);
   private placeTiles: { rev: number; at: Map<number, PlaceId>; members: Map<EntityId, PlaceId> } | null =
     null;
   private streetTiles: { rev: number; at: Map<number, EntityId> } | null = null;
@@ -426,6 +431,7 @@ export class Mirror implements MapReader {
     this.evening.value = view.evening ?? null;
     this.footfall.value = view.footfall ?? null;
     this.watched.value = view.watched ?? null;
+    this.shelter.value = view.shelter ?? null;
     this.agents = { prev: EMPTY_FRAME, prevAt: 0, latest: EMPTY_FRAME, latestAt: 0, t: view.lastTurn };
     this.revision.value++;
     this.hamletRevision.value++;
@@ -804,6 +810,10 @@ export class Mirror implements MapReader {
         case 'watched.updated':
           this.watched.value = e.w;
           change.watched = true;
+          break;
+        case 'shelter.updated':
+          this.shelter.value = e.s;
+          change.shelter = true;
           break;
       }
     }

@@ -42,10 +42,11 @@ import { weatherEventView, weatherView } from '../../view/seasons';
 import { chronicle } from '../chronicle/api';
 import { book } from '../economy/api';
 import { dailyOffset, dayIndex } from '../economy/time';
-import { frostFields } from '../production/fields';
+import { frostFields, HARVEST_MIN } from '../production/fields';
 import { addMoodModifier } from '../residents/api';
 import { placeName } from '../chronicle/text';
 import { footprintSize } from '../../rules/footprint';
+import { siltFields } from './silt';
 import { sparedBy } from './spared';
 
 const WEATHER_EXTRA = 4;
@@ -244,12 +245,15 @@ export function onFloodplain(state: WorldState, x: number, z: number, w: number,
 export interface FloodToll {
   hit: EntityId[];
   spared: [id: EntityId, by: SparedBy][];
+  /** P12F: field tiles on the floodplain the water stood on (half their young crop gone, silt left). */
+  silted?: number;
 }
 
 /**
  * The flood: buildings on the floodplain stand in water until it ends, lose condition and goods.
  * P12.0: it asks first whether something spares each one (./spared.ts: a turn-out's sandbags, the
- * bank's shelter); a spared building loses nothing and stays dry.
+ * bank's shelter); a spared building loses nothing and stays dry. P12F: the fields on the floodplain
+ * are never spared: they lose half their young crop and keep the silt for a year (./silt.ts).
  */
 export function flood(state: WorldState, ctx: TickCtx, v: WeatherEvent): FloodToll {
   const keep = content.eventById.get('flood')?.effects.find(([n]) => n === 'condition')?.[1] ?? 800;
@@ -278,6 +282,7 @@ export function flood(state: WorldState, ctx: TickCtx, v: WeatherEvent): FloodTo
     }
     if (focus < 0) focus = b.z * MAP_SIZE + b.x;
   }
+  toll.silted = siltFields(state, ctx, HARVEST_MIN);
   const tile = focus >= 0 ? focus : (MAP_SIZE >> 1) * MAP_SIZE + (MAP_SIZE >> 1);
   const at: [number, number] = [tile % MAP_SIZE, Math.floor(tile / MAP_SIZE)];
   chronicle(state, ctx, 'flood', {

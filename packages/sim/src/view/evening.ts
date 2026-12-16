@@ -22,6 +22,7 @@ import { buildingCredit, placeCredit } from '../systems/gaps/credit';
 import { crateNews, crateNewsDay } from '../systems/supplies/crateNews';
 import { sellsTreats } from '../systems/market/round';
 import { placeById, placeServes } from '../systems/places/api';
+import { floodEditionLines } from './bank';
 import { capitalized, folkText, gapClosedText, gapView, outletName, seatNames } from './gaps';
 
 /** "1 coin", "14 coins". */
@@ -160,12 +161,15 @@ export function eveningView(state: WorldState): EveningView | null {
   const openedToday = state.gaps.open.filter((g) => g.openedDay === t.day);
   // R3X: the evening the County's crate comes, the edition says what burns the lanterns now.
   const crate = crateNewsDay(state) === t.day;
-  const news = t.out > 0 || closedToday.length > 0 || openedToday.length > 0 || crate;
+  // P12F: the evening of a flood, the edition says what the bank kept dry and what took the water.
+  const water = floodEditionLines(state, t.day);
+  const news = t.out > 0 || closedToday.length > 0 || openedToday.length > 0 || crate || water.length > 0;
   const tally = { ...t };
   if (!news) return { tally, lines: [{ text: honestLine(state), seats: [], refs: [] }], places };
 
   const lines: EditionLine[] = [];
   if (crate) lines.push({ text: crateNews(), seats: [], refs: [] });
+  lines.push(...water);
   for (const g of closedToday) {
     lines.push({
       text: gapClosedText(state, g),

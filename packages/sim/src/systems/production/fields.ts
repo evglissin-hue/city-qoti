@@ -26,6 +26,7 @@ import { jobsOf, methodOf } from '../../state/zones';
 import { worldIndex } from '../../state/worldIndex';
 import { markCharmDirty } from '../hearth/charm/dirty';
 import { outputCap } from '../logistics/stores';
+import { fieldFertility } from '../weather/silt';
 import { produce } from './produce';
 
 export const FIELD_RANGE = 6;
@@ -54,7 +55,10 @@ export const VEG_EVERY = 64;
 export function tileHarvest(step: number): number {
   return (Math.floor((CROP_RIPE - HARVEST_MIN) / step) + 1) * CROP_YIELD;
 }
-/** Crop growth per tended step on a tile of this fertility: full on good soil, less on thin. */
+/**
+ * Crop growth per tended step on a tile of this fertility: full on good soil, less on thin. P12F: a
+ * field reads its fertility through `fieldFertility` (weather/silt.ts), a flood's silt included.
+ */
 export function cropGrowth(fertility: number): number {
   if (fertility >= FIELD_GOOD_FERTILITY) return CROP_GROWTH;
   return fertility >= 25 ? CROP_GROWTH - 1 : CROP_GROWTH - 2;
@@ -377,7 +381,7 @@ export function tendFields(
       const t = tendTile(
         c,
         phase,
-        cropGrowth(m.fertility[i]!),
+        cropGrowth(fieldFertility(state, i)),
         (step + i) % GROW_EVERY === 0,
         bite,
         rt.output[grain]! + CROP_YIELD <= room,
