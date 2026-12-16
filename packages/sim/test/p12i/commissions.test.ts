@@ -50,7 +50,7 @@ describe('P12I: commissions and goods asked for by name', () => {
     }
   });
 
-  it('names an asked-for good on most offer days', () => {
+  it('names an asked-for good on about one offer day in three', () => {
     let named = 0;
     let days = 0;
     for (let year = 0; year < 3; year++) {
@@ -65,9 +65,10 @@ describe('P12I: commissions and goods asked for by name', () => {
         }
       }
     }
-    // Two draws in three, by the hash: about 16 of 24.
-    expect(named).toBeGreaterThan(days / 2);
-    expect(named).toBeLessThan(days);
+    // One draw in three by the hash, plus the plain draw's own chance: about 9 of 24, where the
+    // plain draw alone would land on it once or twice.
+    expect(named).toBeGreaterThan(days / 4);
+    expect(named).toBeLessThan((days * 2) / 3);
   });
 
   it('writes every asked-for ask for a good some neighbor buys, from a neighbor that buys it', () => {

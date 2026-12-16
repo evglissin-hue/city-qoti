@@ -103,7 +103,7 @@ function pickFor(state: WorldState, list: readonly CommissionDef[], salt: number
   // ASKED_PICK_IN (the hash's second word) picks among those asks. A valley with nothing asked for
   // draws exactly as before.
   const named = list.filter((d) => namesAskedFor(state, d));
-  if (named.length > 0 && (h[1]! >>> 0) % ASKED_PICK_IN !== 0) return named[(h[0]! >>> 0) % named.length];
+  if (named.length > 0 && (h[1]! >>> 0) % ASKED_PICK_IN === 0) return named[(h[0]! >>> 0) % named.length];
   return list[(h[0]! >>> 0) % list.length];
 }
 
