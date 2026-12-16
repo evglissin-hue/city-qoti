@@ -91,6 +91,8 @@ export function scoutPrintsLayer(): RenderLayer {
         g.computeBoundingSphere();
         mesh = new Mesh(g, mat);
         mesh.castShadow = false;
+        // Flat prints on the ground cast nothing: opt out of the renderer's casting override too.
+        mesh.userData.qotiShadows = false;
         // Above the overlays' washes (4 to 7), below their counts (9).
         mesh.renderOrder = 8;
         ctx.scene.add(mesh);
