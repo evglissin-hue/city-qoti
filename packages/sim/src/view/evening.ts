@@ -22,6 +22,7 @@ import { buildingCredit, placeCredit } from '../systems/gaps/credit';
 import { crateNews, crateNewsDay } from '../systems/supplies/crateNews';
 import { scoutHook } from '../systems/threats/scoutHook';
 import { sellsTreats } from '../systems/market/round';
+import { keptInLine } from '../systems/residents/evening';
 import { placeById, placeServes } from '../systems/places/api';
 import { floodEditionLines } from './bank';
 import { capitalized, folkText, gapClosedText, gapView, outletName, seatNames } from './gaps';
@@ -173,7 +174,15 @@ export function eveningView(state: WorldState): EveningView | null {
   if (scout) extra.push({ text: scout, seats: [], refs: [] });
   // P12F: the evening of a flood, what the bank kept dry and what took the water.
   for (const line of floodEditionLines(state, t.day)) extra.push(line);
-  const news = t.out > 0 || closedToday.length > 0 || openedToday.length > 0 || crate || extra.length > 0;
+  // P12B: households that kept their doors shut while a raid's signs were out (said after the count).
+  const kept = keptInLine(state);
+  const news =
+    t.out > 0 ||
+    closedToday.length > 0 ||
+    openedToday.length > 0 ||
+    crate ||
+    extra.length > 0 ||
+    kept !== null;
   const tally = { ...t };
   if (!news) return { tally, lines: [{ text: honestLine(state), seats: [], refs: [] }], places };
 
@@ -199,6 +208,7 @@ export function eveningView(state: WorldState): EveningView | null {
         : `${t.out} of ${t.grownups} grown-ups went out, and the evening averaged ${avg} out of 100.`;
     lines.push({ text, seats: [], refs: [] });
   }
+  if (kept) lines.push(kept);
   if (t.out > 0) {
     const sold = t.treatsAtStops + t.treatsPassing;
     let text: string;

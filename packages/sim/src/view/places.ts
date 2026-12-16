@@ -23,6 +23,7 @@ import { placeIndex } from '../systems/places';
 import { placeServes } from '../systems/places/api';
 import { presentAt } from '../systems/places/occupancy';
 import { streetTiles } from '../systems/places/streets';
+import { KEPT_IN } from '../systems/residents/keptIn';
 
 /** Tiles that hold a light or lantern, kept per tick and turn (the decor list changes rarely). */
 const lightMemo = new WeakMap<WorldState, { tick: number; turn: number; n: number; tiles: Set<number> }>();
@@ -158,7 +159,10 @@ export function streetViews(state: WorldState): StreetView[] {
 
 /** A round's stops with names, for the inspector's line of stops. */
 export function roundStopViews(state: WorldState, r: Resident): RoundStopView[] {
-  return (r.round ?? []).map((stop) => ({ ...stop, name: stopName(state, stop.place) }));
+  // P12B: the stop that marks a household kept in is no stop to show (the doing line says why).
+  return (r.round ?? [])
+    .filter((stop) => stop.place !== KEPT_IN)
+    .map((stop) => ({ ...stop, name: stopName(state, stop.place) }));
 }
 
 /** Copies of the footfall layers (FootfallView). */

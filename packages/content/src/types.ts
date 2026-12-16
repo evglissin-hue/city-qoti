@@ -1776,13 +1776,13 @@ export interface PlacesTuning {
 }
 
 /** R2 (R2.0): the gaps (docs/spec/19-evenings.md, Gaps). Index order is the sim's GAP_KINDS; append-only. */
-export type GapKind = 'nothingToSell' | 'nobodyPasses' | 'nowhereToGo' | 'shortOfSupplies';
+export type GapKind = 'nothingToSell' | 'nobodyPasses' | 'nowhereToGo' | 'shortOfSupplies' | 'darkDoor';
 
 /** R2 (R2.0): a gap's rule and words (content/gaps.ts; R2C writes the words and opens them). */
 export interface GapDef {
   kind: GapKind;
-  /** The iteration that builds it: R3's row is in the table but never opens before R3. */
-  from: 'R2' | 'R3';
+  /** The iteration that builds it: R3's row is in the table but never opens before R3. P12 (P12B, additive): the dark door. */
+  from: 'R2' | 'R3' | 'P12';
   /** Whose work usually closes it (the feed's ink): the Ledger's outlet, the Hearth's place. */
   lane: 'hearth' | 'ledger';
   /** The rule's number: 8 visitors, under 4 customers, 6 households. */

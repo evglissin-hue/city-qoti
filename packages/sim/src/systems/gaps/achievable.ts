@@ -16,6 +16,9 @@ export function gapAchievable(state: WorldState, kind: GapKind): boolean {
     // R3.0: the fourth gap's own rule (R3A).
     case 'shortOfSupplies':
       return supplyGapAchievable(state);
+    // P12B: a dark door wants a lantern by it.
+    case 'darkDoor':
+      return targetAvailable(state, { tag: 'lantern' });
     default:
       return false;
   }

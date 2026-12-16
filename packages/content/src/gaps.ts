@@ -73,3 +73,25 @@ export const shortOfSupplies: GapDef = {
   closed: '{place} is supplied again: {closers} saw to it.',
   closedQuiet: '{place} has its supplies again.',
 };
+
+// P12 (P12B): one of the three richest stores has a door nobody watches, two evenings running while
+// the bandits' interest is rising or high. A lit lantern by the door is the plain fix; a place that
+// draws a crowd, the Watch or a crewed tower will do as well. The Hearth usually lays the lanterns.
+export const darkDoor: GapDef = {
+  kind: 'darkDoor',
+  from: 'P12',
+  lane: 'hearth',
+  // The three richest stores are the ones it watches.
+  threshold: 3,
+  openAfter: 2,
+  closeAfter: 1,
+  text: [
+    "{shop} keeps some of the town's best stores behind a door nobody can see after dark.",
+    '{shop} is worth robbing, and its door spends the night in the dark. Someone has noticed.',
+    'Nobody has eyes on the door of {shop} at night, and the bandits have taken an interest in the town.',
+  ],
+  closes:
+    'A lit lantern by its door. A place close by that draws a dozen of an evening, or a tower the Watch can crew, does it too.',
+  closed: '{shop} has a light by its door now: {closers} saw to it.',
+  closedQuiet: 'The door of {shop} is in the light again.',
+};

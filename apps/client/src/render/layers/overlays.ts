@@ -45,6 +45,7 @@ import {
 import type { Mirror } from '../../state/mirror';
 import { inkStrength, routeEdges, townInk, townLens } from '../overlayTown';
 import { threadPath, tileOutline, townGlints, townRoutes, townSheet } from '../overlayTownDraw';
+import { watchedWash } from '../overlayThreatDraw';
 import { drapeGrid, drapeOutline, drapeRing, drapeTiles, groundY, mergeDrapes, type Rgba } from '../drape';
 import { COUNT_ICONS, countIcon, iconAtlas, IconSprites, STATUS_ICONS } from '../icons';
 import { calmMarks, type CalmMark } from '../calm';
@@ -1035,10 +1036,13 @@ export function overlaysLayer(): OverlaysLayer {
   /**
    * Threat: the Watch's reach in blue (watchtower ranges, and a few tiles about each member on
    * duty), the side the coming raid is expected from as an orange band along the valley's edge.
+   * P12B: under them a soft, pale blue wash where the town has eyes tonight (`mirror.watched`).
    */
   function threat(): void {
     if (!ctx) return;
     const m = ctx.mirror;
+    const wash = watchedWash(m, m.watched.value?.flags);
+    if (wash) add(wash);
     const blue = new Color(0x0072b2);
     const orange = new Color(0xe69f00);
     const disc = (cx: number, cz: number, r: number, a: number) => {
@@ -1361,7 +1365,9 @@ export function overlaysLayer(): OverlaysLayer {
         (change.village && (kind === 'zones' || kind === 'land')) ||
         (change.households && kind === 'needs') ||
         ((change.rects.has('zone') || change.rects.has('lot')) && (kind === 'zones' || kind === 'land')) ||
-        ((change.rects.has('traffic') || change.rects.has('road')) && kind === 'traffic')
+        ((change.rects.has('traffic') || change.rects.has('road')) && kind === 'traffic') ||
+        // P12B: the watched wash follows watched.updated (hourly of an evening, through a raid, at dawn).
+        (change.watched && kind === 'threat')
       ) {
         rebuild();
       }

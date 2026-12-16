@@ -48,6 +48,7 @@ import { LEVEL_DOWN_DAYS } from '../systems/levels';
 import { servedToday, specializedDay } from '../systems/levels/specialized';
 import { currentPlan, isFestivalDay } from '../systems/festivals/api';
 import { gapAchievable } from '../systems/gaps/achievable';
+import { darkDoorFront, darkDoorStore, doorWatched, lanternFitsBy } from '../systems/gaps/darkDoor';
 import { homesHeldNow } from '../systems/growth';
 import { achievable, placeableNow } from '../systems/hearth/wishes/achievable';
 import { sellsTreats, treatsOnShelf } from '../systems/market/round';
@@ -1579,6 +1580,9 @@ function outletCouldStandNear(state: WorldState, tile: number, radius: number): 
  * - nowhereToGo (subject `street:<id>`): a place already within `PLACES.radius` of the street, or a
  *   seat piece that fits within that radius of its anchor.
  * - shortOfSupplies: R3A's rule (supplies' supplyGapClosable).
+ * - darkDoor (subject `building:<id>`, P12B): the door front is watched tonight already, or a lantern
+ *   the town has could stand on a tile that lights it (its own or one of the eight about it). A store
+ *   that is gone is no dead end.
  * Any later kind is never flagged: true.
  */
 export function gapClosable(state: WorldState, gap: Gap): boolean {
@@ -1598,6 +1602,12 @@ export function gapClosable(state: WorldState, gap: Gap): boolean {
   }
   // R3.0: the fourth gap's own rule (R3A).
   if (gap.kind === 'shortOfSupplies') return supplyGapClosable(state, gap);
+  if (gap.kind === 'darkDoor') {
+    const store = darkDoorStore(state, gap.subject);
+    if (!store) return true;
+    const front = darkDoorFront(store);
+    return doorWatched(state, front) || lanternFitsBy(state, front);
+  }
   if (gap.kind === 'nowhereToGo') {
     const id = Number(gap.subject.replace(/^street:/, ''));
     const street = state.streets.find((s) => s.id === id);

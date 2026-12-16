@@ -3,6 +3,8 @@
 // by hand because R2A's place index is a stand-in that finds none.
 import { describe, expect, it, vi } from 'vitest';
 import type { EveningTally, EveningView, WorldState } from '../../src/contracts';
+// Loaded first, so the place index's own imports bind to the mock below (P12B: the import order moved).
+import '../../src/systems/places/api';
 import { eveningView } from '../../src/view/evening';
 import { givePlaces, indexFor } from './placestore';
 import { bench, clone, gap, place, row, stock, tally, town } from './helpers';

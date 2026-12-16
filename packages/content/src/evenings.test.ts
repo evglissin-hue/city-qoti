@@ -125,6 +125,7 @@ describe('places tuning and gaps', () => {
       'nobodyPasses',
       'nowhereToGo',
       'shortOfSupplies',
+      'darkDoor',
     ]);
     for (const g of content.gaps) {
       expect(g.text.length, g.kind).toBeGreaterThan(0);
