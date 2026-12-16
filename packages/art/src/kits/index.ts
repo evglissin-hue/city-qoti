@@ -20,6 +20,7 @@ import * as Hm from './homes';
 import * as Lm from './lamplight';
 import * as Md from './masterDecor';
 import * as Ms from './masterSign';
+import * as Mm from './memorials';
 import * as N from './nature';
 import * as Ng from './nearGround';
 import * as Pj from './projects';
@@ -104,6 +105,7 @@ export const kits: readonly Kit[] = [
   Cz.gardenBridge,
   Df.gateKitDef,
   Df.gateBanner,
+  Mm.gatePlaque,
   Cz.gazebo,
   G.goodsAppleCrate,
   G.goodsCandleRack,
@@ -124,6 +126,7 @@ export const kits: readonly Kit[] = [
   Gd.herbPlanter,
   Sv.herbalistKit,
   Tr.herbalistsCottageKit,
+  Mm.highWaterPost,
   Sd.honeyStand,
   B.house2,
   Fd.lampPost,
@@ -222,6 +225,7 @@ export const kits: readonly Kit[] = [
   T.willow,
   B.windmill,
   Cz.wishingWell,
+  Mm.wolfStone,
   W.woodcutterKit,
   Bz.workshop,
   Y.yardAwning,
