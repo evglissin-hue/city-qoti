@@ -171,6 +171,8 @@ describe('I0 contracts', () => {
       | 'project.start'
       | 'project.workDay'
       | 'project.cancel'
+      // P12 (P12D)
+      | 'turnOut.call'
     >();
     expectTypeOf<SeatedCommand>().toEqualTypeOf<{ seat: SeatId; seq: number; cmd: Command }>();
     expectTypeOf<Turn>().toEqualTypeOf<{ t: number; cmds: SeatedCommand[] }>();
@@ -214,6 +216,9 @@ describe('I0 contracts', () => {
       | 'HELD_TODAY'
       | 'TOO_COLD'
       | 'LARDER_SHORT'
+      // P12 (P12D)
+      | 'SEASON_SPENT'
+      | 'NOTHING_TO_SPARE'
     >();
   });
 
@@ -288,6 +293,8 @@ describe('I0 contracts', () => {
       | 'gatherings'
       // P12 (P12.0)
       | 'watched'
+      // P12 (P12D)
+      | 'turnOut'
     >();
     expectTypeOf<ViewSnapshot['meta']>().toEqualTypeOf<WorldState['meta']>();
     expectTypeOf<keyof ClockView>().toEqualTypeOf<
@@ -398,6 +405,8 @@ describe('I0 contracts', () => {
       | 'gathering.updated'
       // P12 (P12.0)
       | 'watched.updated'
+      // P12 (P12D)
+      | 'turnOut.updated'
     >();
     expectTypeOf<keyof LayerPatch>().toEqualTypeOf<'layer' | 'rect' | 'data'>();
   });

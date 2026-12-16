@@ -44,6 +44,9 @@ export const REJECT_TEXT: Record<RejectReason, string> = {
   HELD_TODAY: 'There was one of those today. Save the good china for tomorrow.',
   TOO_COLD: 'Not in winter. Nobody wants a picnic they have to chip off the blanket.',
   LARDER_SHORT: 'The stores cannot spare it. The town would rather eat supper than a picnic.',
+  // P12 (P12D): turn-out days
+  SEASON_SPENT: 'The town has turned out once this season. Goodwill is a crop too, and it wants resting.',
+  NOTHING_TO_SPARE: 'There is nothing a turn-out could save, or nobody free to save it.',
 };
 
 export function rejectText(reason: RejectReason | undefined): string {
