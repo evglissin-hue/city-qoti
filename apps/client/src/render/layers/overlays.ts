@@ -46,6 +46,7 @@ import type { Mirror } from '../../state/mirror';
 import { inkStrength, routeEdges, townInk, townLens } from '../overlayTown';
 import { threadPath, tileOutline, townGlints, townRoutes, townSheet } from '../overlayTownDraw';
 import { watchedWash } from '../overlayThreatDraw';
+import { chunkOfTile, floodTint, shelterShares } from '../overlayFloodDraw';
 import { drapeGrid, drapeOutline, drapeRing, drapeTiles, groundY, mergeDrapes, type Rgba } from '../drape';
 import { COUNT_ICONS, countIcon, iconAtlas, IconSprites, STATUS_ICONS } from '../icons';
 import { calmMarks, type CalmMark } from '../calm';
@@ -1017,18 +1018,25 @@ export function overlaysLayer(): OverlaysLayer {
     );
   }
 
-  /** The floodplain in sky blue, deeper where a flood stands on it now. */
+  /**
+   * The floodplain in sky blue, deeper where a flood stands on it now. P12F: green where the bank's
+   * reeds, ponds, hedges and trees shelter its chunk in full (`mirror.shelter`), shading toward it.
+   */
   function floodplain(): void {
     if (!ctx) return;
     const m = ctx.mirror;
-    const plain = new Color(0x56b4e9);
     const flags = m.layers.flags;
     const tiles: { x: number; z: number; rgba: Rgba }[] = [];
     const flooding = !!m.weather.value?.events.some((e) => e.event === 'flood' && e.active);
+    const shares = shelterShares(m.shelter.value);
+    const tints = new Map<number, Rgba>();
     for (let z = 0; z < MAP_SIZE; z++)
       for (let x = 0; x < MAP_SIZE; x++) {
         if (!((flags[z * MAP_SIZE + x] ?? 0) & 1) || m.water(x, z)) continue;
-        tiles.push({ x, z, rgba: [plain.r, plain.g, plain.b, flooding ? 0.5 : 0.3] });
+        const share = shares.get(chunkOfTile(x, z)) ?? 0;
+        let rgba = tints.get(share);
+        if (!rgba) tints.set(share, (rgba = floodTint(share, flooding)));
+        tiles.push({ x, z, rgba });
       }
     if (tiles.length) add(drapeTiles(m, tiles, 0.05));
   }
@@ -1367,7 +1375,9 @@ export function overlaysLayer(): OverlaysLayer {
         ((change.rects.has('zone') || change.rects.has('lot')) && (kind === 'zones' || kind === 'land')) ||
         ((change.rects.has('traffic') || change.rects.has('road')) && kind === 'traffic') ||
         // P12B: the watched wash follows watched.updated (hourly of an evening, through a raid, at dawn).
-        (change.watched && kind === 'threat')
+        (change.watched && kind === 'threat') ||
+        // P12F: the Floodplain's green follows shelter.updated (checked on the hour).
+        (change.shelter && kind === 'floodplain')
       ) {
         rebuild();
       }
