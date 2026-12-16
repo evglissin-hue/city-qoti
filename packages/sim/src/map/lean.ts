@@ -1,5 +1,5 @@
 // P12H: what a valley's lean adds to the generated map (docs/build/cycle-p12-one-valley.md, P12H):
-// extra stone and clay near the start (Works), a lake with a wildflower shore and old trees round it
+// old wood at the edges of the woods (Works, Garden), extra stone and clay near the start (Works), a lake with a wildflower shore and old trees round it
 // (Garden), an old shrine on high ground with a spring below it (Shrine). Everything here draws from
 // the lean's own stream ('lean'), in this fixed order, after every draw worldgen makes, and only for a
 // valley with a lean: a valley with none never reaches this file. Nothing here touches the start area,
@@ -23,6 +23,8 @@ export interface Landmark {
 
 /** Extra stone and clay land within this many tiles of the start area (worldgen's DEPOSIT_REACH). */
 export const LEAN_DEPOSIT_REACH = 40;
+/** Draws the Works lean's extra deposits may take before it settles for what it has. */
+export const DEPOSIT_TRIES = 40000;
 /** Lake, shrine and spring keep this many tiles clear of the start area. */
 export const LEAN_START_CLEAR = 6;
 /** And this many of the valley road. */
@@ -34,7 +36,7 @@ export const LANDMARK_REACH = 64;
 /** The shrine's ground, lowest first: high ground if there is any in reach. */
 export const SHRINE_HEIGHTS: readonly number[] = [6, 5, 4, 3];
 /** Its spring lies within this many tiles of the shrine, on low ground (a pond is dug at level 1 or less). */
-export const SPRING_REACH = 16;
+export const SPRING_REACH = 20;
 
 export function applyLean(
   map: MapLayers,
@@ -46,6 +48,7 @@ export function applyLean(
 ): Landmark | null {
   const rng = rngFromSeed(seed, 'lean');
   const clear = clearance(map, start);
+  if (dials.oldWood) oldWood(map, rng, dials.oldWood, dist, clear);
   if (dials.deposits && dials.deposits > 1) extraDeposits(map, rng, dials.deposits, dist, start);
   const decor = content.leanById.get(lean)?.landmark?.decor;
   let landmark: Landmark | null = null;
@@ -91,7 +94,27 @@ function clearance(map: MapLayers, start: Rect): Uint8Array {
 const inside = (x: number, z: number, margin = BORDER): boolean =>
   x >= margin && z >= margin && x < S - margin && z < S - margin;
 
-/** Works: stone and clay until each is `factor` times what the valley had, in clusters near the start. */
+/** Works, Garden: open grass within 2 tiles of a wood (as it stood) is wooded at `share`, mature. */
+function oldWood(map: MapLayers, rng: Rng, share: number, dist: Uint16Array, clear: Uint8Array): void {
+  const { tree, terrain, height } = map;
+  const wooded = tree.slice();
+  for (let z = BORDER + 2; z < S - BORDER - 2; z++)
+    for (let x = BORDER + 2; x < S - BORDER - 2; x++) {
+      const i = z * S + x;
+      if (tree[i] || clear[i] || map.road[i] || map.flags[i]! & Flags.startArea) continue;
+      if (terrain[i] !== Terrain.grass || dist[i]! < 6 || height[i]! > 11) continue;
+      let edge = false;
+      for (let dz = -2; dz <= 2 && !edge; dz++)
+        for (let dx = -2; dx <= 2 && !edge; dx++) if (wooded[i + dz * S + dx]) edge = true;
+      if (!edge || !rng.chance(share)) continue;
+      const h = height[i]!;
+      const species = h <= 3 ? TREE_SPECIES.oak : h <= 8 ? (rng.chance(0.5) ? TREE_SPECIES.oak : TREE_SPECIES.pine) : TREE_SPECIES.pine;
+      tree[i] = treeValue(species, TREE_MATURE);
+      terrain[i] = Terrain.forestFloor;
+    }
+}
+
+/** Works: stone and clay until each is `factor` times what the valley had, in clusters, near the start first. */
 function extraDeposits(map: MapLayers, rng: Rng, factor: number, dist: Uint16Array, start: Rect): void {
   const { deposit, terrain, height, water, road, flags } = map;
   let stone = 0;
@@ -116,9 +139,11 @@ function extraDeposits(map: MapLayers, rng: Rng, factor: number, dist: Uint16Arr
   for (let k = 0; k < 2; k++) {
     const kind = k === 0 ? Deposit.stone : Deposit.clay;
     let added = 0;
-    for (let tries = 0; tries < 6000 && added < want[k]!; tries++) {
-      const x = bx0 + rng.int(bx1 - bx0 + 1);
-      const z = bz0 + rng.int(bz1 - bz0 + 1);
+    for (let tries = 0; tries < DEPOSIT_TRIES && added < want[k]!; tries++) {
+      // The first half of the draws near the start, the rest anywhere in the valley.
+      const near = tries < DEPOSIT_TRIES / 2;
+      const x = near ? bx0 + rng.int(bx1 - bx0 + 1) : BORDER + 1 + rng.int(S - 2 * BORDER - 3);
+      const z = near ? bz0 + rng.int(bz1 - bz0 + 1) : BORDER + 1 + rng.int(S - 2 * BORDER - 3);
       const c = z * S + x;
       if (!open(c) || !suits(k, c)) continue;
       // A small cluster round it: radius 1 or 2, on the ground that suits the kind.

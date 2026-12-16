@@ -2062,8 +2062,8 @@ export interface LeanWorldgen {
   floorHeight?: number;
   /** Stone and clay tiles, as a multiple of what the valley would have with no lean. */
   deposits?: number;
-  /** The forest noise threshold (0.55 with no lean): lower is more wood. */
-  forest?: number;
+  /** Old wood: the share of open grass at a wood's edge (within 2 tiles of a tree) that is wooded too. */
+  oldWood?: number;
   /** The moisture threshold for meadow (0.55 with no lean): lower is more meadow. */
   meadow?: number;
   /** The highest level meadow lies on (3 with no lean). */

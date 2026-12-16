@@ -2,7 +2,7 @@
 // generation", steps 1 to 11: river, distance field, height, terrain, forest with soft edges and
 // clearings, deposits with guarantees, fertility, start area, valley road, parcels, validation.
 // P12H: a valley's lean (settings.lean, content `leans`) pushes the dials it has (river width, low
-// bank, forest, meadow, fertility floor) and then adds what is new (extra deposits, a lake, a shrine
+// bank, meadow, fertility floor) and then adds what is new (old wood, extra deposits, a lake, a shrine
 // and its spring) in map/lean.ts from its own stream, after every draw the no-lean path makes, so a
 // valley with no lean generates exactly as before (test/p12h/nolean.test.ts pins it).
 import { MAP_SIZE } from '../constants';
@@ -125,7 +125,6 @@ function attempt(seed: string, settings: ValleySettings, allowFallback: boolean)
   // P12H: each dial's value with no lean is the number this generator always used.
   const riverWidth = dials.riverWidth ?? 3;
   const lowBank = dials.lowBank ?? 3;
-  const forestAt = dials.forest ?? 0.55;
   const meadowAt = dials.meadow ?? 0.55;
   const meadowHeight = dials.meadowHeight ?? 3;
   const words = new Uint32Array(4);
@@ -254,7 +253,7 @@ function attempt(seed: string, settings: ValleySettings, allowFallback: boolean)
       if (z > 0) slope = Math.max(slope, Math.abs(h - height[i - S]!));
       if (z < S - 1) slope = Math.max(slope, Math.abs(h - height[i + S]!));
       const f = forestNoise.at(x, z);
-      const forested = f > forestAt && d >= 6 && h <= 11;
+      const forested = f > 0.55 && d >= 6 && h <= 11;
       // Clearings: small open glades inside the woods, read from above as soft meadow pockets.
       const clearing = forested && clearingNoise.at(x, z) > 0.74;
       // Sandy banks, one to two tiles wide on both sides.
@@ -268,8 +267,8 @@ function attempt(seed: string, settings: ValleySettings, allowFallback: boolean)
       const t = terrain[i];
       // Soft edges: density rises from the rim of the mask (about 35%) to the heart (about 85%),
       // and a sparse fringe of trees steps out onto the grass around each wood.
-      const density = 0.35 + 0.5 * Math.min(1, (f - forestAt) / 0.1);
-      const fringe = t === Terrain.grass && f > forestAt - 0.08 && d >= 4 ? 0.14 : 0.025;
+      const density = 0.35 + 0.5 * Math.min(1, (f - 0.55) / 0.1);
+      const fringe = t === Terrain.grass && f > 0.47 && d >= 4 ? 0.14 : 0.025;
       if ((t === Terrain.forestFloor && rng.chance(density)) || (t === Terrain.grass && rng.chance(fringe))) {
         let species: number;
         if (h <= 3) species = rng.chance(0.6) ? TREE_SPECIES.oak : TREE_SPECIES.birch;

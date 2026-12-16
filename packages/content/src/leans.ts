@@ -68,7 +68,7 @@ export const works: LeanDef = {
   line: '{valley}: stone underfoot, clay in the banks, and woods older than the County',
   knownFor: 'Known for furniture, cloth, brick and toys, and the noise of all four.',
   goods: ['furniture', 'cloth', 'brick', 'toys'],
-  worldgen: { deposits: 2, forest: 0.5 },
+  worldgen: { deposits: 2, oldWood: 0.5 },
 };
 
 export const garden: LeanDef = {
@@ -77,7 +77,7 @@ export const garden: LeanDef = {
   line: '{valley}: a still lake, old trees, and meadows that bloom without being asked',
   knownFor: 'Known for honey, cider, jam and cordial, and for visitors who stay for all four.',
   goods: ['honey', 'cider', 'jam', 'cordial'],
-  worldgen: { lake: 48, forest: 0.5, meadow: 0.42, meadowHeight: 5 },
+  worldgen: { lake: 48, oldWood: 0.35, meadow: 0.42, meadowHeight: 5 },
   landmark: {
     decor: 'old-summerhouse',
     visitorsPermille: 500,
