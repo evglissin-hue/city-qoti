@@ -2,7 +2,7 @@
 // for the Floodplain overlay, the buildings a coming flood would reach for its alert, a building's
 // bank for its card, and the edition's word after the water. Pure reads of saved state and the
 // derived shelter (systems/weather/shelter.ts); nothing here writes.
-import type { ShelterKind } from '@qoti/content';
+import { content, type ShelterKind } from '@qoti/content';
 import type {
   Building,
   BuildingBankView,
@@ -13,6 +13,7 @@ import type {
   WorldState,
 } from '../contracts';
 import { Flags } from '../map/layers';
+import { findById } from '../state/entities';
 import { listJoin } from '../systems/chronicle/text';
 import { dayIndex } from '../systems/economy/time';
 import {
@@ -25,7 +26,18 @@ import {
 } from '../systems/weather/shelter';
 import { latestFlood } from '../systems/weather/silt';
 import { sparedBy } from '../systems/weather/spared';
-import { outletName } from './gaps';
+
+/**
+ * A building as the edition calls it ("the sawmill", "the Underbank bakery"): `outletName` in
+ * view/gaps.ts, said again here because view/seasons imports this file and view/gaps would pull the
+ * whole gaps graph into it.
+ */
+function outletName(state: WorldState, b: Building): string {
+  const def = content.buildingById.get(b.def);
+  const what = ((b.trade ? content.tradeById.get(b.trade)?.name : undefined) ?? def?.name ?? b.def).toLowerCase();
+  const keeper = b.keeperId ? findById(state.residents, b.keeperId) : undefined;
+  return keeper ? `the ${keeper.family} ${what}` : `the ${what}`;
+}
 
 /** The shelter of every chunk with floodplain in it, sorted by chunk. */
 export function shelterView(state: WorldState): ShelterView {

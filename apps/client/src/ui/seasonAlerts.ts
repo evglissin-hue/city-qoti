@@ -6,6 +6,7 @@ import { content } from '@qoti/content';
 import { DAYS_PER_SEASON, TICKS_PER_DAY, type Lens } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';
 import type { Alert } from './alerts';
+import { exposedAlert } from './bankWords';
 import {
   BAND_WORD,
   currentFestivalPlan,
@@ -100,6 +101,22 @@ export function seasonAlerts(m: Mirror): Alert[] {
         tone: 'warn',
         icon: 'coverage',
         text: `High water expected ${whenWord(today(e.start) - day)}. Low fields and the riverside may get their feet wet.`,
+      }),
+    );
+  }
+  // P12F: a coming flood names the buildings still on bare bank, its own line under the forecast's.
+  for (const e of m.weather.value?.events ?? []) {
+    if (e.event !== 'flood' || e.active || e.start <= now) continue;
+    const text = exposedAlert(e.exposed);
+    const first = e.exposed?.[0];
+    if (!text || !first) continue;
+    out.push(
+      ...both({
+        key: `flood-exposed-${e.id}-${e.exposed!.map((x) => x.id).join('.')}`,
+        tone: 'warn',
+        icon: 'floodplain',
+        text,
+        action: { kind: 'building', id: first.id },
       }),
     );
   }
