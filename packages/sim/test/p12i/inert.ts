@@ -38,7 +38,11 @@ export function stockedWillow(): WorldState {
   for (const [id, units] of STOCKED) {
     const g = content.goodIndex.get(id)!;
     const store = state.buildings.find(
-      (b) => b.stage === 'built' && b.rt && isStorehouse(content.buildingById.get(b.def)) && takes(content.buildingById.get(b.def), g),
+      (b) =>
+        b.stage === 'built' &&
+        b.rt &&
+        isStorehouse(content.buildingById.get(b.def)) &&
+        takes(content.buildingById.get(b.def), g),
     )!;
     store.rt!.store[g]! += units;
   }
