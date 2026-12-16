@@ -26,6 +26,12 @@ export interface WeatherView {
   frozen: boolean;
 }
 
+/**
+ * P12 (P12B, additive): the threat pressure as a band, for words in both lenses: calm, rising (half
+ * way to a raid) or high (a raid is due). The Hearth reads this, never the number.
+ */
+export type PressureBand = 'calm' | 'rising' | 'high';
+
 /** What a seat sees of a coming raid. The Hearth lens never shows raw pressure (P36). */
 export interface ThreatView {
   /** Telegraphed raid, or null when none is coming. */
@@ -41,6 +47,11 @@ export interface ThreatView {
   pressure?: number;
   /** C5F (additive): captured raiders waiting for bandit.decide, either seat deciding. */
   captives?: EntityId[];
+  /**
+   * P12 (P12B, additive): the pressure as a band, for both lenses (`band` above is the coming raid's
+   * size). Absent while raids cannot come (Peaceful, or before Village rank).
+   */
+  pressureBand?: PressureBand;
 }
 
 /** The season card that opens each evening (C5F draws it). */

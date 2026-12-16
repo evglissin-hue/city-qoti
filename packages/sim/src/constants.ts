@@ -470,8 +470,14 @@ export const WHEELBARROW_CARRY = 8;
 
 /** Index order of a place's kinds (PlaceKind). Append-only. */
 export const PLACE_KINDS = ['sit', 'eat', 'view', 'play', 'meet', 'walk'] as const;
-/** Index order of gap kinds (GapKind) and content.gaps. Append-only; `shortOfSupplies` is R3's. */
-export const GAP_KINDS = ['nothingToSell', 'nobodyPasses', 'nowhereToGo', 'shortOfSupplies'] as const;
+/** Index order of gap kinds (GapKind) and content.gaps. Append-only; `shortOfSupplies` is R3's, `darkDoor` P12's. */
+export const GAP_KINDS = [
+  'nothingToSell',
+  'nobodyPasses',
+  'nowhereToGo',
+  'shortOfSupplies',
+  'darkDoor',
+] as const;
 /** Evenings a place remembers (PlaceState's arrays) and the town keeps (EveningsState.history), and days a closed gap stays listed. */
 export const PLACE_EVENINGS = 6;
 /** Longest name a seat may give a place or a street (place.rename, road.rename). */
