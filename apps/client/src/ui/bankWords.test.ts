@@ -37,7 +37,7 @@ describe('the bank words', () => {
     for (const t of [two, four]) clean(t);
   });
 
-  it("the card says what guards a building, or what would", () => {
+  it('the card says what guards a building, or what would', () => {
     expect(guardWords([['reeds', 4]])).toBe('four reed beds');
     expect(
       guardWords([

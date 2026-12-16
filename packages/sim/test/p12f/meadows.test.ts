@@ -3,7 +3,14 @@
 // and leaves silt that grows them as if richer for a year; the forecast names what is still exposed.
 import { content, floodShelter } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { CHUNK_SIZE, CHUNKS_PER_SIDE, DAYS_PER_SEASON, MAP_SIZE, TICKS_PER_DAY, TILE_FP } from '../../src/constants';
+import {
+  CHUNK_SIZE,
+  CHUNKS_PER_SIDE,
+  DAYS_PER_SEASON,
+  MAP_SIZE,
+  TICKS_PER_DAY,
+  TILE_FP,
+} from '../../src/constants';
 import type { Building, SimEvent, WeatherEvent, WorldState } from '../../src/contracts';
 import { Flags, Terrain, Water } from '../../src/map/layers';
 import { canPlaceDecor } from '../../src/rules/decor';
@@ -12,7 +19,13 @@ import { findById } from '../../src/state/entities';
 import { worldIndex } from '../../src/state/worldIndex';
 import { emptyCounters } from '../../src/state/zones';
 import { createTickCtx, runTick } from '../../src/turn';
-import { cropGrowth, CROP_GROWTH, CROP_STEP_TICKS, HARVEST_MIN, tendFields } from '../../src/systems/production/fields';
+import {
+  cropGrowth,
+  CROP_GROWTH,
+  CROP_STEP_TICKS,
+  HARVEST_MIN,
+  tendFields,
+} from '../../src/systems/production/fields';
 import { dayIndex } from '../../src/systems/economy/time';
 import { dayTick, flood, weatherDay } from '../../src/systems/weather';
 import {
@@ -24,7 +37,13 @@ import {
   SHELTER_FULL,
 } from '../../src/systems/weather/shelter';
 import { shelter as shelterSystem } from '../../src/systems/weather/shelterSystem';
-import { fieldFertility, latestFlood, SILT_DAYS, SILT_FERTILITY, silted } from '../../src/systems/weather/silt';
+import {
+  fieldFertility,
+  latestFlood,
+  SILT_DAYS,
+  SILT_FERTILITY,
+  silted,
+} from '../../src/systems/weather/silt';
 import { hashState } from '../../src/state/hash';
 import { deserialize, serialize } from '../../src/state/serialize';
 import { buildView } from '../../src/view';
@@ -41,7 +60,8 @@ const grain = content.goodIndex.get('grain')!;
 /** The test bank: floodplain on x 94 to 99, z 128 to 143, beside the fixture's river (x 100, 101). */
 function bankFixture(): { state: WorldState; mill: Building; v: WeatherEvent; chunk: number } {
   const { state } = villageFixture();
-  for (let z = 128; z < 144; z++) for (let x = 94; x < 100; x++) state.map.flags[z * S + x]! |= Flags.floodplain;
+  for (let z = 128; z < 144; z++)
+    for (let x = 94; x < 100; x++) state.map.flags[z * S + x]! |= Flags.floodplain;
   const mill = placeFree(state, 'sawmill', 150, 150);
   mill.x = 96;
   mill.z = 130;
@@ -56,7 +76,12 @@ function bankFixture(): { state: WorldState; mill: Building; v: WeatherEvent; ch
   };
   state.weather.events.push(v);
   invalidateShelter(state);
-  return { state, mill, v, chunk: Math.floor(130 / CHUNK_SIZE) * CHUNKS_PER_SIDE + Math.floor(96 / CHUNK_SIZE) };
+  return {
+    state,
+    mill,
+    v,
+    chunk: Math.floor(130 / CHUNK_SIZE) * CHUNKS_PER_SIDE + Math.floor(96 / CHUNK_SIZE),
+  };
 }
 
 function reeds(state: WorldState, tiles: [number, number][]): void {
@@ -144,7 +169,8 @@ describe('the bank shelters the buildings among its reeds', () => {
       const reader = worldIndex(s).reader;
       const room = new Map<number, number>();
       const openPlain = new Map<number, number>();
-      const chunkOf = (x: number, z: number) => Math.floor(z / CHUNK_SIZE) * CHUNKS_PER_SIDE + Math.floor(x / CHUNK_SIZE);
+      const chunkOf = (x: number, z: number) =>
+        Math.floor(z / CHUNK_SIZE) * CHUNKS_PER_SIDE + Math.floor(x / CHUNK_SIZE);
       for (let z = 0; z < S; z++) {
         for (let x = 0; x < S; x++) {
           const c = chunkOf(x, z);
@@ -152,14 +178,16 @@ describe('the bank shelters the buildings among its reeds', () => {
           if (s.map.flags[i]! & Flags.floodplain) {
             chunks += room.has(c) || openPlain.has(c) ? 0 : 1;
             if (!room.has(c)) room.set(c, 0);
-            if (open.has(s.map.terrain[i]!) && !s.map.occupant[i] && !s.map.road[i] && !s.map.tree[i]) openPlain.set(c, (openPlain.get(c) ?? 0) + 1);
+            if (open.has(s.map.terrain[i]!) && !s.map.occupant[i] && !s.map.road[i] && !s.map.tree[i])
+              openPlain.set(c, (openPlain.get(c) ?? 0) + 1);
           }
           let bank = false;
           for (let dz = -1; dz <= 1; dz++)
             for (let dx = -1; dx <= 1; dx++) {
               const tx = x + dx;
               const tz = z + dz;
-              if (tx >= 0 && tz >= 0 && tx < S && tz < S && s.map.flags[tz * S + tx]! & Flags.floodplain) bank = true;
+              if (tx >= 0 && tz >= 0 && tx < S && tz < S && s.map.flags[tz * S + tx]! & Flags.floodplain)
+                bank = true;
             }
           if (!bank) continue;
           if (canPlaceDecor(reader, hedge, x * TILE_FP + 128, z * TILE_FP + 128, 0).ok)
@@ -180,7 +208,8 @@ describe('the bank shelters the buildings among its reeds', () => {
   it('a building belongs to the chunk of its first floodplain tile in row order', () => {
     const { state, mill } = bankFixture();
     // Floodplain only under its lower row: that row's first tile decides.
-    for (let z = 128; z < 144; z++) for (let x = 94; x < 100; x++) state.map.flags[z * S + x]! &= ~Flags.floodplain;
+    for (let z = 128; z < 144; z++)
+      for (let x = 94; x < 100; x++) state.map.flags[z * S + x]! &= ~Flags.floodplain;
     state.map.flags[132 * S + 97]! |= Flags.floodplain;
     expect(floodChunk(state, mill)).toBe(8 * CHUNKS_PER_SIDE + 6);
     state.map.flags[132 * S + 97]! &= ~Flags.floodplain;
@@ -270,7 +299,13 @@ describe('silt', () => {
       const { state } = villageFixture();
       state.settings.economy = economy;
       // A flood on Spring day 3 of year 1.
-      const v: WeatherEvent = { id: 9001, event: 'flood', start: dayTick(2), end: dayTick(3), forecastTick: dayTick(1) };
+      const v: WeatherEvent = {
+        id: 9001,
+        event: 'flood',
+        start: dayTick(2),
+        end: dayTick(3),
+        forecastTick: dayTick(1),
+      };
       state.weather.events = [v];
       for (let day = 3; day < 2 + SILT_DAYS + DAYS_PER_SEASON; day++) {
         state.tick = dayTick(day);
@@ -300,7 +335,8 @@ describe('the forecast and the card', () => {
     far.x = 120;
     far.z = 120;
     // A second bank chunk, sheltered: x 80 to 95 is chunk 5, floodplain at x 80 to 93 too.
-    for (let z = 128; z < 144; z++) for (let x = 84; x < 94; x++) state.map.flags[z * S + x]! |= Flags.floodplain;
+    for (let z = 128; z < 144; z++)
+      for (let x = 84; x < 94; x++) state.map.flags[z * S + x]! |= Flags.floodplain;
     const kept = placeFree(state, 'storehouse', 160, 180);
     kept.x = 86;
     kept.z = 140;
@@ -332,7 +368,11 @@ describe('the forecast and the card', () => {
     expect(ids).toContain(bare.id);
     expect(ids).not.toContain(sand.id);
     expect(ids).not.toContain(kept.id);
-    expect(view.exposed!.find((e) => e.id === bare.id)).toMatchObject({ name: 'the sawmill', shelter: 0, reeds: 4 });
+    expect(view.exposed!.find((e) => e.id === bare.id)).toMatchObject({
+      name: 'the sawmill',
+      shelter: 0,
+      reeds: 4,
+    });
     const toll = startFlood(state, v);
     expect([...toll.hit].sort((a, b) => a - b)).toEqual([...ids].sort((a, b) => a - b));
   });

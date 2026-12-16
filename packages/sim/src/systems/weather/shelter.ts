@@ -25,9 +25,7 @@ const CHUNKS = CHUNKS_PER_SIDE * CHUNKS_PER_SIDE;
 export const SHELTER_FULL = floodShelter.full;
 
 /** The kinds, in content's order: the index of each count in a chunk's guards. */
-export const SHELTER_KINDS: readonly ShelterKind[] = [
-  ...new Set(floodShelter.sources.map((s) => s.kind)),
-];
+export const SHELTER_KINDS: readonly ShelterKind[] = [...new Set(floodShelter.sources.map((s) => s.kind))];
 const K = SHELTER_KINDS.length;
 
 type Pts = [kind: number, points: number][];
@@ -124,7 +122,13 @@ function compute(state: WorldState, m: Memo): void {
 function memo(state: WorldState): Memo {
   let m = memos.get(state);
   if (!m) {
-    m = { tick: -1, turn: -1, place: -1, shelter: new Uint8Array(CHUNKS), counts: new Uint16Array(CHUNKS * K) };
+    m = {
+      tick: -1,
+      turn: -1,
+      place: -1,
+      shelter: new Uint8Array(CHUNKS),
+      counts: new Uint16Array(CHUNKS * K),
+    };
     memos.set(state, m);
   }
   const place = placeInputsVersion(state);

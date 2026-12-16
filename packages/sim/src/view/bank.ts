@@ -34,7 +34,11 @@ import { sparedBy } from '../systems/weather/spared';
  */
 function outletName(state: WorldState, b: Building): string {
   const def = content.buildingById.get(b.def);
-  const what = ((b.trade ? content.tradeById.get(b.trade)?.name : undefined) ?? def?.name ?? b.def).toLowerCase();
+  const what = (
+    (b.trade ? content.tradeById.get(b.trade)?.name : undefined) ??
+    def?.name ??
+    b.def
+  ).toLowerCase();
   const keeper = b.keeperId ? findById(state.residents, b.keeperId) : undefined;
   return keeper ? `the ${keeper.family} ${what}` : `the ${what}`;
 }
@@ -82,7 +86,13 @@ function floodFor(state: WorldState): WeatherEvent {
   }
   return (
     next ??
-    latestFlood(state) ?? { id: 0, event: 'flood', start: state.tick, end: state.tick, forecastTick: state.tick }
+    latestFlood(state) ?? {
+      id: 0,
+      event: 'flood',
+      start: state.tick,
+      end: state.tick,
+      forecastTick: state.tick,
+    }
   );
 }
 

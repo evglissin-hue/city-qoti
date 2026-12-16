@@ -23,7 +23,11 @@ function exposedKey(state: WorldState): string {
   const parts: string[] = [];
   for (const v of state.weather.events) {
     if (v.event !== 'flood' || v.start <= state.tick || v.forecastTick > state.tick) continue;
-    parts.push(`${v.id}:${floodExposed(state, v).map((e) => `${e.id}/${e.shelter}`).join(',')}`);
+    parts.push(
+      `${v.id}:${floodExposed(state, v)
+        .map((e) => `${e.id}/${e.shelter}`)
+        .join(',')}`,
+    );
   }
   return parts.join(';');
 }
