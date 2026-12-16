@@ -1,11 +1,14 @@
 // The raiders' walk grid (C5D): like the residents' grid, except that walls and shut gates are
 // obstacles raiders break (a high step cost, so they go round when a way round is short), traps
 // and open gates are ground, and fences and hedges are crossed (slowly, through the walk hook)
-// rather than walked round. A derived index: never saved or hashed, rebuilt when the network
-// changes or a wall piece is breached or mended (`invalidateRaiderGrid`).
+// rather than walked round. P12A: ground a place holds on a raid night costs HELD_STEP_COST more a
+// step, so raiders skirt it when there is another way and cross it when there is not. A derived
+// index: never saved or hashed, rebuilt when the network changes, a wall piece is breached or mended,
+// or the held list changes (`invalidateRaiderGrid`; the list is also part of the key, so a seat that
+// loads mid-raid builds the same grid).
 import { content } from '@qoti/content';
 import { MAP_SIZE, TILE_FP } from '../../constants';
-import type { Building, WorldState } from '../../contracts';
+import type { Building, RaidHeld, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
 import { ROAD_TICKS, TERRAIN_COST, TERRAIN_TICKS, walkGrid, type WalkGrid } from '../movement/grid';
 import { hpOf } from '../threats/api';
@@ -13,11 +16,15 @@ import { hpOf } from '../threats/api';
 const S = MAP_SIZE;
 /** Step cost of a wall piece still standing (raiders would rather walk ten tiles round). */
 export const WALL_COST = 20;
+/** P12A: added to the step cost of a tile a place holds tonight (systems/raids/held) _(tune)_. */
+export const HELD_STEP_COST = 6;
 
 interface Entry {
   grid: WalkGrid;
   base: number;
   rev: number;
+  /** The held list the grid was built with (replaced whole when it changes). */
+  held: readonly RaidHeld[] | undefined;
 }
 
 const grids = new WeakMap<WorldState, Entry>();
@@ -48,8 +55,9 @@ export function obstacleOf(b: Building): Obstacle {
 export function raiderGrid(state: WorldState): WalkGrid {
   const base = walkGrid(state);
   const rev = revs.get(state) ?? 0;
+  const held = state.raid?.held;
   const e = grids.get(state);
-  if (e && e.base === base.epoch && e.rev === rev) return e.grid;
+  if (e && e.base === base.epoch && e.rev === rev && e.held === held) return e.grid;
   const n = S * S;
   const cost = e?.grid.cost ?? new Uint8Array(n);
   const ticks = e?.grid.ticks ?? new Uint8Array(n);
@@ -90,8 +98,17 @@ export function raiderGrid(state: WorldState): WalkGrid {
     if (occupant[i]) continue;
     ground(i, 0);
   }
+  // Held ground: dearer to plan through, never blocked (two spots' ground that overlaps counts once).
+  if (held && held.length > 0) {
+    const tiles = new Set<number>();
+    for (const h of held) for (const i of h.tiles) tiles.add(i);
+    for (const i of tiles) {
+      const c = cost[i]!;
+      if (c !== 0) cost[i] = Math.min(255, c + HELD_STEP_COST);
+    }
+  }
   const grid: WalkGrid = { cost, ticks, epoch: ++epochs };
-  grids.set(state, { grid, base: base.epoch, rev });
+  grids.set(state, { grid, base: base.epoch, rev, held });
   return grid;
 }
 

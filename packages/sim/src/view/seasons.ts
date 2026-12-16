@@ -15,6 +15,8 @@ import type {
   FieldGuideHintView,
   GuideTaskView,
   GuideView,
+  RaidHeld,
+  RaidHeldView,
   RaidRecord,
   RaidResultView,
   RaidView,
@@ -29,6 +31,8 @@ import type {
   WeatherView,
   WorldState,
 } from '../contracts';
+import { findById } from '../state/entities';
+import { placeState, shownName } from '../state/evenings';
 import { seasonAt } from '../state/seasons';
 import { dayIndex } from '../systems/economy/time';
 import { twistsOffered } from '../systems/festivals/twists';
@@ -268,7 +272,24 @@ export function raidView(state: WorldState): RaidView | null {
     bell: r.bell,
     lanterns: r.lanterns,
     captures: [...state.threats.captives],
+    held: heldViews(state, r.held ?? []),
   };
+}
+
+/** P12A: a held spot's name for the raid's card: the place's own, or the kept door's store. */
+function heldName(state: WorldState, id: string): string {
+  if (id.startsWith('door:')) {
+    const b = findById(state.buildings, Number(id.slice(5)));
+    const name = b ? content.buildingById.get(b.def)?.name : undefined;
+    return name ? `the ${name.toLowerCase()} door` : 'a kept door';
+  }
+  const row = placeState(state, id);
+  return row ? shownName(row) : 'a corner of the town';
+}
+
+/** P12A: the spots holding tonight, as the raid's card shows them (sorted by id, as held). */
+export function heldViews(state: WorldState, held: readonly RaidHeld[]): RaidHeldView[] {
+  return held.map((h) => ({ id: h.id, name: heldName(state, h.id), tiles: [...h.tiles], folk: h.folk.length }));
 }
 
 /** A finished raid's card. C5D adds what was stolen and the renown and morale it moved. */
