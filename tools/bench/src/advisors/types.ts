@@ -38,6 +38,8 @@ export interface AutoplayOptions {
   record?: Turn[];
   /** C4C: play the Village chains, services and tiers (and claim the Charter when ready). */
   village?: boolean;
+  /** P12H: found the valley with this lean (TUNE_LEAN for `npm run tune`); absent, no lean. */
+  lean?: ValleySettings['lean'];
   /**
    * P3A: play as a newcomer pair, not the tuned player (`newcomer.ts`): workplaces before homes,
    * zoning late and in lumps, no places for the first evenings, several sites at once, no labor sums.

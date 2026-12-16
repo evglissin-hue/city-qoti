@@ -543,8 +543,13 @@ export function build(h: Hamlet, defId: string): EntityId {
   return ok ? h.world.buildings[h.world.buildings.length - 1]!.id : 0;
 }
 
-function newHamlet(seed: string, economy: ValleySettings['economy'], standIn: boolean): Hamlet {
-  const world = createValley(seed, { ...defaultSettings(), mode: 'standard', economy });
+function newHamlet(
+  seed: string,
+  economy: ValleySettings['economy'],
+  standIn: boolean,
+  lean?: ValleySettings['lean'],
+): Hamlet {
+  const world = createValley(seed, { ...defaultSettings(), mode: 'standard', economy, ...(lean && { lean }) });
   world.time.connected = [0];
   world.time.desired = [1, 1, 1, 1];
   return { world, ctx: createTickCtx(world), stats: { meals: 0, hungry: 0, shopped: 0 }, standIn };
@@ -559,6 +564,8 @@ export function startingTown(
     /** R1X: record every turn, and build the world only from `createValley` plus recorded turns. */
     record?: Turn[];
     threat?: ValleySettings['threat'];
+    /** P12H: the valley's lean. */
+    lean?: ValleySettings['lean'];
   } = {},
 ) {
   if (opts.record) {
@@ -567,6 +574,7 @@ export function startingTown(
       mode: 'standard',
       economy: opts.economy ?? 'standard',
       threat: opts.threat ?? 'peaceful',
+      ...(opts.lean && { lean: opts.lean }),
     };
     const world = createValley(seed, settings);
     const h: Hamlet = {
@@ -579,7 +587,7 @@ export function startingTown(
     command(h, [{ t: 'sys.seatJoined', seat: 0 }]);
     return h;
   }
-  const h = newHamlet(seed, opts.economy ?? 'standard', opts.standIn ?? STAND_IN);
+  const h = newHamlet(seed, opts.economy ?? 'standard', opts.standIn ?? STAND_IN, opts.lean);
   if (h.standIn) {
     const cottages = h.world.buildings.filter((b) => b.def === 'cottage');
     addHousehold(h.world, cottages[0]!, content.familyNames[0]!, 'rabbit');
