@@ -106,6 +106,7 @@ export { callingPhrases } from './callings';
 export { chroniclePhrases } from './chronicle';
 export { MASTERY, masterWords } from './masters';
 export { festivalTuning } from './festivals';
+export { floodShelter } from './nature';
 export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
 export { PLACES } from './places';
 export { placeWords } from './placeWords';

@@ -2,7 +2,7 @@
 // renown, commissions, the River Dock, nature, threats, the Watch, raids, trials and the guide.
 // docs/spec/20-architecture.md, "I3 contracts". Views name goods and content by id, never by index.
 import type { EntityId, SeatId } from './ids';
-import type { RaidHeldView } from './onevalley';
+import type { FloodExposedView, RaidHeldView } from './onevalley';
 import type { RaidBand, RaidSide, SeasonIndex, WeatherKind } from './seasons';
 
 export interface WeatherEventView {
@@ -15,6 +15,11 @@ export interface WeatherEventView {
   forecastTick: number;
   /** Running now. */
   active: boolean;
+  /**
+   * P12 (P12F): a flood still to come: the buildings on the floodplain it would reach (neither
+   * sandbagged nor sheltered), richest in stored goods first.
+   */
+  exposed?: FloodExposedView[];
 }
 
 /** Weather in the top bar and the barometer. */

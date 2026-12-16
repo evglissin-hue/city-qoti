@@ -1402,6 +1402,27 @@ export interface HabitatSource {
   points: number;
 }
 
+/** P12F: what a piece on the bank is, for the flood's shelter and its words. */
+export type ShelterKind = 'reeds' | 'pond' | 'hedge' | 'tree';
+
+/**
+ * P12F (water meadows): what shelters the bank from a flood, counted per chunk (16 x 16 tiles) on the
+ * floodplain and its edge: each decor piece carrying a tag `ref`, or each tile of water `ref`.
+ */
+export interface ShelterSource {
+  kind: ShelterKind;
+  from: 'decor' | 'water';
+  ref: string;
+  points: number;
+}
+
+/** P12F: the bank's shelter (content `floodShelter`). */
+export interface FloodShelterTuning {
+  /** A chunk at this much shelter loses nothing to a flood (100). */
+  full: number;
+  sources: readonly ShelterSource[];
+}
+
 /** A threat (C5D). Raiders are a gang, not a species. */
 export interface ThreatDef {
   id: string;
