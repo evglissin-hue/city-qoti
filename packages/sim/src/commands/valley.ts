@@ -22,6 +22,8 @@ export const setSettings: HandlerFor<'valley.setSettings'> = {
     if (typeof s !== 'object' || s === null || Array.isArray(s)) return 'INVALID';
     // A valley keeps the mode it was created with: sandbox and standard state differ in shape.
     if (s.mode !== undefined && s.mode !== state.settings.mode) return 'NOT_ALLOWED';
+    // P12H: the lean is fixed at founding, as the land it made is.
+    if ('lean' in s) return 'NOT_ALLOWED';
     let fields = 0;
     if (s.mode !== undefined && (fields++, !MODES.includes(s.mode))) return 'INVALID';
     if (s.economy !== undefined && (fields++, !ECONOMIES.includes(s.economy))) return 'INVALID';

@@ -25,7 +25,7 @@ import { isSkating } from '../systems/seasons/river';
 import { lamplighterPose } from '../systems/supplies/lamplighter';
 import { moodBand } from './hamlet';
 import { writeRaiderRows } from './season/raiders';
-import { writeScoutRow, writeVisitorRows } from './season/visitors';
+import { writeDayVisitorRows, writeScoutRow, writeVisitorRows } from './season/visitors';
 import { DANCE_HOUR } from '../systems/festivals';
 import { atFestival } from '../systems/festivals/override';
 import { bothConnected } from '../systems/festivals/together';
@@ -140,6 +140,17 @@ export function agentFrame(state: WorldState): Float32Array {
   });
   scratch = sc.out;
   n = sc.n;
+  // P12H: a Garden or Shrine valley's day visitors to its landmark, view only.
+  const dv = writeDayVisitorRows(state, scratch, n, (rows) => {
+    let size = scratch.length;
+    while (rows * AGENT_STRIDE > size) size *= 2;
+    const bigger = new Float32Array(size);
+    bigger.set(scratch);
+    scratch = bigger;
+    return scratch;
+  });
+  scratch = dv.out;
+  n = dv.n;
   // I3 (C5D): raiders on the map and the wolves on a wolf night.
   const w = writeRaiderRows(state, scratch, n, (rows) => {
     let size = scratch.length;

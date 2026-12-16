@@ -223,18 +223,22 @@ export function decorChoices(m: Mirror, lens: Lens, linear: boolean): DecorChoic
   const standard = m.settings.value.mode === 'standard';
   const unlocked = unlockedIds(m);
   const planned = festivalPlanned(m);
-  return content.decor
-    .filter((d) => !!d.linear === linear)
-    .filter((d) => lens === 'hearth' || d.lane !== 'hearth' || linear)
-    .map((def): DecorChoice => {
-      // The sim's rule (commands/decor.ts lockedReason): festival pieces are open while this
-      // season's festival is planned.
-      const festival = standard && !!def.festival && planned;
-      const locked = standard && !!def.locked && !unlocked.has(def.id) && !festival;
-      const hint = !locked ? '' : def.festival ? FESTIVAL_LOCK : earnHow(m, def).line;
-      return { def, locked, hint, ...(festival && { festival }) };
-    })
-    .sort((a, b) => Number(a.locked) - Number(b.locked));
+  return (
+    content.decor
+      .filter((d) => !!d.linear === linear)
+      .filter((d) => lens === 'hearth' || d.lane !== 'hearth' || linear)
+      // P12H: a lean's landmark comes with the valley; nobody places one.
+      .filter((d) => !d.tags.includes('lean-landmark'))
+      .map((def): DecorChoice => {
+        // The sim's rule (commands/decor.ts lockedReason): festival pieces are open while this
+        // season's festival is planned.
+        const festival = standard && !!def.festival && planned;
+        const locked = standard && !!def.locked && !unlocked.has(def.id) && !festival;
+        const hint = !locked ? '' : def.festival ? FESTIVAL_LOCK : earnHow(m, def).line;
+        return { def, locked, hint, ...(festival && { festival }) };
+      })
+      .sort((a, b) => Number(a.locked) - Number(b.locked))
+  );
 }
 
 /** P1 (player's chair): festival pieces come out with a festival plan, not from the Pattern Book. */

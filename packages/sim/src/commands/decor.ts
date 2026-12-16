@@ -7,6 +7,7 @@ import { reachOf } from '../state/reach';
 import { canPlaceDecor, canPlaceDecorPieces, canPlaceDecorRun, type DecorPiece } from '../rules/decor';
 import { findById, removeById } from '../state/entities';
 import { worldIndex } from '../state/worldIndex';
+import { isLandmarkDef } from '../state/lean';
 import { chargeDecor, decorBlocked, decorSetBlocked, refundDecor } from '../systems/economy/decorCost';
 import { currentPlan } from '../systems/festivals/api';
 import { markCharmSoon } from '../systems/hearth/charm/dirty';
@@ -86,6 +87,8 @@ export const place: HandlerFor<'decor.place'> = {
   validate(state, _seat, cmd) {
     const def = typeof cmd.def === 'string' ? content.decorById.get(cmd.def) : undefined;
     if (!def) return 'INVALID';
+    // P12H: a lean's landmark comes with the valley; nobody places another.
+    if (isLandmarkDef(def.id)) return 'NOT_ALLOWED';
     const locked: RejectReason | null = lockedReason(state, def);
     if (locked) return locked;
     if (state.decor.length >= DECOR_CAP) return 'TOO_MANY';
@@ -167,7 +170,9 @@ export const remove: HandlerFor<'decor.remove'> = {
   validate(state, _seat, cmd) {
     const bad = checkIds(cmd.ids);
     if (bad) return bad;
-    return cmd.ids.every((id) => findById(state.decor, id)) ? null : 'NOT_FOUND';
+    if (!cmd.ids.every((id) => findById(state.decor, id))) return 'NOT_FOUND';
+    // P12H: a lean's landmark came with the valley and stays.
+    return cmd.ids.some((id) => isLandmarkDef(findById(state.decor, id)!.def)) ? 'NOT_ALLOWED' : null;
   },
   apply(state, _seat, cmd, ctx) {
     const grid = worldIndex(state).decorGrid;

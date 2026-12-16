@@ -210,6 +210,9 @@ describe('content', () => {
         // P7J: the County Show's prizes for Best Village
         'county-cup',
         'prize-marrow',
+        // P12H: the leans' landmarks (founded with the valley, never placed)
+        'old-shrine',
+        'old-summerhouse',
       ].sort(),
     );
     expect(roads.map((r) => r.id).sort()).toEqual(['lane', 'path', 'street']);
@@ -444,8 +447,11 @@ describe('I1 content', () => {
       for (const r of [...s.steps.map((x) => x.reward), s.finale])
         for (const u of r.unlock ?? []) unlockable.add(u);
     // Festival pieces [I3] are placed by the festival planner, not unlocked by a pattern. The
-    // callings' signature pieces [P1] wait, locked, for R3 to bring callings back earned.
-    for (const d of decor.filter((x) => x.locked && !x.festival && !x.tags.includes('calling')))
+    // callings' signature pieces [P1] wait, locked, for R3 to bring callings back earned. P12H: a
+    // lean's landmark comes with the valley and is never unlocked.
+    for (const d of decor.filter(
+      (x) => x.locked && !x.festival && !x.tags.includes('calling') && !x.tags.includes('lean-landmark'),
+    ))
       expect(unlockable.has(d.id), `${d.id} has an unlock`).toBe(true);
   });
 

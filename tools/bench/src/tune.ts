@@ -3,7 +3,8 @@
 // day (C4A, C4B) the County grants Village rank that morning (through the real claim), the Ledger lays
 // and zones a high street, and the run ends with a top-down map of what grew there ('-' skips it).
 // TUNE_SAVE=<file.qoti> writes the valley out, to open in the game (title screen, More, Open a valley
-// file) or shoot with the e2e scripts. TUNE_ACTIONS=1 lists everything the player tried.
+// file) or shoot with the e2e scripts. TUNE_ACTIONS=1 lists everything the player tried. P12H:
+// TUNE_LEAN=<lean> founds the valley with a lean.
 //
 // C5.0: one run plays every advisor whose system it finds (the Village's services and Craftsfolk
 // included; R1.0: the chains are gone, businesses grow on the zoned streets), so the old `TUNE_VILLAGE=1` is the default and `TUNE_POST` is gone (it lent
@@ -28,8 +29,12 @@ const onDay = (w: WorldState, line: { day: number }) => year.push(yearRow(w, lin
 const t0 = performance.now();
 // C5D: every system on, raids included (the threat dial, argument 7; Standard unless given).
 const threat = (process.argv[7] ?? 'standard') as 'peaceful' | 'standard' | 'fierce';
-const run = autoplay(seed, days, { economy, villageDay, handsOff, village: true, threat, onDay });
-console.log(`Autoplay ${seed}, ${economy}, ${days} days (${((performance.now() - t0) / 1000).toFixed(1)} s)`);
+// P12H: TUNE_LEAN=river (plain, works, garden, shrine) founds the valley with that lean.
+const lean = (process.env.TUNE_LEAN || undefined) as ValleySettings['lean'];
+const run = autoplay(seed, days, { economy, villageDay, handsOff, village: true, threat, onDay, lean });
+console.log(
+  `Autoplay ${seed}${lean ? ` (${lean})` : ''}, ${economy}, ${days} days (${((performance.now() - t0) / 1000).toFixed(1)} s)`,
+);
 console.log(formatDays(run.days));
 console.log(`\nLedger view\n${formatLedger(run.days)}`);
 if (run.street) {
