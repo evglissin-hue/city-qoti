@@ -247,7 +247,7 @@ export interface ScheduledRaid {
   strength: number;
   /** Tick the signs appear (two days before, three with a watchtower, less in fog). */
   telegraphTick: number;
-  /** Sign ids shown so far: 'tracks', 'crows', 'letter'. */
+  /** Sign ids shown so far: 'tracks', 'crows', 'letter'; P12C adds 'scout' or 'scout-seen'. */
   signs: string[];
 }
 

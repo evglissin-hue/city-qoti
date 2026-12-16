@@ -350,7 +350,7 @@ export { SPARED_ASKS, sparedBy } from './systems/weather/spared';
 export { activeTurnOut, keptDoor, sandbagged } from './systems/projects/turnout';
 export type { FloodToll } from './systems/weather';
 // I3 (C5D): the threat schedule, the Watch and raids, for the autoplayer, the tuner and the bench.
-export { raidsPossible, thresholdFor } from './systems/threats/pressure';
+export { raidsPossible, SIGN_IDS, thresholdFor } from './systems/threats/pressure';
 export { DUTY_EVERY } from './systems/watch';
 export { RAID_TICKS, raidTargets } from './systems/raids/run';
 export { pressureBand } from './view/season/threat';

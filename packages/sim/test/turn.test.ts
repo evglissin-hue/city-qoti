@@ -153,6 +153,7 @@ describe('systems and views', () => {
       ['renown', 91],
       ['requests', 98],
       ['residents', 50],
+      ['scout', 83],
       ['seasons', 12],
       ['services', 56],
       ['show', 89],

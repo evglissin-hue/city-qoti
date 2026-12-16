@@ -33,6 +33,7 @@ import { seasonAt } from '../state/seasons';
 import { dayIndex } from '../systems/economy/time';
 import { twistsOffered } from '../systems/festivals/twists';
 import { guideFinished, taskSkipped, taskTicked } from '../systems/guide/tasks';
+import { scoutHook } from '../systems/threats/scoutHook';
 import { weatherCardLines } from './season/weather';
 
 const goodId = (i: number): string => content.goods[i]?.id ?? '';
@@ -73,6 +74,7 @@ export function threatView(state: WorldState): ThreatView {
     const day = (r.year * 4 + r.season) * DAYS_PER_SEASON + (r.day - 1);
     daysLeft = Math.max(0, day - today);
   }
+  const scoutPath = shown ? scoutHook.readers?.prints(state) : undefined;
   return {
     band: shown ? r!.band : null,
     side: shown ? r!.side : null,
@@ -82,6 +84,8 @@ export function threatView(state: WorldState): ThreatView {
     pressure: state.threats.pressure,
     // C5F: captured raiders waiting for bandit.decide, so either seat can decide after dawn.
     ...(state.threats.captives.length ? { captives: [...state.threats.captives] } : {}),
+    // P12C: the unseen scout's footprints, until the raid comes.
+    ...(scoutPath ? { scoutPath } : {}),
   };
 }
 
