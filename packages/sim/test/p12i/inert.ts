@@ -74,7 +74,7 @@ export function runDays(state: WorldState, days: number, each?: (s: WorldState) 
 }
 
 /** The day hashes of the inert run, and the carrier's sales each day (for a readable failure). */
-export function inertRun(): { hashes: string[]; sold: number[][] } {
+export function inertRun(): { hashes: string[]; sold: number[][]; shipped: number[]; state: WorldState } {
   const s = stockedWillow();
   const hashes: string[] = [];
   const sold: number[][] = [];
@@ -82,5 +82,5 @@ export function inertRun(): { hashes: string[]; sold: number[][] } {
     hashes.push(hashWithoutShipped(w));
     sold.push([...w.carrier.sold[w.carrier.sold.length - 1]!]);
   });
-  return { hashes, sold };
+  return { hashes, sold, shipped: [...s.carrier.shipped], state: s };
 }

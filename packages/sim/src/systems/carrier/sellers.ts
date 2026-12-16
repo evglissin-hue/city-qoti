@@ -19,3 +19,12 @@ export function someoneSells(state: WorldState, good: number): boolean {
   }
   return false;
 }
+
+/** P12I: true when some neighbor trading with the valley buys the good (so the carrier can sell it). */
+export function someoneBuys(state: WorldState, good: number): boolean {
+  const id = content.goods[good]?.id;
+  for (const n of content.neighbors) {
+    if (neighborTrades(state, n.id) && n.buys.some(([g]) => g === id)) return true;
+  }
+  return false;
+}

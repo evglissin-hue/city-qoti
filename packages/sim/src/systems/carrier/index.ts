@@ -35,6 +35,12 @@
 //    festival's put-by goods are out of the stores, so
 //    they are never sold.
 //
+// P12I (docs/build/cycle-p12-one-valley.md, The trade page): goods put first (`carrier.first`) sell
+// before step 5 by the rules that would sell them later, so only the order changes when the room runs
+// short; then 6. the buyer's cart (with a Trading Post, once the town is known for a good: standing.ts,
+// buyer.ts) takes the known-for goods outside the cart's room, over the same keep. Every unit sold
+// counts toward its good's standing (`carrier.shipped`).
+//
 // Every unit goes by the cheaper of the cart and the boat that day (the boat only to Millhaven),
 // nudging that neighbor's price, and lands in the store nearest the gate (the dock for the boat)
 // with room for its family. Goods are stowed once per good at the end of the visit.
@@ -71,7 +77,9 @@ import { doorTile } from '../movement/api';
 import { renownEffect } from '../renown/api';
 import { calendar } from '../clock/calendar';
 import { isFrozen } from '../seasons/api';
+import { buyerUnits } from './buyer';
 import { carryForPlaces, placesFloor } from './places';
+import { knownFor } from './standing';
 import { buyingTowardMarks, marksStand, PASS_EVENT, passClosed, winterMark } from './api';
 import {
   activeDeal,
@@ -171,6 +179,9 @@ interface Day {
   /** Units by good the boat brought and took, for its record in the dock view. */
   boatBought: number[];
   boatSold: number[];
+  /** P12I: units by good the buyer's cart took, and the pennies it left. */
+  buyerSold: number[];
+  buyerEarned: number;
   /** Running stock by good: stores, shelves and output buffers, plus what it bought today. */
   town: number[];
   /** Food and Fuel in the pantries, by good. */
@@ -737,6 +748,8 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
     sold: new Array<number>(n).fill(0),
     boatBought: new Array<number>(n).fill(0),
     boatSold: new Array<number>(n).fill(0),
+    buyerSold: new Array<number>(n).fill(0),
+    buyerEarned: 0,
     town: seen.town,
     pantry,
     neighborIndex: new Map(state.trade.neighbors.map((x, i) => [x, i])),
@@ -846,30 +859,15 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
   day.cart.room = closed ? 0 : terms.units;
   if (day.boat) day.boat.room = BOAT_UNITS;
   const stands = marksStand(state);
+  const sell: SellCtx = { siteTotal, stands, forPlaces, exportKeep: content.mastery.exportKeep ?? 8 };
+  // P12I: goods put first go before the rest, each by the rule it would sell by later (its family's
+  // surplus, and a master's good's own), so only the order changes when the room out runs short.
+  // With none put first the visit is exactly as before.
+  for (const g of c.first) sellFirst(state, day, g, sell);
   for (let f = 0; f < families.length; f++) {
     const t = families[f]!;
     if (!t.sell || t.rule === 'never') continue;
-    let keep = 2 * reserveUnits(state, day, f, siteTotal, false);
-    if (stands) keep = Math.max(keep, reserveUnits(state, day, f, siteTotal, true));
-    // What places want tonight is not for sale (4b bought it a moment ago).
-    keep += forPlaces[f]!;
-    let over = have(day, f) - keep;
-    while (over > 0 && (day.cart.room > 0 || (day.boat?.room ?? 0) > 0)) {
-      // The flavor the stores hold most of that someone takes (ties to the first in goods order).
-      let good = -1;
-      let most = 0;
-      for (const g of SHELF_GOODS[f]!) {
-        let free = 0;
-        for (const s of day.stores) free += Math.max(0, s.b.rt!.store[g]! - s.b.rt!.reservedOut[g]!);
-        for (const b of day.makers) free += Math.max(0, b.rt!.output[g]! - b.rt!.reservedOut[g]!);
-        if (free > most && sellOffer(day, g)) {
-          most = free;
-          good = g;
-        }
-      }
-      if (good < 0 || !sellOne(day, good)) break;
-      over--;
-    }
+    sellFamily(day, f, SHELF_GOODS[f]!, familyKeep(state, day, f, sell));
   }
 
   // 5b. R3X: a master's good is the town's own, so it sells on its own surplus, not behind its
@@ -878,22 +876,19 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
   // It never sells into its family's reserve: butter and smoked fish are Food, and a larder under its
   // reserve keeps every flavor it has (the hazel festival run sold the town's fish while it held 35
   // Food for 119 residents).
-  const exportKeep = content.mastery.exportKeep ?? 8;
   for (let g = 0; g < content.goods.length; g++) {
     if (!isMasterGood(g)) continue;
-    const f = familyIndex(content.goods[g]!.family);
-    const t = families[f]!;
-    if (!t.sell || t.rule === 'never') continue;
-    let reserve = reserveUnits(state, day, f, siteTotal, false);
-    if (stands) reserve = Math.max(reserve, reserveUnits(state, day, f, siteTotal, true));
-    const familySpare = have(day, f) - reserve - forPlaces[f]!;
-    if (familySpare <= 0) continue;
-    const keep = Math.max(exportKeep, 2 * (state.market.bought?.[g] ?? 0)) + forPlaces[f]!;
-    let free = 0;
-    for (const s of day.stores) free += Math.max(0, s.b.rt!.store[g]! - s.b.rt!.reservedOut[g]!);
-    for (const b of day.makers) free += Math.max(0, b.rt!.output[g]! - b.rt!.reservedOut[g]!);
-    let over = Math.min(free - keep, familySpare);
+    let over = masterSurplus(state, day, g, sell);
     while (over > 0 && (day.cart.room > 0 || (day.boat?.room ?? 0) > 0) && sellOne(day, g)) over--;
+  }
+
+  // 6. P12I: the buyer's cart, with a Trading Post and a good the town is known for (standing.ts):
+  // BUYER_UNITS of the known-for goods outside the cart's room (BUYER_LIVELY_UNITS after a lively
+  // evening by the post), richest standing first and turn about, from what the cart left over the
+  // same keep (a kept good is kept). It does not come while snow shuts the pass.
+  if (!closed && seen.post) {
+    const known = knownFor(state);
+    if (known.length > 0) buyerCart(state, day, known, buyerUnits(state, seen.post, known), sell);
   }
 
   // Stow what came, once per store and good.
@@ -907,6 +902,8 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
   for (let g = 0; g < n; g++) {
     c.bought[tday]![g]! += day.bought[g]!;
     c.sold[tday]![g]! += day.sold[g]!;
+    // P12I: every unit that left the valley counts toward its good's standing, and never fades.
+    if (day.sold[g]! > 0) c.shipped[g] = (c.shipped[g] ?? 0) + day.sold[g]!;
   }
   c.spentToday += day.spent + day.repaid;
   c.tab += day.onTab - day.repaid;
@@ -945,7 +942,19 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
 /** Sells a unit of a good from the store holding most of it. False when it cannot. */
 function sellOne(day: Day, good: number): boolean {
   const o = sellOffer(day, good);
-  if (!o) return false;
+  if (!o || !takeOne(day, good)) return false;
+  day.earned += o.price;
+  o.v.room--;
+  o.v.traded = true;
+  day.sold[good]! += 1;
+  if (o.v.boat) day.boatSold[good]! += 1;
+  addDeal(day, o.n, good, -1, o.price);
+  nudge(o.n, good, -IMPACT_PER_UNIT);
+  return true;
+}
+
+/** Takes a unit of a good out of the town for sale. False when there is none free. */
+function takeOne(day: Day, good: number): boolean {
   // R1X: first from a maker's output buffer, collected at its door before porters take it to a
   // shelf, then from the storehouses, so what the town keeps stays where households see it (a
   // village's candles were sold off the storehouse shelf while the two kept sat at the chandler's,
@@ -976,14 +985,133 @@ function sellOne(day: Day, good: number): boolean {
     from.space++;
   }
   day.town[good]! -= 1;
-  day.earned += o.price;
-  o.v.room--;
-  o.v.traded = true;
-  day.sold[good]! += 1;
-  if (o.v.boat) day.boatSold[good]! += 1;
-  addDeal(day, o.n, good, -1, o.price);
-  nudge(o.n, good, -IMPACT_PER_UNIT);
   return true;
+}
+
+/** What selling reads, worked out once a visit. */
+interface SellCtx {
+  siteTotal: number;
+  /** The season plan's winter marks stand (Summer day 4 to the thaw). */
+  stands: boolean;
+  /** Units places want tonight by family (bought in 4b, never sold). */
+  forPlaces: number[];
+  exportKeep: number;
+}
+
+/** What a family keeps back from the cart: twice its reserve, the winter mark, what places want tonight. */
+function familyKeep(state: WorldState, day: Day, f: number, sell: SellCtx): number {
+  let keep = 2 * reserveUnits(state, day, f, sell.siteTotal, false);
+  if (sell.stands) keep = Math.max(keep, reserveUnits(state, day, f, sell.siteTotal, true));
+  // What places want tonight is not for sale (4b bought it a moment ago).
+  return keep + sell.forPlaces[f]!;
+}
+
+/** Free units of a good: in the storehouses and makers' output buffers, less what porters have claimed. */
+function freeUnits(day: Day, g: number): number {
+  let free = 0;
+  for (const s of day.stores) free += Math.max(0, s.b.rt!.store[g]! - s.b.rt!.reservedOut[g]!);
+  for (const b of day.makers) free += Math.max(0, b.rt!.output[g]! - b.rt!.reservedOut[g]!);
+  return free;
+}
+
+/** Step 5 for a family: sells what is over `keep`, choosing among `goods` the flavor held most of. */
+function sellFamily(day: Day, f: number, goods: readonly number[], keep: number): void {
+  let over = have(day, f) - keep;
+  while (over > 0 && (day.cart.room > 0 || (day.boat?.room ?? 0) > 0)) {
+    // The flavor the stores hold most of that someone takes (ties to the first in goods order).
+    let good = -1;
+    let most = 0;
+    for (const g of goods) {
+      const free = freeUnits(day, g);
+      if (free > most && sellOffer(day, g)) {
+        most = free;
+        good = g;
+      }
+    }
+    if (good < 0 || !sellOne(day, good)) break;
+    over--;
+  }
+}
+
+/** Step 5b for a master's good: units over its own keep and within its family's spare. 0 when none. */
+function masterSurplus(state: WorldState, day: Day, g: number, sell: SellCtx): number {
+  const f = familyIndex(content.goods[g]!.family);
+  const t = state.carrier.families[f]!;
+  if (!t.sell || t.rule === 'never') return 0;
+  let reserve = reserveUnits(state, day, f, sell.siteTotal, false);
+  if (sell.stands) reserve = Math.max(reserve, reserveUnits(state, day, f, sell.siteTotal, true));
+  const familySpare = have(day, f) - reserve - sell.forPlaces[f]!;
+  if (familySpare <= 0) return 0;
+  const keep = Math.max(sell.exportKeep, 2 * (state.market.bought?.[g] ?? 0)) + sell.forPlaces[f]!;
+  return Math.min(freeUnits(day, g) - keep, familySpare);
+}
+
+/** A good put first (P12I): sold now by each rule that would sell it later in the visit. */
+function sellFirst(state: WorldState, day: Day, g: number, sell: SellCtx): void {
+  const f = GOOD_FAMILY[g];
+  if (f === undefined) return;
+  const t = state.carrier.families[f]!;
+  if (!t.sell || t.rule === 'never') return;
+  if (SHELF_GOODS[f]!.includes(g)) sellFamily(day, f, [g], familyKeep(state, day, f, sell));
+  if (isMasterGood(g)) {
+    let over = masterSurplus(state, day, g, sell);
+    while (over > 0 && (day.cart.room > 0 || (day.boat?.room ?? 0) > 0) && sellOne(day, g)) over--;
+  }
+}
+
+/** Units of a good the buyer's cart may take: what any of the cart's rules would still sell of it. */
+function buyerSpare(state: WorldState, day: Day, g: number, sell: SellCtx): number {
+  const f = GOOD_FAMILY[g]!;
+  const t = state.carrier.families[f]!;
+  if (!t.sell || t.rule === 'never') return 0;
+  let spare = 0;
+  if (SHELF_GOODS[f]!.includes(g)) {
+    spare = Math.min(freeUnits(day, g), have(day, f) - familyKeep(state, day, f, sell));
+  }
+  if (isMasterGood(g)) spare = Math.max(spare, masterSurplus(state, day, g, sell));
+  return Math.max(0, spare);
+}
+
+/**
+ * The buyer's cart (P12I): up to `units` of the known-for goods, turn about from the richest, each at
+ * the best price a neighbor pays at the cart's percent (the full price: a known-for good is asked for).
+ */
+function buyerCart(
+  state: WorldState,
+  day: Day,
+  known: readonly number[],
+  units: number,
+  sell: SellCtx,
+): void {
+  let left = units;
+  let i = 0;
+  let idle = 0;
+  while (left > 0 && idle < known.length) {
+    const k = i++ % known.length;
+    const g = known[k]!;
+    let best: Quote | null = null;
+    let price = -1;
+    for (const q of day.buyers[g]!) {
+      const p = taken(day, q, g, q.cart);
+      if (p > price) {
+        price = p;
+        best = q;
+      }
+    }
+    // Worked out again each unit: two known-for goods of one family share its surplus.
+    if (!best || buyerSpare(state, day, g, sell) <= 0 || !takeOne(day, g)) {
+      idle++;
+      continue;
+    }
+    idle = 0;
+    left--;
+    day.earned += price;
+    day.buyerEarned += price;
+    day.sold[g]! += 1;
+    day.buyerSold[g]! += 1;
+    addDeal(day, best.n, g, -1, price);
+    nudge(best.n, g, -IMPACT_PER_UNIT);
+  }
 }
 
 /** The boat ties up at the dock for a few hours (a Boat for the dock view, cleared by the dock's pass). */
@@ -1022,10 +1150,18 @@ function visitLines(state: WorldState, day: Day, closed: boolean): string[] {
     const where = boat ? 'at the dock' : 'at the gate';
     lines.push(`${who} left ${goodsText(day.bought)} ${where} and took ${coinsText(paid)} for it${tab}.`);
   }
-  if (day.earned > 0) {
+  // P12I: the buyer's cart has a line of its own; the carrier's line is what the cart and boat took.
+  const earned = day.earned - day.buyerEarned;
+  if (earned > 0) {
     const who =
       paid > 0 ? 'It' : day.boat?.traded && !day.cart.traded ? 'The boat from Millhaven' : 'The carrier';
-    lines.push(`${who} went off with ${goodsText(day.sold)}, leaving ${coinsText(day.earned)} behind.`);
+    const sold = day.buyerEarned > 0 ? day.sold.map((q, g) => q - day.buyerSold[g]!) : day.sold;
+    lines.push(`${who} went off with ${goodsText(sold)}, leaving ${coinsText(earned)} behind.`);
+  }
+  if (day.buyerEarned > 0) {
+    lines.push(
+      `A buyer's cart came for what the town is known for and took ${goodsText(day.buyerSold)}, for ${coinsText(day.buyerEarned)}.`,
+    );
   }
   if (day.repaid > 0) lines.push(`${coinsText(day.repaid)} went toward the County tab.`);
   if (day.shortOfCredit)
