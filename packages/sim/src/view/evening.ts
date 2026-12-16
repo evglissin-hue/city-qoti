@@ -4,6 +4,7 @@
 // same. Nothing here reads `treatsDoorstep`: the doorstep errand runs at 21:30, after the edition.
 import type {
   Building,
+  ChronicleEntry,
   EditionLine,
   EveningView,
   PlaceState,
@@ -14,7 +15,7 @@ import type {
   WorldState,
 } from '../contracts';
 import { content } from '@qoti/content';
-import { PENNIES_PER_COIN, TICKS_PER_HOUR } from '../constants';
+import { PENNIES_PER_COIN, TICKS_PER_HOUR, TRADE_CALLED_KIND } from '../constants';
 import { findById } from '../state/entities';
 import { eveningsNeed, shownName } from '../state/evenings';
 import { dayIndex, tickOfDay } from '../systems/economy/time';
@@ -126,6 +127,20 @@ function nextLine(state: WorldState, row: PlaceState): EditionLine {
   };
 }
 
+/**
+ * P12G: the Chronicle's lines for businesses opened by a place that called their trade since the last
+ * evening closed (from 21:00 the day before to 21:00 on `day`), oldest first.
+ */
+function calledToday(state: WorldState, day: number): ChronicleEntry[] {
+  const close = content.places.homeHour * TICKS_PER_HOUR;
+  return state.chronicle.filter((e) => {
+    if (e.kind !== TRADE_CALLED_KIND) return false;
+    const d = dayIndex(e.tick);
+    const late = tickOfDay(e.tick) >= close;
+    return (d === day && !late) || (d === day - 1 && late);
+  });
+}
+
 function honestLine(state: WorldState): string {
   const t = state.evenings.tonight;
   if (t.weather === 'storm') return 'A storm kept the whole town in. The kettles did well out of it.';
@@ -160,7 +175,9 @@ export function eveningView(state: WorldState): EveningView | null {
   const openedToday = state.gaps.open.filter((g) => g.openedDay === t.day);
   // R3X: the evening the County's crate comes, the edition says what burns the lanterns now.
   const crate = crateNewsDay(state) === t.day;
-  const news = t.out > 0 || closedToday.length > 0 || openedToday.length > 0 || crate;
+  // P12G: a business that opened today by a place that called its trade (the Chronicle's line).
+  const called = calledToday(state, t.day);
+  const news = t.out > 0 || closedToday.length > 0 || openedToday.length > 0 || crate || called.length > 0;
   const tally = { ...t };
   if (!news) return { tally, lines: [{ text: honestLine(state), seats: [], refs: [] }], places };
 
@@ -172,6 +189,9 @@ export function eveningView(state: WorldState): EveningView | null {
       seats: [...(g.closers ?? [])],
       refs: [`gap:${g.id}`, g.subject],
     });
+  }
+  for (const e of called) {
+    lines.push({ text: e.text, seats: [...e.seats], refs: e.refs.map((id) => `building:${id}`) });
   }
   const top = ranked[0];
   if (top) lines.push(busiestLine(state, top));

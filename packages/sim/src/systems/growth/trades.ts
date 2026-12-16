@@ -1,7 +1,8 @@
 // The trade score (docs/spec/13-ledger.md, Choosing a trade): for a lot about to grow, each trade the
-// valley's rank and innovations allow scores need x supply x site x keeper, and the best positive
-// score grows. Integer throughout: need and supply in permille, site 0 or 1, keeper in percent, so
-// a score runs 0 to 1,250 (docs/build/r1-wave-notes.md, Cross-track APIs: `tradeScore`).
+// valley's rank and innovations allow scores need x supply x site x keeper x place, and the best
+// positive score grows. Integer throughout: need and supply in permille, site 0 or 1, keeper and place
+// in percent, so a score runs 0 to 1,562 (docs/build/r1-wave-notes.md, Cross-track APIs: `tradeScore`;
+// P12G added `place`, which took the top from 1,250).
 //
 // - need: how short its good is, the strongest of: its own shortage against three days of what the
 //   town wants of it (while its makers fall behind); for a flavor households buy, days of the
@@ -16,12 +17,15 @@
 // - site: the lot meets the trade's wants (./site).
 // - keeper: 1, or KEEPER_KEEN when a resident who keeps no business wants the trade (a fitting
 //   trait, or a finished apprenticeship in it); that resident is named the keeper.
+// - place (P12G): PLACE_CALLED when the lot is within PLACE_CALL_TILES of a pattern site a Town Book
+//   specialty pairs with a good the trade or its master makes (the Orchard Path calls a cider maker),
+//   else PLACE_PLAIN. Need stays in the product, so no place calls a trade the town has no use for.
 import { content, type TradeDef } from '@qoti/content';
-import { GOOD_FAMILIES, TARGET_COVER } from '../../constants';
-import type { EntityId, Lot, Resident, WorldState } from '../../contracts';
+import { GOOD_FAMILIES, MAP_SIZE, TARGET_COVER } from '../../constants';
+import type { EntityId, Lot, PatternSite, Resident, TickCtx, WorldState } from '../../contracts';
 import { familyIndex, GOODS_BY_FAMILY } from '../../state/zones';
 import { rankAtLeast } from '../../state/village';
-import { townStock } from '../../view/hamlet';
+import { townStock, townView } from '../../view/hamlet';
 import { carrierBrought } from '../carrier/api';
 import { familyUse, flavorsOnOffer } from '../market/balances';
 import { isWorkingAge } from '../residents/places';
@@ -53,6 +57,13 @@ export const CARRIER_NEED_DAYS = 3;
 export const NEW_TIER_SHARE = 10;
 /** Below this many days of Food in hand, Farmland asks for land (Food's need reads at least this). */
 export const FARM_FOOD_DAYS = 4;
+/** P12G, place in percent: a lot no pattern site calls the trade to; a lot one does (tune). */
+export const PLACE_PLAIN = 100;
+export const PLACE_CALLED = 125;
+/** P12G: tiles (Chebyshev, from the lot's edge) within which a pattern site calls its trade (tune). */
+export const PLACE_CALL_TILES = 3;
+/** P12G: the level at which a business of a trade opens the trade's Hearth pieces for good. */
+export const TRADE_PIECES_LEVEL = 2;
 
 /** Why a trade scored what it did, for the demand bars and R1F's advisors. */
 export type NeedCode = 'short' | 'firstMaker' | 'variety' | 'imported' | 'cover' | 'custom';
@@ -66,12 +77,14 @@ export interface TradeTerms {
   site: number;
   /** Percent. */
   keeper: number;
-  /** need x supply x site x keeper, 0 to 1,250. */
+  /** need x supply x site x keeper x place, 0 to 1,562. */
   score: number;
   /** The strongest reason behind the need, or null when there is none. */
   code: NeedCode | null;
   /** The resident who would keep it (keeper above 100), else 0. */
   keeperId: EntityId;
+  /** P12G: percent, PLACE_CALLED when a pattern site near the lot calls the trade, else PLACE_PLAIN. */
+  place: number;
 }
 
 /** What the town wants and has tonight, read once per pass. */
@@ -104,6 +117,8 @@ export interface TownNeeds {
   memo: Map<string, { need: number; code: NeedCode | null }>;
   /** supplyOf by trade id, tonight (cleared with `memo`). */
   supplyMemo?: Map<string, number>;
+  /** P12G: the pattern sites that call each trade, by trade id, read when first asked. */
+  callers?: Map<string, PatternSite[]>;
 }
 
 /** True for a good households buy (not Materials, not wool, which is only an input). */
@@ -426,14 +441,110 @@ export function tradeTerms(
   const base = Math.floor((need * supply) / NEED_FULL);
   // The site is the dearest term to read, so it is read only when it could matter.
   const site = base > 0 && siteMeets(cache, lot, t, self) ? 1 : 0;
-  return { need, supply, site, keeper, score: Math.floor((base * site * keeper) / 100), code, keeperId };
+  const place = site > 0 && callingSiteNear(callersOf(state, t, n), lot) ? PLACE_CALLED : PLACE_PLAIN;
+  const score = Math.floor((base * site * keeper * place) / (100 * 100));
+  return { need, supply, site, keeper, score, code, keeperId, place };
 }
 
 /**
- * A trade's score for a lot about to grow: need x supply x site x keeper (0 to 1,250). The
+ * A trade's score for a lot about to grow: need x supply x site x keeper x place (0 to 1,562). The
  * cross-track API (R1F's advisors may ask why a lot grew what it did); reads the town afresh.
  */
 export function tradeScore(state: WorldState, lot: Lot, trade: TradeDef): number {
   const shops = rankAtLeast(state, 'village') ? shopNeed(state) : 0;
   return tradeTerms(state, lot, trade, townNeeds(state, shops), new SiteCache(state)).score;
+}
+
+// --- P12G: a place calls a trade, and a trade makes pieces -------------------------------------------
+
+/** Goods a trade makes, and its master's good: what a Town Book specialty may pair with. */
+export function tradeGoods(t: TradeDef): string[] {
+  const out: string[] = [];
+  if (t.makes) out.push(t.makes);
+  const master = content.masterByOf.get(t.id)?.good;
+  if (master && !out.includes(master)) out.push(master);
+  return out;
+}
+
+/** Patterns a specialty pairs with a good of each trade, by trade id (from content, read once). */
+const PATTERNS_CALLING = new Map<string, readonly string[]>(
+  content.trades.map((t) => {
+    const goods = tradeGoods(t);
+    const patterns: string[] = [];
+    for (const sp of content.specialties)
+      if (goods.includes(sp.good) && !patterns.includes(sp.pattern)) patterns.push(sp.pattern);
+    return [t.id, patterns.sort()];
+  }),
+);
+
+/** The pattern ids that call a trade (a specialty pairs the pattern with its good or its master's), sorted. */
+export function patternsCalling(trade: string): readonly string[] {
+  return PATTERNS_CALLING.get(trade) ?? [];
+}
+
+/** The trades a pattern calls, in content order. */
+export function tradesCalledBy(pattern: string): TradeDef[] {
+  return content.trades.filter((t) => patternsCalling(t.id).includes(pattern));
+}
+
+/** The valley's pattern sites that call a trade, in saved order. */
+export function callingSites(state: WorldState, t: TradeDef): PatternSite[] {
+  const patterns = patternsCalling(t.id);
+  if (patterns.length === 0) return [];
+  return state.hearth.sites.filter((s) => patterns.includes(s.pattern));
+}
+
+function callersOf(state: WorldState, t: TradeDef, n: TownNeeds): PatternSite[] {
+  const memo = (n.callers ??= new Map());
+  let sites = memo.get(t.id);
+  if (!sites) {
+    sites = callingSites(state, t);
+    memo.set(t.id, sites);
+  }
+  return sites;
+}
+
+/** Tiles from a lot's edge to a tile (Chebyshev; 0 inside the lot). */
+function gapToLot(lot: Pick<Lot, 'x' | 'z' | 'w' | 'd'>, tile: number): number {
+  const x = tile % MAP_SIZE;
+  const z = (tile - x) / MAP_SIZE;
+  const gx = Math.max(0, lot.x - x, x - (lot.x + lot.w - 1));
+  const gz = Math.max(0, lot.z - z, z - (lot.z + lot.d - 1));
+  return Math.max(gx, gz);
+}
+
+/** True when a site (its anchor or any of its tiles) lies within PLACE_CALL_TILES of the lot. */
+export function siteNearLot(
+  site: Pick<PatternSite, 'anchor' | 'tiles'>,
+  lot: Pick<Lot, 'x' | 'z' | 'w' | 'd'>,
+): boolean {
+  if (gapToLot(lot, site.anchor) <= PLACE_CALL_TILES) return true;
+  for (const t of site.tiles) if (gapToLot(lot, t) <= PLACE_CALL_TILES) return true;
+  return false;
+}
+
+/** The first of the sites near the lot, or undefined. */
+export function callingSiteNear(
+  sites: readonly PatternSite[],
+  lot: Pick<Lot, 'x' | 'z' | 'w' | 'd'>,
+): PatternSite | undefined {
+  for (const s of sites) if (siteNearLot(s, lot)) return s;
+  return undefined;
+}
+
+/**
+ * Opens a trade's Hearth pieces for good (`TradeDef.unlocks` into `hearth.unlocked`), as a master's
+ * unlocks do: the levels pass calls it for each business at TRADE_PIECES_LEVEL or more, so the first
+ * to get there opens them, and a business that closes later takes nothing back. town.updated when
+ * anything opened. True when it did.
+ */
+export function openTradePieces(state: WorldState, ctx: TickCtx | null, t: TradeDef): boolean {
+  let opened = false;
+  for (const u of t.unlocks ?? []) {
+    if (state.hearth.unlocked.includes(u)) continue;
+    state.hearth.unlocked.push(u);
+    opened = true;
+  }
+  if (opened) ctx?.events.push({ e: 'town.updated', t: townView(state) });
+  return opened;
 }
