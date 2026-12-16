@@ -27,18 +27,20 @@ const TAG_WORDS: Record<GapView['kind'], string> = {
   nobodyPasses: 'Nobody walks this way',
   nowhereToGo: 'Nowhere to go of an evening',
   shortOfSupplies: 'Running short',
+  darkDoor: 'A dark door',
 };
 
 export function gapLabel(g: Pick<GapView, 'kind'>): string {
   return TAG_WORDS[g.kind];
 }
 
-/** P4B: each kind's glyph on its pin (no treats on the shelf, nobody walks this way, no seats, running short). */
+/** P4B: each kind's glyph on its pin (no treats on the shelf, nobody walks this way, no seats, running short, a dark door). */
 const PIN_GLYPH: Record<GapView['kind'], string> = {
   nothingToSell: 'market',
   nobodyPasses: 'people',
   nowhereToGo: 'lantern',
   shortOfSupplies: 'stores',
+  darkDoor: 'lantern',
 };
 
 export function pinGlyph(g: Pick<GapView, 'kind'>): string {

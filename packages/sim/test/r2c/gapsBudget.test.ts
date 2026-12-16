@@ -3,6 +3,8 @@
 // deterministic (two identical states run through the same evenings end identical).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Place, WorldState } from '../../src/contracts';
+// Loaded first, so the place index's own imports bind to the mock below (P12B: the import order moved).
+import '../../src/systems/places/api';
 import { findById } from '../../src/state/entities';
 import { villageFixture } from '../fixtures/village';
 import { injected, mkPlace, newCtx, night, resetInjected, setPlaces, setRound, stockTreats } from './harness';

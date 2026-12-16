@@ -840,6 +840,7 @@ export const gaps: readonly GapDef[] = [
   Gp.nobodyPasses,
   Gp.nowhereToGo,
   Gp.shortOfSupplies,
+  Gp.darkDoor,
 ];
 
 export const content: Content = {

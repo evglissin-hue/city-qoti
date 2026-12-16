@@ -16,6 +16,7 @@ import { serviceNeedWords, weightsOf } from '../systems/services/weights';
 import { tierProgress } from '../systems/tiers/api';
 import { dayIndex } from '../systems/residents/time';
 import { doorOf } from '../systems/residents/places';
+import { keptInWhy } from '../systems/residents/evening';
 import { gatheringDoing } from '../systems/gatherings/override';
 import { nameOf, residentView, wishView } from './hamlet';
 import { storyView } from './village';
@@ -76,7 +77,8 @@ function doingText(state: WorldState, r: Resident): string {
     case 'arrive':
       return 'Arriving in the valley, with luggage';
     case 'home':
-      return 'At home';
+      // P12B: kept in tonight while a raid's signs are out, and why.
+      return keptInWhy(state, r) ?? 'At home';
     case 'sleep':
       return 'Asleep';
     case 'commute': {

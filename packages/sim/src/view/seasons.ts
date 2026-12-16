@@ -34,6 +34,8 @@ import { dayIndex } from '../systems/economy/time';
 import { twistsOffered } from '../systems/festivals/twists';
 import { guideFinished, taskSkipped, taskTicked } from '../systems/guide/tasks';
 import { weatherCardLines } from './season/weather';
+import { pressureBand } from './season/threat';
+import { raidsPossible } from '../systems/threats/pressure';
 
 const goodId = (i: number): string => content.goods[i]?.id ?? '';
 const tileXZ = (t: number): [number, number] => [t % MAP_SIZE, Math.floor(t / MAP_SIZE)];
@@ -80,6 +82,8 @@ export function threatView(state: WorldState): ThreatView {
     signs: shown ? [...r!.signs] : [],
     wolvesTonight: state.threats.wolves.includes(today),
     pressure: state.threats.pressure,
+    // P12B: the pressure in words for both lenses, while raids can come at all.
+    ...(raidsPossible(state) ? { pressureBand: pressureBand(state) } : {}),
     // C5F: captured raiders waiting for bandit.decide, so either seat can decide after dawn.
     ...(state.threats.captives.length ? { captives: [...state.threats.captives] } : {}),
   };

@@ -2,6 +2,8 @@
 // R2C: the season report's cross-lane lines (`together`), built on the season's last day.
 import { describe, expect, it, vi } from 'vitest';
 import type { Gap, SeasonReportLine, WorldState } from '../../src/contracts';
+// Loaded first, so the place index's own imports bind to the mock below (P12B: the import order moved).
+import '../../src/systems/places/api';
 import { seasonReportView } from '../../src/view/season';
 import { eveningSeasonLines } from '../../src/view/season/evening';
 import { bench, clone, gap, place, row, stock, tally, tickOnDay, town } from './helpers';

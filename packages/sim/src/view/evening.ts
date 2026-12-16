@@ -21,6 +21,7 @@ import { dayIndex, tickOfDay } from '../systems/economy/time';
 import { buildingCredit, placeCredit } from '../systems/gaps/credit';
 import { crateNews, crateNewsDay } from '../systems/supplies/crateNews';
 import { sellsTreats } from '../systems/market/round';
+import { keptInLine } from '../systems/residents/evening';
 import { placeById, placeServes } from '../systems/places/api';
 import { capitalized, folkText, gapClosedText, gapView, outletName, seatNames } from './gaps';
 
@@ -160,7 +161,9 @@ export function eveningView(state: WorldState): EveningView | null {
   const openedToday = state.gaps.open.filter((g) => g.openedDay === t.day);
   // R3X: the evening the County's crate comes, the edition says what burns the lanterns now.
   const crate = crateNewsDay(state) === t.day;
-  const news = t.out > 0 || closedToday.length > 0 || openedToday.length > 0 || crate;
+  // P12B: households that kept their doors shut while a raid's signs were out.
+  const kept = keptInLine(state);
+  const news = t.out > 0 || closedToday.length > 0 || openedToday.length > 0 || crate || kept !== null;
   const tally = { ...t };
   if (!news) return { tally, lines: [{ text: honestLine(state), seats: [], refs: [] }], places };
 
@@ -185,6 +188,7 @@ export function eveningView(state: WorldState): EveningView | null {
         : `${t.out} of ${t.grownups} grown-ups went out, and the evening averaged ${avg} out of 100.`;
     lines.push({ text, seats: [], refs: [] });
   }
+  if (kept) lines.push(kept);
   if (t.out > 0) {
     const sold = t.treatsAtStops + t.treatsPassing;
     let text: string;

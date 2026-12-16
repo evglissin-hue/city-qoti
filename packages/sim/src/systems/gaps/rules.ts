@@ -6,16 +6,25 @@
 // when its gap opens and when its gap closes. Pure of everything but saved state and the place index.
 import { content, type GapDef, type GapKind } from '@qoti/content';
 import { MAP_SIZE, RoundFlags } from '../../constants';
-import type { EntityId, GapStreak, PlaceId, Rot4, SeatId, TickCtx, WorldState } from '../../contracts';
-import { footprintTiles } from '../../rules/footprint';
+import type { EntityId, GapStreak, PlaceId, SeatId, TickCtx, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
 import { placeState } from '../../state/evenings';
 import { dayIndex } from '../economy/time';
 import { sellsTreats, treatsOnShelf } from '../market/round';
 import { placeById, placesNear, placeServes } from '../places/api';
-import { streetTiles } from '../places/streets';
 import { closeGap, dropGap, findGap, openGap } from './api';
 import { buildingCredit, placeCredit } from './credit';
+import {
+  darkDoorFront,
+  darkDoorSeason,
+  darkDoorStore,
+  darkDoorSubject,
+  doorLanternSeats,
+  doorWatched,
+  richestStores,
+} from './darkDoor';
+import { homeStreet, streetsByTile } from './homeStreet';
+import { householdKeptIn } from '../residents/keptIn';
 
 /** How near a place must be to a shop to count as walking by it (the spec's "within 3 tiles"). */
 const NEAR_TILES = 3;
@@ -247,53 +256,20 @@ interface StreetTally {
   visits: Map<PlaceId, number>;
 }
 
-/** The street a home stands on: its lot's frontage, else the lowest-id street beside its footprint. */
-function homeStreet(
-  state: WorldState,
-  home: number,
-  byTile: ReadonlyMap<number, EntityId>,
-): EntityId | undefined {
-  const b = findById(state.buildings, home);
-  if (!b) return undefined;
-  const lot = b.lot !== undefined ? findById(state.lots, b.lot) : undefined;
-  if (lot) {
-    const onFront = byTile.get(lot.frontage);
-    if (onFront !== undefined) return onFront;
-  }
-  const bdef = content.buildingById.get(b.def);
-  if (!bdef) return undefined;
-  let best: EntityId | undefined;
-  for (const [x, z] of footprintTiles(bdef, b.x, b.z, b.rot as Rot4)) {
-    for (const [dx, dz] of [
-      [0, -1],
-      [-1, 0],
-      [1, 0],
-      [0, 1],
-    ] as const) {
-      const nx = x + dx;
-      const nz = z + dz;
-      if (nx < 0 || nz < 0 || nx >= MAP_SIZE || nz >= MAP_SIZE) continue;
-      const s = byTile.get(nz * MAP_SIZE + nx);
-      if (s !== undefined && (best === undefined || s < best)) best = s;
-    }
-  }
-  return best;
-}
-
 function nowhereToGo(pass: GapPass): void {
   const { state } = pass;
   const d = def('nowhereToGo');
   const held = new Set<string>();
   const streetIds = new Set<EntityId>();
-  const byTile = new Map<number, EntityId>();
-  for (const street of state.streets) {
-    streetIds.add(street.id);
-    for (const t of streetTiles(state, street)) if (!byTile.has(t)) byTile.set(t, street.id);
-  }
+  const byTile = streetsByTile(state);
+  for (const street of state.streets) streetIds.add(street.id);
   dropGone(pass, d.kind, (s) => !streetIds.has(Number(s.slice('street:'.length))));
 
   const tallies = new Map<EntityId, StreetTally>();
+  const today = dayIndex(state.tick);
   for (const h of state.households) {
+    // P12B: a household kept in while a raid's signs are out stayed in for fear, not for want of a place.
+    if (householdKeptIn(state, h, today)) continue;
     let planned = false;
     let went = false;
     const arrivedAt: PlaceId[] = [];
@@ -344,6 +320,35 @@ function nowhereToGo(pass: GapPass): void {
   sweep(state, d.kind, held);
 }
 
+// --- a dark door (P12B) ---------------------------------------------------------------------------
+
+/**
+ * One of the three richest stores (content's `threshold`) has a door front nobody will watch tonight,
+ * `openAfter` evenings running while the bandits' interest is rising or high (darkDoor.ts). It closes
+ * when the door is watched tonight `closeAfter` evenings running, crediting whoever laid the lanterns
+ * lighting it. A store that is no longer among the richest, or a calm season, drops the gap unclosed.
+ */
+function darkDoor(pass: GapPass): void {
+  const { state } = pass;
+  const d = def('darkDoor');
+  const held = new Set<string>();
+  const rich = darkDoorSeason(state) ? richestStores(state, d.threshold) : [];
+  const subjects = new Set(rich.map(darkDoorSubject));
+  dropGone(pass, d.kind, (s) => !subjects.has(s) || !darkDoorStore(state, s));
+  rich.forEach((b, i) => {
+    const front = darkDoorFront(b);
+    const dark = !doorWatched(state, front);
+    advance(pass, held, d, darkDoorSubject(b), front, {
+      opens: dark,
+      n: i + 1,
+      closes: !dark,
+      refresh: false,
+      closers: () => doorLanternSeats(state, front),
+    });
+  });
+  sweep(state, d.kind, held);
+}
+
 /**
  * R2X: a Hamlet whose growth waits on its evenings reads the nowhere-to-go rule alone, so the town is
  * told in the feed what would bring newcomers (the caller has checked the evening and the weather).
@@ -354,7 +359,7 @@ export function keepQuietStreets(pass: GapPass, achievable: (kind: GapKind) => b
   pass.canOpen = true;
 }
 
-/** Reads the three R2 rules once. The caller has checked rank, the evening and the weather. */
+/** Reads the three R2 rules once, and P12B's dark door. The caller has checked rank, the evening and the weather. */
 export function keepGaps(pass: GapPass, achievable: (kind: GapKind) => boolean): void {
   pass.canOpen = achievable('nothingToSell');
   nothingToSell(pass);
@@ -362,5 +367,8 @@ export function keepGaps(pass: GapPass, achievable: (kind: GapKind) => boolean):
   nobodyPasses(pass);
   pass.canOpen = achievable('nowhereToGo');
   nowhereToGo(pass);
+  // P12B: the fifth gap, a rich store's dark door.
+  pass.canOpen = achievable('darkDoor');
+  darkDoor(pass);
   pass.canOpen = true;
 }

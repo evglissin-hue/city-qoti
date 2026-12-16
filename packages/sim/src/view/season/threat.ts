@@ -2,13 +2,16 @@
 // Ledger the pressure band, deterrence and the Watch. The Hearth's page never shows raw pressure
 // (P36). Pure: reads state. Built at 23:02 on the season's last day.
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '../../constants';
-import type { SeasonReportLine, WorldState } from '../../contracts';
+import type { PressureBand, SeasonReportLine, WorldState } from '../../contracts';
 import { seasonAt } from '../../state/seasons';
 import { dayIndex } from '../../systems/economy/time';
 import { raidsPossible, thresholdFor } from '../../systems/threats/pressure';
 
-/** Pressure band for the Ledger: calm, rising (half way) or high (a raid is due next season). */
-export function pressureBand(state: WorldState): 'calm' | 'rising' | 'high' {
+/**
+ * Pressure band: calm, rising (half way) or high (a raid is due next season). P12B: both lenses read
+ * it (`ThreatView.pressureBand`, in words on the Watch board); the number stays the Ledger's.
+ */
+export function pressureBand(state: WorldState): PressureBand {
   const p = state.threats.pressure;
   const t = thresholdFor(state);
   return p >= t ? 'high' : p * 2 >= t ? 'rising' : 'calm';
