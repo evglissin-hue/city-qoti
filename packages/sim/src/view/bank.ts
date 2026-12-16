@@ -101,11 +101,15 @@ function capital(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/** The buildings' names, each once, in the list's order. */
+function namesOf(list: readonly Building[], state: WorldState): string[] {
+  return [...new Set(list.map((b) => outletName(state, b)))];
+}
+
 /** Up to two names, then a count: "the sawmill", "the sawmill and the bakery", "the sawmill, the bakery and 2 more". */
-function names(list: readonly Building[], state: WorldState): string {
-  const shown = list.slice(0, 2).map((b) => outletName(state, b));
-  if (list.length <= 2) return listJoin(shown);
-  return `${shown.join(', ')} and ${list.length - 2} more`;
+function names(all: readonly string[]): string {
+  if (all.length <= 2) return listJoin(all);
+  return `${all.slice(0, 2).join(', ')} and ${all.length - 2} more`;
 }
 
 /**
@@ -134,9 +138,9 @@ export function floodEditionLines(state: WorldState, day: number): EditionLine[]
     kept.sort(byRichest);
     const top = kept[0]!;
     const guard = chunkGuards(state, floodChunk(state, top))[0]?.[0] ?? 'reeds';
-    const who = names(kept, state);
+    const who = namesOf(kept, state);
     lines.push({
-      text: `${HELD[guard]} ${capital(who)} ${kept.length === 1 ? 'is' : 'are'} dry and smug about it.`,
+      text: `${HELD[guard]} ${capital(names(who))} ${who.length === 1 ? 'is' : 'are'} dry and smug about it.`,
       seats: [],
       refs: [`building:${top.id}`],
     });
@@ -147,7 +151,7 @@ export function floodEditionLines(state: WorldState, day: number): EditionLine[]
       ? 'It left silt on the lower fields, which will not complain.'
       : 'It will dry out. The smell will take longer.';
     lines.push({
-      text: `The water stood in ${names(hit, state)}. ${after}`,
+      text: `The water stood in ${names(namesOf(hit, state))}. ${after}`,
       seats: [],
       refs: [`building:${hit[0]!.id}`],
     });
