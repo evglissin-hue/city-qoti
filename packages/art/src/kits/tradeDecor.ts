@@ -52,8 +52,9 @@ export const settle: Kit = {
   },
 };
 
-/** The weaver's stripes: a warm red, a sage and a mustard, each with the cream between. */
+/** The weaver's stripes: a warm red, a sage and a mustard, each with the cream between (as the yard awning's). */
 const AWNING_STRIPES: readonly number[] = [0xa4574a, 0x7f9a7c, 0xc79a45];
+const AWNING_CREAM = 0xefe3cc;
 
 /**
  * An awning: a striped canvas on two posts, sloping down toward the front with a scalloped valance,
@@ -67,7 +68,7 @@ export const awning: Kit = {
     const seed = opts?.seed ?? 72;
     const rnd = seeded(seed);
     const main = AWNING_STRIPES[seed % AWNING_STRIPES.length]!;
-    const stripes = Array.from({ length: 5 }, (_, i) => vary(i % 2 === 0 ? main : palette.stripe, rnd, 0.4));
+    const stripes = Array.from({ length: 5 }, (_, i) => vary(i % 2 === 0 ? main : AWNING_CREAM, rnd, 0.4));
     const post = vary(palette.timber, rnd, 0.4);
     const x0 = -0.3;
     const w = 0.12;

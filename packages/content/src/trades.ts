@@ -309,8 +309,8 @@ export const shop: TradeDef = {
 export const tradeCalled: ChronicleTemplate = {
   kind: 'trade-called',
   text: [
-    '{business} has opened by {path}. The {noun} asked for one.',
-    '{business} has set up beside {path}, which had been asking for one.',
+    'There is {business} by {path} now. The {noun} asked for one.',
+    'Beside {path}, {business} has set up shop. The {noun} had been asking for one.',
     'Word got round that {path} wanted {trade}. {business} has opened beside it.',
   ],
 };
