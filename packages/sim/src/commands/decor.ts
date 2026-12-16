@@ -87,6 +87,8 @@ export const place: HandlerFor<'decor.place'> = {
   validate(state, _seat, cmd) {
     const def = typeof cmd.def === 'string' ? content.decorById.get(cmd.def) : undefined;
     if (!def) return 'INVALID';
+    // P12H: a lean's landmark comes with the valley; nobody places another.
+    if (isLandmarkDef(def.id)) return 'NOT_ALLOWED';
     const locked: RejectReason | null = lockedReason(state, def);
     if (locked) return locked;
     if (state.decor.length >= DECOR_CAP) return 'TOO_MANY';

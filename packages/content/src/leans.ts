@@ -81,7 +81,8 @@ export const garden: LeanDef = {
   landmark: {
     decor: 'old-summerhouse',
     visitorsPermille: 500,
-    visitorsLine: "This week's walkers round the lake left about {coins} behind in {town}, most of it on tea.",
+    visitorsLine:
+      "This week's walkers round the lake left about {coins} behind in {town}, most of it on tea.",
   },
 };
 
@@ -95,6 +96,7 @@ export const shrine: LeanDef = {
   landmark: {
     decor: 'old-shrine',
     visitorsPermille: 500,
-    visitorsLine: "This week's pilgrims left about {coins} behind in {town}, and a candle or two at the shrine.",
+    visitorsLine:
+      "This week's pilgrims left about {coins} behind in {town}, and a candle or two at the shrine.",
   },
 };

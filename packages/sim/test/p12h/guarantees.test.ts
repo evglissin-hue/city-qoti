@@ -164,7 +164,8 @@ describe('P12H: what each lean turns up', () => {
     for (const seed of seeds) {
       const a = plain(seed);
       const b = leaned(seed, 'river');
-      const river = (m: MapLayers) => tally(m, (i) => m.water[i] === Water.river || m.water[i] === Water.riverDeep);
+      const river = (m: MapLayers) =>
+        tally(m, (i) => m.water[i] === Water.river || m.water[i] === Water.riverDeep);
       expect(river(b), seed).toBe(2 * river(a));
       const low = (m: MapLayers) => tally(m, (i) => !m.water[i] && m.height[i] === 1);
       expect(low(b), seed).toBeGreaterThan(low(a));
@@ -201,7 +202,10 @@ describe('P12H: what each lean turns up', () => {
     for (const seed of seeds) {
       const a = plain(seed);
       const b = leaned(seed, 'garden');
-      expect(tally(b, (i) => b.water[i] === Water.pond), seed).toBeGreaterThanOrEqual(30);
+      expect(
+        tally(b, (i) => b.water[i] === Water.pond),
+        seed,
+      ).toBeGreaterThanOrEqual(30);
       const meadow = (m: MapLayers) => tally(m, (i) => m.terrain[i] === Terrain.meadow);
       expect(meadow(b), seed).toBeGreaterThan(meadow(a));
       const wood = (m: MapLayers) => tally(m, (i) => m.tree[i]! > 0);

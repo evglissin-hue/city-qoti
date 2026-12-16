@@ -55,7 +55,15 @@ export function applyLean(
   if (dials.lake) {
     // On the town's side of the river, so the walk to it needs no bridge.
     const side = reachable(map, start);
-    const lake = dig(map, rng, dials.lake, lakeSeed(map, rng, dist, clear, start, side), dist, clear, LAKE_RIVER_GAP);
+    const lake = dig(
+      map,
+      rng,
+      dials.lake,
+      lakeSeed(map, rng, dist, clear, start, side),
+      dist,
+      clear,
+      LAKE_RIVER_GAP,
+    );
     shore(map, rng, lake);
     const spot = lake.length ? besideWater(map, lake, clear, start, reachable(map, start)) : -1;
     if (decor && spot >= 0) landmark = { decor, x: spot % S, z: (spot - (spot % S)) / S };
@@ -134,7 +142,14 @@ function oldWood(map: MapLayers, rng: Rng, share: number, dist: Uint16Array, cle
         for (let dx = -2; dx <= 2 && !edge; dx++) if (wooded[i + dz * S + dx]) edge = true;
       if (!edge || !rng.chance(share)) continue;
       const h = height[i]!;
-      const species = h <= 3 ? TREE_SPECIES.oak : h <= 8 ? (rng.chance(0.5) ? TREE_SPECIES.oak : TREE_SPECIES.pine) : TREE_SPECIES.pine;
+      const species =
+        h <= 3
+          ? TREE_SPECIES.oak
+          : h <= 8
+            ? rng.chance(0.5)
+              ? TREE_SPECIES.oak
+              : TREE_SPECIES.pine
+            : TREE_SPECIES.pine;
       tree[i] = treeValue(species, TREE_MATURE);
       terrain[i] = Terrain.forestFloor;
     }
@@ -159,9 +174,7 @@ function extraDeposits(map: MapLayers, rng: Rng, factor: number, dist: Uint16Arr
   const open = (i: number): boolean =>
     !water[i] && !road[i] && !deposit[i] && !(flags[i]! & Flags.startArea) && terrain[i] !== Terrain.mountain;
   const suits = (k: number, i: number): boolean =>
-    k === 0
-      ? terrain[i] === Terrain.rock || height[i]! >= 5
-      : terrain[i] === Terrain.sand || dist[i]! <= 3;
+    k === 0 ? terrain[i] === Terrain.rock || height[i]! >= 5 : terrain[i] === Terrain.sand || dist[i]! <= 3;
   for (let k = 0; k < 2; k++) {
     const kind = k === 0 ? Deposit.stone : Deposit.clay;
     let added = 0;
@@ -297,7 +310,11 @@ function shore(map: MapLayers, rng: Rng, lake: readonly number[]): void {
     }
     if (d >= 3 && !map.tree[i] && map.terrain[i] !== Terrain.rock && rng.chance(0.18)) {
       const species =
-        d <= 4 && willows.length ? willows[rng.int(willows.length)]! : rng.chance(0.5) ? TREE_SPECIES.oak : TREE_SPECIES.birch;
+        d <= 4 && willows.length
+          ? willows[rng.int(willows.length)]!
+          : rng.chance(0.5)
+            ? TREE_SPECIES.oak
+            : TREE_SPECIES.birch;
       map.tree[i] = treeValue(species, TREE_MATURE);
     }
   }

@@ -21,7 +21,11 @@ export const BROAD_ROW = 6;
 export const BROAD_CATCH = 1500;
 
 /** River tiles in the fishery's reach, and the reach's length along the flow. */
-export function waterInReach(state: WorldState, b: Building, def: BuildingDef): { tiles: number; rows: number } {
+export function waterInReach(
+  state: WorldState,
+  b: Building,
+  def: BuildingDef,
+): { tiles: number; rows: number } {
   const S = MAP_SIZE;
   const [w, d] = footprintSize(def, b.rot);
   const x0 = Math.max(0, b.x - CATCH_REACH);
@@ -49,7 +53,12 @@ export function catchPermille(tiles: number, rows: number): number {
 }
 
 /** Yield hook: a fishery on broad water lands more fish. */
-export function broadWater(state: WorldState, b: Building, def: BuildingDef, method: ProductionMethod): number {
+export function broadWater(
+  state: WorldState,
+  b: Building,
+  def: BuildingDef,
+  method: ProductionMethod,
+): number {
   if (!def.placement?.some((p) => p.kind === 'waterEdge')) return 1000;
   if (!method.outputs.some(([g]) => g === 'fish')) return 1000;
   const { tiles, rows } = waterInReach(state, b, def);

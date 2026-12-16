@@ -1,6 +1,13 @@
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { AGENT_STRIDE, AgentFlags, LEAN_IDS, LEDGER_CATEGORIES, MAP_SIZE, TICKS_PER_HOUR } from '../../src/constants';
+import {
+  AGENT_STRIDE,
+  AgentFlags,
+  LEAN_IDS,
+  LEDGER_CATEGORIES,
+  MAP_SIZE,
+  TICKS_PER_HOUR,
+} from '../../src/constants';
 import type { LeanId, ValleySettings, WorldState } from '../../src/contracts';
 import { generateValley } from '../../src/map/worldgen';
 import { createWorld, defaultSettings } from '../../src/state/create';
@@ -36,7 +43,9 @@ describe('P12H: the lean is picked at founding and fixed', () => {
     expect(s.settings.townName).not.toBe('Elsewhere');
     // A valley with none cannot be given one either.
     const none = joined(createWorld('hazel', standard()));
-    expect(rejection(run(none, { t: 'valley.setSettings', settings: { lean: 'garden' } }))).toBe('NOT_ALLOWED');
+    expect(rejection(run(none, { t: 'valley.setSettings', settings: { lean: 'garden' } }))).toBe(
+      'NOT_ALLOWED',
+    );
     expect('lean' in none.settings).toBe(false);
   });
 
@@ -66,7 +75,10 @@ describe('P12H: the landmarks', () => {
       const s = createWorld('hazel', standard(lean));
       const want = content.leanById.get(lean)!.landmark?.decor;
       const pieces = s.decor.filter((d) => content.decorById.get(d.def)?.tags.includes('lean-landmark'));
-      expect(pieces.map((d) => d.def), lean).toEqual(want ? [want] : []);
+      expect(
+        pieces.map((d) => d.def),
+        lean,
+      ).toEqual(want ? [want] : []);
       expect(landmarkPiece(s)?.def, lean).toBe(want);
     }
     expect(createWorld('hazel', standard()).decor).toEqual([]);

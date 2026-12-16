@@ -35,7 +35,9 @@ export const callings: System = {
  * Who visits today, if anyone: a calling's visitors in full, or else (P12H) the landmark's at its
  * share. Null when nobody comes. The walkers in view/season/visitors.ts read it too.
  */
-export function visitorShare(state: WorldState): { permille: number; line: string; landmark: boolean } | null {
+export function visitorShare(
+  state: WorldState,
+): { permille: number; line: string; landmark: boolean } | null {
   if (earnsVisitors(state)) return { permille: 1000, line: callingPhrases.visitors, landmark: false };
   const mark = leanDef(state)?.landmark;
   if (mark && landmarkPiece(state))

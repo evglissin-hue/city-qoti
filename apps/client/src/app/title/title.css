@@ -862,3 +862,127 @@ button.tf-link:hover:not(:disabled),
 :root.reduced-motion .tf-body > * {
   animation: none;
 }
+
+/* ---------- P12H: three valleys to pick from ---------- */
+
+/* The New Valley page is wider, so the three cards sit side by side. */
+.title-front[data-step='new'] .tf-surface {
+  width: min(640px, 100%);
+}
+
+.tf-valleys-offered {
+  display: grid;
+  gap: 8px;
+}
+
+.tf-valley-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+button.tf-valley-card {
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  align-content: start;
+  gap: 3px;
+  padding: 7px 7px 9px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--tf-card);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+}
+
+button.tf-valley-card:hover:not(:disabled) {
+  background: var(--tf-card-hover);
+}
+
+button.tf-valley-card.active,
+button.tf-valley-card.active:hover:not(:disabled) {
+  border-color: var(--sage-deep);
+  background: var(--tf-card-hover);
+  box-shadow: 0 0 0 2.5px var(--sage);
+}
+
+.tf-valley-map {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #eee2c2;
+}
+
+.tf-valley-map canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+}
+
+.tf-valley-map.is-ready canvas {
+  opacity: 1;
+}
+
+.tf-valley-survey {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-style: italic;
+  font-size: 0.85rem;
+}
+
+.tf-valley-name {
+  margin-top: 3px;
+  font-family: 'Alegreya', Georgia, serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.1;
+}
+
+.tf-valley-lean {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sage-deep);
+}
+
+.tf-valley-line {
+  font-size: 0.82rem;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+.tf-valley-goods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 3px;
+}
+
+.tf-chip {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 252, 242, 0.75);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.tf-valleys-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+@media (max-width: 560px) {
+  .tf-valley-cards {
+    grid-template-columns: 1fr;
+  }
+}
