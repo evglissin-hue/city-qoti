@@ -1,0 +1,393 @@
+{
+  "apple-tree": {
+    "locked": false,
+    "cost": null
+  },
+  "arbor-seat": {
+    "locked": true,
+    "cost": null
+  },
+  "barrels": {
+    "locked": false,
+    "cost": null
+  },
+  "bench": {
+    "locked": false,
+    "cost": null
+  },
+  "bird-table": {
+    "locked": false,
+    "cost": {
+      "coins": 6,
+      "goods": [["timber", 2]]
+    }
+  },
+  "birdbath": {
+    "locked": true,
+    "cost": null
+  },
+  "bonfire": {
+    "locked": true,
+    "cost": null
+  },
+  "brazier": {
+    "locked": true,
+    "cost": null
+  },
+  "bunting": {
+    "locked": true,
+    "cost": null
+  },
+  "cafe-table": {
+    "locked": true,
+    "cost": null
+  },
+  "carved-hedgehog": {
+    "locked": true,
+    "cost": {
+      "coins": 6,
+      "goods": [["timber", 1]]
+    }
+  },
+  "carved-stone": {
+    "locked": true,
+    "cost": {
+      "coins": 24,
+      "goods": [["stone", 6]]
+    }
+  },
+  "cherry-tree": {
+    "locked": false,
+    "cost": null
+  },
+  "county-cup": {
+    "locked": true,
+    "cost": {
+      "coins": 20,
+      "goods": [["stone", 4]]
+    }
+  },
+  "crates": {
+    "locked": false,
+    "cost": null
+  },
+  "curved-bench": {
+    "locked": true,
+    "cost": null
+  },
+  "dovecote": {
+    "locked": true,
+    "cost": {
+      "coins": 24,
+      "goods": [["timber", 6]]
+    }
+  },
+  "duck-pond": {
+    "locked": true,
+    "cost": {
+      "coins": 20,
+      "goods": [["stone", 4]]
+    }
+  },
+  "fence": {
+    "locked": false,
+    "cost": null
+  },
+  "festival-stage": {
+    "locked": true,
+    "cost": null
+  },
+  "festival-stall": {
+    "locked": true,
+    "cost": null
+  },
+  "festival-table": {
+    "locked": true,
+    "cost": null
+  },
+  "flower-arch": {
+    "locked": true,
+    "cost": null
+  },
+  "flower-bed": {
+    "locked": false,
+    "cost": null
+  },
+  "flower-cart": {
+    "locked": true,
+    "cost": null
+  },
+  "flower-trellis": {
+    "locked": false,
+    "cost": {
+      "coins": 10,
+      "goods": [["timber", 4]]
+    }
+  },
+  "founders-statue": {
+    "locked": true,
+    "cost": {
+      "coins": 60,
+      "goods": [["stone", 12]]
+    }
+  },
+  "fountain": {
+    "locked": true,
+    "cost": null
+  },
+  "garden-bridge": {
+    "locked": true,
+    "cost": {
+      "coins": 30,
+      "goods": [["stone", 8]]
+    }
+  },
+  "gate-banner": {
+    "locked": true,
+    "cost": null
+  },
+  "gazebo": {
+    "locked": true,
+    "cost": {
+      "coins": 40,
+      "goods": [["timber", 10]]
+    }
+  },
+  "hammock": {
+    "locked": true,
+    "cost": {
+      "coins": 12,
+      "goods": [["cloth", 2]]
+    }
+  },
+  "hanging-lantern": {
+    "locked": true,
+    "cost": null
+  },
+  "hedge": {
+    "locked": false,
+    "cost": null
+  },
+  "herb-planter": {
+    "locked": true,
+    "cost": null
+  },
+  "honey-stand": {
+    "locked": true,
+    "cost": {
+      "coins": 12,
+      "goods": [["timber", 4]]
+    }
+  },
+  "lamp-post": {
+    "locked": true,
+    "cost": null
+  },
+  "lantern": {
+    "locked": false,
+    "cost": null
+  },
+  "log-seat": {
+    "locked": false,
+    "cost": {
+      "coins": 4,
+      "goods": [["timber", 2]]
+    }
+  },
+  "lookout-bench": {
+    "locked": true,
+    "cost": null
+  },
+  "low-wall": {
+    "locked": false,
+    "cost": null
+  },
+  "maypole": {
+    "locked": true,
+    "cost": null
+  },
+  "millstone-bench": {
+    "locked": true,
+    "cost": null
+  },
+  "moon-bench": {
+    "locked": true,
+    "cost": {
+      "coins": 14,
+      "goods": [["timber", 4]]
+    }
+  },
+  "mooring-post": {
+    "locked": true,
+    "cost": null
+  },
+  "notice-board": {
+    "locked": true,
+    "cost": null
+  },
+  "ornamental-tree": {
+    "locked": true,
+    "cost": {
+      "coins": 20,
+      "goods": [["timber", 2]]
+    }
+  },
+  "painted-shop-sign": {
+    "locked": false,
+    "cost": {
+      "coins": 14,
+      "goods": [["timber", 4]]
+    }
+  },
+  "pear-tree": {
+    "locked": true,
+    "cost": null
+  },
+  "picnic-blanket": {
+    "locked": true,
+    "cost": {
+      "coins": 6,
+      "goods": [["cloth", 1]]
+    }
+  },
+  "planter": {
+    "locked": false,
+    "cost": null
+  },
+  "planter-wall": {
+    "locked": true,
+    "cost": null
+  },
+  "prize-marrow": {
+    "locked": true,
+    "cost": {
+      "coins": 20,
+      "goods": [["stone", 6]]
+    }
+  },
+  "pumpkin-pile": {
+    "locked": true,
+    "cost": {
+      "coins": 4,
+      "goods": [["vegetables", 3]]
+    }
+  },
+  "rain-barrel": {
+    "locked": false,
+    "cost": {
+      "coins": 8,
+      "goods": [["timber", 4]]
+    }
+  },
+  "reading-nook": {
+    "locked": true,
+    "cost": {
+      "coins": 20,
+      "goods": [["timber", 6]]
+    }
+  },
+  "reed-bed": {
+    "locked": true,
+    "cost": null
+  },
+  "ring-bench": {
+    "locked": true,
+    "cost": null
+  },
+  "rose-arch": {
+    "locked": true,
+    "cost": null
+  },
+  "scarecrow": {
+    "locked": true,
+    "cost": {
+      "coins": 4,
+      "goods": [["timber", 2]]
+    }
+  },
+  "see-saw": {
+    "locked": true,
+    "cost": null
+  },
+  "signpost": {
+    "locked": false,
+    "cost": null
+  },
+  "skep-stand": {
+    "locked": true,
+    "cost": {
+      "coins": 10,
+      "goods": [["timber", 3]]
+    }
+  },
+  "street-clock": {
+    "locked": true,
+    "cost": {
+      "coins": 20,
+      "goods": [
+        ["stone", 2],
+        ["timber", 3]
+      ]
+    }
+  },
+  "sundial": {
+    "locked": true,
+    "cost": {
+      "coins": 12,
+      "goods": [["stone", 3]]
+    }
+  },
+  "swing": {
+    "locked": false,
+    "cost": null
+  },
+  "swing-seat": {
+    "locked": true,
+    "cost": {
+      "coins": 18,
+      "goods": [["timber", 5]]
+    }
+  },
+  "tool-rack": {
+    "locked": false,
+    "cost": {
+      "coins": 12,
+      "goods": [
+        ["timber", 6],
+        ["stone", 2]
+      ]
+    }
+  },
+  "topiary": {
+    "locked": true,
+    "cost": {
+      "coins": 14
+    }
+  },
+  "wayside-shrine": {
+    "locked": true,
+    "cost": null
+  },
+  "weathervane": {
+    "locked": false,
+    "cost": {
+      "coins": 18,
+      "goods": [["stone", 2]]
+    }
+  },
+  "wildflower-verge": {
+    "locked": true,
+    "cost": null
+  },
+  "wildflowers": {
+    "locked": false,
+    "cost": null
+  },
+  "wishing-well": {
+    "locked": false,
+    "cost": {
+      "coins": 16,
+      "goods": [["stone", 4]]
+    }
+  }
+}

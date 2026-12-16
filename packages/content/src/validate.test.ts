@@ -210,6 +210,10 @@ describe('content', () => {
         // P7J: the County Show's prizes for Best Village
         'county-cup',
         'prize-marrow',
+        // P12G: the pieces a trade makes
+        'awning',
+        'candle-stand',
+        'settle',
       ].sort(),
     );
     expect(roads.map((r) => r.id).sort()).toEqual(['lane', 'path', 'street']);
@@ -431,6 +435,8 @@ describe('I1 content', () => {
     for (const c of content.charters) for (const u of c.unlocks) unlockable.add(u);
     // R3B: a master's unlocks open pieces too (the carved stone, the ornamental trees).
     for (const m of content.masters) for (const u of m.unlocks ?? []) unlockable.add(u);
+    // P12G: a trade's pieces open when a business of it first reaches level 2.
+    for (const t of content.trades) for (const u of t.unlocks ?? []) unlockable.add(u);
     // P7J: the County Show's Best Village prizes.
     for (const p of content.show?.prizes ?? []) unlockable.add(p);
     // P5H: a feat's rewards open pieces too (sim: achievements' unlock), each a real decor piece.

@@ -106,6 +106,8 @@ describe('the Chronicle', () => {
     'town-book-page': ['page', 'place', 'text', 'credit'],
     // P3A
     'business-grew': ['business', 'level', 'hands'],
+    // P12G
+    'trade-called': ['business', 'trade', 'path', 'noun'],
     // P7I: Village projects
     'barn-dance': [],
     'project-cancelled': ['project', 'credit'],

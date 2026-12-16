@@ -1,10 +1,16 @@
-import type { TradeDef } from './types';
+import type { ChronicleTemplate, TradeDef } from './types';
 
 // The trades of the zones-first Ledger (docs/spec/13-ledger.md, Zoning and growth: Trades), written
 // in R1.0. A business on a Farmland, Workshops or Shops lot takes one; R1B's trade score picks it.
 // Rule 2 holds here: a workshop's `from` is raw goods only, which a content test checks for every
 // trade and method. Numbers (hours, outputs, crews, wants) are R1B's and R1X's to tune. Looks name
 // the building kits that exist today; R1E draws each trade and level from them.
+
+/**
+ * P12 (P12G): what a trade's Hearth piece (`TradeDef.unlocks`, content/tradeDecor.ts) costs in the
+ * trade's own good, taken from the town's stores when placed and given back when removed (tune).
+ */
+export const TRADE_PIECE_GOODS = 2;
 
 // --- Farmland (the farmstead: hands 2, 3 and 4) -------------------------------------------------
 
@@ -194,6 +200,7 @@ export const carpenter: TradeDef = {
   wants: { reach: 'sawmill' },
   crew: [1, 2, 4],
   look: { kit: 'carpenter' },
+  unlocks: ['settle'],
   keepers: ['practical'],
 };
 
@@ -217,6 +224,7 @@ export const chandler: TradeDef = {
   wants: {},
   crew: [1, 2, 4],
   look: { kit: 'chandler' },
+  unlocks: ['candle-stand'],
   keepers: ['bookish'],
 };
 
@@ -263,6 +271,7 @@ export const weaver: TradeDef = {
   wants: {},
   crew: [1, 2, 4],
   look: { kit: 'weaver' },
+  unlocks: ['awning'],
   keepers: ['artistic'],
 };
 
@@ -287,4 +296,21 @@ export const shop: TradeDef = {
   look: { kit: 'shop' },
   requires: { rank: 'village' },
   keepers: ['cheerful', 'generous', 'thrifty'],
+};
+
+// --- P12 (P12G): a place calls a trade --------------------------------------------------------------
+
+/**
+ * A business opened on a lot a pattern site called it to (systems/growth/calls.ts): the Chronicle
+ * and the evening edition say so. {business}: "A cider maker" (capitalized), {trade}: "a cider
+ * maker", {path}: "Ada's Orchard Path" (the seats that laid the site) or "the Orchard Path", {noun}:
+ * the site's last word ("path").
+ */
+export const tradeCalled: ChronicleTemplate = {
+  kind: 'trade-called',
+  text: [
+    '{business} has opened by {path}. The {noun} asked for one.',
+    '{business} has set up beside {path}, which had been asking for one.',
+    'Word got round that {path} wanted {trade}. {business} has opened beside it.',
+  ],
 };

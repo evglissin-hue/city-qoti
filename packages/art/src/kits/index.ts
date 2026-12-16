@@ -30,6 +30,7 @@ import * as Sd from './storyDecor';
 import * as Sv from './services';
 import * as T from './trees';
 import * as Tr from './trades';
+import * as TD from './tradeDecor';
 import * as Ve from './vehicles';
 import type { Kit } from './types';
 import * as V from './village';
@@ -41,6 +42,7 @@ export const kits: readonly Kit[] = [
   Tr.apiaryKit,
   D.appleTree,
   Gn.arborSeat,
+  TD.awning,
   Gy.backGarden,
   W.bakeryKit,
   Pj.bandstandKit,
@@ -61,6 +63,7 @@ export const kits: readonly Kit[] = [
   Fe.bunting,
   N.bush,
   Fd.cafeTable,
+  TD.candleStand,
   Tr.carpenterKit,
   Ve.cart,
   Sv.cartShedKit,
@@ -182,6 +185,7 @@ export const kits: readonly Kit[] = [
   Sv.schoolKit,
   N.sedge,
   Gn.seeSaw,
+  TD.settle,
   B.shed,
   An.sheepKit,
   V.sheepPastureKit,
