@@ -3,14 +3,14 @@
 // that loads a snapshot mid-season reading the same page and hashing alike.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { MAP_SIZE, PEDDLER_TERMS } from '../../src/constants';
+import { MAP_SIZE, PEDDLER_TERMS, TICKS_PER_DAY } from '../../src/constants';
 import type { TradeGoodView, WorldState } from '../../src/contracts';
 import { hashState } from '../../src/state/hash';
 import { insertBuilding } from '../../src/state/place';
 import { deserialize, serialize } from '../../src/state/serialize';
 import { carrierDay } from '../../src/systems/carrier';
 import { ASKED_FOR, BUYER_UNITS, KNOWN_FOR } from '../../src/systems/carrier/standing';
-import { createTickCtx } from '../../src/turn';
+import { advanceTo, createTickCtx } from '../../src/turn';
 import { balancesView } from '../../src/view/balances';
 import { lastVisitDay, tradeEditionLines } from '../../src/view/tradePage';
 import { tickAt } from '../fixtures/seasonsPlace';
@@ -18,6 +18,7 @@ import { villageFixture } from '../fixtures/village';
 import { hamletFixture } from '../fixtures/hamlet';
 import { run } from '../helpers';
 import { building, good } from '../ledger/helpers';
+import { expectMoneyInvariant, moneySnapshot } from '../money';
 import { runDays, stockedWillow } from './inert';
 
 function emptyTown(state: WorldState): void {
@@ -211,4 +212,26 @@ describe('both seats', () => {
       expect(a.carrier.shipped[good('cloth')]).toBeGreaterThan(KNOWN_FOR);
     },
   );
+});
+
+describe("the buyer's cart over a season", () => {
+  it('keeps the money invariant while it runs', { timeout: 300_000 }, () => {
+    const s = stockedWillow();
+    const [x, z] = freeSpot(s);
+    insertBuilding(s, null, content.buildingById.get('trading-post')!, x, z, 0, 0, { site: false });
+    s.carrier.shipped[good('cloth')] = KNOWN_FOR;
+    const before = moneySnapshot(s);
+    const ctx = createTickCtx(s);
+    const target = s.tick + 6 * TICKS_PER_DAY;
+    let buyerDays = 0;
+    while (s.tick < target) {
+      advanceTo(s, s.lastTurn + 1, ctx);
+      for (const e of ctx.events) {
+        if (e.e === 'notify' && e.kind === 'carrier' && e.text.includes("A buyer's cart came")) buyerDays++;
+      }
+      ctx.events.length = 0;
+    }
+    expect(buyerDays).toBeGreaterThan(0);
+    expectMoneyInvariant(before, s);
+  });
 });
