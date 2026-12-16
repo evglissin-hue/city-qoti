@@ -27,6 +27,7 @@ import { placeById, placeServes } from '../systems/places/api';
 import { floodEditionLines } from './bank';
 import { capitalized, folkText, gapClosedText, gapView, outletName, seatNames } from './gaps';
 import { turnOutEditionLine } from './turnOut';
+import { tradeEditionLines } from './tradePage';
 
 /** "1 coin", "14 coins". */
 export function coinsText(n: number): string {
@@ -174,6 +175,8 @@ export function eveningView(state: WorldState): EveningView | null {
   if (scout) extra.push({ text: scout, seats: [], refs: [] });
   // P12F: the evening of a flood, what the bank kept dry and what took the water.
   for (const line of floodEditionLines(state, t.day)) extra.push(line);
+  // P12I: a good first asked for by name, or the town first known for something, at that day's visit.
+  for (const line of tradeEditionLines(state, t.day)) extra.push(line);
   // P12B: households that kept their doors shut while a raid's signs were out (said after the count).
   const kept = keptInLine(state);
   const news =

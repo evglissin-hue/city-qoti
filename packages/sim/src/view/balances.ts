@@ -13,12 +13,13 @@
 //   mark: the season plan's winter mark, or null;
 // - history: the family's cover in hundredths at each day's end, oldest first, up to a year.
 // Around the lines: the carrier's budget and spend today, the County tab and its cap, whether the
-// pass is closed, the season plan and the deal offers.
+// pass is closed, the season plan and the deal offers. P12I: `trade`, the trade page (view/tradePage.ts).
 import { isMasterGood } from '../state/masters';
 import { content } from '@qoti/content';
 import { GOOD_FAMILIES, PENNIES_PER_COIN, TAB_PER_RESIDENT } from '../constants';
 import type { BalanceLine, BalancesView, WorldState } from '../contracts';
 import { methodOf } from '../state/zones';
+import { tradePageView } from './tradePage';
 import { passClosed, winterMark } from '../systems/carrier/api';
 import {
   balanceStock,
@@ -106,6 +107,8 @@ export function balancesView(
     passClosed: passClosed(state),
     plan: { ...state.seasonPlan },
     offers: c.offers.map((o) => ({ ...o })),
+    // P12I: the trade page, the book's first tab.
+    trade: tradePageView(state, stock, uses, made),
   };
 }
 

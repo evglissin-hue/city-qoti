@@ -473,12 +473,26 @@ function reserveUnits(
   siteTotal: number,
   toward: boolean,
 ): number {
+  return reserveUnitsFor(state, family, day.use[family]!, siteTotal, toward);
+}
+
+/**
+ * reserveUnits for a family whose use a day (in hundredths) the caller has: the trade page's view
+ * reads the reserve as the visit does.
+ */
+export function reserveUnitsFor(
+  state: WorldState,
+  family: number,
+  useHundredths: number,
+  siteTotal: number,
+  toward: boolean,
+): number {
   const terms = state.carrier.families[family]!;
   if (family === MATERIALS) return siteTotal + terms.reserve;
   let days = terms.reserve;
   const mark = toward ? winterMark(state, family) : null;
   if (mark !== null && mark > days) days = mark;
-  return Math.ceil((days * day.use[family]!) / 100);
+  return Math.ceil((days * useHundredths) / 100);
 }
 
 /** Stores by distance from a tile, nearest first (ties in buildings order, as stowNearest has them). */
