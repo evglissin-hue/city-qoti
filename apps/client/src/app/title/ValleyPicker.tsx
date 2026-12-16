@@ -76,7 +76,7 @@ export function ValleyPicker({
             onKeyDown={onKey(k)}
           >
             <CardMap offer={o} />
-            <span class="tf-valley-name">{o.name}</span>
+            <span class="tf-valley-card-name">{o.name}</span>
             <span class="tf-valley-lean">{o.leanName}</span>
             <span class="tf-valley-line">{o.line.slice(o.name.length + 2)}</span>
             <span class="tf-valley-goods" aria-label={leanCopy.knownFor(o.goods)}>

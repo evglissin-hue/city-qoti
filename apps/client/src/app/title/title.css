@@ -936,7 +936,7 @@ button.tf-valley-card.active:hover:not(:disabled) {
   font-size: 0.85rem;
 }
 
-.tf-valley-name {
+.tf-valley-card-name {
   margin-top: 3px;
   font-family: 'Alegreya', Georgia, serif;
   font-weight: 700;
