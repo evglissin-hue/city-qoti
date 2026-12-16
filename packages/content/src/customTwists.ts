@@ -98,3 +98,27 @@ export const customWinterFires: FestivalTwistDef = {
   seasons: [3],
   custom: 'winter-fires',
 };
+
+// P12E: an anniversary is a habit too, of the remembering kind. Offered once its page is found; it
+// holds when the festival's ground covers the mark's memorial.
+
+export const anniversaryGateNight: FestivalTwistDef = {
+  id: 'anniversary-gate-night',
+  name: 'Mended Gate Night',
+  blurb: 'Hold it by the gate plaque. The door has been ordinary ever since, and deserves a party.',
+  anniversary: 'gate-night',
+};
+
+export const anniversaryHighWaterDay: FestivalTwistDef = {
+  id: 'anniversary-high-water-day',
+  name: 'High Water Day',
+  blurb: 'Hold it by the high-water post, where the town remembers the river and the river pretends not to notice.',
+  anniversary: 'high-water-day',
+};
+
+export const anniversaryWolfStoneNight: FestivalTwistDef = {
+  id: 'anniversary-wolf-stone-night',
+  name: 'Wolf Stone Night',
+  blurb: 'Hold it by the wolf stone, and keep the music loud enough to carry to the trees.',
+  anniversary: 'wolf-stone-night',
+};

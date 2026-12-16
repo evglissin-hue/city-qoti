@@ -379,6 +379,43 @@ export const winterFires: CustomDef = {
   hint: 'Keep the fires fed with firewood through the cold months, evening after evening.',
 };
 
+// --- Anniversaries (P12E) ---------------------------------------------------------------------------
+
+// A mark's day kept two years at its memorial (content/marks.ts) becomes a page at the back of the
+// book. Its page is read from the valley's marks, never written among the book's pages, so the leaning
+// below is never counted: no calling, hint, feat or wish reads an anniversary. {day} is the day of the
+// year ("Spring 3"), {place} the place the memorial belongs to.
+
+export const gateNight: CustomDef = {
+  id: 'gate-night',
+  kind: 'anniversary',
+  mark: 'raid',
+  name: 'Mended Gate Night',
+  leaning: 'pilgrimage',
+  text: 'On {day} each year, folk gather at the gate plaque by {place} to admire a door that has been perfectly ordinary ever since. It is the most admired door in the valley.',
+  hint: 'A year on from a raid, and the year after, a crowd at its plaque.',
+};
+
+export const highWaterDay: CustomDef = {
+  id: 'high-water-day',
+  kind: 'anniversary',
+  mark: 'flood',
+  name: 'High Water Day',
+  leaning: 'pilgrimage',
+  text: 'On {day} each year, the town gathers at the high-water post by {place}, looks at the notch, and looks at the river. The river looks elsewhere.',
+  hint: 'A year on from a flood, and the year after, a crowd at its post.',
+};
+
+export const wolfStoneNight: CustomDef = {
+  id: 'wolf-stone-night',
+  kind: 'anniversary',
+  mark: 'wolves',
+  name: 'Wolf Stone Night',
+  leaning: 'pilgrimage',
+  text: 'On {day} each year, the town keeps the wolf stone by {place} company until dark. Nobody howls. It has been discussed.',
+  hint: 'A year on from a wolf night, and the year after, a crowd at its stone.',
+};
+
 // --- Words the sim fills in -----------------------------------------------------------------------
 
 /**
