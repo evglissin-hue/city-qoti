@@ -169,6 +169,7 @@ describe('systems and views', () => {
       ['wages', 63],
       ['warmth', 59],
       ['watch', 82],
+      ['watched', 85],
       ['weather', 14],
       ['wildlife', 78],
       ['wishes', 74],
