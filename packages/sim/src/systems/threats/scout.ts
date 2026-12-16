@@ -5,14 +5,14 @@
 // The judgment writes one sign (`scout-seen` or `scout`) to the scheduled raid; seen, the band is
 // smaller. The way is the raids' own plan (`firstRaiderPath`), memoized on what it reads.
 import { content, scoutWords } from '@qoti/content';
-import { MAP_SIZE, TICKS_PER_HOUR, WATCHED_NOW } from '../../constants';
+import { MAP_SIZE, TICKS_PER_HOUR } from '../../constants';
 import type { ScheduledRaid, WorldState } from '../../contracts';
 import { isStandard } from '../../state/hamlet';
 import { dayIndex, tickOfDay } from '../economy/time';
 import { raiderGrid } from '../raids/grid';
 import { firstRaiderPath, raidTargets, sideName } from '../raids/run';
 import { raidStartTick } from './api';
-import { watchedTiles } from './watched';
+import { scoutHook, type ScoutSpot } from './scoutHook';
 
 const S = MAP_SIZE;
 
@@ -68,22 +68,12 @@ export function scoutWay(state: WorldState, side: ScheduledRaid['side']): readon
   return tiles;
 }
 
-/** Tiles of his way out that somebody has eyes on right now (WATCHED_NOW). */
-export function scoutWatched(state: WorldState, way: readonly number[]): number {
-  const flags = watchedTiles(state);
-  let n = 0;
-  for (const t of way) if (flags[t]! & WATCHED_NOW) n++;
-  return n;
-}
-
 /**
  * Where the scout is now: his tile and position along his way, there and back between 19:00 and
  * 20:30 on the eve, or null when he is not out. Out in the first half, back in the second; he keeps
  * an even pace so the walk fits the evening whatever its length. View only (floats are fine).
  */
-export function scoutAt(
-  state: WorldState,
-): { x: number; z: number; tile: number; heading: [number, number]; way: readonly number[] } | null {
+export function scoutAt(state: WorldState): ScoutSpot | null {
   const tod = tickOfDay(state.tick);
   if (tod < SCOUT_SETS_OFF || tod >= SCOUT_JUDGED) return null;
   const r = scoutRaid(state);
@@ -108,7 +98,7 @@ export function scoutAt(
   const z = az + (bz - az) * k;
   const dx = back ? ax - bx : bx - ax;
   const dz = back ? az - bz : bz - az;
-  return { x, z, tile: Math.floor(z) * S + Math.floor(x), heading: [dx, dz], way };
+  return { x, z, tile: Math.floor(z) * S + Math.floor(x), heading: [dx, dz] };
 }
 
 /**
@@ -142,3 +132,6 @@ export function scoutNews(state: WorldState, day: number): string | null {
   if (r.signs.includes('scout')) return scoutWords.unseen.replace('{side}', side);
   return null;
 }
+
+// The views read him through scoutHook.ts (it says why they do not import this file), set as this loads.
+scoutHook.readers = { at: scoutAt, prints: scoutPrints, news: scoutNews };

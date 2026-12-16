@@ -33,7 +33,7 @@ import { seasonAt } from '../state/seasons';
 import { dayIndex } from '../systems/economy/time';
 import { twistsOffered } from '../systems/festivals/twists';
 import { guideFinished, taskSkipped, taskTicked } from '../systems/guide/tasks';
-import { scoutPrints } from '../systems/threats/scout';
+import { scoutHook } from '../systems/threats/scoutHook';
 import { weatherCardLines } from './season/weather';
 
 const goodId = (i: number): string => content.goods[i]?.id ?? '';
@@ -74,7 +74,7 @@ export function threatView(state: WorldState): ThreatView {
     const day = (r.year * 4 + r.season) * DAYS_PER_SEASON + (r.day - 1);
     daysLeft = Math.max(0, day - today);
   }
-  const scoutPath = shown ? scoutPrints(state) : undefined;
+  const scoutPath = shown ? scoutHook.readers?.prints(state) : undefined;
   return {
     band: shown ? r!.band : null,
     side: shown ? r!.side : null,

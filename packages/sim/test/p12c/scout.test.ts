@@ -10,7 +10,13 @@ import { systems } from '../../src/systems';
 import { firstRaiderPath, raidTargets, startRaid } from '../../src/systems/raids/run';
 import { dayIndex, tickOfDay } from '../../src/systems/economy/time';
 import { raidStartTick, valuables } from '../../src/systems/threats/api';
-import { judgeScout, RAIDERS_MIN, SIGN_IDS, threatDay } from '../../src/systems/threats/pressure';
+import {
+  judgeScout,
+  RAIDERS_MIN,
+  scoutWatched,
+  SIGN_IDS,
+  threatDay,
+} from '../../src/systems/threats/pressure';
 import {
   SCOUT_DETERRED,
   SCOUT_JUDGED,
@@ -18,7 +24,6 @@ import {
   SCOUT_SETS_OFF,
   scoutAt,
   scoutNews,
-  scoutWatched,
   scoutWay,
 } from '../../src/systems/threats/scout';
 import { watchedTiles } from '../../src/systems/threats/watched';

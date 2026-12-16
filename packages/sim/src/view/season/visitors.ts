@@ -9,7 +9,7 @@ import type { WorldState } from '../../contracts';
 import { walkGrid } from '../../systems/movement/grid';
 import { pathBetween } from '../../systems/movement/paths';
 import { gateTile } from '../../systems/residents/lifecycle';
-import { scoutAt } from '../../systems/threats/scout';
+import { scoutHook } from '../../systems/threats/scoutHook';
 import { dayIndex, tickOfDay } from '../../systems/residents/time';
 
 /** Visitor ids sit far above any entity id (exact in a Float32 row up to 2^24). */
@@ -187,7 +187,7 @@ export function writeScoutRow(
   n: number,
   grow: (rows: number) => Float32Array<ArrayBuffer>,
 ): { out: Float32Array<ArrayBuffer>; n: number } {
-  const s = scoutAt(state);
+  const s = scoutHook.readers?.at(state) ?? null;
   if (!s) return { out, n };
   if ((n + 1) * AGENT_STRIDE > out.length) out = grow(n + 1);
   const o = n * AGENT_STRIDE;

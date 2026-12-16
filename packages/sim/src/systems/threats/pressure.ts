@@ -1,7 +1,7 @@
 // Threat pressure, the raid schedule, telegraphing and the wolves' nights (C5D).
 // docs/spec/14-challenge.md, Threat pressure and Telegraphing (As built has the numbers).
 import { content } from '@qoti/content';
-import { DAYS_PER_SEASON, MAP_SIZE, TICKS_PER_DAY } from '../../constants';
+import { DAYS_PER_SEASON, MAP_SIZE, TICKS_PER_DAY, WATCHED_NOW } from '../../constants';
 import type { RaidBand, RaidSide, ScheduledRaid, TickCtx, WorldState } from '../../contracts';
 import { Terrain } from '../../map/layers';
 import type { Rng } from '../../contracts';
@@ -10,7 +10,8 @@ import { threatView } from '../../view/seasons';
 import { seasonNow, weatherToday } from '../seasons/api';
 import { dayIndex } from '../economy/time';
 import { DETER_CAP, deterrenceParts, raidStartTick, towers, wealth } from './api';
-import { SCOUT_DETERRED, SCOUT_SEEN_TILES, scouted, scoutRaid, scoutWatched, scoutWay } from './scout';
+import { SCOUT_DETERRED, SCOUT_SEEN_TILES, scouted, scoutRaid, scoutWay } from './scout';
+import { watchedTiles } from './watched';
 
 const S = MAP_SIZE;
 
@@ -217,6 +218,14 @@ export function threatDay(state: WorldState, ctx: TickCtx): void {
   }
 
   if (changed) ctx.events.push({ e: 'threat.updated', t: threatView(state) });
+}
+
+/** Tiles of his way out that somebody has eyes on right now (WATCHED_NOW). */
+export function scoutWatched(state: WorldState, way: readonly number[]): number {
+  const flags = watchedTiles(state);
+  let n = 0;
+  for (const t of way) if (flags[t]! & WATCHED_NOW) n++;
+  return n;
 }
 
 /**
