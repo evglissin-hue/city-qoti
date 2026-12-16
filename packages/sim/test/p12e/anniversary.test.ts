@@ -102,7 +102,9 @@ describe('the memorial piece', () => {
 describe('the anniversary', () => {
   it('the card says what would make one, then when it comes and where', () => {
     const { state, mark } = markedTown();
-    expect(buildingDetail(state, mark.buildingId)!.mark!.standing[0]).toMatch(/^A high-water post within three tiles/);
+    expect(buildingDetail(state, mark.buildingId)!.mark!.standing[0]).toMatch(
+      /^A high-water post within three tiles/,
+    );
     const memorial = placeAt(state, 'high-water-post', mark.tile, 2);
     expect(buildingDetail(state, mark.buildingId)!.mark!.standing[0]).toMatch(
       /^The high-water post stands with nowhere to gather near it\./,
@@ -178,7 +180,9 @@ describe('the anniversary', () => {
       judgeAnniversaries(state, ctx);
       if (years === 3) {
         expect(ctx.events.some((e) => e.e === 'townBook.updated')).toBe(true);
-        expect(ctx.events.some((e) => e.e === 'chronicle.added' && e.c.kind === 'anniversary-page')).toBe(true);
+        expect(ctx.events.some((e) => e.e === 'chronicle.added' && e.c.kind === 'anniversary-page')).toBe(
+          true,
+        );
       }
     }
     expect(anniversaryFound(state, 'high-water-day')).toBe(true);
@@ -187,7 +191,9 @@ describe('the anniversary', () => {
     expect(book.anniversaries).toEqual([
       expect.objectContaining({ def: 'high-water-day', name: 'High Water Day', kind: 'flood' }),
     ]);
-    expect(book.anniversaries![0]!.text).toMatch(/^On Spring \d each year, the town gathers at the high-water post by /);
+    expect(book.anniversaries![0]!.text).toMatch(
+      /^On Spring \d each year, the town gathers at the high-water post by /,
+    );
     // The twist is offered in any season, and holds where the festival's ground covers the memorial.
     expect(twistOffered(state, twist)).toBe(true);
     const t = decorTile(findById(state.decor, memorial)!);

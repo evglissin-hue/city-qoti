@@ -112,7 +112,8 @@ export const anniversaryGateNight: FestivalTwistDef = {
 export const anniversaryHighWaterDay: FestivalTwistDef = {
   id: 'anniversary-high-water-day',
   name: 'High Water Day',
-  blurb: 'Hold it by the high-water post, where the town remembers the river and the river pretends not to notice.',
+  blurb:
+    'Hold it by the high-water post, where the town remembers the river and the river pretends not to notice.',
   anniversary: 'high-water-day',
 };
 

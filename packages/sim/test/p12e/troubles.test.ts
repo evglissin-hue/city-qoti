@@ -177,7 +177,10 @@ describe('every kind', () => {
       expect(a, kind).toBeDefined();
       expect(a!.kind).toBe('anniversary');
       expect(content.customById.has(a!.id), `${kind} stays out of the customs`).toBe(false);
-      expect(content.twists.some((t) => t.anniversary === a!.id), kind).toBe(true);
+      expect(
+        content.twists.some((t) => t.anniversary === a!.id),
+        kind,
+      ).toBe(true);
     }
     for (const d of content.decor.filter((x) => x.tags.includes('memorial'))) expect(d.locked).toBe(true);
   });

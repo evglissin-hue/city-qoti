@@ -33,7 +33,12 @@ export function markedTown(): { state: WorldState; mark: Mark } {
 }
 
 /** Places a decor piece by command at tile (x, z)'s middle; the reject reason, or undefined. */
-export function placePiece(state: WorldState, def: string, tile: number, seat: SeatId = 0): string | undefined {
+export function placePiece(
+  state: WorldState,
+  def: string,
+  tile: number,
+  seat: SeatId = 0,
+): string | undefined {
   const cmd: Command = {
     t: 'decor.place',
     def,
