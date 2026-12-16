@@ -33,7 +33,7 @@ export interface ThreatView {
   side: RaidSide | null;
   /** Whole days until it comes (0 = tonight). */
   daysLeft: number | null;
-  /** Signs seen so far: 'tracks', 'crows', 'letter'. */
+  /** Signs seen so far: 'tracks', 'crows', 'letter'; P12C adds 'scout' and 'scout-seen'. */
   signs: string[];
   /** Wolves are expected tonight. */
   wolvesTonight: boolean;
@@ -41,6 +41,11 @@ export interface ThreatView {
   pressure?: number;
   /** C5F (additive): captured raiders waiting for bandit.decide, either seat deciding. */
   captives?: EntityId[];
+  /**
+   * P12C (additive): the unseen scout's way, from the raid's side to the richest store's door (tiles,
+   * z * MAP_SIZE + x), while the signs hold 'scout' and until the raid comes: his footprints.
+   */
+  scoutPath?: number[];
 }
 
 /** The season card that opens each evening (C5F draws it). */

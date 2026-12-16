@@ -1,7 +1,7 @@
 // Threat pressure, the raid schedule, telegraphing and the wolves' nights (C5D).
 // docs/spec/14-challenge.md, Threat pressure and Telegraphing (As built has the numbers).
 import { content } from '@qoti/content';
-import { DAYS_PER_SEASON, MAP_SIZE, TICKS_PER_DAY } from '../../constants';
+import { DAYS_PER_SEASON, MAP_SIZE, TICKS_PER_DAY, WATCHED_NOW } from '../../constants';
 import type { RaidBand, RaidSide, ScheduledRaid, TickCtx, WorldState } from '../../contracts';
 import { Terrain } from '../../map/layers';
 import type { Rng } from '../../contracts';
@@ -10,6 +10,8 @@ import { threatView } from '../../view/seasons';
 import { seasonNow, weatherToday } from '../seasons/api';
 import { dayIndex } from '../economy/time';
 import { DETER_CAP, deterrenceParts, raidStartTick, towers, wealth } from './api';
+import { SCOUT_DETERRED, SCOUT_SEEN_TILES, scouted, scoutRaid, scoutWay } from './scout';
+import { watchedTiles } from './watched';
 
 const S = MAP_SIZE;
 
@@ -100,6 +102,12 @@ export function signsFor(season: number): string[] {
   return season === 3 ? ['tracks', 'crows', 'letter'] : ['crows', 'letter'];
 }
 
+/**
+ * Every sign id a raid can show, sorted: the daily signs and the scout's two readings (P12C). Every
+ * place that puts a sign in words handles each of these.
+ */
+export const SIGN_IDS: readonly string[] = ['crows', 'letter', 'scout', 'scout-seen', 'tracks'];
+
 /** Days of warning today: two, a third with a built watchtower. */
 export function warningDays(state: WorldState): number {
   let n = WARNING_DAYS;
@@ -185,10 +193,11 @@ export function threatDay(state: WorldState, ctx: TickCtx): void {
     }
   }
   // Signs: the first when the raid is telegraphed (raids system, on the tick), one more each day.
+  // P12C: the scout's reading sits among them, so the next daily sign is the first not yet shown.
   if (r && r.signs.length > 0 && state.tick >= r.telegraphTick) {
-    const all = signsFor(r.season);
-    if (r.signs.length < all.length) {
-      r.signs.push(all[r.signs.length]!);
+    const next = signsFor(r.season).find((x) => !r.signs.includes(x));
+    if (next) {
+      r.signs.push(next);
       changed = true;
     }
   }
@@ -209,6 +218,33 @@ export function threatDay(state: WorldState, ctx: TickCtx): void {
   }
 
   if (changed) ctx.events.push({ e: 'threat.updated', t: threatView(state) });
+}
+
+/** Tiles of his way out that somebody has eyes on right now (WATCHED_NOW). */
+export function scoutWatched(state: WorldState, way: readonly number[]): number {
+  const flags = watchedTiles(state);
+  let n = 0;
+  for (const t of way) if (flags[t]! & WATCHED_NOW) n++;
+  return n;
+}
+
+/**
+ * P12C: the scout is judged at 20:30 on the eve of a raid (systems/threats/scoutSystem). With
+ * SCOUT_SEEN_TILES of his way out watched now he was seen: `scout-seen`, and the band is
+ * SCOUT_DETERRED smaller (never under RAIDERS_MIN). Unseen, `scout`, and his footprints show. Written
+ * once, and only when a store is worth robbing (no store, no scout and no sign).
+ */
+export function judgeScout(state: WorldState, ctx: TickCtx): void {
+  const r = scoutRaid(state);
+  if (!r || scouted(r)) return;
+  const way = scoutWay(state, r.side);
+  if (way.length === 0) return;
+  if (scoutWatched(state, way) >= SCOUT_SEEN_TILES) {
+    r.signs.push('scout-seen');
+    r.strength = Math.min(r.strength, Math.max(RAIDERS_MIN, r.strength - SCOUT_DETERRED));
+    r.band = bandFor(r.strength);
+  } else r.signs.push('scout');
+  ctx.events.push({ e: 'threat.updated', t: threatView(state) });
 }
 
 /** Called every tick (raids system): shows the signs the moment the raid is telegraphed. */

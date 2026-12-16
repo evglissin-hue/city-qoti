@@ -20,6 +20,7 @@ import { eveningsNeed, shownName } from '../state/evenings';
 import { dayIndex, tickOfDay } from '../systems/economy/time';
 import { buildingCredit, placeCredit } from '../systems/gaps/credit';
 import { crateNews, crateNewsDay } from '../systems/supplies/crateNews';
+import { scoutHook } from '../systems/threats/scoutHook';
 import { sellsTreats } from '../systems/market/round';
 import { placeById, placeServes } from '../systems/places/api';
 import { capitalized, folkText, gapClosedText, gapView, outletName, seatNames } from './gaps';
@@ -160,12 +161,15 @@ export function eveningView(state: WorldState): EveningView | null {
   const openedToday = state.gaps.open.filter((g) => g.openedDay === t.day);
   // R3X: the evening the County's crate comes, the edition says what burns the lanterns now.
   const crate = crateNewsDay(state) === t.day;
-  const news = t.out > 0 || closedToday.length > 0 || openedToday.length > 0 || crate;
+  // P12C: the stranger who walked the raid's way at dusk, seen or not.
+  const scout = scoutHook.readers?.news(state, t.day) ?? null;
+  const news = t.out > 0 || closedToday.length > 0 || openedToday.length > 0 || crate || !!scout;
   const tally = { ...t };
   if (!news) return { tally, lines: [{ text: honestLine(state), seats: [], refs: [] }], places };
 
   const lines: EditionLine[] = [];
   if (crate) lines.push({ text: crateNews(), seats: [], refs: [] });
+  if (scout) lines.push({ text: scout, seats: [], refs: [] });
   for (const g of closedToday) {
     lines.push({
       text: gapClosedText(state, g),

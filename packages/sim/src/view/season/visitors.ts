@@ -9,6 +9,7 @@ import type { WorldState } from '../../contracts';
 import { walkGrid } from '../../systems/movement/grid';
 import { pathBetween } from '../../systems/movement/paths';
 import { gateTile } from '../../systems/residents/lifecycle';
+import { scoutHook } from '../../systems/threats/scoutHook';
 import { dayIndex, tickOfDay } from '../../systems/residents/time';
 
 /** Visitor ids sit far above any entity id (exact in a Float32 row up to 2^24). */
@@ -170,4 +171,33 @@ export function writeVisitorRows(
     n++;
   }
   return { out, n };
+}
+
+/** P12C: the scout's row id (clear of the circus visitors below and the wolves at 1 << 23 + 1 << 20). */
+export const SCOUT_ID_BASE = (1 << 23) + (1 << 19);
+
+/**
+ * P12C: the stranger walking the raid's way at dusk on its eve, a row appended to `out` from row `n`
+ * while he is out (systems/threats/scout.ts works out where). He wears a visitor's look: folk from
+ * elsewhere, passing through. View only.
+ */
+export function writeScoutRow(
+  state: WorldState,
+  out: Float32Array<ArrayBuffer>,
+  n: number,
+  grow: (rows: number) => Float32Array<ArrayBuffer>,
+): { out: Float32Array<ArrayBuffer>; n: number } {
+  const s = scoutHook.readers?.at(state) ?? null;
+  if (!s) return { out, n };
+  if ((n + 1) * AGENT_STRIDE > out.length) out = grow(n + 1);
+  const o = n * AGENT_STRIDE;
+  out[o] = SCOUT_ID_BASE;
+  out[o + 1] = s.x;
+  out[o + 2] = s.z;
+  out[o + 3] = state.map.height[s.tile] ?? 0;
+  out[o + 4] = heading8(s.heading[0], s.heading[1]);
+  out[o + 5] = AgentAnim.walk;
+  out[o + 6] = 0;
+  out[o + 7] = AgentFlags.visitor;
+  return { out, n: n + 1 };
 }
