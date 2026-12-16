@@ -24,7 +24,7 @@ const S = MAP_SIZE;
 /** Held folk walk home at this hour, or when the raid ends if that comes first _(tune)_. */
 export const HOLD_UNTIL_HOUR = 23;
 /** Morale (of 10) under which a raider will not step onto holding ground, and breaks off _(tune)_. */
-export const HELD_NERVE = 7;
+export const HELD_NERVE = 9;
 
 const EMPTY: readonly RaidHeld[] = [];
 

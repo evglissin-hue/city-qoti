@@ -8,10 +8,10 @@
 // raid with nobody out; and four holding places with the stores on dark ground still raided.
 import { createTickCtx, runTick, type Household, type Resident, type WorldState } from '@qoti/sim';
 import { MAP_SIZE, RoundFlags, TICKS_PER_HOUR } from '../../../packages/sim/src/constants';
-import type { Building, LiveRaid, Place } from '../../../packages/sim/src/contracts';
+import type { Building, Place, Raider } from '../../../packages/sim/src/contracts';
 import { placeIndex } from '../../../packages/sim/src/systems/places';
 import { bumpPlaceInputs } from '../../../packages/sim/src/systems/places/inputs';
-import { onHeldGround } from '../../../packages/sim/src/systems/raids/held';
+import { HELD_NERVE, onHeldGround } from '../../../packages/sim/src/systems/raids/held';
 import { raidTargets, startRaid } from '../../../packages/sim/src/systems/raids/run';
 import { dayIndex } from '../../../packages/sim/src/systems/residents/time';
 import { frontOf, raidStartTick } from '../../../packages/sim/src/systems/threats/api';
@@ -171,20 +171,23 @@ interface RaidOutcome {
   /** Raiders sent to the watched store, and those of them who went home with nothing and uncaught. */
   sent: number;
   turnedBack: number;
-  /** Morale points those raiders lost while on held ground. */
-  heldMorale: number;
-  /** Goods gone from stores whose door is on held ground, and from those on dark ground. */
+  /**
+   * The morale each raider for the watched store had as his next step was onto holding ground (the
+   * moment the nerve rule reads it), in the order they got there; with nobody out, as he reached the
+   * store's door.
+   */
+  arrived: number[];
+  /** Goods gone from stores whose door is on holding ground, and from those on dark ground. */
   lostHeld: number;
   lostDark: number;
 }
 
-/** Six grown-ups (not the Watch, no evening shift) standing at a place on tonight's round. */
+/** Six grown-ups (not the Watch) standing at a place on tonight's round, jobs and all. */
 function gatherAt(state: WorldState, place: Place, skip: number): void {
   const folk = state.residents
     .filter((r) => r.stage !== 'child' && !state.watch.members.includes(r.id))
     .slice(skip, skip + WATCHED_FOLK);
   for (const r of folk) {
-    r.jobId = 0;
     r.inside = 0;
     r.move = null;
     r.tile = place.tile;
@@ -204,34 +207,21 @@ function gatherAt(state: WorldState, place: Place, skip: number): void {
   }
 }
 
-/** The path the band's first raider for `store` walks tonight (its spawn tile first), from a probe copy. */
-function approachTo(storeIndex: number): number[] {
-  const probe = threatFixture().state;
-  probe.tick = raidStartTick(probe.threats.scheduled!);
-  startRaid(probe, createTickCtx(probe));
-  const target = raidTargets(probe)[storeIndex]!.id;
-  const r = probe.raid!.raiders.find((x) => x.target === target)!;
-  return [r.tile, ...(r.move?.path ?? [])];
-}
-
-/** A well with a lantern beside it, built beside the path `back` steps before its end, or null. */
-function wellOnApproach(state: WorldState, path: number[], back: number): Building | null {
-  for (let k = path.length - 1 - back; k >= 0; k--) {
-    const t = path[k]!;
-    const x = t % MAP_SIZE;
-    const z = (t - x) / MAP_SIZE;
-    for (const [dx, dz] of [
-      [1, -1],
-      [-3, -1],
-      [-1, 1],
-      [-1, -3],
-    ] as const) {
-      try {
-        const w = placeFree(state, 'well', x + dx, z + dz);
-        addDecorAt(state, 'lantern', x + 0.5, z + 0.5);
-        return w;
-      } catch {
-        // Taken: the next spot.
+/** A well with a lantern beside it, built so its ground covers `door` (a store's door), or null. */
+function wellAtDoor(state: WorldState, door: number): Building | null {
+  const x = door % MAP_SIZE;
+  const z = (door - x) / MAP_SIZE;
+  // Nearest spots first: the well's ground (two tiles round it) must take in the door.
+  for (let d = 1; d <= 3; d++) {
+    for (let dz = -d - 2; dz <= d; dz++) {
+      for (let dx = -d - 2; dx <= d; dx++) {
+        try {
+          const w = placeFree(state, 'well', x + dx, z + dz);
+          addDecorAt(state, 'lantern', x + 0.5, z + 0.5);
+          return w;
+        } catch {
+          // Taken: the next spot.
+        }
       }
     }
   }
@@ -241,22 +231,29 @@ function wellOnApproach(state: WorldState, path: number[], back: number): Buildi
 const goodsIn = (b: Building): number =>
   b.rt ? b.rt.store.reduce((a, n) => a + n, 0) + b.rt.output.reduce((a, n) => a + n, 0) : 0;
 
+/** True when the raider's next step is from ordinary ground onto holding ground (run.ts's nerve test). */
+function stepsOntoHeld(state: WorldState, r: Raider): boolean {
+  const m = r.move;
+  if (!m || m.step >= m.path.length) return false;
+  return onHeldGround(state, m.path[m.step]!) && !onHeldGround(state, r.tile);
+}
+
 /**
- * One raid from dusk to its end, with six at each of `places` (place ids) and, when `approach`, a lit
- * well built on the way to the band's third store (two of the six raiders go there) with six at it.
+ * One raid from dusk to its end with the fixture's defenses (the palisade and gate, the lantern line,
+ * the watchtower, five of the Watch), six at each of `places` (place ids) and, when `square`, a lit
+ * well at the door of the band's first store (two of the six raiders go there) with six at it. The
+ * raid is judged as it starts, before anyone thinks that tick: the six are there at 18:00.
  */
-function holdingRaid(places: readonly string[], approach: boolean): RaidOutcome {
-  const STORE = 2;
-  const path = approach ? approachTo(STORE) : [];
+function holdingRaid(places: readonly string[], square: boolean): RaidOutcome {
   const state = threatFixture().state;
   state.tick = raidStartTick(state.threats.scheduled!);
   const targets = raidTargets(state);
-  const store = targets[STORE]!;
+  const store = targets[0]!;
   bumpPlaceInputs(state);
   const ids = [...places];
-  if (approach) {
-    const w = wellOnApproach(state, path, APPROACH_BACK);
-    if (!w) throw new Error('no room for a well on the approach');
+  if (square) {
+    const w = wellAtDoor(state, frontOf(store));
+    if (!w) throw new Error('no room for a well at the door');
     state.networkVersion += 1;
     bumpPlaceInputs(state);
     ids.unshift(`host:${w.id}`);
@@ -270,27 +267,21 @@ function holdingRaid(places: readonly string[], approach: boolean): RaidOutcome 
   }
   const before = new Map(targets.map((b) => [b.id, goodsIn(b)]));
   const ctx = createTickCtx(state);
-  let raid: LiveRaid | null = null;
-  let heldDoors = new Set<number>();
-  let held = 0;
-  let heldMorale = 0;
-  for (let i = 0; i < 14 * TICKS_PER_HOUR; i++) {
-    const was = new Map((state.raid?.raiders ?? []).map((r) => [r.id, r.morale]));
+  startRaid(state, ctx);
+  const raid = state.raid!;
+  const heldDoors = new Set(targets.filter((b) => onHeldGround(state, frontOf(b))).map((b) => b.id));
+  const sent = raid.raiders.filter((r) => r.target === store.id);
+  const arrived = new Map<number, number>();
+  const door = frontOf(store);
+  for (let i = 0; i < 14 * TICKS_PER_HOUR && state.raid; i++) {
+    for (const r of sent) {
+      if (arrived.has(r.id) || r.state !== 'approach') continue;
+      const next = r.move && r.move.step < r.move.path.length ? r.move.path[r.move.step] : -1;
+      if (square ? stepsOntoHeld(state, r) : next === door) arrived.set(r.id, r.morale);
+    }
     runTick(state, ctx);
     ctx.events.length = 0;
-    if (state.raid && !raid) {
-      raid = state.raid;
-      held = raid.held?.length ?? 0;
-      heldDoors = new Set(targets.filter((b) => onHeldGround(state, frontOf(b))).map((b) => b.id));
-    }
-    for (const r of state.raid?.raiders ?? []) {
-      if (r.target === store.id && onHeldGround(state, r.tile))
-        heldMorale += (was.get(r.id) ?? r.morale) - r.morale;
-    }
-    if (raid && !state.raid) break;
   }
-  if (!raid) throw new Error('no raid');
-  const sent = raid.raiders.filter((r) => r.target === store.id);
   let lostHeld = 0;
   let lostDark = 0;
   for (const b of targets) {
@@ -299,43 +290,46 @@ function holdingRaid(places: readonly string[], approach: boolean): RaidOutcome 
     else lostDark += lost;
   }
   return {
-    held,
+    held: raid.held?.length ?? 0,
     stolen: state.threats.history[state.threats.history.length - 1]!.stolen,
     sent: sent.length,
     turnedBack: sent.filter((r) => r.state !== 'captured' && r.load.length === 0).length,
-    heldMorale,
+    arrived: [...arrived.values()],
     lostHeld,
     lostDark,
   };
 }
 
-/** Steps before the store's door the holding square stands on the approach _(bench scenario)_. */
-const APPROACH_BACK = 8;
-/** The four holding places of the second reading: the two market stalls, the well and a new one. */
+/** The four holding places of the second reading: the square at the door, the two stalls and the well. */
 const FOUR = ['host:13', 'host:14', 'host:15'] as const;
 
 export function holdingBench(): { lines: string[]; failures: string[]; report: Record<string, unknown> } {
   const none = holdingRaid([], false);
   const square = holdingRaid([], true);
   const four = holdingRaid(FOUR, true);
-  const turned = square.turnedBack - none.turnedBack;
+  // Nerve against raiders turned back at the square, from the morale they reached it with.
+  const table = [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9].map(
+    (n) => [n, square.arrived.filter((m) => m < n).length] as const,
+  );
   const failures: string[] = [];
-  const notes: string[] = [];
-  // The brief's check: the square turns back two raiders of the band. A reading, reported, not a budget.
-  if (turned < 2) notes.push(`square turned back ${turned} of ${square.sent} (brief: 2)`);
+  if (square.held < 1) failures.push('holding: the square at the door did not hold');
+  if (square.turnedBack !== 2) failures.push(`holding: the square turned back ${square.turnedBack} of 2`);
+  if (none.turnedBack !== 0) failures.push(`holding: ${none.turnedBack} turned back with nobody out`);
   if (four.held < 4) failures.push(`holding: ${four.held} places held of 4`);
   if (four.lostDark <= 0)
     failures.push('holding: stores on dark ground lost nothing beside four holding places');
+  const m = (xs: number[]) => (xs.length ? xs.map((x) => x.toFixed(2)).join(' and ') : 'none');
   return {
     lines: [
-      `raids holding   square on the approach: ${square.held} held, ${square.turnedBack} of ${square.sent} raiders ` +
-        `for that store turned back (${none.turnedBack} with nobody out), ${square.heldMorale.toFixed(2)} morale lost ` +
-        `on held ground, ${square.stolen} goods taken (${none.stolen} with nobody out); four holding: ` +
-        `${four.held} held, ${four.lostDark} goods gone from stores on dark ground, ${four.lostHeld} from watched ` +
-        `doors  ` +
-        (failures.length ? 'FAILED' : notes.length ? `ok, but ${notes.join('; ')}` : 'ok'),
+      `raids holding   square at the first store's door (nerve ${HELD_NERVE}): ${square.turnedBack} of ` +
+        `${square.sent} raiders for it turned back (${none.turnedBack} with nobody out), arriving with morale ` +
+        `${m(square.arrived)} (${m(none.arrived)} at the door with nobody out); ${square.stolen} goods taken ` +
+        `(${none.stolen} with nobody out); nerve 5 to 9 turns back ${table.map(([n, k]) => `${n}:${k}`).join(' ')}; ` +
+        `four holding: ${four.held} held, ${four.lostDark} goods gone from stores on dark ground, ` +
+        `${four.lostHeld} from holding doors  ` +
+        (failures.length ? 'FAILED' : 'ok'),
     ],
     failures,
-    report: { none, square, four, turnedBackBySquare: turned },
+    report: { none, square, four, nerve: HELD_NERVE, table },
   };
 }
