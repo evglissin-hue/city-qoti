@@ -14,8 +14,9 @@
 //    get a fright (-10 mood).
 // 7. The raid ends when no raiders are left on the map, or at dawn.
 // P12A (Eyes on the street): as the raid starts, places with a crowd under a lantern hold (held.ts):
-// their folk stay out and take no fright until HOLD_UNTIL_HOUR, raiders plan round their ground and
-// lose heart on it, and a held place is never a target.
+// their folk stay out and take no fright until HOLD_UNTIL_HOUR, raiders plan round their ground, a
+// raider who has lost his nerve (HELD_NERVE) will not step onto it and breaks off, one on it loses
+// heart by the crowd (systems/defenses), and a holding place is never a target.
 // Morale moves in 1/1024 steps, so every sum is exact on every machine.
 import { content } from '@qoti/content';
 import {
@@ -30,7 +31,6 @@ import type {
   Building,
   LiveRaid,
   RaidHeld,
-  RaidHeldView,
   RaidResultView,
   RaidSide,
   Raider,
@@ -52,7 +52,7 @@ import { addRenown } from '../renown/api';
 import { addMoodModifier } from '../residents/api';
 import { frontOf, heldValue, valuables } from '../threats/api';
 import { invalidateRaiderGrid, raiderGrid, wallAt } from './grid';
-import { heldBuilding, heldList, holding, holdingHour, judgeHeld } from './held';
+import { HELD_NERVE, heldBuilding, holding, holdingNow, judgeHeld, onHeldGround } from './held';
 
 const S = MAP_SIZE;
 
@@ -82,8 +82,6 @@ export const RAID_TICKS = 12 * TICKS_PER_HOUR;
 
 /** Condition points lost this raid, for the result card (view only: never saved or hashed). */
 const damage = new WeakMap<LiveRaid, number>();
-/** The spots that held as the raid began, for the result card (view only: never saved or hashed). */
-const heldTonight = new WeakMap<LiveRaid, RaidHeldView[]>();
 
 export function drain(r: { morale: number }, units: number): void {
   if (units <= 0) return;
@@ -194,9 +192,9 @@ function spawnTiles(state: WorldState, side: RaidSide, n: number, goal: number):
 
 /**
  * Stores raiders head for: the richest three with anything in them (most valuable first). P12A: a
- * building a spot holds tonight (a host place, a kept door's store) is never one.
+ * building a spot holds now (a host place, a kept door's store) is never one.
  */
-export function raidTargets(state: WorldState, held: readonly RaidHeld[] = heldList(state)): Building[] {
+export function raidTargets(state: WorldState, held: readonly RaidHeld[] = holdingNow(state)): Building[] {
   const spared = held.map(heldBuilding).filter((id) => id > 0);
   return valuables(state)
     .filter((b) => !spared.includes(b.id))
@@ -272,7 +270,6 @@ export function startRaid(state: WorldState, ctx: TickCtx): void {
   raid.id = state.nextId++;
   state.threats.pressure = 0;
   damage.set(raid, 0);
-  heldTonight.set(raid, heldViews(state, held));
   ctx.events.push({ e: 'raid.started', r: raidView(state)! });
 }
 
@@ -362,6 +359,13 @@ function guarded(state: WorldState, tile: number): boolean {
     if (res && !res.inside && adjacent(res.tile, tile)) return true;
   }
   return false;
+}
+
+/** True when a raider's next step takes him from ordinary ground onto holding ground. */
+function nextOnHeld(state: WorldState, r: Raider): boolean {
+  const m = r.move;
+  if (!m || m.step >= m.path.length) return false;
+  return onHeldGround(state, m.path[m.step]!) && !onHeldGround(state, r.tile);
 }
 
 /** Moves a raider a tick along its path; a wall ahead stops it (systems/defenses breaks it). */
@@ -462,6 +466,11 @@ export function raidTick(state: WorldState, ctx: TickCtx): boolean {
       if (running || !r.move) r.state = 'gone';
       continue;
     }
+    // P12A: a raider who has lost his nerve will not step onto holding ground; he breaks off.
+    if (r.state !== 'flee' && r.morale < HELD_NERVE && nextOnHeld(state, r)) {
+      flee(state, r);
+      continue;
+    }
     const arrived = stepRaider(state, r);
     if (!arrived) continue;
     if (r.state === 'flee') {
@@ -551,15 +560,8 @@ export function raidTick(state: WorldState, ctx: TickCtx): boolean {
     }
   }
 
-  // P12A: at HOLD_UNTIL_HOUR the held spots let go and their folk walk home as on any evening.
-  let changed = false;
-  if (raid.held && raid.held.length > 0 && !holdingHour(state.tick)) {
-    raid.held = [];
-    invalidateRaiderGrid(state);
-    changed = true;
-  }
-  if (changed || state.tick % TICKS_PER_HOUR === 0)
-    ctx.events.push({ e: 'raid.updated', r: raidView(state)! });
+  // On the hour (HOLD_UNTIL_HOUR among them, when the places let go and their folk walk home).
+  if (state.tick % TICKS_PER_HOUR === 0) ctx.events.push({ e: 'raid.updated', r: raidView(state)! });
   if (!raid.raiders.some(active) || state.tick >= raid.startTick + RAID_TICKS) {
     endRaid(state, ctx);
     return true;
@@ -639,7 +641,8 @@ export function endRaid(state: WorldState, ctx: TickCtx): void {
     repelled,
     renown,
     morale: state.watch.morale - before,
-    held: heldTonight.get(raid) ?? heldViews(state, raid.held ?? []),
+    // The night's record, from saved state: a seat that joined at midnight reads the same card.
+    held: heldViews(state, raid.held ?? []),
   };
   t.scheduled = null;
   for (const w of raid.watch) {

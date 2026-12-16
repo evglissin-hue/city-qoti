@@ -38,6 +38,7 @@ import { dayIndex } from '../systems/economy/time';
 import { twistsOffered } from '../systems/festivals/twists';
 import { guideFinished, taskSkipped, taskTicked } from '../systems/guide/tasks';
 import { placeIndex } from '../systems/places';
+import { holdingNow } from '../systems/raids/held';
 import { placeNameFor } from '../systems/places/names';
 import { weatherCardLines } from './season/weather';
 
@@ -274,7 +275,7 @@ export function raidView(state: WorldState): RaidView | null {
     bell: r.bell,
     lanterns: r.lanterns,
     captures: [...state.threats.captives],
-    held: heldViews(state, r.held ?? []),
+    held: heldViews(state, holdingNow(state)),
   };
 }
 

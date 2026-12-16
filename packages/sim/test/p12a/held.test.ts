@@ -1,9 +1,10 @@
 // P12A, Eyes on the street: places that hold on a raid night (systems/raids/held.ts), the raiders'
 // plans round them (grid.ts), the drain on held ground (systems/defenses), the bell and the fright
 // (systems/watch/overrides, run.ts), and both seats reading the same night.
+import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { MAP_SIZE, RoundFlags, TICKS_PER_HOUR, WATCHED } from '../../src/constants';
-import type { Place, RaidHeld, Resident, SimEvent, WorldState } from '../../src/contracts';
+import type { Place, RaidHeld, Raider, Resident, SimEvent, WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import { hashState } from '../../src/state/hash';
 import { deserialize, serialize } from '../../src/state/serialize';
@@ -11,7 +12,14 @@ import { defenseTick, HELD_DRAIN } from '../../src/systems/defenses';
 import { placeIndex } from '../../src/systems/places';
 import { bumpPlaceInputs } from '../../src/systems/places/inputs';
 import { HELD_STEP_COST, raiderGrid } from '../../src/systems/raids/grid';
-import { grownTiles, HOLD_UNTIL_HOUR, judgeHeld } from '../../src/systems/raids/held';
+import {
+  grownTiles,
+  HELD_NERVE,
+  HOLD_UNTIL_HOUR,
+  holding,
+  holdingNow,
+  judgeHeld,
+} from '../../src/systems/raids/held';
 import {
   firstRaiderPath,
   FRIGHT_RANGE,
@@ -182,18 +190,50 @@ describe('the folk hold the spot', () => {
     // Their evening counts: the stop they were at is still theirs, arrived.
     for (const r of folk) expect(r.round![0]!.flags & RoundFlags.arrived).toBeTruthy();
     // Still holding at 22:59; at 23:00 the spot lets go (the card hears of it), and they head home.
+    // The record stays on the raid for its result card.
     expect(s.raid, 'the raid is still on').not.toBeNull();
-    s.tick = s.raid!.startTick + (HOLD_UNTIL_HOUR - 18) * TICKS_PER_HOUR - 1;
-    expect(s.raid!.held).toHaveLength(1);
+    const dusk18 = s.raid!.startTick - (s.raid!.startTick % TICKS_PER_HOUR);
+    s.tick = dusk18 + (HOLD_UNTIL_HOUR - 18) * TICKS_PER_HOUR - 1;
+    expect(holdingNow(s)).toHaveLength(1);
     ctx.events.length = 0;
     runTick(s, ctx);
-    expect(s.raid!.held).toEqual([]);
+    expect(s.raid!.held).toHaveLength(1);
+    expect(holdingNow(s)).toEqual([]);
+    expect(raidView(s)!.held).toEqual([]);
+    for (const r of folk) expect(holding(s, r.id)).toBe(false);
     expect(ctx.events.some((e: SimEvent) => e.e === 'raid.updated' && (e.r.held ?? []).length === 0)).toBe(
       true,
     );
     for (let i = 0; i < 40; i++) runTick(s, ctx);
     for (const r of folk) expect(['home', 'goHome']).toContain(r.activity.kind);
   }, 120000);
+
+  it('a porter on the long day among the six stays with them through the evening', () => {
+    const stateOf: { s: WorldState | null } = { s: null };
+    const play = (id: string): Resident => {
+      const { s, folk } = dusk(id, WATCHED_FOLK);
+      stateOf.s = s;
+      const worker = folk.find((r) => {
+        const job = findById(s.buildings, r.jobId);
+        const role = job ? content.buildingById.get(job.def)?.jobs?.role : undefined;
+        return role === 'porter' || role === 'builder';
+      });
+      expect(worker, 'a long-hours worker among the six').toBeDefined();
+      // The raid starts with them all there (judged before anyone thinks this tick).
+      startRaid(s, createTickCtx(s));
+      const ctx = createTickCtx(s);
+      for (let i = 0; i < TICKS_PER_HOUR * 1.5; i++) runTick(s, ctx);
+      return worker!;
+    };
+    const darkW = play('host:25');
+    // Where nothing holds, his stop runs out and he moves on.
+    expect(darkW.activity.kind).not.toBe('leisure');
+    const held = play('host:15');
+    expect(held.activity).toEqual({ kind: 'leisure', tile: held.tile });
+    expect(held.inside).toBe(0);
+    // The hold outranks the long day: the override asks for the spot, not the job.
+    expect(bellIndoors(stateOf.s!, held, 18)).toEqual({ kind: 'leisure', tile: held.tile });
+  });
 
   it('when the raid ends before 23:00, the hold ends with it and the evening carries on as any other', () => {
     const { s, folk } = dusk('host:15', WATCHED_FOLK);
@@ -285,11 +325,44 @@ describe('the raiders', () => {
       r.tile = 30 * S + 100;
       r.move = null;
       r.state = 'approach';
-      s.raid!.held = held ? [{ id: 'host:99999', tiles: [r.tile], folk: [] }] : [];
+      const folk = s.residents.slice(0, WATCHED_FOLK).map((x) => x.id);
+      s.raid!.held = held ? [{ id: 'host:99999', tiles: [r.tile], folk }] : [];
       defenseTick(s, createTickCtx(s));
       return r.morale;
     };
-    expect(run(false) - run(true)).toBeCloseTo(HELD_DRAIN / UNIT, 10);
+    // Six holding it: the lantern rate six times over.
+    expect(run(false) - run(true)).toBeCloseTo((HELD_DRAIN * WATCHED_FOLK) / UNIT, 10);
+  });
+
+  it('a raider who has lost his nerve will not step onto holding ground; one with it crosses', () => {
+    const go = (morale: number, from: 'off' | 'on'): Raider['state'] => {
+      const s = raidAtDusk().state;
+      s.tick = s.raid!.startTick + TICKS_PER_HOUR;
+      for (const x of s.raid!.raiders.slice(1)) x.state = 'gone';
+      for (const w of s.raid!.watch) w.state = 'home';
+      const r = s.raid!.raiders[0]!;
+      const a = 30 * S + 100;
+      const b = 30 * S + 101;
+      r.tile = a;
+      r.morale = morale;
+      r.state = 'approach';
+      r.move = {
+        path: [b, 30 * S + 102],
+        step: 0,
+        progress: 0,
+        target: 30 * S + 102,
+        reason: 'task',
+        version: 0,
+      };
+      const tiles = from === 'on' ? [a, b] : [b];
+      s.raid!.held = [{ id: 'host:99999', tiles, folk: [] }];
+      raidTick(s, createTickCtx(s));
+      return r.state;
+    };
+    expect(go(HELD_NERVE - 0.01, 'off')).toBe('flee');
+    expect(go(HELD_NERVE, 'off')).toBe('approach');
+    // Already on the ground when it was holding: he carries on.
+    expect(go(HELD_NERVE - 0.01, 'on')).toBe('approach');
   });
 
   it('a raid loaded from before save 13 has no held list and plays as raids did', () => {
@@ -345,6 +418,35 @@ describe('both seats', () => {
     expect(partner.raid).toBeNull();
     expect(hashState(partner)).toBe(hashState(s));
   }, 240000);
+
+  it('a seat that joins at midnight gets the same result card, the held places on it', () => {
+    const { s, ctx } = night();
+    runTick(s, ctx);
+    const dusk18 = s.raid!.startTick - (s.raid!.startTick % TICKS_PER_HOUR);
+    s.tick = dusk18 + 6 * TICKS_PER_HOUR - 1;
+    runTick(s, ctx);
+    expect(holdingNow(s)).toEqual([]);
+    const partner = deserialize(serialize(s));
+    const ctx2 = createTickCtx(partner);
+    const cards: unknown[] = [];
+    for (const [w, c] of [
+      [s, ctx],
+      [partner, ctx2],
+    ] as const) {
+      for (const r of w.raid!.raiders) r.state = 'gone';
+      c.events.length = 0;
+      runTick(w, c);
+      expect(w.raid).toBeNull();
+      const ended = c.events.find((e: SimEvent) => e.e === 'raid.ended') as Extract<
+        SimEvent,
+        { e: 'raid.ended' }
+      >;
+      expect(ended.r.held).toHaveLength(1);
+      expect(ended.r.held![0]!.folk).toBe(WATCHED_FOLK + 1);
+      cards.push(ended.r);
+    }
+    expect(cards[1]).toEqual(cards[0]);
+  });
 
   it('the whole raid replays to the same hash twice', () => {
     const play = (): string => {
