@@ -9,6 +9,7 @@ import { CompassArrow } from '../art';
 import { goodName } from '../format';
 import { cardQueue } from '../cards';
 import { BAND_WORD, SIDE_WORD } from '../seasons';
+import { heldAside, heldFact, heldLine } from './raidWords';
 
 /** Captured raiders waiting for a decision: the live raid's, then the ones kept after dawn. */
 export function captivesOf(session: Session): EntityId[] {
@@ -56,6 +57,7 @@ export function RaidBar({ session }: { session: Session }) {
   const r = session.mirror.raid.value;
   if (!r) return null;
   const left = Math.max(0, r.raiders - r.fled - r.captured);
+  const holding = heldLine(r.held);
   const gs = gates(session);
   const setGates = (open: boolean) => {
     for (const g of gs) session.submit({ t: 'gate.set', id: g.id, open });
@@ -69,6 +71,12 @@ export function RaidBar({ session }: { session: Session }) {
           {BAND_WORD[r.band]} from {SIDE_WORD[r.side]}: {left} still about, {r.fled} fled, {r.captured}{' '}
           caught.
         </span>
+        {holding && (
+          <span class="small raid-held" data-testid="raid-held">
+            {' '}
+            {holding}
+          </span>
+        )}
         <span class="raid-progress" aria-hidden="true">
           {Array.from({ length: r.raiders }, (_, i) => (
             <i key={i} class={i < r.captured ? 'caught' : i < r.captured + r.fled ? 'fled' : 'about'} />
@@ -131,6 +139,8 @@ export function RaidResultCard({
   captives: number;
 }) {
   const lost = r.stolen.reduce((s, [, q]) => s + q, 0);
+  const held = heldFact(r.held);
+  const aside = heldAside(r.held);
   const line = r.repelled
     ? lost === 0
       ? 'The gate held and not a crumb went missing. The Watch is unbearable this morning.'
@@ -148,6 +158,12 @@ export function RaidResultCard({
         </dd>
         <dt>Damage</dt>
         <dd>{r.damage === 0 ? 'None' : `${r.damage} points of wear across the buildings, mendable`}</dd>
+        {held && (
+          <>
+            <dt>Held</dt>
+            <dd data-testid="raid-held-fact">{held}</dd>
+          </>
+        )}
         <dt>Caught</dt>
         <dd>{r.captured}</dd>
         <dt>Renown</dt>
@@ -155,6 +171,7 @@ export function RaidResultCard({
         <dt>Watch morale</dt>
         <dd>{r.morale > 0 ? `+${r.morale}` : r.morale < 0 ? `${r.morale}` : 'Unmoved'}</dd>
       </dl>
+      {aside && <p class="small">{aside}</p>}
       {captives > 0 && <p class="small">Some of them are waiting to hear what happens next.</p>}
       <div class="actions">
         <button type="button" class="primary" data-testid="raid-result-close" onClick={onClose}>

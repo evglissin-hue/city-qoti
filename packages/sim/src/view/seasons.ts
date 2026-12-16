@@ -15,6 +15,8 @@ import type {
   FieldGuideHintView,
   GuideTaskView,
   GuideView,
+  RaidHeld,
+  RaidHeldView,
   RaidRecord,
   RaidResultView,
   RaidView,
@@ -29,11 +31,16 @@ import type {
   WeatherView,
   WorldState,
 } from '../contracts';
+import { findById } from '../state/entities';
+import { placeState, shownName } from '../state/evenings';
 import { seasonAt } from '../state/seasons';
 import { dayIndex } from '../systems/economy/time';
 import { twistsOffered } from '../systems/festivals/twists';
 import { guideFinished, taskSkipped, taskTicked } from '../systems/guide/tasks';
 import { scoutHook } from '../systems/threats/scoutHook';
+import { placeIndex } from '../systems/places';
+import { holdingNow } from '../systems/raids/held';
+import { placeNameFor } from '../systems/places/names';
 import { weatherCardLines } from './season/weather';
 import { floodExposed } from './bank';
 
@@ -276,7 +283,32 @@ export function raidView(state: WorldState): RaidView | null {
     bell: r.bell,
     lanterns: r.lanterns,
     captures: [...state.threats.captives],
+    held: heldViews(state, holdingNow(state)),
   };
+}
+
+/** P12A: a held spot's name for the raid's card: the place's own, or the kept door's store. */
+function heldName(state: WorldState, id: string): string {
+  if (id.startsWith('door:')) {
+    const b = findById(state.buildings, Number(id.slice(5)));
+    const name = b ? content.buildingById.get(b.def)?.name : undefined;
+    return name ? `the ${name.toLowerCase()} door` : 'a kept door';
+  }
+  const row = placeState(state, id);
+  if (row) return shownName(row);
+  // A place the evenings have not met yet has no row: its generated name, as a row would take it.
+  const place = placeIndex(state).byId.get(id);
+  return place ? placeNameFor(state, place, new Set()) : 'a corner of the town';
+}
+
+/** P12A: the spots holding tonight, as the raid's card shows them (sorted by id, as held). */
+export function heldViews(state: WorldState, held: readonly RaidHeld[]): RaidHeldView[] {
+  return held.map((h) => ({
+    id: h.id,
+    name: heldName(state, h.id),
+    tiles: [...h.tiles],
+    folk: h.folk.length,
+  }));
 }
 
 /** A finished raid's card. C5D adds what was stolen and the renown and morale it moved. */

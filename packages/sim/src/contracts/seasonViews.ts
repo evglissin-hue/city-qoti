@@ -229,6 +229,8 @@ export interface RaidResultView {
   renown: number;
   /** Watch morale change. */
   morale: number;
+  /** P12 (P12A, additive): the spots that held as the raid began, sorted by id; absent or empty when none. */
+  held?: RaidHeldView[];
 }
 
 export interface TrialView {

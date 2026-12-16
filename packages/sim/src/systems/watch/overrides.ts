@@ -1,5 +1,7 @@
 // The Watch's schedule overrides (C5D; registered in systems/residents/overrides.ts):
-// - bell (100): while the bell rings everyone but the Watch on its feet goes home;
+// - bell (100): while the bell rings everyone but the Watch on its feet goes home. P12A: folk holding
+//   a place tonight (systems/raids/held) stay where they sit, bell or no bell, until the hold ends;
+//   a kept door's hands (P12D) are not sent in either, and go where the turn-out sends them;
 // - turn-out (90): on a raid day the Watch gathers at its guard points from 17:00 and, during the
 //   raid, goes where systems/raids sends it (a tower, a raider, a guard point); shaken members go
 //   home;
@@ -8,6 +10,7 @@ import { MAP_SIZE } from '../../constants';
 import type { Activity, Resident, WorldState } from '../../contracts';
 import { doorOf } from '../residents/places';
 import { dayIndex } from '../economy/time';
+import { holding, holdingPlace } from '../raids/held';
 import { guardTile, watchGoal } from '../raids/run';
 import { raidDay } from '../threats/api';
 import { watchHouses } from './index';
@@ -22,7 +25,10 @@ function inRaidWatch(state: WorldState, r: Resident): boolean {
 }
 
 export function bellIndoors(state: WorldState, r: Resident, _hour: number): Activity | null {
-  if (!state.raid?.bell || inRaidWatch(state, r)) return null;
+  if (!state.raid) return null;
+  if (holdingPlace(state, r.id))
+    return { kind: 'leisure', tile: r.activity.kind === 'leisure' ? r.activity.tile : r.tile };
+  if (!state.raid.bell || inRaidWatch(state, r) || holding(state, r.id)) return null;
   return { kind: 'home' };
 }
 
