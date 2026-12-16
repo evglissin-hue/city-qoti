@@ -53,6 +53,7 @@ function gather(s: WorldState, place: Place, n: number, skip = 0): Resident[] {
     r.tile = tile;
     r.activity = { kind: 'leisure', tile };
     r.roundDay = dayIndex(s.tick);
+    r.roundEvening = 0;
     r.round = [
       {
         place: place.id,
