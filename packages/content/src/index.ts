@@ -26,6 +26,7 @@ import * as Ga from './gatherings';
 import * as Gu from './guide';
 import * as He from './herbalist';
 import * as I from './innovations';
+import * as Le from './leans';
 import * as L from './lives';
 import * as Ma from './masters';
 import * as MD from './masterDecor';
@@ -78,6 +79,7 @@ import type {
   GapDef,
   GoodDef,
   InnovationDef,
+  LeanDef,
   MasterDef,
   ModuleDef,
   NeedsBasket,
@@ -214,6 +216,8 @@ export const decor: readonly DecorDef[] = [
   CD.moonBench,
   D.mooringPost,
   VD.noticeBoard,
+  Le.oldShrine,
+  Le.oldSummerhouse,
   MD.ornamentalTree,
   FD.paintedShopSign,
   ND.pearTree,
@@ -835,6 +839,15 @@ export const show: ShowDef | null = Sh.countyShow;
 
 /** APPEND-ONLY: in the sim's GAP_KINDS order (R2.0). */
 // prettier-ignore
+export const leans: readonly LeanDef[] = [
+  Le.garden,
+  Le.plain,
+  Le.river,
+  Le.shrine,
+  Le.works,
+];
+
+// prettier-ignore
 export const gaps: readonly GapDef[] = [
   Gp.nothingToSell,
   Gp.nobodyPasses,
@@ -928,4 +941,6 @@ export const content: Content = {
   projects,
   projectById: byId(projects),
   show,
+  leans,
+  leanById: byId(leans),
 };

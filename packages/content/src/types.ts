@@ -476,6 +476,10 @@ export interface Content {
   projectById: ReadonlyMap<string, ProjectDef>;
   /** The County Show (P7J); null until its content lands. */
   show: ShowDef | null;
+  // P12 (P12H). docs/build/cycle-p12-one-valley.md, P12H.
+  /** What a valley can lean to (the sim's LEAN_IDS), sorted by id. */
+  leans: readonly LeanDef[];
+  leanById: ReadonlyMap<string, LeanDef>;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2038,4 +2042,59 @@ export interface CallingDef {
   room?: { buildings: string[]; extra: number };
   /** The district style lean: kept for I4's districts, unread before them. */
   styleWeights?: [style: string, weight: number][];
+}
+
+// ---------------------------------------------------------------------------------------------
+// P12 (P12H): a valley with a lean, picked. docs/build/cycle-p12-one-valley.md, P12H.
+
+/**
+ * P12H: what the generator turns up for a lean (every number tunes). Absent fields leave the
+ * generator as it is for a valley with no lean.
+ */
+export interface LeanWorldgen {
+  /** The river's width in tiles (3 with no lean). */
+  riverWidth?: number;
+  /** Tiles from the water the bank stays at its lowest level (3 with no lean): more floodplain. */
+  lowBank?: number;
+  /** Fertility (0 to 100) every tile of the valley floor reaches at least. */
+  fertilityFloor?: number;
+  /** The highest level that counts as the valley floor for `fertilityFloor`. */
+  floorHeight?: number;
+  /** Stone and clay tiles, as a multiple of what the valley would have with no lean. */
+  deposits?: number;
+  /** The forest noise threshold (0.55 with no lean): lower is more wood. */
+  forest?: number;
+  /** The moisture threshold for meadow (0.55 with no lean): lower is more meadow. */
+  meadow?: number;
+  /** The highest level meadow lies on (3 with no lean). */
+  meadowHeight?: number;
+  /** A lake of about this many tiles on low ground (pond water). */
+  lake?: number;
+  /** An old shrine on high ground, with a spring of about this many tiles below it. */
+  shrineSpring?: number;
+}
+
+/** P12H: a lean's landmark: one piece the valley is founded with, and the day visitors it draws. */
+export interface LeanLandmark {
+  /** The decor piece (a locked decor id tagged 'landmark'; nobody places, moves or removes it). */
+  decor: string;
+  /** Day visitors before any calling: permille of the calling's `visitorPennies`. */
+  visitorsPermille: number;
+  /** The weekly word on them ({town}, {coins}). */
+  visitorsLine: string;
+}
+
+/** P12H: one lean: an abundance and an invitation, never a lock. */
+export interface LeanDef {
+  /** A sim LeanId. */
+  id: string;
+  name: string;
+  /** The New Valley card's one line, with {valley} for the valley's name. */
+  line: string;
+  /** One line on what it is known for. */
+  knownFor: string;
+  /** The goods it is known for (content good ids); P12I's standing counts them double. */
+  goods: readonly string[];
+  worldgen: LeanWorldgen;
+  landmark?: LeanLandmark;
 }
