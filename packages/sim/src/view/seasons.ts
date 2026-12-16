@@ -294,7 +294,12 @@ function heldName(state: WorldState, id: string): string {
 
 /** P12A: the spots holding tonight, as the raid's card shows them (sorted by id, as held). */
 export function heldViews(state: WorldState, held: readonly RaidHeld[]): RaidHeldView[] {
-  return held.map((h) => ({ id: h.id, name: heldName(state, h.id), tiles: [...h.tiles], folk: h.folk.length }));
+  return held.map((h) => ({
+    id: h.id,
+    name: heldName(state, h.id),
+    tiles: [...h.tiles],
+    folk: h.folk.length,
+  }));
 }
 
 /** A finished raid's card. C5D adds what was stolen and the renown and morale it moved. */

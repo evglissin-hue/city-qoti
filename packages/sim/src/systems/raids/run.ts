@@ -558,7 +558,8 @@ export function raidTick(state: WorldState, ctx: TickCtx): boolean {
     invalidateRaiderGrid(state);
     changed = true;
   }
-  if (changed || state.tick % TICKS_PER_HOUR === 0) ctx.events.push({ e: 'raid.updated', r: raidView(state)! });
+  if (changed || state.tick % TICKS_PER_HOUR === 0)
+    ctx.events.push({ e: 'raid.updated', r: raidView(state)! });
   if (!raid.raiders.some(active) || state.tick >= raid.startTick + RAID_TICKS) {
     endRaid(state, ctx);
     return true;
