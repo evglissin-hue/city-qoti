@@ -42,6 +42,7 @@ import { inMoment } from './momentPoses';
 import { stagedMusicianDoing } from './musicianPoses';
 import type { ExtraFigure, PoseFrame, PoseProvider, StagedPose } from './poses';
 import { crewState } from './projectPoses';
+import { handsState } from './turnOutPoses';
 import { planSitting, type SitPlan } from './sitting';
 import { registerSoundSpots, type SoundSpot, type SpotQuery } from './soundSpots';
 
@@ -332,13 +333,14 @@ let dt = 0;
 let spotMirror: Mirror | null = null;
 let offSpots: (() => void) | null = null;
 
-/** Who another scene has now: the moments, the town's music, the band, the gatherings, the doings, a crew. */
+/** Who another scene has now: the moments, the town's music, the band, the gatherings, the doings, a crew, a turn-out's hands. */
 function othersBusy(m: Mirror): { has(id: number): boolean } {
   const set = new Set<number>();
   const d = doingsState();
   for (const id of d.doors.keys()) set.add(id);
   for (const id of d.games.keys()) set.add(id);
   for (const id of crewState().keys()) set.add(id);
+  for (const id of handsState().keys()) set.add(id);
   for (const g of m.gatherings.value) if (g.state !== 'over') for (const id of g.guests) set.add(id);
   for (const id of gatheringSeats().keys()) set.add(id);
   return {

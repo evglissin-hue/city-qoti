@@ -25,7 +25,7 @@ import type { LotKind, PlanItem, RankId, RequestAsk } from './village';
 import type { BalancesView, BusinessView, DemandView } from './zones';
 import type { EveningView, FootfallView, GapsView, PlacesView, RoundStopView, StreetView } from './evenings';
 import type { SuppliesView, TownBookView } from './masters';
-import type { WatchedView } from './onevalley';
+import type { TurnOutView, WatchedView } from './onevalley';
 
 export interface BuildingView {
   id: EntityId;
@@ -170,6 +170,8 @@ export interface ViewSnapshot {
   footfall?: FootfallView;
   /** P12 (P12.0): watched ground, for the Threat overlay's wash. */
   watched?: WatchedView;
+  /** P12 (P12D): the turn-out offered and under way. */
+  turnOut?: TurnOutView;
   // R3 (R3.0)
   /** Tonight's lamps, resting pieces and candle-lit homes (R3A; R3F draws them). */
   supplies?: SuppliesView;

@@ -3,6 +3,7 @@
 // flood spares a building. Additive changes only during the P12 waves. Lists are sorted as each field
 // says (ids compared with `<`, never localeCompare); every number that tunes play is in content or in
 // the system that owns the rule, never here. Save version 13 adds the saved fields, all empty.
+import type { RejectReason } from './commands';
 import type { EntityId, SeatId } from './ids';
 
 // --- Watched ground (P12.0; P12A, P12B and P12C read it) ---------------------------------------
@@ -93,6 +94,46 @@ export interface TurnOutState {
   active: TurnOut | null;
   /** The absolute season (year * 4 + season) of the last call, or -1: one a season. */
   lastSeason: number;
+}
+
+/**
+ * A trouble forecast that a turn-out could answer (P12D), and what calling one now would do: the
+ * preview the alert shows before the button is pressed.
+ */
+export interface TurnOutOffer {
+  kind: TurnOutKind;
+  /** The day the trouble comes, and the day the hands would turn out (the eve; a raid's own day). */
+  troubleDay: number;
+  day: number;
+  /** Why it cannot be called now (`turnOut.call`'s own reject reason), absent when it can. */
+  blocked?: RejectReason;
+  /** Who would come, sorted by id. */
+  volunteers: EntityId[];
+  /** Workplaces that would lose hands for the day, [building, hands] by building id (none for a raid). */
+  losing: [EntityId, number][];
+  /** Hours of work the hands would get (seven for a full day; fewer once the day is under way). */
+  hours: number;
+  /** What would be spared: buildings sandbagged (a flood), the store whose door is kept (a raid). */
+  buildings: EntityId[];
+  /** Field tiles that would be covered (a frost). */
+  tiles: number;
+  /** What would not be: floodplain buildings left to the water, or standing tiles left to the frost. */
+  left: number;
+}
+
+/** `turnOut.updated` (P12D): the turn-out offered, called and under way. Sent hourly. */
+export interface TurnOutView {
+  /** Troubles forecast that a turn-out could answer, nearest first. */
+  offers: TurnOutOffer[];
+  /** The turn-out called and not yet past its trouble, or null. */
+  active: TurnOut | null;
+  /** The absolute season of the last call, or -1. */
+  lastSeason: number;
+  /**
+   * While the hands work: where each stands and the tile they work at (the door, the building's front,
+   * the field tile), [resident, stand tile, work tile], by resident id (the poses).
+   */
+  at: [EntityId, number, number][];
 }
 
 // --- Marks (P12E) ------------------------------------------------------------------------------

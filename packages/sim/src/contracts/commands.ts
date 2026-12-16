@@ -7,6 +7,7 @@ import type { PlacePriority } from './evenings';
 import type { FestivalSite } from './seasons';
 import type { PlanItem, RequestAsk } from './village';
 import type { CarrierRule, GoodFamily, SeasonPlanInput } from './zones';
+import type { TurnOutKind } from './onevalley';
 
 export type Command =
   /** Max 256 tiles. */
@@ -159,7 +160,10 @@ export type Command =
   /** Calls a work day on the project under way, for the next day. */
   | { t: 'project.workDay' }
   /** Cancels the project under way; what was delivered goes back to the stores. */
-  | { t: 'project.cancel' };
+  | { t: 'project.cancel' }
+  // P12 (P12D). docs/build/cycle-p12-one-valley.md, Turn-out days.
+  /** Calls the town out against a forecast flood, early frost or raid: once a season, either seat. */
+  | { t: 'turnOut.call'; kind: TurnOutKind };
 
 /**
  * Customization fields (all optional; null clears a field back to the kit default). Swatch values
@@ -264,4 +268,9 @@ export type RejectReason =
   /** Winter: nobody picnics in the snow (the day it would be held is a winter day). */
   | 'TOO_COLD'
   /** The stores cannot spare what it takes (food never below a day's eating for the town). */
-  | 'LARDER_SHORT';
+  | 'LARDER_SHORT'
+  // P12 (P12D): turn-out days
+  /** The season's one turn-out has been called already. */
+  | 'SEASON_SPENT'
+  /** A turn-out would spare nothing: no building on the floodplain, no standing crop, no store, or no hands. */
+  | 'NOTHING_TO_SPARE';

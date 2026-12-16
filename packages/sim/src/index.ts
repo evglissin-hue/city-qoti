@@ -347,7 +347,20 @@ export {
   watchedView,
 } from './systems/threats/watched';
 export { SPARED_ASKS, sparedBy } from './systems/weather/spared';
-export { activeTurnOut, keptDoor, sandbagged } from './systems/projects/turnout';
+export {
+  activeTurnOut,
+  keptDoor,
+  sandbagged,
+  strawed,
+  troubles,
+  turnOutBlocked,
+  turnOutView,
+  TURN_OUT_ASK,
+  TURN_OUT_DOOR_FROM,
+  TURN_OUT_PAIR,
+  TURN_OUT_STRAW,
+} from './systems/projects/turnout';
+export { TURN_OUT_PRIORITY } from './systems/projects/override';
 export type { FloodToll } from './systems/weather';
 // I3 (C5D): the threat schedule, the Watch and raids, for the autoplayer, the tuner and the bench.
 export { raidsPossible, SIGN_IDS, thresholdFor } from './systems/threats/pressure';

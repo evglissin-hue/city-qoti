@@ -70,6 +70,7 @@ export * from './village';
 import { balancesView, businessesView, demandView } from './zones';
 import { eveningView, footfallView, gapsView, placesView, streetViews } from './evenings';
 import { watchedView } from '../systems/threats/watched';
+import { turnOutView } from '../systems/projects/turnout';
 
 export function clockView(state: WorldState): ClockView {
   const view: ClockView = { tick: state.tick, speed: effectiveSpeed(state), ...calendar(state.tick) };
@@ -194,6 +195,7 @@ export function buildView(state: WorldState): ViewSnapshot {
     footfall: footfallView(state),
     // P12 (P12.0)
     watched: watchedView(state),
+    turnOut: turnOutView(state),
     // R3 (R3.0)
     supplies: suppliesView(state),
     townBook: townBookView(state),

@@ -9,9 +9,16 @@ import { dayIndex } from '../economy/time';
 import { standTile } from '../festivals/site';
 import { defOf } from '../logistics/stores';
 import { activeSite, BARN_DANCE, barnDanceDay, barnDanceGuest, greatBarn, WORK_FROM, WORK_TO } from './api';
+import { workSpots } from './turnout';
 import type { Building } from '../../contracts';
 
 export const PROJECT_PRIORITY = 35;
+/**
+ * P12D: a turn-out's hands, on the eve from 09:00 to 16:00 (or at the kept door from dusk). Over the
+ * storm (they go out in it; that is rather the point) and the festival, under the Watch's turn-out
+ * and the bell (P12A spares the door's folk from the bell).
+ */
+export const TURN_OUT_PRIORITY = 85;
 /** The barn dance: under Watch duty and storms (a raid takes its watchmen), over the work day. */
 export const BARN_DANCE_PRIORITY = 38;
 
@@ -65,4 +72,12 @@ function hasId(list: readonly number[], id: number): boolean {
     else hi = mid - 1;
   }
   return false;
+}
+
+/** P12D: a turn-out's hand works at their spot (systems/projects/turnout.ts, `workSpots`). */
+export function turnOutHand(state: WorldState, r: Resident, _hour: number): Activity | null {
+  const t = state.projects.turnOut.active;
+  if (!t || t.volunteers.length === 0 || !hasId(t.volunteers, r.id)) return null;
+  const spot = workSpots(state).get(r.id);
+  return spot ? { kind: 'leisure', tile: spot.stand } : null;
 }
