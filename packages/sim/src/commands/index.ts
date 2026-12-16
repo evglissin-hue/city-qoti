@@ -31,6 +31,7 @@ import * as sys from './sys';
 import * as terrain from './terrain';
 import * as time from './time';
 import * as tree from './tree';
+import * as turnOut from './turnOut';
 import type { AnyHandler } from './util';
 import * as valley from './valley';
 import * as wall from './wall';
@@ -102,6 +103,7 @@ export const commandHandlers: readonly AnyHandler[] = [
   time.setSpeed,
   tree.plant,
   tree.remove,
+  turnOut.call,
   valley.setSettings,
   wall.paint,
   wall.remove,

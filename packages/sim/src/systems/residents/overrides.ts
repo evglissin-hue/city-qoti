@@ -7,7 +7,14 @@
 // anyone not on `supplies.lamplighters`, since every override costs every resident a call.
 import type { Activity, Resident, WorldState } from '../../contracts';
 import { lamplighterRound } from '../supplies/lamplighter';
-import { BARN_DANCE_PRIORITY, barnDance, PROJECT_PRIORITY, volunteerAtSite } from '../projects/override';
+import {
+  BARN_DANCE_PRIORITY,
+  barnDance,
+  PROJECT_PRIORITY,
+  TURN_OUT_PRIORITY,
+  turnOutHand,
+  volunteerAtSite,
+} from '../projects/override';
 import { FESTIVAL_PRIORITY, festivalGuest } from '../festivals/override';
 import { GATHERING_PRIORITY, gatheringGuest } from '../gatherings/override';
 import { skating } from '../seasons/river';
@@ -16,7 +23,7 @@ import { rainIndoors, stormIndoors } from '../weather/effects';
 
 export interface ScheduleOverride {
   id: string;
-  /** Higher wins. Proposed: bell 100, Watch turn-out 90, storm 80, lamplighter 60, festival 50, Watch duty 40, barn dance 38 and project 35 (P7I), gathering 30 (P9I), skating 20. */
+  /** Higher wins. Proposed: bell 100, Watch turn-out 90, a turn-out's hands 85 (P12D), storm 80, lamplighter 60, festival 50, Watch duty 40, barn dance 38 and project 35 (P7I), gathering 30 (P9I), skating 20. */
   priority: number;
   /** Activity kinds acted on: home and sleep go home, work goes in at `at`, leisure walks to `tile`. */
   pick: (state: WorldState, r: Resident, hour: number) => Activity | null;
@@ -34,6 +41,7 @@ export const scheduleOverrides: readonly ScheduleOverride[] = [
   { id: 'rain', priority: 15, pick: rainIndoors },
   { id: 'skating', priority: 20, pick: skating },
   { id: 'storm', priority: 80, pick: stormIndoors },
+  { id: 'turn-out', priority: TURN_OUT_PRIORITY, pick: turnOutHand },
   { id: 'watch-duty', priority: 40, pick: watchDuty },
   { id: 'watch-turn-out', priority: 90, pick: watchTurnOut },
 ];

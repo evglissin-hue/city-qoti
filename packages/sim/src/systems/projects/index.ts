@@ -30,6 +30,7 @@ import {
   WORK_TO,
 } from './api';
 import { isStandard } from '../../state/hamlet';
+import { turnOutHour } from './turnout';
 
 export const projects: System = {
   id: 'projects',
@@ -40,6 +41,8 @@ export const projects: System = {
     if (!isStandard(state)) return;
     if (hourOf(state.tick) === BARN_DANCE.from && barnDanceDay(dayIndex(state.tick)))
       barnDanceBegins(state, ctx);
+    // P12D: the turn-out's hour (its hands, its work, its view).
+    turnOutHour(state, ctx);
     const p = state.projects.active;
     if (!p) return;
     const site = activeSite(state);
