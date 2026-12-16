@@ -82,8 +82,8 @@ export const markWords: Readonly<Record<'flood' | 'raid' | 'wolves', MarkWords>>
     first: 'The water stood here, {date}.',
     again: 'The water came again, {date}.',
     spared: {
-      sandbags: 'The water came again in {date}, and the sandbags held.',
-      shelter: 'The water came again in {date}, and the reeds kept it off.',
+      sandbags: 'The water came again on {date}, and the sandbags held.',
+      shelter: 'The water came again on {date}, and the reeds kept it off.',
     },
     made: 'The water stood at {building} today. A high-water post within three tiles of it would let the town remember the day, and the Hearth can set one now.',
     edition: 'The water stood at {building} today. The town will remember where, whether it likes it or not.',
@@ -102,7 +102,7 @@ export const markWords: Readonly<Record<'flood' | 'raid' | 'wolves', MarkWords>>
     first: 'Raiders came through this door, {date}.',
     again: 'Raiders came again, {date}.',
     spared: {
-      repelled: 'Raiders came again in {date}, and the town sent them off with nothing.',
+      repelled: 'Raiders came again on {date}, and the town sent them off with nothing.',
     },
     made: 'Raiders left their mark on {building}. A mended-gate plaque within three tiles of its door would let the town remember which door, and why it is mended. The Hearth can set one now.',
     edition:
@@ -121,7 +121,7 @@ export const markWords: Readonly<Record<'flood' | 'raid' | 'wolves', MarkWords>>
     first: 'The wolves came down to this farm, {date}.',
     again: 'The wolves came back, {date}.',
     spared: {
-      guarded: 'The wolves came prowling in {date} and went home hungry.',
+      guarded: 'The wolves came prowling on {date} and went home hungry.',
     },
     made: 'The wolves had a long look at {building} in the night. A wolf stone within three tiles of it would let the town remember, and the wolves too. The Hearth can set one now.',
     edition: 'The wolves came down to {building} in the night. The animals have been told it was a dream.',

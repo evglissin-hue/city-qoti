@@ -92,7 +92,7 @@ describe('a flood', () => {
     markFlood(state, ctx, { hit: [], spared: [[state.buildings[0]!.id, 'shelter']] });
     const lines = markLines(state.marks[0]!);
     expect(lines).toHaveLength(3);
-    expect(lines[1]).toMatch(/^The water came again in Spring \d of year 1, and the sandbags held\.$/);
+    expect(lines[1]).toMatch(/^The water came again on Spring \d of year 1, and the sandbags held\.$/);
     expect(lines[2]).toMatch(/, and the reeds kept it off\.$/);
   });
 });

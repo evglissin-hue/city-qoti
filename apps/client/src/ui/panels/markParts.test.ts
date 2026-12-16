@@ -20,7 +20,7 @@ const MARK: BuildingMarkView = {
   kind: 'flood',
   lines: [
     'The water stood here, Spring 3 of year 2.',
-    'The water came again in Spring 2 of year 4, and the sandbags held.',
+    'The water came again on Spring 2 of year 4, and the sandbags held.',
   ],
   standing: [
     'Remembered next on Spring 3 of year 5, at the Benches by the Well.',
