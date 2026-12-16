@@ -173,6 +173,16 @@ export {
   type CarrierTerms,
 } from './systems/carrier/terms';
 export { carrierDay } from './systems/carrier';
+// P12I: a good's standing, for the tuner and the trade page's readers.
+export {
+  ASKED_FOR,
+  askedFor,
+  BUYER_LIVELY_UNITS,
+  BUYER_UNITS,
+  KNOWN_FOR,
+  knownFor,
+  standingOf,
+} from './systems/carrier/standing';
 export { basketGroups, type NeedGroup } from './systems/market/baskets';
 export { isLean, overdraftLimit } from './systems/loans/credit';
 export { growLot, lotPlacement } from './systems/growth/api';
