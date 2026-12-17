@@ -10,8 +10,11 @@ export const leanCopy = {
   deal: 'Draw three more',
   surveying: 'Surveying',
   knownFor: (goods: readonly string[]) => `Known for ${list(goods.map((g) => g.toLowerCase()))}`,
-  /** Under the cards when none is picked. */
-  plainNote: 'None picked: a plain seed, no lean. Type one under More, or leave it to chance.',
+  /**
+   * Under the cards when none is picked. Never "plain" for the valley with no lean: Plain is one of
+   * the five leans, and its card sits right above this line.
+   */
+  plainNote: 'None picked: an ordinary valley, no lean. Type a seed under More, or leave it to chance.',
   /** Under the cards once one is picked. */
-  pickedNote: 'Its seed sits under More. Change it and you have a plain seed, no lean.',
+  pickedNote: 'Its seed sits under More. Change it and you have an ordinary valley, no lean.',
 };

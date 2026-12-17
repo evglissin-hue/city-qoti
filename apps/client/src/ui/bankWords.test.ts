@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { bankLine, exposedAlert, exposedLine, guardWords, wouldDo } from './bankWords';
 
 function clean(text: string): void {
-  expect(text).not.toMatch(/—|!|undefined|NaN|\s\s/);
+  expect(text).not.toMatch(/\u2014|!|undefined|NaN|\s\s/);
   expect(text).toMatch(/^[A-Z]/);
   expect(text.endsWith('.')).toBe(true);
   expect(text).not.toMatch(/partner|both of you/i);

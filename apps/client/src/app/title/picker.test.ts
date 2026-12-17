@@ -58,8 +58,13 @@ describe('P12H: the three valleys on offer', () => {
     expect(new Set(offers.map((o) => o.lean)).size).toBe(OFFERED);
   });
 
-  it('says how to found a plain valley', () => {
-    expect(leanCopy.plainNote).toContain('a plain seed, no lean');
+  it('says how to found a valley with no lean, in words no lean is named by', () => {
+    expect(leanCopy.plainNote).toContain('an ordinary valley, no lean');
+    // The player's chair, P12: "a plain seed" sat under a card headed PLAIN. No note under the cards
+    // uses a lean's name as an everyday word.
+    for (const lean of content.leans)
+      for (const text of [leanCopy.plainNote, leanCopy.pickedNote, leanCopy.deal, leanCopy.pickHeading])
+        expect(text.toLowerCase()).not.toMatch(new RegExp(`\\b${lean.name.toLowerCase()}\\b`));
     expect(leanCopy.knownFor(['Honey', 'Cider', 'Jam'])).toBe('Known for honey, cider, and jam');
     for (const text of [leanCopy.plainNote, leanCopy.pickedNote, leanCopy.deal, leanCopy.pickHeading])
       expect(text).not.toMatch(/\u2014|!/);
