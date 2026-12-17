@@ -21,12 +21,19 @@ export function keptReason(state: WorldState, good: number): TradeKept | null {
   return null;
 }
 
-/** Why a good cannot be put first now, or null when it can (a good already first reads null). */
-export function firstRefusal(state: WorldState, good: number): FirstRefusal | null {
+/**
+ * Why a good cannot be put first now, or null when it can (a good already first reads null). `kept`
+ * is the good's `keptReason` when the caller has it.
+ */
+export function firstRefusal(
+  state: WorldState,
+  good: number,
+  kept: TradeKept | null | undefined = undefined,
+): FirstRefusal | null {
   const limit = firstLimit(state);
   if (limit <= 0) return 'hamlet';
   const first = state.carrier.first;
   if (first.includes(good)) return null;
-  if (keptReason(state, good) !== null) return 'notSold';
+  if ((kept === undefined ? keptReason(state, good) : kept) !== null) return 'notSold';
   return first.length >= limit ? 'full' : null;
 }

@@ -186,10 +186,30 @@ export function tradePageView(
   const soldRow = c.sold[last] ?? [];
   const boughtRow = c.bought[last] ?? [];
   const pennies = visitPennies(state);
-  const over = surplus(state, stock, uses, found?.sites);
   const known = knownFor(state);
   const post = found ? found.post : tradingPost(state);
   const terms = termsFor(state, !!post);
+  // The last visit's room out: the cart's load (none while snow shut the pass), the boat's when it
+  // called, the buyer's cart's as it stood that morning.
+  const visit = lastVisitDay(state);
+  const closed = passClosed(state) && hourOf(state.tick) >= CARRIER_HOUR;
+  const cartRoom = closed ? 0 : terms.units;
+  const boat = c.boatDay === visit;
+  const before = known.length > 0 ? knownFor(state, shippedBeforeVisit(state)) : [];
+  const buyerThen = closed ? 0 : buyerUnits(state, post, before, eveningBeforeVisit(state));
+  let out = 0;
+  for (const q of soldRow) out += q;
+  const room = cartRoom + (boat ? BOAT_UNITS : 0) + buyerThen;
+  // Nothing stayed behind for want of room while the cart went out with room to spare: what a
+  // neighbor would not take, or the keep held back, is not the cart's doing. So what is over the
+  // keep is worked out only when a row reads it (it is the page's dearest sum, and the carrier's
+  // day builds this view).
+  const full = out >= room;
+  let overAll: number[] | null = null;
+  const overOf = (g: number): number => {
+    overAll ??= surplus(state, stock, uses, found?.sites);
+    return overAll[g] ?? 0;
+  };
   const lean = leanGoods(state);
   const soldEver = new Array<number>(n).fill(0);
   const boughtEver = new Array<number>(n).fill(0);
@@ -217,7 +237,7 @@ export function tradePageView(
     const kept = keptReason(state, g);
     let list: TradeList;
     if (sold > 0) list = 'sell';
-    else if (bought > 0 || (boughtEver[g]! > 0 && soldEver[g]! === 0 && has <= (over[g] ?? 0))) list = 'buy';
+    else if (bought > 0 || (boughtEver[g]! > 0 && soldEver[g]! === 0 && has <= overOf(g))) list = 'buy';
     else if (kept !== null) list = 'keep';
     else list = 'sell';
     const row: TradeGoodView = {
@@ -228,7 +248,7 @@ export function tradePageView(
       bought,
       boughtPennies: pennies.bought[g] ?? 0,
       stock: has,
-      over: list === 'sell' ? (over[g] ?? 0) : 0,
+      over: list === 'sell' && full ? overOf(g) : 0,
       shipped,
       standing: standingOf(state, g),
       factor: standingFactor(state, g),
@@ -238,7 +258,7 @@ export function tradePageView(
       known: known.includes(g),
       made: isMade,
       first: at,
-      refusal: at >= 0 ? null : firstRefusal(state, g),
+      refusal: at >= 0 ? null : firstRefusal(state, g, kept),
     };
     if (list === 'keep' && kept) row.kept = kept;
     goods.push(row);
@@ -254,16 +274,6 @@ export function tradePageView(
       b.stock - a.stock ||
       index(a.good) - index(b.good),
   );
-
-  // The last visit's room out: the cart's load (none while snow shut the pass), the boat's when it
-  // called, the buyer's cart's as it stood that morning.
-  const visit = lastVisitDay(state);
-  const closed = passClosed(state) && hourOf(state.tick) >= CARRIER_HOUR;
-  const cartRoom = closed ? 0 : terms.units;
-  const boat = c.boatDay === visit;
-  const before = known.length > 0 ? knownFor(state, shippedBeforeVisit(state)) : [];
-  const buyerThen = closed ? 0 : buyerUnits(state, post, before, eveningBeforeVisit(state));
-  const out = soldRow.reduce((a, b) => a + b, 0);
 
   let buyer: BuyerView | null = null;
   if (post && known.length > 0) {
@@ -281,10 +291,6 @@ export function tradePageView(
       reach: BUYER_LIVELY_REACH,
     };
   }
-  const room = cartRoom + (boat ? BOAT_UNITS : 0) + buyerThen;
-  // Nothing stayed behind for want of room while the cart went out with room to spare: what a
-  // neighbor would not take, or the keep held back, is not the cart's doing.
-  if (out < room) for (const row of goods) row.over = 0;
   return {
     goods,
     out,
