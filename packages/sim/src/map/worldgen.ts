@@ -1,9 +1,13 @@
 // Worldgen: a deterministic river valley following docs/spec/10-world-and-building.md, "Valley
 // generation", steps 1 to 11: river, distance field, height, terrain, forest with soft edges and
 // clearings, deposits with guarantees, fertility, start area, valley road, parcels, validation.
+// P12H: a valley's lean (settings.lean, content `leans`) pushes the dials it has (river width, low
+// bank, meadow, fertility floor) and then adds what is new (old wood, extra deposits, a lake, a shrine
+// and its spring) in map/lean.ts from its own stream, after every draw the no-lean path makes, so a
+// valley with no lean generates exactly as before (test/p12h/nolean.test.ts pins it).
 import { MAP_SIZE } from '../constants';
 import type { MapLayers, Rect, ValleySettings, WorldMeta } from '../contracts';
-import { trees, valleyNamePrefixes, valleyNameSuffixes } from '@qoti/content';
+import { content, type LeanWorldgen, trees, valleyNamePrefixes, valleyNameSuffixes } from '@qoti/content';
 import { cyrb128 } from '../rng/cyrb128';
 import { rngFromSeed, seedStream, StreamRng } from '../rng/streams';
 import {
@@ -17,6 +21,7 @@ import {
   treeValue,
   Water,
 } from './layers';
+import { applyLean, type Landmark } from './lean';
 import { ValueNoise } from './noise';
 
 export interface GeneratedValley {
@@ -24,6 +29,13 @@ export interface GeneratedValley {
   meta: WorldMeta;
   /** The worldgen stream's words after generation; the world's RNG state continues from here. */
   worldgenRng: Uint32Array;
+  /** P12H: where the lean's landmark piece stands (createWorld places it); absent with none. */
+  landmark?: Landmark;
+}
+
+/** P12H: the generator's dials for a valley's lean; empty with no lean (today's valley). */
+export function leanDials(settings: Pick<ValleySettings, 'lean'>): LeanWorldgen {
+  return (settings.lean && content.leanById.get(settings.lean)?.worldgen) || {};
 }
 
 const BORDER = 6;
@@ -107,8 +119,14 @@ export function generateValley(seed: string, settings: ValleySettings): Generate
   return attempt(`${seed}:r${MAX_ATTEMPTS - 1}`, settings, true)!;
 }
 
-function attempt(seed: string, _settings: ValleySettings, allowFallback: boolean): GeneratedValley | null {
+function attempt(seed: string, settings: ValleySettings, allowFallback: boolean): GeneratedValley | null {
   const S = MAP_SIZE;
+  const dials = leanDials(settings);
+  // P12H: each dial's value with no lean is the number this generator always used.
+  const riverWidth = dials.riverWidth ?? 3;
+  const lowBank = dials.lowBank ?? 3;
+  const meadowAt = dials.meadow ?? 0.55;
+  const meadowHeight = dials.meadowHeight ?? 3;
   const words = new Uint32Array(4);
   seedStream(words, 0, seed, 'worldgen');
   const rng = new StreamRng(words, 0);
@@ -120,7 +138,8 @@ function attempt(seed: string, _settings: ValleySettings, allowFallback: boolean
   const idx = flow === 'ns' ? (a: number, c: number) => a * S + c : (a: number, c: number) => c * S + a;
 
   // 1. River: a gentle meander. Two low octaves of 1D value noise around a seeded middle,
-  // smoothed with a 9-tile moving average and limited per step so bends stay soft; 3 tiles wide.
+  // smoothed with a 9-tile moving average and limited per step so bends stay soft; 3 tiles wide
+  // (P12H: `riverWidth`, with the deep water its middle third).
   const mid = rng.uniform(80, 112);
   const bend = new ValueNoise(rng, S, 64);
   const wiggle = new ValueNoise(rng, S, 28);
@@ -146,9 +165,12 @@ function attempt(seed: string, _settings: ValleySettings, allowFallback: boolean
   }
   for (let a = 0; a < S; a++) {
     const c = Math.max(40, Math.min(152, Math.round(center[a]!)));
-    for (let ct = c - 1; ct <= c + 1; ct++) {
+    const lo = c - ((riverWidth - 1) >> 1);
+    const hi = lo + riverWidth - 1;
+    const third = Math.floor(riverWidth / 3);
+    for (let ct = lo; ct <= hi; ct++) {
       const i = idx(a, ct);
-      water[i] = ct === c ? Water.riverDeep : Water.river;
+      water[i] = ct >= lo + third && ct <= hi - third ? Water.riverDeep : Water.river;
       terrain[i] = Terrain.water;
       height[i] = 0;
     }
@@ -203,7 +225,7 @@ function attempt(seed: string, _settings: ValleySettings, allowFallback: boolean
       }
       const d = dist[i]!;
       // Wide terraces step up gently from the river; hills grow taller toward the border.
-      const base = d <= 3 ? 1 : Math.min(8, 1 + (d - 3) / 10);
+      const base = d <= lowBank ? 1 : Math.min(8, 1 + (d - lowBank) / 10);
       const rise = edge < 34 ? (34 - edge) / 8 : 0;
       const n = (o1.at(x, z) - 0.5) * 5 + (o2.at(x, z) - 0.5) * 2 + (o3.at(x, z) - 0.5) * 0.6;
       // Damp the noise near the river so the banks stay buildable.
@@ -239,7 +261,7 @@ function attempt(seed: string, _settings: ValleySettings, allowFallback: boolean
       else if (slope >= 3 || h >= 11) terrain[i] = Terrain.rock;
       else if (clearing) terrain[i] = Terrain.meadow;
       else if (forested) terrain[i] = Terrain.forestFloor;
-      else if (h <= 3 && moisture.at(x, z) > 0.55) terrain[i] = Terrain.meadow;
+      else if (h <= meadowHeight && moisture.at(x, z) > meadowAt) terrain[i] = Terrain.meadow;
       else terrain[i] = Terrain.grass;
 
       const t = terrain[i];
@@ -276,6 +298,9 @@ function attempt(seed: string, _settings: ValleySettings, allowFallback: boolean
       if (t === Terrain.meadow) f += 10;
       if (t === Terrain.forestFloor) f -= 12;
       if (t === Terrain.rock) f -= 60;
+      // P12H: a Plain valley's floor is rich wherever it is not rock.
+      if (dials.fertilityFloor && t !== Terrain.rock && height[i]! <= (dials.floorHeight ?? 12))
+        f = Math.max(f, dials.fertilityFloor);
       fertility[i] = Math.max(0, Math.min(100, Math.round(f)));
     }
   }
@@ -382,10 +407,14 @@ function attempt(seed: string, _settings: ValleySettings, allowFallback: boolean
   placeDeposits(map, rng, dist, startRect);
   assignParcels(map, rng, sa, sc, idx);
 
+  // P12H: what the lean adds, from its own stream, after every draw above.
+  const landmark = settings.lean ? applyLean(map, seed, settings.lean, dials, dist, startRect) : null;
+
   return {
     map,
     meta: { startArea: startRect, valleyGate: [gate % S, Math.floor(gate / S)], flow },
     worldgenRng: words,
+    ...(landmark && { landmark }),
   };
 }
 

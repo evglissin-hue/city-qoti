@@ -319,7 +319,9 @@ export function ValleyDials({ session }: { session: Session }) {
   return (
     <fieldset class="dials" data-testid="valley-dials">
       <legend>{copy.settings.dials}</legend>
-      <p class="muted">{copy.settings.dialsHint}</p>
+      <p class="muted">
+        {session.target.mode === 'solo' ? copy.settings.dialsHintSolo : copy.settings.dialsHint}
+      </p>
       {row('economy', copy.title.economy, copy.title.economyOptions)}
       {row('threat', copy.title.threat, copy.title.threatOptions)}
     </fieldset>
@@ -343,7 +345,12 @@ export function EveningLingers({ session }: { session: Session }) {
         }
       />
       <span>
-        {copy.settings.eveningLingers} <span class="muted">{copy.settings.eveningLingersHint}</span>
+        {copy.settings.eveningLingers}{' '}
+        <span class="muted">
+          {session.target.mode === 'solo'
+            ? copy.settings.eveningLingersHintSolo
+            : copy.settings.eveningLingersHint}
+        </span>
       </span>
     </label>
   );

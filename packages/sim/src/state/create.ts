@@ -4,12 +4,14 @@ import { generateValley, valleyNameFor } from '../map/worldgen';
 import { seedStreams, streamIndex } from '../rng/streams';
 import { setupStandardStart } from '../systems/economy/start';
 import { emptyHamletSlices } from './hamlet';
+import { placeLandmark } from './lean';
 import { emptySeasonsSlices, markFloodplain, startGuide } from './seasons';
 import { emptyVillageSlices } from './village';
 import { emptyCommunitySlices } from './community';
 import { emptyGatheringsSlices } from './gatherings';
 import { emptyEveningsSlices } from './evenings';
 import { emptyMastersSlices } from './masters';
+import { emptyOneValleySlices } from './onevalley';
 import { emptyZonesSlices } from './zones';
 import { SAVE_VERSION } from './version';
 
@@ -57,9 +59,12 @@ export function createWorld(seed: string, settings: ValleySettings): WorldState 
     ...emptyMastersSlices(),
     ...emptyCommunitySlices(),
     ...emptyGatheringsSlices(),
+    ...emptyOneValleySlices(),
   };
   // I3 (C5.0): every valley knows its floodplain; new standard valleys open the first days guide.
   markFloodplain(state.map);
+  // P12H: a Garden or Shrine valley is founded with its landmark (map/lean.ts chose the tile).
+  placeLandmark(state, valley.landmark);
   if (settings.mode === 'standard') state.guide = startGuide(settings.guide ?? true);
   if (settings.mode === 'standard') setupStandardStart(state);
   return state;

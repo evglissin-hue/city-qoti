@@ -141,7 +141,9 @@ describe('lens toolbars', () => {
     expect(ids(view.root, 'overlay-').filter((id) => id !== 'list')).toEqual([
       'bubbles',
       'charm',
+      'floodplain',
       'habitats',
+      'threat',
       'town',
       'warmth',
     ]);
@@ -506,6 +508,8 @@ describe('everything stays in reach (P3B)', () => {
     const OPENERS: Record<string, [file: string, needle: string]> = {
       plans: ['panels/Alerts.tsx', "'plans'"],
       trial: ['panels/Charter.tsx', "'trial'"],
+      // P12D: the feed's turn-out line opens the card, while a trouble is forecast or a day under way.
+      'turn-out': ['seasonAlerts.ts', "panel: 'turn-out'"],
     };
     for (const p of panels.filter((x) => x.side === 'book' && x.hidden)) {
       if (p.key) continue;

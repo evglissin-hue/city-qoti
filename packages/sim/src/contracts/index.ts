@@ -7,6 +7,7 @@ export type * from './hamlet';
 export type * from './ids';
 export type * from './map';
 export type * from './masters';
+export type * from './onevalley';
 export type * from './seasonViews';
 export type * from './seasons';
 export type * from './settings';

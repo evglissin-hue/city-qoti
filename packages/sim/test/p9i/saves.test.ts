@@ -43,8 +43,8 @@ describe('the version 11 fixture', () => {
 });
 
 describe('migration 11 to 12 (P9I)', () => {
-  it('is version 12', () => {
-    expect(SAVE_VERSION).toBe(12);
+  it('is version 12 or later', () => {
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(12);
   });
 
   it('adds an empty gatherings slice, and leaves everything else as it was', () => {

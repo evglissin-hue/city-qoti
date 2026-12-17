@@ -470,8 +470,14 @@ export const WHEELBARROW_CARRY = 8;
 
 /** Index order of a place's kinds (PlaceKind). Append-only. */
 export const PLACE_KINDS = ['sit', 'eat', 'view', 'play', 'meet', 'walk'] as const;
-/** Index order of gap kinds (GapKind) and content.gaps. Append-only; `shortOfSupplies` is R3's. */
-export const GAP_KINDS = ['nothingToSell', 'nobodyPasses', 'nowhereToGo', 'shortOfSupplies'] as const;
+/** Index order of gap kinds (GapKind) and content.gaps. Append-only; `shortOfSupplies` is R3's, `darkDoor` P12's. */
+export const GAP_KINDS = [
+  'nothingToSell',
+  'nobodyPasses',
+  'nowhereToGo',
+  'shortOfSupplies',
+  'darkDoor',
+] as const;
 /** Evenings a place remembers (PlaceState's arrays) and the town keeps (EveningsState.history), and days a closed gap stays listed. */
 export const PLACE_EVENINGS = 6;
 /** Longest name a seat may give a place or a street (place.rename, road.rename). */
@@ -510,3 +516,31 @@ export const REST_KINDS = ['unlit', 'cold', 'bare', 'faded', 'dry'] as const;
 export const LEANINGS = ['industry', 'gardens', 'pilgrimage'] as const;
 /** Pairs each door keeps of each good in the thread counts (R3D bounds them: the strongest stay). */
 export const THREAD_PAIRS_PER_DOOR = 8;
+
+// --- P12 (P12.0): one valley. docs/build/cycle-p12-one-valley.md ---------------------------------
+
+/** Why a tile is watched: the bits of a WatchedFlags byte (contracts/onevalley.ts; systems/threats/watched.ts). */
+export const WATCHED = {
+  /** On or next to a lantern lit tonight. */
+  lit: 1,
+  /** Within reach of a place with a crowd on its seats right now. */
+  folk: 2,
+  /** Within reach of a Watch member at their guard point during a raid. */
+  post: 4,
+  /** In the range of a tower with a crew during a raid. */
+  tower: 8,
+  /** Within reach of a place that drew a crowd on the last closed evening (what tonight should bring). */
+  usual: 16,
+} as const;
+/** Eyes on the tile this tick: what a raider or the scout meets (P12A, P12C). */
+export const WATCHED_NOW = WATCHED.lit | WATCHED.folk | WATCHED.post | WATCHED.tower;
+/** What the town expects of tonight, for a judgment made before the evening fills (P12B). */
+export const WATCHED_TONIGHT = WATCHED.lit | WATCHED.usual | WATCHED.post | WATCHED.tower;
+/** The five leans (LeanId), in the order the New Valley screen and content.leans list them. Append-only. */
+export const LEAN_IDS = ['river', 'plain', 'works', 'garden', 'shrine'] as const;
+/** The troubles that leave a mark (MarkKind), in the order of state.marks. Append-only. */
+export const MARK_KINDS = ['flood', 'raid', 'wolves'] as const;
+/** What a turn-out answers (TurnOutKind). Append-only. */
+export const TURN_OUT_KINDS = ['flood', 'frost', 'raid'] as const;
+/** P12G: the Chronicle kind of a business opened by a place that called its trade (content's `tradeCalled`). */
+export const TRADE_CALLED_KIND = 'trade-called';

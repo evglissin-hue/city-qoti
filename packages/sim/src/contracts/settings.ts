@@ -1,4 +1,5 @@
 // I0 contract (docs/spec/20-architecture.md). Additive changes only during parallel waves.
+import type { LeanId } from './onevalley';
 
 export interface ValleySettings {
   /** I0 creates sandbox valleys. */
@@ -16,4 +17,10 @@ export interface ValleySettings {
    * clock runs at half the chosen speed. Absent means on; valley.setSettings may turn it off.
    */
   eveningLingers?: boolean;
+  /**
+   * P12 (P12.0, P12H): what the valley leans to, picked on the New Valley screen and fixed at founding:
+   * the generator turns up its abundance. Absent in a valley with no lean (every valley from before
+   * save version 13), which plays as it always did.
+   */
+  lean?: LeanId;
 }

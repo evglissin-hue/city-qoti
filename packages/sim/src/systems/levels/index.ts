@@ -22,6 +22,7 @@ import { invalidatePlaces } from '../places';
 import { outOfSeason } from './season';
 import { bumpPlaceInputs } from '../places/inputs';
 import { canReachLevel3, masterOf } from '../masters/api';
+import { openTradePieces, TRADE_PIECES_LEVEL } from '../growth/trades';
 import { chronicle } from '../chronicle/api';
 
 /**
@@ -208,6 +209,8 @@ function dayEnd(state: WorldState, ctx: TickCtx, b: Building): void {
     } else {
       c.levelDays = 0;
     }
+    // P12G: a business at level 2 opens its trade's Hearth pieces for good (the first one to get there).
+    if (levelOf(b) >= TRADE_PIECES_LEVEL) openTradePieces(state, ctx, trade);
     // R3B: below level 3 nothing is kept and nobody is missed.
     if (levelOf(b) < 3) {
       delete c.levelKept;

@@ -4,6 +4,7 @@
 // welcome, and the words the guide uses outside its letters. No DOM writes here.
 import { content } from '@qoti/content';
 import type { GuideTaskView, GuideView, Lens } from '@qoti/sim';
+import { givenName } from './letters';
 import { toolGroups } from './toolGroups';
 
 const LENS_NAME: Record<Lens, string> = { hearth: 'Hearth', ledger: 'Ledger' };
@@ -13,6 +14,8 @@ export const guideCopy = {
   show: 'Show the founding guide',
   showHint: 'a County surveyor writes for the first few days',
   settingsHint: 'Just for you; your partner keeps theirs.',
+  /** The Settings line in a solo valley, where there is no partner to keep theirs. */
+  settingsHintSolo: 'Put it away or bring it back any time.',
   /** The list card. */
   heading: "Tobias's list",
   count: (done: number, of: number) => `${done} of ${of}`,
@@ -112,17 +115,49 @@ export function notePages(list: readonly GuideTaskView[]): string[] {
   return ['welcome', ...list.map((t) => t.id)];
 }
 
-/** A page's letter text (with `{town}` unfilled) and its P.S. */
-export function noteText(id: string, g: GuideView): { letter: string; hint: string; title?: string } {
-  if (id === 'farewell') return { letter: g.letter, hint: '' };
-  if (id === 'welcome') return { letter: content.guide.welcome ?? '', hint: '' };
+/**
+ * A page's letter text (with `{town}` and `{seat}` unfilled) and its P.S. In a solo valley (`solo`)
+ * the surveyor writes to the one founder: see `soloLetter`.
+ */
+export function noteText(
+  id: string,
+  g: GuideView,
+  solo = false,
+): { letter: string; hint: string; title?: string } {
+  const voice = (letter: string) => (solo ? soloLetter(id, letter) : letter);
+  if (id === 'farewell') return { letter: voice(g.letter), hint: '' };
+  if (id === 'welcome') return { letter: voice(content.guide.welcome ?? ''), hint: '' };
   const step = content.guide.steps.find((s) => s.id === id);
   const task = g.tasks?.find((t) => t.id === id);
   return {
-    letter: step?.letter ?? '',
+    letter: voice(step?.letter ?? ''),
     hint: task?.hint ?? step?.hint ?? '',
     ...((task?.title ?? step?.title) && { title: task?.title ?? step?.title }),
   };
+}
+
+/**
+ * A guide letter as a solo valley reads it. The letters are written to a pair ("Dear both,"), and a
+ * solo valley has one founder who keeps both lists: the welcome has words of its own for that, and
+ * every other letter opens to the founder instead. A letter with no salutation is left as written.
+ */
+export function soloLetter(id: string, letter: string): string {
+  const def = content.guide;
+  if (id === 'welcome' && def.welcomeSolo) return def.welcomeSolo;
+  if (!def.salutationSolo) return letter;
+  const lines = letter.split('\n');
+  if (!/^dear\b/i.test(lines[0]?.trim() ?? '')) return letter;
+  return [def.salutationSolo, ...lines.slice(1)].join('\n');
+}
+
+/**
+ * Who the surveyor writes to in a solo valley: the founder by name, or "founder" for a seat nobody
+ * named (the sim calls it "Player 1", which no surveyor would put on an envelope). `typed` is the
+ * name on this device's profile: a new valley's welcome opens a turn or two before the seat takes
+ * it, and the letter should not read "Dear founder," for that moment.
+ */
+export function founderName(name: string | undefined, typed?: string): string {
+  return givenName(name) ?? givenName(typed) ?? 'founder';
 }
 
 const PLACE_NAMES: Record<'start' | 'gate' | 'storehouse', string> = {

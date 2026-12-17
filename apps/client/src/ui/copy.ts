@@ -115,10 +115,13 @@ export const copy = {
     eveningLingers: 'A lingering evening',
     eveningLingersHint:
       'Dusk runs at half speed from 17:00 to 21:00, so you can watch the round. Both of you feel it.',
+    // The solo voice: a solo valley has one founder, and nobody else to feel it.
+    eveningLingersHintSolo: 'Dusk runs at half speed from 17:00 to 21:00, so you can watch the round.',
     // I3 (C5F)
     dials: "The valley's dials",
     dialsHint:
       'Either of you can turn these any time. Your partner hears about it, and the Chronicle notes it.',
+    dialsHintSolo: 'Turn these any time. The Chronicle notes it, and nobody else needs telling.',
     keepCopy: 'Keep a copy',
     keepCopyHint: 'A .qoti file of this valley, for safekeeping or another laptop.',
     saveCopy: 'Save a valley file',
@@ -173,6 +176,11 @@ export const copy = {
     help: 'Help',
     build: 'Build here',
     note: 'Leave a note',
+  },
+  // The menu button's hover. A solo valley's menu has no partner in it.
+  menu: {
+    title: 'Menu: your partner, settings, help, leave',
+    titleSolo: 'Menu: settings, help, leave',
   },
   presence: {
     partner: 'Your partner',

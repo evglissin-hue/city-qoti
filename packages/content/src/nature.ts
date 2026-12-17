@@ -1,4 +1,4 @@
-import type { HabitatDef, HabitatSource, ModuleDef, WildlifeDef } from './types';
+import type { FloodShelterTuning, HabitatDef, HabitatSource, ModuleDef, WildlifeDef } from './types';
 
 // Nature and the Field Guide, and customization phase 2 (C5C). docs/spec/12-hearth.md, Nature and
 // the Field Guide; docs/spec/10-world-and-building.md, Customization. Seasons: 0 spring, 1 summer,
@@ -50,6 +50,22 @@ export const habitatSources: readonly HabitatSource[] = [
   { habitat: 'woodland', from: 'decor', ref: 'tree', points: 6 },
   { habitat: 'woodland', from: 'tree', ref: 'mature', points: 1 },
 ];
+
+/**
+ * P12F (water meadows): the bank's shelter in a flood, at the habitat table's points _(tune)_. Pieces
+ * on the floodplain and its edge count for their chunk; a chunk at `full` keeps its buildings dry.
+ * Eight hedges (never locked) make a chunk full on their own.
+ */
+// prettier-ignore
+export const floodShelter: FloodShelterTuning = {
+  full: 100,
+  sources: [
+    { kind: 'hedge', from: 'decor', ref: 'hedge', points: 14 },
+    { kind: 'pond', from: 'water', ref: 'pond', points: 14 },
+    { kind: 'reeds', from: 'decor', ref: 'reeds', points: 25 },
+    { kind: 'tree', from: 'decor', ref: 'tree', points: 6 },
+  ],
+};
 
 // --- Wildlife -----------------------------------------------------------------------------------
 

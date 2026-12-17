@@ -48,6 +48,7 @@ import { targetPrice } from '../systems/market/prices';
 import { profitReport } from '../systems/market/profit';
 import { charmAt, evaluate } from '../conditions';
 import { bindFor } from '../systems/hearth/wishes';
+import { stepAsk } from '../systems/stories/predicates';
 
 // R2 (R2.0): lotView moved to view/lots.ts (R2F's in the wave); re-exported for its callers.
 export { lotView } from './lots';
@@ -455,7 +456,8 @@ export function storyView(state: WorldState, s: StoryState): StoryView {
     steps: arc?.steps.length ?? 0,
   };
   const step = arc && s.step >= 0 ? arc.steps[s.step] : undefined;
-  if (step) view.hint = step.hint;
+  // The step's own hint, or its solo one while only one seat has ever joined (stepAsk).
+  if (step) view.hint = stepAsk(state, step).hint;
   // P7H: a step told in parts carries each part's words and whether it is done now.
   if (step?.parts) {
     const r = s.residentId ? findById(state.residents, s.residentId) : undefined;

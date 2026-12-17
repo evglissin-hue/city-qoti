@@ -50,6 +50,8 @@ describe('wishes', () => {
 describe('the Chronicle', () => {
   const PARAMS: Record<string, string[]> = {
     achievement: ['achievement', 'description', 'credit'],
+    // P12E: an anniversary kept two years earns its page at the back of the Town Book.
+    'anniversary-page': ['page', 'place', 'text'],
     'first-of': ['good'],
     founding: ['season', 'founders'],
     // P7J: the County Show.
@@ -96,6 +98,7 @@ describe('the Chronicle', () => {
     wolves: ['place'],
     // I3 (C5H)
     'guide-done': ['surveyor'],
+    'guide-done-solo': ['surveyor'],
     // P1 (callings)
     calling: ['calling', 'credit'],
     // R3H
@@ -105,6 +108,8 @@ describe('the Chronicle', () => {
     'town-book-page': ['page', 'place', 'text', 'credit'],
     // P3A
     'business-grew': ['business', 'level', 'hands'],
+    // P12G
+    'trade-called': ['business', 'trade', 'path', 'noun'],
     // P7I: Village projects
     'barn-dance': [],
     'project-cancelled': ['project', 'credit'],

@@ -43,6 +43,18 @@ export function inviteFragment(valleyId: string, seat: number, token: string): s
 }
 
 /**
+ * P12H: the leans a new valley may be founded with: the sim's LEAN_IDS, which the protocol may not
+ * import (test/valley.test.ts keeps the two in step).
+ */
+export const NEW_VALLEY_LEANS: readonly NonNullable<ValleySettings['lean']>[] = [
+  'river',
+  'plain',
+  'works',
+  'garden',
+  'shrine',
+];
+
+/**
  * Valley settings with defaults filled in. Mirrors defaultSettings() in @qoti/sim (the protocol
  * may not import sim code); a client test keeps the two in step.
  */
@@ -62,6 +74,8 @@ export function normalizeSettings(partial: Partial<ValleySettings> = {}): Valley
     valleyName: name(partial.valleyName, ''),
     // I3 (C5H): the first days guide box at New valley; absent means on for standard valleys.
     ...(typeof partial.guide === 'boolean' && { guide: partial.guide }),
+    // P12H: the lean picked on the New Valley screen; anything else founds a valley with none.
+    ...(NEW_VALLEY_LEANS.includes(partial.lean!) && { lean: partial.lean }),
   };
 }
 

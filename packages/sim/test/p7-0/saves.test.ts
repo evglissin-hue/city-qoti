@@ -35,7 +35,12 @@ function runTo(state: WorldState, target: number): void {
   }
 }
 
-const EMPTY = { wishMemory: [], projects: { active: null, done: [] }, show: { results: [] } };
+// P12.0 (save version 13): a valley on the current version also has no turn-out called.
+const EMPTY = {
+  wishMemory: [],
+  projects: { active: null, done: [], turnOut: { active: null, lastSeason: -1 } },
+  show: { results: [] },
+};
 const slices = (s: WorldState): unknown => ({
   wishMemory: s.wishMemory,
   projects: s.projects,

@@ -53,7 +53,9 @@ describe('the first days guide, played without reading it', { timeout: 240_000 }
       expect(run.actions.some((a) => a.startsWith('task: '))).toBe(true);
       // Only a guide that finished (every task ticked or left off) wrote its Chronicle line.
       const finished = content.guide.steps.every((_, i) => (g.doneTicks[i] ?? 0) !== 0);
-      expect(run.hamlet.world.chronicle.some((c) => c.kind === 'guide-done')).toBe(finished);
+      expect(
+        run.hamlet.world.chronicle.some((c) => c.kind === 'guide-done' || c.kind === 'guide-done-solo'),
+      ).toBe(finished);
       if (finished) expect(g.over).toBe(true);
     });
   }

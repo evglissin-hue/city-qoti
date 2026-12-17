@@ -1,5 +1,6 @@
 import type { Session } from '../../app/session';
 import { seatLabel } from '../format';
+import { givenName } from '../letters';
 
 /** On arrival after a day or more away: a letter on paper with what happened meanwhile. */
 export function AwayLetterPanel({ session }: { session: Session }) {
@@ -19,7 +20,7 @@ export function AwayLetterPanel({ session }: { session: Session }) {
         <span class="letter-stamp" aria-hidden="true">
           {town.slice(0, 1)}
         </span>
-        <p class="letter-salutation">Dear {me?.name || 'friend'},</p>
+        <p class="letter-salutation">Dear {givenName(me?.name) ?? 'friend'},</p>
         <p>
           You were away for {days}. {town} did not stop to wait, but it did save you a seat. Here is what you
           missed.

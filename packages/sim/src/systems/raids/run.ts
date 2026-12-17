@@ -13,6 +13,10 @@
 // 6. The bell sends everyone indoors (systems/watch/overrides); folk caught outside near raiders
 //    get a fright (-10 mood).
 // 7. The raid ends when no raiders are left on the map, or at dawn.
+// P12A (Eyes on the street): as the raid starts, places with a crowd under a lantern hold (held.ts):
+// their folk stay out and take no fright until HOLD_UNTIL_HOUR, raiders plan round their ground, a
+// raider who has lost his nerve (HELD_NERVE) will not step onto it and breaks off, one on it loses
+// heart by the crowd (systems/defenses), and a holding place is never a target.
 // Morale moves in 1/1024 steps, so every sum is exact on every machine.
 import { content } from '@qoti/content';
 import {
@@ -26,6 +30,7 @@ import {
 import type {
   Building,
   LiveRaid,
+  RaidHeld,
   RaidResultView,
   RaidSide,
   Raider,
@@ -36,7 +41,7 @@ import type {
 } from '../../contracts';
 import { findById } from '../../state/entities';
 import { buildingView } from '../../view';
-import { raidView, threatView, watchView } from '../../view/seasons';
+import { heldViews, raidView, threatView, watchView } from '../../view/seasons';
 import { chronicle } from '../chronicle/api';
 import { stowNearest } from '../logistics/stores';
 import { findPath } from '../movement/astar';
@@ -46,7 +51,9 @@ import { advance, tileTicks } from '../movement';
 import { addRenown } from '../renown/api';
 import { addMoodModifier } from '../residents/api';
 import { frontOf, heldValue, valuables } from '../threats/api';
-import { raiderGrid, wallAt } from './grid';
+import { invalidateRaiderGrid, raiderGrid, wallAt } from './grid';
+import { HELD_NERVE, heldBuilding, holding, holdingNow, judgeHeld, onHeldGround } from './held';
+import { markRaid } from '../marks/write';
 
 const S = MAP_SIZE;
 
@@ -184,9 +191,14 @@ function spawnTiles(state: WorldState, side: RaidSide, n: number, goal: number):
   return out;
 }
 
-/** Stores raiders head for: the richest three with anything in them (most valuable first). */
-export function raidTargets(state: WorldState): Building[] {
+/**
+ * Stores raiders head for: the richest three with anything in them (most valuable first). P12A: a
+ * building a spot holds now (a host place, a kept door's store) is never one.
+ */
+export function raidTargets(state: WorldState, held: readonly RaidHeld[] = holdingNow(state)): Building[] {
+  const spared = held.map(heldBuilding).filter((id) => id > 0);
   return valuables(state)
+    .filter((b) => !spared.includes(b.id))
     .map((b) => ({ b, v: heldValue(b) }))
     .filter((x) => x.v > 0)
     .sort((a, b) => b.v - a.v || a.b.id - b.b.id)
@@ -209,9 +221,36 @@ function plan(state: WorldState, r: Raider, to: number): void {
 /** Step 1: the raid comes at dusk. */
 export function startRaid(state: WorldState, ctx: TickCtx): void {
   const s = state.threats.scheduled!;
-  const targets = raidTargets(state);
-  const tiles = spawnTiles(state, s.side, s.strength, targets[0] ? frontOf(targets[0]) : -1);
+  // P12A: who holds tonight, judged before anything moves; the raiders plan with it.
+  const held = judgeHeld(state);
+  const watch: WatchInRaid[] = state.watch.members
+    .map((id) => findById(state.residents, id))
+    .filter((r): r is Resident => !!r)
+    .map((r) => ({
+      resident: r.id,
+      state: (r.watch?.shakenUntil ?? 0) > state.tick ? ('home' as const) : ('guard' as const),
+      morale: RAIDER_MORALE,
+    }));
+  // A bell tower rings itself; without one, a seat rings the bell.
+  const bellTower = state.buildings.some((b) => b.stage === 'built' && b.def === 'bell-tower');
   const raiders: Raider[] = [];
+  // The raid is on the map before its raiders plan, so their plans see the held ground; its id comes
+  // after theirs, as it always has.
+  const raid: LiveRaid = {
+    id: 0,
+    startTick: state.tick,
+    side: s.side,
+    band: s.band,
+    raiders,
+    watch,
+    bell: bellTower,
+    lanterns: false,
+    held,
+  };
+  state.raid = raid;
+  invalidateRaiderGrid(state);
+  const targets = raidTargets(state, held);
+  const tiles = spawnTiles(state, s.side, s.strength, targets[0] ? frontOf(targets[0]) : -1);
   for (let i = 0; i < tiles.length; i++) {
     const r: Raider = {
       id: state.nextId++,
@@ -229,28 +268,9 @@ export function startRaid(state: WorldState, ctx: TickCtx): void {
     }
     raiders.push(r);
   }
-  const watch: WatchInRaid[] = state.watch.members
-    .map((id) => findById(state.residents, id))
-    .filter((r): r is Resident => !!r)
-    .map((r) => ({
-      resident: r.id,
-      state: (r.watch?.shakenUntil ?? 0) > state.tick ? ('home' as const) : ('guard' as const),
-      morale: RAIDER_MORALE,
-    }));
-  // A bell tower rings itself; without one, a seat rings the bell.
-  const bellTower = state.buildings.some((b) => b.stage === 'built' && b.def === 'bell-tower');
-  state.raid = {
-    id: state.nextId++,
-    startTick: state.tick,
-    side: s.side,
-    band: s.band,
-    raiders,
-    watch,
-    bell: bellTower,
-    lanterns: false,
-  };
+  raid.id = state.nextId++;
   state.threats.pressure = 0;
-  damage.set(state.raid, 0);
+  damage.set(raid, 0);
   ctx.events.push({ e: 'raid.started', r: raidView(state)! });
 }
 
@@ -340,6 +360,13 @@ function guarded(state: WorldState, tile: number): boolean {
     if (res && !res.inside && adjacent(res.tile, tile)) return true;
   }
   return false;
+}
+
+/** True when a raider's next step takes him from ordinary ground onto holding ground. */
+function nextOnHeld(state: WorldState, r: Raider): boolean {
+  const m = r.move;
+  if (!m || m.step >= m.path.length) return false;
+  return onHeldGround(state, m.path[m.step]!) && !onHeldGround(state, r.tile);
 }
 
 /** Moves a raider a tick along its path; a wall ahead stops it (systems/defenses breaks it). */
@@ -440,6 +467,11 @@ export function raidTick(state: WorldState, ctx: TickCtx): boolean {
       if (running || !r.move) r.state = 'gone';
       continue;
     }
+    // P12A: a raider who has lost his nerve will not step onto holding ground; he breaks off.
+    if (r.state !== 'flee' && r.morale < HELD_NERVE && nextOnHeld(state, r)) {
+      flee(state, r);
+      continue;
+    }
     const arrived = stepRaider(state, r);
     if (!arrived) continue;
     if (r.state === 'flee') {
@@ -519,15 +551,17 @@ export function raidTick(state: WorldState, ctx: TickCtx): boolean {
     else if (r.state !== 'flee') flee(state, r);
   }
 
-  // Folk caught outside near a raider get a fright.
+  // Folk caught outside near a raider get a fright (P12A: not those holding a spot).
   if (state.tick % 20 === 0) {
     for (const res of state.residents) {
       if (res.inside || raid.watch.some((w) => w.resident === res.id)) continue;
+      if (holding(state, res.id)) continue;
       if (raid.raiders.some((r) => active(r) && dist(r.tile, res.tile) <= FRIGHT_RANGE))
         addMoodModifier(state, res.id, { kind: 'fright', value: FRIGHT_MOOD, ticks: TICKS_PER_DAY });
     }
   }
 
+  // On the hour (HOLD_UNTIL_HOUR among them, when the places let go and their folk walk home).
   if (state.tick % TICKS_PER_HOUR === 0) ctx.events.push({ e: 'raid.updated', r: raidView(state)! });
   if (!raid.raiders.some(active) || state.tick >= raid.startTick + RAID_TICKS) {
     endRaid(state, ctx);
@@ -608,14 +642,33 @@ export function endRaid(state: WorldState, ctx: TickCtx): void {
     repelled,
     renown,
     morale: state.watch.morale - before,
+    // The night's record, from saved state: a seat that joined at midnight reads the same card.
+    held: heldViews(state, raid.held ?? []),
   };
+  markRaid(state, ctx, raid, card.damage);
   t.scheduled = null;
   for (const w of raid.watch) {
     const res = findById(state.residents, w.resident);
     if (res && res.activity.kind === 'leisure') res.activity = { kind: 'home' };
   }
   state.raid = null;
+  invalidateRaiderGrid(state);
   ctx.events.push({ e: 'raid.ended', r: card });
   ctx.events.push({ e: 'threat.updated', t: threatView(state) });
   ctx.events.push({ e: 'watch.updated', w: watchView(state) });
+}
+
+/**
+ * P12C: the way the band's first raider would walk tonight from `side` to the richest store's door,
+ * planned on the state as it stands exactly as `startRaid` plans it: the spawn tile, then each tile
+ * to the door. Empty with no store worth robbing, or no way there.
+ */
+export function firstRaiderPath(state: WorldState, side: RaidSide): number[] {
+  const target = raidTargets(state)[0];
+  if (!target) return [];
+  const goal = frontOf(target);
+  const from = spawnTiles(state, side, 1, goal)[0];
+  if (from === undefined || from === goal) return [];
+  const path = findPath(raiderGrid(state), state.map.height, from, goal);
+  return path && path.length > 0 ? [from, ...path] : [];
 }

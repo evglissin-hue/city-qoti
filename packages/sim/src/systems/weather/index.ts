@@ -24,7 +24,9 @@ import {
   WEATHER_FORECAST_DAYS,
 } from '../../constants';
 import type {
+  EntityId,
   Rng,
+  SparedBy,
   System,
   TickCtx,
   WeatherDay,
@@ -40,10 +42,13 @@ import { weatherEventView, weatherView } from '../../view/seasons';
 import { chronicle } from '../chronicle/api';
 import { book } from '../economy/api';
 import { dailyOffset, dayIndex } from '../economy/time';
-import { frostFields } from '../production/fields';
+import { frostFields, HARVEST_MIN } from '../production/fields';
 import { addMoodModifier } from '../residents/api';
 import { placeName } from '../chronicle/text';
 import { footprintSize } from '../../rules/footprint';
+import { siltFields } from './silt';
+import { sparedBy } from './spared';
+import { markFlood } from '../marks/write';
 
 const WEATHER_EXTRA = 4;
 export const WEATHER_OFFSET = dailyOffset(0, WEATHER_EXTRA);
@@ -237,9 +242,23 @@ export function onFloodplain(state: WorldState, x: number, z: number, w: number,
   return false;
 }
 
-/** The flood: buildings on the floodplain stand in water until it ends, lose condition and goods. */
-export function flood(state: WorldState, ctx: TickCtx, v: WeatherEvent): void {
+/** What a flood did: the buildings it stood in, and those something kept it off, each in id order. */
+export interface FloodToll {
+  hit: EntityId[];
+  spared: [id: EntityId, by: SparedBy][];
+  /** P12F: field tiles on the floodplain the water stood on (half their young crop gone, silt left). */
+  silted?: number;
+}
+
+/**
+ * The flood: buildings on the floodplain stand in water until it ends, lose condition and goods.
+ * P12.0: it asks first whether something spares each one (./spared.ts: a turn-out's sandbags, the
+ * bank's shelter); a spared building loses nothing and stays dry. P12F: the fields on the floodplain
+ * are never spared: they lose half their young crop and keep the silt for a year (./silt.ts).
+ */
+export function flood(state: WorldState, ctx: TickCtx, v: WeatherEvent): FloodToll {
   const keep = content.eventById.get('flood')?.effects.find(([n]) => n === 'condition')?.[1] ?? 800;
+  const toll: FloodToll = { hit: [], spared: [] };
   let focus = -1;
   for (const b of state.buildings) {
     const rt = b.rt;
@@ -247,6 +266,12 @@ export function flood(state: WorldState, ctx: TickCtx, v: WeatherEvent): void {
     if (!rt || !def) continue;
     const [w, d] = footprintSize(def, b.rot);
     if (!onFloodplain(state, b.x, b.z, w, d)) continue;
+    const by = sparedBy(state, b, v);
+    if (by) {
+      toll.spared.push([b.id, by]);
+      continue;
+    }
+    toll.hit.push(b.id);
     rt.flooded = v.end;
     rt.condition = Math.floor((rt.condition * keep) / 1000);
     for (const store of [rt.store, rt.output]) {
@@ -258,12 +283,15 @@ export function flood(state: WorldState, ctx: TickCtx, v: WeatherEvent): void {
     }
     if (focus < 0) focus = b.z * MAP_SIZE + b.x;
   }
+  toll.silted = siltFields(state, ctx, HARVEST_MIN);
   const tile = focus >= 0 ? focus : (MAP_SIZE >> 1) * MAP_SIZE + (MAP_SIZE >> 1);
   const at: [number, number] = [tile % MAP_SIZE, Math.floor(tile / MAP_SIZE)];
   chronicle(state, ctx, 'flood', {
     text: [['place', placeName(state, ctx, tile)]],
     snapshot: { focus: at, radius: 10 },
   });
+  markFlood(state, ctx, toll);
+  return toll;
 }
 
 /** The circus: an evening on the Village Green, a little joy for everyone, and visitors' coins. */

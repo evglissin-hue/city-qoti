@@ -162,6 +162,8 @@ The owner's note (2026-12-08): "separate types of villages, which could be more 
 
 **To settle with the owner before the P10 brief**: whether the players choose the valley's lean on the New Valley screen (three valleys offered side by side) or draw seeds until one suits; whether a second kind earned later is as strong as the first or a lesser one; and whether guests may be turned away at the gate on a festival day.
 
+*Answered in part (the owner, 2026-12-13)*: the start is picked ("starting location would be different, and that could also be picked"), the kinds widen to fishing, farming, making, natural beauty and pilgrimage, and a lean is never a restriction ("it shouldn't be a restriction"). P12 carries this section forward as five leans, the trade page and standing (`docs/build/cycle-p12-one-valley.md`, P12H and P12I), and says there what of the design above stays, changes and waits. Built in P12: see `docs/spec/14-challenge.md`, One valley (a valley with a lean, the trade page). Guests as walkers along a pilgrims' way, terraces and the mill race still wait.
+
 ## Expansion [I4]
 
 - 16 parcels (see `10-world-and-building.md`). Each has an unlock rule in content: rank, a coin price (Ledger), a bridge built to it, or a feature to clear.

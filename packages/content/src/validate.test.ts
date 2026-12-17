@@ -210,6 +210,17 @@ describe('content', () => {
         // P7J: the County Show's prizes for Best Village
         'county-cup',
         'prize-marrow',
+        // P12G: the pieces a trade makes
+        'awning',
+        'candle-stand',
+        'settle',
+        // P12H: the leans' landmarks (founded with the valley, never placed)
+        'old-shrine',
+        'old-summerhouse',
+        // P12E: the memorials a town's scars unlock
+        'gate-plaque',
+        'high-water-post',
+        'wolf-stone',
       ].sort(),
     );
     expect(roads.map((r) => r.id).sort()).toEqual(['lane', 'path', 'street']);
@@ -431,6 +442,8 @@ describe('I1 content', () => {
     for (const c of content.charters) for (const u of c.unlocks) unlockable.add(u);
     // R3B: a master's unlocks open pieces too (the carved stone, the ornamental trees).
     for (const m of content.masters) for (const u of m.unlocks ?? []) unlockable.add(u);
+    // P12G: a trade's pieces open when a business of it first reaches level 2.
+    for (const t of content.trades) for (const u of t.unlocks ?? []) unlockable.add(u);
     // P7J: the County Show's Best Village prizes.
     for (const p of content.show?.prizes ?? []) unlockable.add(p);
     // P5H: a feat's rewards open pieces too (sim: achievements' unlock), each a real decor piece.
@@ -444,8 +457,17 @@ describe('I1 content', () => {
       for (const r of [...s.steps.map((x) => x.reward), s.finale])
         for (const u of r.unlock ?? []) unlockable.add(u);
     // Festival pieces [I3] are placed by the festival planner, not unlocked by a pattern. The
-    // callings' signature pieces [P1] wait, locked, for R3 to bring callings back earned.
-    for (const d of decor.filter((x) => x.locked && !x.festival && !x.tags.includes('calling')))
+    // callings' signature pieces [P1] wait, locked, for R3 to bring callings back earned. P12H: a
+    // lean's landmark comes with the valley and is never unlocked. P12E: a memorial is unlocked by
+    // the trouble that leaves its mark (systems/marks), not by a list.
+    for (const d of decor.filter(
+      (x) =>
+        x.locked &&
+        !x.festival &&
+        !x.tags.includes('calling') &&
+        !x.tags.includes('lean-landmark') &&
+        !x.tags.includes('memorial'),
+    ))
       expect(unlockable.has(d.id), `${d.id} has an unlock`).toBe(true);
   });
 
@@ -475,9 +497,13 @@ describe('I1 content', () => {
 
   it('gives each P5H piece a warm line on how to earn it (P5H)', () => {
     const open = ['bird-table', 'log-seat', 'wishing-well'];
-    // P7J's show prizes are not P5H's set.
+    // P7J's show prizes are not P5H's set, nor are P12E's memorials.
     const cozy = decor.filter(
-      (d) => d.art.kit === d.id && (d.earn || open.includes(d.id)) && !d.tags.includes('prize'),
+      (d) =>
+        d.art.kit === d.id &&
+        (d.earn || open.includes(d.id)) &&
+        !d.tags.includes('prize') &&
+        !d.tags.includes('memorial'),
     );
     // P7H: and the two story pieces (the honey stand, the street clock).
     expect(cozy.length).toBe(21);

@@ -6,6 +6,7 @@ import type { Lens } from '@qoti/sim';
 import type { FunctionComponent } from 'preact';
 import type { Session } from '../../app/session';
 import { Blueprints } from '../Blueprints';
+import { CallTags } from '../CallTags';
 import { GapTags } from '../GapTags';
 import { Minimap } from '../Minimap';
 import { Peek } from '../Peek';
@@ -42,6 +43,7 @@ import { StoryLetterPanel } from './StoryLetter';
 import { StorybookPanel } from './Storybook';
 import { TownBookPanel } from './TownBook';
 import { TrialPanel } from './Trial';
+import { TurnOutPanel } from './TurnOut';
 import { WalkChip } from './WalkChip';
 import { WatchPanel } from './Watch';
 import { WishesPanel } from './Wishes';
@@ -77,6 +79,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'balances', side: 'book', component: BalancesPanel, lens: 'ledger', label: 'Balances', icon: 'chart', key: 'm', modes: STANDARD, order: 10 },
   { id: 'blueprints', side: 'world', component: Blueprints },
   { id: 'businesses', side: 'book', component: BusinessesPanel, lens: 'ledger', label: 'Businesses', icon: 'building', key: 'l', modes: STANDARD, order: 30 },
+  { id: 'call-tags', side: 'world', component: CallTags },
   { id: 'chapter', side: 'overlay', component: ChapterPanel, modes: STANDARD },
   { id: 'charter', side: 'book', component: CharterPanel, lens: 'shared', label: 'Charter', icon: 'charter', key: 'h', modes: STANDARD, hidden: true },
   { id: 'chronicle', side: 'book', component: ChroniclePanel, lens: 'hearth', label: 'Chronicle', icon: 'chronicle', key: 'c', modes: STANDARD, order: 30 },
@@ -110,6 +113,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'together', side: 'overlay', component: TogetherNote },
   { id: 'town-book', side: 'book', component: TownBookPanel, lens: 'shared', label: 'Town Book', icon: 'townbook', key: 'u', modes: STANDARD, order: 21, wide: true },
   { id: 'trial', side: 'book', component: TrialPanel, lens: 'shared', label: 'Trial', icon: 'trial', modes: STANDARD, hidden: true },
+  { id: 'turn-out', side: 'book', component: TurnOutPanel, lens: 'shared', label: 'Turn-out', icon: 'project', modes: STANDARD, hidden: true },
   { id: 'walk', side: 'world', component: WalkChip },
   { id: 'watch', side: 'book', component: WatchPanel, lens: 'ledger', label: 'Watch', icon: 'watch', modes: STANDARD, order: 40 },
   { id: 'wishes', side: 'book', component: WishesPanel, lens: 'hearth', label: 'Wishes', icon: 'wishes', key: 'j', modes: STANDARD, order: 10 },

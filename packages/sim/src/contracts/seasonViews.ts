@@ -2,6 +2,7 @@
 // renown, commissions, the River Dock, nature, threats, the Watch, raids, trials and the guide.
 // docs/spec/20-architecture.md, "I3 contracts". Views name goods and content by id, never by index.
 import type { EntityId, SeatId } from './ids';
+import type { FloodExposedView, RaidHeldView } from './onevalley';
 import type { RaidBand, RaidSide, SeasonIndex, WeatherKind } from './seasons';
 
 export interface WeatherEventView {
@@ -14,6 +15,11 @@ export interface WeatherEventView {
   forecastTick: number;
   /** Running now. */
   active: boolean;
+  /**
+   * P12 (P12F): a flood still to come: the buildings on the floodplain it would reach (neither
+   * sandbagged nor sheltered), richest in stored goods first.
+   */
+  exposed?: FloodExposedView[];
 }
 
 /** Weather in the top bar and the barometer. */
@@ -25,6 +31,12 @@ export interface WeatherView {
   frozen: boolean;
 }
 
+/**
+ * P12 (P12B, additive): the threat pressure as a band, for words in both lenses: calm, rising (half
+ * way to a raid) or high (a raid is due). The Hearth reads this, never the number.
+ */
+export type PressureBand = 'calm' | 'rising' | 'high';
+
 /** What a seat sees of a coming raid. The Hearth lens never shows raw pressure (P36). */
 export interface ThreatView {
   /** Telegraphed raid, or null when none is coming. */
@@ -32,7 +44,7 @@ export interface ThreatView {
   side: RaidSide | null;
   /** Whole days until it comes (0 = tonight). */
   daysLeft: number | null;
-  /** Signs seen so far: 'tracks', 'crows', 'letter'. */
+  /** Signs seen so far: 'tracks', 'crows', 'letter'; P12C adds 'scout' and 'scout-seen'. */
   signs: string[];
   /** Wolves are expected tonight. */
   wolvesTonight: boolean;
@@ -40,6 +52,16 @@ export interface ThreatView {
   pressure?: number;
   /** C5F (additive): captured raiders waiting for bandit.decide, either seat deciding. */
   captives?: EntityId[];
+  /**
+   * P12C (additive): the unseen scout's way, from the raid's side to the richest store's door (tiles,
+   * z * MAP_SIZE + x), while the signs hold 'scout' and until the raid comes: his footprints.
+   */
+  scoutPath?: number[];
+  /**
+   * P12 (P12B, additive): the pressure as a band, for both lenses (`band` above is the coming raid's
+   * size). Absent while raids cannot come (Peaceful, or before Village rank).
+   */
+  pressureBand?: PressureBand;
 }
 
 /** The season card that opens each evening (C5F draws it). */
@@ -202,6 +224,8 @@ export interface RaidView {
   lanterns: boolean;
   /** Captured raiders waiting for bandit.decide. */
   captures: EntityId[];
+  /** P12 (P12A, additive): the spots holding tonight, sorted by id; absent or empty when none. */
+  held?: RaidHeldView[];
 }
 
 export interface RaidResultView {
@@ -216,6 +240,8 @@ export interface RaidResultView {
   renown: number;
   /** Watch morale change. */
   morale: number;
+  /** P12 (P12A, additive): the spots that held as the raid began, sorted by id; absent or empty when none. */
+  held?: RaidHeldView[];
 }
 
 export interface TrialView {

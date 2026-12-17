@@ -466,6 +466,9 @@ export interface Content {
   specialtyById: ReadonlyMap<string, SpecialtyDef>;
   customs: readonly CustomDef[];
   customById: ReadonlyMap<string, CustomDef>;
+  /** P12E: the anniversaries a mark's memorial can become (kind 'anniversary'), sorted by id; never in `customs`. */
+  anniversaries: readonly CustomDef[];
+  anniversaryById: ReadonlyMap<string, CustomDef>;
   townBook: TownBookTuning;
   /** The three callings, earned through the Town Book's leanings (no command picks one), sorted by id. */
   callings: readonly CallingDef[];
@@ -476,6 +479,10 @@ export interface Content {
   projectById: ReadonlyMap<string, ProjectDef>;
   /** The County Show (P7J); null until its content lands. */
   show: ShowDef | null;
+  // P12 (P12H). docs/build/cycle-p12-one-valley.md, P12H.
+  /** What a valley can lean to (the sim's LEAN_IDS), sorted by id. */
+  leans: readonly LeanDef[];
+  leanById: ReadonlyMap<string, LeanDef>;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -588,6 +595,12 @@ export interface TradeDef {
   requires?: { rank?: RankName; innovation?: string };
   /** Trait ids that make a resident keen to keep it (the keeper term: Sweet Tooth bakes). */
   keepers?: string[];
+  /**
+   * P12 (P12G): Hearth pieces it makes (decor ids), opened for good into `hearth.unlocked` the first
+   * time a business of the trade reaches level 2, as `MasterDef.unlocks` does. Each costs
+   * TRADE_PIECE_GOODS of the trade's good when placed.
+   */
+  unlocks?: string[];
 }
 
 /** What a trade wants of its lot. Every field is a condition; absent means none. */
@@ -1205,6 +1218,13 @@ export interface StoryStep {
   /** Shown in the story panel while the step is open. */
   hint: string;
   /**
+   * Additive: what the step asks in a valley one seat ever joined, when its own goal needs a partner.
+   * The stories pass and the story view read these in place of `goal` and `hint` while the valley has
+   * one seat; nothing is saved, so a partner joining later puts the step's own goal and hint back.
+   * Absent: the step asks the same of one founder as of two.
+   */
+  solo?: { goal: Condition; hint: string };
+  /**
    * P7 (P7H, additive): the step's goal told as parts, one a lane, for arcs written for both players.
    * `goal` stays the `all` of the parts' goals (a content test holds the two together); the story
    * view carries each part's words and whether it is done, so the Letters panel shows a row and a
@@ -1347,6 +1367,11 @@ export interface FestivalTwistDef {
    * twist): offered only once this custom's page is found (a content custom id).
    */
   custom?: string;
+  /**
+   * P12E: an anniversary's twist, offered once its page is found (a content anniversary id); it holds
+   * when the festival's ground covers the mark's memorial.
+   */
+  anniversary?: string;
 }
 
 export type HabitatName = 'pollinator' | 'wetland' | 'hedgerow' | 'woodland' | 'meadow' | 'garden';
@@ -1393,6 +1418,27 @@ export interface HabitatSource {
   from: 'decor' | 'building' | 'module' | 'terrain' | 'water' | 'tree' | 'site' | 'custom';
   ref: string;
   points: number;
+}
+
+/** P12F: what a piece on the bank is, for the flood's shelter and its words. */
+export type ShelterKind = 'reeds' | 'pond' | 'hedge' | 'tree';
+
+/**
+ * P12F (water meadows): what shelters the bank from a flood, counted per chunk (16 x 16 tiles) on the
+ * floodplain and its edge: each decor piece carrying a tag `ref`, or each tile of water `ref`.
+ */
+export interface ShelterSource {
+  kind: ShelterKind;
+  from: 'decor' | 'water';
+  ref: string;
+  points: number;
+}
+
+/** P12F: the bank's shelter (content `floodShelter`). */
+export interface FloodShelterTuning {
+  /** A chunk at this much shelter loses nothing to a flood (100). */
+  full: number;
+  sources: readonly ShelterSource[];
 }
 
 /** A threat (C5D). Raiders are a gang, not a species. */
@@ -1467,6 +1513,11 @@ export interface CommissionDef {
   builds?: string;
   /** One line for the commission card, in the asker's voice. */
   blurb?: string;
+  /**
+   * P12I: offered only while the good it names is asked for by name (its standing at 150 or more:
+   * docs/build/cycle-p12-one-valley.md, The trade page). Absent: offered as any ask is.
+   */
+  askedFor?: true;
 }
 
 /**
@@ -1562,6 +1613,16 @@ export interface GuideDef {
   farewell?: string;
   /** C5H: the last letter when Pippa Quill already lives in the valley. */
   farewellAfterPippa?: string;
+  /**
+   * The welcome in a solo valley, where one founder keeps both lists ({town}, and {seat} for the
+   * founder's name). Absent, a solo valley reads `welcome`.
+   */
+  welcomeSolo?: string;
+  /**
+   * How every letter of the guide opens in a solo valley ({seat} for the founder's name), in place of
+   * its own salutation to the pair. Absent, the letters open as written.
+   */
+  salutationSolo?: string;
 }
 
 // --- The evening round (R2.0) -----------------------------------------------------------------
@@ -1738,13 +1799,13 @@ export interface PlacesTuning {
 }
 
 /** R2 (R2.0): the gaps (docs/spec/19-evenings.md, Gaps). Index order is the sim's GAP_KINDS; append-only. */
-export type GapKind = 'nothingToSell' | 'nobodyPasses' | 'nowhereToGo' | 'shortOfSupplies';
+export type GapKind = 'nothingToSell' | 'nobodyPasses' | 'nowhereToGo' | 'shortOfSupplies' | 'darkDoor';
 
 /** R2 (R2.0): a gap's rule and words (content/gaps.ts; R2C writes the words and opens them). */
 export interface GapDef {
   kind: GapKind;
-  /** The iteration that builds it: R3's row is in the table but never opens before R3. */
-  from: 'R2' | 'R3';
+  /** The iteration that builds it: R3's row is in the table but never opens before R3. P12 (P12B, additive): the dark door. */
+  from: 'R2' | 'R3' | 'P12';
   /** Whose work usually closes it (the feed's ink): the Ledger's outlet, the Hearth's place. */
   lane: 'hearth' | 'ledger';
   /** The rule's number: 8 visitors, under 4 customers, 6 households. */
@@ -1962,13 +2023,20 @@ export interface SpecialtyDef {
  */
 export interface CustomDef {
   id: string;
-  kind: 'day' | 'supply';
+  /**
+   * P12E adds 'anniversary': a mark's day kept two years (content.anniversaries, never in `customs`).
+   * Its page is read from the valley's marks, never stored among the book's pages, so it carries no
+   * leaning the book counts: no calling, hint, feat or wish reads it.
+   */
+  kind: 'day' | 'supply' | 'anniversary';
   /** day: the pattern the place is a site of; absent with `host`, or for any place. */
   pattern?: string;
   /** day: a host building's def id (the tavern) instead of a pattern. */
   host?: string;
   /** supply: which supply was kept. */
   supply?: SupplyKind;
+  /** anniversary (P12E): the trouble whose mark it remembers (the sim's MarkKind). */
+  mark?: 'flood' | 'raid' | 'wolves';
   /** Its name ("Market Night"); {place} and {day} are filled by the sim. */
   name: string;
   leaning: Leaning;
@@ -2021,4 +2089,59 @@ export interface CallingDef {
   room?: { buildings: string[]; extra: number };
   /** The district style lean: kept for I4's districts, unread before them. */
   styleWeights?: [style: string, weight: number][];
+}
+
+// ---------------------------------------------------------------------------------------------
+// P12 (P12H): a valley with a lean, picked. docs/build/cycle-p12-one-valley.md, P12H.
+
+/**
+ * P12H: what the generator turns up for a lean (every number tunes). Absent fields leave the
+ * generator as it is for a valley with no lean.
+ */
+export interface LeanWorldgen {
+  /** The river's width in tiles (3 with no lean). */
+  riverWidth?: number;
+  /** Tiles from the water the bank stays at its lowest level (3 with no lean): more floodplain. */
+  lowBank?: number;
+  /** Fertility (0 to 100) every tile of the valley floor reaches at least. */
+  fertilityFloor?: number;
+  /** The highest level that counts as the valley floor for `fertilityFloor`. */
+  floorHeight?: number;
+  /** Stone and clay tiles, as a multiple of what the valley would have with no lean. */
+  deposits?: number;
+  /** Old wood: the share of open grass at a wood's edge (within 2 tiles of a tree) that is wooded too. */
+  oldWood?: number;
+  /** The moisture threshold for meadow (0.55 with no lean): lower is more meadow. */
+  meadow?: number;
+  /** The highest level meadow lies on (3 with no lean). */
+  meadowHeight?: number;
+  /** A lake of about this many tiles on low ground (pond water). */
+  lake?: number;
+  /** An old shrine on high ground, with a spring of about this many tiles below it. */
+  shrineSpring?: number;
+}
+
+/** P12H: a lean's landmark: one piece the valley is founded with, and the day visitors it draws. */
+export interface LeanLandmark {
+  /** The decor piece (a locked decor id tagged 'landmark'; nobody places, moves or removes it). */
+  decor: string;
+  /** Day visitors before any calling: permille of the calling's `visitorPennies`. */
+  visitorsPermille: number;
+  /** The weekly word on them ({town}, {coins}). */
+  visitorsLine: string;
+}
+
+/** P12H: one lean: an abundance and an invitation, never a lock. */
+export interface LeanDef {
+  /** A sim LeanId. */
+  id: string;
+  name: string;
+  /** The New Valley card's one line, with {valley} for the valley's name. */
+  line: string;
+  /** One line on what it is known for. */
+  knownFor: string;
+  /** The goods it is known for (content good ids); P12I's standing counts them double. */
+  goods: readonly string[];
+  worldgen: LeanWorldgen;
+  landmark?: LeanLandmark;
 }

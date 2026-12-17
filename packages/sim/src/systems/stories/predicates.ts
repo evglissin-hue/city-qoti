@@ -1,7 +1,7 @@
 // R1 (R1D): the story arcs' named predicates (docs/spec/11-residents.md, the [R1] note), for goals a
 // JSON condition cannot say well. Registered in conditions/code.ts, one line each. Pure: reads
 // state, never writes.
-import { content } from '@qoti/content';
+import { type Condition, content, type StoryStep } from '@qoti/content';
 import { evaluate, type Binding } from '../../conditions';
 import {
   buildingRect,
@@ -15,6 +15,17 @@ import {
 import type { WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
 import { hasTag, isFood } from '../../state/zones';
+import { soloValley } from '../guide/tasks';
+
+/**
+ * What a story step asks now: its own goal and hint, or its solo ones (`StoryStep.solo`) while only
+ * one seat has ever joined the valley. The stories pass, the story view and the health view all ask
+ * here. Read from the seats each time and never saved, so a partner joining later puts the step's own
+ * goal and hint back.
+ */
+export function stepAsk(state: WorldState, step: StoryStep): { goal: Condition; hint: string } {
+  return step.solo && soloValley(state) ? step.solo : step;
+}
 
 function param(params: readonly [string, number][], name: string, fallback: number): number {
   for (const [k, v] of params) if (k === name) return v;

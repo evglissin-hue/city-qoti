@@ -158,6 +158,9 @@ export function DockTab({ session }: { session: Session }) {
   );
 }
 
+/** After a name and a colon: the first letter only, so a second sentence keeps its capital. */
+const lowerFirst = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
+
 function statusLine(c: CommissionView, now: number): string {
   switch (c.status) {
     case 'offered':
@@ -226,7 +229,7 @@ export function CommissionsTab({ session }: { session: Session }) {
           <ul class="commission-past">
             {past.map((c) => (
               <li key={c.id} class="small">
-                {c.name}: {statusLine(c, now).toLowerCase()}
+                {c.name}: {lowerFirst(statusLine(c, now))}
               </li>
             ))}
           </ul>

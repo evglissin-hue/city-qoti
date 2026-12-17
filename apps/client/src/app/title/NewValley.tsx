@@ -1,11 +1,20 @@
+import { randomId } from '@qoti/protocol';
 import type { ValleySettings } from '@qoti/sim';
+import { useState } from 'preact/hooks';
 import { copy } from '../../ui/copy';
 import { guideCopy } from '../../ui/guide';
 import type { PlayerProfile } from '../profile';
 import type { NewValleyForm } from './actions';
+import { dealAround, dealValleys, type ValleyOffer } from './picker';
+import { ValleyPicker } from './ValleyPicker';
 import { YouFields } from './You';
 
-/** The second step of making a valley: who you are, what the town is called, and the dials. */
+const cardSeed = () => randomId().slice(0, 12);
+
+/**
+ * The second step of making a valley: P12H's three valleys to pick from first, then who you are,
+ * what the town is called, and the dials.
+ */
 export function NewValley({
   mode,
   onMode,
@@ -32,6 +41,11 @@ export function NewValley({
   onBack: () => void;
 }) {
   const { creative } = form;
+  // P12H: the valleys on offer, dealt once a visit to the step (keeping the one picked, if any).
+  const [offers, setOffers] = useState<ValleyOffer[]>(() =>
+    dealAround(form.lean && form.seed ? { seed: form.seed, lean: form.lean } : null, cardSeed),
+  );
+  const picked = form.lean && offers.some((o) => o.seed === form.seed) ? form.seed : null;
   const dial = (
     kind: 'economy' | 'threat',
     options: readonly (readonly [string, string, string])[],
@@ -91,6 +105,16 @@ export function NewValley({
         </button>
       </div>
       <div class="tf-form">
+        <ValleyPicker
+          offers={offers}
+          picked={picked}
+          onPick={(o) => onForm({ seed: o.seed, lean: o.lean })}
+          onDeal={() => {
+            setOffers(dealValleys(cardSeed));
+            // A valley no longer on offer is no longer picked.
+            if (form.lean) onForm({ seed: '', lean: undefined });
+          }}
+        />
         <YouFields profile={profile} onChange={onProfile} />
         <label class="tf-field">
           <span>{copy.title.townName}</span>
@@ -144,7 +168,8 @@ export function NewValley({
               placeholder={copy.title.seedPlaceholder}
               data-testid="seed"
               autocomplete="off"
-              onInput={(e) => onForm({ seed: (e.target as HTMLInputElement).value })}
+              // P12H: a typed seed is a plain seed: no lean.
+              onInput={(e) => onForm({ seed: (e.target as HTMLInputElement).value, lean: undefined })}
             />
           </label>
           {dial('economy', copy.title.economyOptions, form.economy)}

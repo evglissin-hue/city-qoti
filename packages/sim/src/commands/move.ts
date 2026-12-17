@@ -16,6 +16,7 @@ import { movedReaches, readerWithout, staysPut } from '../rules/without';
 import { findById } from '../state/entities';
 import { isStandard, TOWN_HALL } from '../state/hamlet';
 import { worldIndex } from '../state/worldIndex';
+import { isLandmarkDef } from '../state/lean';
 import { emitBuilding } from '../systems/economy/emit';
 import { markCharmDirty, markCharmSoon } from '../systems/hearth/charm/dirty';
 import { doorTile } from '../systems/movement/api';
@@ -23,6 +24,7 @@ import { buildingView, decorView } from '../view';
 import { shutsDoor } from './decor';
 import { type HandlerFor, tilesChangedFor, worldChanged } from './util';
 import { bumpPlaceInputs } from '../systems/places/inputs';
+import { settleMemorials } from '../systems/marks/write';
 
 function decorRect(fx: number, fz: number): [number, number, number, number] {
   const x = Math.floor(fx / TILE_FP);
@@ -38,6 +40,8 @@ export const moveDecor: HandlerFor<'decor.move'> = {
     if (!d) return 'NOT_FOUND';
     const def = content.decorById.get(d.def);
     if (!def) return 'INVALID';
+    // P12H: a lean's landmark came with the valley and stays where it stood.
+    if (isLandmarkDef(d.def)) return 'NOT_ALLOWED';
     const result = canPlaceDecor(
       readerWithout(worldIndex(state).reader, { decor: d.id }),
       def,
@@ -65,6 +69,7 @@ export const moveDecor: HandlerFor<'decor.move'> = {
     worldChanged(state, from, walls);
     worldChanged(state, decorRect(d.fx, d.fz), walls);
     markCharmSoon(state);
+    settleMemorials(state, ctx);
   },
 };
 

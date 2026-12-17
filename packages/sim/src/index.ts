@@ -98,6 +98,8 @@ export { base64ToBytes, bytesToBase64 } from './state/base64';
 export { emptyCommunitySlices, SHOW_YEARS_KEPT } from './state/community';
 export { createValley, createWorld, defaultSettings } from './state/create';
 export { emptyGatheringsSlices } from './state/gatherings';
+export { emptyOneValleySlices, markOf, sortMarks } from './state/onevalley';
+export { emptyTurnOut } from './state/community';
 export { createRuntime, emptyHamletSlices, goodsArray, isStandard } from './state/hamlet';
 export { insertBuilding } from './state/place';
 export { START_GOODS } from './systems/economy/start';
@@ -171,6 +173,16 @@ export {
   type CarrierTerms,
 } from './systems/carrier/terms';
 export { carrierDay } from './systems/carrier';
+// P12I: a good's standing, for the tuner and the trade page's readers.
+export {
+  ASKED_FOR,
+  askedFor,
+  BUYER_LIVELY_UNITS,
+  BUYER_UNITS,
+  KNOWN_FOR,
+  knownFor,
+  standingOf,
+} from './systems/carrier/standing';
 export { basketGroups, type NeedGroup } from './systems/market/baskets';
 export { isLean, overdraftLimit } from './systems/loans/credit';
 export { growLot, lotPlacement } from './systems/growth/api';
@@ -244,7 +256,19 @@ export {
   servedIds,
   withinReach,
 } from './systems/specialized/api';
-export { tradeScore } from './systems/growth/trades';
+export {
+  PLACE_CALL_TILES,
+  PLACE_CALLED,
+  patternsCalling,
+  siteNearLot,
+  TRADE_DAY_HOURS,
+  TRADE_PIECES_LEVEL,
+  tradeGoods,
+  tradeScore,
+  tradesCalledBy,
+} from './systems/growth/trades';
+// P12G: a place calls a trade (the words the client says it in).
+export { aTrade, patternNoun, tradeCalls } from './systems/growth/calls';
 export { worldIndex, type WorldIndex } from './state/worldIndex';
 export { SIM_VERSION } from './version.generated';
 // I3 (C5.0): the season views, hooks and cross-track APIs for the client and the bench.
@@ -331,8 +355,58 @@ export {
   watchStrength,
   wealth,
 } from './systems/threats/api';
+// P12 (P12.0): watched ground and what a flood spares.
+export {
+  invalidateWatched,
+  WATCHED_FOLK,
+  WATCHED_PLACE_REACH,
+  WATCHED_POST_REACH,
+  WATCHED_USUAL,
+  watchedDistance,
+  watchedNow,
+  watchedTiles,
+  watchedTonight,
+  watchedView,
+} from './systems/threats/watched';
+export { SPARED_ASKS, sparedBy } from './systems/weather/spared';
+export {
+  activeTurnOut,
+  keptDoor,
+  sandbagged,
+  strawed,
+  troubles,
+  turnOutBlocked,
+  turnOutView,
+  TURN_OUT_ASK,
+  TURN_OUT_DOOR_FROM,
+  TURN_OUT_PAIR,
+  TURN_OUT_STRAW,
+} from './systems/projects/turnout';
+export { TURN_OUT_PRIORITY } from './systems/projects/override';
+// P12B: homes that stay in while a raid's signs are out, and the dark door.
+export { signsOut, STAY_IN_DISTANCE, STAY_IN_SHARE, stayInTonight } from './systems/residents/evening';
+export { householdKeptIn, KEPT_IN, keptIn } from './systems/residents/keptIn';
+export { richestStores } from './systems/gaps/darkDoor';
+export type { FloodToll } from './systems/weather';
+// P12E: scars and anniversaries.
+export {
+  ANNIVERSARY_DRAW,
+  ANNIVERSARY_PAGE_YEARS,
+  ANNIVERSARY_VISITORS,
+  anniversaryFound,
+  anniversaryYear,
+  decorTile,
+  MARK_REACH,
+  markDateText,
+  MEMORIAL_PLACE_REACH,
+  memorialPiece,
+  nextAnniversary,
+  withinMarkReach,
+} from './systems/marks/api';
+export { markFlood, markRaid, markTrouble, markWolves, settleMemorials } from './systems/marks/write';
+export { anniversaryPages, buildingMarkDetail, marksEditionLines, marksView } from './view/marks';
 // I3 (C5D): the threat schedule, the Watch and raids, for the autoplayer, the tuner and the bench.
-export { raidsPossible, thresholdFor } from './systems/threats/pressure';
+export { raidsPossible, SIGN_IDS, thresholdFor } from './systems/threats/pressure';
 export { DUTY_EVERY } from './systems/watch';
 export { RAID_TICKS, raidTargets } from './systems/raids/run';
 export { pressureBand } from './view/season/threat';

@@ -3,6 +3,7 @@
 import { content } from '@qoti/content';
 import { DEMAND_KINDS } from '../constants';
 import type { DemandBarView, DemandReason, DemandView, WorldState } from '../contracts';
+import { tradeCalls } from '../systems/growth/calls';
 
 const goodName = (id: string | undefined): string => content.goodById.get(id ?? '')?.name ?? 'Something';
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
@@ -91,5 +92,7 @@ export function demandView(state: WorldState): DemandView {
     const reasons = d.reasons[i] ?? [];
     return { kind, value: d.bars[i] ?? 0, lit: d.lit[i] ?? false, reasons, why: reasons.map(demandWhy) };
   });
-  return { bars };
+  // P12G: the places calling a trade the town needs to the free lots near them.
+  const calls = tradeCalls(state);
+  return calls.length > 0 ? { bars, calls } : { bars };
 }

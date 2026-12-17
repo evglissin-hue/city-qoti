@@ -6,6 +6,7 @@
 import { content, type StoryArc } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { ResidentFlags, TICKS_PER_DAY } from '../../src/constants';
+import { ensureSeat } from '../../src/commands/seat';
 import type { WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import { canPlaceBuilding } from '../../src/rules/building';
@@ -14,8 +15,9 @@ import { insertBuilding } from '../../src/state/place';
 import { worldIndex } from '../../src/state/worldIndex';
 import { unlockInnovation } from '../../src/systems/innovations/api';
 import { morningPass } from '../../src/systems/residents/lifecycle';
-import { advanceStories, SETTLE_TICKS, STEP_GAP, stories } from '../../src/systems/stories';
+import { advanceStories, announceParts, SETTLE_TICKS, STEP_GAP, stories } from '../../src/systems/stories';
 import { createTickCtx, type SimCtx } from '../../src/turn';
+import { storyView } from '../../src/view/village';
 import { tickAt } from '../fixtures/seasonsPlace';
 import { villageFixture, type VillageFixture } from '../fixtures/village';
 import { expectMoneyInvariant, moneySnapshot } from '../money';
@@ -316,6 +318,51 @@ describe('story arcs', () => {
       }
     });
   }
+
+  it('Odette asks one founder for a pattern of their own, and a pair for both hands on one', () => {
+    const f = villageFixture();
+    const s = f.state;
+    only(s, 'merchant');
+    spareHome(s);
+    const ctx = createTickCtx(s);
+    const st = s.stories.find((x) => x.arc === 'merchant')!;
+    const step = content.storyById.get('merchant')!.steps[1]!;
+    expect(step.solo).toBeDefined();
+    // A valley only seat 0 ever joined, with no pattern found yet.
+    s.seats = [];
+    ensureSeat(s, 0);
+    s.hearth.discovered = [];
+    s.hearth.sites = [];
+    skipToHour(s, 10);
+    expect(advanceStories(s, ctx)).toBe('merchant');
+    skip(s, SETTLE_TICKS);
+    expect(advanceStories(s, ctx)).toBe('merchant');
+    SATISFY.merchant![0]!({ f, s, ctx, home: () => ({ x: 0, z: 0 }) });
+    skip(s, STEP_GAP);
+    expect(advanceStories(s, ctx)).toBe('merchant');
+    expect(st.step).toBe(1);
+    skip(s, STEP_GAP);
+
+    // One seat: the solo hint, and the solo goal (a pattern discovered), not met yet.
+    expect(storyView(s, st).hint).toBe(step.solo!.hint);
+    announceParts(s, ctx);
+    expect(eventsOf(ctx.events, 'story.updated')).toHaveLength(0);
+    expect(advanceStories(s, ctx)).toBeNull();
+
+    // A partner joins: the step's own hint and goal are back, and the clients are told.
+    ensureSeat(s, 1);
+    discover(s, 1);
+    expect(storyView(s, st).hint).toBe(step.hint);
+    announceParts(s, ctx);
+    expect(eventsOf(ctx.events, 'story.updated').map((e) => e.s.hint)).toEqual([step.hint]);
+    expect(advanceStories(s, ctx)).toBeNull();
+
+    // In the valley of one seat the same pattern is enough, and the next letter comes.
+    s.seats = s.seats.slice(0, 1);
+    expect(advanceStories(s, ctx)).toBe('merchant');
+    expect(st.step).toBe(2);
+    expect(lettersOf(ctx).at(-1)!.text).toBe(fill(s, content.storyById.get('merchant')!.steps[2]!.letter));
+  });
 
   it('waits for a vacant home, sends one letter an hour, and only by day', () => {
     const f = villageFixture();

@@ -200,6 +200,15 @@ export function togetherLines(view: SeasonReportView): SeasonReportLine[] {
   return (view.together ?? []).filter((l) => l.text.length > 0);
 }
 
+/**
+ * The heading over the cross-lane lines. In a solo valley (`solo`) the block stays: the sim fills
+ * these lines whoever is seated (gaps mended, the busiest place, how the evenings went), and one
+ * founder keeps both lenses, so the lines sit between the two pages instead of between two people.
+ */
+export function crossHeading(solo: boolean): string {
+  return solo ? 'Between the Hearth and the Ledger' : 'Between the two of you';
+}
+
 export function SeasonReport({
   session,
   view,
@@ -235,7 +244,7 @@ export function SeasonReport({
       </header>
       {together.length > 0 && (
         <section class="report-cross" data-testid="report-cross">
-          <h3>Between the two of you</h3>
+          <h3>{crossHeading(session.target.mode === 'solo')}</h3>
           <ul>
             {together.map((l, i) => (
               <li key={i} class="report-line">

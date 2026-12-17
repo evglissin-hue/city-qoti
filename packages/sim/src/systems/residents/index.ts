@@ -11,7 +11,7 @@ import { isStandard } from '../../state/hamlet';
 import { modifierValue } from './api';
 import { decayFriendships, greetNeighbors, hourlyFriendships } from './friends';
 import { assignJobs, auditJobs, FOOD_MOVES, rebalanceJobs, shortages } from './jobs';
-import { closeEvening } from './evening';
+import { closeEvening, keepDoorsShut } from './evening';
 import { lifeEvening, lifeMorning } from './life';
 import { arrivals, attractiveness, departures, morningPass, rehouse, thinkLeaving } from './lifecycle';
 import { eatBreakfast, updateHouseholdNeeds } from './needs';
@@ -80,7 +80,11 @@ export function residentsTick(state: WorldState, ctx: TickCtx): void {
   }
   if (tod === DEPARTURES) departures(state, ctx);
   if (tod === WEDDINGS) lifeEvening(state, ctx);
-  if (tod === EVENING) startEvening(state, ctx);
+  if (tod === EVENING) {
+    startEvening(state, ctx);
+    // P12B: while a raid's signs are out, doors far from watched ground stay shut tonight.
+    keepDoorsShut(state);
+  }
   if (tod === HOME) closeEvening(state, ctx);
   if (t % UPKEEP_EVERY === 0) {
     rehouse(state, ctx);

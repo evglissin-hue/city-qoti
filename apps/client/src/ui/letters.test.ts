@@ -1,7 +1,20 @@
 // P7H: how the letter card reads a letter's ending (letterEnding), over every story arc in content.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { letterEnding } from './letters';
+import { givenName, letterEnding } from './letters';
+
+describe('givenName', () => {
+  it('is the name a player gave, and nothing for a seat nobody named', () => {
+    expect(givenName('Kat')).toBe('Kat');
+    expect(givenName(' Kat ')).toBe('Kat');
+    expect(givenName('Player 1')).toBeNull();
+    expect(givenName('Player 2')).toBeNull();
+    expect(givenName('')).toBeNull();
+    expect(givenName(undefined)).toBeNull();
+    // A name that merely starts like the default is a name.
+    expect(givenName('Player One')).toBe('Player One');
+  });
+});
 
 describe('letterEnding', () => {
   it('takes a closing off the end and leaves the card no "Yours," to add', () => {

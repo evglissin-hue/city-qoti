@@ -143,15 +143,18 @@ function withoutR2Fields(events: Ev[]): Ev[] {
       void storeys;
       return { ...e, b };
     }
-    // R3A: every Balances line says what places drew and whether the carrier buys for them.
-    const bal = (e as Ev & { b?: { lines?: Record<string, unknown>[] } }).b;
+    // R3A: every Balances line says what places drew and whether the carrier buys for them. P12I:
+    // the view carries the trade page (`trade`), dropped here as the later fields above are.
+    const bal = (e as Ev & { b?: { lines?: Record<string, unknown>[]; trade?: unknown } }).b;
     if (e.e === 'balances.updated' && bal?.lines) {
       const lines = bal.lines.map((line) => {
         const { drawnByPlaces, forPlaces, ...rest } = line;
         void [drawnByPlaces, forPlaces];
         return rest;
       });
-      return { ...e, b: { ...bal, lines } };
+      const { trade, ...view } = bal;
+      void trade;
+      return { ...e, b: { ...view, lines } };
     }
     return ev;
   });

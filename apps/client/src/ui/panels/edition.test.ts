@@ -12,10 +12,12 @@ import { mockPlace, mockTally } from '../mocks/evening';
 import { mockSeasonReport, mockSeasonReportCross } from '../mocks/seasons';
 import { mockSession } from '../mocks/session';
 import { loadSettings } from '../settings';
+import { copy } from '../copy';
 import { SettingsPanel } from '../SettingsPanel';
+import { TopMenu } from '../topbar/Menu';
 import { mount, type Mounted } from '../test/dom';
 import { EditionPanel } from './Edition';
-import { SeasonCardPanel, togetherLines } from './SeasonCard';
+import { crossHeading, SeasonCardPanel, togetherLines } from './SeasonCard';
 
 let view: Mounted | null = null;
 beforeEach(() => localStorage.clear());
@@ -240,5 +242,65 @@ describe('the season spread', () => {
     view = await mount(h(SeasonCardPanel, { session }));
     expect(view.find('report-cross')).toBeNull();
     expect(view.text()).not.toContain('Between the two of you');
+  });
+});
+
+describe('the season spread in a solo valley', () => {
+  it('keeps the cross-lane lines, under a heading for one founder with two lenses', async () => {
+    const { session } = mockSession();
+    expect(session.target.mode).toBe('solo');
+    session.ui.almanac.value = { kind: 'report', view: mockSeasonReportCross, page: 0 };
+    view = await mount(h(SeasonCardPanel, { session }));
+    const cross = view.get('report-cross');
+    expect(cross.querySelector('h3')?.textContent).toBe('Between the Hearth and the Ledger');
+    expect(cross.querySelectorAll('.report-line').length).toBe(togetherLines(mockSeasonReportCross).length);
+    expect(view.text()).not.toContain('Between the two of you');
+  });
+
+  it('reads as before in a valley for two', async () => {
+    const { session } = mockSession();
+    session.target.mode = 'online';
+    session.ui.almanac.value = { kind: 'report', view: mockSeasonReportCross, page: 0 };
+    view = await mount(h(SeasonCardPanel, { session }));
+    expect(view.get('report-cross').querySelector('h3')?.textContent).toBe('Between the two of you');
+    expect(crossHeading(false)).toBe('Between the two of you');
+  });
+});
+
+describe('the settings and the menu in a solo valley', () => {
+  const PAIR = /both of you|either of you|your partner/i;
+
+  it('speak to one founder about the dials and the evening', async () => {
+    const { session } = mockSession();
+    expect(session.target.mode).toBe('solo');
+    session.ui.settingsOpen.value = true;
+    view = await mount(h(SettingsPanel, { session }));
+    const dials = view.get('valley-dials').textContent ?? '';
+    const evening = view.get('evening-lingers-row').textContent ?? '';
+    expect(dials).toContain(copy.settings.dialsHintSolo);
+    expect(evening).toContain(copy.settings.eveningLingersHintSolo);
+    expect(evening).toContain('half speed');
+    expect(dials + evening).not.toMatch(PAIR);
+  });
+
+  it('speak to both in a valley for two, as before', async () => {
+    const { session } = mockSession();
+    session.target.mode = 'online';
+    session.ui.settingsOpen.value = true;
+    view = await mount(h(SettingsPanel, { session }));
+    expect(view.get('valley-dials').textContent).toContain(
+      'Either of you can turn these any time. Your partner hears about it, and the Chronicle notes it.',
+    );
+    expect(view.get('evening-lingers-row').textContent).toContain('Both of you feel it.');
+  });
+
+  it('name no partner on the menu button, and name one in a valley for two', async () => {
+    const { session } = mockSession();
+    view = await mount(h(TopMenu, { session, onLeave: () => {} }));
+    expect(view.get('menu-open').getAttribute('title')).toBe('Menu: settings, help, leave');
+    view.unmount();
+    session.target.mode = 'online';
+    view = await mount(h(TopMenu, { session, onLeave: () => {} }));
+    expect(view.get('menu-open').getAttribute('title')).toBe('Menu: your partner, settings, help, leave');
   });
 });

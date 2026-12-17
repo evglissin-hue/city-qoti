@@ -218,6 +218,7 @@ export function autoplay(seed: string, days: number, opts: AutoplayOptions = {})
     economy: opts.economy ?? 'standard',
     record: opts.record,
     threat: opts.threat,
+    lean: opts.lean,
   });
   // C5D: the threat dial (valleys start Peaceful). A recorded run has it in its settings already.
   if (opts.threat && !opts.record) h.world.settings.threat = opts.threat;

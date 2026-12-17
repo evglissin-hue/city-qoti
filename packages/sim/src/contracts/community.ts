@@ -4,6 +4,7 @@
 // the P7 wave. Lists are sorted as each field says (ids compared with `<`, never localeCompare);
 // every number that tunes play is in content, never here. Save version 10 adds these slices.
 import type { EntityId, Rot4, SeatId } from './ids';
+import type { TurnOutState } from './onevalley';
 
 // --- Wishes (P7G) ------------------------------------------------------------------------------
 
@@ -59,6 +60,8 @@ export interface ProjectsState {
   active: ActiveProject | null;
   /** Finished projects in the order they were finished. */
   done: FinishedProject[];
+  /** P12 (P12.0, save version 13; P12D writes): the turn-out called, and the season of the last call. */
+  turnOut: TurnOutState;
 }
 
 /** The project under way as the client sees it (the site's materials are on its BuildingView). */

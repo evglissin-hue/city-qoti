@@ -6,6 +6,7 @@ import type { Session } from '../../app/session';
 import { townBookPictured } from '../chroniclePictures';
 import { dayDate } from '../format';
 import { pictureFor } from '../pictures';
+import { AnniversaryContents, AnniversaryPage } from './markParts';
 import './townBook.css';
 
 const LEANING_NAMES: Record<Leaning, string> = {
@@ -51,8 +52,16 @@ export function TownBookPanel({ session }: { session: Session }) {
   const seats = m.seats.value;
   const order = townBookOrder(book.pages);
   const [current, setCurrent] = useState<number | null>(null);
+  // P12E: an anniversary opened from the back of the book (its def id), outside the folios.
+  const [back, setBack] = useState<string | null>(null);
+  const anniversaries = book.anniversaries ?? [];
+  const backPage = anniversaries.find((p) => p.def === back) ?? null;
   const at = order.findIndex((p) => p.id === current);
   const page = at >= 0 ? order[at]! : null;
+  const open = (id: number | null) => {
+    setBack(null);
+    setCurrent(id);
+  };
   // A page's picture is its place: the first page found at a place shows it, a later one its name.
   const pictured = townBookPictured(book.pages);
   const close = () => {
@@ -85,7 +94,7 @@ export function TownBookPanel({ session }: { session: Session }) {
                         <button
                           type="button"
                           data-testid={`town-book-link-${p.id}`}
-                          onClick={() => setCurrent(p.id)}
+                          onClick={() => open(p.id)}
                         >
                           <span class="leader">
                             <span class="entry">{p.name}</span>
@@ -98,6 +107,14 @@ export function TownBookPanel({ session }: { session: Session }) {
                 </div>
               );
             })}
+            <AnniversaryContents
+              pages={anniversaries}
+              current={back}
+              pick={(def) => {
+                setCurrent(null);
+                setBack(def);
+              }}
+            />
           </div>
           <ul class="tb-tally" aria-label="Toward a calling">
             {LEANINGS.map((l) => (
@@ -112,7 +129,9 @@ export function TownBookPanel({ session }: { session: Session }) {
         </div>
         <div class="book-spine" aria-hidden="true" />
         <div class="book-page right">
-          {page ? (
+          {backPage ? (
+            <AnniversaryPage page={backPage} />
+          ) : page ? (
             <PageView
               page={page}
               folio={at + 1}
@@ -130,7 +149,7 @@ export function TownBookPanel({ session }: { session: Session }) {
         <button
           type="button"
           disabled={!page}
-          onClick={() => setCurrent(at > 0 ? order[at - 1]!.id : null)}
+          onClick={() => open(at > 0 ? order[at - 1]!.id : null)}
           title="Previous page"
         >
           ‹
@@ -139,7 +158,7 @@ export function TownBookPanel({ session }: { session: Session }) {
           type="button"
           data-testid="town-book-next"
           disabled={order.length === 0 || at >= order.length - 1}
-          onClick={() => setCurrent(order[at + 1]!.id)}
+          onClick={() => open(order[at + 1]!.id)}
           title="Next page"
         >
           ›

@@ -20,6 +20,7 @@ import { topTrouble } from '../signWords';
 import { doingLine, homesBeside, kindWord } from './buildingWords';
 import { priceText, zoneInk } from '../village';
 import { homeProgressLine, nextLevelLine } from './levelWords';
+import { calledByLine } from '../callWords';
 import { keeperFamily, keeperLine, PinButton, businessName, statusIsTrouble, handsText } from './Businesses';
 import { Glyph } from '../icons';
 import { lookInput } from '../../render/lookInput';
@@ -129,7 +130,10 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
   const climb = detail?.climb && def && !site ? detail.climb : undefined;
   const level = biz?.trade ? biz.level : climb?.level;
   const levelMax = climb?.max ?? 3;
-  const bizNext = biz?.trade ? nextLevelLine(biz, content.tradeById.get(biz.trade)) : null;
+  const unlocked = session.mirror.town.value?.unlocked;
+  const bizNext = biz?.trade ? nextLevelLine(biz, content.tradeById.get(biz.trade), unlocked) : null;
+  // P12G: a business by the place that called its trade says so while the place stands.
+  const calledLine = biz?.trade && !site ? calledByLine(session.mirror, b.id) : null;
   const climbWords =
     climb && def ? [climbLine(climb, def), !climb.resting ? todayLine(climb, def) : null] : [];
   const levelTip = climb && def ? `Level ${climb.level}. ${climbWords.filter(Boolean).join(' ')}` : bizNext;
@@ -187,6 +191,12 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
             </span>
           )}
         </div>
+      )}
+
+      {calledLine && (
+        <p class="small muted" data-testid="business-called">
+          <Glyph id="patterns" /> {calledLine}
+        </p>
       )}
 
       {site && rt?.construction && (
@@ -408,7 +418,7 @@ function BusinessLines({ session, id }: { session: Session; id: number }) {
   const biz = session.mirror.businesses.get(id);
   if (!biz?.trade) return null;
   const family = keeperFamily(session, biz);
-  const next = nextLevelLine(biz, content.tradeById.get(biz.trade));
+  const next = nextLevelLine(biz, content.tradeById.get(biz.trade), session.mirror.town.value?.unlocked);
   return (
     <div class="business-inspect" data-testid="business-lines">
       <p class="business-name">

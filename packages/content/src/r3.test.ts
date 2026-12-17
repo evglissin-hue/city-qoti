@@ -68,6 +68,8 @@ describe('R3 supplies on decor', () => {
         'festival-stage',
         'fountain',
         'birdbath',
+        // P12G: the chandler's candle stand burns candles as the lantern does.
+        'candle-stand',
       ].sort(),
     );
   });

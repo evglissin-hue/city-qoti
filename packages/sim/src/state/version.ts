@@ -4,6 +4,7 @@ import { migrate8to9 } from './migrate9';
 import { migrate9to10 } from './migrate10';
 import { migrate10to11 } from './migrate11';
 import { migrate11to12 } from './migrate12';
+import { migrate12to13 } from './migrate13';
 
 /**
  * Bump whenever the shape of saved state changes, and add a migration with a test. Version 6 is R1's
@@ -17,8 +18,10 @@ import { migrate11to12 } from './migrate12';
  * wish memory, Village projects and the County Show, all empty. Version 11 is P8's: the first days
  * guide's progress is kept by task (the lists tick in any order), and an older valley's starts empty.
  * Version 12 is P9I's: gatherings (picnics and tea parties), and an older valley has none.
+ * Version 13 is P12.0's: one valley (marks, the turn-out, the carrier's goods shipped and put first,
+ * all empty; an older valley has no lean).
  */
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 /** The oldest save this game opens: R1's fresh start. */
 export const OLDEST_SAVE_VERSION = 6;
@@ -44,6 +47,7 @@ export const migrations: ReadonlyMap<number, Migration> = new Map<number, Migrat
   [9, migrate9to10],
   [10, migrate10to11],
   [11, migrate11to12],
+  [12, migrate12to13],
 ]);
 
 /**

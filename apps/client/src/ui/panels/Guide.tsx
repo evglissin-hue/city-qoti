@@ -1,11 +1,13 @@
 import { MAP_SIZE, TICKS_PER_HOUR, type GuideTaskView, type GuideView, type Lens } from '@qoti/sim';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { loadProfile } from '../../app/profile';
 import type { Session } from '../../app/session';
 import type { RenderApi } from '../../render/api';
 import { levelY } from '../../render/coords';
 import { cardQueue } from '../cards';
 import {
   edgeChip,
+  founderName,
   guideCopy,
   guideList,
   guideShown,
@@ -25,7 +27,7 @@ import {
   type GuideUiNow,
   type Rect,
 } from '../guide';
-import { fillLetter } from '../letters';
+import { fillLetter, givenName } from '../letters';
 import './guide.css';
 
 /** How long Show me points, unless its job is done first. */
@@ -362,8 +364,13 @@ function GuideNote({
   const id = pages[at] ?? 'welcome';
   const town = session.mirror.settings.value.townName;
   const me = session.mirror.seats.value.find((s) => s.seat === session.seat);
-  const note = noteText(id, g);
-  const { salutation, body, signature } = letterParts(fillLetter(note.letter, town, me?.name || 'neighbor'));
+  // A solo valley has one founder: the surveyor writes to them by name (it reads "Dear both" again
+  // from the day the valley moves online). A valley file with two seats opened solo still has its
+  // pair, and its together task, so it reads as written.
+  const solo = session.target.mode === 'solo' && session.mirror.seats.value.length < 2;
+  const note = noteText(id, g, solo);
+  const reader = solo ? founderName(me?.name, loadProfile().name) : (givenName(me?.name) ?? 'neighbor');
+  const { salutation, body, signature } = letterParts(fillLetter(note.letter, town, reader));
   const farewell = id === 'farewell';
   const task = g.tasks?.find((t) => t.id === id);
   const lane: GuideView['lens'] = task?.lens ?? 'both';
@@ -687,7 +694,10 @@ export function GuideSetting({ session }: { session: Session }) {
         }
       />
       <span>
-        {guideCopy.show} <span class="muted">{guideCopy.settingsHint}</span>
+        {guideCopy.show}{' '}
+        <span class="muted">
+          {session.target.mode === 'solo' ? guideCopy.settingsHintSolo : guideCopy.settingsHint}
+        </span>
       </span>
     </label>
   );

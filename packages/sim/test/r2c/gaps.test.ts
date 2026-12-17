@@ -4,6 +4,8 @@
 import { content } from '@qoti/content';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Decor, WorldState } from '../../src/contracts';
+// Loaded first, so the place index's own imports bind to the mock below (P12B: the import order moved).
+import '../../src/systems/places/api';
 import { findById } from '../../src/state/entities';
 import { findGap, openGap } from '../../src/systems/gaps/api';
 import { gapAchievable } from '../../src/systems/gaps/achievable';

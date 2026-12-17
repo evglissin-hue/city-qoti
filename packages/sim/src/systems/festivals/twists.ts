@@ -2,6 +2,7 @@
 // [R1] note): a twist that names a good the town cannot yet make is not offered (the costume parade
 // asks for cloth; the pie contest waits for a master baker, R3, and is in no season). Pure.
 import { customFound } from '../townbook/api';
+import { anniversaryFound } from '../marks/api';
 import { masterMakes } from '../masters/api';
 import { content, type Condition } from '@qoti/content';
 import type { WorldState } from '../../contracts';
@@ -42,6 +43,8 @@ export function twistOffered(state: WorldState, id: string): boolean {
   if (t.seasons && !t.seasons.includes(seasonAt(state.tick).season)) return false;
   // R3.0: a custom's twist waits for its page (R3C writes the twists).
   if (t.custom !== undefined && !customFound(state, t.custom)) return false;
+  // P12E: an anniversary's twist waits for its page.
+  if (t.anniversary !== undefined && !anniversaryFound(state, t.anniversary)) return false;
   return (t.goal ? goodsNamed(t.goal) : []).every((g) => goodMakeable(state, g));
 }
 

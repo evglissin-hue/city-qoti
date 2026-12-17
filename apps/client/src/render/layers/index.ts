@@ -35,6 +35,7 @@ import { presenceLayer } from './presence';
 import { proclamationLayer } from './proclamation';
 import { projectsLayer } from './projects';
 import { roadsLayer } from './roads';
+import { scoutPrintsLayer } from './scoutPrints';
 import { showLayer } from './show';
 import { signsLayer } from './signs';
 import { skyLayer } from './sky';
@@ -86,6 +87,7 @@ export const layerFactories: readonly LayerFactory[] = [
   proclamationLayer,
   projectsLayer,
   roadsLayer,
+  scoutPrintsLayer,
   showLayer,
   signsLayer,
   skyLayer,

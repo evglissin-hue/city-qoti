@@ -15,6 +15,8 @@ import type {
   FieldGuideHintView,
   GuideTaskView,
   GuideView,
+  RaidHeld,
+  RaidHeldView,
   RaidRecord,
   RaidResultView,
   RaidView,
@@ -29,17 +31,26 @@ import type {
   WeatherView,
   WorldState,
 } from '../contracts';
+import { findById } from '../state/entities';
+import { placeState, shownName } from '../state/evenings';
 import { seasonAt } from '../state/seasons';
 import { dayIndex } from '../systems/economy/time';
 import { twistsOffered } from '../systems/festivals/twists';
 import { guideFinished, taskSkipped, taskTicked } from '../systems/guide/tasks';
+import { scoutHook } from '../systems/threats/scoutHook';
+import { placeIndex } from '../systems/places';
+import { holdingNow } from '../systems/raids/held';
+import { placeNameFor } from '../systems/places/names';
 import { weatherCardLines } from './season/weather';
+import { floodExposed } from './bank';
+import { pressureBand } from './season/threat';
+import { raidsPossible } from '../systems/threats/pressure';
 
 const goodId = (i: number): string => content.goods[i]?.id ?? '';
 const tileXZ = (t: number): [number, number] => [t % MAP_SIZE, Math.floor(t / MAP_SIZE)];
 
 export function weatherEventView(state: WorldState, v: WeatherEvent): WeatherEventView {
-  return {
+  const view: WeatherEventView = {
     id: v.id,
     event: v.event,
     name: content.eventById.get(v.event)?.name ?? v.event,
@@ -48,6 +59,9 @@ export function weatherEventView(state: WorldState, v: WeatherEvent): WeatherEve
     forecastTick: v.forecastTick,
     active: state.tick >= v.start && state.tick < v.end,
   };
+  // P12F: a flood still to come names the buildings it would reach.
+  if (v.event === 'flood' && state.tick < v.start) view.exposed = floodExposed(state, v);
+  return view;
 }
 
 export function weatherView(state: WorldState): WeatherView {
@@ -73,6 +87,7 @@ export function threatView(state: WorldState): ThreatView {
     const day = (r.year * 4 + r.season) * DAYS_PER_SEASON + (r.day - 1);
     daysLeft = Math.max(0, day - today);
   }
+  const scoutPath = shown ? scoutHook.readers?.prints(state) : undefined;
   return {
     band: shown ? r!.band : null,
     side: shown ? r!.side : null,
@@ -80,8 +95,12 @@ export function threatView(state: WorldState): ThreatView {
     signs: shown ? [...r!.signs] : [],
     wolvesTonight: state.threats.wolves.includes(today),
     pressure: state.threats.pressure,
+    // P12B: the pressure in words for both lenses, while raids can come at all.
+    ...(raidsPossible(state) ? { pressureBand: pressureBand(state) } : {}),
     // C5F: captured raiders waiting for bandit.decide, so either seat can decide after dawn.
     ...(state.threats.captives.length ? { captives: [...state.threats.captives] } : {}),
+    // P12C: the unseen scout's footprints, until the raid comes.
+    ...(scoutPath ? { scoutPath } : {}),
   };
 }
 
@@ -268,7 +287,32 @@ export function raidView(state: WorldState): RaidView | null {
     bell: r.bell,
     lanterns: r.lanterns,
     captures: [...state.threats.captives],
+    held: heldViews(state, holdingNow(state)),
   };
+}
+
+/** P12A: a held spot's name for the raid's card: the place's own, or the kept door's store. */
+function heldName(state: WorldState, id: string): string {
+  if (id.startsWith('door:')) {
+    const b = findById(state.buildings, Number(id.slice(5)));
+    const name = b ? content.buildingById.get(b.def)?.name : undefined;
+    return name ? `the ${name.toLowerCase()} door` : 'a kept door';
+  }
+  const row = placeState(state, id);
+  if (row) return shownName(row);
+  // A place the evenings have not met yet has no row: its generated name, as a row would take it.
+  const place = placeIndex(state).byId.get(id);
+  return place ? placeNameFor(state, place, new Set()) : 'a corner of the town';
+}
+
+/** P12A: the spots holding tonight, as the raid's card shows them (sorted by id, as held). */
+export function heldViews(state: WorldState, held: readonly RaidHeld[]): RaidHeldView[] {
+  return held.map((h) => ({
+    id: h.id,
+    name: heldName(state, h.id),
+    tiles: [...h.tiles],
+    folk: h.folk.length,
+  }));
 }
 
 /** A finished raid's card. C5D adds what was stolen and the renown and morale it moved. */

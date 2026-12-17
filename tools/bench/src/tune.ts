@@ -3,7 +3,8 @@
 // day (C4A, C4B) the County grants Village rank that morning (through the real claim), the Ledger lays
 // and zones a high street, and the run ends with a top-down map of what grew there ('-' skips it).
 // TUNE_SAVE=<file.qoti> writes the valley out, to open in the game (title screen, More, Open a valley
-// file) or shoot with the e2e scripts. TUNE_ACTIONS=1 lists everything the player tried.
+// file) or shoot with the e2e scripts. TUNE_ACTIONS=1 lists everything the player tried. P12H:
+// TUNE_LEAN=<lean> founds the valley with a lean.
 //
 // C5.0: one run plays every advisor whose system it finds (the Village's services and Craftsfolk
 // included; R1.0: the chains are gone, businesses grow on the zoned streets), so the old `TUNE_VILLAGE=1` is the default and `TUNE_POST` is gone (it lent
@@ -11,6 +12,7 @@
 // the year view: a line per day with the season, weather, cold households, festival stars, threat
 // band and raid results ('-' until the I3 systems fill them).
 import { serialize, type WorldState, type ValleySettings } from '@qoti/sim';
+import { standingLine, StandingWatch } from './standing';
 import { writeFileSync } from 'node:fs';
 import { autoplay, formatDays } from './autoplay';
 import { DECISIONS_DAYS, formatDecisions } from './decisions';
@@ -24,12 +26,21 @@ const economy = (process.argv[4] ?? 'standard') as ValleySettings['economy'];
 const villageDay = process.argv[5] && process.argv[5] !== '-' ? Number(process.argv[5]) : undefined;
 const handsOff = process.argv[6] ? Number(process.argv[6]) : undefined;
 const year: string[] = [];
-const onDay = (w: WorldState, line: { day: number }) => year.push(yearRow(w, line.day));
+// P12I: when each good first came to be asked for, and the town first known for something.
+const standing = new StandingWatch();
+const onDay = (w: WorldState, line: { day: number }) => {
+  year.push(yearRow(w, line.day));
+  standing.day(w, line.day);
+};
 const t0 = performance.now();
 // C5D: every system on, raids included (the threat dial, argument 7; Standard unless given).
 const threat = (process.argv[7] ?? 'standard') as 'peaceful' | 'standard' | 'fierce';
-const run = autoplay(seed, days, { economy, villageDay, handsOff, village: true, threat, onDay });
-console.log(`Autoplay ${seed}, ${economy}, ${days} days (${((performance.now() - t0) / 1000).toFixed(1)} s)`);
+// P12H: TUNE_LEAN=river (plain, works, garden, shrine) founds the valley with that lean.
+const lean = (process.env.TUNE_LEAN || undefined) as ValleySettings['lean'];
+const run = autoplay(seed, days, { economy, villageDay, handsOff, village: true, threat, onDay, lean });
+console.log(
+  `Autoplay ${seed}${lean ? ` (${lean})` : ''}, ${economy}, ${days} days (${((performance.now() - t0) / 1000).toFixed(1)} s)`,
+);
 console.log(formatDays(run.days));
 console.log(`\nLedger view\n${formatLedger(run.days)}`);
 if (run.street) {
@@ -53,3 +64,4 @@ console.log(`\nDecisions\n${formatDecisions(run.decisions, Math.min(days, DECISI
 console.log(`\nBusinesses: ${businessesSummary(run.hamlet.world)}`);
 console.log(`Next tier: ${nextTierSummary(run.hamlet.world)}`);
 console.log(`\nYear view\n${YEAR_HEAD}\n${year.join('\n')}`);
+console.log(`\nStanding (P12I)\n${standing.lines().join('\n')}\n${standingLine(run.hamlet.world)}`);

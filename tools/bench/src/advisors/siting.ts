@@ -5,6 +5,7 @@ import {
   calendar,
   canPlaceBuilding,
   doorTile,
+  handlerFor,
   isStandard,
   overdraftLimit,
   PENNIES_PER_COIN,
@@ -13,6 +14,7 @@ import {
   townStock,
   worldIndex,
   type Building,
+  type Command,
   type Rot4,
   type WorldState,
 } from '@qoti/sim';
@@ -99,6 +101,12 @@ export function serveService(p: Planner, def: string, kind: 'social' | 'health')
             // P7 (merge): nor one whose every way onto its door the decor shuts, which the planner
             // refuses too, for the same reason.
             if (isStandard(w) && doorShut(w, def, x, z, rot, (shut ??= shutTiles(w)))) continue;
+            // P12: and last, the sim's own word on the spot. The checks above mirror its refusals one
+            // by one, and each one missed cost a run (oak's Hearth sent one tavern the sim called
+            // CUT_OFF, for decor round its door, on 37 visits from day 30): ask the validator itself,
+            // so a refusal nobody mirrored yet sends the advisor to the next spot, not the same one.
+            const cmd: Command = { t: 'build.place', def, x, z, rot };
+            if (handlerFor(cmd)?.validate(w, 0, cmd as never)) continue;
             return !!p.buildAt(`build ${def} by the ${h.family}s`, def, x, z, rot, true);
           }
         }

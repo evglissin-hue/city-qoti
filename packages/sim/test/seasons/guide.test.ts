@@ -457,6 +457,22 @@ describe('the first days guide: the system', () => {
     expect(guideView(pair).of).toBe(steps.length);
   });
 
+  it('writes guide-done-solo in a one-seat valley and guide-done in a pair, in every variant', () => {
+    for (let day = 0; day < 3; day++) {
+      for (const lone of [true, false]) {
+        const state = bare(town().state);
+        if (lone) state.seats = state.seats.slice(0, 1);
+        everythingDone(state);
+        if (lone) state.village.plansApproved = 0;
+        state.tick += day * TICKS_PER_DAY + 3 * TICKS_PER_HOUR;
+        advanceGuide(state, createTickCtx(state));
+        const line = state.chronicle.at(-1)!;
+        expect(line.kind).toBe(lone ? 'guide-done-solo' : 'guide-done');
+        if (lone) expect(line.text).not.toMatch(/partnership|founders/);
+      }
+    }
+  });
+
   it('the farewell says so when Pippa Quill is already in the valley', () => {
     const { state } = town();
     everythingDone(state);

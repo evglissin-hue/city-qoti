@@ -2,6 +2,8 @@
 // R2C: the evenings' runs (outRun, allOut, stoodThisSeason, seatedSeasons) and the evening.closed event.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorldState } from '../../src/contracts';
+// Loaded first, so the place index's own imports bind to the mock below (P12B: the import order moved).
+import '../../src/systems/places/api';
 import { eveningView } from '../../src/view/evening';
 import { hamletFixture } from '../fixtures/hamlet';
 import { villageFixture } from '../fixtures/village';

@@ -11,7 +11,7 @@ import { GoalPill } from '../GoalPill';
 import { mockCharter } from '../mocks/village';
 import { mockVillageSession } from '../mocks/session';
 import { mount, type Mounted } from '../test/dom';
-import { ChapterPanel } from './Chapter';
+import { chapterMade, ChapterPanel } from './Chapter';
 import { CharterPanel } from './Charter';
 
 let view: Mounted | null = null;
@@ -176,5 +176,23 @@ describe('the chapter numbers', () => {
     expect(text).toContain('Found a new valley');
     expect(text).toContain('Every valley');
     expect(text).not.toMatch(/\u2014/);
+  });
+});
+
+describe('the chapter in a solo valley', () => {
+  it('counts the one founder, and the pair in a valley for two', async () => {
+    const solo = sessionWith('passed');
+    expect(solo.target.mode).toBe('solo');
+    view = await mount(h(ChapterPanel, { session: solo }));
+    const alone = view.get('chapter').textContent ?? '';
+    expect(alone).toContain(`${chapterMade(true)} `);
+    expect(alone).not.toMatch(/two of you|you both|partner/i);
+    view.unmount();
+    const pair = sessionWith('passed');
+    pair.target.mode = 'online';
+    pair.ui.chapter.value = true; // Seen once already by this seat: read again, as from the Charter board.
+    view = await mount(h(ChapterPanel, { session: pair }));
+    expect(view.get('chapter').textContent).toContain('Here is what the two of you made in ');
+    expect(chapterMade(false)).toBe('Here is what the two of you made in');
   });
 });

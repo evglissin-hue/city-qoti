@@ -1,7 +1,7 @@
 import { kitById } from '@qoti/art';
 import { content } from '@qoti/content';
-import { normalizeSettings } from '@qoti/protocol';
-import { defaultSettings } from '@qoti/sim';
+import { NEW_VALLEY_LEANS, normalizeSettings } from '@qoti/protocol';
+import { defaultSettings, LEAN_IDS } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 
 describe('content and art', () => {
@@ -22,5 +22,9 @@ describe('valley settings defaults', () => {
     // The one difference: no typed valley name stays empty in the protocol, and the sim names the
     // valley from its seed (createWorld; see packages/sim/test/p1/valley-name.test.ts).
     expect(normalizeSettings({})).toEqual({ ...defaultSettings(), valleyName: '' });
+  });
+
+  it('agree on the leans a new valley may have (P12H)', () => {
+    expect([...NEW_VALLEY_LEANS].sort()).toEqual([...LEAN_IDS].sort());
   });
 });

@@ -4,6 +4,8 @@
 import { content } from '@qoti/content';
 import type { BuildingDetail, ResidentDetail } from '@qoti/sim';
 import type { Session } from '../../app/session';
+import { bankLine } from '../bankWords';
+import { BuildingMarkLines } from './markParts';
 import { dayName } from '../seasons';
 import { Meter } from './parts';
 
@@ -37,11 +39,17 @@ export function ResidentSeasonLines({ detail }: { detail: ResidentDetail }) {
 }
 
 export function BuildingSeasonLines({ session, detail }: { session: Session; detail: BuildingDetail }) {
-  const { modules, hp, gate, flooded } = detail;
-  if (!modules?.length && !hp && !gate && !flooded) return null;
+  const { modules, hp, gate, flooded, bank, mark } = detail;
+  if (!modules?.length && !hp && !gate && !flooded && !bank && !mark) return null;
   return (
     <div class="season-lines building" data-testid="building-season">
       {flooded && <p class="flooded">Under flood water. It will dry out once the river goes down.</p>}
+      {bank && !flooded && (
+        <p class="bank-line" data-testid="building-bank">
+          {bankLine(bank)}
+        </p>
+      )}
+      {mark && <BuildingMarkLines mark={mark} />}
       {hp && (
         <Meter
           label="Sturdiness"

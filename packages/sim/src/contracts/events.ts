@@ -2,6 +2,7 @@
 import type { RejectReason } from './commands';
 import type { FinishedProjectView, ProjectView, ShowResultView } from './community';
 import type { GatheringView } from './gatherings';
+import type { MarksView, ShelterView, TurnOutView, WatchedView } from './onevalley';
 import type { EntityId, LayerName, Rect, SeatId } from './ids';
 import type { ValleySettings } from './settings';
 import type {
@@ -186,7 +187,16 @@ export type SimEvent =
   | { e: 'show.judged'; r: ShowResultView }
   // P9 (P9I): gatherings.
   /** The gatherings changed: one set out, begun, ended, called off or cleared. Every gathering, sorted by id. */
-  | { e: 'gathering.updated'; g: GatheringView[] };
+  | { e: 'gathering.updated'; g: GatheringView[] }
+  // P12 (P12.0): one valley (docs/build/cycle-p12-one-valley.md).
+  /** Watched ground: hourly from 17:00 to 21:00, hourly through a raid, and at 06:00 (P12.0). */
+  | { e: 'watched.updated'; w: WatchedView }
+  /** The turn-out offered, called and under way: hourly (P12D). */
+  | { e: 'turnOut.updated'; o: TurnOutView }
+  /** The bank's shelter per chunk moved (P12F): checked on the hour, the whole reading. */
+  | { e: 'shelter.updated'; s: ShelterView }
+  /** The valley's marks moved (P12E): one made or added to, a memorial placed or taken up, a year kept. */
+  | { e: 'marks.updated'; m: MarksView };
 
 export interface LayerPatch {
   layer: LayerName;

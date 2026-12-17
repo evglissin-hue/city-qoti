@@ -34,6 +34,7 @@ import type {
 } from './seasons';
 import type { EveningsState, GapsState, PlaceState, Street } from './evenings';
 import type { MastersState, SuppliesState, ThreadsState, TownBookState } from './masters';
+import type { Mark } from './onevalley';
 import type { ValleySettings } from './settings';
 import type {
   Cart,
@@ -303,4 +304,7 @@ export interface WorldState {
   // P9 slice (P9I, save version 12). Sandbox valleys keep it empty.
   /** Picnics and tea parties: those set out and under way, and the log of kinds held. */
   gatherings: GatheringsState;
+  // P12 slice (P12.0, save version 13). docs/build/cycle-p12-one-valley.md. Sandbox valleys keep it empty.
+  /** What the valley keeps of its troubles, one mark a kind, in MARK_KINDS order (P12E). */
+  marks: Mark[];
 }

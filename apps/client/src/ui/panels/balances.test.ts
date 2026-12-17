@@ -3,7 +3,7 @@
 // view builders): the five family rows, the open family with the carrier's terms, the purse, the
 // deals, and the Neighbors tab that took over from the Trade book.
 import { content } from '@qoti/content';
-import { type BalancesView, type Command } from '@qoti/sim';
+import { type BalancesView, type Command, type TradeGoodView, type TradePageView } from '@qoti/sim';
 import { h } from 'preact';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mockVillageSession } from '../mocks/session';
@@ -25,6 +25,8 @@ function withBalances(patch: Partial<BalancesView> = {}) {
   const b = out.session.mirror.balances.value;
   expect(b, 'the village fixture carries balances').not.toBeNull();
   out.session.mirror.balances.value = { ...b!, ...patch };
+  // P12I: the book opens on the trade page; these cases read the Families tab.
+  out.session.ui.balancesTab.value = 'families';
   return out;
 }
 
@@ -242,5 +244,85 @@ describe('the Balances book, places (R3D)', () => {
       view.unmount();
     }
     view = null;
+  });
+});
+
+// P12I: the trade page, the book's first tab.
+describe('the trade page', () => {
+  function withTrade(goods: Partial<TradeGoodView>[], patch: Partial<TradePageView> = {}) {
+    const out = mockVillageSession();
+    const b = out.session.mirror.balances.value!;
+    const row = (p: Partial<TradeGoodView>): TradeGoodView => ({
+      good: 'cider',
+      list: 'sell',
+      sold: 0,
+      soldPennies: 0,
+      bought: 0,
+      boughtPennies: 0,
+      stock: 10,
+      over: 0,
+      shipped: 0,
+      standing: 0,
+      factor: 1,
+      lean: false,
+      master: false,
+      asked: false,
+      known: false,
+      made: true,
+      first: -1,
+      refusal: null,
+      ...p,
+    });
+    out.session.mirror.balances.value = { ...b, trade: { ...b.trade!, goods: goods.map(row), ...patch } };
+    return out;
+  }
+
+  it('opens first, with three lists, the head and the orders', async () => {
+    const { session } = withTrade([
+      { good: 'cider', sold: 14, soldPennies: 2100, shipped: 212, standing: 212, asked: true },
+      { good: 'bread', list: 'buy', bought: 12, boughtPennies: 600 },
+      { good: 'timber', list: 'keep', kept: 'switch' },
+    ]);
+    expect(session.ui.balancesTab.value).toBe('trade');
+    view = await mount(h(BalancesPanel, { session }));
+    expect(view.get('balances-trade').getAttribute('aria-selected')).toBe('true');
+    expect(view.get('trade-row-cider').textContent).toMatch(/Fourteen went (today|yesterday) for 21 coins\./);
+    expect(view.get('trade-row-cider').textContent).toContain('212 shipped, asked for by name.');
+    expect(view.get('trade-name-cider').textContent).toBe('asked for');
+    expect(view.get('trade-buy').textContent).toContain('Bread: buying up to');
+    expect(view.get('trade-keep').textContent).toContain('Timber: kept. Selling Materials is off.');
+    expect(view.find('trade-head')).not.toBeNull();
+    expect(view.find('trade-orders')).not.toBeNull();
+    expect(view.find('deals')).not.toBeNull();
+  });
+
+  it('puts a good first, and says why one cannot go', async () => {
+    const { session, submitted } = withTrade([
+      { good: 'cider', first: 0 },
+      { good: 'cloth', first: 1 },
+      { good: 'candles', refusal: 'full' },
+    ]);
+    view = await mount(h(BalancesPanel, { session }));
+    expect(view.get('first-cider').getAttribute('aria-checked')).toBe('true');
+    await view.click('first-cider');
+    expect(last(submitted, 'carrier.setFirst')).toEqual({ t: 'carrier.setFirst', good: 'cider', on: false });
+    expect((view.get('first-candles') as HTMLButtonElement).disabled).toBe(true);
+    expect(view.get('first-candles').parentElement!.getAttribute('title')).toContain('Take one off');
+  });
+
+  it('shows no put-first switch in a Hamlet, and reads well with nothing to trade', async () => {
+    const { session } = withTrade([], { firstLimit: 0, out: 0, post: false, rank: 'hamlet' });
+    view = await mount(h(BalancesPanel, { session }));
+    expect(view.get('trade-head').textContent).toContain('Nothing leaves the valley yet.');
+    expect(view.get('trade-sell').textContent).toContain('Nothing is on sale.');
+    expect(view.find('first-cider')).toBeNull();
+  });
+
+  it('reads the village fixture as the sim builds it', async () => {
+    const out = mockVillageSession();
+    view = await mount(h(BalancesPanel, { session: out.session }));
+    const trade = out.session.mirror.balances.value!.trade!;
+    for (const g of trade.goods) expect(view.find(`trade-row-${g.good}`), g.good).not.toBeNull();
+    expect(view.get('trade-page').textContent).not.toMatch(/\u2014|!|partner/);
   });
 });

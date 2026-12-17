@@ -8,6 +8,11 @@ import { unlockName } from './Charter';
 
 const FLAGS = ['#d07f6c', '#e0b84a', '#7f9c6c', '#5f93b3', '#8a5d78', '#c48a3f'];
 
+/** The line over a new rank's unlocks: to the pair, or in a solo valley (`solo`) to the one founder. */
+export function openTo(solo: boolean): string {
+  return solo ? 'Now open to you:' : 'Now open to you both:';
+}
+
 /**
  * The rank-up moment (docs/spec/15-progression.md, P40): the County's proclamation on a card under
  * a string of bunting, and what the new rank brings. Calm: no flashing, the bunting just sways.
@@ -63,7 +68,7 @@ export function RankUpPanel({ session }: { session: Session }) {
         <p class="proclamation">{text}</p>
         {charter && charter.unlocks.length > 0 && (
           <>
-            <p class="small muted">Now open to you both:</p>
+            <p class="small muted">{openTo(session.target.mode === 'solo')}</p>
             <p class="charter-unlocks">
               {charter.unlocks.map((u) => (
                 <span key={u} class="unlock-chip">

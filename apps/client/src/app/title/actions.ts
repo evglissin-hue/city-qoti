@@ -1,7 +1,7 @@
 // P3D: what the title does when a choice is made: found a valley (online or solo), open a valley
 // file, forget a valley, take a pasted invite. Moved out of Title.tsx with no change in behavior.
 import { randomId } from '@qoti/protocol';
-import type { ValleySettings } from '@qoti/sim';
+import type { LeanId, ValleySettings } from '@qoti/sim';
 import { createOnlineValley } from '../../net/api';
 import { valleyDbName } from '../../net/idb';
 import { LocalRoom } from '../../net/local';
@@ -29,6 +29,11 @@ export interface NewValleyForm {
   economy: ValleySettings['economy'];
   threat: ValleySettings['threat'];
   guide: boolean;
+  /**
+   * P12H: the lean of the valley picked on the cards, with its seed in `seed`. Absent: a plain seed (typed
+   * or left to chance) founds a valley with no lean.
+   */
+  lean?: LeanId;
 }
 
 /** The create request: standard valleys are the game; a creative one is the quiet sandbox. */
@@ -39,6 +44,7 @@ export function createBody(f: NewValleyForm) {
     threat: f.creative ? 'peaceful' : f.threat,
     ...(f.creative ? {} : { guide: f.guide }),
     ...(f.town.trim() ? { townName: f.town.trim() } : {}),
+    ...(f.lean && f.seed.trim() ? { lean: f.lean } : {}),
   };
   return { ...(f.seed.trim() ? { seed: f.seed.trim() } : {}), settings };
 }

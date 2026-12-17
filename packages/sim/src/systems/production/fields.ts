@@ -26,7 +26,9 @@ import { jobsOf, methodOf } from '../../state/zones';
 import { worldIndex } from '../../state/worldIndex';
 import { markCharmDirty } from '../hearth/charm/dirty';
 import { outputCap } from '../logistics/stores';
+import { fieldFertility } from '../weather/silt';
 import { produce } from './produce';
+import { strawed } from '../projects/turnout';
 
 export const FIELD_RANGE = 6;
 export const FIELD_TILES_PER_WORKER = 12;
@@ -54,7 +56,10 @@ export const VEG_EVERY = 64;
 export function tileHarvest(step: number): number {
   return (Math.floor((CROP_RIPE - HARVEST_MIN) / step) + 1) * CROP_YIELD;
 }
-/** Crop growth per tended step on a tile of this fertility: full on good soil, less on thin. */
+/**
+ * Crop growth per tended step on a tile of this fertility: full on good soil, less on thin. P12F: a
+ * field reads its fertility through `fieldFertility` (weather/silt.ts), a flood's silt included.
+ */
 export function cropGrowth(fertility: number): number {
   if (fertility >= FIELD_GOOD_FERTILITY) return CROP_GROWTH;
   return fertility >= 25 ? CROP_GROWTH - 1 : CROP_GROWTH - 2;
@@ -271,12 +276,15 @@ export function isFallow(state: WorldState, b: Building, def: BuildingDef): bool
   return true;
 }
 
-/** An early frost: standing wheat loses half of what is left, green wheat half its growth. */
+/**
+ * An early frost: standing wheat loses half of what is left, green wheat half its growth. P12D: a
+ * turn-out's straw keeps the frost off the tiles it covers.
+ */
 export function frostFields(state: WorldState, ctx: TickCtx): void {
   const m = state.map;
   let changed = false;
   for (let i = 0; i < m.crop.length; i++) {
-    if (!m.fieldOwner[i]) continue;
+    if (!m.fieldOwner[i] || strawed(state, i)) continue;
     const c = m.crop[i]!;
     if (c === 0) continue;
     m.crop[i] = c >= HARVEST_MIN ? HARVEST_MIN + ((c - HARVEST_MIN) >> 1) : Math.max(1, c >> 1);
@@ -377,7 +385,7 @@ export function tendFields(
       const t = tendTile(
         c,
         phase,
-        cropGrowth(m.fertility[i]!),
+        cropGrowth(fieldFertility(state, i)),
         (step + i) % GROW_EVERY === 0,
         bite,
         rt.output[grain]! + CROP_YIELD <= room,

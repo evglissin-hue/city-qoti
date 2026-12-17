@@ -10,6 +10,7 @@ import { evaluate } from '../../conditions';
 import { placeById } from '../places/api';
 import { festivalTuningNow, hasBandstand, specialtyDishes } from './api';
 import { patternSiteOf, pieceVariety, siteCharm } from './site';
+import { anniversaryKeptIn } from '../marks/api';
 
 const clamp100 = (v: number): number => Math.max(0, Math.min(100, Math.round(v)));
 
@@ -68,6 +69,9 @@ export function twistPart(state: WorldState, plan: FestivalPlan, rect?: Rect): n
   if (!def) return 0;
   if (def.custom !== undefined)
     return rect && customKeptIn(state, def.custom, rect) ? festivalTuningNow().twist : 0;
+  // P12E: an anniversary's twist holds when the ground covers its memorial.
+  if (def.anniversary !== undefined)
+    return rect && anniversaryKeptIn(state, def.anniversary, rect) ? festivalTuningNow().twist : 0;
   if (!def.goal) return 0;
   return evaluate(state, def.goal) ? festivalTuningNow().twist : 0;
 }

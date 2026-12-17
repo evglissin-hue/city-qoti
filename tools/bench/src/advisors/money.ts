@@ -32,6 +32,9 @@ const TAX_CEILING = 16;
 const LEVER_DAYS = 3;
 /** R3X: credit room worth a loan while the treasury still holds coins (below it, only at the last coin). */
 const LOAN_MIN = 250;
+/** P12: coins the purse keeps for the day when it pays the loan back under the line, and how far under it pays. */
+const LINE_CUSHION = 30;
+const LINE_BACK = 20;
 /** R3X: days between the purse-driven eases (tax down, wages up), slower than the treasury's moves. */
 const PURSE_DAYS = 6;
 
@@ -71,6 +74,12 @@ function craftsSavings(): number {
 /** R3X: coins of credit left (a tenth of the line is left unborrowed), as the loan rule reads it. */
 function creditRoom(w: WorldState): number {
   return Math.floor((creditLimit(w) * 0.9 - loansOwed(w)) / PENNIES_PER_COIN);
+}
+
+/** P12: whole coins that take what the town owes LINE_BACK under its line (0 when it is under the line). */
+function overLine(w: WorldState): number {
+  const over = loansOwed(w) - creditLimit(w);
+  return over < 0 ? 0 : Math.floor(over / PENNIES_PER_COIN) + 1 + LINE_BACK;
 }
 
 class Money implements Advisor {
@@ -163,6 +172,14 @@ class Money implements Advisor {
     const smallLoan = coins < 0 || p.winterFood > 0;
     if ((coins < 120 && room >= LOAN_MIN) || (smallLoan && coins < 120 && room >= 100)) {
       p.do('take a loan', [{ t: 'loan.take', coins: Math.min(room, LOAN_COINS) }]);
+    } else if (owed >= creditLimit(w) && coins >= overLine(w) + LINE_CUSHION) {
+      // P12: past the line. Interest the treasury cannot pay at a season's end is added to the loan,
+      // and two thin season ends took oak 30 coins over (2,250 owed on a line of 2,220, with 99 to 205
+      // in hand on the days after). Nobody sensible leaves the bank over its line while the purse
+      // holds the difference: pay it back a little under, keeping a little by for the day.
+      const loan = w.loans.loans[0]!;
+      const pay = Math.min(overLine(w), Math.ceil(loan.balance / PENNIES_PER_COIN));
+      if (pay > 0) p.do('pay the loan back under the line', [{ t: 'loan.repay', id: loan.id, coins: pay }]);
     } else if (owed > 0 && coins > 500 + p.winterFood) {
       // P3A: the coins the plan advisor keeps for the carrier's winter food are not spare: repaying
       // them in autumn only borrowed them back a few days later (hazel's lanes run: three repays,
