@@ -163,7 +163,13 @@ export type Command =
   | { t: 'project.cancel' }
   // P12 (P12D). docs/build/cycle-p12-one-valley.md, Turn-out days.
   /** Calls the town out against a forecast flood, early frost or raid: once a season, either seat. */
-  | { t: 'turnOut.call'; kind: TurnOutKind };
+  | { t: 'turnOut.call'; kind: TurnOutKind }
+  // P12 (P12I). docs/build/cycle-p12-one-valley.md, The trade page.
+  /**
+   * Puts a good first (`on`), or takes it off the list: goods put first leave before the rest when
+   * the room out runs short (two at Village rank, three from Town). Either seat.
+   */
+  | { t: 'carrier.setFirst'; good: string; on: boolean };
 
 /**
  * Customization fields (all optional; null clears a field back to the kit default). Swatch values

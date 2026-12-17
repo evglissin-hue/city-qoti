@@ -12,7 +12,9 @@
 //   (coins cross the valley's edge with book('commissions')), renown is added, and a Chronicle line
 //   and a letter go to both seats. A missed deadline only closes the offer, nothing else.
 // The pick among eligible asks hashes the valley seed and the day (no RNG stream), so commissions
-// never shift other systems' dice.
+// never shift other systems' dice. P12I: asks flagged `askedFor` wait until the good they name is
+// asked for by name (standing 150), and while any eligible ask names such a good, one draw in three
+// picks among those (the same hash's second word; a valley with nothing asked for draws as before).
 import { content, type CommissionDef } from '@qoti/content';
 import { PENNIES_PER_COIN, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../constants';
 import type { Commission, System, TickCtx, WorldState } from '../../contracts';
@@ -27,6 +29,7 @@ import { emitMoney } from '../economy/emit';
 import { dayIndex, hourOf } from '../economy/time';
 import { availableInTown, takeFromTown } from '../festivals/api';
 import { meetsRequires } from '../innovations/api';
+import { askedFor } from '../carrier/standing';
 import { addRenown, renownEffect } from '../renown/api';
 import { seasonNow } from '../seasons/api';
 
@@ -36,6 +39,11 @@ export const NEIGHBOR_OPEN = 2;
 export const OFFER_DAYS = 3;
 /** Closed commissions kept for the panel. */
 export const CLOSED_KEEP = 8;
+/**
+ * P12I: while an eligible ask names a good asked for by name, the neighbors pick among those asks on
+ * all but one draw in this many _(tune)_.
+ */
+export const ASKED_PICK_IN = 3;
 /** Days of the season neighbors write, and the hour. */
 export const OFFER_DAYS_OF_SEASON = [1, 4] as const;
 export const OFFER_HOUR = 9;
@@ -64,6 +72,16 @@ export function canMeet(state: WorldState, def: CommissionDef): boolean {
   return !evaluate(state, def.ask.condition);
 }
 
+/** P12I: the ask names a good the town is asked for by name (systems/carrier/standing.ts). */
+export function namesAskedFor(state: WorldState, def: CommissionDef): boolean {
+  if (!('goods' in def.ask)) return false;
+  for (const [g] of def.ask.goods) {
+    const i = content.goodIndex.get(g);
+    if (i !== undefined && askedFor(state, i)) return true;
+  }
+  return false;
+}
+
 /** Commissions that could be offered now from `kind` ('neighbor' or 'visitor'). */
 export function eligible(state: WorldState, kind: 'neighbor' | 'visitor'): CommissionDef[] {
   const level = state.renown.level;
@@ -71,6 +89,8 @@ export function eligible(state: WorldState, kind: 'neighbor' | 'visitor'): Commi
     (d) =>
       (kind === 'visitor') === (d.from === 'visitor') &&
       (d.renown ?? 0) <= level &&
+      // P12I: an asked-for ask waits until its good is asked for by name.
+      (!d.askedFor || namesAskedFor(state, d)) &&
       !state.commissions.list.some((c) => c.def === d.id && open(c)) &&
       canMeet(state, d),
   );
@@ -78,8 +98,13 @@ export function eligible(state: WorldState, kind: 'neighbor' | 'visitor'): Commi
 
 function pickFor(state: WorldState, list: readonly CommissionDef[], salt: number): CommissionDef | undefined {
   if (list.length === 0) return undefined;
-  const h = cyrb128(`${state.seed}:commission:${dayIndex(state.tick)}:${salt}`)[0];
-  return list[(h >>> 0) % list.length];
+  const h = cyrb128(`${state.seed}:commission:${dayIndex(state.tick)}:${salt}`);
+  // P12I: when some eligible ask names a good the town is asked for by name, one draw in
+  // ASKED_PICK_IN (the hash's second word) picks among those asks. A valley with nothing asked for
+  // draws exactly as before.
+  const named = list.filter((d) => namesAskedFor(state, d));
+  if (named.length > 0 && (h[1]! >>> 0) % ASKED_PICK_IN === 0) return named[(h[0]! >>> 0) % named.length];
+  return list[(h[0]! >>> 0) % list.length];
 }
 
 function offer(state: WorldState, ctx: TickCtx, def: CommissionDef): Commission {

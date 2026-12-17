@@ -50,6 +50,7 @@ export const commandHandlers: readonly AnyHandler[] = [
   runtime.setPaused,
   runtime.setPriority,
   carrier.setBudget,
+  carrier.setFirst,
   carrier.setReserve,
   carrier.setRule,
   charter.claim,

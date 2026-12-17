@@ -1,6 +1,7 @@
 // R1C: the Balances book. Where the five families stand (days of cover, what is on offer, what it
 // costs, what the carrier moved), the carrier's terms for each, its purse and this season's deals,
 // and, on the second tab, the neighbors it trades with. It replaces the Market, Trade and Dock books.
+// P12I: a first tab, the trade page (balancesTrade.tsx): what the town sells, buys and keeps.
 import { content } from '@qoti/content';
 import {
   CARRIER_BUDGET_MAX,
@@ -24,6 +25,7 @@ import type { BalancesTab } from '../state';
 import { FAMILY_WORD } from '../village';
 import './balances.css';
 import { CommissionsTab, DockTab, Neighbors, TradeLog } from './balancesNeighbors';
+import { TradeTab } from './balancesTrade';
 import { GoodCard } from './GoodCard';
 import { Empty, Frame, Heading, Sparkline, Toggle } from './parts';
 import { Dial, Price, Stepper } from './villageParts';
@@ -112,6 +114,7 @@ export function BalancesPanel({ session }: { session: Session }) {
       <div class="tabs" role="tablist">
         {(
           [
+            ['trade', 'Trade'],
             ['families', 'Families'],
             ['neighbors', 'Neighbors'],
           ] as [BalancesTab, string][]
@@ -134,6 +137,11 @@ export function BalancesPanel({ session }: { session: Session }) {
           <NeighborsTab session={session} />
         ) : !view ? (
           <Empty>No Ledger in a creative valley. Everything is free and nobody haggles.</Empty>
+        ) : tab === 'trade' ? (
+          <TradeTab session={session} view={view}>
+            <CommissionsTab session={session} />
+            <Deals session={session} view={view} />
+          </TradeTab>
         ) : (
           <Families session={session} view={view} />
         )}

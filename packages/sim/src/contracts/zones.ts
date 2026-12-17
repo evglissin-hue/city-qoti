@@ -330,6 +330,111 @@ export interface BalancesView {
   passClosed: boolean;
   plan: SeasonPlan;
   offers: DealOffer[];
+  /** P12I: the trade page (the Balances book's first tab). Optional for the contract's sake; the sim always fills it. */
+  trade?: TradePageView;
+}
+
+// --- P12I: the trade page ------------------------------------------------------------------------
+// docs/build/cycle-p12-one-valley.md, The trade page. Derived on every read from saved state (the
+// carrier's record, `shipped`, `first`, the lean and the masters); nothing here is saved.
+
+/** The trade page's three lists: what leaves the valley, what comes in, what stays. */
+export type TradeList = 'sell' | 'buy' | 'keep';
+
+/**
+ * Why a good stays: selling its family is off ('switch'), its family's rule is Never ('never'), no
+ * neighbor buys it ('nobody'), or it is only ever a maker's raw good ('input').
+ */
+export type TradeKept = 'switch' | 'never' | 'nobody' | 'input';
+
+/** Why a good cannot be put first now: a Hamlet, a good the town does not sell, or the list is full. */
+export type FirstRefusal = 'hamlet' | 'notSold' | 'full';
+
+/** One good on the trade page. */
+export interface TradeGoodView {
+  good: string;
+  list: TradeList;
+  /** Why it is kept (keep rows only). */
+  kept?: TradeKept;
+  /** Units the cart, the boat and the buyer's cart took at the last visit, and the pennies they left. */
+  sold: number;
+  soldPennies: number;
+  /** Units the carrier brought at the last visit, and the pennies it took for them. */
+  bought: number;
+  boughtPennies: number;
+  /** Units in the town now. */
+  stock: number;
+  /** A good on sale: units over what its family keeps, waiting for room on the cart. */
+  over: number;
+  /** Units ever shipped out of the valley, and the standing they make. */
+  shipped: number;
+  standing: number;
+  /** What a unit shipped counts for: 1, 2 for a lean good or a master's good, 4 for both. */
+  factor: number;
+  /** A lean good, and a master's good. */
+  lean: boolean;
+  master: boolean;
+  /** Asked for by name (standing at `TradePageView.askedAt`), and one of the goods the town is known for. */
+  asked: boolean;
+  known: boolean;
+  /** Made in the valley: a built business or specialized building makes it. */
+  made: boolean;
+  /** Its place among the goods put first (0 leads), or -1. */
+  first: number;
+  /** Why it cannot be put first now; null when it can, or already is. */
+  refusal: FirstRefusal | null;
+}
+
+/** The buyer's cart: what it takes a day of the goods the town is known for, outside the cart's room. */
+export interface BuyerView {
+  /** Units a day, at the next visit. */
+  units: number;
+  /** Units a day with a lively place by the Trading Post (to say so when there is none). */
+  livelyUnits: number;
+  /** Last evening drew `livelyFolk` folk to a place within `reach` tiles of the post. */
+  lively: boolean;
+  /** The liveliest place by the post last evening: its name and visitors, or null with none in reach. */
+  place: string | null;
+  folk: number;
+  livelyFolk: number;
+  reach: number;
+}
+
+/** A master's good the valley leans to that no master in town makes yet. */
+export interface MasterHintView {
+  good: string;
+  /** The master who makes it ("master fisher"). */
+  title: string;
+  /** The good the master's trade makes before a master comes ("fish"). */
+  from: string | null;
+}
+
+/** `BalancesView.trade`: the steward's page. */
+export interface TradePageView {
+  /** In list order (sell, buy, keep); within a list the asked-for and known-for goods first, then by coins at the last visit. */
+  goods: TradeGoodView[];
+  /** The last visit: units out by the cart, the boat and the buyer's cart, and the room they had. */
+  out: number;
+  room: number;
+  /** The cart's own room out, and whether the boat called at the last visit. */
+  cartRoom: number;
+  boat: boolean;
+  /** A Trading Post stands; units another cart would add (0 with none, or with the carts full). */
+  post: boolean;
+  nextCart: number;
+  /** Rank 'hamlet' or later (the head's words differ before a Trading Post). */
+  rank: string;
+  /** The buyer's cart, while the town is known for something and a Trading Post stands; else null. */
+  buyer: BuyerView | null;
+  /** Goods that may be put first at this rank (0 in a Hamlet). */
+  firstLimit: number;
+  /** The thresholds, for the words: asked for, known for. */
+  askedAt: number;
+  knownAt: number;
+  /** The valley's lean's goods (ids), empty with no lean. */
+  leanGoods: string[];
+  /** Masters' goods the valley leans to that no master makes yet. */
+  masterHints: MasterHintView[];
 }
 
 /** `business.updated`: a business or specialized building, for the Businesses book. */

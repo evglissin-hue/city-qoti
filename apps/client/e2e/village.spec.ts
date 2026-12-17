@@ -29,6 +29,7 @@ test('every village panel opens and works against a live village', async ({ page
   // R1C: the Balances book replaced Market and Trade. The fixture's bakery is a workshop business
   // keeping the baker's trade, so the Food row says who makes bread.
   await openBook(page, 'balances');
+  await page.getByTestId('balances-families').click();
   await page.getByTestId('balance-row-food').getByRole('button').first().click();
   await expect(page.getByTestId('makers-food')).toContainText('baker');
   await page.getByTestId('flavor-bread').click();

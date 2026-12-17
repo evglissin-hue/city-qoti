@@ -35,7 +35,14 @@ test('a picked valley founds with its seed and lean, picked by keyboard', async 
   await card.click();
   await page.getByTestId('found-valley').click();
   await waitLive(page);
-  expect(await page.evaluate(() => window.__qoti.mirror()!.settings.value.lean)).toBe(pick.lean);
+  expect(
+    await page.evaluate(() => {
+      const q = window.__qoti as unknown as {
+        mirror(): { settings: { value: { lean?: string } } } | null;
+      };
+      return q.mirror()!.settings.value.lean;
+    }),
+  ).toBe(pick.lean);
   // The seed is the card's: the valleys list keeps it beside the valley.
   await expect
     .poll(() =>

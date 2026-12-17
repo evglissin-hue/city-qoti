@@ -29,6 +29,7 @@ import { floodEditionLines } from './bank';
 import { marksEditionLines } from './marks';
 import { capitalized, folkText, gapClosedText, gapView, outletName, seatNames } from './gaps';
 import { turnOutEditionLine } from './turnOut';
+import { tradeEditionLines } from './tradePage';
 
 /** "1 coin", "14 coins". */
 export function coinsText(n: number): string {
@@ -192,6 +193,8 @@ export function eveningView(state: WorldState): EveningView | null {
   for (const line of floodEditionLines(state, t.day)) extra.push(line);
   // P12E: a mark made today, and an anniversary kept (or not) tonight.
   for (const line of marksEditionLines(state, t.day)) extra.push(line);
+  // P12I: a good first asked for by name, or the town first known for something, at that day's visit.
+  for (const line of tradeEditionLines(state, t.day)) extra.push(line);
   // P12G: a business that opened today by a place that called its trade (the Chronicle's line).
   const called = calledToday(state, t.day);
   // P12B: households that kept their doors shut while a raid's signs were out (said after the count).
