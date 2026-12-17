@@ -192,6 +192,10 @@ P12 (`docs/build/cycle-p12-one-valley.md`) makes each lane's work matter to the 
 - The generator pushes dials it has and keeps every guarantee it made before (stone and clay in reach, a level start on workable soil, the valley road), checked over 200 seeds a lean. One new reader: a fishery's catch runs from 1000 permille on a three-tile river to 1500 on broad water.
 - The Garden's old summerhouse and the Shrine's old shrine are **landmarks**: founded with the valley, never placed, moved or removed by a seat. Before any calling a landmark draws day visitors at half of a calling's coins, booked as `visitors` and shown as view-only walkers. A lean grants no calling.
 
+### The trade page (P12I)
+
+- Written in `13-ledger.md` (As built (P12I): the trade page): the Balances book's first tab, goods put first, standing, asked for at 150, known for at 600, and the buyer's cart, which takes twice as much after a lively evening at a place by the Trading Post. A master's good counts double, and a lean's good double again, so the Hearth's evenings (the hearts a master needs, the crowd by the post) are half of what a town is known for.
+
 ## Difficulty dials
 
 Set together when creating a valley; either seat can change them any time, the partner is notified and the Chronicle notes it.
