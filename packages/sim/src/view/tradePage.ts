@@ -35,8 +35,8 @@ import {
   isLeanGood,
   KNOWN_FOR,
   knownFor,
-  standingFactor,
-  standingOf,
+  LEAN_FACTOR,
+  MASTER_FACTOR,
 } from '../systems/carrier/standing';
 import { BOAT_UNITS, POST_CART_UNITS, POST_CARTS_MAX, termsFor, tradingPost } from '../systems/carrier/terms';
 import { dayIndex, hourOf } from '../systems/economy/time';
@@ -140,8 +140,13 @@ function visitPennies(state: WorldState): { sold: number[]; bought: number[] } {
   const sold = new Array<number>(n).fill(0);
   const bought = new Array<number>(n).fill(0);
   const day = lastVisitDay(state);
-  for (const e of state.trade.log) {
-    if (dayIndex(e.tick) !== day) continue;
+  // The log is in tick order, newest last: the visit's deals are at its end.
+  const log = state.trade.log;
+  for (let i = log.length - 1; i >= 0; i--) {
+    const e = log[i]!;
+    const d = dayIndex(e.tick);
+    if (d < day) break;
+    if (d !== day) continue;
     if (e.qty < 0) sold[e.good] = (sold[e.good] ?? 0) + e.pennies;
     else bought[e.good] = (bought[e.good] ?? 0) - e.pennies;
   }
@@ -157,8 +162,9 @@ function masterFrom(of: string): string | null {
 }
 
 /** Masters' goods the valley leans to that no master in town makes yet. */
-function masterHints(state: WorldState): MasterHintView[] {
-  const lean = new Set(leanGoods(state));
+function masterHints(state: WorldState, leans: readonly number[]): MasterHintView[] {
+  if (leans.length === 0) return [];
+  const lean = new Set(leans);
   const out: MasterHintView[] = [];
   for (const m of content.masters) {
     if (m.good === undefined) continue;
@@ -211,10 +217,12 @@ export function tradePageView(
     return overAll[g] ?? 0;
   };
   const lean = leanGoods(state);
-  const soldEver = new Array<number>(n).fill(0);
-  const boughtEver = new Array<number>(n).fill(0);
-  for (const row of c.sold) for (let g = 0; g < n; g++) soldEver[g]! += row[g] ?? 0;
-  for (const row of c.bought) for (let g = 0; g < n; g++) boughtEver[g]! += row[g] ?? 0;
+  // The carrier's kept days, read only for a row that asks (most goods are in store or made here).
+  const everIn = (rows: readonly (readonly number[])[], g: number): boolean => {
+    for (const row of rows) if ((row[g] ?? 0) > 0) return true;
+    return false;
+  };
+  const limit = firstLimit(state);
 
   const goods: TradeGoodView[] = [];
   for (let g = 0; g < n; g++) {
@@ -232,14 +240,20 @@ export function tradePageView(
       bought > 0 ||
       shipped > 0 ||
       at >= 0 ||
-      soldEver[g]! + boughtEver[g]! > 0;
+      everIn(c.sold, g) ||
+      everIn(c.bought, g);
     if (!present) continue;
     const kept = keptReason(state, g);
     let list: TradeList;
     if (sold > 0) list = 'sell';
-    else if (bought > 0 || (boughtEver[g]! > 0 && soldEver[g]! === 0 && has <= overOf(g))) list = 'buy';
+    else if (bought > 0 || (everIn(c.bought, g) && !everIn(c.sold, g) && has <= overOf(g))) list = 'buy';
     else if (kept !== null) list = 'keep';
     else list = 'sell';
+    // Its standing, as standing.ts reads it (standingOf, standingFactor, askedFor), worked out once.
+    const master = isMasterGood(g);
+    const leaning = isLeanGood(state, g);
+    const factor = (leaning ? LEAN_FACTOR : 1) * (master ? MASTER_FACTOR : 1);
+    const standing = shipped > 0 ? shipped * factor : 0;
     const row: TradeGoodView = {
       good: id,
       list,
@@ -250,20 +264,20 @@ export function tradePageView(
       stock: has,
       over: list === 'sell' && full ? overOf(g) : 0,
       shipped,
-      standing: standingOf(state, g),
-      factor: standingFactor(state, g),
-      lean: isLeanGood(state, g),
-      master: isMasterGood(g),
-      asked: askedFor(state, g),
+      standing,
+      factor,
+      lean: leaning,
+      master,
+      asked: standing >= ASKED_FOR,
       known: known.includes(g),
       made: isMade,
       first: at,
-      refusal: at >= 0 ? null : firstRefusal(state, g, kept),
+      refusal: at >= 0 ? null : firstRefusal(state, g, kept, limit),
     };
     if (list === 'keep' && kept) row.kept = kept;
     goods.push(row);
   }
-  const index = (id: string) => content.goodIndex.get(id) ?? 0;
+  // Ties stay in content order: the rows were pushed in it, and the sort is stable.
   goods.sort(
     (a, b) =>
       LIST_ORDER[a.list] - LIST_ORDER[b.list] ||
@@ -271,8 +285,7 @@ export function tradePageView(
       Number(b.asked) - Number(a.asked) ||
       (a.first < 0 ? n : a.first) - (b.first < 0 ? n : b.first) ||
       (b.list === 'buy' ? b.boughtPennies - a.boughtPennies : b.soldPennies - a.soldPennies) ||
-      b.stock - a.stock ||
-      index(a.good) - index(b.good),
+      b.stock - a.stock,
   );
 
   let buyer: BuyerView | null = null;
@@ -301,11 +314,11 @@ export function tradePageView(
     nextCart: post && state.carts.length < POST_CARTS_MAX ? POST_CART_UNITS : 0,
     rank: state.charter.rank ?? RANKS[0],
     buyer,
-    firstLimit: firstLimit(state),
+    firstLimit: limit,
     askedAt: ASKED_FOR,
     knownAt: KNOWN_FOR,
     leanGoods: lean.map((g) => content.goods[g]!.id),
-    masterHints: masterHints(state),
+    masterHints: masterHints(state, lean),
   };
 }
 

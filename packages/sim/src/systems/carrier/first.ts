@@ -23,14 +23,15 @@ export function keptReason(state: WorldState, good: number): TradeKept | null {
 
 /**
  * Why a good cannot be put first now, or null when it can (a good already first reads null). `kept`
- * is the good's `keptReason` when the caller has it.
+ * is the good's `keptReason`, and `limitKnown` the valley's `firstLimit`, when the caller has them.
  */
 export function firstRefusal(
   state: WorldState,
   good: number,
   kept: TradeKept | null | undefined = undefined,
+  limitKnown?: number,
 ): FirstRefusal | null {
-  const limit = firstLimit(state);
+  const limit = limitKnown ?? firstLimit(state);
   if (limit <= 0) return 'hamlet';
   const first = state.carrier.first;
   if (first.includes(good)) return null;
