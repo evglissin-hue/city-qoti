@@ -96,7 +96,7 @@ describe('the season report, together', () => {
     // the evenings (days 6 to 11 only, the empty one skipped)
     expect(together[4]).toEqual({
       track: 'evening',
-      text: 'On an average evening this season, 54% of the grown-ups went out.',
+      text: 'On an average evening this season, about half of the grown-ups went out.',
       value: 54,
     });
     expect(together[5]).toEqual({
@@ -191,7 +191,7 @@ describe('the season report, together', () => {
       state.evenings.tonight = tally(LAST, { grownups: 10, out: 3, friendships: 1 });
       const texts = eveningSeasonLines(state).map((l) => l.text);
       expect(texts).toEqual([
-        'On an average evening this season, 30% of the grown-ups went out.',
+        'On an average evening this season, about a third of the grown-ups went out.',
         'One friendship was made on the evening round this season.',
       ]);
     });

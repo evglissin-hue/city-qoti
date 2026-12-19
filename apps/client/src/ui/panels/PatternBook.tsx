@@ -1,5 +1,5 @@
 import { content, type PatternDef } from '@qoti/content';
-import type { PatternProgressView, PatternView, ProgressList } from '@qoti/sim';
+import { shareWord, type PatternProgressView, type PatternView, type ProgressList } from '@qoti/sim';
 import { inkPictureSource } from '../../app/inkPictures';
 import type { Session } from '../../app/session';
 import { layOut } from '../../input/layoutPick';
@@ -145,7 +145,10 @@ function Closest({
   if (!p) return null;
   return (
     <p class="book-closest" data-testid={`closest-${p.pattern}`}>
-      <span class="muted">Closest so far ({p.progress}%): still wants </span>
+      <span class="muted">
+        Closest so far, {p.progress >= 88 ? 'nearly there' : `${shareWord(p.progress)} of the way`}: still
+        wants{' '}
+      </span>
       {p.wants.join('; ')}.{' '}
       <button type="button" class="link" onClick={() => look(p)}>
         Show me

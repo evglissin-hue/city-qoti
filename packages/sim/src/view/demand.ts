@@ -4,6 +4,8 @@ import { content } from '@qoti/content';
 import { DEMAND_KINDS } from '../constants';
 import type { DemandBarView, DemandReason, DemandView, WorldState } from '../contracts';
 import { tradeCalls } from '../systems/growth/calls';
+import { capitalized } from './gaps';
+import { shareWord } from './words';
 
 const goodName = (id: string | undefined): string => content.goodById.get(id ?? '')?.name ?? 'Something';
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
@@ -41,7 +43,7 @@ export function demandWhy(r: DemandReason): string {
     case 'quietEvenings':
       return (r.value ?? 0) === 0
         ? 'Newcomers ask what there is to do of an evening, and nobody has an answer. Places to go would bring them.'
-        : `Newcomers ask what there is to do of an evening. ${r.value}% of the town goes out; places worth the walk would bring more.`;
+        : `Newcomers ask what there is to do of an evening. ${capitalized(shareWord(r.value ?? 0))} of the town goes out; places worth the walk would bring more.`;
     case 'noOutlet':
       return `${r.value ?? 'Some'} households have no shop in reach.`;
     case 'crowded':

@@ -6,6 +6,7 @@ import { content } from '@qoti/content';
 import { type BalancesView, type Command, type TradeGoodView, type TradePageView } from '@qoti/sim';
 import { h } from 'preact';
 import { afterEach, describe, expect, it } from 'vitest';
+import { goodName } from '../format';
 import { mockVillageSession } from '../mocks/session';
 import { mount, settle, type Mounted } from '../test/dom';
 import { BalancesPanel, daysText, makersText, underReserve } from './Balances';
@@ -286,12 +287,16 @@ describe('the trade page', () => {
     expect(session.ui.balancesTab.value).toBe('trade');
     view = await mount(h(BalancesPanel, { session }));
     expect(view.get('balances-trade').getAttribute('aria-selected')).toBe('true');
-    expect(view.get('trade-row-cider').textContent).toMatch(/Fourteen went (today|yesterday) for 21 coins\./);
-    expect(view.get('trade-row-cider').textContent).toContain('212 shipped, asked for by name.');
+    // One good a row: what went and what it fetched; the family's rule once, above its goods.
+    const cider = [...view.get('trade-row-cider').querySelectorAll('td')].map((c) => c.textContent);
+    expect(cider.slice(0, 2)).toEqual(['14', '21 coins']);
+    expect(view.get('trade-row-cider').textContent).toContain('more to be known for it');
     expect(view.get('trade-name-cider').textContent).toBe('asked for');
-    expect(view.get('trade-buy').textContent).toContain('Bread: buying up to');
-    expect(view.get('trade-keep').textContent).toContain('Timber: kept. Selling Materials is off.');
+    expect(view.get('trade-sell').textContent).toContain('Treats');
+    expect(view.get('trade-buy').textContent).toContain('buys up to');
+    expect(view.get('trade-keep').textContent).toContain('Selling Materials is off: timber.');
     expect(view.find('trade-head')).not.toBeNull();
+    expect(view.get('trade-note').textContent!.length).toBeGreaterThan(0);
     expect(view.find('trade-orders')).not.toBeNull();
     expect(view.find('deals')).not.toBeNull();
   });
@@ -322,7 +327,12 @@ describe('the trade page', () => {
     const out = mockVillageSession();
     view = await mount(h(BalancesPanel, { session: out.session }));
     const trade = out.session.mirror.balances.value!.trade!;
-    for (const g of trade.goods) expect(view.find(`trade-row-${g.good}`), g.good).not.toBeNull();
+    // Sold and bought goods have a row each; kept goods are named on their reason's line.
+    const keep = view.get('trade-keep').textContent!.toLowerCase();
+    for (const g of trade.goods) {
+      if (g.list === 'keep') expect(keep, g.good).toContain(goodName(g.good).toLowerCase());
+      else expect(view.find(`trade-row-${g.good}`), g.good).not.toBeNull();
+    }
     expect(view.get('trade-page').textContent).not.toMatch(/\u2014|!|partner/);
   });
 });

@@ -431,6 +431,7 @@ export {
   placeView,
   streetViews,
 } from './view/evenings';
+export { eveningMood, shareWord } from './view/words';
 // R2 (R2E): the cross-track APIs, read-only, for the autoplayer's advisors, the bench and the audit.
 export { findGap } from './systems/gaps/api';
 export { sellsTreats, treatsOnShelf } from './systems/market/round';

@@ -30,6 +30,7 @@ import { marksEditionLines } from './marks';
 import { capitalized, folkText, gapClosedText, gapView, outletName, seatNames } from './gaps';
 import { turnOutEditionLine } from './turnOut';
 import { tradeEditionLines } from './tradePage';
+import { eveningMood } from './words';
 
 /** "1 coin", "14 coins". */
 export function coinsText(n: number): string {
@@ -230,9 +231,9 @@ export function eveningView(state: WorldState): EveningView | null {
     const text =
       t.out === t.grownups
         ? t.grownups === 1
-          ? `The town's one grown-up went out, and the evening scored ${avg} out of 100.`
-          : `Every grown-up in town went out, all ${t.grownups} of them, and the evening averaged ${avg} out of 100.`
-        : `${t.out} of ${t.grownups} grown-ups went out, and the evening averaged ${avg} out of 100.`;
+          ? `The town's one grown-up went out and ${eveningMood(avg, true)}.`
+          : `Every grown-up in town went out, all ${t.grownups} of them, and ${eveningMood(avg)}.`
+        : `${t.out} of ${t.grownups} grown-ups went out, and ${eveningMood(avg)}.`;
     lines.push({ text, seats: [], refs: [] });
   }
   if (kept) lines.push(kept);

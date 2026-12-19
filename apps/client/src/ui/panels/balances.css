@@ -249,48 +249,108 @@
   gap: 8px;
 }
 
-/* P12I: the trade page. */
+/* The trade page: the cart's figures and the steward's note, then a table a list. */
 .trade-page {
   display: grid;
   gap: 8px;
 }
 
 .trade-head {
+  display: grid;
+  gap: 6px;
   border-bottom: 1.5px dashed var(--line);
-  padding-bottom: 6px;
+  padding-bottom: 8px;
 }
 
-.trade-head p {
+.trade-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.trade-facts div {
+  display: grid;
+}
+
+.trade-facts dt {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.trade-facts dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The steward writes by hand: the note reads as a person's, not the page's. */
+.trade-note p {
   margin: 0 0 3px;
+  font-style: italic;
+  font-size: 0.9rem;
 }
 
-.trade-list ul {
+.trade-table tr.trade-family th {
+  padding-top: 8px;
+  font-size: 0.8rem;
+  border-bottom: 1px dashed rgba(90, 66, 49, 0.22);
+}
+
+.trade-table th.trade-good {
+  white-space: normal;
+}
+
+.trade-good-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trade-row-note {
+  display: block;
+  margin-left: 26px;
+  font-size: 0.75rem;
+}
+
+.trade-factor {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ochre-deep);
+  cursor: help;
+}
+
+.trade-table td.first,
+.trade-table th.first {
+  text-align: right;
+  width: 1%;
+}
+
+.trade-table .idle {
+  color: var(--ink-soft);
+  opacity: 0.55;
+}
+
+.trade-kept {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
-}
-
-.trade-row {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 8px;
-  align-items: start;
-}
-
-.trade-row p {
-  margin: 0;
-}
-
-.trade-standing {
-  margin-top: 2px;
-}
-
-.trade-side {
-  display: grid;
-  justify-items: end;
   gap: 4px;
+}
+
+.trade-kept li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trade-kept-icons {
+  display: inline-flex;
+  gap: 2px;
 }
 
 .trade-name {
