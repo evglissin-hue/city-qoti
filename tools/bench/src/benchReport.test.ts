@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_R3, type EveningSample, type NightSample, type R3DaySample, type RunRecord } from './outcomes';
 import { NO_ROWS } from './rows';
-import { formatReport, healthText, summarize, TREATS_FROM_DAY } from './r3Report';
+import { formatReport, healthText, summarize, TREATS_FROM_DAY } from './benchReport';
 
 const day = (d: number, o: Partial<R3DaySample> = {}): R3DaySample => ({
   day: d,

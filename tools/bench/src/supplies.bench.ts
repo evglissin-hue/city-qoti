@@ -22,7 +22,7 @@ import {
   type WorldState,
 } from '@qoti/sim';
 import { release } from '../../../packages/sim/src/systems/residents/jobs';
-import { advance, median, pushDecor, scatterPlaces, tileNear, worst } from './r2a.bench';
+import { advance, median, pushDecor, scatterPlaces, tileNear, worst } from './eveningPlaces.bench';
 import { flatTown } from './residents';
 
 export const R3A_BUDGET = { settlingMs: 5, walkMsPerTick: 0.1, suppliesMsPerHour: 0.5 };
@@ -169,7 +169,7 @@ function days(world: WorldState, ctx: SimCtx): Days {
   return out;
 }
 
-export function r3aBench(): { lines: string[]; failures: string[]; report: object } {
+export function suppliesBench(): { lines: string[]; failures: string[]; report: object } {
   const failures: string[] = [];
   const lines: string[] = [];
   const ok = (pass: boolean) => (pass ? 'ok' : 'OVER BUDGET');

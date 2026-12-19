@@ -1,4 +1,4 @@
-// `npm run r3report -w @qoti/bench [seed ...]` (R3E, docs/build/cycle-r3e-bench.md, tasks 4, 7 to 10): the
+// `npm run report -w @qoti/bench [seed ...]` (R3E, docs/build/cycle-r3e-bench.md, tasks 4, 7 to 10): the
 // cycle's numbers in one table, a row per bench seed and profile (`profile.ts`), each played as a child
 // process in parallel. R3X tunes against these.
 //
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULT_SEEDS } from './audit';
 import { measureOut, recordRun, rankIndex, type RunRecord } from './outcomes';
 import { newcomerNote, profileOptions, PROFILES, seedLabel, type Profile } from './profile';
-import { childJson, runPool } from './r3Outcomes';
+import { childJson, runPool } from './eveningOutcomes';
 
 /** The first day Treats in town are read from (a young town has none to measure). */
 export const TREATS_FROM_DAY = 30;
@@ -212,7 +212,7 @@ export async function main(argv: readonly string[], env: NodeJS.ProcessEnv = pro
 }
 
 const entry = process.argv[1] ?? '';
-if (/r3Report\.(ts|js)$/.test(entry)) {
+if (/benchReport\.(ts|js)$/.test(entry)) {
   if (process.argv[2] === '--one') {
     const profile = process.argv[4] as Profile;
     const days = Number(process.env.R3REPORT_DAYS ?? 70) || 70;

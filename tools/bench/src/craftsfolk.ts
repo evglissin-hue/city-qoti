@@ -1,4 +1,4 @@
-// `npx tsx tools/bench/src/r3xCrafts.ts <seed> [days]` (R3X): one ROW json line on why Craftsfolk households
+// `npx tsx tools/bench/src/craftsfolk.ts <seed> [days]` (R3X): one ROW json line on why Craftsfolk households
 // are few. Plays one seed with the tuned autoplayer (village: true) through `recordRun` and reports the
 // Village day, residents at 40 and 70, the first Craftsfolk day, Craftsfolk households and share at 70
 // and the mean share over days 40 to 70, the median Settler purse at 70, wage and tax at 70, lean days,

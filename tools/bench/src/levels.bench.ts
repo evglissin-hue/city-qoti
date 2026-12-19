@@ -5,7 +5,7 @@
 // for hourly passes, and the levels pass runs once a day. The specialized day ends alone are held to
 // it (R3H's part); the whole pass, the businesses' day ends included, and a stress mix are reported.
 // The scene runs the real system by id through the pipeline, as the sim does. Timing is wall time
-// after warm-up, median and worst over many days, as r1.bench and r2.bench do.
+// after warm-up, median and worst over many days, as zonedGrowth.bench and evening.bench do.
 import { content } from '@qoti/content';
 import { insertBuilding, MAP_SIZE, pipeline, TICKS_PER_DAY, type WorldState } from '@qoti/sim';
 import { dailyOffset } from '../../../packages/sim/src/systems/economy/time';
@@ -162,7 +162,7 @@ export const R3H_SCENES: readonly { id: string; label: string; run: () => R3hRes
   { id: 'levels', label: 'The levels pass at 23:30, City scale', run: levelsScene },
 ];
 
-export function r3hBench(): R3hResult {
+export function levelsBench(): R3hResult {
   const lines: string[] = [];
   const failures: string[] = [];
   const report: Record<string, object> = {};

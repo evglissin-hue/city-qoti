@@ -1,4 +1,4 @@
-// `npx tsx tools/bench/src/r3xTreats.ts <seed> [days]` (R3X): why Treats are scarce on the round. Plays one
+// `npx tsx tools/bench/src/treats.ts <seed> [days]` (R3X): why Treats are scarce on the round. Plays one
 // seed with the tuned autoplayer (village: true) and reads the outlets at 16:00, 18:00 and 19:00 from
 // day 30: per outlet def, how many stand, their storage, the food and each Treat on their shelves, the
 // storage space left, and the Treats in storehouses. The evening's Treats sold (stops and passing) are

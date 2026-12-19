@@ -139,7 +139,7 @@ function runSystems(world: WorldState, ctx: ReturnType<typeof createTickCtx>, id
   return ms;
 }
 
-export function r1Bench(): { lines: string[]; failures: string[]; report: object } {
+export function zonedGrowthBench(): { lines: string[]; failures: string[]; report: object } {
   const failures: string[] = [];
   const lines: string[] = [];
   const ok = (pass: boolean) => (pass ? 'ok' : 'OVER BUDGET');

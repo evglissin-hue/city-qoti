@@ -86,7 +86,7 @@ function busyHour(world: WorldState, d: Doors, next: () => number): number {
   return writes;
 }
 
-export function r3dBench(): R3dResult {
+export function threadBench(): R3dResult {
   const lines: string[] = [];
   const failures: string[] = [];
   const town = flatTown('bench-r3d', 24, 400, 700, 5);

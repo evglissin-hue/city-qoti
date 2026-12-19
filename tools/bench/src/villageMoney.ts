@@ -1,4 +1,4 @@
-// `npx tsx tools/bench/src/r3xMoney.ts <seed> [days]` (R3X): one row of a Village's money at days 40
+// `npx tsx tools/bench/src/villageMoney.ts <seed> [days]` (R3X): one row of a Village's money at days 40
 // and 70, to judge what outside income does for it. Plays one seed with the tuned autoplayer
 // (village: true, as debt.ts does) and prints a ROW json line.
 //   - owed and the credit line (coins), residents, at 40 and the last day;

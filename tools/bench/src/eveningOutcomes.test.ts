@@ -16,7 +16,7 @@ import {
   rowTownBook,
   runPool,
   type CandlesRun,
-} from './r3Outcomes';
+} from './eveningOutcomes';
 
 const day = (o: Partial<R3DaySample> = {}): R3DaySample => ({
   day: 70,

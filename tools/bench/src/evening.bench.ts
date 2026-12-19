@@ -4,7 +4,7 @@
 // (under 1 ms, the share of "gaps, supplies, masters, the Town Book" that R2 owns).
 // Every scene runs the real systems by id through the pipeline, as the sim does, so it keeps
 // measuring the real pass after R2A to R2C replace their stand-ins (on stand-ins the numbers are near
-// zero). Timing is wall time after warm-up, median and worst over many samples, as r1.bench does.
+// zero). Timing is wall time after warm-up, median and worst over many samples, as zonedGrowth.bench does.
 import { content } from '@qoti/content';
 import {
   applyTurn,
@@ -25,7 +25,7 @@ import { dailyOffset } from '../../../packages/sim/src/systems/economy/time';
 import { openGap } from '../../../packages/sim/src/systems/gaps/api';
 import { flatTown, type Town } from './residents';
 
-export const R2_BUDGET = {
+export const EVENING_BUDGET = {
   placesVillageMsPerHour: 1,
   placesCityMsPerHour: 3,
   roundPlanMsPerTick: 0.4,
@@ -192,11 +192,15 @@ function placesScene(label: string, town: Town, budget: number): R2Result {
 }
 
 function placesVillage(): R2Result {
-  return placesScene('village', flatTown('bench-r2-village', 6, 30, 40, 5), R2_BUDGET.placesVillageMsPerHour);
+  return placesScene(
+    'village',
+    flatTown('bench-r2-village', 6, 30, 40, 5),
+    EVENING_BUDGET.placesVillageMsPerHour,
+  );
 }
 
 function placesCity(): R2Result {
-  return placesScene('city', flatTown('bench-r2-city', 24, 400, 500, 5), R2_BUDGET.placesCityMsPerHour);
+  return placesScene('city', flatTown('bench-r2-city', 24, 400, 500, 5), EVENING_BUDGET.placesCityMsPerHour);
 }
 
 function planScene(): R2Result {
@@ -233,9 +237,10 @@ function planScene(): R2Result {
   return {
     lines: [
       `r2 round planning ${town.residents} residents: ${p.toFixed(3)} ms a tick 17:00 to 17:30 against ${b.toFixed(3)} ` +
-        `16:00 to 16:30, planning costs ${diff.toFixed(3)} ms a tick, the residents system alone (budget ${R2_BUDGET.roundPlanMsPerTick} ms)  ${ok(diff <= R2_BUDGET.roundPlanMsPerTick)}`,
+        `16:00 to 16:30, planning costs ${diff.toFixed(3)} ms a tick, the residents system alone (budget ${EVENING_BUDGET.roundPlanMsPerTick} ms)  ${ok(diff <= EVENING_BUDGET.roundPlanMsPerTick)}`,
     ],
-    failures: diff > R2_BUDGET.roundPlanMsPerTick ? [`r2 round planning ${diff.toFixed(3)} ms a tick`] : [],
+    failures:
+      diff > EVENING_BUDGET.roundPlanMsPerTick ? [`r2 round planning ${diff.toFixed(3)} ms a tick`] : [],
     report: { residents: town.residents, planMsPerTick: p, baselineMsPerTick: b, diffMsPerTick: diff },
   };
 }
@@ -319,7 +324,7 @@ function eveningScene(): R2Result {
     .slice(0, 3)
     .map(([id, t]) => `${id} ${t.toFixed(1)}`)
     .join(', ');
-  const over12 = ms.filter((v) => v > R2_BUDGET.eveningWorstMs).length;
+  const over12 = ms.filter((v) => v > EVENING_BUDGET.eveningWorstMs).length;
   const worstAt = clock(ats[ms.indexOf(Math.max(...ms))]!);
   // The flat fixture's logistics (porters and relays over a town with a storehouse and no routes
   // worth the name) spikes on its own and is not R2's: it is reported beside the budget's figure,
@@ -327,14 +332,14 @@ function eveningScene(): R2Result {
   const avg = mean(msRest);
   const w = worst(msRest);
   const fails: string[] = [];
-  if (avg > R2_BUDGET.eveningTickMs) fails.push(`r2 evening ${avg.toFixed(3)} ms a tick`);
+  if (avg > EVENING_BUDGET.eveningTickMs) fails.push(`r2 evening ${avg.toFixed(3)} ms a tick`);
   return {
     lines: [
       `r2 evening ${town.residents} residents, pipeline less logistics 17:00 to 21:30: ${median(msRest).toFixed(3)} ms a tick median, ` +
-        `${avg.toFixed(3)} average, ${w.toFixed(1)} worst over ${msRest.length} ticks (budget ${R2_BUDGET.eveningTickMs} ms average enforced; ` +
-        `the ${R2_BUDGET.eveningWorstMs} ms worst is reported: slowest single passes in ms: ${slow})  ${ok(fails.length === 0)}`,
+        `${avg.toFixed(3)} average, ${w.toFixed(1)} worst over ${msRest.length} ticks (budget ${EVENING_BUDGET.eveningTickMs} ms average enforced; ` +
+        `the ${EVENING_BUDGET.eveningWorstMs} ms worst is reported: slowest single passes in ms: ${slow})  ${ok(fails.length === 0)}`,
       `r2 evening with logistics (fixture spikes, reported only): ${median(ms).toFixed(3)} ms median, ${mean(ms).toFixed(3)} average, ` +
-        `${worst(ms).toFixed(1)} worst (at ${worstAt}), ${over12} ticks over ${R2_BUDGET.eveningWorstMs} ms; ms a tick by system, top three: ${top}`,
+        `${worst(ms).toFixed(1)} worst (at ${worstAt}), ${over12} ticks over ${EVENING_BUDGET.eveningWorstMs} ms; ms a tick by system, top three: ${top}`,
     ],
     failures: fails,
     report: {
@@ -377,9 +382,9 @@ function gapsScene(): R2Result {
     lines: [
       `r2 gaps ${town.residents} residents, ${world.places.length} place rows, ${world.gaps.open.length} open: ` +
         `${med.toFixed(3)} ms median, ${worst(samples).toFixed(3)} worst at 21:00 over ${SAMPLES} evenings ` +
-        `(budget ${R2_BUDGET.gapsMs} ms, gaps alone)  ${ok(med <= R2_BUDGET.gapsMs)}`,
+        `(budget ${EVENING_BUDGET.gapsMs} ms, gaps alone)  ${ok(med <= EVENING_BUDGET.gapsMs)}`,
     ],
-    failures: med > R2_BUDGET.gapsMs ? [`r2 gaps ${med.toFixed(3)} ms`] : [],
+    failures: med > EVENING_BUDGET.gapsMs ? [`r2 gaps ${med.toFixed(3)} ms`] : [],
     report: {
       rows: world.places.length,
       open: world.gaps.open.length,
@@ -391,9 +396,9 @@ function gapsScene(): R2Result {
 
 /**
  * The scenes, in the order they run. R2A's and R2B's own lines join by adding one line here, kept
- * alphabetically sorted by id; `r2Bench` prints and enforces whatever each returns.
+ * alphabetically sorted by id; `eveningBench` prints and enforces whatever each returns.
  */
-export const R2_SCENES: readonly R2Scene[] = [
+export const EVENING_SCENES: readonly R2Scene[] = [
   { id: 'evening', label: 'A whole evening, City scale', run: eveningScene },
   { id: 'gaps', label: 'The gaps pass at 21:00', run: gapsScene },
   { id: 'places-city', label: 'The place pass, City scale', run: placesCity },
@@ -401,11 +406,11 @@ export const R2_SCENES: readonly R2Scene[] = [
   { id: 'round', label: 'Planning the round', run: planScene },
 ];
 
-export function r2Bench(): R2Result {
+export function eveningBench(): R2Result {
   const lines: string[] = [];
   const failures: string[] = [];
   const report: Record<string, object> = {};
-  for (const scene of R2_SCENES) {
+  for (const scene of EVENING_SCENES) {
     const r = scene.run();
     lines.push(...r.lines);
     failures.push(...r.failures);

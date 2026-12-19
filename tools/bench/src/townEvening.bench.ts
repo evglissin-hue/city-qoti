@@ -6,9 +6,9 @@
 // their stand-ins; on stand-ins the numbers are near zero. Wall time after warm-up, median and worst
 // over many samples (timings swing by half in the container, so medians).
 //
-// How R3A to R3D's and R3H's own lines join: add one `{ id, label, run }` to `R3_SCENES` below,
-// kept sorted by id; `r3Bench` prints one line a scene and enforces whatever the scene's failures
-// say. A scene returns `{ lines, failures, report }` and keeps its own budget in `R3_BUDGET`.
+// How R3A to R3D's and R3H's own lines join: add one `{ id, label, run }` to `TOWN_EVENING_SCENES` below,
+// kept sorted by id; `townEveningBench` prints one line a scene and enforces whatever the scene's failures
+// say. A scene returns `{ lines, failures, report }` and keeps its own budget in `TOWN_EVENING_BUDGET`.
 import {
   type Building,
   type Resident,
@@ -25,10 +25,10 @@ import { openGap } from '../../../packages/sim/src/systems/gaps/api';
 import { scheduleOverride } from '../../../packages/sim/src/systems/residents/overrides';
 import { specializedDayEnd } from '../../../packages/sim/src/systems/levels/specialized';
 import { recordThread } from '../../../packages/sim/src/systems/threads/api';
-import { dress, placeRows } from './r2.bench';
+import { dress, placeRows } from './evening.bench';
 import { flatTown, type Town } from './residents';
 
-export const R3_BUDGET = {
+export const TOWN_EVENING_BUDGET = {
   /** The settling at 17:30 and the 18:00 run, together. */
   settlingMs: 1,
   /** The walk's override calls for every resident at 17 and 18: spread over the half hour's replans, never one pass. */
@@ -152,14 +152,14 @@ function settlingScene(): R3Result {
   const pass = median(settle) + median(lit);
   const w = median(walk);
   const fails: string[] = [];
-  if (pass > R3_BUDGET.settlingMs) fails.push(`r3 settling ${pass.toFixed(3)} ms`);
-  if (w > R3_BUDGET.walkMs) fails.push(`r3 settling walk ${w.toFixed(3)} ms`);
+  if (pass > TOWN_EVENING_BUDGET.settlingMs) fails.push(`r3 settling ${pass.toFixed(3)} ms`);
+  if (w > TOWN_EVENING_BUDGET.walkMs) fails.push(`r3 settling walk ${w.toFixed(3)} ms`);
   return {
     lines: [
       `r3 settling city ${t.residents} residents, ${world.decor.length} decor, ${world.supplies.lamps.length} lamps: ` +
         `17:30 settling ${median(settle).toFixed(3)} ms median (${worst(settle).toFixed(2)} worst) and 18:00 ${median(lit).toFixed(3)}, ` +
-        `${pass.toFixed(3)} together (budget ${R3_BUDGET.settlingMs} ms); the walk's override calls for every resident at 17 and 18 ` +
-        `${w.toFixed(3)} ms (budget ${R3_BUDGET.walkMs} ms)  ${ok(fails.length === 0)}`,
+        `${pass.toFixed(3)} together (budget ${TOWN_EVENING_BUDGET.settlingMs} ms); the walk's override calls for every resident at 17 and 18 ` +
+        `${w.toFixed(3)} ms (budget ${TOWN_EVENING_BUDGET.walkMs} ms)  ${ok(fails.length === 0)}`,
     ],
     failures: fails,
     report: {
@@ -176,7 +176,7 @@ function mastersScene(): R3Result {
   const t = town('masters', 'city');
   const samples = samplesOf(t.world, t.ctx, 'masters');
   const med = median(samples);
-  const budget = R3_BUDGET.mastersMs;
+  const budget = TOWN_EVENING_BUDGET.mastersMs;
   return {
     lines: [
       `r3 masters day city ${t.residents} residents, ${t.world.buildings.length} buildings: ${med.toFixed(3)} ms median, ` +
@@ -194,7 +194,7 @@ function bookCloseScene(): R3Result {
   placeRows(world, 300);
   const samples = samplesOf(world, ctx, 'townbook');
   const med = median(samples);
-  const budget = R3_BUDGET.bookCloseMs;
+  const budget = TOWN_EVENING_BUDGET.bookCloseMs;
   return {
     lines: [
       `r3 town book close city ${t.residents} residents, ${world.places.length} place rows: ${med.toFixed(3)} ms median, ` +
@@ -245,13 +245,13 @@ function threadsScene(): R3Result {
   const mid = median(midnight);
   const rec = median(record);
   const fails: string[] = [];
-  if (mid > R3_BUDGET.threadsMidnightMs) fails.push(`r3 threads midnight ${mid.toFixed(3)} ms`);
-  if (rec > R3_BUDGET.threadsRecordMs) fails.push(`r3 threads record ${rec.toFixed(3)} ms`);
+  if (mid > TOWN_EVENING_BUDGET.threadsMidnightMs) fails.push(`r3 threads midnight ${mid.toFixed(3)} ms`);
+  if (rec > TOWN_EVENING_BUDGET.threadsRecordMs) fails.push(`r3 threads record ${rec.toFixed(3)} ms`);
   return {
     lines: [
       `r3 threads city ${t.residents} residents, ${rows} pairs to start: midnight halving ${mid.toFixed(3)} ms median ` +
-        `(${worst(midnight).toFixed(3)} worst, budget ${R3_BUDGET.threadsMidnightMs} ms); recordThread over a day's ${calls} deliveries ` +
-        `${rec.toFixed(3)} ms (budget ${R3_BUDGET.threadsRecordMs} ms)  ${ok(fails.length === 0)}`,
+        `(${worst(midnight).toFixed(3)} worst, budget ${TOWN_EVENING_BUDGET.threadsMidnightMs} ms); recordThread over a day's ${calls} deliveries ` +
+        `${rec.toFixed(3)} ms (budget ${TOWN_EVENING_BUDGET.threadsRecordMs} ms)  ${ok(fails.length === 0)}`,
     ],
     failures: fails,
     report: { pairs: rows, calls, midnightMs: mid, midnightWorstMs: worst(midnight), recordMs: rec },
@@ -288,7 +288,7 @@ function specializedScene(): R3Result {
     }
   }
   const med = median(own);
-  const budget = R3_BUDGET.specializedMs;
+  const budget = TOWN_EVENING_BUDGET.specializedMs;
   return {
     lines: [
       `r3 specialized day city ${t.residents} residents, ${eligible.length} specialized buildings with levels: ` +
@@ -356,7 +356,7 @@ function togetherScene(): R3Result {
       for (const id of TOGETHER) by[id].push(d[id] / 24);
     }
     const med = median(perHour);
-    const budget = R3_BUDGET.togetherMsPerHour;
+    const budget = TOWN_EVENING_BUDGET.togetherMsPerHour;
     const split = TOGETHER.map((id) => `${id} ${median(by[id]).toFixed(3)}`).join(', ');
     lines.push(
       `r3 together ${scale.padEnd(7)} ${t.residents} residents, ${world.places.length} place rows: ${med.toFixed(3)} ms an hour median, ` +
@@ -370,9 +370,9 @@ function togetherScene(): R3Result {
 
 /**
  * The scenes, in the order they run. R3A to R3D's and R3H's own lines join by adding one entry here,
- * kept alphabetically sorted by id; `r3Bench` prints and enforces whatever each returns.
+ * kept alphabetically sorted by id; `townEveningBench` prints and enforces whatever each returns.
  */
-export const R3_SCENES: readonly R3Scene[] = [
+export const TOWN_EVENING_SCENES: readonly R3Scene[] = [
   { id: 'book-close', label: "The Town Book's evening close, City scale", run: bookCloseScene },
   { id: 'masters-day', label: "The masters' day at 23:45, City scale", run: mastersScene },
   { id: 'settling', label: 'The 17:30 settling and the walk, City scale', run: settlingScene },
@@ -389,11 +389,11 @@ export const R3_SCENES: readonly R3Scene[] = [
   },
 ];
 
-export function r3Bench(): R3Result {
+export function townEveningBench(): R3Result {
   const lines: string[] = [];
   const failures: string[] = [];
   const report: Record<string, object> = {};
-  for (const scene of R3_SCENES) {
+  for (const scene of TOWN_EVENING_SCENES) {
     const r = scene.run();
     lines.push(...r.lines);
     failures.push(...r.failures);

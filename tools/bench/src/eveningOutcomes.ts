@@ -68,7 +68,7 @@ export const EVENING_WORST_FLOOR = 0.48;
 export const EVENING_MEAN_FLOOR = 0.76;
 /**
  * Each bench seed's own worst and mean fair evening (whole percent) before R3, as measured at a9a51d3
- * (R2X's numbers, R3.0 merged; `npm run r3report`): R3X keeps each seed's worst from falling. A seed
+ * (R2X's numbers, R3.0 merged; `npm run report`): R3X keeps each seed's worst from falling. A seed
  * not listed reads the floors above. The newcomer profile has no baseline before P3A.
  */
 export const EVENING_BASELINE: ReadonlyMap<string, readonly [worst: number, mean: number]> = new Map([
@@ -545,7 +545,7 @@ export async function main(argv: readonly string[], env: NodeJS.ProcessEnv = pro
 }
 
 const entry = process.argv[1] ?? '';
-if (/r3Outcomes\.(ts|js)$/.test(entry)) {
+if (/eveningOutcomes\.(ts|js)$/.test(entry)) {
   if (process.argv[2] === '--one') {
     const result = playOne(
       process.argv[3]!,

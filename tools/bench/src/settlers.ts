@@ -1,4 +1,4 @@
-// `npx tsx tools/bench/src/r3xWhy.ts <seed> [days]` (R3X): why Settler households stay Settlers. Plays one
+// `npx tsx tools/bench/src/settlers.ts <seed> [days]` (R3X): why Settler households stay Settlers. Plays one
 // seed with the autoplayer (village: true) and every ten days from day 30 tallies what `tierProgress`
 // says each Settler household still wants, with the purse spread and the day's money lines.
 import { tierProgress, PENNIES_PER_COIN, type WorldState } from '@qoti/sim';

@@ -198,7 +198,7 @@ function planning(world: WorldState, ctx: SimCtx) {
   return { diffs, evening, base };
 }
 
-export function r2aBench(): { lines: string[]; failures: string[]; report: object } {
+export function eveningPlacesBench(): { lines: string[]; failures: string[]; report: object } {
   const failures: string[] = [];
   const lines: string[] = [];
   const ok = (pass: boolean) => (pass ? 'ok' : 'OVER BUDGET');
