@@ -43,7 +43,7 @@
 }
 
 .plan-choice.active {
-  border-color: var(--ledger, #c48a3f);
-  background: rgba(196, 138, 63, 0.18);
+  border-color: var(--ledger, var(--ochre));
+  background: color-mix(in srgb, var(--ochre) 18%, transparent);
   font-weight: 700;
 }

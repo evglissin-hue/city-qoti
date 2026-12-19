@@ -24,7 +24,7 @@
 .measure-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.88rem;
+  font-size: var(--text-md);
   white-space: nowrap;
 }
 
@@ -82,7 +82,7 @@
 .measure-kept li button {
   flex: none;
   padding: 3px 10px;
-  font-size: 0.88rem;
+  font-size: var(--text-md);
 }
 
 .measure-kept .muted {

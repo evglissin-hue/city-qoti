@@ -9,7 +9,7 @@
 .town-book .tb-leaning {
   margin: 0 0 2px;
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-soft);
@@ -19,12 +19,12 @@
   list-style: none;
   margin: 10px 0 0;
   padding: 8px 0 0;
-  border-top: 1px solid rgba(90, 66, 49, 0.3);
+  border-top: 1px solid color-mix(in srgb, var(--ink-line) 30%, transparent);
   display: grid;
   gap: 2px;
   font-family: 'Alegreya', Georgia, serif;
   font-style: italic;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   color: var(--ink-soft);
 }
 
@@ -45,10 +45,10 @@
   overflow: hidden;
   border: 2px solid var(--ink-line);
   border-radius: 4px;
-  background: rgba(255, 250, 235, 0.5);
+  background: color-mix(in srgb, var(--straw-96) 50%, transparent);
   box-shadow:
-    0 0 0 3px rgba(251, 244, 227, 0.9),
-    0 0 0 4px rgba(90, 66, 49, 0.35);
+    0 0 0 3px color-mix(in srgb, var(--straw-96) 90%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--ink-line) 35%, transparent);
 }
 
 .town-book .tb-picture img {
@@ -63,7 +63,7 @@
   text-align: center;
   font-family: 'Alegreya', Georgia, serif;
   font-style: italic;
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   line-height: 1.2;
   color: var(--ink-soft);
 }
@@ -85,7 +85,7 @@
   border: 1px solid var(--ink-soft);
   border-radius: 9px;
   font-style: normal;
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -111,24 +111,24 @@
   padding: 8px 10px;
   border: 1.5px solid var(--ink-line);
   border-radius: 6px;
-  background: rgba(255, 250, 235, 0.45);
+  background: color-mix(in srgb, var(--straw-96) 45%, transparent);
 }
 
 .town-book .tb-callings b {
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 
 .town-book .tb-blurb {
   margin: 2px 0 4px;
   font-style: italic;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .town-book ul.tb-effects {
   margin: 0;
   padding-left: 16px;
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 
 .town-book .tb-seat {

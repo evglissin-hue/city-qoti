@@ -31,12 +31,12 @@
   border: 1.5px solid var(--line);
   border-radius: 10px;
   background: var(--paper);
-  box-shadow: 0 2px 8px rgba(60, 40, 20, 0.18);
-  font-size: 0.9rem;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--tan-18) 18%, transparent);
+  font-size: var(--text-md);
   text-align: left;
 }
 .post-pile .post-open:hover:not(:disabled) {
-  box-shadow: 0 3px 10px rgba(60, 40, 20, 0.26);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--tan-18) 26%, transparent);
 }
 .post-sheets {
   position: relative;
@@ -74,9 +74,9 @@
   padding: 0 6px;
   border-radius: 999px;
   text-align: center;
-  font-size: 0.76rem;
+  font-size: var(--text-sm);
   font-weight: 700;
-  color: #fffaf0;
+  color: var(--umber-98);
   background: var(--hearth);
 }
 .post-pile .post-file {
@@ -85,8 +85,8 @@
   border: 1.5px solid var(--line);
   border-radius: 999px;
   background: var(--paper);
-  box-shadow: 0 2px 6px rgba(60, 40, 20, 0.14);
-  font-size: 0.8rem;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--tan-18) 14%, transparent);
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 .post-pile .post-file:hover:not(:disabled) {

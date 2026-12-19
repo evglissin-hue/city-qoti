@@ -28,6 +28,211 @@
   font-size: calc(16px * var(--ui-scale));
   font-variant-numeric: tabular-nums;
   color: var(--ink);
+
+  /* The type scale: every font size in the interface is one of these, and a print scale for the
+     Storybook, laid out in points. Relative sizes (em) follow their parent, which is on it. */
+  --text-xs: 0.7rem;
+  --text-sm: 0.8rem;
+  --text-md: 0.88rem;
+  --text-base: 1rem;
+  --text-lg: 1.1rem;
+  --text-xl: 1.3rem;
+  --text-2xl: 1.7rem;
+  --text-display: clamp(2.7rem, 6.4vh, 3.5rem);
+  --print-xs: 8pt;
+  --print-sm: 9.5pt;
+  --print-md: 11pt;
+  --print-lg: 14pt;
+  --print-xl: 20pt;
+  --print-2xl: 30pt;
+  --print-3xl: 40pt;
+
+  /* The paint box: every other color the stylesheets use, named by family and lightness (CIELAB
+     L*, 0 to 100). A stylesheet reads these, or the named colors above, and never a raw value;
+     a translucent one is color-mix(in srgb, var(--token) N%, transparent). */
+  --blue-7: #16151f;
+  --blue-16: #1e283c;
+  --blue-32: #3e4a68;
+  --blue-33: #2b4f7a;
+  --blue-40: #2f5f9f;
+  --blue-45: #3f6f8f;
+  --blue-46: #3d6fa8;
+  --blue-54: #5f86a3;
+  --blue-67: #8fa6c8;
+  --blue-72: #96b4d2;
+  --blue-73: #9fb6c8;
+  --blue-84-2: #b9d4e6;
+  --blue-84: #c8d2e6;
+  --clay-13: #321e0f;
+  --clay-17: #3e241a;
+  --clay-27: #5c3526;
+  --clay-31: #6b3f2a;
+  --clay-37: #7d4a33;
+  --clay-73: #e6a594;
+  --clay-86: #f1d2c8;
+  --clay-92: #f9e3d9;
+  --gold-28: #5a3c14;
+  --gold-36-2: #6b4f2a;
+  --gold-36: #6f4f1c;
+  --gold-37: #7a4f17;
+  --gold-41: #7c5a22;
+  --gold-43: #8a5d1c;
+  --gold-46: #8c643c;
+  --gold-47: #8a6a45;
+  --gold-52: #9c7433;
+  --gold-55: #b5762e;
+  --gold-56: #b97a26;
+  --gold-62: #b98f3b;
+  --gold-63: #c98b2b;
+  --gold-64: #d38a3a;
+  --gold-65: #c89650;
+  --gold-66: #c89a3a;
+  --gold-68: #c9a050;
+  --gold-72: #f0a03a;
+  --gold-73: #e9a83c;
+  --gold-75: #d9b36c;
+  --gold-76: #e0b84a;
+  --gold-78-2: #f0b85a;
+  --gold-78: #ffb254;
+  --gold-79-2: #d9c095;
+  --gold-79: #e8be5a;
+  --gold-80: #e5c46b;
+  --gold-83-2: #ffc46e;
+  --gold-83: #e9cc8a;
+  --gold-84: #e8cfa8;
+  --gold-85-3: #f6cf6a;
+  --gold-85-2: #ecd393;
+  --gold-85: #f3d27a;
+  --gold-87: #f0d6a0;
+  --gold-89: #ffdc8c;
+  --moss-19: #28321e;
+  --moss-33: #46512a;
+  --moss-38: #4c5f4a;
+  --moss-40: #46663b;
+  --moss-41: #3f6b3a;
+  --moss-47: #4f7a45;
+  --moss-51: #5c8340;
+  --moss-54: #6a8a5a;
+  --moss-59: #6f9a4a;
+  --moss-62: #6fa35d;
+  --moss-65-2: #86a955;
+  --moss-65: #7faa6c;
+  --moss-67: #8fad7b;
+  --moss-72: #9cba84;
+  --moss-88: #d6e2c8;
+  --moss-91: #dfe9d3;
+  --orange-40: #9a4632;
+  --orange-45: #a8542e;
+  --orange-52: #c2603f;
+  --orange-53: #b8693c;
+  --orange-58: #c4783c;
+  --orange-61: #c9824a;
+  --orange-64: #d08a5a;
+  --orange-78: #eeb48e;
+  --red-34: #8a3326;
+  --red-36: #8c3d31;
+  --red-41: #a83c2c;
+  --red-43: #a8473b;
+  --red-55: #d0614c;
+  --rose-71: #d6a0aa;
+  --rose-83: #f2c4cc;
+  --stone-82: #cccccc;
+  --stone-90: #d7e6e4;
+  --stone-94: #e8f0f8;
+  --stone-100: #ffffff;
+  --straw-62: #a3956f;
+  --straw-79: #d9c37e;
+  --straw-87: #e7d9b4;
+  --straw-88: #f3dc9a;
+  --straw-90: #eee2c2;
+  --straw-91: #f6e6b0;
+  --straw-93: #f4ead2;
+  --straw-95: #fcf2cf;
+  --straw-96: #fbf4e3;
+  --tan-16: #33261c;
+  --tan-18: #3c2814;
+  --tan-27: #503c28;
+  --tan-39: #6b5a48;
+  --tan-43: #6f6449;
+  --tan-51: #8a7660;
+  --tan-58: #9a8a7a;
+  --tan-69: #b9a580;
+  --tan-70: #b9a88f;
+  --tan-71: #c9a98f;
+  --tan-77: #cdbb98;
+  --tan-78: #c9c0b4;
+  --tan-85: #e6d1ab;
+  --tan-86: #f2d2b4;
+  --tan-88: #e8dcc0;
+  --tan-91: #f3e3bd;
+  --tan-92: #f7e6d0;
+  --tan-95: #ffeece;
+  --tan-96: #fff0e6;
+  --tan-97: #fff6e2;
+  --teal-90: #cfe6e6;
+  --umber-9: #1e1812;
+  --umber-98: #fffaf0;
+  --umber-99: #fffdf6;
+
+  /* The season's paper, by day and by lamplight: ui/seasons.css sets --paper and its kin to these
+     on the game interface. Faint on purpose, so the panels stay quick to read. */
+  --spring-paper: #f8f0df;
+  --spring-paper-light: #fdf9ef;
+  --spring-paper-deep: #efe4cc;
+  --spring-lamp-paper: #ecdbbd;
+  --spring-lamp-paper-light: #f3e5c9;
+  --spring-lamp-paper-deep: #e0cba6;
+  --summer-paper: #f9efd8;
+  --summer-paper-light: #fef8e8;
+  --summer-paper-deep: #f1e0bb;
+  --summer-lamp-paper: #ecd9b6;
+  --summer-lamp-paper-light: #f4e3c3;
+  --summer-lamp-paper-deep: #e1c79a;
+  --autumn-paper: #f6ead3;
+  --autumn-paper-light: #fcf4e4;
+  --autumn-paper-deep: #ecd8b4;
+  --autumn-lamp-paper: #ead6b2;
+  --autumn-lamp-paper-light: #f2e0bd;
+  --autumn-lamp-paper-deep: #dec394;
+  --winter-paper: #f3f0e8;
+  --winter-paper-light: #fbf9f4;
+  --winter-paper-deep: #e4e2d8;
+  --winter-lamp-paper: #e8dcc5;
+  --winter-lamp-paper-light: #f0e6d2;
+  --winter-lamp-paper-deep: #dccdb0;
+
+  /* The goods' marks: each good's own color, and the ink it is drawn in where a mix of it would
+     be too faint (ui/goodIcons.tsx; goodIcons.test.ts keeps them apart and readable). */
+  --good-bread: #d2924a;
+  --good-brick: #c4694a;
+  --good-butter: #f3d163;
+  --good-candles: #f0e0b0;
+  --good-candles-ink: #6e5a36;
+  --good-cheese: #efc24e;
+  --good-cider: #c98a3c;
+  --good-cloth: #7d9fc7;
+  --good-coats: #5f8f72;
+  --good-cordial: #8f66b0;
+  --good-family-wares: #c79a5c;
+  --good-firewood: #a56f42;
+  --good-fish: #6fa9c0;
+  --good-fruit: #d65d4a;
+  --good-furniture: #b07a45;
+  --good-grain: #e3b64a;
+  --good-honey: #e8a92f;
+  --good-jam: #c8475a;
+  --good-mead: #ecbb45;
+  --good-pies: #e2b574;
+  --good-smoked-fish: #c07c40;
+  --good-soap: #a3ccb8;
+  --good-soap-ink: #4a6c5f;
+  --good-stone: #a9aba8;
+  --good-stone-ink: #55575a;
+  --good-timber: #dcae6a;
+  --good-toys: #d85f4f;
+  --good-vegetables: #e58b3a;
+  --good-wool: #e9decb;
+  --good-wool-ink: #6a594a;
 }
 
 * {
@@ -40,7 +245,7 @@ body,
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #b9dbe9;
+  background: var(--blue-84-2);
 }
 
 h1,
@@ -59,7 +264,7 @@ button {
   border-radius: 10px;
   padding: 6px 12px;
   cursor: pointer;
-  box-shadow: 0 2px 0 rgba(90, 66, 49, 0.14);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 14%, transparent);
   transition:
     background 140ms ease,
     border-color 140ms ease,
@@ -68,15 +273,15 @@ button {
 }
 
 button:hover:not(:disabled) {
-  background: #fff6e2;
+  background: var(--tan-97);
   border-color: var(--ink-line);
   transform: translateY(-1px);
-  box-shadow: 0 3px 0 rgba(90, 66, 49, 0.16);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--ink-line) 16%, transparent);
 }
 
 button:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: 0 1px 0 rgba(90, 66, 49, 0.14);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink-line) 14%, transparent);
 }
 
 /* The valley file picker's button, in the same paper as every other button (it was the browser's
@@ -90,11 +295,11 @@ input[type='file']::file-selector-button {
   border-radius: 10px;
   padding: 3px 12px;
   cursor: pointer;
-  box-shadow: 0 2px 0 rgba(90, 66, 49, 0.14);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 14%, transparent);
 }
 
 input[type='file']::file-selector-button:hover {
-  background: #fff6e2;
+  background: var(--tan-97);
   border-color: var(--ink-line);
 }
 
@@ -112,24 +317,24 @@ button:disabled {
 }
 
 button.primary {
-  background: linear-gradient(180deg, #8fad7b, var(--sage-deep));
+  background: linear-gradient(180deg, var(--moss-67), var(--sage-deep));
   border-color: var(--ink-line);
-  color: #fffaf0;
-  text-shadow: 0 1px 0 rgba(40, 50, 30, 0.35);
+  color: var(--umber-98);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--moss-19) 35%, transparent);
 }
 
 button.primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #9cba88, #6a8a5a);
+  background: linear-gradient(180deg, var(--moss-72), var(--moss-54));
 }
 
 button.danger {
   color: var(--danger);
-  border-color: rgba(176, 80, 63, 0.55);
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
 }
 
 button.big {
   padding: 11px 20px;
-  font-size: 1.08rem;
+  font-size: var(--text-lg);
   font-weight: 700;
   border-radius: 14px;
 }
@@ -142,11 +347,11 @@ select {
   padding: 7px 10px;
   border: 1.5px solid var(--line);
   border-radius: 10px;
-  background: #fffbf1;
+  background: var(--umber-98);
 }
 
 input::placeholder {
-  color: rgba(74, 54, 38, 0.42);
+  color: color-mix(in srgb, var(--ink) 42%, transparent);
   font-style: italic;
 }
 
@@ -174,11 +379,28 @@ input::placeholder {
   place-items: center;
   overflow: auto;
   background:
-    radial-gradient(circle at 78% 18%, #fff4cf 0 46px, rgba(255, 236, 180, 0.55) 47px 70px, transparent 71px),
-    radial-gradient(ellipse 120px 34px at 18% 22%, rgba(255, 255, 255, 0.85) 60%, transparent 62%),
-    radial-gradient(ellipse 80px 24px at 24% 19%, rgba(255, 255, 255, 0.9) 60%, transparent 62%),
-    radial-gradient(ellipse 110px 30px at 62% 12%, rgba(255, 255, 255, 0.7) 60%, transparent 62%),
-    linear-gradient(180deg, #a9d3e8 0%, #cfe6e6 45%, #f6e7c6 75%, #f3dcb0 100%);
+    radial-gradient(
+      circle at 78% 18%,
+      var(--straw-95) 0 46px,
+      color-mix(in srgb, var(--straw-91) 55%, transparent) 47px 70px,
+      transparent 71px
+    ),
+    radial-gradient(
+      ellipse 120px 34px at 18% 22%,
+      color-mix(in srgb, var(--stone-100) 85%, transparent) 60%,
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 80px 24px at 24% 19%,
+      color-mix(in srgb, var(--stone-100) 90%, transparent) 60%,
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 110px 30px at 62% 12%,
+      color-mix(in srgb, var(--stone-100) 70%, transparent) 60%,
+      transparent 62%
+    ),
+    linear-gradient(180deg, var(--blue-84-2) 0%, var(--teal-90) 45%, var(--tan-95) 75%, var(--gold-84) 100%);
 }
 
 @keyframes card-in {
@@ -218,7 +440,7 @@ input::placeholder {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(185, 219, 233, 0.6);
+  background: color-mix(in srgb, var(--blue-84-2) 60%, transparent);
 }
 
 .loading-card {
@@ -249,7 +471,7 @@ input::placeholder {
 
 .topbar-town strong {
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 
 .topbar-clock {
@@ -260,7 +482,7 @@ input::placeholder {
 
 .clock-time {
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 
 .topbar-speed {
@@ -316,23 +538,23 @@ input::placeholder {
 }
 
 .chip {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   padding: 2px 9px;
   border-radius: 999px;
   border: 1.5px solid var(--line);
 }
 
 .status-live {
-  background: #dde9cf;
+  background: var(--moss-91);
 }
 
 .status-connecting,
 .status-catching-up {
-  background: #f3e3bd;
+  background: var(--tan-91);
 }
 
 .status-offline {
-  background: #f1d2c8;
+  background: var(--clay-86);
 }
 
 .ghost-button {
@@ -394,7 +616,7 @@ input::placeholder {
   border: none;
   background: transparent;
   box-shadow: none;
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
 }
 
 .notes ul {
@@ -478,7 +700,7 @@ input::placeholder {
 .toolbar-row .lens {
   font-family: 'Alegreya', Georgia, serif;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: var(--text-base);
   padding: 5px 12px;
   border-radius: 10px;
   color: var(--ink-soft);
@@ -487,8 +709,8 @@ input::placeholder {
 .toolbar-row .lens.active,
 .toolbar-row .lens.active:hover:not(:disabled) {
   background: var(--lens);
-  color: #fffaf0;
-  box-shadow: 0 1px 0 rgba(90, 66, 49, 0.25);
+  color: var(--umber-98);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink-line) 25%, transparent);
 }
 
 .tools {
@@ -506,7 +728,7 @@ input::placeholder {
   min-width: 54px;
   padding: 4px 8px 3px;
   border-radius: 10px;
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
   color: var(--ink);
 }
 
@@ -521,7 +743,7 @@ input::placeholder {
 }
 
 .tool .icon {
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   line-height: 1;
   display: grid;
   place-items: center;
@@ -572,7 +794,7 @@ input::placeholder {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
-  font-size: 0.84rem;
+  font-size: var(--text-md);
   white-space: nowrap;
 }
 
@@ -655,7 +877,7 @@ input::placeholder {
   height: 40px;
   padding: 0 12px 0 10px;
   border-radius: 10px;
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   white-space: nowrap;
 }
 
@@ -684,9 +906,9 @@ input::placeholder {
   border-radius: 9px;
   display: grid;
   place-items: center;
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   font-weight: 700;
-  color: #fffaf0;
+  color: var(--umber-98);
   background: var(--accent);
 }
 
@@ -715,7 +937,7 @@ input::placeholder {
   margin: 2px 2px 0;
   padding-top: 6px;
   border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink-soft);
@@ -734,7 +956,7 @@ input::placeholder {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   text-align: center;
   line-height: 1.15;
 }
@@ -756,7 +978,7 @@ input::placeholder {
 }
 
 .book-mark {
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   color: var(--accent);
 }
@@ -767,7 +989,7 @@ input::placeholder {
 
 .books-list kbd {
   font: inherit;
-  font-size: 0.64rem;
+  font-size: var(--text-xs);
   min-width: 16px;
   text-align: center;
   padding: 0 4px;
@@ -824,7 +1046,7 @@ input::placeholder {
   height: 36px;
   padding: 0 10px;
   border-radius: 10px;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
   white-space: nowrap;
 }
@@ -844,7 +1066,7 @@ input::placeholder {
   padding: 0 6px;
   height: 24px;
   margin-left: -2px;
-  font-size: 1rem;
+  font-size: var(--text-base);
   line-height: 1;
   color: var(--ink-soft);
 }
@@ -869,7 +1091,7 @@ input::placeholder {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
-  font-size: 0.84rem;
+  font-size: var(--text-md);
 }
 
 .overlay-list button:hover:not(:disabled) {
@@ -896,7 +1118,7 @@ input::placeholder {
 
 .overlay-list .muted {
   display: block;
-  font-size: 0.76rem;
+  font-size: var(--text-sm);
   line-height: 1.25;
 }
 
@@ -934,7 +1156,7 @@ input::placeholder {
 
 .variants button.active {
   background: var(--accent);
-  color: #fffaf0;
+  color: var(--umber-98);
   border-color: var(--ink-line);
 }
 
@@ -969,7 +1191,7 @@ input::placeholder {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(60, 40, 20, 0.22);
+  background: color-mix(in srgb, var(--tan-18) 22%, transparent);
 }
 
 .modal {
@@ -998,10 +1220,10 @@ input::placeholder {
   margin: 0;
   padding: 8px 10px;
   font:
-    11px/1.4 ui-monospace,
+    var(--text-xs) / 1.4 ui-monospace,
     monospace;
-  color: #f6efdf;
-  background: rgba(30, 24, 18, 0.72);
+  color: var(--straw-96);
+  background: color-mix(in srgb, var(--umber-9) 72%, transparent);
   border-radius: 8px;
   pointer-events: none;
 }
@@ -1045,7 +1267,7 @@ input::placeholder {
 
 .settings fieldset button.active {
   background: var(--sage);
-  color: #fffaf0;
+  color: var(--umber-98);
   border-color: var(--ink-line);
 }
 
@@ -1102,8 +1324,8 @@ input::placeholder {
   border: 2px solid var(--ink-line);
   background: var(--paper-light);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.7) inset,
-    0 2px 3px rgba(60, 40, 20, 0.3);
+    0 1px 0 color-mix(in srgb, var(--stone-100) 70%, transparent) inset,
+    0 2px 3px color-mix(in srgb, var(--tan-18) 30%, transparent);
 }
 .settings input[type='range']::-moz-range-thumb,
 .photo-slider input[type='range']::-moz-range-thumb {
@@ -1113,8 +1335,8 @@ input::placeholder {
   border: 2px solid var(--ink-line);
   background: var(--paper-light);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.7) inset,
-    0 2px 3px rgba(60, 40, 20, 0.3);
+    0 1px 0 color-mix(in srgb, var(--stone-100) 70%, transparent) inset,
+    0 2px 3px color-mix(in srgb, var(--tan-18) 30%, transparent);
 }
 .settings input[type='range']:focus-visible,
 .photo-slider input[type='range']:focus-visible {
@@ -1256,11 +1478,11 @@ kbd {
 }
 
 .season-chip {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   padding: 1px 9px;
   border-radius: 999px;
   border: 1.5px solid var(--line);
-  background: rgba(127, 156, 108, 0.16);
+  background: color-mix(in srgb, var(--sage) 16%, transparent);
 }
 
 .presence-layer {
@@ -1282,12 +1504,12 @@ kbd {
   left: -2px;
   top: -1px;
   overflow: visible;
-  filter: drop-shadow(0 2px 2px rgba(60, 40, 20, 0.25));
+  filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--tan-18) 25%, transparent));
 }
 
 .presence-pointer path {
   fill: var(--seat);
-  stroke: #fffaf0;
+  stroke: var(--umber-98);
   stroke-width: 1.6;
   stroke-linejoin: round;
 }
@@ -1297,18 +1519,18 @@ kbd {
   left: 15px;
   top: 19px;
   padding: 1px 9px 2px;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   font-weight: 700;
-  color: #fffaf0;
+  color: var(--umber-98);
   background: var(--seat);
   border: 1.5px solid var(--ink-line);
   border-radius: 4px 999px 999px 999px;
-  box-shadow: 0 2px 6px rgba(60, 40, 20, 0.2);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--tan-18) 20%, transparent);
   white-space: nowrap;
 }
 
 .presence-label small {
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   opacity: 0.85;
 }
@@ -1331,7 +1553,7 @@ kbd {
 }
 
 .presence-arrow b {
-  font-size: 0.75rem;
+  font-size: var(--text-sm);
   padding: 0 7px;
   border-radius: 999px;
   background: var(--paper-light);
@@ -1356,7 +1578,7 @@ kbd {
 }
 
 .swatch-label {
-  font-size: 0.92rem;
+  font-size: var(--text-md);
   font-weight: 700;
   margin-right: 4px;
 }
@@ -1368,7 +1590,7 @@ kbd {
   border-radius: 50%;
   background: var(--swatch);
   border: 2px solid var(--ink-line);
-  box-shadow: 0 2px 0 rgba(90, 66, 49, 0.18);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 18%, transparent);
 }
 
 .swatch:hover:not(:disabled) {
@@ -1438,7 +1660,7 @@ kbd {
   height: 46px;
   padding: 0;
   border-radius: 50%;
-  font-size: 1.4rem;
+  font-size: var(--text-xl);
   line-height: 1;
 }
 
@@ -1470,7 +1692,7 @@ kbd {
   border: 1.5px solid var(--line);
   border-radius: 11px;
   overflow: hidden;
-  background: #fffbf1;
+  background: var(--umber-98);
 }
 
 .dial button {
@@ -1488,7 +1710,7 @@ kbd {
 .dial button.active,
 .dial button.active:hover:not(:disabled) {
   background: var(--sage);
-  color: #fffaf0;
+  color: var(--umber-98);
 }
 
 .dial-note {
@@ -1515,7 +1737,7 @@ kbd {
 }
 
 .crash-detail {
-  font-size: 12px;
+  font-size: var(--text-sm);
   opacity: 0.7;
   overflow-wrap: anywhere;
   max-height: 4.5em;

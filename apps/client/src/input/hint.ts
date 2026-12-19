@@ -13,7 +13,7 @@ function label(): HTMLDivElement | null {
       pointerEvents: 'none',
       zIndex: '40',
       padding: '3px 8px',
-      fontSize: '13px',
+      fontSize: 'var(--text-sm)',
       whiteSpace: 'nowrap',
       transition: 'opacity 120ms ease',
       opacity: '0',

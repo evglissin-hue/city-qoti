@@ -12,7 +12,7 @@
 
 .place .draw-sum {
   margin: 3px 0 0;
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -30,7 +30,7 @@
   padding: 0;
   display: grid;
   gap: 2px;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .place ul.wants li {
@@ -75,7 +75,7 @@ form.rename input {
   min-width: 0;
   padding: 3px 8px;
   font: inherit;
-  font-size: 0.92rem;
+  font-size: var(--text-md);
   color: var(--ink);
   background: var(--paper-light);
   border: 1.5px solid var(--line);
@@ -89,7 +89,7 @@ form.rename p {
 .street-lines .street-name {
   margin: 0;
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 
 .street-lines p {
@@ -98,7 +98,7 @@ form.rename p {
 
 .place-link {
   margin: 2px 0 6px;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .day .stops {
@@ -115,8 +115,8 @@ form.rename p {
   gap: 8px;
   align-items: baseline;
   padding-bottom: 4px;
-  border-bottom: 1px dotted rgba(90, 66, 49, 0.22);
-  font-size: 0.9rem;
+  border-bottom: 1px dotted color-mix(in srgb, var(--ink-line) 22%, transparent);
+  font-size: var(--text-md);
 }
 
 .day .stop-time {
@@ -132,14 +132,14 @@ form.rename p {
 .day .day-stayed,
 .day .day-words {
   margin: 4px 0 0;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 /* R3D: the priority control wears the Hearth's accent; the supplies in words stay quiet. */
 .place .village-dial button.active,
 .place .village-dial button.active:hover:not(:disabled) {
   background: var(--hearth);
-  color: #fffaf0;
+  color: var(--umber-98);
 }
 
 .place .supplies-words {

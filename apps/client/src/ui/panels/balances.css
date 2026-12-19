@@ -19,8 +19,8 @@
 }
 
 .family-row.open {
-  border-color: rgba(196, 138, 63, 0.7);
-  background: rgba(196, 138, 63, 0.08);
+  border-color: color-mix(in srgb, var(--ochre) 70%, transparent);
+  background: color-mix(in srgb, var(--ochre) 8%, transparent);
 }
 
 .family-head {
@@ -43,7 +43,7 @@
 .family-head:hover:not(:disabled) {
   transform: none;
   box-shadow: none;
-  background: rgba(196, 138, 63, 0.09);
+  background: color-mix(in srgb, var(--ochre) 9%, transparent);
 }
 
 .family-head .family-name {
@@ -98,7 +98,7 @@
   height: 9px;
   border-radius: 999px;
   border: 1.2px solid var(--line);
-  background: #fffbf1;
+  background: var(--umber-98);
 }
 
 .cover-bar .fill {
@@ -136,7 +136,7 @@
 
 .pip {
   display: inline-flex;
-  font-size: 0.95rem;
+  font-size: var(--text-base);
   line-height: 1;
 }
 
@@ -179,12 +179,12 @@
 .flavor:hover:not(:disabled) {
   transform: none;
   box-shadow: none;
-  background: rgba(196, 138, 63, 0.09);
+  background: color-mix(in srgb, var(--ochre) 9%, transparent);
 }
 
 .flavor.active {
-  background: rgba(196, 138, 63, 0.14);
-  border-color: rgba(196, 138, 63, 0.55);
+  background: color-mix(in srgb, var(--ochre) 14%, transparent);
+  border-color: color-mix(in srgb, var(--ochre) 55%, transparent);
 }
 
 .flavor .good-icon {
@@ -204,7 +204,7 @@
 
 .flavor-offer {
   grid-area: offer;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
@@ -274,7 +274,7 @@
 }
 
 .trade-facts dt {
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -291,13 +291,13 @@
 .trade-note p {
   margin: 0 0 3px;
   font-style: italic;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .trade-table tr.trade-family th {
   padding-top: 8px;
-  font-size: 0.8rem;
-  border-bottom: 1px dashed rgba(90, 66, 49, 0.22);
+  font-size: var(--text-sm);
+  border-bottom: 1px dashed color-mix(in srgb, var(--ink-line) 22%, transparent);
 }
 
 .trade-table th.trade-good {
@@ -313,11 +313,11 @@
 .trade-row-note {
   display: block;
   margin-left: 26px;
-  font-size: 0.75rem;
+  font-size: var(--text-sm);
 }
 
 .trade-factor {
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   color: var(--ochre-deep);
   cursor: help;

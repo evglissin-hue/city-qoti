@@ -19,10 +19,10 @@
   margin: 0;
   width: 132px;
   height: 132px;
-  border: 1px solid var(--ink-line, #8a7660);
-  outline: 3px double rgba(90, 70, 50, 0.35);
+  border: 1px solid var(--ink-line, var(--tan-51));
+  outline: 3px double color-mix(in srgb, var(--ink-line) 35%, transparent);
   outline-offset: 2px;
-  background: #eee2c2;
+  background: var(--straw-90);
   overflow: hidden;
 }
 
@@ -37,7 +37,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  background: repeating-linear-gradient(135deg, #eee2c2 0 8px, #e7d9b4 8px 16px);
+  background: repeating-linear-gradient(135deg, var(--straw-90) 0 8px, var(--straw-87) 8px 16px);
   animation: storybook-wait 1.6s linear infinite;
   background-size: 200% 200%;
 }
@@ -51,7 +51,7 @@
 .storybook-town {
   margin: 0 0 4px;
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 1.6rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.1;
 }
@@ -71,7 +71,7 @@
   gap: 16px;
   margin: 0 0 8px;
   padding: 6px 10px;
-  border: 1px solid rgba(90, 70, 50, 0.25);
+  border: 1px solid color-mix(in srgb, var(--ink-line) 25%, transparent);
   border-radius: 6px;
 }
 
@@ -90,7 +90,7 @@
 .storybook-paper legend {
   padding: 0 4px;
   font-size: 0.85em;
-  color: var(--ink-soft, #6b5a48);
+  color: var(--ink-soft, var(--tan-39));
 }
 
 /* The Chapter card's line: in the card's top corner, level with its kicker, so it takes no room
@@ -100,7 +100,7 @@
   top: 44px;
   right: 22px;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 
 .chapter-print button.link {
@@ -121,7 +121,7 @@
   body.qoti-storybook {
     height: auto !important;
     overflow: visible !important;
-    background: #fff !important;
+    background: var(--stone-100) !important;
   }
 
   body.qoti-storybook > :not(.storybook-print) {
@@ -133,14 +133,14 @@
   }
 
   .storybook {
-    --sb-ink: #33261c;
-    --sb-soft: #6b5a48;
-    --sb-faint: #8a7660;
-    --sb-rule: #b8a589;
-    --sb-red: #9a4632;
+    --sb-ink: var(--tan-16);
+    --sb-soft: var(--tan-39);
+    --sb-faint: var(--tan-51);
+    --sb-rule: var(--tan-70);
+    --sb-red: var(--orange-40);
     color: var(--sb-ink);
     font-family: 'Alegreya', Georgia, serif;
-    font-size: 10.5pt;
+    font-size: var(--print-md);
     line-height: 1.42;
     hyphens: auto;
     print-color-adjust: exact;
@@ -182,7 +182,7 @@
   .sb-cover-kicker {
     margin-top: 2mm !important;
     font-family: 'Alegreya Sans', sans-serif;
-    font-size: 9pt;
+    font-size: var(--print-sm);
     letter-spacing: 0.32em;
     text-transform: uppercase;
     color: var(--sb-soft);
@@ -190,7 +190,7 @@
 
   .sb-cover-town {
     margin: 2mm 0 1mm;
-    font-size: 40pt;
+    font-size: var(--print-3xl);
     line-height: 1;
     font-weight: 700;
     letter-spacing: 0.01em;
@@ -198,7 +198,7 @@
 
   .sb-cover-chapter {
     font-style: italic;
-    font-size: 15pt;
+    font-size: var(--print-lg);
     color: var(--sb-red);
   }
 
@@ -210,7 +210,7 @@
     border: 0.5mm solid var(--sb-ink);
     outline: 0.25mm solid var(--sb-ink);
     outline-offset: 1.2mm;
-    background: #eee2c2;
+    background: var(--straw-90);
   }
 
   .paper-letter .sb-cover-map {
@@ -231,7 +231,7 @@
     justify-content: center;
     height: 100%;
     font-style: italic;
-    font-size: 20pt;
+    font-size: var(--print-xl);
     letter-spacing: 0.3em;
     text-transform: uppercase;
     color: var(--sb-soft);
@@ -239,7 +239,7 @@
 
   .sb-cover-span {
     margin-top: auto !important;
-    font-size: 12pt;
+    font-size: var(--print-md);
   }
 
   .sb-cover-keepers {
@@ -251,7 +251,7 @@
   .sb-section {
     margin: 4mm 0 6mm;
     text-align: center;
-    font-size: 24pt;
+    font-size: var(--print-xl);
     font-weight: 700;
     line-height: 1.1;
   }
@@ -270,7 +270,7 @@
 
   .sb-section-the {
     display: block;
-    font-size: 11pt;
+    font-size: var(--print-md);
     font-weight: 400;
     font-style: italic;
     letter-spacing: 0.08em;
@@ -281,14 +281,14 @@
   .sb-foreword {
     max-width: 128mm;
     margin: 30mm auto 0;
-    font-size: 11.5pt;
+    font-size: var(--print-md);
     line-height: 1.55;
   }
 
   .sb-lead::first-letter {
     float: left;
     margin: 1mm 2mm 0 0;
-    font-size: 34pt;
+    font-size: var(--print-2xl);
     line-height: 0.8;
     font-weight: 700;
     color: var(--sb-red);
@@ -309,7 +309,7 @@
   .sb-printed {
     margin-top: 16mm !important;
     text-align: center;
-    font-size: 9pt;
+    font-size: var(--print-sm);
     color: var(--sb-faint);
   }
 
@@ -317,7 +317,7 @@
   .sb-cols {
     columns: 2;
     column-gap: 9mm;
-    column-rule: 0.2mm solid #e2d6c2;
+    column-rule: 0.2mm solid var(--tan-88);
   }
 
   .sb-season-head {
@@ -328,7 +328,7 @@
     border-bottom: 0.3mm solid var(--sb-rule);
     text-align: center;
     font-family: 'Alegreya Sans', sans-serif;
-    font-size: 8.5pt;
+    font-size: var(--print-xs);
     font-weight: 700;
     letter-spacing: 0.24em;
     text-transform: uppercase;
@@ -346,7 +346,7 @@
 
   .sb-entry-head {
     margin: 0 0 0.6mm !important;
-    font-size: 8.5pt;
+    font-size: var(--print-xs);
     line-height: 1.2;
   }
 
@@ -354,7 +354,7 @@
     margin-right: 2mm;
     font-family: 'Alegreya Sans', sans-serif;
     font-weight: 700;
-    font-size: 7.5pt;
+    font-size: var(--print-xs);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--sb-red);
@@ -373,7 +373,7 @@
   .sb-entry.first .sb-entry-text::first-letter {
     float: left;
     margin: 0.6mm 1.6mm 0 0;
-    font-size: 30pt;
+    font-size: var(--print-2xl);
     line-height: 0.8;
     font-weight: 700;
     color: var(--sb-red);
@@ -386,9 +386,9 @@
     max-width: 80mm;
     aspect-ratio: 4 / 3;
     padding: 1.4mm;
-    background: #fff;
+    background: var(--stone-100);
     border: 0.25mm solid var(--sb-rule);
-    box-shadow: 0.5mm 0.6mm 0 rgba(80, 60, 40, 0.18);
+    box-shadow: 0.5mm 0.6mm 0 color-mix(in srgb, var(--tan-27) 18%, transparent);
   }
 
   .sb-picture img {
@@ -421,7 +421,7 @@
     break-inside: avoid;
     margin: 0 0 7mm;
     padding-bottom: 6mm;
-    border-bottom: 0.2mm solid #e2d6c2;
+    border-bottom: 0.2mm solid var(--tan-88);
   }
 
   .sb-page:last-child {
@@ -433,9 +433,9 @@
     width: 60mm;
     height: 45mm;
     padding: 1.4mm;
-    background: #fff;
+    background: var(--stone-100);
     border: 0.25mm solid var(--sb-rule);
-    box-shadow: 0.5mm 0.6mm 0 rgba(80, 60, 40, 0.18);
+    box-shadow: 0.5mm 0.6mm 0 color-mix(in srgb, var(--tan-27) 18%, transparent);
   }
 
   .sb-slot img {
@@ -458,26 +458,26 @@
       linear-gradient(225deg, var(--sb-rule) 0 50%, transparent 50%) top right / 6mm 6mm no-repeat,
       linear-gradient(45deg, var(--sb-rule) 0 50%, transparent 50%) bottom left / 6mm 6mm no-repeat,
       linear-gradient(315deg, var(--sb-rule) 0 50%, transparent 50%) bottom right / 6mm 6mm no-repeat,
-      #fbf8f1;
+      var(--umber-99);
   }
 
   .sb-slot-room {
     padding: 0 6mm;
     text-align: center;
-    font-size: 8.5pt;
+    font-size: var(--print-xs);
     line-height: 1.35;
     color: var(--sb-faint);
   }
 
   .sb-page-words h4 {
     margin: 0 0 1mm;
-    font-size: 14pt;
+    font-size: var(--print-lg);
     line-height: 1.15;
   }
 
   .sb-page-place {
     font-family: 'Alegreya Sans', sans-serif;
-    font-size: 8pt;
+    font-size: var(--print-xs);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--sb-red);
@@ -488,7 +488,7 @@
   }
 
   .sb-page-found {
-    font-size: 9pt;
+    font-size: var(--print-sm);
     color: var(--sb-soft);
   }
 
@@ -516,7 +516,7 @@
   .sb-household h4 {
     margin: 0 0 1.6mm;
     text-align: center;
-    font-size: 9.5pt;
+    font-size: var(--print-sm);
     font-weight: 400;
     font-style: italic;
     color: var(--sb-soft);
@@ -543,7 +543,7 @@
 
   .sb-face figcaption {
     margin-top: 0.6mm;
-    font-size: 8pt;
+    font-size: var(--print-xs);
     line-height: 1.1;
   }
 
@@ -558,7 +558,7 @@
   }
 
   .sb-fleuron {
-    font-size: 18pt;
+    font-size: var(--print-xl);
     color: var(--sb-red);
   }
 }

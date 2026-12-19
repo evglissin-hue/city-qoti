@@ -1,14 +1,14 @@
 /* I1 hamlet UI (C3E): inspectors, books, reports, pickers and letters. Same paper, same ink. */
 
 :root {
-  --brass: #c9a050;
-  --brass-deep: #9c7433;
-  --leather: #7a4a36;
-  --leather-deep: #5c3526;
-  --wish: #f6e6b0;
-  --plus: #4f7a45;
-  --minus: #a8473b;
-  --warn: #c98b2b;
+  --brass: var(--gold-68);
+  --brass-deep: var(--gold-52);
+  --leather: var(--clay-37);
+  --leather-deep: var(--clay-27);
+  --wish: var(--straw-91);
+  --plus: var(--moss-47);
+  --minus: var(--red-43);
+  --warn: var(--gold-63);
 }
 
 .glyph {
@@ -25,7 +25,7 @@
 }
 
 .small {
-  font-size: 0.86rem;
+  font-size: var(--text-md);
 }
 
 .sr-only {
@@ -44,7 +44,7 @@ button.link {
   box-shadow: none;
   color: var(--ink);
   text-decoration: underline;
-  text-decoration-color: rgba(90, 66, 49, 0.35);
+  text-decoration-color: color-mix(in srgb, var(--ink-line) 35%, transparent);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 2px;
   border-radius: 3px;
@@ -59,7 +59,7 @@ button.link:hover:not(:disabled) {
 
 .small-button {
   padding: 3px 10px;
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   border-radius: 999px;
   box-shadow: none;
 }
@@ -87,7 +87,7 @@ button.link:hover:not(:disabled) {
   max-height: calc(100vh - 92px - 96px * var(--ui-scale));
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(90, 66, 49, 0.35) transparent;
+  scrollbar-color: color-mix(in srgb, var(--ink-line) 35%, transparent) transparent;
 }
 
 .panel-head {
@@ -113,12 +113,12 @@ button.link:hover:not(:disabled) {
 }
 
 .panel-titles h3 {
-  font-size: 1.22rem;
+  font-size: var(--text-xl);
   overflow-wrap: anywhere;
 }
 
 .kicker {
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -136,7 +136,7 @@ h4.flourish {
   gap: 8px;
   margin: 12px 0 6px;
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 0.95rem;
+  font-size: var(--text-base);
   font-weight: 700;
 }
 
@@ -164,7 +164,7 @@ h4.flourish > span {
 h4.flourish .muted {
   font-family: 'Alegreya Sans', sans-serif;
   font-weight: 400;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 .empty {
@@ -210,13 +210,13 @@ h4.flourish .muted {
   margin-bottom: -1.5px;
   color: var(--ink-soft);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .tabs button:hover:not(:disabled) {
   transform: none;
   box-shadow: none;
-  background: rgba(255, 250, 238, 0.6);
+  background: color-mix(in srgb, var(--umber-98) 60%, transparent);
 }
 
 .tabs button.active,
@@ -253,7 +253,7 @@ h4.flourish .muted {
 .meter-row {
   display: flex;
   justify-content: space-between;
-  font-size: 0.88rem;
+  font-size: var(--text-md);
   margin-bottom: 2px;
 }
 
@@ -262,7 +262,7 @@ h4.flourish .muted {
   border-radius: 999px;
   background: var(--paper-deep);
   border: 1.2px solid var(--line);
-  box-shadow: inset 0 1px 1.5px rgba(90, 66, 49, 0.18);
+  box-shadow: inset 0 1px 1.5px color-mix(in srgb, var(--ink-line) 18%, transparent);
   overflow: hidden;
 }
 
@@ -271,8 +271,12 @@ h4.flourish .muted {
   height: 100%;
   border-radius: 999px;
   background:
-    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.18) 0 4px, transparent 4px 8px),
-    linear-gradient(180deg, color-mix(in srgb, var(--fill) 75%, #fff), var(--fill));
+    repeating-linear-gradient(
+      115deg,
+      color-mix(in srgb, var(--stone-100) 18%, transparent) 0 4px,
+      transparent 4px 8px
+    ),
+    linear-gradient(180deg, color-mix(in srgb, var(--fill) 75%, var(--stone-100)), var(--fill));
   transition: width 300ms ease;
 }
 
@@ -288,7 +292,7 @@ h4.flourish .muted {
   align-items: center;
   gap: 4px;
   padding: 1px 8px 1px 5px;
-  font-size: 0.84rem;
+  font-size: var(--text-md);
   border: 1.2px solid var(--line);
   border-radius: 999px;
   background: var(--paper-light);
@@ -301,7 +305,7 @@ h4.flourish .muted {
   height: 9px;
   border-radius: 50%;
   border: 1.2px solid var(--ink-line);
-  background: var(--good, #ccc);
+  background: var(--good, var(--stone-82));
   flex: none;
 }
 
@@ -338,7 +342,7 @@ h4.flourish .muted {
   background: transparent;
   box-shadow: none;
   text-align: left;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .toggle:hover:not(:disabled) {
@@ -387,12 +391,12 @@ h4.flourish .muted {
 }
 
 .sparkline .spark-area {
-  fill: rgba(127, 156, 108, 0.18);
+  fill: color-mix(in srgb, var(--sage) 18%, transparent);
   stroke: none;
 }
 
 .sparkline.down .spark-area {
-  fill: rgba(201, 139, 43, 0.18);
+  fill: color-mix(in srgb, var(--gold-63) 18%, transparent);
 }
 
 .sparkline .spark-dot {
@@ -412,7 +416,7 @@ h4.flourish .muted {
 
 .portrait {
   display: block;
-  filter: drop-shadow(0 2px 0 rgba(90, 66, 49, 0.15));
+  filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--ink-line) 15%, transparent));
 }
 
 .resident-facts {
@@ -436,22 +440,22 @@ h4.flourish .muted {
 
 .trait {
   padding: 0 8px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   border-radius: 999px;
-  background: rgba(127, 156, 108, 0.16);
-  border: 1.2px solid rgba(95, 127, 80, 0.45);
+  background: color-mix(in srgb, var(--sage) 16%, transparent);
+  border: 1.2px solid color-mix(in srgb, var(--sage-deep) 45%, transparent);
   cursor: help;
 }
 
 .mood-word {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: var(--text-md);
   line-height: 1.25;
 }
 
 .mood-word b {
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 
 .mood-word.band-0 b,
@@ -464,7 +468,7 @@ h4.flourish .muted {
 }
 
 .mood-word.band-4 b {
-  color: #b5762e;
+  color: var(--gold-55);
 }
 
 dl.facts {
@@ -473,8 +477,8 @@ dl.facts {
   margin: 10px 0 0;
   padding: 7px 9px;
   border-radius: 9px;
-  background: rgba(255, 251, 241, 0.6);
-  border: 1.2px solid rgba(90, 66, 49, 0.2);
+  background: color-mix(in srgb, var(--umber-98) 60%, transparent);
+  border: 1.2px solid color-mix(in srgb, var(--ink-line) 20%, transparent);
 }
 
 dl.facts > div {
@@ -482,7 +486,7 @@ dl.facts > div {
   grid-template-columns: 9.5em 1fr;
   gap: 8px;
   align-items: baseline;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 dl.facts dt {
@@ -498,9 +502,9 @@ dl.facts dd {
   margin: 10px 0 0;
   padding: 8px 10px 8px 34px;
   border-radius: 10px;
-  background: linear-gradient(170deg, #fcf2cf, var(--wish));
-  border: 1.5px solid rgba(201, 139, 43, 0.55);
-  box-shadow: 0 2px 0 rgba(201, 139, 43, 0.18);
+  background: linear-gradient(170deg, var(--straw-95), var(--wish));
+  border: 1.5px solid color-mix(in srgb, var(--gold-63) 55%, transparent);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--gold-63) 18%, transparent);
 }
 
 .wish-card p {
@@ -516,7 +520,7 @@ dl.facts dd {
   top: 9px;
   width: 18px;
   height: 18px;
-  color: #b5762e;
+  color: var(--gold-55);
 }
 
 ul.mood-lines {
@@ -531,9 +535,9 @@ ul.mood-lines li {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.88rem;
+  font-size: var(--text-md);
   padding: 1px 0;
-  border-bottom: 1px dotted rgba(90, 66, 49, 0.22);
+  border-bottom: 1px dotted color-mix(in srgb, var(--ink-line) 22%, transparent);
 }
 
 .plus {
@@ -568,7 +572,7 @@ ul.people li {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.92rem;
+  font-size: var(--text-md);
 }
 
 ul.people li .muted {
@@ -606,7 +610,7 @@ ol.history {
 
 ol.history li {
   display: grid;
-  font-size: 0.88rem;
+  font-size: var(--text-md);
   line-height: 1.2;
 }
 
@@ -617,7 +621,7 @@ ol.history li {
   align-items: baseline;
   gap: 7px;
   margin: 0 0 6px;
-  font-size: 0.92rem;
+  font-size: var(--text-md);
 }
 
 .status-dot {
@@ -635,7 +639,7 @@ ol.history li {
 }
 
 .status-line.warn {
-  color: #7d5418;
+  color: var(--gold-41);
 }
 
 ol.stages {
@@ -661,7 +665,7 @@ ol.stages li {
   display: grid;
   justify-items: center;
   gap: 2px;
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   color: var(--ink-soft);
   text-align: center;
 }
@@ -680,7 +684,7 @@ ol.stages li.done i {
 
 ol.stages li.now i {
   background: radial-gradient(circle, var(--ochre) 0 3px, var(--paper-light) 3.5px);
-  box-shadow: 0 0 0 3px rgba(196, 138, 63, 0.25);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ochre) 25%, transparent);
 }
 
 ol.stages li.now {
@@ -702,14 +706,14 @@ ol.stages li.now {
 
 .buffers .label {
   width: 2em;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   font-weight: 700;
   color: var(--ink-soft);
 }
 
 .credit {
   margin: 10px 0 0;
-  font-size: 0.88rem;
+  font-size: var(--text-md);
   font-style: italic;
   color: var(--ink-soft);
   display: flex;
@@ -764,7 +768,7 @@ ol.stages li.now {
   gap: 5px;
   padding: 4px 11px 5px;
   font: inherit;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
   background: var(--paper-deep);
   border: 1.5px solid var(--line);
@@ -787,7 +791,7 @@ ol.stages li.now {
 }
 
 .book-tab .book-mark {
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   color: var(--ochre-deep);
 }
@@ -813,21 +817,29 @@ ul.wish-list {
 li.wish {
   position: relative;
   border-radius: 11px;
-  background: linear-gradient(170deg, rgba(252, 242, 207, 0.65), rgba(246, 230, 176, 0.55));
-  border: 1.5px solid rgba(201, 139, 43, 0.4);
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--straw-95) 65%, transparent),
+    color-mix(in srgb, var(--straw-91) 55%, transparent)
+  );
+  border: 1.5px solid color-mix(in srgb, var(--gold-63) 40%, transparent);
   transition:
     border-color 140ms ease,
     box-shadow 140ms ease;
 }
 
 li.wish.lane-ledger {
-  background: linear-gradient(170deg, rgba(231, 238, 220, 0.7), rgba(214, 226, 200, 0.55));
-  border-color: rgba(95, 127, 80, 0.4);
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--moss-91) 70%, transparent),
+    color-mix(in srgb, var(--moss-88) 55%, transparent)
+  );
+  border-color: color-mix(in srgb, var(--sage-deep) 40%, transparent);
 }
 
 li.wish.focused {
   border-color: var(--ink-line);
-  box-shadow: 0 0 0 3px rgba(201, 139, 43, 0.25);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold-63) 25%, transparent);
 }
 
 .wish-pick {
@@ -844,7 +856,7 @@ li.wish.focused {
 }
 
 .wish-pick:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.35);
+  background: color-mix(in srgb, var(--stone-100) 35%, transparent);
   transform: none;
   box-shadow: none;
 }
@@ -864,17 +876,17 @@ li.wish.focused {
   display: flex;
   gap: 8px;
   align-items: baseline;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 
 .lane-tag {
   padding: 0 7px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #fffaf0;
+  color: var(--umber-98);
   background: var(--hearth);
 }
 
@@ -886,7 +898,7 @@ li.wish .who {
   position: absolute;
   right: 10px;
   bottom: 7px;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 
 /* The Pattern Book */
@@ -903,13 +915,13 @@ li.wish .who {
   padding: 10px;
   border-radius: 14px;
   background:
-    radial-gradient(circle at 15% 20%, rgba(255, 255, 255, 0.08), transparent 40%),
+    radial-gradient(circle at 15% 20%, color-mix(in srgb, var(--stone-100) 8%, transparent), transparent 40%),
     linear-gradient(160deg, var(--leather), var(--leather-deep));
-  border: 2px solid #3e241a;
+  border: 2px solid var(--clay-17);
   box-shadow:
-    0 2px 0 rgba(255, 255, 255, 0.12) inset,
-    0 12px 30px rgba(50, 30, 15, 0.35),
-    0 3px 0 rgba(50, 30, 15, 0.3);
+    0 2px 0 color-mix(in srgb, var(--stone-100) 12%, transparent) inset,
+    0 12px 30px color-mix(in srgb, var(--clay-13) 35%, transparent),
+    0 3px 0 color-mix(in srgb, var(--clay-13) 30%, transparent);
   max-height: calc(100vh - 250px);
 }
 
@@ -922,28 +934,43 @@ li.wish .who {
   padding: 20px 22px 26px;
   color: var(--ink);
   background:
-    repeating-linear-gradient(180deg, transparent 0 25px, rgba(95, 147, 179, 0.1) 25px 26px),
-    linear-gradient(90deg, #fbf4e3, #f5ead2);
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 25px,
+      color-mix(in srgb, var(--river) 10%, transparent) 25px 26px
+    ),
+    linear-gradient(90deg, var(--straw-96), var(--tan-97));
 }
 
 .book-page.left {
   border-radius: 6px 2px 2px 6px;
-  box-shadow: inset -14px 0 18px -14px rgba(60, 35, 20, 0.45);
+  box-shadow: inset -14px 0 18px -14px color-mix(in srgb, var(--clay-13) 45%, transparent);
 }
 
 .book-page.right {
   border-radius: 2px 6px 6px 2px;
   background:
-    repeating-linear-gradient(180deg, transparent 0 25px, rgba(95, 147, 179, 0.1) 25px 26px),
-    linear-gradient(270deg, #fbf4e3, #f5ead2);
-  box-shadow: inset 14px 0 18px -14px rgba(60, 35, 20, 0.45);
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 25px,
+      color-mix(in srgb, var(--river) 10%, transparent) 25px 26px
+    ),
+    linear-gradient(270deg, var(--straw-96), var(--tan-97));
+  box-shadow: inset 14px 0 18px -14px color-mix(in srgb, var(--clay-13) 45%, transparent);
 }
 
 .book-spine {
-  background: linear-gradient(90deg, #e8dcc0, #cdbb98 45%, #b9a580 50%, #cdbb98 55%, #e8dcc0);
+  background: linear-gradient(
+    90deg,
+    var(--tan-88),
+    var(--tan-77) 45%,
+    var(--tan-69) 50%,
+    var(--tan-77) 55%,
+    var(--tan-88)
+  );
   box-shadow:
-    inset 0 0 6px rgba(60, 35, 20, 0.35),
-    0 0 0 1px rgba(60, 35, 20, 0.2);
+    inset 0 0 6px color-mix(in srgb, var(--clay-13) 35%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--clay-13) 20%, transparent);
 }
 
 .book-head {
@@ -952,7 +979,7 @@ li.wish .who {
 }
 
 .book-head h2 {
-  font-size: 1.75rem;
+  font-size: var(--text-2xl);
   letter-spacing: 0.02em;
   line-height: 1;
 }
@@ -975,7 +1002,7 @@ li.wish .who {
 .book-count {
   text-align: center;
   margin: 6px 0 12px;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-soft);
@@ -1004,7 +1031,7 @@ ol.book-contents button {
 }
 
 ol.book-contents button:hover:not(:disabled) {
-  background: rgba(196, 138, 63, 0.12);
+  background: color-mix(in srgb, var(--ochre) 12%, transparent);
   transform: none;
   box-shadow: none;
 }
@@ -1024,7 +1051,7 @@ ol.book-contents .leader::after {
   content: '';
   flex: 1;
   margin: 0 4px;
-  border-bottom: 1.5px dotted rgba(90, 66, 49, 0.45);
+  border-bottom: 1.5px dotted color-mix(in srgb, var(--ink-line) 45%, transparent);
   transform: translateY(-3px);
 }
 
@@ -1038,30 +1065,30 @@ ol.book-contents li.hinted .entry {
 }
 
 ol.book-contents li.here button {
-  background: rgba(196, 138, 63, 0.18);
+  background: color-mix(in srgb, var(--ochre) 18%, transparent);
 }
 
 .folio {
-  font-size: 0.85rem;
+  font-size: var(--text-md);
   color: var(--ink-soft);
 }
 
 .book-entry h3 {
-  font-size: 1.6rem;
+  font-size: var(--text-2xl);
   line-height: 1.05;
   margin-bottom: 4px;
 }
 
 .book-entry .unknown-title {
   letter-spacing: 0.3em;
-  color: rgba(90, 66, 49, 0.4);
+  color: color-mix(in srgb, var(--ink-line) 40%, transparent);
 }
 
 .book-entry .flavor,
 .book-entry .hint-text {
   font-family: 'Alegreya', Georgia, serif;
   font-style: italic;
-  font-size: 1.06rem;
+  font-size: var(--text-lg);
   line-height: 1.38;
   margin: 8px 0 10px;
 }
@@ -1100,11 +1127,11 @@ dl.book-facts > div {
   display: grid;
   grid-template-columns: 7em 1fr;
   gap: 8px;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 dl.book-facts dt {
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-soft);
@@ -1119,9 +1146,9 @@ dl.book-facts dd {
   margin-left: 4px;
   padding: 0 7px;
   border-radius: 999px;
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   font-weight: 700;
-  color: #fffaf0;
+  color: var(--umber-98);
   background: var(--rose);
 }
 
@@ -1154,13 +1181,13 @@ dl.book-facts dd {
   margin: 0;
   font-family: 'Alegreya', Georgia, serif;
   font-style: italic;
-  font-size: 1.08rem;
+  font-size: var(--text-lg);
   line-height: 1.4;
 }
 
 .book-latest {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 ul.book-hints {
@@ -1202,27 +1229,27 @@ ul.book-hints button.link {
 
 .book-nav button {
   min-width: 42px;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   line-height: 1;
   padding: 5px 12px;
 }
 
 .book-nav .book-close {
-  font-size: 0.95rem;
+  font-size: var(--text-base);
   margin-left: 10px;
 }
 
 /* The Chronicle gazette */
 
 .chronicle .panel-titles h3 {
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 
 .masthead {
   display: block;
   text-align: center;
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 1.45rem;
+  font-size: var(--text-xl);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1232,7 +1259,7 @@ ul.book-hints button.link {
 
 .masthead-the {
   display: block;
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.3em;
   font-style: italic;
   text-transform: none;
@@ -1244,7 +1271,7 @@ ul.book-hints button.link {
   margin: -4px 0 8px;
   padding-bottom: 3px;
   border-bottom: 1px solid var(--line);
-  font-size: 0.76rem;
+  font-size: var(--text-sm);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-soft);
@@ -1258,7 +1285,7 @@ ul.book-hints button.link {
 .gazette-day-head {
   margin: 0 0 4px;
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   font-variant: small-caps;
   letter-spacing: 0.08em;
   color: var(--ink-soft);
@@ -1289,7 +1316,7 @@ ul.book-hints button.link {
 .gazette-kind {
   display: inline-block;
   margin-bottom: 1px;
-  font-size: 0.66rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1315,46 +1342,56 @@ li.plaque {
   padding: 10px 12px;
   border-radius: 8px;
   text-align: center;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 
 li.plaque strong {
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 0.98rem;
+  font-size: var(--text-base);
   line-height: 1.1;
 }
 
 li.plaque.earned {
-  color: #3d2a10;
+  color: var(--tan-18);
   background:
-    radial-gradient(circle at 7px 7px, #7c5a22 1.6px, #e9cc8a 2.2px, transparent 2.6px),
-    radial-gradient(circle at calc(100% - 7px) 7px, #7c5a22 1.6px, #e9cc8a 2.2px, transparent 2.6px),
-    radial-gradient(circle at 7px calc(100% - 7px), #7c5a22 1.6px, #e9cc8a 2.2px, transparent 2.6px),
+    radial-gradient(circle at 7px 7px, var(--gold-41) 1.6px, var(--gold-83) 2.2px, transparent 2.6px),
     radial-gradient(
-      circle at calc(100% - 7px) calc(100% - 7px),
-      #7c5a22 1.6px,
-      #e9cc8a 2.2px,
+      circle at calc(100% - 7px) 7px,
+      var(--gold-41) 1.6px,
+      var(--gold-83) 2.2px,
       transparent 2.6px
     ),
-    linear-gradient(160deg, #ecd393, var(--brass) 55%, var(--brass-deep));
-  border: 1.5px solid #6f4f1c;
+    radial-gradient(
+      circle at 7px calc(100% - 7px),
+      var(--gold-41) 1.6px,
+      var(--gold-83) 2.2px,
+      transparent 2.6px
+    ),
+    radial-gradient(
+      circle at calc(100% - 7px) calc(100% - 7px),
+      var(--gold-41) 1.6px,
+      var(--gold-83) 2.2px,
+      transparent 2.6px
+    ),
+    linear-gradient(160deg, var(--gold-85-2), var(--brass) 55%, var(--brass-deep));
+  border: 1.5px solid var(--gold-36);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 0 0 3px rgba(255, 240, 200, 0.25),
-    0 2px 0 rgba(90, 60, 20, 0.25);
-  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.6);
+    inset 0 1px 0 color-mix(in srgb, var(--stone-100) 50%, transparent),
+    inset 0 0 0 3px color-mix(in srgb, var(--straw-95) 25%, transparent),
+    0 2px 0 color-mix(in srgb, var(--gold-28) 25%, transparent);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--straw-95) 60%, transparent);
 }
 
 li.plaque.waiting {
   color: var(--ink-soft);
-  border: 1.5px dashed rgba(90, 66, 49, 0.35);
-  background: rgba(255, 251, 241, 0.45);
+  border: 1.5px dashed color-mix(in srgb, var(--ink-line) 35%, transparent);
+  background: color-mix(in srgb, var(--umber-98) 45%, transparent);
 }
 
 .plaque-date {
   margin-top: 3px;
   font-style: italic;
-  font-size: 0.76rem;
+  font-size: var(--text-sm);
   opacity: 0.85;
 }
 
@@ -1363,19 +1400,19 @@ li.plaque.waiting {
 .ledger-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.88rem;
+  font-size: var(--text-md);
 }
 
 .ledger-table th,
 .ledger-table td {
   padding: 3px 4px;
   text-align: left;
-  border-bottom: 1px solid rgba(90, 66, 49, 0.16);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink-line) 16%, transparent);
   vertical-align: middle;
 }
 
 .ledger-table thead th {
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -1395,7 +1432,7 @@ li.plaque.waiting {
 
 .ledger-table td.stock {
   font-weight: 700;
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 
 .ledger-table tr.out td.stock {
@@ -1404,7 +1441,7 @@ li.plaque.waiting {
 
 .ledger-table td.flow {
   white-space: nowrap;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 /* A quiet zero, so the goods that moved today stand out from the ones that did not. */
@@ -1415,7 +1452,7 @@ li.plaque.waiting {
 
 .net {
   margin-left: 3px;
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
 }
 
 .net.up {
@@ -1437,12 +1474,12 @@ li.plaque.waiting {
 }
 
 .ledger-table tr.clickable:hover {
-  background: rgba(196, 138, 63, 0.1);
+  background: color-mix(in srgb, var(--ochre) 10%, transparent);
 }
 
 .ledger-table tr.group th {
   padding-top: 8px;
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1462,7 +1499,7 @@ li.plaque.waiting {
 
 .summary {
   margin: 0 0 8px;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .seats-dots {
@@ -1487,30 +1524,30 @@ li.plaque.waiting {
   margin-bottom: 8px;
   padding: 9px 12px;
   border-radius: 10px;
-  background: rgba(196, 138, 63, 0.1);
-  border: 1.5px solid rgba(196, 138, 63, 0.45);
+  background: color-mix(in srgb, var(--ochre) 10%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--ochre) 45%, transparent);
 }
 
 .treasury-card strong {
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   line-height: 1.1;
 }
 
 .treasury-card.lean {
-  background: rgba(201, 139, 43, 0.16);
+  background: color-mix(in srgb, var(--gold-63) 16%, transparent);
   border-color: var(--warn);
 }
 
 .lean-note {
   margin: 4px 0 0;
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   font-style: italic;
 }
 
 .dial.small {
   margin: 0 0 8px;
-  font-size: 0.84rem;
+  font-size: var(--text-md);
   grid-template-columns: repeat(4, 1fr);
 }
 
@@ -1543,8 +1580,8 @@ ul.status-list button {
   height: auto;
   margin: 0 0 8px;
   border-radius: 10px;
-  background: linear-gradient(180deg, #e4f0f2, #f7f0de 70%);
-  border: 1.5px solid rgba(90, 66, 49, 0.25);
+  background: linear-gradient(180deg, var(--stone-94), var(--straw-96) 70%);
+  border: 1.5px solid color-mix(in srgb, var(--ink-line) 25%, transparent);
   stroke: var(--ink-line);
   stroke-width: 1.5;
   stroke-linejoin: round;
@@ -1553,13 +1590,13 @@ ul.status-list button {
 
 .house-sketch .ground {
   fill: none;
-  stroke: #7f9c6c;
+  stroke: var(--sage);
   stroke-width: 2.4;
 }
 
 .house-sketch .smoke {
   fill: none;
-  stroke: #9a8a7a;
+  stroke: var(--tan-58);
   stroke-width: 1.4;
 }
 
@@ -1574,7 +1611,7 @@ ul.status-list button {
   stroke: none;
 }
 
-.house-sketch .sign-text {
+.house-sketch text.sign-text {
   font-family: 'Alegreya', Georgia, serif;
   font-size: 7.5px;
   font-weight: 700;
@@ -1591,7 +1628,7 @@ ul.status-list button {
 }
 
 .swatch-row .swatch-label {
-  font-size: 0.88rem;
+  font-size: var(--text-md);
 }
 
 .swatch-row .swatches {
@@ -1613,7 +1650,7 @@ ul.status-list button {
 
 .material-row button {
   padding: 2px 4px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   box-shadow: none;
 }
 
@@ -1633,7 +1670,7 @@ ul.status-list button {
 
 .choice-row button {
   padding: 3px 4px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   line-height: 1.15;
   box-shadow: none;
 }
@@ -1656,7 +1693,7 @@ ul.status-list button {
 
 .street-dress button {
   padding: 3px 10px;
-  font-size: 0.84rem;
+  font-size: var(--text-md);
 }
 
 .detail-toggles .toggle {
@@ -1667,7 +1704,7 @@ ul.status-list button {
   display: grid;
   gap: 4px;
   margin-top: 8px;
-  font-size: 0.88rem;
+  font-size: var(--text-md);
 }
 
 .sign-field input {
@@ -1679,7 +1716,7 @@ ul.status-list button {
 
 .letter-backdrop {
   z-index: 30;
-  background: rgba(60, 40, 20, 0.3);
+  background: color-mix(in srgb, var(--tan-18) 30%, transparent);
 }
 
 .away-letter {
@@ -1690,18 +1727,26 @@ ul.status-list button {
   padding: 30px 34px 24px;
   color: var(--ink);
   background:
-    repeating-linear-gradient(180deg, transparent 0 27px, rgba(95, 147, 179, 0.12) 27px 28px),
-    radial-gradient(circle at 80% 10%, rgba(255, 255, 255, 0.6), transparent 50%),
-    linear-gradient(170deg, #fdf8ec, #f3e6c8);
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 27px,
+      color-mix(in srgb, var(--river) 12%, transparent) 27px 28px
+    ),
+    radial-gradient(
+      circle at 80% 10%,
+      color-mix(in srgb, var(--stone-100) 60%, transparent),
+      transparent 50%
+    ),
+    linear-gradient(170deg, var(--umber-98), var(--tan-88));
   border-radius: 4px;
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.8) inset,
-    0 18px 40px rgba(50, 30, 15, 0.35),
-    0 2px 0 rgba(90, 66, 49, 0.2);
+    0 1px 0 color-mix(in srgb, var(--stone-100) 80%, transparent) inset,
+    0 18px 40px color-mix(in srgb, var(--clay-13) 35%, transparent),
+    0 2px 0 color-mix(in srgb, var(--ink-line) 20%, transparent);
   transform: rotate(-0.6deg);
   animation: letter-in 360ms ease-out;
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 1.04rem;
+  font-size: var(--text-base);
   line-height: 1.45;
 }
 
@@ -1725,16 +1770,16 @@ ul.status-list button {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 2px dashed rgba(168, 71, 59, 0.55);
-  color: rgba(168, 71, 59, 0.7);
-  font-size: 1.4rem;
+  border: 2px dashed color-mix(in srgb, var(--red-43) 55%, transparent);
+  color: color-mix(in srgb, var(--red-43) 70%, transparent);
+  font-size: var(--text-xl);
   font-weight: 700;
   transform: rotate(12deg);
 }
 
 .letter-salutation {
   font-style: italic;
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
 }
 
 ul.letter-stats {
@@ -1744,10 +1789,10 @@ ul.letter-stats {
   display: grid;
   gap: 2px;
   font-family: 'Alegreya Sans', sans-serif;
-  font-size: 0.94rem;
-  border: 1.5px solid rgba(90, 66, 49, 0.25);
+  font-size: var(--text-base);
+  border: 1.5px solid color-mix(in srgb, var(--ink-line) 25%, transparent);
   border-radius: 8px;
-  background: rgba(255, 251, 241, 0.6);
+  background: color-mix(in srgb, var(--umber-98) 60%, transparent);
 }
 
 ul.letter-stats li {
@@ -1784,7 +1829,7 @@ ul.letter-notes {
 }
 
 .signature {
-  font-size: 1.3rem;
+  font-size: var(--text-xl);
   font-weight: 700;
   color: var(--leather);
 }
@@ -1807,7 +1852,7 @@ ul.letter-notes {
 
 .alerts h3 {
   flex: 1;
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 
 .alert-count {
@@ -1815,9 +1860,9 @@ ul.letter-notes {
   padding: 0 6px;
   border-radius: 999px;
   text-align: center;
-  font-size: 0.76rem;
+  font-size: var(--text-sm);
   font-weight: 700;
-  color: #fffaf0;
+  color: var(--umber-98);
   background: var(--hearth);
 }
 
@@ -1841,12 +1886,12 @@ li.alert {
   align-items: stretch;
   border-radius: 8px;
   border-left: 4px solid var(--line);
-  background: rgba(255, 251, 241, 0.65);
+  background: color-mix(in srgb, var(--umber-98) 65%, transparent);
 }
 
 li.alert.tone-warn {
   border-left-color: var(--warn);
-  background: rgba(240, 214, 160, 0.35);
+  background: color-mix(in srgb, var(--gold-87) 35%, transparent);
 }
 
 li.alert.tone-news {
@@ -1864,12 +1909,12 @@ li.alert.tone-news {
   background: transparent;
   box-shadow: none;
   text-align: left;
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   line-height: 1.25;
 }
 
 .alert-body:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.4);
+  background: color-mix(in srgb, var(--stone-100) 40%, transparent);
   transform: none;
   box-shadow: none;
 }
@@ -1913,7 +1958,7 @@ li.alert .dismiss {
   border: none;
   background: transparent;
   box-shadow: none;
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   color: var(--ink-soft);
   text-decoration: underline dotted;
   text-underline-offset: 3px;
@@ -1930,7 +1975,7 @@ li.alert .dismiss {
 .alerts .alert-none,
 .alerts .feed-news {
   padding: 2px 6px;
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   color: var(--ink-soft);
 }
 
@@ -1965,14 +2010,14 @@ li.alert .dismiss {
   padding: 2px 10px;
   border-radius: 999px;
   box-shadow: none;
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   font-weight: 700;
 }
 
 .picker-groups button.active,
 .picker-groups button.active:hover:not(:disabled) {
   background: var(--accent);
-  color: #fffaf0;
+  color: var(--umber-98);
   border-color: var(--ink-line);
 }
 
@@ -1997,7 +2042,7 @@ li.alert .dismiss {
   padding: 5px 9px 5px 5px;
   text-align: left;
   border-radius: 10px;
-  box-shadow: 0 2px 0 rgba(90, 66, 49, 0.12);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 12%, transparent);
 }
 
 .picker .card .card-text {
@@ -2016,8 +2061,8 @@ li.alert .dismiss {
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 38%, #fbf3df 0%, #efe2c4 70%, #e6d5b2 100%);
-  box-shadow: inset 0 0 0 1px rgba(90, 66, 49, 0.12);
+  background: radial-gradient(circle at 50% 38%, var(--straw-96) 0%, var(--tan-88) 70%, var(--tan-85) 100%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-line) 12%, transparent);
 }
 
 .picker .card .thumb img {
@@ -2059,13 +2104,13 @@ li.alert .dismiss {
 
 .picker .card strong {
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 0.98rem;
+  font-size: var(--text-base);
   line-height: 1.1;
 }
 
 .picker .card .size,
 .picker .card .upkeep {
-  font-size: 0.76rem;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
@@ -2073,7 +2118,7 @@ li.alert .dismiss {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 7px;
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
 }
 
 .picker .card .coins {
@@ -2081,7 +2126,7 @@ li.alert .dismiss {
   align-items: center;
   gap: 2px;
   font-weight: 700;
-  color: #8a5d1c;
+  color: var(--gold-43);
 }
 
 .picker .card .mat {
@@ -2115,7 +2160,7 @@ li.alert .dismiss {
 }
 
 .picker-hint {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 /* P5H: a locked piece on the decor shelf is a muted swatch of itself, and its way to be earned shows
@@ -2144,7 +2189,7 @@ li.alert .dismiss {
 
 .field-hint {
   gap: 7px;
-  font-size: 0.88rem;
+  font-size: var(--text-md);
   max-width: 560px;
 }
 
@@ -2175,19 +2220,19 @@ li.alert .dismiss {
 }
 
 .stat-chip.coins .glyph {
-  color: #a8702c;
+  color: var(--ochre-deep);
 }
 
 .stat-chip.coins.lean {
   border-color: var(--warn);
-  background: linear-gradient(180deg, #fbe9c2, #f3d79e);
+  background: linear-gradient(180deg, var(--tan-95), var(--gold-85-2));
 }
 
 .stat-chip .lean-word {
   font-weight: 400;
   font-style: italic;
-  font-size: 0.82rem;
-  color: #7d5418;
+  font-size: var(--text-sm);
+  color: var(--gold-41);
 }
 
 @media (max-width: 1100px) {
@@ -2214,12 +2259,12 @@ li.alert .dismiss {
   gap: 6px;
   margin: 18px 8px 0;
   padding: 26px 10px;
-  border: 1.5px dashed rgba(90, 66, 49, 0.25);
+  border: 1.5px dashed color-mix(in srgb, var(--ink-line) 25%, transparent);
   border-radius: 10px;
-  color: rgba(90, 66, 49, 0.45);
+  color: color-mix(in srgb, var(--ink-line) 45%, transparent);
   font-family: 'Alegreya', Georgia, serif;
   font-style: italic;
-  font-size: 0.86rem;
+  font-size: var(--text-md);
 }
 
 .sketch-space .ornament {
@@ -2235,14 +2280,14 @@ button.stat-chip.people {
 
 .stat-chip.people.open {
   border-color: var(--ink-line);
-  background: #fff6e2;
+  background: var(--tan-97);
 }
 
 .people-summary {
   display: grid;
   gap: 4px;
   margin-bottom: 10px;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .people-summary .warn,
@@ -2260,23 +2305,23 @@ button.stat-chip.people {
 }
 
 .mood-spread .band-0 {
-  background: #b0503f;
+  background: var(--danger);
 }
 
 .mood-spread .band-1 {
-  background: #d08a5a;
+  background: var(--orange-64);
 }
 
 .mood-spread .band-2 {
-  background: #d9c37e;
+  background: var(--straw-79);
 }
 
 .mood-spread .band-3 {
-  background: #9cba84;
+  background: var(--moss-72);
 }
 
 .mood-spread .band-4 {
-  background: #5f7f50;
+  background: var(--sage-deep);
 }
 
 .people-filters {
@@ -2288,7 +2333,7 @@ button.stat-chip.people {
 
 .people-filters button {
   padding: 2px 10px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   border-radius: 999px;
   box-shadow: none;
 }
@@ -2337,22 +2382,22 @@ ul.people-list {
   display: flex;
   gap: 6px;
   align-items: baseline;
-  font-size: 0.88rem;
+  font-size: var(--text-md);
 }
 
 .people-list .who .muted {
-  font-size: 0.76rem;
+  font-size: var(--text-sm);
 }
 
 .people-list .what {
   grid-area: what;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
 .people-list .mood {
   grid-area: mood;
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
@@ -2366,7 +2411,7 @@ ul.people-list {
 }
 
 .people-list .mood.band-4 {
-  color: #b5762e;
+  color: var(--gold-55);
 }
 
 /* Playtest round five: the town's stocks, always on show under the top bar. */
@@ -2393,8 +2438,8 @@ ul.people-list {
 
 .picker-purpose {
   margin: 4px 6px 2px;
-  font-size: 0.86rem;
-  color: rgba(90, 66, 49, 0.85);
+  font-size: var(--text-md);
+  color: color-mix(in srgb, var(--ink-line) 85%, transparent);
   max-width: 640px;
 }
 
@@ -2404,7 +2449,7 @@ ul.people-list {
 
 .picker .card .lock-why {
   display: block;
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   line-height: 1.15;
   white-space: normal;
 }
@@ -2416,34 +2461,34 @@ ul.people-list {
 
 .picker-later {
   margin: 0 6px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 .mood-dot {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(90, 66, 49, 0.3);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-line) 30%, transparent);
 }
 
 .mood-dot.band-0 {
-  background: #b0503f;
+  background: var(--danger);
 }
 
 .mood-dot.band-1 {
-  background: #d08a5a;
+  background: var(--orange-64);
 }
 
 .mood-dot.band-2 {
-  background: #d9c37e;
+  background: var(--straw-79);
 }
 
 .mood-dot.band-3 {
-  background: #9cba84;
+  background: var(--moss-72);
 }
 
 .mood-dot.band-4 {
-  background: #6fa35d;
+  background: var(--moss-62);
 }
 
 .hearth-strip .glyph {
@@ -2454,13 +2499,13 @@ ul.people-list {
 /* Playtest round six: what the closest attempt at a page still wants. */
 .book-closest {
   margin: 3px 0 0;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   line-height: 1.3;
 }
 
 .wish-wants {
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   line-height: 1.25;
   margin-top: 2px;
 }

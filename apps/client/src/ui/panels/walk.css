@@ -13,8 +13,8 @@
   border: 1.5px solid var(--line);
   border-radius: 12px;
   background: var(--paper);
-  box-shadow: 0 2px 8px rgba(60, 40, 20, 0.18);
-  font-size: 0.9rem;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--tan-18) 18%, transparent);
+  font-size: var(--text-md);
   animation: walk-in 0.6s ease-out both;
 }
 @keyframes walk-in {
@@ -43,11 +43,11 @@
   border: 1.2px solid var(--line);
   border-radius: 999px;
   background: var(--paper-light);
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   white-space: nowrap;
 }
 .walk-strip .walk-chip:hover {
-  box-shadow: 0 2px 6px rgba(60, 40, 20, 0.2);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--tan-18) 20%, transparent);
 }
 .walk-strip .walk-chip.offer b {
   margin-left: 2px;
@@ -60,7 +60,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
   line-height: 1;
   color: var(--ink-soft);
 }
@@ -72,7 +72,7 @@
   align-items: center;
   gap: 6px;
   margin: 6px 0 2px;
-  font-size: 0.88rem;
+  font-size: var(--text-md);
   color: var(--ink-soft);
 }
 .resident .walk-next b {

@@ -7,11 +7,11 @@
   pointer-events: none;
   overflow: hidden;
   /* The stills' own average color, so the moment before one decodes is not a flash of another. */
-  background: #46512a;
+  background: var(--moss-33);
 }
 
 .title-backdrop[data-light='dusk'] {
-  background: #16151f;
+  background: var(--blue-7);
 }
 
 .title-still {

@@ -4,24 +4,24 @@
 
 /* Paper that follows the season (faint: the panels stay quick to read). */
 .game-ui.season-spring {
-  --paper: #f8f0df;
-  --paper-light: #fdf9ef;
-  --paper-deep: #efe4cc;
+  --paper: var(--spring-paper);
+  --paper-light: var(--spring-paper-light);
+  --paper-deep: var(--spring-paper-deep);
 }
 .game-ui.season-summer {
-  --paper: #f9efd8;
-  --paper-light: #fef8e8;
-  --paper-deep: #f1e0bb;
+  --paper: var(--summer-paper);
+  --paper-light: var(--summer-paper-light);
+  --paper-deep: var(--summer-paper-deep);
 }
 .game-ui.season-autumn {
-  --paper: #f6ead3;
-  --paper-light: #fcf4e4;
-  --paper-deep: #ecd8b4;
+  --paper: var(--autumn-paper);
+  --paper-light: var(--autumn-paper-light);
+  --paper-deep: var(--autumn-paper-deep);
 }
 .game-ui.season-winter {
-  --paper: #f3f0e8;
-  --paper-light: #fbf9f4;
-  --paper-deep: #e4e2d8;
+  --paper: var(--winter-paper);
+  --paper-light: var(--winter-paper-light);
+  --paper-deep: var(--winter-paper-deep);
 }
 
 /* R1 (R1C): paper by lamplight. From dusk to dawn the season's paper takes a warmer, dimmer tint,
@@ -56,41 +56,41 @@
   }
 }
 .game-ui.season-spring.lamplight {
-  --paper: #ecdbbd;
-  --paper-light: #f3e5c9;
-  --paper-deep: #e0cba6;
+  --paper: var(--spring-lamp-paper);
+  --paper-light: var(--spring-lamp-paper-light);
+  --paper-deep: var(--spring-lamp-paper-deep);
 }
 .game-ui.season-summer.lamplight {
-  --paper: #ecd9b6;
-  --paper-light: #f4e3c3;
-  --paper-deep: #e1c79a;
+  --paper: var(--summer-lamp-paper);
+  --paper-light: var(--summer-lamp-paper-light);
+  --paper-deep: var(--summer-lamp-paper-deep);
 }
 .game-ui.season-autumn.lamplight {
-  --paper: #ead6b2;
-  --paper-light: #f2e0bd;
-  --paper-deep: #dec394;
+  --paper: var(--autumn-lamp-paper);
+  --paper-light: var(--autumn-lamp-paper-light);
+  --paper-deep: var(--autumn-lamp-paper-deep);
 }
 .game-ui.season-winter.lamplight {
-  --paper: #e8dcc5;
-  --paper-light: #f0e6d2;
-  --paper-deep: #dccdb0;
+  --paper: var(--winter-lamp-paper);
+  --paper-light: var(--winter-lamp-paper-light);
+  --paper-deep: var(--winter-lamp-paper-deep);
 }
 
 .paper-spring {
-  --season-ink: #8aa877;
-  --season-wash: rgba(214, 160, 170, 0.18);
+  --season-ink: var(--moss-67);
+  --season-wash: color-mix(in srgb, var(--rose-71) 18%, transparent);
 }
 .paper-summer {
-  --season-ink: #c89a3a;
-  --season-wash: rgba(232, 196, 92, 0.2);
+  --season-ink: var(--gold-66);
+  --season-wash: color-mix(in srgb, var(--gold-85-3) 20%, transparent);
 }
 .paper-autumn {
-  --season-ink: #b8693c;
-  --season-wash: rgba(196, 120, 60, 0.18);
+  --season-ink: var(--orange-53);
+  --season-wash: color-mix(in srgb, var(--orange-58) 18%, transparent);
 }
 .paper-winter {
-  --season-ink: #5f86a3;
-  --season-wash: rgba(150, 180, 210, 0.22);
+  --season-ink: var(--blue-54);
+  --season-wash: color-mix(in srgb, var(--blue-72) 22%, transparent);
 }
 
 /* Season vignettes */
@@ -102,53 +102,53 @@
   margin: 0 auto;
 }
 .season-vignette .v-ground {
-  fill: var(--season-wash, rgba(127, 156, 108, 0.18));
+  fill: var(--season-wash, color-mix(in srgb, var(--sage) 18%, transparent));
 }
 .season-vignette.s0 .v-ground {
-  fill: rgba(127, 170, 108, 0.24);
+  fill: color-mix(in srgb, var(--moss-65) 24%, transparent);
 }
 .season-vignette.s1 .v-ground {
-  fill: rgba(150, 176, 90, 0.24);
+  fill: color-mix(in srgb, var(--moss-65-2) 24%, transparent);
 }
 .season-vignette.s2 .v-ground {
-  fill: rgba(200, 150, 80, 0.22);
+  fill: color-mix(in srgb, var(--gold-65) 22%, transparent);
 }
 .season-vignette.s3 .v-ground {
-  fill: rgba(230, 236, 242, 0.95);
+  fill: color-mix(in srgb, var(--stone-94) 95%, transparent);
   stroke: var(--ink-line);
   stroke-width: 0.8;
 }
 .v-blossom {
-  fill: #f2c4cc;
+  fill: var(--rose-83);
 }
 .v-sun {
-  fill: #f3d27a;
+  fill: var(--gold-85);
 }
 .v-lantern {
-  fill: #f0b85a;
+  fill: var(--gold-78-2);
 }
 .v-band {
-  stroke: #c9a14a;
+  stroke: var(--gold-68);
 }
 .v-apple {
-  fill: #d0614c;
+  fill: var(--red-55);
 }
 .v-leaf {
-  fill: #d38a3a;
+  fill: var(--gold-64);
 }
 .v-house {
-  fill: #e8cfa8;
+  fill: var(--gold-84);
 }
 .v-snowroof {
   stroke-width: 3.2;
-  stroke: #fff;
+  stroke: var(--stone-100);
   filter: drop-shadow(0 0.6px 0 var(--ink-line));
 }
 .v-window {
-  fill: #f6cf6a;
+  fill: var(--gold-85-3);
 }
 .v-flake {
-  fill: #9fb6c8;
+  fill: var(--blue-73);
 }
 .v-smoke {
   opacity: 0.6;
@@ -168,7 +168,7 @@
     radial-gradient(circle at 15% 10%, var(--season-wash, transparent), transparent 55%), var(--grain);
   border: 2px solid var(--ink-line);
   border-radius: 14px;
-  box-shadow: 0 18px 40px rgba(50, 30, 15, 0.35);
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--clay-13) 35%, transparent);
   animation: letter-in 360ms ease-out;
   text-align: center;
 }
@@ -187,7 +187,7 @@
 .festival-result h2,
 .raid-result h2 {
   margin: 0 0 8px;
-  font-size: 1.7rem;
+  font-size: var(--text-2xl);
   font-family: 'Alegreya', Georgia, serif;
 }
 .almanac-grid {
@@ -207,7 +207,7 @@
 .almanac-box h4,
 .almanac-steps h4 {
   margin: 0 0 3px;
-  font-size: 0.85rem;
+  font-size: var(--text-md);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--season-ink, var(--ink-soft));
@@ -273,7 +273,7 @@
   min-width: 4.4em;
   padding: 3px 4px;
   border-radius: 8px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   line-height: 1.15;
 }
 .forecast-day.today {
@@ -301,7 +301,7 @@
 }
 .report-page + .report-page {
   border-left: 1.5px solid color-mix(in srgb, var(--ink-line) 35%, transparent);
-  box-shadow: inset 8px 0 10px -10px rgba(60, 40, 20, 0.35);
+  box-shadow: inset 8px 0 10px -10px color-mix(in srgb, var(--tan-18) 35%, transparent);
 }
 .report-page h3 {
   margin: 0 0 6px;
@@ -328,7 +328,7 @@
 .report-mark {
   grid-column: 1 / -1;
   font-family: 'Alegreya Sans', sans-serif;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--ink-soft);
@@ -368,9 +368,9 @@
   padding: 1px 8px;
   border-radius: 999px;
   border: 1.5px solid var(--line);
-  background: rgba(214, 160, 70, 0.14);
+  background: color-mix(in srgb, var(--gold-66) 14%, transparent);
   box-shadow: none;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   line-height: 1.2;
   cursor: pointer;
 }
@@ -383,9 +383,9 @@
   padding: 1px 8px 1px 5px;
   border-radius: 999px;
   border: 1.5px solid var(--line);
-  background: rgba(95, 147, 179, 0.1);
+  background: color-mix(in srgb, var(--river) 10%, transparent);
   box-shadow: none;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   line-height: 1.2;
   cursor: pointer;
 }
@@ -399,38 +399,42 @@
   opacity: 0.55;
 }
 .weather-glyph .w-sun {
-  fill: rgba(243, 210, 122, 0.55);
+  fill: color-mix(in srgb, var(--gold-85) 55%, transparent);
 }
 .weather-glyph .w-cloud {
-  fill: rgba(255, 255, 255, 0.6);
+  fill: color-mix(in srgb, var(--stone-100) 60%, transparent);
 }
 .frozen-mark {
   width: 8px;
   height: 8px;
   border-radius: 2px;
   transform: rotate(45deg);
-  background: #b9d4e6;
+  background: var(--blue-84-2);
   border: 1px solid var(--ink-line);
 }
 .stat-chip.renown .ribbon {
   width: 13px;
   height: 16px;
-  fill: #e5c46b;
+  fill: var(--gold-80);
   stroke: var(--ink-line);
   stroke-width: 1.2;
 }
 .stat-chip.renown.lvl-0 .ribbon {
-  fill: #e9dcc0;
+  fill: var(--tan-88);
 }
 
 /* The Field Guide: a naturalist's notebook */
 .field-guide .panel-head {
-  border-bottom: 1px solid rgba(90, 66, 49, 0.2);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink-line) 20%, transparent);
 }
 .notebook-page {
   position: relative;
   padding: 4px 6px 8px 22px;
-  background: repeating-linear-gradient(to bottom, transparent 0 23px, rgba(95, 147, 179, 0.16) 23px 24px);
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 23px,
+    color-mix(in srgb, var(--river) 16%, transparent) 23px 24px
+  );
 }
 .notebook-page::before {
   /* The margin rule. */
@@ -439,7 +443,7 @@
   left: 12px;
   top: 0;
   bottom: 0;
-  border-left: 1.5px solid rgba(217, 138, 118, 0.45);
+  border-left: 1.5px solid color-mix(in srgb, var(--rose) 45%, transparent);
 }
 .notebook-count {
   margin: 0 0 6px;
@@ -461,9 +465,9 @@
   gap: 1px;
   padding: 5px 4px;
   border-radius: 8px;
-  border: 1.5px solid rgba(90, 66, 49, 0.25);
-  background: rgba(255, 252, 242, 0.75);
-  box-shadow: 1px 2px 0 rgba(90, 66, 49, 0.08);
+  border: 1.5px solid color-mix(in srgb, var(--ink-line) 25%, transparent);
+  background: color-mix(in srgb, var(--umber-98) 75%, transparent);
+  box-shadow: 1px 2px 0 color-mix(in srgb, var(--ink-line) 8%, transparent);
   transform: rotate(-0.6deg);
 }
 .guide-list li:nth-child(even) .guide-entry {
@@ -481,20 +485,20 @@
   place-items: center;
   min-height: 92px;
   border-radius: 8px;
-  border: 1.5px dashed rgba(90, 66, 49, 0.25);
-  color: rgba(90, 66, 49, 0.35);
+  border: 1.5px dashed color-mix(in srgb, var(--ink-line) 25%, transparent);
+  color: color-mix(in srgb, var(--ink-line) 35%, transparent);
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 1.6rem;
+  font-size: var(--text-2xl);
 }
 .creature-art {
   width: 72px;
   height: 54px;
 }
 .creature-art .c-fill {
-  fill: rgba(232, 214, 176, 0.6);
+  fill: color-mix(in srgb, var(--tan-85) 60%, transparent);
 }
 .creature-art .c-wing {
-  fill: rgba(200, 210, 230, 0.45);
+  fill: color-mix(in srgb, var(--blue-84) 45%, transparent);
 }
 .guide-hints {
   margin-top: 10px;
@@ -512,12 +516,12 @@
   color: var(--ink-soft);
 }
 .species-page .back {
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 .species-name {
   margin: 4px 0 0;
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
 }
 .species-art {
   display: grid;
@@ -551,7 +555,7 @@
     linear-gradient(
       90deg,
       transparent 0 14px,
-      rgba(196, 138, 63, 0.08) 14px calc(100% - 14px),
+      color-mix(in srgb, var(--ochre) 8%, transparent) 14px calc(100% - 14px),
       transparent 0
     ),
     var(--grain);
@@ -560,7 +564,7 @@
 }
 .festival-poster .panel-titles h3 {
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 1.45rem;
+  font-size: var(--text-xl);
   letter-spacing: 0.02em;
 }
 .poster-head {
@@ -583,7 +587,7 @@
 .poster-block {
   margin-top: 9px;
   padding: 7px 10px;
-  border-top: 1.5px dashed rgba(90, 66, 49, 0.3);
+  border-top: 1.5px dashed color-mix(in srgb, var(--ink-line) 30%, transparent);
 }
 .poster-block h4 {
   display: flex;
@@ -651,7 +655,7 @@
 .chip-button {
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 0.85rem;
+  font-size: var(--text-md);
   box-shadow: none;
 }
 .radio-line,
@@ -686,7 +690,7 @@
   stroke-linejoin: round;
 }
 .stars svg.on {
-  fill: #e8bf4f;
+  fill: var(--gold-76);
 }
 .stars svg.off {
   fill: transparent;
@@ -706,17 +710,21 @@
 /* The Watch: a duty roster pinned to a board */
 .watch-board {
   background:
-    repeating-linear-gradient(98deg, rgba(150, 105, 60, 0.07) 0 3px, transparent 3px 11px),
-    linear-gradient(170deg, #ead8b6, #dfc79c);
+    repeating-linear-gradient(
+      98deg,
+      color-mix(in srgb, var(--gold-46) 7%, transparent) 0 3px,
+      transparent 3px 11px
+    ),
+    linear-gradient(170deg, var(--tan-85), var(--gold-79-2));
 }
 .board-card {
   position: relative;
   margin-top: 10px;
   padding: 10px 11px 8px;
   background: var(--paper-light);
-  border: 1px solid rgba(90, 66, 49, 0.35);
+  border: 1px solid color-mix(in srgb, var(--ink-line) 35%, transparent);
   border-radius: 3px;
-  box-shadow: 1px 3px 0 rgba(90, 66, 49, 0.14);
+  box-shadow: 1px 3px 0 color-mix(in srgb, var(--ink-line) 14%, transparent);
 }
 .board-card::before {
   /* A brass pin. */
@@ -728,7 +736,7 @@
   height: 10px;
   margin-left: -5px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #f7e3a0, #b98f3b);
+  background: radial-gradient(circle at 35% 35%, var(--straw-88), var(--gold-62));
   border: 1px solid var(--ink-line);
 }
 .board-pair .board-card:first-child {
@@ -756,7 +764,7 @@
 }
 .roster li {
   padding: 1px 0;
-  border-bottom: 1px dotted rgba(90, 66, 49, 0.3);
+  border-bottom: 1px dotted color-mix(in srgb, var(--ink-line) 30%, transparent);
   break-inside: avoid;
 }
 .duty-tag {
@@ -764,12 +772,12 @@
   margin-left: 4px;
   padding: 0 5px;
   border-radius: 4px;
-  font-size: 0.72rem;
-  background: rgba(127, 156, 108, 0.22);
+  font-size: var(--text-xs);
+  background: color-mix(in srgb, var(--sage) 22%, transparent);
 }
 .strength {
   margin-left: auto;
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
 }
 .morale-parts {
   list-style: none;
@@ -777,7 +785,7 @@
   padding: 0;
   display: grid;
   gap: 2px;
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 .morale-parts li {
   display: flex;
@@ -811,8 +819,8 @@
   margin-top: 6px;
   padding: 6px 10px;
   border-radius: 6px;
-  background: rgba(253, 248, 236, 0.85);
-  border: 1px solid rgba(196, 138, 63, 0.5);
+  background: color-mix(in srgb, var(--umber-98) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ochre) 50%, transparent);
 }
 .board-note p {
   margin: 0;
@@ -838,7 +846,11 @@
   max-width: calc(100% - 20px);
   flex-wrap: wrap;
   border-color: var(--ochre-deep);
-  background: linear-gradient(170deg, rgba(255, 244, 220, 0.96), rgba(240, 222, 186, 0.96));
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--tan-97) 96%, transparent),
+    color-mix(in srgb, var(--tan-85) 96%, transparent)
+  );
 }
 .raid-words {
   display: grid;
@@ -855,7 +867,7 @@
   border: 1px solid var(--ink-line);
 }
 .raid-progress i.about {
-  background: #d9b36c;
+  background: var(--gold-75);
 }
 .raid-progress i.fled {
   background: transparent;
@@ -910,19 +922,19 @@
   height: 74px;
 }
 .seal .seal-wax {
-  fill: #c9a98f;
+  fill: var(--tan-71);
   opacity: 0.4;
 }
 .seal.pressed .seal-wax {
-  fill: #b04a3c;
+  fill: var(--red-43);
   opacity: 1;
 }
 .seal.pressed path:not(.seal-wax) {
-  stroke: #f7e6d0;
+  stroke: var(--tan-92);
 }
 .trial-blurb {
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 1.08rem;
+  font-size: var(--text-lg);
 }
 .trial-progress {
   text-align: left;
@@ -942,8 +954,8 @@
 .frozen-notice {
   padding: 6px 10px;
   border-radius: 8px;
-  background: rgba(185, 212, 230, 0.35);
-  border: 1.5px solid rgba(95, 147, 179, 0.45);
+  background: color-mix(in srgb, var(--blue-84-2) 35%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--river) 45%, transparent);
 }
 .boat-list,
 .commission-past {
@@ -957,13 +969,13 @@
 .commission {
   padding: 7px 10px;
   border-radius: 10px;
-  border: 1.5px solid rgba(90, 66, 49, 0.25);
-  background: rgba(255, 252, 242, 0.7);
+  border: 1.5px solid color-mix(in srgb, var(--ink-line) 25%, transparent);
+  background: color-mix(in srgb, var(--umber-98) 70%, transparent);
 }
 .boat h5,
 .commission h5 {
   margin: 0 0 2px;
-  font-size: 0.95rem;
+  font-size: var(--text-base);
 }
 .commission + .commission {
   margin-top: 6px;
@@ -979,9 +991,9 @@
 .gazette-picture {
   margin: 4px 0 6px;
   padding: 4px 4px 12px;
-  background: #fffdf7;
-  border: 1px solid rgba(90, 66, 49, 0.25);
-  box-shadow: 1px 2px 0 rgba(90, 66, 49, 0.12);
+  background: var(--umber-99);
+  border: 1px solid color-mix(in srgb, var(--ink-line) 25%, transparent);
+  box-shadow: 1px 2px 0 color-mix(in srgb, var(--ink-line) 12%, transparent);
   transform: rotate(-0.8deg);
 }
 .gazette-picture img {
@@ -1016,7 +1028,7 @@
 }
 .photo-slider {
   display: grid;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   gap: 1px;
 }
 .photo-slider input {
@@ -1061,7 +1073,7 @@
   margin: 0 auto 4px;
 }
 .module-preview .slot-dot {
-  fill: rgba(196, 138, 63, 0.3);
+  fill: color-mix(in srgb, var(--ochre) 30%, transparent);
   stroke: var(--ink-line);
   stroke-width: 1;
   transition: r 120ms ease;
@@ -1080,7 +1092,7 @@
   padding: 0;
   display: grid;
   gap: 3px;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 .season-lines .cold {
   color: var(--river);
@@ -1139,7 +1151,7 @@
   text-wrap: balance;
 }
 .morale-parts {
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 /* R1 (R1C): cards wait their turn. A small stack at the corner says how many wait behind the one
@@ -1159,8 +1171,8 @@
   border: 1.5px solid var(--line);
   border-radius: 10px;
   background: var(--paper);
-  box-shadow: 0 2px 8px rgba(60, 40, 20, 0.18);
-  font-size: 0.9rem;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--tan-18) 18%, transparent);
+  font-size: var(--text-md);
   pointer-events: auto;
 }
 .card-stack-sheets {
@@ -1216,10 +1228,10 @@
   padding: 0;
   overflow: hidden;
   border-radius: 2px;
-  background: #f4ead2;
+  background: var(--straw-93);
   box-shadow:
-    0 0 0 1px rgba(90, 66, 49, 0.18),
-    1px 2px 0 rgba(90, 66, 49, 0.1);
+    0 0 0 1px color-mix(in srgb, var(--ink-line) 18%, transparent),
+    1px 2px 0 color-mix(in srgb, var(--ink-line) 10%, transparent);
 }
 .ink-slot img {
   display: block;

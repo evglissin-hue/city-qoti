@@ -68,7 +68,7 @@
   border-radius: 999px;
   border: 1.3px solid var(--line);
   background: var(--paper-light);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
@@ -90,7 +90,7 @@
 }
 
 .status-chip.tone-trouble {
-  color: #7d5418;
+  color: var(--gold-41);
   border-color: color-mix(in srgb, var(--warn) 80%, var(--line));
   background: color-mix(in srgb, var(--warn) 18%, var(--paper-light));
 }
@@ -106,7 +106,7 @@
   border: 1.3px solid var(--line);
   background: var(--paper-light);
   color: var(--ink);
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   line-height: 1.2;
   box-shadow: none;
 }
@@ -182,7 +182,7 @@ button.place-chip:hover:not(:disabled) {
 
 .count {
   font-variant-numeric: tabular-nums;
-  font-size: 0.88rem;
+  font-size: var(--text-md);
   white-space: nowrap;
 }
 
@@ -192,7 +192,7 @@ button.place-chip:hover:not(:disabled) {
   border-radius: 999px;
   background: var(--paper-deep);
   border: 1.2px solid var(--line);
-  box-shadow: inset 0 1px 1.5px rgba(90, 66, 49, 0.18);
+  box-shadow: inset 0 1px 1.5px color-mix(in srgb, var(--ink-line) 18%, transparent);
   overflow: hidden;
   --fill: var(--sage);
 }
@@ -215,8 +215,12 @@ button.place-chip:hover:not(:disabled) {
   height: 100%;
   border-radius: 999px;
   background:
-    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.18) 0 4px, transparent 4px 8px),
-    linear-gradient(180deg, color-mix(in srgb, var(--fill) 75%, #fff), var(--fill));
+    repeating-linear-gradient(
+      115deg,
+      color-mix(in srgb, var(--stone-100) 18%, transparent) 0 4px,
+      transparent 4px 8px
+    ),
+    linear-gradient(180deg, color-mix(in srgb, var(--fill) 75%, var(--stone-100)), var(--fill));
   transition: width 300ms ease;
 }
 
@@ -377,12 +381,12 @@ button.portrait-badge .portrait {
   max-width: 15em;
   padding: 2px 9px 2px 6px;
   border-radius: 999px;
-  border: 1.3px solid rgba(201, 139, 43, 0.55);
-  background: linear-gradient(170deg, #fcf2cf, var(--wish));
-  color: #5b3d12;
+  border: 1.3px solid color-mix(in srgb, var(--gold-63) 55%, transparent);
+  background: linear-gradient(170deg, var(--straw-95), var(--wish));
+  color: var(--gold-28);
   font-family: 'Alegreya', Georgia, serif;
   font-style: italic;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .wish-line > span {
@@ -396,7 +400,7 @@ button.portrait-badge .portrait {
   width: 15px;
   height: 15px;
   flex: none;
-  color: #b5762e;
+  color: var(--gold-55);
 }
 
 /* The thread as a strip */
@@ -512,7 +516,7 @@ details.more {
 
 details.more > summary {
   cursor: pointer;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -575,7 +579,7 @@ details.more > summary:focus-visible {
   border-radius: 999px;
   border: 1.2px solid var(--line);
   background: var(--paper-light);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 
 .stop-chip .glyph {
@@ -610,7 +614,7 @@ details.more > summary:focus-visible {
 .spark-line-row .row-label {
   flex: 0 0 auto;
   min-width: 6.4rem;
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   font-weight: 600;
   line-height: 1.2;
   color: var(--ink-soft);
@@ -622,7 +626,7 @@ details.more > summary:focus-visible {
 
 .row-note,
 .count-unit {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--ink-soft);
   white-space: nowrap;
@@ -642,7 +646,7 @@ details.more > summary:focus-visible {
 }
 
 .good-chip .good-name {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
@@ -665,7 +669,7 @@ details.more > summary:focus-visible {
 .thread-ends {
   flex: 1 1 calc(100% - 64px);
   min-width: 0;
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   color: var(--ink);
   line-height: 1.25;
   white-space: normal;
@@ -686,7 +690,7 @@ button.glyph-button.worded {
 }
 
 .button-word {
-  font-size: 0.84rem;
+  font-size: var(--text-md);
   font-weight: 600;
   line-height: 1;
 }
@@ -699,7 +703,7 @@ button.glyph-button.worded {
 
 .meta-word {
   color: var(--ink-soft);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 
 .bond-chip .hearts {
@@ -707,7 +711,7 @@ button.glyph-button.worded {
 }
 
 .profit-word {
-  font-size: 0.84rem;
+  font-size: var(--text-md);
   color: var(--ink-soft);
 }
 
@@ -729,7 +733,7 @@ ul.want-lines li {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   line-height: 1.25;
 }
 
@@ -744,7 +748,7 @@ ul.want-lines .glyph {
 .peek-kind {
   display: block;
   margin: 2px 0 0;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 

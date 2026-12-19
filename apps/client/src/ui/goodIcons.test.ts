@@ -43,13 +43,25 @@ function contrast(a: Rgb, b: Rgb): number {
 /** Each mark's colors as village.css gives them, in the order the rules stand. */
 function colors() {
   const css = source('./village.css');
+  // The colors are tokens in theme.css's palette; a rule names its good's.
+  const theme = source('./theme.css');
+  const token = (v: string | undefined) =>
+    v && /^var\(--[a-z0-9-]+\)$/.test(v)
+      ? new RegExp(`${v.slice(4, -1)}: (#[0-9a-f]{6});`).exec(theme)?.[1]
+      : v;
+  // The outline, where a good names none: the rule on .good-icon svg mixes it from the fill.
+  const outline =
+    /--ink-of-good: var\(--good-ink, color-mix\(in srgb, var\(--good, [^)]+\)\) (\d+)%, (var\(--[a-z0-9-]+\))\)\)/.exec(
+      css,
+    )!;
+  const share = Number(outline[1]) / 100;
+  const dark = rgb(token(outline[2])!);
   const found: { id: string; good: Rgb; ink: Rgb }[] = [];
   for (const m of css.matchAll(/^\.good-([a-z-]+) \{([^}]*)\}/gm)) {
-    const good = /--good: (#[0-9a-f]{6});/.exec(m[2]!)?.[1];
+    const good = token(/--good: ([^;]+);/.exec(m[2]!)?.[1]);
     if (!good) continue;
-    const own = /--good-ink: (#[0-9a-f]{6});/.exec(m[2]!)?.[1];
-    // The outline, where a good names none: the rule on .good-icon svg mixes it from the fill.
-    found.push({ id: m[1]!, good: rgb(good), ink: own ? rgb(own) : mix(rgb(good), 0.4, rgb('#2e1e14')) });
+    const own = token(/--good-ink: ([^;]+);/.exec(m[2]!)?.[1]);
+    found.push({ id: m[1]!, good: rgb(good), ink: own ? rgb(own) : mix(rgb(good), share, dark) });
   }
   return found;
 }
