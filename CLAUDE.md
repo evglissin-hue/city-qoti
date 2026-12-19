@@ -58,5 +58,5 @@ Your brief says which paths you own. Outside them, make only small, necessary ed
 - Branch `cycle/<id>-<slug>` from `main`; one PR per cycle into `main`, using the PR template.
 - Before opening the PR: typecheck, lint, both tiers of unit tests, build, e2e and bench pass.
 - Screenshots go on the pull request (drag them into its description) or in a CI artifact, never in the tree. Specs write theirs to `apps/client/test-results/shots/`, the shots tool to `shots/`, both ignored; `test/repo-images.test.ts` fails when tracked pictures pass their budget (`docs/build/screenshots/README.md`).
-- Update the spec where behavior differs from it, add a line to `CHANGELOG.md`, and update your row in `docs/build/README.md`.
+- Update the spec where behavior differs from it, add a line to `CHANGELOG.md` under your iteration's release (one readable sentence; the detail goes in your brief's As built), give anything a player will notice a line in Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`), and update your row in `docs/build/README.md`.
 - If you run out of time or context: push, open a draft PR, and list what is done and what remains.

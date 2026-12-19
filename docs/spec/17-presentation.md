@@ -175,7 +175,7 @@ All colors are tokens in `packages/art/src/palette.ts`. Customization swatches a
 | Foliage and water | leaves `#67904A` `#86AD55` `#5A8243` `#76984C`, pine `#466D4C`, bark `#6A4C36`, water `#6AAAB4`, riverbed `#3D5C66` |
 | Customization | walls: the first five plasters; roofs: tile, slate, thatch, moss, plum; accents: the first four doors and the frame cream |
 
-*As built (P13, the look)*: the roofs are earthier, as weathered roofs are. Lit by the blue sky, the old slate (`#67707D`) read navy and the old plum (`#7A5A6C`) violet, so a whole town looked like a toy box. Terracotta is now a rained-on red brown (`#A9654A`, was `#BB6E4C`), slate a true grey (`#6A6C6E`), moss and plum greyed toward brown (the hall keeps its plum, muted), and the district tints and the tavern's tile follow (`kits/district.ts`, `kits/services.ts`). Thatch is unchanged. Before and after: `npm run shots -- grown --tag before|after`.
+*As built (P13, the look)*: the roofs are earthier, as weathered roofs are. Lit by the blue sky, the old slate (`#67707D`) read navy and the old plum (`#7A5A6C`) violet, so a whole town looked like a toy box. Terracotta is now a rained-on red brown (`#A9654A`, was `#BB6E4C`), slate a true gray (`#6A6C6E`), moss and plum grayed toward brown (the hall keeps its plum, muted), and the district tints and the tavern's tile follow (`kits/district.ts`, `kits/services.ts`). Thatch is unchanged. Before and after: `npm run shots -- grown --tag before|after`.
 
 ## Style kit (`packages/art`)
 
