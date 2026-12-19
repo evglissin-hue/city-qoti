@@ -9,7 +9,7 @@ import { TICKS_PER_DAY } from '../../src/constants';
 import type { Lot, WorldState } from '../../src/contracts';
 import { advanceTo, createTickCtx } from '../../src/turn';
 import { paintZone, zoneNow } from '../growth/helpers';
-import { closedBlockRoads } from '../r2f/helpers';
+import { closedBlockRoads } from '../zoning/helpers';
 import { villageFixture, type VillageFixture } from './village';
 
 /** The town, its street zones painted and cut, its stores stocked. */
