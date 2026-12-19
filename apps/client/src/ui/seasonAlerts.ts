@@ -152,6 +152,7 @@ export function seasonAlerts(m: Mirror): Alert[] {
       key: `species-${g.species}`,
       lens: 'hearth',
       tone: 'news',
+      news: true,
       icon: 'fieldguide',
       text: `${speciesName(g.species, g.name)} seen for the first time. A new page in the Field Guide.`,
       action: { kind: 'panel', panel: 'field-guide', page: g.species },

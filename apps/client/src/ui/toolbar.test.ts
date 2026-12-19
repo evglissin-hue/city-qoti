@@ -129,9 +129,10 @@ describe('lens toolbars', () => {
     expect(view.get('books').textContent).toContain('Books');
     expect(ids(view.root, 'book-')).toEqual([]);
     await view.click('books');
-    // P8C: only books with something in them (the mock valley has a plaque earned and no sightings,
-    // letters, festival or chapter yet); the lens's own first, then the town's.
-    expect(ids(view.root, 'book-')).toEqual(['wishes', 'chronicle', 'achievements', 'patterns']);
+    // Only books with something in them (the mock valley has a plaque earned and no sightings,
+    // letters, festival or chapter yet); the lens's own first, then the town's. Books that are one
+    // idea share a door: the plaque waits behind the Chronicle's.
+    expect(ids(view.root, 'book-')).toEqual(['wishes', 'patterns', 'chronicle']);
     for (const b of view.root.querySelectorAll('[data-testid^="book-"]'))
       expect(b.textContent!.trim()).not.toBe('');
     await view.click('books');
@@ -170,8 +171,9 @@ describe('lens toolbars', () => {
     await view.click('tool-group-land');
     // Playtest round five: the Pattern Book is on both lenses' shelves.
     await view.click('books');
-    // P8C: at day one the Ledger's shelf holds its three, and the shared Pattern Book.
-    expect(ids(view.root, 'book-')).toEqual(['balances', 'purse', 'notebook', 'patterns']);
+    // At day one the Ledger's shelf holds its two doors (the Purse is behind the Balances'), and the
+    // town's Pattern Book and Chronicle.
+    expect(ids(view.root, 'book-')).toEqual(['balances', 'notebook', 'patterns', 'chronicle']);
     expect(view.get('books-town').textContent).toBe("The town's");
     await view.click('books');
     await view.click('overlays');
@@ -494,10 +496,11 @@ describe('everything stays in reach (P3B)', () => {
         expect(listed, `${lens} ${o.id}`).toContain(o.id);
       await view.click('overlays');
       await view.click('books');
-      // P8C: the shelf is the books with something in them, own first; the rest wait for a key.
+      // The shelf is the doors to books with something in them, own first; the books behind a
+      // shared door open from its tabs, and the rest wait for a key.
       const shelf = ids(view.get('books-list'), 'book-');
-      const rules = (await import('./shelf')).onShelf;
-      const want = booksFor(lens, 'standard').filter((b) => rules(session, b.id));
+      const { onShelf: rules, folded } = await import('./shelf');
+      const want = booksFor(lens, 'standard').filter((b) => !folded(b.id) && rules(session, b.id));
       expect(shelf).toEqual([
         ...want.filter((b) => b.lens !== 'shared').map((b) => b.id),
         ...want.filter((b) => b.lens === 'shared').map((b) => b.id),

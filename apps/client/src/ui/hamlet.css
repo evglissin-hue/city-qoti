@@ -746,6 +746,56 @@ ol.stages li.now {
   scrollbar-width: thin;
 }
 
+/* Books that share a door: a row of tabs over the open one, the open tab joined to its page. */
+
+.book-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 12px;
+  margin-bottom: -2px;
+  position: relative;
+  z-index: 1;
+}
+
+.book-tab {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 4px 11px 5px;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  background: var(--paper-deep);
+  border: 1.5px solid var(--line);
+  border-bottom: none;
+  border-radius: 9px 9px 0 0;
+  cursor: pointer;
+}
+
+.book-tab:hover {
+  color: var(--ink);
+}
+
+.book-tab[aria-current='true'] {
+  color: var(--ink);
+  background: var(--paper-light);
+  border: 2px solid var(--ink-line);
+  border-bottom: none;
+  padding-bottom: 7px;
+  cursor: default;
+}
+
+.book-tab .book-mark {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ochre-deep);
+}
+
+.book-slot:has(> .book-tabs) .book-panel {
+  max-height: calc(100vh - 124px - 96px * var(--ui-scale));
+}
+
 .book-panel .intro {
   margin: 0 0 8px;
 }
@@ -1874,6 +1924,26 @@ li.alert .dismiss {
   background: transparent;
   box-shadow: none;
   transform: none;
+}
+
+/* Nothing wanted, and the news under the wants: quieter than the asks. */
+.alerts .alert-none,
+.alerts .feed-news {
+  padding: 2px 6px;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.alerts .feed-news {
+  margin-top: 4px;
+  border-top: 1px dashed var(--line);
+  padding-top: 6px;
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+}
+
+.alerts .alert.news .alert-body {
+  opacity: 0.82;
 }
 
 /* Toolbar additions: pickers, books, overlays, undo */

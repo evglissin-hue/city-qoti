@@ -1,6 +1,7 @@
 import { DEBUG } from '../app/debug';
 import type { Session } from '../app/session';
 import { cardQueue, lamplit, waitingWords, waitsBehind } from './cards';
+import { BookTabs } from './BookTabs';
 import { BuilderNote } from './BuilderNote';
 import { DebugOverlay, Dialogs, InviteDialog, Toasts } from './Overlays';
 import { EmoteBubbles, EmoteWheel } from './Emotes';
@@ -70,6 +71,7 @@ export function GameUI({ session, onLeave }: { session: Session; onLeave: () => 
       )}
       {book && (
         <aside class={`book-slot ${book.wide ? 'wide' : ''}`} data-panel={book.id}>
+          <BookTabs session={session} id={book.id} />
           <book.component key={book.id} session={session} />
         </aside>
       )}

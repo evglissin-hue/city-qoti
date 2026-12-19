@@ -26,7 +26,7 @@ import { LedgerPicker } from './Picker';
 import { TreePicker } from './TreePicker';
 import { BuildCard, CostLine, Thumb } from './pickerCards';
 import { lenses, overlays, toolsForLens, type OverlayDef } from './lenses';
-import { bookMark } from './bookMarks';
+import { doorMark, markBookSeen } from './bookMarks';
 import { BOOK_BLURB, markBookOpened, shelfFor } from './shelf';
 import { booksFor, toggleBook, type PanelDef } from './panels';
 import { barSlots, slotBand, type BarSlot } from './toolGroups';
@@ -326,8 +326,9 @@ function KindShelf({
 }
 
 /**
- * P3B: one named Books button. P8C: its shelf is a small grid of tiles, the lens's own books first and
- * the town's shared ones in a row of their own, and a book turns up once it has something in it.
+ * One named Books button. Its shelf is a small grid of doors, the lens's own books first and the
+ * town's shared ones in a row of their own; a book turns up once it has something in it, and books
+ * that are one idea share a door (shelf.ts, `BOOK_GROUPS`). The dot counts only what is new.
  */
 function BooksShelf({ session, books }: { session: Session; books: PanelDef[] }) {
   const [open, setOpen] = useState(false);
@@ -337,12 +338,16 @@ function BooksShelf({ session, books }: { session: Session; books: PanelDef[] })
   // A book opened by its key from off the shelf still names itself on the button.
   const reading = booksFor(lens, session.mirror.settings.value.mode).find((b) => b.id === panel);
   void session.ui.lettersRead.value;
-  void session.mirror.hamletRevision.value;
-  // Opening a book once is what takes its "new" mark away, by shelf or by key.
+  // Wishes and patterns come and go with this one.
+  const revision = session.mirror.hamletRevision.value;
+  // Opening a book once is what takes its "new" mark away, by shelf or by key; what arrives while
+  // it is open is seen as it comes.
   useEffect(() => {
-    if (panel) markBookOpened(session, panel);
-  }, [panel]);
-  const marks = new Map(books.map((b) => [b.id, bookMark(session, b.id)] as const));
+    if (!panel) return;
+    markBookOpened(session, panel);
+    markBookSeen(session, panel);
+  }, [panel, revision]);
+  const marks = new Map(books.map((b) => [b.id, doorMark(session, b.id)] as const));
   const waiting = [...marks.values()].reduce((n, x) => n + (x?.count ?? 0), 0);
   const own = books.filter((b) => b.lens !== 'shared');
   const town = books.filter((b) => b.lens === 'shared');

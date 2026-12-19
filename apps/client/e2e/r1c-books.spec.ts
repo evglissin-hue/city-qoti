@@ -52,13 +52,13 @@ test('day one: three or four books a lens, no building twice, Shops points at th
   await page.getByTestId('found-valley').click();
   await waitLive(page);
 
-  // The Hearth's Books shelf: its own two, the Pattern Book among the town's.
+  // The Hearth's Books shelf: Wishes, and the town's Pattern Book and Chronicle (a first plaque,
+  // should one have turned up by now, waits behind the Chronicle's door).
   await page.getByTestId('lens-hearth').click();
   await page.getByTestId('books').click();
-  // Wishes, the Chronicle and the Pattern Book; a first plaque may have turned up by now.
-  await expect(page.locator('[data-testid^="book-"]')).not.toHaveCount(0);
-  expect(await page.locator('[data-testid^="book-"]').count()).toBeLessThanOrEqual(4);
   await expect(page.getByTestId('book-wishes')).toBeVisible();
+  expect(await page.locator('[data-testid^="book-"]').count()).toBeLessThanOrEqual(4);
+  await expect(page.getByTestId('book-chronicle')).toBeVisible();
   await expect(page.getByTestId('book-field-guide')).toHaveCount(0);
   await page.getByTestId('books').click();
   // The Hearth's picker: Places first, the Cottage by hand, and no market stall.

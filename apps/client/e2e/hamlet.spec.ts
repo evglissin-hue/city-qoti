@@ -28,10 +28,12 @@ test(
       ['achievements', 'achievements'],
     ] as const) {
       if (book === 'achievements') {
-        // P8C: the Plaques tile waits for a first plaque, so the book opens from a link instead.
+        // The Plaques share the Chronicle's door, and their tab waits for a first plaque, so the
+        // book opens from a link instead.
         await page.getByTestId('books').click();
-        await expect(page.getByTestId('book-achievements')).toHaveCount(0);
-        await page.getByTestId('books').click();
+        await page.getByTestId('book-chronicle').click();
+        await expect(page.getByTestId('book-tab-achievements')).toHaveCount(0);
+        await page.evaluate(() => window.__qoti.openPanel(null));
         await page.evaluate(() => window.__qoti.openPanel('achievements'));
         await expect(page.getByTestId(panel)).toBeVisible();
         await page.evaluate(() => window.__qoti.openPanel(null));

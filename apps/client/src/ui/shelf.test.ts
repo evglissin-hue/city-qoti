@@ -4,12 +4,14 @@
 import type { BusinessView, FieldGuideEntryView, TownBookView, TrialView } from '@qoti/sim';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Session } from '../app/session';
-import { bookMark } from './bookMarks';
+import { bookMark, doorMark, forgetSeenBooks, markBookSeen } from './bookMarks';
 import { mockLetters } from './mocks/village';
 import { mockFestival } from './mocks/seasons';
 import { mockSession } from './mocks/session';
 import { booksFor, panels } from './panels';
 import {
+  BOOK_GROUPS,
+  folded,
   forgetOpenedBooks,
   isNewBook,
   markBookOpened,
@@ -17,6 +19,7 @@ import {
   openedBooks,
   shelfFor,
   shelfRules,
+  tabsFor,
 } from './shelf';
 
 const ALWAYS_ON = ['balances', 'chronicle', 'notebook', 'patterns', 'purse', 'wishes'];
@@ -57,6 +60,7 @@ const ids = (list: readonly { id: string }[]) => list.map((b) => b.id);
 beforeEach(() => {
   localStorage.clear();
   forgetOpenedBooks();
+  forgetSeenBooks();
 });
 
 describe('the shelf rules', () => {
@@ -73,20 +77,40 @@ describe('the shelf rules', () => {
       ).toBe(true);
   });
 
-  it('a late-game Mirror satisfies every rule, so every book is on both lenses that offer it', () => {
+  it('a late-game Mirror satisfies every rule, so every door is on both lenses that offer it', () => {
     const session = lateGame();
     for (const [id, rule] of shelfRules) expect(rule(session), id).toBe(true);
     for (const lens of ['hearth', 'ledger'] as const)
-      expect(ids(shelfFor(session, lens, 'standard'))).toEqual(ids(booksFor(lens, 'standard')));
+      expect(ids(shelfFor(session, lens, 'standard'))).toEqual(
+        ids(booksFor(lens, 'standard')).filter((id) => !folded(id)),
+      );
+    // Six doors in the Hearth and seven in the Ledger, where there were ten and nine books.
+    expect(ids(shelfFor(session, 'hearth', 'standard'))).toEqual([
+      'wishes',
+      'festival',
+      'patterns',
+      'chronicle',
+      'projects',
+      'letters',
+    ]);
+    expect(ids(shelfFor(session, 'ledger', 'standard'))).toEqual([
+      'balances',
+      'patterns',
+      'chronicle',
+      'projects',
+      'businesses',
+      'watch',
+      'notebook',
+    ]);
   });
 
-  it('day one: the Hearth has Wishes and the Chronicle, the Ledger its three, and the town the Pattern Book', () => {
+  it('day one: the Hearth has Wishes, the Ledger its two, and the town the Pattern Book and the Chronicle', () => {
     const session = dayOne();
     expect(ids(shelfFor(session, 'hearth', 'standard'))).toEqual(['wishes', 'patterns', 'chronicle']);
     expect(ids(shelfFor(session, 'ledger', 'standard'))).toEqual([
       'balances',
       'patterns',
-      'purse',
+      'chronicle',
       'notebook',
     ]);
     for (const id of [
@@ -146,5 +170,106 @@ describe('the new mark', () => {
     (other as { target: Session['target'] }).target = { ...other.target, valleyId: 'elsewhere' };
     expect(openedBooks(other).has('watch')).toBe(false);
     expect(openedBooks(session).has('watch')).toBe(true);
+  });
+});
+
+describe('books that share a door', () => {
+  it('every group is registered books, each in one group only, its door a book with a shelf place', () => {
+    const seen = new Set<string>();
+    for (const g of BOOK_GROUPS) {
+      expect(g.length).toBeGreaterThan(1);
+      for (const id of g) {
+        expect(
+          panels.some((p) => p.id === id && p.side === 'book'),
+          id,
+        ).toBe(true);
+        expect(seen.has(id), `${id} is in two groups`).toBe(false);
+        seen.add(id);
+      }
+      const door = panels.find((p) => p.id === g[0])!;
+      expect(door.hidden, g[0]).toBeFalsy();
+      expect(shelfRules.has(g[0]!), `${g[0]} is a door, so it is always on`).toBe(false);
+    }
+  });
+
+  it('every book keeps its key, and each book behind a door is offered wherever its door is', () => {
+    for (const g of BOOK_GROUPS)
+      for (const lens of ['hearth', 'ledger'] as const) {
+        const offered = ids(booksFor(lens, 'standard'));
+        if (!offered.includes(g[0]!)) continue;
+        for (const id of g) expect(offered, `${id} behind ${g[0]} in the ${lens}`).toContain(id);
+      }
+    const keys = panels.filter((p) => p.side === 'book' && p.key).map((p) => `${p.id}:${p.key}`);
+    expect(keys.sort()).toEqual([
+      'balances:m',
+      'businesses:l',
+      'charter:h',
+      'chronicle:c',
+      'letters:o',
+      'notebook:n',
+      'patterns:b',
+      'people:k',
+      'purse:p',
+      'town-book:u',
+      'wishes:j',
+    ]);
+  });
+
+  it('an open book has tabs for its group, only those with something in them', () => {
+    const early = dayOne();
+    expect(ids(tabsFor(early, 'chronicle', 'hearth', 'standard'))).toEqual([]);
+    expect(ids(tabsFor(early, 'balances', 'ledger', 'standard'))).toEqual(['balances', 'purse']);
+    expect(ids(tabsFor(early, 'wishes', 'hearth', 'standard'))).toEqual([]);
+    const late = lateGame();
+    expect(ids(tabsFor(late, 'field-guide', 'ledger', 'standard'))).toEqual([
+      'chronicle',
+      'achievements',
+      'field-guide',
+      'storybook',
+    ]);
+    expect(ids(tabsFor(late, 'town-book', 'hearth', 'standard'))).toEqual(['patterns', 'town-book']);
+  });
+});
+
+describe('the dot counts only what is new', () => {
+  const wish = (id: number) =>
+    ({ id, template: 'river-bench', text: 'A bench.', lane: 'hearth', createdTick: 0 }) as never;
+
+  it('a standing list is not news: what is there at the first look counts as seen', () => {
+    const session = lateGame();
+    expect(session.mirror.wishes.size).toBeGreaterThan(0);
+    expect(bookMark(session, 'wishes')).toBeNull();
+    expect(bookMark(session, 'patterns')).toBeNull();
+  });
+
+  it('a wish that comes after is new until the seat opens the Wishes book', () => {
+    const session = lateGame();
+    expect(bookMark(session, 'wishes')).toBeNull();
+    session.mirror.wishes.set(901, wish(901));
+    session.mirror.wishes.set(902, wish(902));
+    expect(bookMark(session, 'wishes')).toEqual({ count: 2, words: '2 new' });
+    markBookSeen(session, 'wishes');
+    expect(bookMark(session, 'wishes')).toBeNull();
+    // Remembered per browser and valley, and only what is still there.
+    session.mirror.wishes.delete(901);
+    markBookSeen(session, 'wishes');
+    const stored = JSON.parse(localStorage.getItem('qoti.books.seen.mock')!) as Record<string, string[]>;
+    expect(stored.wishes).toContain('902');
+    expect(stored.wishes).not.toContain('901');
+  });
+
+  it('a new hint marks the Pattern Book, and a door adds up the marks of the books behind it', () => {
+    const session = lateGame();
+    // The Town Book has turned up and has not been opened: the door says so.
+    expect(isNewBook(session, 'town-book')).toBe(true);
+    expect(doorMark(session, 'patterns')).toEqual({ count: 1, words: 'new' });
+    const hint = [...session.mirror.patterns.values()].find((p) => !p.hinted && !p.discovered);
+    expect(hint).toBeDefined();
+    session.mirror.patterns.set(hint!.id, { ...hint!, hinted: true });
+    expect(bookMark(session, 'patterns')).toEqual({ count: 1, words: '1 new' });
+    expect(doorMark(session, 'patterns')).toEqual({ count: 2, words: '2 new' });
+    markBookOpened(session, 'town-book');
+    markBookSeen(session, 'patterns');
+    expect(doorMark(session, 'patterns')).toBeNull();
   });
 });

@@ -23,29 +23,26 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { chromium } = createRequire(join(root, 'package.json'))('playwright');
 
-/** The books opened by `books`, the order of the Books shelf (ui/panels/index.ts registers them). */
+/** The books opened by `books`, door by door as the Books shelf has them (ui/shelf.ts), then the rest. */
 const BOOKS = [
+  'wishes',
+  'festival',
+  'letters',
   'balances',
   'purse',
   'businesses',
   'watch',
   'notebook',
-  'projects',
-  'wishes',
-  'festival',
-  'fieldguide',
-  'chronicle',
-  'letters',
-  'achievements',
   'patterns',
-  'townbook',
+  'town-book',
+  'chronicle',
+  'achievements',
+  'field-guide',
+  'storybook',
+  'projects',
   'charter',
   'people',
   'plans',
-  'storybook',
-  'requests',
-  'customize',
-  'measure',
 ];
 
 /** Camera stands on the grown village: distance, turn, tilt, hour. */

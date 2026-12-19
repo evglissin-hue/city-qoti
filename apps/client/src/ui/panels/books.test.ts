@@ -302,7 +302,7 @@ describe('alerts', () => {
     session.mirror.tick.value = 2 * 4800 + 100;
     view = await mount(h(AlertsPanel, { session }));
     let text = view.text();
-    expect(text).toContain('News from the lanes');
+    expect(text).toContain('Wanted in the lanes');
     expect(text).toContain('fresh fish');
     // P4B: the row says it short; the whole sentence is its tooltip.
     expect(text).toContain('3 hints in the Pattern Book');
@@ -315,6 +315,33 @@ describe('alerts', () => {
     // P4B: one building's trouble is a sign over its roof, not a line here (the baker waits for inputs).
     expect(text).not.toContain('Baker');
     expect(text).not.toContain('fresh fish');
+  });
+
+  it('lists what is wanted first and counts only that; news waits under it', async () => {
+    const { moreWords } = await import('./Alerts');
+    expect(moreWords(2, 0)).toBe('and 2 more');
+    expect(moreWords(2, 1)).toBe('and 2 more, and one bit of news');
+    expect(moreWords(0, 3)).toBe('3 bits of news');
+    const { session } = mockSession();
+    session.mirror.tick.value = 2 * 4800 + 100;
+    // A first sighting today is news: nothing is asked of anyone.
+    session.mirror.fieldGuide.set('wren', {
+      species: 'wren',
+      count: 1,
+      firstTick: session.mirror.tick.value - 50,
+    } as never);
+    const v = (view = await mount(h(AlertsPanel, { session })));
+    const count = v.root.querySelector('.alert-count')!.textContent;
+    const rows = () =>
+      [...v.root.querySelectorAll('[data-testid^="alert-"]')].map((e) => e.getAttribute('data-testid'));
+    expect(rows()).not.toContain('alert-species-wren');
+    expect(v.get('feed-more').textContent).toMatch(/bit of news/);
+    await v.click('feed-more');
+    expect(rows()).toContain('alert-species-wren');
+    expect(rows().indexOf('alert-species-wren')).toBe(rows().length - 1);
+    expect(v.get('feed-news').textContent).toBe('News');
+    // The count is the wants alone.
+    expect(Number(count)).toBe(rows().length - 1);
   });
 
   it('warns about lean times and empty larders, and a dismissal sticks', async () => {

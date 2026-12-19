@@ -65,6 +65,10 @@ test('each player can say what the other did for theirs today', async ({ page })
     await expect(page.getByTestId('hearth-strip')).toBeVisible();
     await expect(page.getByTestId('hearth-evenings')).toContainText('27 of 40 out');
     await expect(page.getByTestId('hearth-gaps')).toContainText('2 gaps open');
+    // A closed gap is news, not a want: it waits under the wants, one click down.
+    const more = page.getByTestId('feed-more');
+    if ((await more.isVisible()) && (await more.getAttribute('aria-expanded')) === 'false')
+      await more.click();
     await expect(page.getByTestId('alerts')).toContainText('Closed by Bo');
     await expect(page.getByTestId('gap-tags')).toBeVisible();
     await shot(page, `hearth-${light}`);

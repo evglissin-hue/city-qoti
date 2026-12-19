@@ -67,6 +67,11 @@ export interface Alert {
   /** A second, muted line under the text (a gap says what would close it). */
   note?: string;
   action?: AlertAction;
+  /**
+   * News rather than a want: it happened, and nothing is asked (a family grew, a gap closed, a first
+   * sighting). The feed lists what the town wants first and counts only that; news waits under it.
+   */
+  news?: true;
 }
 
 /** Lines the feed shows before "and N more" (the panel reads it; tests hold the order to it). */
@@ -293,6 +298,7 @@ export function computeAlerts(
       key: `letter-${l.key}`,
       lens: 'hearth',
       tone: 'news',
+      news: true,
       icon: l.kind.startsWith('life-')
         ? (LIFE_ICON[l.kind.slice(5)] ?? 'heart')
         : l.kind === 'festival' || l.kind === 'gathering'
@@ -324,6 +330,7 @@ export function businessGrewAlerts(m: Mirror): Alert[] {
         key: `grew-${e.id}`,
         lens: 'ledger',
         tone: 'news',
+        news: true,
         icon: 'chart',
         text: e.text,
         ...(e.refs[0] ? { action: { kind: 'building' as const, id: e.refs[0] } } : {}),
@@ -335,6 +342,7 @@ export function businessGrewAlerts(m: Mirror): Alert[] {
       key: `grew-${grew.map((e) => e.id).join('+')}`,
       lens: 'ledger',
       tone: 'news',
+      news: true,
       icon: 'chart',
       text: `${grew.length} businesses grew a level today. Business is good.`,
       action: { kind: 'panel', panel: 'businesses' },

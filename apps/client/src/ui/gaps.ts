@@ -140,6 +140,7 @@ export function gapAlerts(m: Mirror, who: AlertContext): Alert[] {
     both({
       key: `gap-closed-${g.id}`,
       tone: 'quiet',
+      news: true,
       icon: 'check',
       text: by ? `Closed by ${by}: ${g.text}` : `Closed: ${g.text}`,
       action: { kind: 'place', x, z },

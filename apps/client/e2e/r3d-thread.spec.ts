@@ -122,11 +122,12 @@ test('the Town Book shows its pages and three hints in both lenses', async ({ pa
     await page.evaluate((h) => window.__qoti.setHour(h), hour);
     for (const lens of LENSES) {
       await page.getByTestId(`lens-${lens}`).click();
-      // P3B's one Books shelf lists the Town Book in both lenses; it opens from there or with U.
+      // The Town Book shares the Pattern Book's door in both lenses; it opens from its tab or with U.
       await page.getByTestId('books').click();
-      await expect(page.getByTestId('book-town-book')).toBeVisible();
+      await expect(page.getByTestId('book-patterns')).toBeVisible();
       if (light === 'day') await shot(page, `books-shelf-${lens}`);
-      await page.getByTestId('book-town-book').click();
+      await page.getByTestId('book-patterns').click();
+      await page.getByTestId('book-tab-town-book').click();
       const book = page.getByTestId('town-book');
       await expect(book).toBeVisible();
       await expect(book.getByTestId('town-book-hint')).toHaveCount(3);

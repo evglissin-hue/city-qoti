@@ -41,6 +41,7 @@ export function editionFeedAlerts(m: Mirror, inFeed: boolean): Alert[] {
   const a = {
     key: `edition:${v.tally.day}`,
     tone: 'news' as const,
+    news: true as const,
     icon: 'chronicle',
     text: v.lines[0]!.text,
     title,

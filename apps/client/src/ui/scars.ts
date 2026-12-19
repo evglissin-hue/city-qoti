@@ -64,6 +64,7 @@ export function markAlerts(m: Mirror): Alert[] {
         key: `anniversary-${mark.kind}-${mark.next}`,
         lens,
         tone: 'news',
+        news: true,
         icon: 'people',
         text,
         short: on ? `${capital(pieceWord(mark))}: the day` : `${capital(pieceWord(mark))}: tomorrow`,
