@@ -17,7 +17,7 @@ Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/wha
 - Screenshots leave the repository, and a test holds its pictures to a byte budget (P13).
 - Two test tiers: `npm test` in about three minutes, `npm run test:long` for the simulated years; CI runs both (P13).
 - One type scale and one paint box of named colors in `ui/theme.css`, held by a test (P13).
-- Code named for what it is: no file or comment named for the cycle that made it, stylesheets split by piece, tests beside their systems, measuring tools in `tools/measure` (P13).
+- Code named for what it is: no file named for the cycle that made it and no comment tagged with one, stylesheets split by piece, tests beside their systems, measuring tools in `tools/measure` (P13).
 - A README that is true today, this changelog in releases, and the build board's stale rows corrected (P13).
 
 ## 2026-12-17: P12 One valley
