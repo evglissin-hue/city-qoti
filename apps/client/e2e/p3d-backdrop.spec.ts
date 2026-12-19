@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DEBUG_QUERY, waitLive } from './helpers';
 
-// P3D: the title's living backdrop: it fades in over the painted one, falls back to the painted one
+// P3D: the title's living backdrop: it fades in over the still, falls back to the still
 // without WebGL, and leaves nothing running when the title does.
 
 /** The first view's primary button: where a returning or new player lands first. */
@@ -40,10 +40,10 @@ async function expectQuiet(page: Page): Promise<void> {
   await expect(page.locator('.title-backdrop')).toHaveCount(0);
 }
 
-test('the live backdrop fades in over the painted one', async ({ page }) => {
+test('the live backdrop fades in over the still', async ({ page }) => {
   await page.goto('/?backdrop=live&titleLight=day');
-  // The painted one is there at once, and the menu works before the live one is ready.
-  await expect(page.locator('.title-backdrop svg.painted')).toBeVisible();
+  // The still is there at once, and the menu works before the live one is ready.
+  await expect(page.locator('.title-backdrop img.title-still')).toBeVisible();
   await expect(page.locator(MENU_READY)).toBeEnabled();
   await expect(page.locator('.title-backdrop')).toHaveAttribute('data-backdrop', 'live', { timeout: 90_000 });
   // It never takes focus or the pointer.
@@ -54,7 +54,7 @@ test('the live backdrop fades in over the painted one', async ({ page }) => {
   expect(marks).toBe(1);
 });
 
-test('without WebGL the painted backdrop stays and the menu works', async ({ page }) => {
+test('without WebGL the still stays and the menu works', async ({ page }) => {
   await page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (
@@ -67,10 +67,10 @@ test('without WebGL the painted backdrop stays and the menu works', async ({ pag
     } as typeof HTMLCanvasElement.prototype.getContext;
   });
   await page.goto('/?backdrop=live&titleLight=dusk');
-  await expect(page.locator('.title-backdrop svg.painted')).toBeVisible();
-  await expect(page.locator('.title-backdrop svg.painted')).toHaveAttribute('data-light', 'dusk');
+  await expect(page.locator('.title-backdrop img.title-still')).toBeVisible();
+  await expect(page.locator('.title-backdrop img.title-still')).toHaveAttribute('data-light', 'dusk');
   await page.waitForTimeout(3000);
-  await expect(page.locator('.title-backdrop')).toHaveAttribute('data-backdrop', 'painted');
+  await expect(page.locator('.title-backdrop')).toHaveAttribute('data-backdrop', 'still');
   expect((await stats(page)).created).toBe(0);
   await expect(page.locator(MENU_READY)).toBeEnabled();
   await expect(page.locator('canvas')).toHaveCount(0);

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { MAP_SIZE } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { FOV } from '../../input/camera';
@@ -136,7 +136,11 @@ describe('the backdrop keeps its promises in source', () => {
     expect(src).not.toMatch(/^import .* from '\.\/backdrop';/m);
   });
 
-  it('only paints inline: the painted valley has no external image', () => {
-    expect(read('./Painted.tsx')).not.toMatch(/<image|href=|url\(['"]?http/);
+  it("shows the game's own picture, bundled and small: no external image, a few hundred KB at most", () => {
+    const src = read('./Still.tsx');
+    expect(src).not.toMatch(/https?:/);
+    const bytes = ['day', 'dusk'].map((l) => statSync(new URL(`./stills/${l}.webp`, import.meta.url)).size);
+    for (const b of bytes) expect(b).toBeLessThan(200_000);
+    expect(bytes[0]! + bytes[1]!).toBeLessThan(300_000);
   });
 });

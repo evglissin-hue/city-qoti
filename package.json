@@ -22,6 +22,7 @@
     "e2e": "npm run gen && playwright test -c apps/client/playwright.config.ts",
     "e2e:smoke": "npm run gen && playwright test -c apps/client/playwright.config.ts --grep @smoke",
     "notes": "node scripts/notes.mjs",
+    "shots": "node tools/shots/shots.mjs",
     "typecheck": "npm run gen && tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "lint": "eslint . --max-warnings 0 && prettier --check . && node scripts/conflict-markers.mjs",
     "format": "prettier --write .",

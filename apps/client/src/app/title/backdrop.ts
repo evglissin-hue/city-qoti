@@ -41,7 +41,7 @@ export interface BackdropOptions {
   calm: boolean;
   /** Called once, on the first frame drawn by the live renderer. */
   onFirstFrame(): void;
-  /** Called when the live backdrop cannot run (the painted one stays). */
+  /** Called when the live backdrop cannot run (the still stays). */
   onFail?(why: string): void;
 }
 

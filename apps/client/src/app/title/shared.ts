@@ -19,12 +19,12 @@ export function titleLight(now: Date = new Date()): TitleLight {
 }
 
 /**
- * Where the backdrop stands: `painted` (the painted valley, shown at once and kept when there is no
- * WebGL), `loading` (the live valley is on its way, painted still showing), `live` (the live valley
- * has drawn its first frame and fades in), `gone` (disposed: the title has left for a game).
+ * Where the backdrop stands: `still` (the picture, shown at once and kept when there is no WebGL),
+ * `loading` (the live valley is on its way, the still showing), `live` (the live valley has drawn its
+ * first frame and fades in), `gone` (disposed: the title has left for a game).
  */
-export type BackdropPhase = 'painted' | 'loading' | 'live' | 'gone';
-export const backdropPhase = signal<BackdropPhase>('painted');
+export type BackdropPhase = 'still' | 'loading' | 'live' | 'gone';
+export const backdropPhase = signal<BackdropPhase>('still');
 
 /**
  * Where the town should sit on screen, as fractions of the view from its center: x to the right,
