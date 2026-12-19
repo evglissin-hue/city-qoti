@@ -15,6 +15,7 @@ import type {
   ShowResultView,
 } from '@qoti/sim';
 import type { Selection } from '../input/context';
+import type { NewsEntry } from './whatsNew';
 
 export interface Toast {
   id: number;
@@ -109,6 +110,8 @@ export function createUiState() {
     balancesFamily: signal<GoodFamily | null>(null),
     /** The story letter on the desk, while it is open. */
     storyLetter: signal<LetterView | null>(null),
+    /** What is new since this browser last played (ui/whatsNew.ts), while it waits or is open. */
+    whatsNew: signal<readonly NewsEntry[] | null>(null),
     /** Story letters already opened this visit (arc and step), so the feed stops waving them. */
     lettersRead: signal<ReadonlySet<string>>(new Set()),
     /** The plan being sketched (tools add to it instead of building), or null. */

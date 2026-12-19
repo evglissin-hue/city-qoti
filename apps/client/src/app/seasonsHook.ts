@@ -9,6 +9,7 @@ import type { MirrorChange } from '../state/mirror';
 import { CARDS, cardQueue, openCard, pileEntries, postQuietly } from '../ui/cards';
 import type { Almanac, UiState } from '../ui/state';
 import { speciesName } from '../ui/seasons';
+import { markNewsRead } from '../ui/whatsNew';
 
 /** A together moment's note stays this long. */
 const TOGETHER_MS = 45_000;
@@ -87,6 +88,10 @@ export function closeCard(ui: UiState, panel: string): void {
       break;
     case 'story-letter':
       ui.storyLetter.value = null;
+      break;
+    case 'whats-new':
+      ui.whatsNew.value = null;
+      markNewsRead();
       break;
   }
   // A mark left behind would make a later piece of the same value (the chapter) arrive quiet.

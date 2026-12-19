@@ -46,6 +46,7 @@ import { TrialPanel } from './Trial';
 import { TurnOutPanel } from './TurnOut';
 import { WalkChip } from './WalkChip';
 import { WatchPanel } from './Watch';
+import { WhatsNewPanel } from './WhatsNew';
 import { WishesPanel } from './Wishes';
 
 export interface PanelDef {
@@ -116,6 +117,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'turn-out', side: 'book', component: TurnOutPanel, lens: 'shared', label: 'Turn-out', icon: 'project', modes: STANDARD, hidden: true },
   { id: 'walk', side: 'world', component: WalkChip },
   { id: 'watch', side: 'book', component: WatchPanel, lens: 'ledger', label: 'Watch', icon: 'watch', modes: STANDARD, order: 40 },
+  { id: 'whats-new', side: 'overlay', component: WhatsNewPanel },
   { id: 'wishes', side: 'book', component: WishesPanel, lens: 'hearth', label: 'Wishes', icon: 'wishes', key: 'j', modes: STANDARD, order: 10 },
 ];
 

@@ -48,7 +48,7 @@ import { buildingChoices, buildingLock, shelfNews } from '../input/catalog';
 import { createUiState } from '../ui/state';
 import type { InitSource } from '../worker/messages';
 import { SimHost } from '../worker/host';
-import { updateRecent } from './recent';
+import { listRecent, updateRecent } from './recent';
 import { initialQuality } from './quality';
 import { audio } from '../audio/api';
 import { cueForCommand } from '../audio/cues/index';
@@ -58,6 +58,7 @@ import { projectsAfterUpdate } from './projectsHook';
 import { seasonsAfterUpdate, seasonsEscape } from './seasonsHook';
 import { showAfterUpdate } from './showHook';
 import { postQuietly } from '../ui/cards';
+import { markNewsRead, readSeen, unreadNews, WHATS_NEW } from '../ui/whatsNew';
 import { loadSnapshots, photoApi, snapshotsAfterUpdate } from './snapshots';
 
 export interface SessionTarget {
@@ -297,6 +298,7 @@ export class Session {
     const firstVisit = this.phase.value !== 'ready';
     this.phase.value = 'ready';
     if (firstVisit) void this.checkAway();
+    if (firstVisit) this.checkNews();
     if (firstVisit) void loadSnapshots(this);
     updateRecent(this.target.valleyId, {
       name: w.valley.settings.townName,
@@ -432,6 +434,27 @@ export class Session {
       this.ui.letter.value = letter;
       postQuietly(this.ui, 'away');
     }
+  }
+
+  /**
+   * On arrival: what is new since this browser last played waits in the pile (ui/whatsNew.ts). A
+   * browser that has played before (a valley last played over ten minutes ago) and never read a note
+   * gets the newest; a new player gets none, and the newest counts as read. A test harness's browser
+   * gets none unless the address asks (`?news`).
+   */
+  private checkNews(): void {
+    if (this.ui.whatsNew.value) return;
+    const harness = typeof navigator !== 'undefined' && navigator.webdriver === true;
+    if (harness && !new URLSearchParams(location.search).has('news')) return;
+    const seen = readSeen();
+    const returning = listRecent().some((v) => Date.now() - v.lastPlayed > 10 * 60_000);
+    const news = unreadNews(WHATS_NEW, seen, returning);
+    if (news.length === 0) {
+      if (seen === null) markNewsRead();
+      return;
+    }
+    this.ui.whatsNew.value = news;
+    postQuietly(this.ui, 'whats-new');
   }
 
   setSpeed(speed: Speed): void {

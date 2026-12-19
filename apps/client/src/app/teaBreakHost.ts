@@ -92,6 +92,7 @@ export class TeaBreakHost {
       // Post waiting quietly in the pile is not a card on show, so it does not hold a break back.
       ['letter', ui.letter.value !== null && !isQuiet(this.session, 'away')],
       ['storyLetter', ui.storyLetter.value !== null && !isQuiet(this.session, 'story-letter')],
+      ['whatsNew', ui.whatsNew.value !== null && !isQuiet(this.session, 'whats-new')],
       ['almanac', ui.almanac.value !== null && !isQuiet(this.session, 'season-card')],
       ['raidCard', ui.raidCard.value !== null],
       ['festivalCard', ui.festivalCard.value !== null && !isQuiet(this.session, 'festival-result')],

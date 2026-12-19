@@ -46,6 +46,7 @@ export const CARDS: readonly CardKind[] = [
   { panel: 'season-card', kind: 'post', glyph: 'spring', ref: (s) => s.ui.almanac.value },
   { panel: 'show-results', kind: 'post', glyph: 'festival', ref: (s) => s.ui.showCard.value },
   { panel: 'story-letter', kind: 'post', glyph: 'letter', ref: (s) => s.ui.storyLetter.value },
+  { panel: 'whats-new', kind: 'post', glyph: 'letter', ref: (s) => s.ui.whatsNew.value },
 ];
 
 export const CARD_PANELS: ReadonlySet<string> = new Set(CARDS.map((c) => c.panel));
@@ -171,6 +172,8 @@ export function cardTitle(ui: UiState, panel: string): string {
       const l = ui.storyLetter.value;
       return l ? `A letter from ${l.from.split(' ')[0] ?? l.from}` : 'A letter';
     }
+    case 'whats-new':
+      return 'A note from Tobias';
     case 'raid':
       return 'The raid';
     case 'rankup':

@@ -33,6 +33,7 @@ import { SeasonCardPanel } from './panels/SeasonCard';
 import { StoryLetterPanel } from './panels/StoryLetter';
 import { PostPile } from './Post';
 import { mount, settle, type Mounted } from './test/dom';
+import { WHATS_NEW } from './whatsNew';
 
 let view: Mounted | null = null;
 beforeEach(() => localStorage.clear());
@@ -63,6 +64,7 @@ describe('moments and post', () => {
       'season-card',
       'show-results',
       'story-letter',
+      'whats-new',
     ]);
   });
 
@@ -234,6 +236,7 @@ describe('Esc closes the card on show', () => {
       'season-card': () => (ui.almanac.value = { kind: 'card', view: mockSeasonCard }),
       'show-results': () => (ui.showCard.value = mockShowResult),
       'story-letter': () => (ui.storyLetter.value = mockLetters[0]!),
+      'whats-new': () => (ui.whatsNew.value = WHATS_NEW),
     };
     for (const c of CARDS) {
       set[c.panel]!();

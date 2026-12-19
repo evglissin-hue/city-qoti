@@ -249,10 +249,11 @@ GitHub Actions on every pull request and on `main`: install (cached), typecheck,
 2. Typecheck, lint, both tiers of unit tests, determinism and end-to-end tests pass, with no new warnings.
 3. If the saved state shape changed: `SAVE_VERSION` bumped, migration and test added.
 4. Budgets for the touched areas are met; numbers are in the PR.
-5. Spec sections updated where behavior differs from the docs; one line in `CHANGELOG.md`.
-6. No em dashes in any text; UI copy follows the tone in `17-presentation.md`.
-7. The playability audit runs clean (`npm run audit -w @qoti/bench`), or the PR explains each flag; a playtest problem the audit missed gets a check for its whole class (P1, `31-parallel-development.md`, Build and review loop).
-8. A PR into `main` with what changed, how to try it, screenshots or a short clip for anything visual, and follow-ups. Screenshots are attached to the PR (or linked as a CI artifact), never committed: `test/repo-images.test.ts` holds the tree's pictures to a byte budget (`docs/build/screenshots/README.md`).
+5. Spec sections updated where behavior differs from the docs; one line in `CHANGELOG.md` under the iteration's release, a sentence a person can read (the detail goes in the cycle brief's As built); the cycle's row in `docs/build/README.md` says where it stands.
+6. Anything a player will see or do differently has a line in the in-game note on what is new (`apps/client/src/ui/whatsNew.ts`, a new entry at the top dated the day it ships): what a player will notice, in Tobias's voice, never how it was built. A cycle with nothing a player sees adds nothing.
+7. No em dashes in any text; UI copy follows the tone in `17-presentation.md`.
+8. The playability audit runs clean (`npm run audit -w @qoti/bench`), or the PR explains each flag; a playtest problem the audit missed gets a check for its whole class (P1, `31-parallel-development.md`, Build and review loop).
+9. A PR into `main` with what changed, how to try it, screenshots or a short clip for anything visual, and follow-ups. Screenshots are attached to the PR (or linked as a CI artifact), never committed: `test/repo-images.test.ts` holds the tree's pictures to a byte budget (`docs/build/screenshots/README.md`).
 
 ## Playtests
 

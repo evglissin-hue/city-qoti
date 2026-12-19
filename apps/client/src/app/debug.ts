@@ -81,6 +81,7 @@ const CARD_SIGNAL: Record<string, string> = {
   'festival-result': 'festivalCard',
   'season-card': 'almanac',
   'story-letter': 'storyLetter',
+  'whats-new': 'whatsNew',
 };
 import { topGroundLayer } from '../ui/groundHighlight';
 
