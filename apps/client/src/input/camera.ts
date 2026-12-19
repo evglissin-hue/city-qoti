@@ -430,6 +430,18 @@ export class CameraController {
     }
   }
 
+  /**
+   * P13: the ground point that puts (x, z) `dx` pixels right of the screen's center at the goal's
+   * yaw and distance (a letter on the left, the town beside it). Moving the look point left along
+   * the screen's right axis moves everything on screen to the right.
+   */
+  offsetFocus(x: number, z: number, dx: number): { x: number; z: number } {
+    const height = this.el.clientHeight || 1;
+    const perPixel = (2 * this.goal.distance * Math.tan(MathUtils.degToRad(FOV / 2))) / height;
+    const yaw = this.goal.yaw;
+    return { x: x - Math.cos(yaw) * dx * perPixel, z: z + Math.sin(yaw) * dx * perPixel };
+  }
+
   /** V4.0: the view the camera is settling on (its goal), to put back after a tea break. */
   saveView(): CameraView {
     return { ...this.goal };

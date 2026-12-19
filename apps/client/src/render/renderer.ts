@@ -45,6 +45,7 @@ import {
   setFreeCamera,
   STREET_DETAIL_CUT,
   streetShare,
+  type CameraView,
 } from '../input/camera';
 import { WalkTracker, type SimWay, type WalkPhase } from '../input/walk';
 
@@ -435,10 +436,34 @@ export class Renderer implements RenderApi {
     const [x0, z0, x1, z1] = mirror.meta.startArea;
     this.rig.focus((x0 + x1 + 1) / 2, (z0 + z1 + 1) / 2, 60);
     this.rig.snap();
+    this.markStartView();
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.resize();
     this.loop();
+  }
+
+  /** P13: the view the valley opened on, until the player moves the camera (`atStartView`). */
+  private startView: CameraView | null = null;
+
+  /** P13: true while the camera still stands where the valley opened it (or where the welcome put it). */
+  atStartView(): boolean {
+    const v = this.startView;
+    if (!v) return false;
+    const g = this.rig.saveView();
+    const near = (a: number, b: number) => Math.abs(a - b) < 1e-3;
+    return (
+      near(g.x, v.x) &&
+      near(g.z, v.z) &&
+      near(g.yaw, v.yaw) &&
+      near(g.pitch, v.pitch) &&
+      near(g.distance, v.distance)
+    );
+  }
+
+  /** P13: the camera's goal as it stands is the valley's opening view. */
+  markStartView(): void {
+    this.startView = this.rig.saveView();
   }
 
   /** P6G: the figures' near level (residents, farm animals, dogs, the carts' ponies) inside `distance` tiles; 0 is off. */
@@ -822,6 +847,8 @@ export class Renderer implements RenderApi {
   private readonly loop = (): void => {
     this.raf = requestAnimationFrame(this.loop);
     const now = performance.now();
+    const interval = now - this.last;
+    const drawnBefore = this.stats.drawn;
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     this.followStep(dt);
@@ -847,8 +874,6 @@ export class Renderer implements RenderApi {
       dirty = true;
       if (layer.motion !== 'moving') this.statics.note(layer.id, layer.shadowless === true);
     }
-    const interval = now - this.last;
-    const drawnBefore = this.stats.drawn;
     // V2.0: the light map redraws only when a writer changed it (a static-layer event already).
     if (drawLightMap(this.three, this.env)) dirty = true;
     this.updateLighting();
@@ -868,6 +893,15 @@ export class Renderer implements RenderApi {
     if (this.env.fog.value > 0 && this.env.motion) dirty = true;
     this.drawLean(now, dirty, resting);
     this.stats.gpuMs = this.gpuTimer.ms;
+    // P13: the frame's interval and what it drew, for the frame-time sampler (app/frameSampler.ts).
+    if (this.frameSink) {
+      const mode = this.stats.drawn === drawnBefore ? 'idle' : this.stats.mode;
+      this.frameSink(
+        interval,
+        mode === 'moving' ? 'moving' : mode === 'idle' ? 'idle' : 'still',
+        this.quality,
+      );
+    }
     if (now - this.fpsWindow >= 1000) {
       this.stats.fps = Math.round((this.frames * 1000) / (now - this.fpsWindow));
       this.frames = 0;
@@ -893,15 +927,6 @@ export class Renderer implements RenderApi {
       light: this.lightRevision,
       shadows: this.shadowCache.renders,
       lamps: this.env.lightMapRevision,
-    // P13: the frame's interval and what it drew, for the frame-time sampler (app/frameSampler.ts).
-    if (this.frameSink) {
-      const mode = this.stats.drawn === drawnBefore ? 'idle' : this.stats.mode;
-      this.frameSink(
-        interval,
-        mode === 'moving' ? 'moving' : mode === 'idle' ? 'idle' : 'still',
-        this.quality,
-      );
-    }
     };
   }
 
@@ -1555,6 +1580,12 @@ export class Renderer implements RenderApi {
     savePng: (): Promise<Blob> => this.savePng(),
   };
 
+  /**
+   * P13: told each animation frame's interval in ms, what it drew (moving; still, a still frame or a
+   * sample; idle, the cache or nothing) and the preset, while set. The frame-time sampler.
+   */
+  frameSink: ((ms: number, state: 'moving' | 'still' | 'idle', quality: Quality) => void) | null = null;
+
   /** C5E: extra resolution for photo mode's PNG (1 otherwise). */
   private photoBoost = 1;
   /** V4: photo mode is on (the governor then develops to PHOTO_SAMPLES; V4A and V4B). */
@@ -1580,12 +1611,6 @@ export class Renderer implements RenderApi {
       await untilDeveloped(
         () => this.stats,
         () => new Promise((r) => requestAnimationFrame(r)),
-  /**
-   * P13: told each animation frame's interval in ms, what it drew (moving; still, a still frame or a
-   * sample; idle, the cache or nothing) and the preset, while set. The frame-time sampler.
-   */
-  frameSink: ((ms: number, state: 'moving' | 'still' | 'idle', quality: Quality) => void) | null = null;
-
         () => performance.now(),
       );
     }
@@ -1597,6 +1622,31 @@ export class Renderer implements RenderApi {
     this.applyLayout();
     this.invalidate();
     return blob ?? new Blob([], { type: 'image/png' });
+  }
+
+  /**
+   * P13: the view as the player sees it, small, for a note to the builders: a frame drawn now and
+   * copied, in the same task, into a JPEG at most `maxWidth` pixels wide (null if the browser will
+   * not). Cheaper than a photo: no extra resolution and no development wait.
+   */
+  snapshotJpeg(maxWidth: number, quality: number): string | null {
+    try {
+      const now = performance.now();
+      this.drawLean(now, true, this.still.resting(now));
+      const src = this.three.domElement;
+      const scale = Math.min(1, maxWidth / Math.max(1, src.width));
+      const out = document.createElement('canvas');
+      out.width = Math.max(1, Math.round(src.width * scale));
+      out.height = Math.max(1, Math.round(src.height * scale));
+      const ctx = out.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(src, 0, 0, out.width, out.height);
+      return out.toDataURL('image/jpeg', quality);
+    } catch {
+      return null;
+    } finally {
+      this.invalidate();
+    }
   }
 
   private captureTarget: WebGLRenderTarget | null = null;
@@ -1624,31 +1674,6 @@ export class Renderer implements RenderApi {
    */
   capture(opts: CaptureOptions): Promise<Blob | null> {
     const run = this.captureChain.then(async () => {
-  /**
-   * P13: the view as the player sees it, small, for a note to the builders: a frame drawn now and
-   * copied, in the same task, into a JPEG at most `maxWidth` pixels wide (null if the browser will
-   * not). Cheaper than a photo: no extra resolution and no development wait.
-   */
-  snapshotJpeg(maxWidth: number, quality: number): string | null {
-    try {
-      const now = performance.now();
-      this.drawLean(now, true, this.still.resting(now));
-      const src = this.three.domElement;
-      const scale = Math.min(1, maxWidth / Math.max(1, src.width));
-      const out = document.createElement('canvas');
-      out.width = Math.max(1, Math.round(src.width * scale));
-      out.height = Math.max(1, Math.round(src.height * scale));
-      const ctx = out.getContext('2d');
-      if (!ctx) return null;
-      ctx.drawImage(src, 0, 0, out.width, out.height);
-      return out.toDataURL('image/jpeg', quality);
-    } catch {
-      return null;
-    } finally {
-      this.invalidate();
-    }
-  }
-
       await this.untilRest();
       const t0 = performance.now();
       const blob = opts.style === 'ink' ? await this.captureInk(opts) : await this.capturePlain(opts);

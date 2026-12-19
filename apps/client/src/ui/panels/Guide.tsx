@@ -343,6 +343,40 @@ function GuideCard({
   );
 }
 
+/**
+ * P13: on the first morning the welcome letter stood over the hamlet it describes. Unless the
+ * player has moved the camera, the town's start area moves to the middle of the room right of the
+ * letter (none on a narrow screen, where the letter is most of it). True when it moved.
+ */
+export function frameTownBeside(session: Session, letter: HTMLElement): boolean {
+  const renderer = session.renderer;
+  if (!renderer || !renderer.atStartView()) return false;
+  const width = renderer.three.domElement.clientWidth || innerWidth;
+  const right = letter.getBoundingClientRect().right;
+  const room = width - right;
+  if (room < width * 0.3) return false;
+  const [x, z] = startCenter(session);
+  const at = renderer.rig.offsetFocus(x, z, right + room / 2 - width / 2);
+  renderer.rig.focus(at.x, at.z);
+  renderer.rig.snap();
+  renderer.markStartView();
+  return true;
+}
+
+/** P13: when the notes close on a view the player has not moved, the town glides back to the middle. */
+function centerTown(session: Session): void {
+  const renderer = session.renderer;
+  if (!renderer || !renderer.atStartView()) return;
+  const [x, z] = startCenter(session);
+  renderer.rig.focus(x, z);
+  renderer.markStartView();
+}
+
+function startCenter(session: Session): [number, number] {
+  const [x0, z0, x1, z1] = session.mirror.meta.startArea;
+  return [(x0 + x1 + 1) / 2, (z0 + z1 + 1) / 2];
+}
+
 /** The note sheet: the welcome and a list's notes on the story letter sheet, paged. */
 function GuideNote({
   session,
@@ -376,10 +410,25 @@ function GuideNote({
   const task = g.tasks?.find((t) => t.id === id);
   const lane: GuideView['lens'] = task?.lens ?? 'both';
   const paged = pages.length > 1;
+  const letter = useRef<HTMLDivElement>(null);
+  const framed = useRef(false);
+  // P13: the welcome stands on the left; the town it describes stands in the light beside it.
+  useEffect(() => {
+    if (id === 'welcome' && letter.current && frameTownBeside(session, letter.current)) framed.current = true;
+  }, [id, session]);
+  useEffect(
+    () => () => {
+      if (framed.current) centerTown(session);
+    },
+    [session],
+  );
   const page = useRef({ at, n: pages.length, onPage, onClose });
   page.current = { at, n: pages.length, onPage, onClose };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      // A field over the letter (a note to the builders) keeps its own keys: Esc, and the arrows
+      // that move its caret.
+      if (isTyping(e)) return;
       const p = page.current;
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -398,8 +447,12 @@ function GuideNote({
   }, []);
   const meta = farewell ? guideCopy.farewell : id === 'welcome' ? guideCopy.welcome : (note.title ?? '');
   return (
-    <div class="modal-backdrop letter-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      class="modal-backdrop letter-backdrop guide-backdrop"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div
+        ref={letter}
         class={`away-letter story-letter guide-letter lane-${lane}`}
         role="dialog"
         aria-label="A note from the County surveyor"
@@ -426,9 +479,6 @@ function GuideNote({
         )}
         {note.hint && (
           <p class="letter-ps" data-testid="guide-ps">
-      // A field over the letter (a note to the builders) keeps its own keys: Esc, and the arrows
-      // that move its caret.
-      if (isTyping(e)) return;
             P.S. {note.hint}
           </p>
         )}

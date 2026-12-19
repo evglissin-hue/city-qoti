@@ -369,6 +369,17 @@
   background: var(--lane);
 }
 
+/*
+ * P13: the surveyor's notes stand to the left, so what they describe stands in the light beside
+ * them (on the first morning the camera puts the hamlet there, `frameTownBeside`). The wash is
+ * deepest behind the sheet and clears over the town.
+ */
+.letter-backdrop.guide-backdrop {
+  place-items: center start;
+  padding-left: clamp(16px, 6vw, 112px);
+  background: linear-gradient(90deg, rgba(60, 40, 20, 0.34), rgba(60, 40, 20, 0.1) 52%, transparent 78%);
+}
+
 .guide-letter .actions {
   align-items: center;
 }
