@@ -198,7 +198,7 @@ describe('growth by night and by day', () => {
     expect(counted).toEqual([9, GROWTH_NIGHT_HOUR]);
   });
 
-  it('starts by day what was zoned that morning, before the builders go home', () => {
+  it('starts by day what was zoned that morning, before the builders go home', { tags: ['long'] }, () => {
     const s = withoutCottage();
     // The fixture's own free homes lots go, so the only land for homes is what the morning zones.
     const tiles: [number, number][] = [];

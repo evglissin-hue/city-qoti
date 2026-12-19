@@ -111,29 +111,37 @@ describe('the midnight halving', () => {
     ]);
   });
 
-  it('runs once a day at midnight, and the counts stay sorted and bounded in a real Village', () => {
-    const s = deserialize(base64ToBytes(v8.save));
-    runDays(s, 3);
-    const pairs = s.threads.pairs;
-    expect(pairs.length).toBeGreaterThan(20);
-    expect(sorted(pairs)).toBe(true);
-    expect(boundedPerDoorAndGood(pairs)).toBe(true);
-    expect(pairs.every((p) => p.units > 0)).toBe(true);
-    // Homes, stores and outlets all appear (the willow Village's porters and shoppers).
-    const homes = new Set(s.households.map((h) => h.homeId));
-    expect(pairs.some((p) => homes.has(p.to))).toBe(true);
-    expect(pairs.some((p) => p.to !== 0 && !homes.has(p.to))).toBe(true);
-  }, 120_000);
+  it(
+    'runs once a day at midnight, and the counts stay sorted and bounded in a real Village',
+    { tags: ['long'], timeout: 120_000 },
+    () => {
+      const s = deserialize(base64ToBytes(v8.save));
+      runDays(s, 3);
+      const pairs = s.threads.pairs;
+      expect(pairs.length).toBeGreaterThan(20);
+      expect(sorted(pairs)).toBe(true);
+      expect(boundedPerDoorAndGood(pairs)).toBe(true);
+      expect(pairs.every((p) => p.units > 0)).toBe(true);
+      // Homes, stores and outlets all appear (the willow Village's porters and shoppers).
+      const homes = new Set(s.households.map((h) => h.homeId));
+      expect(pairs.some((p) => homes.has(p.to))).toBe(true);
+      expect(pairs.some((p) => p.to !== 0 && !homes.has(p.to))).toBe(true);
+    },
+  );
 
-  it('is saved and hashed: a seat joining from a save reads the same pairs and stays in step', () => {
-    const s = deserialize(base64ToBytes(v8.save));
-    runDays(s, 2);
-    const joined = deserialize(serialize(s));
-    expect(joined.threads).toEqual(s.threads);
-    expect(hashState(joined)).toBe(hashState(s));
-    runDays(s, 1);
-    runDays(joined, 1);
-    expect(joined.threads).toEqual(s.threads);
-    expect(hashState(joined)).toBe(hashState(s));
-  }, 120_000);
+  it(
+    'is saved and hashed: a seat joining from a save reads the same pairs and stays in step',
+    { tags: ['long'], timeout: 120_000 },
+    () => {
+      const s = deserialize(base64ToBytes(v8.save));
+      runDays(s, 2);
+      const joined = deserialize(serialize(s));
+      expect(joined.threads).toEqual(s.threads);
+      expect(hashState(joined)).toBe(hashState(s));
+      runDays(s, 1);
+      runDays(joined, 1);
+      expect(joined.threads).toEqual(s.threads);
+      expect(hashState(joined)).toBe(hashState(s));
+    },
+  );
 });

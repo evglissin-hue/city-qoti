@@ -276,7 +276,7 @@ describe('P2-E2: the farmhouse has a window on its free gable', () => {
   });
 });
 
-describe('P2-E2: budgets', () => {
+describe('P2-E2: budgets', { tags: ['long'] }, () => {
   it('every farm look stays inside the kit budgets in every style, seed and season', () => {
     const tris = (o: ReturnType<typeof opts>): number =>
       farmstead.build(o).getAttribute('position').count / 3;

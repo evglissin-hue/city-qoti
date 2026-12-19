@@ -205,7 +205,7 @@ describe('the household pass at 18:00', () => {
 });
 
 describe('shopping outings with the market open', () => {
-  it('pay for their food over a day, with the money invariant intact', () => {
+  it('pay for their food over a day, with the money invariant intact', { tags: ['long'] }, () => {
     const f = villageFixture();
     const s = f.state;
     const before = moneySnapshot(s);

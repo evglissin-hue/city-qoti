@@ -34,7 +34,7 @@ describe('the turn-out button refuses, with its reason', () => {
     expect(rejection(run(state, { t: 'turnOut.call', kind: 'drought' as never }))).toBe('INVALID');
   });
 
-  it('after 16:00 on the eve', () => {
+  it('after 16:00 on the eve', { tags: ['long'] }, () => {
     const { state, eve } = floodTown();
     // At two there is still time for one building (8 hands, 2 hours); at half past three, not one.
     runTo(state, eve, 14);
@@ -48,7 +48,7 @@ describe('the turn-out button refuses, with its reason', () => {
     expect(rejection(run(state, CALL))).toBe('TOO_LATE');
   });
 
-  it('when one was called this season, after the last is done', () => {
+  it('when one was called this season, after the last is done', { tags: ['long'] }, () => {
     const { state, troubleDay } = floodTown();
     expect(rejection(run(state, CALL))).toBeUndefined();
     runTo(state, troubleDay + 1, 7);
@@ -74,7 +74,7 @@ describe('the turn-out button refuses, with its reason', () => {
     expect(rejection(run(state, CALL, 1))).toBe('ALREADY_SET');
   });
 
-  it('a trouble called off clears the turn-out quietly, its call spent', () => {
+  it('a trouble called off clears the turn-out quietly, its call spent', { tags: ['long'] }, () => {
     const { state } = floodTown();
     run(state, CALL);
     state.weather.events = state.weather.events.filter((v) => v.event !== 'flood');
@@ -97,7 +97,7 @@ describe('a solo valley', () => {
 });
 
 describe('a version 12 valley', () => {
-  it('loads and can call a turn-out', () => {
+  it('loads and can call a turn-out', { tags: ['long'] }, () => {
     const state = deserialize(base64ToBytes(v12.save));
     expect(state.projects.turnOut).toEqual({ active: null, lastSeason: -1 });
     expect(state.settings.mode).toBe('standard');

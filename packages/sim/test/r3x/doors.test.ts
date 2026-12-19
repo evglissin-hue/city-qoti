@@ -210,7 +210,7 @@ describe('a step on open water is no step', () => {
 });
 
 describe('every building and wall piece the rules accept keeps its door (class check)', () => {
-  it('samples each def at spots and turns on the village map', () => {
+  it('samples each def at spots and turns on the village map', { tags: ['long'] }, () => {
     const s = villageFixture().state;
     s.economy.treasury = 1e9;
     let accepted = 0;

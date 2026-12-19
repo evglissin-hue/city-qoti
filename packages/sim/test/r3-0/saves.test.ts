@@ -242,7 +242,7 @@ describe('the version 6 fixture, through every step to the current version', () 
   });
 });
 
-describe('running on the migrated valley and on a fresh one', () => {
+describe('running on the migrated valley and on a fresh one', { tags: ['long'] }, () => {
   it(
     'runs 10 days from the version 8 valley, no error, money intact, the same hash twice',
     { timeout: 600_000 },

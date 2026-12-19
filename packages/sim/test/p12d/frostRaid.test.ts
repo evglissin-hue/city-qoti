@@ -25,7 +25,7 @@ function frosted(c: number): number {
 }
 
 describe('a turn-out against an early frost', () => {
-  it('covers TURN_OUT_STRAW tiles a hand over the full day, ripest first', () => {
+  it('covers TURN_OUT_STRAW tiles a hand over the full day, ripest first', { tags: ['long'] }, () => {
     // 120 tiles of wheat at ripeness 1 to 120: eight hands cover the 96 ripest.
     const crops = Array.from({ length: 120 }, (_, i) => i + 1);
     const { state, tiles, eve } = frostTown(crops);
@@ -80,54 +80,58 @@ function raidCall(state: WorldState, seat: 0 | 1 = 0) {
 }
 
 describe('a turn-out against a raid', () => {
-  it('keeps the richest store door on the raid evening, and nobody loses a working hour', () => {
-    const { state, raidDay } = raidTown();
-    const offer = turnOutView(state).offers.find((o) => o.kind === 'raid')!;
-    const store = richestStore(state)!;
-    expect(offer.blocked).toBeUndefined();
-    expect(offer.losing).toEqual([]);
-    expect(offer.buildings).toEqual([store.id]);
-    expect(offer.day).toBe(raidDay);
-    expect(raidCall(state, 1)).toBeUndefined();
-    const t = state.projects.turnOut.active!;
-    const coming = { ...state.threats.scheduled! };
-    expect(t.day).toBe(raidDay);
-    expect(t.troubleDay).toBe(raidDay);
+  it(
+    'keeps the richest store door on the raid evening, and nobody loses a working hour',
+    { tags: ['long'] },
+    () => {
+      const { state, raidDay } = raidTown();
+      const offer = turnOutView(state).offers.find((o) => o.kind === 'raid')!;
+      const store = richestStore(state)!;
+      expect(offer.blocked).toBeUndefined();
+      expect(offer.losing).toEqual([]);
+      expect(offer.buildings).toEqual([store.id]);
+      expect(offer.day).toBe(raidDay);
+      expect(raidCall(state, 1)).toBeUndefined();
+      const t = state.projects.turnOut.active!;
+      const coming = { ...state.threats.scheduled! };
+      expect(t.day).toBe(raidDay);
+      expect(t.troubleDay).toBe(raidDay);
 
-    // Not the evening before.
-    runTo(state, raidDay - 1, 19);
-    expect(keptDoor(state)).toBeNull();
-    // The hands are named at four on the day; the door is not kept till dusk.
-    runTo(state, raidDay, 16);
-    expect(t.volunteers.length).toBeGreaterThan(0);
-    expect(t.buildings).toEqual([store.id]);
-    for (const id of t.volunteers) expect(state.watch.members).not.toContain(id);
-    runTo(state, raidDay, 17);
-    expect(keptDoor(state)).toBeNull();
-    // At dusk: the door, its tiles and the hands as folk.
-    runTo(state, raidDay, 18);
-    const held = keptDoor(state)!;
-    expect(held.id).toBe(`door:${store.id}`);
-    expect(held.tiles).toEqual(doorTiles(store));
-    expect(held.tiles).toContain(frontOf(store));
-    expect(held.folk).toEqual(t.volunteers);
-    // The hands stand at the door from dusk for as long as the raid is still to come or under way,
-    // and go home once it is over (in this small town the band is gone within the tick).
-    const r = findById(state.residents, t.volunteers[0]!)!;
-    expect(state.raid).toBeNull();
-    expect(state.threats.scheduled).toBeNull();
-    expect(turnOutHand(state, r, 18)).toBeNull();
-    state.threats.scheduled = coming;
-    expect(turnOutHand(state, r, 18)).toMatchObject({ kind: 'leisure' });
-    state.threats.scheduled = null;
-    // The evening edition tells it.
-    runTo(state, raidDay, 21, 30);
-    expect(eveningView(state)!.lines.some((l) => l.text.includes('all evening'))).toBe(true);
-    // And the next evening it is no door at all.
-    runTo(state, raidDay + 1, 18);
-    expect(keptDoor(state)).toBeNull();
-    expect(state.projects.turnOut.active).toBeNull();
-  });
+      // Not the evening before.
+      runTo(state, raidDay - 1, 19);
+      expect(keptDoor(state)).toBeNull();
+      // The hands are named at four on the day; the door is not kept till dusk.
+      runTo(state, raidDay, 16);
+      expect(t.volunteers.length).toBeGreaterThan(0);
+      expect(t.buildings).toEqual([store.id]);
+      for (const id of t.volunteers) expect(state.watch.members).not.toContain(id);
+      runTo(state, raidDay, 17);
+      expect(keptDoor(state)).toBeNull();
+      // At dusk: the door, its tiles and the hands as folk.
+      runTo(state, raidDay, 18);
+      const held = keptDoor(state)!;
+      expect(held.id).toBe(`door:${store.id}`);
+      expect(held.tiles).toEqual(doorTiles(store));
+      expect(held.tiles).toContain(frontOf(store));
+      expect(held.folk).toEqual(t.volunteers);
+      // The hands stand at the door from dusk for as long as the raid is still to come or under way,
+      // and go home once it is over (in this small town the band is gone within the tick).
+      const r = findById(state.residents, t.volunteers[0]!)!;
+      expect(state.raid).toBeNull();
+      expect(state.threats.scheduled).toBeNull();
+      expect(turnOutHand(state, r, 18)).toBeNull();
+      state.threats.scheduled = coming;
+      expect(turnOutHand(state, r, 18)).toMatchObject({ kind: 'leisure' });
+      state.threats.scheduled = null;
+      // The evening edition tells it.
+      runTo(state, raidDay, 21, 30);
+      expect(eveningView(state)!.lines.some((l) => l.text.includes('all evening'))).toBe(true);
+      // And the next evening it is no door at all.
+      runTo(state, raidDay + 1, 18);
+      expect(keptDoor(state)).toBeNull();
+      expect(state.projects.turnOut.active).toBeNull();
+    },
+  );
 
   it('is never offered on Peaceful', () => {
     const { state } = raidTown();

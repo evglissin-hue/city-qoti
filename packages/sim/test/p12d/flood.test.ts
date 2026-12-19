@@ -41,7 +41,7 @@ describe('a turn-out against a flood', () => {
     expect(offer.losing).toEqual(workplacesOf(state, offer.volunteers));
   });
 
-  it('8 hands spare the four richest floodplain buildings and no others', () => {
+  it('8 hands spare the four richest floodplain buildings and no others', { tags: ['long'] }, () => {
     const { state, plain, eve, troubleDay } = floodTown();
     expect(rejection(run(state, CALL, 1))).toBeUndefined();
     const t = state.projects.turnOut.active!;
@@ -107,30 +107,34 @@ describe('a turn-out against a flood', () => {
     expect(state.projects.turnOut.lastSeason).toBeGreaterThanOrEqual(0);
   });
 
-  it('called at 12:30 on the eve, the hands get the hours left and spare in proportion', () => {
-    const { state, plain, eve, troubleDay } = floodTown();
-    runTo(state, eve, 12, 30);
-    fairMood(state);
-    const offer = turnOutView(state).offers.find((o) => o.kind === 'flood')!;
-    expect(offer.hours).toBe(3);
-    // 8 hands x 3.5 hours / 14 hand-hours a building: two.
-    expect(offer.buildings.length).toBe(2);
-    expect(rejection(run(state, CALL, 0))).toBeUndefined();
-    const t = state.projects.turnOut.active!;
-    // They come at once, the ones the preview named.
-    expect(t.volunteers).toEqual(offer.volunteers);
-    expect(workplacesOf(state, t.volunteers)).toEqual(offer.losing);
-    runTo(state, eve, 16);
-    expect(t.buildings).toEqual(offer.buildings);
-    expect(t.buildings).toEqual(
-      plain
-        .slice(0, 2)
-        .map((b) => b.id)
-        .sort((a, b) => a - b),
-    );
-    runTo(state, troubleDay, 1);
-    for (const b of plain) expect(!!b.rt!.flooded).toBe(!t.buildings.includes(b.id));
-  });
+  it(
+    'called at 12:30 on the eve, the hands get the hours left and spare in proportion',
+    { tags: ['long'] },
+    () => {
+      const { state, plain, eve, troubleDay } = floodTown();
+      runTo(state, eve, 12, 30);
+      fairMood(state);
+      const offer = turnOutView(state).offers.find((o) => o.kind === 'flood')!;
+      expect(offer.hours).toBe(3);
+      // 8 hands x 3.5 hours / 14 hand-hours a building: two.
+      expect(offer.buildings.length).toBe(2);
+      expect(rejection(run(state, CALL, 0))).toBeUndefined();
+      const t = state.projects.turnOut.active!;
+      // They come at once, the ones the preview named.
+      expect(t.volunteers).toEqual(offer.volunteers);
+      expect(workplacesOf(state, t.volunteers)).toEqual(offer.losing);
+      runTo(state, eve, 16);
+      expect(t.buildings).toEqual(offer.buildings);
+      expect(t.buildings).toEqual(
+        plain
+          .slice(0, 2)
+          .map((b) => b.id)
+          .sort((a, b) => a - b),
+      );
+      runTo(state, troubleDay, 1);
+      for (const b of plain) expect(!!b.rt!.flooded).toBe(!t.buildings.includes(b.id));
+    },
+  );
 
   it('ranks the stores first, the richest first, then the rest by value, ties by id', () => {
     const { state, plain } = floodTown();

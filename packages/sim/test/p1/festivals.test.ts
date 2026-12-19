@@ -19,7 +19,7 @@ const plan = (): Command => ({
 });
 
 describe('late festival plans', () => {
-  it('are rejected from 18:00 on the festival day, and accepted before', () => {
+  it('are rejected from 18:00 on the festival day, and accepted before', { tags: ['long'] }, () => {
     const { state } = feastFixture(6, FESTIVAL.from);
     state.festival.plan = null;
     expect(rejection(run(state, plan()))).toBe('TOO_LATE');
@@ -49,7 +49,7 @@ describe('late festival plans', () => {
 });
 
 describe('festival announcements', () => {
-  it('notifies at the site when the festival starts', () => {
+  it('notifies at the site when the festival starts', { tags: ['long'] }, () => {
     const { state } = feastFixture(6, 11);
     const events = runUntil(state, todayAt(state, FESTIVAL.from) + 1);
     const n = events.find((e) => e.e === 'notify' && e.kind === 'festival');

@@ -74,7 +74,7 @@ describe('hashState', () => {
 });
 
 describe('serialize', () => {
-  it('round trips to an identical state', () => {
+  it('round trips to an identical state', { tags: ['long'] }, () => {
     const w = busyWorld();
     const back = deserialize(serialize(w));
     expect(hashState(back)).toBe(hashState(w));

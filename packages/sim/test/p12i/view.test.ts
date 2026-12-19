@@ -200,7 +200,7 @@ function freeSpot(state: WorldState): [number, number] {
   throw new Error('no room for a post');
 }
 
-describe('both seats', () => {
+describe('both seats', { tags: ['long'] }, () => {
   it(
     'a seat that loads a snapshot mid-season reads the same page and hashes alike',
     { timeout: 300_000 },
@@ -227,7 +227,7 @@ describe('both seats', () => {
   );
 });
 
-describe("the buyer's cart over a season", () => {
+describe("the buyer's cart over a season", { tags: ['long'] }, () => {
   it('keeps the money invariant while it runs', { timeout: 300_000 }, () => {
     const s = stockedWillow();
     const [x, z] = freeSpot(s);

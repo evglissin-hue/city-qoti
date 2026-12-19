@@ -27,7 +27,7 @@ import { flatWorld } from '../helpers';
 
 describe('the stand-in systems', () => {
   // R2A replaced the place pass, the round and street names (packages/sim/test/r2a); the gaps stay R2C's.
-  it('open no gaps in a fresh valley after 2 days', { timeout: 60_000 }, () => {
+  it('open no gaps in a fresh valley after 2 days', { tags: ['long'], timeout: 60_000 }, () => {
     const s = createWorld('willow', { ...defaultSettings(), mode: 'standard' });
     s.time.connected = [0, 1];
     const ctx = createTickCtx(s);

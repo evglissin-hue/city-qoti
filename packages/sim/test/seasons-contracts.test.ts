@@ -54,7 +54,7 @@ describe('I3 fixtures', () => {
   // Builds and runs a whole Village into winter: about 12 s alone, so it gets room on a busy machine.
   it(
     'builds a village in winter: frozen river, snow, two cold households, a feast planned, the trial running',
-    { timeout: 60_000 },
+    { tags: ['long'], timeout: 60_000 },
     () => {
       const f = winterFixture();
       const s = f.state;

@@ -499,7 +499,7 @@ describe('The Lamplighter’s Round', () => {
   });
 });
 
-describe('a standard valley through four days', () => {
+describe('a standard valley through four days', { tags: ['long'] }, () => {
   it('hashes the same twice, candles, fires and all', { timeout: 120_000 }, () => {
     const run = (): string => {
       const { s, ctx, lanterns, store } = setup();

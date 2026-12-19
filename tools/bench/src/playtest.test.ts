@@ -28,7 +28,7 @@ describe('two new players, one evening', { timeout: 120_000 }, () => {
   });
 
   for (const seed of ['kat-1', 'kat-2', 'willow']) {
-    it(`finishes everything they place in ${seed}, with nothing stuck`, () => {
+    it(`finishes everything they place in ${seed}, with nothing stuck`, { tags: ['long'] }, () => {
       const h = startingTown(seed, { standIn: false });
       const w = h.world;
       w.time.connected = [0, 1];

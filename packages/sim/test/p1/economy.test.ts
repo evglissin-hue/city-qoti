@@ -84,7 +84,7 @@ describe('wheat windows', () => {
   // The class check for a P1 slip the bench found: spring's longer sowing ploughed this year's crop
   // under as it turned golden, and a tile cut the hour it turned golden gave 2 wheat, not 26. A farm
   // made a quarter of its old harvest while every window test passed. So: a whole year's yield.
-  it('a year of tending brings in at least a full crop a tile, from summer on', () => {
+  it('a year of tending brings in at least a full crop a tile, from summer on', { tags: ['long'] }, () => {
     const { f, farm, idx } = farmWithFields(12);
     const wheat = content.goodIndex.get('grain')!;
     const crew = [...farm.rt!.workers];

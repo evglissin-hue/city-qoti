@@ -95,7 +95,7 @@ describe('interest', () => {
     expectMoneyInvariant(before, state);
   });
 
-  it('comes due at 00:30 on the first day of each season', () => {
+  it('comes due at 00:30 on the first day of each season', { tags: ['long'] }, () => {
     const { state } = villageFixture();
     const before = moneySnapshot(state);
     const loan = state.loans.loans[0]!;

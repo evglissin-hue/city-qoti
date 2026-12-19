@@ -219,54 +219,58 @@ describe('the place index', () => {
     }
   });
 
-  it('after every kind of input change the live index equals a fresh rebuild from a save', () => {
-    const { state: w } = villageFixture();
-    for (const [x, z] of [
-      [44, 58],
-      [50, 58],
-      [56, 58],
-      [62, 56],
-    ] as const) {
-      run(w, { t: 'decor.place', def: 'bench', fx: fp(x), fz: fp(z), rot: 0 });
-      run(w, { t: 'decor.place', def: 'lantern', fx: fp(x + 1), fz: fp(z), rot: 0 });
-    }
-    const snapshot = (s: typeof w) =>
-      JSON.stringify(placeIndex(s).places.map((p) => [p, placeFeatures(s, p)]));
-    const same = (why: string) => {
-      w.tick += 1;
-      const live = snapshot(w);
-      const fresh = deserialize(serialize(w));
-      expect(snapshot(fresh), why).toBe(live);
-    };
-    same('as placed');
-    const bench = placeIndex(w).places.find((p) => p.source === 'seats')!;
-    w.map.tree[bench.tiles[0]!] = 0xff;
-    same('a tree matured on a place');
-    w.map.charm[bench.tile] = 77;
-    same('charm moved');
-    const stall = w.buildings.find((b) => b.def === 'market-stall')!;
-    stall.level = 2;
-    bumpPlaceInputs(w);
-    same('a level changed');
-    stall.trade = 'baker';
-    bumpPlaceInputs(w);
-    same('a business retooled (its taste bits read the trade)');
-    const home = w.buildings.find((b) => b.def === 'cottage')!;
-    home.rt!.modules = [['front', 'porch']];
-    bumpPlaceInputs(w);
-    same('a porch went up');
-    w.households[0]!.homeId = w.households[1]!.homeId;
-    bumpPlaceInputs(w);
-    same('a family moved');
-    run(w, { t: 'decor.move', id: w.decor[0]!.id, fx: fp(70), fz: fp(60), rot: 0 });
-    same('a piece moved');
-    w.weather.river.frozen = true;
-    w.weather.river.frozenTick = w.tick;
-    bumpPlaceInputs(w);
-    same('the river froze');
-    w.tick = 3 * DAYS_PER_SEASON * TICKS_PER_DAY + 13 * 200;
-    same('winter, lanterns lit');
-  });
+  it(
+    'after every kind of input change the live index equals a fresh rebuild from a save',
+    { tags: ['long'] },
+    () => {
+      const { state: w } = villageFixture();
+      for (const [x, z] of [
+        [44, 58],
+        [50, 58],
+        [56, 58],
+        [62, 56],
+      ] as const) {
+        run(w, { t: 'decor.place', def: 'bench', fx: fp(x), fz: fp(z), rot: 0 });
+        run(w, { t: 'decor.place', def: 'lantern', fx: fp(x + 1), fz: fp(z), rot: 0 });
+      }
+      const snapshot = (s: typeof w) =>
+        JSON.stringify(placeIndex(s).places.map((p) => [p, placeFeatures(s, p)]));
+      const same = (why: string) => {
+        w.tick += 1;
+        const live = snapshot(w);
+        const fresh = deserialize(serialize(w));
+        expect(snapshot(fresh), why).toBe(live);
+      };
+      same('as placed');
+      const bench = placeIndex(w).places.find((p) => p.source === 'seats')!;
+      w.map.tree[bench.tiles[0]!] = 0xff;
+      same('a tree matured on a place');
+      w.map.charm[bench.tile] = 77;
+      same('charm moved');
+      const stall = w.buildings.find((b) => b.def === 'market-stall')!;
+      stall.level = 2;
+      bumpPlaceInputs(w);
+      same('a level changed');
+      stall.trade = 'baker';
+      bumpPlaceInputs(w);
+      same('a business retooled (its taste bits read the trade)');
+      const home = w.buildings.find((b) => b.def === 'cottage')!;
+      home.rt!.modules = [['front', 'porch']];
+      bumpPlaceInputs(w);
+      same('a porch went up');
+      w.households[0]!.homeId = w.households[1]!.homeId;
+      bumpPlaceInputs(w);
+      same('a family moved');
+      run(w, { t: 'decor.move', id: w.decor[0]!.id, fx: fp(70), fz: fp(60), rot: 0 });
+      same('a piece moved');
+      w.weather.river.frozen = true;
+      w.weather.river.frozenTick = w.tick;
+      bumpPlaceInputs(w);
+      same('the river froze');
+      w.tick = 3 * DAYS_PER_SEASON * TICKS_PER_DAY + 13 * 200;
+      same('winter, lanterns lit');
+    },
+  );
 
   it('a fruit tree among its pieces gives a place the tree taste, kept as the hours move', () => {
     const w = place('bench', 40, 40);
@@ -279,48 +283,61 @@ describe('the place index', () => {
     expect(placeFeatures(w, q) & tree).toBe(tree);
   });
 
-  it('kept from build to build, the index equals a fresh rebuild after each of a long run of random edits', () => {
-    const { state: w } = villageFixture();
-    let seed = 0x2a2a;
-    const rand = (n: number) => {
-      seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
-      return (seed >>> 8) % n;
-    };
-    const defs = ['bench', 'lantern', 'flower-bed', 'brazier', 'apple-tree', 'swing', 'ring-bench', 'hedge'];
-    const snapshot = (s: typeof w) =>
-      JSON.stringify(placeIndex(s).places.map((p) => [p, placeFeatures(s, p)]));
-    for (let step = 0; step < 160; step++) {
-      const k = rand(10);
-      const built = w.buildings.filter((b) => b.stage === 'built');
-      if (k <= 3 || w.decor.length === 0) {
-        const def = defs[rand(defs.length)]!;
-        run(w, { t: 'decor.place', def, fx: fp(36 + rand(50)), fz: fp(40 + rand(30)), rot: 0 });
-      } else if (k === 4) {
-        run(w, { t: 'decor.remove', ids: [w.decor[rand(w.decor.length)]!.id] });
-      } else if (k === 5) {
-        const d = w.decor[rand(w.decor.length)]!;
-        run(w, { t: 'decor.move', id: d.id, fx: fp(36 + rand(50)), fz: fp(40 + rand(30)), rot: 0 });
-      } else if (k === 6) {
-        const b = built[rand(built.length)]!;
-        b.trade = b.trade ? undefined : 'baker';
-        bumpPlaceInputs(w);
-      } else if (k === 7) {
-        const b = built[rand(built.length)]!;
-        b.level = 1 + rand(3);
-        bumpPlaceInputs(w);
-      } else if (k === 8) {
-        const hs = w.households;
-        hs[rand(hs.length)]!.homeId = hs[rand(hs.length)]!.homeId;
-        bumpPlaceInputs(w);
-      } else {
-        const homes = built.filter((b) => b.def === 'cottage');
-        const home = homes[rand(homes.length)]!;
-        home.rt!.modules = home.rt!.modules?.length ? [] : [['front', 'porch']];
-        bumpPlaceInputs(w);
+  it(
+    'kept from build to build, the index equals a fresh rebuild after each of a long run of random edits',
+    { tags: ['long'], timeout: 90_000 },
+    () => {
+      const { state: w } = villageFixture();
+      let seed = 0x2a2a;
+      const rand = (n: number) => {
+        seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+        return (seed >>> 8) % n;
+      };
+      const defs = [
+        'bench',
+        'lantern',
+        'flower-bed',
+        'brazier',
+        'apple-tree',
+        'swing',
+        'ring-bench',
+        'hedge',
+      ];
+      const snapshot = (s: typeof w) =>
+        JSON.stringify(placeIndex(s).places.map((p) => [p, placeFeatures(s, p)]));
+      for (let step = 0; step < 160; step++) {
+        const k = rand(10);
+        const built = w.buildings.filter((b) => b.stage === 'built');
+        if (k <= 3 || w.decor.length === 0) {
+          const def = defs[rand(defs.length)]!;
+          run(w, { t: 'decor.place', def, fx: fp(36 + rand(50)), fz: fp(40 + rand(30)), rot: 0 });
+        } else if (k === 4) {
+          run(w, { t: 'decor.remove', ids: [w.decor[rand(w.decor.length)]!.id] });
+        } else if (k === 5) {
+          const d = w.decor[rand(w.decor.length)]!;
+          run(w, { t: 'decor.move', id: d.id, fx: fp(36 + rand(50)), fz: fp(40 + rand(30)), rot: 0 });
+        } else if (k === 6) {
+          const b = built[rand(built.length)]!;
+          b.trade = b.trade ? undefined : 'baker';
+          bumpPlaceInputs(w);
+        } else if (k === 7) {
+          const b = built[rand(built.length)]!;
+          b.level = 1 + rand(3);
+          bumpPlaceInputs(w);
+        } else if (k === 8) {
+          const hs = w.households;
+          hs[rand(hs.length)]!.homeId = hs[rand(hs.length)]!.homeId;
+          bumpPlaceInputs(w);
+        } else {
+          const homes = built.filter((b) => b.def === 'cottage');
+          const home = homes[rand(homes.length)]!;
+          home.rt!.modules = home.rt!.modules?.length ? [] : [['front', 'porch']];
+          bumpPlaceInputs(w);
+        }
+        w.tick += 1;
+        expect(snapshot(deserialize(serialize(w))), `step ${step}`).toBe(snapshot(w));
       }
-      w.tick += 1;
-      expect(snapshot(deserialize(serialize(w))), `step ${step}`).toBe(snapshot(w));
-    }
-    // The verifier doubles the cost of each read, and the machine is shared: give it room.
-  }, 90_000);
+      // The verifier doubles the cost of each read, and the machine is shared: give it room.
+    },
+  );
 });

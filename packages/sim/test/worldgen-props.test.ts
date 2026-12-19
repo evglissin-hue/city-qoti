@@ -17,7 +17,7 @@ const S = MAP_SIZE;
 const COUNT = 24;
 
 describe('worldgen properties', () => {
-  it(`holds over ${COUNT} seeds`, () => {
+  it(`holds over ${COUNT} seeds`, { tags: ['long'], timeout: 60_000 }, () => {
     for (let n = 0; n < COUNT; n++) {
       const seed = `prop-${n}`;
       const { map, meta } = generateValley(seed, defaultSettings());
@@ -74,7 +74,7 @@ describe('worldgen properties', () => {
       expect(map.parcel[((z0 + z1 + 1) >> 1) * S + ((x0 + x1 + 1) >> 1)], seed).toBe(0);
       for (let i = 0; i < S * S; i += 97) expect(map.parcel[i]!).toBeLessThan(PARCEL_COUNT);
     }
-  }, 60_000);
+  });
 
   it('names valleys from the word lists, deterministically', () => {
     expect(valleyNameFor('alpha')).toBe(valleyNameFor('alpha'));

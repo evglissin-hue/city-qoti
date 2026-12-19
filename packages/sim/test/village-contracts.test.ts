@@ -63,7 +63,7 @@ describe('village fixture', () => {
     expect(back.plans[0]!.items[0]!.cmd.t).toBe('decor.place');
   });
 
-  it('runs a day without trouble and keeps the money invariant', () => {
+  it('runs a day without trouble and keeps the money invariant', { tags: ['long'] }, () => {
     const { state } = villageFixture();
     const before = moneySnapshot(state);
     const ctx = createTickCtx(state);

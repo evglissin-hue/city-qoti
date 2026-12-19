@@ -3,7 +3,7 @@ import { clickTile, counts, DEBUG_QUERY, dragTiles, hashesAt, takeTool, waitLive
 
 // Acceptance: two tabs share a valley through the dev server, see each other's placements
 // within 250 ms, keep equal hashes, pause together, and a reloaded tab catches up.
-test('two seats build together in one valley', async ({ browser }) => {
+test('two seats build together in one valley', { tag: '@smoke' }, async ({ browser }) => {
   // Two seats rendering on SwiftShader share a few cores; the reload catch-up needs headroom.
   // V1X: two seats drawing the V1 look in software on a 2-core CI runner need the room (C4D's
   // two-seat specs take up to 900 s for the same reason).

@@ -142,7 +142,7 @@ describe('migrations 6 to 7 (P2) and 7 to 8 (R2.0), on the way to the current ve
 
   it(
     'runs 10 in-game days with the evening round, twice to the same hash, money intact',
-    { timeout: 60_000 },
+    { tags: ['long'], timeout: 60_000 },
     () => {
       const hashes: string[] = [];
       for (let k = 0; k < 2; k++) {
@@ -159,7 +159,7 @@ describe('migrations 6 to 7 (P2) and 7 to 8 (R2.0), on the way to the current ve
   );
 });
 
-describe('a fresh valley', () => {
+describe('a fresh valley', { tags: ['long'] }, () => {
   it(
     'runs 10 days twice to the same hash, keeps the money invariant and survives a save',
     { timeout: 60_000 },

@@ -218,21 +218,25 @@ describe('the scout: judged at 20:30', () => {
 });
 
 describe('the scout: both seats', () => {
-  it('a seat that loads at 19:45 sees him where its partner does and hashes alike through 20:30', () => {
-    const a = eve(19, (3 * TICKS_PER_HOUR) / 4);
-    const b = deserialize(serialize(a));
-    expect(scoutAt(b)!.tile).toBe(scoutAt(a)!.tile);
-    expect(scoutRow(agentFrame(b))).toEqual(scoutRow(agentFrame(a)));
-    while (tickOfDay(a.tick) <= SCOUT_JUDGED) {
-      runTick(a, createTickCtx(a));
-      runTick(b, createTickCtx(b));
-      expect(hashState(b)).toBe(hashState(a));
-      const sa = scoutAt(a);
-      expect(scoutAt(b)?.tile).toBe(sa?.tile);
-    }
-    expect(b.threats.scheduled!.signs).toEqual(a.threats.scheduled!.signs);
-    expect(a.threats.scheduled!.signs.some((s) => s.startsWith('scout'))).toBe(true);
-  });
+  it(
+    'a seat that loads at 19:45 sees him where its partner does and hashes alike through 20:30',
+    { tags: ['long'] },
+    () => {
+      const a = eve(19, (3 * TICKS_PER_HOUR) / 4);
+      const b = deserialize(serialize(a));
+      expect(scoutAt(b)!.tile).toBe(scoutAt(a)!.tile);
+      expect(scoutRow(agentFrame(b))).toEqual(scoutRow(agentFrame(a)));
+      while (tickOfDay(a.tick) <= SCOUT_JUDGED) {
+        runTick(a, createTickCtx(a));
+        runTick(b, createTickCtx(b));
+        expect(hashState(b)).toBe(hashState(a));
+        const sa = scoutAt(a);
+        expect(scoutAt(b)?.tile).toBe(sa?.tile);
+      }
+      expect(b.threats.scheduled!.signs).toEqual(a.threats.scheduled!.signs);
+      expect(a.threats.scheduled!.signs.some((s) => s.startsWith('scout'))).toBe(true);
+    },
+  );
 });
 
 describe('the scout: words', () => {

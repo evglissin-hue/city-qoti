@@ -31,7 +31,7 @@ function freshWithLanterns(): { s: WorldState; ids: number[] } {
 describe('supplies in a fresh standard valley (a Hamlet)', () => {
   it(
     'still lights every lantern from 18:00 to 07:00 for nothing, rests nothing, draws nothing, opens no fourth gap',
-    { timeout: 120_000 },
+    { tags: ['long'], timeout: 120_000 },
     () => {
       const { s, ids } = freshWithLanterns();
       const ctx: SimCtx = createTickCtx(s);

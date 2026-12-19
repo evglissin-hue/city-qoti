@@ -129,7 +129,7 @@ describe('a fresh valley', () => {
   });
 });
 
-describe('running on the migrated valley', () => {
+describe('running on the migrated valley', { tags: ['long'] }, () => {
   it(
     'runs three days, and a save and load mid-way ends at the same hash as running straight',
     { timeout: 600_000 },

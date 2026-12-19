@@ -9,7 +9,7 @@ import { findById } from '../../src/state/entities';
 import { dayIndex } from '../../src/systems/economy/time';
 import { BARN_DANCE, materialsIn } from '../../src/systems/projects/api';
 import { rejection, run } from '../helpers';
-import { runTo, runUntil, stockedVillage } from './sign.test';
+import { runTo, runUntil, stockedVillage } from './helpers';
 
 /** The first spot (scanning the fixture's open ground) where the project's site may go. */
 function spotFor(state: WorldState, def: string): { x: number; z: number; rot: Rot4 } {

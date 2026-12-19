@@ -38,43 +38,47 @@ describe('the storeys refit on a quiet hour', () => {
     }
   });
 
-  it('refits a changed building row and finds what a full refit finds, over 40 grids', () => {
-    const homes = content.buildings.filter(
-      (d) => d.grows?.zone === 'homes-medium' || d.grows?.zone === 'homes-low',
-    );
-    let touched = 0;
-    for (let seed = 1; seed <= 40; seed++) {
-      const s = villageFixture().state;
-      const sc = scene(seed, s);
-      sc.roads.forEach((f) => f());
-      sc.zones.forEach((f) => f());
-      zoneNow(s);
-      growSome(s, 60);
-      refitStoreys(s, null);
-      // Tiers and levels move, nothing else: a home swaps its def (as tiers does), a business levels.
-      const rnd = lcg(seed);
-      const grown = s.buildings.filter((b) => b.lot);
-      for (let k = 0; k < 6 && grown.length > 0; k++) {
-        const b = grown[Math.floor(rnd() * grown.length)]!;
-        const def = content.buildingById.get(b.def);
-        if (def?.housing && !content.trades.some((t) => t.building === def.id) && homes.length > 1) {
-          const other = homes[Math.floor(rnd() * homes.length)]!;
-          b.def = other.id;
-        } else b.level = 1 + Math.floor(rnd() * 3);
+  it(
+    'refits a changed building row and finds what a full refit finds, over 40 grids',
+    { tags: ['long'] },
+    () => {
+      const homes = content.buildings.filter(
+        (d) => d.grows?.zone === 'homes-medium' || d.grows?.zone === 'homes-low',
+      );
+      let touched = 0;
+      for (let seed = 1; seed <= 40; seed++) {
+        const s = villageFixture().state;
+        const sc = scene(seed, s);
+        sc.roads.forEach((f) => f());
+        sc.zones.forEach((f) => f());
+        zoneNow(s);
+        growSome(s, 60);
+        refitStoreys(s, null);
+        // Tiers and levels move, nothing else: a home swaps its def (as tiers does), a business levels.
+        const rnd = lcg(seed);
+        const grown = s.buildings.filter((b) => b.lot);
+        for (let k = 0; k < 6 && grown.length > 0; k++) {
+          const b = grown[Math.floor(rnd() * grown.length)]!;
+          const def = content.buildingById.get(b.def);
+          if (def?.housing && !content.trades.some((t) => t.building === def.id) && homes.length > 1) {
+            const other = homes[Math.floor(rnd() * homes.length)]!;
+            b.def = other.id;
+          } else b.level = 1 + Math.floor(rnd() * 3);
+        }
+        const ctx = createTickCtx(s);
+        const quick = refitStoreys(s, ctx);
+        expect(quick.full, `seed ${seed}`).toBe(false);
+        touched += quick.refit;
+        const after = storeys(s);
+        const fullCtx = createTickCtx(s);
+        const full = refitStoreys(s, fullCtx, true);
+        expect(full.full).toBe(true);
+        expect(storeys(s), `seed ${seed}: the quick refit left a building off`).toEqual(after);
+        expect(fullCtx.events, `seed ${seed}`).toEqual([]);
       }
-      const ctx = createTickCtx(s);
-      const quick = refitStoreys(s, ctx);
-      expect(quick.full, `seed ${seed}`).toBe(false);
-      touched += quick.refit;
-      const after = storeys(s);
-      const fullCtx = createTickCtx(s);
-      const full = refitStoreys(s, fullCtx, true);
-      expect(full.full).toBe(true);
-      expect(storeys(s), `seed ${seed}: the quick refit left a building off`).toEqual(after);
-      expect(fullCtx.events, `seed ${seed}`).toEqual([]);
-    }
-    expect(touched).toBeGreaterThan(40);
-  });
+      expect(touched).toBeGreaterThan(40);
+    },
+  );
 
   it('refits everything after the lots or buildings moved', () => {
     const s = villageFixture().state;

@@ -89,7 +89,7 @@ function area(c: Cluster): number {
 }
 
 describe('flames are small', () => {
-  it('no kit tags a large flat face as a flame (glow 2)', () => {
+  it('no kit tags a large flat face as a flame (glow 2)', { tags: ['long'] }, () => {
     const big: string[] = [];
     let flames = 0;
     for (const kit of kits) {

@@ -200,38 +200,42 @@ describe('homes that stay in', () => {
     expect(eveningView(state)!.lines.map((l) => l.text)).toContain(line.text);
   });
 
-  it('played out: lanterns laid that evening are lit by the night, and the next evening the household goes out', () => {
-    const { state } = threatFixture();
-    // Candles in the storehouses, so the lamplighter has something to light the lanterns with.
-    for (const b of state.buildings.filter((x) => x.def === 'storehouse'))
-      b.rt!.store[content.goodIndex.get('candles')!] = 200;
-    addDecorAt(state, 'lantern', 35.5, 59.5);
-    bumpPlaceInputs(state);
-    const h = household(state, FAR);
-    // Day 2: judged at 17:00 and kept in; the line goes down at 17:05, before the 17:30 settling.
-    state.tick = tickAt(0, 2, 2, 16);
-    const ctx = createTickCtx(state);
-    const run = (until: number) => {
-      while (state.tick < until) {
-        runTick(state, ctx);
-        ctx.events.length = 0;
-      }
-    };
-    run(tickAt(0, 2, 2, 17) + 20);
-    expect(householdKeptIn(state, h)).toBe(true);
-    lanternLine(state, 35, 62, 68);
-    // Day 3, straight through the night: the lamplighter lit the line, and they go out.
-    run(tickAt(0, 2, 3, 21) + 10);
-    const door = doorOf(state, h.homeId);
-    expect(watchedDistance(state, door, WATCHED_TONIGHT, 40)).toBeLessThanOrEqual(STAY_IN_DISTANCE);
-    expect(householdKeptIn(state, h)).toBe(false);
-    const day3 = 2 * 6 + 2;
-    const rounds = members(state, h).map((r) =>
-      r.roundDay === day3 && r.roundEvening !== undefined ? r.round!.slice(r.roundEvening) : [],
-    );
-    expect(rounds.some((stops) => stops.length > 0)).toBe(true);
-    expect(rounds.some((stops) => stops.some((s) => s.arrived >= 0 && s.kind !== 'shop'))).toBe(true);
-  });
+  it(
+    'played out: lanterns laid that evening are lit by the night, and the next evening the household goes out',
+    { tags: ['long'] },
+    () => {
+      const { state } = threatFixture();
+      // Candles in the storehouses, so the lamplighter has something to light the lanterns with.
+      for (const b of state.buildings.filter((x) => x.def === 'storehouse'))
+        b.rt!.store[content.goodIndex.get('candles')!] = 200;
+      addDecorAt(state, 'lantern', 35.5, 59.5);
+      bumpPlaceInputs(state);
+      const h = household(state, FAR);
+      // Day 2: judged at 17:00 and kept in; the line goes down at 17:05, before the 17:30 settling.
+      state.tick = tickAt(0, 2, 2, 16);
+      const ctx = createTickCtx(state);
+      const run = (until: number) => {
+        while (state.tick < until) {
+          runTick(state, ctx);
+          ctx.events.length = 0;
+        }
+      };
+      run(tickAt(0, 2, 2, 17) + 20);
+      expect(householdKeptIn(state, h)).toBe(true);
+      lanternLine(state, 35, 62, 68);
+      // Day 3, straight through the night: the lamplighter lit the line, and they go out.
+      run(tickAt(0, 2, 3, 21) + 10);
+      const door = doorOf(state, h.homeId);
+      expect(watchedDistance(state, door, WATCHED_TONIGHT, 40)).toBeLessThanOrEqual(STAY_IN_DISTANCE);
+      expect(householdKeptIn(state, h)).toBe(false);
+      const day3 = 2 * 6 + 2;
+      const rounds = members(state, h).map((r) =>
+        r.roundDay === day3 && r.roundEvening !== undefined ? r.round!.slice(r.roundEvening) : [],
+      );
+      expect(rounds.some((stops) => stops.length > 0)).toBe(true);
+      expect(rounds.some((stops) => stops.some((s) => s.arrived >= 0 && s.kind !== 'shop'))).toBe(true);
+    },
+  );
 
   it('the inspector says why, while the evening is on', () => {
     const { state } = threatFixture();

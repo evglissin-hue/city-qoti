@@ -143,9 +143,9 @@ describe('P12H: every lean keeps the worldgen guarantees', () => {
   });
 
   for (const lean of LEAN_IDS) {
-    it(`holds for ${lean} over ${SEEDS} seeds`, () => {
+    it(`holds for ${lean} over ${SEEDS} seeds`, { tags: ['long'], timeout: 600_000 }, () => {
       for (let n = 0; n < SEEDS; n++) checkGuarantees(`lean-${n}`, lean);
-    }, 600_000);
+    });
   }
 });
 

@@ -446,7 +446,7 @@ describe('no wish for what cannot be done', () => {
   });
 });
 
-describe('determinism', () => {
+describe('determinism', { tags: ['long'] }, () => {
   it('gives the same wishes and the same memory for the same seed', () => {
     const one = hamletFixture();
     const two = hamletFixture();

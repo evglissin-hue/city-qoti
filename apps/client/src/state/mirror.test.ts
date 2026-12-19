@@ -77,7 +77,7 @@ function furnish(world: WorldState, play: (cmds: Command[]) => unknown, seed: st
 }
 
 describe('Mirror', () => {
-  it('loads a view and stays equal to the sim through patches and events', () => {
+  it('loads a view and stays equal to the sim through patches and events', { tags: ['long'] }, () => {
     const { world, mirror, play } = pair('mirror-follow');
     furnish(world, play, 'mirror-follow');
     for (const name of LAYER_NAMES) expect(mirror.layers[name], name).toEqual(world.map[name]);
@@ -89,7 +89,7 @@ describe('Mirror', () => {
     expect(mirror.seats.value.map((s) => s.seat)).toEqual([0]);
   });
 
-  it('removes entities and reports what changed', () => {
+  it('removes entities and reports what changed', { tags: ['long'] }, () => {
     const { world, mirror, play } = pair('mirror-remove');
     furnish(world, play, 'mirror-remove');
     const b = world.buildings[0]!;

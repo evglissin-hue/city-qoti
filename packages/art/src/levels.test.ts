@@ -33,7 +33,7 @@ const tris = (id: string, o: KitBuildOptions): number =>
   kitById.get(id)!.build(o).getAttribute('position').count / 3;
 
 describe('building levels (V1B)', () => {
-  it('keep the far level within its budget', { timeout: 60000 }, () => {
+  it('keep the far level within its budget', { tags: ['long'], timeout: 60000 }, () => {
     for (const kit of kits) {
       if (kit.kind !== 'building') continue;
       const styled = !!kit.footprint || kit.id === 'cottage';
@@ -52,31 +52,35 @@ describe('building levels (V1B)', () => {
     }
   });
 
-  it('match: the same chimneys, lights and outline at both levels (no pop on a swap)', () => {
-    for (const kit of kits) {
-      if (kit.kind !== 'building') continue;
-      for (const style of ['', 'brick']) {
-        for (let seed = 1; seed <= 3; seed++) {
-          const o = optsOf(kit.id, style, seed);
-          const high = kit.build(o);
-          const low = kit.build({ ...o, lod: 'low' });
-          // Silhouette choices are rolled the same way: the far level never pokes out of the near.
-          const bh = high.boundingBox!;
-          const bl = low.boundingBox!;
-          expect(bl.max.y, kit.id).toBeLessThanOrEqual(bh.max.y + 0.08);
-          expect(bl.min.x, kit.id).toBeGreaterThanOrEqual(bh.min.x - 0.02);
-          expect(bl.max.x, kit.id).toBeLessThanOrEqual(bh.max.x + 0.02);
-          if (kit.anchors) {
-            const ah = kit.anchors(o);
-            const al = kit.anchors({ ...o, lod: 'low' });
-            expect(al.smoke, `${kit.id} smoke`).toEqual(ah.smoke);
+  it(
+    'match: the same chimneys, lights and outline at both levels (no pop on a swap)',
+    { tags: ['long'] },
+    () => {
+      for (const kit of kits) {
+        if (kit.kind !== 'building') continue;
+        for (const style of ['', 'brick']) {
+          for (let seed = 1; seed <= 3; seed++) {
+            const o = optsOf(kit.id, style, seed);
+            const high = kit.build(o);
+            const low = kit.build({ ...o, lod: 'low' });
+            // Silhouette choices are rolled the same way: the far level never pokes out of the near.
+            const bh = high.boundingBox!;
+            const bl = low.boundingBox!;
+            expect(bl.max.y, kit.id).toBeLessThanOrEqual(bh.max.y + 0.08);
+            expect(bl.min.x, kit.id).toBeGreaterThanOrEqual(bh.min.x - 0.02);
+            expect(bl.max.x, kit.id).toBeLessThanOrEqual(bh.max.x + 0.02);
+            if (kit.anchors) {
+              const ah = kit.anchors(o);
+              const al = kit.anchors({ ...o, lod: 'low' });
+              expect(al.smoke, `${kit.id} smoke`).toEqual(ah.smoke);
+            }
+            // Both levels carry the same attributes (one batch holds both).
+            expect(Object.keys(low.attributes).sort()).toEqual(Object.keys(high.attributes).sort());
           }
-          // Both levels carry the same attributes (one batch holds both).
-          expect(Object.keys(low.attributes).sort()).toEqual(Object.keys(high.attributes).sort());
         }
       }
-    }
-  });
+    },
+  );
 
   it('keep lit panes at the far level, so a distant town still lights up at night', () => {
     for (const id of ['cottage', 'townhouse', 'shop', 'house', 'farmstead', 'tavern', 'town-hall']) {

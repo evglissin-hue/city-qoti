@@ -14,7 +14,8 @@ These are created in cycle C1; keep this list accurate.
 
 - `npm ci`: install (also generates `packages/sim/src/version.generated.ts`)
 - `npm run dev`: client and local relay (client on http://localhost:5173, relay on :8787)
-- `npm test`: unit tests (Vitest); `npm run e2e`: Playwright (starts its own servers; first run needs `npx playwright install chromium`)
+- `npm test`: the fast tier of the unit tests (Vitest, about three minutes; run it on every change); `npm run test:long`: the long tier, the tests that play days, seasons and years (`*.long.test.ts` files and tests tagged `long`; `vitest.config.ts` says which goes where)
+- `npm run e2e`: Playwright (starts its own servers; first run needs `npx playwright install chromium`); `npm run e2e:smoke`: its smoke set (tests tagged `@smoke`)
 - `npm run typecheck`, `npm run lint` (ESLint, Prettier check and leftover merge conflict markers), `npm run format`, `npm run build`
 - `npm run bench`: headless simulation benchmarks with budget checks; `npm run tune`, `npm run audit` and `npm run lanes` (`-w @qoti/bench`): the autoplayer's day table, the dead-end hunt, and the lanes test with the decisions count
 - `npm run deploy`: Cloudflare deploy (needs credentials)
@@ -50,7 +51,7 @@ Your brief says which paths you own. Outside them, make only small, necessary ed
 - **Start from the latest `main`, every session.** Run `git fetch origin main` and check that your branch contains `origin/main` before you design anything; the session start hook (`.claude/hooks/session-start.sh`) warns when it does not. A checkout can arrive far behind `main`. Then look in the code (`apps/`, `packages/`, `tools/`) and the build board for what already exists: the docs alone do not tell you what is built.
 - **Build and review loop** (standing rule): every big build iteration runs as the loop in `docs/spec/31-parallel-development.md`. An Opus max-effort master plans and briefs, and lower-tier `executor` agents (`.claude/agents/executor.md`, Sonnet) build. Then the master checks quality, runs the dead-end hunt (the playability audit and static checks find stuck states before a playtest does), and plays it from the player's chair, one or two rounds before the PR. A playtest bug the hunt missed gets a check for its whole class.
 - Branch `cycle/<id>-<slug>` from `main`; one PR per cycle into `main`, using the PR template.
-- Before opening the PR: typecheck, lint, unit tests, build, e2e and bench pass.
+- Before opening the PR: typecheck, lint, both tiers of unit tests, build, e2e and bench pass.
 - Screenshots go on the pull request (drag them into its description) or in a CI artifact, never in the tree. Specs write theirs to `apps/client/test-results/shots/`, the shots tool to `shots/`, both ignored; `test/repo-images.test.ts` fails when tracked pictures pass their budget (`docs/build/screenshots/README.md`).
 - Update the spec where behavior differs from it, add a line to `CHANGELOG.md`, and update your row in `docs/build/README.md`.
 - If you run out of time or context: push, open a draft PR, and list what is done and what remains.

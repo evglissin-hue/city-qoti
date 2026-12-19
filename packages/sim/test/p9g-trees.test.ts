@@ -50,7 +50,7 @@ describe('P9G: four more trees in the sim', () => {
     }
   });
 
-  it('the new species only ever stand in for the classic one their habitat names', () => {
+  it('the new species only ever stand in for the classic one their habitat names', { tags: ['long'] }, () => {
     const { oak, birch, pine, willow, maple, rowan } = TREE_SPECIES;
     for (let k = 0; k < 4000; k++) {
       const h = tileHash(12345, k);
@@ -67,7 +67,7 @@ describe('P9G: four more trees in the sim', () => {
     }
   });
 
-  it('every species can be planted, and its tile saves and loads with it', () => {
+  it('every species can be planted, and its tile saves and loads with it', { tags: ['long'] }, () => {
     const world = createWorld('p9g-plant', defaultSettings());
     const ctx = createTickCtx(world);
     const spots: [string, number, number][] = [];

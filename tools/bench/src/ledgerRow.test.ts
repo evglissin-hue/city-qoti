@@ -17,13 +17,17 @@ describe('the ledger view', () => {
     expect(row.length).toBeLessThan(160);
   });
 
-  it('records a line a day in a short run and summarizes businesses and next tiers', () => {
-    const run = autoplay('willow', 2);
-    expect(run.days.every((d) => d.ledger)).toBe(true);
-    const table = formatLedger(run.days).split('\n');
-    expect(table).toHaveLength(run.days.length + 1);
-    for (const r of table.slice(1)) expect(r.length).toBeLessThan(160);
-    expect(typeof businessesSummary(run.hamlet.world)).toBe('string');
-    expect(typeof nextTierSummary(run.hamlet.world)).toBe('string');
-  });
+  it(
+    'records a line a day in a short run and summarizes businesses and next tiers',
+    { tags: ['long'] },
+    () => {
+      const run = autoplay('willow', 2);
+      expect(run.days.every((d) => d.ledger)).toBe(true);
+      const table = formatLedger(run.days).split('\n');
+      expect(table).toHaveLength(run.days.length + 1);
+      for (const r of table.slice(1)) expect(r.length).toBeLessThan(160);
+      expect(typeof businessesSummary(run.hamlet.world)).toBe('string');
+      expect(typeof nextTierSummary(run.hamlet.world)).toBe('string');
+    },
+  );
 });

@@ -121,7 +121,7 @@ describe('place names', () => {
   });
 });
 
-describe('the same words everywhere', () => {
+describe('the same words everywhere', { tags: ['long'] }, () => {
   /** A few days in the hamlet with some building along the way. */
   function script(): Turn[] {
     const at = (x: number, z: number) => ({ fx: x * TILE_FP + 128, fz: z * TILE_FP + 128, rot: 0 });

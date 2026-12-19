@@ -275,7 +275,7 @@ describe('the plans', () => {
     }
   });
 
-  it('keep to each doing hours, weather and season', () => {
+  it('keep to each doing hours, weather and season', { tags: ['long'] }, () => {
     for (const [w, season] of [
       ['clear', 1],
       ['heat', 0],
@@ -321,35 +321,39 @@ describe('the plans', () => {
     expect(summer.some((p) => p.kind === 'chop')).toBe(false);
   });
 
-  it('send farm hands at work out to their own field, the season saying what for, never in winter', () => {
-    const m = mirror('clear', 1);
-    const owner = m.layers.fieldOwner!;
-    const field = day(m, 0, 23).flatMap((d) => d.plans.map((p) => ({ ...p, tick: d.tick })));
-    const hands = field.filter((p) => p.kind === 'field');
-    expect(hands.length).toBeGreaterThan(0);
-    for (const p of hands) {
-      const r = m.residents.get(p.id)!;
-      // Their own farm's field tile, at work hours, a grown hand of that farm.
-      expect(owner[Math.floor(p.site.z) * MAP_SIZE + Math.floor(p.site.x)]).toBe(r.jobId);
-      expect(r.stage === 'adult' || r.stage === 'young').toBe(true);
-      const h = hourOfTick(p.tick);
-      expect(h >= 8 && h < 17, `field at ${h}`).toBe(true);
-      expect(p.variant).toBe(1); // summer: hoeing
-    }
-    // At most two from a farm at once.
-    for (const d of day(m, 0, 23)) {
-      const per = new Map<number, number>();
-      for (const p of d.plans) if (p.site.farm) per.set(p.site.farm, (per.get(p.site.farm) ?? 0) + 1);
-      for (const n of per.values()) expect(n).toBeLessThanOrEqual(FIELD_HANDS);
-    }
-    const spring = day(mirror('clear', 0), 0, 23).flatMap((d) => d.plans.filter((p) => p.kind === 'field'));
-    expect(spring.length).toBeGreaterThan(0);
-    expect(spring.every((p) => p.variant === 0)).toBe(true);
-    const autumn = day(mirror('clear', 2), 0, 23).flatMap((d) => d.plans.filter((p) => p.kind === 'field'));
-    expect(autumn.every((p) => p.variant === 2 || p.variant === 3)).toBe(true);
-    expect(day(mirror('clear', 3), 0, 23).some((d) => d.plans.some((p) => p.kind === 'field'))).toBe(false);
-    expect(day(mirror('rain', 1), 0, 23).some((d) => d.plans.some((p) => p.kind === 'field'))).toBe(false);
-  });
+  it(
+    'send farm hands at work out to their own field, the season saying what for, never in winter',
+    { tags: ['long'] },
+    () => {
+      const m = mirror('clear', 1);
+      const owner = m.layers.fieldOwner!;
+      const field = day(m, 0, 23).flatMap((d) => d.plans.map((p) => ({ ...p, tick: d.tick })));
+      const hands = field.filter((p) => p.kind === 'field');
+      expect(hands.length).toBeGreaterThan(0);
+      for (const p of hands) {
+        const r = m.residents.get(p.id)!;
+        // Their own farm's field tile, at work hours, a grown hand of that farm.
+        expect(owner[Math.floor(p.site.z) * MAP_SIZE + Math.floor(p.site.x)]).toBe(r.jobId);
+        expect(r.stage === 'adult' || r.stage === 'young').toBe(true);
+        const h = hourOfTick(p.tick);
+        expect(h >= 8 && h < 17, `field at ${h}`).toBe(true);
+        expect(p.variant).toBe(1); // summer: hoeing
+      }
+      // At most two from a farm at once.
+      for (const d of day(m, 0, 23)) {
+        const per = new Map<number, number>();
+        for (const p of d.plans) if (p.site.farm) per.set(p.site.farm, (per.get(p.site.farm) ?? 0) + 1);
+        for (const n of per.values()) expect(n).toBeLessThanOrEqual(FIELD_HANDS);
+      }
+      const spring = day(mirror('clear', 0), 0, 23).flatMap((d) => d.plans.filter((p) => p.kind === 'field'));
+      expect(spring.length).toBeGreaterThan(0);
+      expect(spring.every((p) => p.variant === 0)).toBe(true);
+      const autumn = day(mirror('clear', 2), 0, 23).flatMap((d) => d.plans.filter((p) => p.kind === 'field'));
+      expect(autumn.every((p) => p.variant === 2 || p.variant === 3)).toBe(true);
+      expect(day(mirror('clear', 3), 0, 23).some((d) => d.plans.some((p) => p.kind === 'field'))).toBe(false);
+      expect(day(mirror('rain', 1), 0, 23).some((d) => d.plans.some((p) => p.kind === 'field'))).toBe(false);
+    },
+  );
 
   it('send hands of the outdoor trades out to their own place in work hours, by the trade and the weather', () => {
     const m = mirror('clear', 1);
@@ -518,7 +522,7 @@ describe('the plans', () => {
 });
 
 describe('the class check: a whole day, several days and weathers', () => {
-  it('stages nobody on water, in a footprint or on top of another staged figure', () => {
+  it('stages nobody on water, in a footprint or on top of another staged figure', { tags: ['long'] }, () => {
     let staged = 0;
     for (const [w, season, d] of [
       ['clear', 1, 0],
@@ -627,33 +631,37 @@ describe('the provider', () => {
     for (const p of all) expect(doingPose(p, 3, 0).x).toBeCloseTo(p.site.x, 5);
   });
 
-  it('poses every doing in a motion the rig knows, with a prop the kit builds, and carries only real props', () => {
-    // The rig reads the sim's own anims (idle, walk...) and the staged motions.
-    const motions = new Set<number>([...Object.values(AgentAnim), ...Object.values(MOTION)]);
-    const all = [
-      ...day(mirror('clear', 0), 0, 37),
-      ...day(mirror('clear', 1), 0, 37),
-      ...day(mirror('clear', 2), 0, 37),
-      ...day(mirror('snow', 3), 0, 37),
-      ...day(mirror('rain', 1), 0, 37),
-    ].flatMap((d) => d.plans);
-    const kinds = new Set<string>();
-    for (const p of all) {
-      kinds.add(p.kind);
-      for (const t of [0, 1.3, 7.9]) {
-        const s = doingPose(p, t, 0);
-        expect(motions.has(s.motion), `${p.kind} motion ${s.motion}`).toBe(true);
-        if (s.prop) expect(PROP_KINDS, `${p.kind} prop`).toContain(s.prop);
-        // The sawyer always has the sawhorse under the saw; nobody else leaves one about.
-        expect(s.ground, `${p.kind} ground`).toBe(s.prop === 'saw' ? 'sawhorse' : undefined);
+  it(
+    'poses every doing in a motion the rig knows, with a prop the kit builds, and carries only real props',
+    { tags: ['long'] },
+    () => {
+      // The rig reads the sim's own anims (idle, walk...) and the staged motions.
+      const motions = new Set<number>([...Object.values(AgentAnim), ...Object.values(MOTION)]);
+      const all = [
+        ...day(mirror('clear', 0), 0, 37),
+        ...day(mirror('clear', 1), 0, 37),
+        ...day(mirror('clear', 2), 0, 37),
+        ...day(mirror('snow', 3), 0, 37),
+        ...day(mirror('rain', 1), 0, 37),
+      ].flatMap((d) => d.plans);
+      const kinds = new Set<string>();
+      for (const p of all) {
+        kinds.add(p.kind);
+        for (const t of [0, 1.3, 7.9]) {
+          const s = doingPose(p, t, 0);
+          expect(motions.has(s.motion), `${p.kind} motion ${s.motion}`).toBe(true);
+          if (s.prop) expect(PROP_KINDS, `${p.kind} prop`).toContain(s.prop);
+          // The sawyer always has the sawhorse under the saw; nobody else leaves one about.
+          expect(s.ground, `${p.kind} ground`).toBe(s.prop === 'saw' ? 'sawhorse' : undefined);
+        }
+        for (const home of [false, true]) {
+          const c = carried(p, home);
+          if (c) expect(PROP_KINDS).toContain(c);
+        }
       }
-      for (const home of [false, true]) {
-        const c = carried(p, home);
-        if (c) expect(PROP_KINDS).toContain(c);
-      }
-    }
-    expect(kinds.size).toBeGreaterThanOrEqual(8);
-  });
+      expect(kinds.size).toBeGreaterThanOrEqual(8);
+    },
+  );
 });
 
 it('reads its frames as the sim writes them', () => {

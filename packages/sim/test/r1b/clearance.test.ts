@@ -79,7 +79,7 @@ describe("a windmill's clearance", () => {
     }
   });
 
-  it('holds in a zoned street through a few nights of growth', { timeout: 120_000 }, () => {
+  it('holds in a zoned street through a few nights of growth', { tags: ['long'], timeout: 120_000 }, () => {
     const f = villageFixture();
     const s = f.state;
     paintZone(s, 'homes-low', [83, 51, 96, 54]);

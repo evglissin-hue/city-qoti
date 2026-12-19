@@ -8,7 +8,7 @@ describe('the R3 bench scenes', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('run the masters day at City scale, report a line, and stay in budget', () => {
+  it('run the masters day at City scale, report a line, and stay in budget', { tags: ['long'] }, () => {
     const scene = R3_SCENES.find((s) => s.id === 'masters-day')!;
     const result = scene.run();
     expect(result.lines).toHaveLength(1);

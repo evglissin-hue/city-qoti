@@ -5,45 +5,12 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';
 import { TICKS_PER_DAY } from '../../src/constants';
-import type { SimEvent as Event, WorldState } from '../../src/contracts';
+import type { SimEvent as Event } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
-import { createTickCtx, runTick } from '../../src/turn';
-import { dayIndex, hourOf } from '../../src/systems/economy/time';
+import { dayIndex } from '../../src/systems/economy/time';
 import { materialsIn, startBlocked } from '../../src/systems/projects/api';
 import { rejection, run } from '../helpers';
-import { villageFixture } from '../fixtures/village';
-import { stocked } from '../village/helpers';
-
-export function stockedVillage(): WorldState {
-  const { state, b } = villageFixture();
-  const store = findById(state.buildings, b.storehouses[0])!;
-  stocked(store, 'store', [
-    ['stone', 120],
-    ['timber', 160],
-    ['brick', 60],
-    ['firewood', 40],
-  ]);
-  return state;
-}
-
-/** Runs ticks until `done` or `max` ticks, collecting events. */
-export function runUntil(state: WorldState, done: () => boolean, max: number, events: Event[] = []): Event[] {
-  for (let i = 0; i < max && !done(); i++) {
-    const ctx = createTickCtx(state);
-    runTick(state, ctx);
-    events.push(...ctx.events);
-  }
-  return events;
-}
-
-/** Runs to the given hour of the given day. */
-export function runTo(state: WorldState, day: number, hour: number, events: Event[] = []): Event[] {
-  const done = (): boolean =>
-    dayIndex(state.tick) > day || (dayIndex(state.tick) === day && hourOf(state.tick) >= hour);
-  return runUntil(state, done, TICKS_PER_DAY * 30, events);
-}
-
-export const SIGN_AT = { x: 40, z: 52, rot: 0 as const };
+import { runTo, runUntil, SIGN_AT, stockedVillage } from './helpers';
 
 describe('the village sign, end to end', () => {
   it('is the only project open at first, and the others wait for it', () => {
@@ -53,7 +20,7 @@ describe('the village sign, end to end', () => {
     for (const id of ['barn-raising', 'bandstand', 'beacon']) expect(startBlocked(state, id)).toBe('LOCKED');
   });
 
-  it('goes up in three stages over three work days and opens the rest', () => {
+  it('goes up in three stages over three work days and opens the rest', { tags: ['long'] }, () => {
     const state = stockedVillage();
     const start = run(state, { t: 'project.start', def: 'village-sign', ...SIGN_AT }, 0);
     expect(rejection(start)).toBeUndefined();

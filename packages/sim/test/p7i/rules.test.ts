@@ -22,7 +22,7 @@ import { rejection, run } from '../helpers';
 import { projectView } from '../../src/view/community';
 import { scheduleOverrides } from '../../src/systems/residents/overrides';
 import v9 from '../golden/v9-ember-day84.json';
-import { runTo, runUntil, SIGN_AT, stockedVillage } from './sign.test';
+import { runTo, runUntil, SIGN_AT, stockedVillage } from './helpers';
 
 function townGood(state: WorldState, good: string): number {
   const g = content.goodIndex.get(good)!;
@@ -79,7 +79,7 @@ describe('the calendar', () => {
     expect(nextWorkDay(8)).toBe(10);
   });
 
-  it('a work day called the day before the festival falls the day after it', () => {
+  it('a work day called the day before the festival falls the day after it', { tags: ['long'] }, () => {
     const state = stockedVillage();
     run(state, { t: 'project.start', def: 'village-sign', ...SIGN_AT }, 0);
     const site = findById(state.buildings, state.projects.active!.siteId)!;
@@ -89,7 +89,7 @@ describe('the calendar', () => {
     expect(state.projects.active!.workDay).toBe(6);
   });
 
-  it('a storm moves the work day to the next fair day', () => {
+  it('a storm moves the work day to the next fair day', { tags: ['long'] }, () => {
     const state = stockedVillage();
     run(state, { t: 'project.start', def: 'village-sign', ...SIGN_AT }, 0);
     const site = findById(state.buildings, state.projects.active!.siteId)!;
@@ -135,7 +135,7 @@ describe('volunteers', () => {
   });
 });
 
-describe('one at a time, the same for both', () => {
+describe('one at a time, the same for both', { tags: ['long'] }, () => {
   function playSign(state: WorldState, saveAt?: number): WorldState {
     let s = state;
     run(s, { t: 'project.start', def: 'village-sign', ...SIGN_AT }, 0);

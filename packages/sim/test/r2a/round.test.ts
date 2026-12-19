@@ -73,7 +73,7 @@ const went = (r: Resident) =>
     .some((x) => x.kind !== 'shop' && x.kind !== 'visit' && x.flags & RoundFlags.arrived);
 
 describe('the round', () => {
-  it('a town with no places worth the walk stays in', { timeout: 60_000 }, () => {
+  it('a town with no places worth the walk stays in', { tags: ['long'], timeout: 60_000 }, () => {
     const { s, ctx } = town([]);
     runTo(s, ctx, at(1, 22));
     const t = s.evenings.tonight;
@@ -86,7 +86,7 @@ describe('the round', () => {
 
   it(
     'folk go out, places fill to their room and no further, and the tally counts them',
-    { timeout: 60_000 },
+    { tags: ['long'], timeout: 60_000 },
     () => {
       const { s, ctx } = town();
       s.weather.today = 'clear';
@@ -136,7 +136,7 @@ describe('the round', () => {
 
   it(
     'spreads a town over the evening and over places (the second-best rule, set-off hours)',
-    { timeout: 60_000 },
+    { tags: ['long'], timeout: 60_000 },
     () => {
       const { s, ctx } = town();
       runTo(s, ctx, at(1, 16));
@@ -156,32 +156,36 @@ describe('the round', () => {
     },
   );
 
-  it('a storm keeps everyone in; rain sends the rain-shy to shelter only', { timeout: 60_000 }, () => {
-    const { s, ctx } = town();
-    runTo(s, ctx, at(1, 16));
-    s.weather.today = 'storm';
-    runTo(s, ctx, at(1, 22));
-    expect(s.evenings.tonight.weather).toBe('storm');
-    expect(s.evenings.tonight.out).toBe(0);
-    expect(s.evenings.tonight.nowhere).toBe(0);
-    expect(s.evenings.tonight.grownups).toBeGreaterThan(30);
-    for (const r of grownUps(s)) expect(went(r)).toBe(false);
+  it(
+    'a storm keeps everyone in; rain sends the rain-shy to shelter only',
+    { tags: ['long'], timeout: 60_000 },
+    () => {
+      const { s, ctx } = town();
+      runTo(s, ctx, at(1, 16));
+      s.weather.today = 'storm';
+      runTo(s, ctx, at(1, 22));
+      expect(s.evenings.tonight.weather).toBe('storm');
+      expect(s.evenings.tonight.out).toBe(0);
+      expect(s.evenings.tonight.nowhere).toBe(0);
+      expect(s.evenings.tonight.grownups).toBeGreaterThan(30);
+      for (const r of grownUps(s)) expect(went(r)).toBe(false);
 
-    const b = town();
-    runTo(b.s, b.ctx, at(1, 16));
-    b.s.weather.today = 'rain';
-    runTo(b.s, b.ctx, at(1, 22));
-    expect(b.s.evenings.tonight.weather).toBe('rain');
-    const day = 1;
-    for (const r of grownUps(b.s)) {
-      const shy = (r.id + day) % Math.round(100 / P.rainSkipPercent) === 0;
-      if (!shy) continue;
-      for (const x of (r.round ?? []).slice(r.roundEvening ?? (r.round ?? []).length)) {
-        if (x.kind === 'shop' || x.kind === 'visit') continue;
-        expect(placeIndex(b.s).byId.get(x.place)?.sheltered ?? true, r.given).toBe(true);
+      const b = town();
+      runTo(b.s, b.ctx, at(1, 16));
+      b.s.weather.today = 'rain';
+      runTo(b.s, b.ctx, at(1, 22));
+      expect(b.s.evenings.tonight.weather).toBe('rain');
+      const day = 1;
+      for (const r of grownUps(b.s)) {
+        const shy = (r.id + day) % Math.round(100 / P.rainSkipPercent) === 0;
+        if (!shy) continue;
+        for (const x of (r.round ?? []).slice(r.roundEvening ?? (r.round ?? []).length)) {
+          if (x.kind === 'shop' || x.kind === 'visit') continue;
+          expect(placeIndex(b.s).byId.get(x.place)?.sheltered ?? true, r.given).toBe(true);
+        }
       }
-    }
-  });
+    },
+  );
 
   it(
     'starts the evening at 17:00: the tally rolls and every row gets a fresh evening',
@@ -219,7 +223,7 @@ describe('the round', () => {
 
   it(
     'a seat joining from a snapshot mid-evening plans and walks exactly as its partner',
-    { timeout: 120_000 },
+    { tags: ['long'], timeout: 120_000 },
     () => {
       const { s, ctx } = town();
       runTo(s, ctx, at(1, 17) + 37);
@@ -241,7 +245,7 @@ describe('the round', () => {
     },
   );
 
-  it('two runs of a week hash the same', { timeout: 120_000 }, () => {
+  it('two runs of a week hash the same', { tags: ['long'], timeout: 120_000 }, () => {
     const a = town();
     const b = town();
     runTo(a.s, a.ctx, 7 * TICKS_PER_DAY);
@@ -283,26 +287,33 @@ describe('the round', () => {
     expect(there).toBeGreaterThan(0);
   });
 
-  it("a Night Owl's evening starts later and an Early Bird's ends sooner", { timeout: 60_000 }, () => {
-    const { s, ctx } = town();
-    const grown = grownUps(s);
-    const owl = grown[0]!;
-    const lark = grown[1]!;
-    owl.traits = ['night-owl', owl.traits.find((t) => t !== 'early-bird' && t !== 'night-owl') ?? 'cheerful'];
-    lark.traits = [
-      'early-bird',
-      lark.traits.find((t) => t !== 'early-bird' && t !== 'night-owl') ?? 'cheerful',
-    ];
-    runTo(s, ctx, at(1, 16));
-    s.weather.today = 'clear';
-    runTo(s, ctx, at(1, 21));
-    for (const x of (owl.round ?? []).slice(owl.roundEvening ?? 0)) {
-      if (x.kind !== 'shop') expect(x.at ?? 0, owl.given).toBeGreaterThanOrEqual(18 * H);
-    }
-    for (const x of (lark.round ?? []).slice(lark.roundEvening ?? 0)) {
-      expect(x.at ?? 0, lark.given).toBeLessThan(19 * H);
-    }
-  });
+  it(
+    "a Night Owl's evening starts later and an Early Bird's ends sooner",
+    { tags: ['long'], timeout: 60_000 },
+    () => {
+      const { s, ctx } = town();
+      const grown = grownUps(s);
+      const owl = grown[0]!;
+      const lark = grown[1]!;
+      owl.traits = [
+        'night-owl',
+        owl.traits.find((t) => t !== 'early-bird' && t !== 'night-owl') ?? 'cheerful',
+      ];
+      lark.traits = [
+        'early-bird',
+        lark.traits.find((t) => t !== 'early-bird' && t !== 'night-owl') ?? 'cheerful',
+      ];
+      runTo(s, ctx, at(1, 16));
+      s.weather.today = 'clear';
+      runTo(s, ctx, at(1, 21));
+      for (const x of (owl.round ?? []).slice(owl.roundEvening ?? 0)) {
+        if (x.kind !== 'shop') expect(x.at ?? 0, owl.given).toBeGreaterThanOrEqual(18 * H);
+      }
+      for (const x of (lark.round ?? []).slice(lark.roundEvening ?? 0)) {
+        expect(x.at ?? 0, lark.given).toBeLessThan(19 * H);
+      }
+    },
+  );
 
   it(
     'a pantry that runs low in the evening is still fetched for (shopping as built)',

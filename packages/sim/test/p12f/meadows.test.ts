@@ -157,53 +157,57 @@ describe('the bank shelters the buildings among its reeds', () => {
     expect(chunkGuards(state, chunk)).toEqual([['hedge', 8]]);
   });
 
-  it('on real valleys, a floodplain chunk with free open ground has room for eight hedges on its bank', () => {
-    // Hedges stand on open ground (grass, meadow, sand), never on forest floor; the bank is the
-    // floodplain and the tiles beside it. Forest-floor banks are sheltered by reeds in the shallows.
-    const hedge = content.decorById.get('hedge')!;
-    const open = new Set<number>([Terrain.grass, Terrain.meadow, Terrain.sand]);
-    let chunks = 0;
-    let roomy = 0;
-    for (const seed of ['hazel', 'qoti', 'river', 'meadow']) {
-      const s = createWorld(seed, { ...defaultSettings(), mode: 'standard' });
-      const reader = worldIndex(s).reader;
-      const room = new Map<number, number>();
-      const openPlain = new Map<number, number>();
-      const chunkOf = (x: number, z: number) =>
-        Math.floor(z / CHUNK_SIZE) * CHUNKS_PER_SIDE + Math.floor(x / CHUNK_SIZE);
-      for (let z = 0; z < S; z++) {
-        for (let x = 0; x < S; x++) {
-          const c = chunkOf(x, z);
-          const i = z * S + x;
-          if (s.map.flags[i]! & Flags.floodplain) {
-            chunks += room.has(c) || openPlain.has(c) ? 0 : 1;
-            if (!room.has(c)) room.set(c, 0);
-            if (open.has(s.map.terrain[i]!) && !s.map.occupant[i] && !s.map.road[i] && !s.map.tree[i])
-              openPlain.set(c, (openPlain.get(c) ?? 0) + 1);
-          }
-          let bank = false;
-          for (let dz = -1; dz <= 1; dz++)
-            for (let dx = -1; dx <= 1; dx++) {
-              const tx = x + dx;
-              const tz = z + dz;
-              if (tx >= 0 && tz >= 0 && tx < S && tz < S && s.map.flags[tz * S + tx]! & Flags.floodplain)
-                bank = true;
+  it(
+    'on real valleys, a floodplain chunk with free open ground has room for eight hedges on its bank',
+    { tags: ['long'] },
+    () => {
+      // Hedges stand on open ground (grass, meadow, sand), never on forest floor; the bank is the
+      // floodplain and the tiles beside it. Forest-floor banks are sheltered by reeds in the shallows.
+      const hedge = content.decorById.get('hedge')!;
+      const open = new Set<number>([Terrain.grass, Terrain.meadow, Terrain.sand]);
+      let chunks = 0;
+      let roomy = 0;
+      for (const seed of ['hazel', 'qoti', 'river', 'meadow']) {
+        const s = createWorld(seed, { ...defaultSettings(), mode: 'standard' });
+        const reader = worldIndex(s).reader;
+        const room = new Map<number, number>();
+        const openPlain = new Map<number, number>();
+        const chunkOf = (x: number, z: number) =>
+          Math.floor(z / CHUNK_SIZE) * CHUNKS_PER_SIDE + Math.floor(x / CHUNK_SIZE);
+        for (let z = 0; z < S; z++) {
+          for (let x = 0; x < S; x++) {
+            const c = chunkOf(x, z);
+            const i = z * S + x;
+            if (s.map.flags[i]! & Flags.floodplain) {
+              chunks += room.has(c) || openPlain.has(c) ? 0 : 1;
+              if (!room.has(c)) room.set(c, 0);
+              if (open.has(s.map.terrain[i]!) && !s.map.occupant[i] && !s.map.road[i] && !s.map.tree[i])
+                openPlain.set(c, (openPlain.get(c) ?? 0) + 1);
             }
-          if (!bank) continue;
-          if (canPlaceDecor(reader, hedge, x * TILE_FP + 128, z * TILE_FP + 128, 0).ok)
-            room.set(c, (room.get(c) ?? 0) + 1);
+            let bank = false;
+            for (let dz = -1; dz <= 1; dz++)
+              for (let dx = -1; dx <= 1; dx++) {
+                const tx = x + dx;
+                const tz = z + dz;
+                if (tx >= 0 && tz >= 0 && tx < S && tz < S && s.map.flags[tz * S + tx]! & Flags.floodplain)
+                  bank = true;
+              }
+            if (!bank) continue;
+            if (canPlaceDecor(reader, hedge, x * TILE_FP + 128, z * TILE_FP + 128, 0).ok)
+              room.set(c, (room.get(c) ?? 0) + 1);
+          }
         }
+        for (const [c, n] of openPlain) {
+          if (n < 8) continue;
+          expect(room.get(c) ?? 0, `${seed} chunk ${c}`).toBeGreaterThanOrEqual(8);
+        }
+        for (const [c] of room) if ((room.get(c) ?? 0) >= 8) roomy++;
       }
-      for (const [c, n] of openPlain) {
-        if (n < 8) continue;
-        expect(room.get(c) ?? 0, `${seed} chunk ${c}`).toBeGreaterThanOrEqual(8);
-      }
-      for (const [c] of room) if ((room.get(c) ?? 0) >= 8) roomy++;
-    }
-    expect(chunks).toBeGreaterThan(40);
-    // Most of the bank, the rest being forest floor and slivers at a chunk's corner.
-    expect(roomy / chunks).toBeGreaterThanOrEqual(0.85);
-  });
+      expect(chunks).toBeGreaterThan(40);
+      // Most of the bank, the rest being forest floor and slivers at a chunk's corner.
+      expect(roomy / chunks).toBeGreaterThanOrEqual(0.85);
+    },
+  );
 
   it('a building belongs to the chunk of its first floodplain tile in row order', () => {
     const { state, mill } = bankFixture();
@@ -460,7 +464,7 @@ describe('the shelter view', () => {
   });
 });
 
-describe('both seats', () => {
+describe('both seats', { tags: ['long'] }, () => {
   it('a seat that loads the day after a flood reads the same silt and hashes alike for a season of days', () => {
     const f = bankFixture();
     const state = f.state;

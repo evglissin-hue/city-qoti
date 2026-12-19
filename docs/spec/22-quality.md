@@ -240,12 +240,12 @@ The Ledger-off towns would pass R2's rule on every seed; the Hearth-off towns wo
 
 ## CI
 
-GitHub Actions on every pull request and on `main`: install (cached), typecheck, lint, unit tests, build, end-to-end (Chromium), bench (fails on sim and worldgen budgets). Artifacts: Playwright report, gallery screenshots, bench report. A deploy job on `main` runs when Cloudflare secrets are configured.
+GitHub Actions on every pull request and on `main`: install (cached), typecheck, lint, the unit tests' fast tier, build, bench (fails on sim and worldgen budgets); beside it, the unit tests' long tier in a job of its own, and end-to-end (Chromium) in three shards. The two tiers (P13, `vitest.config.ts`): `npm test` runs every test but the long ones in about three minutes on a four-core machine; `npm run test:long` runs the `*.long.test.ts` files and the tests tagged `long`, which play the sim for days, seasons and years or sweep seeds. Nothing runs in only one place: CI runs both on every pull request. `npm run e2e:smoke` runs the end-to-end tests tagged `@smoke` (solo, co-op, determinism, the menu, the hamlet, the guardrail, resilience, reports). Artifacts: Playwright report, gallery screenshots, bench report. A deploy job on `main` runs when Cloudflare secrets are configured.
 
 ## Definition of done (every cycle)
 
 1. Every acceptance criterion in the brief is met and demonstrated by a test, a bench number or a screenshot.
-2. Typecheck, lint, unit, determinism and end-to-end tests pass, with no new warnings.
+2. Typecheck, lint, both tiers of unit tests, determinism and end-to-end tests pass, with no new warnings.
 3. If the saved state shape changed: `SAVE_VERSION` bumped, migration and test added.
 4. Budgets for the touched areas are met; numbers are in the PR.
 5. Spec sections updated where behavior differs from the docs; one line in `CHANGELOG.md`.

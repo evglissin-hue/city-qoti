@@ -57,41 +57,45 @@ describe('pattern generators (V1A)', () => {
     }
   });
 
-  it('V2C: gives the five V2 surfaces patterns, wear on painted wood and bloom on terracotta', () => {
-    const v2 = [
-      SURFACE.woodGrain,
-      SURFACE.paintedWood,
-      SURFACE.wroughtIron,
-      SURFACE.terracotta,
-      SURFACE.cloth,
-    ];
-    for (const id of v2) {
-      const l = layerOf(data, id);
-      let lo = 255;
-      let hi = 0;
-      for (let i = 0; i < l.length; i += 4) {
-        lo = Math.min(lo, l[i]!);
-        hi = Math.max(hi, l[i]!);
-        expect(l[i + 3], `layer ${id} keeps A empty`).toBe(0);
+  it(
+    'V2C: gives the five V2 surfaces patterns, wear on painted wood and bloom on terracotta',
+    { tags: ['long'] },
+    () => {
+      const v2 = [
+        SURFACE.woodGrain,
+        SURFACE.paintedWood,
+        SURFACE.wroughtIron,
+        SURFACE.terracotta,
+        SURFACE.cloth,
+      ];
+      for (const id of v2) {
+        const l = layerOf(data, id);
+        let lo = 255;
+        let hi = 0;
+        for (let i = 0; i < l.length; i += 4) {
+          lo = Math.min(lo, l[i]!);
+          hi = Math.max(hi, l[i]!);
+          expect(l[i + 3], `layer ${id} keeps A empty`).toBe(0);
+        }
+        // A visible pattern, never a texture pack: some spread, nothing near black or white.
+        expect(hi - lo, `layer ${id}`).toBeGreaterThan(15);
+        expect(lo, `layer ${id}`).toBeGreaterThan(50);
+        expect(hi, `layer ${id}`).toBeLessThan(220);
       }
-      // A visible pattern, never a texture pack: some spread, nothing near black or white.
-      expect(hi - lo, `layer ${id}`).toBeGreaterThan(15);
-      expect(lo, `layer ${id}`).toBeGreaterThan(50);
-      expect(hi, `layer ${id}`).toBeLessThan(220);
-    }
-    const share = (id: number): number => {
-      const l = layerOf(data, id);
-      let on = 0;
-      for (let i = 0; i < l.length; i += 4) if (l[i + 1]! > 127) on++;
-      return on / (l.length / 4);
-    };
-    expect(share(SURFACE.paintedWood)).toBeGreaterThan(0.03);
-    expect(share(SURFACE.paintedWood)).toBeLessThan(0.15);
-    expect(share(SURFACE.terracotta)).toBeGreaterThan(0.02);
-    expect(share(SURFACE.terracotta)).toBeLessThan(0.2);
-    for (const id of [SURFACE.woodGrain, SURFACE.wroughtIron, SURFACE.cloth])
-      expect(share(id), `${id}`).toBe(0);
-  });
+      const share = (id: number): number => {
+        const l = layerOf(data, id);
+        let on = 0;
+        for (let i = 0; i < l.length; i += 4) if (l[i + 1]! > 127) on++;
+        return on / (l.length / 4);
+      };
+      expect(share(SURFACE.paintedWood)).toBeGreaterThan(0.03);
+      expect(share(SURFACE.paintedWood)).toBeLessThan(0.15);
+      expect(share(SURFACE.terracotta)).toBeGreaterThan(0.02);
+      expect(share(SURFACE.terracotta)).toBeLessThan(0.2);
+      for (const id of [SURFACE.woodGrain, SURFACE.wroughtIron, SURFACE.cloth])
+        expect(share(id), `${id}`).toBe(0);
+    },
+  );
 
   it('marks mortar on brick, stripes on awnings and flowers on grass in G', () => {
     const share = (id: number): number => {

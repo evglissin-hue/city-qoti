@@ -28,33 +28,37 @@ function town() {
 }
 
 describe('the money invariant', () => {
-  it('holds through the full pipeline over several evenings with sales at stops, passing and the doorstep', () => {
-    const { s, outlets, places } = town();
-    const ctx = createTickCtx(s);
-    const before = moneySnapshot(s);
-    for (let day = 0; day < 5; day++) {
-      for (const o of outlets) stockTreats(o, 40);
-      // Run to just before 17:00, then send the grown-ups out by hand (R2A's planner is a stand-in).
-      while (s.tick < tickAt(day, 17) - 1) applyTurn(s, { t: s.lastTurn + 1, cmds: [] }, ctx);
-      s.households.forEach((h, hi) => {
-        h.members.forEach((id, mi) => {
-          const r = findById(s.residents, id)!;
-          if (r.stage === 'child') return;
-          const p = places[(hi + mi) % places.length]!;
-          // Most stand at a place; one in four walks past an outlet; some households stay in.
-          if (hi % 5 === 4) r.round = undefined;
-          else if ((hi + mi) % 4 === 3) walkAt(r, p.tile, [stop(p.id, p.tile, -1)], s);
-          else standAt(r, p.tile, [stop(p.id, p.tile, tickAt(day, 17))], s);
+  it(
+    'holds through the full pipeline over several evenings with sales at stops, passing and the doorstep',
+    { tags: ['long'], timeout: 60_000 },
+    () => {
+      const { s, outlets, places } = town();
+      const ctx = createTickCtx(s);
+      const before = moneySnapshot(s);
+      for (let day = 0; day < 5; day++) {
+        for (const o of outlets) stockTreats(o, 40);
+        // Run to just before 17:00, then send the grown-ups out by hand (R2A's planner is a stand-in).
+        while (s.tick < tickAt(day, 17) - 1) applyTurn(s, { t: s.lastTurn + 1, cmds: [] }, ctx);
+        s.households.forEach((h, hi) => {
+          h.members.forEach((id, mi) => {
+            const r = findById(s.residents, id)!;
+            if (r.stage === 'child') return;
+            const p = places[(hi + mi) % places.length]!;
+            // Most stand at a place; one in four walks past an outlet; some households stay in.
+            if (hi % 5 === 4) r.round = undefined;
+            else if ((hi + mi) % 4 === 3) walkAt(r, p.tile, [stop(p.id, p.tile, -1)], s);
+            else standAt(r, p.tile, [stop(p.id, p.tile, tickAt(day, 17))], s);
+          });
         });
-      });
-      while (s.tick < tickAt(day, 22)) applyTurn(s, { t: s.lastTurn + 1, cmds: [] }, ctx);
+        while (s.tick < tickAt(day, 22)) applyTurn(s, { t: s.lastTurn + 1, cmds: [] }, ctx);
+        expectMoneyInvariant(before, s);
+      }
+      const t = s.evenings.tonight; // R2A rolls it daily; until then it counts all the evenings
+      const sold = t.treatsAtStops + t.treatsPassing + t.treatsDoorstep;
+      expect(sold).toBeGreaterThan(0);
       expectMoneyInvariant(before, s);
-    }
-    const t = s.evenings.tonight; // R2A rolls it daily; until then it counts all the evenings
-    const sold = t.treatsAtStops + t.treatsPassing + t.treatsDoorstep;
-    expect(sold).toBeGreaterThan(0);
-    expectMoneyInvariant(before, s);
-  }, 60_000);
+    },
+  );
 
   it('holds through a year of evenings', () => {
     const { s, outlets, places } = town();

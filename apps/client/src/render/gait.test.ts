@@ -759,7 +759,7 @@ describe('what the rig is told (P9D)', () => {
   });
 });
 
-describe('slow frames (P9D)', () => {
+describe('slow frames (P9D)', { tags: ['long'] }, () => {
   it('keeps every figure upright at any frame time: the body never leans, rolls or rides out of bounds', () => {
     // The bug this is for: the lean's spring, stepped once by a slow frame (a tenth of a second, as
     // in a software renderer or on a weak machine), grew without end and laid folk flat on the

@@ -128,22 +128,26 @@ describe('the daily market pass', () => {
     expect(state.market.prices[cider]).toBe(base);
   });
 
-  it('runs at 00:10 once the market is open: prices move, history grows, market.updated goes out', () => {
-    const { state } = villageFixture();
-    const before = moneySnapshot(state);
-    runDays(state, 3);
-    expect(state.market.history.length).toBe(Math.min(PRICE_HISTORY_DAYS, 5 + 3));
-    const moved = content.goods.filter((g, i) => state.market.prices[i] !== g.basePrice);
-    expect(moved.length).toBeGreaterThan(3);
-    for (let i = 0; i < content.goods.length; i++) {
-      const base = content.goods[i]!.basePrice;
-      expect(state.market.prices[i]!).toBeGreaterThanOrEqual((base * PRICE_CLAMP[0]) / 100);
-      expect(state.market.prices[i]!).toBeLessThanOrEqual((base * PRICE_CLAMP[1]) / 100);
-    }
-    expectMoneyInvariant(before, state);
-  });
+  it(
+    'runs at 00:10 once the market is open: prices move, history grows, market.updated goes out',
+    { tags: ['long'] },
+    () => {
+      const { state } = villageFixture();
+      const before = moneySnapshot(state);
+      runDays(state, 3);
+      expect(state.market.history.length).toBe(Math.min(PRICE_HISTORY_DAYS, 5 + 3));
+      const moved = content.goods.filter((g, i) => state.market.prices[i] !== g.basePrice);
+      expect(moved.length).toBeGreaterThan(3);
+      for (let i = 0; i < content.goods.length; i++) {
+        const base = content.goods[i]!.basePrice;
+        expect(state.market.prices[i]!).toBeGreaterThanOrEqual((base * PRICE_CLAMP[0]) / 100);
+        expect(state.market.prices[i]!).toBeLessThanOrEqual((base * PRICE_CLAMP[1]) / 100);
+      }
+      expectMoneyInvariant(before, state);
+    },
+  );
 
-  it('keeps prices at base before the Village rank', () => {
+  it('keeps prices at base before the Village rank', { tags: ['long'] }, () => {
     const { state } = villageFixture();
     state.charter.rank = 'hamlet';
     state.market.prices = content.goods.map((g) => g.basePrice);
@@ -151,7 +155,7 @@ describe('the daily market pass', () => {
     expect(state.market.prices).toEqual(content.goods.map((g) => g.basePrice));
   });
 
-  it('explains each price in the market view', () => {
+  it('explains each price in the market view', { tags: ['long'] }, () => {
     const { state } = villageFixture();
     runDays(state, 2);
     const view = buildView(state).market!;

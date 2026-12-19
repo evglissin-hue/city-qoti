@@ -413,7 +413,7 @@ describe('garden-grown', () => {
 });
 
 describe('the stand-ins raise none of them', () => {
-  it('a village fixture run for three days', { timeout: 120_000 }, () => {
+  it('a village fixture run for three days', { tags: ['long'], timeout: 120_000 }, () => {
     reset();
     const { state: s } = villageFixture();
     const ctx = createTickCtx(s);
@@ -430,7 +430,7 @@ describe('the stand-ins raise none of them', () => {
     expect(seen).toEqual([]);
   });
 
-  it('a fresh valley run for two days', { timeout: 120_000 }, () => {
+  it('a fresh valley run for two days', { tags: ['long'], timeout: 120_000 }, () => {
     reset();
     const s = createWorld('willow', { ...defaultSettings(), mode: 'standard' });
     s.time.connected = [0, 1];

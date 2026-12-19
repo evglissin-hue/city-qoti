@@ -557,7 +557,7 @@ describe('a dead end is never hinted', () => {
 describe('beside every other system', () => {
   it(
     'runs through the close at 21:20 on a whole town without trouble and clears the evening',
-    { timeout: 120_000 },
+    { tags: ['long'], timeout: 120_000 },
     () => {
       const s = hamletFixture().state;
       s.time.connected = [0, 1];

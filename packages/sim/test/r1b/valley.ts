@@ -1,4 +1,4 @@
-// A fresh standard valley zoned the zones-first way (as test/r1/fresh-valley.test.ts does), for R1B's
+// A fresh standard valley zoned the zones-first way (as test/r1/fresh-valley.long.test.ts does), for R1B's
 // labor, keeper and level tests: Homes, Workshops and Farmland along the start path on day 0.
 import { content } from '@qoti/content';
 import { expect } from 'vitest';

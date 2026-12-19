@@ -66,7 +66,7 @@ describe('art kits', () => {
     }
   });
 
-  it('stay within triangle budgets', { timeout: 60000 }, () => {
+  it('stay within triangle budgets', { tags: ['long'], timeout: 60000 }, () => {
     // Every seed, with every stock pile full, crops grown and a sign: the worst case per kit.
     const full: Record<string, number | string> = { growth: 3, sign: 'Sign' };
     for (const g of content.goods.map((x) => x.id)) {

@@ -36,7 +36,7 @@ const onSite = (r: Rect, tile: number): boolean => {
 };
 
 describe('planning', () => {
-  it('takes open ground of 6x6 or more, or a pattern site standing now', () => {
+  it('takes open ground of 6x6 or more, or a pattern site standing now', { tags: ['long'] }, () => {
     const { state } = feastFixture(2, 10);
     expect(rejection(run(state, plan()))).toBeUndefined();
     expect(state.festival.plan?.site).toEqual({ rect: [51, 52, 57, 58] });
@@ -85,7 +85,7 @@ describe('planning', () => {
   });
 });
 
-describe('pieces', () => {
+describe('pieces', { tags: ['long'] }, () => {
   it('places festival pieces with the decor tool while planned, and tidies them the morning after', () => {
     const { state } = feastFixture(6, 10);
     const place = (def: string, x: number, z: number) =>
@@ -138,57 +138,67 @@ describe('the menu', () => {
 });
 
 describe('the evening', () => {
-  it('runs from 18:00 to 22:00: guests go to the site, are scored and rewarded, then go home', () => {
-    const { state } = feastFixture(6, 11);
-    stock(state, 'bread', 30);
-    stock(state, 'cider', 20);
-    const before = moneySnapshot(state);
-    const site = siteRect(state, state.festival.plan!.site)!;
-    const renown = state.renown.points;
-    runUntil(state, todayAt(state, 13));
-    expect(state.festival.plan!.reserved.find(([g]) => g === good('bread'))?.[1]).toBe(20);
-    let events = runUntil(state, todayAt(state, FESTIVAL.from) + 1);
-    expect(events.some((e) => e.e === 'festival.started')).toBe(true);
-    expect(state.festival.live).toBe(true);
-    const guests = state.festival.guests!;
-    expect(guests.length).toBeGreaterThan(10);
-    runUntil(state, todayAt(state, 20));
-    const there = state.residents.filter((r) => guests.includes(r.id) && !r.move && onSite(site, r.tile));
-    expect(there.length).toBeGreaterThan(guests.length / 2);
-    events = runUntil(state, todayAt(state, FESTIVAL.to) + 1);
-    const ended = events.find((e) => e.e === 'festival.ended');
-    expect(ended && ended.e === 'festival.ended' && ended.r.stars).toBeGreaterThanOrEqual(1);
-    expect(state.festival.live).toBe(false);
-    expect(state.festival.guests).toBeUndefined();
-    expect(state.festival.history[state.festival.history.length - 1]!.festival).toBe('hearth-feast');
-    expect(state.renown.points).toBeGreaterThan(renown);
-    expect(state.residents[0]!.modifiers.some((m) => m.kind === 'festival')).toBe(true);
-    expect(state.chronicle[state.chronicle.length - 1]!.kind).toBe('festival');
-    expect(state.chronicle.some((c) => c.kind === 'festival' && c.snapshot)).toBe(true);
-    // An hour and a half later the guests have left the green.
-    runUntil(state, todayAt(state, 23) + TICKS_PER_HOUR / 2);
-    const stayed = state.residents.filter((r) => guests.includes(r.id) && !r.inside && onSite(site, r.tile));
-    expect(stayed.length).toBeLessThan(guests.length / 4);
-    expect(festivalMorale(state)).not.toBeNaN();
-    expectMoneyInvariant(before, state);
-  });
+  it(
+    'runs from 18:00 to 22:00: guests go to the site, are scored and rewarded, then go home',
+    { tags: ['long'] },
+    () => {
+      const { state } = feastFixture(6, 11);
+      stock(state, 'bread', 30);
+      stock(state, 'cider', 20);
+      const before = moneySnapshot(state);
+      const site = siteRect(state, state.festival.plan!.site)!;
+      const renown = state.renown.points;
+      runUntil(state, todayAt(state, 13));
+      expect(state.festival.plan!.reserved.find(([g]) => g === good('bread'))?.[1]).toBe(20);
+      let events = runUntil(state, todayAt(state, FESTIVAL.from) + 1);
+      expect(events.some((e) => e.e === 'festival.started')).toBe(true);
+      expect(state.festival.live).toBe(true);
+      const guests = state.festival.guests!;
+      expect(guests.length).toBeGreaterThan(10);
+      runUntil(state, todayAt(state, 20));
+      const there = state.residents.filter((r) => guests.includes(r.id) && !r.move && onSite(site, r.tile));
+      expect(there.length).toBeGreaterThan(guests.length / 2);
+      events = runUntil(state, todayAt(state, FESTIVAL.to) + 1);
+      const ended = events.find((e) => e.e === 'festival.ended');
+      expect(ended && ended.e === 'festival.ended' && ended.r.stars).toBeGreaterThanOrEqual(1);
+      expect(state.festival.live).toBe(false);
+      expect(state.festival.guests).toBeUndefined();
+      expect(state.festival.history[state.festival.history.length - 1]!.festival).toBe('hearth-feast');
+      expect(state.renown.points).toBeGreaterThan(renown);
+      expect(state.residents[0]!.modifiers.some((m) => m.kind === 'festival')).toBe(true);
+      expect(state.chronicle[state.chronicle.length - 1]!.kind).toBe('festival');
+      expect(state.chronicle.some((c) => c.kind === 'festival' && c.snapshot)).toBe(true);
+      // An hour and a half later the guests have left the green.
+      runUntil(state, todayAt(state, 23) + TICKS_PER_HOUR / 2);
+      const stayed = state.residents.filter(
+        (r) => guests.includes(r.id) && !r.inside && onSite(site, r.tile),
+      );
+      expect(stayed.length).toBeLessThan(guests.length / 4);
+      expect(festivalMorale(state)).not.toBeNaN();
+      expectMoneyInvariant(before, state);
+    },
+  );
 
-  it('still happens round its anchor when the pattern site it named stops standing (C5X)', () => {
-    const { state } = feastFixture(6, 11);
-    const anchor = 52 * MAP_SIZE + 60;
-    expect(
-      rejection(run(state, plan({ site: { pattern: 'well-gathering-place', anchor }, menu: [] }))),
-    ).toBeUndefined();
-    const held = state.festival.history.length;
-    // The site is gone by the evening (as when a piece moves or a home is built in its corner).
-    state.hearth.sites = state.hearth.sites.filter((s) => s.anchor !== anchor);
-    expect(siteRect(state, state.festival.plan!.site)).toBeNull();
-    const events = runUntil(state, todayAt(state, FESTIVAL.to) + 1);
-    expect(events.some((e) => e.e === 'festival.ended')).toBe(true);
-    expect(state.festival.history.length).toBe(held + 1);
-  });
+  it(
+    'still happens round its anchor when the pattern site it named stops standing (C5X)',
+    { tags: ['long'] },
+    () => {
+      const { state } = feastFixture(6, 11);
+      const anchor = 52 * MAP_SIZE + 60;
+      expect(
+        rejection(run(state, plan({ site: { pattern: 'well-gathering-place', anchor }, menu: [] }))),
+      ).toBeUndefined();
+      const held = state.festival.history.length;
+      // The site is gone by the evening (as when a piece moves or a home is built in its corner).
+      state.hearth.sites = state.hearth.sites.filter((s) => s.anchor !== anchor);
+      expect(siteRect(state, state.festival.plan!.site)).toBeNull();
+      const events = runUntil(state, todayAt(state, FESTIVAL.to) + 1);
+      expect(events.some((e) => e.e === 'festival.ended')).toBe(true);
+      expect(state.festival.history.length).toBe(held + 1);
+    },
+  );
 
-  it('is a quiet evening when nothing is planned', () => {
+  it('is a quiet evening when nothing is planned', { tags: ['long'] }, () => {
     const { state } = feastFixture(6, 11);
     state.festival.plan = null;
     const events = runUntil(state, todayAt(state, 23));
@@ -197,7 +207,7 @@ describe('the evening', () => {
   });
 });
 
-describe('together moments', () => {
+describe('together moments', { tags: ['long'] }, () => {
   it('closes the festival with a dance only when both seats are here, and changes nothing else', () => {
     const { state: two } = feastFixture(6, 11);
     stock(two, 'bread', 30);

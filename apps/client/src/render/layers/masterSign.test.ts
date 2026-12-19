@@ -161,7 +161,7 @@ describe('the master sign on every facade (R3X)', () => {
   }
 
   for (const rot of [0, 1, 2, 3] as const) {
-    it(`gives every master a sign that sits right (turn ${rot})`, { timeout: 120000 }, () => {
+    it(`gives every master a sign that sits right (turn ${rot})`, { tags: ['long'], timeout: 120000 }, () => {
       for (const { label, b } of facades(rot)) {
         for (const squeezed of [false, true]) {
           const at = `${label}${squeezed ? ' squeezed' : ''}`;

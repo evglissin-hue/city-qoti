@@ -32,7 +32,7 @@ function joined(state: WorldState): WorldState {
 }
 
 describe('P12H: the lean is picked at founding and fixed', () => {
-  it('reaches the settings, and valley.setSettings cannot change it', () => {
+  it('reaches the settings, and valley.setSettings cannot change it', { tags: ['long'] }, () => {
     const s = joined(createWorld('hazel', standard('river')));
     expect(s.settings.lean).toBe('river');
     expect(rejection(run(s, { t: 'valley.setSettings', settings: { lean: 'plain' } }))).toBe('NOT_ALLOWED');
@@ -59,7 +59,7 @@ describe('P12H: the lean is picked at founding and fixed', () => {
     }
   });
 
-  it('founds the very valley its card drew', () => {
+  it('founds the very valley its card drew', { tags: ['long'] }, () => {
     for (const lean of LEAN_IDS) {
       const card = generateValley('w7k2', { ...defaultSettings(), lean }).map;
       const world = createWorld('w7k2', { ...defaultSettings(), lean }).map;
@@ -123,7 +123,7 @@ describe('P12H: the landmarks', () => {
   });
 });
 
-describe('P12H: day visitors before any calling', () => {
+describe('P12H: day visitors before any calling', { tags: ['long'] }, () => {
   it('is booked at half of visitorPennies for Garden and Shrine from the first days, and none for the others', () => {
     const cat = LEDGER_CATEGORIES.findIndex((c) => c.id === 'visitors');
     for (const lean of [undefined, ...LEAN_IDS]) {

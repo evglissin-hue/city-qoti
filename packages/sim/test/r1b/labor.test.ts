@@ -36,16 +36,22 @@ describe('start labor', () => {
   });
 
   for (const seed of ['willow', 'hazel']) {
-    it(`a fresh ${seed} valley puts hands to work at a business once one stands`, { timeout: 60_000 }, () => {
-      const state = zonedValley(seed);
-      let atBusiness = 0;
-      playDays(state, 6, () => {
-        const n = state.residents.filter((r) => state.buildings.find((b) => b.id === r.jobId)?.trade).length;
-        atBusiness = Math.max(atBusiness, n);
-      });
-      expect(state.buildings.some((b) => b.trade && b.stage === 'built')).toBe(true);
-      expect(atBusiness).toBeGreaterThan(0);
-    });
+    it(
+      `a fresh ${seed} valley puts hands to work at a business once one stands`,
+      { tags: ['long'], timeout: 60_000 },
+      () => {
+        const state = zonedValley(seed);
+        let atBusiness = 0;
+        playDays(state, 6, () => {
+          const n = state.residents.filter(
+            (r) => state.buildings.find((b) => b.id === r.jobId)?.trade,
+          ).length;
+          atBusiness = Math.max(atBusiness, n);
+        });
+        expect(state.buildings.some((b) => b.trade && b.stage === 'built')).toBe(true);
+        expect(atBusiness).toBeGreaterThan(0);
+      },
+    );
   }
 });
 

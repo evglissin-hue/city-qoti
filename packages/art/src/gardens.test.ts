@@ -80,7 +80,7 @@ describe('back garden kit (V3B-E4)', () => {
     expect(seen.size).toBeGreaterThan(3);
   });
 
-  it('draws walls only on the edges asked for', () => {
+  it('draws walls only on the edges asked for', { tags: ['long'] }, () => {
     for (let seed = 1; seed <= 8; seed++)
       for (const style of STYLES) {
         const w = 3;

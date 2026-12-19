@@ -61,7 +61,7 @@ describe('balancesView', () => {
     expect(weighted).not.toBe(plain);
   });
 
-  it('rolls what households bought at 00:10', () => {
+  it('rolls what households bought at 00:10', { tags: ['long'] }, () => {
     const f = villageFixture();
     const { state } = f;
     expect(state.market.boughtToday).toBeUndefined();
@@ -77,7 +77,7 @@ describe('balancesView', () => {
     expect(state.market.boughtToday!.every((n) => n === 0)).toBe(true);
   });
 
-  it('grows the history a row a day and keeps a year of days', () => {
+  it('grows the history a row a day and keeps a year of days', { tags: ['long'], timeout: 30_000 }, () => {
     const { state } = villageFixture();
     expect(BALANCE_HISTORY_DAYS).toBe(4 * DAYS_PER_SEASON);
     const ctx = createTickCtx(state);
@@ -88,7 +88,7 @@ describe('balancesView', () => {
     runDays(state, BALANCE_HISTORY_DAYS, ctx);
     expect(state.carrier.history!.length).toBe(BALANCE_HISTORY_DAYS);
     expect(state.tick).toBeGreaterThan(TICKS_PER_DAY * BALANCE_HISTORY_DAYS);
-  }, 30_000);
+  });
 
   it('passes the closed pass through', () => {
     const { state } = villageFixture();

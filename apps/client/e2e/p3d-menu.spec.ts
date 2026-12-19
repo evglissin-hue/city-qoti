@@ -22,7 +22,7 @@ const recentCount = (page: Page) =>
     return raw ? (JSON.parse(raw) as unknown[]).length : 0;
   });
 
-test('the menu is usable at once, before any backdrop is ready', async ({ page }) => {
+test('the menu is usable at once, before any backdrop is ready', { tag: '@smoke' }, async ({ page }) => {
   await page.route('**/api/**', (route) => route.abort());
   await page.goto('/?backdrop=live&quality=low');
   await expect(page.getByTestId('new-online')).toBeEnabled({ timeout: 1000 });

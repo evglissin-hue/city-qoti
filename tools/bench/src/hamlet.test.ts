@@ -20,7 +20,7 @@ const FOODS = content.goods.flatMap((g, i) => (g.family === 'food' ? [i] : []));
 
 // Long headless runs: generous timeouts, the CI machine may be busy.
 describe('the standard start, three days on', { timeout: 30_000 }, () => {
-  it('places the first day and runs three days with the founders in', () => {
+  it('places the first day and runs three days with the founders in', { tags: ['long'] }, () => {
     const h = startingTown('hazel');
     const w = h.world;
     // The founders walk in through the valley gate at 08:00 (C3A), two hours after the start.
@@ -34,7 +34,7 @@ describe('the standard start, three days on', { timeout: 30_000 }, () => {
     expect(kinds.filter((k) => k === 'household-arrived')).toHaveLength(2);
   });
 
-  it('keeps food flowing and the treasury in band', () => {
+  it('keeps food flowing and the treasury in band', { tags: ['long'] }, () => {
     const h = startingTown('hazel');
     const w = h.world;
     runTicks(h, 2 * TICKS_PER_HOUR + 10);
@@ -86,7 +86,7 @@ describe('the standard start, three days on', { timeout: 30_000 }, () => {
     for (const def of FIRST_DAY_BUILDS) expect(content.buildingById.has(def), def).toBe(true);
   });
 
-  it('runs the 40-resident hamlet deterministically', () => {
+  it('runs the 40-resident hamlet deterministically', { tags: ['long'] }, () => {
     const a = fortyResidentHamlet('hazel');
     const b = fortyResidentHamlet('hazel');
     runTicks(a, TICKS_PER_DAY);
