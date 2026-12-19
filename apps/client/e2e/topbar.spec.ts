@@ -240,7 +240,7 @@ for (const { width, height } of SIZES) {
       const box = await page.locator('.topbar').boundingBox();
       if (!box) throw new Error('no top bar');
       await page.screenshot({
-        path: `${SHOTS}/p2-topbar-${width}-${lens}.png`,
+        path: `${SHOTS}/topbar-${width}-${lens}.png`,
         animations: 'disabled',
         clip: {
           x: 0,
@@ -250,7 +250,7 @@ for (const { width, height } of SIZES) {
         },
       });
       if (lens === 'ledger' && width === 1250) {
-        await page.screenshot({ path: `${SHOTS}/p2-topbar-full-1250.png`, animations: 'disabled' });
+        await page.screenshot({ path: `${SHOTS}/topbar-full-1250.png`, animations: 'disabled' });
       }
     }
   });

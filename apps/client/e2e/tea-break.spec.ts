@@ -437,7 +437,7 @@ test("V4A's developing picture: a tea break never folds a sample, and the view p
   page,
 }) => {
   test.setTimeout(600_000);
-  // V4A's own setting (v4a-refine.spec.ts): High, refinement on whatever the software renderer's
+  // V4A's own setting (still-frame.spec.ts): High, refinement on whatever the software renderer's
   // timings, a small fixed canvas so it keeps up.
   await page.setViewportSize({ width: 640, height: 400 });
   await open(page, '?debug&quality=high&noguide&teabreak&fixture=grown&refine=all&fixedres');

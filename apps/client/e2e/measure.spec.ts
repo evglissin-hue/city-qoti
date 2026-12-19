@@ -12,7 +12,7 @@ import { counts, DEBUG_QUERY, waitLive } from './helpers';
 // things as the full table (panel, estimate, progress, every scene loaded and put back, numbers,
 // Copy, kept per seat, Escape) in about a third of the time. `QOTI_MEASURE_FULL=1` runs the whole
 // table: 18 rows (every preset by day, Medium and High at night), `?measure=quick`, 11 minutes on a
-// fast host. None of v2-perf.mjs, v3-perf.mjs or v4-perf.mjs drives the Measure panel (they call
+// fast host. None of the perf scripts (`tools/measure/perf.mjs` and the ones before it) drives the Measure panel (they call
 // `__qoti.perf` per preset), so this switch is the only way to run the full 18 rows in a browser.
 // Players always get the real thing: no parameter, full durations.
 

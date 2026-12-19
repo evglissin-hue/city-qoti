@@ -7,10 +7,10 @@ import { hashesAt } from './helpers';
 // joining it, then the clock runs while both seats are compared and the year's moments are shot
 // (a festival evening, snow, dusk, a raid if one comes). Opt in with QOTI_YEAR=1: a year at 3x is
 // about fifty minutes, longer under software rendering. Stills go to QOTI_YEAR_SHOTS (default
-// test-results/c5x-year), a summary to summary.json beside them.
+// test-results/online-year), a summary to summary.json beside them.
 
 const expect = baseExpect.configure({ timeout: 240_000 });
-const SHOTS = process.env.QOTI_YEAR_SHOTS ?? 'test-results/c5x-year';
+const SHOTS = process.env.QOTI_YEAR_SHOTS ?? 'test-results/online-year';
 const TICKS_PER_DAY = 4800;
 const DAYS = Number(process.env.QOTI_YEAR_DAYS ?? 24);
 
