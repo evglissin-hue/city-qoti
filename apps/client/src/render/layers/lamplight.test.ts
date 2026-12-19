@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// R3F: the lamps by the lamplighter's reach tick, candle-lit homes and cold fires, as the lights
+// The lamps by the lamplighter's reach tick, candle-lit homes and cold fires, as the lights
 // and decor layers draw them from `SuppliesView` (docs/spec/19-evenings.md, Supplies; the handshake
 // with V4A in docs/build/v4-wave-notes.md).
 import { POLE_TIP } from '@qoti/art';

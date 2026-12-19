@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// R2X: two classes the feed read wrong on a busy morning. Story letters fold by sender, not by story
+// Two classes the feed read wrong on a busy morning. Story letters fold by sender, not by story
 // ("Two letters from Pippa Quill." beside "A letter from Pippa Quill."), and the town's gaps come first
 // in both lenses, so "Closed by" (what the other lane did for this one) is never pushed past the lines
 // the feed shows by letters, plans and wishes.

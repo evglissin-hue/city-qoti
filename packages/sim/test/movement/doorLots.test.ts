@@ -1,4 +1,4 @@
-// R2X (the dead-end hunt's site-cut-off on R2E's trial merge): a building set down by hand after a
+// The dead-end hunt's site-cut-off on R2E's trial merge: a building set down by hand after a
 // lot was cut, with its door facing that lot, must not be walled in when the lot grows. The zoning
 // pass drops an empty lot that covers any building's door tile, and the cutter never cuts one there.
 import { content } from '@qoti/content';

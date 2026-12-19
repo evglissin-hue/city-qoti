@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// R3D: the master line in the Businesses book, callings on the Charter board and in the goal pill.
+// The master line in the Businesses book, callings on the Charter board and in the goal pill.
 import { content } from '@qoti/content';
 import type { BusinessView } from '@qoti/sim';
 import { h } from 'preact';

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// R2D: the evening edition card, its place in the queue, its feed line, its settings and the season
+// The evening edition card, its place in the queue, its feed line, its settings and the season
 // spread's order.
 import { TICKS_PER_DAY, type EveningView, type SeatId } from '@qoti/sim';
 import { h } from 'preact';

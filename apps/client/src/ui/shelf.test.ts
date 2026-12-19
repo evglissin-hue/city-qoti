@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P8C: the Books shelf. Every book has a rule or is always on, a late-game valley satisfies every rule,
+// The Books shelf. Every book has a rule or is always on, a late-game valley satisfies every rule,
 // day one holds only the always-on books, and a book new to the shelf wears "new" until it is opened.
 import type { BusinessView, FieldGuideEntryView, TownBookView, TrialView } from '@qoti/sim';
 import { beforeEach, describe, expect, it } from 'vitest';

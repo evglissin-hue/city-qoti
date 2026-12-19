@@ -35,7 +35,7 @@
 //    festival's put-by goods are out of the stores, so
 //    they are never sold.
 //
-// P12I (docs/build/cycle-p12-one-valley.md, The trade page): goods put first (`carrier.first`) sell
+// docs/build/cycle-p12-one-valley.md, The trade page: goods put first (`carrier.first`) sell
 // before step 5 by the rules that would sell them later, so only the order changes when the room runs
 // short; then 6. the buyer's cart (with a Trading Post, once the town is known for a good: standing.ts,
 // buyer.ts) takes the known-for goods outside the cart's room, over the same keep. Every unit sold

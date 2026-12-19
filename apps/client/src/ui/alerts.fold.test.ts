@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// R2D: a feed never says a thing twice. Identical idle lines fold into one counted line at the
+// A feed never says a thing twice. Identical idle lines fold into one counted line at the
 // source, gap rows come in both lenses, and across every fixture no two lines of a lens read alike.
 import { BuildingStatus, TICKS_PER_DAY, type BuildingView, type GapsView, type Lens } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';

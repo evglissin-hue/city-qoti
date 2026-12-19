@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P12D: the turn-out card and its feed lines. Before the call the card says who would come, which
+// The turn-out card and its feed lines. Before the call the card says who would come, which
 // workplaces lose the day and what would be spared, and only then offers the button; a blocked offer
 // says why in its own words and keeps the button down; the feed offers it in both lenses; under way
 // the card and the feed tell the day.

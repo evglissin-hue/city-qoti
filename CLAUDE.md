@@ -18,6 +18,8 @@ These are created in cycle C1; keep this list accurate.
 - `npm run e2e`: Playwright (starts its own servers; first run needs `npx playwright install chromium`); `npm run e2e:smoke`: its smoke set (tests tagged `@smoke`)
 - `npm run typecheck`, `npm run lint` (ESLint, Prettier check and leftover merge conflict markers), `npm run format`, `npm run build`
 - `npm run bench`: headless simulation benchmarks with budget checks; `npm run tune`, `npm run audit` and `npm run lanes` (`-w @qoti/bench`): the autoplayer's day table, the dead-end hunt, and the lanes test with the decisions count
+- `npm run shots -- <scene ...>`: pictures of named scenes of the running game for a review or a before and after (`--list` names them; needs `npm run dev`); the measuring scripts (boot numbers, the perf table, the rest check, layer cost) are in `tools/measure/`
+- `npm run report -w @qoti/bench`: the evening outcomes in one table, a row per bench seed and profile
 - `npm run deploy`: Cloudflare deploy (needs credentials)
 - `npm run notes -- '<valley link>'`: pulls the valley's notes to the builders, crash reports and frame times into `docs/playtests/` (`docs/ops/notes.md`); read them before planning a cycle after a playtest
 - `npm run golden -w @qoti/sim`: regenerate `packages/sim/test/golden/i0-basic.json` (only when the script format changes)
@@ -45,6 +47,8 @@ Your brief says which paths you own. Outside them, make only small, necessary ed
 - **Registries**: add commands, systems, content, render layers, tools, lens entries, panels and art kits through their registries, one alphabetically sorted line each.
 - **Saves**: any change to the shape of saved state bumps `SAVE_VERSION` and adds a migration with a test. The one exception is R1's fresh start (`docs/spec/21-networking-and-saves.md`): version 6 refuses older valleys instead of converting them.
 - **Budgets** in `docs/spec/22-quality.md` are acceptance criteria.
+- **Names say what code is, never when it was built.** Files, folders, identifiers and test names name the thing (`conditions/feats.ts`, `test/carrier/buying-order.test.ts`, `townEvening.bench.ts`), not the cycle that made it (`r1.ts`, `test/r1a/`). Comments keep the why and leave out cycle ids ("R1D: ", "(P9B)"): git and the cycle briefs keep the history. A save fixture named for its save version (`v12-hazel-day14.json`) is a name for what it is.
+- **Where things go**: a sim test sits in `packages/sim/test/<system>/` beside its helpers and data, a client test beside its module; a stylesheet beside its component, or in `apps/client/src/ui/styles/` for the shared ones, added to `styles/game.ts` or `styles/shell.ts` at the place in the cascade its rules should win; e2e specs in `apps/client/e2e/` (specs and their helpers only); one-off scripts in the scratchpad, not the tree, and a measuring script worth keeping in `tools/measure/`.
 - **Writing**: never use em dashes anywhere (docs, UI text, content, comments, commit messages). In-game text is warm, dry and witty, never babyish. US spelling.
 
 ## Workflow

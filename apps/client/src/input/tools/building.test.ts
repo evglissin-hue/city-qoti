@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// R1C: the building tool draws the reach of a specialized building on the ground (a ring around the
+// The building tool draws the reach of a specialized building on the ground (a ring around the
 // ghost and around the ones already standing), and clears it when the tool is put away.
 import { content } from '@qoti/content';
 import { MAP_SIZE } from '@qoti/sim';

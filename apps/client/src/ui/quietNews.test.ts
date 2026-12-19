@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P4B: quiet news. Nothing interrupts play but a rank-up and a raid; everything else that arrives waits
+// Quiet news. Nothing interrupts play but a rank-up and a raid; everything else that arrives waits
 // in one corner pile. The pile, the edition rule, Esc and backdrop clicks, and the gap pins.
 import { TICKS_PER_DAY, TICKS_PER_HOUR, type EveningView } from '@qoti/sim';
 import { h, type FunctionComponent } from 'preact';

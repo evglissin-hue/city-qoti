@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// V2A: the light sources the lights layer feeds the light map, and the era lamp colors.
+// The light sources the lights layer feeds the light map, and the era lamp colors.
 import { LAMP_COLORS, palette } from '@qoti/art';
 import type { BuildingView, DecorView } from '@qoti/sim';
 import { PerspectiveCamera, Scene } from 'three';

@@ -184,7 +184,7 @@ class Nature implements Advisor {
   }
 
   /**
-   * R1F (the village advisor's in R1.0, a Hearth job): flowers and a tree by the homes with the
+   * The village advisor's in R1.0, a Hearth job: flowers and a tree by the homes with the
    * plainest streets, so they reach the Craftsfolk's charm.
    */
   private dress(): void {

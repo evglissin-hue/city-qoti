@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// I2: village alerts, the rank pennant, plan words and shapes, and the minimap's paint,
+// Village alerts, the rank pennant, plan words and shapes, and the minimap's paint,
 // against the village mocks.
 import { content } from '@qoti/content';
 import { BuildingStatus, MAP_SIZE, type Command, type TrialView } from '@qoti/sim';

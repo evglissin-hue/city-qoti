@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// V3A: the ground between buildings: worn paths, cobble aprons and the puddles' rain memory.
+// The ground between buildings: worn paths, cobble aprons and the puddles' rain memory.
 import { MAP_SIZE, Terrain, TICKS_PER_DAY, type BuildingView, type WeatherView } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { Mirror } from '../state/mirror';

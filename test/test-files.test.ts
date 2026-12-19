@@ -1,7 +1,7 @@
 // Keeps the unit tests' two tiers honest (vitest.config.ts): every test file sits in an area's
 // project, no file imports a test file (the importer would run the imported file's tests again, as
-// the village sign's did three times over until P13), and every snapshot file has its test beside it
-// (a test renamed without its snapshots writes fresh ones and compares against nothing).
+// the village sign's once did three times over), and every snapshot file has its test beside it (a
+// test renamed without its snapshots writes fresh ones and compares against nothing).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

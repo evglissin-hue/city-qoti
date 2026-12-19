@@ -1,14 +1,12 @@
-// P5 (the master's contract for the wave, docs/build/cycle-p5-richness.md): one wind over the valley.
-// Grass, crops, bushes and crowns bend with it and its gusts travel across them together, so a gust
-// is seen rolling over the meadow and on into the trees. A material binds `windUniforms(env)`, pastes
-// `WIND_GLSL` among its declarations and calls `qGust(xz, t)` with the world point (tiles) and its
-// own clock (`env.staticTime`, which holds still at rest).
-//
+// One wind over the valley. Grass, crops, bushes and crowns bend with it and its gusts travel
+// across them together, so a gust is seen rolling over the meadow and on into the trees. A material
+// binds `windUniforms(env)`, pastes `WIND_GLSL` among its declarations and calls `qGust(xz, t)`
+// with the world point (tiles) and its own clock (`env.staticTime`, which holds still at rest).
 // P5D's feel: a gust is a soft band some ten tiles deep, a gust front about forty tiles apart from
-// the next, rolling downwind at five tiles a second, and patchy across the wind (a front sixty tiles
-// wide, then a quieter stretch), so the eye follows one band over the meadow and into the woods
-// rather than the whole valley breathing in step. `qGust` is 0 in a lull and on a still day, and
-// rises to `uWindGust` on a crest (1 in a gale): a material bends by it on top of its own small
+// the next, rolling downwind at five tiles a second, and patchy across the wind (a front sixty
+// tiles wide, then a quieter stretch), so the eye follows one band over the meadow and into the
+// woods rather than the whole valley breathing in step. `qGust` is 0 in a lull and on a still day,
+// and rises to `uWindGust` on a crest (1 in a gale): a material bends by it on top of its own small
 // flutter (scaled by `uWindGust` too, so a still morning is still). `windAt` is how the weather and
 // the hour set the env's wind; `gustAt` is the same sum as `qGust` on the CPU.
 import { hash2 } from './coords';

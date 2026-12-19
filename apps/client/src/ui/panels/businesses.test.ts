@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// R1C: the Businesses book and the inspector's business lines.
+// The Businesses book and the inspector's business lines.
 import { content } from '@qoti/content';
 import type { BusinessView, Command } from '@qoti/sim';
 import { h } from 'preact';

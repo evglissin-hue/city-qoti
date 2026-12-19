@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// I2: the village panels against the village mocks (the sim's village fixture through the
+// The village panels against the village mocks (the sim's village fixture through the
 // sim's own view builders, plus a story under way, a trade log and a Charter board in progress).
 import { content } from '@qoti/content';
 import { TICKS_PER_DAY, type Command } from '@qoti/sim';

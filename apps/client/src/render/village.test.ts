@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// C4E: the village in the renderer: stand-in defs for kits content does not know yet, grown
+// The village in the renderer: stand-in defs for kits content does not know yet, grown
 // buildings' params (district style, what a craft makes, the season), upgrade scaffolding keys,
 // stairs, the village overlays, carts and animals.
 import { MOTION } from '@qoti/art';

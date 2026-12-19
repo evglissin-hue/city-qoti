@@ -2,7 +2,7 @@
 // outlet reaches, or more than eight households an outlet. Read by the growth pass, the Shops bar and
 // the shop trade's need.
 //
-// R2B (docs/spec/19-evenings.md, Shops follow the walkers): a place that drew a crowd with nothing to
+// docs/spec/19-evenings.md, Shops follow the walkers: a place that drew a crowd with nothing to
 // sell (`unservedPlaces`) counts as SHOP_HOUSEHOLDS homes with no outlet: `unservedDoors` appends that
 // many copies of the place's anchor, after the real home doors, so growth's shop demand, its lot
 // choice (shopReach) and the shop trade's need all want a shop by the walkers. The Shops bar subtracts

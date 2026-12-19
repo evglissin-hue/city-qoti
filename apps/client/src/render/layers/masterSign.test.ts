@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// R3X: the master's sign sits right on every facade it can hang on (docs/build/r3-wave-notes.md): every
+// The master's sign sits right on every facade it can hang on (docs/build/r3-wave-notes.md): every
 // business trade at three levels and every specialized building that has a master, on a roomy lot and
 // on one squeezed to its footprint, in all four turns. A wall sign touches flat wall at its plate with
 // nothing in its way and stays off the windows and the door; a sign on a post stands on the ground,

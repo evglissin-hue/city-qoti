@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P7I: the Projects book in each of its states (locked, open, under way with materials short, ready to
+// The Projects book in each of its states (locked, open, under way with materials short, ready to
 // call, called, finished), the work-day words, the alert, and the finish card with its hook.
 import { content } from '@qoti/content';
 import {

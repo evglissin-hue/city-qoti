@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P7B: the big moments' fanfares (app/stingersHook.ts). Each moment plays its stinger once, never on
+// The big moments' fanfares (app/stingersHook.ts). Each moment plays its stinger once, never on
 // a full load; the Charter's card waits for its fanfare but opens at once on a click, and opens
 // straight away when the stinger played its synth cue instead (no recording, muted, or the band).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

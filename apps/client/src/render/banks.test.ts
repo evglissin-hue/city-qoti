@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P8F: the banks' rhythm (reed beds on the insides of bends and on one side of a pond, shingle on
+// The banks' rhythm (reed beds on the insides of bends and on one side of a pond, shingle on
 // the outsides, grass down to the water everywhere else) and the pond's soft edge.
 import { MAP_SIZE, Terrain, Water } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';

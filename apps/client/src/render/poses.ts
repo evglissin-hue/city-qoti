@@ -1,9 +1,9 @@
-// P5 (the master's contract for the wave, docs/build/cycle-p5-richness.md): a resident staged in a
-// scene the client draws, over the sim's own position and motion. The festival's dance is the
-// first; P5E's small doings by the hour and P5G's moments add theirs through the registry
-// (`poseProviders.ts`, one line each). Providers are asked in priority order and the first pose
-// wins; the agents layer eases a resident into it and back out. Looks only: a provider reads the
-// shared Mirror, so both players see the same scene, and it never writes sim state.
+// A resident staged in a scene the client draws, over the sim's own position and motion. The
+// festival's dance is the first; P5E's small doings by the hour and P5G's moments add theirs
+// through the registry (`poseProviders.ts`, one line each). Providers are asked in priority order
+// and the first pose wins; the agents layer eases a resident into it and back out. Looks only: a
+// provider reads the shared Mirror, so both players see the same scene, and it never writes sim
+// state.
 import type { ExtraKind, PropKind } from '@qoti/art';
 import type { Mirror } from '../state/mirror';
 

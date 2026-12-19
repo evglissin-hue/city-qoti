@@ -1,7 +1,7 @@
 // A resident's evening and the evenings need (docs/spec/19-evenings.md, Good evenings). R2B owns the
 // score and the need; R2A fills `Resident.round` with what happened at each stop.
 //
-// P12B (docs/build/cycle-p12-one-valley.md, Danger in both lenses): while a raid's signs are out, a
+// docs/build/cycle-p12-one-valley.md, Danger in both lenses: while a raid's signs are out, a
 // household whose door is far from ground the town will watch tonight keeps its door shut. Judged once
 // at 17:00, before anyone plans, from tonight's reading of watched ground (never the live crowd), and
 // written on the working-age members' rounds as one stop (`KEPT_IN`), so both seats and a seat that

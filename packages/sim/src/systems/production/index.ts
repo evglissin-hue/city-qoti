@@ -6,7 +6,7 @@
 //   fell    a mature tree in range becomes timber (Forester's Lodge)
 //   plant   a sapling in range
 //   farm    painted field tiles grow and are harvested for grain (a grain farm), in steps
-// R1: a building runs one method, methodOf(b): its trade's for a business, else its def's.
+// A building runs one method, methodOf(b): its trade's for a business, else its def's.
 import type { BuildingDef, ProductionMethod } from '@qoti/content';
 import { content } from '@qoti/content';
 import { BuildingStatus, TICKS_PER_HOUR } from '../../constants';

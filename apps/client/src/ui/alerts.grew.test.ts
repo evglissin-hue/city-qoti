@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P3A: the Ledger's feed says when a business grew a level today.
+// The Ledger's feed says when a business grew a level today.
 import { TICKS_PER_DAY } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { alertsForLens, computeAlerts } from './alerts';

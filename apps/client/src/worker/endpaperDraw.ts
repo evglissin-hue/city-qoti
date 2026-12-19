@@ -777,7 +777,7 @@ interface InkWeight {
 /** The goods routes: V3D's strokes. */
 const GOODS_WEIGHT: InkWeight = { alpha: 0.3, alphaStep: 0.1, width: 0.3, widthStep: 0.22 };
 /**
- * V4B (the owner, 2026-11-17: the footfall read heavy and teal over the roofs at 240 tiles): the
+ * The owner, 2026-11-17: the footfall read heavy and teal over the roofs at 240 tiles: the
  * evening footfall is a broad, light, warm wash laid under the roofs, so the streets glow where
  * folk walked and the roofs stay clean.
  */
@@ -1289,7 +1289,7 @@ export function nightSize(size: number): number {
 }
 
 /**
- * V4B (the owner, 2026-11-17: a subtle lamplit wash at night): the map's night layer, drawn in the
+ * The owner, 2026-11-17: a subtle lamplit wash at night: the map's night layer, drawn in the
  * worker once per town change beside the day map. Grey pools on black where the town's lamps stand
  * (`inp.lamps`); the final pass takes the red channel as the lamplight's strength,
  * tints it warm and blends it in by the hour, so the hour never redraws the map. The pools land

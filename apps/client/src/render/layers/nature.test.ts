@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P5C: the river's edge (reed beds, shingle on a bend's outside) and the lawn's ferns: where
+// The river's edge (reed beds, shingle on a bend's outside) and the lawn's ferns: where
 // the nature layer puts them, from the map alone.
 import { CHUNK_SIZE, MAP_SIZE, Terrain, Water } from '@qoti/sim';
 import { MeshBasicMaterial, PerspectiveCamera, Scene } from 'three';

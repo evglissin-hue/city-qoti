@@ -1,4 +1,4 @@
-/* P5A (the owner: "the fact that there's 2 rows just takes up a lot of space"): the top bar is one
+/* The owner: "the fact that there's 2 rows just takes up a lot of space": the top bar is one
    row at every width. The town and its stats on the left, the lens strip composed in the middle,
    the sky dial, the speed and the menu on the right. What is read least gives up its words first
    as the bar narrows: the header carries a `show-*` class per rung of topbar/ladder.ts. */

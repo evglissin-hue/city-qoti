@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P12E: a mark on a building's card, and anniversaries at the back of the Town Book, outside its count.
+// A mark on a building's card, and anniversaries at the back of the Town Book, outside its count.
 import { h } from 'preact';
 import type { AnniversaryPageView, BuildingMarkView } from '@qoti/sim';
 import { afterEach, describe, expect, it } from 'vitest';

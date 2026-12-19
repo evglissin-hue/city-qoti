@@ -323,7 +323,7 @@ export interface LiveRaid {
   bell: boolean;
   lanterns: boolean;
   /**
-   * P12 (P12.0 declares; P12A writes at the raid's start): the spots that hold tonight, sorted by id.
+   * The spots that hold tonight, sorted by id, written at the raid's start.
    * Absent on a raid begun before save version 13, which plays out as raids did.
    */
   held?: RaidHeld[];

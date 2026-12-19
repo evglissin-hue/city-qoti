@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P6B: where the field boundaries stand (what remains of them), from the map alone: never on water, roads, buildings,
+// Where the field boundaries stand (what remains of them), from the map alone: never on water, roads, buildings,
 // tended fields or the band round the village, and gone where the players build.
 import { CHUNK_SIZE, MAP_SIZE, Terrain, Water } from '@qoti/sim';
 import { MeshBasicMaterial, PerspectiveCamera, Scene } from 'three';

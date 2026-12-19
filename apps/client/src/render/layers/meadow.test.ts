@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// V2B: the meadow carpet's CPU side: which tiles a chunk keeps, the fill by radius, when it refills,
+// The meadow carpet's CPU side: which tiles a chunk keeps, the fill by radius, when it refills,
 // the blade patch and the chunk build time. (The blades themselves are built in the vertex shader.)
 import { CHUNK_SIZE, MAP_SIZE, Terrain, Water } from '@qoti/sim';
 import { type Mesh, type MeshStandardMaterial, PerspectiveCamera, Scene, ShaderLib } from 'three';

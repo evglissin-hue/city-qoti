@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// R1C: the Balances book against the village mocks (the sim's village fixture through the sim's own
+// The Balances book against the village mocks (the sim's village fixture through the sim's own
 // view builders): the five family rows, the open family with the carrier's terms, the purse, the
 // deals, and the Neighbors tab that took over from the Trade book.
 import { content } from '@qoti/content';

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// V3B: street furniture. Placement on synthetic Mirrors, and the layer's draw and light discs.
+// Street furniture. Placement on synthetic Mirrors, and the layer's draw and light discs.
 import { MAP_SIZE, TILE_FP, type BuildingView, type DecorView, type LotView } from '@qoti/sim';
 import { PerspectiveCamera, Scene } from 'three';
 import { describe, expect, it } from 'vitest';

@@ -1531,7 +1531,7 @@ export function agentsLayer(): AgentsLayer {
         h = t.face;
       } else t.face = h;
 
-      // P5 (one call site for every staged scene, render/poses.ts): the first provider's pose (the
+      // One call site for every staged scene (render/poses.ts): the first provider's pose (the
       // festival's ring, a clap at the edge, the band; later a doing by the hour or a moment), eased
       // in so nobody jumps; the pose drives the rig P4F built (its motion, phase, kind and lift).
       let staged: StagedPose | null = null;

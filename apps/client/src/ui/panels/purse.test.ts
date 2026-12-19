@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// R1C: the Purse book (budget, taxes and wages, loans), carried over from the Reports budget tab and
+// The Purse book (budget, taxes and wages, loans), carried over from the Reports budget tab and
 // the Policies book.
 import { type Command } from '@qoti/sim';
 import { h } from 'preact';
