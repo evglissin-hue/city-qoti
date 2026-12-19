@@ -3,7 +3,7 @@ import { content } from '@qoti/content';
 import { h } from 'preact';
 import { afterEach, describe, expect, it } from 'vitest';
 import { eveningMocks } from '../mocks/evening';
-import { r3Mocks } from '../mocks/r3';
+import { townMocks } from '../mocks/town';
 import { mockVillageSession } from '../mocks/session';
 import { setPictureSource } from '../pictures';
 import { mount, type Mounted } from '../test/dom';
@@ -21,7 +21,7 @@ function withBook() {
   const out = mockVillageSession();
   const m = out.session.mirror;
   m.setPlaces({ places: eveningMocks(m).places });
-  const mocks = r3Mocks(m);
+  const mocks = townMocks(m);
   m.townBook.value = mocks.townBook;
   return { ...out, mocks };
 }

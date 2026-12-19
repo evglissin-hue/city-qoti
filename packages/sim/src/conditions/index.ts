@@ -16,7 +16,7 @@ import { treeStage } from '../map/layers';
 import { findById } from '../state/entities';
 import { townStock } from '../view/hamlet';
 import { codePredicates } from './code';
-import { businessCount, businessTradeCount, foodFlavorCount } from './r1';
+import { businessCount, businessTradeCount, foodFlavorCount } from './feats';
 import {
   buildingRect,
   decorInRect,

@@ -114,7 +114,7 @@ for (const which of ['v6', 'fresh'] as const) {
     page,
   }) => {
     test.setTimeout(300_000);
-    const out = execFileSync('npx', ['tsx', 'packages/sim/scripts/r2-0-hash.ts', which], {
+    const out = execFileSync('npx', ['tsx', 'packages/sim/scripts/hash-v6.ts', which], {
       cwd: root,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
@@ -141,7 +141,7 @@ for (const which of ['v8', 'fresh'] as const) {
     page,
   }) => {
     test.setTimeout(300_000);
-    const out = execFileSync('npx', ['tsx', 'packages/sim/scripts/r3-0-hash.ts', which], {
+    const out = execFileSync('npx', ['tsx', 'packages/sim/scripts/hash-v8.ts', which], {
       cwd: root,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,

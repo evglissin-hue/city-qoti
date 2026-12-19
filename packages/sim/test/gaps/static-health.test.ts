@@ -9,7 +9,7 @@ import {
   specialtyUnproducible,
   supplyUnsuppliable,
   unproducibleContentPages,
-} from '../../src/view/healthR3';
+} from '../../src/view/healthContent';
 
 describe('R3 content can be produced', () => {
   it('every supplied decor piece can be supplied', () => {

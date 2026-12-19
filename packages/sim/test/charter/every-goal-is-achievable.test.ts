@@ -237,7 +237,7 @@ function world(ranks: ReadonlySet<string>) {
           : 'not enough kinds of Food for a stall';
       if (c.code === 'porridgeNoMore') return flavors('food').length >= 3 ? null : 'not three kinds of Food';
       if (c.code === 'marketDay') {
-        // R3.0: a master's good (butter) is never a base flavor (conditions/r1.ts marketDay).
+        // R3.0: a master's good (butter) is never a base flavor (conditions/feats.ts marketDay).
         const base = content.goods.filter((g) => g.family === 'food' && g.raw && !MASTER_GOOD_IDS.has(g.id));
         const missing = base.find((g) => !(producible(g.id) || importable(g.id)));
         return missing ? `no way to have ${missing.id}` : answersTo('market') ? null : 'no stall';

@@ -132,7 +132,7 @@ function raidWithCaptive(f: { state: WorldState; raiders: number[] }): WorldStat
 export async function overlayMocks(session: Session): Promise<void> {
   await overlayFixtureMocks(session);
   if (EVENING_MOCK) (await import('../ui/mocks/evening')).overlayEveningMocks(session);
-  if (R3_MOCK) (await import('../ui/mocks/r3')).overlayR3Mocks(session);
+  if (R3_MOCK) (await import('../ui/mocks/town')).overlayTownMocks(session);
 }
 
 async function overlayFixtureMocks(session: Session): Promise<void> {

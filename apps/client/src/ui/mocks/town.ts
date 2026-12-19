@@ -53,7 +53,7 @@ export interface MockMasters {
   graceBusiness: EntityId | null;
 }
 
-export interface R3Mocks {
+export interface TownMocks {
   townBook: TownBookView;
   supplies: SuppliesView;
   /** Supplied pieces the valley lacked, to add to the Mirror (empty when the fixture has its own). */
@@ -81,7 +81,7 @@ const fireSupply = (d: DecorView) => {
 };
 
 /** The Town Book, the supplies, the priorities and the masters for the valley the Mirror holds now. */
-export function r3Mocks(m: Mirror): R3Mocks {
+export function townMocks(m: Mirror): TownMocks {
   const seats = m.seats.value;
   const day = Math.floor(m.tick.value / TICKS_PER_DAY);
   const base = day * TICKS_PER_DAY;
@@ -297,9 +297,9 @@ export function r3Mocks(m: Mirror): R3Mocks {
 }
 
 /** Answers inspect for the mock masters, the Town Hall's lamplighter and a home's candle. */
-export function r3Detail(
+export function townDetail(
   m: Mirror,
-  mocks: R3Mocks,
+  mocks: TownMocks,
   kind: string,
   id: number,
   real: InspectResult,
@@ -347,9 +347,9 @@ export function r3Detail(
 }
 
 /** Lays the R3 mocks over the Mirror and teaches inspect their details. Debug only. */
-export function overlayR3Mocks(session: Session): R3Mocks {
+export function overlayTownMocks(session: Session): TownMocks {
   const m = session.mirror;
-  const mocks = r3Mocks(m);
+  const mocks = townMocks(m);
   if (mocks.decor.length)
     m.apply({
       t: m.lastTurn.value + 1,
@@ -366,6 +366,6 @@ export function overlayR3Mocks(session: Session): R3Mocks {
   m.villageRevision.value++;
   m.hamletRevision.value++;
   const live = session.inspect.bind(session);
-  session.inspect = async (kind, id) => r3Detail(m, mocks, kind, id, await live(kind, id));
+  session.inspect = async (kind, id) => townDetail(m, mocks, kind, id, await live(kind, id));
   return mocks;
 }

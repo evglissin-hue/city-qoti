@@ -1,6 +1,6 @@
 import { buildView, createWorld, defaultSettings, type SimEvent } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
-import { r3Mocks } from '../ui/mocks/r3';
+import { townMocks } from '../ui/mocks/town';
 import { Mirror } from './mirror';
 
 // R3D: the Mirror keeps tonight's supplies and the Town Book, from the snapshot and their events.
@@ -17,7 +17,7 @@ describe('the Mirror keeps the Town Book and the supplies', () => {
     const m = mirror();
     // The sim's stand-in views (R3.0) are empty until R3A and R3C fill them.
     expect(m.townBook.value?.pages ?? []).toHaveLength(0);
-    const mocks = r3Mocks(m);
+    const mocks = townMocks(m);
     apply(m, [
       { e: 'supplies.updated', s: mocks.supplies },
       { e: 'townBook.updated', t: mocks.townBook },
@@ -32,7 +32,7 @@ describe('the Mirror keeps the Town Book and the supplies', () => {
 
   it('loads them from a snapshot and drops them when a snapshot has none', () => {
     const m = mirror();
-    const mocks = r3Mocks(m);
+    const mocks = townMocks(m);
     m.load({
       ...buildView(createWorld('r3d-mirror', defaultSettings())),
       supplies: mocks.supplies,

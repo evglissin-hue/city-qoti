@@ -2,7 +2,7 @@
 // fresh standard valley. Prints JSON: the snapshot it starts from (base64), the turn to run to, and
 // the hash there. The browser determinism e2e spec runs the same snapshot in a sim worker (so the
 // migration runs in the browser too) and compares the hash.
-//   npx tsx packages/sim/scripts/r3-0-hash.ts v8 | fresh
+//   npx tsx packages/sim/scripts/hash-v8.ts v8 | fresh
 import { readFileSync } from 'node:fs';
 import { gunzipSync, gzipSync, strFromU8, strToU8 } from 'fflate';
 import { fileURLToPath } from 'node:url';

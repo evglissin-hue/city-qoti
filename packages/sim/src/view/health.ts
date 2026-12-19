@@ -61,7 +61,7 @@ import { stepAsk } from '../systems/stories/predicates';
 import { supplyGapClosable } from '../systems/supplies/api';
 import { lamplighterJobs } from '../systems/supplies/lamplighter';
 import { LAMPLIGHTER_RANK, shortages, slotPriority } from '../systems/residents/jobs';
-import { pageUnproducible, supplyUnsuppliable, unproducibleContentPages } from './healthR3';
+import { pageUnproducible, supplyUnsuppliable, unproducibleContentPages } from './healthContent';
 import { townStock } from './hamlet';
 
 export type HealthKind =

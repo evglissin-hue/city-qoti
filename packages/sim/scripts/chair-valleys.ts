@@ -1,7 +1,7 @@
 // R3X (player's chair): makes the paused valleys the chair script opens, in Node, from real autoplayed
 // valleys: the grown fixture and the version 8 willow (migrated on load). Each runs on to an hour of an
 // evening and is saved as a .qoti (the raw serialized state).
-//   npx tsx packages/sim/scripts/r3x-chair-make.ts <outDir> [grown|willow|growncandles|lampweek|lampday60] [seed]
+//   npx tsx packages/sim/scripts/chair-valleys.ts <outDir> [grown|willow|growncandles|lampweek|lampday60] [seed]
 // lampweek / lampday60 (R3X lamps): the bench autoplayer plays <seed> (default willow) and the valley is saved at
 // 23:00 of the day before the one to shoot: lampweek of Village day + 6 (the shot day is the Charter day + 7),
 // lampday60 of day 59 (the shot day is day 60). Writes <outDir>/lampweek-<seed>.qoti or lampday60-<seed>.qoti.

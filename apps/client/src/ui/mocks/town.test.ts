@@ -2,14 +2,14 @@ import { content } from '@qoti/content';
 import { LEANINGS, type BuildingDetail, type ResidentDetail } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { eveningMocks } from './evening';
-import { r3Detail, r3Mocks } from './r3';
+import { townDetail, townMocks } from './town';
 import { mockVillageSession } from './session';
 
 function village() {
   const { session } = mockVillageSession();
   const m = session.mirror;
   m.setPlaces({ places: eveningMocks(m).places });
-  return { session, m, mocks: r3Mocks(m) };
+  return { session, m, mocks: townMocks(m) };
 }
 
 describe('the R3 mocks', () => {
@@ -74,7 +74,7 @@ describe('the R3 mocks', () => {
     const { session, m, mocks } = village();
     const mm = mocks.masters!;
     const ask = async (kind: 'resident' | 'building', id: number) =>
-      r3Detail(m, mocks, kind, id, await session.inspect(kind, id));
+      townDetail(m, mocks, kind, id, await session.inspect(kind, id));
     return Promise.all([
       ask('resident', mm.master),
       ask('building', mm.business),
