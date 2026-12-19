@@ -7,7 +7,9 @@
 // mark, so a new good cannot arrive half drawn.
 import { content } from '@qoti/content';
 import { h } from 'preact';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GoodIcon, hasGoodIcon } from './goodIcons';
 import { mount, type Mounted } from './test/dom';
@@ -40,9 +42,9 @@ function contrast(a: Rgb, b: Rgb): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** Each mark's colors as village.css gives them, in the order the rules stand. */
+/** Each mark's colors as styles/goods.css gives them, in the order the rules stand. */
 function colors() {
-  const css = source('./village.css');
+  const css = source('./styles/goods.css');
   // The colors are tokens in theme.css's palette; a rule names its good's.
   const theme = source('./theme.css');
   const token = (v: string | undefined) =>
@@ -134,9 +136,12 @@ describe('good icons', () => {
     // No stale rule for a good that is gone, and none said twice.
     expect(ids.filter((id) => !MARKS.includes(id))).toEqual([]);
     expect(ids).toEqual([...new Set(ids)].sort());
-    // village.css is the one home of the goods' colors.
-    for (const file of ['./hamlet.css', './topbar/topbar.css', './panels/balances.css'])
-      expect(source(file), file).not.toMatch(/--good(-ink|-hi|-2)?:/);
+    // styles/goods.css is the one home of the goods' colors.
+    const ui = dirname(fileURLToPath(import.meta.url));
+    const sheets = readdirSync(ui, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css'));
+    expect(sheets).toContain(join('styles', 'goods.css'));
+    for (const file of sheets.filter((f) => f !== join('styles', 'goods.css')))
+      expect(source(`./${file}`), file).not.toMatch(/--good(-ink|-hi|-2)?:/);
   });
 
   it('lists the marks one sorted line each', () => {

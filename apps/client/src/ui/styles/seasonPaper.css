@@ -1,0 +1,90 @@
+/* Paper that follows the season (faint: the panels stay quick to read). */
+.game-ui.season-spring {
+  --paper: var(--spring-paper);
+  --paper-light: var(--spring-paper-light);
+  --paper-deep: var(--spring-paper-deep);
+}
+.game-ui.season-summer {
+  --paper: var(--summer-paper);
+  --paper-light: var(--summer-paper-light);
+  --paper-deep: var(--summer-paper-deep);
+}
+.game-ui.season-autumn {
+  --paper: var(--autumn-paper);
+  --paper-light: var(--autumn-paper-light);
+  --paper-deep: var(--autumn-paper-deep);
+}
+.game-ui.season-winter {
+  --paper: var(--winter-paper);
+  --paper-light: var(--winter-paper-light);
+  --paper-deep: var(--winter-paper-deep);
+}
+
+/* R1 (R1C): paper by lamplight. From dusk to dawn the season's paper takes a warmer, dimmer tint,
+   eased over two seconds (the custom properties are registered so they can ease). */
+@property --paper {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f8f0de;
+}
+@property --paper-light {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #fdf8ec;
+}
+@property --paper-deep {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #efe2c4;
+}
+.game-ui {
+  transition:
+    --paper 2s ease,
+    --paper-light 2s ease,
+    --paper-deep 2s ease;
+}
+:root.reduced-motion .game-ui {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-ui {
+    transition: none;
+  }
+}
+.game-ui.season-spring.lamplight {
+  --paper: var(--spring-lamp-paper);
+  --paper-light: var(--spring-lamp-paper-light);
+  --paper-deep: var(--spring-lamp-paper-deep);
+}
+.game-ui.season-summer.lamplight {
+  --paper: var(--summer-lamp-paper);
+  --paper-light: var(--summer-lamp-paper-light);
+  --paper-deep: var(--summer-lamp-paper-deep);
+}
+.game-ui.season-autumn.lamplight {
+  --paper: var(--autumn-lamp-paper);
+  --paper-light: var(--autumn-lamp-paper-light);
+  --paper-deep: var(--autumn-lamp-paper-deep);
+}
+.game-ui.season-winter.lamplight {
+  --paper: var(--winter-lamp-paper);
+  --paper-light: var(--winter-lamp-paper-light);
+  --paper-deep: var(--winter-lamp-paper-deep);
+}
+
+.paper-spring {
+  --season-ink: var(--moss-67);
+  --season-wash: color-mix(in srgb, var(--rose-71) 18%, transparent);
+}
+.paper-summer {
+  --season-ink: var(--gold-66);
+  --season-wash: color-mix(in srgb, var(--gold-85-3) 20%, transparent);
+}
+.paper-autumn {
+  --season-ink: var(--orange-53);
+  --season-wash: color-mix(in srgb, var(--orange-58) 18%, transparent);
+}
+.paper-winter {
+  --season-ink: var(--blue-54);
+  --season-wash: color-mix(in srgb, var(--blue-72) 22%, transparent);
+}

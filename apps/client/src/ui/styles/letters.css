@@ -1,0 +1,78 @@
+/* Letters */
+
+.story-list {
+  display: grid;
+  gap: 10px;
+}
+
+.story-card {
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1.5px solid var(--line);
+  background: color-mix(in srgb, var(--umber-98) 75%, transparent);
+}
+
+.story-card header {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+
+.story-card h4 {
+  margin: 0;
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: var(--text-lg);
+}
+
+.story-card header p {
+  margin: 0;
+}
+
+button.story-face {
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  border-radius: 50%;
+}
+
+.story-pips {
+  display: inline-flex;
+  gap: 3px;
+  margin-top: 3px;
+}
+
+.story-pips i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.3px solid var(--ink-line);
+  background: var(--paper-light);
+}
+
+.story-pips i.done {
+  background: var(--sage);
+}
+
+.story-pips i.now {
+  background: var(--wish);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold-76) 35%, transparent);
+}
+
+.story-hint {
+  display: flex;
+  gap: 5px;
+  align-items: flex-start;
+  margin: 6px 0 4px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  font-family: 'Alegreya', Georgia, serif;
+  font-style: italic;
+  line-height: 1.25;
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--straw-95) 75%, transparent),
+    color-mix(in srgb, var(--straw-91) 60%, transparent)
+  );
+  border: 1.5px solid color-mix(in srgb, var(--gold-63) 35%, transparent);
+}

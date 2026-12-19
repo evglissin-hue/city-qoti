@@ -1,0 +1,66 @@
+/* Shared pieces: the interface's own accents (brass, leather, the wish and the plus and
+   minus), glyphs, small print, screen-reader text and link buttons. */
+
+:root {
+  --brass: var(--gold-68);
+  --brass-deep: var(--gold-52);
+  --leather: var(--clay-37);
+  --leather-deep: var(--clay-27);
+  --wish: var(--straw-91);
+  --plus: var(--moss-47);
+  --minus: var(--red-43);
+  --warn: var(--gold-63);
+}
+
+.glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+}
+
+.glyph svg {
+  width: 100%;
+  height: 100%;
+}
+
+.small {
+  font-size: var(--text-md);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+button.link {
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ink-line) 35%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+  border-radius: 3px;
+}
+
+button.link:hover:not(:disabled) {
+  background: none;
+  transform: none;
+  box-shadow: none;
+  text-decoration-color: var(--ink-line);
+}
+
+.small-button {
+  padding: 3px 10px;
+  font-size: var(--text-md);
+  border-radius: 999px;
+  box-shadow: none;
+}

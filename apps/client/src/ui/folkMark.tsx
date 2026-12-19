@@ -1,7 +1,7 @@
 // P9K: the Folk mark for the top bar, two people's heads and shoulders, painted in the goods' hand
 // (goodIcons.tsx: a flat fill inside a darker outline of the same hue, one lighter touch) so the
 // Folk chip sits beside the stores as one set. It reuses the goods' tone classes and stylesheet; its
-// colors ride on the mark itself, since village.css is the home of the goods' colors and Folk is not
+// colors ride on the mark itself, since styles/goods.css is the home of the goods' colors and Folk is not
 // a good. The faces are the skin accent; the coats the fill; the one behind in the pale tone.
 const S = {
   fill: 'none',

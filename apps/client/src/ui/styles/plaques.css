@@ -1,0 +1,71 @@
+/* Plaques */
+
+ul.plaques {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+li.plaque {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 10px 12px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
+li.plaque strong {
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: var(--text-base);
+  line-height: 1.1;
+}
+
+li.plaque.earned {
+  color: var(--tan-18);
+  background:
+    radial-gradient(circle at 7px 7px, var(--gold-41) 1.6px, var(--gold-83) 2.2px, transparent 2.6px),
+    radial-gradient(
+      circle at calc(100% - 7px) 7px,
+      var(--gold-41) 1.6px,
+      var(--gold-83) 2.2px,
+      transparent 2.6px
+    ),
+    radial-gradient(
+      circle at 7px calc(100% - 7px),
+      var(--gold-41) 1.6px,
+      var(--gold-83) 2.2px,
+      transparent 2.6px
+    ),
+    radial-gradient(
+      circle at calc(100% - 7px) calc(100% - 7px),
+      var(--gold-41) 1.6px,
+      var(--gold-83) 2.2px,
+      transparent 2.6px
+    ),
+    linear-gradient(160deg, var(--gold-85-2), var(--brass) 55%, var(--brass-deep));
+  border: 1.5px solid var(--gold-36);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--stone-100) 50%, transparent),
+    inset 0 0 0 3px color-mix(in srgb, var(--straw-95) 25%, transparent),
+    0 2px 0 color-mix(in srgb, var(--gold-28) 25%, transparent);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--straw-95) 60%, transparent);
+}
+
+li.plaque.waiting {
+  color: var(--ink-soft);
+  border: 1.5px dashed color-mix(in srgb, var(--ink-line) 35%, transparent);
+  background: color-mix(in srgb, var(--umber-98) 45%, transparent);
+}
+
+.plaque-date {
+  margin-top: 3px;
+  font-style: italic;
+  font-size: var(--text-sm);
+  opacity: 0.85;
+}

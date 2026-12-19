@@ -14,10 +14,7 @@ import { HelpOverlay, SettingsPanel } from './SettingsPanel';
 import { Toolbar } from './Toolbar';
 import { Tips } from './Tips';
 import { TopBar } from './TopBar';
-import './hamlet.css';
-import './village.css';
-import './edition.css';
-import './seasons.css';
+import './styles/game';
 import { seasonKey } from './seasons';
 
 /** ?clean hides the debug numbers, for screenshots. */

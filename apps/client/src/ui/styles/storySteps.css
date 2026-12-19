@@ -1,0 +1,195 @@
+/* P7H: a story step told in parts, a row and a tick for each lane. */
+ul.story-parts {
+  list-style: none;
+  margin: 6px 0 4px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  font-family: 'Alegreya', Georgia, serif;
+  line-height: 1.25;
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--straw-95) 75%, transparent),
+    color-mix(in srgb, var(--straw-91) 60%, transparent)
+  );
+  border: 1.5px solid color-mix(in srgb, var(--gold-63) 35%, transparent);
+}
+
+ul.story-parts li {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  padding: 2px 0;
+}
+
+ul.story-parts li.done {
+  opacity: 0.7;
+}
+
+ul.story-parts b {
+  font-weight: 600;
+}
+
+.story-tick {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  border-radius: 4px;
+  border: 1.5px solid color-mix(in srgb, var(--gold-41) 55%, transparent);
+  font-size: var(--text-sm);
+  line-height: 13px;
+  text-align: center;
+  color: var(--stone-100);
+}
+
+li.done .story-tick {
+  background: var(--moss-59);
+  border-color: var(--moss-51);
+}
+
+.story-hint .glyph {
+  flex: none;
+  color: var(--warn);
+}
+
+ul.envelopes {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.envelope {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 4px 8px;
+  text-align: left;
+  border-radius: 7px;
+  box-shadow: none;
+  font-size: var(--text-md);
+  background: color-mix(in srgb, var(--umber-98) 90%, transparent);
+}
+
+.envelope-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'Alegreya', Georgia, serif;
+  font-style: italic;
+}
+
+.envelope.unread {
+  border-color: color-mix(in srgb, var(--red-43) 55%, transparent);
+  background: linear-gradient(170deg, var(--umber-98), var(--tan-92));
+}
+
+.envelope.unread .glyph {
+  color: var(--red-43);
+}
+
+ul.thank-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: var(--text-md);
+}
+
+ul.thank-notes li {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+ul.thank-notes .glyph {
+  flex: none;
+  color: var(--rose);
+}
+
+.story-letter {
+  padding-right: 92px;
+}
+
+.postage {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 74px;
+  background: var(--umber-98);
+  border: 2px dashed color-mix(in srgb, var(--ink-line) 40%, transparent);
+  outline: 4px solid var(--umber-98);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--clay-13) 20%, transparent);
+  transform: rotate(4deg);
+}
+
+.postage .portrait,
+.postage svg {
+  border-radius: 4px;
+}
+
+.postage-initial {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  background: var(--paper-deep);
+}
+
+.postmark {
+  position: absolute;
+  left: -54px;
+  bottom: -14px;
+  width: 104px;
+  height: 56px;
+  overflow: visible;
+  fill: none;
+  stroke: color-mix(in srgb, var(--red-43) 55%, transparent);
+  stroke-width: 1.4;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+
+.postmark text {
+  fill: color-mix(in srgb, var(--red-43) 75%, transparent);
+  stroke: none;
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 7.4px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.postmark .cancel {
+  stroke-width: 1.6;
+}
+
+.letter-meta {
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: var(--text-sm);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.letter-ps {
+  margin-top: 6px;
+  font-style: italic;
+  color: var(--gold-36-2);
+}
+
+.away-letter .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

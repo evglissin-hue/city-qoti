@@ -1,0 +1,208 @@
+/* Resident inspector */
+
+.resident-top {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.portrait {
+  display: block;
+  filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--ink-line) 15%, transparent));
+}
+
+.resident-facts {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.doing {
+  margin: 0;
+  font-family: 'Alegreya', Georgia, serif;
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.trait {
+  padding: 0 8px;
+  font-size: var(--text-sm);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sage) 16%, transparent);
+  border: 1.2px solid color-mix(in srgb, var(--sage-deep) 45%, transparent);
+  cursor: help;
+}
+
+.mood-word {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.25;
+}
+
+.mood-word b {
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: var(--text-base);
+}
+
+.mood-word.band-0 b,
+.mood-word.band-1 b {
+  color: var(--danger);
+}
+
+.mood-word.band-3 b {
+  color: var(--sage-deep);
+}
+
+.mood-word.band-4 b {
+  color: var(--gold-55);
+}
+
+dl.facts {
+  display: grid;
+  gap: 3px;
+  margin: 10px 0 0;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--umber-98) 60%, transparent);
+  border: 1.2px solid color-mix(in srgb, var(--ink-line) 20%, transparent);
+}
+
+dl.facts > div {
+  display: grid;
+  grid-template-columns: 9.5em 1fr;
+  gap: 8px;
+  align-items: baseline;
+  font-size: var(--text-md);
+}
+
+dl.facts dt {
+  color: var(--ink-soft);
+}
+
+dl.facts dd {
+  margin: 0;
+}
+
+.wish-card {
+  position: relative;
+  margin: 10px 0 0;
+  padding: 8px 10px 8px 34px;
+  border-radius: 10px;
+  background: linear-gradient(170deg, var(--straw-95), var(--wish));
+  border: 1.5px solid color-mix(in srgb, var(--gold-63) 55%, transparent);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--gold-63) 18%, transparent);
+}
+
+.wish-card p {
+  margin: 0 0 4px;
+  font-family: 'Alegreya', Georgia, serif;
+  font-style: italic;
+  line-height: 1.25;
+}
+
+.wish-card .wish-star {
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  width: 18px;
+  height: 18px;
+  color: var(--gold-55);
+}
+
+ul.mood-lines {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+}
+
+ul.mood-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--text-md);
+  padding: 1px 0;
+  border-bottom: 1px dotted color-mix(in srgb, var(--ink-line) 22%, transparent);
+}
+
+.plus {
+  color: var(--plus);
+}
+
+.minus {
+  color: var(--minus);
+}
+
+.needs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 12px;
+}
+
+.bio {
+  margin: 0 0 4px;
+  font-family: 'Alegreya', Georgia, serif;
+  font-style: italic;
+}
+
+ul.people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+}
+
+ul.people li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--text-md);
+}
+
+ul.people li .muted {
+  margin-left: auto;
+}
+
+.presence {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.2px solid var(--ink-line);
+  flex: none;
+}
+
+.presence.in {
+  background: var(--sage);
+}
+
+.presence.out {
+  background: transparent;
+}
+
+.household-line {
+  margin: 0;
+}
+
+ol.history {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 10px;
+  border-left: 1.5px dashed var(--line);
+  display: grid;
+  gap: 4px;
+}
+
+ol.history li {
+  display: grid;
+  font-size: var(--text-md);
+  line-height: 1.2;
+}

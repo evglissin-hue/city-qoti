@@ -168,7 +168,7 @@ describe('the stylesheets read the theme', () => {
   });
 
   it('starts each registered color where the theme does', () => {
-    // ui/seasons.css registers the paper colors so they can ease at dusk; CSS wants a literal for the
+    // ui/styles/seasonPaper.css registers the paper colors so they can ease at dusk; CSS wants a literal for the
     // initial value, and it must be the theme's, or the paper flashes as a page loads.
     const defined = tokens();
     const off: string[] = [];

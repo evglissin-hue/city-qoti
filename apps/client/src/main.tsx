@@ -9,6 +9,7 @@ import { installCrashHandlers } from './app/crash';
 import { CrashBoundary, CrashCard } from './ui/CrashCard';
 import { applyStoredSettings } from './ui/settings';
 import './ui/theme.css';
+import './ui/styles/shell';
 
 installCrashHandlers();
 applyStoredSettings();

@@ -1,0 +1,65 @@
+/* R1X: a specialized building's reach along the roads: strong enough to read on a brown road at
+   lamplight, the built ones' fainter than the ghost's. */
+.bp.reach-wash {
+  fill: color-mix(in srgb, var(--ink) 62%, transparent);
+  stroke: none;
+}
+
+.bp.reach-wash.faint {
+  fill: color-mix(in srgb, var(--ink) 36%, transparent);
+  stroke: none;
+}
+
+.bp.lot-door {
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.blueprint-tag {
+  position: absolute;
+  transform: translate(-50%, -140%);
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--umber-98);
+  background: var(--blueprint);
+  border: 1.5px solid var(--blue-33);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--blue-16) 25%, transparent);
+}
+
+.blueprint-tag.label {
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: var(--blueprint);
+  font-family: 'Alegreya', Georgia, serif;
+  font-style: italic;
+  font-size: var(--text-sm);
+  text-shadow:
+    0 0 3px var(--umber-98),
+    0 0 6px var(--umber-98);
+}
+
+.blueprint-tag.sketch {
+  background: var(--umber-98);
+  color: var(--blueprint);
+  border-style: dashed;
+}
+
+.ground-note {
+  position: absolute;
+  left: 50%;
+  top: calc(16px + 58px * var(--ui-scale));
+  transform: translateX(-50%);
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: var(--text-md);
+  font-style: italic;
+  background: var(--paper-light);
+  border: 1.5px solid var(--ink-line);
+  box-shadow: var(--shadow);
+}

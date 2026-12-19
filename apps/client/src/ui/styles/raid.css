@@ -1,0 +1,80 @@
+/* The raid: a small bar, a result card and the captive choice. Calm colors, no flashing. */
+.raid-bar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(30px + 74px * var(--ui-scale));
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  max-width: calc(100% - 20px);
+  flex-wrap: wrap;
+  border-color: var(--ochre-deep);
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--tan-97) 96%, transparent),
+    color-mix(in srgb, var(--tan-85) 96%, transparent)
+  );
+}
+.raid-words {
+  display: grid;
+  gap: 2px;
+}
+.raid-progress {
+  display: flex;
+  gap: 3px;
+}
+.raid-progress i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--ink-line);
+}
+.raid-progress i.about {
+  background: var(--gold-75);
+}
+.raid-progress i.fled {
+  background: transparent;
+}
+.raid-progress i.caught {
+  background: var(--sage);
+}
+.gate-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.result-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 14px;
+  margin: 10px auto 0;
+  max-width: 360px;
+  text-align: left;
+}
+.result-facts dt {
+  color: var(--ink-soft);
+}
+.result-facts dd {
+  margin: 0;
+}
+.captive-card {
+  position: absolute;
+  right: 10px;
+  /* Above the minimap (which sits at 22px + 74px, 148px wide and square plus its padding). */
+  bottom: calc(40px + 74px * var(--ui-scale) + 160px * var(--ui-scale));
+  z-index: 14;
+  width: min(calc(290px * var(--ui-scale)), calc(100% - 24px));
+  padding: 10px 14px;
+}
+.captive-card p {
+  margin: 4px 0;
+}
+.captive-card .actions {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0 2px;
+  flex-wrap: wrap;
+}

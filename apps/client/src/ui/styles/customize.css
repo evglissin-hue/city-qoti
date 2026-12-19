@@ -1,0 +1,86 @@
+/* Customization */
+
+.house-sketch {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 0 8px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--stone-94), var(--straw-96) 70%);
+  border: 1.5px solid color-mix(in srgb, var(--ink-line) 25%, transparent);
+  stroke: var(--ink-line);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.house-sketch .ground {
+  fill: none;
+  stroke: var(--sage);
+  stroke-width: 2.4;
+}
+
+.house-sketch .smoke {
+  fill: none;
+  stroke: var(--tan-58);
+  stroke-width: 1.4;
+}
+
+.house-sketch .mullion,
+.house-sketch .eave {
+  fill: none;
+  stroke-width: 1.2;
+}
+
+.house-sketch .knob {
+  fill: var(--ink-line);
+  stroke: none;
+}
+
+.house-sketch text.sign-text {
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: 7.5px;
+  font-weight: 700;
+  fill: var(--ink);
+  stroke: none;
+}
+
+.swatch-row {
+  display: grid;
+  grid-template-columns: 6.6em 1fr;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.swatch-row .swatch-label {
+  font-size: var(--text-md);
+}
+
+.swatch-row .swatches {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.swatch-row .swatch {
+  width: 24px;
+  height: 24px;
+}
+
+.material-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 2px 0 6px 6.9em;
+}
+
+.material-row button {
+  padding: 2px 4px;
+  font-size: var(--text-sm);
+  box-shadow: none;
+}
+
+.material-row button.active {
+  background: var(--ink);
+  color: var(--paper);
+}

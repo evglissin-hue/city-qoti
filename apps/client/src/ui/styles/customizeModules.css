@@ -1,0 +1,49 @@
+/* Modules in the Customize panel */
+.module-picker {
+  margin-top: 4px;
+}
+.module-preview {
+  display: block;
+  width: 120px;
+  height: 80px;
+  margin: 0 auto 4px;
+}
+.module-preview .slot-dot {
+  fill: color-mix(in srgb, var(--ochre) 30%, transparent);
+  stroke: var(--ink-line);
+  stroke-width: 1;
+  transition: r 120ms ease;
+}
+.module-preview .slot-dot.fitted {
+  fill: var(--sage);
+}
+.module-slot {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+.season-lines {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+  font-size: var(--text-md);
+}
+.season-lines .cold {
+  color: var(--river);
+}
+.season-lines.building p {
+  margin: 4px 0;
+}
+
+.radio-line input,
+.toggle-line input {
+  width: auto;
+  margin: 0;
+  flex: none;
+}
+.radio-line {
+  justify-content: flex-start;
+  text-align: left;
+}

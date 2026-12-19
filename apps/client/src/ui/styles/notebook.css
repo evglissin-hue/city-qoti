@@ -1,0 +1,128 @@
+/* The inventor's notebook */
+
+.notebook .hamlet-panel,
+.book-panel.notebook {
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 25px,
+      color-mix(in srgb, var(--river) 11%, transparent) 25px 26px
+    ),
+    var(--grain);
+}
+
+ul.ideas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+li.idea {
+  padding: 7px 10px;
+  border-radius: 4px 12px 10px 6px;
+  border: 1.5px solid var(--line);
+  background: color-mix(in srgb, var(--umber-98) 85%, transparent);
+  box-shadow: 1px 2px 0 color-mix(in srgb, var(--ink-line) 8%, transparent);
+}
+
+li.idea:nth-child(2n) {
+  transform: rotate(0.4deg);
+}
+
+li.idea:nth-child(2n + 1) {
+  transform: rotate(-0.3deg);
+}
+
+li.idea.unlocked {
+  background: color-mix(in srgb, var(--sage) 10%, transparent);
+}
+
+li.idea.waiting {
+  opacity: 0.75;
+}
+
+.idea-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.idea-head h4 {
+  margin: 0;
+  flex: 1;
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: var(--text-base);
+}
+
+.idea-mark {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink-line);
+  background: var(--straw-95);
+  color: var(--ochre-deep);
+}
+
+li.idea.unlocked .idea-mark {
+  background: var(--moss-91);
+  color: var(--sage-deep);
+}
+
+.idea-blurb {
+  margin: 3px 0;
+  font-family: 'Alegreya', Georgia, serif;
+  font-style: italic;
+  font-size: var(--text-base);
+  line-height: 1.25;
+}
+
+.idea-nudge {
+  margin: 2px 0 0;
+  color: var(--gold-36-2);
+}
+
+.idea-nudge:empty {
+  display: none;
+}
+
+.idea-gauge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--text-sm);
+  color: var(--ochre-deep);
+}
+
+.idea-gauge svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.idea-gauge .track {
+  fill: none;
+  stroke: var(--paper-deep);
+  stroke-width: 3;
+}
+
+.idea-gauge .fill {
+  fill: none;
+  stroke: var(--ochre);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.idea-lock {
+  color: var(--ink-soft);
+}
+
+li.idea.unlocked .idea-unlocks {
+  margin: 2px 0 0;
+}
+
+.idea-unlocks .muted {
+  margin-right: 2px;
+}

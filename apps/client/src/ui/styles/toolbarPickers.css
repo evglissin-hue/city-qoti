@@ -1,0 +1,61 @@
+/* Toolbar additions: pickers, books, overlays, undo */
+
+.picker {
+  display: grid;
+  gap: 6px;
+  padding: 7px 8px 8px;
+  max-width: min(calc(900px * var(--ui-scale)), calc(100vw - 20px));
+}
+
+.picker-groups {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.picker-groups button {
+  padding: 2px 10px;
+  border-radius: 999px;
+  box-shadow: none;
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.picker-groups button.active,
+.picker-groups button.active:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--umber-98);
+  border-color: var(--ink-line);
+}
+
+.picker-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: calc(170px * var(--ui-scale));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+
+.picker .card {
+  position: relative;
+  flex: none;
+  animation: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 188px;
+  padding: 5px 9px 5px 5px;
+  text-align: left;
+  border-radius: 10px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 12%, transparent);
+}
+
+.picker .card .card-text {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 1px;
+  min-width: 0;
+}

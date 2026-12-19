@@ -1,0 +1,149 @@
+/* The goal pill: the next thing the County asks, in words, with a slim bar under it. */
+
+.goal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+  max-width: 19rem;
+  padding: 2px 10px 2px 8px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--paper-light);
+  font-weight: 400;
+  text-align: left;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.goal-pill .glyph {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  color: var(--rose);
+  vertical-align: 0;
+}
+
+.goal-pill .goal-body {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+/* Line one: the Charter's name (it ellipsizes first) and the count, which never wraps or pokes out. */
+.goal-pill .goal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+.goal-pill .goal-name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goal-pill .goal-count {
+  flex: none;
+  white-space: nowrap;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Line two: the goal's own words, whole. The pill is as wide as they need. */
+.goal-pill .goal-words {
+  min-width: max-content;
+  white-space: nowrap;
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.goal-pill .goal-bar {
+  display: block;
+  min-width: 0;
+  height: 4px;
+  margin-top: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--ink-line);
+  background: var(--paper-deep);
+  overflow: hidden;
+}
+
+.goal-pill .goal-bar i {
+  display: block;
+  height: 100%;
+  background: var(--sage);
+}
+
+.goal-pill.tone-trial .goal-bar i {
+  background: var(--river);
+}
+
+.goal-pill.tone-rest .goal-words {
+  font-style: italic;
+  font-weight: 400;
+}
+
+.goal-pill.ready {
+  border-color: var(--brass-deep);
+  background: linear-gradient(180deg, var(--straw-95), var(--straw-88));
+  animation: claim-glow 2.4s ease-in-out infinite;
+}
+
+.goal-pill.open {
+  border-color: var(--ink-line);
+}
+
+/* A tight bar shows the partners as colored dots (the tooltip names them) and the rank word steps
+   aside, so the goal keeps its words. */
+@media (max-width: 1360px) {
+  .topbar .seat-name {
+    display: none;
+  }
+}
+
+.ui-large .topbar .seat-name,
+.ui-large .stat-chip.rank .rank-word {
+  display: none;
+}
+
+.good-chip .good-icon,
+.ledger-table th .good-icon {
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: -0.3em;
+}
+
+/* The trial and the County at rest have no bar to show. Their words may ellipsize; the hover has them all. */
+.goal-pill.tone-rest .goal-words,
+.goal-pill.tone-trial .goal-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.goal-pill.tone-rest .goal-bar,
+.goal-pill.tone-trial .goal-bar {
+  display: none;
+}
+
+/* The biggest interface sizes drop the season's word (its icon and the tooltip carry it) and shrink
+   the pill, so the bar still fits on one line. */
+.ui-large .topbar .date-season {
+  display: none;
+}
+
+.ui-large .goal-pill .goal-words {
+  font-size: var(--text-sm);
+}
+
+.ui-large .goal-pill .goal-head {
+  font-size: var(--text-xs);
+}

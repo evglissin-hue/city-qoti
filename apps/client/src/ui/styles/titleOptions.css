@@ -1,0 +1,33 @@
+/* I1 title options: the creative valley toggle and the economy dial. */
+.dial {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 11px;
+  overflow: hidden;
+  background: var(--umber-98);
+}
+
+.dial button {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 6px 8px;
+}
+
+.dial button + button {
+  border-left: 1.5px dashed var(--line);
+}
+
+.dial button.active,
+.dial button.active:hover:not(:disabled) {
+  background: var(--sage);
+  color: var(--umber-98);
+}
+
+.dial-note {
+  margin: 0;
+  font-style: italic;
+}

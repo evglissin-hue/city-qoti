@@ -1,0 +1,60 @@
+/* Season vignettes */
+.season-vignette {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  margin: 0 auto;
+}
+.season-vignette .v-ground {
+  fill: var(--season-wash, color-mix(in srgb, var(--sage) 18%, transparent));
+}
+.season-vignette.s0 .v-ground {
+  fill: color-mix(in srgb, var(--moss-65) 24%, transparent);
+}
+.season-vignette.s1 .v-ground {
+  fill: color-mix(in srgb, var(--moss-65-2) 24%, transparent);
+}
+.season-vignette.s2 .v-ground {
+  fill: color-mix(in srgb, var(--gold-65) 22%, transparent);
+}
+.season-vignette.s3 .v-ground {
+  fill: color-mix(in srgb, var(--stone-94) 95%, transparent);
+  stroke: var(--ink-line);
+  stroke-width: 0.8;
+}
+.v-blossom {
+  fill: var(--rose-83);
+}
+.v-sun {
+  fill: var(--gold-85);
+}
+.v-lantern {
+  fill: var(--gold-78-2);
+}
+.v-band {
+  stroke: var(--gold-68);
+}
+.v-apple {
+  fill: var(--red-55);
+}
+.v-leaf {
+  fill: var(--gold-64);
+}
+.v-house {
+  fill: var(--gold-84);
+}
+.v-snowroof {
+  stroke-width: 3.2;
+  stroke: var(--stone-100);
+  filter: drop-shadow(0 0.6px 0 var(--ink-line));
+}
+.v-window {
+  fill: var(--gold-85-3);
+}
+.v-flake {
+  fill: var(--blue-73);
+}
+.v-smoke {
+  opacity: 0.6;
+}

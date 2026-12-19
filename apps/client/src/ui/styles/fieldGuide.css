@@ -1,0 +1,125 @@
+/* The Field Guide: a naturalist's notebook */
+.field-guide .panel-head {
+  border-bottom: 1px solid color-mix(in srgb, var(--ink-line) 20%, transparent);
+}
+.notebook-page {
+  position: relative;
+  padding: 4px 6px 8px 22px;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 23px,
+    color-mix(in srgb, var(--river) 16%, transparent) 23px 24px
+  );
+}
+.notebook-page::before {
+  /* The margin rule. */
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 0;
+  bottom: 0;
+  border-left: 1.5px solid color-mix(in srgb, var(--rose) 45%, transparent);
+}
+.notebook-count {
+  margin: 0 0 6px;
+  font-family: 'Alegreya', Georgia, serif;
+  font-style: italic;
+}
+.guide-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+.guide-entry {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 5px 4px;
+  border-radius: 8px;
+  border: 1.5px solid color-mix(in srgb, var(--ink-line) 25%, transparent);
+  background: color-mix(in srgb, var(--umber-98) 75%, transparent);
+  box-shadow: 1px 2px 0 color-mix(in srgb, var(--ink-line) 8%, transparent);
+  transform: rotate(-0.6deg);
+}
+.guide-list li:nth-child(even) .guide-entry {
+  transform: rotate(0.7deg);
+}
+.guide-entry:hover {
+  border-color: var(--ink-line);
+}
+.guide-name {
+  font-family: 'Alegreya', Georgia, serif;
+  font-weight: 700;
+}
+.guide-blank {
+  display: grid;
+  place-items: center;
+  min-height: 92px;
+  border-radius: 8px;
+  border: 1.5px dashed color-mix(in srgb, var(--ink-line) 25%, transparent);
+  color: color-mix(in srgb, var(--ink-line) 35%, transparent);
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: var(--text-2xl);
+}
+.creature-art {
+  width: 72px;
+  height: 54px;
+}
+.creature-art .c-fill {
+  fill: color-mix(in srgb, var(--tan-85) 60%, transparent);
+}
+.creature-art .c-wing {
+  fill: color-mix(in srgb, var(--blue-84) 45%, transparent);
+}
+.guide-hints {
+  margin-top: 10px;
+}
+.guide-hints h4 {
+  margin: 0;
+  font-family: 'Alegreya', Georgia, serif;
+  font-style: italic;
+}
+.guide-hints ul {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  font-family: 'Alegreya', Georgia, serif;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+.species-page .back {
+  font-size: var(--text-md);
+}
+.species-name {
+  margin: 4px 0 0;
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: var(--text-2xl);
+}
+.species-art {
+  display: grid;
+  place-items: center;
+  margin: 4px 0;
+}
+.species-art .creature-art {
+  width: 180px;
+  height: 135px;
+}
+.species-flavor {
+  font-family: 'Alegreya', Georgia, serif;
+  font-style: italic;
+}
+.species-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 6px 0;
+}
+.species-facts dt {
+  color: var(--ink-soft);
+}
+.species-facts dd {
+  margin: 0;
+}

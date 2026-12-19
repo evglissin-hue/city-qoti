@@ -1,0 +1,36 @@
+/* The trial card */
+.trial-body {
+  text-align: center;
+}
+.trial-seal .seal {
+  width: 74px;
+  height: 74px;
+}
+.seal .seal-wax {
+  fill: var(--tan-71);
+  opacity: 0.4;
+}
+.seal.pressed .seal-wax {
+  fill: var(--red-43);
+  opacity: 1;
+}
+.seal.pressed path:not(.seal-wax) {
+  stroke: var(--tan-92);
+}
+.trial-blurb {
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: var(--text-lg);
+}
+.trial-progress {
+  text-align: left;
+}
+.trial-progress h4 {
+  margin: 4px 0;
+}
+.trial-progress ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.trial-word {
+  font-family: 'Alegreya', Georgia, serif;
+}

@@ -1,6 +1,6 @@
 // Little painted marks for the goods, for the top bar, Balances, requests and alerts. One mark per
 // good id, drawn for 20 pixels first: a flat fill in the good's own color, an outline in a darker
-// ink of the same hue and at most one lighter touch. The colors live in village.css (--good and
+// ink of the same hue and at most one lighter touch. The colors live in styles/goods.css (--good and
 // friends); the classes below say which tone a shape takes:
 //   gf  fill and outline          gp  pale part with an outline     ga  accent part with an outline
 //   gh  pale dab, no outline      gd  dark dab, no outline

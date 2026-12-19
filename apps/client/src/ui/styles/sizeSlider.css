@@ -1,0 +1,80 @@
+/* V4X: one slider for the whole interface (Settings and photo mode). The component sets --fill
+   (a percentage) from the value; WebKit paints the filled part with a gradient, Firefox with
+   -moz-range-progress. The colors are the paper tokens, so lamplight warms it with the rest. */
+.settings input[type='range'],
+.photo-slider input[type='range'] {
+  --fill: 0%;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 22px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+.settings input[type='range']::-webkit-slider-runnable-track,
+.photo-slider input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: linear-gradient(to right, var(--sage-deep) var(--fill), var(--paper-deep) var(--fill));
+}
+.settings input[type='range']::-moz-range-track,
+.photo-slider input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper-deep);
+}
+.settings input[type='range']::-moz-range-progress,
+.photo-slider input[type='range']::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--sage-deep);
+}
+.settings input[type='range']::-webkit-slider-thumb,
+.photo-slider input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  border: 2px solid var(--ink-line);
+  background: var(--paper-light);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--stone-100) 70%, transparent) inset,
+    0 2px 3px color-mix(in srgb, var(--tan-18) 30%, transparent);
+}
+.settings input[type='range']::-moz-range-thumb,
+.photo-slider input[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--ink-line);
+  background: var(--paper-light);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--stone-100) 70%, transparent) inset,
+    0 2px 3px color-mix(in srgb, var(--tan-18) 30%, transparent);
+}
+.settings input[type='range']:focus-visible,
+.photo-slider input[type='range']:focus-visible {
+  outline: none;
+}
+.settings input[type='range']:focus-visible::-webkit-slider-thumb,
+.photo-slider input[type='range']:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--river);
+  outline-offset: 2px;
+}
+.settings input[type='range']:focus-visible::-moz-range-thumb,
+.photo-slider input[type='range']:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--river);
+  outline-offset: 2px;
+}
+.settings input[type='range']:disabled,
+.photo-slider input[type='range']:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

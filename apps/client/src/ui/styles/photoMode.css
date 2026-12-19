@@ -1,0 +1,57 @@
+/* Photo mode and the together note */
+.game-ui.photo-mode {
+  pointer-events: none;
+}
+.photo-strip {
+  pointer-events: auto;
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 14px;
+  flex-wrap: wrap;
+  max-width: calc(100% - 20px);
+  opacity: 0.94;
+}
+.photo-title {
+  font-family: 'Alegreya', Georgia, serif;
+  font-weight: 700;
+}
+.photo-slider {
+  display: grid;
+  font-size: var(--text-sm);
+  gap: 1px;
+}
+.photo-slider input {
+  width: 140px;
+}
+.together-note {
+  position: absolute;
+  left: 50%;
+  top: calc(70px + 46px * var(--ui-scale));
+  transform: translateX(-50%);
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  font-family: 'Alegreya', Georgia, serif;
+  max-width: calc(100% - 24px);
+}
+.together-hearts {
+  color: var(--rose);
+  letter-spacing: -2px;
+}
+.together-note .close {
+  margin-left: 4px;
+}
+
+:root.reduced-motion .almanac-card,
+:root.reduced-motion .almanac-report,
+:root.reduced-motion .festival-result,
+:root.reduced-motion .raid-result {
+  animation: none;
+}

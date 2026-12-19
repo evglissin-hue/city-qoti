@@ -1,0 +1,123 @@
+/* Active states keep their fill under hover, so white labels never land on cream. */
+.lens.active:hover:not(:disabled) {
+  background: var(--lens);
+  border-color: var(--ink-line);
+}
+
+.speed.effective:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.swatches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch-label {
+  font-size: var(--text-md);
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--swatch);
+  border: 2px solid var(--ink-line);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 18%, transparent);
+}
+
+.swatch:hover:not(:disabled) {
+  background: var(--swatch);
+}
+
+.swatch.active {
+  box-shadow:
+    0 0 0 3px var(--paper-light),
+    0 0 0 5px var(--ink-line);
+}
+
+.ping-menu-backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.ping-menu {
+  position: absolute;
+  transform: translate(8px, 8px);
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 12px;
+  animation: panel-in 160ms ease-out;
+}
+
+.ping-menu button {
+  text-align: left;
+  box-shadow: none;
+}
+
+.ping-look {
+  border-left: 4px solid var(--river) !important;
+}
+
+.ping-help {
+  border-left: 4px solid var(--rose) !important;
+}
+
+.ping-build {
+  border-left: 4px solid var(--sage) !important;
+}
+
+.emote-backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.emote-wheel {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: var(--grain);
+  border: 2px solid var(--ink-line);
+  box-shadow: var(--shadow);
+  animation: card-in 180ms ease-out;
+}
+
+.emote {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: var(--text-xl);
+  line-height: 1;
+}
+
+.emote:hover:not(:disabled) {
+  transform: translate(-50%, -50%) scale(1.12);
+}
+
+.emote-bubbles {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  pointer-events: none !important;
+}
+
+.emote-bubble {
+  padding: 3px 10px;
+  border-radius: 999px;
+  animation: panel-in 200ms ease-out;
+}
