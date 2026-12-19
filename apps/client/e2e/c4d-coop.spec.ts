@@ -1,5 +1,5 @@
 import { expect as baseExpect, test, type Browser, type Page } from '@playwright/test';
-import { counts, HAMLET_QUERY, hashesAt } from './helpers';
+import { counts, HAMLET_QUERY, hashesAt, SHOTS_DIR } from './helpers';
 
 // C4D acceptance: plans and requests round trip through the sim and both clients. Seat 0 sketches
 // a plan, seat 1 sees the ghost proposal, comments and approves it, and both see the bench it
@@ -8,8 +8,7 @@ import { counts, HAMLET_QUERY, hashesAt } from './helpers';
 // joins it with everything in place. Commands go in through the debug hook (the panels are
 // C4F's); everything else is the real relay, sims and mirrors.
 
-/** docs/build/screenshots, wherever the tests run from. */
-const shots = () => `${test.info().project.testDir}/../../../docs/build/screenshots`;
+const shots = () => SHOTS_DIR;
 
 // Two SwiftShader pages on a shared machine are slow: be patient rather than flaky.
 const expect = baseExpect.configure({ timeout: 120_000 });

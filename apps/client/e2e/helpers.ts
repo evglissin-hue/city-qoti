@@ -1,5 +1,12 @@
+import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
 import { toolGroups } from '../src/ui/toolGroups';
+
+/**
+ * Where specs save their pictures: ignored by git and uploaded by CI with the Playwright report.
+ * Screenshots go on the pull request, never in the tree (`docs/build/screenshots/README.md`).
+ */
+export const SHOTS_DIR = fileURLToPath(new URL('../test-results/shots', import.meta.url));
 
 /** The window.__qoti debug hook (see src/app/debug.ts), typed loosely for tests. */
 export interface QotiHook {

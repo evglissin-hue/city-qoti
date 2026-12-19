@@ -1,17 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 import { content, gatheringById } from '@qoti/content';
 import { rejectText } from '../src/ui/messages';
-import { screenOf, takeTool, waitLive } from './helpers';
+import { screenOf, SHOTS_DIR, takeTool, waitLive } from './helpers';
 
 // P9I: a picnic, from the player's chair. In the grown village on a fine morning (11:00), the Hearth's
 // Gather tool shows a three by three ghost; over a building it says why not, over open ground it says
 // when and what it costs. A click sets the picnic out: the larder drops by six of the food family
 // and the blankets go down. At noon the neighbors come and sit; at three they go home with a lovely
 // afternoon out in their mood. A wet day calls one off and the food goes back. Shots go to
-// docs/build/screenshots/p9i-*.jpg when P9I_SHOTS is set.
+// test-results/shots/p9i-*.jpg when P9I_SHOTS is set.
 
 const BASE = '?debug&clean&quality=low&noguide&fixture=grown';
-const SHOTS = process.env.P9I_SHOTS ? '../../docs/build/screenshots' : null;
+const SHOTS = process.env.P9I_SHOTS ? SHOTS_DIR : null;
 const FOOD = content.goods.filter((g) => g.family === 'food').map((g) => g.id);
 
 interface Gathering {

@@ -1,5 +1,5 @@
 import { expect as baseExpect, test, type Browser, type Page } from '@playwright/test';
-import { GUIDE_QUERY } from './helpers';
+import { GUIDE_QUERY, SHOTS_DIR } from './helpers';
 import { GUIDE_SEED } from './seeds';
 
 // C5H, reworked in P8A: a new standard valley opens the County surveyor's welcome on both seats
@@ -9,7 +9,7 @@ import { GUIDE_SEED } from './seeds';
 // it on the other; and a valley made with the box unticked shows nothing. Commands go in through
 // the debug hook; the notes, the card and the pointers are the real interface.
 
-const shots = () => `${test.info().project.testDir}/../../../docs/build/screenshots`;
+const shots = () => SHOTS_DIR;
 
 // Two SwiftShader pages on a shared machine are slow: be patient rather than flaky.
 const expect = baseExpect.configure({ timeout: 120_000 });

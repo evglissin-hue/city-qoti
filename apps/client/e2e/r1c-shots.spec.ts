@@ -1,10 +1,9 @@
-import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { waitLive } from './helpers';
+import { SHOTS_DIR, waitLive } from './helpers';
 
 // R1C: the calmer top bar, the Build picker's shelves, the Ledger's books and the season card's
 // questions at 1440 x 900, by day and by lamplight (the debug hour pins the paper's light too).
-const SHOTS = fileURLToPath(new URL('../../../docs/build/screenshots', import.meta.url));
+const SHOTS = SHOTS_DIR;
 const QUERY = '?debug&clean&quality=low&noguide&fixture=village&mock';
 
 async function shot(page: Page, name: string) {

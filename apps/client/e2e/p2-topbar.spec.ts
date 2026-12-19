@@ -1,11 +1,10 @@
-import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { waitLive } from './helpers';
+import { SHOTS_DIR, waitLive } from './helpers';
 
 // P2-B: the top bar reads at laptop widths. For every element inside the bar: its text does not
 // overflow its own box (the Charter's name may ellipsize, by design), it stays inside the bar and
 // inside its own pill or chip, and the goal's words are whole.
-const SHOTS = fileURLToPath(new URL('../../../docs/build/screenshots', import.meta.url));
+const SHOTS = SHOTS_DIR;
 const QUERY = '?debug&quality=low&fixture=hamlet';
 const SIZES = [
   { width: 1250, height: 680 },

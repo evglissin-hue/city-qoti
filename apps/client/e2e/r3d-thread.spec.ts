@@ -1,6 +1,5 @@
-import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { waitLive } from './helpers';
+import { SHOTS_DIR, waitLive } from './helpers';
 
 // R3D: Follow the thread, the Town Book and R3's controls, read from the screen at 1250 x 800 (the
 // owner's laptop window), in both lenses, by day and by lamplight.
@@ -10,7 +9,7 @@ import { waitLive } from './helpers';
 //   two at places of an evening so far (the wave notes: Treats are scarce, R3E measures, R3X tunes).
 // - The Town Book's pages, the places' supplies and the masters are stand-ins until R3A to R3C land,
 //   so `&evening&r3` lays the R3 mocks over the village fixture, as R2D's e2e did for the evening.
-const SHOTS = fileURLToPath(new URL('../../../docs/build/screenshots', import.meta.url));
+const SHOTS = SHOTS_DIR;
 const GROWN = '?debug&clean&quality=low&noguide&fixture=grown';
 const MOCKS = '?debug&clean&quality=low&noguide&fixture=village&mock&evening&r3';
 const LIGHTS = [

@@ -1,12 +1,11 @@
-import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { takeTool, waitLive } from './helpers';
+import { SHOTS_DIR, takeTool, waitLive } from './helpers';
 
 // R2D: a Village evening with places, read from the screen alone. The evening round's sim is still
 // stand-ins (R2A to R2C), so `&evening` lays the mock evening over the village fixture: places at the
 // wells and stalls, gaps (two open, one closed today by Bo), named streets, footfall and the edition.
 // At 1250 x 800 (the owner's laptop window), by day and by lamplight.
-const SHOTS = fileURLToPath(new URL('../../../docs/build/screenshots', import.meta.url));
+const SHOTS = SHOTS_DIR;
 const QUERY = '?debug&clean&quality=low&noguide&fixture=village&mock&evening';
 const N = 192;
 

@@ -72,7 +72,7 @@ The same on Medium with the sim held (`QOTI_HOLD=1`), which is what a laptop at 
 - **Resting**: with the sim held every rest frame is idle in all three scenes (V1C's run had the village at 7 still frames and no idle ones), and an idle frame costs a quarter to a half of a moving one in software (hamlet 178 ms against 660, village 460 against 822, town 426 against 1,093). With the sim running, a software frame spans over a second, so the sun's quarter-hour step (every 5 s of real time at 1x) and real changes (a site rising, a stock pile) still land in most rest frames; on a laptop at 60 fps that is one still frame in about 300. `__qoti.staticChanges()` shows what dropped the cache.
 - **Not measured: every GPU millisecond on the laptops.** The acceptance rows (Medium within 12 ms moving and 4 ms idle on the weaker laptop, High at 60 fps moving on the stronger one) need `QOTI_HEADED=1 node apps/client/e2e/v1-perf.mjs` (or `await __qoti.perf()` in a `?debug` valley's console, scene by scene) on Kat's laptop and the owner's, plugged in with the battery frame cap off. That is the first human step left from V1X.
 
-**Shots (V1X)**: `v1-shots.mjs after`, Medium, 1440 x 900, software renderer; stills `docs/build/screenshots/v1-after-*.png`, sheets with the concept and the before still beside them `v1x-compare-*.jpg`. Draws and triangles are the last frame drawn, which at rest is an idle frame (the moving layers over the still-frame cache), so they are far below V1.0's before table, which drew everything every frame; compare per layer below.
+**Shots (V1X)**: `v1-shots.mjs after`, Medium, 1440 x 900, software renderer; stills `docs/build/screenshots/v1-after-*.png` (in history since P13: `docs/build/screenshots/README.md`), sheets with the concept and the before still beside them `v1x-compare-*.jpg`. Draws and triangles are the last frame drawn, which at rest is an idle frame (the moving layers over the still-frame cache), so they are far below V1.0's before table, which drew everything every frame; compare per layer below.
 
 | Scene | Shot | Draws | Triangles (idle frame) | GPU ms (software) |
 |---|---|---|---|---|
@@ -251,7 +251,7 @@ GitHub Actions on every pull request and on `main`: install (cached), typecheck,
 5. Spec sections updated where behavior differs from the docs; one line in `CHANGELOG.md`.
 6. No em dashes in any text; UI copy follows the tone in `17-presentation.md`.
 7. The playability audit runs clean (`npm run audit -w @qoti/bench`), or the PR explains each flag; a playtest problem the audit missed gets a check for its whole class (P1, `31-parallel-development.md`, Build and review loop).
-8. A PR into `main` with what changed, how to try it, screenshots or a short clip for anything visual, and follow-ups.
+8. A PR into `main` with what changed, how to try it, screenshots or a short clip for anything visual, and follow-ups. Screenshots are attached to the PR (or linked as a CI artifact), never committed: `test/repo-images.test.ts` holds the tree's pictures to a byte budget (`docs/build/screenshots/README.md`).
 
 ## Playtests
 
