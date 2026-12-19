@@ -60,6 +60,6 @@ export const backdropStats = {
 };
 (globalThis as { __qotiBackdrop?: typeof backdropStats }).__qotiBackdrop = backdropStats;
 
-/** Performance marks for the boot numbers (read by `e2e/p3d-boot.mjs`). */
+/** Performance marks for the boot numbers (read by `tools/measure/boot.mjs`). */
 export const MARK_MENU = 'qoti:menu-interactive';
 export const MARK_BACKDROP = 'qoti:backdrop-first-frame';

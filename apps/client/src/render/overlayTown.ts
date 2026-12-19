@@ -145,7 +145,7 @@ const toSrgb = (c: number): number => {
   return v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055;
 };
 
-/** Machado, Oliveira and Fernandes (2009), full severity, applied in linear RGB (as `e2e/colorblind.py`). */
+/** Machado, Oliveira and Fernandes (2009), full severity, applied in linear RGB (as `tools/measure/colorblind.py`). */
 export const CVD_MATRICES = {
   deuteranopia: [
     [0.367322, 0.860646, -0.227968],

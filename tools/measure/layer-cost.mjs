@@ -1,9 +1,9 @@
-// Layer cost (P5, a script, not a spec): the grown village at a scene, the sim held at 11:00, then the
+// Layer cost (a script, not a spec): the grown village at a scene, the sim held at 11:00, then the
 // scene drawn with one layer shown at a time (the full canvas, each draw synced with a 1 px read),
 // so a layer's own pixel and vertex cost reads beside its triangles. The shadow map is left alone.
 // In the container's software renderer the milliseconds are the CPU doing the GPU's work: compare
 // two builds or two layers, never read them as a laptop's. Needs the client dev server:
-//   QOTI_CHROMIUM=/opt/pw-browsers/chromium QOTI_CLIENT_PORT=5255 node apps/client/e2e/layer-cost.mjs [scene]
+//   QOTI_CHROMIUM=/opt/pw-browsers/chromium QOTI_CLIENT_PORT=5255 node tools/measure/layer-cost.mjs [scene]
 // Scenes: street (12 tiles), village (70, the default), far120. Env: QOTI_QUALITY (medium), QOTI_REPS (3),
 // QOTI_SETTLE (ms after the scene loads, 12000; then until no static layer changes).
 import { chromium } from '@playwright/test';

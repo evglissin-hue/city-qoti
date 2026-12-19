@@ -744,7 +744,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       };
     },
     /**
-     * P5E: spots for the living village's shots (e2e/p5e-shots.mjs), in world tiles: the home door
+     * P5E: spots for the living village's shots, in world tiles: the home door
      * with open ground before it and the most other home doors within five tiles (and the camera's
      * yaw that faces it), the bench
      * nearest it, and where the most children are out right now (the home spot when none are).
@@ -812,7 +812,7 @@ export function installDebugHook(getSession: () => Session | null): void {
         }
       return { home, homeYaw, bench, play, children: pn };
     },
-    /** P6G: the three-tile cell with the most folk out of doors, in world tiles (e2e/p6g-shots.mjs). */
+    /** P6G: the three-tile cell with the most folk out of doors, in world tiles, for shots. */
     p6gFolk: () => {
       const m = s()?.mirror;
       if (!m) return null;

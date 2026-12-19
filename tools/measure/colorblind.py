@@ -1,5 +1,5 @@
 # Colorblind simulation for overlay screenshots (art review, not a test):
-#   python3 apps/client/e2e/colorblind.py <in.png> <out.png> [deuteranopia|protanopia|tritanopia]
+#   python3 tools/measure/colorblind.py <in.png> <out.png> [deuteranopia|protanopia|tritanopia]
 # Machado, Oliveira and Fernandes (2009) full-severity matrices, applied in linear RGB. The output
 # puts the original and the simulation side by side.
 import sys

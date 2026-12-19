@@ -1,15 +1,15 @@
-// V2X: the rest check (a script, not a spec). A static layer that changes on every frame at rest
+// The rest check (a script, not a spec). A static layer that changes on every frame at rest
 // keeps the still-frame cache redrawing and, unless it is shadowless, the shadow map too: the idle
 // budget is gone and nothing on screen says so. This opens a scene, lets it settle, then counts
 // static changes by layer (`__qoti.staticChanges()`) over a quiet spell and fails if any layer
 // changed. Run it after a change to a static layer, with the sim held (a running sim builds and
 // lights things, which are real changes):
-//   QOTI_CHROMIUM=/opt/pw-browsers/chromium QOTI_CLIENT_PORT=5214 node apps/client/e2e/v2-rest.mjs grown medium 22
+//   QOTI_CHROMIUM=/opt/pw-browsers/chromium QOTI_CLIENT_PORT=5214 node tools/measure/rest.mjs grown medium 22
 // Args: scene (grown, town, village or hamlet), quality (medium), hour (11).
 // Env: QOTI_SETTLE (ms to settle first, 240000: a software renderer streams a grown village in
 // about four minutes; on a laptop seconds), QOTI_QUIET (ms to count over, 40000), QOTI_RUN=1 (keep
 // the sim running).
-// As built (2026-11-12, V2X's frozen build, SwiftShader): the grown village on Medium at 22:00,
+// As built (2026-11-12, SwiftShader): the grown village on Medium at 22:00,
 // held, changed nothing in 40 s after a four-minute settle; after a 90 s settle it was still
 // streaming (terrain, trees, nature, buildings and the lights that follow them).
 import { chromium } from 'playwright';

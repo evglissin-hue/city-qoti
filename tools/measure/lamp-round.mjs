@@ -1,14 +1,13 @@
-// R3F: the lamplighter's round at rest, measured (a script, not a spec): what each lamp coming on
-// costs the still frame, the handshake with V4A (docs/build/v4-wave-notes.md, Handshakes). The
-// lights layer's debug lamplight scene plays tonight's round from the sim's clock (`live`), the sim
+// The lamplighter's round at rest, measured (a script, not a spec): what each lamp coming on costs
+// the still frame (docs/build/v4-wave-notes.md, Handshakes). The lights layer's debug lamplight scene plays tonight's round from the sim's clock (`live`), the sim
 // at its top speed and the camera at rest on the street; every quarter second it records the lamps
 // lit, the light map's revisions, still frames and shadow renders, and the light map's own redraw
 // log (`?debug`). Needs the client dev server (`npm run dev`; QOTI_CLIENT_PORT, 5230 by default):
-//   QOTI_CHROMIUM=/opt/pw-browsers/chromium node apps/client/e2e/r3f-walk.mjs
+//   QOTI_CHROMIUM=/opt/pw-browsers/chromium node tools/measure/lamp-round.mjs
 // QOTI_WALK_MAX_MIN (12) caps the round in real minutes; at 1x it needs more.
 // QOTI_WALK_SHOTS=<folder> also saves a frame each time the lamps lit change (the player's chair).
 // QOTI_WALK_SPEED=1|3 sets the sim speed (3 by default). Every row also carries the developing
-// picture's samples and sample goal (V4A) and the frame mode: a lamp folds samples in, it never
+// picture's samples and sample goal and the frame mode: a lamp folds samples in, it never
 // restarts the development (samples must not drop back to 0 once developed).
 // Prints a row a lamp and the totals: light map redraws a lamp step (one at most), shadow renders
 // during the walk that no light step explains (none), and the redraws' milliseconds.

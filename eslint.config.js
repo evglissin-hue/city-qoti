@@ -108,7 +108,7 @@ export default defineConfig([
   },
   {
     // The shots tool's page callbacks run in the browser it drives.
-    files: ['apps/client/**', 'apps/gallery/**', 'packages/art/**', 'tools/shots/**'],
+    files: ['apps/client/**', 'apps/gallery/**', 'packages/art/**', 'tools/measure/**', 'tools/shots/**'],
     languageOptions: { globals: { ...globals.browser } },
   },
 

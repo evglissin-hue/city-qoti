@@ -1,16 +1,15 @@
-// V4 perf table (V4.0; a script, not a spec; v3-perf.mjs with the developing picture). For each scene
-// and quality preset, three phases: moving (a scripted camera path: pan, orbit, zoom in and out),
-// settling (from the first rest frame until the still frame has developed all its samples, or
-// QOTI_REST seconds), and settled (the idle frames after it), plus the still frame's own cost. A
-// Markdown table of average and 95th percentile GPU ms (frame ms where the browser has no GPU
-// timer). Needs the client dev server (`npm run dev`; QOTI_CLIENT_PORT for another port, 5260):
-//   QOTI_CHROMIUM=/opt/pw-browsers/chromium node apps/client/e2e/v4-perf.mjs [scene ...]
+// The perf table (a script, not a spec). For each scene and quality preset, three phases: moving
+// (a scripted camera path: pan, orbit, zoom in and out), settling (from the first rest frame until
+// the still frame has developed all its samples, or QOTI_REST seconds), and settled (the idle
+// frames after it), plus the still frame's own cost. A Markdown table of average and 95th
+// percentile GPU ms (frame ms where the browser has no GPU timer). Needs the client dev server (`npm run dev`; QOTI_CLIENT_PORT for another port, 5260):
+//   QOTI_CHROMIUM=/opt/pw-browsers/chromium node tools/measure/perf.mjs [scene ...]
 // Scenes are all on the grown village (?debug&fixture=grown, as it is: no showcase), in the summer
 // clear look: street (12 tiles, looking at a high street door), village (70) and far120.
 // Headless Chromium draws in software, so only its draws and triangles mean anything: run it with
 // QOTI_HEADED=1 on a laptop (or paste `await __qoti.perf()` into the console of a `?debug` valley)
-// for timings. Settling ends at the first still frame while the sample goal is 0 (before V4A), and
-// once the goal is 8 to 32 when `samples` reaches it. Moving, idle and still parts come from
+// for timings. Settling ends at the first still frame while the sample goal is 0, and once the
+// goal is 8 to 32 when `samples` reaches it. Moving, idle and still parts come from
 // runPerf (app/perf.ts); the settling part is measured here, frame by frame.
 // Env: QOTI_PRESETS (low,medium,high,ultra), QOTI_MOVE and QOTI_REST (seconds, 10), QOTI_STILL
 // (seconds of the still part, 3), QOTI_SIZE (1440x900), QOTI_SETTLE (ms after a scene loads, 12000;

@@ -1,9 +1,9 @@
-// P3D boot numbers: time from navigation start to an interactive menu (the first view's primary
+// Boot numbers: time from navigation start to an interactive menu (the first view's primary
 // button visible and enabled) and to the backdrop's first live frame (the `qoti:backdrop-first-frame`
 // mark), median of N cold loads, from a production build served by `vite preview`:
 //   npm run build -w @qoti/client
 //   npx vite preview --config apps/client/vite.config.ts apps/client --port 4399 &
-//   QOTI_URL=http://localhost:4399 node apps/client/e2e/p3d-boot.mjs
+//   QOTI_URL=http://localhost:4399 node tools/measure/boot.mjs
 // QOTI_RUNS=5 sets the load count. SwiftShader stands in for a GPU, so absolute numbers are slow;
 // compare before with after on the same machine.
 import { chromium } from '@playwright/test';

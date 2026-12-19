@@ -1,4 +1,4 @@
-// Debug only (V1.0): the perf run behind `window.__qoti.perf()` and `apps/client/e2e/v1-perf.mjs`.
+// Debug only (V1.0): the perf run behind `window.__qoti.perf()` and `tools/measure/perf.mjs`.
 // For each quality preset it drives the camera along a fixed path for a while (a pan, an orbit, a
 // zoom in and a zoom out, as keys and a trackpad would), then lets it rest while residents walk, and
 // reports average and 95th percentile frame and GPU times for the moving and the idle part. Run it
