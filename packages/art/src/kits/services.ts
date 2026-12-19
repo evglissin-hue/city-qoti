@@ -263,7 +263,7 @@ function tavern(opts: KitBuildOptions | undefined): Built {
     roof: {
       shape: look() < 0.5 ? 'halfHip' : 'gable',
       material,
-      color: vary(roofColor(c, material, material === 'tile' ? 0xb0583a : undefined), rnd, 0.5),
+      color: vary(roofColor(c, material, material === 'tile' ? 0x9d5a42 : undefined), rnd, 0.5),
       rise: 0.9,
       overhang: 0.18,
       ridgeAlongX: true,

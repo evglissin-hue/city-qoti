@@ -35,8 +35,10 @@ export interface Lighting {
   night: number;
   /** C3D-1: share of windows lit in occupied homes at this hour (busy evenings, a few night owls). */
   windowShare: number;
-  /** C3D-1: 0 to 1, the dusk and dawn color grade (rose highlights, violet shadows). */
+  /** 0 to 1, the dusk and dawn color grade (golden highlights, cool shadows). */
   warmth: number;
+  /** Share of chimneys smoking at this hour (breakfast and supper fires, fewer at midday). */
+  smokeShare: number;
 }
 
 interface Key {
@@ -52,7 +54,7 @@ interface Key {
   fillI: number;
   exposure: number;
   night: number;
-  /** Rose highlights and violet shadows in the grade, strongest at dusk. */
+  /** Golden highlights and cool shadows in the grade, strongest at dusk. */
   warmth: number;
 }
 
@@ -110,9 +112,11 @@ const DAY: Omit<Key, 'hour'> = {
 const GOLDEN: Omit<Key, 'hour'> = {
   sky: 0xeccaa6,
   skyTop: 0x8fa5c8,
-  sun: 0xf7b878,
-  sunI: 2.7,
-  hemiSky: 0xead0b8,
+  // A golden sun over a cooler fill, so lit walls warm while the shade keeps its blue: a warm fill
+  // washes both alike and the golden hour loses its separation.
+  sun: 0xf9c070,
+  sunI: 2.8,
+  hemiSky: 0xcfd3dc,
   hemiGround: 0x6a5a4c,
   // V1X: more sky fill, so the long golden shadows stay warm rather than olive (the concept's
   // golden ground is bright honey green even in shade).
@@ -127,9 +131,10 @@ const GOLDEN: Omit<Key, 'hour'> = {
 const DUSK: Omit<Key, 'hour'> = {
   sky: 0xeaa886,
   skyTop: 0x7d7cbc,
-  sun: 0xf4a261,
-  sunI: 1.7,
-  hemiSky: 0xd9a8b4,
+  // Amber on the lit sides, lavender in the shade (a rose fill turns the whole town red).
+  sun: 0xf6aa5a,
+  sunI: 1.8,
+  hemiSky: 0xaeb0cf,
   hemiGround: 0x4e4660,
   hemiI: 1.05,
   fill: 0x8a8ef0,
@@ -185,6 +190,33 @@ const WINDOW_KEYS: [number, number][] = [
   [22.5, 0.72],
   [24, 0.42],
 ];
+
+/**
+ * Hearths lit by hour: most smoke at breakfast and supper, about a third through the middle of the
+ * day, fewer late at night (banked fires); winter lights them all (effects.ts). Every chimney
+ * smoking all day reads as a town on fire at noon.
+ */
+const SMOKE_KEYS: [number, number][] = [
+  [0, 0.4],
+  [5, 0.35],
+  [6.5, 0.85],
+  [9, 0.7],
+  [11, 0.38],
+  [15, 0.35],
+  [17.5, 0.75],
+  [19.5, 0.9],
+  [22.5, 0.7],
+  [24, 0.4],
+];
+
+export function smokeShareAt(hour: number): number {
+  const h = ((hour % 24) + 24) % 24;
+  let i = 0;
+  while (i < SMOKE_KEYS.length - 2 && SMOKE_KEYS[i + 1]![0] <= h) i++;
+  const [h0, v0] = SMOKE_KEYS[i]!;
+  const [h1, v1] = SMOKE_KEYS[i + 1]!;
+  return v0 + ((v1 - v0) * (h - h0)) / (h1 - h0);
+}
 
 export function windowShareAt(hour: number): number {
   const h = ((hour % 24) + 24) % 24;
@@ -285,6 +317,7 @@ export function lightingAt(hour: number, moon?: MoonLight): Lighting {
     night,
     windowShare: windowShareAt(h),
     warmth: lerp(k0.warmth, k1.warmth),
+    smokeShare: smokeShareAt(h),
   };
 }
 

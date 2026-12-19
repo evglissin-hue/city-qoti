@@ -197,8 +197,10 @@ describe('the look (V1A values)', () => {
     applyGrade(u, 'spring', 0);
     expect(u.uLookLift.value.toArray()).toEqual([0, 0.008, 0.024]);
     expect(u.uLookSaturation.value).toBeCloseTo(1);
+    // Dusk's warmth splits the tones: golden highlights over cool shadows, not a red wash.
     applyGrade(u, 'spring', 1);
-    expect(u.uLookLift.value.x).toBeCloseTo(0.018);
+    expect(u.uLookLift.value.z - u.uLookLift.value.x).toBeGreaterThan(0.04);
+    expect(u.uLookGain.value.x).toBeGreaterThan(u.uLookGain.value.z + 0.1);
     applyGrade(u, 'winter', 0);
     expect(u.uLookSaturation.value).toBeLessThan(0.9);
     expect(u.uLookVignette.value).toBe(0.14);

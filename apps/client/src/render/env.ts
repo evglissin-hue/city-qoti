@@ -40,6 +40,8 @@ export interface WorldEnv {
   sunColor: { value: Color };
   /** Share of windows lit at this hour (see lighting.ts windowLit). */
   windowShare: { value: number };
+  /** Share of chimneys smoking at this hour (lighting.ts smokeShareAt). */
+  smokeShare: { value: number };
   /** 0 to 1: how much drifting cloud shade shows on the ground (none at night). */
   clouds: { value: number };
   /** Ground glow pools: xyz in world units, w strength. Filled by the lights layer. */
@@ -225,6 +227,7 @@ export function createWorldEnv(camera: PerspectiveCamera): WorldEnv {
     sunColor: { value: new Color(0xfff4e0) },
     clouds: { value: 1 },
     windowShare: { value: 0.6 },
+    smokeShare: { value: 0.6 },
     lights: { value: Array.from({ length: MAX_GROUND_LIGHTS }, () => new Vector4()) },
     lightCount: { value: 0 },
     focus: new Vector3(),

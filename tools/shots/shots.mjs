@@ -11,6 +11,10 @@
 // `stills` is the one scene that writes into the tree: the title's two pictures of the real
 // renderer (apps/client/src/app/title/stills/, about a hundred KB each), redrawn when the look of
 // the grown village changes.
+//
+// Do not edit client, art or sim source while a run is going: the dev server reloads the page on
+// every change, and the run fails halfway ("Execution context was destroyed") or, worse, mixes
+// pictures of the old look and the new. Take the before set, then edit, then take the after set.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';

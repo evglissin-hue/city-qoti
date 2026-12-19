@@ -241,7 +241,7 @@ vec3 lookDither(vec3 c, vec2 fragCoord) {
 const nights = new WeakMap<LookUniforms, number>();
 
 /**
- * The grade for a season, with the dusk and dawn split tone (`warmth` 0 to 1: rose highs, violet
+ * The grade for a season, with the dusk and dawn split tone (`warmth` 0 to 1: golden highs, cool
  * lows) and, V1A, the night (0 to 1: a little less saturation and bluer lows, so grass under the
  * moon reads blue-green, not lawn green). `night` is remembered per uniform set, so a season or
  * warmth change keeps it.
@@ -251,12 +251,18 @@ export function applyGrade(u: LookUniforms, season: GradeSeason, warmth: number,
   const w = warmth;
   const n = night ?? nights.get(u) ?? 0;
   nights.set(u, n);
-  u.uLookLift.value.set(g.lift[0]! + 0.018 * w, g.lift[1]! + 0.004 * n, g.lift[2]! + 0.05 * w + 0.018 * n);
+  // Warmth splits the tones, golden in the highlights and a cool blue-green in the shadows, so a
+  // golden hour separates lit from shaded (rose highs over violet lows read as a red wash).
+  u.uLookLift.value.set(
+    g.lift[0]! + 0.002 * w,
+    g.lift[1]! + 0.008 * w + 0.004 * n,
+    g.lift[2]! + 0.032 * w + 0.018 * n,
+  );
   u.uLookGamma.value.fromArray(g.gamma);
   u.uLookGain.value.set(
-    g.gain[0]! * (1 + 0.03 * w),
-    g.gain[1]! * (1 - 0.045 * w),
-    g.gain[2]! * (1 + 0.02 * w),
+    g.gain[0]! * (1 + 0.035 * w),
+    g.gain[1]! * (1 + 0.004 * w),
+    g.gain[2]! * (1 - 0.07 * w),
   );
   // V1X: night keeps most of its color (the concept's night is a saturated blue with warm windows;
   // 22% grey at full night made the town read as a dim photo of itself).

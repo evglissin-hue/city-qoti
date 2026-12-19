@@ -63,12 +63,14 @@ export const palette = {
   darkWood: 0x6e4a2e,
   door: 0x4a3324,
 
-  // Roofs.
-  roofTerracotta: 0xbb6e4c,
-  roofSlate: 0x67707d,
+  // Roofs, earthy as weathered roofs are: terracotta that has seen rain, slate gone grey, plum
+  // muted toward brown. Lit by a blue sky, a bluer slate reads navy and a redder plum violet, and
+  // over a whole town that is a toy box.
+  roofTerracotta: 0xa9654a,
+  roofSlate: 0x6a6c6e,
   roofThatch: 0xc2a16a,
-  roofMoss: 0x74805a,
-  roofPlum: 0x7a5a6c,
+  roofMoss: 0x717b58,
+  roofPlum: 0x76646a,
 
   // Accents.
   teal: 0x4e7c78,
@@ -173,14 +175,14 @@ export const palette2 = {
   timber: 0x5a4434,
   foundation: 0x938a7c,
 
-  // Roofs.
-  tiles: [0xbb6e4c, 0xa95f43, 0xc27b55, 0x9a5a42],
-  slates: [0x67707d, 0x5d6773, 0x707a83],
+  // Roofs (earthy, as in palette above).
+  tiles: [0xa9654a, 0x9a5b44, 0xb27654, 0x8c5844],
+  slates: [0x6a6c6e, 0x5f6366, 0x76777a],
   thatch: [0xc2a16a, 0xb8975f],
   zinc: 0x8a959b,
-  /** Customization roofs beyond the concept's: a mossy green and a soft plum. */
-  moss: 0x74805a,
-  plum: 0x7a5a6c,
+  /** Customization roofs beyond the concept's: a mossy green and a muted plum. */
+  moss: 0x717b58,
+  plum: 0x76646a,
   flatRoof: 0x857d73,
   copper: 0x76a594,
   chimney: 0xa1604b,

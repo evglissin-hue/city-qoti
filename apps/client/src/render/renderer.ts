@@ -615,6 +615,7 @@ export class Renderer implements RenderApi {
     // still multiplies in: it stays at 0.
     this.env.clouds.value = 0;
     this.env.windowShare.value = l.windowShare;
+    this.env.smokeShare.value = l.smokeShare;
     this.applyAir(h, l.night);
     this.invalidate();
   }
