@@ -19,6 +19,8 @@ import {
   type ValleySettings,
 } from '@qoti/sim';
 import type { Selection } from '../input/context';
+import type { CameraView } from '../input/camera';
+import { reportStore } from '../net/reports';
 import { layOut } from '../input/layoutPick';
 import { applySettings, loadSettings } from '../ui/settings';
 import { decorShowcase, type ShowcaseFolk, type ShowcasePiece } from '../render/decorShowcase';
@@ -315,6 +317,26 @@ export function installDebugHook(getSession: () => Session | null): void {
       const session = s();
       session?.renderer?.focus(x + 0.5, z + 0.5, distance);
       session?.renderer?.rig.snap();
+    },
+    /**
+     * P13: the camera's view, or with one given (a note's `camera`, `npm run notes`), stands there,
+     * so a build session sees what the player saw.
+     */
+    view: (v?: CameraView) => {
+      const rig = s()?.renderer?.rig;
+      if (!rig) return null;
+      if (v) rig.restoreView(v);
+      return rig.saveView();
+    },
+    /** P13: this valley's crash reports, notes and frame times (solo: kept on this device). */
+    reports: async () => {
+      const session = s();
+      return session ? reportStore(session.target).list() : null;
+    },
+    /** P13: the frame-time sampler (app/frameSampler.ts): samples sent, and a send of what is counted. */
+    frames: {
+      sent: () => s()?.frameSampler?.sent ?? 0,
+      flush: () => s()?.frameSampler?.flush(),
     },
     /** Pins the lighting to an hour of the day (null follows the clock again). */
     setHour: (hour: number | null) => {

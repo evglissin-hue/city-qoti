@@ -1495,3 +1495,56 @@ kbd {
   margin: 0;
   font-style: italic;
 }
+
+/* P13: the crash card (ui/CrashCard.tsx), above everything, the title included. */
+.crash-backdrop {
+  z-index: 1000;
+}
+
+.crash-card h3 {
+  margin: 0;
+}
+
+/* A passing error: the valley still plays, so the card waits under the top bar, out of the way. */
+.crash-card-corner {
+  position: absolute;
+  top: 72px;
+  right: 16px;
+  width: min(380px, calc(100vw - 32px));
+  z-index: 1000;
+}
+
+.crash-detail {
+  font-size: 12px;
+  opacity: 0.7;
+  overflow-wrap: anywhere;
+  max-height: 4.5em;
+  overflow: hidden;
+}
+
+/* P13: the slip for a note to the builders (ui/BuilderNote.tsx), under the top bar. */
+.builder-note {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(460px, calc(100% - 24px));
+  padding: 12px 16px;
+  z-index: 40;
+}
+
+.builder-note h3 {
+  margin: 0 0 4px;
+}
+
+.builder-note input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.builder-note .actions {
+  margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

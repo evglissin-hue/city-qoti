@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { CrashBoundary } from '../ui/CrashCard';
 import { GameUI } from '../ui/GameUI';
+import { setCrashHost } from './crash';
 import { setPictureSource } from '../ui/pictures';
 import { DEBUG } from './debug';
 import { MOCK_OVERLAY, overlayMocks } from './fixture';
 import { inkPictureSource } from './inkPictures';
+import { reportContext } from './reportContext';
 import { Session, type SessionTarget } from './session';
 
 let current: Session | null = null;
@@ -39,8 +42,11 @@ export function GameView({
     const source = inkPictureSource(session);
     setPictureSource(source);
     if (openInvite) session.ui.inviteOpen.value = true;
+    // P13: a crash from here on is kept with this valley (app/crash.ts).
+    setCrashHost({ target: session.target, context: () => reportContext(session) });
     if (container.current) void session.start(container.current);
     return () => {
+      setCrashHost(null);
       session.close();
       if (current === session) current = null;
       setPictureSource(null);
@@ -57,7 +63,11 @@ export function GameView({
   return (
     <div class="game">
       <div class="viewport" ref={container} />
-      {phase === 'ready' && <GameUI session={session} onLeave={onLeave} />}
+      {phase === 'ready' && (
+        <CrashBoundary>
+          <GameUI session={session} onLeave={onLeave} />
+        </CrashBoundary>
+      )}
       {phase !== 'ready' && (
         <div class="loading">
           <div class="panel loading-card">

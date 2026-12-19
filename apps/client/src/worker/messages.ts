@@ -54,4 +54,5 @@ export type FromWorker =
   /** Every 50 turns, and in reply to a hash request (with its reqId). */
   | { k: 'hash'; t: number; h: string; reqId?: number }
   | { k: 'snapshot'; reqId: number; t: number; data: Uint8Array }
-  | { k: 'error'; message: string };
+  /** P13: `stack` (optional) goes into the crash report the client keeps with the valley. */
+  | { k: 'error'; message: string; stack?: string };

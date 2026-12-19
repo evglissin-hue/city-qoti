@@ -5,6 +5,7 @@ import type { ToolContext } from './context';
 import type { PointerInfo, Tool } from './tool';
 import { signHover } from './signHover';
 import { toolFactories } from './tools';
+import { isTyping } from './typing';
 
 export interface ManagerHooks {
   /** Every pointer move over the canvas (for presence). */
@@ -15,11 +16,6 @@ export interface ManagerHooks {
   globalKey(e: KeyboardEvent): boolean;
   /** I1: Ctrl+Z (Cmd+Z on a Mac) undoes this seat's latest command. */
   undo?(): void;
-}
-
-function isTyping(e: KeyboardEvent): boolean {
-  const el = e.target as HTMLElement | null;
-  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
 }
 
 /** Owns the tools and routes left-button pointer input and keys to the active one. */

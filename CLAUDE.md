@@ -19,6 +19,7 @@ These are created in cycle C1; keep this list accurate.
 - `npm run typecheck`, `npm run lint` (ESLint, Prettier check and leftover merge conflict markers), `npm run format`, `npm run build`
 - `npm run bench`: headless simulation benchmarks with budget checks; `npm run tune`, `npm run audit` and `npm run lanes` (`-w @qoti/bench`): the autoplayer's day table, the dead-end hunt, and the lanes test with the decisions count
 - `npm run deploy`: Cloudflare deploy (needs credentials)
+- `npm run notes -- '<valley link>'`: pulls the valley's notes to the builders, crash reports and frame times into `docs/playtests/` (`docs/ops/notes.md`); read them before planning a cycle after a playtest
 - `npm run golden -w @qoti/sim`: regenerate `packages/sim/test/golden/i0-basic.json` (only when the script format changes)
 
 ## Layout

@@ -1,6 +1,7 @@
 import { DEBUG } from '../app/debug';
 import type { Session } from '../app/session';
 import { cardQueue, lamplit, waitingWords, waitsBehind } from './cards';
+import { BuilderNote } from './BuilderNote';
 import { DebugOverlay, Dialogs, InviteDialog, Toasts } from './Overlays';
 import { EmoteBubbles, EmoteWheel } from './Emotes';
 import { minimapShown } from './Minimap';
@@ -85,6 +86,7 @@ export function GameUI({ session, onLeave }: { session: Session; onLeave: () => 
       <InviteDialog session={session} />
       <RemovalConfirm />
       <SettingsPanel session={session} />
+      <BuilderNote session={session} />
       <EmoteWheel session={session} />
       <EmoteBubbles session={session} />
       <HelpOverlay session={session} />

@@ -2,6 +2,7 @@ import { MAP_SIZE, TICKS_PER_HOUR, type GuideTaskView, type GuideView, type Lens
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { loadProfile } from '../../app/profile';
 import type { Session } from '../../app/session';
+import { isTyping } from '../../input/typing';
 import type { RenderApi } from '../../render/api';
 import { levelY } from '../../render/coords';
 import { cardQueue } from '../cards';
@@ -425,6 +426,9 @@ function GuideNote({
         )}
         {note.hint && (
           <p class="letter-ps" data-testid="guide-ps">
+      // A field over the letter (a note to the builders) keeps its own keys: Esc, and the arrows
+      // that move its caret.
+      if (isTyping(e)) return;
             P.S. {note.hint}
           </p>
         )}

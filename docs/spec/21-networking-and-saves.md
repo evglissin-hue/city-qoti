@@ -137,6 +137,8 @@ One Cloudflare Worker named `city-qoti` serving the client build as static asset
 | `PUT /api/valleys/:id/images/:entry` | [I3] store a Chronicle snapshot for an entry (seat token in an `Authorization` header) |
 | `GET /api/valleys/:id/images/:entry` | [I3] that snapshot, or 404 (seat token required) |
 | `GET /api/valleys/:id/images` | [I3] the entry ids that have a snapshot (seat token required) |
+| `PUT /api/valleys/:id/perf`, `GET` | [V2.0] Measure this laptop's runs (seat token required; `22-quality.md`) |
+| `PUT /api/valleys/:id/reports/:kind`, `GET /api/valleys/:id/reports[/:kind]` | [P13] what the valley keeps for its builders: crash reports, notes to the builders and frame times (seat token required; Reports, below) |
 
 Durable Object SQLite schema:
 
@@ -145,6 +147,7 @@ CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE turns (t INTEGER PRIMARY KEY, cmds TEXT);
 CREATE TABLE snapshots (t INTEGER PRIMARY KEY, sim_version TEXT, label TEXT, created INTEGER, data BLOB);
 CREATE TABLE images (entry INTEGER PRIMARY KEY, type TEXT, created INTEGER, data BLOB); -- [I3]
+CREATE TABLE reports (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, created INTEGER, data TEXT); -- [P13]
 ```
 
 **Chronicle snapshots** [I3] (C5F; `packages/protocol/src/images.ts`): when a notable Chronicle entry arrives with a `snapshot` (focus and radius), the lowest connected seat's client takes a small picture with the renderer's `capture` (320 by 200, WebP) and uploads it keyed by valley and entry id. The other seat fetches it a few seconds later. One `handleImage` serves the Worker's `ValleyRoom` (its SQLite `images` table), the dev relay (memory, saved beside the valley as `<id>.images.json`) and solo valleys (IndexedDB, an `images` store, through the same function), so the rules hold everywhere:
@@ -154,6 +157,14 @@ CREATE TABLE images (entry INTEGER PRIMARY KEY, type TEXT, created INTEGER, data
 - The first write for an entry wins (a second PUT answers 200 with `stored: false`), so an entry gets one picture whichever seat sent it.
 - At most 200 pictures a valley; past that the oldest entries' pictures go.
 - Pictures never enter sim state, hashes or turns, and in I3 a `.qoti` export leaves them out (a valley moved online or opened from a file starts with an empty album).
+
+**Reports for the builders** [P13] (`packages/protocol/src/reports.ts`): what a valley keeps so the next build session sees what the players saw, beside the perf runs and like them never in sim state, hashes, turns or a `.qoti` export. Three kinds, one `handleReport` for the Worker's `ValleyRoom` (its SQLite `reports` table, one row a report, under the row limit), the dev relay (memory, saved beside the valley as `<id>.reports.json`) and solo valleys (the device's local storage, trimmed the same way, a note's picture left out):
+
+- **crash**: an error the game did not catch (the interface's error boundary, the window's `error` and `unhandledrejection`, the sim worker's own error), with the message, the stack, the build, the sim version, the turn and tick, the last state hash and the browser (`app/crash.ts`). At most five a page, each kept once. The player sees a calm card with a way on (Carry on, or Reload the valley); a fatal one, whose part of the screen is gone, stands over the valley.
+- **note**: a note to the builders, one line from either seat (F8, or the menu's A note to the builders), with a JPEG of the view (at most 320 KB), the camera (`__qoti.view` puts it back), the lens, the preset, the turn, tick and hash and the build (`app/builderNote.ts`).
+- **frames**: frame times from ordinary play, histograms by preset and by what the frame drew (`22-quality.md`, Measuring the laptops).
+
+The rules: a seat token in `Authorization: Bearer <token>` on every call (401 otherwise), the seat and the time stamped by the server, never the body; JSON bodies capped by kind (24 KB a crash, 328 KB a note, 16 KB frames; 413 past it), only known fields kept and long text cut (500 characters a message, 8,000 a stack, 600 a note); a valley keeps the last 20 crashes, 30 notes and 60 frame samples. `GET` lists every seat's reports, oldest first, or one kind's. `npm run notes -- '<valley link>'` (`docs/ops/notes.md`) writes them up under `docs/playtests/`.
 
 - The turn timer is a `setInterval` while at least one socket is open (standard WebSocket accept, not hibernation). If timers prove unreliable on the platform, fall back to client heartbeats: each client sends a heartbeat every 100 ms and the room emits a turn on the first heartbeat of each new 100 ms slot.
 - Invite links look like `https://<host>/#v=<valleyId>&s=1&k=<token>`. The fragment never reaches servers or logs; the client moves it into local storage and clears it from the address bar.
@@ -171,4 +182,5 @@ Two players for a few hours a day should fit comfortably in the free tier; check
 - Valley ids and seat tokens are 128-bit random values. Tokens are stored only as SHA-256 hashes and never logged.
 - Limits: `cmd` 8 KB, `snapshot` 8 MB, `presence` 256 B; 30 commands per second per seat. Oversized or excessive messages get an `error` and are dropped.
 - [I3] Chronicle pictures are the only stored files: seat token required to read or write, 256 KB each, images only (type and first bytes checked), 200 a valley, never shared beyond the valley's two seats.
+- [P13] Reports for the builders stay with the valley, readable only with one of its seat tokens: the players' own notes, what went wrong and how smoothly it drew. Frame times can be turned off in Settings. Nothing goes anywhere else.
 - Same-origin only. No analytics, no third-party scripts, no personal data beyond display names.

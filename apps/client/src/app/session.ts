@@ -20,6 +20,11 @@ import {
 import type { Selection, ToolContext, UiApi } from '../input/context';
 import { ToolManager } from '../input/manager';
 import { startTeaBreak } from './teaBreakHost';
+import { reportCrash } from './crash';
+import { FrameSampler } from './frameSampler';
+import { perfMachine } from './perf';
+import { reportStore } from '../net/reports';
+import { loadSettings } from '../ui/settings';
 import type { PointerInfo } from '../input/tool';
 import type { RoomConnection } from '../net/connection';
 import { LocalRoom } from '../net/local';
@@ -122,7 +127,12 @@ export class Session {
   private profileSynced = false;
   private nextToast = 1;
   private resyncTimes: number[] = [];
-  private readonly onPageHide = () => this.connection?.close();
+  private readonly onPageHide = () => {
+    this.frameSampler?.flush();
+    this.connection?.close();
+  };
+  /** P13: frame times from ordinary play, for the builders (app/frameSampler.ts). */
+  frameSampler: FrameSampler | null = null;
   /** Leaving the tab is a good moment to keep a snapshot; a closing tab rarely gets the chance. */
   private readonly onVisibility = () => {
     if (document.visibilityState === 'hidden' && this.phase.value === 'ready') {
@@ -181,7 +191,14 @@ export class Session {
       this.debug.hashes.set(t, h);
       this.connection?.sendHash(t, h);
     };
-    this.host.onError = (message) => this.fail(`The simulation stopped: ${message}`);
+    this.host.onError = (message, stack) => {
+      // P13: kept with the valley for the builders (app/crash.ts); the session's own failure card
+      // says what the player needs to know.
+      const err = new Error(message);
+      if (stack) err.stack = stack;
+      void reportCrash(err, 'worker', { show: false });
+      this.fail(`The simulation stopped: ${message}`);
+    };
     try {
       this.connection =
         this.target.mode === 'online' ? new OnlineRoom(this.target) : await LocalRoom.open(this.target);
@@ -296,6 +313,21 @@ export class Session {
     if (!this.container) return;
     const renderer = new Renderer(this.container, this.mirror, initialQuality());
     this.renderer = renderer;
+    // P13: frame times from ordinary play go to the builders (Settings turns it off). A browser run
+    // by a test harness (`?frames` keeps it on, for the e2e that checks it) sends none.
+    const automated = navigator.webdriver === true && !new URLSearchParams(location.search).has('frames');
+    if (!automated) {
+      const sampler = new FrameSampler(
+        (sample) => void reportStore(this.target).put({ kind: 'frames', ...sample }),
+        () => {
+          const m = perfMachine(renderer);
+          return { build: m.build, gpu: m.gpu, pixelRatio: m.pixelRatio, screen: m.screen };
+        },
+        () => loadSettings().shareFrameTimes,
+      );
+      renderer.frameSink = (ms, state, quality) => sampler.frame(ms, state, quality);
+      this.frameSampler = sampler;
+    }
     const ctx: ToolContext = {
       mirror: this.mirror,
       render: renderer,
@@ -654,7 +686,16 @@ export class Session {
       case 'F2':
         this.ui.photo.value = !this.ui.photo.value;
         return true;
+      case 'F8':
+        // P13: a note to the builders, from either seat.
+        this.ui.builderNoteOpen.value = !this.ui.builderNoteOpen.value;
+        return true;
       case 'Escape':
+        // P13: the note slip is the newest thing up, so Esc closes it alone.
+        if (this.ui.builderNoteOpen.value) {
+          this.ui.builderNoteOpen.value = false;
+          return true;
+        }
         this.ui.helpOpen.value = false;
         this.ui.settingsOpen.value = false;
         this.ui.emoteOpen.value = false;
@@ -817,6 +858,7 @@ export class Session {
   }
 
   close(): void {
+    this.frameSampler?.flush();
     removeEventListener('pagehide', this.onPageHide);
     document.removeEventListener('visibilitychange', this.onVisibility);
     if (this.phase.value === 'ready') this.rememberClock();

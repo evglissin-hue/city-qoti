@@ -76,6 +76,15 @@ export interface QotiHook {
   groundHighlight(): 'inspector' | 'thread' | null;
   /** A cider's door pairs recorded in the real sim; null when the valley lacks a piece of it. */
   threadScene(): { press: number; place: string; placeName: string; at: [number, number] } | null;
+  // P13: what the valley keeps for its builders, and the camera's view (read, or set to a note's).
+  reports(): Promise<{ kind: string; seat: number; [k: string]: unknown }[] | null>;
+  view(v?: {
+    x: number;
+    z: number;
+    yaw: number;
+    pitch: number;
+    distance: number;
+  }): { x: number; z: number; yaw: number; pitch: number; distance: number } | null;
   // I3 (C5G)
   audio: {
     state(): string;

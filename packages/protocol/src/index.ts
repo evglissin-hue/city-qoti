@@ -35,6 +35,32 @@ export type * from './messages';
 export { SerialQueue } from './queue';
 export { handleOldFile, OLD_FILE_ROUTE, type OldFileResponse } from './oldFile';
 export { peekSnapshotVersion } from './saveVersion';
+export {
+  FRAME_BUCKETS_MS,
+  FRAME_STATES,
+  handleReport,
+  MAX_NOTE_PICTURE_CHARS,
+  MAX_REPORT_CHARS,
+  MemoryReports,
+  parseReport,
+  REPORT_KINDS,
+  REPORT_ROUTE,
+  REPORT_TEXT_CAPS,
+  REPORTS_KEPT,
+  trimReports,
+  type BuilderNoteInput,
+  type CrashReportInput,
+  type CrashWhere,
+  type FrameSampleInput,
+  type FrameState,
+  type FrameStateSample,
+  type ReportCamera,
+  type ReportContext,
+  type ReportInput,
+  type ReportKind,
+  type ReportStorage,
+  type StoredReport,
+} from './reports';
 export { RoomCore, type Conn, type RoomOptions } from './room';
 export {
   MemoryStorage,

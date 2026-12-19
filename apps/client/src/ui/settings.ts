@@ -11,10 +11,21 @@ export interface UiSettings {
    * default; V4C puts the switch in the settings panel.
    */
   teaBreak: boolean;
+  /**
+   * P13: frame times from ordinary play go to the builders with the valley (app/frameSampler.ts).
+   * On by default; the settings panel has the switch.
+   */
+  shareFrameTimes: boolean;
 }
 
 const KEY = 'qoti.settings.v1';
-const DEFAULTS: UiSettings = { uiScale: 1, reducedMotion: false, editionInFeed: false, teaBreak: true };
+const DEFAULTS: UiSettings = {
+  uiScale: 1,
+  reducedMotion: false,
+  editionInFeed: false,
+  teaBreak: true,
+  shareFrameTimes: true,
+};
 
 export function clampScale(v: number): number {
   if (!Number.isFinite(v)) return 1;
@@ -31,6 +42,7 @@ export function loadSettings(): UiSettings {
       reducedMotion: parsed.reducedMotion === true,
       editionInFeed: parsed.editionInFeed === true,
       teaBreak: parsed.teaBreak !== false,
+      shareFrameTimes: parsed.shareFrameTimes !== false,
     };
   } catch {
     return { ...DEFAULTS };

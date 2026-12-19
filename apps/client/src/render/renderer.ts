@@ -847,6 +847,8 @@ export class Renderer implements RenderApi {
       dirty = true;
       if (layer.motion !== 'moving') this.statics.note(layer.id, layer.shadowless === true);
     }
+    const interval = now - this.last;
+    const drawnBefore = this.stats.drawn;
     // V2.0: the light map redraws only when a writer changed it (a static-layer event already).
     if (drawLightMap(this.three, this.env)) dirty = true;
     this.updateLighting();
@@ -891,6 +893,15 @@ export class Renderer implements RenderApi {
       light: this.lightRevision,
       shadows: this.shadowCache.renders,
       lamps: this.env.lightMapRevision,
+    // P13: the frame's interval and what it drew, for the frame-time sampler (app/frameSampler.ts).
+    if (this.frameSink) {
+      const mode = this.stats.drawn === drawnBefore ? 'idle' : this.stats.mode;
+      this.frameSink(
+        interval,
+        mode === 'moving' ? 'moving' : mode === 'idle' ? 'idle' : 'still',
+        this.quality,
+      );
+    }
     };
   }
 
@@ -1569,6 +1580,12 @@ export class Renderer implements RenderApi {
       await untilDeveloped(
         () => this.stats,
         () => new Promise((r) => requestAnimationFrame(r)),
+  /**
+   * P13: told each animation frame's interval in ms, what it drew (moving; still, a still frame or a
+   * sample; idle, the cache or nothing) and the preset, while set. The frame-time sampler.
+   */
+  frameSink: ((ms: number, state: 'moving' | 'still' | 'idle', quality: Quality) => void) | null = null;
+
         () => performance.now(),
       );
     }
@@ -1607,6 +1624,31 @@ export class Renderer implements RenderApi {
    */
   capture(opts: CaptureOptions): Promise<Blob | null> {
     const run = this.captureChain.then(async () => {
+  /**
+   * P13: the view as the player sees it, small, for a note to the builders: a frame drawn now and
+   * copied, in the same task, into a JPEG at most `maxWidth` pixels wide (null if the browser will
+   * not). Cheaper than a photo: no extra resolution and no development wait.
+   */
+  snapshotJpeg(maxWidth: number, quality: number): string | null {
+    try {
+      const now = performance.now();
+      this.drawLean(now, true, this.still.resting(now));
+      const src = this.three.domElement;
+      const scale = Math.min(1, maxWidth / Math.max(1, src.width));
+      const out = document.createElement('canvas');
+      out.width = Math.max(1, Math.round(src.width * scale));
+      out.height = Math.max(1, Math.round(src.height * scale));
+      const ctx = out.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(src, 0, 0, out.width, out.height);
+      return out.toDataURL('image/jpeg', quality);
+    } catch {
+      return null;
+    } finally {
+      this.invalidate();
+    }
+  }
+
       await this.untilRest();
       const t0 = performance.now();
       const blob = opts.style === 'ink' ? await this.captureInk(opts) : await this.capturePlain(opts);

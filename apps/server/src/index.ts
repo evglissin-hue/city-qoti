@@ -5,15 +5,18 @@ import {
   handleImage,
   handleOldFile,
   handlePerf,
+  handleReport,
   IMAGE_ROUTE,
   MAX_IMPORT_CHARS,
   OLD_FILE_ROUTE,
   PERF_ROUTE,
   randomId,
+  REPORT_ROUTE,
   RoomCore,
   TURN_MS,
   type Conn,
   type CreateValleyRequest,
+  type ReportKind,
 } from '@qoti/protocol';
 import { DurableObject } from 'cloudflare:workers';
 import { SqliteStorage } from './storage';
@@ -118,6 +121,16 @@ export default {
       return env.VALLEY.get(env.VALLEY.idFromName(perf[1]!)).perf(request);
     }
 
+    // P13: crash reports, notes to the builders and frame times, kept by the valley's own object.
+    const report = REPORT_ROUTE.exec(url.pathname);
+    if (report) {
+      if (!sameOrigin(request, url)) return json({ error: 'Forbidden' }, 403);
+      return env.VALLEY.get(env.VALLEY.idFromName(report[1]!)).report(
+        request,
+        (report[2] as ReportKind | undefined) ?? null,
+      );
+    }
+
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found' }, 404);
 
     // The client build, with single-page fallback to index.html (see wrangler.toml).
@@ -207,6 +220,26 @@ export class ValleyRoom extends DurableObject<Env> {
           return bytes === null ? null : new TextDecoder().decode(bytes);
         },
       },
+      this.storage,
+      await this.storage.getMeta(),
+      Date.now(),
+    );
+    return json(out.json, out.status);
+  }
+
+  /** P13: the reports route (protocol handleReport) over this valley's SQLite, seat token required. */
+  async report(request: Request, kind: ReportKind | null): Promise<Response> {
+    const out = await handleReport(
+      {
+        method: request.method,
+        authorization: request.headers.get('authorization'),
+        contentLength: declaredLength(request),
+        body: async (limit) => {
+          const bytes = await readCapped(request, limit);
+          return bytes === null ? null : new TextDecoder().decode(bytes);
+        },
+      },
+      kind,
       this.storage,
       await this.storage.getMeta(),
       Date.now(),

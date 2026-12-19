@@ -40,6 +40,8 @@ npm run e2e:smoke   # Playwright: the smoke set, a few minutes
 npm run bench       # headless sim benchmarks; fails over the worldgen and tick budgets
 ```
 
+`npm test` is the one to run on every change; CI runs the long tier beside it (`vitest.config.ts` says which test goes where). `npm run notes -- '<valley link>'` pulls what a valley kept for the builders (notes, crash reports, frame times) into `docs/playtests/` ([docs/ops/notes.md](docs/ops/notes.md)).
+
 The first `npm run e2e` on a new machine needs a browser: `npx playwright install chromium`.
 
 ## Layout

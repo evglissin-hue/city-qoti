@@ -34,7 +34,8 @@ export class SimHost {
   onAgents: ((t: number, data: Float32Array) => void) | null = null;
   private readonly inspectWaits = new Map<number, (data: InspectResult) => void>();
   private readonly threadWaits = new Map<number, (data: ThreadView | null) => void>();
-  onError: ((message: string) => void) | null = null;
+  /** P13: `stack`, when the worker sent one (optional, so older listeners still fit). */
+  onError: ((message: string, stack?: string) => void) | null = null;
 
   constructor() {
     this.worker = new Worker(new URL('./sim.worker.ts', import.meta.url), { type: 'module', name: 'sim' });
@@ -46,11 +47,11 @@ export class SimHost {
     this.worker.postMessage(msg, transfer);
   }
 
-  private fail(message: string): void {
+  private fail(message: string, stack?: string): void {
     const waits = this.readyWaits;
     this.readyWaits = [];
     for (const w of waits) w.reject(new Error(message));
-    this.onError?.(message);
+    this.onError?.(message, stack);
   }
 
   private receive(msg: FromWorker): void {
@@ -85,7 +86,7 @@ export class SimHost {
         this.threadWaits.delete(msg.reqId);
         break;
       case 'error':
-        this.fail(msg.message);
+        this.fail(msg.message, msg.stack);
         break;
     }
   }

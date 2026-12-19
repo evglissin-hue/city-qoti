@@ -79,6 +79,8 @@ export function createUiState() {
     /** Partner cursors in world tiles, by seat, for name labels and off-screen arrows. */
     cursors: signal<Map<number, { x: number; z: number; tool?: string }>>(new Map()),
     settingsOpen: signal(false),
+    /** P13: the slip for a note to the builders (F8, or the menu). */
+    builderNoteOpen: signal(false),
     // I1 (C3E)
     /** The open book panel (wishes, patterns, chronicle, achievements, reports); one at a time. */
     panel: signal<string | null>(null),

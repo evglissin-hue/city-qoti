@@ -109,6 +109,10 @@ export const copy = {
     teaBreak: 'Tea break',
     teaBreakHint:
       'After a minute and a half of quiet the camera wanders the valley. Any touch brings it back.',
+    // P13: frame times from ordinary play, for the builders (app/frameSampler.ts).
+    shareFrameTimes: 'Share frame times',
+    shareFrameTimesHint:
+      'Now and then, how smoothly the valley drew on this laptop goes to the builders with the valley. Nothing else.',
     // R2D: the evening.
     editionInFeed: 'Evening edition in the feed',
     editionInFeedHint: 'A line in the left feed at 21:00 instead of a card. The rest is in its hover.',
@@ -177,6 +181,19 @@ export const copy = {
     build: 'Build here',
     note: 'Leave a note',
   },
+  // P13: a note to the builders (F8, or the menu): one line, sent with a picture of the view.
+  builderNote: {
+    menu: 'A note to the builders',
+    title: 'A note to the builders',
+    hint: 'One line. They will see what you see now, from where you stand.',
+    placeholder: 'The mill sails spin backwards, and I mind',
+    send: 'Send',
+    sending: 'Sending',
+    cancel: 'Never mind',
+    sent: 'Sent. The builders will read it with the view as you saw it.',
+    keptSolo: 'Noted, and kept with this valley on this laptop.',
+    failed: 'The note would not go. Try again in a moment.',
+  },
   // The menu button's hover. A solo valley's menu has no partner in it.
   menu: {
     title: 'Menu: your partner, settings, help, leave',
@@ -198,6 +215,7 @@ export const copy = {
       ['Tab', 'Swap between Hearth and Ledger'],
       ['Space', 'Pause or resume time'],
       ['1, 2, 3', 'Set your preferred speed'],
+      ['F8', 'Send the builders a note with a picture of the view'],
       ['Esc or right-click', 'Put the tool down and go back to looking'],
       ['Ctrl + Z', 'Undo your last change'],
       ['B, C, J, O', 'Pattern Book, Chronicle, Wishes, Letters'],

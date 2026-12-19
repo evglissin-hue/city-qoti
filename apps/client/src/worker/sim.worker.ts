@@ -114,6 +114,10 @@ scope.onmessage = (e) => {
       }
     }
   } catch (err) {
-    post({ k: 'error', message: err instanceof Error ? err.message : String(err) });
+    post({
+      k: 'error',
+      message: err instanceof Error ? err.message : String(err),
+      ...(err instanceof Error && err.stack ? { stack: err.stack } : {}),
+    });
   }
 };

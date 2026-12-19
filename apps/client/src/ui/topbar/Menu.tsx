@@ -138,6 +138,19 @@ export function TopMenu({ session, onLeave }: { session: Session; onLeave: () =>
           <button
             type="button"
             class="menu-item"
+            data-testid="builder-note-open"
+            title="F8"
+            onClick={() => {
+              close();
+              session.ui.builderNoteOpen.value = true;
+            }}
+          >
+            <Glyph id="letter" />
+            <span>{copy.builderNote.menu}</span>
+          </button>
+          <button
+            type="button"
+            class="menu-item"
             data-testid="settings-open"
             onClick={() => {
               close();

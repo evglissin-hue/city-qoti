@@ -2,6 +2,7 @@ import { MAP_SIZE, type MapReader } from '@qoti/sim';
 import { MathUtils, Plane, Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three';
 import { levelY } from '../render/coords';
 import { WheelClassifier } from './gesture';
+import { isTyping } from './typing';
 
 // Camera rules from docs/spec/17-presentation.md: FOV 30, pitch 30 to 65 (default 45), free yaw,
 // distance 4.5 to 320 tiles (P6C: the zoom curve brings the view down to the street below 20),
@@ -198,11 +199,6 @@ export interface CameraOrbit {
   distance: number;
   /** Radians a second; tea-break mode keeps it slow (V4C tunes it). */
   speed: number;
-}
-
-function isTyping(e: KeyboardEvent): boolean {
-  const el = e.target as HTMLElement | null;
-  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
 }
 
 /**

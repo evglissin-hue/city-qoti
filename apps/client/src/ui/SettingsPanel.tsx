@@ -112,6 +112,17 @@ export function SettingsPanel({ session }: { session: Session }) {
         <label class="check">
           <input
             type="checkbox"
+            checked={s.shareFrameTimes}
+            data-testid="share-frame-times"
+            onChange={(e) => update({ ...s, shareFrameTimes: (e.target as HTMLInputElement).checked })}
+          />
+          <span>
+            {copy.settings.shareFrameTimes} <span class="muted">{copy.settings.shareFrameTimesHint}</span>
+          </span>
+        </label>
+        <label class="check">
+          <input
+            type="checkbox"
             checked={s.editionInFeed}
             data-testid="edition-in-feed"
             onChange={(e) => update({ ...s, editionInFeed: (e.target as HTMLInputElement).checked })}
