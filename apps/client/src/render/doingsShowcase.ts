@@ -1,4 +1,4 @@
-// Debug only (P5E): children at play, for art review, in this client's Mirror only (the sim never
+// Debug only: children at play, for art review, in this client's Mirror only (the sim never
 // sees any of it): real children of the valley stood idle in groups on open ground, so the doings
 // provider (render/doingPoses.ts) gives each group a game, each game in turn when `games` is given.
 import { AGENT_STRIDE, AgentAnim, AgentFlags, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
@@ -72,7 +72,7 @@ export function doingsShowcase(
 }
 
 /**
- * Debug only (P9J): sitters for a shot, in this client's Mirror only. Grown residents are written
+ * Debug only: sitters for a shot, in this client's Mirror only. Grown residents are written
  * into the sim's frames as seated (`AgentAnim.sit`) on the given seat pieces, two a piece, where
  * the sim's view would put them; the leisure provider then gives each a place on the piece.
  */

@@ -1,4 +1,4 @@
-// R2D: a resident's day. Today's round as a short line of stops, the evenings need and last score
+// A resident's day. Today's round as a short line of stops, the evenings need and last score
 // in words, and (on a click, P4D) the round drawn on the ground (the stops' tiles and a simple Manhattan line from
 // home to each stop in order) through the highlight API.
 import { MAP_SIZE, RoundFlags, type ResidentDetail, type RoundStopKind } from '@qoti/sim';
@@ -9,7 +9,7 @@ import { capital, formatTime } from '../format';
 import { Glyph } from '../icons';
 import { GlyphRow, MiniBar, Tip } from './parts';
 
-/** P5A: a stop's kind in a word, on its chip. */
+/** A stop's kind in a word, on its chip. */
 const STOP_WORD: Record<RoundStopKind, string> = {
   sit: 'sit',
   eat: 'a bite',
@@ -33,7 +33,7 @@ const PURPOSE: Record<RoundStopKind, string> = {
 };
 
 /**
- * What happened at a stop, from its flags. R2X: on a round from an earlier day (`earlier`) a stop
+ * What happened at a stop, from its flags. On a round from an earlier day (`earlier`) a stop
  * they never reached is behind them, not ahead.
  */
 export function stopWords(flags: number, arrived: number, earlier = false): string {
@@ -104,7 +104,7 @@ export function Day({ session, detail }: { session: Session; detail: ResidentDet
   const home = session.mirror.buildings.get(detail.r.homeId);
   const homeTile = home ? home.z * MAP_SIZE + home.x : null;
   const key = round && round.length ? `${homeTile}:${round.map((s) => s.tile).join(',')}` : '';
-  // P4D: the round is drawn on the ground only when asked, in the lens accent.
+  // The round is drawn on the ground only when asked, in the lens accent.
   const [shown, setShown] = useState(false);
   const lens = session.ui.lens.value;
   useEffect(() => {
@@ -114,7 +114,7 @@ export function Day({ session, detail }: { session: Session; detail: ResidentDet
   }, [shown, key, lens]);
   if (!round) return null;
   const ev = detail.evening;
-  // R2X: a round from an earlier day is their last evening, not tonight's (they plan at 17:00,
+  // A round from an earlier day is their last evening, not tonight's (they plan at 17:00,
   // builders and porters at 19:00).
   const earlier = !!detail.roundEarlier;
   return (

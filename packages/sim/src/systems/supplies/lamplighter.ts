@@ -1,4 +1,4 @@
-// The lamplighter's round (R3A; docs/spec/19-evenings.md, Supplies): from the settling (17:30) he takes
+// The lamplighter's round (docs/spec/19-evenings.md, Supplies): from the settling (17:30) he takes
 // the night's candles from the nearest storehouse and walks the lanterns, the places kept first, nearest
 // first, each lamp coming on as he reaches it (`LampState.reach`). A schedule override puts the residents
 // holding the job on their round (registered in residents/overrides.ts, priority 60), returning at once

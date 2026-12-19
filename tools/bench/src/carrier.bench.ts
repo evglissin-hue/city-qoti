@@ -1,4 +1,4 @@
-// The carrier at City scale (R1A; docs/spec/22-quality.md, R1 budgets: under 0.5 ms a day). The
+// The carrier at City scale (docs/spec/22-quality.md, R1 budgets: under 0.5 ms a day). The
 // market bench's village grown to 2,000 residents in 400 households and 1,000 buildings, at City rank with a Trading
 // Post and a River Dock, every family on Always and selling, and the larder emptied each morning so
 // the cart (400 units) and the boat (120) both come in full: the heaviest visit the rules allow.

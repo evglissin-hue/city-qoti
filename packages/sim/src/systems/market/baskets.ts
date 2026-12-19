@@ -1,15 +1,15 @@
 // Needs baskets (docs/spec/13-ledger.md, Households: amount and variety; i2-wave-notes, Purchases).
-// R1: each tier lists a want per family (content FamilyWant); basketGroups turns each into a need
+// Each tier lists a want per family (content FamilyWant); basketGroups turns each into a need
 // group of the family's shelf goods a household uses, with the want's amount a day.
-// Favorites (R1A): a household's weight for a good is the highest `flavorLikes` weight among its
+// Favorites: a household's weight for a good is the highest `flavorLikes` weight among its
 // members' species and traits, else 1 (favoriteWeights); groups keep every flavor at weight 1.
-// Variety (R1A): the 18:00 pass first marks what each household saw (markSeen, market/balances),
+// Variety: the 18:00 pass first marks what each household saw (markSeen, market/balances),
 // and the goods need averages the basket's amount scores with a variety score for each want that
 // asks for flavors on offer (householdVariety against `want.variety`).
 // Households buy the good with the best price for how much they like it: Thrifty households care
 // half as much which loaf it is, comfortable ones (savings in hand) a little more. The food group
-// is bought on the residents' shopping outings (C3A) through `shopFood`; every other group at the
-// 18:00 household pass, used up at supper; Treats (R2B) are bought on the evening round
+// is bought on the residents' shopping outings through `shopFood`; every other group at the
+// 18:00 household pass, used up at supper; Treats are bought on the evening round
 // (market/round.ts) and settled at 21:30, so the 18:00 pass only records their demand. What a household could not get lowers that group's
 // satisfaction (`household.basket`), and the `goods` need follows the basket's average.
 // Demand for the price rule is what households want, not what they managed to buy: each day the
@@ -40,7 +40,7 @@ export const GOODS_NEED = 5;
 export const FOOD_GROUP = 'food';
 /** Savings per member, pennies, above which a household is comfortable and buys what it likes. */
 export const COMFORTABLE_SAVINGS = 6 * PENNIES_PER_COIN;
-/** C4X: days of food in town stores below which comfortable households skip the supper treat. */
+/** Days of food in town stores below which comfortable households skip the supper treat. */
 export const TREAT_FOOD_DAYS = 3;
 /** Days a newly arrived household may eat on the slate while it finds its feet. */
 export const SLATE_DAYS = 2;
@@ -50,7 +50,7 @@ export const BASKETS_OFFSET = dailyOffset(18);
 const BASKETS_OFFSET_TOD = 18 * TICKS_PER_HOUR;
 
 /**
- * A need group: what a household buys of one family, any of its goods doing (R1, from a FamilyWant).
+ * A need group: what a household buys of one family, any of its goods doing (from a FamilyWant).
  * `goods` are [good id, preference weight]; `perDay` units a resident a day (a household's with
  * `perHousehold`), only in `season` when it names one.
  */
@@ -306,7 +306,7 @@ function likedFood(state: WorldState, h: Household, outlet: EntityId, need: numb
 
 /**
  * Who may eat on the slate: newcomers in their first SLATE_DAYS, households with nobody in work
- * (elders, children, the jobless), and (P3A, meals) any household whose purse is under `price`, the
+ * (elders, children, the jobless), and (meals) any household whose purse is under `price`, the
  * cheapest food on the shelf: a wage that cannot buy even the plainest food today is not a reason
  * to miss breakfast. A household whose purse can pay still pays its way, so shortfalls of price
  * show up at the market (stock stays on the shelf, and the price eases) rather than vanish.
@@ -367,7 +367,7 @@ function buyGroup(
       state.economy.today.consumed[best]! += got;
       state.economy.season.consumed[best]! += got;
       left -= got;
-      // R3.0: a candle bought within its Wares lights its windows (R3A's body).
+      // A candle bought within its Wares lights its windows (R3A's body).
       householdBought(state, h, best, got);
     }
   }
@@ -390,14 +390,14 @@ function want(g: NeedGroup, hundredths: number, tally: number[], inTown: readonl
   }
 }
 
-/** True unless the good is a master's and the town has none of it (R3B). */
+/** True unless the good is a master's and the town has none of it. */
 function asked(id: string, inTown: readonly boolean[]): boolean {
   const gi = content.goodIndex.get(id);
   return gi === undefined || !isMasterGood(gi) || inTown[gi] === true;
 }
 
 /**
- * C4X: what a household puts by for its next home, in pennies: the next tier's savings once the
+ * What a household puts by for its next home, in pennies: the next tier's savings once the
  * Charter has unlocked it. Supper treats only come out of a purse above it (or above the
  * comfortable mark, whichever is more), so a family can save for a townhouse at all (before,
  * treats emptied every purse past 6 coins a head, and the 30 coins Craftsfolk need was never
@@ -451,7 +451,7 @@ export function shopBaskets(state: WorldState, ctx: TickCtx): void {
   const season = calendar(state.tick).season;
   const tally = new Array<number>(content.goods.length).fill(0);
   const inTown = masterGoodsInTown(state);
-  // C4X: nobody feasts while food is short, under three days a head (treats doubled the town's
+  // Nobody feasts while food is short, under three days a head (treats doubled the town's
   // eating the day the Village charter opened the market and ran the larder down to nothing).
   const feast = foodDays(state) >= TREAT_FOOD_DAYS;
   for (const h of state.households) {
@@ -466,7 +466,7 @@ export function shopBaskets(state: WorldState, ctx: TickCtx): void {
       const g = groups[i]!;
       if (g.season !== undefined && g.season !== season) continue;
       want(g, perDayHundredths(g, h), tally, inTown);
-      // Food is bought on outings; Treats (R2B) on the evening round and settled at 21:30.
+      // Food is bought on outings; Treats on the evening round and settled at 21:30.
       if (g.id === FOOD_GROUP || g.id === TREATS_GROUP) continue;
       h.owed![i]! += perDayHundredths(g, h);
       const units = Math.floor(h.owed![i]! / 100);
@@ -499,7 +499,7 @@ const TICK_DOORSTEP =
   content.places.doorstepHour * TICKS_PER_HOUR +
   Math.round((content.places.doorstepMinute * TICKS_PER_HOUR) / 60);
 
-/** The 18:00 household pass as built, minus Treats (R2B). */
+/** The 18:00 household pass as built, minus Treats. */
 function householdPass(state: WorldState, ctx: TickCtx): void {
   // The day's sightings come before any buying, market open or not.
   if (state.settings.mode === 'standard') markSeen(state);
@@ -513,7 +513,7 @@ function householdPass(state: WorldState, ctx: TickCtx): void {
 }
 
 /**
- * R2B: runs every ROUND_EVERY ticks (a walker spends 4 ticks or more on any tile, so the evening
+ * Runs every ROUND_EVERY ticks (a walker spends 4 ticks or more on any tile, so the evening
  * pass sees every tile one stands on). At 17:00 Treats accrue; from 17:00 to 21:00 the evening trade
  * pass runs (stops and passing trade); at 18:00 the household pass; at 21:30 the doorstep errand and
  * the settling. Every moment is a multiple of ROUND_EVERY ticks into the day.

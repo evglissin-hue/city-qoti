@@ -1,9 +1,9 @@
-// C4E: sheep, cows and hens on the farms. Buildings say where their animals live through their kit's
+// Sheep, cows and hens on the farms. Buildings say where their animals live through their kit's
 // `anchors.animals` pens (the pasture, the dairy's paddock, a farmstead's pen); this layer keeps the
 // animals in them, purely for looks: they graze with their heads down, wander a few steps at an
 // unhurried pace with their legs in step with the ground covered, look up now and then, and lie
 // down for the night. Placement is seeded by building, so both players see the same flock.
-// P11H: on jointed legs in a true four-beat walk (packages/art/src/quadGait.ts), the feet planted;
+// On jointed legs in a true four-beat walk (packages/art/src/quadGait.ts), the feet planted;
 // grazing with the jaw working and a step forward now and then, a head up to look about, a shake of
 // the head, a flick of the tail, the weight on three legs at rest, and lying down and getting up
 // through the knees (forelegs first going down, the hind first getting up, as a cow and a sheep do).
@@ -42,7 +42,7 @@ interface Beast {
   variant: number;
   /** The pen in world units: corners of a rotated rect as origin and two edge vectors. */
   pen: { ox: number; oz: number; ux: number; uz: number; vx: number; vz: number };
-  /** P11H: the pen's key (its building and index), to keep penmates from standing in one another. */
+  /** The pen's key (its building and index), to keep penmates from standing in one another. */
   herd: number;
   x: number;
   z: number;
@@ -52,15 +52,15 @@ interface Beast {
   /** 'graze' heads down, 'look' heads up, 'walk' to the target, 'rest' lying down by day. */
   mode: 'graze' | 'look' | 'walk' | 'rest';
   timer: number;
-  /** P11H: the walk's phase (cycles), and how far it has taken over from standing (0 to 1). */
+  /** The walk's phase (cycles), and how far it has taken over from standing (0 to 1). */
   phase: number;
   move: number;
-  /** P11H: a walk that is a step or two while grazing (the head stays down). */
+  /** A walk that is a step or two while grazing (the head stays down). */
   nibble: boolean;
   seed: number;
   /** 0 standing, 1 lying down (night, or a rest by day): kneeling halfway. */
   rest: number;
-  /** P11H: the weight on three legs (0 to 1), the head's pitch and turn as drawn, and the clocks of a head shake and a tail flick. */
+  /** The weight on three legs (0 to 1), the head's pitch and turn as drawn, and the clocks of a head shake and a tail flick. */
   cock: number;
   pitch: number;
   yaw: number;
@@ -68,7 +68,7 @@ interface Beast {
   flick: number;
 }
 
-/** P11H: an animal's parts as instanced pools at one make: legs jointed near (and far, close in), one-piece further. */
+/** An animal's parts as instanced pools at one make: legs jointed near (and far, close in), one-piece further. */
 export interface QuadPools {
   art: AnimalArt;
   body: FramePool;
@@ -103,7 +103,7 @@ const qm: QuadMatrices = newQuadMatrices();
 const tailM = new Matrix4();
 
 /**
- * P11H: pushes a posed animal into its pools: the body, the head about its neck (`headPitch` + down,
+ * Pushes a posed animal into its pools: the body, the head about its neck (`headPitch` + down,
  * `headYaw`), the tail (near), and the legs jointed, whole (far away) or not at all.
  */
 export function pushQuad(
@@ -134,7 +134,7 @@ export function pushQuad(
     }
 }
 
-/** P11H: the walk's stride for an animal: its own, within its legs' reach. */
+/** The walk's stride for an animal: its own, within its legs' reach. */
 export function walkStride(art: AnimalArt): number {
   const legs = art.quad!.legs;
   return Math.min(art.stride, quadStride(legs, 'walk', 1e3));
@@ -151,14 +151,14 @@ function angleDelta(a: number, b: number): number {
 }
 
 /**
- * P6G: whether an animal `dx`, `dz` tiles from the camera (the camera `height` above the ground) is
+ * Whether an animal `dx`, `dz` tiles from the camera (the camera `height` above the ground) is
  * within the near make's distance. Pure, for the animals, pets and carts layers and their tests.
  */
 export function animalNear(dx: number, dz: number, height: number, near: number): boolean {
   return near > 0 && dx * dx + dz * dz + height * height < near * near;
 }
 
-/** P7A: one pen's animals as the sound hears them: its kind, its building and its middle. */
+/** One pen's animals as the sound hears them: its kind, its building and its middle. */
 export interface Herd {
   kind: AnimalKind;
   building: number;
@@ -167,13 +167,13 @@ export interface Herd {
   z: number;
 }
 
-/** P7A: the rooster crows at first light only, from 05:00 to 07:00. */
+/** The rooster crows at first light only, from 05:00 to 07:00. */
 export const ROOSTER_HOURS: readonly [number, number] = [5, 7];
-/** P7A: farmstead yards whose hens are heard at once, most (the nearest). */
+/** Farmstead yards whose hens are heard at once, most (the nearest). */
 export const MAX_YARDS = 2;
 
 /**
- * P7A: the farm animals' sound spots (docs/build/cycle-p7a-world-sounds.md), one per pen rather than
+ * The farm animals' sound spots (docs/build/cycle-p7a-world-sounds.md), one per pen rather than
  * per beast: a sheep in the flock and a cow in the herd now and then by day (quiet at night, lying
  * down), the hens' fuss in the nearest yards by day, and the nearest farmstead's rooster once as the
  * camera comes by at first light. The rain drowns them a little; at the street the range closes in.
@@ -246,11 +246,11 @@ export function animalSoundSpots(
 
 export interface AnimalsLayer extends RenderLayer {
   readonly count: number;
-  /** P6G: animals within this many tiles are drawn in the near make (kits/animals.ts); 0 turns it off. */
+  /** Animals within this many tiles are drawn in the near make (kits/animals.ts); 0 turns it off. */
   setNear(distance: number): void;
-  /** P6G: animals drawn in the near make last frame (tests). */
+  /** Animals drawn in the near make last frame (tests). */
   readonly nearCount: number;
-  /** P6G: where one animal of each kind stands, [x, z, yaw] (debug shots). */
+  /** Where one animal of each kind stands, [x, z, yaw] (debug shots). */
   spots(): Record<string, number[]>;
 }
 
@@ -307,7 +307,7 @@ export function animalsLayer(): AnimalsLayer {
       const def = drawDef(b.def);
       if (!def || !PEN_KITS.has(artKitId(def.art))) continue;
       const kit = kitById.get(artKitId(def.art));
-      // P7A: a farmstead's yard always has its hens (drawn in the kit, grown.ts `farmsteadOf`).
+      // A farmstead's yard always has its hens (drawn in the kit, grown.ts `farmsteadOf`).
       if (artKitId(def.art) === 'farmstead')
         herds.push({ kind: 'hen', building: b.id, pen: -1, x: b.x + 1, z: b.z + 1 });
       const pens = kit?.anchors?.(buildingKitOptions(b)).animals;
@@ -391,7 +391,7 @@ export function animalsLayer(): AnimalsLayer {
     return inPen(b, a, c);
   }
 
-  /** P11H: how near the nearest penmate is to a place (tiles), the beast itself aside. */
+  /** How near the nearest penmate is to a place (tiles), the beast itself aside. */
   function crowd(b: Beast, x: number, z: number): number {
     let best = Infinity;
     for (const o of beasts) {
@@ -408,7 +408,7 @@ export function animalsLayer(): AnimalsLayer {
   let turned = 0;
 
   function step(b: Beast, art: AnimalArt, dt: number, night: boolean): number {
-    // P11H: down and up through the knees at a steady pace, a few seconds each way.
+    // Down and up through the knees at a steady pace, a few seconds each way.
     const lying = night || b.mode === 'rest';
     b.rest += Math.max(-dt * 0.3, Math.min(dt * 0.3, (lying ? 1 : 0) - b.rest));
     b.shake += dt;
@@ -506,11 +506,11 @@ export function animalsLayer(): AnimalsLayer {
     blobs?.begin();
     const night = (ctx.env?.night.value ?? 0) > 0.7;
     camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
-    // P11H: legs jointed within the detail distance, one piece out to half as far again, none beyond.
+    // Legs jointed within the detail distance, one piece out to half as far again, none beyond.
     const detail = ctx.env?.detailDistance ?? 80;
     nearCount = 0;
     for (const b of beasts) {
-      // P6G: the near make inside its distance (the same forms, finer, with a face).
+      // The near make inside its distance (the same forms, finer, with a face).
       const close = near > 0 && animalNear(b.x - camPos.x, b.z - camPos.z, camPos.y, near);
       if (close) nearCount++;
       const pl = poolsFor(b.kind, b.variant, close ? 'near' : 'far');
@@ -545,7 +545,7 @@ export function animalsLayer(): AnimalsLayer {
       q.setFromEuler(e);
       p.set(b.x, y, b.z);
       base.compose(p, q, one);
-      // V1C: a soft blob under each beast (they cast no sun shadow, render/layers/blobs.ts).
+      // A soft blob under each beast (they cast no sun shadow, render/layers/blobs.ts).
       blobs?.push(b.x, y, b.z, art.stride * 0.55, art.stride * 0.85, b.heading);
       // Head: down to the grass with the jaw working, up to look about, low and turned lying down.
       const grazing = (b.mode === 'graze' || (b.mode === 'walk' && b.nibble)) && b.rest < 0.05 && !night;

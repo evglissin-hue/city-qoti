@@ -77,7 +77,7 @@ describe('lot bounds (P2-A)', () => {
     },
   );
 
-  // V3B: taller and shorter cottages and houses, with and without a corner, stay in their lot too.
+  // Taller and shorter cottages and houses, with and without a corner, stay in their lot too.
   it(
     'keep the cottage and the house inside their lot at every storeys, with and without a corner',
     { timeout: 120000 },
@@ -114,7 +114,7 @@ describe('lot bounds (P2-A)', () => {
     },
   );
 
-  // V3B: a row kit of any storeys keeps its roof and walls inside the lot (the roof rides the walls).
+  // A row kit of any storeys keeps its roof and walls inside the lot (the roof rides the walls).
   it('keep the townhouse and the shop inside their lot at 1 to 4 storeys', { timeout: 120000 }, () => {
     const bad: string[] = [];
     for (const id of ['shop', 'townhouse'])

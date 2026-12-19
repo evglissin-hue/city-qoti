@@ -1,4 +1,4 @@
-// The money invariant for economy tests (C4.0; docs/spec/13-ledger.md, Market and prices):
+// The money invariant for economy tests (docs/spec/13-ledger.md, Market and prices):
 // treasury + sum(household savings) changes only by flows across the valley's edge, which book()
 // and pay() count in economy.external. Take a snapshot, run anything, then check it:
 //

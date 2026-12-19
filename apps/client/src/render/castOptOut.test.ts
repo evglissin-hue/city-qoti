@@ -1,4 +1,4 @@
-// V2B: the renderer turns every solid mesh of a static layer casting whenever the shadow map renders
+// The renderer turns every solid mesh of a static layer casting whenever the shadow map renders
 // (`Renderer.updateShadowFlags`), unless the mesh opts out with `userData.qotiShadows = false` or
 // `userData.noCast`. A static layer that only sets `castShadow = false` is overridden (the meadow
 // carpet's blades shadowed the ground under them as dark stipple). This checks the whole class: a

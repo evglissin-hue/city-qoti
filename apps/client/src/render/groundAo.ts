@@ -5,7 +5,7 @@ import type { Mirror } from '../state/mirror';
 import { fpToWorld } from './coords';
 
 /**
- * V1C: the ground AO texture. Soft ambient occlusion pooling on the ground next to walls, in narrow
+ * The ground AO texture. Soft ambient occlusion pooling on the ground next to walls, in narrow
  * streets and courtyards, and under tree crowns, in world space at about 2.5 texels a tile (480 x
  * 480 for the 192-tile map), sampled by the ground shader (ground.ts) and, if V1A wants it, by the
  * kit material for the bottoms of walls (`groundAoUniforms`).
@@ -188,7 +188,7 @@ export class GroundAo {
 
   /**
    * Rebuilds what is dirty, merged into one rect when the edits lie close together. Returns true
-   * when the texture changed (V1X: only if a texel did, so an occupant change that leaves every
+   * when the texture changed (only if a texel did, so an occupant change that leaves every
    * footprint where it was, such as a building finishing on its own site, keeps the still frame). A single building or a chunk takes well under the 4 ms budget.
    */
   update(): boolean {
@@ -215,7 +215,7 @@ export class GroundAo {
     return this.changed !== before;
   }
 
-  /** V1X: texel writes that changed a value, so `update` can tell a real change from a repaint. */
+  /** Texel writes that changed a value, so `update` can tell a real change from a repaint. */
   private changed = 0;
 
   /** Recomputes the mask for a tile rect and the light around it. Returns texels written. */

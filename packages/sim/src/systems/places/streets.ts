@@ -1,4 +1,4 @@
-// Street names by road run (docs/spec/10-world-and-building.md, Roads [R2]). A run is a maximal
+// Street names by road run (docs/spec/10-world-and-building.md, Roads). A run is a maximal
 // straight stretch of road tiles along x or along z, long enough to be a street. Each run is named once
 // from what stands along it, and `state.streets` is kept in step as roads change. All words and numbers
 // live in content (`STREET_NAMES`).

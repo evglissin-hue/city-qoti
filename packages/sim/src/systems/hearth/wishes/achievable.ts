@@ -3,8 +3,8 @@
 // branch, `any` needs one, and `not`, code predicates, counts, charm and the rest count as
 // achievable. A `near` on a building (id, tag or category) is achievable when one is already there
 // (built or a site) or a matching def can be placed now; on decor, when a matching piece is unlocked.
-// R1: a target naming a trade ('baker') is achievable when that trade's zone is open at the valley's
-// rank and, if it wants a reach, its enabling building stands or can be placed. P7G: a good asked
+// A target naming a trade ('baker') is achievable when that trade's zone is open at the valley's
+// rank and, if it wants a reach, its enabling building stands or can be placed. A good asked
 // for on a shelf ('shelfInReach') is achievable once the town holds it or can make it.
 import { type BuildingDef, type Condition, content, type Target, type TradeDef } from '@qoti/content';
 import type { WorldState } from '../../../contracts';
@@ -68,7 +68,7 @@ export function targetAvailable(state: WorldState, t: Target): boolean {
 }
 
 /**
- * P7G: true when the good could come to a stall: some shelf holds it already, a building that makes
+ * True when the good could come to a stall: some shelf holds it already, a building that makes
  * it stands or can be placed, or a trade that makes it could open. A wish for honey waits for bees.
  */
 export function goodAvailable(state: WorldState, good: string): boolean {
@@ -94,9 +94,9 @@ export function achievable(state: WorldState, cond: Condition): boolean {
     const n = cond.near;
     return targetAvailable(state, n) && (!n.also || targetAvailable(state, n.also.target));
   }
-  // P7G: a good on a shelf in reach is asked for only once the town can make or already holds it.
+  // A good on a shelf in reach is asked for only once the town can make or already holds it.
   if ('code' in cond && cond.code === 'shelfInReach') return !!cond.ref && goodAvailable(state, cond.ref);
-  // P8H: a pond wish needs unfrozen ground to dig (whether the wisher's home has room is its `when`,
+  // A pond wish needs unfrozen ground to dig (whether the wisher's home has room is its `when`,
   // `pondCouldBeDug`); a bench by a pond needs a bench that can be had.
   if ('code' in cond && cond.code === 'pondNear') return !isFrozen(state);
   if ('code' in cond && cond.code === 'benchByPond') return targetAvailable(state, { tag: 'bench' });

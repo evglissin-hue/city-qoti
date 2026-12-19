@@ -1,4 +1,4 @@
-// Bench for nature (C5C; docs/build/cycle-05c-nature-field-guide.md): the habitats pass (under 3 ms a
+// Bench for nature (docs/build/cycle-05c-nature-field-guide.md): the habitats pass (under 3 ms a
 // day, scoring the whole map, the worst case), the wildlife pass (under 0.5 ms an hour at 150
 // residents) on a synthetic town, and with NATURE_PLAY=1 the autoplayer on willow and hazel with every
 // system on: species in the Field Guide over the first Village year (10 or more), and the money and

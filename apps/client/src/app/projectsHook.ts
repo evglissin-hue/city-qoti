@@ -1,4 +1,4 @@
-// P7I: what the session does when a Village project is finished. The `project` stinger plays (the
+// What the session does when a Village project is finished. The `project` stinger plays (the
 // band's fanfare, or the tuned synth cue), and the finish card opens as its final chord lands (P7B's
 // `cardWait`), for both seats.
 // A valley that loads with projects already done stays quiet: only a new one counts.

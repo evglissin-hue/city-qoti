@@ -41,7 +41,7 @@ export const BUILD_HOURS = [8, 19] as const;
  */
 export const GROWTH_NIGHT_HOUR = 1;
 /**
- * P9C (the owner's playtest of 2026-12-09): the day's growth passes, one on each hour from the first
+ * The owner's playtest of 2026-12-09: the day's growth passes, one on each hour from the first
  * to the last, inclusive, inside the builders' day. They only start sites, and every site they start
  * is borrowed from the coming night's allowance, so over a day and the night after it the town starts
  * no more than the night alone would. P2's midday pass added starts instead and moved the tuned years
@@ -49,7 +49,7 @@ export const GROWTH_NIGHT_HOUR = 1;
  */
 export const GROWTH_DAY_HOURS = [9, 16] as const;
 /**
- * P9C: whether the day passes run at all. On, in the form the master's round measured: from Village
+ * Whether the day passes run at all. On, in the form the master's round measured: from Village
  * rank (GROWTH_DAY_FROM_RANK), only while a builder has no site (GROWTH_DAY_IDLE_BUILDER), only on
  * lots cut since the night's pass (GROWTH_DAY_FRESH_LOTS) and only on materials the stores can spare
  * (GROWTH_DAY_OWN_MATERIALS). Without those guards a start half a day sooner beside the players'
@@ -58,7 +58,7 @@ export const GROWTH_DAY_HOURS = [9, 16] as const;
  * P9C, has the tables). Off, growth runs at 01:00 only, as before P9C.
  */
 export const GROWTH_BY_DAY: boolean = true;
-/** P9C: whether a day's pass starts homes only (businesses wait for the night); tried, off. */
+/** Whether a day's pass starts homes only (businesses wait for the night); tried, off. */
 export const GROWTH_DAY_HOMES_ONLY: boolean = false;
 /**
  * P9C, the master's round: the rank from which the day passes run. A hamlet's builders plan by night
@@ -69,7 +69,7 @@ export const GROWTH_DAY_HOMES_ONLY: boolean = false;
  */
 export const GROWTH_DAY_FROM_RANK: 'hamlet' | 'village' | 'town' | 'city' = 'village';
 /**
- * P9C: whether a day's start waits for a builder with no site (growth's buildersIdle), so it never
+ * Whether a day's start waits for a builder with no site (growth's buildersIdle), so it never
  * takes builders from the sites in hand. From Village rank without it (and without the two rules
  * below), oak's town ended day 70 at 99 folk.
  */
@@ -94,7 +94,7 @@ export const GROWTH_DAY_OWN_MATERIALS: boolean = true;
  */
 export const NIGHT_HOURS = [22, 6] as const;
 export const NIGHT_HURRY = 3;
-/** Day 6 of each season, 18:00 to 22:00 [I3]. */
+/** Day 6 of each season, 18:00 to 22:00. */
 export const FESTIVAL = { day: 6, from: 18, to: 22 } as const;
 export const MAX_SPEED = 3;
 export const DEFAULT_SPEED = 1;
@@ -117,10 +117,10 @@ export const MAX_RUN_SEGMENTS = 64;
 export const DECOR_BUILDING_MARGIN = 32;
 
 // ---------------------------------------------------------------------------------------------
-// I1 (C3.0): hamlet constants. Values marked (tune) in the spec are tuned in C3X.
+// Hamlet constants. Values marked (tune) in the spec are tuned in C3X.
 
 /**
- * Index order of Resident.needs. Append-only. I2 (C4.0) appends the tier needs: `goods` (the
+ * Index order of Resident.needs. Append-only. I2 appends the tier needs: `goods` (the
  * tier's basket bought at the market), `social` (tavern), `health` (herbalist), `education`
  * (school, children). They weigh nothing until C4A and C4C give them weights; a need a tier does
  * not have stays at 100.
@@ -135,7 +135,7 @@ export const NEED_IDS = [
   'social',
   'health',
   'education',
-  // R2 (R2.0): the evenings need (docs/spec/19-evenings.md, Good evenings). It weighs nothing until R2B
+  // The evenings need (docs/spec/19-evenings.md, Good evenings). It weighs nothing until R2B
   // moves beauty's 15 to it (content.places.needWeight); a newcomer starts at content.places.needStart.
   'evenings',
 ] as const;
@@ -160,7 +160,7 @@ export const LEDGER_CATEGORIES = [
   { id: 'construction', kind: 'expense' },
   { id: 'roads', kind: 'expense' },
   { id: 'fields', kind: 'expense' },
-  // I2 (C4.0). `book()` moves money across the valley's edge (counted in economy.external);
+  // I2. `book()` moves money across the valley's edge (counted in economy.external);
   // `pay()` moves it between the treasury and households (wages, sales, taxes on wages).
   { id: 'wages', kind: 'expense' },
   { id: 'sales', kind: 'income' },
@@ -173,7 +173,7 @@ export const LEDGER_CATEGORIES = [
   { id: 'terraforming', kind: 'expense' },
   /** Story and Charter rewards from the County. */
   { id: 'grants', kind: 'income' },
-  // I3 (C5.0): festival supplies and takings, the River Dock's boats, commissions' rewards, the
+  // Festival supplies and takings, the River Dock's boats, commissions' rewards, the
   // Watch's training and gear, visitors' spending (the circus), and fees (market days, the bath house).
   { id: 'festival', kind: 'expense' },
   { id: 'dock', kind: 'income' },
@@ -215,8 +215,8 @@ export const MAX_PATH_EXPANSIONS = 20000;
 export const AGENT_STRIDE = 8;
 /** Field offsets in an agent row: [id, x, z, y, heading, anim, carryGood + 1, flags]. */
 export const AgentField = { id: 0, x: 1, z: 2, y: 3, heading: 4, anim: 5, carry: 6, flags: 7 } as const;
-/** I2 (C4.0): `cart` rows are carts (state.carts), not residents; carry is the first load good. */
-/** I3 (C5.0) adds run (raiders, the Watch turning out, folk hurrying home) and dance (festivals). */
+/** `cart` rows are carts (state.carts), not residents; carry is the first load good. */
+/** I3 adds run (raiders, the Watch turning out, folk hurrying home) and dance (festivals). */
 export const AgentAnim = {
   idle: 0,
   walk: 1,
@@ -227,10 +227,10 @@ export const AgentAnim = {
   run: 6,
   dance: 7,
   sit: 8,
-  /** R3 (R3.0): the lamplighter lighting a lamp at the top of his pole (R3F draws it). */
+  /** The lamplighter lighting a lamp at the top of his pole (R3F draws it). */
   lightLamp: 9,
 } as const;
-/** R2 (R2.0): `sit` is a resident seated at a place on the round (AgentPose 'sit'; V3 draws it). */
+/** `sit` is a resident seated at a place on the round (AgentPose 'sit'; V3 draws it). */
 /** Agent row flags (bubbles and look hints). */
 export const AgentFlags = {
   wish: 1,
@@ -239,7 +239,7 @@ export const AgentFlags = {
   sleepy: 8,
   child: 16,
   slow: 32,
-  // I3 (C5.0). Raiders, wolves, circus visitors and dock boats ride in the same frame (ids from nextId).
+  // I3. Raiders, wolves, circus visitors and dock boats ride in the same frame (ids from nextId).
   cold: 64,
   watch: 128,
   raider: 256,
@@ -247,7 +247,7 @@ export const AgentFlags = {
   festival: 1024,
   skating: 2048,
   visitor: 4096,
-  /** R3 (R3.0): the lamplighter on his round, with his pole and light (R3A sets it; R3F draws it). */
+  /** The lamplighter on his round, with his pole and light (R3A sets it; R3F draws it). */
   lamplighter: 8192,
 } as const;
 
@@ -257,7 +257,7 @@ export const ResidentFlags = {
   leaving: 2,
   hop: 4,
   stuck: 8,
-  /** R3 (R3.0): a master of the trade in `Resident.mastery` (19-evenings.md, Masters). */
+  /** A master of the trade in `Resident.mastery` (19-evenings.md, Masters). */
   master: 16,
 } as const;
 
@@ -274,18 +274,15 @@ export const BuildingStatus = {
   waitingBuilders: 256,
   noTrees: 512,
   noFields: 1024,
-  // I2 (C4.0)
   /** Waiting for materials for a home upgrade. */
   upgrading: 2048,
   /** A cart shed with no cart road out. */
   noCartRoad: 4096,
-  // I3 (C5A)
   /** A farm whose fields lie ready for the spring sowing (nothing sown or standing). */
   fallow: 8192,
-  // R1 (R1B)
   /** A business with nothing to do (out of season, no raw good, a full shelf): it frees its hands. */
   resting: 16384,
-  // R2 (R2B): evening streets (docs/spec/19-evenings.md, Evening streets)
+  // Evening streets (docs/spec/19-evenings.md, Evening streets)
   /** A stall or workshop whose door opens onto an evening street: no deliveries from 17:00 to 21:00. */
   eveningStreet: 32768,
   /** A cart shed or store whose cart or barrow waits at the edge of an evening street for 21:00. */
@@ -293,7 +290,7 @@ export const BuildingStatus = {
 } as const;
 
 // ---------------------------------------------------------------------------------------------
-// I2 (C4.0): village constants (docs/spec/13-ledger.md, 15-progression.md). Values marked (tune)
+// Village constants (docs/spec/13-ledger.md, 15-progression.md). Values marked (tune)
 // in the spec are tuned in C4X.
 
 /** Population tiers, in order (TierId). Index order of per-tier arrays. */
@@ -352,7 +349,7 @@ export const TRADE_LOG_MAX = 60;
 export const LOAN_RATE = 5;
 export const CREDIT_PER_RESIDENT = 20;
 export const CREDIT_MIN = 200;
-/** I2 (C4A): what the County Bank lends in all, coins, by rank in RANKS order (500, 1,500, 4,000). */
+/** What the County Bank lends in all, coins, by rank in RANKS order (500, 1,500, 4,000). */
 export const LOAN_LIMITS = [0, 500, 1500, 4000, 4000] as const;
 
 /** Zoning and growth. */
@@ -384,7 +381,7 @@ export const MAX_REQUESTS = 60;
 export const APPRENTICE_DAYS = 6;
 export const SEASIDE_YEARS = 20;
 
-// --- I3 (C5.0): seasons and the Watch. docs/spec/14-challenge.md, 12-hearth.md ---------------------
+// --- Seasons and the Watch. docs/spec/14-challenge.md, 12-hearth.md ---------------------
 
 /** Season ids in SeasonIndex order (content.seasons). */
 export const SEASON_IDS = ['spring', 'summer', 'autumn', 'winter'] as const;
@@ -409,13 +406,13 @@ export const WATCH_POSTURE_MAX = 3;
 export const RAIDER_MORALE = 10;
 export const RAIDER_CARRY = 8;
 /**
- * The first days guide (C5H) ends by this day at the latest (absolute day index). P8: the end of the
+ * The first days guide ends by this day at the latest (absolute day index). The end of the
  * first summer (it was day 6): the lists stay up while a pair finds its feet, and three days of Food
  * put by is seldom a first-week matter.
  */
 export const GUIDE_LAST_DAY = 12;
 
-// --- R1 (R1.0): the zones-first Ledger. docs/spec/13-ledger.md; 20-architecture.md, R1 contracts ----
+// --- The zones-first Ledger. docs/spec/13-ledger.md; 20-architecture.md, R1 contracts ----
 
 /** The five families, in the order of every per-family array (rule 4: five balances). */
 export const GOOD_FAMILIES = ['food', 'fuel', 'materials', 'wares', 'treats'] as const;
@@ -436,7 +433,7 @@ export const CARRIER_DEFAULTS: readonly {
   { hamlet: 'always', village: 'always', reserve: 3, sell: true },
   { hamlet: 'always', village: 'always', reserve: 3, sell: false },
   { hamlet: 'essentials', village: 'essentials', reserve: 20, sell: false },
-  // R1X: Essentials in a Hamlet (never Wares or Treats themselves, only a maker's raw good), so the
+  // Essentials in a Hamlet (never Wares or Treats themselves, only a maker's raw good), so the
   // first workshop's surplus sells: on Never a hamlet's cider piled up unsold while it went broke.
   { hamlet: 'essentials', village: 'always', reserve: 1, sell: true },
   { hamlet: 'essentials', village: 'always', reserve: 1, sell: true },
@@ -461,11 +458,11 @@ export const WINTER_RESERVE_MAX = 30;
 
 /** Business levels: 1 to 3. */
 export const BUSINESS_LEVEL_MAX = 3;
-/** A porter's load with Wheelbarrows (R1: 8, was 6). */
+/** A porter's load with Wheelbarrows (8, was 6). */
 export const WHEELBARROW_CARRY = 8;
 
 // ---------------------------------------------------------------------------------------------
-// R2 (R2.0): the evening round (docs/spec/19-evenings.md). Structure only: every tunable number is in
+// The evening round (docs/spec/19-evenings.md). Structure only: every tunable number is in
 // content (content.places, content.gaps), so R2X tunes in one file.
 
 /** Index order of a place's kinds (PlaceKind). Append-only. */
@@ -505,7 +502,7 @@ export const RoundFlags = {
 } as const;
 
 // ---------------------------------------------------------------------------------------------
-// R3 (R3.0): masters and the Town Book (docs/spec/19-evenings.md). Structure only: every tunable number
+// Masters and the Town Book (docs/spec/19-evenings.md). Structure only: every tunable number
 // is in content (content.supplies, content.mastery, content.townBook).
 
 /** Index order of supply kinds (SupplyKind): PlaceState.supplied's arrays. Append-only. */
@@ -517,7 +514,7 @@ export const LEANINGS = ['industry', 'gardens', 'pilgrimage'] as const;
 /** Pairs each door keeps of each good in the thread counts (R3D bounds them: the strongest stay). */
 export const THREAD_PAIRS_PER_DOOR = 8;
 
-// --- P12 (P12.0): one valley. docs/build/cycle-p12-one-valley.md ---------------------------------
+// --- One valley. docs/build/cycle-p12-one-valley.md ---------------------------------
 
 /** Why a tile is watched: the bits of a WatchedFlags byte (contracts/onevalley.ts; systems/threats/watched.ts). */
 export const WATCHED = {
@@ -532,9 +529,9 @@ export const WATCHED = {
   /** Within reach of a place that drew a crowd on the last closed evening (what tonight should bring). */
   usual: 16,
 } as const;
-/** Eyes on the tile this tick: what a raider or the scout meets (P12A, P12C). */
+/** Eyes on the tile this tick: what a raider or the scout meets. */
 export const WATCHED_NOW = WATCHED.lit | WATCHED.folk | WATCHED.post | WATCHED.tower;
-/** What the town expects of tonight, for a judgment made before the evening fills (P12B). */
+/** What the town expects of tonight, for a judgment made before the evening fills. */
 export const WATCHED_TONIGHT = WATCHED.lit | WATCHED.usual | WATCHED.post | WATCHED.tower;
 /** The five leans (LeanId), in the order the New Valley screen and content.leans list them. Append-only. */
 export const LEAN_IDS = ['river', 'plain', 'works', 'garden', 'shrine'] as const;
@@ -542,5 +539,5 @@ export const LEAN_IDS = ['river', 'plain', 'works', 'garden', 'shrine'] as const
 export const MARK_KINDS = ['flood', 'raid', 'wolves'] as const;
 /** What a turn-out answers (TurnOutKind). Append-only. */
 export const TURN_OUT_KINDS = ['flood', 'frost', 'raid'] as const;
-/** P12G: the Chronicle kind of a business opened by a place that called its trade (content's `tradeCalled`). */
+/** The Chronicle kind of a business opened by a place that called its trade (content's `tradeCalled`). */
 export const TRADE_CALLED_KIND = 'trade-called';

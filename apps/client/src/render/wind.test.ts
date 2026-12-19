@@ -1,4 +1,4 @@
-// P5: the one wind (render/wind.ts): its GLSL reads the uniforms `windUniforms` binds; P5D: a gust
+// The one wind (render/wind.ts): its GLSL reads the uniforms `windUniforms` binds; P5D: a gust
 // stays in 0 to its gustiness, is 0 on a still day, travels downwind, and the weather sets the wind.
 import { PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';

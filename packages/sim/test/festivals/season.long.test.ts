@@ -1,4 +1,4 @@
-// C5B: a whole autumn with every C5B flow at once (a festival, a market day, a commission met and
+// A whole autumn with every C5B flow at once (a festival, a market day, a commission met and
 // the carrier at the gate; R1: the dock's own orders are gone), every system running: the money
 // invariant holds to the penny.
 import { describe, expect, it } from 'vitest';

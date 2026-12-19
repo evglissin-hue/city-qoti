@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const SHOTS = '/tmp/claude-0/-home-user-city-qoti/b1f93f80-85dc-5dd0-b969-6d447cec667f/scratchpad/shots';
 
-// R1C: a valley founded under the old rules is listed grayed, with Save its file and Remove.
+// A valley founded under the old rules is listed grayed, with Save its file and Remove.
 test('an old solo valley is listed grayed and its file can be saved', async ({ page }) => {
   await page.goto('/');
   const bytesB64 = await page.evaluate(async () => {

@@ -1,4 +1,4 @@
-// R2B: tiers ask for good evenings, not charm and a tavern (docs/spec/13-ledger.md, Population
+// Tiers ask for good evenings, not charm and a tavern (docs/spec/13-ledger.md, Population
 // tiers; docs/spec/19-evenings.md, Good evenings).
 import { content, villagePhrases } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

@@ -1,4 +1,4 @@
-// P12I: commissions name the goods the town is asked for by name (docs/build/cycle-p12-one-valley.md,
+// Commissions name the goods the town is asked for by name (docs/build/cycle-p12-one-valley.md,
 // The trade page), and a valley with nothing asked for draws its commissions exactly as before.
 import { content, type CommissionDef } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

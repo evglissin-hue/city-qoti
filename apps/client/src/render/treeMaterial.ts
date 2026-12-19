@@ -12,7 +12,7 @@ import { LIGHT_MAP_GLSL, lightMapUniforms } from './lightMap';
 import { WIND_GLSL, windUniforms } from './wind';
 
 /**
- * The crown material's `tkind` on every vertex of a geometry (P4E; P9G: the tree table's `shade`,
+ * The crown material's `tkind` on every vertex of a geometry (the tree table's `shade`,
  * `TREE_KIND_GLSL` below).
  */
 export function markKind(g: BufferGeometry, kind: number): void {
@@ -21,7 +21,7 @@ export function markKind(g: BufferGeometry, kind: number): void {
 }
 
 /**
- * P9G: the crown's kinds (`tkind`, the tree table's `shade`): 0 oak, 1 evergreen, 2 birch, 3 willow,
+ * The crown's kinds (`tkind`, the tree table's `shade`): 0 oak, 1 evergreen, 2 birch, 3 willow,
  * 4 maple, 5 poplar, 6 rowan; a bush, hedgerow or fruit tree has no attribute and reads 0. `qIs`
  * says whether a kind is the one asked; `qMaskKind` is the leaf mask's row for it (0 broad leaves,
  * 1 needles, 2 small leaves and leaflets).
@@ -34,7 +34,7 @@ float qMaskKind(float k) {
 `;
 
 /**
- * P5B: leaf cards. A card is a quad whose six corners all sit at its center (`kits/trees.ts`); the
+ * Leaf cards. A card is a quad whose six corners all sit at its center (`kits/trees.ts`); the
  * `card` attribute carries each corner's offset (xy, world units) and its place on the card (zw, -1
  * to 1; 2 for a card that lies flat on the ground). The vertex shader spreads the corners in view
  * space, so a card always faces the camera (or the sun, in the shadow pass) and a crown has a leafy
@@ -97,7 +97,7 @@ ${TREE_KIND_GLSL}
 ${LEAF_MASK_GLSL}`;
 
 /**
- * P5B: the crown material. Trees, bushes and hedgerows draw with it (the meadow's grass keeps
+ * The crown material. Trees, bushes and hedgerows draw with it (the meadow's grass keeps
  * `createFoliageMaterial` in scatter.ts). Foliage is leaf cards over dark clump cores (`crown.ts`):
  *
  * - Value first: the kit bakes each card's color by where it sits (light and warm on a clump's top,
@@ -194,7 +194,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
           'vQHigh = transformed.y / 1.5;',
           'float qOuter = 1.0 + 0.35 * vQLeaf * clamp(length(transformed.xz) * 1.4, 0.0, 1.0);',
           'float qAmp = qSway * qSway * qWind * qOuter;',
-          // P9G: a willow's fronds swing more than other leaves, and a poplar's leaves quiver.
+          // A willow's fronds swing more than other leaves, and a poplar's leaves quiver.
           'qAmp *= 1.0 + 1.4 * qIs(tkind, 3.0);',
           'vec2 qBend = uWindDir * qG * 0.07 * qAmp;',
           'float qStir = 0.25 + 0.75 * uWindGust;',
@@ -320,7 +320,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
           '      float s = vQSeed;',
           '      vec3 au = s < 0.1 ? gy : s < 0.48 ? gold : s < 0.78 ? amber : s < 0.93 ? orange : rust;',
           '      au = mix(au, vec3(0.86, 0.74, 0.28), vQBirch * 0.85);',
-          // P9G: maples the brightest in the valley, red through orange; poplars clear yellow;
+          // Maples the brightest in the valley, red through orange; poplars clear yellow;
           // willows a quiet yellow-green, and late; rowans orange-red.
           '      float qWillow = qIs(vQKind, 3.0);',
           '      float qMaple = qIs(vQKind, 4.0);',
@@ -337,7 +337,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
           '      c = mix(c, au * (0.55 + lum * 2.4) * (1.0 + 0.3 * qMaple), k);',
           '    }',
           // Blossom on some of the wood's birches: whole clusters in pink and white among the green.
-          // P9G: every rowan blossoms too, in flat clusters of creamy white.
+          // Every rowan blossoms too, in flat clusters of creamy white.
           '    float qRowan = qIs(vQKind, 6.0);',
           '    float qBloomTree = vQBirch * step(vQSeed, 0.24) + qRowan;',
           '    if (decid > 0.5 && uBlossom > 0.001 && qBloomTree > 0.5) {',
@@ -345,7 +345,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
           '      vec3 petal = qRowan > 0.5 ? vec3(0.97, 0.95, 0.86) : fract(qId * 13.7) < 0.5 ? vec3(0.95, 0.74, 0.8) : vec3(0.96, 0.92, 0.9);',
           '      c = mix(c, petal * (0.62 + lum * 1.2), on * 0.9);',
           '    }',
-          // P9G: the rowan's berries, clusters of scarlet from late summer through autumn.
+          // The rowan's berries, clusters of scarlet from late summer through autumn.
           '    if (qRowan > 0.5 && uBerry > 0.001) {',
           '      float on = qCardOn * step(fract(qId * 7.7), 0.34 * uBerry);',
           '      c = mix(c, vec3(0.8, 0.09, 0.05) * (0.75 + lum * 0.9), on * 0.95);',
@@ -383,7 +383,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
 }
 
 /**
- * P5B: the crown's depth material for the sun's shadow map: the same cards, turned to the light and
+ * The crown's depth material for the sun's shadow map: the same cards, turned to the light and
  * cut to the same leaves, so a crown's shadow has a leafy edge and no square corners. Set it as the
  * mesh's `customDepthMaterial`. (The shadow pass draws back faces, hence the flip.)
  */

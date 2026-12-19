@@ -1,4 +1,4 @@
-// A crash that reaches the builders (P13). Three ways an error surfaces: the interface's error
+// A crash that reaches the builders. Three ways an error surfaces: the interface's error
 // boundary (ui/CrashCard.tsx), the window's `error` and `unhandledrejection` events, and the sim
 // worker's own error message. Each is reported once, with the build, the sim version, the turn, the
 // state hash and the seat, and kept with the valley beside the perf runs (net/reports.ts); the player

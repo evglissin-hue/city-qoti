@@ -2,7 +2,7 @@ import { expect as baseExpect, test, type Page } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { hashesAt } from './helpers';
 
-// C5X part 2: two browsers play a full year on the live relay (four seasons, compressed at the
+// Two browsers play a full year on the live relay (four seasons, compressed at the
 // top speed), with the threat dial at Standard: the village fixture moved online, a partner
 // joining it, then the clock runs while both seats are compared and the year's moments are shot
 // (a festival evening, snow, dusk, a raid if one comes). Opt in with QOTI_YEAR=1: a year at 3x is

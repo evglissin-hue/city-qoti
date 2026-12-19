@@ -35,11 +35,11 @@ import type { KitAnchors } from '@qoti/art';
 import type { LayerContext, RenderLayer } from './types';
 import { hidesForProject } from './projects';
 
-/** Beyond this many tiles from the camera, buildings swap to their low detail version (V1.0: the preset's). */
+/** Beyond this many tiles from the camera, buildings swap to their low detail version (the preset's). */
 const LOD_DISTANCE = 75;
 
 /**
- * V1B: what building keys cost to build (the chunk rebuild budget is 4 ms a key): every rebuild
+ * What building keys cost to build (the chunk rebuild budget is 4 ms a key): every rebuild
  * that builds keys adds to these, and logs its own total in a dev or ?debug session.
  */
 export const buildingBuildStats = { keys: 0, ms: 0, worst: 0, worstKey: '' };
@@ -64,7 +64,7 @@ function timedBuild(key: string, make: () => BufferGeometry): BufferGeometry {
   return g;
 }
 
-/** V3B: E4's back garden kit (`packages/art/src/kits/gardens.ts`), drawn on every garden lot. */
+/** E4's back garden kit (`packages/art/src/kits/gardens.ts`), drawn on every garden lot. */
 const GARDEN_KIT = 'back-garden';
 
 /** A garden's build key: its size, variant and level of detail, and every param. */
@@ -76,11 +76,11 @@ function gardenKey(g: ScreenLot, params: Record<string, string | number | boolea
 const probe = new Vector3();
 const local = new Matrix4();
 
-// V3B: `rowNeighbors` (the V1B probe, the V3.0 fallback) lives in lots.ts with `rowParams`; kept exported here.
+// `rowNeighbors` (the V1B probe, the V3.0 fallback) lives in lots.ts with `rowParams`; kept exported here.
 export { rowNeighbors } from '../lots';
 
 /**
- * C5E: the kit-local sides of a wall piece (palisade, stone wall, gate) that a built wall piece
+ * The kit-local sides of a wall piece (palisade, stone wall, gate) that a built wall piece
  * stands beside, so runs join up and corners turn. A gate joins along its own run only (its x
  * sides), so a wall meeting it head-on does not poke through its leaves.
  */
@@ -109,7 +109,7 @@ export function wallNeighbors(mirror: Mirror, b: BuildingView): Record<string, b
   return out;
 }
 
-// --- R1E: the painted signs of businesses ------------------------------------------------------
+// --- The painted signs of businesses ------------------------------------------------------
 
 /** What a business's sign says after the keeper's family name, by trade. */
 const SIGN_WORDS: Readonly<Record<string, string>> = {
@@ -128,7 +128,7 @@ const SIGN_WORDS: Readonly<Record<string, string>> = {
 };
 
 /**
- * R1E: the words on a business's painted sign (docs/spec/13-ledger.md, "Levels are drawn"): from
+ * The words on a business's painted sign (docs/spec/13-ledger.md, "Levels are drawn"): from
  * level 2, the keeper's family name and the trade ("Fenwick's Bakery"). Null for a level 1
  * business, one with no keeper yet, or one whose players painted their own words (the signs layer
  * letters those on the same board).
@@ -349,7 +349,7 @@ function boardCorners(
 export const MARKET_HALL_UNLOCK = 'market-hall';
 
 /**
- * R1E: the view a building is drawn from. Once the Market Hall is unlocked a Market Square carries
+ * The view a building is drawn from. Once the Market Hall is unlocked a Market Square carries
  * `hall` among its params (through `custom`, which `buildingParams` copies in), so its key and its
  * geometry change with the unlock and nothing else needs to know.
  */
@@ -359,13 +359,13 @@ export function drawnView(b: BuildingView, hall: boolean): BuildingView {
 }
 
 /**
- * Buildings (C3D): every building as it stands (its seeded variant, the player's customization,
+ * Buildings: every building as it stands (its seeded variant, the player's customization,
  * stock piles and crops from its runtime, or its construction stage) in one BatchedMesh, so the
  * whole hamlet is a single draw call. Distant buildings swap to a cheaper version. Each stands on
  * its pad, the flat terrace the ground is drawn to under its footprint (see `padLevel`), so no
  * foundation hangs over a slope.
  */
-/** P6C: the buildings layer, which also tells the camera how tall a building stands. */
+/** The buildings layer, which also tells the camera how tall a building stands. */
 export interface BuildingsLayer extends RenderLayer {
   /** The world height of the top of building `id` as drawn, or null when it is not drawn. */
   topOf(id: number): number | null;
@@ -375,14 +375,14 @@ export function buildingsLayer(): BuildingsLayer {
   let batch: KeyedBatch | null = null;
   let ctx: LayerContext | null = null;
   const lods = new Map<number, Level>();
-  // V1D: swaps wait in a queue, nearest first, a few a frame (lod.ts).
+  // Swaps wait in a queue, nearest first, a few a frame (lod.ts).
   const swaps = new SwapQueue();
   const centers = new Map<number, Vector3>();
   const camPos = new Vector3();
   const lastCam = new Vector3(Infinity, 0, 0);
   const m = new Matrix4();
   let lodTimer = 0;
-  // R1E: the names on businesses' painted signs, and each signed building's board by its key.
+  // The names on businesses' painted signs, and each signed building's board by its key.
   const signs = new SignAtlas();
   const boards = new Map<number, { key: string; sign: NonNullable<KitAnchors['sign']> | null }>();
 
@@ -418,7 +418,7 @@ export function buildingsLayer(): BuildingsLayer {
     return signs.flush();
   }
 
-  // V3B: the lots, once per rebuild: each building's row params, and the garden lots drawn in the same
+  // The lots, once per rebuild: each building's row params, and the garden lots drawn in the same
   // batch under negative ids (lot ids and building ids share the sim's counter, so they never meet, and
   // the negative id keeps even a synthetic lot out of a building's way).
   let rows = new Map<number, Record<string, string | number | boolean>>();
@@ -453,7 +453,7 @@ export function buildingsLayer(): BuildingsLayer {
     );
   }
 
-  // R1E: whether Odette's finale has roofed the square (the Mirror's town view, R1D's unlock).
+  // Whether Odette's finale has roofed the square (the Mirror's town view, R1D's unlock).
   let hall = false;
   const hallNow = (): boolean => !!ctx?.mirror.town.value?.unlocked?.includes(MARKET_HALL_UNLOCK);
 
@@ -463,7 +463,7 @@ export function buildingsLayer(): BuildingsLayer {
     buildingMatrix(b.def, b.x, b.z, b.rot, standLevel(ctx.mirror, b.def, b.x, b.z, b.rot), m);
     let lod = lods.get(b.id);
     if (!lod) {
-      // V1D: a new building starts at the level its distance asks for, so far ones never build
+      // A new building starts at the level its distance asks for, so far ones never build
       // their full detail just to swap it away.
       const c = centers.get(b.id);
       camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
@@ -479,14 +479,14 @@ export function buildingsLayer(): BuildingsLayer {
     runKeys = 0;
     runMs = 0;
     const seen = new Set<number>();
-    // V3B: every row param and garden comes from lotsFor, once per rebuild.
+    // Every row param and garden comes from lotsFor, once per rebuild.
     const screen = lotsFor(ctx.mirror);
     rows = rowParams(ctx.mirror, screen);
-    // P5F: how weathered each home is, from the shared Mirror (render/homes.ts).
+    // How weathered each home is, from the shared Mirror (render/homes.ts).
     ages = homeAges(ctx.mirror.buildings.values(), (def) => drawDef(def)?.category === 'home');
     gardenSides = gardenParams(ctx.mirror, screen);
     lotSig = lotSignature(ctx.mirror);
-    // V1X: the sim reports building changes that leave the picture as it was (a resident moving
+    // The sim reports building changes that leave the picture as it was (a resident moving
     // in, a counter ticking over); only a real change drops the still-frame cache.
     let changed = false;
     for (const b of ctx.mirror.buildings.values()) {
@@ -525,7 +525,7 @@ export function buildingsLayer(): BuildingsLayer {
   }
 
   /**
-   * Swaps buildings between full and low detail by distance (V1D: with hysteresis, and a few swaps a
+   * Swaps buildings between full and low detail by distance (with hysteresis, and a few swaps a
    * frame, nearest first; lod.ts), re-judging a couple of times a second or when the camera moves.
    */
   function updateLods(dt: number): boolean {
@@ -591,7 +591,7 @@ export function buildingsLayer(): BuildingsLayer {
         rebuild();
         return;
       }
-      // V3B: lots change with `village` (with plans and requests); only a real change in the lots'
+      // Lots change with `village` (with plans and requests); only a real change in the lots'
       // fields rebuilds. A road beside a row or a garden changes its streets and walls.
       const lotsChanged = (change.village || change.full) && ctx && lotSignature(ctx.mirror) !== lotSig;
       if (
@@ -607,9 +607,9 @@ export function buildingsLayer(): BuildingsLayer {
       else if (change.residents && updateSigns()) ctx?.invalidate();
     },
     frame(dt) {
-      // C4E: orchards and farm trees follow the season.
+      // Orchards and farm trees follow the season.
       let seasonal = false;
-      // P5C: the season on screen (a debug pin too), as the trees and the ground take it.
+      // The season on screen (a debug pin too), as the trees and the ground take it.
       if (ctx && setDrawSeason(ctx.env?.shown.season ?? ctx.mirror.clock.value.season)) {
         for (const b of ctx.mirror.buildings.values()) if (isSeasonal(b.def)) place(b);
         for (const g of gardens.values()) placeGarden(g);

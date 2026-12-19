@@ -1,5 +1,5 @@
 // A cut-down playability audit (npm run audit -w @qoti/bench is the full one): two seeds for
-// twelve days, each played by the autoplayer and by a newcomer pair (P3A), must raise no dead-end
+// twelve days, each played by the autoplayer and by a newcomer pair, must raise no dead-end
 // flag, and the wish ledger must see wishes come and go.
 import { describe, expect, it } from 'vitest';
 import { audit, formatSummary } from './audit';

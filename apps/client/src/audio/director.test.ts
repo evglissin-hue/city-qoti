@@ -124,7 +124,7 @@ describe('music director with the valley context', () => {
     expect(bossa.comp).toEqual({ inst: 'guitar', pattern: 'bossa' });
     expect(bossa.drums).toBe('bossa');
     const festival = STYLES.find((s) => s.id === 'festival')!;
-    // P4G: a village dance (bright, in three beats to the bar of a jig), not the old minor funk.
+    // A village dance (bright, in three beats to the bar of a jig), not the old minor funk.
     expect(festival.mode).toBe('major');
     expect(festival.meter).toBe(3);
     expect(STYLES.find((s) => s.id === 'waltz')!.comp.pattern).toBe('jazzwaltz');

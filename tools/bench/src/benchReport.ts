@@ -1,4 +1,4 @@
-// `npm run report -w @qoti/bench [seed ...]` (R3E, docs/build/cycle-r3e-bench.md, tasks 4, 7 to 10): the
+// `npm run report -w @qoti/bench [seed ...]` (docs/build/cycle-r3e-bench.md, tasks 4, 7 to 10): the
 // cycle's numbers in one table, a row per bench seed and profile (`profile.ts`), each played as a child
 // process in parallel. R3X tunes against these.
 //

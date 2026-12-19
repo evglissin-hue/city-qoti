@@ -1,4 +1,4 @@
-// The autoplayer's planner (C5.0): one player with one build queue, one labor budget and one money
+// The autoplayer's planner: one player with one build queue, one labor budget and one money
 // reserve, fed by advisors (`advisors/`). An advisor reads the town and proposes wants, each with a
 // priority and a cost; the planner judges every want against the shared budgets and places what it
 // takes. I2 ran two players that each kept their own queue, staffing check and reserve, and
@@ -13,13 +13,13 @@
 // - The labor budget: a new workplace only while free hands exceed core jobs by the reserve
 //   (`LABOR_RESERVE` in labor.ts), unless its want is pressing (see `canStaff`).
 // - The money reserve: `MONEY_RESERVE` coins stay in the treasury after a want's cost, except for an
-//   urgent essential want (C5A). The Village advisor prices its wants `VILLAGE_MARGIN` dearer (I2's
+//   urgent essential want. The Village advisor prices its wants `VILLAGE_MARGIN` dearer (I2's
 //   Village player kept 30 back).
 // - Materials: a want needs its goods free of what sites have been promised. An advisor that tallies
 //   its own turn passes the tally and the planner takes each start out of it; otherwise free stock
 //   is read fresh (upgrades count as promised), and the timber kept for rebuilding a Forester's
 //   Lodge (`TIMBER_RESERVE`) is off limits unless the want is essential.
-// R1.0: the hand-placed chains are gone. Food comes from fisheries and from Farmland businesses,
+// The hand-placed chains are gone. Food comes from fisheries and from Farmland businesses,
 // materials from Forester's Lodges and quarries; Homes, Workshops and Farmland are zoned from the
 // first day (the street advisor) and grow by themselves.
 // - Credit: past half the County Bank's line only pressing or essential wants are started.
@@ -58,15 +58,15 @@ import type { HighStreet } from './village';
 export const MONEY_RESERVE = 20;
 /** What the Village advisor adds to its costs (I2's Village player kept 30 coins back, not 20). */
 export const VILLAGE_MARGIN = 10;
-/** Timber kept so a Forester's Lodge can always be rebuilt (R1: timber is what logs and planks were). */
+/** Timber kept so a Forester's Lodge can always be rebuilt (timber is what logs and planks were). */
 export const TIMBER_RESERVE: ReadonlyMap<string, number> = new Map([['timber', 16]]);
-/** C5X part 2: coins a want that can wait leaves in the treasury while the town owes the bank (the money advisor repays above it). */
+/** Coins a want that can wait leaves in the treasury while the town owes the bank (the money advisor repays above it). */
 export const REPAY_RESERVE = 350;
 /** A want with this priority joins any build queue. */
 export const URGENT = Infinity;
-/** P3A: sites a newcomer pair has going up at once at most (several, without a queue). */
+/** Sites a newcomer pair has going up at once at most (several, without a queue). */
 export const NEWCOMER_SITES = 6;
-/** C5X: coins a new building's path may cost, kept back while the Charter wants a season in surplus. */
+/** Coins a new building's path may cost, kept back while the Charter wants a season in surplus. */
 const PATH_ALLOWANCE = 10;
 
 export interface Cost {
@@ -92,9 +92,9 @@ export interface Want {
   tally?: number[];
   /** The allowance it counts against, if any. */
   budget?: Budget;
-  /** R1F: only spots this accepts (footprint min corner and turned size), as `build` takes. */
+  /** Only spots this accepts (footprint min corner and turned size), as `build` takes. */
   only?: (x: number, z: number, w: number, d: number) => boolean;
-  /** R1F: how far from the town center to look (40 tiles unless given; 60 with `only`). */
+  /** How far from the town center to look (40 tiles unless given; 60 with `only`). */
   radius?: number;
 }
 
@@ -146,7 +146,7 @@ export function carrierBrings(w: WorldState, g: number): boolean {
   return rule !== 'never' && content.neighbors.some((n) => n.sells.some(([x]) => x === good.id));
 }
 
-/** Coins a unit costs by carrier, at the peddler's 140% of today's price (R1F: a planning estimate). */
+/** Coins a unit costs by carrier, at the peddler's 140% of today's price (a planning estimate). */
 export function importPrice(w: WorldState, g: number): number {
   return ((w.market.prices[g] ?? content.goods[g]!.basePrice ?? 100) * 1.4) / PENNIES_PER_COIN;
 }
@@ -154,46 +154,46 @@ export function importPrice(w: WorldState, g: number): number {
 export class Planner {
   /** Everything the player tried and whether the sim took it, for reading a run. */
   readonly actions: string[] = [];
-  /** The high street, laid and zoned on the first visit (R1: from the first day; C4B laid it at Village rank). */
+  /** The high street, laid and zoned on the first visit (from the first day; C4B laid it at Village rank). */
   street: HighStreet | null = null;
   /**
-   * Days of food a resident the festival menu and commissions leave in store (C4C: a Village run
-   * keeps six, for the Charter; the seasons advisor raises it before winter). R1: the carrier buys
+   * Days of food a resident the festival menu and commissions leave in store (a Village run
+   * keeps six, for the Charter; the seasons advisor raises it before winter). The carrier buys
    * and sells by its own reserves, so this no longer steers what leaves the valley.
    */
   foodReserveDays = 2;
-  /** C5A: set by the seasons advisor while a flood is forecast or running: new buildings keep off the floodplain. */
+  /** Set by the seasons advisor while a flood is forecast or running: new buildings keep off the floodplain. */
   keepOffFloodplain = false;
-  /** C5A: set by the seasons advisor in summer and autumn while the larder is short of a winter. */
+  /** Set by the seasons advisor in summer and autumn while the larder is short of a winter. */
   larderShort = false;
-  /** C5A: set by the charter advisor late in a season while the Charter waits on one ended in surplus. */
+  /** Set by the charter advisor late in a season while the Charter waits on one ended in surplus. */
   keepSurplus = false;
   /**
-   * C4X: defs that found no spot, and the day they last failed. A valley with no free river edge
+   * Defs that found no spot, and the day they last failed. A valley with no free river edge
    * left kept asking for a fishers' hut (154 times in a willow run); for the rest of that day it is
    * not asked for again.
    */
-  /** R1F: the advisor visiting now (set by autoplay around its `visit` and `rankUp`); null for the harness and the planner's own calls. */
+  /** The advisor visiting now (set by autoplay around its `visit` and `rankUp`); null for the harness and the planner's own calls. */
   advisor: { id: string; lane: Lane } | null = null;
-  /** R1F: the run's absolute day (1 on the first day), set by autoplay each morning; what `DecisionRecord.day` holds. */
+  /** The run's absolute day (1 on the first day), set by autoplay each morning; what `DecisionRecord.day` holds. */
   runDay = 1;
-  /** R1F lanes test: lanes that send nothing (autoplay updates it each day). */
+  /** Lanes test: lanes that send nothing (autoplay updates it each day). */
   offLanes = new Set<PlayLane>();
-  /** R1F: every command the players sent, by lane and kind (the decisions count). */
+  /** Every command the players sent, by lane and kind (the decisions count). */
   readonly decisions: DecisionRecord[] = [];
   /**
-   * P3A: a newcomer pair (`newcomer.ts`) keeps no labor sums and no build queue: a want starts
+   * A newcomer pair (`newcomer.ts`) keeps no labor sums and no build queue: a want starts
    * whatever the hands, up to NEWCOMER_SITES sites at once.
    */
   newcomer = false;
   /**
-   * P3A: coins the land advisor is saving for a lane a lit bar needs (a broke Hamlet whose Farmland
+   * Coins the land advisor is saving for a lane a lit bar needs (a broke Hamlet whose Farmland
    * bar asked for land for days, while every coin over the reserve went on a well or a stall).
    * Wants that can wait leave it in the treasury too.
    */
   laneReserve = 0;
   /**
-   * P3A: coins the plan advisor keeps back, from the summer's fourth day to the thaw, for what the
+   * Coins the plan advisor keeps back, from the summer's fourth day to the thaw, for what the
    * carrier must still bring to fill the winter's food mark (wants that can wait leave them alone;
    * willow spent its autumn on building, stood at its credit line and ran out of food on the last
    * day of winter).
@@ -212,7 +212,7 @@ export class Planner {
   }
 
   /** This season's income less its expenses so far, coins. */
-  /** C5X: coins still to go out this season whatever is built: the remaining days' upkeep and a path. */
+  /** Coins still to go out this season whatever is built: the remaining days' upkeep and a path. */
   seasonCommitted(): number {
     let upkeep = 0;
     for (const b of this.w.buildings) {
@@ -229,11 +229,11 @@ export class Planner {
 
   /**
    * Whether a decor piece that blocks walking would stand on a door's front tile or a tile beside it
-   * (R2X: hazel's herbalist site was boxed in by two cherry trees the Hearth set at its door, so no
+   * (hazel's herbalist site was boxed in by two cherry trees the Hearth set at its door, so no
    * porter could carry to it and it stood at 0 of 22 materials from day 25 to 70).
    */
   /**
-   * Whether a building set down here would stand on another building's door tile (R2X: the audit's
+   * Whether a building set down here would stand on another building's door tile (the audit's
    * building-cut-off found hazel's tavern set across a well's door, so nobody could reach the well).
    */
   coversDoor(def: string, x: number, z: number, rot: Rot4): boolean {
@@ -249,7 +249,7 @@ export class Planner {
     return false;
   }
 
-  /** P3A: whether builders can walk from the town hall to the door of a building set down here (hamlet.ts). */
+  /** Whether builders can walk from the town hall to the door of a building set down here (hamlet.ts). */
   doorWalkable(def: string, x: number, z: number, rot: Rot4): boolean {
     return doorWalkable(this.w, def, x, z, rot);
   }
@@ -267,7 +267,7 @@ export class Planner {
     return false;
   }
 
-  /** Runs commands as a seat and logs them (R1F: and counts them by lane; a lane that is off sends nothing). */
+  /** Runs commands as a seat and logs them (and counts them by lane; a lane that is off sends nothing). */
   do(label: string, cmds: Command[], seat: 0 | 1 = 0): boolean {
     const day = this.runDay;
     const advisor = this.advisor?.id ?? 'planner';
@@ -277,7 +277,7 @@ export class Planner {
       this.actions.push(`${calendar(this.w.tick).day}:${label} (lane off)`);
       return false;
     }
-    // P3A: while the Ledger saves for a lane a lit bar needs, the Hearth's spending waits for it (the
+    // While the Ledger saves for a lane a lit bar needs, the Hearth's spending waits for it (the
     // pair agree the lane comes first; oak's broke Hamlet spent every coin on flower beds and festival
     // stalls while its Farmland bar asked for land for five days).
     if (
@@ -289,7 +289,7 @@ export class Planner {
       this.actions.push(`${calendar(this.w.tick).day}:${label} (waits: saving for a lane)`);
       return false;
     }
-    // P7 (merge): nor a building whose every way onto its door the decor already shuts, whichever
+    // Nor a building whose every way onto its door the decor already shuts, whichever
     // advisor chose the spot (findSpot skips them; CUT_OFF ignores decor, so the sim takes them).
     if (
       cmds.some(
@@ -348,21 +348,21 @@ export class Planner {
     if (want.budget && want.budget.left <= 0) return false;
     if (sites(w) >= (this.newcomer ? NEWCOMER_SITES : want.priority)) return false;
     if (!this.staffs(want.def, want.pressing)) return false;
-    // C5A: an urgent want that keeps the town going may spend the reserve, which is there for it (a
+    // An urgent want that keeps the town going may spend the reserve, which is there for it (a
     // Hamlet down to 37 coins could never replace its last woodcutter, and with no logs, nothing else).
     const reserve =
       want.essential && want.priority === URGENT
         ? 0
         : MONEY_RESERVE + (want.pressing ? 0 : this.laneReserve + this.winterFood);
     if (this.coins() < want.cost.coins + reserve) return false;
-    // C5A: late in a season the Charter's surplus wants, nothing that can wait may tip it into deficit.
-    // C5X: counting the upkeep still to pay this season and a path, and only food or materials
+    // Late in a season the Charter's surplus wants, nothing that can wait may tip it into deficit.
+    // Counting the upkeep still to pay this season and a path, and only food or materials
     // short today may break it (a cottage built on the season's last day for an empty home, paid
     // from a balance two days' upkeep would eat, kept hazel's Hamlet from its rank for a season).
     if (this.keepSurplus && !want.pressing && want.cost.coins + this.seasonCommitted() > this.seasonBalance())
       return false;
     if (!want.pressing && !want.essential && loansOwed(w) * 2 > creditLimit(w)) return false;
-    // C5X part 2: while the town owes the bank, what can wait keeps the repayment reserve back (the
+    // While the town owes the bank, what can wait keeps the repayment reserve back (the
     // Village spent every coin over 60 on taverns and wells and never had the 350 to repay; willow's
     // loans sat at the line, paying a fifth a year in interest).
     if (
@@ -378,7 +378,7 @@ export class Planner {
       const keep = want.essential ? 0 : (TIMBER_RESERVE.get(g) ?? 0);
       const short = q + keep - free[G(g)]!;
       if (short <= 0) continue;
-      // R1F: nothing stalls (13-ledger.md, rule 3). The carrier brings what an open site waits for,
+      // Nothing stalls (13-ledger.md, rule 3). The carrier brings what an open site waits for,
       // so a want that keeps the town going is placed short of its goods when the carrier may bring
       // them and the treasury can pay its markup: a Hamlet whose lodge had felled its wood had no
       // timber for the next lodge and waited forever.
@@ -419,7 +419,7 @@ export class Planner {
 
   /** The build queue at a chosen spot; `connect` paints a path from the door to the road. */
   buildAt(label: string, def: string, x: number, z: number, rot: Rot4, connect = false): Building | null {
-    // R2E: build.place refuses every site in lean times (LEAN_TIMES); ash's Hearth sent a garden bed
+    // build.place refuses every site in lean times (LEAN_TIMES); ash's Hearth sent a garden bed
     // twice a day into one for five days. No advisor sends one then.
     if (this.w.economy.leanTimes) {
       this.actions.push(`${calendar(this.w.tick).day}:${label} (lean times, waits)`);
@@ -434,7 +434,7 @@ export class Planner {
   /** Paints a path from the door to the road network (the Ledger likes tidy frontage). */
   connect(b: Building): void {
     const path = pathToRoad(this.w, doorTile(b));
-    // R1F: a door a step or two from the road needs no path of its own (a chore the Ledger counted),
+    // A door a step or two from the road needs no path of its own (a chore the Ledger counted),
     // unless its site rule wants a road at the door (a storehouse, a granary, a stall).
     const roadRule = content.buildingById.get(b.def)?.placement?.some((r) => r.kind === 'road') ?? false;
     if (path && path.length > (roadRule ? 0 : 2))
@@ -464,7 +464,7 @@ export class Planner {
         const fz = Math.round((z + 0.5 + oz) * TILE_FP);
         if (near && !near(fx, fz)) continue;
         if (this.wallsDoor(def, fx, fz)) continue;
-        // A thoughtful Hearth leaves zoned plots to grow (C4B): decor on a lot would stop it.
+        // A thoughtful Hearth leaves zoned plots to grow: decor on a lot would stop it.
         const ti = Math.floor(fz / TILE_FP) * S + Math.floor(fx / TILE_FP);
         if (this.w.map.zone[ti] && !this.w.map.occupant[ti]) continue;
         if (canPlaceDecor(reader, d, fx, fz, (a * 7) % 64).ok) return [fx, fz];

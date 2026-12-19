@@ -65,7 +65,7 @@ describe('the evening edition card', () => {
   it('says the tally when the lines do not, and keeps quiet when they do', () => {
     const v = edition();
     expect(tallyLine(v)).toContain('27 of 40 went out, and ');
-    // P13: the score reads as how folk came home; no bare number a newcomer has to decode.
+    // The score reads as how folk came home; no bare number a newcomer has to decode.
     expect(tallyLine(v)).not.toMatch(/out of 100|scored/);
     const said = edition({
       lines: [{ text: '27 of 40 grown-ups went out.', seats: [], refs: [] }],
@@ -147,7 +147,7 @@ describe('the edition waits its turn', () => {
     const change = { evening: edition(), sightings: [], together: [] } as unknown as MirrorChange;
     seasonsAfterUpdate(session as never, change);
     expect(session.ui.edition.value).toBe(change.evening);
-    // P4B: it waits in the pile; it is not a card on show, so Esc has nothing to put down.
+    // It waits in the pile; it is not a card on show, so Esc has nothing to put down.
     expect(cardQueue(session)).toEqual([]);
     expect(seasonsEscape(session.ui)).toBe(false);
     openCard(session.ui, 'edition');

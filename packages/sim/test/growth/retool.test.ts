@@ -1,4 +1,4 @@
-// R1B: retooling and pinning (docs/spec/13-ledger.md, Choosing a trade): a business retools only
+// Retooling and pinning (docs/spec/13-ledger.md, Choosing a trade): a business retools only
 // after six days of surplus while another trade is short, one a night across the town, keeping its
 // keeper; a pinned trade never retools for surplus; a business whose site wants fail retools after
 // three days, pinned or not.
@@ -16,7 +16,7 @@ import { lotsIn, paintZone, zoneNow } from './helpers';
 
 const g = (id: string) => content.goodIndex.get(id)!;
 
-/** A night's pass on a new day (P2: the day's starts are counted in state.demand.starts). */
+/** A night's pass on a new day (the day's starts are counted in state.demand.starts). */
 function night(s: WorldState): void {
   s.demand.starts = { day: -1, n: 0 };
   growthPass(s, createTickCtx(s));

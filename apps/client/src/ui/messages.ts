@@ -22,7 +22,6 @@ export const REJECT_TEXT: Record<RejectReason, string> = {
   CHANGED: 'Things have moved on since then, so there is nothing to undo.',
   CREDIT_LIMIT: 'The County Bank has lent all it cares to for now. Pay some back first.',
   NOT_READY: 'Not every goal on the Charter is met yet. Close, though.',
-  // I3 (C5.0)
   WOULD_ENCLOSE: 'That wall would shut someone in. They would notice.',
   FROZEN: 'The river is frozen. It will thaw in spring, as rivers do.',
   NO_RAID: 'There is no raid on. The bell can rest.',
@@ -33,18 +32,18 @@ export const REJECT_TEXT: Record<RejectReason, string> = {
   HALL_STAYS:
     'The town hall stays. Its builders raise everything else, and nobody wants to learn who would raise a new one.',
   TOO_LATE: 'Too late for that. The evening has begun, so the plans will have to wait for next season.',
-  // R1 (R1.0): the site rules of specialized buildings
+  // The site rules of specialized buildings
   NEEDS_WOODS: 'A forester needs woods to work in. Find a spot with more grown trees about.',
   NEEDS_RIVER: 'This one wants its door on the river. A pond will not do; it has tried.',
   NEEDS_OPEN_GROUND: 'A windmill needs elbow room. Move it clear of the neighbors and their washing.',
   NEEDS_ROAD: 'This wants a proper road at the door. Carts do not do footpaths.',
   NEEDS_VALLEY_ROAD: 'Too far from the valley road. The traders will not come looking.',
-  // P9I: gatherings
+  // Gatherings
   ALREADY_SET: 'One of those is already laid out. Folk can only eat so many sandwiches.',
   HELD_TODAY: 'There was one of those today. Save the good china for tomorrow.',
   TOO_COLD: 'Not in winter. Nobody wants a picnic they have to chip off the blanket.',
   LARDER_SHORT: 'The stores cannot spare it. The town would rather eat supper than a picnic.',
-  // P12 (P12D): turn-out days
+  // Turn-out days
   SEASON_SPENT: 'The town has turned out once this season. Goodwill is a crop too, and it wants resting.',
   NOTHING_TO_SPARE: 'There is nothing a turn-out could save, or nobody free to save it.',
 };
@@ -59,6 +58,6 @@ export const undoText = {
   empty: 'Nothing left to undo. Everything here is on purpose now.',
   refused: (reason: RejectReason) =>
     reason === 'CHANGED' ? REJECT_TEXT.CHANGED : `Could not undo that. ${REJECT_TEXT[reason]}`,
-  /** I2 (C4F): Ctrl+Z while sketching takes back the last blueprint piece. */
+  /** Ctrl+Z while sketching takes back the last blueprint piece. */
   sketch: 'Rubbed out the last bit of the sketch.',
 };

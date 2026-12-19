@@ -1,4 +1,4 @@
-// P12F: the Floodplain overlay's shelter reading (docs/build/cycle-p12-one-valley.md, Water meadows).
+// The Floodplain overlay's shelter reading (docs/build/cycle-p12-one-valley.md, Water meadows).
 // The floodplain is sky blue; where the bank's reeds, ponds, hedges and trees shelter a chunk
 // (`mirror.shelter`, 0 to content's `full`) its tiles shade toward a bluish green and thin out, and at
 // full shelter they are green outright: ground the river will leave alone. Okabe and Ito's sky blue

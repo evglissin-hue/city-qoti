@@ -1,4 +1,4 @@
-// P12H: a valley with no lean generates exactly as before the lean existed. The hashes in
+// A valley with no lean generates exactly as before the lean existed. The hashes in
 // `nolean.snapshot.json` were taken with worldgen as it stood before P12H touched it.
 import type { MapLayers, WorldMeta } from '../../src/contracts';
 import { LAYER_NAMES } from '../../src/map/layers';

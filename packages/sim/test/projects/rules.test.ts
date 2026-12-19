@@ -1,4 +1,4 @@
-// P7I: the dead-end checks (docs/build/cycle-p7i-projects.md, Tasks 4). Cancelling gives back what
+// The dead-end checks (docs/build/cycle-p7i-projects.md, Tasks 4). Cancelling gives back what
 // was delivered; work days skip storms, festival days and the Show; volunteers never take the last
 // workers from Food; one project at a time; the same seed gives the same days; a save loaded
 // mid-project carries on.
@@ -70,7 +70,7 @@ describe('cancelling', () => {
 
 describe('the calendar', () => {
   it('never holds a work day on the festival day or the County Show', () => {
-    // P7J: the Show's day (summer, its fourth day: 9 in each year of 24) rests too.
+    // The Show's day (summer, its fourth day: 9 in each year of 24) rests too.
     const show = content.show!;
     const showDay = (d: number) => Math.floor(d / 6) % 4 === show.season && (d % 6) + 1 === show.day;
     for (let d = 0; d < 48; d++) expect(restDay(d)).toBe(d % 6 === 5 || showDay(d));

@@ -52,7 +52,7 @@ describe('charm sources', () => {
   it('noise from workshops adds up and is stored as a magnitude', () => {
     const one = standardWorld();
     const two = standardWorld();
-    // R1: weavers' workshops (3x3, noisy), where the sawpits stood.
+    // Weavers' workshops (3x3, noisy), where the sawpits stood.
     build(one, 'workshop', 130, 40, 0, 0, 'weaver');
     build(two, 'workshop', 130, 40, 0, 0, 'weaver');
     build(two, 'workshop', 130, 45, 0, 0, 'weaver');
@@ -172,7 +172,7 @@ describe('charm sources', () => {
     b.custom = { windowBoxes: true };
     settle(w);
     expect(charm(w, 'charmNature', 132, 41)).toBeGreaterThan(before);
-    // P1: unset means none; boxes are something somebody adds.
+    // Unset means none; boxes are something somebody adds.
     delete b.custom;
     settle(w);
     expect(charm(w, 'charmNature', 132, 41)).toBe(before);
@@ -194,7 +194,7 @@ describe('lanterns by day and night', () => {
     expect(charm(w, 'charmLight', 140, 60)).toBe(6);
     runHours(w, 1, ctx); // past 07:00
     expect(charm(w, 'charmLight', 140, 60)).toBe(2);
-    // R2B: dusk lingers from 17:00 (half the ticks a turn), so these steps count turns as ticks.
+    // Dusk lingers from 17:00 (half the ticks a turn), so these steps count turns as ticks.
     withoutNightHurry(() => runHours(w, 11, ctx)); // past 18:00
     expect(charm(w, 'charmLight', 140, 60)).toBe(6);
     withoutNightHurry(() => runHours(w, 13, ctx)); // past 07:00 the next morning

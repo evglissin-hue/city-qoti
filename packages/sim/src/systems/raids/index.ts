@@ -1,4 +1,4 @@
-// The raids system (C5D), every tick: shows a raid's signs the moment it is telegraphed, starts the
+// The raids system, every tick: shows a raid's signs the moment it is telegraphed, starts the
 // raid at dusk on its day, runs it tick by tick to the end (run.ts), and on wolf nights lets the
 // wolves prowl on the hour (wolves.ts). Outside those it returns after a few comparisons.
 import type { System } from '../../contracts';

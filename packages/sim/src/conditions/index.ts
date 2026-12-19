@@ -223,7 +223,6 @@ export function countOf(state: WorldState, what: string, ref?: string): number {
       for (const s of state.hearth.sites) if (s.seats.length >= 2) n++;
       return n;
     }
-    // I2 (C4.0)
     case 'foodDays':
       return foodDays(state);
     case 'tierResidents': {
@@ -232,7 +231,7 @@ export function countOf(state: WorldState, what: string, ref?: string): number {
       return n;
     }
     case 'requestsFulfilled':
-      // R2 (R2C): gaps are the requests the town writes itself, and a closed one counts where a
+      // Gaps are the requests the town writes itself, and a closed one counts where a
       // fulfilled request did (19-evenings.md, Gaps: Together goals, Odette's arc, the guide).
       return state.village.requestsFulfilled + state.gaps.closedCount;
     case 'goodsAtMarket':
@@ -242,7 +241,7 @@ export function countOf(state: WorldState, what: string, ref?: string): number {
       for (const i of state.innovations) if (i.unlockedTick >= 0) n++;
       return n;
     }
-    // I2 (C4D): story goals and shared goals.
+    // Story goals and shared goals.
     case 'buildings':
       return builtCount(state, ref, false);
     case 'byWater':
@@ -256,7 +255,6 @@ export function countOf(state: WorldState, what: string, ref?: string): number {
       return state.village.plansApproved;
     case 'weddings':
       return state.village.weddings;
-    // I3 (C5.0)
     case 'renown':
       return state.renown.level;
     case 'festivalStars':
@@ -269,7 +267,6 @@ export function countOf(state: WorldState, what: string, ref?: string): number {
       return state.seasons.raidsHeld;
     case 'warmWinters':
       return state.seasons.warmWinters;
-    // R1 (R1D)
     case 'businesses':
       return businessCount(state, ref);
     case 'businessTrades':
@@ -278,7 +275,7 @@ export function countOf(state: WorldState, what: string, ref?: string): number {
       return foodFlavorCount(state, ref);
     case 'importFreeWinters':
       return state.seasons.importFreeWinters ?? 0;
-    // R2 (R2C): the gaps pass keeps these (systems/gaps).
+    // The gaps pass keeps these (systems/gaps).
     case 'gapsClosed':
       return state.gaps.closedCount;
     case 'gapsClosedEachSeat':
@@ -292,7 +289,7 @@ export function countOf(state: WorldState, what: string, ref?: string): number {
       return state.evenings.allOut;
     case 'seatedSeasons':
       return state.evenings.seatedSeasons;
-    // R3 (R3.0): each owner's count (supplies R3A, masters R3B, the Town Book and callings R3C).
+    // Each owner's count (supplies R3A, masters R3B, the Town Book and callings R3C).
     case 'lampSeasons':
       return lampSeasons(state);
     case 'masters':
@@ -305,7 +302,7 @@ export function countOf(state: WorldState, what: string, ref?: string): number {
       return pagesTogether(state);
     case 'callings':
       return callingsCount(state, ref);
-    // P7 (P7J): the County Show's measures.
+    // The County Show's measures.
     case 'foodProduced':
       return foodProduced(state, ref);
     case 'decor':
@@ -321,7 +318,7 @@ export function countOf(state: WorldState, what: string, ref?: string): number {
   }
 }
 
-/** P7J: units of Food ever produced; `ref` 'raw' or 'made' keeps those. */
+/** Units of Food ever produced; `ref` 'raw' or 'made' keeps those. */
 function foodProduced(state: WorldState, ref: string | undefined): number {
   const ever = state.economy.everProduced;
   let n = 0;
@@ -334,7 +331,7 @@ function foodProduced(state: WorldState, ref: string | undefined): number {
   return n;
 }
 
-/** P7J: decor standing, not linear runs or unkept festival pieces; `ref` a tag or def id keeps those. */
+/** Decor standing, not linear runs or unkept festival pieces; `ref` a tag or def id keeps those. */
 function decorCount(state: WorldState, ref: string | undefined): number {
   let n = 0;
   for (const d of state.decor) {
@@ -354,7 +351,7 @@ function builtCount(state: WorldState, ref: string | undefined, byWater: boolean
   for (const b of state.buildings) {
     if (b.stage !== 'built') continue;
     const def = content.buildingById.get(b.def);
-    // R1: a business answers to its trade id too (hasTag).
+    // A business answers to its trade id too (hasTag).
     if (!def || !hasTag(b, ref)) continue;
     if (byWater && !waterWithin(state, buildingRect(b, def), 3)) continue;
     n++;

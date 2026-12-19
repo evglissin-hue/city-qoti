@@ -1,4 +1,4 @@
-// R3H: the levels data on the specialized defs (BuildingDef.levels), checked as content: each def
+// The levels data on the specialized defs (BuildingDef.levels), checked as content: each def
 // that has levels is a specialized building, level 1 is the def's own number, every level adds
 // something and none takes anything away, and the def's good day is possible in some valley (its
 // raw goods are made by some producer in content, its customers and its crew have a place to be).

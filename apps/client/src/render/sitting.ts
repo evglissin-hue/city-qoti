@@ -1,4 +1,4 @@
-// P9J: sitting for real (docs/build/cycle-p9-people-and-plenty.md, P9J, doing 11). The sim seats a
+// Sitting for real (docs/build/cycle-p9-people-and-plenty.md, P9J, doing 11). The sim seats a
 // resident at a place on their round (`AgentAnim.sit`) and its view puts the row on the seat piece
 // it gave them (packages/sim/src/view/agents.ts); here they sit on it: on the exact place along the
 // bench (sitters at one piece in id order), facing the way its seat faces, at its height. A porch's
@@ -21,7 +21,7 @@ const arc = (r: number, cz: number, angles: readonly number[], out: 1 | -1): Pla
 
 /**
  * The seat pieces: the seat's height and its places, read off their kits (`packages/art`). The
- * agents layer's `SEAT_KITS` (C4P, P5H) has the first six; the rest are the round's other seats. A
+ * agents layer's `SEAT_KITS` has the first six; the rest are the round's other seats. A
  * seat piece not listed (a swing, the see-saw, the gazebo, the hammock) keeps its sitter standing.
  * The agents layer keeps an idle resident off a seat a staged sitter has (`stagedSitAt`).
  */

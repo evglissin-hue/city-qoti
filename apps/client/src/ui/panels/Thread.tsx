@@ -1,4 +1,4 @@
-// R3D: the Thread. Where a thing came from and where it goes, from what moved lately. P4A: a strip
+// The Thread. Where a thing came from and where it goes, from what moved lately. A strip
 // of small glyphs (each name a chip that opens that thing, the route's stops in order, a count of
 // folk where the sentence has one), with the sentence in words on hover and a small map glyph that
 // draws the route on the ground only when asked (a second click, or closing the card, clears it).
@@ -93,7 +93,7 @@ export function folkCount(text: string): number | null {
 }
 
 /**
- * P5A: the strip names its ends in words: "From the orchard, to the Hale home" or "To 14 folk". The
+ * The strip names its ends in words: "From the orchard, to the Hale home" or "To 14 folk". The
  * subject's own stop tells the direction: first means outgoing, last means incoming. Null when the
  * line has no other stop to name.
  */

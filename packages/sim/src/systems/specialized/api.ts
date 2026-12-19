@@ -40,13 +40,13 @@ interface ReachGrid {
   dist: Int16Array;
   roads: Uint8Array;
   map: Map<number, number> | null;
-  /** R3H: the reach it was walked for (a level climbed or slid walks it again). */
+  /** The reach it was walked for (a level climbed or slid walks it again). */
   reach: number;
 }
 
 const cache = new WeakMap<WorldState, Map<EntityId, ReachGrid>>();
 
-/** Its reach in tiles at its level (R3H: `levels.reach`, the Market Stall's 14, 18, 22). */
+/** Its reach in tiles at its level (`levels.reach`, the Market Stall's 14, 18, 22). */
 export function specializedReach(b: Pick<Building, 'def' | 'level'>): number {
   const def = content.buildingById.get(b.def);
   if (!def) return 0;
@@ -56,7 +56,7 @@ export function specializedReach(b: Pick<Building, 'def' | 'level'>): number {
     : 0;
 }
 
-/** R3H: the farthest a building of this def reaches at any level (bounds for searches around it). */
+/** The farthest a building of this def reaches at any level (bounds for searches around it). */
 export function maxReach(def: { reach?: number; levels?: { reach?: number[] } } | undefined): number {
   let r = def?.reach ?? DEFAULT_REACH;
   for (const v of def?.levels?.reach ?? []) r = Math.max(r, v);
@@ -481,7 +481,7 @@ function levelsAbove(state: WorldState, b: Building): number {
 export function capacityOf(state: WorldState, specialized: Building): number {
   const def = content.buildingById.get(specialized.def);
   if (!def) return 0;
-  // R3H: a level's room for one more (the Windmill's bakers), on top of a raised mill's too.
+  // A level's room for one more (the Windmill's bakers), on top of a raised mill's too.
   const base = def.capacity ?? 0;
   const more = atLevel(specialized, 'capacity', base) - base;
   let cap = base;
@@ -490,7 +490,7 @@ export function capacityOf(state: WorldState, specialized: Building): number {
   }
   cap += more;
   if (def.id === 'sawmill' && state.weather.river.frozen) cap -= 1;
-  // R3.0: a master miller's room for one more baker (R3B), Mill Town's room by each mill (R3C).
+  // A master miller's room for one more baker, Mill Town's room by each mill.
   cap += masterRoom(state, specialized) + callingRoom(state, specialized);
   return Math.max(0, cap);
 }

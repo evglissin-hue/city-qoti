@@ -17,7 +17,7 @@ import { NOISE_GLSL, type WorldEnv } from './env';
 import { LIGHT_MAP_GLSL, lightMapUniforms } from './lightMap';
 
 /**
- * C3D-1: instanced scatter with per-chunk culling and level of detail, for trees and small nature
+ * Instanced scatter with per-chunk culling and level of detail, for trees and small nature
  * props. Each chunk keeps its instances (matrix and tint); when the camera moves enough, visible
  * chunks are copied into one InstancedMesh per kind and detail level. Near instances use the high
  * mesh, far ones the low mesh; props with a cutoff shrink away over a short band instead of
@@ -35,7 +35,7 @@ export interface ScatterKind {
   /** Casts shadows (trees, bushes, rocks); grass and flowers do not. */
   shadows: boolean;
   /**
-   * P5B: this kind's own material and shadow depth material, where it differs from the field's
+   * This kind's own material and shadow depth material, where it differs from the field's
    * (bushes and hedgerows draw their leaf cards with the crown material among the meadow's props).
    */
   material?: Material;
@@ -47,11 +47,11 @@ export interface ScatterChunk {
   matrices: number[][];
   colors: number[][];
   /**
-   * V1C: per kind, 1 for an instance that keeps its low level at any distance when the field's
+   * Per kind, 1 for an instance that keeps its low level at any distance when the field's
    * `forestLow` is on (forest trees beyond the town, on Low and Medium). Absent means none.
    */
   farOnly?: number[][];
-  /** V1C: each instance's level at the last fill (0 none yet, 1 high, 2 low), for hysteresis. */
+  /** Each instance's level at the last fill (0 none yet, 1 high, 2 low), for hysteresis. */
   levels?: Uint8Array[];
   /** Height range of the chunk's instances, for culling. */
   minY: number;
@@ -138,17 +138,17 @@ export class ScatterField {
   private readonly viewProj = new Matrix4();
   private readonly dir = new Vector3();
   private lod = 1;
-  /** V1C: instances marked farOnly keep their low level at any distance (Low and Medium). */
+  /** Instances marked farOnly keep their low level at any distance (Low and Medium). */
   private forest = false;
   /**
    * Chunks drawn at the last fill, with how near the camera they were (the nearest an instance can
    * be): a rebuild elsewhere waits for the camera instead of a frame.
    */
   private readonly shown = new Map<number, number>();
-  /** V1C: share of the swap distance either side of it within which an instance keeps its level. */
+  /** Share of the swap distance either side of it within which an instance keeps its level. */
   static readonly HYSTERESIS = 0.1;
   /**
-   * V1C: farOnly instances (forest beyond the town) swap at this share of the swap distance when
+   * farOnly instances (forest beyond the town) swap at this share of the swap distance when
    * `forestLow` is on, so a forest is low from any usual camera but full when you stand in it.
    */
   static readonly FOREST_SHARE = 0.4;
@@ -160,7 +160,7 @@ export class ScatterField {
     private readonly material: Material,
     readonly kinds: readonly ScatterKind[],
     private readonly env: WorldEnv,
-    /** P5B: the depth material the sun's shadow pass draws these meshes with (leaf cards). */
+    /** The depth material the sun's shadow pass draws these meshes with (leaf cards). */
     private readonly depthMaterial?: Material,
   ) {
     this.levels = kinds.map(() => ({ high: { mesh: null, count: 0 }, low: { mesh: null, count: 0 } }));
@@ -194,7 +194,7 @@ export class ScatterField {
     const old = this.chunks[index];
     this.chunks[index] = chunk;
     const at = this.shown.get(index);
-    // P6: nor does a rebuild that changes nothing drawn from where the camera stood (the meadow's
+    // Nor does a rebuild that changes nothing drawn from where the camera stood (the meadow's
     // tufts in a far chunk, past their reach, after a quality change moved the carpet): a view to
     // the horizon has most of the map in view, and the chunks streaming in behind it would draw
     // the still frame again every frame.
@@ -202,14 +202,14 @@ export class ScatterField {
       if (!this.drawsSame(old ?? null, chunk, at)) this.dirty = true;
       return;
     }
-    // V2B: a chunk the last fill did not draw (built empty then, say) counts as new: trees planted
+    // A chunk the last fill did not draw (built empty then, say) counts as new: trees planted
     // into it (a showcase, a grove) refill at once instead of waiting for the camera to move. P6:
     // when they are near enough to draw (a chunk of small things far off may be built first).
     if (this.shown.size === 0 || (chunk && this.nearView(index))) this.dirty = true;
   }
 
   /**
-   * P6: whether two builds of a chunk draw the same from `dist` away (the nearest an instance can
+   * Whether two builds of a chunk draw the same from `dist` away (the nearest an instance can
    * be): each kind within its reach there has the same instances, tints and far marks.
    */
   private drawsSame(a: ScatterChunk | null, b: ScatterChunk | null, dist: number): boolean {
@@ -224,7 +224,7 @@ export class ScatterField {
 
   /**
    * A chunk the last fill did not draw, but whose sphere is in the current frustum, and near
-   * enough for one of its kinds to draw (P6: a far chunk of small things waits for the camera).
+   * enough for one of its kinds to draw (a far chunk of small things waits for the camera).
    */
   private nearView(index: number): boolean {
     const c = this.chunks[index];
@@ -244,7 +244,7 @@ export class ScatterField {
   }
 
   /**
-   * V2B: swaps a kind's geometry in place (a season's thinning step), the `ScatterKind` and any
+   * Swaps a kind's geometry in place (a season's thinning step), the `ScatterKind` and any
    * existing mesh of that level, with no instance rebuild. The caller owns both the old and the new
    * geometry (the old one is usually cached) and reports the static change.
    */
@@ -429,14 +429,14 @@ export class ScatterField {
  * with height, so canopies, grass and reeds breathe a little. Instance tints come in through the
  * standard instance color.
  *
- * C5E: the seasons on trees and plants, from the world env. Leaf faces (`surface` 13) take the
+ * The seasons on trees and plants, from the world env. Leaf faces (`surface` 13) take the
  * season's tint; deciduous crowns (`tkind` 0, set by the trees layer; pines are 1) turn gold, rust
  * and red through autumn, thin to lacy bare twigs in winter (a slimmer crown in twig colors, with
  * gaps you can see the boughs through) and carry blossom in early spring. Snow lies on every
  * upward face, deepest on the pines' tiers. The storm bends crowns a little further. All of it is
  * static between steps (the sway runs on `env.staticTime`), so the still-frame cache holds.
  *
- * P1: grass faces (`surface` 10: tufts, reeds, ferns, flower stems) sway by their own height along
+ * Grass faces (`surface` 10: tufts, reeds, ferns, flower stems) sway by their own height along
  * the blade (a weight growing towards the tip, whatever the tuft's height in the world), in gusts
  * that travel across the field from the world position, stronger in a storm. They take the season's
  * tint, go to straw and gold in autumn, dull in winter, and carry snow on their upper blades.
@@ -489,7 +489,7 @@ export function createFoliageMaterial(env: WorldEnv): MeshStandardMaterial {
           'mat4 qModel = modelMatrix;',
           '#endif',
           'vQLeaf = step(abs(surface - 13.0), 0.5);',
-          // P1: grass (surface 10) sways by its own height along the blade, not the world's.
+          // Grass (surface 10) sways by its own height along the blade, not the world's.
           'float qGrass = step(abs(surface - 10.0), 0.5);',
           'float qBlade = clamp(transformed.y / 0.34, 0.0, 1.0);',
           'vQGrass = qGrass;',
@@ -568,7 +568,7 @@ export function createFoliageMaterial(env: WorldEnv): MeshStandardMaterial {
           '      float k = uAutumn * (0.75 + 0.25 * qNoise(vQWorld.xz * 1.7));',
           '      c = mix(c, au * (0.55 + lum * 2.4), k);',
           '    }',
-          // P3C: blossom on some of the wood's trees only (a wild cherry or a blackthorn among fresh
+          // Blossom on some of the wood's trees only (a wild cherry or a blackthorn among fresh
           // green, not a white and pink forest), and dab by dab: each dab (its `dab` attribute carries
           // a fraction of its own, trees.ts) is a pink or white stroke or stays green, and the core
           // stays the crown's shade. Speckles at seven to a tile cut each dab in two, which close up
@@ -589,7 +589,7 @@ export function createFoliageMaterial(env: WorldEnv): MeshStandardMaterial {
           '      if (vQDab < 0.5 && hole < (uBare - 0.3) * 0.85 * (1.0 - far)) discard;',
           '    }',
           '  }',
-          // P1: grass takes the season's tint, goes to straw and gold in autumn (the tips first) and
+          // Grass takes the season's tint, goes to straw and gold in autumn (the tips first) and
           // dull and flat in winter.
           '  if (vQGrass > 0.5) {',
           '    c *= uSeasonTint;',
@@ -618,8 +618,8 @@ export function createFoliageMaterial(env: WorldEnv): MeshStandardMaterial {
         '#include <emissivemap_fragment>',
         [
           '#include <emissivemap_fragment>',
-          // V2B: lit from below. Lamplight from the light map warms the crown's underside, most low
-          // on the crown and on faces turned down. V2X: through the shared curve (qLamp, its
+          // Lit from below. Lamplight from the light map warms the crown's underside, most low
+          // on the crown and on faces turned down. Through the shared curve (qLamp, its
           // ceiling where pools crowd; the crown's own height fade is qK's), by night squared and
           // on the warm grey albedo the ground takes it on (qLampAlbedo), so lamplit leaves turn warm
           // rather than neon green; a little stronger than the ground, since leaves face the pool.

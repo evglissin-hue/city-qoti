@@ -1,4 +1,4 @@
-// The patterns system: the Pattern Book pass each in-game hour (offset 100). R1 (R1D): the Kitchen
+// The patterns system: the Pattern Book pass each in-game hour (offset 100). The Kitchen
 // Garden no longer harvests; its garden beds give variety (systems/hearth/garden.ts), not food.
 import { TICKS_PER_HOUR } from '../../../constants';
 import type { System } from '../../../contracts';

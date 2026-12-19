@@ -96,7 +96,7 @@ describe('lens toolbars', () => {
   it('Hearth: decor, customize and the books; Ledger: fields, reports and overlays', async () => {
     const session = withTools(mockSession().session);
     view = await mount(h(Toolbar, { session }));
-    // Inspecting is the default click, so it has no button; pings are off for now. P3B: tools that
+    // Inspecting is the default click, so it has no button; pings are off for now. Tools that
     // are one idea share a button (tool-group-*), whose kinds open on a shelf over the bar.
     expect(ids(view.root, 'tool-')).toEqual([
       'path',
@@ -121,11 +121,11 @@ describe('lens toolbars', () => {
     await view.click('tool-group-nature');
     expect(ids(view.get('kinds-nature'), 'tool-')).toEqual(['flowers', 'tree', 'pond']);
     await view.click('tool-group-nature');
-    // P4D: no Plans button; the Plan and Note tools are out of the bar.
+    // No Plans button; the Plan and Note tools are out of the bar.
     expect(view.find('tool-group-plans')).toBeNull();
     expect(view.find('tool-plan')).toBeNull();
     expect(view.find('tool-note')).toBeNull();
-    // P3B: the books open from one named Books button, each named on its shelf.
+    // The books open from one named Books button, each named on its shelf.
     expect(view.get('books').textContent).toContain('Books');
     expect(ids(view.root, 'book-')).toEqual([]);
     await view.click('books');
@@ -160,7 +160,7 @@ describe('lens toolbars', () => {
     expect(session.ui.panel.value).toBeNull();
 
     await view.click('lens-ledger');
-    // Playtest round six: Fields waits for a grain farm (the mock valley has none). C5X: walls show
+    // Playtest round six: Fields waits for a grain farm (the mock valley has none). Walls show
     // now that C5D opened the defense pieces (the mock valley is a Village).
     expect(ids(view.root, 'tool-')).toEqual(['group-roads', 'building', 'group-land', 'move', 'erase']);
     await view.click('tool-group-roads');
@@ -177,7 +177,7 @@ describe('lens toolbars', () => {
     expect(view.get('books-town').textContent).toBe("The town's");
     await view.click('books');
     await view.click('overlays');
-    // P4D: the Ledger opens on the plain valley; Soil and stone is one click away.
+    // The Ledger opens on the plain valley; Soil and stone is one click away.
     expect(view.get('overlays').textContent).not.toContain('Soil and stone');
     expect(view.get('overlays').textContent).toContain('View');
     expect(ids(view.root, 'overlay-').filter((id) => id !== 'list')).toEqual([
@@ -197,7 +197,7 @@ describe('lens toolbars', () => {
     await view.click('overlay-clear');
     // Cleared on purpose: 'off', so the Ledger's own view does not come straight back.
     expect(session.ui.overlay.value).toBe('off');
-    // R1C: in a standard Ledger the Build button opens the picker with the Homes brush ready.
+    // In a standard Ledger the Build button opens the picker with the Homes brush ready.
     await view.click('tool-building');
     expect(session.tools!.active.value).toBe('zone');
     await view.click('tool-building');
@@ -220,7 +220,7 @@ describe('lens toolbars', () => {
     session.ui.lens.value = 'ledger';
     session.tools!.select('building', 'storehouse');
     view = await mount(h(Toolbar, { session }));
-    // R1C: three shelves. P8C: the Cottage is the Hearth's, so no Homes by hand here.
+    // Three shelves. The Cottage is the Hearth's, so no Homes by hand here.
     expect(ids(view.root, 'group-')).toEqual(['zones', 'specialized', 'services']);
     expect(view.get('picker-head').textContent).toBe(
       "Wells, gardens and the pretty things are the Hearth's.",
@@ -229,7 +229,7 @@ describe('lens toolbars', () => {
     await view.click('group-services');
     expect(ids(view.root, 'variant-')).not.toContain('cottage');
     await view.click('group-specialized');
-    // P3A: read from content (the basic buildings got cheaper; the card must show what they cost).
+    // Read from content (the basic buildings got cheaper; the card must show what they cost).
     const storehouse = view.get('variant-storehouse');
     const cost = content.buildingById.get('storehouse')!.cost!;
     expect(storehouse.textContent).toContain(String(cost.coins));
@@ -243,7 +243,7 @@ describe('lens toolbars', () => {
     await view.click('variant-storehouse');
     expect(session.tools!.tool('building')!.variant!.value).toBe('storehouse');
     await view.click('group-services');
-    // P8C: the Well is the Hearth's; the Ledger's Services are the builders' yard, the defenses and so on.
+    // The Well is the Hearth's; the Ledger's Services are the builders' yard, the defenses and so on.
     expect(ids(view.root, 'variant-')).toContain('builders-yard');
     expect(ids(view.root, 'variant-')).not.toContain('well');
     expect(ids(view.root, 'variant-')).not.toContain('town-hall');
@@ -297,7 +297,7 @@ describe('lens toolbars', () => {
     expect(view.get('brush-why-homes').textContent).toBe('Households would come, and jobs are open.');
     expect(view.get('brush-why-shops').textContent).toBe('Quiet for now.');
     expect(view.get('brush-homes-low').getAttribute('title')).toContain('The town needs more Homes zoned.');
-    // R1B: a grain farm wants room behind its lot, so the Farmland brush says to zone it deep.
+    // A grain farm wants room behind its lot, so the Farmland brush says to zone it deep.
     expect(view.get('brush-farms').getAttribute('title')).toContain('Zone it deep');
     // From Village rank the Homes card has its second density.
     expect(view.get('variant-homes-medium').textContent).toBe('Townhouses');
@@ -435,11 +435,11 @@ describe('everything stays in reach (P3B)', () => {
     guard: ['panels/Watch.tsx', "'guard'"],
     inspect: ['../input/manager.ts', "'inspect'"],
     zone: ['Toolbar.tsx', "manager.select('zone')"],
-    // P4D: a note is pinned from the Alt+click menu; the Plan tool left the interface (its book is
+    // A note is pinned from the Alt+click menu; the Plan tool left the interface (its book is
     // reached from the feed's plan line, below).
     note: ['PingMenu.tsx', 'askNote'],
     plan: ['../input/tools/plan.ts', 'hidden: () => true'],
-    // P7I: the Projects book's Start picks the site tool.
+    // The Projects book's Start picks the site tool.
     project: ['panels/Projects.tsx', "select('project'"],
   };
   const source = async (file: string) =>
@@ -511,7 +511,7 @@ describe('everything stays in reach (P3B)', () => {
     const OPENERS: Record<string, [file: string, needle: string]> = {
       plans: ['panels/Alerts.tsx', "'plans'"],
       trial: ['panels/Charter.tsx', "'trial'"],
-      // P12D: the feed's turn-out line opens the card, while a trouble is forecast or a day under way.
+      // The feed's turn-out line opens the card, while a trouble is forecast or a day under way.
       'turn-out': ['seasonAlerts.ts', "panel: 'turn-out'"],
     };
     for (const p of panels.filter((x) => x.side === 'book' && x.hidden)) {

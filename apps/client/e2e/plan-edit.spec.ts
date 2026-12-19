@@ -3,7 +3,7 @@ import { clickTile, DEBUG_QUERY, takeTool, waitLive } from './helpers';
 
 const SHOTS = '/tmp/claude-0/-home-user-city-qoti/b1f93f80-85dc-5dd0-b969-6d447cec667f/scratchpad/shots';
 
-// R1C: an open plan gets Edit: its items come back as ghosts, one more joins, Save changes sends plan.edit.
+// An open plan gets Edit: its items come back as ghosts, one more joins, Save changes sends plan.edit.
 test('a plan can be edited in place', async ({ page }) => {
   await page.goto(`/${DEBUG_QUERY}`);
   await page.getByTestId('new-solo').click();

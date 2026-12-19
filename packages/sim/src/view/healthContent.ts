@@ -1,4 +1,4 @@
-// R3E: what the R3 health kinds (view/health.ts) know from content alone. A supplied piece's good
+// What the R3 health kinds (view/health.ts) know from content alone. A supplied piece's good
 // needs a maker or a neighbor; an outlet piece needs an outlet that can sell Treats; a Town Book page
 // needs a pattern, a Treat that can be made, a host that exists. Content never changes at runtime, so
 // each answer is worked out once, on first use, and kept at module level. Pure reads of `content`:

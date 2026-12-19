@@ -1,4 +1,4 @@
-// The Watch (C5D): at 05:30 the roster. docs/spec/14-challenge.md, The Watch.
+// The Watch: at 05:30 the roster. docs/spec/14-challenge.md, The Watch.
 // - Adults with bond 2 or more volunteer once a Watch House stands, up to the Ledger's target
 //   (most bond first, then by id); if the target falls, the newest go back to civilian life.
 // - Members spend one day in four on duty at the Watch House (away from their job): the day when

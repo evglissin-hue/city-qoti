@@ -1,4 +1,4 @@
-// R2B: dusk at half speed (docs/spec/19-evenings.md, The day in two acts: the evening lingers).
+// Dusk at half speed (docs/spec/19-evenings.md, The day in two acts: the evening lingers).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_HOUR } from '../../src/constants';

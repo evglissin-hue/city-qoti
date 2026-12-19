@@ -1,4 +1,4 @@
-// R2X (a chore the hunt counts): the Watch's stipend, once on, stays on while the treasury holds
+// A chore the hunt counts: the Watch's stipend, once on, stays on while the treasury holds
 // any coins at all; it was switched off at 50 and on again at 150, twice a winter in a thin town.
 import { PENNIES_PER_COIN } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';

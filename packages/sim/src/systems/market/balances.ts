@@ -39,7 +39,7 @@ const FUEL = 1;
 const MATERIALS = 2;
 
 /** Good indexes of a family that a household can buy (every one but an input-only good). */
-// R3B: the masters' goods are shelf goods like any. A household only sees, counts or buys what is on
+// The masters' goods are shelf goods like any. A household only sees, counts or buys what is on
 // a shelf in reach, so a good no master makes is never counted; the one place a household asks for a
 // good it cannot see is the demand tally (baskets.ts `want`, which waits for masterGoodsInTown).
 export const SHELF_GOODS: readonly (readonly number[])[] = GOOD_FAMILIES.map((_, f) =>
@@ -272,7 +272,7 @@ export function seenLately(state: WorldState, h: Household, good: number): boole
 }
 
 /**
- * A household's variety: the family's flavors it could buy in the last three days. R3.0: plus one for
+ * A household's variety: the family's flavors it could buy in the last three days. Plus one for
  * each specialty of the family at a place its members' rounds pass (R3C's specialtiesOnRound).
  */
 export function householdVariety(state: WorldState, h: Household, family: number): number {

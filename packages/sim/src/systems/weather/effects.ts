@@ -1,4 +1,4 @@
-// What today's weather and the running events do (C5A; docs/spec/14-challenge.md, Weather and
+// What today's weather and the running events do (docs/spec/14-challenge.md, Weather and
 // events). The named effects live in content (WeatherDef.effects, EventDef.effects, permille); the
 // systems read them here, through the three hooks:
 //   yield     rain farms +10%, drought farms -40% unless a well is near

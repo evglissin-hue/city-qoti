@@ -1,4 +1,4 @@
-// Wheat fields (C3C). docs/spec/13-ledger.md, I1 buildings (Wheat Field). Painting skips tiles
+// Wheat fields. docs/spec/13-ledger.md, I1 buildings (Wheat Field). Painting skips tiles
 // that cannot be fields (planFields), so a dragged rectangle paints what it can; it is refused
 // only when nothing would change, or when the town cannot pay for the new tiles.
 import { content } from '@qoti/content';

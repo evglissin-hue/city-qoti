@@ -1,4 +1,4 @@
-// P5E: doings by the hour (render/doingPoses.ts). Who is out on a doorstep, doing what, and which
+// Doings by the hour (render/doingPoses.ts). Who is out on a doorstep, doing what, and which
 // game a group of children plays come from the shared Mirror alone, so both players see the same;
 // nobody is posed into a building or the river; doorstep figures step out of their own door; the
 // festival and the moments outrank the doings.

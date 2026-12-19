@@ -1,4 +1,4 @@
-// P12I: the buyer's cart (docs/build/cycle-p12-one-valley.md, The trade page). Once the town is known
+// The buyer's cart (docs/build/cycle-p12-one-valley.md, The trade page). Once the town is known
 // for a good and a Trading Post stands, a buyer's cart comes with the carrier and takes BUYER_UNITS a
 // day of the known-for goods outside the cart's room, BUYER_LIVELY_UNITS when the last closed evening
 // drew BUYER_LIVELY_FOLK folk to a place within BUYER_LIVELY_REACH tiles of the post. Kept apart from

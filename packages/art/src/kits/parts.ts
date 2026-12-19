@@ -11,7 +11,7 @@ import { SURFACE } from '../surface';
 import type { KitBuildOptions } from './types';
 
 /**
- * V1B: the builder every building kit draws with: the level from `opts.lod` (parts draw their far
+ * The builder every building kit draws with: the level from `opts.lod` (parts draw their far
  * versions at 'low') and the kit AO bake.
  */
 export function kitBuilder(opts?: KitBuildOptions): ShapeBuilder {
@@ -56,7 +56,7 @@ export function outwardOf(f: Face): V3 {
 const WALL_SIDE: Record<FaceDir, string> = { 'z+': 'k', 'z-': 'f', 'x+': 'l', 'x-': 'r' };
 
 /**
- * An axis-aligned box given in face-local coordinates. V1B: `flush` leaves out the side against
+ * An axis-aligned box given in face-local coordinates. `flush` leaves out the side against
  * the wall and the bottom (stones, quoins and boards proud of a wall, which nobody sees from there).
  */
 export function faceBox(
@@ -142,14 +142,14 @@ export interface WallSpec {
   beams?: number[];
   /** Low detail: no studs, stones or boards. */
   plain?: boolean;
-  /** V1B: faces left out (box skip letters, 'l' and 'r' for party walls). */
+  /** Faces left out (box skip letters, 'l' and 'r' for party walls). */
   skip?: string;
   /**
-   * V1B: a party wall shows above the neighbor's eaves (a taller house stepping up): the height on
+   * A party wall shows above the neighbor's eaves (a taller house stepping up): the height on
    * each skipped side from which its face is drawn after all.
    */
   partyFrom?: { l?: number; r?: number };
-  /** V1B: another floor (and its sill beam) stands on these walls, hiding their wall plate. */
+  /** Another floor (and its sill beam) stands on these walls, hiding their wall plate. */
   capped?: boolean;
 }
 
@@ -158,7 +158,7 @@ export function claddingDepth(m: WallMaterial): number {
   return m === 'log' ? 0.05 : m === 'weatherboard' ? 0.02 : m === 'stone' ? 0.015 : 0.012;
 }
 
-/** V1B: the surface a wall material is drawn in (V1A's material lays its pattern on it). */
+/** The surface a wall material is drawn in (V1A's material lays its pattern on it). */
 export function wallSurface(m: WallMaterial): number {
   switch (m) {
     case 'brick':
@@ -173,18 +173,18 @@ export function wallSurface(m: WallMaterial): number {
   }
 }
 
-/** V1B: how much each wall face's color varies, hashed from where it is (both levels alike). */
+/** How much each wall face's color varies, hashed from where it is (both levels alike). */
 export const WALL_JITTER = 0.03;
 
 export function wallsOf(s: ShapeBuilder, w: WallSpec): void {
-  // V1B: a structural part: it draws its far version even inside a kit's decoration.
+  // A structural part: it draws its far version even inside a kit's decoration.
   s.essential(() => wallsBody(s, w));
 }
 
 function wallsBody(s: ShapeBuilder, w: WallSpec): void {
   const { x0, z0, x1, z1, y0, y1, rnd } = w;
   const core = w.material === 'log' ? vary(palette.darkWood, rnd, 0.5) : w.color;
-  // V1B: the wall body in its surface, never its bottom; at the far level never its top either (a
+  // The wall body in its surface, never its bottom; at the far level never its top either (a
   // roof or the floor above covers it). `skip` leaves out party walls.
   const skip = (w.skip ?? '') + 'b' + (s.low ? 't' : '');
   s.surface(wallSurface(w.material)).jitter(WALL_JITTER);
@@ -236,7 +236,7 @@ function wallsBody(s: ShapeBuilder, w: WallSpec): void {
 }
 
 /**
- * V1B: the far level's trim as flat strips on the wall faces: timber framing keeps its corner posts,
+ * The far level's trim as flat strips on the wall faces: timber framing keeps its corner posts,
  * plates and floor beams (the black and white reads from across the valley), plaster its corner
  * posts and wall plate, brick and stone their coping band.
  */
@@ -266,7 +266,7 @@ function farTrim(s: ShapeBuilder, w: WallSpec): void {
 export const FACE_LETTER: Record<FaceDir, string> = { 'z+': 'f', 'z-': 'k', 'x+': 'r', 'x-': 'l' };
 
 /**
- * V1B: the wall outline grown by `d`, except on party walls (`skip`), which stay flush so nothing
+ * The wall outline grown by `d`, except on party walls (`skip`), which stay flush so nothing
  * pokes into the neighbor's house; and a box through it that leaves those faces out.
  */
 function ringBox(s: ShapeBuilder, w: WallSpec, d: number, ya: number, yb: number, hex: number): void {
@@ -283,13 +283,13 @@ function ringBox(s: ShapeBuilder, w: WallSpec, d: number, ya: number, yb: number
   );
 }
 
-/** V1B: the faces of a wall that show (party walls left out). */
+/** The faces of a wall that show (party walls left out). */
 function wallFaces(w: WallSpec): { f: Face; u0: number; u1: number }[] {
   const k = w.skip ?? '';
   return facesOf(w.x0, w.z0, w.x1, w.z1).filter(({ f }) => !k.includes(FACE_LETTER[f.dir]));
 }
 
-/** V1B: true when a corner at (x, z) of the outline stands on a party wall. */
+/** True when a corner at (x, z) of the outline stands on a party wall. */
 function partyCorner(w: WallSpec, x: number, z: number): boolean {
   const k = w.skip ?? '';
   return (
@@ -316,7 +316,7 @@ function cornerPosts(s: ShapeBuilder, w: WallSpec): void {
   ringBox(s, w, 0.03, y0, y0 + 0.05, w.trim);
 }
 
-// --- V3X: braces wait for the openings ---------------------------------------------------------------
+// --- Braces wait for the openings ---------------------------------------------------------------
 
 /** An opening in a wall face (a window, a door, a shopfront), in the face's (u, y) frame. */
 export interface Opening {
@@ -348,7 +348,7 @@ const HOLDS = new WeakMap<ShapeBuilder, FrameHold>();
 /** A test probe: the braces drawn and every opening noted, per `probeFrames`. */
 let probe: { braces: Brace[]; openings: Opening[] } | null = null;
 
-/** V3X: records every brace drawn and every opening noted on a held builder (tests); null stops. */
+/** Records every brace drawn and every opening noted on a held builder (tests); null stops. */
 export function probeFrames(on: boolean): { braces: Brace[]; openings: Opening[] } | null {
   probe = on ? { braces: [], openings: [] } : null;
   return probe;
@@ -371,21 +371,21 @@ export function braceCrosses(b: Brace, o: Opening, pad = 0): boolean {
 }
 
 /**
- * V3X: a kit with timber walls calls this first: its braces are then drawn by `releaseFrames`,
+ * A kit with timber walls calls this first: its braces are then drawn by `releaseFrames`,
  * after the windows and doors, and leave out any brace that would cross one.
  */
 export function holdFrames(s: ShapeBuilder): void {
   HOLDS.set(s, { braces: [], openings: [] });
 }
 
-/** V3X: notes an opening on a held builder, so no brace crosses it. */
+/** Notes an opening on a held builder, so no brace crosses it. */
 export function noteOpening(s: ShapeBuilder, f: Face, u0: number, y0: number, u1: number, y1: number): void {
   const o = { f, u0, y0, u1, y1 };
   HOLDS.get(s)?.openings.push(o);
   probe?.openings.push(o);
 }
 
-/** V3X: draws the held braces that clear every noted opening, then lets go of the hold. */
+/** Draws the held braces that clear every noted opening, then lets go of the hold. */
 export function releaseFrames(s: ShapeBuilder): void {
   const hold = HOLDS.get(s);
   if (!hold) return;
@@ -407,7 +407,7 @@ const BRACE_FLOOR = 0.72;
 /** Studs and diagonal braces on every face, between the floor beams. */
 function timberFrame(s: ShapeBuilder, w: WallSpec): void {
   const levels = [w.y0, ...(w.beams ?? []), w.y1];
-  // V3X: a wall of several added floors braces floor by floor, not corner to corner.
+  // A wall of several added floors braces floor by floor, not corner to corner.
   for (let i = levels.length - 2; i >= 0; i--) {
     const a = levels[i]!;
     const h = levels[i + 1]! - a;
@@ -568,17 +568,17 @@ export interface WindowStyle {
   flowers: readonly number[];
   /** Arched top (round-headed), for halls and mills. */
   arch?: boolean;
-  /** V1B: a lintel over the window in this color (stone or brick styles), none when absent. */
+  /** A lintel over the window in this color (stone or brick styles), none when absent. */
   lintel?: number;
-  /** V1B: the sill's color (the frame's when absent). */
+  /** The sill's color (the frame's when absent). */
   sill?: number;
-  /** V1B: panes per row and rows (muntins between them), 2 by 2 when absent. */
+  /** Panes per row and rows (muntins between them), 2 by 2 when absent. */
   panes?: [number, number];
-  /** V3X: at the far level draw only the lit glass (no shutters, frame or box): a window too small to read. */
+  /** At the far level draw only the lit glass (no shutters, frame or box): a window too small to read. */
   lean?: boolean;
 }
 
-/** V1B: a window's lintel and sill color for a wall material (stone dressings on brick and stone). */
+/** A window's lintel and sill color for a wall material (stone dressings on brick and stone). */
 export function dressingsOf(m: WallMaterial, frame: number): { lintel?: number; sill: number } {
   if (m === 'brick') return { lintel: palette.stone, sill: palette.stone };
   if (m === 'stone') return { lintel: vary(palette.stone, () => 0.7, 1), sill: palette.stone };
@@ -587,7 +587,7 @@ export function dressingsOf(m: WallMaterial, frame: number): { lintel?: number; 
 
 /**
  * A window centered at (u, y) on a face. Near: a frame with a reveal, a glowing pane, muntins, a
- * sill, a lintel where the style has one, ledged shutters and a flower box. Far (V1B): the frame,
+ * sill, a lintel where the style has one, ledged shutters and a flower box. Far: the frame,
  * pane, shutters and box as flat quads, the pane still glowing at night.
  */
 export function windowPart(
@@ -650,18 +650,18 @@ export function windowPart(
   lights?.push(facePoint(f, u, y, o + 0.05));
 }
 
-/** P5F: a window's place in the dusk (0 to 1), from where it is on its wall: the same every build. */
+/** A window's place in the dusk (0 to 1), from where it is on its wall: the same every build. */
 function windowPhase(f: Face, u: number, y: number): number {
   return spotHash(u, y, f.plane + FACE_DIRS.indexOf(f.dir) * 17.3);
 }
 
 const FACE_DIRS: readonly FaceDir[] = ['x+', 'x-', 'z+', 'z-'];
 
-/** P5F: the seam round shut leaves by day: the dark of the gap (it glows warm at night). */
+/** The seam round shut leaves by day: the dark of the gap (it glows warm at night). */
 const SEAM = 0x4a3524;
 
 /**
- * P5F: a window's shutters swung shut over it: two leaves meeting in the middle, each with half a
+ * A window's shutters swung shut over it: two leaves meeting in the middle, each with half a
  * diamond cut at the inner edge, so a lit room shows through the diamond and down the seam between
  * them. From `a` to `b` across and `bot` to `top` up, flat in front of the frame: seven triangles a
  * leaf, so a shuttered street stays within its budget.
@@ -783,7 +783,7 @@ function windowNear(
   if (style.shutter !== null) {
     s.surface(SURFACE.timber);
     const sw = w * 0.42;
-    // P5F: the leaves are drawn open and shut; the world material shows one or the other by the
+    // The leaves are drawn open and shut; the world material shows one or the other by the
     // hour (render/homes.ts), at this window's own phase, so a street closes up a window at a time.
     const phase = windowPhase(f, u, y);
     const rails: number[] = [];
@@ -829,7 +829,7 @@ function windowNear(
 
 export type DoorKind = 'arched' | 'plank' | 'double' | 'dutch';
 
-/** V1B: what dresses a door beyond its leaf: a fanlight over it, a hood on brackets. */
+/** What dresses a door beyond its leaf: a fanlight over it, a hood on brackets. */
 export interface DoorExtras {
   /** A half-round glazed fanlight over the door (brick and stucco styles). */
   fanlight?: boolean;
@@ -838,7 +838,7 @@ export interface DoorExtras {
 }
 
 /**
- * A door: arched plank door with a step, a square plank door, a dutch door or barn doors. V1B: the
+ * A door: arched plank door with a step, a square plank door, a dutch door or barn doors. The
  * far level is the frame and the leaf as flat quads (and the fanlight's glass, lit at night).
  */
 export function doorPart(
@@ -1055,7 +1055,7 @@ export function chimneyPart(
   return [x, y1 + 0.15, z];
 }
 
-/** A low stone foundation, slightly wider than the walls. V1B: `skip` leaves out party walls. */
+/** A low stone foundation, slightly wider than the walls. `skip` leaves out party walls. */
 export function foundationPart(
   s: ShapeBuilder,
   x0: number,
@@ -1116,7 +1116,7 @@ export function porchPart(
   const p = (uu: number, yy: number, o: number): V3 => facePoint(f, uu, yy, o);
   const half = w / 2 + 0.08;
   const peak = y + 0.2;
-  // Two slopes running out from the wall (V1B: the far level keeps the slopes and the gable).
+  // Two slopes running out from the wall (the far level keeps the slopes and the gable).
   s.surface(SURFACE.tile);
   for (const side of [-1, 1]) {
     const a = p(u + side * half, y, 0);
@@ -1175,7 +1175,7 @@ export function dormerPart(
   rnd: () => number,
   lights?: V3[],
 ): void {
-  // V1B: dormers are near-only detail (the far level keeps the plain roof plane).
+  // Dormers are near-only detail (the far level keeps the plain roof plane).
   s.nearOnly(() => dormerNear(s, f, u, yBase, depth, wall, roof, trim, rnd, lights));
 }
 
@@ -1240,7 +1240,7 @@ export function hangingSign(
   const o0 = 0.08;
   const o1 = 0.34;
   const center = p(u, y - 0.16, (o0 + o1) / 2);
-  // V1B: a near-only detail.
+  // A near-only detail.
   s.nearOnly(() => {
     // The bracket runs out from the wall; the board hangs edge-on to the street (facing along u).
     beam(s, p(u, y, 0), p(u, y, 0.36), 0.012, palette.metal);
@@ -1272,7 +1272,7 @@ export function awningPart(
   const drop = 0.16;
   s.surface(SURFACE.awning);
   if (s.low) {
-    // V1B: the far level is the canvas as one sloping quad (the awning pattern draws the stripes).
+    // The far level is the canvas as one sloping quad (the awning pattern draws the stripes).
     s.essential(() =>
       s.quad(
         facePoint(f, u0, y, 0),
@@ -1316,7 +1316,7 @@ export function awningPart(
 }
 
 /**
- * P6F: a flower's head in the space of a blob of radius `r` and half height `ry`: petals round an eye
+ * A flower's head in the space of a blob of radius `r` and half height `ry`: petals round an eye
  * (`ShapeBuilder.bloom`), the one bloom every planter, bed, border and window box shares. A kit that
  * sets a small plain blob on the flowers' surface gets the same head at its near level without
  * calling this; call it where a bloom is wanted at every level.
@@ -1337,7 +1337,7 @@ export function bloomHead(
 }
 
 /**
- * P6F: leaves breaking out of a mound of green (a planter's dome, a pot's): `count` folded leaves
+ * Leaves breaking out of a mound of green (a planter's dome, a pot's): `count` folded leaves
  * arching out and over its rim, so from close to the mound is foliage with flowers in it, not a
  * smooth dome with gems on it. Near level only; placed by the mound's own position (no draw from any
  * random stream). Two triangles a leaf. A piece the dressing layer fits by its near bounds passes

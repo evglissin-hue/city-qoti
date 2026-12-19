@@ -1,4 +1,4 @@
-// C4E: the little things that make a grown village look lived in: ivy up a corner, a lean-to
+// The little things that make a grown village look lived in: ivy up a corner, a lean-to
 // against a side wall, garden edges (picket, wattle, dry stone, hedge, iron railings), bay windows,
 // shopfronts with display panes, washing lines, vegetable rows, flower borders, hens, a pump, a
 // water trough and post-and-rail fencing. Kit-local coordinates, like the rest of the part library.
@@ -31,7 +31,7 @@ export function ivyPart(
 
 function ivyNear(s: ShapeBuilder, f: Face, u0: number, u1: number, top: number, rnd: () => number): void {
   const n = Math.max(4, Math.round((u1 - u0) * 9 + top * 7));
-  // P6F: ivy is leaves. Each of the old leaf blobs (the same draws from the stream as ever: t, the u
+  // Ivy is leaves. Each of the old leaf blobs (the same draws from the stream as ever: t, the u
   // jitter, r, the color pick and `vary`'s two) is now a spray of two or three leaves shingled on the
   // wall: a pointed shield folded along its midrib, tip down and tipped a little out, so each half
   // takes the light its own way and the patch reads as foliage from the street. (V2B laid brush dabs
@@ -296,7 +296,7 @@ export function hedgeRun(s: ShapeBuilder, a: [number, number], b: [number, numbe
     }
     return;
   }
-  // V2B near: a deep core box under a shell of dabs over a chain of flattened ellipsoids. The draws
+  // Near: a deep core box under a shell of dabs over a chain of flattened ellipsoids. The draws
   // are today's (the box color's two, then per lump the color's two and the blob's six wobble draws).
   const inset = 0.03;
   const core = mixHex(vary(0x4f7d3a, rnd, 0.5), 0x22361f, 0.25);
@@ -402,7 +402,7 @@ export function bayWindow(
   const front = half * 0.62;
   const out0 = outwardOf(f);
   noteOpening(s, f, u - half - 0.04, y0 - 0.06, u + half + 0.04, y0 + h + 0.2);
-  // V1B: the far level is the three lights as flat glass (lit at night) under the lead roof.
+  // The far level is the three lights as flat glass (lit at night) under the lead roof.
   if (s.low) {
     s.nearOnly(() => bayNear(s, f, u, y0, w, h, depth, frame, roof, rnd, [], o, box));
     s.essential(() => {
@@ -552,7 +552,7 @@ export function shopfront(
       r = shopfrontNear(s, f, u0, u1, doorU, h, paint, rnd, lights, o, door);
     },
     () => {
-      // V1B: the far level: fascia, stall riser, the two display windows (lit) and the door, flat.
+      // The far level: fascia, stall riser, the two display windows (lit) and the door, flat.
       const riser = 0.16;
       const dw = 0.15;
       s.surface(SURFACE.timber);
@@ -688,7 +688,7 @@ export function washingLine(
   const dz = b[1] - a[1];
   const n = 3 + Math.floor(rnd() * 2);
   const colors = [palette.white, 0x7fa7c4, palette.plasterRose, palette.mustard, 0x8fa37a];
-  // P5F: the washing is out on its days, in fine weather and by day (the client's render/homes.ts).
+  // The washing is out on its days, in fine weather and by day (the client's render/homes.ts).
   const glow = s.glowNow;
   s.glow(washingGlow(Math.floor(spotHash(a[0], a[1], b[0] + b[1]) * 10), 0.43));
   for (let i = 0; i < n; i++) {

@@ -83,7 +83,7 @@ header.topbar > .topbar-middle:empty {
   border: 0;
 }
 
-/* P8B: the strip fills the middle. Its chips share the width evenly (space-evenly), so there is no
+/* The strip fills the middle. Its chips share the width evenly (space-evenly), so there is no
    hole between the town's stats and the clock whatever the lens or how many chips are showing. */
 .lens-strip {
   display: flex;
@@ -105,7 +105,7 @@ header.topbar > .topbar-middle:empty {
   display: contents;
 }
 
-/* P8B: every store keeps its icon; under 1600 the icon stands for the word (the hover names it). */
+/* Every store keeps its icon; under 1600 the icon stands for the word (the hover names it). */
 header.topbar:not(.show-store-words) .balance-chip .chip-top {
   display: none;
 }
@@ -118,7 +118,7 @@ header.topbar:not(.show-jobs-word) .folk-chip .jobs-word {
 
 /* --- Demand bars --------------------------------------------------------------------------- */
 
-/* P5A: the four zoning bars read as one group: "Wanted" over four slim bars, on a soft paper ground. */
+/* The four zoning bars read as one group: "Wanted" over four slim bars, on a soft paper ground. */
 .demand-bars {
   display: flex;
   flex-direction: column;
@@ -402,7 +402,7 @@ button.winter-reserve:hover {
   height: 5px;
 }
 
-/* P3B: a chip with weeks in hand sits quiet: soft ink, no bar, no count of days (the tooltip and
+/* A chip with weeks in hand sits quiet: soft ink, no bar, no count of days (the tooltip and
    Balances keep them), so the chips that need attention are the ones that read first. The bar's
    room stays, so the row never changes height as a store fills or runs low. */
 .balance-chip.easy .chip-amount {
@@ -410,7 +410,7 @@ button.winter-reserve:hover {
   font-weight: 600;
 }
 
-/* P9B: the painted marks keep more of themselves when quiet: the pale ones (timber, stone) went to
+/* The painted marks keep more of themselves when quiet: the pale ones (timber, stone) went to
    a ghost at 0.62, and a quiet store still has to be found at a glance. */
 .balance-chip.easy .good-icon {
   opacity: 0.74;
@@ -463,9 +463,9 @@ button.winter-reserve {
 
 /* --- Hearth strip -------------------------------------------------------------------------- */
 
-/* R2D: it follows the Ledger's layout, a row of its own: the chips from the left, the festival
+/* It follows the Ledger's layout, a row of its own: the chips from the left, the festival
    countdown and renown at the right. */
-/* P5A: one composed group, centered, each chip a column of at most 12rem (the Ledger's rule). */
+/* One composed group, centered, each chip a column of at most 12rem (the Ledger's rule). */
 .hearth-strip {
   gap: 6px 0.5rem;
   padding: 0 4px;
@@ -498,7 +498,7 @@ button.winter-reserve {
   text-align: left;
 }
 
-/* P5A: the Hearth's chips are a label over a figure, as the Ledger's are. */
+/* The Hearth's chips are a label over a figure, as the Ledger's are. */
 .hearth-strip button.strip-chip {
   border-radius: 10px;
   padding: 2px 8px;
@@ -601,7 +601,7 @@ button.strip-chip:hover {
 
 /* --- Clock, speed ------------------------------------------------------------------------- */
 
-/* P5A: the sky dial. A brass rimmed half window of sky with the sun or the moon on its arc, and
+/* The sky dial. A brass rimmed half window of sky with the sun or the moon on its arc, and
    the date, the time and the weather beside it. Quiet paper and ink; the sky's tint follows the
    hour (dawn, day, dusk, night). */
 header.topbar .topbar-clock.sky-dial {
@@ -910,7 +910,7 @@ header.topbar .sky-dial .dial-next {
   transition: none;
 }
 
-/* P5A: the speed is one compact segmented control. */
+/* The speed is one compact segmented control. */
 header.topbar .topbar-speed {
   gap: 0;
   padding: 2px;
@@ -941,7 +941,7 @@ header.topbar .topbar-speed .speed .glyph {
   height: 1em;
 }
 
-/* P5A: below 1440 the dial is its face and the time; the date and weather wait in its tooltip. */
+/* Below 1440 the dial is its face and the time; the date and weather wait in its tooltip. */
 header.topbar:not(.show-dial-words) .sky-dial .dial-line {
   display: none;
 }
@@ -955,7 +955,7 @@ header.topbar.show-dial-words .dial-face {
   height: 31px;
 }
 
-/* P8B: under 1800 the bar is compact so a grown town's seven stores, or the Hearth's eight chips,
+/* Under 1800 the bar is compact so a grown town's seven stores, or the Hearth's eight chips,
    still fit one row at 1250: icons a little smaller, the demand wells fold into their glyphs (a lit
    one keeps its dot and its ink), and the second figures (jobs, "waiting", "hinted") go to the hover. */
 header.topbar:not(.show-store-words) {

@@ -1,4 +1,4 @@
-// Spoilage (C5A; docs/spec/13-ledger.md, Goods). Fish, bread and milk spoil (GoodDef.spoilsDays).
+// Spoilage (docs/spec/13-ledger.md, Goods). Fish, bread and milk spoil (GoodDef.spoilsDays).
 // There are no per-batch ages: each night, for each spoiling good, the town keeps what it eats in
 // `spoilsDays` days (yesterday's eating, or a unit a resident a day if more, at least SPOIL_FLOOR
 // units) plus fresh supply, and a pile

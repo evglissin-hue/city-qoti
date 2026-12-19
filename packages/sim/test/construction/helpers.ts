@@ -1,4 +1,4 @@
-// P12G test helpers: a village short of cider and candles alike, an Orchard Path to call a cider maker,
+// Test helpers: a village short of cider and candles alike, an Orchard Path to call a cider maker,
 // and what one growth pass grows.
 import { content } from '@qoti/content';
 import { MAP_SIZE } from '../../src/constants';

@@ -1,4 +1,4 @@
-// Supplied pieces, derived (R3A; docs/spec/19-evenings.md, Supplies): what each piece draws, the tile it
+// Supplied pieces, derived (docs/spec/19-evenings.md, Supplies): what each piece draws, the tile it
 // stands on, which places it belongs to and how the Hearth ranks them. The settling, the carrier's
 // buying for places, the views and the fourth gap all read these, so they agree. Pure functions of
 // saved state when read: the one cache (the index of supplied pieces) keys on the decor grid's own

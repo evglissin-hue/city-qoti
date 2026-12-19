@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Mirror } from '../state/mirror';
 import { alertsForLens, computeAlerts, foldWishes } from './alerts';
 
-// R2D: the same wish from several residents reads as one line, never twice word for word.
+// The same wish from several residents reads as one line, never twice word for word.
 function town(names: string[]): Mirror {
   const m = new Mirror();
   m.load(buildView(createWorld('r2d-wishes', defaultSettings())));

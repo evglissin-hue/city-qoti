@@ -1,4 +1,4 @@
-// I3 contracts (C5.0): the winter and threat fixtures, the three shared hooks, the cross-track APIs
+// Contracts: the winter and threat fixtures, the three shared hooks, the cross-track APIs
 // and the command baselines every I3 track builds on. R1.0 dropped the save version 4 migration:
 // version 6 refuses older valleys.
 import { content } from '@qoti/content';
@@ -71,7 +71,7 @@ describe('I3 fixtures', () => {
       expect(watchView(s).members).toHaveLength(4);
       expect(hasSpecies(s, 'kingfisher')).toBe(true);
       expect(seasonCardView(s)).toMatchObject({ season: 3, year: 1, festival: { id: 'hearth-feast' } });
-      // C5A: the trial's line first, then the winter stores.
+      // The trial's line first, then the winter stores.
       expect(seasonCardView(s).steps[0]).toBe(content.charterById.get('village')!.trial!.blurb);
       expect(renownView(s)).toMatchObject({ level: 1, next: content.renown[2]!.points });
       expect(festivalMorale(s)).toBe(5);
@@ -119,7 +119,7 @@ describe('new valleys', () => {
     expect(flood).toBeGreaterThan(0);
     expect(w.rng.length).toBe(RNG_STREAMS.length * 4);
     expect(seasonReportView(w)).toMatchObject({ season: 0, year: 0, hearth: [], ledger: [] });
-    // P8: a valley no partner has joined yet leaves the together task off the lists.
+    // A valley no partner has joined yet leaves the together task off the lists.
     expect(guideView(w)).toMatchObject({ step: 0, of: content.guide.steps.length - 1, over: false });
     expect(guideView(w).tasks).toHaveLength(content.guide.steps.length);
   });
@@ -143,7 +143,7 @@ describe('the three hooks', () => {
     const s = f.state;
     const bakery = findById(s.buildings, f.b.bakery)!;
     const def = content.buildingById.get(bakery.def)!;
-    // R1: a business runs its trade's method (the baker's), not its def's.
+    // A business runs its trade's method (the baker's), not its def's.
     const method = methodOf(bakery)!;
     expect(yieldPermille(s, bakery, def, method)).toBe(1000);
     const plain = dailyRates(s, bakery, def)!.outputs[0]![1];
@@ -297,7 +297,7 @@ describe('command baselines', () => {
     const f = threatFixture();
     expect(rejection(run(f.state, { t: 'gate.set', id: f.gate, open: false }))).toBeUndefined();
     expect(findById(f.state.buildings, f.gate)!.rt!.open).toBe(false);
-    // C5D: walls are written; a sandbox-only or stone wall before its unlock stays LOCKED.
+    // Walls are written; a sandbox-only or stone wall before its unlock stays LOCKED.
     expect(rejection(run(f.state, { t: 'wall.paint', def: 'stone-wall', tiles: [[20, 60]] }))).toBe('LOCKED');
     expect(rejection(run(f.state, { t: 'wall.paint', def: 'cottage', tiles: [[20, 60]] }))).toBe('INVALID');
     expect(rejection(run(f.state, { t: 'wall.remove', tiles: [[20, 60]] }))).toBe('NOT_FOUND');
@@ -310,7 +310,7 @@ describe('command baselines', () => {
   it('ponds on open grass; market days and quiet hours; commissions; the guide per seat', () => {
     const s = villageFixture().state;
     expect(rejection(run(s, { t: 'terrain.pond', tiles: [[64, 60]] }))).toBe('OCCUPIED');
-    // C5C: ponds go in fertile low ground.
+    // Ponds go in fertile low ground.
     for (const x of [20, 21]) {
       s.map.height[90 * S + x] = 1;
       s.map.fertility[90 * S + x] = 60;

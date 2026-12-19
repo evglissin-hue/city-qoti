@@ -1,4 +1,4 @@
-// R1A acceptance: winter has teeth (docs/spec/13-ledger.md, Tuning targets). A town whose reserves
+// Winter has teeth (docs/spec/13-ledger.md, Tuning targets). A town whose reserves
 // stand under half the season plan's marks when snow closes the pass for two days has hungry or
 // cold households, and loses none of its buildings. Every system runs.
 import { content } from '@qoti/content';

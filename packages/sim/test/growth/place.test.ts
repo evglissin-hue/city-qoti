@@ -1,4 +1,4 @@
-// P12G: a place calls a trade (docs/build/cycle-p12-one-valley.md, P12G). The trade score's `place`
+// A place calls a trade (docs/build/cycle-p12-one-valley.md, P12G). The trade score's `place`
 // term: of two equal lots, the one within PLACE_CALL_TILES of a pattern site a Town Book specialty
 // pairs with the trade's good grows that trade; no place calls a trade the town has no need of.
 import { content } from '@qoti/content';

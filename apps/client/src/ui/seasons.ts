@@ -1,4 +1,4 @@
-// I3 (C5F): words, tints and small pure helpers for the season pages: weather, the forecast, threat
+// Words, tints and small pure helpers for the season pages: weather, the forecast, threat
 // bands and sides, the Watch, festivals and the trial. Everything here reads views and content;
 // nothing decides anything the sim has not already decided.
 import { content, festivalTuning } from '@qoti/content';
@@ -53,7 +53,7 @@ export const SIGN_WORD: Record<string, string> = {
   tracks: 'Strange tracks on the far paths',
   crows: 'Crows gathering at the edge of the wood',
   letter: 'A merchant wrote to warn us',
-  // P12C: the stranger who walked the raid's way at dusk on its eve.
+  // The stranger who walked the raid's way at dusk on its eve.
   scout: 'Footprints of somebody nobody saw, from the woods to our stores',
   'scout-seen': 'A stranger asked the way to the stores and was seen off. The band will be smaller for it',
 };

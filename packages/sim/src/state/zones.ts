@@ -1,4 +1,4 @@
-// R1 (R1.0): the zones-first Ledger's slices and the helpers every R1 cycle shares. Owners: R1.0
+// The zones-first Ledger's slices and the helpers every R1 cycle shares. Owners: R1.0
 // writes them; R1A (the carrier) and R1B (trades, levels, demand) build on them. docs/spec/13-ledger.md.
 import { content, type ProductionMethod } from '@qoti/content';
 import {
@@ -131,7 +131,7 @@ export function methodOf(b: Pick<Building, 'def' | 'trade'>): ProductionMethod |
 }
 
 /**
- * R3 (R3H): what a specialized building has at its level (`BuildingDef.levels`): its crew, reach,
+ * What a specialized building has at its level (`BuildingDef.levels`): its crew, reach,
  * storage or capacity from the level's entry, or `base` when its def names none for that field. A
  * level is a bigger building, never a multiplier: every reader of these reads the number itself.
  */
@@ -145,19 +145,19 @@ export function atLevel(
   return at[Math.min(at.length, Math.max(1, b.level ?? 1)) - 1]!;
 }
 
-/** R3H: the radius of a building's coverage of `kind` at its level (the Market Stall's food reach). */
+/** The radius of a building's coverage of `kind` at its level (the Market Stall's food reach). */
 export function coverageAt(b: Pick<Building, 'def' | 'level'>, kind: string, fallback: number): number {
   const def = content.buildingById.get(b.def);
   const r = def?.coverage?.find((c) => c.kind === kind)?.radius ?? fallback;
   return def?.levels?.reach ? atLevel(b, 'reach', r) : r;
 }
 
-/** R3H: units a storage building keeps at its level (`def.storage`, bigger at each level it climbs). */
+/** Units a storage building keeps at its level (`def.storage`, bigger at each level it climbs). */
 export function storageOf(b: Pick<Building, 'def' | 'level'>): number {
   return atLevel(b, 'storage', content.buildingById.get(b.def)?.storage ?? 0);
 }
 
-/** Hands a building wants: a business's trade crew at its level, else its def's jobs (R3H: at its level). */
+/** Hands a building wants: a business's trade crew at its level, else its def's jobs (at its level). */
 export function jobsOf(b: Pick<Building, 'def' | 'trade' | 'level'>): number {
   if (b.trade) {
     const crew = content.tradeById.get(b.trade)?.crew;

@@ -1,4 +1,4 @@
-// P12E: the troubles that leave a mark (docs/build/cycle-p12-one-valley.md, Scars and anniversaries).
+// The troubles that leave a mark (docs/build/cycle-p12-one-valley.md, Scars and anniversaries).
 // A flood that stood in a building, a raid that stole or did damage, a wolf night that scared a farm:
 // one mark a kind, a later trouble adds a line, a later one turned away adds a line that says so, and
 // a trouble that cost nothing in a valley with no mark makes none.

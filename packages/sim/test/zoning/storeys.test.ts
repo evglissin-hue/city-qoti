@@ -1,4 +1,4 @@
-// R2F: storeys by tier and level, and the row rule (docs/build/cycle-r2f-street-lots.md, task 4).
+// Storeys by tier and level, and the row rule (docs/build/cycle-r2f-street-lots.md, task 4).
 import { content, type BuildingDef } from '@qoti/content';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Building, Lot, SimEvent, WorldState } from '../../src/contracts';

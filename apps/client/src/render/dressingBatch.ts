@@ -1,4 +1,4 @@
-// V3A: the dressing layer's one draw. A BatchedMesh on the shared kit material holding every piece of
+// The dressing layer's one draw. A BatchedMesh on the shared kit material holding every piece of
 // every yard: geometries are keyed (a few dozen serve all the pieces) and each placement is one
 // instance. Like batch.ts's KeyedBatch, which it copies from, it grows its instance, vertex and index
 // capacity as needed; unlike it, geometries are kept for the batch's life (the set is small).

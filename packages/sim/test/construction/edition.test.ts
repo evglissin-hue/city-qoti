@@ -1,4 +1,4 @@
-// P12G: the valley says it (docs/build/cycle-p12-one-valley.md, P12G, "Clear to the player" 3 and
+// The valley says it (docs/build/cycle-p12-one-valley.md, P12G, "Clear to the player" 3 and
 // 4). A business that opens by a place that called its trade is written in the Chronicle, crediting
 // the seats that laid the place, and the evening edition carries the line that evening. The card's
 // "after" line is read from state (calledSiteOf), so it goes when the place does.

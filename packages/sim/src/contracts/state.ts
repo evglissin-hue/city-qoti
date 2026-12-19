@@ -65,7 +65,7 @@ export interface MapLayers {
   zone: Uint8Array;
   parcel: Uint8Array;
   flags: Uint8Array;
-  // I1 (C3.0). Charm 0..100 and its five categories (noise as a magnitude, 0 = quiet), stored
+  // I1. Charm 0..100 and its five categories (noise as a magnitude, 0 = quiet), stored
   // because charm is recomputed hourly per dirty chunk, so it depends on history.
   charm: Uint8Array;
   charmNature: Uint8Array;
@@ -77,14 +77,14 @@ export interface MapLayers {
   fieldOwner: Int32Array;
   /** Crop growth on field tiles, 0 (bare) to 255 (ripe). */
   crop: Uint8Array;
-  // I2 (C4.0). `zone` (above, since I0) holds zone layer values 0 to 5 (content.zones).
+  // I2. `zone` (above, since I0) holds zone layer values 0 to 5 (content.zones).
   /** Lot id per tile (state.lots), else 0. */
   lot: Int32Array;
-  /** Cart passes over the tile in the last in-game hour, capped at 255 (C4B). */
+  /** Cart passes over the tile in the last in-game hour, capped at 255. */
   traffic: Uint8Array;
-  /** Desire path wear from residents walking off-road, 0 to 255 (C4B). */
+  /** Desire path wear from residents walking off-road, 0 to 255. */
   wear: Uint8Array;
-  // R2 (R2.0): footfall (19-evenings.md, Footfall), saturating at 65535, both halved at 04:00 (R2A).
+  // Footfall (19-evenings.md, Footfall), saturating at 65535, both halved at 04:00.
   // Uint16LayerName, not LayerName: hashed and saved, never patched to clients (FootfallView).
   /** Steps taken on the tile by anyone walking, but on an evening round. */
   footfallDay: Uint16Array;
@@ -104,7 +104,7 @@ export interface SeatState {
   color: number;
   lens: Lens;
   lastSeenTick: number;
-  /** I1: stats when the seat last left, for the while-you-were-away letter. */
+  /** Stats when the seat last left, for the while-you-were-away letter. */
   seen?: SeenStats;
 }
 
@@ -119,14 +119,14 @@ export interface Building {
   stage: 'construction' | 'built';
   foundation: boolean;
   custom?: Record<string, string | boolean>;
-  /** I1: runtime state in standard valleys. */
+  /** Runtime state in standard valleys. */
   rt?: BuildingRuntime;
-  // I2 (C4.0), absent on hand-placed buildings.
+  // I2, absent on hand-placed buildings.
   /** The lot it grew on. */
   lot?: EntityId;
   /** District style id it was grown in (C4E draws it). */
   style?: string;
-  // R1 (R1.0): a business (docs/spec/13-ledger.md, Zoning and growth). Absent on every other building.
+  // A business (docs/spec/13-ledger.md, Zoning and growth). Absent on every other building.
   /** Its trade (content trade id): what grows on a Workshops, Farmland or Shops lot, or the Apiary's hives. */
   trade?: string;
   /** The resident who keeps it (the family name goes on the sign), or 0 while it has none. */
@@ -135,9 +135,9 @@ export interface Building {
   level?: number;
   /** The Ledger pinned its trade (build.pinRecipe): it never retools, unless its site fails. */
   pinned?: true;
-  /** What its level and retooling read (R1B). */
+  /** What its level and retooling read. */
   counters?: BusinessCounters;
-  // R2 (R2.0): floors by tier and row (i4-visual-planning-notes.md, V2 item 4; V3B draws it as
+  // Floors by tier and row (i4-visual-planning-notes.md, V2 item 4; V3B draws it as
   // `params.storeys`). Absent on hand-placed buildings.
   /**
    * Storeys of a grown building, in half-storey steps (1, 1.5, 2 up to 4): chosen by the sim from its
@@ -145,19 +145,19 @@ export interface Building {
    */
   storeys?: number;
   /**
-   * R2 (R2B): a shop that has put tables out and become a cafe (19-evenings.md, Shops follow the
+   * A shop that has put tables out and become a cafe (19-evenings.md, Shops follow the
    * walkers): set and cleared by the levels pass at 23:30 (a shop of `PLACES.cafeLevel` whose door
    * is within `cafeRadius` of `cafeSeats` seats); `cafeTables` reads it for the place pass.
    */
   cafe?: true;
   /**
-   * R3 (R3.0): residents who bought a Treat at its door on the round on evening `day` (stops and
+   * Residents who bought a Treat at its door on the round on evening `day` (stops and
    * passing trade, counted once a sale by recordSale): the per-outlet evening customers R2C's "a shop
    * nobody passes" lacked. Reads 0 for any other day. Absent until its first round sale.
    */
   roundSales?: { day: number; customers: number };
   /**
-   * R3 (R3.0): the master on its crew (a business or specialized building), kept in step by R3B's
+   * The master on its crew (a business or specialized building), kept in step by R3B's
    * masters system: the sign over the door (BuildingView.master). Absent while none works there.
    */
   masterId?: EntityId;
@@ -170,7 +170,7 @@ export interface Decor {
   fz: number;
   rot: number;
   builtBy: SeatId;
-  /** I3 (C5.0, C5B): a temporary festival piece; `kept` once a seat chose to keep it as decor. */
+  /** A temporary festival piece; `kept` once a seat chose to keep it as decor. */
   festival?: { kept: boolean };
 }
 
@@ -206,7 +206,7 @@ export interface WorldState {
   decor: Decor[];
   /** Sorted by id. */
   notes: Note[];
-  // I1 slices (C3.0). Sandbox valleys keep them empty.
+  // I1 slices. Sandbox valleys keep them empty.
   /** Sorted by id. */
   residents: Resident[];
   /** Sorted by id. */
@@ -223,7 +223,7 @@ export interface WorldState {
   stats: TownStats;
   /** Increments whenever roads, buildings or walkability change (path cache key). */
   networkVersion: number;
-  // I2 slices (C4.0). docs/spec/20-architecture.md, "I2 contracts". Sandbox valleys keep them
+  // I2 slices. docs/spec/20-architecture.md, "I2 contracts". Sandbox valleys keep them
   // neutral (base prices, no lots, Hamlet rank).
   market: MarketState;
   levers: LeversState;
@@ -243,7 +243,7 @@ export interface WorldState {
   /** One per content story arc, sorted by arc id; the stories pass adds a row for an arc added to content later. */
   stories: StoryState[];
   village: VillageStats;
-  // I3 slices (C5.0). docs/spec/20-architecture.md, "I3 contracts". Sandbox valleys keep them
+  // I3 slices. docs/spec/20-architecture.md, "I3 contracts". Sandbox valleys keep them
   // neutral (clear weather, no festival, no threats).
   weather: WeatherState;
   warmth: WarmthStats;
@@ -258,53 +258,53 @@ export interface WorldState {
   raid: LiveRaid | null;
   /** The trial on hand (the Village Charter's first winter), null when none. */
   trial: TrialState | null;
-  /** The first days guide (C5H). */
+  /** The first days guide. */
   guide: GuideState;
   seasons: SeasonsStats;
-  // R1 slices (R1.0). docs/spec/20-architecture.md, "R1 contracts". Sandbox valleys keep them neutral.
-  /** The carrier: its rules, reserves, budget, the County tab and what it carried (R1A). */
+  // R1 slices. docs/spec/20-architecture.md, "R1 contracts". Sandbox valleys keep them neutral.
+  /** The carrier: its rules, reserves, budget, the County tab and what it carried. */
   carrier: CarrierState;
   /** The Ledger's answers on the season card (season.setPlan; R1B reads the reserve and where to build). */
   seasonPlan: SeasonPlan;
-  /** The four demand bars and their reasons, from the 01:00 growth pass (R1B). */
+  /** The four demand bars and their reasons, from the 01:00 growth pass. */
   demand: DemandState;
-  // R2 slices (R2.0). docs/spec/20-architecture.md, "R2 contracts"; docs/spec/19-evenings.md, Data and
+  // R2 slices. docs/spec/20-architecture.md, "R2 contracts"; docs/spec/19-evenings.md, Data and
   // budgets. Sandbox valleys keep them empty.
   /** What the town remembers of each place, by stable id, sorted by id (R2A writes; R2B and R2C read). */
   places: PlaceState[];
-  /** Open and lately closed gaps, their streaks and credits (R2C). */
+  /** Open and lately closed gaps, their streaks and credits. */
   gaps: GapsState;
-  /** Street names by road run, sorted by id (R2A; road.rename). */
+  /** Street names by road run, sorted by id (road.rename). */
   streets: Street[];
-  /** The evening under way and the last few, for the edition, the Charter and the feats (R2A, R2B, R2C). */
+  /** The evening under way and the last few, for the edition, the Charter and the feats. */
   evenings: EveningsState;
-  // R3 slices (R3.0). docs/spec/20-architecture.md, "R3 contracts"; docs/spec/19-evenings.md, Data and
+  // R3 slices. docs/spec/20-architecture.md, "R3 contracts"; docs/spec/19-evenings.md, Data and
   // budgets. Sandbox valleys keep them empty.
-  /** Lit bits and reach ticks, supplied pieces' records, what places drew, the lamplighters (R3A). */
+  /** Lit bits and reach ticks, supplied pieces' records, what places drew, the lamplighters. */
   supplies: SuppliesState;
-  /** The season each trade last made a master, and masters ever made (R3B). */
+  /** The season each trade last made a master, and masters ever made. */
   masters: MastersState;
-  /** Pages found, hints and the callings earned (R3C). */
+  /** Pages found, hints and the callings earned. */
   townBook: TownBookState;
-  /** The door-pair counts behind Follow the thread (R3D). */
+  /** The door-pair counts behind Follow the thread. */
   threads: ThreadsState;
   /**
-   * R3: the first calling earned (`townBook.callings[0]`), for readers that ask for one calling as
+   * The first calling earned (`townBook.callings[0]`), for readers that ask for one calling as
    * P1's did; absent until one is earned. R3C keeps it in step.
    */
   calling?: string;
-  // P7 slices (P7.0, save version 10). docs/build/cycle-p7-voice-and-village.md. Sandbox valleys keep
+  // P7 slices (save version 10). docs/build/cycle-p7-voice-and-village.md. Sandbox valleys keep
   // them empty.
-  /** What the town remembers of each wish template, sorted by template id (P7G). */
+  /** What the town remembers of each wish template, sorted by template id. */
   wishMemory: WishMemory[];
-  /** The Village project under way and those finished (P7I). */
+  /** The Village project under way and those finished. */
   projects: ProjectsState;
-  /** The County Show's results (P7J). */
+  /** The County Show's results. */
   show: ShowState;
-  // P9 slice (P9I, save version 12). Sandbox valleys keep it empty.
+  // P9 slice (save version 12). Sandbox valleys keep it empty.
   /** Picnics and tea parties: those set out and under way, and the log of kinds held. */
   gatherings: GatheringsState;
-  // P12 slice (P12.0, save version 13). docs/build/cycle-p12-one-valley.md. Sandbox valleys keep it empty.
-  /** What the valley keeps of its troubles, one mark a kind, in MARK_KINDS order (P12E). */
+  // P12 slice (save version 13). docs/build/cycle-p12-one-valley.md. Sandbox valleys keep it empty.
+  /** What the valley keeps of its troubles, one mark a kind, in MARK_KINDS order. */
   marks: Mark[];
 }

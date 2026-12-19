@@ -1,4 +1,4 @@
-// P7E the moon: its phases, its own path over the valley and how much light it gives. Pure, from the
+// The moon: its phases, its own path over the valley and how much light it gives. Pure, from the
 // calendar the Mirror shows (the year, season, day and hour), so both seats see the same moon.
 //
 // The cycle is 12 days, two a year. The moon is full at midnight after day 3 of spring and of

@@ -1,4 +1,4 @@
-// R1 contracts (R1.0): the zones-first Ledger. docs/spec/20-architecture.md, "R1 contracts", and
+// Contracts: the zones-first Ledger. docs/spec/20-architecture.md, "R1 contracts", and
 // docs/spec/13-ledger.md; who writes and reads what at runtime is in docs/build/r1-wave-notes.md.
 // Additive changes only during the R1 wave. Per-family values are arrays indexed by GOOD_FAMILIES;
 // per-good values by good index; per-bar values by DEMAND_KINDS. Content ids are strings, never keys.
@@ -29,12 +29,12 @@ export interface CarrierFamily {
   /** The Ledger set this family's rule by hand; until then the rule follows the rank's default. */
   set?: true;
   /**
-   * R3 (R3.0): the carrier buys for places too (carrier.setRule's `places`; 19-evenings.md, Supplies):
+   * The carrier buys for places too (carrier.setRule's `places`; 19-evenings.md, Supplies):
    * within the day's budget and never on the County tab. Absent or false: places draw only on what
    * the town holds above the reserve and the winter mark.
    */
   places?: boolean;
-  /** R3: the seat that last set `places` and the tick (credit for the fourth gap). */
+  /** The seat that last set `places` and the tick (credit for the fourth gap). */
   placesSet?: { seat: SeatId; tick: number };
 }
 
@@ -50,7 +50,7 @@ export interface DealOffer {
   percent: number;
 }
 
-/** The carrier (R1A): the peddler grown up, a cart at the valley gate at 10:00 and the boat. */
+/** The carrier: the peddler grown up, a cart at the valley gate at 10:00 and the boat. */
 export interface CarrierState {
   /** One per family, in GOOD_FAMILIES order. */
   families: CarrierFamily[];
@@ -67,7 +67,7 @@ export interface CarrierState {
   bought: number[][];
   /** Units sold by good index, likewise. */
   sold: number[][];
-  /** This season's deal offers, in neighbor order (R1A). */
+  /** This season's deal offers, in neighbor order. */
   offers: DealOffer[];
   // R1A additions, absent until used.
   /**
@@ -77,7 +77,7 @@ export interface CarrierState {
   history?: number[][];
   /** Day index of the boat's last call at the River Dock; absent before its first. */
   boatDay?: number;
-  // P12 (P12.0, save version 13; P12I writes). docs/build/cycle-p12-one-valley.md, The trade page.
+  // P12 (save version 13; P12I writes). docs/build/cycle-p12-one-valley.md, The trade page.
   /** Units the town has ever sold out of the valley, by good index: what a good's standing is counted from. */
   shipped: number[];
   /** Goods put first (good indexes, in the order they leave when the room out runs short); empty for today's order. */
@@ -131,41 +131,41 @@ export type DemandReasonCode =
   /** Any bar: the town needs more zoned land for it (the bar is lit). */
   | 'needsLand'
   /**
-   * Any bar: a free, suitable lot exists, so growth is on its way (the bar is quiet). P2: `value`
-   * is the hour of the next growth pass that may start on it (P9C: 9 to 16 by day, or the night's 1).
+   * Any bar: a free, suitable lot exists, so growth is on its way (the bar is quiet). `value`
+   * is the hour of the next growth pass that may start on it (9 to 16 by day, or the night's 1).
    */
   | 'lotWaiting'
   /**
-   * R1B: Shops before Village rank, when the Shops zone is closed: a Market Stall placed by hand is
+   * Shops before Village rank, when the Shops zone is closed: a Market Stall placed by hand is
    * how to answer the bar (docs/build/cycle-r1b-land-businesses.md, design note b).
    */
   | 'marketStall'
   /**
-   * R1X: Workshops, Farmland or Shops: businesses already stand built with nobody at work, so new
+   * Workshops, Farmland or Shops: businesses already stand built with nobody at work, so new
    * ones wait for newcomers to fill them (the bar is quiet; Homes come first).
    */
   | 'hands'
   /**
-   * P2 (the R1 playtest): any bar: land of the kind is zoned, but no lot of it fronts a road (lots
+   * The R1 playtest: any bar: land of the kind is zoned, but no lot of it fronts a road (lots
    * are cut along roads), so nothing can start there (the bar is lit).
    */
   | 'noRoad'
-  /** P2: any bar: free lots exist, but beyond every storehouse's porters (the bar is lit). */
+  /** Any bar: free lots exist, but beyond every storehouse's porters (the bar is lit). */
   | 'outOfReach'
   /**
-   * P2: Workshops, Farmland: free lots exist, but none suits the trade the town wants (`good` is
+   * Workshops, Farmland: free lots exist, but none suits the trade the town wants (`good` is
    * what it makes, `want` the site want no lot meets; the bar is lit).
    */
   | 'unsuitable'
-  /** P2: any bar: a lot waits, but the stores are short of `good` to start on it (the bar is quiet). */
+  /** Any bar: a lot waits, but the stores are short of `good` to start on it (the bar is quiet). */
   | 'materials'
   /**
-   * P2: any bar: a lot waits its turn behind `value` grown sites going up already: the most at once,
+   * Any bar: a lot waits its turn behind `value` grown sites going up already: the most at once,
    * the day's starts used on other land, or one business of its kind at a time (quiet).
    */
   | 'sitesBusy'
   /**
-   * R2 (R2B): Shops: `value` places drew `PLACES.unservedVisitors` or more of an evening with
+   * Shops: `value` places drew `PLACES.unservedVisitors` or more of an evening with
    * nothing to sell them and no outlet at their door (19-evenings.md, Shops follow the walkers).
    */
   | 'unservedPlaces';
@@ -178,7 +178,7 @@ export interface DemandReason {
   from?: string;
   /** A count or amount the words use (households, days of cover in hundredths, an hour, sites). */
   value?: number;
-  /** P2: the site want behind an 'unsuitable' lot, as content names it (a trade's `wants` key). */
+  /** The site want behind an 'unsuitable' lot, as content names it (a trade's `wants` key). */
   want?: string;
 }
 
@@ -191,7 +191,7 @@ export interface DemandState {
   /** Per bar, up to three reasons, strongest first. */
   reasons: DemandReason[][];
   /**
-   * P2 (save version 7): grown sites started on day `day` (the tick's day index), so the day's two
+   * Save version 7: grown sites started on day `day` (the tick's day index), so the day's two
    * growth passes share one allowance (GROWTH_PER_DAY). A stale day reads as none started.
    */
   starts: { day: number; n: number };
@@ -220,13 +220,13 @@ export interface BusinessCounters {
   /** Working days its keeper has kept it (level 3 until R3's masters). */
   keeperDays: number;
   /**
-   * R3 (R3.0): the day index its last master left or retired (19-evenings.md, Masters: losing one): it
+   * The day index its last master left or retired (19-evenings.md, Masters: losing one): it
    * keeps its level `MASTERY.graceDays` days from then, then slides as the levels pass slides any
    * business. Absent while it has a master, or never had one.
    */
   masterGone?: number;
   /**
-   * R3 (R3.0, the 8-to-9 migration): it reached level 3 on its keeper's working days before masters
+   * R3.0, the 8-to-9 migration: it reached level 3 on its keeper's working days before masters
    * existed, and keeps level 3 without a master (13-ledger.md, Levels); it can still slide for the
    * other reasons. Cleared once a master works there.
    */
@@ -249,14 +249,14 @@ export interface DemandBarView {
 export interface DemandView {
   bars: DemandBarView[];
   /**
-   * P12 (P12G): pattern sites calling a trade the town needs to the free lots near them (the Zones
+   * Pattern sites calling a trade the town needs to the free lots near them (the Zones
    * overlay's glyph, a lot's peek, a place's card), sorted by place then trade. Absent when none.
    */
   calls?: TradeCallView[];
 }
 
 /**
- * P12 (P12G): a pattern site a Town Book specialty pairs with a good a trade (or its master) makes,
+ * A pattern site a Town Book specialty pairs with a good a trade (or its master) makes,
  * while the town needs that trade: it calls the trade to the free lots near it (13-ledger.md,
  * Choosing a trade: place).
  */
@@ -310,9 +310,9 @@ export interface BalanceLine {
   mark: number | null;
   /** Days of cover in hundredths at each day's end, oldest first, up to a year (R1A keeps it). */
   history: number[];
-  /** R3 (R3.0): units places drew last night and the night before (lanterns, fires, cloth); absent before R3A. */
+  /** Units places drew last night and the night before (lanterns, fires, cloth); absent before R3A. */
   drawnByPlaces?: { lastNight: number; before: number };
-  /** R3: the carrier buys this family for places too (CarrierFamily.places). */
+  /** The carrier buys this family for places too (CarrierFamily.places). */
   forPlaces?: boolean;
 }
 
@@ -330,11 +330,11 @@ export interface BalancesView {
   passClosed: boolean;
   plan: SeasonPlan;
   offers: DealOffer[];
-  /** P12I: the trade page (the Balances book's first tab). Optional for the contract's sake; the sim always fills it. */
+  /** The trade page (the Balances book's first tab). Optional for the contract's sake; the sim always fills it. */
   trade?: TradePageView;
 }
 
-// --- P12I: the trade page ------------------------------------------------------------------------
+// --- The trade page ------------------------------------------------------------------------
 // docs/build/cycle-p12-one-valley.md, The trade page. Derived on every read from saved state (the
 // carrier's record, `shipped`, `first`, the lean and the masters); nothing here is saved.
 
@@ -463,7 +463,7 @@ export interface BusinessView {
    * computed where the view is built, never stored.
    */
   profit?: { takes: number; pays: number };
-  // R3 (R3.0), absent until they apply (19-evenings.md, Masters).
+  // R3, absent until they apply (19-evenings.md, Masters).
   /** The master on its crew, or absent. */
   masterId?: EntityId;
   /** The master's good it makes while a master is on the crew (a good id). */

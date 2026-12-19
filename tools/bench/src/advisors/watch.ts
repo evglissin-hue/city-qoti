@@ -1,4 +1,4 @@
-// The Watch advisor (C5D): minds threats and the Watch for the Ledger. It never builds by itself;
+// The Watch advisor: minds threats and the Watch for the Ledger. It never builds by itself;
 // it proposes wants to the planner and pulls the Watch's levers.
 // - At Village rank, a Watch House (a modest want that waits its turn in the build queue).
 // - A modest Watch: up to four volunteers, and never more than the labor budget allows (a member
@@ -110,13 +110,13 @@ class Watch implements Advisor {
     // Once raids are real, two at least: two members cost the work of half a hand.
     const allowed = Math.max(0, spareHands(w) - 1) * DUTY_EVERY;
     const want = Math.min(WATCH_TARGET, Math.max(allowed, this.threatened() ? WATCH_MIN : 0));
-    // R2X: with slack too: the spare hands flip by one most days, and willow's target went 2, 4, 2,
+    // With slack too: the spare hands flip by one most days, and willow's target went 2, 4, 2,
     // 4 eleven times in seventy days, each turn re-setting the posture (a chore). It rises when there
     // is room, and comes down only when the town is more than a hand short of the watch it keeps.
     const cur = w.watch.target;
     const moves = want > cur || (want < cur && allowed + DUTY_EVERY < cur);
     if (moves) this.p.do(`watch target ${want}`, [{ t: 'watch.setTarget', size: want }]);
-    // R1F: with some slack either way, so the budget is not switched with every day's balance (a
+    // With some slack either way, so the budget is not switched with every day's balance (a
     // lever turned thirteen times in seventy days is a chore).
     const on = w.watch.budget > 0;
     const coins = (on ? this.p.coins() > 0 : this.p.seasonBalance() > 0 && this.p.coins() > 150)
@@ -134,7 +134,7 @@ class Watch implements Advisor {
       return [t % S, Math.floor(t / S)] as [number, number];
     });
     const now = w.watch.posture;
-    // R1F: a posture stands until the guard count changes or a guard point no longer fronts a
+    // A posture stands until the guard count changes or a guard point no longer fronts a
     // store (it followed the richest store before, and moved with every day's stock).
     const fronts = new Set(richest(w).map((b) => frontOf(b)));
     if (guards.length === 0 || (now.length === guards.length && now.every((t) => fronts.has(t)))) return;

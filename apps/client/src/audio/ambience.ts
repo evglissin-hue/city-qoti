@@ -1,4 +1,4 @@
-// Ambience mixing (C5G): what is around the camera, and so which loops play, how loud, and on which
+// Ambience mixing: what is around the camera, and so which loops play, how loud, and on which
 // side. Pure, so emitter choice and loudness are tested without sound; the engine samples the
 // Mirror every half second and fades each voice toward these levels over about a second.
 import type { WeatherKind } from '@qoti/sim';
@@ -6,7 +6,7 @@ import type { LoopPlace } from './tracks';
 import type { AmbienceId } from './synth/ambience';
 import { BED_SETTLE, streetShare } from './street';
 
-/** At most this many loop voices play at once: ambience, the town musicians and sound spots share it (P7.0: 12, was 8). */
+/** At most this many loop voices play at once: ambience, the town musicians and sound spots share it (12, was 8). */
 export const MAX_VOICES = 12;
 /** Voices quieter than this are dropped. */
 export const MIN_GAIN = 0.03;
@@ -58,9 +58,9 @@ export interface AmbienceConditions {
   yaw: number;
   /** Which night this is (the day it began on), so the owls keep their own nights. Omitted: owls call. */
   night?: number;
-  /** P4G: tiles from the camera's focus to the festival's site (omitted: at the site). */
+  /** Tiles from the camera's focus to the festival's site (omitted: at the site). */
   festivalDistance?: number;
-  /** P4G: the festival band is playing (the crowd sits a few dB under it). */
+  /** The festival band is playing (the crowd sits a few dB under it). */
   bandPlaying?: boolean;
   /**
    * M1: how loudly the tavern's musicians play, 0 to 1 (musicians.ts). The tavern's share of the
@@ -167,7 +167,7 @@ export function mixAmbience(scene: AmbienceScene, c: AmbienceConditions): Emitte
   // How much of a kind is near, scaled by `k`, softened by its distance and the zoom.
   const level = (p: Presence, k: number): number =>
     clamp(p.amount * k, 0, 1) * distanceGain(p, scene.radius) * near;
-  // P7A: at street level the valley-wide beds settle back (about 4 dB at the nearest), so the near
+  // At street level the valley-wide beds settle back (about 4 dB at the nearest), so the near
   // sounds (spots, footsteps) come forward.
   const settle = 1 + (BED_SETTLE - 1) * streetShare(c.zoom);
 
@@ -198,7 +198,7 @@ export function mixAmbience(scene: AmbienceScene, c: AmbienceConditions): Emitte
   const gusty = c.weather === 'storm' ? 0.5 : c.weather === 'snow' ? 0.25 : 0;
   push('wind', (0.12 + scene.height * 0.35 + (1 - near) * 0.5 + gusty) * settle, null);
   push('rain', c.weather === 'storm' ? 0.9 : c.weather === 'rain' ? 0.6 : 0, null);
-  // P4G: a festival's crowd is its own unpitched loop, loudest at the site and gone beyond 40 tiles of
+  // A festival's crowd is its own unpitched loop, loudest at the site and gone beyond 40 tiles of
   // it, a few dB under the band; the market's murmur goes on as before.
   if (c.festival)
     push(

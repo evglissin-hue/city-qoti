@@ -7,7 +7,7 @@ import { LEAN_ROAD_CLEAR, LEAN_START_CLEAR, SPRING_REACH } from '../../src/map/l
 import { DEPOSIT_REACH, generateValley, NEAR_STONE_REACH, PARCEL_COUNT } from '../../src/map/worldgen';
 import { defaultSettings } from '../../src/state/create';
 
-// P12H: every lean keeps every worldgen guarantee (worldgen.test.ts, worldgen-props.test.ts) and turns
+// Every lean keeps every worldgen guarantee (worldgen.test.ts, worldgen-props.test.ts) and turns
 // up what it promises. The unit suite checks SEEDS seeds a lean; QOTI_SLOW=1 runs the brief's 200
 // (about a minute and a half a lean on a shared box).
 const S = MAP_SIZE;

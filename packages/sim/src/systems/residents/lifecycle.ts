@@ -28,13 +28,13 @@ export const ARRIVAL_THRESHOLD = 40;
 /** Households per arrival wave; waves come every two hours from 08:00 to 16:00. */
 export const MAX_ARRIVALS_PER_DAY = 3;
 /**
- * P3A: days of food in hand (stores and pantries) for the town and the newcomers together below
+ * Days of food in hand (stores and pantries) for the town and the newcomers together below
  * which no family moves in, in any season. In spring a town that ate its larder bare in winter took
  * seventeen newcomers in a day and went hungry for a week while its fields were still being sown.
  */
 export const ARRIVAL_FOOD_DAYS = 2;
 
-/** P3A: true when the town's food in hand would feed it and `newcomers` more for ARRIVAL_FOOD_DAYS. */
+/** True when the town's food in hand would feed it and `newcomers` more for ARRIVAL_FOOD_DAYS. */
 export function foodWelcomes(state: WorldState, newcomers: number): boolean {
   let food = 0;
   const stock = townStock(state);
@@ -59,7 +59,7 @@ export function gateTile(state: WorldState): number {
 
 /**
  * Town attractiveness 0 to 100: vacant homes 30, food cover 20, open jobs 20, charm 15, mood 15.
- * R1B: `stock` (townStock) and `open` (openJobCount) may be passed by a caller that already has them
+ * `stock` (townStock) and `open` (openJobCount) may be passed by a caller that already has them
  * (the growth pass).
  */
 export function attractiveness(
@@ -91,7 +91,7 @@ export function attractiveness(
     20 * Math.min(1, open / 4) +
     15 * Math.min(1, charm / 30) +
     (15 * mood) / 100;
-  // I3 (C5B): renown pulls a little harder (the level's `arrivals` effect, permille).
+  // Renown pulls a little harder (the level's `arrivals` effect, permille).
   return Math.round((a * (1000 + renownEffect(state, 'arrivals'))) / 1000);
 }
 
@@ -140,10 +140,10 @@ export function arrivals(state: WorldState, ctx: TickCtx, rng: Rng): number {
   const founding = state.stats.arrivals === 0 && state.residents.length === 0;
   if (founding) state.stats.attractiveness = attractiveness(state, vac);
   else if (state.stats.attractiveness < ARRIVAL_THRESHOLD) return 0;
-  // C5A: from autumn to the thaw families wait while the larder could not see one more through
+  // From autumn to the thaw families wait while the larder could not see one more through
   // the winter (each family below counts its own mouths).
   if (!founding && (!larderWelcomes(state, 1) || !foodWelcomes(state, 1))) return 0;
-  // A story character ready to move in gets the last home (C4D; playtest round five).
+  // A story character ready to move in gets the last home (playtest round five).
   const room = founding || !storyWaiting(state) ? vac.length : vac.length - 1;
   const k = founding
     ? Math.min(MAX_ARRIVALS_PER_DAY, vac.length)
@@ -232,7 +232,7 @@ export function morningPass(state: WorldState): void {
       n++;
     }
     if (n === 0) continue;
-    // Story characters never leave (C4D), and neither does anyone who lives with them.
+    // Story characters never leave, and neither does anyone who lives with them.
     if (h.members.some((id) => (findById(state.residents, id)?.flags ?? 0) & ResidentFlags.story)) continue;
     const tolerant = state.economy.leanTimes && bond / n >= 3;
     const threshold = base - (tolerant ? 10 : 0);
@@ -322,7 +322,7 @@ export function removeResident(state: WorldState, ctx: TickCtx, r: Resident): vo
   const i = h.members.indexOf(r.id);
   if (i >= 0) h.members.splice(i, 1);
   if (h.members.length === 0) {
-    // I2 (C4A): the last one out takes the household's purse along (money leaving the valley).
+    // The last one out takes the household's purse along (money leaving the valley).
     if (h.savings > 0) pay(state, { household: h.id }, 'outside', h.savings, null);
     removeById(state.households, h.id);
     bumpPlaceInputs(state);
@@ -354,7 +354,7 @@ export function rehouse(state: WorldState, ctx: TickCtx): void {
       }
       announceHousehold(state, ctx, h.id);
     } else if (h.members.some((id) => (findById(state.residents, id)?.flags ?? 0) & ResidentFlags.story)) {
-      // A story character waits for a home rather than leave (C4D); this runs again shortly.
+      // A story character waits for a home rather than leave; this runs again shortly.
       continue;
     } else {
       setOffForGood(

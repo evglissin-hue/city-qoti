@@ -1,6 +1,6 @@
 import type { DecorDef, LeanDef } from './types';
 
-// P12H: a valley with a lean, picked (docs/build/cycle-p12-one-valley.md, P12H). Five leans, each an
+// A valley with a lean, picked (docs/build/cycle-p12-one-valley.md, P12H). Five leans, each an
 // abundance the generator turns up and an invitation, never a lock: every valley can do everything,
 // and what it lacks it can import. One row for each of the sim's LEAN_IDS. Every number tunes.
 //

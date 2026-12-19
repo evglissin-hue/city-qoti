@@ -1,4 +1,4 @@
-// R3A: a seat joining mid-walk. The lamplighter's walk is derived from saved state and the tick, so a
+// A seat joining mid-walk. The lamplighter's walk is derived from saved state and the tick, so a
 // seat that loads a snapshot at 17:35 matches its partner hour by hour (and at every reach) to 22:00.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

@@ -1,4 +1,4 @@
-// The shelter system (P12F): on the hour, tells the clients when the bank's shelter moved
+// The shelter system: on the hour, tells the clients when the bank's shelter moved
 // (`shelter.updated`, for the Floodplain overlay) and, while a flood is coming, when the buildings it
 // would reach changed (a fresh `weather.updated`, so the alert names the ones still exposed). It
 // changes no state: the shelter is derived (./shelter.ts), and what it last sent is kept per state

@@ -50,7 +50,7 @@ let renderer: WebGLRenderer | null = null;
 let scene: Scene | null = null;
 let camera: PerspectiveCamera | null = null;
 let material: MeshStandardMaterial | null = null;
-/** P9G: the trees' leaf cards need the crown material (the kit material draws only their cores). */
+/** The trees' leaf cards need the crown material (the kit material draws only their cores). */
 let crown: Material | null = null;
 let base: Mesh | null = null;
 let scheduled = false;

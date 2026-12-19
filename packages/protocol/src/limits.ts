@@ -28,7 +28,7 @@ export const CloseCode = {
   notFound: 4004,
   versionMismatch: 4009,
   helloTimeout: 4008,
-  /** R1X: a valley saved before version 6; the room refuses it and keeps its bytes. */
+  /** A valley saved before version 6; the room refuses it and keeps its bytes. */
   oldValley: 4010,
 } as const;
 

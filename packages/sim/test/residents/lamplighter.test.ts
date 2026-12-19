@@ -1,4 +1,4 @@
-// R3A: the lamplighter (docs/spec/19-evenings.md, Supplies): the walk's reach ticks, the job, the round.
+// The lamplighter (docs/spec/19-evenings.md, Supplies): the walk's reach ticks, the job, the round.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { MAP_SIZE, ResidentFlags, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';

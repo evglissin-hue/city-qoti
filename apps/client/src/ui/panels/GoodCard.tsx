@@ -1,5 +1,5 @@
 // A good drawn large: its price chart, how much is in store, and, for food, the price cap and the
-// subsidy. R1C: a cap is a lever on one good, so it stays with the good, one click from its flavor
+// subsidy. A cap is a lever on one good, so it stays with the good, one click from its flavor
 // in the Balances book; the Purse keeps the town-wide levers (taxes, wages, market day, loans).
 import { content } from '@qoti/content';
 import { MAX_SUBSIDY, type MarketLine } from '@qoti/sim';

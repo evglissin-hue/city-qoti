@@ -1,4 +1,4 @@
-// P9E: what the agents layer dresses a person in for the weather and the night's work (`dressFor`),
+// What the agents layer dresses a person in for the weather and the night's work (`dressFor`),
 // for every folk, stage, tier and trade, and the packed tints a pool takes for a person's parts.
 import {
   bodyGeometry,
@@ -216,7 +216,7 @@ describe('the pools of a person (P9E)', () => {
     // The second push outgrows the one-instance mesh: the first instance's tints carry over.
     pool.pushTints(m, new Color(0x7fa7c4), packFur(skin), packFurPair(hair, legs), 0, 0, 0);
     pool.push(m, hair, skin, hair, 0, 0, 0);
-    // P11A: a head and a hat carry the scales of their matrices for the rig's spine (`packScale`).
+    // A head and a hat carry the scales of their matrices for the rig's spine (`packScale`).
     const headPack = packScale([1.3, 1.3, 1.3]);
     const hatPack = packScale([1.0625, 1.03125, 1.0625]);
     pool.pushTints(m, hair, packFur(skin), packFur(hair), 0, 0, 0, 0, undefined, headPack, hatPack);

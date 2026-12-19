@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// I2 (C4F): village alerts, the rank pennant, plan words and shapes, and the minimap's paint,
+// I2: village alerts, the rank pennant, plan words and shapes, and the minimap's paint,
 // against the village mocks.
 import { content } from '@qoti/content';
 import { BuildingStatus, MAP_SIZE, type Command, type TrialView } from '@qoti/sim';
@@ -29,7 +29,7 @@ describe('village alerts', () => {
       lines: m.market.value!.lines.map((l) => (l.good === 'bread' ? { ...l, price: l.base * 2 } : l)),
     };
     m.stocks.value = {
-      // R1: wants are by family, so the town is out of every flavor of Wares.
+      // Wants are by family, so the town is out of every flavor of Wares.
       lines: m.stocks.value!.lines.map((l) =>
         content.goodById.get(l.good)?.family === 'wares' ? { ...l, stock: 0 } : l,
       ),
@@ -43,7 +43,7 @@ describe('village alerts', () => {
     // The Hearth hears none of it.
     const hearth = alertsForLens(computeAlerts(m, [], { seat: 0 }), 'hearth', new Set());
     expect(hearth.some((a) => a.key.startsWith('price-') || a.key.startsWith('tier-short'))).toBe(false);
-    // Settlers want no Wares, so a town of Settlers hears nothing about them (R1X: day one said so).
+    // Settlers want no Wares, so a town of Settlers hears nothing about them (day one said so).
     const town = m.town.value!;
     m.town.value = { ...town, tiers: (town.tiers ?? []).map((n, i) => (i === 0 ? n : 0)) };
     const settlers = alertsForLens(computeAlerts(m, [], { seat: 0 }), 'ledger', new Set());
@@ -72,7 +72,7 @@ describe('village alerts', () => {
       alertsForLens(computeAlerts(m, [], { seat: 0 }), 'ledger', new Set()).find(
         (a) => a.key === 'trouble-input',
       );
-    // P4B: three waiting make one short town line; the sentence naming them is its tooltip.
+    // Three waiting make one short town line; the sentence naming them is its tooltip.
     expect(waiting()?.text).toMatch(/^3 [a-z' ]+ wait on inputs$/);
     expect(waiting()?.title).toMatch(/No fruit in store\. The [a-z' ]+s are waiting\./);
     for (const b of makers) {
@@ -185,7 +185,7 @@ describe('the goal pill', () => {
     });
     expect(goalLine(claimed, trial('running'), 0)?.text).toContain('keep every home warm and fed');
     expect(goalLine(claimed, trial('running'), 0)?.words).toMatch(/^day \d+ of \d+, keep every home/);
-    // P1 (playtest item 13): once the winter is weathered the pill names the chapter and opens it.
+    // Playtest item 13: once the winter is weathered the pill names the chapter and opens it.
     expect(goalLine(claimed, trial('passed'), 0)).toMatchObject({
       text: 'Village chapter complete',
       name: 'Read it again',

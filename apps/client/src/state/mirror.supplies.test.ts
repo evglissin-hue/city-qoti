@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { townMocks } from '../ui/mocks/town';
 import { Mirror } from './mirror';
 
-// R3D: the Mirror keeps tonight's supplies and the Town Book, from the snapshot and their events.
+// The Mirror keeps tonight's supplies and the Town Book, from the snapshot and their events.
 function mirror(): Mirror {
   const m = new Mirror();
   m.load(buildView(createWorld('r3d-mirror', defaultSettings())));
@@ -15,7 +15,7 @@ const apply = (m: Mirror, events: SimEvent[]) => m.apply({ t: m.lastTurn.value +
 describe('the Mirror keeps the Town Book and the supplies', () => {
   it('starts with neither and replaces each whole on its event', () => {
     const m = mirror();
-    // The sim's stand-in views (R3.0) are empty until R3A and R3C fill them.
+    // The sim's stand-in views are empty until R3A and R3C fill them.
     expect(m.townBook.value?.pages ?? []).toHaveLength(0);
     const mocks = townMocks(m);
     apply(m, [

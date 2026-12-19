@@ -1,4 +1,4 @@
-// P7I: the projects in the audit's Village run (hazel, 44 days): when each starts and finishes, its
+// The projects in the audit's Village run (hazel, 44 days): when each starts and finishes, its
 // work days, the volunteers on each, and the town's Food in hand on work days against the day before.
 // `npx tsx src/projectsRun.ts [seed] [days]`.
 import { calendar, TICKS_PER_DAY, TICKS_PER_HOUR, type WorldState } from '@qoti/sim';

@@ -1,4 +1,4 @@
-// C5X part 2: a full year of the threat fixture (a village under threat at Standard, its raid on the
+// A full year of the threat fixture (a village under threat at Standard, its raid on the
 // fourth day of spring included), replayed in Node. Prints JSON: the starting snapshot (base64), the
 // turn to run to and the hash there; the browser determinism e2e spec replays it in a sim worker.
 import {

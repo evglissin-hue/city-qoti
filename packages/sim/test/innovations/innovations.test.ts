@@ -1,4 +1,4 @@
-// R1B: the innovations open specialized buildings and capabilities (docs/spec/13-ledger.md, Land and
+// The innovations open specialized buildings and capabilities (docs/spec/13-ledger.md, Land and
 // specialized buildings; 15-progression.md, Innovations): what each measure counts, and the Seed
 // Drill's same-day sowing.
 import { content } from '@qoti/content';

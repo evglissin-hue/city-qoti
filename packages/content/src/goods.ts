@@ -196,7 +196,7 @@ export const cider: GoodDef = {
   carry: 4,
 };
 
-// --- R3.0: the masters' goods (docs/spec/19-evenings.md, Masters), appended after cider ------------
+// --- The masters' goods (docs/spec/19-evenings.md, Masters), appended after cider ------------
 
 /** A master baker's, from grain; sold by the slice of an evening. */
 export const pies: GoodDef = {

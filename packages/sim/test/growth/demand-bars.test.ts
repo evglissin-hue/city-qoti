@@ -1,4 +1,4 @@
-// R1B: the four demand bars (docs/spec/13-ledger.md, Demand): values with their reasons, quiet while
+// The four demand bars (docs/spec/13-ledger.md, Demand): values with their reasons, quiet while
 // a free suitable lot waits and lit when the town needs more zoned land; demand.updated after the
 // 01:00 pass and when the zoning pass changes the free lots; Shops before Village point at a stall.
 import { content } from '@qoti/content';
@@ -59,7 +59,7 @@ describe('the Workshops bar', () => {
     zoning.tick(s, zctx);
     expect(s.lots.some((l) => l.zone === content.zoneById.get('crafts')!.layerValue)).toBe(true);
     expect(bar(s, 'workshops').lit).toBe(false);
-    // P2: and it says when. P9C: a Village's builders start land cut this morning by day, at the
+    // And it says when. A Village's builders start land cut this morning by day, at the
     // first day pass (09:00) while a builder has no site.
     expect(hourOf(s.tick)).toBeLessThan(GROWTH_DAY_HOURS[0]);
     expect(bar(s, 'workshops').reasons.at(-1)).toEqual({ code: 'lotWaiting', value: GROWTH_DAY_HOURS[0] });

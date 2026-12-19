@@ -1,4 +1,4 @@
-// Window boxes, as the player sees them: what is drawn is what counts. P1: hand-placed kits draw no
+// Window boxes, as the player sees them: what is drawn is what counts. Hand-placed kits draw no
 // boxes until someone adds them, so an unset `custom.windowBoxes` is off; a def may still opt in with
 // `boxesByDefault`. Grown homes take their district's look and only count the boxes chosen for them.
 import type { BuildingDef } from '@qoti/content';

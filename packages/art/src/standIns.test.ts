@@ -1,4 +1,4 @@
-// P3C: the stand-in check. The owner's playtest of V3 found two pale, unshaded objects on a path
+// The stand-in check. The owner's playtest of V3 found two pale, unshaded objects on a path
 // ("meshes with no material, a site's stand-in, or pieces set down at the wrong angle"): road stairs
 // as pale plinths off the ground (now checked in the client's village.test.ts, since a layer draws
 // them). This catches the whole class in the art kits: every kit (the dressing's yard and goods
@@ -27,7 +27,7 @@ const FLOAT_MAX = 0.03;
 /** Placed sunk by the nature layer (rocks go 0.2 to 0.3 into the ground), so their base may stand off y 0. */
 const PLACED_SUNK: ReadonlySet<string> = new Set(['rock']);
 /**
- * Hung from a line by its layer, not stood on the ground (P9H: the eaves garland's anchor is its line
+ * Hung from a line by its layer, not stood on the ground (the eaves garland's anchor is its line
  * at `EAVES_TOP`, hung at a home's measured eave), so its lowest swag is off y 0 by design.
  */
 const HUNG: ReadonlySet<string> = new Set(['yard-eaves-garland']);
@@ -46,7 +46,7 @@ function variants(kit: Kit): KitBuildOptions[] {
   const out: KitBuildOptions[] = [base, { ...base, lod: 'low' }, { ...base, seed: 5 }];
   if (kit.kind === 'tree') for (const stage of [0, 1, 2]) out.push({ ...base, stage, seed: 3 });
   if (kit.kind === 'tree' || kit.kind === 'nature') out.push({ ...base, params: { thin: 0.4 } });
-  // R3H: a specialized building's kit at each level it climbs, near and far, with its def's params.
+  // A specialized building's kit at each level it climbs, near and far, with its def's params.
   const def = content.buildings.find((b) => artKitId(b.art) === kit.id && b.levels);
   if (def)
     for (const level of [2, 3])

@@ -81,7 +81,7 @@ describe('the zones-first health kinds', () => {
       const w = new HealthWatch();
       s.tick = 0;
       w.check(s);
-      // R2X: one visit with none brought is a full cart, not a dead end (the next brings it).
+      // One visit with none brought is a full cart, not a dead end (the next brings it).
       s.tick = DAY + 1;
       expect(kinds(w, s)).not.toContain('site-unsupplied');
       s.tick = CARRIER_VISITS_WAITED * DAY + 1;
@@ -110,7 +110,7 @@ describe('the zones-first health kinds', () => {
       // The watch looks every hour; its last look before the thaw.
       s.tick = 2 * DAY - 1;
       w.check(s);
-      // The pass opens; two open visits with nothing brought is a dead end again (R2X: two, not one).
+      // The pass opens; two open visits with nothing brought is a dead end again (two, not one).
       s.tick = 2 * DAY + 1;
       expect(kinds(w, s)).not.toContain('site-unsupplied');
       s.tick = 3 * DAY + 2;
@@ -177,7 +177,7 @@ describe('the zones-first health kinds', () => {
     });
   });
 
-  // P2: the bar promises a start ("a lot is free and waiting") and the pass never makes it.
+  // The bar promises a start ("a lot is free and waiting") and the pass never makes it.
   describe('growth-wait-broken', () => {
     const waiting = () => {
       const s = hamletFixture().state;
@@ -303,7 +303,7 @@ describe('the zones-first health kinds', () => {
       s.tick = 1;
       w.check(s);
       s.tick = DAY + 2;
-      // R1X: open ground round it is a wood its Lodge plants back (woodsThin), not a dead end.
+      // Open ground round it is a wood its Lodge plants back (woodsThin), not a dead end.
       expect(w.check(s).filter((i) => i.kind === 'site-rule-broken' && i.id === lodge.id)).toEqual([]);
       // Sand all round: nothing will grow there again.
       s.map.terrain.fill(Terrain.sand);

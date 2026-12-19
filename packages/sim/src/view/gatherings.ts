@@ -1,4 +1,4 @@
-// P9I: gatherings as the client sees them (src/contracts/gatherings.ts, GatheringView).
+// Gatherings as the client sees them (src/contracts/gatherings.ts, GatheringView).
 import { content, gatheringById } from '@qoti/content';
 import type { Gathering, GatheringView, WorldState } from '../contracts';
 

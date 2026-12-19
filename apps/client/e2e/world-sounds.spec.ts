@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { waitLive } from './helpers';
 
-// P7A (docs/build/cycle-p7a-world-sounds.md): down at the street of the grown village the layers'
+// docs/build/cycle-p7a-world-sounds.md: down at the street of the grown village the layers'
 // sound spots are heard (the walkers' footsteps first of all), and with every recorded sound blocked
 // they stay silent without a complaint while the beds play from the synth; the audio update stays
 // under 1.5 ms. (A new hamlet at six has nobody out of doors yet.)

@@ -46,7 +46,7 @@ interface Sheet {
 const clockHold = new WeakMap<Session, 'held' | 'done'>();
 
 /**
- * The first days guide (C5H, P8A; docs/build/cycle-p8-first-hour.md): the County surveyor's welcome
+ * The first days guide (docs/build/cycle-p8-first-hour.md): the County surveyor's welcome
  * letter, then a list card per lens (the seat's own list, the partner's under it), notes to page
  * through, and Show me on request. Hidden per seat; the progress is shared. The welcome opens by
  * itself once per browser and valley, and the farewell at the end.
@@ -64,7 +64,7 @@ export function GuidePanel({ session }: { session: Session }) {
   const [showing, setShowing] = useState<{ id: string; n: number } | null>(null);
   const [ticked, setTicked] = useState<string[]>([]);
   const shown = guideShown(g, seat) && !(g.id === 'farewell' && farewellRead);
-  // P4B: only a card actually on show holds it back; post waiting in the pile does not.
+  // Only a card actually on show holds it back; post waiting in the pile does not.
   const busy = ui.inviteOpen.value || !!ui.dialog.value || cardQueue(session).length > 0;
 
   // The clock waits for the welcome: seat 0, once, the first hour at speed 1, even behind the invite.
@@ -344,7 +344,7 @@ function GuideCard({
 }
 
 /**
- * P13: on the first morning the welcome letter stood over the hamlet it describes. Unless the
+ * On the first morning the welcome letter stood over the hamlet it describes. Unless the
  * player has moved the camera, the town's start area moves to the middle of the room right of the
  * letter (none on a narrow screen, where the letter is most of it). True when it moved.
  */
@@ -363,7 +363,7 @@ export function frameTownBeside(session: Session, letter: HTMLElement): boolean 
   return true;
 }
 
-/** P13: when the notes close on a view the player has not moved, the town glides back to the middle. */
+/** When the notes close on a view the player has not moved, the town glides back to the middle. */
 function centerTown(session: Session): void {
   const renderer = session.renderer;
   if (!renderer || !renderer.atStartView()) return;
@@ -412,7 +412,7 @@ function GuideNote({
   const paged = pages.length > 1;
   const letter = useRef<HTMLDivElement>(null);
   const framed = useRef(false);
-  // P13: the welcome stands on the left; the town it describes stands in the light beside it.
+  // The welcome stands on the left; the town it describes stands in the light beside it.
   useEffect(() => {
     if (id === 'welcome' && letter.current && frameTownBeside(session, letter.current)) framed.current = true;
   }, [id, session]);
@@ -541,7 +541,7 @@ interface Marks {
 }
 
 /**
- * Show me (P8A): for about twelve seconds, or until its job is done, an outline and a label at the
+ * Show me: for about twelve seconds, or until its job is done, an outline and a label at the
  * control the task is about (or the way to it), and at its place on the map a ring and a pin, or
  * when it is off screen a named chip at the edge that flies the camera there. Redrawn each frame so
  * it follows the camera.

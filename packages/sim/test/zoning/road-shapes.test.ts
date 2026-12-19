@@ -1,4 +1,4 @@
-// R2F: the per-road-class lot shapes in content (zones.ts) stay in range and fit a building that grows there.
+// The per-road-class lot shapes in content (zones.ts) stay in range and fit a building that grows there.
 import { content, type BuildingDef, type LotDef } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 

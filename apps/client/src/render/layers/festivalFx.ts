@@ -39,17 +39,17 @@ interface Rocket {
   start: number;
   color: Color;
   height: number;
-  /** P4G: the launch's whistle and the burst's report have been sounded. */
+  /** The launch's whistle and the burst's report have been sounded. */
   launched?: boolean;
   burst?: boolean;
 }
 
-/** P4G: bunting along the site's edge, flags that flutter. */
+/** Bunting along the site's edge, flags that flutter. */
 const FLAG_GAP = 0.38;
 const FLAG_COLORS = [0xe9707a, 0xf3d35b, 0x8fb8d9, 0x9cc38a, 0xf4ecdd, 0xd99a5e];
 
 /**
- * C5E: festival effects that move on their own (a moving layer, never cached, no sun shadows): the
+ * Festival effects that move on their own (a moving layer, never cached, no sun shadows): the
  * bonfire's flames licking and leaning and embers drifting up and fading, and fireworks for a
  * rank-up or a sealed Charter (the `fireworks` together moment). Fireworks are gentle on purpose
  * (accessibility, 17-presentation.md): each burst blooms over a second and fades over three, in
@@ -71,11 +71,11 @@ export function festivalFxLayer(): FestivalFxLayer {
   let sparks: InstancedMesh | null = null;
   let rockets: Rocket[] = [];
   let time = 0;
-  /** P4G: the bunting's flags: where each hangs, its phase, and the mesh. */
+  /** The bunting's flags: where each hangs, its phase, and the mesh. */
   let flags: InstancedMesh | null = null;
   let flagSpots: { x: number; y: number; z: number; ax: number; az: number; ph: number }[] = [];
   let flagKey = '';
-  /** P4G: the day the 21:00 finale last started on, so it runs once. */
+  /** The day the 21:00 finale last started on, so it runs once. */
   let showDay = -1;
   let siteFire: Vector3 | null = null;
   const flagGeo = (() => {
@@ -107,7 +107,7 @@ export function festivalFxLayer(): FestivalFxLayer {
   const tilt = new Vector3();
   const flameColors = [new Color(0xffb347), new Color(0xff8a3a), new Color(0xffd27a)];
 
-  /** R3F: the supplies view the fires were built with, and its cold pieces as a key. */
+  /** The supplies view the fires were built with, and its cold pieces as a key. */
   let seenSupplies: unknown;
   let lastCold = '';
   function coldKey(): string {
@@ -134,7 +134,7 @@ export function festivalFxLayer(): FestivalFxLayer {
     fires = [];
     seenSupplies = mirror.supplies.value;
     lastCold = coldKey();
-    // R3F: a bonfire resting cold tonight (no firewood) burns no flames.
+    // A bonfire resting cold tonight (no firewood) burns no flames.
     const cold = new Set(
       (mirror.supplies.value?.resting ?? []).filter((r) => r.kind === 'cold').map((r) => r.id),
     );
@@ -143,7 +143,7 @@ export function festivalFxLayer(): FestivalFxLayer {
       decorMatrix(mirror, d.fx, d.fz, d.rot, m);
       fires.push(new Vector3(...BONFIRE_FLAME).applyMatrix4(m));
     }
-    // P4G: in winter the festival's own bonfire burns at the ring's middle (its stones are the site's).
+    // In winter the festival's own bonfire burns at the ring's middle (its stones are the site's).
     const site = activeSite(mirror.festival.value, mirror.tick.value);
     siteFire = null;
     if (site && mirror.clock.value.season === 3 && fires.length < MAX_FIRES) {
@@ -169,7 +169,7 @@ export function festivalFxLayer(): FestivalFxLayer {
     ctx.invalidate();
   }
 
-  /** P4G: where a show goes: over the live festival's site, else the town's middle. */
+  /** Where a show goes: over the live festival's site, else the town's middle. */
   function showPlace(): [number, number] {
     const site = ctx ? festivalSite(ctx.mirror.festival.value) : null;
     return site && ctx?.mirror.festival.value?.live ? [site.x, site.z] : townMiddle();
@@ -182,7 +182,7 @@ export function festivalFxLayer(): FestivalFxLayer {
     flags = null;
   }
 
-  /** P4G: bunting hung on the festoon strings round the site, a flag every FLAG_GAP tiles. */
+  /** Bunting hung on the festoon strings round the site, a flag every FLAG_GAP tiles. */
   function rebuildFlags(site: ReturnType<typeof festivalSite>): void {
     const key = site ? `${site.rect.join(',')}` : '';
     if (key === flagKey && (key === '' || flags)) return;
@@ -195,7 +195,7 @@ export function festivalFxLayer(): FestivalFxLayer {
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i]!;
       const q = pts[(i + 1) % pts.length]!;
-      // P4: bunting hangs only on the strings the festival layer put up (posts on open ground, no roof under).
+      // Bunting hangs only on the strings the festival layer put up (posts on open ground, no roof under).
       if (
         !openTile(mirror, p[0], p[1]) ||
         !openTile(mirror, q[0], q[1]) ||
@@ -325,7 +325,7 @@ export function festivalFxLayer(): FestivalFxLayer {
       for (let r = 0; r < rockets.length; r++) {
         const rk = rockets[r]!;
         const t = time - rk.start;
-        // P4G: the show's sounds, from where each rocket goes up and bursts.
+        // The show's sounds, from where each rocket goes up and bursts.
         if (t > 0 && !rk.launched) {
           rk.launched = true;
           audio().cueAt?.('firework-launch', rk.at.x, rk.at.z);
@@ -382,7 +382,7 @@ export function festivalFxLayer(): FestivalFxLayer {
   return {
     id: 'festival-fx',
     motion: 'moving',
-    // V2X: the festival fire and fireworks glow past the night bloom's threshold.
+    // The festival fire and fireworks glow past the night bloom's threshold.
     glowing() {
       return flames !== null || sparks !== null;
     },
@@ -402,12 +402,12 @@ export function festivalFxLayer(): FestivalFxLayer {
       }
     },
     frame(dt) {
-      // R3F: a new supplies view may put a bonfire out (cold) or light it again.
+      // A new supplies view may put a bonfire out (cold) or light it again.
       if (ctx && ctx.mirror.supplies.value !== seenSupplies) {
         seenSupplies = ctx.mirror.supplies.value;
         if (coldKey() !== lastCold) rebuild();
       }
-      // P4G: at nine on a festival's evening the finale goes up over the site, for a solo player too.
+      // At nine on a festival's evening the finale goes up over the site, for a solo player too.
       if (ctx) {
         const f = ctx.mirror.festival.value;
         const c = ctx.mirror.clock.value;

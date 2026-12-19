@@ -1,9 +1,9 @@
-// P4E: crowns of soft clumps. A crown is a handful of overlapping lumps (a subdivided icosahedron
+// Crowns of soft clumps. A crown is a handful of overlapping lumps (a subdivided icosahedron
 // each, gently pushed in and out by a smooth noise of its direction so no two are round), and the
 // tree kit gives every crown vertex a normal that leans from its own lump toward the whole crown's
 // center, so the crown takes the light as one soft ball while its outline stays lumpy. Pure
 // geometry helpers: no three, no randomness beyond the seeded streams handed in.
-// P5B: the forest's crowns are clump foliage of leaf cards now (below, `leafCards`); the lobed shell
+// The forest's crowns are clump foliage of leaf cards now (below, `leafCards`); the lobed shell
 // stays for the hedgerow's fallback.
 import { mixHex, type ShapeBuilder, type V3 } from './geometry';
 
@@ -174,7 +174,7 @@ export interface Shell {
 }
 
 /**
- * P4E: one continuous crown surface. The crown is the smooth union of its lobes (ellipsoids): the
+ * One continuous crown surface. The crown is the smooth union of its lobes (ellipsoids): the
  * field is the soft minimum of each lobe's distance (`blend`: higher is sharper creases), and each
  * vertex of a unit icosphere (`ico(detail)`) from the crown's center `c` is pushed out to where
  * that field crosses zero, plus a little noise (`amp`). Lobes merge with rounded creases: a lumpy,
@@ -243,7 +243,7 @@ export interface SoftCrown {
   /** How far a vertex's normal leans from the lobe surface toward the heart's (0 to 1). */
   k?: number;
   /**
-   * P5B: leaf cards for the kit material (`ShapeBuilder.kitCard`, leafCard.ts) in place of the
+   * Leaf cards for the kit material (`ShapeBuilder.kitCard`, leafCard.ts) in place of the
    * shingled leaves: the forest's foliage on a fruit or orchard tree.
    */
   cards?: boolean;
@@ -255,7 +255,7 @@ export interface SoftCrown {
 }
 
 /**
- * P5B: a small tree's or a bush's crown into a ShapeBuilder for the kit material, which has no leaf
+ * A small tree's or a bush's crown into a ShapeBuilder for the kit material, which has no leaf
  * cards: the cards' geometric cousin. Each lobe is a lumpy core in the crown's shade under pointed
  * leaves shingled down it (one triangle each, tips lifted, each its own value from the crown's
  * light: deep below and inside, the base color in the middle, the top color in the sun), so
@@ -427,7 +427,7 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
   return centers;
 }
 
-// P5B: clump foliage. A crown is a few separate clumps on the tree's boughs, each a small dark core
+// Clump foliage. A crown is a few separate clumps on the tree's boughs, each a small dark core
 // (the shade inside the leaves) under leaf cards: quads the crown material turns to the camera and
 // cuts to a cluster of leaves, lit by a normal that leans from the clump's own surface toward the
 // whole crown's. Cards on a clump's top are light and warm, those underneath cool and deep, so every
@@ -586,7 +586,7 @@ export function leafCards(c: CardCrown): LeafCard[] {
 }
 
 /**
- * P5B: a clump's dark core into `s`: a lumpy icosphere (`detail` 0: 20 triangles; -1: an
+ * A clump's dark core into `s`: a lumpy icosphere (`detail` 0: 20 triangles; -1: an
  * octahedron, 8, for the far level, where the cards hide its corners) at `k` of the
  * clump's size, in the shade of its leaf color, a little lighter on top, smooth-shaded with the
  * crown's light.

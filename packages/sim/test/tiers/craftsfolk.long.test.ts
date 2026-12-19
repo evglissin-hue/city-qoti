@@ -1,4 +1,4 @@
-// R1A acceptance: no tier names a single good, so a town with no windmill reaches Craftsfolk on
+// No tier names a single good, so a town with no windmill reaches Craftsfolk on
 // porridge, fish and cheese (docs/spec/13-ledger.md, Population tiers). A headless run: every system
 // runs, the carrier included, for a week of days.
 import { EVENINGS_NEED } from '../../src/state/evenings';

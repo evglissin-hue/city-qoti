@@ -1,4 +1,4 @@
-// The hearth advisor (I1, C3X; ported in C5.0): the Hearth player's turn. It answers up to three
+// The hearth advisor (ported in C5.0): the Hearth player's turn. It answers up to three
 // wishes (benches, trees, flowers, a path or lanterns on the walk to work, a closer well), then
 // dresses one lane with lanterns and flowers, follows the Pattern Book's hints to a Tree Place and a
 // Well Gathering Place, so charm grows and patterns can be found.
@@ -79,12 +79,12 @@ class Hearth implements Advisor {
     return findRoute(w, doorTile(b), doorTile(h), false);
   }
 
-  /** C4X: "a proper path" wishes: path on every grass tile of the walk to work. */
+  /** "a proper path" wishes: path on every grass tile of the walk to work. */
   /** A garden bed (2x2) within two tiles of the home, as the wish asks; true when placed. */
   private gardenBed(home: Building): boolean {
     const def = content.buildingById.get('garden-bed');
     if (!def) return false;
-    // R2E: at most two beds going up at once, and only where folk can walk to the door. Hazel queued
+    // At most two beds going up at once, and only where folk can walk to the door. Hazel queued
     // four at once and one stood 48 hours with its timber in; yew's was cut off (build.place does not
     // check reach for a 'connect' path that may not come). One at a time granted fewer A Garden Plot
     // wishes and left oak's Charter 18 days later; beds that wait behind the homes are nudged.
@@ -95,10 +95,10 @@ class Hearth implements Advisor {
           const x = home.x + dx;
           const z = home.z + dz;
           if (!canPlaceBuilding(reader, def, x, z, 0).ok) continue;
-          // R2E: not in a closed block's hollow (its gardens), and no path laid into it.
+          // Not in a closed block's hollow (its gardens), and no path laid into it.
           if (walledIn(this.w, x, z)) continue;
           if (!townReachesDoor(this.w, { def: def.id, x, z, rot: 0 })) continue;
-          // P3A: nor a door the Hearth's own flower beds and trees have walled off (townReachesDoor
+          // Nor a door the Hearth's own flower beds and trees have walled off (townReachesDoor
           // ignores decor): oak's newcomer bed stood three days with every material in and no way in.
           if (!this.p.doorWalkable(def.id, x, z, 0)) continue;
           return !!this.p.buildAt('a garden bed for a wish', 'garden-bed', x, z, 0, true);
@@ -120,13 +120,13 @@ class Hearth implements Advisor {
     return this.p.do('path to work for a wish', [{ t: 'road.paint', kind: 'path', tiles }]);
   }
 
-  /** C4X: "lanterns on my way home" wishes: a lantern every third step of the walk. */
+  /** "lanterns on my way home" wishes: a lantern every third step of the walk. */
   private commuteLanterns(home: number, work: number): boolean {
     const route = this.commute(home, work);
     if (!route || route.length > 90 || this.p.coins() < 60) return false;
     let ok = false;
     for (let k = 1; k < route.length; k += 3) {
-      // R3E: from Village rank a lantern burns a candle: only where the town's candles cover it.
+      // From Village rank a lantern burns a candle: only where the town's candles cover it.
       if (!candlesAllow(this.w)) break;
       const i = route[k]!;
       ok =
@@ -145,7 +145,7 @@ class Hearth implements Advisor {
   }
 
   /**
-   * P7G: a building a wish asked for, within `r` tiles of the door, as a want the planner weighs
+   * A building a wish asked for, within `r` tiles of the door, as a want the planner weighs
    * like any other: only when the town can place it, holds its materials (a site that waits on
    * brick nobody makes is a dead end) and no other of its kind is going up.
    */
@@ -169,7 +169,7 @@ class Hearth implements Advisor {
 
   private place(def: string, at: [number, number] | null, why: string): boolean {
     if (!at) return false;
-    // R3X: a player does not keep asking for a priced piece the town cannot pay for; it waits until
+    // A player does not keep asking for a priced piece the town cannot pay for; it waits until
     // the coins or goods are there.
     const d = content.decorById.get(def);
     if (d && decorBlocked(this.w, d)) return false;
@@ -179,7 +179,7 @@ class Hearth implements Advisor {
   }
 
   /**
-   * P8H: a pond of `w` by `h` tiles, every tile within `r` tiles of the door (hx, hz), that the sim
+   * A pond of `w` by `h` tiles, every tile within `r` tiles of the door (hx, hz), that the sim
    * would let the Hearth dig, for a wish for water. False when there is no such ground or no coins.
    */
   private dig(hx: number, hz: number, w: number, h: number, r: number): boolean {
@@ -200,7 +200,7 @@ class Hearth implements Advisor {
     return false;
   }
 
-  /** P8H: a bench within a tile or two of pond water, within `r` tiles of the door, for a wish. */
+  /** A bench within a tile or two of pond water, within `r` tiles of the door, for a wish. */
   private benchByPond(hx: number, hz: number, r: number): boolean {
     const near = (fx: number, fz: number) => {
       const x = Math.floor(fx / TILE_FP);
@@ -217,9 +217,9 @@ class Hearth implements Advisor {
   private readonly siteSeen = new Map<number, [work: number, since: number]>();
 
   /**
-   * R2E: a site of the Hearth's own (a garden bed, a well, the tavern) with every material in and no
+   * A site of the Hearth's own (a garden bed, a well, the tavern) with every material in and no
    * work for a few hours goes to the front of the builders' queue, once. Hazel's bed waited 48 hours behind
-   * the homes; a player who asked for it would nudge it. P3A: four hours, not twelve: a site first seen
+   * the homes; a player who asked for it would nudge it. Four hours, not twelve: a site first seen
    * at the morning visit was only raised the next day, and willow's bed (stocked at 17:00, raised
    * after 15:00 next day) waited a whole working day, which the audit's HearthSites counts.
    */
@@ -266,7 +266,7 @@ class Hearth implements Advisor {
         return false;
       };
       let ok = false;
-      // P7G: the seasonal extras wait while the town is in the red (a player in debt buys no swing);
+      // The seasonal extras wait while the town is in the red (a player in debt buys no swing);
       // the staples, as before, do not.
       const extra = !STAPLES.includes(wish.template);
       if (extra && p.coins() < 0) continue;
@@ -285,7 +285,7 @@ class Hearth implements Advisor {
           ok = this.place('bench', p.decorSpot('bench', hx, hz, 8, nearWater), 'by the river');
           break;
         case 'a-garden-plot':
-          // R1X: a garden bed by the door (R1D's answer to the plot), or a herb planter once open;
+          // A garden bed by the door (R1D's answer to the plot), or a herb planter once open;
           // the run offered this wish 42 times in a year and granted none.
           ok = w.hearth.unlocked.includes('herb-planter')
             ? this.place('herb-planter', p.decorSpot('herb-planter', hx, hz, 2), 'for a wish')
@@ -297,10 +297,10 @@ class Hearth implements Advisor {
         case 'lantern-on-my-way-home':
           ok = this.commuteLanterns(wish.home, wish.work);
           break;
-        // P1: A Second Well (home inside a full well's radius) is answered with another well too.
+        // A Second Well (home inside a full well's radius) is answered with another well too.
         case 'a-well-closer':
         case 'a-second-well':
-          // C4C: one well per ten residents is plenty (a Village run built forty).
+          // One well per ten residents is plenty (a Village run built forty).
           if (
             p.coins() > 60 &&
             townStock(w)[G('stone')]! >= 12 &&
@@ -309,7 +309,7 @@ class Hearth implements Advisor {
           )
             ok = !!wellFor(p, hx, hz);
           break;
-        // P7G: the seasonal repertoire. Decor by the door, the market or the well, as each asks.
+        // The seasonal repertoire. Decor by the door, the market or the well, as each asks.
         case 'a-bird-table':
           ok = this.place('bird-table', p.decorSpot('bird-table', hx, hz, 2), 'for a wish');
           break;
@@ -360,7 +360,7 @@ class Hearth implements Advisor {
         case 'apples-by-the-door':
           ok = this.place('apple-tree', p.decorSpot('apple-tree', hx, hz, 3), 'for a wish');
           break;
-        // P8H: water. A small pond near home, a bench beside one, a bigger pond for the ducks.
+        // water. A small pond near home, a bench beside one, a bigger pond for the ducks.
         case 'a-pond-in-sight':
           ok = this.dig(hx, hz, 2, 2, 6);
           break;
@@ -414,7 +414,7 @@ class Hearth implements Advisor {
       const door = doorTile(pick);
       const [x, z] = [door % S, Math.floor(door / S)];
       if (candlesAllow(w)) this.place('lantern', p.decorSpot('lantern', x, z, 2), 'on the lane');
-      // R3X: the spot is found for the piece placed (a planter's spot, on the road, was asked of a
+      // The spot is found for the piece placed (a planter's spot, on the road, was asked of a
       // flower bed: hazel's Village audit had "flower-bed by a door" refused on 5 days).
       const bed = w.decor.length % 2 ? 'flower-bed' : 'planter';
       this.place(bed, p.decorSpot(bed, x, z, 2), 'by a door');
@@ -425,7 +425,7 @@ class Hearth implements Advisor {
 
   /**
    * Seats and shade by the well with the most homes around it (the Well Gathering Place wants
-   * three within eight tiles), counted at that well, not across town (C4X: the tree place's
+   * three within eight tiles), counted at that well, not across town (the tree place's
    * benches used to stop it, and the first well was often off on its own).
    */
   private wellGathering(): void {
@@ -439,7 +439,7 @@ class Hearth implements Advisor {
           Math.abs(h.x - b.x) <= 9 &&
           Math.abs(h.z - b.z) <= 9,
       ).length;
-    // C4X: the first such well (most homes first) where two seats and a tree can still go; the
+    // The first such well (most homes first) where two seats and a tree can still go; the
     // busiest one was sometimes boxed in by homes and fields, and the pattern never came.
     const wells = w.buildings
       .filter((b) => b.def === 'well' && b.stage === 'built' && homesNear(b) >= 3)
@@ -477,7 +477,7 @@ class Hearth implements Advisor {
   }
 
   /**
-   * C4X: the Pattern Book's Tree Place, as a human reads its hint once it shows ("a grown tree where
+   * The Pattern Book's Tree Place, as a human reads its hint once it shows ("a grown tree where
    * paths meet, with a couple of seats in its shade"): a garden tree just off a straight lane near
    * the town hall, a bench on either side of it. Without it the harness found only two patterns on
    * some valleys and never met the Village Charter.

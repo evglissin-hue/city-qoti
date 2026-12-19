@@ -1,4 +1,4 @@
-// R3H: a year with specialized buildings climbing. The autoplayer plays a Village year; levels climb
+// A year with specialized buildings climbing. The autoplayer plays a Village year; levels climb
 // along the way (the Chronicle says so), the money invariant holds through it, no health flag (the
 // audit's own, level-stuck among them) is left, and the same year hashes the same twice.
 import { START_TREASURY, hashState, moneyBalance } from '@qoti/sim';

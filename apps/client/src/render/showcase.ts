@@ -1,4 +1,4 @@
-// Debug only (C4E): dresses the live village fixture (?debug&fixture=village) as a grown village for
+// Debug only: dresses the live village fixture (?debug&fixture=village) as a grown village for
 // art review and render budgets, in this client's Mirror only (the sim never sees any of it):
 // grown homes and shops on the fixture's lots, a cobbled street of workshops and services, a farm
 // lane with pastures, a dairy, orchards and farmsteads, a terrace with stairs, desire paths, a
@@ -45,7 +45,7 @@ interface Plan {
   store?: [string, number][];
   upgrading?: boolean;
   site?: 0 | 1 | 2 | 3;
-  /** R3H: a specialized building's level (debug scene `levels`). */
+  /** A specialized building's level (debug scene `levels`). */
   level?: number;
 }
 
@@ -135,7 +135,7 @@ function rt(p: Plan): BuildingRuntimeView {
 }
 
 /**
- * R3H (debug only): every specialized building at levels 1, 2 and 3 side by side, in two rows on the
+ * Debug only: every specialized building at levels 1, 2 and 3 side by side, in two rows on the
  * open ground south of the street, clear of the village (`villageShowcase(mirror, { levels: true })`;
  * `__qoti.levelRows` lists where). Each trio stands at `x` of its row with a tile between.
  */
@@ -310,7 +310,7 @@ export function villageShowcase(
     { def: 'farmstead', x: 84, z: 41, rot: 2, style: 'timber', zone: 'farms' },
   ];
   plans.push(...north, ...south, ...farms);
-  // R3H: the levels scene stands only the level rows, so nothing crowds them.
+  // The levels scene stands only the level rows, so nothing crowds them.
   if (opts.levels) {
     plans.length = 0;
     levelPlans(plans);

@@ -1,4 +1,4 @@
-// R1E: the six farm trades (kits/farms.ts) at every level, in every district style and season.
+// The six farm trades (kits/farms.ts) at every level, in every district style and season.
 import { describe, expect, it } from 'vitest';
 import { kitById } from './kits';
 import { businessParams } from './kits/business';

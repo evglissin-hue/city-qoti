@@ -5,7 +5,7 @@
 // partner sees (the determinism rule on `Place` in contracts/evenings.ts). The pass also keeps the
 // saved rows (`state.places`: names and the evening counts) in step with what it finds.
 //
-// How the index stays a pure function of saved state (R2A, R2X): every writer of a structural input
+// How the index stays a pure function of saved state: every writer of a structural input
 // (signature.ts: every input of buildPlaces) bumps a derived counter (inputs.ts). A read whose counter
 // matches its memo returns the memo; a moved counter, or no memo (a client that just loaded from a
 // snapshot builds fresh from saved state), hashes the structural signature and rebuilds the places

@@ -1,4 +1,4 @@
-// Gatherings (P9I; docs/build/cycle-p9-people-and-plenty.md, P9I): the rules the command, the pass
+// Gatherings (docs/build/cycle-p9-people-and-plenty.md, P9I): the rules the command, the pass
 // and the schedule override share. A gathering is three by three tiles of open ground round its
 // middle tile; its goods come out of town stock when it is set (the festival's `takeFromTown`, food
 // never below the festival's floor of a day's eating for the town), most plentiful good first, and go

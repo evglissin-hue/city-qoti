@@ -1,4 +1,4 @@
-// P11F: the wild ones on the beasts page (?scene=beasts&beast=rabbit, deer, fox, heron), drawn as the
+// The wild ones on the beasts page (?scene=beasts&beast=rabbit, deer, fox, heron), drawn as the
 // game draws them: each part an instanced mesh posed by kits/wildMotion.ts, a cell at a time.
 //
 //   ?scene=beasts&beast=rabbit          the motion sheet: each moving clip, eight frames a cycle, side

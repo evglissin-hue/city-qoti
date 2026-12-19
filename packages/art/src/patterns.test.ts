@@ -118,7 +118,7 @@ describe('pattern generators (V1A)', () => {
       SURFACE.thatch,
       SURFACE.leaf,
       NOISE_LAYER,
-      // V2C: the two built from noise alone (iron's spots, terracotta's grit and cloth's threads
+      // The two built from noise alone (iron's spots, terracotta's grit and cloth's threads
       // are cells, which step anywhere, like brick and dirt).
       SURFACE.woodGrain,
       SURFACE.paintedWood,

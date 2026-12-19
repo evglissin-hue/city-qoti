@@ -76,7 +76,7 @@ import { marksView } from './marks';
 
 export function clockView(state: WorldState): ClockView {
   const view: ClockView = { tick: state.tick, speed: effectiveSpeed(state), ...calendar(state.tick) };
-  // R2 (R2B): dusk at half speed, for the top bar.
+  // Dusk at half speed, for the top bar.
   if (isLingeringDusk(state)) view.lingering = true;
   return view;
 }
@@ -103,7 +103,7 @@ export function buildingView(b: Building): BuildingView {
   if (b.level && b.level > 1) view.level = b.level;
   if (b.keeperId) view.keeperId = b.keeperId;
   if (b.storeys !== undefined) view.storeys = b.storeys;
-  // R3.0: a master works here: the sign over the door (R3B keeps Building.masterId).
+  // A master works here: the sign over the door (R3B keeps Building.masterId).
   if (b.masterId) view.master = true;
   return view;
 }
@@ -169,7 +169,6 @@ export function buildView(state: WorldState): ViewSnapshot {
     plans: state.plans.map(planView),
     requests: state.requests.map((r) => requestView(state, r)),
     stories: state.stories.map((s) => storyView(state, s)),
-    // I3 (C5.0)
     seasonCard: seasonCardView(state),
     weather: weatherView(state),
     festival: festivalView(state),
@@ -185,29 +184,23 @@ export function buildView(state: WorldState): ViewSnapshot {
     raid: raidView(state),
     trial: trialView(state),
     guide: guideView(state),
-    // R1 (R1.0)
     demand: demandView(state),
     balances: balancesView(state),
     businesses: businessesView(state),
-    // R2 (R2.0)
     places: placesView(state),
     gaps: gapsView(state),
     evening: eveningView(state),
     streets: streetViews(state),
     footfall: footfallView(state),
-    // P12 (P12.0)
     watched: watchedView(state),
     turnOut: turnOutView(state),
     shelter: shelterView(state),
     marks: marksView(state),
-    // R3 (R3.0)
     supplies: suppliesView(state),
     townBook: townBookView(state),
-    // P7 (P7.0)
     project: projectView(state),
     projectsDone: projectsDoneView(state),
     show: showView(state),
-    // P9 (P9I)
     gatherings: gatheringsView(state),
   };
 }

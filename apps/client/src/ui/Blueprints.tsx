@@ -1,4 +1,4 @@
-// The blueprint layer (I2, C4F): plans drawn on the valley in ink-blue (docs/spec/16-coop.md,
+// The blueprint layer: plans drawn on the valley in ink-blue (docs/spec/16-coop.md,
 // Plans layer), the sketch in progress, and the zone tool's lot preview, as SVG over the canvas.
 // Shapes are projected onto the ground every frame while there is something to draw.
 import { MAP_SIZE, type PlanItem } from '@qoti/sim';

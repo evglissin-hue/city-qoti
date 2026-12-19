@@ -1,4 +1,4 @@
-// The marks system (P12E): hourly, a few minutes past the hour, and only once a trouble has cost the
+// The marks system: hourly, a few minutes past the hour, and only once a trouble has cost the
 // valley something (an empty `state.marks` returns at once, so a valley never troubled runs nothing).
 // It settles which piece stands for each mark (a piece taken up or moved by any road), says on the
 // morning of an anniversary that it is the day, judges the evening after 21:00's tally, and sends

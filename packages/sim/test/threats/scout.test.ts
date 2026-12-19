@@ -1,4 +1,4 @@
-// P12C: the scout (docs/build/cycle-p12-one-valley.md). A stranger walks the raid's way at dusk on its
+// The scout (docs/build/cycle-p12-one-valley.md). A stranger walks the raid's way at dusk on its
 // eve, view only; at 20:30 the ground he crossed judges him: seen, a smaller band; unseen, footprints.
 import { scoutWords } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

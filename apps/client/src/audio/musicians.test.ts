@@ -568,7 +568,7 @@ describe('musicianGain', () => {
   });
 });
 
-// P7C: three tunes a place, one a day, and the outdoor musicians heard from where the plan stands them.
+// Three tunes a place, one a day, and the outdoor musicians heard from where the plan stands them.
 describe('one tune a place, by the plan', () => {
   const MORE: Track[] = [
     ...TRACKS,

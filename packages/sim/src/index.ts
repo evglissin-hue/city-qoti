@@ -107,10 +107,10 @@ export { settleHousehold } from './systems/residents/lifecycle';
 export { economyDial, type EconomyDial } from './systems/economy/dial';
 export { LEVEL_DOWN_DAYS, LEVEL_UP_DAYS, SHOP_CUSTOMERS } from './systems/levels';
 export { fieldCost, placementCost, roadCost } from './systems/economy/api';
-// R3X: whether a priced piece can be paid for now (the bench's Hearth asks before it places one).
+// Whether a priced piece can be paid for now (the bench's Hearth asks before it places one).
 export { decorBlocked } from './systems/economy/decorCost';
 export { nearestOutletWithFood, outletFood, takeFromOutlet } from './systems/economy/outlets';
-// P3A (meals): the pantry and the shelf, read by the bench's meal trace.
+// Meals: the pantry and the shelf, read by the bench's meal trace.
 export { foodIndexes, pantryFood } from './systems/residents/needs';
 export { outletFree } from './systems/market/api';
 export {
@@ -133,7 +133,6 @@ export {
   fieldTileProblem,
 } from './systems/production/fields';
 export { soilPermille } from './systems/production/soil';
-// I2 (C4.0)
 export {
   charterView,
   creditLimit,
@@ -159,12 +158,11 @@ export { findRoute } from './conditions/route';
 export { emptyVillageSlices, hasInnovation, rankAtLeast } from './state/village';
 export { moneyBalance, moneyInside, pay, type Purse } from './systems/economy/money';
 export { buy, marketOpen, outletsWith, priceOf, sell, tillPrice } from './systems/market/api';
-// I2 (C4A)
 export { basketScore, likeHalves } from './systems/market/baskets';
 export { coverOf, multiplierFor, stepPrice, targetPrice } from './systems/market/prices';
 export { incomeTax, wageBill } from './systems/market/wages';
 export { expenses, income } from './systems/economy';
-// R1 (R1.0): the carrier's prices and terms, in place of the caravans' (postBuyPrice, postSellPrice).
+// The carrier's prices and terms, in place of the caravans' (postBuyPrice, postSellPrice).
 export {
   carrierBuyPrice,
   carrierSellPrice,
@@ -173,7 +171,7 @@ export {
   type CarrierTerms,
 } from './systems/carrier/terms';
 export { carrierDay } from './systems/carrier';
-// P12I: a good's standing, for the tuner and the trade page's readers.
+// A good's standing, for the tuner and the trade page's readers.
 export {
   ASKED_FOR,
   askedFor,
@@ -186,20 +184,20 @@ export {
 export { basketGroups, type NeedGroup } from './systems/market/baskets';
 export { isLean, overdraftLimit } from './systems/loans/credit';
 export { growLot, lotPlacement } from './systems/growth/api';
-// R2F: the lot pass and the hourly storeys refit, for the bench.
+// The lot pass and the hourly storeys refit, for the bench.
 export { zoningPass } from './systems/zoning/lots';
 export { refitStoreys } from './systems/zoning/storeys';
 export { cartAt, cartRoute, cartTile, requestCartMove } from './systems/traffic/api';
-// I2 (C4B): growth, traffic, desire paths and stairs for the client (overlays, tools, previews).
+// Growth, traffic, desire paths and stairs for the client (overlays, tools, previews).
 export { growthDemand, growthPass, type GrowthDemand } from './systems/growth';
 export { roadCapacity, roadNoise, slowdownPercent, trafficFlow } from './systems/traffic/api';
 export { roadKindLocked, wantsStairs } from './systems/traffic/streets';
 export { DESIRE_PATH_WEAR, desirePathTiles, WEAR_VISIBLE } from './systems/traffic/wear';
 export { grantReward, storyStep } from './systems/stories/api';
-// P7H: the places a story goal is measured from (the bench's story advisor reads the nearest market).
+// The places a story goal is measured from (the bench's story advisor reads the nearest market).
 export { storyBinding } from './systems/stories';
 export { countsAsBuilt, hasBuilt, meetsRequires, unlockInnovation } from './systems/innovations/api';
-// I2 (C4C): services, tiers and carts for the client and the bench.
+// Services, tiers and carts for the client and the bench.
 export { serviceCoverage, servedBy } from './systems/services/coverage';
 export { checkTier, homeRoute, nextTier, tierProgress } from './systems/tiers/api';
 export { CART_MIN_LOAD, CART_MIN_TRIP } from './systems/logistics/carts';
@@ -218,7 +216,7 @@ export {
   type Migration,
   type SaveObject,
 } from './state/version';
-// R1 (R1.0): the zones-first Ledger's shared helpers and views.
+// The zones-first Ledger's shared helpers and views.
 export {
   applyRankDefaults,
   defaultSeasonPlan,
@@ -237,7 +235,7 @@ export {
 export { balancesView } from './view/zones';
 export { businessesView, businessView, isBusinessLike } from './view/businesses';
 export { demandView, demandWhy } from './view/demand';
-// R1 (R1.0): the cross-track APIs of docs/build/r1-wave-notes.md (stubs; their owners fill them).
+// The cross-track APIs of docs/build/r1-wave-notes.md (stubs; their owners fill them).
 export { carrierBrought, winterMark } from './systems/carrier/api';
 export {
   familyCover,
@@ -267,11 +265,11 @@ export {
   tradeScore,
   tradesCalledBy,
 } from './systems/growth/trades';
-// P12G: a place calls a trade (the words the client says it in).
+// A place calls a trade (the words the client says it in).
 export { aTrade, patternNoun, tradeCalls } from './systems/growth/calls';
 export { worldIndex, type WorldIndex } from './state/worldIndex';
 export { SIM_VERSION } from './version.generated';
-// I3 (C5.0): the season views, hooks and cross-track APIs for the client and the bench.
+// The season views, hooks and cross-track APIs for the client and the bench.
 export {
   commissionView,
   dockView,
@@ -294,12 +292,12 @@ export {
 export { seasonReportView } from './view/season';
 export { emptySeasonsSlices, markFloodplain, seasonAt, startGuide } from './state/seasons';
 export { FESTIVAL_SITE_MAX, FESTIVAL_SITE_MIN } from './commands/festival';
-// P9I: the gathering check, for the Gather tool's tests and the autoplayer.
+// The gathering check, for the Gather tool's tests and the autoplayer.
 export { gatheringBlocked } from './commands/gathering';
 export { WATCH_BUDGET_MAX, WATCH_MAX } from './commands/watch';
 export { addRenown, levelFor, renownEffect, renownLevel } from './systems/renown/api';
 export { festivalMorale } from './systems/festivals/api';
-// I3 (C5B): what the autoplayer's festivals advisor reads.
+// What the autoplayer's festivals advisor reads.
 export {
   availableInTown,
   currentPlan,
@@ -309,7 +307,7 @@ export {
   reserveMenu,
 } from './systems/festivals/api';
 export { FESTIVAL_SITE_MARGIN, openGround, patternRect, siteRect } from './systems/festivals/site';
-// R1 (R1D): the twists a festival may be planned with now.
+// The twists a festival may be planned with now.
 export { twistOffered, twistsOffered } from './systems/festivals/twists';
 export { canMeet, progressOf } from './systems/commissions';
 export { BOAT_UNITS, dockSellPrice, riverDock } from './systems/dock';
@@ -325,10 +323,10 @@ export {
   winterDaysAhead,
   woodpileShort,
 } from './systems/seasons/api';
-// I3 (C5A): the floodplain test, for the autoplayer keeping off it when a flood is forecast.
+// The floodplain test, for the autoplayer keeping off it when a flood is forecast.
 export { onFloodplain } from './systems/weather';
 export { habitatAt, hasSpecies, pestLoss, pollinatorFactor } from './systems/habitats/api';
-// I3 (C5C): ponds (for the ghost and the autoplayer), habitats and sightings (for benches and tools).
+// Ponds (for the ghost and the autoplayer), habitats and sightings (for benches and tools).
 export {
   fillBlocked,
   pondBlocked,
@@ -355,7 +353,7 @@ export {
   watchStrength,
   wealth,
 } from './systems/threats/api';
-// P12 (P12.0): watched ground and what a flood spares.
+// Watched ground and what a flood spares.
 export {
   invalidateWatched,
   WATCHED_FOLK,
@@ -383,12 +381,12 @@ export {
   TURN_OUT_STRAW,
 } from './systems/projects/turnout';
 export { TURN_OUT_PRIORITY } from './systems/projects/override';
-// P12B: homes that stay in while a raid's signs are out, and the dark door.
+// Homes that stay in while a raid's signs are out, and the dark door.
 export { signsOut, STAY_IN_DISTANCE, STAY_IN_SHARE, stayInTonight } from './systems/residents/evening';
 export { householdKeptIn, KEPT_IN, keptIn } from './systems/residents/keptIn';
 export { richestStores } from './systems/gaps/darkDoor';
 export type { FloodToll } from './systems/weather';
-// P12E: scars and anniversaries.
+// Scars and anniversaries.
 export {
   ANNIVERSARY_DRAW,
   ANNIVERSARY_PAGE_YEARS,
@@ -405,15 +403,15 @@ export {
 } from './systems/marks/api';
 export { markFlood, markRaid, markTrouble, markWolves, settleMemorials } from './systems/marks/write';
 export { anniversaryPages, buildingMarkDetail, marksEditionLines, marksView } from './view/marks';
-// I3 (C5D): the threat schedule, the Watch and raids, for the autoplayer, the tuner and the bench.
+// The threat schedule, the Watch and raids, for the autoplayer, the tuner and the bench.
 export { raidsPossible, SIGN_IDS, thresholdFor } from './systems/threats/pressure';
 export { DUTY_EVERY } from './systems/watch';
 export { RAID_TICKS, raidTargets } from './systems/raids/run';
 export { pressureBand } from './view/season/threat';
 export { vacantHomes } from './systems/residents/places';
-// I3 (C5A): the winter stores, for the autoplayer and the tuner.
+// The winter stores, for the autoplayer and the tuner.
 export { larder, woodpile } from './systems/seasons/stores';
-// R2 (R2.0): the evening round's shared helpers and views.
+// The evening round's shared helpers and views.
 export {
   byPlaceId,
   cleanName,
@@ -432,7 +430,7 @@ export {
   streetViews,
 } from './view/evenings';
 export { eveningMood, shareWord } from './view/words';
-// R2 (R2E): the cross-track APIs, read-only, for the autoplayer's advisors, the bench and the audit.
+// The cross-track APIs, read-only, for the autoplayer's advisors, the bench and the audit.
 export { findGap } from './systems/gaps/api';
 export { sellsTreats, treatsOnShelf } from './systems/market/round';
 export { pathFor, type PathMode } from './systems/movement/paths';
@@ -441,7 +439,7 @@ export { invalidatePlaces, placeIndex } from './systems/places/index';
 export { bumpPlaceInputs, setPlaceVerify } from './systems/places/inputs';
 export { streetTiles } from './systems/places/streets';
 export { townReachesDoor } from './state/reach';
-// R3 (R3.0): masters and the Town Book. The cross-track APIs (read-only outside their owners), the
+// Masters and the Town Book. The cross-track APIs (read-only outside their owners), the
 // views, and the slices' helpers, for the client, the autoplayer's advisors, the bench and the audit.
 export { craftDays, emptyMastersSlices, pieceSupply, residentIsMaster } from './state/masters';
 export { atLevel, coverageAt, storageOf } from './state/zones';

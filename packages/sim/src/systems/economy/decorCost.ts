@@ -63,7 +63,7 @@ export function decorBlocked(state: WorldState, def: DecorDef, n = 1): RejectRea
 }
 
 /**
- * R1 (R1D): CANNOT_AFFORD or LEAN_TIMES for a mixed set of pieces (a brush stroke), counted together
+ * CANNOT_AFFORD or LEAN_TIMES for a mixed set of pieces (a brush stroke), counted together
  * so several defs cannot each pass on the same coins or goods. Pure.
  */
 export function decorSetBlocked(

@@ -1,4 +1,4 @@
-// The picture seam (R3.0): one place the books ask for a picture of the valley, and one place a
+// The picture seam: one place the books ask for a picture of the valley, and one place a
 // source of pictures plugs in. R3D's Town Book pages and R3G's printed storybook ask `pictureFor`;
 // V4B's ink-and-wash captures register with `setPictureSource` from their own module (one line at
 // startup, `app/GameView.tsx`, made by R3X as the second of R3X and V4X to land), so neither track
@@ -27,7 +27,7 @@ export type PictureSource = (ref: PictureRef, opts?: PictureOpts) => Promise<str
 
 let source: PictureSource | null = null;
 
-/** Plugs in the source of pictures (V4B), or unplugs it with null. The last one set wins. */
+/** Plugs in the source of pictures, or unplugs it with null. The last one set wins. */
 export function setPictureSource(next: PictureSource | null): void {
   source = next;
 }

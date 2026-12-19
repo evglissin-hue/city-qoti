@@ -1,4 +1,4 @@
-// R3G: the endpaper still for the printed storybook.
+// The endpaper still for the printed storybook.
 import { describe, expect, it } from 'vitest';
 import type { Mirror } from '../state/mirror';
 import { endpaperStill, type EndpaperReply, type EndpaperRequest, type EndpaperWorkerLike } from './endpaper';

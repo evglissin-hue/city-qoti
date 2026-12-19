@@ -11,7 +11,7 @@ import { fillOk } from './seasons';
 export function eraseTool(ctx: ToolContext): Tool {
   let dragging = false;
   const cleared = new Set<number>();
-  /** P8H: pond tiles the drag has crossed; one terrain.fill goes on release. */
+  /** Pond tiles the drag has crossed; one terrain.fill goes on release. */
   let pondTiles: [number, number][] = [];
   /** Shift+drag: a rectangle that clears roads and trees inside it on release. */
   let rect: { a: [number, number]; b: [number, number] } | null = null;
@@ -35,7 +35,7 @@ export function eraseTool(ctx: ToolContext): Tool {
       ctx.submit({ t: 'road.remove', tiles: roads.slice(i, i + 256) });
   }
 
-  /** A pond tile with nothing else on it: the Erase tool fills it in (P8H). */
+  /** A pond tile with nothing else on it: the Erase tool fills it in. */
   function bareWater(x: number, z: number): boolean {
     const m = ctx.mirror;
     return m.water(x, z) === Water.pond && !m.occupant(x, z) && !m.road(x, z) && !m.tree(x, z);
@@ -97,7 +97,7 @@ export function eraseTool(ctx: ToolContext): Tool {
     const hit = ctx.render.pickEntity(p.clientX, p.clientY);
     if (hit?.kind === 'building') {
       const b = ctx.mirror.buildings.get(hit.id);
-      // I1: a building the partner customized is handmade too: ask first, and tell them.
+      // A building the partner customized is handmade too: ask first, and tell them.
       if (b) {
         const thing = content.buildingById.get(b.def)?.name.toLowerCase() ?? INPUT_COPY.piece;
         const piece = { builtBy: b.builtBy, handmade: b.handmade, thing, x: b.x, z: b.z, building: true };

@@ -17,16 +17,16 @@ export interface ChronicleParams {
   text: [name: string, value: string][];
   refs?: EntityId[];
   seats?: SeatId[];
-  /** I2 (C4D): a chosen variant (taken modulo the template count) instead of a random pick. */
+  /** A chosen variant (taken modulo the template count) instead of a random pick. */
   variant?: number;
   /**
-   * I3 (C5.0): a notable entry (festival, raid, trial, first sighting, flood, rank-up, first
+   * A notable entry (festival, raid, trial, first sighting, flood, rank-up, first
    * winter) the lowest connected seat's client photographs (C5E captures, C5F stores).
    */
   snapshot?: { focus: [number, number]; radius: number };
-  /** P7 (P7G): variants to use instead of the kind's own (the digest of a week with no wish granted). */
+  /** Variants to use instead of the kind's own (the digest of a week with no wish granted). */
   lines?: readonly string[];
-  /** P7 (P7G): a finished sentence set after the entry's text (the digest's word for wishes gone with their season). */
+  /** A finished sentence set after the entry's text (the digest's word for wishes gone with their season). */
   after?: string;
 }
 

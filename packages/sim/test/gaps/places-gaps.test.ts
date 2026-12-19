@@ -1,10 +1,10 @@
 /* eslint-disable no-restricted-syntax -- vi.mock factories are async */
-// R2C: the three R2 gaps open and close by rule, credit the right seats once a season, hold on bad
+// The three R2 gaps open and close by rule, credit the right seats once a season, hold on bad
 // weather, never open in a Hamlet and drop a gap whose subject is gone.
 import { content } from '@qoti/content';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Decor, WorldState } from '../../src/contracts';
-// Loaded first, so the place index's own imports bind to the mock below (P12B: the import order moved).
+// Loaded first, so the place index's own imports bind to the mock below (the import order moved).
 import '../../src/systems/places/api';
 import { findById } from '../../src/state/entities';
 import { findGap, openGap } from '../../src/systems/gaps/api';

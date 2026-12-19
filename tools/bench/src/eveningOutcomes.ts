@@ -1,17 +1,17 @@
-// `npm run outcomes -w @qoti/bench [seeds...] [--strict]` (R2E, R3E): measures what R2 and R3 promise
+// `npm run outcomes -w @qoti/bench [seeds...] [--strict]`: measures what R2 and R3 promise
 // (docs/spec/19-evenings.md, Acceptance; docs/build/cycle-r3e-bench.md, tasks 3 and 4) and prints one
 // table: outcome, seed, measured, target, PASS or MISS, and which cycle's code the number depends on.
 // Every seed is played by both profiles (`profile.ts`; the seed column reads `willow` and
 // `willow/newcomer`), each as a child process, so the wall time stays near one run.
 //
 // The R2 rows are `outcomes.ts`'s. The R3 rows:
-//   1. Candles for half (R3A): a scripted scene on the grown town at the end of the run.
-//   2. The first master in the first Village year (R3B).
-//   3. A master's good reaches a shelf (R3B).
-//   4. A departed master's good stops (R3B): a scripted scene.
-//   5. Six Town Book pages by the two seats, and one calling (R3C).
-//   6. The fourth gap opens, closes and credits (R3A).
-//   7. The tavern's Treats: the nothing-to-sell gap opens and closes (R3A).
+//   1. Candles for half: a scripted scene on the grown town at the end of the run.
+//   2. The first master in the first Village year.
+//   3. A master's good reaches a shelf.
+//   4. A departed master's good stops: a scripted scene.
+//   5. Six Town Book pages by the two seats, and one calling.
+//   6. The fourth gap opens, closes and credits.
+//   7. The tavern's Treats: the nothing-to-sell gap opens and closes.
 //   8. The evening goal: the worst fair evening and the mean (the owner's ruling, R3A for the lift).
 //
 // Nothing here assumes a stand-in: each row reads state and views as the contracts define them, so a
@@ -138,7 +138,7 @@ const goodIdx = (id: string): number => content.goods.findIndex((g) => g.id === 
  * Outcome 1's scene: at 17:29 the town holds candles for half a night's lanterns (every other store
  * emptied of them), one place is marked `keep` and every other is `normal`, and the settling at 17:30
  * reads stock and priority.
- * R3X: "for half" is above the places' floor: places draw only on what the town holds over its
+ * "for half" is above the places' floor: places draw only on what the town holds over its
  * reserves and winter marks (19-evenings.md, Supplies), so the storehouse is topped up past the Wares
  * floor first. Seeded with half the need in all, hazel's settling lit 0 of 124 lanterns (its Wares
  * stood under their reserve) and the row read the households' first claim as a miss.
@@ -167,7 +167,7 @@ export function candlesScene(h: Hamlet): CandlesRun {
       const n = p.members.filter((m) => ids.has(m)).length;
       if (n > 0 && (!kept || n > kept.members.filter((m) => ids.has(m)).length)) kept = p;
     }
-    // R3X: one place marked first, every other as it comes: the advisors' own keeps and rests (the Town
+    // One place marked first, every other as it comes: the advisors' own keeps and rests (the Town
     // Book's places kept, far places rested) put 133 of willow's lanterns at keep, so the marked place
     // shared the candles with places nobody marked in the scene. Sent at 17:00, so they land first.
     for (const p of placesView(w).places) {
@@ -176,7 +176,7 @@ export function candlesScene(h: Hamlet): CandlesRun {
         command(h, [{ t: 'place.setPriority', id: p.id, priority: 'normal' }], 1);
     }
     if (kept) command(h, [{ t: 'place.setPriority', id: kept.id, priority: 'keep' }], 1);
-    // R3X: the candles are seeded at 17:29, just before the settling: seeded at 17:00, the porters
+    // The candles are seeded at 17:29, just before the settling: seeded at 17:00, the porters
     // hauled them to the shelves the scene had just emptied (places never draw from a shelf), and
     // willow's settling found 2 free of 18.
     runToClock(h, 17, 29);
@@ -376,7 +376,7 @@ export function rowTavernTreats(seed: string, r3: R3Record, gaps: readonly SeenG
   const base = {
     outcome: "The tavern's Treats: nothing-to-sell opens and closes",
     seed,
-    // R3X: with `PlaceState.served` written (it never was), a town whose tavern and stalls serve its
+    // With `PlaceState.served` written (it never was), a town whose tavern and stalls serve its
     // busy places never opens the gap at all (willow); none left open is the player's goal.
     target: 'every nothing-to-sell gap that opens closes, with a tavern standing (none opened counts)',
     needs: 'R3A (the tavern pours Treats)',

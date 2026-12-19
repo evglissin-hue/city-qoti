@@ -1,4 +1,4 @@
-// P11C round two: presence at the play camera. The P11 figure is slim and right close in, but 20 to
+// Presence at the play camera. The P11 figure is slim and right close in, but 20 to
 // 40 pixels tall it reads as a stick with a pin head. So with distance from the camera a figure takes
 // a little breadth (its x and z scale) and a little more head (the head's scale about the neck, and
 // with it what rides the head), eased in from the near level's edge to the play camera's distance.

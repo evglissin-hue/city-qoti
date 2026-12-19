@@ -1,4 +1,4 @@
-// P3A: what a building or a decor piece says about itself in the inspector. Pure functions, so the
+// What a building or a decor piece says about itself in the inspector. Pure functions, so the
 // wording is testable: every def gets a true line of what it does where it stands, and a kind label
 // that fits it (a garden bed is no "Service"). The facts come from the Mirror and the inspect detail.
 import { content, type BuildingDef, type DecorDef } from '@qoti/content';

@@ -1,4 +1,4 @@
-// Resting (docs/spec/11-residents.md, jobs, [R1]; 13-ledger.md, Labor): a business with nothing to
+// Resting (docs/spec/11-residents.md, jobs,; 13-ledger.md, Labor): a business with nothing to
 // do rests by itself and its hands go where work is. The hourly status refresh sets
 // `BuildingStatus.resting` from `restsFor`; hiring and the job audit read the bit. A specialized
 // building (no trade) never rests by this rule: it keeps the old STUCK ranking.

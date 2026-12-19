@@ -1,4 +1,4 @@
-// P9G: the forest trees as the client reads them: the content table indexed by the tree layer's
+// The forest trees as the client reads them: the content table indexed by the tree layer's
 // species number, so the renderer, hover, the inspector and the tools never keep a list of their own.
 import { content, type TreeDef } from '@qoti/content';
 import { treeSpecies } from '@qoti/sim';

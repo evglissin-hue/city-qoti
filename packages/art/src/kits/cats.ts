@@ -1,4 +1,4 @@
-// P11G: the yard cat's near make, as a cat. Three ways a cat keeps a yard, by the seed: sitting up
+// The yard cat's near make, as a cat. Three ways a cat keeps a yard, by the seed: sitting up
 // with its tail round its feet, loafed with its paws tucked under, or curled nose to tail. Four coats:
 // a ginger tabby, a gray tabby, a black with a white bib, and a cream. Facing +z, on y 0, tiles. The
 // dressing layer draws its pieces still, so the cat is all in the sculpt: no twitching tail tip.

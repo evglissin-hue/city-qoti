@@ -1,4 +1,4 @@
-// C5B: renown (docs/spec/15-progression.md, Renown): levels by the content thresholds, every source
+// Renown (docs/spec/15-progression.md, Renown): levels by the content thresholds, every source
 // (festivals, patterns, story finales, commissions, the sealed Charter's trial, raids through C5D's
 // call), and its effects (trade terms for the carrier and the dock, a little more pull for arrivals,
 // the River Dock unlocking at renown 1). Numbers are read from content.

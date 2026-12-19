@@ -1,4 +1,4 @@
-// P12E: both seats read the same marks, and a valley never troubled runs none of it
+// Both seats read the same marks, and a valley never troubled runs none of it
 // (docs/build/cycle-p12-one-valley.md; p12-wave-notes.md, Checks that belong to everyone).
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';

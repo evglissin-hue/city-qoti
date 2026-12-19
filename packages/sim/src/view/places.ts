@@ -1,4 +1,4 @@
-// R2 (R2.0): the places' views (docs/spec/20-architecture.md, R2 contracts): places, streets, a
+// The places' views (docs/spec/20-architecture.md, R2 contracts): places, streets, a
 // resident's round, footfall. R2A owns this file. Panels read these through the Mirror, never the sim.
 import { placeResting, placeSupplies } from './supplies';
 import { content, placeWords as W } from '@qoti/content';
@@ -69,7 +69,7 @@ function wantsOf(
     if (came > 0) out.push(fillN(W.wantBench, came));
   } else if (came > grown * slots) out.push(fillN(W.wantSeats, came));
   if (!place.sheltered && !hasLight(state, place)) out.push(W.wantLantern);
-  // R3X: a place whose fire stands cold wants firewood, not another brazier (the card told a player
+  // A place whose fire stands cold wants firewood, not another brazier (the card told a player
   // with a cold brazier to build a brazier).
   if (place.parts.winter < 0)
     out.push(resting?.some((p) => p.kind === 'cold') ? (W.wantFirewood ?? W.wantBrazier) : W.wantBrazier);
@@ -115,7 +115,7 @@ function viewOf(state: WorldState, place: Place, row: PlaceState | undefined): P
     present: presentAt(state, place.id),
     wants: [],
   };
-  // R3.0: its priority, supplies and resting pieces (R3A), and the Town Book's pages found there (R3C).
+  // Its priority, supplies and resting pieces, and the Town Book's pages found there.
   const resting = placeResting(state, place);
   view.wants = wantsOf(state, place, view, resting);
   if (row?.renamedBy !== undefined) view.renamedBy = row.renamedBy;
@@ -159,7 +159,7 @@ export function streetViews(state: WorldState): StreetView[] {
 
 /** A round's stops with names, for the inspector's line of stops. */
 export function roundStopViews(state: WorldState, r: Resident): RoundStopView[] {
-  // P12B: the stop that marks a household kept in is no stop to show (the doing line says why).
+  // The stop that marks a household kept in is no stop to show (the doing line says why).
   return (r.round ?? [])
     .filter((stop) => stop.place !== KEPT_IN)
     .map((stop) => ({ ...stop, name: stopName(state, stop.place) }));

@@ -1,4 +1,4 @@
-// P7J: the County Show's judge (docs/build/cycle-p7j-county-show.md). On the show's day a visitor in a
+// The County Show's judge (docs/build/cycle-p7j-county-show.md). On the show's day a visitor in a
 // good coat comes in at the valley gate at 16:00 and walks to the village; from 17:00 the judge walks
 // the busiest places (the evening places with the most visitors, a stall, a field, a garden), stopping
 // at each to look and write, with residents gathering round; by 20:30 the judge is at the town hall,

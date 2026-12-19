@@ -1,4 +1,4 @@
-// Working days by trade (R3B; docs/spec/19-evenings.md, Masters): `Resident.craft` is a list of
+// Working days by trade (docs/spec/19-evenings.md, Masters): `Resident.craft` is a list of
 // [trade, days] sorted by trade with `<`. Days are only ever added, so they are kept across winters
 // and changes of work.
 import type { Resident } from '../../contracts';

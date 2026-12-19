@@ -1,4 +1,4 @@
-// P12.0: watched ground (systems/threats/watched.ts) and what a flood spares (systems/weather/spared.ts).
+// Watched ground (systems/threats/watched.ts) and what a flood spares (systems/weather/spared.ts).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import {

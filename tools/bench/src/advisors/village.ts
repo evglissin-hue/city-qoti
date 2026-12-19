@@ -1,17 +1,17 @@
-// The village advisor (C4C, ported in C5.0): claims the Charter when it is ready, then plays the
+// The village advisor (ported in C5.0): claims the Charter when it is ready, then plays the
 // Village's services and homes toward Craftsfolk: a tavern and a herbalist near the homes, a school,
 // more storehouses and builders, timber and stone for a bigger town, and flowers by the doors so
 // the streets reach the Craftsfolk's charm.
 //
-// C4X: the stand-ins this half carried while the wave ran (wages paid from outside, the Village
+// The stand-ins this half carried while the wave ran (wages paid from outside, the Village
 // rank granted on day 24, a loan taken on day one) are gone: C4A's wages and loans and the real
 // Charter claim drive it now.
 //
-// C5.0: its wants go to the planner, priced `VILLAGE_MARGIN` over the def (I2 kept 30 coins back);
+// Its wants go to the planner, priced `VILLAGE_MARGIN` over the def (I2 kept 30 coins back);
 // a want's priority is the build queue it will join (I2's `maxSites`).
 //
-// R1.0: no chain buildings and no calling; bread, cloth, cider, cheese and the rest are made by
-// businesses that grow on the zoned streets. R1F: the specialized buildings (the Trading Post, the
+// No chain buildings and no calling; bread, cloth, cider, cheese and the rest are made by
+// businesses that grow on the zoned streets. The specialized buildings (the Trading Post, the
 // Market Square, the Sawmill, the Brickworks, the Cart Shed, lodges, quarries, fisheries and
 // storehouses) are the land advisor's, and the flowers by the doors are the Hearth's. This advisor
 // keeps the Village's services and homes: a tavern and a herbalist near the homes that lack them, a
@@ -59,8 +59,8 @@ class Village implements Advisor {
       const done = c.workDone + c.delivered.reduce((a, n) => a + n, 0);
       const seen = this.progress.get(b.id);
       if (!seen || seen[0] !== done) this.progress.set(b.id, [done, day]);
-      // A site only waiting its turn for a builder is not stuck (C4X), nor one waiting on materials
-      // the carrier brings once the treasury can pay (R1X: oak canceled and re-placed 26 such sites).
+      // A site only waiting its turn for a builder is not stuck, nor one waiting on materials
+      // the carrier brings once the treasury can pay (oak canceled and re-placed 26 such sites).
       else if (
         day - seen[1] >= 3 &&
         !((b.rt?.status ?? 0) & (BuildingStatus.waitingBuilders | BuildingStatus.waitingMaterials))
@@ -76,20 +76,20 @@ class Village implements Advisor {
     if (w.charter.ready && w.charter.charter) this.p.do('claim the Charter', [{ t: 'charter.claim' }]);
     if (!rankAtLeast(w, 'village')) return;
     this.feed();
-    // Homes before anything else: a Village grows by the families that move in. R1: by hand only
+    // Homes before anything else: a Village grows by the families that move in. By hand only
     // while no street is zoned; Homes lots grow their own after that.
     const vacant = w.buildings.filter(
       (b) =>
         content.buildingById.get(b.def)?.housing &&
         (b.stage === 'construction' || !w.households.some((h) => h.homeId === b.id)),
     ).length;
-    // C5X: past half the County Bank's line, one home waiting for the next family rather than two
+    // Past half the County Bank's line, one home waiting for the next family rather than two
     // (with festivals and renown pulling families in, the Village borrowed for every second home).
     const indebted = loansOwed(w) * 2 > creditLimit(w);
     if (!this.p.street && vacant < (indebted ? 1 : 2)) this.want('cottage', 6);
     // Builders: a yard per forty residents, or the sites queue up behind two town hall builders
-    // (C4X: per thirty, six yards kept sixteen builders from the workshops).
-    // Pressing while sites wait their turn for a builder (C4X: they used to be canceled as stuck).
+    // (per thirty, six yards kept sixteen builders from the workshops).
+    // Pressing while sites wait their turn for a builder (they used to be canceled as stuck).
     const queued = w.buildings.some(
       (b) => b.stage === 'construction' && ((b.rt?.status ?? 0) & BuildingStatus.waitingBuilders) !== 0,
     );
@@ -100,7 +100,7 @@ class Village implements Advisor {
   }
 
   /**
-   * Proposes `def` to the planner, joining a build queue of at most `priority` sites. C4X: only
+   * Proposes `def` to the planner, joining a build queue of at most `priority` sites. Only
    * workplaces someone can work (see labor.ts); past half the County Bank's line only what is
    * pressing or keeps the town going is started; and a reserve of timber stays so a Forester's
    * Lodge can always be rebuilt (a village that spends its last timber on a tavern has no way back).
@@ -120,7 +120,7 @@ class Village implements Advisor {
   private readonly pinned = new Map<string, number[]>();
 
   /**
-   * R2X: Wares. Cloth is the one Wares good whose makers the town can always have (candles take
+   * Wares. Cloth is the one Wares good whose makers the town can always have (candles take
    * honey from a few hives; furniture wants a sawmill's reach), and growth never picks the weaver
    * while a few candles sit on one shelf (the flavor count is met), so the shelves stay bare and
    * "wares (0 of 1 kinds)" held back a third of the Craftsfolk homes on two seeds. The Ledger pins
@@ -160,16 +160,16 @@ class Village implements Advisor {
     else if (!built('weaver')) pin('crafts', 'weaver');
   }
 
-  /** Services and a school (R1F: the specialized buildings are the land advisor's). */
+  /** Services and a school (the specialized buildings are the land advisor's). */
   private buildVillage(): void {
     const w = this.w;
-    // Services: Craftsfolk want a herbalist in reach (C4X: first, and outside the turn's budget,
+    // Services: Craftsfolk want a herbalist in reach (first, and outside the turn's budget,
     // one site at a time).
-    // R2E: the tavern is the Hearth's now (the places advisor sites it where folk live).
+    // The tavern is the Hearth's now (the places advisor sites it where folk live).
     serveService(this.p, 'herbalist', 'health');
     // Skilled work, once there are Craftsfolk to do it.
     if (craftsfolk(w) >= 8 && count(w, 'school') === 0) this.want('school', 5);
-    // C5A (the seasons advisor's until R1F): a Village with a dozen homes asks for a Bath House.
+    // The seasons advisor's until R1F: a Village with a dozen homes asks for a Bath House.
     const homes = w.households.length;
     if (homes >= 12 && count(w, 'bath-house') < 1 + Math.floor(homes / 30))
       this.p.propose({
@@ -181,7 +181,7 @@ class Village implements Advisor {
       });
   }
 
-  /** A market stall per forty residents, so the shopping trips are short (R1F: fisheries are the land advisor's). */
+  /** A market stall per forty residents, so the shopping trips are short (fisheries are the land advisor's). */
   private feed(): void {
     const w = this.w;
     const pop = w.residents.length;
@@ -193,10 +193,10 @@ export const village: AdvisorDef = {
   id: 'village',
   lane: 'ledger',
   slot: 10,
-  // The Village's services, specialized buildings and tiers, once the content has them (I2) and the run plays them.
+  // The Village's services, specialized buildings and tiers, once the content has them and the run plays them.
   plays: (opts) => !!opts.village && content.buildingById.has('tavern'),
   create: (p) => {
-    // C4C: the Village run keeps six days of food a resident from the festival menu, for the Charter.
+    // The Village run keeps six days of food a resident from the festival menu, for the Charter.
     p.foodReserveDays = 6;
     return new Village(p);
   },

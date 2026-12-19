@@ -1,4 +1,4 @@
-// R3E: the static achievable check for R3 content (22-quality.md, Playability from the redesign):
+// The static achievable check for R3 content (22-quality.md, Playability from the redesign):
 // every content specialty and custom can be produced, every supplied piece's good has a maker or a
 // neighbor, every outlet or well piece has a def to lean on. Content added later fails here, not in a playtest.
 import { content } from '@qoti/content';

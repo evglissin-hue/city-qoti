@@ -1,4 +1,4 @@
-// P12B: homes that stay in while a raid's signs are out (systems/residents/evening.ts). The threat
+// Homes that stay in while a raid's signs are out (systems/residents/evening.ts). The threat
 // fixture is a Village on Autumn day 2 with a raid telegraphed for day 4 (signs out), lanterns along
 // lane A (z 51) and a back row of eight households at z 70, eighteen tiles from watched ground.
 import { content } from '@qoti/content';

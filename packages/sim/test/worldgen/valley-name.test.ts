@@ -1,4 +1,4 @@
-// P1 (playtest item 13): every valley is named from its seed unless the players typed a name.
+// Playtest item 13: every valley is named from its seed unless the players typed a name.
 import { describe, expect, it } from 'vitest';
 import { createWorld, defaultSettings } from '../../src';
 import { valleyNameFor } from '../../src/map/worldgen';

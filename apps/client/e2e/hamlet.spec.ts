@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { clickTile, HAMLET_QUERY, openBook, waitLive } from './helpers';
 
-// C3E smoke: the new valley flow makes a standard valley, every hamlet panel opens against a live
+// Smoke: the new valley flow makes a standard valley, every hamlet panel opens against a live
 // valley, and Ctrl+Z undoes this seat's own last change.
 
 test(
@@ -73,7 +73,7 @@ test(
     // Build a cottage with the Build picker, then undo it.
     await page.getByTestId('lens-hearth').click();
     await page.getByTestId('tool-building').click();
-    // P8C: the Cottage is a home by hand, after the places.
+    // The Cottage is a home by hand, after the places.
     await page.getByTestId('group-byhand').click();
     await expect(page.getByTestId('building-picker')).toContainText('Cottage');
     await page.getByTestId('variant-cottage').click();
@@ -112,7 +112,7 @@ test('the hamlet fixture: residents and buildings inspected live from the sim wo
   await expect(resident).toContainText('Hazel Thistledown');
 
   await page.evaluate(() => window.__qoti.select({ kind: 'building', id: 6 }));
-  // R1: the fixture's bakery is a workshop business keeping the baker's trade, baking from grain.
+  // The fixture's bakery is a workshop business keeping the baker's trade, baking from grain.
   const baker = page.getByTestId('building-inspector');
   await expect(baker).toContainText('Baker');
   await expect(baker).toContainText('Hazel Thistledown');

@@ -1,7 +1,7 @@
 import type { PatternDef } from './types';
 
 // The eight I1 patterns of the Pattern Book (docs/spec/12-hearth.md). Each names a detector
-// module in packages/sim/src/systems/hearth/patterns/detectors (C3B). Params are a list, never a
+// module in packages/sim/src/systems/hearth/patterns/detectors. Params are a list, never a
 // record. Hints are shown (three at a time, in hintOrder) before discovery; flavor after.
 
 export const hedgerowLane: PatternDef = {
@@ -18,7 +18,7 @@ export const hedgerowLane: PatternDef = {
   siteBonus: { charm: 5, radius: 1, category: 'nature' },
   unlocks: ['wildflower-verge'],
   hintOrder: 6,
-  // R1 (R1D): Lay it out.
+  // Lay it out.
   layout: [
     { road: 'lane', dx: 0, dz: 0, tx: 5, tz: 0 },
     { run: 'hedge', dx: 0, dz: -1, tx: 5, tz: -1 },
@@ -40,7 +40,7 @@ export const kitchenGarden: PatternDef = {
   siteBonus: { charm: 5, radius: 2, category: 'nature' },
   unlocks: ['herb-planter'],
   hintOrder: 3,
-  // R1 (R1D): Lay it out.
+  // Lay it out.
   layout: [
     { building: 'garden-bed', dx: 0, dz: 0 },
     { building: 'garden-bed', dx: 3, dz: 0 },
@@ -64,7 +64,7 @@ export const lanternWalk: PatternDef = {
   siteBonus: { charm: 6, radius: 1, category: 'light' },
   unlocks: ['hanging-lantern'],
   hintOrder: 4,
-  // R1 (R1D): Lay it out.
+  // Lay it out.
   layout: [
     { road: 'path', dx: 0, dz: 0, tx: 9, tz: 0 },
     { decor: 'lantern', dx: 0, dz: -1 },
@@ -92,7 +92,7 @@ export const pocketPark: PatternDef = {
   siteBonus: { charm: 6, radius: 3 },
   unlocks: ['birdbath'],
   hintOrder: 5,
-  // R1 (R1D): Lay it out.
+  // Lay it out.
   layout: [
     { tree: 'oak', dx: 1, dz: 1 },
     { decor: 'bench', dx: 0, dz: 1 },
@@ -117,7 +117,7 @@ export const promenadeByTheWater: PatternDef = {
   siteBonus: { charm: 10, radius: 2, category: 'view' },
   unlocks: ['mooring-post'],
   hintOrder: 8,
-  // R1 (R1D): Lay it out.
+  // Lay it out.
   layout: [
     { road: 'path', dx: 0, dz: 0, tx: 7, tz: 0 },
     { decor: 'bench', dx: 2, dz: 1 },
@@ -141,7 +141,7 @@ export const sittingWall: PatternDef = {
   siteBonus: { charm: 6, radius: 3, category: 'comfort' },
   unlocks: ['planter-wall'],
   hintOrder: 7,
-  // R1 (R1D): Lay it out.
+  // Lay it out.
   layout: [
     { road: 'path', dx: 0, dz: -1, tx: 3, tz: -1 },
     { run: 'low-wall', dx: 0, dz: 0, tx: 3, tz: 0 },
@@ -166,7 +166,7 @@ export const treePlace: PatternDef = {
   siteBonus: { charm: 8, radius: 3 },
   unlocks: ['ring-bench'],
   hintOrder: 2,
-  // R1 (R1D): Lay it out.
+  // Lay it out.
   layout: [
     { road: 'path', dx: -3, dz: 1, tx: 3, tz: 1 },
     { road: 'path', dx: 1, dz: -3, tx: 1, tz: 0 },
@@ -193,7 +193,7 @@ export const wellGatheringPlace: PatternDef = {
   siteBonus: { charm: 8, radius: 4 },
   unlocks: ['curved-bench'],
   hintOrder: 1,
-  // R1 (R1D): Lay it out.
+  // Lay it out.
   layout: [
     { building: 'well', dx: 0, dz: 0 },
     { decor: 'bench', dx: -1, dz: 2 },

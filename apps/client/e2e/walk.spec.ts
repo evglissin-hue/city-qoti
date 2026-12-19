@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { waitLive } from './helpers';
 
-// P7F: walk with a villager. "Walk with them" on the resident card brings the camera down beside
+// Walk with a villager. "Walk with them" on the resident card brings the camera down beside
 // them (the strip says who), a key gives the player's view back exactly, the strip's × does too,
 // and nothing is sent to the other seat on the way.
 

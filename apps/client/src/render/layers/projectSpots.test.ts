@@ -1,4 +1,4 @@
-// P7I: the projects' sound spots: the work loop at the site through a work day's hours, and the barn
+// The projects' sound spots: the work loop at the site through a work day's hours, and the barn
 // dance's live tune at the great barn through its evening, and nothing else.
 import { describe, expect, it } from 'vitest';
 import { START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR, type BuildingView, type ProjectView } from '@qoti/sim';

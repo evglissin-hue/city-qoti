@@ -1,4 +1,4 @@
-// V1C: soft blob shadows under moving things. Since V1D nothing on a moving layer casts into the
+// Soft blob shadows under moving things. Since V1D nothing on a moving layer casts into the
 // cached sun shadow map (a moving caster's shadow would stay behind on the still-frame cache), so
 // animals and carts get a soft dark disc on the ground instead, the way residents have had one
 // since C3D. Residents keep their own (the agents layer draws theirs with each figure and drops it

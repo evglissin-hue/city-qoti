@@ -1,4 +1,4 @@
-// R2B: evening streets for carts and barrows (docs/spec/19-evenings.md, Evening streets). From 17:00
+// Evening streets for carts and barrows (docs/spec/19-evenings.md, Evening streets). From 17:00
 // to 21:00 road tiles flagged Flags.evening are closed to carts: they go round, or wait at the edge
 // (the shed says so) and deliver at 21:00; no cart noise falls on them; a stall on the stretch gets no
 // delivery; carters keep the porters' hours. The village fixture has one lane between lane A and

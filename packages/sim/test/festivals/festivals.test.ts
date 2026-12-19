@@ -1,4 +1,4 @@
-// C5B: festivals on the winter fixture (docs/spec/12-hearth.md, Festivals): planning validation,
+// Festivals on the winter fixture (docs/spec/12-hearth.md, Festivals): planning validation,
 // pieces placed with the decor tool and taken down (or kept) the morning after, the menu put by at
 // noon, the evening (guests walk to the site and go home after), the outcome and its rewards, and
 // the together moments (only with both seats here; a one-seat run hashes the same apart from them).

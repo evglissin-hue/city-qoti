@@ -1,4 +1,4 @@
-// P7H: the clockmaker and the beekeeper (docs/build/cycle-p7h-stories.md, task 4). Every step of
+// The clockmaker and the beekeeper (docs/build/cycle-p7h-stories.md, task 4). Every step of
 // theirs has a part for the Hearth and a part for the Ledger: here each arc is walked through, and at
 // every step neither part is met before it is done, the Hearth's alone does not close the step, and
 // both together do. Their arrivals are staged behind the earlier arcs, the clockmaker's finished row

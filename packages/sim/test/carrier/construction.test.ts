@@ -123,7 +123,7 @@ describe('a site short of a material', () => {
     expect(lines(f, site.id)).toContain(`Waiting for ${cottageNeeds}; the carrier brings some at ten`);
   });
 
-  // P2: the carrier buys a site's materials with coins in hand only, and not through a closed pass.
+  // The carrier buys a site's materials with coins in hand only, and not through a closed pass.
   it('says the carrier buys none while the treasury is empty', () => {
     const { f, site } = waiting();
     f.state.carrier.families[2]!.rule = 'essentials';

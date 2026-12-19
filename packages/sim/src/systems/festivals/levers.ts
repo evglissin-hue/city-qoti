@@ -1,4 +1,4 @@
-// Market days and quiet hours (C5B; docs/spec/13-ledger.md, Levers, I3 rows). The commands set
+// Market days and quiet hours (docs/spec/13-ledger.md, Levers, I3 rows). The commands set
 // state.levers.marketDay and .quietHours (commands/marketDays.ts); these read them.
 // - Market day (a day of each season, 1 to 6): shoppers carry twice as much home a trip (more
 //   shopping capacity), outlets give a little comfort charm that day (MARKET_DAY in the charm

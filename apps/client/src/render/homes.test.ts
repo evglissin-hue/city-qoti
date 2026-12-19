@@ -1,4 +1,4 @@
-// P5F: homes by the hour: shutters by the hour and the storm, washing by the hour, the weather and
+// Homes by the hour: shutters by the hour and the storm, washing by the hour, the weather and
 // the season, wash days that take turns, and weathering by age from the shared Mirror.
 import type { BuildingView } from '@qoti/sim';
 import { PerspectiveCamera } from 'three';

@@ -76,7 +76,7 @@ export function currentPlan(state: WorldState) {
   return p.season === season && p.year === year ? p : null;
 }
 
-/** The current plan's site rect (C5X: held round the anchor when its pattern site is gone), or null. */
+/** The current plan's site rect (held round the anchor when its pattern site is gone), or null. */
 export function currentSite(state: WorldState): Rect | null {
   const p = currentPlan(state);
   return p ? heldRect(state, p.site) : null;
@@ -261,7 +261,7 @@ export function attendChance(state: WorldState, r: Resident): number {
 }
 
 /**
- * The names of the town's specialties on the plan's menu (R3C): a Treat with a Town Book page, put by
+ * The names of the town's specialties on the plan's menu: a Treat with a Town Book page, put by
  * in some quantity, is a dish of its own. One name a good, in menu order (R3D's planner shows them).
  */
 export function specialtyDishes(state: WorldState, plan: FestivalPlan): string[] {

@@ -227,7 +227,7 @@ export class SiteCache {
         sig[1 + i * 3] = b.id;
         sig[2 + i * 3] = b.trade ? (TRADE_INDEX.get(b.trade) ?? -2) : -1;
         // A business counts going up or built alike; only a specialized building's stage matters,
-        // and (R3H) its level, which may reach farther.
+        // and its level, which may reach farther.
         sig[3 + i * 3] =
           b.stage === 'built' && (defs ? !!defs[i]?.specialized : SPECIALIZED.has(b.def))
             ? (b.level ?? 1)
@@ -443,7 +443,7 @@ export class SiteCache {
         const dz = Math.floor(door / S) - z;
         if (dx * dx + dz * dz <= SHOP_REACH * SHOP_REACH) n++;
       }
-      // R2 seam: footfall past the lot will count here too (docs/spec/19-evenings.md).
+      // Seam: footfall past the lot will count here too (docs/spec/19-evenings.md).
       this.households.set(lot.id, n);
     }
     return n;
@@ -516,7 +516,7 @@ export function siteMeets(cache: SiteCache, lot: Lot, t: TradeDef, self: EntityI
 }
 
 /**
- * P2: the first of a trade's site wants the lot does not meet, in siteMeets' order, or null when it
+ * The first of a trade's site wants the lot does not meet, in siteMeets' order, or null when it
  * meets them all: 'fertility', 'pollinators', 'reach:<def id>', 'households', or 'fields' (a farm's
  * open Farmland behind its lot). For the demand bars' words when free lots suit no wanted trade.
  */

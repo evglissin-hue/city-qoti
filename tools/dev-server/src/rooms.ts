@@ -18,9 +18,9 @@ const VALID_ID = /^[0-9a-f]{32}$/;
 interface Room {
   core: RoomCore;
   storage: MemoryStorage;
-  /** C5F: Chronicle snapshots, saved beside the valley as <id>.images.json. */
+  /** Chronicle snapshots, saved beside the valley as <id>.images.json. */
   images: MemoryImages;
-  /** V2.0: the seats' perf runs (Measure this laptop), saved beside the valley as <id>.perf.json. */
+  /** The seats' perf runs (Measure this laptop), saved beside the valley as <id>.perf.json. */
   perf: MemoryPerf;
   /** Crash reports, notes to the builders and frame times, saved beside the valley as <id>.reports.json. */
   reports: MemoryReports;

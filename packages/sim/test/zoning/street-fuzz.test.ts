@@ -1,5 +1,5 @@
 import { content } from '@qoti/content';
-// R2F: random street grids against the cutter's invariants (task 5 and the acceptance list): the same
+// Random street grids against the cutter's invariants (task 5 and the acceptance list): the same
 // lots whatever the order of painting, a pass that finds nothing the second time, a lot layer that
 // agrees with the lots, rows that touch, corners and gardens that are valid.
 import { describe, expect, it } from 'vitest';

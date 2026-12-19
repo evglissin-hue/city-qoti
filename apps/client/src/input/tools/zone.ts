@@ -33,7 +33,7 @@ const SIDES: { dx: number; dz: number; door: GroundMark['door'] }[] = [
 /**
  * A sketch of the lots a zone would get (docs/spec/13-ledger.md, Zoning and growth): walk the
  * zoned tiles that touch a lane or street and cut the zone's first lot shape along the road,
- * facing it, wherever the whole footprint is zoned and free. The sim's surveyor (C4B) cuts the
+ * facing it, wherever the whole footprint is zoned and free. The sim's surveyor cuts the
  * real ones hourly; this is the pencil version, and it says so.
  */
 export function previewLots(
@@ -98,7 +98,7 @@ export function previewLots(
 /**
  * Zoning (Ledger): pick a brush on the Build picker's Zones shelf, drag a box to paint it; Shift+drag
  * or the Clear zoning card clears. While dragging, the lots the box would make are sketched along
- * the road. R1: Homes, Workshops and Farmland are open from founding; Shops and Townhouses wait
+ * the road. Homes, Workshops and Farmland are open from founding; Shops and Townhouses wait
  * for their rank (`ZoneDef.requires`).
  */
 export function zoneTool(ctx: ToolContext): Tool {
@@ -189,7 +189,7 @@ export function zoneTool(ctx: ToolContext): Tool {
     hint: INPUT_COPY.zoneHint,
     order: 35,
     modes: ['standard'],
-    // R1C: the brushes live on the Build picker's Zones shelf, so the tool has no button of its own.
+    // The brushes live on the Build picker's Zones shelf, so the tool has no button of its own.
     hidden: () => true,
     get variants() {
       return [...content.zones.map((z) => ({ id: z.id, label: z.name })), { id: UNZONE, label: 'Unzone' }];

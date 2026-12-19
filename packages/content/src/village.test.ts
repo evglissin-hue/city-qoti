@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { baskets, carts, charters, content, innovations, neighbors, roads, zones } from './index';
 
-// I2 content (C4.0): every reference resolves, values stay in their ranges, words stay clean.
+// Content: every reference resolves, values stay in their ranges, words stay clean.
 describe('I2 content', () => {
   const goods = (pairs: readonly (readonly [string, number])[]) => pairs.map(([g]) => g);
 
@@ -15,7 +15,7 @@ describe('I2 content', () => {
 
   it('baskets and neighbors name real goods', () => {
     expect(baskets.map((b) => b.tier).sort()).toEqual(['craftsfolk', 'settler']);
-    // R1: baskets want families, never a named good (validate.test.ts checks their shape).
+    // Baskets want families, never a named good (validate.test.ts checks their shape).
     for (const b of baskets) expect(b.wants.length, b.tier).toBeGreaterThan(0);
     for (const n of neighbors) {
       for (const id of [...goods(n.sells), ...goods(n.buys)]) expect(content.goodById.has(id), id).toBe(true);
@@ -27,7 +27,7 @@ describe('I2 content', () => {
 
   it('charters, innovations and carts are well formed', () => {
     const village = charters.find((c) => c.id === 'village')!;
-    // R1: 5 days of Food with 3 flavors, one goal (R1A's measure.flavors). R2C: 3 fair evenings out.
+    // 5 days of Food with 3 flavors, one goal (R1A's measure.flavors). 3 fair evenings out.
     expect(village.goals.map((g) => g.target)).toEqual([30, 3, 5, 5, 3, 1]);
     expect(village.goals.find((g) => g.id === 'food')!.measure.flavors).toBe(3);
     expect(new Set(village.goals.map((g) => g.id)).size).toBe(village.goals.length);
@@ -45,7 +45,7 @@ describe('I2 content', () => {
   });
 });
 
-// I2 services and homes (C4C), and what R1 left of the Village's buildings.
+// I2 services and homes, and what R1 left of the Village's buildings.
 describe('I2 buildings', () => {
   /** Daily wages per job tier in coins at wage level 100 (docs/spec/13-ledger.md, Wages). */
   const WAGE = { settler: 6, craftsfolk: 10, merchant: 16, patron: 26 } as const;
@@ -55,7 +55,7 @@ describe('I2 buildings', () => {
     const made = new Set([
       ...content.buildings.flatMap((b) => (b.methods ?? []).flatMap((m) => m.outputs.map(([g]) => g))),
       ...content.trades.flatMap((t) => (t.makes ? [t.makes] : [])),
-      // R3.0: a master's method makes the master's good.
+      // A master's method makes the master's good.
       ...content.masters.flatMap((m) => (m.method ? m.method.outputs.map(([g]) => g) : [])),
     ]);
     // A good a neighbor sells counts as one the town can get: the carrier brings it.
@@ -84,7 +84,7 @@ describe('I2 buildings', () => {
     }
     for (const i of content.innovations)
       for (const u of i.unlocks) {
-        // Capabilities: porter-carry-8 (R1), forecast-days-2 [I3], resow-same-day (R1's Seed Drill).
+        // Capabilities: porter-carry-8, forecast-days-2, resow-same-day (R1's Seed Drill).
         const known =
           content.buildingById.has(u) ||
           content.roadById.has(u) ||
@@ -113,7 +113,7 @@ describe('I2 buildings', () => {
   it('pays its way: every hand-placed I2 producer makes more than it costs a work day at base prices', () => {
     for (const b of content.buildings) {
       const m = b.methods?.[0];
-      // I2 producers: behind a rank or an innovation (round six's `built` unlocks are I1's).
+      // Producers: behind a rank or an innovation (round six's `built` unlocks are I1's).
       if (!m || !(b.requires?.rank || b.requires?.innovation) || b.grows || m.outputs.length === 0) continue;
       const cycles = (9 / m.hours) * (m.perWorker ? m.workers : 1);
       let value = 0;

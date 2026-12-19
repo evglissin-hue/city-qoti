@@ -1,4 +1,4 @@
-// Debug only (P5H): decor pieces set at exact spots and turns, with folk standing or sitting by them,
+// Debug only: decor pieces set at exact spots and turns, with folk standing or sitting by them,
 // in this client's Mirror only (the sim never sees any of it), for art review: seats against the
 // villagers' scale, and pieces composed in a real yard or on a green. Folk idle by a seat piece sit
 // on it (the agents layer's seats), as in the C4P folk showcase.

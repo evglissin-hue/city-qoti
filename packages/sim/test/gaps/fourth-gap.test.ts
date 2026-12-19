@@ -1,4 +1,4 @@
-// R3A: the fourth gap, a place short of supplies. It opens after two fair evenings of resting lanterns,
+// The fourth gap, a place short of supplies. It opens after two fair evenings of resting lanterns,
 // closes after two supplied ones, credits the seat that kept the place (or switched the places on),
 // holds in the rain, skips a place set to let rest, drops with its place, and the audit's two rules
 // (gap-unmeetable, gap-dead-end) never flag it where the town could meet it.

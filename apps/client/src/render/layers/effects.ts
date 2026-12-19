@@ -45,7 +45,7 @@ function kitOptions(defId: string): { kitId: string; opts: KitBuildOptions } | n
   };
 }
 
-/** C3D: anchors per building variant (chimneys move with the seeded look and customization). */
+/** Anchors per building variant (chimneys move with the seeded look and customization). */
 function anchorsOf(b: BuildingView): KitAnchors {
   if (b.stage !== 'built') return {};
   const key = buildingKey(b);
@@ -76,7 +76,7 @@ function partsOf(defId: string): { geometry: BufferGeometry; part: KitPart }[] {
   return list;
 }
 
-/** V2C: ribbons of smoke per chimney (two, crossed a little, so a stack reads as a soft column). */
+/** Ribbons of smoke per chimney (two, crossed a little, so a stack reads as a soft column). */
 export const RIBBONS_PER_CHIMNEY = 2;
 /** At most this many ribbons in the one draw (the puffs' cap before them was 400 puffs). */
 export const MAX_RIBBONS = 400;
@@ -144,9 +144,9 @@ void main() {
   vUv = vec2(position.x + 0.5, t);
   vec3 base = chimney.xyz;
   // Winter: every hearth is lit, so smoke is fuller, slower and climbs less before it spreads.
-  // P6C: seen from the street (uNear, the zoom curve's share) a column a tile and a half tall
+  // Seen from the street (uNear, the zoom curve's share) a column a tile and a half tall
   // fills the frame and reads as rain: close in it climbs half as high, as wider puffs that lean
-  // further down the valley's one wind (P5D). From the wide views it is as it was.
+  // further down the valley's one wind. From the wide views it is as it was.
   float climb =
     (1.45 - uCold * 0.3) * (0.85 + 0.3 * fract(seed * 7.13)) * (0.7 + 0.4 * strength) * (1.0 - 0.5 * uNear);
   float gust = 0.8 + 0.2 * sin(uTime * 0.27 + seed * 9.0);
@@ -169,7 +169,7 @@ void main() {
   float facing = length(view.xz) / max(length(view), 1e-4);
   vFade = smoothstep(0.0, 0.07, t) * (1.0 - smoothstep(0.28, 0.95, t)) * smoothstep(0.1, 0.38, facing);
   vSeed = seed;
-  // V2X: the shared curve's ceiling (qLamp), not its height fade: smoke over a lamplit street
+  // The shared curve's ceiling (qLamp), not its height fade: smoke over a lamplit street
   // takes the glow from below however high it climbs.
   vGlow = qLamp(c.xz, 0.0) * uNight;
   vec4 mvPosition = viewMatrix * vec4(p, 1.0);
@@ -200,7 +200,7 @@ void main() {
   float n1 = 0.5 + 0.5 * sin(vUv.y * 10.0 - uTime * 1.3 + vSeed * 6.0 + vUv.x * 2.0);
   float n2 = 0.5 + 0.5 * sin(vUv.y * 17.0 - uTime * 2.1 + vSeed * 11.0 - vUv.x * 3.0);
   float broken = smoothstep(0.2, 0.78, n1 * 0.6 + n2 * 0.5);
-  // P6C: close in it breaks into puffs sooner and is a little fainter (softer, not a streak).
+  // Close in it breaks into puffs sooner and is a little fainter (softer, not a streak).
   float wisp = mix(0.85, broken, smoothstep(0.1 - 0.1 * uNear, 0.7 - 0.3 * uNear, vUv.y)) * (1.0 - 0.25 * uNear);
   // By day about a fifth opaque at its strongest (a strong hearth), a little fuller in the cold.
   float a = across * wisp * vFade * vLit * (0.22 + uCold * 0.08) * mix(1.0, 1.15, uNight);
@@ -275,13 +275,13 @@ interface Spinner {
   axis: Vector3;
   speed: number;
   phase: number;
-  /** P7E: how far it has turned (radians): the wind sets the pace, so the angle is kept, not computed. */
+  /** How far it has turned (radians): the wind sets the pace, so the angle is kept, not computed. */
   angle: number;
 }
 
 /**
  * Effects: windmill sails that turn slowly and soft chimney smoke that rises in ribbons, leans with
- * the wind and fades (V2C; the stacked puffs before it). Both come from the optional kit contract
+ * the wind and fades (the stacked puffs before it). Both come from the optional kit contract
  * (`parts`, `anchors().smoke`); kits without them add nothing.
  */
 export interface EffectsLayer extends RenderLayer {
@@ -367,7 +367,7 @@ export function effectsLayer(): EffectsLayer {
   function animate(dt: number): void {
     time += dt;
     const local = new Matrix4();
-    // P7E: the sails turn with the wind's strength: slow in a calm, brisk in a gale, never still.
+    // The sails turn with the wind's strength: slow in a calm, brisk in a gale, never still.
     const pace = 0.4 + 1.7 * (ctx?.env?.windGust.value ?? 0.35);
     for (const sp of spinners) {
       sp.angle += dt * sp.speed * pace;
@@ -395,7 +395,7 @@ export function effectsLayer(): EffectsLayer {
     frame(dt) {
       if (spinners.length === 0 && !(smoke && smokeOn)) return false;
       animate(dt);
-      // P6C: the street-level shape, from the camera's distance to the focus.
+      // The street-level shape, from the camera's distance to the focus.
       const env = ctx?.env;
       if (env) material.uniforms.uNear!.value = streetShare(env.camera.position.distanceTo(env.focus));
       return true;

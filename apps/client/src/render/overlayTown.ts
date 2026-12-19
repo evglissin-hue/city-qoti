@@ -1,4 +1,4 @@
-// R2D: the Town overlay's data, "one map, two inks" (docs/spec/17-presentation.md). Pure and free of
+// The Town overlay's data, "one map, two inks" (docs/spec/17-presentation.md). Pure and free of
 // three.js, so it tests in node and V3D's endpaper map can read it later: `townInk` turns what the
 // Mirror holds into per-tile numbers and lists, and nothing here knows how they are drawn
 // (`overlayTownDraw.ts` drapes them on the ground). No stroke finer than a tile: footfall is a

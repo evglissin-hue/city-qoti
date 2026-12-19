@@ -1,4 +1,4 @@
-// R3B: static checks on the masters' content (docs/spec/19-evenings.md, Masters). No good the Ledger
+// Static checks on the masters' content (docs/spec/19-evenings.md, Masters). No good the Ledger
 // has to wire: every master's good comes from a raw good the trade already takes, in the building it
 // already has, in the family R3.0 gave it, and some outlet takes it.
 import { content, type MasterDef, type ProductionMethod } from '@qoti/content';

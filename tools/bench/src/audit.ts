@@ -1,12 +1,12 @@
 // The playability audit (the dead-end hunt, docs/spec/31-parallel-development.md): the autoplayer
-// plays several seeds through a full year (24 days), each again as a newcomer pair (P3A, newcomer.ts),
+// plays several seeds through a full year (24 days), each again as a newcomer pair (newcomer.ts),
 // and one seed on through the Village chapter,
 // and everything that would stop a player is collected: the health watch's issues (site-stalled,
 // site-cut-off, builders-idle, resident-stuck, no-builders, festival-no-show and, for the zones-first
 // Ledger: business-short, a business or specialized building a whole day short of an input the
 // carrier may buy; site-unsupplied, a construction site waiting on a good no maker and no carrier
 // will bring; demand-unanswered, a demand bar lit three days with no empty lot of its zone;
-// growth-wait-broken (P2), a bar that says a lot waits and building starts at the next pass, three
+// growth-wait-broken, a bar that says a lot waits and building starts at the next pass, three
 // days running, with nothing started; R2C, gap-unmeetable (a gap of a kind the town cannot meet at
 // all, a day); R2X, building-cut-off (a built building nobody can walk to, a day: the class behind
 // site-cut-off once the site is done), growth-waits-unseen (homes held back by quiet evenings a day
@@ -18,7 +18,7 @@
 // hands work past the first elsewhere, or sites pile up with the Homes bar silent); all quiet on the stand-ins; `EXPLAINED` holds the one newcomer-profile limit (treats-unsold);
 // site-rule-broken, a specialized building whose woods, open ground or road went; wish-dead-end,
 // guide-dead-end and story-dead-end, a goal nothing can meet) and, per wish template, how many were
-// offered, granted and let go (and how many let go while impossible). R1.0: standing orders are
+// offered, granted and let go (and how many let go while impossible). Standing orders are
 // gone, so no order is ever left unfilled (`packages/sim/src/view/health.ts`).
 //
 // `npm run audit -w @qoti/bench [seed ...]` (default willow hazel oak birch); AUDIT_JSON=<file>
@@ -79,8 +79,8 @@ export const EXPLAINED: readonly {
     kind: 'treats-unsold',
     match:
       /^tavern #\d+ has had Treats on the shelf and visitors at \d+ places? in reach for \d+ evenings and sold none$/,
-    // P8H: a place, not only places (the same tavern with one place in reach, after the wishes changed the run).
-    // P7H: hazel/year is hazel/village's first 24 days, and with the two new arcs the same tavern's
+    // A place, not only places (the same tavern with one place in reach, after the wishes changed the run).
+    // Hazel/year is hazel/village's first 24 days, and with the two new arcs the same tavern's
     // six evenings fall inside them, so the year run shows the same flag.
     run: /^hazel\/(village|year)$|\/village$/,
     why:
@@ -111,13 +111,13 @@ export interface WishStat {
   expired: number;
   /** Let go while its target was not achievable (the last look before it went). */
   expiredUnachievable: number;
-  /** P7G: offers by the season they were made in, spring to winter. */
+  /** Offers by the season they were made in, spring to winter. */
   bySeason: number[];
-  /** P7G: seasonal wishes that left with their season (not among `expired`). */
+  /** Seasonal wishes that left with their season (not among `expired`). */
   gone: number;
 }
 
-/** P7H: one story arc in one run, in run days (1 is the first day; 0 is not yet). */
+/** One story arc in one run, in run days (1 is the first day; 0 is not yet). */
 export interface StoryStat {
   arc: string;
   /** The day the arrival condition first held. */
@@ -137,14 +137,14 @@ export interface AuditRun {
   residents: number;
   rank: string;
   wishes: WishStat[];
-  /** P7H: the story table, one row an arc in content order. */
+  /** The story table, one row an arc in content order. */
   stories: StoryStat[];
-  /** P7H: hours two or more characters waited for a home at once (the one empty home fought over). */
+  /** Hours two or more characters waited for a home at once (the one empty home fought over). */
   storyContested: number;
   issues: HealthIssue[];
-  /** R2E: commands the autoplayer kept sending and the sim kept refusing (a stuck player, not a dead end in the game). */
+  /** Commands the autoplayer kept sending and the sim kept refusing (a stuck player, not a dead end in the game). */
   stuck: StuckCommand[];
-  /** R2E: Hearth sites left a day with every material in and no work (the player who asked would nudge them). */
+  /** Hearth sites left a day with every material in and no work (the player who asked would nudge them). */
   hearthStalled: string[];
 }
 
@@ -163,9 +163,9 @@ export interface AuditResult {
   flags: (HealthIssue & { run: string })[];
   /** Health issues a stand-in still raises (`EXPLAINED`), with why. */
   explained: (HealthIssue & { run: string; why: string })[];
-  /** R2E: the autoplayer stuck on one refused command, by run; fails the audit like a flag. */
+  /** The autoplayer stuck on one refused command, by run; fails the audit like a flag. */
   stuck: (StuckCommand & { run: string })[];
-  /** R2E: Hearth sites left a day with every material and no work, by run; fails the audit. */
+  /** Hearth sites left a day with every material and no work, by run; fails the audit. */
   hearthStalled: { run: string; text: string }[];
 }
 
@@ -267,7 +267,7 @@ class WishLedger {
         grants--;
         s.granted++;
       } else if (t?.seasons && !t.seasons.includes(calendar(w.tick).season)) {
-        // P7G: its season ended at midnight and it left with it.
+        // Its season ended at midnight and it left with it.
         s.gone++;
       } else {
         s.expired++;
@@ -281,7 +281,7 @@ class WishLedger {
   }
 }
 
-/** P7H: watches the story rows at each hourly look: when each arc was ready, moved in and closed its steps. */
+/** Watches the story rows at each hourly look: when each arc was ready, moved in and closed its steps. */
 export class StoryLedger {
   private readonly stats = new Map<string, StoryStat>();
   private lastHour = -1;
@@ -354,16 +354,16 @@ export function audit(
   villageSeed = VILLAGE_SEED,
   log: (line: string) => void = () => {},
 ): AuditResult {
-  // R2X: every seed plays with the place index verifier on (a writer that forgets to bump throws).
+  // Every seed plays with the place index verifier on (a writer that forgets to bump throws).
   setPlaceVerify(true);
   const runs: AuditRun[] = [];
   const plan: [string, number, string][] = seeds.map((s) => [s, days, 'year']);
   if (villageDays > 0) plan.push([villageSeed, villageDays, 'village']);
-  // P3A: and every seed as a newcomer pair plays it (newcomer.ts), where the hands spiral lives.
+  // And every seed as a newcomer pair plays it (newcomer.ts), where the hands spiral lives.
   for (const s of seeds) plan.push([s, days, 'newcomer']);
   for (const [seed, d, label] of plan) {
     const t0 = performance.now();
-    // P7H: the tuned pair also reads the story characters' letters (a newcomer pair does not).
+    // The tuned pair also reads the story characters' letters (a newcomer pair does not).
     const r = playOne(seed, d, label, label === 'newcomer' ? { newcomer: true } : { storyfolk: true });
     runs.push(r);
     log(
@@ -416,7 +416,7 @@ export function audit(
   return { runs, wishes, warnings, flags, explained: known, stuck, hearthStalled };
 }
 
-/** P7G: the wish table by season: offers per template in each season, and the distinct templates heard. */
+/** The wish table by season: offers per template in each season, and the distinct templates heard. */
 export function formatSeasons(title: string, wishes: readonly WishStat[]): string[] {
   const lines = [
     '',
@@ -434,7 +434,7 @@ export function formatSeasons(title: string, wishes: readonly WishStat[]): strin
   return lines;
 }
 
-/** P7H: the story table: per run and arc, the day it was ready, moved in and closed each step (. is not yet). */
+/** The story table: per run and arc, the day it was ready, moved in and closed each step (. is not yet). */
 export function formatStories(runs: readonly AuditRun[]): string[] {
   const d = (n: number | undefined) => (n ? String(n) : '.').padStart(3);
   const lines = [
@@ -493,7 +493,7 @@ export function formatSummary(r: AuditResult): string {
 }
 
 if (process.argv[1]?.endsWith('audit.ts')) {
-  // P7G: AUDIT_ONLY=village plays the Village run alone (the wishes' year: AUDIT_VILLAGE_DAYS=68).
+  // AUDIT_ONLY=village plays the Village run alone (the wishes' year: AUDIT_VILLAGE_DAYS=68).
   const villageOnly = process.env.AUDIT_ONLY === 'village';
   const seeds = villageOnly ? [] : process.argv.length > 2 ? process.argv.slice(2) : DEFAULT_SEEDS;
   const days = Number(process.env.AUDIT_DAYS ?? YEAR_DAYS);

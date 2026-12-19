@@ -1,4 +1,4 @@
-// P7I: every project can finish from where it starts (the sign first, then the three it opens), each
+// Every project can finish from where it starts (the sign first, then the three it opens), each
 // in three to five days of work in the Village fixture, and the great barn holds its autumn dance.
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';

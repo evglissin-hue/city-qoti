@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MemoryStorage } from '../src/storage';
 import { createValley, NEW_VALLEY_LEANS, normalizeSettings } from '../src/valley';
 
-// P1 (playtest item 13): the protocol may only import sim types, so a valley with no typed name
+// Playtest item 13: the protocol may only import sim types, so a valley with no typed name
 // stays unnamed here and the sim names it from its seed (packages/sim/test/p1/valley-name.test.ts).
 describe('valley names', () => {
   it('leaves an untyped name empty for the sim to fill, and keeps a typed one', () => {
@@ -21,7 +21,7 @@ describe('valley names', () => {
   });
 });
 
-// P12H: the lean picked on the New Valley screen reaches the stored settings; nothing else does.
+// The lean picked on the New Valley screen reaches the stored settings; nothing else does.
 describe('a new valley lean', () => {
   it('offers five leans (apps/client/src/render/kits.test.ts keeps them in step with the sim)', () => {
     expect(NEW_VALLEY_LEANS.length).toBe(5);

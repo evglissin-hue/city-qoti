@@ -1,4 +1,4 @@
-// V2.0: where this client keeps a valley's Measure this laptop runs (packages/protocol/src/perf.ts).
+// Where this client keeps a valley's Measure this laptop runs (packages/protocol/src/perf.ts).
 // Online, the relay's perf route with the seat token in an Authorization header (as the Chronicle
 // pictures go, net/images.ts); solo, this device's local storage, trimmed the same way.
 import { trimPerfRuns, type PerfRun, type PerfRunInput } from '@qoti/protocol';

@@ -1,4 +1,4 @@
-// The work day's schedule override (P7I; the schedule hook, priority 35: under Watch duty, the
+// The work day's schedule override (the schedule hook, priority 35: under Watch duty, the
 // festival and storms, so a telegraphed raid always takes its watchmen; over skating and the day table). The day's volunteers stand round the site
 // from 09:00 to 16:00 instead of going to work or out; an errand under way is finished first. And the
 // barn dance (priority 38): once a year on an autumn evening, a third of the town at the great barn.
@@ -14,7 +14,7 @@ import type { Building } from '../../contracts';
 
 export const PROJECT_PRIORITY = 35;
 /**
- * P12D: a turn-out's hands, on the eve from 09:00 to 16:00 (or at the kept door from dusk). Over the
+ * A turn-out's hands, on the eve from 09:00 to 16:00 (or at the kept door from dusk). Over the
  * storm (they go out in it; that is rather the point) and the festival, under the Watch's turn-out
  * and the bell (P12A spares the door's folk from the bell).
  */
@@ -74,7 +74,7 @@ function hasId(list: readonly number[], id: number): boolean {
   return false;
 }
 
-/** P12D: a turn-out's hand works at their spot (systems/projects/turnout.ts, `workSpots`). */
+/** A turn-out's hand works at their spot (systems/projects/turnout.ts, `workSpots`). */
 export function turnOutHand(state: WorldState, r: Resident, _hour: number): Activity | null {
   const t = state.projects.turnOut.active;
   if (!t || t.volunteers.length === 0 || !hasId(t.volunteers, r.id)) return null;

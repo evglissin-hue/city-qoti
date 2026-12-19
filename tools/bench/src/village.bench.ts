@@ -1,5 +1,5 @@
-// Bench scenario for the Village systems (C4C): the shared village fixture (60 residents) dressed
-// with the Village's specialized buildings, a business of each trade (R1.0: in place of the I2
+// Bench scenario for the Village systems: the shared village fixture (60 residents) dressed
+// with the Village's specialized buildings, a business of each trade (in place of the I2
 // chains), the services and a cart shed, run for a day at 1x against the hamlet's 0.5 ms tick
 // budget, plus the services, tiers and patterns passes on their own.
 import { content } from '@qoti/content';
@@ -21,7 +21,7 @@ export const VILLAGE_TICK_BUDGET_MS = 0.5;
 export const VILLAGE_PASS_BUDGET_MS = 3;
 
 /**
- * R1: the Village's specialized buildings, a business of each workshop trade and of the farm trades
+ * The Village's specialized buildings, a business of each workshop trade and of the farm trades
  * that feed them (as [def, x, z, trade], built directly as growth would on a lot), and the services.
  */
 export const CHAIN: readonly (readonly [def: string, x: number, z: number, trade?: string])[] = [
@@ -72,7 +72,7 @@ export function villageBench(): { lines: string[]; failures: string[]; report: R
   const ms = time(() => run(state, TICKS_PER_DAY));
   const perTick = ms / TICKS_PER_DAY;
   if (perTick > VILLAGE_TICK_BUDGET_MS) failures.push(`village tick ${perTick.toFixed(4)} ms`);
-  // R3X: each pass warmed once, then the best of five against its budget: a single timing swung from
+  // Each pass warmed once, then the best of five against its budget: a single timing swung from
   // 1.1 to 3.2 ms on one machine between runs (a collection mid-pass), and a host 1.6 to 1.9 times
   // slower swings further; a real regression still fails, since even the best run is then slow.
   const best = (f: () => void): number => {

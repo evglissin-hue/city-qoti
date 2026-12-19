@@ -1,4 +1,4 @@
-// I2 contracts (C4.0): the village fixture, the money invariant, the cross-track APIs and the
+// Contracts: the village fixture, the money invariant, the cross-track APIs and the
 // command baselines every I2 track builds on. R1.0 dropped the save version 3 migration (version 6
 // refuses older valleys), standing orders and method pinning (a business pins its trade).
 import { content, type StoryArc } from '@qoti/content';

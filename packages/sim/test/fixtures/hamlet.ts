@@ -1,15 +1,15 @@
-// A deterministic small hamlet for unit tests (C3.0). Built directly in state on the flat test
+// A deterministic small hamlet for unit tests. Built directly in state on the flat test
 // world (grass at height 2, river at x 100 and 101), in standard mode, so every track can test
 // against the same town before the others land:
 //
 //   z=46..49  north of the lane: town hall, storehouse, three cottages, a granary, a baker's
 //             workshop (a business, trade 'baker') in the windmill's reach, a Forester's Lodge and
 //             a market stall, all facing the lane; the windmill stands on open ground at (62, 42)
-//             by the path (R1B: it keeps its clearance)
+//             by the path (it keeps its clearance)
 //   z=50      the lane from x 40 to 90; a path crosses it at x 61 from z 40 to 60
 //   z=52      the well, benches, lanterns and flowers south of the lane
 //
-// R1 (R1.0): the bakery is a workshop business with trade 'baker' (key `bakery`), the sawpit's
+// The bakery is a workshop business with trade 'baker' (key `bakery`), the sawpit's
 // place holds a Forester's Lodge (key `sawpit`), and Food keeps in a granary (placed last, so the
 // other ids are as before): grain, bread, vegetables and fish; timber and stone in the storehouse.
 //
@@ -46,9 +46,9 @@ export interface HamletFixture {
     /** A workshop business with trade 'baker', in the windmill's reach. */
     bakery: EntityId;
     windmill: EntityId;
-    /** A Forester's Lodge (R1: where the sawpit stood). */
+    /** A Forester's Lodge (where the sawpit stood). */
     sawpit: EntityId;
-    /** The granary, where the Food keeps (R1). */
+    /** The granary, where the Food keeps. */
     granary: EntityId;
     stall: EntityId;
     well: EntityId;
@@ -169,7 +169,7 @@ export function hamletFixture(): HamletFixture {
   const c2 = place(state, 'cottage', 56, 48);
   const c3 = place(state, 'cottage', 62, 48, 0, 1);
   const bakery = place(state, 'workshop', 65, 47, 0, 0, 'baker');
-  // R1B: on open ground north of the lane by the path, its clearance kept, the bakery in its reach.
+  // On open ground north of the lane by the path, its clearance kept, the bakery in its reach.
   const windmill = place(state, 'windmill', 62, 42);
   const sawpit = place(state, 'foresters-lodge', 71, 48);
   const stall = place(state, 'market-stall', 74, 48, 0, 1);
@@ -219,7 +219,7 @@ export function hamletFixture(): HamletFixture {
   state.map.tree[54 * S + 57] = treeValue(TREE_SPECIES.oak, 3);
   state.map.tree[55 * S + 52] = treeValue(TREE_SPECIES.birch, 3);
 
-  // R1: the Food keeps in the granary, placed last so every id above is as it was.
+  // The Food keeps in the granary, placed last so every id above is as it was.
   const granary = place(state, 'granary', 58, 47);
   stock(granary, [
     ['grain', 12],
@@ -228,7 +228,7 @@ export function hamletFixture(): HamletFixture {
     ['fish', 8],
   ]);
 
-  // R1B: the bakery's first hand keeps it (the family name on its sign); its counters start clean.
+  // The bakery's first hand keeps it (the family name on its sign); its counters start clean.
   bakery.keeperId = bakery.rt!.workers[0] ?? 0;
   bakery.counters = emptyCounters();
 

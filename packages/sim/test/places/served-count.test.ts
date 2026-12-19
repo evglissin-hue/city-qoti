@@ -1,4 +1,4 @@
-// R3X: `PlaceState.served` was never written, so the nothing-to-sell gap (and the Shops bar's
+// `PlaceState.served` was never written, so the nothing-to-sell gap (and the Shops bar's
 // "unserved place") could not end however many stalls stood by. The hourly places pass now keeps the
 // evening's most outlets with Treats on the shelf, and a sale at a stop counts too.
 import { content } from '@qoti/content';

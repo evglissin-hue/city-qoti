@@ -1,4 +1,4 @@
-// C4C: the six Village patterns, each with positive and negative fixtures, and the engine looking
+// The six Village patterns, each with positive and negative fixtures, and the engine looking
 // for them only from Village rank on. Scenes are built east of the river on the flat test world.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
@@ -89,7 +89,7 @@ describe('Corner Cafe', () => {
     const sites = detect(s.w, 'corner-cafe');
     expect(sites).toHaveLength(1);
     expect(sites[0]!.members).toEqual(expect.arrayContaining([s.cafe.id, ...s.seats, s.flowers]));
-    // R1: a baker's business is a cafe as the bakery was.
+    // A baker's business is a cafe as the bakery was.
     expect(detect(scene('workshop', 'baker').w, 'corner-cafe')).toHaveLength(1);
     expect(detect(scene('workshop', 'weaver').w, 'corner-cafe')).toHaveLength(0);
   });

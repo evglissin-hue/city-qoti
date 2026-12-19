@@ -1,4 +1,4 @@
-// What nature does (C5C; docs/spec/12-hearth.md, Nature and the Field Guide), through the yield hook
+// What nature does (docs/spec/12-hearth.md, Nature and the Field Guide), through the yield hook
 // only, never by editing production: the pollinator score of a crop grower's chunk raises its yield
 // by up to POLLINATOR_BONUS, an apiary's honey follows the flowers around it, and in summer pests
 // take up to PEST_MAX of a crop grower's yield, cut by the songbirds, frogs and friends (species with
@@ -31,7 +31,7 @@ export function isCropMethod(method: ProductionMethod | undefined): boolean {
   return method.kind === 'gather' && method.outputs.some(([g]) => CROP_GOODS.has(g));
 }
 
-/** R1: by the building's own method (its trade's, for a business). */
+/** By the building's own method (its trade's, for a business). */
 export function isCropGrower(b: Pick<Building, 'def' | 'trade'>): boolean {
   return isCropMethod(methodOf(b) ?? undefined);
 }

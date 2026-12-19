@@ -1,4 +1,4 @@
-// R1A: the carrier (docs/spec/13-ledger.md, The carrier and trade). Each case sets the clock and
+// The carrier (docs/spec/13-ledger.md, The carrier and trade). Each case sets the clock and
 // the stores by hand and calls the 10:00 visit directly, so no other system moves the goods.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

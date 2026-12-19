@@ -1,4 +1,4 @@
-// The season report's festival, renown, commission and dock lines (C5B). Pure: reads state. Built
+// The season report's festival, renown, commission and dock lines. Pure: reads state. Built
 // at 23:02 on the season's last day, after the festival, so the history holds tonight's.
 import { content } from '@qoti/content';
 import { DAYS_PER_SEASON, FESTIVAL, TICKS_PER_DAY } from '../../constants';

@@ -1,4 +1,4 @@
-// R3A: the carrier buys for places (10:00 step 4b). Each case sets the clock and the stores by hand,
+// The carrier buys for places (10:00 step 4b). Each case sets the clock and the stores by hand,
 // calls the visit and the 17:30 settling directly, and reads what came and what lit.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

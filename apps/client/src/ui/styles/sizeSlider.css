@@ -1,4 +1,4 @@
-/* V4X: one slider for the whole interface (Settings and photo mode). The component sets --fill
+/* One slider for the whole interface (Settings and photo mode). The component sets --fill
    (a percentage) from the value; WebKit paints the filled part with a gradient, Firefox with
    -moz-range-progress. The colors are the paper tokens, so lamplight warms it with the rest. */
 .settings input[type='range'],

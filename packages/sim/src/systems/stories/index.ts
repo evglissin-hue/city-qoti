@@ -46,7 +46,7 @@ export const stories: System = {
     if (state.settings.mode !== 'standard') return;
     ensureStoryRows(state);
     const hour = Math.floor(tickOfDay(state.tick) / TICKS_PER_HOUR);
-    // P7H: the ticks on a step's parts keep up at every hour, post or no post.
+    // The ticks on a step's parts keep up at every hour, post or no post.
     if (hour < POST_HOURS[0] || hour >= POST_HOURS[1]) return announceParts(state, ctx);
     advanceStories(state, ctx);
     announceParts(state, ctx);
@@ -75,7 +75,7 @@ function hasStoryRow(state: WorldState, arc: string): boolean {
 }
 
 /**
- * P7H: what each arc's open step last showed of its parts ("step:101", then "s" or "p" for a step with
+ * What each arc's open step last showed of its parts ("step:101", then "s" or "p" for a step with
  * a solo ask: the solo hint or the pair's), by world. Not saved state: it
  * only spares the clients an event an hour for a step whose ticks have not changed (a seat that loads
  * a valley gets the views in its snapshot, and the first change after that as an event).

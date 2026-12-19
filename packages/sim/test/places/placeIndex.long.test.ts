@@ -1,4 +1,4 @@
-// R3.0: the place index over an autoplayed year. The golden year (packages/sim/test/golden/r1-year.json,
+// The place index over an autoplayed year. The golden year (packages/sim/test/golden/r1-year.json,
 // tools/bench/src/goldenYear.ts) is replayed with the verifier on, reading the index after every turn
 // (the verifier throws if a place input changed behind the change counter), and every 4 in-game hours
 // the memoized index is compared with a full rebuild from a save of the same world: what a seat

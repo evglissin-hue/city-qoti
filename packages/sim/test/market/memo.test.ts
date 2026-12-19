@@ -1,4 +1,4 @@
-// R1A: the cross-track readers (familyCover, flavorsOnOffer, familyUse, wantedVariety) work out
+// The cross-track readers (familyCover, flavorsOnOffer, familyUse, wantedVariety) work out
 // what they read on the first ask in a tick and keep it for the rest of it, so R1B's trade score can
 // ask for every lot. A new tick, or a building or household more or fewer, works it out again; a
 // caller that changes stock within the tick passes its own.

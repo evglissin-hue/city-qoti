@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { layInPictures, layInTownBook, openStorybook } from './storybook-steps.mjs';
 
-// R3G: the printed storybook of a real autoplayed Village (the charter sealed on day 23) opens from
+// The printed storybook of a real autoplayed Village (the charter sealed on day 23) opens from
 // the chapter card, holds its parts, prints to A4 and US Letter, and leaves printing alone once closed.
 
 const valley = fileURLToPath(new URL('./storybook-hazel.qoti', import.meta.url));

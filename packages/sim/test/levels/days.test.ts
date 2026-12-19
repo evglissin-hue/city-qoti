@@ -1,4 +1,4 @@
-// R3H: each good day by example (levels/specialized.ts, specializedDay): counters and state are set
+// Each good day by example (levels/specialized.ts, specializedDay): counters and state are set
 // by hand and the verdict read, so a rule that drifts shows up here before the climb does.
 import { describe, expect, it } from 'vitest';
 import { servedToday, specializedDay, STALL_CUSTOMERS } from '../../src/systems/levels/specialized';

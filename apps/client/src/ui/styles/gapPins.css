@@ -1,4 +1,4 @@
-/* --- R2D, P4B: gap pins, small paper pins on the ground ------------------------------------- */
+/* --- Gap pins, small paper pins on the ground ------------------------------------- */
 
 .gap-layer {
   position: absolute;
@@ -60,7 +60,7 @@ button.gap-pin:focus-visible {
   box-shadow: 0 4px 8px color-mix(in srgb, var(--tan-18) 35%, transparent);
 }
 
-/* P6A: the pins the view's budget leaves out fade back (render/calm.ts); a group's pin carries a
+/* The pins the view's budget leaves out fade back (render/calm.ts); a group's pin carries a
    small count on its shoulder. */
 .gap-anchor {
   transition: opacity 0.5s ease;
@@ -123,7 +123,7 @@ button.gap-pin:focus-visible {
   --pin: var(--clay-86);
 }
 
-/* R3X: a gap slip never shows through the open book's page-turn row. */
+/* A gap slip never shows through the open book's page-turn row. */
 .game-ui:has(> .book-slot) .gap-layer {
   opacity: 0;
   visibility: hidden;

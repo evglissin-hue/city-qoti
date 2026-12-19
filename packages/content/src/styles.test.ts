@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { content, styles, zones } from './index';
 
-// District styles (C4B): the four starter styles, sorted, naming real zones, in clean words.
+// District styles: the four starter styles, sorted, naming real zones, in clean words.
 describe('district styles', () => {
   it('are the four starter styles, alphabetical, each suiting somewhere', () => {
     expect(styles.map((s) => s.id)).toEqual(['brick', 'plaster', 'stone', 'timber']);

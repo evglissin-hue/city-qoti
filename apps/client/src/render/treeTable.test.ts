@@ -1,4 +1,4 @@
-// P9G: the class check for the forest trees. Every species in the content table must have what the
+// The class check for the forest trees. Every species in the content table must have what the
 // game draws and says for it: a kit, a ghost, a shader kind the crown material knows, a mark and
 // its inks on the paper map, a name and a line, a street word and a card in the Tree tool. A new
 // row in content without any of these fails here, not in a playtest.

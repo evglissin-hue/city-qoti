@@ -1,4 +1,4 @@
-// I3 (C5F): the almanac. A card opens each season (the Charter or trial steps that matter now, the
+// The almanac. A card opens each season (the Charter or trial steps that matter now, the
 // festival's date, the forecast, a telegraphed threat), and a two-page report closes it: the
 // Hearth's page and the Ledger's page, from SeasonReportView. Paper tinted by the season.
 import { content, showWords } from '@qoti/content';
@@ -156,7 +156,7 @@ export function SeasonCard({
   );
 }
 
-/** P7J: the County Show comes this season (a standard valley's summer). */
+/** The County Show comes this season (a standard valley's summer). */
 export function showComing(season: number, mode: string): boolean {
   return mode === 'standard' && !!content.show && content.show.season === season;
 }
@@ -192,7 +192,7 @@ export function Forecast({ session, weather }: { session: Session; weather: Seas
 }
 
 /**
- * R2D: the joint report's cross-lane lines ("the lantern walk fed the pie stall"):
+ * The joint report's cross-lane lines ("the lantern walk fed the pie stall"):
  * `SeasonReportView.together`, which R2C's `view/season/index.ts` fills, first on the spread. Absent
  * before R2C and in a season with none, and then the spread simply has no such block.
  */

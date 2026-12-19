@@ -1,4 +1,4 @@
-// P5A: the words the cards put back: a batch's time to go, a plain rest's reason, the thread's ends.
+// The words the cards put back: a batch's time to go, a plain rest's reason, the thread's ends.
 import { describe, expect, it } from 'vitest';
 import { batchLeft, restReason } from './BuildingInspector';
 import { chipTone } from './cardWords';

@@ -1,14 +1,14 @@
-// P1: fuller, more varied trees: three mature shapes per species, cheap far levels.
+// Fuller, more varied trees: three mature shapes per species, cheap far levels.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { kitById } from './kits';
 
-/** P9G: every forest species in the tree table, in species order (the index is species - 1). */
+/** Every forest species in the tree table, in species order (the index is species - 1). */
 const SPECIES = content.trees
   .slice()
   .sort((a, b) => a.species - b.species)
   .map((t) => t.art.kit);
-/** P9G: the deciduous ones (they thin to bare branches in winter). */
+/** The deciduous ones (they thin to bare branches in winter). */
 const DECIDUOUS = content.trees.filter((t) => t.deciduous).map((t) => t.art.kit);
 /** The seeds the trees layer builds its three mature variants from (render/layers/trees.ts). */
 const seedOf = (species: number, v: number): number => 17 + v * 31 + species * 7;
@@ -78,7 +78,7 @@ describe('forest trees (P1)', () => {
     }
   });
 
-  /** P5B: a build's leaf cards: center, half width, shading normal and linear luminance. */
+  /** A build's leaf cards: center, half width, shading normal and linear luminance. */
   const cardsOf = (g: ReturnType<NonNullable<ReturnType<typeof kitById.get>>['build']>) => {
     const pos = g.getAttribute('position');
     const nor = g.getAttribute('normal');

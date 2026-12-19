@@ -1,4 +1,4 @@
-/* P8C: a small grid of tiles, a glyph over the name; the lens's own books, then the town's. */
+/* A small grid of tiles, a glyph over the name; the lens's own books, then the town's. */
 .book-tiles {
   display: grid;
   grid-template-columns: repeat(3, 84px);

@@ -1,4 +1,4 @@
-// P3A (systems/residents/schedule.ts, think): a grown-up whose goal is home (the morning or the
+// Systems/residents/schedule.ts, think: a grown-up whose goal is home (the morning or the
 // wind-down block), on their own slot's hour turn, with the household's pantry at 0 and nobody out
 // shopping, goes shopping, whatever the round planned. Driven through `think` itself.
 import { describe, expect, it } from 'vitest';

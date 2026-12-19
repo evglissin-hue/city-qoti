@@ -1,4 +1,4 @@
-// Code predicates for Barnaby Ashcombe's arc (C5D; registered in conditions/code.ts).
+// Code predicates for Barnaby Ashcombe's arc (registered in conditions/code.ts).
 import type { WorldState } from '../../contracts';
 
 /** A raid has been telegraphed (its signs are up) or one has already come. */

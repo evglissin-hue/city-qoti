@@ -6,17 +6,17 @@ import type { ChronicleTemplate } from './types';
 //
 // Params by kind:
 //   founding            {season} {founders}
-//   household-arrived   {family} {place}            (C3A)
-//   household-left      {family} {place}            (C3A)
-//   first-of            {good}                      (C3C)
+//   household-arrived   {family} {place}
+//   household-left      {family} {place}
+//   first-of            {good}
 //   pattern-discovered  {pattern} {place} {credit} {flavor}
 //   achievement         {achievement} {description} {credit}
 //   wishes-digest       {wishes} {examples}         ("three wishes", "a bench by the river for Clover and ...")
 //   season-summary      {season} {year} {people} {coins} {pages} {wishes} {books}
 //                       ("nine residents", "one coin", "one page", "no wishes")
 //   business-grew       {business} {level} {hands}  ({hands} is "1 hand" or "3 hands")
-//   specialized-grew    {building} {level} {more}   (R3H)
-//   specialized-shrank  {building} {level} {why}    (R3H)
+//   specialized-grew    {building} {level} {more}
+//   specialized-shrank  {building} {level} {why}
 //
 // {credit} reads like "Ada" or "Ada and Bo, between them", so it always ends a sentence.
 
@@ -53,7 +53,7 @@ export const founding: ChronicleTemplate = {
 };
 
 /**
- * P3A: a business reaches a level for the first time (systems/levels). The Ledger's feed reads it
+ * A business reaches a level for the first time (systems/levels). The Ledger's feed reads it
  * from the Chronicle, so a player sees the moment a business that does well grows.
  */
 export const businessGrew: ChronicleTemplate = {
@@ -117,7 +117,7 @@ export const wishesDigest: ChronicleTemplate = {
 };
 
 /**
- * R3H: a specialized building climbed a level (systems/levels/specialized.ts). {building} reads like
+ * A specialized building climbed a level (systems/levels/specialized.ts). {building} reads like
  * "the granary"; {more} is what the level brings ("a third porter and room for 1,680 goods").
  */
 export const specializedGrew: ChronicleTemplate = {
@@ -130,7 +130,7 @@ export const specializedGrew: ChronicleTemplate = {
 };
 
 /**
- * R3H: a specialized building slid back a level after four failing days. {why} says what failed
+ * A specialized building slid back a level after four failing days. {why} says what failed
  * ("four days of too few customers").
  */
 export const specializedShrank: ChronicleTemplate = {
@@ -187,9 +187,9 @@ export const chroniclePhrases = {
   achievementNotice: ['A plaque for the Town Hall: {achievement}.'],
   /** The end of a digest's examples when more wishes came true than it names. */
   digestMore: ['more besides', 'a few others'],
-  /** P7G: a sentence after the digest for the seasonal wishes that left with their season: {gone}. */
+  /** A sentence after the digest for the seasonal wishes that left with their season: {gone}. */
   digestGone: ['Meanwhile, {gone}.', 'Elsewhere, {gone}.', 'And, for the record, {gone}.'],
-  /** P7G: the whole digest in a week when no wish came true and some left with their season: {gone}. */
+  /** The whole digest in a week when no wish came true and some left with their season: {gone}. */
   digestGoneOnly: [
     'A quiet week for wishes in {town}. For the record, {gone}.',
     'No wishes came true in {town} this week, and nobody is to blame: {gone}.',
@@ -232,7 +232,7 @@ export const chroniclePhrases = {
   inTheOpen: ['out in the valley', 'somewhere out past the last house'],
 } as const;
 
-/** I3 (C5.0): either seat changed the threat dial (docs/spec/14-challenge.md, Difficulty dials). */
+/** Either seat changed the threat dial (docs/spec/14-challenge.md, Difficulty dials). */
 export const threatDial: ChronicleTemplate = {
   kind: 'threat-dial',
   text: [

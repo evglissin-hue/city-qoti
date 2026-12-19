@@ -25,7 +25,7 @@ import { DOOR_KIND, ROAD_GLSL, roadShape } from './layers/roads';
 import { RIM_TILES, WATER_Y } from './surface';
 
 /**
- * C3D-1: the painted ground. Two small textures cover the map, one texel per tile:
+ * The painted ground. Two small textures cover the map, one texel per tile:
  * - color (filtered, so tile colors blend softly across edges): the base tint per tile with seeded
  *   variation, canopy shade under trees and sandy banks; alpha is wildflower density.
  * - data (exact): road kind (or a door, see DOOR_KIND), terrain, crop growth (wear off fields, C4E)
@@ -40,7 +40,7 @@ import { RIM_TILES, WATER_Y } from './surface';
 
 export const GroundFlag = { water: 1, rowsAlongX: 2, built: 4, tree: 8 } as const;
 /**
- * P8F: a bank's shingle (`banks.ts` shingleAt), in the flags' high bits where no road is (a road's
+ * A bank's shingle (`banks.ts` shingleAt), in the flags' high bits where no road is (a road's
  * tile keeps them for its shape, P8E): the ground's paint lays sand at the waterline only there.
  */
 export const SHINGLE_BIT = 32;
@@ -56,7 +56,7 @@ function smoothstep(a: number, b: number, x: number): number {
 }
 
 type RGB = [number, number, number];
-/** V3C: an sRGB hex as a GLSL vec3 in 0 to 1 (for qSrgb in the shader). */
+/** An sRGB hex as a GLSL vec3 in 0 to 1 (for qSrgb in the shader). */
 const glslColor = (hex: number): string =>
   `vec3(${(((hex >> 16) & 255) / 255).toFixed(4)}, ${(((hex >> 8) & 255) / 255).toFixed(4)}, ${((hex & 255) / 255).toFixed(4)})`;
 const rgb = (hex: number): RGB => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
@@ -66,7 +66,7 @@ const mix = (a: RGB, b: RGB, t: number): RGB => [
   a[2] + (b[2] - a[2]) * t,
 ];
 
-// V1C: the Painted Miniature ground (palette2): a softer, less saturated grass.
+// The Painted Miniature ground (palette2): a softer, less saturated grass.
 const GRASS = rgb(0x90b063);
 const GRASS_WARM = rgb(0xa9bb66);
 const GRASS_LUSH = rgb(0x789d55);
@@ -78,7 +78,7 @@ const FOREST = rgb(palette2.forestFloor);
 const CANOPY = rgb(0x4f6a3c);
 const SAND = rgb(palette.sand);
 const ROCK = rgb(palette.rock);
-/** V3X: the rim's mossy hillside (the horizon's woods and near hills, halfway). */
+/** The rim's mossy hillside (the horizon's woods and near hills, halfway). */
 const HILLSIDE: RGB = [
   (((palette.horizonNear >> 16) & 255) + ((palette.horizonWoods >> 16) & 255)) / 2,
   (((palette.horizonNear >> 8) & 255) + ((palette.horizonWoods >> 8) & 255)) / 2,
@@ -87,7 +87,7 @@ const HILLSIDE: RGB = [
 const MOUNTAIN = rgb(palette.mountain);
 const BED = rgb(0x8f8a62);
 const FIELD = rgb(0x8a6a48);
-/** P6B: how far a field's shade moves the grass's brightness, each way. */
+/** How far a field's shade moves the grass's brightness, each way. */
 const FIELD_SHADE = 0.1;
 
 /** Smooth value noise over the tile grid, for patches several tiles wide. */
@@ -107,7 +107,7 @@ export function patch(x: number, z: number, scale: number, salt: number): number
   return a + (b - a) * sx + (c - a) * sz + (a - b - c + d) * sx * sz;
 }
 
-/** P1: tiles from (x, z) to the nearest building within MOWN tiles (99 when there is none). */
+/** Tiles from (x, z) to the nearest building within MOWN tiles (99 when there is none). */
 export function homeDistance(occupant: ArrayLike<number>, x: number, z: number): number {
   let home = 99;
   for (let dz = -MOWN; dz <= MOWN; dz++) {
@@ -122,26 +122,26 @@ export function homeDistance(occupant: ArrayLike<number>, x: number, z: number):
   return Math.sqrt(home);
 }
 
-/** P1: how mown a tile's lawn is (1 beside a building, 0 beyond MOWN tiles), from its distance to one. */
+/** How mown a tile's lawn is (1 beside a building, 0 beyond MOWN tiles), from its distance to one. */
 export function mownAmount(homeDist: number): number {
   return homeDist > MOWN ? 0 : 1 - smoothstep(1.5, MOWN, homeDist);
 }
 
 /**
- * P1: how much long meadow grass a tile has (0 to 1): all of meadow terrain, patches of plain grass
+ * How much long meadow grass a tile has (0 to 1): all of meadow terrain, patches of plain grass
  * away from homes, none on the mown lawn. The painted ground and the 3D tufts both read it, so the
  * tall grass stands where the ground says it grows.
  */
 export function meadowAmount(terrain: number, x: number, z: number, mown: number): number {
   let meadow = terrain === Terrain.meadow ? 1 : 0;
-  // P6B: on plain grass the long grass stands in the hay meadows of the old field system.
+  // On plain grass the long grass stands in the hay meadows of the old field system.
   if (terrain === Terrain.grass) meadow = hayAmount(x, z) * (0.7 + patch(x, z, 13, 71) * 0.2);
   return meadow * (1 - mown);
 }
 
 /**
  * Whether a field tile's rows run along x: along the field's longer side, measured through this
- * tile, so every tile of a rectangular field agrees. P5C: the fields layer turns its wheat by the
+ * tile, so every tile of a rectangular field agrees. The fields layer turns its wheat by the
  * same rule, so the stalks stand on the ridges the ground paints.
  */
 export function fieldRowsAlongX(terrain: ArrayLike<number>, x: number, z: number): boolean {
@@ -163,11 +163,11 @@ export function fieldRowsAlongX(terrain: ArrayLike<number>, x: number, z: number
 export class GroundTextures {
   readonly color: DataTexture;
   readonly data: DataTexture;
-  /** V1C: mown, worn, soil and meadow (see the header). */
+  /** Mown, worn, soil and meadow (see the header). */
   readonly detail: DataTexture;
-  /** V3A: worn paths and cobble aprons (groundPaths.ts), exact, one texel a tile. */
+  /** Worn paths and cobble aprons (groundPaths.ts), exact, one texel a tile. */
   readonly walk: DataTexture;
-  /** V3A: puddles left by yesterday's rain, 0 to 1 (the weather's own wetness covers the rain itself). */
+  /** Puddles left by yesterday's rain, 0 to 1 (the weather's own wetness covers the rain itself). */
   readonly puddle = { value: 0 };
   private readonly walkBytes = new Uint8Array(N * N * 4);
   private readonly rain: RainMemory;
@@ -205,7 +205,7 @@ export class GroundTextures {
     });
   }
 
-  /** V3A: paths and aprons follow the buildings, roads and the ground they cross, at rest. */
+  /** Paths and aprons follow the buildings, roads and the ground they cross, at rest. */
   private onMirror(c: MirrorChange): void {
     let stale = c.full || c.buildings;
     for (const layer of WALK_LAYERS) if (!stale && c.rects.get(layer)?.length) stale = true;
@@ -268,7 +268,7 @@ export class GroundTextures {
     const i = z * N + x;
     const water = L.water[i]!;
     const road = L.road[i]!;
-    // P8F: a river's sandy bank is grass down to the water; where it is shingle the shader lays a
+    // A river's sandy bank is grass down to the water; where it is shingle the shader lays a
     // strip of it at the waterline (SHINGLE_BIT), never a sandy tile color that blurs up the bank.
     const shingle = !road && !L.occupant[i] && shingleAt(L.water, x, z);
     const terrain = L.terrain[i] === Terrain.sand ? Terrain.grass : L.terrain[i]!;
@@ -291,12 +291,12 @@ export class GroundTextures {
         const near = Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
         if (near && L.tree[j]) trees += dx === 0 && dz === 0 ? 2 : 1;
         if (L.water[j]) wet = Math.max(wet, near ? 2 : 1);
-        // V3X: the rim is drawn as a slope (surface.ts rimLevel), so a step onto it is no cliff.
+        // The rim is drawn as a slope (surface.ts rimLevel), so a step onto it is no cliff.
         const rim = Math.min(nx, nz, N - 1 - nx, N - 1 - nz) < RIM_TILES;
         if (near && !rim && !L.water[j] && Math.abs(L.height[j]! - level) >= 2) cliff = true;
       }
     }
-    // V1C: lawns are mown within a few tiles of a building; long grass grows farther out.
+    // Lawns are mown within a few tiles of a building; long grass grows farther out.
     const homeDist = homeDistance(L.occupant, x, z);
 
     const warm = patch(x, z, 9, 3);
@@ -337,13 +337,13 @@ export class GroundTextures {
         c = mix(GRASS, GRASS_WARM, Math.max(0, warm - 0.35) * 0.8);
         c = mix(c, GRASS_LUSH, Math.max(0, lush - 0.55) * 0.5);
         flowers = Math.max(0, bloom - 0.62) * 1.6;
-        // P6B: each old field a shade of its own (value only; the soil below owns the hue).
+        // Each old field a shade of its own (value only; the soil below owns the hue).
         {
           const k = 1 + fieldTone(x, z) * FIELD_SHADE;
           c = [c[0] * k, c[1] * k, c[2] * k];
         }
     }
-    // V1C: lawns near homes are mown short and even; meadow patches (and meadow terrain) away
+    // Lawns near homes are mown short and even; meadow patches (and meadow terrain) away
     // from them grow long, paler and flowery.
     const mown = mownAmount(homeDist);
     const meadow = meadowAmount(terrain, x, z, mown);
@@ -371,7 +371,7 @@ export class GroundTextures {
     if (trees > 0 && !water) c = mix(c, CANOPY, Math.min(1, trees / 8) * 0.6);
     // Stony ground around rocky faces, so a cliff reads as an outcrop, not a crack.
     if (cliff && !water) c = mix(c, ROCK, 0.45);
-    // V3X: rock and mountain near the valley's edge are the foot of the wooded hills beyond (the
+    // Rock and mountain near the valley's edge are the foot of the wooded hills beyond (the
     // rim's paint and the horizon take it on): mossy hillside, fading in over 14 tiles, so no gray
     // band runs straight along the edge. Partial, so rock still reads as rock up close.
     const edge = Math.min(x, z, N - 1 - x, N - 1 - z);
@@ -399,9 +399,9 @@ export class GroundTextures {
     }
     this.dataBytes[o] = road || this.door(x, z, L.occupant[i]!);
     this.dataBytes[o + 1] = terrain;
-    // C4E: the third channel is crop growth on fields and wear (desire paths) everywhere else.
+    // The third channel is crop growth on fields and wear (desire paths) everywhere else.
     this.dataBytes[o + 2] = terrain === Terrain.field ? (L.crop?.[i] ?? 0) : (L.wear?.[i] ?? 0);
-    // P8E: the road's shape (a bend's corner, a junction) rides in the flags' high bits.
+    // The road's shape (a bend's corner, a junction) rides in the flags' high bits.
     this.dataBytes[o + 3] = flags | (road ? roadShape(L, x, z) : 0);
   }
 
@@ -446,7 +446,7 @@ float qGroundFetch(ivec2 t, int c) {
   return floor((c == 0 ? d.r : c == 1 ? d.g : c == 2 ? d.b : d.a) * 255.0 + 0.5);
 }
 bool qBit(float flags, float bit) { return mod(floor(flags / bit), 2.0) >= 1.0; }
-// P8F: how much of a bank is shingle at a point: SHINGLE_BIT at the four tile middles round it,
+// How much of a bank is shingle at a point: SHINGLE_BIT at the four tile middles round it,
 // blended, its edge broken by a little noise.
 float qShingleAt(ivec2 t) { return qBit(qGroundFetch(t, 3), ${SHINGLE_BIT.toFixed(1)}) && qGroundFetch(t, 0) < 0.5 ? 1.0 : 0.0; }
 float qShingle(vec2 wp) {
@@ -481,7 +481,7 @@ vec3 qFieldColor(vec2 wp, vec3 ground, float flags, float crop) {
   vec3 green = qSrgb(vec3(0.42, 0.62, 0.24)) * (0.9 + 0.2 * qNoise(wp * 9.0));
   vec3 gold = qSrgb(vec3(0.88, 0.73, 0.36)) * (0.88 + 0.22 * qNoise(wp * 11.0 + 4.0));
   vec3 crops = mix(green, gold, smoothstep(0.68, 0.9, g));
-  // P5C: a tall crop closes over its furrows (the standing blades do, kits/fields.ts), with the
+  // A tall crop closes over its furrows (the standing blades do, kits/fields.ts), with the
   // rows left as a soft shade between the ridges, so a ripe field is one mass, not stripes on soil.
   float closed = smoothstep(0.42, 0.75, g);
   cover = mix(cover, 1.0, closed * 0.85);
@@ -490,7 +490,7 @@ vec3 qFieldColor(vec2 wp, vec3 ground, float flags, float crop) {
 }
 
 
-// V3A: how much a path or apron wears this fragment (0 to 1), for the puddles and the snow, and
+// How much a path or apron wears this fragment (0 to 1), for the puddles and the snow, and
 // how much puddle there is (0 to 1), for the roughness.
 float gQWalk = 0.0;
 float gQPud = 0.0;
@@ -552,7 +552,7 @@ vec3 qApronPaint(vec2 wp, vec3 col, float rot, float fade) {
   vec2 q = wp - (floor(wp) + 0.5);
   float lat = dot(q, vec2(-f.y, f.x));
   float out_ = dot(q, f) + 0.5;
-  // V3A review: a small apron (0.38 of a tile), its edge broken and soft, not a slab.
+  // A small apron (0.38 of a tile), its edge broken and soft, not a slab.
   float sd = length(vec2(lat * 1.1, out_)) - 0.38 + (qNoise(wp * 11.0) - 0.5) * 0.09;
   float on = 1.0 - smoothstep(-0.05, 0.035, sd);
   if (on <= 0.0) return col;
@@ -581,7 +581,7 @@ vec3 qApronPaint(vec2 wp, vec3 col, float rot, float fade) {
   return mix(col, mix(ap, col, tuft * 0.6), on * 0.85);
 }
 // Puddles in the hollows while it rains and the day after (uWet is the rain itself, uPuddle what
-// it leaves), none bigger than a tile. P3C: water, not paint. They stand where feet and wheels wore
+// it leaves), none bigger than a tile. Water, not paint. They stand where feet and wheels wore
 // the ground down (roads, paths, worn earth) and seldom in the grass; the ground under them is
 // darker and a soft wet margin rings them; their light is the sky's and the lamps' (added as
 // emissive with the sheen, qPudSheen), so at night a puddle is dark unless a lamp is in it. Before,
@@ -637,7 +637,7 @@ vec3 qGround(vec3 base) {
   gQPud = 0.0;
   vec4 wk = qWalkAt(ti);
 
-  // V1C: lawn, meadow, soil and wear (the detail texture), and the pattern array's grass grain.
+  // Lawn, meadow, soil and wear (the detail texture), and the pattern array's grass grain.
   vec4 gd = texture2D(uGroundDetail, wp / ${N.toFixed(1)});
   float mown = gd.r;
   float worn = gd.g;
@@ -652,7 +652,7 @@ vec3 qGround(vec3 base) {
     float comb = qNoise(vec2(wp.x * 3.0 + wp.y * 7.5, wp.y * 2.0 - wp.x * 1.2));
     col = mix(col, col * vec3(1.1, 1.07, 0.82), meadowK * smoothstep(0.45, 0.85, comb) * 0.55);
     col *= 1.0 - meadowK * 0.06 * (1.0 - comb);
-    // P1: depth under the strokes (the deep green between the tufts), so long grass reads as a
+    // Depth under the strokes (the deep green between the tufts), so long grass reads as a
     // thick pile, and color that follows the year: fresh and varied while it grows, straw and gold
     // in autumn (a gentle wash on lawns too).
     col = mix(col, col * vec3(0.8, 0.9, 0.7), meadowK * (1.0 - smoothstep(0.2, 0.5, comb)) * 0.35);
@@ -737,13 +737,13 @@ vec3 qGround(vec3 base) {
   }
 
   if (!water && !built) col = qTrailPaint(wp, col);
-  // V3A: worn paths from the doors to the roads.
+  // Worn paths from the doors to the roads.
   if (!water && !built && (wk.r + wk.g > 0.5)) col = qWalkPaint(wp, col, wk, ti);
-  // C5E: where a road or path is painted (the snow on it is trodden, the rain darkens it more).
+  // Where a road or path is painted (the snow on it is trodden, the rain darkens it more).
   vec3 preRoad = col;
   if (!water) col = qRoadPaint(wp, col);
   float road = clamp(length(col - preRoad) * 6.0, 0.0, 1.0);
-  // V3A: the apron over the doorstep; the trodden snow and the puddles read it too.
+  // The apron over the doorstep; the trodden snow and the puddles read it too.
   if (!water && !built && wk.b > 0.5) col = qApronPaint(wp, col, wk.b, fade);
   road = max(road, gQWalk * 0.6);
 
@@ -754,7 +754,7 @@ vec3 qGround(vec3 base) {
   float shingle = above < 0.3 ? qShingle(wp) : 0.0;
   float strip = 1.0 - smoothstep(0.1, 0.22, above + (qNoise(wp * 2.3) - 0.5) * 0.1);
   vec3 sandy = qSrgb(vec3(0.89, 0.82, 0.63)) * (0.94 + 0.1 * qNoise(wp * 5.0));
-  // V1C: where the town reaches the water (its lawns) the bank is dressed stone, set in courses;
+  // Where the town reaches the water (its lawns) the bank is dressed stone, set in courses;
   // out in the country it stays earth and sand.
   float town = smoothstep(0.35, 0.8, mown);
   if (town > 0.01) {
@@ -774,7 +774,7 @@ vec3 qGround(vec3 base) {
   col *= mix(0.72, 1.0, smoothstep(-0.02, 0.07, above));
   col = mix(col, qSrgb(vec3(0.38, 0.42, 0.30)), smoothstep(0.0, -0.4, above) * 0.6);
 
-  // V1C: the ground AO texture, soft pools beside walls, in courtyards and narrow streets, under
+  // The ground AO texture, soft pools beside walls, in courtyards and narrow streets, under
   // crowns (gentler under a building's own lot, see groundAo.ts LOT_LIFT).
   float ao = qGroundAo(wp);
   if (!water && !built && !(terrain > 6.5 && terrain < 7.5) && above > 0.08)
@@ -783,7 +783,7 @@ vec3 qGround(vec3 base) {
   return qGroundSeason(col, wp, road, above, ao, grassy ? 1.0 : 0.0, fade);
 }
 
-// C5E: the season and the weather on the ground. Snow (uSnow, the world env's) settles first in
+// The season and the weather on the ground. Snow (uSnow, the world env's) settles first in
 // the hollows and against walls (the ground AO), patchy where it is thin, with a hint of what is
 // under it (furrows, kerbs); roads and paths keep trodden snow with darker wheel and boot lines;
 // none on the water or the wet margin. Rain darkens the ground a little, roads more; heat and
@@ -794,7 +794,7 @@ vec3 qGroundSeason(vec3 col, vec2 wp, float road, float above, float ao, float g
     col = mix(col, col * vec3(1.12, 1.0, 0.68), uDry * 0.55 * patchy);
   }
   float damp = max(uWet, uPuddle * 0.45);
-  // P3C: wet earth: darker, roads and paths most, and a little richer in color.
+  // Wet earth: darker, roads and paths most, and a little richer in color.
   if (damp > 0.001) {
     col *= 1.0 - damp * (0.1 + 0.16 * road);
     float wl = dot(col, vec3(0.2126, 0.7152, 0.0722));
@@ -805,7 +805,7 @@ vec3 qGroundSeason(vec3 col, vec2 wp, float road, float above, float ao, float g
   float shelter = clamp((1.0 - ao) * 4.0, 0.0, 1.0);
   float leafK = uAutumn * (0.35 + 0.65 * clamp(uBare * 1.8, 0.0, 1.0));
   if ((leafK > 0.01 || uBlossom > 0.01) && above > 0.06 && uSnow < 0.9) {
-    // P3C: drifts are where the shelter is (walls, hedges, crowns); the noise only breaks them up.
+    // Drifts are where the shelter is (walls, hedges, crowns); the noise only breaks them up.
     float drift = smoothstep(0.15, 0.9, shelter * 0.85 + qNoise(wp * 0.8 + 5.0) * 0.28);
     float land = 1.0 - road * 0.8;
     if (leafK > 0.01) {
@@ -814,7 +814,7 @@ vec3 qGroundSeason(vec3 col, vec2 wp, float road, float above, float ao, float g
       vec2 d = fract(g) - (vec2(qHash(cell + 3.3), qHash(cell + 7.7)) * 0.6 + 0.2);
       vec2 r = normalize(vec2(qHash(cell + 1.9) - 0.5, qHash(cell + 5.5) - 0.5) + 0.001);
       float e = length(vec2(dot(d, r), dot(d, vec2(-r.y, r.x))) / vec2(0.22, 0.1));
-      // P3C: leaves lie in the drifts; out on open ground only a stray few (an even scatter of
+      // Leaves lie in the drifts; out on open ground only a stray few (an even scatter of
       // dabs over every lawn read as specks of noise from the nearest camera).
       float dab = (1.0 - smoothstep(0.8, 1.0, e)) * step(qHash(cell + 11.0), leafK * (0.012 + 0.75 * drift * drift) * land) * fade;
       float p = qHash(cell + 13.0);
@@ -827,7 +827,7 @@ vec3 qGroundSeason(vec3 col, vec2 wp, float road, float above, float ao, float g
       vec2 cell = floor(g);
       vec2 d = fract(g) - (vec2(qHash(cell + 3.9), qHash(cell + 6.3)) * 0.6 + 0.2);
       float e = length(d / vec2(0.15, 0.1));
-      // P3C: petals gather under the crowns and against walls (the drift), barely any out on the
+      // Petals gather under the crowns and against walls (the drift), barely any out on the
       // open grass, and lie a little sunk in it, not as bright specks.
       float dab = (1.0 - smoothstep(0.7, 1.0, e)) * step(qHash(cell + 9.0), uBlossom * (0.002 + 0.32 * drift * drift) * land) * fade;
       vec3 pc = qHash(cell + 17.0) < 0.6 ? qSrgb(vec3(0.93, 0.79, 0.83)) : qSrgb(vec3(0.94, 0.92, 0.9));
@@ -860,8 +860,8 @@ vec3 qGlow() {
   vec3 sum = vec3(0.0);
   if (uNight < 0.01) return sum;
 #ifdef Q_LIGHT_MAP
-  // V2A: every lantern, lit window, oven, fire, festival light and shop front in one read.
-  // (The caller's 1.3 times this. V2X: 0.8, was 0.65, with V2X's tighter pools: brighter under the
+  // Every lantern, lit window, oven, fire, festival light and shop front in one read.
+  // (The caller's 1.3 times this. 0.8, was 0.65, with V2X's tighter pools: brighter under the
   // lamp, darker between.)
   return qLamp(vQWorld.xz, 0.0) * (uNight * uNight * 0.8);
 #else
@@ -877,7 +877,7 @@ vec3 qGlow() {
 #endif
 }
 
-// P3C: a puddle's light: the sky over it (the hour's horizon, more at a glancing look) and a lamp's
+// A puddle's light: the sky over it (the hour's horizon, more at a glancing look) and a lamp's
 // pool, mirrored warm. Emissive, so the moon never lights it; dark at night but for the lamps.
 vec3 qPudSheen(vec3 n, vec3 glow) {
   if (gQPud <= 0.0) return vec3(0.0);
@@ -886,7 +886,7 @@ vec3 qPudSheen(vec3 n, vec3 glow) {
   return (gQSky * sheen + glow * 0.25) * gQPud;
 }
 
-// V3C: the valley's rim (the sim's ring of mountain tiles and the cliff below it) painted as the foot
+// The valley's rim (the sim's ring of mountain tiles and the cliff below it) painted as the foot
 // of the horizon's near hills (layers/horizon.ts, the same palette), in woods and grassy clearings,
 // so the valley runs on into the hills with no box. Only the raised rim: the river's notch keeps its
 // banks. Snow settles on it and its woods warm in autumn, as the horizon's do.
@@ -896,7 +896,7 @@ vec3 qRim(vec3 col) {
   float e = min(min(wp.x, wp.y), min(${N.toFixed(1)} - wp.x, ${N.toFixed(1)} - wp.y));
   // The painted edge wanders a few tiles either side of the cliff, so it never runs as a ruled line.
   float reach = 4.0 + 3.5 * qNoise(wp * 0.11 + 1.3);
-  // V3X: the rim is drawn as a slope from the valley (surface.ts rimLevel), so it is painted down to
+  // The rim is drawn as a slope from the valley (surface.ts rimLevel), so it is painted down to
   // the foot; only the river's gorge keeps its banks (below about level 2).
   float k = (1.0 - smoothstep(reach, reach + 2.5, e)) * smoothstep(0.7, 1.4, vQWorld.y);
   if (k < 0.001) return col;
@@ -918,11 +918,11 @@ vec3 qRim(vec3 col) {
  */
 export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
-  // C5E: the ground's snow is the world env's (the same object as the kit material's), so roofs
+  // The ground's snow is the world env's (the same object as the kit material's), so roofs
   // and the ground settle and melt together.
   const snow = env.snow;
   m.userData.snow = snow;
-  // V2A: the light map in place of the 32-light loop, unless ?debug&lights=loop keeps the loop.
+  // The light map in place of the 32-light loop, unless ?debug&lights=loop keeps the loop.
   const map = !LIGHT_LOOP;
   if (map) m.defines = { ...m.defines, Q_LIGHT_MAP: '' };
   m.onBeforeCompile = (shader) => {
@@ -993,7 +993,7 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshSt
       )
       .replace(
         '#include <roughnessmap_fragment>',
-        // P3C: a soft sheen, never a moonlit mirror (the moon's specular is muted, lighting.ts).
+        // A soft sheen, never a moonlit mirror (the moon's specular is muted, lighting.ts).
         '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.6, gQPud);',
       )
       .replace(
@@ -1001,7 +1001,7 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshSt
         map
           ? // V2A, V2X: on a warm grey albedo (qLampAlbedo: a painter's amber pool on green grass,
             // not an olive one), and a breath of warm air over the pool.
-            // P3C: a puddle holds the sky and the lamps (qPudSheen).
+            // A puddle holds the sky and the lamps (qPudSheen).
             '#include <emissivemap_fragment>\n{ vec3 qG = qGlow(); totalEmissiveRadiance += qLampAlbedo(diffuseColor.rgb) * qG * 1.3 + qG * 0.035 + qPudSheen(normal, qG); }'
           : '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * qGlow() * 1.3 + qPudSheen(normal, qGlow());',
       );

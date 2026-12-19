@@ -1,4 +1,4 @@
-// The walk hook's fences and hedges (C5D): raiders crossing one are slowed by its DecorDef.slows
+// The walk hook's fences and hedges: raiders crossing one are slowed by its DecorDef.slows
 // (fence 20%, hedge 30%). Residents and carts walk round them as before.
 import { content } from '@qoti/content';
 import { MAP_SIZE, TILE_FP } from '../../constants';

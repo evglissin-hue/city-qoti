@@ -45,7 +45,7 @@ function inputsKey(state: WorldState): string {
   ].join(':');
 }
 
-/** R2F: what the last pass saw, to tell when only grown buildings came since. */
+/** What the last pass saw, to tell when only grown buildings came since. */
 interface Seen {
   version: number;
   epoch: number;
@@ -72,7 +72,7 @@ function seenNow(state: WorldState): Seen {
 }
 
 /**
- * R2F: true when all that changed since the last pass is buildings grown on lots (each bumped the
+ * True when all that changed since the last pass is buildings grown on lots (each bumped the
  * network version once and stands on lot tiles, its door on the road), so the street lots stand as
  * they are and the pass need not cut them again. A client that just loaded has no memory and runs the
  * whole pass, which finds the same lots (the pass is idempotent on these inputs).
@@ -107,14 +107,14 @@ export const zoning: System = {
       const hour = Math.floor(state.tick / TICKS_PER_HOUR) % DESIRABILITY_SLICES;
       refreshDesirability(state, ctx, hour);
     }
-    // R2F: homes move up a tier and businesses a level without changing the key below.
+    // Homes move up a tier and businesses a level without changing the key below.
     refitStoreys(state, ctx);
     const key = inputsKey(state);
     if (lastKeys.get(state) === key) return;
     // Lots last checked against this same decor need not be checked again.
     const decor = decorKey(state);
     const cut = zoningPass(state, ctx, lastDecor.get(state) !== decor, onlyGrown(state, lastSeen.get(state)));
-    // R1B: the free lots changed, so the demand bars read again whether land waits for them.
+    // The free lots changed, so the demand bars read again whether land waits for them.
     if (cut.added + cut.removed > 0) refreshDemand(state, ctx);
     lastDecor.set(state, decor);
     lastKeys.set(state, inputsKey(state));

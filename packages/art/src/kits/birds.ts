@@ -1,4 +1,4 @@
-// P7E: the birds of the season and the things the wind plays with, in the wildlife's family
+// The birds of the season and the things the wind plays with, in the wildlife's family
 // (kits/wildlife.ts): soft low-poly forms, a few parts each that the birds layer moves with instance
 // matrices. Facing +z, standing on y 0, in tile units. A white stork stands about 0.5 tall (its
 // neck and head swing about `neck` for the bill clatter, a wing flaps about the shoulder in flight),

@@ -1,4 +1,4 @@
-// R3X: the Town Book advisor. It reads the hints and sends at most one action a day; the lamps
+// The Town Book advisor. It reads the hints and sends at most one action a day; the lamps
 // advisor keeps a hinted place's lanterns first when candles run short; at Hamlet rank it does nothing.
 import type { PlaceView, WorldState } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';

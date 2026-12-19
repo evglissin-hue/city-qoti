@@ -11,7 +11,7 @@ import {
 } from 'three';
 
 /**
- * V3C: joins chunk geometries (same builder, so the same attributes) into one, indexed if any part
+ * Joins chunk geometries (same builder, so the same attributes) into one, indexed if any part
  * is. Returns null for none.
  */
 export function joinGeometries(parts: readonly BufferGeometry[]): BufferGeometry | null {
@@ -81,7 +81,7 @@ export function joinGeometries(parts: readonly BufferGeometry[]): BufferGeometry
  * One mesh per 16 x 16 tile chunk, rebuilt when its tiles change. Rebuilds are spread out:
  * at most `perFrame` chunks per frame, so a big edit never stalls a frame.
  *
- * V3C: with `group` above 1, the chunks of each `group` x `group` block are joined into one mesh, so
+ * With `group` above 1, the chunks of each `group` x `group` block are joined into one mesh, so
  * a far view of the whole valley draws a ninth (group 3) of the calls. A chunk's rebuild rebuilds its
  * own geometry, then joins its block again (copies only).
  */
@@ -96,16 +96,16 @@ export class ChunkedMeshes {
     private readonly material: Material,
     private readonly build: (cx: number, cz: number) => BufferGeometry | null,
     private readonly renderOrder = 0,
-    /** C3D-1: false keeps the chunks out of the shadow pass (they still receive shadows). */
+    /** False keeps the chunks out of the shadow pass (they still receive shadows). */
     private readonly castShadows = true,
-    /** V3C: chunks a side joined into one mesh (1, the default, is one mesh a chunk). */
+    /** Chunks a side joined into one mesh (1, the default, is one mesh a chunk). */
     private readonly group = 1,
   ) {}
 
-  /** V3C: each chunk's own geometry while chunks are grouped (never drawn itself). */
+  /** Each chunk's own geometry while chunks are grouped (never drawn itself). */
   private readonly parts: (BufferGeometry | null)[] = [];
 
-  /** C3D-1: chunks waiting to be rebuilt. */
+  /** Chunks waiting to be rebuilt. */
   get pending(): number {
     return this.dirty.size;
   }
@@ -125,13 +125,13 @@ export class ChunkedMeshes {
   }
 
   /**
-   * Rebuilds up to `max` dirty chunks. Returns true when anything on screen changed (V1D: a chunk
+   * Rebuilds up to `max` dirty chunks. Returns true when anything on screen changed (a chunk
    * that was empty and stays empty is no change, so it does not drop the still-frame cache).
    */
   rebuild(max = Infinity, near?: Near, radius = Infinity): boolean {
     let n = 0;
     let changed = false;
-    // C3D-1: nearest the view first, so a fresh valley fills in from where the player looks.
+    // Nearest the view first, so a fresh valley fills in from where the player looks.
     const order = near ? nearestChunks(this.dirty, near, radius) : [...this.dirty];
     const blocks = new Set<number>();
     for (const i of order) {
@@ -144,7 +144,7 @@ export class ChunkedMeshes {
     return changed;
   }
 
-  /** V3C: rebuilds a grouped chunk's own geometry and notes its block; false when empty and still is. */
+  /** Rebuilds a grouped chunk's own geometry and notes its block; false when empty and still is. */
   private rebuildPart(i: number, blocks: Set<number>): boolean {
     const old = this.parts[i] ?? null;
     old?.dispose();
@@ -167,7 +167,7 @@ export class ChunkedMeshes {
     return bz * Math.ceil(CHUNKS_PER_SIDE / g) + bx;
   }
 
-  /** V3C: joins a block's chunk geometries into its one mesh (kept in `meshes` at the block's index). */
+  /** Joins a block's chunk geometries into its one mesh (kept in `meshes` at the block's index). */
   private joinBlock(b: number): void {
     const g = this.group;
     const side = Math.ceil(CHUNKS_PER_SIDE / g);

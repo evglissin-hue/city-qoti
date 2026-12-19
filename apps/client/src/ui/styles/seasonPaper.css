@@ -20,7 +20,7 @@
   --paper-deep: var(--winter-paper-deep);
 }
 
-/* R1 (R1C): paper by lamplight. From dusk to dawn the season's paper takes a warmer, dimmer tint,
+/* Paper by lamplight. From dusk to dawn the season's paper takes a warmer, dimmer tint,
    eased over two seconds (the custom properties are registered so they can ease). */
 @property --paper {
   syntax: '<color>';

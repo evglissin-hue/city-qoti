@@ -1,4 +1,4 @@
-// P1 (playtest item 13): the County's letter promises a plaque when the first winter is weathered.
+// Playtest item 13: the County's letter promises a plaque when the first winter is weathered.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { evaluate } from '../../src/conditions';

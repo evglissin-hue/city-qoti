@@ -1,4 +1,4 @@
-// P9I: the Gather tool's check agrees with the sim's (commands/gathering.ts) on the Village fixture,
+// The Gather tool's check agrees with the sim's (commands/gathering.ts) on the Village fixture,
 // across the map and through the cases the Mirror can see (one already set, another's ground, winter,
 // a bare larder, the sandbox), says why in a line of its own, and sends gathering.host on a click.
 import { content, gatheringById } from '@qoti/content';

@@ -1,6 +1,6 @@
-// The walk hook (C5.0): one registry of ticks-per-tile multipliers for residents and carts, so no
+// The walk hook: one registry of ticks-per-tile multipliers for residents and carts, so no
 // I3 track edits movement or traffic. Each returns permille of the tile's ticks (1000 = normal,
-// 1300 = 30% slower); they multiply. C5A: snow (-30%); C5D: fences and hedges for raiders only.
+// 1300 = 30% slower); they multiply. Snow (-30%); C5D: fences and hedges for raiders only.
 import type { WorldState } from '../../contracts';
 import { snowWalk } from '../weather/effects';
 import { slowedByDecor } from '../defenses/factors';

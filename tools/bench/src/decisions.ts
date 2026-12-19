@@ -1,4 +1,4 @@
-// The decisions count (R1F, docs/spec/22-quality.md, "Decisions, not chores"): the autoplayer logs
+// The decisions count (docs/spec/22-quality.md, "Decisions, not chores"): the autoplayer logs
 // every command it sends by lane (the Ledger's seat or the Hearth's) and kind, and the verdict
 // holds the Ledger to a handful of decisions and each lane to its own kind of work. The Ledger
 // decides where the town goes (zones, streets, specialized buildings, the books); the Hearth
@@ -137,7 +137,7 @@ export function formatDecisions(records: readonly DecisionRecord[], days: number
   return lines.join('\n');
 }
 
-/** A command refused at the same spot on this many separate days is a stuck autoplayer (R2E). */
+/** A command refused at the same spot on this many separate days is a stuck autoplayer. */
 export const STUCK_DAYS = 5;
 
 export interface StuckCommand {

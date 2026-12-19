@@ -1,6 +1,6 @@
 import type { ChronicleTemplate } from './types';
 
-// I3 Chronicle kinds for the seasons and the weather (C5A). Params by kind:
+// Chronicle kinds for the seasons and the weather. Params by kind:
 //   first-winter     (none)
 //   first-frost      (none)
 //   flood            {place}

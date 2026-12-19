@@ -1,4 +1,4 @@
-// Words and small helpers for the village panels (I2, C4F): ranks, zones, prices, lanes and life
+// Words and small helpers for the village panels: ranks, zones, prices, lanes and life
 // events. Warm, dry and short, like the rest of the valley's paperwork.
 import { content, type GoodFamily } from '@qoti/content';
 import { RANKS, TICKS_PER_DAY, type MarketLine, type RankId, type SeatView } from '@qoti/sim';
@@ -22,7 +22,7 @@ export function rankAtLeast(rank: RankId | undefined, min: RankId): boolean {
 }
 
 /**
- * R1: whether a zone may be painted at this rank: Homes, Workshops and Farmland from founding,
+ * Whether a zone may be painted at this rank: Homes, Workshops and Farmland from founding,
  * Shops and Townhouses from their `ZoneDef.requires.rank` (the sim's zone.paint says the same).
  */
 export function zoneOpen(rank: RankId | undefined, zoneId: string): boolean {
@@ -50,7 +50,7 @@ export function zoneInkByValue(value: number): string | null {
 
 export const LANE_WORD = { hearth: 'Hearth', ledger: 'Ledger', shared: 'Together' } as const;
 
-/** R1: the five families of goods, by name. */
+/** The five families of goods, by name. */
 export const FAMILY_WORD: Record<GoodFamily, string> = {
   food: 'Food',
   fuel: 'Fuel',

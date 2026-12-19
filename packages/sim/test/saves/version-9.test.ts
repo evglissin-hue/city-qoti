@@ -35,7 +35,7 @@ function runTo(state: WorldState, target: number): void {
   }
 }
 
-// P12.0 (save version 13): a valley on the current version also has no turn-out called.
+// Save version 13: a valley on the current version also has no turn-out called.
 const EMPTY = {
   wishMemory: [],
   projects: { active: null, done: [], turnOut: { active: null, lastSeason: -1 } },
@@ -70,7 +70,7 @@ describe('migration 9 to 10 (P7.0) on the real valley', () => {
     const migrated = migrate9to10(JSON.parse(JSON.stringify(raw)) as SaveObject);
     const { saveVersion: _a, wishMemory: _b, projects: _c, show: _d, ...rest } = migrated;
     const { saveVersion: _e, ...before } = raw;
-    // P7G: and the week's wishes gone with their season, empty, in the stats.
+    // And the week's wishes gone with their season, empty, in the stats.
     expect((rest.stats as { digestGone: unknown }).digestGone).toEqual([]);
     expect((raw.stats as { digestGone?: unknown }).digestGone).toBeUndefined();
     expect(rest).toEqual({ ...before, stats: { ...(raw.stats as object), digestGone: [] } });

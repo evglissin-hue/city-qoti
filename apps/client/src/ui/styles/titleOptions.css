@@ -1,4 +1,4 @@
-/* I1 title options: the creative valley toggle and the economy dial. */
+/* Title options: the creative valley toggle and the economy dial. */
 .dial {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

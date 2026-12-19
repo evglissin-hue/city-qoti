@@ -1,4 +1,4 @@
-// V3B: the synthetic streets scene is laid out right and reads as R2's lots through lotsFor.
+// The synthetic streets scene is laid out right and reads as R2's lots through lotsFor.
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';
 import { footprintSize, MAP_SIZE, Road } from '@qoti/sim';

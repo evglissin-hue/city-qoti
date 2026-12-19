@@ -1,4 +1,4 @@
-// R2X: the Hearth's strip reads tonight as it goes (view/evening.ts, townEvenings). An evening is
+// The Hearth's strip reads tonight as it goes (view/evening.ts, townEvenings). An evening is
 // scored at 21:00, so before then tonight's score sum is empty: the view says the evening is under
 // way (`live`) and keeps the last scored evening's average, and the strip never calls a full evening
 // quiet before it is over (the class: a number shown before the sim has made it).

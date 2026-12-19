@@ -1,4 +1,4 @@
-// P12H: the New Valley picker's words. Warm, dry, US spelling; no exclamation marks.
+// The New Valley picker's words. Warm, dry, US spelling; no exclamation marks.
 
 const list = (items: readonly string[]): string =>
   items.length <= 1

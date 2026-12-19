@@ -1,4 +1,4 @@
-/* V4X: the tea break. The interface steps back to the town's name and the clock and comes back
+/* The tea break. The interface steps back to the town's name and the clock and comes back
    with the view. Opacity and visibility only: nothing leaves the DOM or reflows. Going out is a
    slow fade (visibility follows at its end); coming back is quick. The quick fade is a
    zero-specificity default, so any element with its own transition keeps it and simply returns. */

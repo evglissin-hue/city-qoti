@@ -141,7 +141,7 @@ export function Toasts({ session }: { session: Session }) {
 }
 
 /**
- * ?debug overlay: frame stats (V1.0: GPU ms, frame mode and preset; V1D: the engine, and how many
+ * ?debug overlay: frame stats (GPU ms, frame mode and preset; V1D: the engine, and how many
  * times the sun's shadows and the still frame have been drawn), turn, hash and entity counts.
  */
 export function DebugOverlay({ session }: { session: Session }) {

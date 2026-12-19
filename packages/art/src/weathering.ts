@@ -1,4 +1,4 @@
-// P5F: weathering with age (docs/spec/17-presentation.md, Homes that look lived in). An older home
+// Weathering with age (docs/spec/17-presentation.md, Homes that look lived in). An older home
 // gathers moss on the side of its roof that faces north and goes softer and darker at the foot of its
 // walls, where the rain splashes up; a fresh one stays crisp. Applied to a building's geometry as
 // built (its vertex colors), so it costs nothing to draw. Ivy is the kit's own (`params.aged` 2 turns

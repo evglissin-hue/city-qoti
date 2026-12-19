@@ -1,4 +1,4 @@
-// R3 state helpers (R3.0): the four R3 slices as a fresh valley starts them, and the small lookups
+// State helpers: the four R3 slices as a fresh valley starts them, and the small lookups
 // several R3 systems share. docs/spec/20-architecture.md, "R3 contracts". Shapes are fixed; bug fixes by
 // anyone.
 import type {

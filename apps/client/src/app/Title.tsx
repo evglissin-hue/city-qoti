@@ -1,4 +1,4 @@
-// P3D: the front door. A menu of clear choices first; the form for making a valley is the second
+// The front door. A menu of clear choices first; the form for making a valley is the second
 // step. This file only composes: the pieces live in title/.
 import { randomId } from '@qoti/protocol';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -38,11 +38,11 @@ export function Title({
   fresh = false,
 }: {
   onStart: (t: SessionTarget, opts?: { invite?: boolean }) => void;
-  /** P1: arrived from the chapter card, so the seed field starts on a fresh seed, in view. */
+  /** Arrived from the chapter card, so the seed field starts on a fresh seed, in view. */
   fresh?: boolean;
 }) {
   const light = useMemo(() => titleLight(), []);
-  // P7B: the title's theme from the first gesture; it fades out as a valley opens (unmount).
+  // The title's theme from the first gesture; it fades out as a valley opens (unmount).
   useEffect(() => startTitleTheme(), []);
   const welcome = useMemo(() => welcomeLine(), []);
   const [step, setStep] = useState<Step>(fresh ? 'new' : 'menu');
@@ -64,7 +64,7 @@ export function Title({
       creative: q.has('creative'),
       economy: 'standard',
       threat: 'standard',
-      // C5H: the first days guide, on by default for standard valleys (?noguide starts it unticked).
+      // The first days guide, on by default for standard valleys (?noguide starts it unticked).
       guide: !q.has('noguide'),
     };
   });
@@ -74,7 +74,7 @@ export function Title({
     setProfileState(p);
     saveProfile(p);
   };
-  // R1C: solo valleys whose stored snapshot is from the old rules, found by peeking at headers.
+  // Solo valleys whose stored snapshot is from the old rules, found by peeking at headers.
   const [oldSolo, setOldSolo] = useState<string[]>([]);
   useEffect(() => {
     let live = true;

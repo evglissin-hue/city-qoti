@@ -1,4 +1,4 @@
-// V2B: ivy, garden hedges and the reed bed laid in dabs (`kits/details.ts`, `kits/greens.ts`). The
+// Ivy, garden hedges and the reed bed laid in dabs (`kits/details.ts`, `kits/greens.ts`). The
 // helpers run inside building kits that draw everything after them from the same random stream, so
 // the hard constraint is that they draw exactly as many times as the code they replaced: the
 // reference bodies below are copies of today's, and the tests compare draw counts and far levels.
@@ -198,7 +198,7 @@ describe('V2B grown homes with ivy and a hedge', () => {
       count: far.getAttribute('position').count,
       sum: Math.round(sum * 1000) / 1000,
     }).toEqual(FAR_SNAPSHOT);
-    // The near build still lays the garden hedge in dabs (size 0.09). P6F: its ivy is leaves of its
+    // The near build still lays the garden hedge in dabs (size 0.09). Its ivy is leaves of its
     // own now (`ivyNear`), no longer dabs of size 0.068, so the hedge alone is looked for here.
     dabCalls.length = 0;
     kit.build({ ...opts, lod: 'high' });

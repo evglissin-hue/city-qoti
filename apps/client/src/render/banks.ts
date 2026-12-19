@@ -2,7 +2,7 @@ import { MAP_SIZE, Water } from '@qoti/sim';
 import { hash2 } from './coords';
 
 /**
- * P8F: the character of a bank, from the map alone (the same on both seats, no state): where a
+ * The character of a bank, from the map alone (the same on both seats, no state): where a
  * river bends, which side is the inside (slack water, where reeds gather in beds) and which the
  * outside (the current scours it to shingle and pebbles); and on a pond, the one side its reed bed
  * keeps to. Everything else on a bank is grass down to the water.

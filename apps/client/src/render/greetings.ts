@@ -1,4 +1,4 @@
-// P9J: greeting in passing (docs/build/cycle-p9-people-and-plenty.md, P9J, doing 8). Two folk who
+// Greeting in passing (docs/build/cycle-p9-people-and-plenty.md, P9J, doing 8). Two folk who
 // know each other and cross paths in the street turn their heads, lift a hand and walk on. Pure:
 // the sim's frame (who is walking where) and a hash of the pair and the quarter hour, so both seats
 // see the same two greet. Who knows whom is the agents layer's rule for a wave (`knows`): not

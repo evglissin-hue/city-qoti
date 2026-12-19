@@ -1,4 +1,4 @@
-// P11C: the arm poses that put a hand on something, said once. Each is solved with `armPoint` (walk.ts)
+// The arm poses that put a hand on something, said once. Each is solved with `armPoint` (walk.ts)
 // for the new arm (its shoulder 0.031 from the middle, P11A) to a place in the figure's frame, its
 // `at`, with the spine's bend the motion gives it (`spine`, radians: bow, lean, twist). The rig writes
 // them into the resident shader (`armGlsl`), and `armPoses.test.ts` holds every hand to its place, so
@@ -49,7 +49,7 @@ export const HELD = {
   fiddle: held(1, { ax: -0.916, ay: 0.422, az: 0.281, elbow: 1.206 }, [0.066, 0.212, 0.07], [0.07, 0, 0]),
   bow: held(-1, { ax: -0.384, ay: 0.501, az: -0.28, elbow: 1.913 }, [-0.012, 0.207, 0.052], [0.07, 0, 0]),
   /**
-   * P11C round two: a concertina at the belly, the elbows bent by the ribs and the hands on its ends
+   * A concertina at the belly, the elbows bent by the ribs and the hands on its ends
    * (they draw it open and shut about this), over the player's bow of 0.07.
    */
   concertina: held(
@@ -59,7 +59,7 @@ export const HELD = {
     [0.07, 0, 0],
   ),
   /**
-   * P11C round two: a paper read seated (or held up standing): the elbows down by the ribs, the
+   * A paper read seated (or held up standing): the elbows down by the ribs, the
    * forearms forward, a hand at each edge so the paper stands before the chest, not the face.
    */
   read: held(1, { ax: -0.154, ay: 0.176, az: -0.06, elbow: 1.502 }, [0.044, 0.175, 0.055], [0.05, 0, 0]),

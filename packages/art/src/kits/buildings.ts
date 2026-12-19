@@ -63,11 +63,11 @@ export interface ShellSpec {
   /** An upper floor in another material, starting `at` above the base, oversailing by `jetty`. */
   upper?: { at: number; wall: WallMaterial; color: number; jetty: number };
   /**
-   * V3B: draws the ground floor's walls in place of one box (a canted corner), given the spec the box
+   * Draws the ground floor's walls in place of one box (a canted corner), given the spec the box
    * would have had. Absent: `wallsOf`.
    */
   lowerWalls?: (s: ShapeBuilder, w: WallSpec) => void;
-  /** V3B: leave the downpipe out (a canted corner has a door where it would stand). */
+  /** Leave the downpipe out (a canted corner has a door where it would stand). */
   noDownpipe?: boolean;
   roof: {
     shape: RoofShape;
@@ -79,7 +79,7 @@ export interface ShellSpec {
   };
   rnd: () => number;
   /**
-   * V1B: party walls, where the house joins a neighbor on its left (x-) or right (x+) side: the
+   * Party walls, where the house joins a neighbor on its left (x-) or right (x+) side: the
    * neighbor's eave height on that side. Those faces are left out below it (shown above, where a
    * taller house steps up), the plinth runs through, and the roof stops flush with no verge.
    */
@@ -91,7 +91,7 @@ export interface ShellSpec {
   lot?: [number, number];
 }
 
-/** V1B: a house's party walls: the neighbor's eave height on each joined side. */
+/** A house's party walls: the neighbor's eave height on each joined side. */
 export interface PartySides {
   l?: number;
   r?: number;
@@ -230,7 +230,7 @@ export function shell(s: ShapeBuilder, sp: ShellSpec): Shell {
 }
 
 /**
- * V1B: the near level's masonry and rainwater: a string course at the floor line and a cornice
+ * The near level's masonry and rainwater: a string course at the floor line and a cornice
  * under the eaves of brick and stone fronts, gutters along tiled and slated eaves, and a downpipe
  * at an open front corner.
  */
@@ -350,9 +350,9 @@ export function windowRow(
   }
 }
 
-// --- V3B: floors and corners of the cottage and the house -------------------------------------------
+// --- Floors and corners of the cottage and the house -------------------------------------------
 
-/** V3B: the floors a row kit draws (`params.storeys`, or its native storeys when absent). */
+/** The floors a row kit draws (`params.storeys`, or its native storeys when absent). */
 export interface Floors {
   storeys: number;
   /** Full floors. */
@@ -378,13 +378,13 @@ export function floorsOf(kit: 'cottage' | 'house', opts: KitBuildOptions | undef
   };
 }
 
-/** V3B: a window style for floor `i` (0 is the ground floor): flower boxes only on the lower two, and from the third floor up (V3X) a lean far level: the glass alone. */
+/** A window style for floor `i` (0 is the ground floor): flower boxes only on the lower two, and from the third floor up a lean far level: the glass alone. */
 export function floorStyle(style: WindowStyle, i: number): WindowStyle {
   return i >= 2 ? { ...style, box: false, lean: true } : style;
 }
 
 /**
- * V3B: thin trim bands (0.03 tall, a hair proud) around an outline at each height in `ys`, near
+ * Thin trim bands (0.03 tall, a hair proud) around an outline at each height in `ys`, near
  * level only. Party sides (`skip` letters 'l' and 'r') stay flush, so a band never crosses a party wall.
  */
 export function stringCourses(
@@ -414,7 +414,7 @@ export function stringCourses(
 }
 
 /**
- * V3B: a corner lot's second front, on one floor: front-quality windows (the front's boxes and
+ * A corner lot's second front, on one floor: front-quality windows (the front's boxes and
  * shutters, each with its sill) along the side face, leaving the front corner to the lantern.
  */
 export function cornerWindows(
@@ -433,7 +433,7 @@ export function cornerWindows(
 }
 
 /**
- * V3B: a lantern at the front corner of a corner lot's second face, and a small bench against it
+ * A lantern at the front corner of a corner lot's second face, and a small bench against it
  * when the lot leaves room (a gap of 0.3 to 0.6 tiles; wider gaps hold a garden instead).
  */
 export function cornerDressing(
@@ -474,7 +474,7 @@ export function signBoard(
 
 // --- Cottage, house, shed --------------------------------------------------------------------------
 
-/** C4E: the cottage's seeded choices, shared with the townhouse it upgrades into. */
+/** The cottage's seeded choices, shared with the townhouse it upgrades into. */
 export interface CottageChoices {
   shape: RoofShape;
   material: RoofMaterial;
@@ -553,7 +553,7 @@ export function cottageOf(opts: KitBuildOptions | undefined): Built {
   const clad = claddingDepth(wallMat);
   const front: Face = { dir: 'z+', plane: z1 };
   const doorU = ex + 0.5;
-  // V3B: a string course at each floor line from the second floor up (flush with party walls).
+  // A string course at each floor line from the second floor up (flush with party walls).
   stringCourses(
     s,
     sh.outer,
@@ -578,7 +578,7 @@ export function cottageOf(opts: KitBuildOptions | undefined): Built {
     const style = windowStyle(c, accent, { box: false, shutters: true });
     windowRow(s, front, x0, x1, 0.52, style, rnd, anchors.lights!, [doorU], 0.6, [0.2, 0.22], clad);
     const side = { ...style, box: false };
-    // V3B: a corner lot's second face is a second front: the front's windows on every floor.
+    // A corner lot's second face is a second front: the front's windows on every floor.
     for (const right of [true, false]) {
       if (right ? row.r : row.l) continue;
       const f: Face = { dir: right ? 'x+' : 'x-', plane: right ? x1 : x0 };
@@ -602,7 +602,7 @@ export function cottageOf(opts: KitBuildOptions | undefined): Built {
         vary(palette.stone, rnd, 1.2),
         0.01,
       );
-    // V3B: the floors above the ground floor, from their own stream so the doorstep draws as it
+    // The floors above the ground floor, from their own stream so the doorstep draws as it
     // does at any storeys; a room in the roof (a half storey off the native) shows a dormer.
     const urnd = seeded((opts?.seed ?? 1) * 211 + 17);
     for (let i = 1; i < F.whole; i++) {
@@ -700,7 +700,7 @@ function houseOf(opts: KitBuildOptions | undefined): Built {
   const anchors: KitAnchors = { smoke: [], lights: [] };
   const row = rowOf(opts);
   const F = floorsOf('house', opts);
-  // V3B: below two storeys there is no jettied upper floor, only the one wall (and a room in the roof).
+  // Below two storeys there is no jettied upper floor, only the one wall (and a room in the roof).
   const hasUpper = F.whole >= 2;
   const [x0, z0, x1, z1] = fitRow(row, w, d, 0.2, w - 0.2, 0.25, d - 0.3);
   const jetty = 0.08;
@@ -732,7 +732,7 @@ function houseOf(opts: KitBuildOptions | undefined): Built {
   const front: Face = { dir: 'z+', plane: z1 };
   const upFront: Face = { dir: 'z+', plane: oz1 };
   const doorU = ex + 0.5;
-  // V3B: a string course at each floor line from the third floor up (the jetty beam marks the first).
+  // A string course at each floor line from the third floor up (the jetty beam marks the first).
   stringCourses(
     s,
     sh.outer,
@@ -747,7 +747,7 @@ function houseOf(opts: KitBuildOptions | undefined): Built {
     // The floors above the ground floor: floor i's windows at 1.12 for the first, a storey higher each.
     const ups = Array.from({ length: hasUpper ? F.whole - 1 : 0 }, (_, k) => k + 1);
     const upY = (i: number): number => 1.12 + (i - 1) * STOREY_H;
-    // V3X: from the third floor up the side windows are near only (far off they are a taller wall).
+    // From the third floor up the side windows are near only (far off they are a taller wall).
     const sideFloor = (i: number, draw: () => void): void => {
       if (i >= 2) s.nearOnly(draw);
       else draw();
@@ -775,7 +775,7 @@ function houseOf(opts: KitBuildOptions | undefined): Built {
       const right = f.dir === 'x+';
       if (right ? row.r : row.l) continue;
       const gf: Face = { dir: f.dir, plane: right ? x1 : x0 };
-      // V3B: a corner lot's second face is a second front: the front's windows on every floor.
+      // A corner lot's second face is a second front: the front's windows on every floor.
       if (row.corner === (right ? 'R' : 'L')) {
         for (const i of ups)
           sideFloor(i, () =>
@@ -815,7 +815,7 @@ function houseOf(opts: KitBuildOptions | undefined): Built {
       windowRow(s, gf, z0, z1, 0.45, side, rnd, anchors.lights!, [], 1.1, [0.18, 0.2], clad);
     }
     if (!F.native) {
-      // V3B: the back (today's native house has none): a row on each floor, near level only.
+      // The back (today's native house has none): a row on each floor, near level only.
       const urnd = seeded((opts?.seed ?? 1) * 211 + 19);
       s.nearOnly(() => {
         windowRow(
@@ -1151,7 +1151,7 @@ function hall(opts: KitBuildOptions | undefined): Built {
   // The tower rises from the ridge so its clock face clears the roof.
   const ty = sh.ridge - 0.28;
   const tw = 0.3;
-  // P3C: plastered, as the walls are (it was a pale plain box, the stand-in check's find).
+  // Plastered, as the walls are (it was a pale plain box, the stand-in check's find).
   s.surface(SURFACE.plaster);
   s.rbox(cx - tw, sh.top + 0.2, cz - tw, cx + tw, ty + 0.95, cz + tw, palette.plasterCream, 0.02);
   s.surface(SURFACE.plain);
@@ -1184,13 +1184,13 @@ function hall(opts: KitBuildOptions | undefined): Built {
   s.cylinder(cx, cz, 0.04, 0.11, ty + 1.05, ty + 1.24, palette.mustard, 8);
   s.box(cx - tw - 0.05, ty + 1.32, cz - tw - 0.05, cx + tw + 0.05, ty + 1.38, cz + tw + 0.05, palette.timber);
   s.cylinder(cx, cz, 0.5, 0, ty + 1.38, ty + 1.95, c.roof ?? palette.roofPlum, 4, Math.PI / 4);
-  // P7E: the vane's foot; its cock turns with the wind (the client draws it at the anchor).
+  // The vane's foot; its cock turns with the wind (the client draws it at the anchor).
   s.surface(SURFACE.wroughtIron);
   vanePost(s, cx, ty + 1.94, cz);
   s.surface(SURFACE.plain);
   anchors.vanes = [[cx, ty + 1.94, cz]];
-  // P9A: a round dial on each of the tower's four faces, lit softly from behind at night, with the
-  // hands the client turns at each `clocks` anchor (P7E). One lantern hangs in the belfry.
+  // A round dial on each of the tower's four faces, lit softly from behind at night, with the
+  // hands the client turns at each `clocks` anchor. One lantern hangs in the belfry.
   anchors.clocks = [];
   for (const [nx, nz] of [
     [0, 1],
@@ -1217,7 +1217,7 @@ function hall(opts: KitBuildOptions | undefined): Built {
 }
 
 /**
- * P9A: a clock dial standing on a wall: a dark timber bezel, a round ivory face lit from behind at
+ * A clock dial standing on a wall: a dark timber bezel, a round ivory face lit from behind at
  * night (`GLOW_DIAL`: steady, never a flame), twelve ink hour ticks (the quarters longer and
  * broader) and a boss. `(nx, nz)` is the wall's outward normal (a unit axis) and `(wx, wy, wz)` the
  * point on the wall at the dial's center. The hands are the client's (windToys.ts), drawn just proud
@@ -1398,7 +1398,7 @@ function mill(opts: KitBuildOptions | undefined): Built {
   const s = kitBuilder(opts);
   const anchors: KitAnchors = { smoke: [], lights: [] };
   // A stone base, then a tapering white tower in timber bands, a reefing stage and a boat cap.
-  // P3C: with their surfaces (the tower was a pale plain cylinder, the stand-in check's find).
+  // With their surfaces (the tower was a pale plain cylinder, the stand-in check's find).
   s.surface(SURFACE.stone);
   s.cylinder(cx, cz, 0.84, 0.8, 0, 0.42, vary(palette.stone, rnd, 0.6), 8, Math.PI / 8);
   for (let i = 0; i < 8; i++) {
@@ -1482,7 +1482,7 @@ function mill(opts: KitBuildOptions | undefined): Built {
   roofPart(s, cap);
   gableEnds(s, cap, cx - 0.56, cz - 0.62, cx + 0.56, cz + 0.62, 2.36, vary(palette.wood, rnd, 0.5));
   s.blob(cx, 2.98, cz - 0.62, 0.05, 0.05, 0.05, palette.mustard, 0);
-  // P7E: a weathervane on the cap's tail.
+  // A weathervane on the cap's tail.
   s.surface(SURFACE.wroughtIron);
   vanePost(s, cx, 3.0, cz - 0.62);
   s.surface(SURFACE.plain);
@@ -1526,8 +1526,8 @@ function mill(opts: KitBuildOptions | undefined): Built {
     const sz = cz + 0.72 + Math.floor(i / 2) * 0.16;
     s.blob(sx, 0.07, sz, 0.08, 0.07, 0.065, vary(0xece4d2, rnd, 0.5), 1);
   }
-  // R3H: a lean-to flour store beside the door from level 2, a second one from level 3. Its walls
-  // are the tower's plaster, drawn with the plaster's surface (P3C: no pale plain face).
+  // A lean-to flour store beside the door from level 2, a second one from level 3. Its walls
+  // are the tower's plaster, drawn with the plaster's surface (no pale plain face).
   const lvl = Math.max(1, Math.min(3, Math.round(Number(opts?.params?.level ?? 1))));
   if (lvl >= 2) {
     const lr = streams(opts, 105).rnd;

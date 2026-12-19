@@ -1,4 +1,4 @@
-// Raiders and wolves in the agent frame (C5D; C5E draws them). Raiders are sim agents (state.raid,
+// Raiders and wolves in the agent frame (C5E draws them). Raiders are sim agents (state.raid,
 // ids from nextId): a row each while on the map, running, with the first good they carry. The wolf
 // pack is derived from the clock (systems/raids/wolves): view-only rows with ids from
 // WOLF_ID_BASE, never saved or hashed. View code: floats are fine, nothing feeds back.

@@ -1,4 +1,4 @@
-// The settling and the supplies' nightly bookkeeping (R3A; docs/spec/19-evenings.md, Supplies): at 17:30
+// The settling and the supplies' nightly bookkeeping (docs/spec/19-evenings.md, Supplies): at 17:30
 // the town decides which lanterns get a candle, puts up the season's cloth, lets the fires that may burn
 // tonight burn, burns a night of every household's candle and keeps the records; at 21:30 the fires
 // someone sat by draw their firewood; at 07:00 the lamps go out by themselves (the readers go by the
@@ -177,7 +177,7 @@ export function settle(state: WorldState, ctx: TickCtx): void {
     const start = startTile(state);
     const purse = placesPurse(state);
 
-    // Lanterns: a candle for every `per` (R3X: the County's crate at the Town Hall lights the first lanterns), the kept ones first, then the nearest the store.
+    // Lanterns: a candle for every `per` (the County's crate at the Town Hall lights the first lanterns), the kept ones first, then the nearest the store.
     if (lanterns.length > 0) {
       const { good, per } = supplyOfPiece(ix, lanterns[0]!);
       const eligible = settledOrder(
@@ -186,7 +186,7 @@ export function settle(state: WorldState, ctx: TickCtx): void {
         start,
         lanterns.filter((i) => ranks[i]! > Rank.rest),
       );
-      // R3X: the County's crate at the Town Hall lights the first lanterns, before any stock is touched.
+      // The County's crate at the Town Hall lights the first lanterns, before any stock is touched.
       const crated =
         good === content.goodIndex.get('candles')
           ? takeFromCrate(state, Math.ceil(eligible.length / per))

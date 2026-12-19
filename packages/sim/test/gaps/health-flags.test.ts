@@ -1,4 +1,4 @@
-// R3E: the R3 health kinds (view/health.ts). Each flags its case on a village fixture built by hand
+// The R3 health kinds (view/health.ts). Each flags its case on a village fixture built by hand
 // (a stub def passed into content, a stock put in a building, a hint pushed into the Town Book) and
 // stays quiet on a normal town. Nothing here depends on a stand-in's body: R3A's, R3B's and R3C's
 // systems are not run, and the cases are driven through the contracts' state.

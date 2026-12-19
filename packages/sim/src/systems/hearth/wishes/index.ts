@@ -5,7 +5,7 @@
 // are picked weighted toward low mood (no active wish, bond under 5), then a template whose offer
 // conditions match and whose target is not already met, weighted by template.
 //
-// P7 (P7G): the repertoire rotates. A template keeps to its seasons (`seasons` in data) and a wish
+// The repertoire rotates. A template keeps to its seasons (`seasons` in data) and a wish
 // of it still open when its last season ends leaves with it, kindly: no "let go" in the counts. A
 // template is open at one home at a time, and once granted, let go or gone with its season it rests
 // town-wide (`rest` days, default one season). At the pick, a template not heard for a while weighs
@@ -112,7 +112,7 @@ function usesPlace(c: Condition, place: 'work' | 'nearestMarket'): boolean {
   if ('stock' in c) return c.stock.at === place;
   if ('code' in c) {
     if (place === 'work') return c.code === 'pathRoute' || c.code === 'lanternRoute';
-    // R1 (R1D): a shelf in reach needs some market to stand.
+    // A shelf in reach needs some market to stand.
     return c.code === 'shelfInReach';
   }
   return false;
@@ -137,7 +137,7 @@ export function liveBinding(state: WorldState, w: Wish, t: WishTemplate): Bindin
   return { residentId: w.residentId, home: w.home, work, market, gone };
 }
 
-// --- Seasons, rest and freshness (P7G) -----------------------------------------------------------
+// --- Seasons, rest and freshness -----------------------------------------------------------
 
 /** A seasonal template is not offered with fewer days than this left of its seasons (today counts). */
 export const WISH_MIN_SEASON_DAYS = 2;
@@ -295,7 +295,7 @@ export function makeWish(
     createdTick: state.tick,
     expiresTick: state.tick + (t.expiryDays ?? WISH_EXPIRY_DAYS) * TICKS_PER_DAY,
   };
-  // P7G: a seasonal wish lasts no longer than its season, and the card counts down to that.
+  // A seasonal wish lasts no longer than its season, and the card counts down to that.
   const end = seasonEndDay(t, state.tick);
   if (end >= 0) w.expiresTick = Math.min(w.expiresTick, dayStartTick(end));
   remember(state, t.id).offeredTick = state.tick;
@@ -310,7 +310,7 @@ export function makeWish(
 
 /**
  * Grants met wishes, fades expired ones and drops orphans. Returns [granted, expired]; the seasonal
- * wishes that leave with their season (P7G) are in neither count.
+ * wishes that leave with their season are in neither count.
  */
 export function checkWishes(state: WorldState, ctx: TickCtx): [number, number] {
   let granted = 0;
@@ -336,7 +336,7 @@ export function checkWishes(state: WorldState, ctx: TickCtx): [number, number] {
       grantWish(state, ctx, w, r, t);
       granted++;
     } else if (!inSeason(t, state.tick) && inSeason(t, w.createdTick)) {
-      // P7G: its season is over. It leaves kindly: nothing counted against the town, a word for it
+      // Its season is over. It leaves kindly: nothing counted against the town, a word for it
       // in the week's digest (systems/chronicle), and it rests.
       endWish(state, ctx, w, r, true);
       rest(state, t);

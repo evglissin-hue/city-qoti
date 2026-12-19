@@ -1,4 +1,4 @@
-// C4B traffic: carts on lanes and streets, congestion, replanning, street rules and street noise
+// Traffic: carts on lanes and streets, congestion, replanning, street rules and street noise
 // (docs/spec/13-ledger.md, Streets and traffic). Carts are put in state by hand (C4C owns the cart
 // shed); the traffic system runs on its own with the other systems switched off where it matters.
 import { content } from '@qoti/content';

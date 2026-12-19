@@ -4,7 +4,7 @@
 // what the town used up (the bakery's flour, the builders' planks), whichever is more; S is the
 // town's stock in storehouses, stalls and output buffers; cover c = S / max(1, D) days against a
 // target of 3. A good nobody makes or asks for drifts back to base. While the carrier runs for a
-// good's family, the price cannot pass the carrier's by more than a tenth (R1A, carrierCap). Then
+// good's family, the price cannot pass the carrier's by more than a tenth (carrierCap). Then
 // the day goes into the history and market.updated goes out.
 import { content } from '@qoti/content';
 import { PRICE_HISTORY_DAYS, TICKS_PER_DAY } from '../../constants';
@@ -19,7 +19,7 @@ import { passClosed } from '../carrier/api';
 import { bestNeighbor } from '../carrier/terms';
 import { clampPrice, coverOf, stepPrice, targetPrice } from './prices';
 
-/** A good's price stays within this percent of what the carrier would pay for it (R1A). */
+/** A good's price stays within this percent of what the carrier would pay for it. */
 export const CARRIER_CAP_PERCENT = 110;
 
 /** 00:10, after the books roll over at 00:00 (economy). */
@@ -46,7 +46,7 @@ export function updatePrices(state: WorldState): void {
 }
 
 /**
- * R1 (R1A): while the carrier runs for a good's family (its rule is not Never, the pass is open and
+ * While the carrier runs for a good's family (its rule is not Never, the pass is open and
  * some neighbor sells the good), the price cannot pass the carrier's price by more than a tenth.
  */
 export function carrierCap(state: WorldState, good: number, price: number): number {

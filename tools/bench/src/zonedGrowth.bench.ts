@@ -156,7 +156,7 @@ export function zonedGrowthBench(): { lines: string[]; failures: string[]; repor
   const night = (world: WorldState, ctx: ReturnType<typeof createTickCtx>) => {
     // The night starts at midnight, an hour before the growth pass.
     world.tick = Math.ceil(world.tick / TICKS_PER_DAY) * TICKS_PER_DAY;
-    // P9C: the growth system runs on the hour now, so the night's pass is found by its hour.
+    // The growth system runs on the hour now, so the night's pass is found by its hour.
     world.tick += ((GROWTH_NIGHT_HOUR - START_HOUR + 24) % 24) * TICKS_PER_HOUR - TICKS_PER_HOUR;
     return runSystems(world, ctx, ['zoning', 'growth'], 3 * TICKS_PER_HOUR);
   };

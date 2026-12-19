@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DEBUG_QUERY, waitLive } from './helpers';
 
-// P3D: the title's living backdrop: it fades in over the still, falls back to the still
+// The title's living backdrop: it fades in over the still, falls back to the still
 // without WebGL, and leaves nothing running when the title does.
 
 /** The first view's primary button: where a returning or new player lands first. */

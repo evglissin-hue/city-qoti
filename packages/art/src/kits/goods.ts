@@ -30,7 +30,7 @@ export const GOOD_COLORS = {
   fishBelly: 0xe6ecee,
   rope: 0xbfa27a,
   crate: 0xa77b4f,
-  // I2 goods (C4E).
+  // I2 goods.
   clay: 0xc27a4a,
   clayDark: 0xa25f38,
   brick: 0xb5654b,
@@ -196,7 +196,7 @@ function fishBundle(b: RigBuilder): void {
   }
 }
 
-// --- I2 bundles (C4E) ---------------------------------------------------------------------------
+// --- I2 bundles ---------------------------------------------------------------------------
 
 function clayBundle(b: RigBuilder): void {
   // A wet block of clay wrapped in a damp cloth, slumping a little.
@@ -392,7 +392,7 @@ function toolsBundle(b: RigBuilder): void {
 }
 
 /**
- * R1E: the zones-first goods (docs/spec/13-ledger.md, Goods) drawn with the shape of the good they
+ * The zones-first goods (docs/spec/13-ledger.md, Goods) drawn with the shape of the good they
  * replaced: grain as sheaves of wheat, fruit as apples, timber as sawn planks, brick as bricks.
  */
 export const GOOD_SHAPES: Readonly<Record<string, string>> = {
@@ -495,7 +495,7 @@ export function pileOf(
   rnd: () => number,
 ): void {
   if (level <= 0) return;
-  // V1B: far off, a pile is a block of its size and color.
+  // Far off, a pile is a block of its size and color.
   s.proxy((b) => pileNear(b, good, level, x, y, z, rnd));
 }
 
@@ -664,7 +664,7 @@ export function skein(
 const YARNS = [C.yarnA, C.yarnB, C.yarnC, C.wool, 0x8fa37a];
 const CLOTHS = [C.cloth, C.clothB, 0x8fa37a, 0xd6c49a, 0x9f8fc4];
 
-/** I2 goods (C4E): piles for clay, bricks, wool, yarn, cloth, milk, cheese, apples, cider, firewood, herbs, tools. */
+/** Goods: piles for clay, bricks, wool, yarn, cloth, milk, cheese, apples, cider, firewood, herbs, tools. */
 function villagePile(
   s: ShapeBuilder,
   good: string,
@@ -1044,7 +1044,7 @@ export const handcart: Kit = {
   },
 };
 
-// --- V3A: goods you can see (instanced yard pieces) -----------------------------------------------
+// --- Goods you can see (instanced yard pieces) -----------------------------------------------
 // Small decor kits for a plot: centered on the origin, base at y 0, facing +z, each with a near and
 // a far level through `ShapeBuilder.levels`. Colors come from GOOD_COLORS, varied by seed.
 
@@ -1368,7 +1368,7 @@ const goodsDisplayFull: Kit = goodsPiece('goods-display', 33, (s, rnd, params) =
 });
 
 /**
- * V3X: the table, squeezed to a trestle 0.47 wide and 0.13 deep (the drawn table is 0.54 by 0.2). A shop
+ * The table, squeezed to a trestle 0.47 wide and 0.13 deep (the drawn table is 0.54 by 0.2). A shop
  * front has only the 0.15 of verge in front of its wall (a lot is its footprint and the clearance grid
  * is in eighths), so a table deeper than that found no spot at all. Heights stay; normals follow.
  */

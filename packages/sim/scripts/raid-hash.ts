@@ -1,4 +1,4 @@
-// C5D: the threat fixture's raid, replayed in Node. Prints JSON: the snapshot it starts from (an
+// The threat fixture's raid, replayed in Node. Prints JSON: the snapshot it starts from (an
 // hour before dusk on the raid day, base64), the turn to run to, and the hash there. The browser
 // determinism e2e spec replays the same snapshot in a sim worker and compares the hash.
 import { advanceTo, bytesToBase64, createTickCtx, deserialize, hashState, serialize } from '../src/index';

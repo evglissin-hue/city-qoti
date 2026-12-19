@@ -29,7 +29,7 @@ export const palette = {
   oakLeaf: 0x5c8a3a,
   birchLeaf: 0x8db84a,
   pine: 0x3f6b45,
-  // P9G: the four newer trees' leaves and barks.
+  // The four newer trees' leaves and barks.
   willowLeaf: 0xa3bf5c,
   mapleLeaf: 0x4e8236,
   poplarLeaf: 0x6f9a3e,
@@ -46,7 +46,7 @@ export const palette = {
   apple: 0xc7432f,
 
   // Plaster.
-  // V1A: the customization swatches read palette 2.0 (palette2.plasters, tiles, slates, thatch,
+  // The customization swatches read palette 2.0 (palette2.plasters, tiles, slates, thatch,
   // moss, plum, doors and frames), so a player's choice keeps meaning the same color.
   plasterCream: 0xefe3cc,
   plasterRose: 0xe6c6b5,
@@ -111,7 +111,7 @@ export const palette = {
   ghostInvalid: 0xe0605a,
   noteRed: 0xd9534f,
 
-  // V3C: the long view. The horizon's three bands (near hills and their woods, the far hills, the
+  // The long view. The horizon's three bands (near hills and their woods, the far hills, the
   // sky's haze, which the layer melts into the fog's color), and the river by depth (sand-gold
   // shallows to green-blue pools; the older waterShallow and waterDeep stay for their readers).
   horizonNear: 0x90b063,
@@ -122,7 +122,7 @@ export const palette = {
   riverMid: 0x6fa9a4,
   riverDeep: 0x2f6f7c,
 
-  // R3F: resting pieces (docs/spec/19-evenings.md, Supplies). A lantern's clean glass waiting for
+  // Resting pieces (docs/spec/19-evenings.md, Supplies). A lantern's clean glass waiting for
   // the lamplighter (cool, so the lit glass's warmth is the change), an unlit lantern's sooty glass, a
   // cold fire's ash and charred wood, a brazier's live coals, and a dry basin's stone and the stain
   // where the water stood. Faded cloth washes toward `paper`.
@@ -135,7 +135,7 @@ export const palette = {
   basinStain: 0x8c8172,
 } as const;
 
-/** V2A: a lamp's light by era: candle gold, greener gas, paler electric white. */
+/** A lamp's light by era: candle gold, greener gas, paler electric white. */
 export const LAMP_COLORS: Readonly<Record<Era, number>> = {
   old: palette.lampCandle,
   steam: palette.lampGas,
@@ -143,7 +143,7 @@ export const LAMP_COLORS: Readonly<Record<Era, number>> = {
 };
 
 /**
- * Palette 2.0 (V1.0): the Painted Miniature look (B) from the V0 concept viewer (`PALHEX.b`, docs/
+ * Palette 2.0: the Painted Miniature look (B) from the V0 concept viewer (`PALHEX.b`, docs/
  * concepts/v0-look/index.html): softer, more harmonious colors, each a little greyed toward its
  * neighbors, for a material that draws brick courses, tile rows and plaster grain on top. V1A tuned
  * the values against the concept stills and points the customization swatches at them (the old
@@ -257,7 +257,7 @@ export const TERRAIN_COLORS: readonly number[] = [
 ];
 
 /**
- * V3D: paper and ink tokens for the endpaper map (the valley drawn as a hand-inked storybook map,
+ * Paper and ink tokens for the endpaper map (the valley drawn as a hand-inked storybook map,
  * apps/client/src/worker/endpaperDraw.ts). Warm paper, brown-black ink, a few muted washes.
  */
 export const endpaperInk = {
@@ -279,7 +279,7 @@ export const endpaperInk = {
   birchDark: 0x8ba35e,
   pine: 0x5f8561,
   pineDark: 0x3f6249,
-  /** P9G: the newer trees' marks (crown and its shadow side). */
+  /** The newer trees' marks (crown and its shadow side). */
   willow: 0xbccc7e,
   willowDark: 0x93a75e,
   maple: 0x9a9a4e,
@@ -288,7 +288,7 @@ export const endpaperInk = {
   poplarDark: 0x5f7e44,
   rowan: 0xa3b36a,
   rowanDark: 0x7a8c4c,
-  /** P9G: the rowan's berries on its mark. */
+  /** The rowan's berries on its mark. */
   berry: 0xb8402c,
   trunk: 0x7b5a3a,
   /** Worked fields (hatch), meadow tint, rock and sand marks. */
@@ -313,7 +313,7 @@ export const endpaperInk = {
 } as const;
 
 /**
- * V4B: the storybook pictures' ink and wash (`apps/client/src/render/ink.ts`; 17-presentation.md,
+ * The storybook pictures' ink and wash (`apps/client/src/render/ink.ts`; 17-presentation.md,
  * Storybook pictures) and the endpaper map's night (`render/endpaper.ts`). Appended; P3C holds the
  * values. The wash is a handful of watercolor tones a picture's colors are drawn toward, so every
  * page reads as one book; the lines are warm sepia, never black.

@@ -1,4 +1,4 @@
-// R1B: a windmill keeps its open ground (the master's decision on R1F's openGround health check):
+// A windmill keeps its open ground (the master's decision on R1F's openGround health check):
 // nothing is placed by hand, grown or cut as a lot within the `clear` tiles of its footprint, and
 // whatever tries is refused with NEEDS_OPEN_GROUND, as the windmill itself is among buildings.
 import { content } from '@qoti/content';

@@ -1,4 +1,4 @@
-// Modules: customization phase 2 (C5C; docs/spec/10-world-and-building.md, Customization). A porch,
+// Modules: customization phase 2 (docs/spec/10-world-and-building.md, Customization). A porch,
 // a dormer, a bay window, an extra floor, a balcony, a tower, an arcade, ivy or flower boxes go in a
 // slot the building's def offers. Ordering one pays its coins at once (booked as construction) and
 // asks porters for its goods into rt.moduleWork, as a home upgrade does (rt.upgrade); when the last

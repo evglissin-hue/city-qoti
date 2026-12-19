@@ -1,4 +1,4 @@
-// P5G: the moments (render/moments.ts, momentPoses.ts, layers/moments.ts). Each starts from the
+// The moments (render/moments.ts, momentPoses.ts, layers/moments.ts). Each starts from the
 // Mirror's own record (a chronicle wedding, a baby's birth day, the calendar) at the right game hour
 // and ends on time, plans the same for the same Mirror (both seats), stands nobody in a building and
 // no prop off open ground, and ranks between the festival and a doing by the hour.

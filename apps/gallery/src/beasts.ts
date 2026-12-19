@@ -1,4 +1,4 @@
-// P11H: the beasts page (?scene=beasts): any registered four-legged animal, standing and moving, as
+// The beasts page (?scene=beasts): any registered four-legged animal, standing and moving, as
 // contact sheets drawn a cell at a time (as the people's motion page in figures.ts).
 //
 //   ?scene=beasts&beast=sheep                   the motion sheet: each gait, eight frames a cycle, side
@@ -9,7 +9,7 @@
 //
 // To add an animal, one line in `BEASTS`: its parts at a make (`body`, `head` and `neck` if it has
 // one, `legs` from quadGait.ts and `limbs` from kits/limbs.ts) and the gaits and rests it has.
-// P11G: an animal may also bring its own gaits (`ownGaits`), poses and short acts of its own as rows
+// An animal may also bring its own gaits (`ownGaits`), poses and short acts of its own as rows
 // of frames (`acts`), and parts beyond the body, head and legs (`extra`: a dog's ears and tail),
 // posed with the rest by its `dress`.
 import {
@@ -79,11 +79,11 @@ export interface BeastArt {
   tail?: BufferGeometry;
   tailRoot?: V3;
   graze?: number;
-  /** P11G: parts riding the body beyond the head (a dog's ears and tail), posed by the beast's `dress`. */
+  /** Parts riding the body beyond the head (a dog's ears and tail), posed by the beast's `dress`. */
   extra?: BufferGeometry[];
 }
 
-/** P11G: one of an animal's own gaits: its timings, and the speed (tiles a second) and stride to show it at. */
+/** One of an animal's own gaits: its timings, and the speed (tiles a second) and stride to show it at. */
 export interface OwnGait {
   name: string;
   def: QuadGaitDef;
@@ -91,7 +91,7 @@ export interface OwnGait {
   stride: number;
 }
 
-/** P11G: a pose or short act of an animal's own: `frames` cells through it (1 for a still pose), `t` 0 to 1 through it. */
+/** A pose or short act of an animal's own: `frames` cells through it (1 for a still pose), `t` 0 to 1 through it. */
 export interface BeastAct {
   frames: number;
   pose(out: QuadPose, t: number): QuadPose;
@@ -107,12 +107,12 @@ export interface Beast {
   headPitch?: number;
   /** The ground a cycle covers in a gait (tiles), where the animal has its own (within the legs' reach). */
   stride?: Partial<Record<QuadGaitName, number>>;
-  /** P11G: its own gaits, shown instead of `gaits`. */
+  /** Its own gaits, shown instead of `gaits`. */
   ownGaits?(legs: QuadLegs): OwnGait[];
-  /** P11G: its own poses and acts, shown after the rests. */
+  /** Its own poses and acts, shown after the rests. */
   acts?(legs: QuadLegs): Record<string, BeastAct>;
   /**
-   * P11G: poses everything for a cell (the motion's name, `t` through it, the pose already made),
+   * Poses everything for a cell (the motion's name, `t` through it, the pose already made),
    * writing the body's, head's and legs' matrices into `out` and the extra parts' into `extra`.
    */
   dress?(
@@ -141,7 +141,7 @@ const walk = (kind: 'cow' | 'pony' | 'sheep'): { speed: { walk: number }; stride
   return { speed: { walk: a.pace }, stride: { walk: a.stride } };
 };
 
-/** P11G: a dog's or the wolf's parts as the page draws them, its ears and tail as the extras. */
+/** A dog's or the wolf's parts as the page draws them, its ears and tail as the extras. */
 const canine = (a: DogArt): BeastArt =>
   ({
     body: a.body,
@@ -154,7 +154,7 @@ const canine = (a: DogArt): BeastArt =>
 
 const DOG_SPEEDS: Record<DogGait, number> = { walk: 2.8, trot: 9, gallop: 20 };
 
-/** P11G: a dog (or the wolf) on the page: its walk, trot and gallop, its rests and acts, posed as the pets layer poses it. */
+/** A dog (or the wolf) on the page: its walk, trot and gallop, its rests and acts, posed as the pets layer poses it. */
 const dogBeast = (make: (l: AnimalLevel) => DogArt): Beast => ({
   make: (l) => canine(make(l)),
   gaits: [],
@@ -231,7 +231,7 @@ export const BEASTS: Record<string, Beast | WildBeast> = {
   wolf: dogBeast((l) => wolfArt(0, l)),
 };
 
-/** The old farm animals (C4E): rigid legs swung from the hip in diagonal pairs, the body bobbing. */
+/** The old farm animals: rigid legs swung from the hip in diagonal pairs, the body bobbing. */
 const OLD: Record<string, (l: AnimalLevel) => AnimalArt> = {};
 
 interface Parts {
@@ -263,7 +263,7 @@ interface Cell {
   marks?: V3[];
   /** The head down to the grass. */
   graze?: boolean;
-  /** P11G: the motion's name and the time through it, for a beast's `dress`. */
+  /** The motion's name and the time through it, for a beast's `dress`. */
   motion: string;
   t: number;
 }
@@ -297,7 +297,7 @@ function checker(): Mesh {
 export function buildBeastPage(q: URLSearchParams, material: Material): BeastPage {
   const name = q.get('beast') ?? 'sheep';
   const entry = BEASTS[name] ?? BEASTS.sheep!;
-  // P11F: the wild ones draw themselves (wildBeasts.ts).
+  // The wild ones draw themselves (wildBeasts.ts).
   if ('wild' in entry) return buildWildPage(q, material, entry);
   const beast = entry;
   const group = new Group();
@@ -399,7 +399,7 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
             dist: 1.1,
             pose: (o) => quadGait(a0.legs, def, ph, stride, o),
             travel: stride * ph,
-            // P11G: a stride longer than the animal, followed (else it runs out of its cell).
+            // A stride longer than the animal, followed (else it runs out of its cell).
             look: stride > length ? stride * ph : stride * 0.5,
             marks: row,
             motion: g,
@@ -445,7 +445,7 @@ export function buildBeastPage(q: URLSearchParams, material: Material): BeastPag
           motion: 'stand',
           t: 0,
         });
-    // P11G: the beast's own poses (side and three-quarter) and acts (a row of frames from the side).
+    // The beast's own poses (side and three-quarter) and acts (a row of frames from the side).
     for (const [act, { frames, pose }] of Object.entries(beast.acts?.(a0.legs) ?? {})) {
       const views: [string, number][] =
         frames === 1

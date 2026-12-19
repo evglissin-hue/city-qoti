@@ -1,7 +1,7 @@
 import { expect as baseExpect, test, type Browser, type Page } from '@playwright/test';
 import { waitLive } from './helpers';
 
-// V4C acceptance: after 90 s without input the camera watches the town and any input puts the exact
+// After 90 s without input the camera watches the town and any input puts the exact
 // view back; guards keep it off; a seat's tea break sends nothing. Time is moved on with the debug
 // hook (`__qotiTeaBreak.skip`) instead of waiting it out. Under Playwright tea breaks are off unless
 // the URL says `teabreak`.
@@ -224,7 +224,7 @@ test.describe.serial('one seat, one page', () => {
     await call(page, 'check');
     expect(await state(page)).toBeNull();
     expect(await due(page)).toBe(false);
-    // Photo mode (V4B) in the same step as the card goes away: the camera is the player's to frame.
+    // Photo mode in the same step as the card goes away: the camera is the player's to frame.
     await page.evaluate(() => {
       const q = window.__qoti as unknown as { setUi(n: string, v: unknown): void };
       q.setUi('photo', true);
@@ -243,7 +243,7 @@ test.describe.serial('one seat, one page', () => {
     await page.keyboard.press('Shift');
   });
 
-  // R3X: the surfaces R3 added that wait on the player. Each is a card the guard lists, so skipping
+  // The surfaces R3 added that wait on the player. Each is a card the guard lists, so skipping
   // past 90 s idle starts nothing while one is open; a found Town Book page arrives as Hearth news
   // (`ui.letters`), which is not a card and does not hold a tea break back.
   test('R3 surfaces that wait on the player hold a tea break back; Hearth news does not', async () => {

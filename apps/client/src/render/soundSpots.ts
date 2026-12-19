@@ -1,4 +1,4 @@
-// Sound spots (P7.0; docs/build/cycle-p7-voice-and-village.md, Sound in the engine). A client
+// Sound spots (docs/build/cycle-p7-voice-and-village.md, Sound in the engine). A client
 // interface (docs/spec/31-parallel-development.md): additive changes only during the P7 wave.
 //
 // A layer publishes the sounds of what it draws (a cow in a field, a musician at the market, a door,

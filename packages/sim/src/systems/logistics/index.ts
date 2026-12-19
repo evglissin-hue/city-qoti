@@ -56,7 +56,7 @@ import { INPUT_ONLY } from '../market/balances';
 /** Job classes in matching order: lower is more urgent (PorterJob.priority). */
 export const JobClass = { prioritySite: 0, stallFood: 1, input: 2, site: 3, clearing: 4 } as const;
 
-/** Units of each Wares or Treats good a market keeps on its shelf (R1B). */
+/** Units of each Wares or Treats good a market keeps on its shelf. */
 export const MARKET_GOODS_TARGET = 8;
 
 /** Production inputs are topped up to this many cycles' worth. */
@@ -89,11 +89,11 @@ export const logistics: System = {
     const workTime = isBuildTime(state.tick);
     if (state.logistics.jobs.length > 0) tickJobs(state, ctx, workTime);
     tickReturning(state, workTime);
-    // I2 (C4C): one cart per cart shed, parked when idle.
+    // One cart per cart shed, parked when idle.
     if (state.tick % PORTER_MATCH_EVERY === MATCH_OFFSET) keepCarts(state);
     if (state.carts.length > 0) tickIdleCarts(state);
     if (workTime && state.tick % PORTER_MATCH_EVERY === MATCH_OFFSET) matchPorters(state);
-    // R2 (R2B): the evening bits follow the street's hours and the carts' waits within a match period.
+    // The evening bits follow the street's hours and the carts' waits within a match period.
     if (state.tick % PORTER_MATCH_EVERY === MATCH_OFFSET) syncEveningStatus(state, ctx);
     if (tickOfDay(state.tick) === 0) decayFlows(state);
   },
@@ -119,11 +119,11 @@ function spotsOf(state: WorldState): Spot[] {
     const def = defOf(b);
     if (!b.rt || !def) continue;
     const door = doorTile(b, def);
-    // C4C: a door that opens onto the river (a fisher's hut turned the wrong way) can never be
+    // A door that opens onto the river (a fisher's hut turned the wrong way) can never be
     // walked to; matching it would send porters on the same failed trip every round while other
     // sites wait (a Village autoplay stalled on two such huts).
     if (state.map.water[door]) continue;
-    // R2 (R2B): from 17:00 to 21:00 no job runs to or from a door on an evening street (a barrow
+    // From 17:00 to 21:00 no job runs to or from a door on an evening street (a barrow
     // cannot reach it, and carts keep off it).
     if (closed && eveningTile(state, door)) continue;
     out.push({ b, def, rt: b.rt, door });
@@ -132,7 +132,7 @@ function spotsOf(state: WorldState): Spot[] {
 }
 
 /**
- * R3X: a Treat that a trade turns into something that is no Treat (honey into the chandler's candles) is
+ * A Treat that a trade turns into something that is no Treat (honey into the chandler's candles) is
  * also taken from the outlets' shelves for that trade's input. The Treats shelves fill first (class 1)
  * and took every unit the hives made, so the chandler's input stood at nothing, it rested and let its hand
  * go, and the lanterns went dark for want of candles with 20 to 40 honey on the shelves (willow, birch).
@@ -157,7 +157,7 @@ export function sourceAvail(
   b: Building,
   def: BuildingDef | undefined,
   good: number,
-  /** R3X: the need is a maker's own input, which may take a Treat off a shelf (`MAKERS_TAKE_FROM_SHELVES`). */
+  /** The need is a maker's own input, which may take a Treat off a shelf (`MAKERS_TAKE_FROM_SHELVES`). */
   forMaker = false,
 ): number {
   const rt = b.rt;
@@ -175,7 +175,7 @@ export function sourceAvail(
 
 function needsOf(spots: readonly Spot[]): Need[] {
   const out: Need[] = [];
-  // R3X: room is kept for Treats only while some store or maker has a Treat to bring; with none in
+  // Room is kept for Treats only while some store or maker has a Treat to bring; with none in
   // town the room would only cost a stall its food.
   let treatsToBring = false;
   for (const s of spots) {
@@ -195,7 +195,7 @@ function needsOf(spots: readonly Spot[]): Need[] {
       }
       continue;
     }
-    // I2 (C4C): a home upgrading to the next tier waits for its materials like a site.
+    // A home upgrading to the next tier waits for its materials like a site.
     if (rt.upgrade) {
       for (let g = 0; g < rt.upgrade.length; g++) {
         const want = rt.upgrade[g]! - rt.reservedIn[g]!;
@@ -203,7 +203,7 @@ function needsOf(spots: readonly Spot[]): Need[] {
       }
       continue;
     }
-    // I3 (C5C): a module's materials come like an upgrade's.
+    // A module's materials come like an upgrade's.
     if (rt.moduleWork) {
       for (let g = 0; g < rt.moduleWork.length; g++) {
         const want = rt.moduleWork[g]! - rt.reservedIn[g]!;
@@ -214,8 +214,8 @@ function needsOf(spots: readonly Spot[]): Need[] {
     if (isMarket(def)) {
       const space = storageSpace(s.b, rt);
       const kept = treatsToBring ? treatsReserve(def, rt) : 0;
-      // R1B: an outlet that takes Wares or Treats (the Market Square takes every family, a stall
-      // Food and Treats) is kept stocked with them too, a few of each. R3X: one with no Treat held or
+      // An outlet that takes Wares or Treats (the Market Square takes every family, a stall
+      // Food and Treats) is kept stocked with them too, a few of each. One with no Treat held or
       // coming asks for them before its food (ties go to the first need: a Square filled its thirty
       // food first, a trip a time, and reached the evening bare).
       const goodsNeeds = (treats: boolean): void => {
@@ -223,7 +223,7 @@ function needsOf(spots: readonly Spot[]): Need[] {
           const family = content.goods[g]!.family;
           if ((family !== 'wares' && family !== 'treats') || !takes(def, g)) continue;
           if ((family === 'treats') !== treats) continue;
-          // R2B: a shelf holds what households buy; wool is the weaver's input, never a Wares flavor
+          // A shelf holds what households buy; wool is the weaver's input, never a Wares flavor
           // (a Village's shops each kept eight while its weaver went without, and the carrier would
           // not buy what the town held).
           if (INPUT_ONLY.has(content.goods[g]!.id)) continue;
@@ -236,7 +236,7 @@ function needsOf(spots: readonly Spot[]): Need[] {
       };
       const bare = kept >= (content.places.treatsRoom ?? 12);
       if (bare) goodsNeeds(true);
-      // R3X: food and Wares stop short of the last `treatsRoom` units of storage while the Treats held
+      // Food and Wares stop short of the last `treatsRoom` units of storage while the Treats held
       // (and on their way) are fewer than that, so a pantry the food restock filled never leaves the
       // shelf bare for the round (measured: shops ended the afternoon full of food and Wares, 3 Treats).
       const want = Math.min(STALL_RESTOCK_TARGET - foodIncoming(rt), space - kept);
@@ -247,7 +247,7 @@ function needsOf(spots: readonly Spot[]): Need[] {
     }
     const method = methodOf(s.b);
     if (rt.paused || !method || method.kind !== 'craft') continue;
-    // R3X: a tavern's pouring stock is its Treats on the round (R3A, the owner's ruling), so its Treat
+    // A tavern's pouring stock is its Treats on the round (the owner's ruling), so its Treat
     // input is kept to a shelf's worth (`treatsRoom`), not two cycles: two ciders poured away by day
     // left the round nothing to sell, and the tavern's nothing-to-sell gap never closed.
     const pours = s.def.tags?.includes('tavern') ?? false;
@@ -266,7 +266,7 @@ function needsOf(spots: readonly Spot[]): Need[] {
 }
 
 /**
- * R3X: units of a market outlet's storage held back from food and Wares for its Treats: the room
+ * Units of a market outlet's storage held back from food and Wares for its Treats: the room
  * (`PLACES.treatsRoom`) less the Treats it holds or has coming, never below 0; none when it takes no Treats.
  */
 export function treatsReserve(def: BuildingDef | undefined, rt: BuildingRuntime): number {
@@ -330,7 +330,7 @@ function assign(
   let bestGood = -1;
   let bestFirst = false;
 
-  // C4X: from Village rank, sites and workshop inputs share a class (the nearer source wins; among
+  // From Village rank, sites and workshop inputs share a class (the nearer source wins; among
   // sites the oldest, so they finish one at a time). With inputs strictly first, a busy Village
   // always had some workshop wanting logs, and its sites waited for good (a tavern stood at 0 of 42
   // materials for weeks with 69 bricks and 121 planks in store). A Hamlet keeps I1's order, which
@@ -340,7 +340,7 @@ function assign(
     const cls = fair && need.cls === JobClass.site ? JobClass.input : need.cls;
     if (need.want <= 0 || cls > bestCls || !within(reach, need.dest.door)) continue;
     const goods = need.good >= 0 ? [need.good] : stallOrder(need.dest.rt);
-    // R1B: among equal classes, a site on the season plan's "build first" zone is served first.
+    // Among equal classes, a site on the season plan's "build first" zone is served first.
     const first = buildsFirst(state, need.dest.b);
     for (const g of goods) {
       let found = false;
@@ -369,7 +369,7 @@ function assign(
   }
 
   if (!bestNeed) {
-    // I2 (C4C): a relay. A need beyond this storehouse's reach, at a place another storehouse
+    // A relay. A need beyond this storehouse's reach, at a place another storehouse
     // reaches, gets the goods carried to that storehouse when it holds too few: its own porters
     // take them on. Without it, goods piled at one end of a long village never reach a site at the
     // other (a Village autoplay deadlocked with 400 planks in store and three sites waiting).
@@ -403,7 +403,7 @@ function assign(
     }
   }
   if (!bestSrc || !bestDest || bestGood < 0) return;
-  // I2 (C4C): a destination porters cannot walk to from the source (a site across the river with
+  // A destination porters cannot walk to from the source (a site across the river with
   // no bridge) is dropped for this round, so it cannot hold up every other job.
   if (bestSrc.door !== bestDest.door && !pathBetween(state, bestSrc.door, bestDest.door)) {
     if (!bestNeed || tries >= 4) return;
@@ -467,7 +467,7 @@ function findRelay(
       if (src) return { need, src, dest, good: g };
     }
   }
-  // P7 (merge): more than one hop. A need whose own storehouses hold none of the good and reach no
+  // More than one hop. A need whose own storehouses hold none of the good and reach no
   // source of it, beyond every storehouse in this one's range, gets the goods carried one storehouse
   // nearer along the fewest hops; that one's porters carry them on (oak's Village: four sites at the
   // north end waited up to 28 days for timber while the town's store of it climbed from 139 to 695,
@@ -531,7 +531,7 @@ function relaySource(
 }
 
 /**
- * P7 (merge): for a relay of more than one hop, the storehouse in `reach`'s range that is the next
+ * For a relay of more than one hop, the storehouse in `reach`'s range that is the next
  * step on the fewest hops (staffed storehouses that take the good, each in the last one's range) to a
  * storehouse whose range takes in the need, with every storehouse's hops from those; ties go to id
  * order. Null when no relay is called for: a storehouse in range reaches the need (one hop does), or
@@ -702,7 +702,7 @@ function deliver(state: WorldState, ctx: TickCtx, job: PorterJob, dst: Building)
     rt.input[g]! += n;
   }
   addFlow(state, job.from, job.to, n);
-  // R3.0: Follow the thread's door pairs (R3D's body).
+  // Follow the thread's door pairs (R3D's body).
   recordThread(state, job.from, job.to, g, n);
 }
 

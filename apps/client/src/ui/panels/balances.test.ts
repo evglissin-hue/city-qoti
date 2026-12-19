@@ -26,7 +26,7 @@ function withBalances(patch: Partial<BalancesView> = {}) {
   const b = out.session.mirror.balances.value;
   expect(b, 'the village fixture carries balances').not.toBeNull();
   out.session.mirror.balances.value = { ...b!, ...patch };
-  // P12I: the book opens on the trade page; these cases read the Families tab.
+  // The book opens on the trade page; these cases read the Families tab.
   out.session.ui.balancesTab.value = 'families';
   return out;
 }
@@ -248,7 +248,7 @@ describe('the Balances book, places (R3D)', () => {
   });
 });
 
-// P12I: the trade page, the book's first tab.
+// The trade page, the book's first tab.
 describe('the trade page', () => {
   function withTrade(goods: Partial<TradeGoodView>[], patch: Partial<TradePageView> = {}) {
     const out = mockVillageSession();

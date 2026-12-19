@@ -64,7 +64,7 @@ export function trimmed(v: unknown, max: number): string | null {
 }
 
 /**
- * I1 (C3.0): the world's walkable network or what charm reads changed. Bumps networkVersion (the
+ * The world's walkable network or what charm reads changed. Bumps networkVersion (the
  * path cache key) and marks charm chunks dirty around the rect.
  */
 export function worldChanged(state: WorldState, rect: Rect | null, walkable = true): void {

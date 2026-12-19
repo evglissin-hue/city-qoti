@@ -238,7 +238,7 @@
   bottom: 12px;
   left: 50%;
   transform: translateX(-50%);
-  /* P3B: over the raid bar (12), so a shelf or picker opened from the bar is never under it; under
+  /* Over the raid bar (12), so a shelf or picker opened from the bar is never under it; under
      the cards (14 and up). */
   z-index: 13;
   display: grid;
@@ -258,6 +258,6 @@
   align-items: center;
   border-radius: 16px;
   border-top: 3px solid var(--accent, var(--ink-line));
-  /* P3B: clear of the view corner and the map on either side, so it is never under them. */
+  /* Clear of the view corner and the map on either side, so it is never under them. */
   max-width: calc(100vw - 2 * (24px + 172px * var(--ui-scale)));
 }

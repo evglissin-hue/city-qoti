@@ -1,4 +1,4 @@
-// The fourth gap's rule (R3A; docs/spec/19-evenings.md, Gaps: a place short of supplies): opens when one
+// The fourth gap's rule (docs/spec/19-evenings.md, Gaps: a place short of supplies): opens when one
 // of a place's goods-drawing pieces rested two nights running, closes when none did for two nights.
 // The gaps pass (systems/gaps/index.ts) calls keepSupplyGaps at 21:10 on a fair evening from Village
 // rank, after R2's three rules, with the same pass and achievable check. A place set to let rest is

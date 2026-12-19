@@ -1,4 +1,4 @@
-// The plan advisor (R1F): the Ledger's season card (docs/spec/13-ledger.md, The season plan). On the
+// The plan advisor: the Ledger's season card (docs/spec/13-ledger.md, The season plan). On the
 // first morning of each season it answers the card's questions in one `season.setPlan`, and only
 // when an answer changes:
 // - The winter reserve, each summer and autumn: the default 8 days, or 10 days of Food while the
@@ -8,7 +8,7 @@
 //   most of, valued against the carrier's own terms.
 // - Where to build first: Farmland while the larder is short of a winter, else the zone of the
 //   fullest lit demand bar, else nowhere in particular.
-// It also keeps the seasons advisor's duties (C5A, which it replaces): new buildings keep off the
+// It also keeps the seasons advisor's duties (which it replaces): new buildings keep off the
 // floodplain while a flood is forecast, the festival menu leaves the winter's food alone from late
 // spring, and `larderShort` tells the land advisor to put up a fishery before the frost.
 import {

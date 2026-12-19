@@ -1,4 +1,4 @@
-// R2C's counts (docs/spec/15-progression.md, the [R2] notes; 19-evenings.md, Gaps): the five R2
+// R2C's counts (docs/spec/15-progression.md, the notes; 19-evenings.md, Gaps): the five R2
 // CountWhats read what the gaps pass keeps, a closed gap counts where a fulfilled request did, and
 // Mind the Gap wants both seats mending.
 import { content } from '@qoti/content';

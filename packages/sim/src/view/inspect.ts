@@ -97,7 +97,7 @@ function statusLines(state: WorldState, b: Building, def: BuildingDef | undefine
       );
     }
     if (has(BuildingStatus.waitingMaterials)) {
-      // R1B: the carrier buys Materials an open site waits for, unless its rule says never. P2: and
+      // The carrier buys Materials an open site waits for, unless its rule says never. And
       // only with coins in hand and an open pass (carrier/index.ts, settle), so the line says which.
       const buys =
         state.carrier.families[2]?.rule !== 'never' &&
@@ -149,7 +149,6 @@ function statusLines(state: WorldState, b: Building, def: BuildingDef | undefine
   if (has(BuildingStatus.outputFull)) out.push('Output is piling up, waiting for a porter');
   if (has(BuildingStatus.noTrees)) out.push(`No mature trees within ${method?.range ?? 8} tiles`);
   if (has(BuildingStatus.noFields)) out.push('No fields painted yet');
-  // I3 (C5A)
   if (has(BuildingStatus.fallow)) {
     out.push(
       seasonAt(state.tick).season === 3
@@ -162,7 +161,6 @@ function statusLines(state: WorldState, b: Building, def: BuildingDef | undefine
   else if (farFromStores(state, b, def)) {
     out.push('Far from every storehouse: porters make the long walk, so deliveries come slowly');
   }
-  // I2 (C4C)
   if (has(BuildingStatus.upgrading) && rt.upgrade) {
     const to =
       content.buildingById.get(def?.upgradesTo?.def ?? '')?.name.toLowerCase() ?? 'something grander';
@@ -170,7 +168,6 @@ function statusLines(state: WorldState, b: Building, def: BuildingDef | undefine
     out.push(due ? `Becoming a ${to}: waiting for ${due}` : `Becoming a ${to}`);
   }
   if (has(BuildingStatus.noCartRoad)) out.push('No lane or street at the door for the cart');
-  // R2 (R2B)
   if (has(BuildingStatus.eveningStreet)) out.push('On an evening street: no deliveries from 17:00 to 21:00');
   if (has(BuildingStatus.eveningWait)) out.push('Waiting at the edge of an evening street until 21:00');
   if (has(BuildingStatus.disrepair)) out.push(`In disrepair (${rt.condition}%)`);
@@ -241,7 +238,7 @@ function working(state: WorldState, good: string): boolean {
   );
 }
 
-/** R1: a trade that makes the good, as a hint: "a market garden may set up on Farmland". */
+/** A trade that makes the good, as a hint: "a market garden may set up on Farmland". */
 function tradeHint(good: string): string {
   const t = content.trades.find((x) => x.makes === good);
   if (!t) return '';
@@ -339,7 +336,7 @@ export function buildingDetail(state: WorldState, id: EntityId): BuildingDetail 
     const residents = residentsWithin(state, b, cover.radius);
     detail.served = { residents, capacity: cover.capacity ?? residents };
   }
-  // I2 (C4C): the school, tavern and herbalist count the residents they cover.
+  // The school, tavern and herbalist count the residents they cover.
   const service = def?.coverage?.find(
     (c) => c.kind === 'social' || c.kind === 'health' || c.kind === 'education',
   );
@@ -354,37 +351,37 @@ export function buildingDetail(state: WorldState, id: EntityId): BuildingDetail 
     if (method) detail.producedToday = made;
   }
   if (def && rt) addVillageDetail(state, b, def, detail);
-  // R3.0: masters (R3B), the lamplighter and a home's candle (R3A).
+  // Masters, the lamplighter and a home's candle.
   Object.assign(detail, buildingMastery(state, b), buildingSupplies(state, b));
-  // P12F: a building on the floodplain, what keeps a flood off it.
+  // A building on the floodplain, what keeps a flood off it.
   Object.assign(detail, bankDetail(state, b));
-  // P12E: the mark a trouble left on it, and its anniversary's standing.
+  // The mark a trouble left on it, and its anniversary's standing.
   Object.assign(detail, buildingMarkDetail(state, b));
   return detail;
 }
 
 /**
- * I2 (C4.0): the trades to pin (R1B: its zone's trades its site allows), the reach of a specialized
+ * The trades to pin (its zone's trades its site allows), the reach of a specialized
  * building, the lot, the tier and an upgrade, and profit per work day: output
- * at market price minus wages, upkeep and inputs at market price (C4A, systems/market/profit.ts).
+ * at market price minus wages, upkeep and inputs at market price (systems/market/profit.ts).
  */
 function addVillageDetail(state: WorldState, b: Building, def: BuildingDef, detail: BuildingDetail): void {
   const rt = b.rt!;
   const trade = b.trade ? content.tradeById.get(b.trade) : undefined;
   const lot = b.lot ? findById(state.lots, b.lot) : undefined;
   if (trade) {
-    // R1B: its zone's trades the valley allows whose site wants its lot meets (its own always).
+    // Its zone's trades the valley allows whose site wants its lot meets (its own always).
     detail.trades = tradesOf(state, trade.zone)
       .filter((t) => t.building === trade.building)
       .filter((t) => t.id === trade.id || !lot || siteFits(state, lot, t, b.id))
       .map((t) => ({ id: t.id, name: t.name }));
     if (b.pinned) detail.pinned = true;
   }
-  // R1B: a specialized building's reach, who it serves and how many it may (R3H: at its level).
+  // A specialized building's reach, who it serves and how many it may (at its level).
   if (def.specialized && def.reach) {
     detail.reach = { tiles: specializedReach(b), served: served(state, b), capacity: capacityOf(state, b) };
   }
-  // R3H: a specialized building's climb (the level line).
+  // A specialized building's climb (the level line).
   if (def.levels && b.stage === 'built') {
     const climb = specializedClimb(state, b);
     if (climb) detail.climb = climb;
@@ -393,7 +390,7 @@ function addVillageDetail(state: WorldState, b: Building, def: BuildingDef, deta
   if (rt.tier) detail.tier = rt.tier;
   if (rt.upgrade && def.upgradesTo)
     detail.upgrade = { to: def.upgradesTo.def, waiting: goodPairs(rt.upgrade) };
-  // I3 (C5C): modules fitted, and one under way with what it still waits for.
+  // Modules fitted, and one under way with what it still waits for.
   if (rt.modules?.length) detail.modules = rt.modules.map(([s, m]) => [s, m]);
   if (rt.moduleNext && rt.moduleWork)
     detail.moduleWork = {

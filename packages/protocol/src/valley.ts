@@ -43,7 +43,7 @@ export function inviteFragment(valleyId: string, seat: number, token: string): s
 }
 
 /**
- * P12H: the leans a new valley may be founded with: the sim's LEAN_IDS, which the protocol may not
+ * The leans a new valley may be founded with: the sim's LEAN_IDS, which the protocol may not
  * import (test/valley.test.ts keeps the two in step).
  */
 export const NEW_VALLEY_LEANS: readonly NonNullable<ValleySettings['lean']>[] = [
@@ -69,12 +69,12 @@ export function normalizeSettings(partial: Partial<ValleySettings> = {}): Valley
     threat: pick(partial.threat, ['peaceful', 'standard', 'fierce'], 'peaceful'),
     togetherOnly: partial.togetherOnly === true,
     townName: name(partial.townName, 'Qoti'),
-    // P1 (playtest item 13): no typed name leaves it empty; the sim names the valley from its seed
+    // Playtest item 13: no typed name leaves it empty; the sim names the valley from its seed
     // (createWorld, valleyNameFor), since the protocol may only import sim types.
     valleyName: name(partial.valleyName, ''),
-    // I3 (C5H): the first days guide box at New valley; absent means on for standard valleys.
+    // The first days guide box at New valley; absent means on for standard valleys.
     ...(typeof partial.guide === 'boolean' && { guide: partial.guide }),
-    // P12H: the lean picked on the New Valley screen; anything else founds a valley with none.
+    // The lean picked on the New Valley screen; anything else founds a valley with none.
     ...(NEW_VALLEY_LEANS.includes(partial.lean!) && { lean: partial.lean }),
   };
 }
@@ -97,7 +97,7 @@ export const MAX_IMPORT_CHARS = 8 * 1024 * 1024;
 export interface CreateValleyRequest {
   seed?: string;
   settings?: Partial<ValleySettings>;
-  /** C3X: start from an imported valley instead of a fresh one. */
+  /** Start from an imported valley instead of a fresh one. */
   snapshot?: ImportedSnapshot;
 }
 

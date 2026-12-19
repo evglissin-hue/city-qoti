@@ -1,4 +1,4 @@
-// C5D: raid resolution, step by step (14-challenge.md, Raid resolution), and its determinism.
+// Raid resolution, step by step (14-challenge.md, Raid resolution), and its determinism.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { AGENT_STRIDE, AgentFlags, MAP_SIZE, RAIDER_CARRY, TICKS_PER_HOUR } from '../../src/constants';

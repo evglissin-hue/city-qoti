@@ -1,4 +1,4 @@
-// P4C: the signs' rule, without a renderer.
+// The signs' rule, without a renderer.
 import { BuildingStatus, TICKS_PER_HOUR } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import {

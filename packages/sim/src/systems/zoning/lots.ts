@@ -15,7 +15,7 @@
 // The pass is idempotent: once a frontage is cut, running it again changes nothing, so it can run
 // hourly and only does work when the zones, roads or buildings changed.
 //
-// R2 (R2F), streets that fill their frontage (13-ledger.md, Lots; i4-visual-planning-notes.md, V2):
+// R2, streets that fill their frontage (13-ledger.md, Lots; i4-visual-planning-notes.md, V2):
 //
 // - Rows: a zone whose content gives streets a `row` (Townhouses, Shops) cuts each street frontage
 //   run into lots that touch, sharing their side lines, with no gaps; shapes per class of road come
@@ -56,14 +56,14 @@ const ROT_FOR: readonly Rot4[] = [2, 0, 1, 3];
 /** New lots a pass scores in full; the rest get their species tastes within the day. */
 const FULL_SCORES = 8;
 
-/** R2F: the most tiles a closed block's garden ground may hold (a bigger hollow is open country). */
+/** The most tiles a closed block's garden ground may hold (a bigger hollow is open country). */
 const GARDEN_MAX_TILES = 400;
-/** R2F: the longest side of one garden lot, so a courtyard splits into gardens a row can own. */
+/** The longest side of one garden lot, so a courtyard splits into gardens a row can own. */
 const GARDEN_MAX_SIDE = 4;
 
-/** R2F: empty lots lifted for this pass, by where they stood, so a lot cut again in place keeps its id. */
+/** Empty lots lifted for this pass, by where they stood, so a lot cut again in place keeps its id. */
 const lifted = new Map<string, Lot>();
-/** R2F: lifted lots cut again in place this pass. */
+/** Lifted lots cut again in place this pass. */
 const reused = new Set<Lot>();
 
 /** Tiles no lot may take this pass (dead-end continuations, doors that face open ground). */
@@ -124,7 +124,7 @@ function markReserved(state: WorldState): void {
 }
 
 /**
- * R2F: the pass's windmill clearance as a tile mask (marked: within some openGround building's
+ * The pass's windmill clearance as a tile mask (marked: within some openGround building's
  * clearance), built once a pass, so the many shapes a street tries ask one array instead of
  * `inClearance`'s ring of occupant reads. Same answer: a rect is in clearance when one of its tiles is.
  */
@@ -219,7 +219,7 @@ function frontageRuns(state: WorldState, zoned: readonly number[]): Run[] {
         m.zone[front[k + len]!] === zone &&
         // A run along x never wraps onto the next row.
         (!alongX || (first % S) + len < S) &&
-        // R2F: a run is all street or all lane and path (never true in a town with no streets).
+        // A run is all street or all lane and path (never true in a town with no streets).
         isStreet(m.road[front[k + len]! + off]!) === street
       ) {
         const t = front[k + len]!;
@@ -325,14 +325,14 @@ function isStreet(road: number): boolean {
   return road >= Road.street;
 }
 
-/** R2F: how a zone cuts frontage on this road value, when its content says so. */
+/** How a zone cuts frontage on this road value, when its content says so. */
 function roadLots(zone: number, road: number): RoadLotsDef | undefined {
   const roads = content.zoneByValue.get(zone)?.roads;
   if (!roads) return undefined;
   return road >= Road.street ? roads.street : road === Road.lane ? roads.lane : roads.path;
 }
 
-/** R2F: true when the zone fills its street frontage with rows. */
+/** True when the zone fills its street frontage with rows. */
 function rowZone(zone: number): boolean {
   return content.zoneByValue.get(zone)?.roads?.street?.row === true;
 }
@@ -408,7 +408,7 @@ function cutRun(state: WorldState, ctx: TickCtx | null, run: Run, out: Lot[]): v
 }
 
 /**
- * R2F: cuts a street run into one row of lots that touch: shapes of the zone's commonest width that
+ * Cuts a street run into one row of lots that touch: shapes of the zone's commonest width that
  * leave the rest of the free frontage fillable first, then any width that does (so nothing is left
  * over), then any that fit; a tile nothing fits on is the only gap. Choices depend on the place and the free frontage alone, never on the order of painting.
  */
@@ -524,7 +524,7 @@ function addLot(
     style: '',
     buildingId: 0,
     tick: state.tick,
-    // R2F: rows are numbered once the pass has cut everything (assignRows).
+    // Rows are numbered once the pass has cut everything (assignRows).
     row: 0,
     kind: 'plot',
   };
@@ -538,7 +538,7 @@ function addLot(
 
 /** True when an empty lot still stands where it was cut, on ground it may use. */
 /**
- * R2X: the door tiles of every building (off the road), marked once a pass: an empty lot that covers
+ * The door tiles of every building (off the road), marked once a pass: an empty lot that covers
  * one goes, as the cutter never cuts one there (markReserved). A building set down by hand after the
  * lot was cut (a garden bed facing a lot) would otherwise be walled in when the lot grows.
  */
@@ -593,12 +593,12 @@ export function dropLot(state: WorldState, ctx: TickCtx | null, lot: Lot): void 
 }
 
 /**
- * R2F: a count per state of the passes that changed some lot (cut, dropped, or a row or corner
+ * A count per state of the passes that changed some lot (cut, dropped, or a row or corner
  * renumbered in place), so the storeys refit knows when rows may have changed. Derived, never saved.
  */
 const lotEpochs = new WeakMap<WorldState, number>();
 
-/** R2F: how many passes have changed a lot of this state (see lotEpochs). */
+/** How many passes have changed a lot of this state (see lotEpochs). */
 export function lotEpoch(state: WorldState): number {
   return lotEpochs.get(state) ?? 0;
 }
@@ -609,7 +609,7 @@ export interface ZoningResult {
   removed: number;
 }
 
-/** R2F: the deepest lot any zone cuts along a street in rows (how far a street's frontage reaches back). */
+/** The deepest lot any zone cuts along a street in rows (how far a street's frontage reaches back). */
 let streetReach = -1;
 function rowReach(): number {
   if (streetReach < 0) {
@@ -638,7 +638,7 @@ function nearStreet(state: WorldState, lot: Lot): boolean {
 }
 
 /**
- * R2F: an empty lot a street manages, cut again every pass: a garden, a row lot, or an empty lot of a
+ * An empty lot a street manages, cut again every pass: a garden, a row lot, or an empty lot of a
  * row zone within a street lot's depth of a street (cut before the street came, or by a lane at its
  * corner). None exist in a town with no streets.
  */
@@ -648,7 +648,7 @@ function managed(state: WorldState, lot: Lot): boolean {
   return rowZone(lot.zone) && nearStreet(state, lot);
 }
 
-/** R2F: lifts the managed empty lots off the lot layer, keyed by where they stood. */
+/** Lifts the managed empty lots off the lot layer, keyed by where they stood. */
 function liftManaged(state: WorldState, lots: readonly Lot[]): void {
   const layer = state.map.lot;
   for (const lot of lots) {
@@ -663,7 +663,7 @@ function liftManaged(state: WorldState, lots: readonly Lot[]): void {
   }
 }
 
-/** R2F: removes the lifted lots of one kind that were not cut again in place. Returns how many. */
+/** Removes the lifted lots of one kind that were not cut again in place. Returns how many. */
 function dropUnused(state: WorldState, ctx: TickCtx | null, lots: readonly Lot[], garden: boolean): number {
   let n = 0;
   for (const lot of lots) {
@@ -704,7 +704,7 @@ function tileAt(lot: Lot, a: number, k: number): [number, number] {
 }
 
 /**
- * R2F: the second frontage of a row's end lot, when a cross road runs past its side: the road tile
+ * The second frontage of a row's end lot, when a cross road runs past its side: the road tile
  * beside the middle of that side if there is one, else beside its front tile; within a level of the
  * lot's ground. The busier cross road wins when both sides have one. -1 when it is no corner.
  */
@@ -737,7 +737,7 @@ function secondFrontage(state: WorldState, lot: Lot): number {
 }
 
 /**
- * R2F: numbers the rows and marks the corners. A row is a chain of touching plots of one row zone
+ * Numbers the rows and marks the corners. A row is a chain of touching plots of one row zone
  * along one street line (built or not); it keeps the row id its members already carry (the built
  * ones' first), else takes a fresh one. Lots that no longer stand in a row lose theirs. Lots whose row
  * or corner changed go in `changed`.
@@ -810,7 +810,7 @@ function gardenKey(x: number, z: number, w: number, d: number): string {
   return `g${x},${z},${w},${d}`;
 }
 
-/** R2F: garden search marks per tile: 1 seen in this search, 2 open ground (not a closed block). */
+/** Garden search marks per tile: 1 seen in this search, 2 open ground (not a closed block). */
 const seenMark = new Uint8Array(N);
 const seenList: number[] = [];
 
@@ -832,7 +832,7 @@ function gardenGround(state: WorldState, i: number): boolean {
 }
 
 /**
- * R2F: the garden lots. From the ground beside every row lot, each hollow is searched: if every edge
+ * The garden lots. From the ground beside every row lot, each hollow is searched: if every edge
  * is a lot or a building (one of them a row's), it is a closed block and becomes gardens, split into
  * rectangles of at most GARDEN_MAX_SIDE, each owned by a row lot it backs onto. Gardens are in no
  * zone and never grow. Returns the new ones (lifted gardens cut again in place keep their ids).
@@ -900,7 +900,7 @@ function planGardens(state: WorldState, ctx: TickCtx | null, changed: Set<Lot>):
   return added;
 }
 
-/** R2F: splits one closed hollow into garden lots, each owned by a row lot it touches. */
+/** Splits one closed hollow into garden lots, each owned by a row lot it touches. */
 function gardensOf(
   state: WorldState,
   ctx: TickCtx | null,
@@ -939,7 +939,7 @@ function gardensOf(
   }
 }
 
-/** R2F: a garden lot owned by `owner`'s row, or the lifted garden that stood exactly there. */
+/** A garden lot owned by `owner`'s row, or the lifted garden that stood exactly there. */
 function addGarden(
   state: WorldState,
   ctx: TickCtx | null,
@@ -989,7 +989,7 @@ function addGarden(
  * One zoning pass: empty lots the ground no longer allows go, then free frontage is cut into new
  * lots, round after round until nothing more fits, so a second pass right after finds nothing.
  * `decorMoved` false skips looking for decor on lots that were clear of it when last checked (the
- * caller knows no decor came or went since). R2F: the empty lots streets manage are lifted first and
+ * caller knows no decor came or went since). The empty lots streets manage are lifted first and
  * cut again with the rest, then rows are numbered, corners marked and gardens found; `streetsSettled`
  * (only buildings grown on lots came since the last pass) leaves them standing.
  */
@@ -1014,7 +1014,7 @@ function cutAll(
   streetsSettled: boolean,
 ): ZoningResult {
   let removed = 0;
-  // R2F: the lots streets manage are lifted and cut again below (unless the streets are settled), so
+  // The lots streets manage are lifted and cut again below (unless the streets are settled), so
   // only the others are checked here; a managed lot the ground no longer allows is simply not cut again.
   const up: Lot[] = [];
   if (!streetsSettled) for (const lot of state.lots) if (managed(state, lot)) up.push(lot);
@@ -1030,7 +1030,7 @@ function cutAll(
   } finally {
     clearDoors();
   }
-  // R2F: when only buildings grown on lots came since the last pass (the caller knows), the street
+  // When only buildings grown on lots came since the last pass (the caller knows), the street
   // lots stand as they would be cut again, so they stay down unless this pass dropped one.
   const settled = streetsSettled && removed === 0;
   if (streetsSettled && !settled) for (const lot of state.lots) if (managed(state, lot)) up.push(lot);

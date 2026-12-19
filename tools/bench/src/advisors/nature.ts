@@ -1,4 +1,4 @@
-// The nature advisor (C5C): the Hearth hand inviting wildlife, from Village rank. It proposes; the
+// The nature advisor: the Hearth hand inviting wildlife, from Village rank. It proposes; the
 // planner's money and build queue decide. One afternoon job a day at most, in this order:
 // - an apiary once the town has an orchard or a market garden (a want, so it waits its turn);
 // - flowers by each orchard and apiary (three within three tiles), for the pollinators;
@@ -246,7 +246,7 @@ function charmAt(w: WorldState, b: Building): number {
 }
 
 /**
- * A free spot for decor within three tiles of a door that `ok` accepts, or null. P3A: the caller
+ * A free spot for decor within three tiles of a door that `ok` accepts, or null. The caller
  * passes the planner's door check, so a tree is not sent to a spot beside a door, held back, and
  * sent there again every visit (hazel's cherry tree, days 1 to 6; the audit's held actions).
  */

@@ -200,7 +200,7 @@ export interface ManifestEntry {
   title?: string;
   phase?: Phase;
   season?: number;
-  /** A dated piece (P7D): the day of its season it plays on, 1 to 6 (needs a season). */
+  /** A dated piece: the day of its season it plays on, 1 to 6 (needs a season). */
   day?: number;
   energy?: TrackEnergy;
   ranks?: number[];
@@ -417,7 +417,7 @@ export function manifestProblems(m: Manifest): string[] {
     if (e.kind === 'spot' && e.sound) bad.push(`${e.id}: a spot matches no synth, so it has no \`sound\``);
     if (e.day !== undefined && (e.kind !== 'piece' || e.season === undefined || !(e.day >= 1 && e.day <= 6)))
       bad.push(`${e.id}: \`day\` dates a piece in its season (1 to 6), and needs a season`);
-    // P9M: a festival set with a season is that season's festival's own set (one festival a season).
+    // A festival set with a season is that season's festival's own set (one festival a season).
     if (e.season !== undefined && !(Number.isInteger(e.season) && e.season >= 0 && e.season <= 3))
       bad.push(`${e.id}: its season ${e.season} is not 0 to 3`);
     if (e.kind === 'festival' && e.season !== undefined) {

@@ -1,4 +1,4 @@
-// The places advisor (R2E): the Hearth player's evening economy. Folk walk out of an evening to
+// The places advisor: the Hearth player's evening economy. Folk walk out of an evening to
 // places (docs/spec/19-evenings.md), so this advisor composes somewhere to go, with the Hearth's
 // tools only (decor.place, and the shared buildings a Hearth player may start): seats at about one
 // for every four grown-ups, benches in rows where homes have none within reach, a pattern site by
@@ -40,7 +40,7 @@ const WELL_CLUSTER = 4;
 const VISIT_COMMANDS = 3;
 /** Under this many coins the advisor sends nothing (as the hearth advisor). */
 const MIN_COINS = 40;
-/** R2X: one brazier for about this many grown-ups, each beside a busy open-air sitting spot. */
+/** One brazier for about this many grown-ups, each beside a busy open-air sitting spot. */
 const BRAZIER_GROWNUPS = 15;
 const AUTUMN = 2;
 
@@ -103,7 +103,7 @@ class Places implements Advisor {
   private start = 0;
 
   /**
-   * Commands this visit may still send. P3A: counted live from the planner's records, so a step
+   * Commands this visit may still send. Counted live from the planner's records, so a step
    * that sends several (two shops dressed at three pieces each) cannot run past the cap.
    */
   private left(): number {
@@ -124,7 +124,7 @@ class Places implements Advisor {
       if (spare && this.left() >= 3) this.patternSite();
     }
     if (!spare) return;
-    // P3A: a row needs two commands (a lone bench is no row): with one left, the next visit lays it.
+    // A row needs two commands (a lone bench is no row): with one left, the next visit lays it.
     if (this.left() >= 2) this.benchRow();
     if (this.left() > 0) this.crowded();
     if (village && this.left() > 0) this.brazier();
@@ -274,7 +274,7 @@ class Places implements Advisor {
 
   /**
    * Places up to `n` benches that sit within the spot radius of each other; returns how many went
-   * down. R2X: the spots are found before any is sent, and a row asked for two or more that cannot
+   * down. The spots are found before any is sent, and a row asked for two or more that cannot
    * fit two sends nothing (a lone bench is no row), so the caller tries the next cluster.
    */
   private row(cx: number, cz: number, n: number, why: string): number {
@@ -338,7 +338,7 @@ class Places implements Advisor {
    */
   private patternSite(): void {
     const w = this.w;
-    // R3E: outlets beside a trade that could make a Town Book page (a specialty's Treat) come first.
+    // Outlets beside a trade that could make a Town Book page (a specialty's Treat) come first.
     const found = w.buildings.filter((b) => this.isOutlet(b));
     const near = new Map(found.map((b) => [b.id, specialtyNear(w, doorTile(b))] as const));
     const outlets = found.sort((a, b) => near.get(b.id)! - near.get(a.id)! || a.id - b.id);
@@ -367,7 +367,7 @@ class Places implements Advisor {
         ...(flowers ? [] : ['flower-bed']),
       ];
       if (need.length > this.left()) return 'no';
-      // P3A: the pieces sit together, within a spot's radius of each other, or they make no place:
+      // The pieces sit together, within a spot's radius of each other, or they make no place:
       // two benches on either side of a market square stood seven tiles apart, no place served,
       // and every visit dressed another shop.
       const reach = content.places.spotRadius - 0.5;
@@ -412,14 +412,14 @@ class Places implements Advisor {
   }
 
   /**
-   * In autumn, a brazier beside the busiest open-air sitting spots, one per ~15 grown-ups (R2X: two
+   * In autumn, a brazier beside the busiest open-air sitting spots, one per ~15 grown-ups (two
    * for a whole town let every Craftsfolk household slide back over the winter).
    */
   private brazier(): void {
     const w = this.w;
     if (calendar(w.tick).season !== AUTUMN) return;
     if (!w.hearth.unlocked.includes('brazier') || !content.decorById.has('brazier')) return;
-    // R3E: a fire burns firewood from Village rank: only where Fuel stands above the winter mark.
+    // A fire burns firewood from Village rank: only where Fuel stands above the winter mark.
     if (!firewoodAllows(w)) return;
     const cap = Math.ceil(grownups(w) / BRAZIER_GROWNUPS);
     const braziers = w.decor.filter((d) => d.def === 'brazier');

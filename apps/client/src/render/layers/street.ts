@@ -1,4 +1,4 @@
-// V3B: street furniture by district. Streets that have grown (a lane, street or avenue with a lot or
+// Street furniture by district. Streets that have grown (a lane, street or avenue with a lot or
 // a building fronting it) get lamps, benches, planters and bollards at a density by district style.
 // Client-side decoration only: it derives from the shared Mirror (roads, lots, buildings, decor), so
 // both players see the same, and it touches no sim state. `streetFurniture` is the pure placement;

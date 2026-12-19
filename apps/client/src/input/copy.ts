@@ -9,7 +9,7 @@ export const INPUT_COPY = {
   removeCancel: 'Keep it',
   removeNote: (me: string, thing: string, reason: string) =>
     reason ? `${me} removed your ${thing}: ${reason}` : `${me} removed your ${thing}. Nothing personal.`,
-  // R1D (T1): moving the partner's handmade work asks first, as removing it does.
+  // T1: moving the partner's handmade work asks first, as removing it does.
   moveTitle: (owner: string, thing: string) => `Move ${owner}'s ${thing}?`,
   moveBuildingTitle: (owner: string, thing: string) => `Move the ${thing} ${owner} built?`,
   moveBody: 'They placed it by hand. Say why, if you like, and a note will be left where it stood.',
@@ -21,7 +21,7 @@ export const INPUT_COPY = {
   partner: 'Your partner',
   someone: 'Someone',
   piece: 'piece',
-  // R2D: the evening street brush.
+  // The evening street brush.
   eveningTool: 'Keep a road for strolling of an evening. Drag to mark, Shift+drag to give it back',
   eveningHint: 'Drag along a road to keep it for strolling. Shift+drag gives it back to the carts.',
   eveningNoRoad: 'No road here to keep for strolling.',
@@ -37,7 +37,6 @@ export const INPUT_COPY = {
   eveningSame: (unmark: boolean) =>
     unmark ? 'Nothing here was kept for strolling.' : 'Already kept for strolling.',
   roadHint: 'F flips the bend. Esc lets go.',
-  // I2 (C4F)
   streetLocked: (innovation: string) =>
     `Streets want ${innovation} first. Cut plenty of stone and the notebook will work it out.`,
   zoneLocked: 'Shops and Townhouses come with the Village Charter. The County likes its paperwork in order.',
@@ -52,7 +51,7 @@ export const INPUT_COPY = {
   /** Playtest round six: something new opened in the Build menu. */
   unlocked: (names: string[]) =>
     `New in the Build menu: ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}.`,
-  /** P5H: a piece came off the locked shelf (a feat, the Charter, a page): a quiet line in the news. */
+  /** A piece came off the locked shelf (a feat, the Charter, a page): a quiet line in the news. */
   shelf: (names: string[]) =>
     `New on the decor shelf: ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}. Somewhere nice, perhaps.`,
   /** Playtest item 5: the Earthworks tool and the building tool's pointer to it. */
@@ -66,7 +65,7 @@ export const INPUT_COPY = {
     const what = `${verb} ${tiles} ${tiles === 1 ? 'tile' : 'tiles'}`;
     return coins === null ? what : `${what}: ${coins} coins`;
   },
-  /** P8H: the pond tool and fill: what the box costs, and one plain line a refusal. */
+  /** The pond tool and fill: what the box costs, and one plain line a refusal. */
   pondStart: (coins: number) => `Drag to dig a pond: ${coins} coins a tile`,
   pondSummary: (tiles: number, coins: number | null) =>
     coins === null ? `A pond of ${tiles} ${tiles === 1 ? 'tile' : 'tiles'}` : `${coins} coins`,

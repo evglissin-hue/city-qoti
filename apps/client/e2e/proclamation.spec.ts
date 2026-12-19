@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { waitLive } from './helpers';
 
-// P7B: the Charter's day in the town. A claim (forced in this client's view, as the sim's `rank-up`
+// The Charter's day in the town. A claim (forced in this client's view, as the sim's `rank-up`
 // Chronicle entry would make it) turns the village out at the town hall with bunting on the streets;
 // the card offers "Go and look", which glides the camera to the gathering and closes the card.
 test('the proclamation gathers the village and the card goes to look', async ({ page }) => {

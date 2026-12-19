@@ -8,7 +8,7 @@ import type { WishTemplate } from './types';
 // "{species} like"). Thank-you letters are signed by the sim, so they end without a
 // name. Digest phrases finish the Chronicle's weekly sentence "this week ... came true: ...".
 //
-// P7 (P7G): the repertoire, about three times the thirteen, and the seasons in data. A template with
+// The repertoire, about three times the thirteen, and the seasons in data. A template with
 // `seasons` is heard only then, and a wish of it still open when its last season ends leaves with
 // it; `gone` holds the kind word the weekly digest says for it. Every template rests town-wide once it is
 // granted, let go or gone (`rest` days, default one season).
@@ -262,7 +262,7 @@ export const aSeatAtTheTavern: WishTemplate = {
 };
 
 /**
- * P1 (playtest): home lies inside a well's radius, but that well already serves all it can (30 a
+ * Home lies inside a well's radius, but that well already serves all it can (30 a
  * well, fewer in a heat wave), so what the household needs is a second well, not a closer one.
  */
 export const aSecondWell: WishTemplate = {
@@ -319,7 +319,7 @@ export const aWellCloser: WishTemplate = {
     "{name}'s arms are now noticeably longer. A nearby well would let them shrink back.",
     '{name} has done the sums: four buckets a day, and far too many steps each. A well nearby, please.',
   ],
-  // P1 (playtest): asked for a well while home sat inside one's radius. Now offered only where no
+  // Asked for a well while home sat inside one's radius. Now offered only where no
   // well's radius reaches home, and granted once a well serves them (aSecondWell covers a full one).
   when: { all: [HAS_HOME, { not: { code: 'wellInReach' } }] },
   target: { code: 'waterServed' },
@@ -423,12 +423,12 @@ export const bakeryNearby: WishTemplate = {
           { resident: { species: ['mouse', 'badger'] } },
         ],
       },
-      // R1 (R1D): voiced only where a baker could open: Workshops land within 12 tiles of home,
+      // Voiced only where a baker could open: Workshops land within 12 tiles of home,
       // inside a standing windmill's reach (the achievable check).
       { code: 'tradeCouldOpen', ref: 'baker', params: [['within', 12]] },
     ],
   },
-  // R1: a baker's business counts by its trade (docs/spec/12-hearth.md, Wishes, the R1 note).
+  // A baker's business counts by its trade (docs/spec/12-hearth.md, Wishes, the R1 note).
   target: { near: { buildingTag: 'baker', of: 'home', within: 12 } },
   reward: { mood: 15, bond: 1 },
   thanks: [
@@ -632,9 +632,9 @@ export const freshFish: WishTemplate = {
       { near: { buildingTag: 'market', of: 'home', within: 40 } },
     ],
   },
-  // The river freezes over in winter and nobody sells fish (P7G: the season is data now).
+  // The river freezes over in winter and nobody sells fish (the season is data now).
   seasons: [SPRING, SUMMER, AUTUMN],
-  // R1 (R1D): fish on a shelf in reach of home (a stall or the square whose reach covers the door).
+  // Fish on a shelf in reach of home (a stall or the square whose reach covers the door).
   target: { code: 'shelfInReach', ref: 'fish' },
   reward: { mood: 15, bond: 1 },
   thanks: [
@@ -1032,7 +1032,7 @@ export const treeByMyWindow: WishTemplate = {
   rest: STAPLE_REST,
 };
 
-// --- P8H: water (docs/build/cycle-p8-first-hour.md, P8H). Three Hearth wishes a pond grants. They are
+// --- Water (docs/build/cycle-p8-first-hour.md, P8H). Three Hearth wishes a pond grants. They are
 // offered only once a few households stand and only where a pond can be dug within reach of home
 // (`pondCouldBeDug`), and the bench waits for a pond to exist.
 

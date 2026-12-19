@@ -20,7 +20,7 @@ export function createStateReader(state: WorldState, grid: DecorGrid): MapReader
     occupant: (x, z) => read(m.occupant, x, z),
     deposit: (x, z) => read(m.deposit, x, z),
     fertility: (x, z) => read(m.fertility, x, z),
-    // Parcels unlock with progression [I4]; every parcel is open until then.
+    // Parcels unlock with progression; every parcel is open until then.
     parcelUnlocked: (x, z) => inBounds(x, z, S),
     decorNear: (fx, fz, radius): DecorView[] => grid.near(fx, fz, radius),
     occupantDef: (x, z) => {

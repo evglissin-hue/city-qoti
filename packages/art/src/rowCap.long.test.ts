@@ -1,4 +1,4 @@
-// V3X: every row kit, at every storeys value, corner and style, stays within the homes' far cap.
+// Every row kit, at every storeys value, corner and style, stays within the homes' far cap.
 import { describe, expect, it } from 'vitest';
 import { kitById } from './kits';
 import type { KitBuildOptions } from './kits/types';

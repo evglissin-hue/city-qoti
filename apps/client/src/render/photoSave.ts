@@ -1,6 +1,6 @@
-// V4B: photo mode saves the developed picture (17-presentation.md, Camera; docs/build/v4-wave-notes.md,
+// Photo mode saves the developed picture (17-presentation.md, Camera; docs/build/v4-wave-notes.md,
 // Photo mode at 64 samples). Save PNG lays the canvas out at one and a half times the still frame's
-// resolution, which starts a fresh rest; the governor then develops it to PHOTO_SAMPLES (V4A), and
+// resolution, which starts a fresh rest; the governor then develops it to PHOTO_SAMPLES, and
 // the PNG is taken once the samples reach the goal, or after a timeout with what it has.
 
 /** The longest Save PNG waits for the picture to develop before it saves what it has, ms. */

@@ -1,7 +1,7 @@
 import type { DistrictStyleDef } from './types';
 
 // District styles (docs/spec/12-hearth.md, District styles): the four starter styles. The growth
-// pass (C4B) picks one per lot from `suits`; C4E draws the walls, roofs and details. Ids are what
+// pass picks one per lot from `suits`; C4E draws the walls, roofs and details. Ids are what
 // Building.style and Lot.style store, so they never change once shipped.
 
 export const brick: DistrictStyleDef = {

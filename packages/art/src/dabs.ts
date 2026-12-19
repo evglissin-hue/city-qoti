@@ -1,11 +1,11 @@
-// V2.0: the dab kit's interface (`docs/spec/17-presentation.md`, A painted green world). One helper
+// The dab kit's interface (`docs/spec/17-presentation.md`, A painted green world). One helper
 // that V2B builds and that near tree crowns, hedges, reeds and ivy all use: small brush-dab
 // triangles laid over a set of soft blobs, each dab tinted a little apart, shaded by its blob's soft
 // normal (lighter toward the sky), with a few gaps to the boughs, and thinned by the season. The
 // dabs are written through the caller's `ShapeBuilder` with surface leaf, so they join the kit's one
 // geometry (opaque, no alpha test, no transparency) and keep its attributes.
 //
-// V2B: built. Each dab is one small, slightly long triangle laid on a blob's surface, its tip hanging
+// built. Each dab is one small, slightly long triangle laid on a blob's surface, its tip hanging
 // a little down the slope like a leaf (or up, for reeds, with `lift`), turned and tilted a touch at
 // random, and shaded by the soft normal on all three corners (`ShapeBuilder.triN`), so a crown reads
 // as one round mass of strokes rather than facets. A dab's corners at its root are a shade darker
@@ -52,11 +52,11 @@ export interface DabOptions {
   /** The random stream's seed (the kit's `opts.seed`), so the same tree gets the same dabs. */
   seed: number;
   /**
-   * V2B: which way a dab's tip points along the blob's surface: -1 (the default) hangs it down the
+   * Which way a dab's tip points along the blob's surface: -1 (the default) hangs it down the
    * slope like a leaf, 1 stands it up like a blade (reeds), 0 turns it any way.
    */
   lift?: number;
-  /** V2B: how much longer than wide a dab is (1 by default, a rounder leaf; reeds 2 or more). */
+  /** How much longer than wide a dab is (1 by default, a rounder leaf; reeds 2 or more). */
   stretch?: number;
 }
 
@@ -84,7 +84,7 @@ function hexFromHsl(h: number, s: number, l: number): number {
 export function dabTint(color: number, ny: number, skyLighten: number): number {
   tmp.setHex(color).getHSL(hsl);
   const up = clamp(ny, -1, 1);
-  // P3C: the underside a little deeper and cooler (0.16, was 0.11), so a crown has a shaded belly.
+  // The underside a little deeper and cooler (0.16, was 0.11), so a crown has a shaded belly.
   const l = hsl.l + skyLighten * (up > 0 ? 0.15 : 0.16) * up;
   return hexFromHsl(
     hsl.h - skyLighten * 0.03 * Math.max(0, up) - skyLighten * 0.02 * Math.min(0, up),
@@ -93,7 +93,7 @@ export function dabTint(color: number, ny: number, skyLighten: number): number {
   );
 }
 
-/** V2X: the lightest a dab of a swatch of lightness `l` may get: its light tone, never toward white. */
+/** The lightest a dab of a swatch of lightness `l` may get: its light tone, never toward white. */
 const SKY_REACH = 0.07;
 const SKY_CEILING = 0.82;
 function lightCap(l: number): number {
@@ -290,7 +290,7 @@ export function brushDabs(b: ShapeBuilder, blobs: readonly DabBlob[], opts: DabO
       const sx = fy * ez - fz * ey;
       const sy = fz * ex - fx * ez;
       const sz = fx * ey - fy * ex;
-      // P3C: smaller toward the crown's sides and underside, larger on its sunlit top, so the outline
+      // Smaller toward the crown's sides and underside, larger on its sunlit top, so the outline
       // breaks into finer strokes and the mass reads as painted, not as a ball of equal facets.
       const size =
         opts.size * (0.8 + r[10]! * 0.45) * (0.7 + 0.3 * Math.min(1, Math.max(0, (ny + 0.3) / 1.1)));
@@ -309,7 +309,7 @@ export function brushDabs(b: ShapeBuilder, blobs: readonly DabBlob[], opts: DabO
         py - ey * L * (1 - tipK) - sy * W,
         pz - ez * L * (1 - tipK) - sz * W,
       ];
-      // V2X: a hanging dab's corners are laid back down to the blob's surface (they would stand off
+      // A hanging dab's corners are laid back down to the blob's surface (they would stand off
       // it, the flat triangle's tip riding proud of a round mass), so the outline stays round.
       if (lift <= 0) for (const c of [tip, b0, b1]) hug(c, bl.center, bl.radii);
       // Its tint: the blob's color, wandering a little, shaded lighter toward the sky.
@@ -321,7 +321,7 @@ export function brushDabs(b: ShapeBuilder, blobs: readonly DabBlob[], opts: DabO
       );
       const tipHex = capLight(dabTint(wander, ny, opts.skyLighten), bl.color);
       tmp.setHex(tipHex).getHSL(hsl);
-      // P3C: the root a little deeper (0.86, was 0.9), so each dab reads as one stroke up close.
+      // The root a little deeper (0.86, was 0.9), so each dab reads as one stroke up close.
       const rootHex = hexFromHsl(hsl.h, hsl.s, hsl.l * 0.86);
       b.triN(tip, b0, b1, [nx, ny, nz], tipHex, rootHex, rootHex, [fx, fy, fz]);
     }

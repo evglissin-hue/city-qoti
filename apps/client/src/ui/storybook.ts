@@ -1,4 +1,4 @@
-// R3G: the storybook of the valley, the pure part. When a chapter closes (a sealed Charter; today the
+// The storybook of the valley, the pure part. When a chapter closes (a sealed Charter; today the
 // Village chapter, its First Winter weathered), the Storybook panel lays the chapter out for the
 // browser's print dialog. Everything here is read from the Mirror the client already holds (the
 // Chronicle, the Pattern Book, the Town Book, the residents and the Charter's history): nothing about
@@ -91,7 +91,7 @@ export interface StoryHousehold {
     look: number;
     stage: string;
     moodBand: number;
-    /** P9K: who they look like, the figure's own input (render/lookInput.ts), for the portrait. */
+    /** Who they look like, the figure's own input (render/lookInput.ts), for the portrait. */
     who: ResidentLookInput;
   }[];
 }
@@ -332,7 +332,7 @@ export function printLift(mean: number | null): number | null {
 }
 
 /**
- * R3X: how long a slot waits for its picture before the book sets it without one. A capture is drawn
+ * How long a slot waits for its picture before the book sets it without one. A capture is drawn
  * at rest and a slow device takes a while over a big one; the book never hangs on it ("Setting the
  * type..." forever), and the capture still lands in the album for the next time the book opens.
  */

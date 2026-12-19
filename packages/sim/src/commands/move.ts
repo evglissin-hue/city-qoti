@@ -1,4 +1,4 @@
-// R1 (R1D): moving decor and hand-placed buildings (docs/spec/12-hearth.md, Decorating that
+// Moving decor and hand-placed buildings (docs/spec/12-hearth.md, Decorating that
 // composes itself; 10-world-and-building.md, Moving). A move asks the same questions as placing at
 // the new spot, with the piece itself left out of the way. It costs nothing and refunds nothing. In
 // a standard valley the builders take a building down and raise it again for a third of its work
@@ -40,7 +40,7 @@ export const moveDecor: HandlerFor<'decor.move'> = {
     if (!d) return 'NOT_FOUND';
     const def = content.decorById.get(d.def);
     if (!def) return 'INVALID';
-    // P12H: a lean's landmark came with the valley and stays where it stood.
+    // A lean's landmark came with the valley and stays where it stood.
     if (isLandmarkDef(d.def)) return 'NOT_ALLOWED';
     const result = canPlaceDecor(
       readerWithout(worldIndex(state).reader, { decor: d.id }),

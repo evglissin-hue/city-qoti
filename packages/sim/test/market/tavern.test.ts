@@ -1,4 +1,4 @@
-// R3A: the tavern's Treats (docs/build/r3-wave-notes.md, the tavern ruling). Its pouring stock
+// The tavern's Treats (docs/build/r3-wave-notes.md, the tavern ruling). Its pouring stock
 // (rt.input) is its shelf on the evening round; stalls and shops still sell from their store.
 import { content } from '@qoti/content';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,17 +12,7 @@ import { tradePass } from '../../src/systems/market/trade';
 import { createTickCtx } from '../../src/turn';
 import { villageFixture } from '../fixtures/village';
 import { place, setStubPlaces } from './stubPlaces';
-import {
-  doorOf,
-  goodIx,
-  owe,
-  resident,
-  standAt,
-  stockTreats,
-  stop,
-  tickAt,
-  treatCount,
-} from './tradeKit';
+import { doorOf, goodIx, owe, resident, standAt, stockTreats, stop, tickAt, treatCount } from './tradeKit';
 
 /* eslint-disable no-restricted-syntax, @typescript-eslint/consistent-type-imports -- a test's mock factory */
 vi.mock('../../src/systems/places/api', async (orig) => {

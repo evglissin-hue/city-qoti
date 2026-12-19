@@ -1,4 +1,4 @@
-// P7I: a work day on a Village project (docs/build/cycle-p7i-projects.md). A pose provider
+// A work day on a Village project (docs/build/cycle-p7i-projects.md). A pose provider
 // (render/poses.ts, priority 15: under the festival and the moments, over the doings). On the work
 // day, from 09:00 to 16:00, the residents the sim has standing round the site (its volunteers: the
 // schedule override sends them to stand within two tiles of the footprint) face the site and work:

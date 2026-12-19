@@ -1,4 +1,4 @@
-// R3F: lamplight and resting pieces (docs/spec/19-evenings.md, Supplies; 17-presentation.md, The
+// Lamplight and resting pieces (docs/spec/19-evenings.md, Supplies; 17-presentation.md, The
 // world carries what it can). What the supplied pieces' kits share: the `rest` and `flame` params,
 // the faded cloth's wash, the lit lantern glass the client draws over a lamp the lamplighter has
 // reached, and the brazier's kit of its own (it stood in as a lantern until now).
@@ -48,7 +48,7 @@ export function lampGlassColor(opts?: KitBuildOptions): number {
 const WAX = 0xf0e2bc;
 
 /**
- * R3F: a lamp's glass from (x0, y0, z0) to (x1, y1, z1), at either level. Lit every night (no
+ * A lamp's glass from (x0, y0, z0) to (x1, y1, z1), at either level. Lit every night (no
  * params): one warm pane box, glow 2, as before R3. Unlit for the client to light (`flame: 'off'`):
  * clean cool glass with the candle's wax showing in its lower third, so a lamp waiting for the
  * lamplighter (and every lamp by day) reads as a lamp with a candle in it. Resting unlit (no candle
@@ -117,7 +117,7 @@ export const LAMP_LIT_GLOW = 3;
 export const LAMP_LIT_GROW: V3 = [1.08, 1.02, 1.08];
 
 /**
- * R3F: a lit lamp's glass, a unit box (-0.5 to 0.5) in the lantern's warm glass color with glow
+ * A lit lamp's glass, a unit box (-0.5 to 0.5) in the lantern's warm glass color with glow
  * `LAMP_LIT_GLOW`. The client scales one instance over each flame box (`KitAnchors.flames`) of each
  * lamp lit tonight, so lighting a lamp is a matrix in one instanced draw, never a change to the
  * lantern's own geometry (no shadow redrawn, no decor rebuilt).
@@ -151,7 +151,7 @@ export function flameBox(x0: number, y0: number, z0: number, x1: number, y1: num
 export const BRAZIER_FIRE: V3 = [0, 0.4, 0];
 
 /**
- * R3F: a brazier of its own (it was drawn as a lantern): a wrought iron fire basket of bars on three
+ * A brazier of its own (it was drawn as a lantern): a wrought iron fire basket of bars on three
  * splayed legs over a stone pad, with live coals and a few tongues of flame, or, resting `cold`, a
  * heap of grey ash and charred ends and no glow. The far level keeps the basket, the legs as one
  * column, and the coals or the ash.

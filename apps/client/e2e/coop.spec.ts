@@ -5,7 +5,7 @@ import { clickTile, counts, DEBUG_QUERY, dragTiles, hashesAt, takeTool, waitLive
 // within 250 ms, keep equal hashes, pause together, and a reloaded tab catches up.
 test('two seats build together in one valley', { tag: '@smoke' }, async ({ browser }) => {
   // Two seats rendering on SwiftShader share a few cores; the reload catch-up needs headroom.
-  // V1X: two seats drawing the V1 look in software on a 2-core CI runner need the room (C4D's
+  // Two seats drawing the V1 look in software on a 2-core CI runner need the room (C4D's
   // two-seat specs take up to 900 s for the same reason).
   test.setTimeout(480_000);
   const contextA = await browser.newContext();
@@ -27,7 +27,7 @@ test('two seats build together in one valley', { tag: '@smoke' }, async ({ brows
   await expect.poll(() => b.url()).not.toContain('k=');
   await b.getByTestId('join').click();
   await waitLive(b);
-  // R1C: the partners (colored dots, names on hover) sit in the menu.
+  // The partners (colored dots, names on hover) sit in the menu.
   await b.getByTestId('menu-open').click();
   await expect(b.getByTitle(/^Player 2 \(you\): here$/)).toBeVisible();
   await b.keyboard.press('Escape');

@@ -4,7 +4,7 @@
 // requestCartMove and checks cartAt, as C3C does with residents (docs/build/i2-wave-notes.md).
 // Tiles are indexes z * MAP_SIZE + x.
 //
-// C4B: routes are the quickest drive (Dijkstra over cart ticks per tile, so streets draw carts
+// Routes are the quickest drive (Dijkstra over cart ticks per tile, so streets draw carts
 // away from lanes), climbing at most one level per tile like walkers, cached by (from, to) until
 // the network changes. The cache is a derived index: never saved, never hashed, and a route is a
 // pure function of the map, so a cached answer is the answer every client would compute.
@@ -160,7 +160,7 @@ function searchRoute(
       if (done[nb] === id) continue;
       const step = ROUTE_TICKS[road[nb]!]!;
       if (step === 0) continue;
-      // R2 (R2B): a closed evening street is no road for a cart (the tile it starts on is not tested).
+      // A closed evening street is no road for a cart (the tile it starts on is not tested).
       if (flags && (flags[nb]! & Flags.evening) !== 0) continue;
       const dh = height[nb]! - hc;
       if (dh > 1 || dh < -1) continue;
@@ -177,7 +177,7 @@ function searchRoute(
 
 interface RouteCache {
   version: number;
-  /** R2 (R2B): the evening flags' change count the routes were planned under. */
+  /** The evening flags' change count the routes were planned under. */
   epoch: number;
   /** Routes planned with every street open. */
   routes: Map<number, number[] | null>;
@@ -216,7 +216,7 @@ function routeVia(state: WorldState, from: number, to: number, closed: boolean):
 /**
  * The cart route from one tile to another over lanes and streets (tiles after `from`, ending at
  * `to`), or null when either end is off the cart network or they are not connected. From 17:00 to
- * 21:00 evening streets are closed (R2B); a cart standing on one may still drive off it. The array
+ * 21:00 evening streets are closed; a cart standing on one may still drive off it. The array
  * is shared with the cache: copy it before changing it.
  */
 export function cartRoute(state: WorldState, from: number, to: number): number[] | null {
@@ -239,7 +239,7 @@ export function routeStillOpen(state: WorldState, path: readonly number[], from:
 
 /**
  * 'driving' (a route was found), 'arrived' (already there), 'unreachable' (no route; it stays put),
- * 'waiting' (R2B: no route while evening streets are closed but one at 21:00; it waits where it stands).
+ * 'waiting' (no route while evening streets are closed but one at 21:00; it waits where it stands).
  */
 export type CartMoveResult = 'driving' | 'arrived' | 'unreachable' | 'waiting';
 

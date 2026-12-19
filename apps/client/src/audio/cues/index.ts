@@ -1,4 +1,4 @@
-// Sim events to sounds (C5G). The client watches the Mirror; each cue below says, from the scene
+// Sim events to sounds. The client watches the Mirror; each cue below says, from the scene
 // before and after an update, whether it should play. One line per cue, sorted by id. Place,
 // remove, ping and emote come from the session (the player's own hand), not from here; P7B: the
 // pattern and the rank-up are stingers now (app/stingersHook.ts, the cue as their fallback). Other
@@ -37,7 +37,7 @@ export const CUE_RULES: readonly CueRule[] = [
   { id: 'coins', when: (a, b) => b.day === a.day && b.sales > a.sales },
   {
     id: 'festival-cheer',
-    // The start, the shared moment, and (P4G) nine o'clock for a solo player too (the limiter drops a double).
+    // The start, the shared moment, and nine o'clock for a solo player too (the limiter drops a double).
     when: (a, b, c) =>
       (b.festival && !a.festival) || c.together.length > 0 || (b.festival && a.hour < 21 && b.hour >= 21),
   },

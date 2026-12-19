@@ -3,7 +3,7 @@
 .minimap {
   position: absolute;
   right: 10px;
-  /* P3B: over the view corner (View, undo and the camera), never over the bar. */
+  /* Over the view corner (View, undo and the camera), never over the bar. */
   bottom: calc(22px + 48px * var(--ui-scale));
   padding: 6px;
   border-radius: 14px;

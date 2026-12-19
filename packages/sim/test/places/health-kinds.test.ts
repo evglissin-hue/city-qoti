@@ -1,4 +1,4 @@
-// R2E: the evening round's health kinds (view/health.ts). Places and gaps are stand-ins on this
+// The evening round's health kinds (view/health.ts). Places and gaps are stand-ins on this
 // branch, so each case is built by hand: gap rows pushed into state.gaps.open, place rows into
 // state.places, a place index mocked to hand-made Places, a synthetic garden lot. Each kind flags
 // its case and stays quiet on its near miss; the real stand-ins raise none of them.
@@ -139,7 +139,7 @@ describe('gap-dead-end', () => {
     const w = new HealthWatch();
     expect(lookdays(w, s, 'gap-dead-end', 0, 2 * DAY)).toHaveLength(0);
     fake.denyDecor = true;
-    // R2X: the stall hosts a place of its own now (R2A's pass), so no place stands near it either.
+    // The stall hosts a place of its own now (R2A's pass), so no place stands near it either.
     fake.places = [];
     const w2 = new HealthWatch();
     expect(lookdays(w2, s, 'gap-dead-end', 0, DAY - HOUR)).toHaveLength(0);

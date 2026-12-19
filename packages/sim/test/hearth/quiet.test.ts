@@ -1,6 +1,6 @@
-// P1 (the dead-end hunt): the audit found Quiet, Please offered eleven times and never granted, since
+// The dead-end hunt: the audit found Quiet, Please offered eleven times and never granted, since
 // nothing but moving the noise helped. Hedges, walls and mature trees right beside a tile now muffle
-// its noise, up to nearly half, so a household troubled by a workshop has a gentler remedy. R1: a
+// its noise, up to nearly half, so a household troubled by a workshop has a gentler remedy. A
 // Forester's Lodge makes the noise the sawpit made.
 import { describe, expect, it } from 'vitest';
 import { charm, decor, settle, standardWorld, build, tree } from './helpers';

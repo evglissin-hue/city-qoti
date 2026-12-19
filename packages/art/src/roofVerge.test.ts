@@ -75,7 +75,7 @@ describe('roof verges and soffits (P2-E1)', () => {
       for (const material of MATERIALS)
         for (const ridgeAlongX of [true, false])
           for (const lod of LODS)
-            // V3B: row kits stand 1 to 4 storeys tall, so the roof rides walls of any height.
+            // Row kits stand 1 to 4 storeys tall, so the roof rides walls of any height.
             for (const wallH of [0.74, 1.6, 2.9]) {
               const label = `${shape} ${material} ${ridgeAlongX ? 'x' : 'z'} ${lod} wall ${wallH}`;
               const s = new ShapeBuilder(lod);

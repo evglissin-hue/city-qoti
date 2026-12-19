@@ -1,4 +1,4 @@
-// Children's Corner (C5C): a play piece (tag 'play') within `sight` (8) tiles of `homes` (3) or
+// Children's Corner: a play piece (tag 'play') within `sight` (8) tiles of `homes` (3) or
 // more homes where children live, with a bench within `benchReach` (3) tiles of it for the
 // grown-ups. Play pieces within 3 tiles of a corner already found belong to it. Anchored on the
 // first play piece's tile; members are the play pieces and benches.

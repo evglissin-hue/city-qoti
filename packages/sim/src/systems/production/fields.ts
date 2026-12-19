@@ -1,9 +1,9 @@
 // Grain fields (docs/spec/13-ledger.md, Farmland). Field tiles are painted within 6 tiles of a
-// grain farm (R1: a farmstead business whose trade's method is a `farm`, methodOf) on open ground
+// grain farm (a farmstead business whose trade's method is a `farm`, methodOf) on open ground
 // (fertility 15+). Its hands tend up to 12 tiles each, during the work day, in the `crop` layer
 // (0 bare to 255 ripe). The rest of this header still says wheat for grain.
 //
-// I3 (C5A): wheat follows the year (docs/spec/14-challenge.md, Seasons). Bare tiles are sown from
+// Wheat follows the year (docs/spec/14-challenge.md, Seasons). Bare tiles are sown from
 // Spring day 1 to Summer day 3 (content SeasonDef.sow), grow through spring, summer and autumn (one tended
 // step in GROW_EVERY, a quarter slower on fair soil and half on thin), and are ripe once golden
 // (HARVEST_MIN: the crop jumps to CROP_RIPE as it turns). From the first day of summer
@@ -37,9 +37,9 @@ export const CROP_GROWTH = 4;
 export const CROP_STEP_TICKS = 50;
 export const CROP_RIPE = 255;
 export const CROP_YIELD = 2;
-/** I3 (C5A): a tile grows on one tended step in this many (staggered by tile). */
+/** A tile grows on one tended step in this many (staggered by tile). */
 export const GROW_EVERY = 4;
-/** P1: spring days on which last year's standing sheaves are ploughed in (I3's sowing window). */
+/** Spring days on which last year's standing sheaves are ploughed in (I3's sowing window). */
 export const PLOUGH_DAYS = 3;
 /** Golden: from here a tile is standing wheat, brought in at harvest. */
 export const HARVEST_MIN = 192;
@@ -57,7 +57,7 @@ export function tileHarvest(step: number): number {
   return (Math.floor((CROP_RIPE - HARVEST_MIN) / step) + 1) * CROP_YIELD;
 }
 /**
- * Crop growth per tended step on a tile of this fertility: full on good soil, less on thin. P12F: a
+ * Crop growth per tended step on a tile of this fertility: full on good soil, less on thin. A
  * field reads its fertility through `fieldFertility` (weather/silt.ts), a flood's silt included.
  */
 export function cropGrowth(fertility: number): number {
@@ -76,7 +76,7 @@ const FIELD_TERRAIN: ReadonlySet<number> = new Set<number>([
 
 type FarmRef = Pick<Building, 'def' | 'trade' | 'level'>;
 
-/** R1: a grain farm is a building whose method (its trade's, for a business) tends fields. */
+/** A grain farm is a building whose method (its trade's, for a business) tends fields. */
 export function isFarm(b: FarmRef | undefined): boolean {
   return !!b && methodOf(b)?.kind === 'farm';
 }
@@ -248,7 +248,7 @@ export interface FieldPhase {
   sow: boolean;
   grow: boolean;
   harvest: boolean;
-  /** P1: last year's standing sheaves are ploughed in during the first PLOUGH_DAYS of spring only. */
+  /** Last year's standing sheaves are ploughed in during the first PLOUGH_DAYS of spring only. */
   plough: boolean;
 }
 
@@ -260,7 +260,7 @@ export function fieldPhase(state: WorldState): FieldPhase {
   const def = content.seasons[season];
   const sow = !!def?.sow && day >= def.sow[0] && day <= def.sow[1];
   const harvest = season === WINTER || (!!def?.harvest && day >= def.harvest[0] && day <= def.harvest[1]);
-  // P1 fix: with spring's sowing open to day 6, ploughing every golden tile in the window turned
+  // With spring's sowing open to day 6, ploughing every golden tile in the window turned
   // this year's crop under as it ripened (golden on day 6 for a day-1 sowing on good soil). Only
   // the old window ploughs in what last year left; this year's crop is barely half grown by then.
   const plough = sow && !harvest && season === 0 && day <= PLOUGH_DAYS;
@@ -277,7 +277,7 @@ export function isFallow(state: WorldState, b: Building, def: BuildingDef): bool
 }
 
 /**
- * An early frost: standing wheat loses half of what is left, green wheat half its growth. P12D: a
+ * An early frost: standing wheat loses half of what is left, green wheat half its growth. A
  * turn-out's straw keeps the frost off the tiles it covers.
  */
 export function frostFields(state: WorldState, ctx: TickCtx): void {
@@ -324,7 +324,7 @@ function tendTile(
     };
   }
   if (phase.grow && c > 0 && c < CROP_RIPE && growsNow) {
-    // P1 fix: golden is ripe. With the harvest open from summer, a tile cut the hour it turned golden
+    // Golden is ripe. With the harvest open from summer, a tile cut the hour it turned golden
     // gave 2 wheat instead of 26; now it turns ripe as it turns golden (the field looks the same).
     const next = Math.min(CROP_RIPE, c + grow);
     return {

@@ -6,7 +6,7 @@ export type EntityId = number;
 export type Rot4 = 0 | 1 | 2 | 3;
 export type Speed = 0 | 1 | 2 | 3;
 export type Lens = 'hearth' | 'ledger';
-/** 'street' arrives in I2 (C4.0: the kind exists; C4B gates painting behind Cobbles). */
+/** 'street' arrives in I2 (the kind exists; C4B gates painting behind Cobbles). */
 export type RoadKind = 'path' | 'lane' | 'street';
 /** P9G added willow, maple, poplar and rowan (content's `TreeId` is the same union). */
 export type TreeSpecies = 'oak' | 'birch' | 'pine' | 'willow' | 'maple' | 'poplar' | 'rowan';
@@ -24,7 +24,6 @@ export type LayerName =
   | 'zone'
   | 'parcel'
   | 'flags'
-  // I1 (C3.0)
   | 'charm'
   | 'charmNature'
   | 'charmComfort'
@@ -33,12 +32,11 @@ export type LayerName =
   | 'charmNoise'
   | 'fieldOwner'
   | 'crop'
-  // I2 (C4.0)
   | 'lot'
   | 'traffic'
   | 'wear';
 /**
- * R2 (R2.0): the footfall layers (19-evenings.md, Footfall), 16 bits a tile. Saved and hashed with the
+ * The footfall layers (19-evenings.md, Footfall), 16 bits a tile. Saved and hashed with the
  * map but kept out of LayerName: they never travel as layer patches or in ViewSnapshot.layers (every
  * step would dirty a chunk); the client reads them through FootfallView.
  */

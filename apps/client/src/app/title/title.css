@@ -1,4 +1,4 @@
-/* P3D: the front door. A menu of choices over the living valley; the form is the second step.
+/* The front door. A menu of choices over the living valley; the form is the second step.
    One paper page on the left, as tall as its content and centered in the window, in the game's
    own paper, type and buttons. The town stays clear to its right. */
 
@@ -879,7 +879,7 @@ button.tf-link:hover:not(:disabled),
   animation: none;
 }
 
-/* ---------- P12H: three valleys to pick from ---------- */
+/* ---------- Three valleys to pick from ---------- */
 
 /* The New Valley page is wider, so the three cards sit side by side. */
 .title-front[data-step='new'] .tf-surface {

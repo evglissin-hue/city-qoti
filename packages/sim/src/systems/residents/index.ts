@@ -1,5 +1,5 @@
 // The residents system (docs/spec/11-residents.md): arrivals, departures, jobs, schedules, needs,
-// mood, friendships and (I2, C4D) life events in ./life. Heavy work is spread out: the daily pass at 06:00, breakfast at 07:00,
+// mood, friendships and life events in ./life. Heavy work is spread out: the daily pass at 06:00, breakfast at 07:00,
 // arrivals every two hours from 08:00 to 16:00, departures at 09:00, friendships hourly at an offset, each household's needs
 // (and its daily friendship chores) once an hour at its own tick, and each resident's schedule
 // every THINK_EVERY ticks at its own.
@@ -33,10 +33,10 @@ const FIRST_ARRIVALS = at(8);
 const LAST_ARRIVALS = at(16);
 const ARRIVALS_EVERY = 2 * HOUR;
 const DEPARTURES = at(9);
-/** Weddings (C4D): the festival evening, or the couple's own chosen evening. */
+/** Weddings: the festival evening, or the couple's own chosen evening. */
 const WEDDINGS = at(18);
 /**
- * R2 (R2.0): the evening round's two fixed moments (content.places.eveningHour and homeHour; R2A
+ * The evening round's two fixed moments (content.places.eveningHour and homeHour; R2A
  * starts the evening, R2B closes it). Read once: content does not change while the sim runs.
  */
 const EVENING = at(content.places.eveningHour);
@@ -55,7 +55,7 @@ function clearHop(state: WorldState, r: Resident): void {
 }
 
 /**
- * R2X: each arrival wave draws from a generator of its own, seeded from the valley's seed and the
+ * Each arrival wave draws from a generator of its own, seeded from the valley's seed and the
  * wave's tick as a stream is seeded, so what residents do through the day and of an evening (the
  * `residents` stream's other draws) never reshuffles who walks in. A pure function of saved state
  * (the seed and the tick), so it is never saved and a seat joining from a snapshot draws alike.
@@ -82,7 +82,7 @@ export function residentsTick(state: WorldState, ctx: TickCtx): void {
   if (tod === WEDDINGS) lifeEvening(state, ctx);
   if (tod === EVENING) {
     startEvening(state, ctx);
-    // P12B: while a raid's signs are out, doors far from watched ground stay shut tonight.
+    // While a raid's signs are out, doors far from watched ground stay shut tonight.
     keepDoorsShut(state);
   }
   if (tod === HOME) closeEvening(state, ctx);
@@ -92,7 +92,7 @@ export function residentsTick(state: WorldState, ctx: TickCtx): void {
   }
   if (t % HOUR === JOBS_OFFSET) {
     assignJobs(state, ctx);
-    // P3A: one hand an hour moves to more important work, or FOOD_MOVES while the town is short of
+    // One hand an hour moves to more important work, or FOOD_MOVES while the town is short of
     // food: in spring a dozen fields stood unworked for a day while lodges and kilns kept their crews.
     const moves = shortages(state).food ? FOOD_MOVES : 1;
     for (let i = 0; i < moves && rebalanceJobs(state, ctx); i++);

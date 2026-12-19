@@ -1,4 +1,4 @@
-// R3B: masters over a year, from a real version 8 valley (packages/sim/test/golden/v8-willow-day70.json:
+// Masters over a year, from a real version 8 valley (packages/sim/test/golden/v8-willow-day70.json:
 // willow after 70 autoplayed days, a Village with three keepered level 3 businesses, migrated on load).
 // The money invariant holds through the year; the year hashes the same twice and for a seat that joins
 // halfway from a snapshot; no business loses a level to the masters' rule when the valley is migrated;

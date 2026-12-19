@@ -1,4 +1,4 @@
-// Pond Garden (C5C): a pond (4-connected pond tiles, `pondTiles` (2) or more) with `planting` (2)
+// Pond Garden: a pond (4-connected pond tiles, `pondTiles` (2) or more) with `planting` (2)
 // or more flower, reed or tree pieces within `reach` (2) tiles of its water, a seat within reach and
 // a path or lane tile within reach. Anchored on the pond's first tile; members are the planting and
 // the seats, tiles the pond.

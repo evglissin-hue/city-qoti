@@ -1,4 +1,4 @@
-// Places draw last (R3A; docs/spec/19-evenings.md, Supplies; 13-ledger.md, The carrier and trade):
+// Places draw last (docs/spec/19-evenings.md, Supplies; 13-ledger.md, The carrier and trade):
 // homes are served first, then businesses, then places. A place draws only on what the town holds
 // above the family's reserve and the places' winter mark, which falls through winter (the season
 // plan's mark times the winter days left over the winter's length, derived, never saved; homes and
@@ -73,7 +73,7 @@ interface Source {
   door: number;
   /** A storehouse or an outlet's shelf (taken from `store`, any good), or a maker (taken from `output`, its outputs only). */
   store: boolean;
-  /** R3X: an outlet's shelf: drawn last, after the storehouses and the makers' buffers. */
+  /** An outlet's shelf: drawn last, after the storehouses and the makers' buffers. */
   shelf?: boolean;
   /** A maker's outputs, by good index (empty for a storehouse). */
   makes: readonly number[];
@@ -103,7 +103,7 @@ function sources(state: WorldState): Source[] {
     if (b.stage !== 'built' || !b.rt) continue;
     const def = content.buildingById.get(b.def);
     if (isStorehouse(def)) out.push({ b, door: doorTile(b, def), store: true, makes: [] });
-    // R3X: a shelf holds goods above the floor too. Candles stood on the stalls' shelves all week while the
+    // A shelf holds goods above the floor too. Candles stood on the stalls' shelves all week while the
     // lanterns went dark (willow, 22 on the shelves and none in a storehouse, a Village's lanterns unlit),
     // and the carrier, counting them as stock, bought none. The floor keeps the households' share.
     else if (def?.tags?.includes('outlet'))

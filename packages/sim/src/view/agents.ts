@@ -2,7 +2,7 @@
 // [id, x, z, y, heading, anim, carryGood + 1, flags]. x and z are in tile units (tile centers at
 // +0.5), y in height levels, heading in radians (0 faces +z, increasing clockwise seen from above).
 // The client interpolates between frames. View code: floats are fine, nothing feeds back.
-// C3A: walks are smoothed (diagonals and rounded corners), walkers keep left, residents sharing a
+// Walks are smoothed (diagonals and rounded corners), walkers keep left, residents sharing a
 // tile spread round it, and idle residents face what they came to see.
 import { content } from '@qoti/content';
 import {
@@ -60,7 +60,7 @@ export function agentFrame(state: WorldState): Float32Array {
   const h = state.map.height;
   const night = isNight(state.tick);
   const standing = new Map<number, number>();
-  // I3 (C5A): cold households show a shiver, and skaters skate.
+  // Cold households show a shiver, and skaters skate.
   let cold: Set<number> | null = null;
   for (const hh of state.households)
     if (hh.warmth && hh.warmth.coldHours > 0) (cold ??= new Set()).add(hh.id);
@@ -75,15 +75,15 @@ export function agentFrame(state: WorldState): Float32Array {
     let extra = 0;
     if (cold?.has(r.householdId)) extra |= AgentFlags.cold;
     if (frozen && r.activity.kind === 'leisure' && isSkating(state, r)) extra |= AgentFlags.skating;
-    // R2A: a resident on a stop of the round: seated on a seat, or skating on the ice.
+    // A resident on a stop of the round: seated on a seat, or skating on the ice.
     const stop = r.round ? stopNow(state, r) : null;
     if (stop?.place.startsWith('ice:')) extra |= AgentFlags.skating;
-    // I3 (C5B): festival guests on the site; in the closing dance's hour, with both seats here, they dance.
+    // Festival guests on the site; in the closing dance's hour, with both seats here, they dance.
     const guest = festive && atFestival(state, r);
     if (guest) extra |= AgentFlags.festival;
-    // I3 (C5D): the Watch on its feet (duty or a raid).
+    // The Watch on its feet (duty or a raid).
     if (r.watch && (state.raid || state.watch.duty.includes(r.id))) extra |= AgentFlags.watch;
-    // R3A: the lamplighter on his round (pose 2: at a lamp).
+    // The lamplighter on his round (pose 2: at a lamp).
     const pose = lampers && lampers.includes(r.id) ? lamplighterPose(state, r) : 0;
     if (pose > 0) extra |= AgentFlags.lamplighter;
     if ((n + 1) * AGENT_STRIDE > scratch.length) {
@@ -99,7 +99,7 @@ export function agentFrame(state: WorldState): Float32Array {
     writeRow(scratch, n * AGENT_STRIDE, r, S, h, crowd, night, extra);
     if (stop && stop.flags & RoundFlags.seated) {
       scratch[n * AGENT_STRIDE + 5] = AgentAnim.sit;
-      // P9J: remember the row, so the sitter can be put on the seat piece itself below.
+      // Remember the row, so the sitter can be put on the seat piece itself below.
       (seated ??= []).push({ place: stop.place, id: r.id, row: n, child: r.stage === 'child' });
     }
     if (guest && dancing && !r.move) scratch[n * AGENT_STRIDE + 5] = AgentAnim.dance;
@@ -107,7 +107,7 @@ export function agentFrame(state: WorldState): Float32Array {
     n++;
   }
   if (seated) placeSitters(state, seated, scratch);
-  // I2 (C4.0): carts out on the roads, as rows with anim `cart` and their first load good.
+  // Carts out on the roads, as rows with anim `cart` and their first load good.
   for (const c of state.carts) {
     if (c.parked) continue;
     if ((n + 1) * AGENT_STRIDE > scratch.length) {
@@ -118,7 +118,7 @@ export function agentFrame(state: WorldState): Float32Array {
     writeCartRow(scratch, n * AGENT_STRIDE, c, S, h);
     n++;
   }
-  // I3 (C5A): circus visitors walking in from the valley gate, view only.
+  // Circus visitors walking in from the valley gate, view only.
   const v = writeVisitorRows(state, scratch, n, (rows) => {
     let size = scratch.length;
     while (rows * AGENT_STRIDE > size) size *= 2;
@@ -129,7 +129,7 @@ export function agentFrame(state: WorldState): Float32Array {
   });
   scratch = v.out;
   n = v.n;
-  // P12C: the scout on the eve of a raid, view only.
+  // The scout on the eve of a raid, view only.
   const sc = writeScoutRow(state, scratch, n, (rows) => {
     let size = scratch.length;
     while (rows * AGENT_STRIDE > size) size *= 2;
@@ -140,7 +140,7 @@ export function agentFrame(state: WorldState): Float32Array {
   });
   scratch = sc.out;
   n = sc.n;
-  // P12H: a Garden or Shrine valley's day visitors to its landmark, view only.
+  // A Garden or Shrine valley's day visitors to its landmark, view only.
   const dv = writeDayVisitorRows(state, scratch, n, (rows) => {
     let size = scratch.length;
     while (rows * AGENT_STRIDE > size) size *= 2;
@@ -151,7 +151,7 @@ export function agentFrame(state: WorldState): Float32Array {
   });
   scratch = dv.out;
   n = dv.n;
-  // I3 (C5D): raiders on the map and the wolves on a wolf night.
+  // Raiders on the map and the wolves on a wolf night.
   const w = writeRaiderRows(state, scratch, n, (rows) => {
     let size = scratch.length;
     while (rows * AGENT_STRIDE > size) size *= 2;
@@ -165,7 +165,7 @@ export function agentFrame(state: WorldState): Float32Array {
   return scratch.slice(0, n * AGENT_STRIDE);
 }
 
-/** P9J: a resident seated on the round (their place, their id and their row in the frame). */
+/** A resident seated on the round (their place, their id and their row in the frame). */
 interface Sitter {
   place: PlaceId;
   id: number;
@@ -174,7 +174,7 @@ interface Sitter {
 }
 
 /**
- * P9J: where a seated resident sits. The round counts a place's seats, not which one is whose, so the
+ * Where a seated resident sits. The round counts a place's seats, not which one is whose, so the
  * view hands them out: the place's seat pieces (`DecorDef.seats`; the children's own, a swing or a
  * see-saw, to children first) in id order, to its sitters in id order, a piece's seats filled before
  * the next. A sitter's row is
@@ -222,7 +222,7 @@ function placeSitters(state: WorldState, sitters: Sitter[], out: Float32Array): 
 }
 
 /**
- * P9J: the way a seat piece's sitters face, as the client's bench seats do: out from the piece's
+ * The way a seat piece's sitters face, as the client's bench seats do: out from the piece's
  * back (kit +z), so a rotation of 0 faces -z. Pi less the piece's turn, in (-pi, pi].
  */
 export function seatHeading(rot: number): number {
@@ -397,7 +397,7 @@ function writeRow(
 }
 
 /**
- * R2 (R2.0): how a resident on the round is posed (AgentPose), from an agent row's anim and carry
+ * How a resident on the round is posed (AgentPose), from an agent row's anim and carry
  * fields: seated (AgentAnim.sit), carrying what they bought (a good in the carry field), else standing.
  * V3 draws it; R2A sets the seat's anim and R2B the carried treat.
  */
@@ -407,7 +407,7 @@ export function agentPose(anim: number, carryField: number): AgentPose {
   return 'stand';
 }
 
-/** R2 (R2.0): one agent row decoded (AgentView), `offset` its start in the frame. */
+/** One agent row decoded (AgentView), `offset` its start in the frame. */
 export function readAgentRow(frame: Float32Array, offset: number): AgentView {
   const anim = frame[offset + 5]!;
   const carryField = frame[offset + 6]!;

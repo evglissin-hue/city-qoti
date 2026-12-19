@@ -1,4 +1,4 @@
-// P13: the slip for a note to the builders. F8 or the menu opens it; one line, Enter sends it with
+// The slip for a note to the builders. F8 or the menu opens it; one line, Enter sends it with
 // a picture of the view, the camera and where the valley was (app/builderNote.ts). Either seat.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { REPORT_TEXT_CAPS } from '@qoti/protocol';

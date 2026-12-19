@@ -1,4 +1,4 @@
-// P7B: the title's theme (docs/build/cycle-p7b-big-moments.md, Direction 2). The M1 band's overture
+// The title's theme (docs/build/cycle-p7b-big-moments.md, Direction 2). The M1 band's overture
 // plays on the title from the first gesture (the browser's autoplay rule), at the saved music
 // volume, with a 20 s rest between plays, and fades out over 3 s when a valley opens; the valley's
 // engine waits for the fade (audio/install.ts), so two tunes never play at once. Nothing is fetched,

@@ -1,4 +1,4 @@
-// The Town Book (R3C, docs/spec/19-evenings.md, The Town Book): the counts, the pages a specialty and a
+// The Town Book (docs/spec/19-evenings.md, The Town Book): the counts, the pages a specialty and a
 // custom earn, the draws and variety they bring, Made Together, hints, callings, snapshots and
 // determinism. Headless: the evening's close is called directly on a hand-set town (a site, a row, the
 // evening's numbers), the way the Pattern Book's tests set a pattern.

@@ -112,7 +112,7 @@ export function masterGoodsInTown(state: WorldState, stock?: readonly number[]):
 }
 
 /**
- * The job rebalance leaves this hand where they are (R3B): a master of the building's trade whose
+ * The job rebalance leaves this hand where they are: a master of the building's trade whose
  * place on the crew counts now, in a business at level 3 (it slides after the grace without one), or
  * where the master's good or the miller's room needs them. A master whose trade brings neither (a
  * forester, a quarryman) may go where the town needs hands, like anyone.

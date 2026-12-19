@@ -1,4 +1,4 @@
-// P9C (the owner's playtest of 2026-12-09): growth starts sites by day. The night's pass at 01:00
+// The owner's playtest of 2026-12-09: growth starts sites by day. The night's pass at 01:00
 // retools, grows fields and starts sites as before; from Village rank, day passes on each hour from
 // 09:00 to 16:00 only start sites, and every one they start is borrowed from the coming night's
 // allowance, so a day and the night after it never start more than the night alone would. A day's

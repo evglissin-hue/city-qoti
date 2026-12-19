@@ -1,4 +1,4 @@
-// P9H: dressing a whole street is one gesture of many build.customize commands; one undo takes it
+// Dressing a whole street is one gesture of many build.customize commands; one undo takes it
 // back, whichever turns carried them, and a home dressed alone stays its own undo.
 import { content } from '@qoti/content';
 import {

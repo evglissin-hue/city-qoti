@@ -1,4 +1,4 @@
-// Marks a tool lays on the ground for a moment (I2, C4F): the zone tool's lot preview. The
+// Marks a tool lays on the ground for a moment: the zone tool's lot preview. The
 // blueprint layer (Blueprints.tsx) draws them as inked outlines over the valley.
 import { signal } from '@preact/signals';
 
@@ -16,12 +16,12 @@ export interface GroundMark {
   /** A wash with no outline (zoned ground). */
   fill?: boolean;
   /**
-   * R1C: a reach ring instead of a lot: a circle of this many tiles around the footprint's center
+   * A reach ring instead of a lot: a circle of this many tiles around the footprint's center
    * (the Specialized shelf's "how far does it serve", drawn as a pencil sketch of the road reach).
    */
   ring?: number;
   /**
-   * R1X: with `fill`, a road tile in a specialized building's reach: a stronger wash than zoned
+   * With `fill`, a road tile in a specialized building's reach: a stronger wash than zoned
    * ground, so the ochre still reads on a brown road by lamplight.
    */
   reach?: boolean;

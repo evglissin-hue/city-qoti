@@ -1,4 +1,4 @@
-// P12G: trades make pieces (docs/build/cycle-p12-one-valley.md, P12G). A carpenter makes settles, a
+// Trades make pieces (docs/build/cycle-p12-one-valley.md, P12G). A carpenter makes settles, a
 // weaver awnings, a chandler candle stands: locked from founding, open for good the first time a
 // business of the trade reaches level 2, and each costs TRADE_PIECE_GOODS of the trade's good from
 // the town's stores, given back when removed. Nothing free or open before this track is locked or

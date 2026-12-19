@@ -34,7 +34,7 @@ describe('catalog', () => {
   it('offers buildings by valley mode, and only homely ones in the Hearth lens', () => {
     const standard = buildingChoices('standard', 'ledger').map((d) => d.id);
     expect(standard).toContain('windmill');
-    // R1: businesses grow on zoned lots; the picker never offers them.
+    // Businesses grow on zoned lots; the picker never offers them.
     for (const grown of ['workshop', 'farmstead', 'corner-shop']) expect(standard).not.toContain(grown);
     expect(standard).not.toContain('house');
     expect(standard).not.toContain('town-hall');
@@ -44,7 +44,7 @@ describe('catalog', () => {
     expect(hearth).toContain('cottage');
     expect(hearth).toContain('well');
     expect(hearth).not.toContain('windmill');
-    // P8C: a building is in one lens's picker; the Ledger no longer lists the Hearth's.
+    // A building is in one lens's picker; the Ledger no longer lists the Hearth's.
     for (const id of ['cottage', 'well', 'garden-bed', 'stone-bridge', 'school', 'tavern'])
       expect(standard, id).not.toContain(id);
     for (const id of ['market-stall', 'market-square']) expect(hearth, id).not.toContain(id);
@@ -54,7 +54,7 @@ describe('catalog', () => {
     expect(buildingGroup(content.buildingById.get('apiary')!)).toBe('specialized');
   });
 
-  // P8C: the table of which lens offers each building in a standard valley.
+  // The table of which lens offers each building in a standard valley.
   const TABLE: Record<string, 'hearth' | 'ledger'> = {
     apiary: 'hearth',
     bandstand: 'hearth',
@@ -215,7 +215,7 @@ describe('catalog', () => {
     expect(how('birdbath').line).toBe(lockHint(m, 'birdbath'));
     expect(how('ornamental-tree').line).toContain('master forester');
     expect(how('brazier').line).toBe('Comes with the Village Charter.');
-    // P12E: a memorial waits on its trouble, and says so in its own words.
+    // A memorial waits on its trouble, and says so in its own words.
     expect(how('wolf-stone')).toEqual({
       label: 'Left by trouble',
       line: content.decorById.get('wolf-stone')!.earn,

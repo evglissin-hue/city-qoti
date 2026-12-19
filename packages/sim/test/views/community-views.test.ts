@@ -1,4 +1,4 @@
-// P7.0: the snapshot carries the project, the finished projects and the show.
+// The snapshot carries the project, the finished projects and the show.
 import { describe, expect, it } from 'vitest';
 import { createWorld, defaultSettings } from '../../src/state/create';
 import { base64ToBytes } from '../../src/state/base64';
@@ -40,7 +40,7 @@ describe('the P7 views', () => {
       workDay: 5,
       calledBy: 0,
       volunteers: 3,
-      // P7I (additive): who they are.
+      // Who they are.
       hands: 0,
       volunteerIds: [3, 4, 9],
     });

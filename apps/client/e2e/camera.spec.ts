@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { waitLive } from './helpers';
 
-// P6C: the closer camera. The wheel, rolled in over a street of the grown village, brings the view
+// The closer camera. The wheel, rolled in over a street of the grown village, brings the view
 // down to street level (4.5 tiles, the gaze lifted toward the horizon); the camera never goes below
 // the ground or a roof on the way in or round a full turn; the frame stays inside the budget; at
 // rest the camera settles (the still frame is Medium's; p6c-shots.mjs reads it there); and the

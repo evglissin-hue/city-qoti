@@ -1,4 +1,4 @@
-// C4A: wages and income tax (docs/spec/13-ledger.md, Market and prices; i2-wave-notes, Wages).
+// Wages and income tax (docs/spec/13-ledger.md, Market and prices; i2-wave-notes, Wages).
 // Isolated: the residents' schedule and the household pass are off while the clock runs, so
 // workers stay assigned and purses change only through wages and taxes.
 import { content } from '@qoti/content';
@@ -65,7 +65,7 @@ describe('wages', () => {
 
   it('pays a skilled job the skilled wage', () => {
     const { state, b } = villageFixture();
-    // R1: the bakery is a workshop business; a job's tier is its building def's.
+    // The bakery is a workshop business; a job's tier is its building def's.
     const jobs = content.buildingById.get('workshop')!.jobs as { tier?: string };
     const was = jobs.tier;
     jobs.tier = 'craftsfolk';
@@ -116,7 +116,7 @@ describe('income tax replaces the flat tax at Village rank', () => {
     const village = villageFixture().state;
     village.levers.taxRate = 0;
     withoutSystems(ISOLATE, () => untilDaily(village, 0, 1));
-    // C5X part 2: at midnight only the income tax on upkeep (none at 0%) is booked, no flat tax.
+    // At midnight only the income tax on upkeep (none at 0%) is booked, no flat tax.
     expect(village.economy.today.money[cat('taxes')]).toBe(0);
     const hamlet = villageFixture().state;
     hamlet.charter.rank = 'hamlet';

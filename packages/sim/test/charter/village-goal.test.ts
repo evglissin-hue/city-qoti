@@ -1,7 +1,7 @@
-// The Village Charter's evening goal (docs/spec/15-progression.md, [R2]: half the grown-ups out on three
+// The Village Charter's evening goal (docs/spec/15-progression.md,: half the grown-ups out on three
 // fair evenings) and its counter. R2A's 17:00 roll is a stand-in on R2C's branch (nobody goes out), so
 // the harness plays it: each evening it rolls the tally as R2A does, then runs the gaps pass, which
-// keeps the count the goal reads. The goal counts fair evenings only (R2X: whole, not running).
+// keeps the count the goal reads. The goal counts fair evenings only (whole, not running).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { countOf } from '../../src/conditions';
@@ -34,7 +34,7 @@ describe("the Village's evening goal", () => {
     night(s, ctx, { day: 4, grownups: 20, out: 12 });
     expect(countOf(s, 'eveningsHalfOut')).toBe(2);
     expect(progress()).toBe(2);
-    // A fair evening below half breaks R2C's run, but not the goal's count (R2X).
+    // A fair evening below half breaks R2C's run, but not the goal's count.
     night(s, ctx, { day: 5, grownups: 20, out: 9 });
     expect(countOf(s, 'eveningsOut')).toBe(0);
     expect(progress()).toBe(2);

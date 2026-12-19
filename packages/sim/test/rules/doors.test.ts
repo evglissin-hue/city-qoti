@@ -1,4 +1,4 @@
-// R3X: the dead-end class behind the audit's gate, palisade and fishery cut-offs: a placement the
+// The dead-end class behind the audit's gate, palisade and fishery cut-offs: a placement the
 // rules accept must leave its door a way in (docs/spec/22-quality.md, Playability). Gates face along
 // their road, a wall run that shuts one of its own pieces in is refused, a building that would seal a
 // neighbor's only way to its door is refused (CUT_OFF), and a step on open water is no step.

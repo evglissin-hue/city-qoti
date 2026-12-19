@@ -1,4 +1,4 @@
-// R1B: the growth pass keeps derived memory between nights (served lists, reach grids, the raised
+// The growth pass keeps derived memory between nights (served lists, reach grids, the raised
 // Windmill, the road and ground epochs). None of it is saved, so a seat that loads the valley
 // mid-game starts with none; it must play on exactly like the seat that kept going, through
 // growth, retooling, roads painted and removed, and ground raised.

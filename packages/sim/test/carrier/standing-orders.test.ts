@@ -1,4 +1,4 @@
-// P12I: standing, asked for, known for, the buyer's cart and goods put first
+// Standing, asked for, known for, the buyer's cart and goods put first
 // (docs/build/cycle-p12-one-valley.md, The trade page). Each case sets the stores by hand and calls
 // the 10:00 visit directly, as the R1A carrier tests do.
 import { content } from '@qoti/content';

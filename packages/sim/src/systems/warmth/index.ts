@@ -1,4 +1,4 @@
-// Warmth (C5A; docs/spec/14-challenge.md, Seasons; 11-residents.md, Needs). Daily at 07:30:
+// Warmth (docs/spec/14-challenge.md, Seasons; 11-residents.md, Needs). Daily at 07:30:
 //   autumn  households put firewood by: their pantries are topped up to AUTUMN_STOCK days
 //   winter  each household burns WARMTH_PER_HOUSEHOLD firewood (twice in a cold snap) from its
 //           pantry, fetching what it lacks first. A household that could not burn enough is cold:
@@ -11,7 +11,7 @@
 // any household, not only newcomers and those with nobody in work; before, only those).
 // A Bath House within reach (and the herbalist's health cover) softens the cold; the bath house
 // takes a small fee from each household it serves (pay, category `fees`). Nobody is ever hurt
-// (P3): the worst of winter is a cold, cross household that may move away.
+// : the worst of winter is a cold, cross household that may move away.
 import { content } from '@qoti/content';
 import { HOURS_PER_DAY, MAP_SIZE, TICKS_PER_DAY, WARMTH_PER_HOUSEHOLD } from '../../constants';
 import type { EntityId, Household, System, TickCtx, WorldState } from '../../contracts';
@@ -100,7 +100,7 @@ export function fetchFirewood(state: WorldState, h: Household, to: number): numb
   if (marketOpen(state)) {
     got = buy(state, h.id, g, want);
     if (got >= want || seasonNow(state).season !== 3) return got;
-    // C5X part 2: in winter, when the shelves are bare (07:30 comes before the porters' morning
+    // In winter, when the shelves are bare (07:30 comes before the porters' morning
     // round), a household buys from the woodpile at the till price. Before, only the slate could
     // take from it: hazel's trial failed with 170 firewood in the storehouses and a family of four,
     // coins in hand, cold all day.
@@ -113,7 +113,7 @@ export function fetchFirewood(state: WorldState, h: Household, to: number): numb
       got += fromPile;
     }
     // On the slate, as with breakfast, for the days the winter is on (not to stock up in autumn).
-    // C5X part 2: and not only newcomers and households with nobody in work: nobody is left cold
+    // And not only newcomers and households with nobody in work: nobody is left cold
     // for want of a coin while the woodpile has firewood (a working family spends its wages by
     // supper and has none left at 07:30, so hazel's trial failed with the woodpile full). The
     // winter is about putting firewood by, not about the morning's purse.

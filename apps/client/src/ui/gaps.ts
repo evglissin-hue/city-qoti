@@ -1,4 +1,4 @@
-// R2D: gaps in the left feed and as paper tags on the ground (docs/spec/19-evenings.md, Gaps). One
+// Gaps in the left feed and as paper tags on the ground (docs/spec/19-evenings.md, Gaps). One
 // line per open gap, in both lenses: what it reads like, and under it what would close it. A gap
 // closed today shows once, quiet, crediting whoever built the piece that closed it.
 import { MAP_SIZE, TICKS_PER_DAY, type GapView } from '@qoti/sim';
@@ -34,7 +34,7 @@ export function gapLabel(g: Pick<GapView, 'kind'>): string {
   return TAG_WORDS[g.kind];
 }
 
-/** P4B: each kind's glyph on its pin (no treats on the shelf, nobody walks this way, no seats, running short, a dark door). */
+/** Each kind's glyph on its pin (no treats on the shelf, nobody walks this way, no seats, running short, a dark door). */
 const PIN_GLYPH: Record<GapView['kind'], string> = {
   nothingToSell: 'market',
   nobodyPasses: 'people',
@@ -53,7 +53,7 @@ export function gapPinWords(g: Pick<GapView, 'text' | 'closes'>): string {
 }
 
 /**
- * P4B: pins hide beyond the default camera's distance. `scale` is the pixels one tile covers on the
+ * Pins hide beyond the default camera's distance. `scale` is the pixels one tile covers on the
  * screen at the pin; below this, the valley is too far away for a pin to say anything.
  */
 export const PIN_MIN_SCALE = 14;
@@ -62,13 +62,13 @@ export function pinSeen(scale: number): boolean {
   return scale >= PIN_MIN_SCALE;
 }
 
-/** P6A: the fewest groups of gap pins on show at the opening camera (more as it comes in). */
+/** The fewest groups of gap pins on show at the opening camera (more as it comes in). */
 export const PIN_LEAST = 2;
-/** P6A: milliseconds the pointer rests over an area before its pins open (a pass across does not). */
+/** Milliseconds the pointer rests over an area before its pins open (a pass across does not). */
 export const PIN_DWELL_MS = 300;
 
 /**
- * P6A: the open gaps as marks for the calm rule (`render/calm.ts`). They rank by what the player can
+ * The open gaps as marks for the calm rule (`render/calm.ts`). They rank by what the player can
  * do about them now: the Ledger's (goods short or nothing on the shelf, closed by making and carrying)
  * before the Hearth's (a street nobody walks, nowhere to go, closed by building a place), then the
  * newest evening first.
@@ -81,7 +81,7 @@ export function gapMarks(gaps: readonly Pick<GapView, 'id' | 'tile' | 'lane' | '
 }
 
 /**
- * R3X: each open gap's place in the pile of slips on its tile (0 the lowest, by id). Two gaps on one
+ * Each open gap's place in the pile of slips on its tile (0 the lowest, by id). Two gaps on one
  * tile (a well with nothing to sell and running short) drew one slip over the other and hid it (the
  * chair, round 2); the tag lifts each slip above the one below it.
  */
@@ -106,7 +106,7 @@ export function gapAlerts(m: Mirror, who: AlertContext): Alert[] {
   const both = (a: Omit<Alert, 'lens'>): void => {
     out.push({ ...a, lens: 'hearth' }, { ...a, lens: 'ledger' });
   };
-  // P4B: the evening's gaps are one line ("5 gaps this evening") that opens the evening's book; the
+  // The evening's gaps are one line ("5 gaps this evening") that opens the evening's book; the
   // pins on the map carry each one's words. A single gap keeps its own line.
   if (view.open.length > 1) {
     both({

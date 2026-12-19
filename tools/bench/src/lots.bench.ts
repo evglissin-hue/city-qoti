@@ -1,4 +1,4 @@
-// R2F bench: the lot pass on a town-sized street grid (docs/spec/22-quality.md: zoning, growth and traffic
+// Bench: the lot pass on a town-sized street grid (docs/spec/22-quality.md: zoning, growth and traffic
 // together under 2 ms per in-game hour). A flat map with a grid of streets, Townhouses and Shops zoned
 // in every block, about a thousand lots on streets with their gardens. Three timings:
 //

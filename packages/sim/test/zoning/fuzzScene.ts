@@ -1,4 +1,4 @@
-// R2F: random street grids for the fuzz tests (the cutter's and the storeys refit's), as steps
+// Random street grids for the fuzz tests (the cutter's and the storeys refit's), as steps
 // against one state, so a test can paint them in any order.
 import type { WorldState } from '../../src/contracts';
 import { Road } from '../../src/map/layers';

@@ -1,4 +1,4 @@
-// Trials (C5A; docs/spec/15-progression.md, Ranks and Charters). Daily at 00:08 the trial machinery
+// Trials (docs/spec/15-progression.md, Ranks and Charters). Daily at 00:08 the trial machinery
 // moves the Charter's trial through its life: upcoming (announced, with an evening or a season to
 // prepare), running (through its season, measuring), then judged the first day after: passed seals
 // the Charter (a County letter, a Chronicle page, renown through addRenown), failed returns the next

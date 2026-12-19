@@ -1,4 +1,4 @@
-// P12A and P12D together: the door a raid turn-out keeps is on the raid's own held list from the
+// Together: the door a raid turn-out keeps is on the raid's own held list from the
 // moment the raid starts, its store is no target, and the raid's card names it.
 import { describe, expect, it } from 'vitest';
 import type { SimEvent } from '../../src/contracts';

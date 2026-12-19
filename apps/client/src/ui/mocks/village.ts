@@ -1,4 +1,4 @@
-// Mock I2 views for UI work (C4.0), built from the sim's village fixture
+// Mock I2 views for UI work, built from the sim's village fixture
 // (packages/sim/test/fixtures/village.ts) with the sim's own view builders, so ids, names and
 // numbers match the live fixture exactly. On top: a little history the fixture does not have yet
 // (a trade log, an innovation halfway, a story under way with its letters, a couple
@@ -131,7 +131,7 @@ export const mockGrownBuildingDetail: BuildingDetail = buildingDetail(s, fixture
 /** The whole village snapshot (with the history above), for the live-fixture overlay and stories. */
 export const mockVillageView: ViewSnapshot = view;
 
-/** I2 (C4F): inspect answers from the fixture itself, with the story character's detail on top. */
+/** Inspect answers from the fixture itself, with the story character's detail on top. */
 export function villageInspect(kind: InspectKind, id: number): InspectResult {
   if (kind === 'resident' && id === a) return mockVillageResidentDetail;
   return inspect(s, kind, id);

@@ -1,4 +1,4 @@
-// R1X: no new business while businesses stand empty for want of hands (HANDS_WAITING): the Workshops
+// No new business while businesses stand empty for want of hands (HANDS_WAITING): the Workshops
 // bar goes quiet with the 'hands' reason, and growth starts no business that night. On oak a hamlet
 // of 19 had grown 22 businesses, most of them empty, before this.
 import { content } from '@qoti/content';

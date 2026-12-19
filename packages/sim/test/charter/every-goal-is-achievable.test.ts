@@ -7,7 +7,7 @@
 // that exists. The sim's own `achievable()` (offer time) is tested in wish-dead-ends.test.ts; this
 // one needs no valley, so it covers every rank at once.
 //
-// R1: businesses grow on zoned lots, so a trade is reachable when its zone can be painted at a
+// Businesses grow on zoned lots, so a trade is reachable when its zone can be painted at a
 // reachable rank and what it asks (a rank, an innovation, a specialized building's reach) is
 // reachable too. A business answers to its trade id and its building's id and tags (hasTag), and
 // its trade's method makes goods. Story steps, the twists a season offers and commission asks are
@@ -88,7 +88,7 @@ function world(ranks: ReadonlySet<string>) {
 
   const defsOf = (ids: Iterable<string>) => [...ids].map((id) => content.buildingById.get(id)!);
 
-  /** R1: trades that can grow: their zone paintable at a reachable rank, their needs reachable. */
+  /** Trades that can grow: their zone paintable at a reachable rank, their needs reachable. */
   const trades: readonly TradeDef[] = content.trades.filter((t) => {
     const zone = content.zones.find((z) => z.id === t.zone);
     if (!zone || (zone.requires?.rank && !ranks.has(zone.requires.rank))) return false;
@@ -134,7 +134,7 @@ function world(ranks: ReadonlySet<string>) {
     return (
       defsOf(reachable).some((d) => d.methods?.some((m) => m.outputs.some(([o]) => o === good))) ||
       trades.some((t) => t.method?.outputs.some(([o]) => o === good)) ||
-      // R3B: a master's good, made where a master of a reachable trade or building works.
+      // A master's good, made where a master of a reachable trade or building works.
       content.masters.some(
         (m) =>
           !!m.method?.outputs.some(([o]) => o === good) &&
@@ -155,18 +155,18 @@ function world(ranks: ReadonlySet<string>) {
     innovation: (ref) => (content.innovationById.has(ref) ? null : `no innovation ${ref}`),
     buildings: (ref) => (answersTo(ref) ? null : `no placeable building or tag ${ref}`),
     byWater: (ref) => (answersTo(ref) ? null : `no placeable building or tag ${ref}`),
-    // R1 (R1D): a business answers to its trade or its building (and only grows on a lot).
+    // A business answers to its trade or its building (and only grows on a lot).
     businesses: (ref) =>
       trades.some((t) => t.id === ref || t.building === ref) ? null : `no trade or business ${ref}`,
   };
 
-  /** R1D: goods of a family the town can have: made by something reachable, or brought in. */
+  /** Goods of a family the town can have: made by something reachable, or brought in. */
   const flavors = (family: string) =>
     content.goods.filter(
       (g) => g.family === family && g.id !== 'wool' && (producible(g.id) || importable(g.id)),
     );
 
-  /** R1D: counts whose reach is a number of things rather than a ref. */
+  /** Counts whose reach is a number of things rather than a ref. */
   function countProblem(what: string, ref: string | undefined, atLeast: number): string | null {
     if (what === 'businessTrades') {
       const n = trades.filter((t) => ref === undefined || t.id === ref || t.building === ref).length;
@@ -208,7 +208,7 @@ function world(ranks: ReadonlySet<string>) {
     if ('stock' in c) {
       const g = c.stock.good;
       if (!content.goodById.has(g)) return `no good ${g}`;
-      // R1: what nothing in town makes, the carrier may still bring (a family's rule to Always).
+      // What nothing in town makes, the carrier may still bring (a family's rule to Always).
       return producible(g) || importable(g) ? null : `nothing placeable makes ${g} and no neighbor sells it`;
     }
     if ('count' in c) {
@@ -224,7 +224,7 @@ function world(ranks: ReadonlySet<string>) {
       // A festival menu twist names a good: something must make it or bring it.
       if (c.code === 'festivalMenu' && c.ref !== undefined)
         return producible(c.ref) || importable(c.ref) ? null : `no way to put ${c.ref} on a menu`;
-      // R1 (R1D): the zones-first goals.
+      // The zones-first goals.
       if (c.code === 'tradeCouldOpen')
         return trades.some((t) => t.id === c.ref) ? null : `no trade ${c.ref} can grow`;
       if (c.code === 'shelfInReach' && c.ref !== undefined)
@@ -237,7 +237,7 @@ function world(ranks: ReadonlySet<string>) {
           : 'not enough kinds of Food for a stall';
       if (c.code === 'porridgeNoMore') return flavors('food').length >= 3 ? null : 'not three kinds of Food';
       if (c.code === 'marketDay') {
-        // R3.0: a master's good (butter) is never a base flavor (conditions/feats.ts marketDay).
+        // A master's good (butter) is never a base flavor (conditions/feats.ts marketDay).
         const base = content.goods.filter((g) => g.family === 'food' && g.raw && !MASTER_GOOD_IDS.has(g.id));
         const missing = base.find((g) => !(producible(g.id) || importable(g.id)));
         return missing ? `no way to have ${missing.id}` : answersTo('market') ? null : 'no stall';
@@ -248,7 +248,7 @@ function world(ranks: ReadonlySet<string>) {
         return reachable.has('fishery') || trades.some((t) => t.building === 'farmstead')
           ? null
           : 'no fishery or farmstead';
-      // P8H: a bench by a pond needs a bench that can be had.
+      // A bench by a pond needs a bench that can be had.
       if (c.code === 'benchByPond') return targetOk({ tag: 'bench' });
       if (c.code === 'seasonDeal') return content.neighbors.length > 0 ? null : 'no neighbor to deal with';
       return null;
@@ -261,7 +261,7 @@ function world(ranks: ReadonlySet<string>) {
 
 const ALL = world(ranks);
 const { reachable, trades, answersTo, producible, problem } = ALL;
-/** R1D: the first days happen at the Hamlet: every guide step must be met there. */
+/** The first days happen at the Hamlet: every guide step must be met there. */
 const HAMLET = world(new Set(['hamlet']));
 
 // --- The checks ---------------------------------------------------------------------------------
@@ -280,13 +280,13 @@ describe('every goal can be met by content alone', () => {
   it('knows a reachable set of buildings', () => {
     expect(reachable.has('well')).toBe(true);
     expect(reachable.has('windmill')).toBe(true);
-    // R1: the chain economy's 22 hand-placed defs are gone, so the count is smaller; every
+    // The chain economy's 22 hand-placed defs are gone, so the count is smaller; every
     // hand-placed def is reachable save those behind a rank no Charter reaches yet (Town).
     expect(reachable.size).toBeGreaterThan(25);
     const behindRank = (d: BuildingDef) => !!d.requires?.rank && !ranks.has(d.requires.rank);
     for (const d of content.buildings)
       if (handPlaceable(d) && !behindRank(d)) expect(reachable.has(d.id), d.id).toBe(true);
-    // R1: every trade can grow somewhere, and a baker answers to 'baker'.
+    // Every trade can grow somewhere, and a baker answers to 'baker'.
     expect(trades.map((t) => t.id).sort()).toEqual(content.trades.map((t) => t.id).sort());
     expect(answersTo('baker')).toBe(true);
     expect(producible('bread')).toBe(true);
@@ -328,7 +328,7 @@ describe('every goal can be met by content alone', () => {
     expect(problem({ count: { what: 'goodProduced', ref: 'no-such-good' } })).not.toBeNull();
     expect(problem({ any: [{ count: { what: 'pattern', ref: 'nope' } }] })).not.toBeNull();
     expect(problem({ code: 'noSuchPredicate' })).not.toBeNull();
-    // R1: a removed def's tag; a menu of a good nothing makes. R3B: pies come back with a master
+    // A removed def's tag; a menu of a good nothing makes. Pies come back with a master
     // baker (content.masters), so a menu or a stock of pies can be met.
     expect(problem({ near: { buildingTag: 'bakery', of: 'home', within: 12 } })).not.toBeNull();
     expect(problem({ code: 'festivalMenu', ref: 'no-such-good', params: [['atLeast', 10]] })).not.toBeNull();
@@ -337,7 +337,7 @@ describe('every goal can be met by content alone', () => {
     // A business answers to its trade.
     expect(problem({ near: { buildingTag: 'market-garden', of: 'home', within: 3 } })).toBeNull();
     expect(problem({ count: { what: 'goodProduced', ref: 'cider', atLeast: 1 } })).toBeNull();
-    // R1D: the first days at the Hamlet: Shops cannot be zoned there, a Market Square waits.
+    // The first days at the Hamlet: Shops cannot be zoned there, a Market Square waits.
     expect(HAMLET.problem({ near: { buildingTag: 'shop', of: 'home', within: 3 } })).not.toBeNull();
     expect(HAMLET.problem({ count: { what: 'buildings', ref: 'market-square', atLeast: 1 } })).not.toBeNull();
     expect(problem({ count: { what: 'businessTrades', ref: 'workshop', atLeast: 99 } })).not.toBeNull();

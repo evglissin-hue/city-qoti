@@ -21,9 +21,9 @@ import { FIGURE_SCALE } from './agents';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * P7C: the sound and the light of the town's musicians and the winter carolers (the plan is
+ * The sound and the light of the town's musicians and the winter carolers (the plan is
  * render/musicians.ts; the agents layer draws the figures through the pose provider). Each player
- * out now is a sound spot of live music (P7.0): within about ten tiles their tune comes forward and
+ * out now is a sound spot of live music: within about ten tiles their tune comes forward and
  * the soundtrack gives way; farther off they are heard in its quiet gaps, from where they stand
  * (audio/musicians.ts reads the same plan through audio/tunes.ts). The carolers' hum follows them,
  * and by night their lanterns glow and throw one warm pool on the ground. Moving, and small: five

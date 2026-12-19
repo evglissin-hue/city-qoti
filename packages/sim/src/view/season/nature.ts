@@ -1,4 +1,4 @@
-// The season report's nature lines (C5C): new Field Guide pages, where the habitats are strong, and
+// The season report's nature lines: new Field Guide pages, where the habitats are strong, and
 // for the Ledger what the bees added and what summer pests took. Pure: reads state. Built at 23:02 on
 // the season's last day, so `economy.season` still holds this season.
 import { content } from '@qoti/content';

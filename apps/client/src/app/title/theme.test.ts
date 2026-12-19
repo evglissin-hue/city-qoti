@@ -1,4 +1,4 @@
-// P7B: the title's theme (app/title/theme.ts). It starts only after a gesture, costs nothing while
+// The title's theme (app/title/theme.ts). It starts only after a gesture, costs nothing while
 // music is muted (no context woken, nothing fetched), rests 20 s between plays, follows the volume,
 // and fades out over 3 s when a valley opens, telling the valley's engine to wait for it.
 import { signal } from '@preact/signals';

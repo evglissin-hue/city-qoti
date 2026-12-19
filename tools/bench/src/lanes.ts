@@ -1,4 +1,4 @@
-// The lanes test (R1F, docs/spec/22-quality.md, "The lanes test"): each bench seed is played the
+// The lanes test (docs/spec/22-quality.md, "The lanes test"): each bench seed is played the
 // same number of days three ways: both lanes, the Hearth's lane off from the first day, and the
 // Ledger's lane off after founding (it still lays and zones the street on day 1). A town that
 // needs both players should lose much of its growth with either one gone. R2E enforces it: the run fails
@@ -37,7 +37,7 @@ export interface LaneRun {
   decisions: DecisionRecord[];
 }
 
-/** R2 target: a one-lane town keeps at most this share of the residents and of the Craftsfolk. */
+/** Target: a one-lane town keeps at most this share of the residents and of the Craftsfolk. */
 export const R2_RESIDENTS = 0.75;
 export const R2_CRAFTSFOLK = 0.5;
 

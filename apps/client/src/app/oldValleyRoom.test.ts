@@ -3,7 +3,7 @@ import { bytesToBase64, OLDEST_SAVE_VERSION, peekSaveVersion } from '@qoti/sim';
 import { gzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
-// R1X: the room reads a stored snapshot's version without the sim; keep it in step with the sim.
+// The room reads a stored snapshot's version without the sim; keep it in step with the sim.
 describe('the room and the sim agree on old valleys', () => {
   it('share the oldest save version', () => {
     expect(ROOM_OLDEST).toBe(OLDEST_SAVE_VERSION);

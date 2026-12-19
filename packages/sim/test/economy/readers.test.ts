@@ -1,4 +1,4 @@
-// R3H: the readers read the level. Crew, felling range, storage, reach, food coverage and capacity
+// The readers read the level. Crew, felling range, storage, reach, food coverage and capacity
 // each come from the level's entry in the def's `levels` (state/zones.ts atLevel, never a multiplier).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

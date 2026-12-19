@@ -1,4 +1,4 @@
-/* P4B: the post pile in the bottom left corner above the toolbar. It fades in, never shakes, and steps
+/* The post pile in the bottom left corner above the toolbar. It fades in, never shakes, and steps
    back with the rest of the interface in photo mode and a tea break (.game-ui > * handles both). */
 .post-pile {
   position: fixed;

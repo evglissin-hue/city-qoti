@@ -1,4 +1,4 @@
-// P12B: the fifth gap, a dark door (systems/gaps/darkDoor.ts and rules.ts, view/health.ts). In the
+// The fifth gap, a dark door (systems/gaps/darkDoor.ts and rules.ts, view/health.ts). In the
 // threat fixture the pressure is high (1150 of 1000); storehouse A's door is a tile short of lane A's
 // light, and storehouse B (85, 70) and the granary (67, 70) keep their goods eighteen tiles from it.
 import { content } from '@qoti/content';

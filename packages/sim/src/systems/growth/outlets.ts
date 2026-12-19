@@ -71,7 +71,7 @@ function sellsAtPlaces(state: WorldState, b: Building): boolean {
   const tags = content.buildingById.get(b.def)?.tags;
   if (!tags) return false;
   if (tags.includes('market')) return true;
-  // R2X: a tavern counts once it has Treats to sell. Porters stock only market shelves, so a
+  // A tavern counts once it has Treats to sell. Porters stock only market shelves, so a
   // tavern's stays empty until R3's supplies stock it, and a crowd by an empty tavern never asked
   // for a shop (willow's nothing-to-sell gaps by the tavern could not close from the Ledger).
   return tags.includes('tavern') && treatsOnShelf(state, b);

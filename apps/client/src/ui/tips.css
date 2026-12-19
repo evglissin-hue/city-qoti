@@ -1,4 +1,4 @@
-/* P8D: the one tooltip look. The hover card (Tips.tsx, for every title and data-tip in the game) and
+/* The one tooltip look. The hover card (Tips.tsx, for every title and data-tip in the game) and
    the panels' own Tip (.tip, parts.tsx) share it: paper-light ground, a thin ink line, an 8 px
    corner, a soft shadow and Alegreya Sans. All through tokens, so lamplight darkens it with the rest
    of the paper. */

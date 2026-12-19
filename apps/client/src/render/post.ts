@@ -1,4 +1,4 @@
-// The lean frame graph (V1D; docs/spec/20-architecture.md, Lean renderer). The scene is drawn once a
+// The lean frame graph (docs/spec/20-architecture.md, Lean renderer). The scene is drawn once a
 // frame into a float scene target (multisampled from Medium up); a quarter resolution chain blurs a
 // copy of it (a 4 x 4 downsample, then a horizontal and a vertical Gaussian of five linear fetches
 // each); one final full-screen pass to the canvas mixes the sharp and blurred images for tilt-shift,
@@ -66,7 +66,7 @@ export function fullScreenTriangle(): BufferGeometry {
 export const TILT_MIX = 0.85;
 
 /**
- * V4A: where the tilt-shift's mask starts and where it reaches full strength, in screen height from
+ * Where the tilt-shift's mask starts and where it reaches full strength, in screen height from
  * the middle (look.ts `lookTiltMix`: smoothstep(0.1, 0.52, |0.5 - uv.y|)).
  */
 export const TILT_FROM = 0.1;
@@ -193,7 +193,7 @@ const FINAL_FRAGMENT = /* glsl */ `
     if (uBlurOn > 0.5) {
       vec3 b = texture2D(tBlur, vUv).rgb;
       float m = lookTiltMix(vUv, uTilt);
-      // V4A: at rest the mask comes from the still frame's depth (the lens), eased in as it develops.
+      // At rest the mask comes from the still frame's depth (the lens), eased in as it develops.
       if (uLensRamp > 0.0) m = mix(m, texture2D(tLens, vUv).r * clamp(uTilt, 0.0, 1.0), uLensRamp);
       c = mix(c, b, m);
     }
@@ -288,7 +288,7 @@ export interface FrameLayout {
  * moving frames, one for still and idle frames; the same target when both draw at one ratio), the
  * quarter resolution blur chain and the final pass to the canvas.
  */
-/** V2X: the still frame an idle frame's bloom may be built from (`LeanFrame.finish`). */
+/** The still frame an idle frame's bloom may be built from (`LeanFrame.finish`). */
 export interface RestBloomSource {
   /** The still frame's cached picture (`StillCache.picture`), or null before the first still. */
   picture: WebGLRenderTarget | null;
@@ -301,14 +301,14 @@ export interface RestBloomSource {
    */
   glowing?: boolean;
   /**
-   * V4A: the lens at rest (`RestLens`): the tilt-shift's mask from the still frame's depth, eased
+   * The lens at rest (`RestLens`): the tilt-shift's mask from the still frame's depth, eased
    * in by `ramp` as the picture develops. Absent (or at a ramp of 0) the screen-height mask, as
    * before V4.
    */
   lens?: RestLens;
 }
 
-/** V4A: what the lens at rest reads (`LENS_MASK_FRAGMENT`). */
+/** What the lens at rest reads (`LENS_MASK_FRAGMENT`). */
 export interface RestLens {
   /** The still frame's depth (`StillCache.depth`). */
   depth: Texture;
@@ -324,7 +324,7 @@ export interface RestLens {
 }
 
 /**
- * V2X: while something moving glows at rest, the bloom is built every this many idle frames. Two
+ * While something moving glows at rest, the bloom is built every this many idle frames. Two
  * frames late at 60 fps is under a pixel for a drifting firefly and nothing for its slow pulse.
  */
 export const LIVE_BLOOM_EVERY = 3;
@@ -367,19 +367,19 @@ export class LeanFrame {
   private layout: FrameLayout | null = null;
   private blurPasses = 1;
   private tilt = 0;
-  /** C5E: photo mode's depth of field, 0 to 1 (a floor under the tilt-shift's strength). */
+  /** Photo mode's depth of field, 0 to 1 (a floor under the tilt-shift's strength). */
   private dof = 0;
-  /** V4A: the lens's mask at quarter resolution, its material, and what it was built for. */
+  /** The lens's mask at quarter resolution, its material, and what it was built for. */
   private qm: WebGLRenderTarget | null = null;
   private readonly lensMask: ShaderMaterial;
   private lensStamp = '';
 
-  /** V4A: photo mode's depth of field (0 to 1), the lens's aperture at rest. */
+  /** Photo mode's depth of field (0 to 1), the lens's aperture at rest. */
   get depthOfField(): number {
     return this.dof;
   }
 
-  /** V4A: the tilt-shift's strength as the final pass takes it (its mask times this, up to 1). */
+  /** The tilt-shift's strength as the final pass takes it (its mask times this, up to 1). */
   get tiltStrength(): number {
     return this.tilt * TILT_MIX;
   }
@@ -399,11 +399,11 @@ export class LeanFrame {
   private warmth = 0;
   /** Bumped whenever the targets are reallocated (the still-frame cache follows the still target). */
   revision = 0;
-  /** V2X: what the bloom in the quarter target was built from at rest, so idle frames reuse it. */
+  /** What the bloom in the quarter target was built from at rest, so idle frames reuse it. */
   private restBloom: RestBloomStamp | null = null;
-  /** V2X: how many times the bloom chain has run (tests and the debug overlay). */
+  /** How many times the bloom chain has run (tests and the debug overlay). */
   bloomBuilds = 0;
-  /** V2X: idle frames since the bloom was last built from a whole frame while something glowed. */
+  /** Idle frames since the bloom was last built from a whole frame while something glowed. */
   private liveAge = Infinity;
 
   constructor(
@@ -459,13 +459,13 @@ export class LeanFrame {
     this.setNight(0);
   }
 
-  /** V3D: the final pass overlays the endpaper map, sharing the map's uniform objects. */
+  /** The final pass overlays the endpaper map, sharing the map's uniform objects. */
   useEndpaper(map: EndpaperMap): void {
     Object.assign(this.final.uniforms, map.uniforms);
     this.endpaperCover = map.uniforms.uEndpaperCover;
   }
 
-  /** V3D: the map's cover uniform (0 until `useEndpaper`); at 1 or more nothing under it shows. */
+  /** The map's cover uniform (0 until `useEndpaper`); at 1 or more nothing under it shows. */
   private endpaperCover: { value: number } = { value: 0 };
 
   /** Draws `material` over the whole of `target` (null: the canvas). It covers it, so no clear. */
@@ -568,13 +568,13 @@ export class LeanFrame {
     applyGrade(this.look, this.season, this.warmth);
   }
 
-  /** C5E: the weather's look in the final pass (look.ts `lookWeather`). */
+  /** The weather's look in the final pass (look.ts `lookWeather`). */
   setWeather(w: { rain: number; fog: number; storm: number; dry: number; overcast: number }): void {
     this.look.uLookWeather.value.set(w.rain, w.fog, w.storm, w.dry);
     this.look.uLookOvercast.value = w.overcast;
   }
 
-  /** C5E: the storm's slow glow (0 to 1), the fog's color and the wisps' clock, every frame. */
+  /** The storm's slow glow (0 to 1), the fog's color and the wisps' clock, every frame. */
   setWeatherFrame(glow: number, fogColor: { r: number; g: number; b: number }, time: number): void {
     this.look.uLookGlow.value = glow;
     this.look.uLookFogColor.value.setRGB(fogColor.r, fogColor.g, fogColor.b);
@@ -582,7 +582,7 @@ export class LeanFrame {
   }
 
   /** Exposure before tone mapping, from the light (lighting.ts). */
-  /** P6C: the tilt-shift's sharp band, centered on the screen height (0 bottom, 1 top) of the focus. */
+  /** The tilt-shift's sharp band, centered on the screen height (0 bottom, 1 top) of the focus. */
   setTiltCenter(v: number): void {
     this.look.uLookTiltCenter.value = Math.min(0.8, Math.max(0.2, v));
   }
@@ -622,7 +622,7 @@ export class LeanFrame {
    * The blur chains (each only when needed) and the final pass from `src`, the scene target this
    * frame drew into, to the canvas.
    *
-   * V2X: `rest` is given on a frame at rest when no moving layer glows: the bloom is then built from
+   * `rest` is given on a frame at rest when no moving layer glows: the bloom is then built from
    * the still frame's picture (`picture`, the static layers) once for its `key` and reused by every
    * idle frame after, instead of running the bright pass and its blur rounds (seven passes at a
    * pixel ratio of 2) each frame. Nearly everything that blooms at night is static (windows,
@@ -631,7 +631,7 @@ export class LeanFrame {
    */
   finish(src: WebGLRenderTarget, rest?: RestBloomSource): void {
     const f = this.final.uniforms;
-    // V3D: under a full map nothing of the scene shows, so the frame is the final pass alone.
+    // Under a full map nothing of the scene shows, so the frame is the final pass alone.
     const covered = this.endpaperCover.value >= 1;
     const blurs = !covered && this.blurs && this.qa !== null && this.qb !== null;
     const blooms = !covered && this.blooms && this.qc !== null && this.qd !== null;
@@ -665,7 +665,7 @@ export class LeanFrame {
       }
       f.tBloom!.value = this.qc!.texture;
     }
-    // V4A: the lens at rest, its mask built once per still frame from the kept depth.
+    // The lens at rest, its mask built once per still frame from the kept depth.
     const lens = blurs && this.qm && rest?.lens && rest.lens.ramp > 0 ? rest.lens : null;
     if (lens) {
       const m = this.lensMask.uniforms;

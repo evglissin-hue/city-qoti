@@ -1,4 +1,4 @@
-// P5F: homes that look lived in, the art side. Shuttered windows carry open, shut and seam codes at
+// Homes that look lived in, the art side. Shuttered windows carry open, shut and seam codes at
 // one phase per window; washing carries its line's code; weathering darkens the foot of walls and
 // greens the north slope by age, and never a fresh home; the new rules dress by household, season
 // and weather, seeded and the same for the same subject.

@@ -1,4 +1,4 @@
-// C5E: the I3 buildings (docs/spec/13-ledger.md and 12-hearth.md): the pie shop with pies cooling
+// The I3 buildings (docs/spec/13-ledger.md and 12-hearth.md): the pie shop with pies cooling
 // on the sill, the chandler with candles dripping on a frame, the tailor with a dress form in the
 // window and bolts of cloth, the carpenter's open bay of chairs and planks, the apiary's straw skeps
 // and painted hives, the bath house with its steaming vent and tubs, the River Dock's planked jetty
@@ -464,7 +464,7 @@ function bathHouse(opts: KitBuildOptions | undefined): Built {
 const apiaryHives = (d: number): [number, number][] => [0, 1, 2].map((i) => [0.35 + i * 0.5, d - 0.55]);
 
 /**
- * P9J: where the apiary's keeper works, in kit space: a short step behind a hive (away from its
+ * Where the apiary's keeper works, in kit space: a short step behind a hive (away from its
  * entrance), on the open grass between the hives and the skep bench, facing it.
  */
 export function apiaryWorkSpots(opts: KitBuildOptions | undefined): WorkSpot[] {

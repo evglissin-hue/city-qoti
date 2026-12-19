@@ -58,7 +58,7 @@ function morning() {
 describe('porter matching', () => {
   it('never books the same units twice', () => {
     const f = withoutStall();
-    // R1: a carpenter's workshop by the storehouse is the input to feed (the windmill takes none now).
+    // A carpenter's workshop by the storehouse is the input to feed (the windmill takes none now).
     const mill = place(f.state, 'workshop', 40, 47, 0, 'carpenter');
     untilHour(f.state, 8);
     everyoneToWork(f.state);
@@ -69,7 +69,7 @@ describe('porter matching', () => {
     expect(jobs.map((j) => j.qty)).toEqual([4, 2]);
     expect(mill.rt!.reservedIn[good('timber')]).toBe(6);
     expect(store.rt!.reservedOut[good('timber')]).toBe(6);
-    // Porters walk now (C3A): wait for both trips to land.
+    // Porters walk now: wait for both trips to land.
     ticksUntil(f.state, (s) => !s.logistics.jobs.some((j) => j.to === mill.id));
     expect(stockOf(mill, 'input', 'timber')).toBe(6);
     expect(mill.rt!.reservedIn[good('timber')]).toBe(0);
@@ -86,7 +86,7 @@ describe('porter matching', () => {
     const jobs = f.state.logistics.jobs;
     expect(jobs.every((j) => j.to === stall.id && j.priority === JobClass.stallFood)).toBe(true);
     expect(new Set(jobs.map((j) => j.good)).size).toBe(2);
-    // R1: the food comes from the granary, a few doors further than the storehouse was.
+    // The food comes from the granary, a few doors further than the storehouse was.
     ticksUntil(f.state, (s) => outletFood(s, stall.id) >= STALL_RESTOCK_TARGET, 3 * H);
     let food = 0;
     for (let g = 0; g < content.goods.length; g++) if (isFood(g)) food += stall.rt!.store[g]!;

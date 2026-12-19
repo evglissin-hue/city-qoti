@@ -1,4 +1,4 @@
-// C5D: wall runs, gates, WOULD_ENCLOSE, routes through gates and the bell (14-challenge.md, Defenses).
+// Wall runs, gates, WOULD_ENCLOSE, routes through gates and the bell (14-challenge.md, Defenses).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { MAP_SIZE } from '../../src/constants';

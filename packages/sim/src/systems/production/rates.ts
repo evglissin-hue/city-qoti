@@ -30,14 +30,14 @@ export function dailyRates(state: WorldState, b: Building, def: BuildingDef): Da
     ((conditionPercent(rt) * heightPercent(state, b, def, method)) / 10000) *
     (yieldPermille(state, b, def, method) / 1000);
   if (method.kind === 'farm') {
-    // I3 (C5A): one harvest a year, shown as the year's grain spread over its days (rain and
+    // One harvest a year, shown as the year's grain spread over its days (rain and
     // drought change how far the grain gets by the harvest, not this).
     const tiles = Math.min(ownedFields(state, b, def), FIELD_TILES_PER_WORKER * Math.max(1, method.workers));
     const perTile = tileHarvest(HARVEST_STEP) / DAYS_PER_YEAR;
     const cond = (conditionPercent(rt) * heightPercent(state, b, def, method)) / 10000;
     return { inputs: [], outputs: method.outputs.map(([g]) => [g, tenth(tiles * perTile * cond)]) };
   }
-  // R3H: a specialized building at a higher level works with its level's bigger crew.
+  // A specialized building at a higher level works with its level's bigger crew.
   const hands = def.levels?.crew ? Math.max(1, jobsOf(b)) : Math.max(1, method.workers);
   const cycles =
     (WORK_DAY_HOURS / method.hours) *

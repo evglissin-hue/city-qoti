@@ -36,7 +36,7 @@ describe('the first days guide, played without reading it', { timeout: 240_000 }
     ['hazel', false],
     ['hazel', true],
   ] as const) {
-    // P8: the lists tick in any order, so nothing waits behind a slow task. What the autoplayer earns
+    // The lists tick in any order, so nothing waits behind a slow task. What the autoplayer earns
     // without reading: the Ledger's lane, homes, lodge and farmland, and the Hearth's first wish, each
     // before the last day; and it files what the surveyor ticked.
     it(`ticks the lane, homes, timber, farmland and a wish by the last day in ${seed}${seated ? ', two seats' : ''}`, () => {

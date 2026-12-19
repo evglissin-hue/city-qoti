@@ -12,7 +12,7 @@ import { TRACKS } from './tracks.data';
 import { trackUrl, type Era, type Track } from './tracks';
 
 /**
- * P7.0: loops decoded at once, beds and spot loops together (a 30 s loop is about 4 MB at 32 kHz
+ * Loops decoded at once, beds and spot loops together (a 30 s loop is about 4 MB at 32 kHz
  * mono), and one-offs, shots and spot one-offs together (short, about 0.3 MB each). The least
  * recently used that is not playing goes first.
  */

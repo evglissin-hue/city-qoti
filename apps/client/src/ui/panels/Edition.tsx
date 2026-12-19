@@ -46,7 +46,7 @@ export function EditionPanel({ session }: { session: Session }) {
   const v = session.ui.edition.value;
   const shown = !!v && cardQueue(session)[0] === 'edition';
   const close = () => (session.ui.edition.value = null);
-  // P4B: a click anywhere outside the card puts it down (it has no backdrop, so the valley stays in
+  // A click anywhere outside the card puts it down (it has no backdrop, so the valley stays in
   // view and the click still reaches whatever was under it).
   useEffect(() => {
     if (!shown) return;

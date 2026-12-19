@@ -1,4 +1,4 @@
-// R1 (R1.0): the season plan (docs/spec/13-ledger.md, The season plan). Answers are optional and keep
+// The season plan (docs/spec/13-ledger.md, The season plan). Answers are optional and keep
 // until changed; R1B's systems read the winter reserve and where to build first, R1A the deal.
 import { content } from '@qoti/content';
 import { WINTER_RESERVE_MAX } from '../constants';

@@ -6,8 +6,8 @@ const qualityOf = (page: Page): Promise<string> =>
     () => (window.__qoti as unknown as { renderer(): { qualityLevel: string } }).renderer().qualityLevel,
   );
 
-// V1.0 acceptance: Ultra from the URL and from the settings menu, and GPU time (or n/a) with the
-// frame mode and the preset in the ?debug overlay. V1D: with the camera at rest the lean renderer
+// Ultra from the URL and from the settings menu, and GPU time (or n/a) with the
+// frame mode and the preset in the ?debug overlay. With the camera at rest the lean renderer
 // draws from the still-frame cache (still, then idle) and counts shadow and still renders; Low has
 // no cache, so every frame there is a moving one.
 test('Ultra from ?quality and the settings menu, and GPU ms in the debug overlay', async ({ page }) => {

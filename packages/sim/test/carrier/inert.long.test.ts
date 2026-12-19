@@ -1,4 +1,4 @@
-// P12I: inert on empty (docs/build/cycle-p12-one-valley.md, The trade page; the master's call 1). With
+// Inert on empty (docs/build/cycle-p12-one-valley.md, The trade page; the master's call 1). With
 // nothing put first and every standing under 150, a season of a grown Village hashes day by day as it
 // did on the build before P12I, sales, prices, commissions and every RNG draw included.
 import { describe, expect, it } from 'vitest';

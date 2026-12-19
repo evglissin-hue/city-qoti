@@ -1,4 +1,4 @@
-// `npx tsx tools/bench/src/debt.ts <seed> [days]` (R2X): where a Village's coins go and why its loans
+// `npx tsx tools/bench/src/debt.ts <seed> [days]`: where a Village's coins go and why its loans
 // keep rising. Plays one seed with the autoplayer (village: true, as `npm run targets` does) and prints
 //   - the ledger by category, per ten days from day 11, in coins (whole days, read from yesterday's books),
 //   - each loan taken (day, coins, treasury and residents then, the three days' biggest outflows),

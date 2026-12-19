@@ -1,4 +1,4 @@
-// R3F: the supplied pieces' resting looks and lamplight in the kits (docs/spec/19-evenings.md,
+// The supplied pieces' resting looks and lamplight in the kits (docs/spec/19-evenings.md,
 // Supplies). Every rest a piece can take is built at both levels and checked as P3C's stand-in check
 // checks a kit (every attribute, on its anchor, no large pale face without a surface), and reads as
 // its rest: nothing glows on a cold fire or an unlit lamp, and the parts a rest leaves alone keep
@@ -85,7 +85,7 @@ describe('resting pieces (R3F)', () => {
         'brazier',
         'bunting',
         'cafe-table',
-        // P12G: the chandler's candle stand rests unlit as the lantern does.
+        // The chandler's candle stand rests unlit as the lantern does.
         'candle-stand',
         'festival-stage',
         'festival-table',

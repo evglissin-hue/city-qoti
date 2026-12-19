@@ -1,4 +1,4 @@
-// P12E: the writers of `state.marks` (./api.ts has the rules they read). The three troubles each make
+// The writers of `state.marks` (./api.ts has the rules they read). The three troubles each make
 // one call here: `markFlood` from the flood, `markRaid` from the raid's end, `markWolves` from the
 // wolves' morning. The decor commands call `settleMemorials`, and the hourly system (./index.ts)
 // judges the anniversaries. Nothing here draws on the RNG.

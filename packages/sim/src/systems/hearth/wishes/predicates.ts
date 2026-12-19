@@ -1,4 +1,4 @@
-// R1 (R1D): the wishes' named predicates (docs/spec/12-hearth.md, Wishes, the [R1] note), for the
+// The wishes' named predicates (docs/spec/12-hearth.md, Wishes, the note), for the
 // rules a JSON condition cannot say well. Registered in conditions/code.ts, one line each. Pure:
 // reads state, never writes.
 import { content } from '@qoti/content';
@@ -91,7 +91,7 @@ export function shelfInReach(
 }
 
 /**
- * P7G: the wisher's household holds at least `atLeast` (default 1) of the good `ref` at home: the
+ * The wisher's household holds at least `atLeast` (default 1) of the good `ref` at home: the
  * woodpile by the door, put by for the winter.
  */
 export function pantryHolds(
@@ -107,7 +107,7 @@ export function pantryHolds(
   return (h.pantry[good] ?? 0) >= param(params, 'atLeast', 1);
 }
 
-// --- P8H: ponds ----------------------------------------------------------------------------------
+// --- Ponds ----------------------------------------------------------------------------------
 
 /** The wisher's home rectangle, or undefined when it has none. */
 function homeRect(state: WorldState, bind: Binding) {

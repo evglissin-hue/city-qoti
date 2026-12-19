@@ -1,4 +1,4 @@
-// R2 contracts (R2.0): the evening round. docs/spec/19-evenings.md; docs/spec/20-architecture.md,
+// Contracts: the evening round. docs/spec/19-evenings.md; docs/spec/20-architecture.md,
 // "R2 contracts"; who writes and reads what at runtime is in docs/build/r2-wave-notes.md.
 // Additive changes only during the R2 wave. Places, gaps and streets are kept in arrays sorted by
 // id (place ids are strings, compared with `<`, never localeCompare). Every tunable number is in
@@ -39,9 +39,9 @@ export interface DrawParts {
   treats: number;
   /** Winter, open air, with no fire and no ice (or a cold one: R3): zero or negative. */
   winter: number;
-  /** R3 (R3.0): a specialty sold here (`TOWN_BOOK.specialtyDraw`; R3C's placeSpecialty). Absent reads 0. */
+  /** A specialty sold here (`TOWN_BOOK.specialtyDraw`; R3C's placeSpecialty). Absent reads 0. */
   specialty?: number;
-  /** R3 (R3.0): a custom falls today here (`TOWN_BOOK.customDraw`; R3C's customToday). Absent reads 0. */
+  /** A custom falls today here (`TOWN_BOOK.customDraw`; R3C's customToday). Absent reads 0. */
   custom?: number;
 }
 
@@ -50,7 +50,7 @@ export interface DrawParts {
  * the index is rebuilt on load and kept by the pass, so a seat joining from a snapshot sees what its
  * partner sees.
  *
- * Determinism rule (R2.0): every field is a pure function of the saved state at the moment it is
+ * Determinism rule: every field is a pure function of the saved state at the moment it is
  * read. The index rebuilds when one of its inputs changes (decor, buildings, pattern sites, the charm
  * layer, the hour, the season, the ice, the festival) and caches nothing that moves between those
  * (stock): whether an outlet has Treats on its shelf is read live (`placeDraw`, `placeServes`).
@@ -87,7 +87,7 @@ export interface Place {
   household?: EntityId;
 }
 
-/** R3 (place.setPriority): keep first, as it comes, let it rest. Absent until R3, read as 'normal'. */
+/** place.setPriority: keep first, as it comes, let it rest. Absent until R3, read as 'normal'. */
 export type PlacePriority = 'keep' | 'normal' | 'rest';
 
 /**
@@ -119,27 +119,27 @@ export interface PlaceState {
   firstDay: number;
   /** Day index the place pass last found it. */
   seenDay: number;
-  // R3 (R3.0), absent until used. docs/spec/19-evenings.md, Supplies and The Town Book.
-  /** R3A: the seat that last set `priority` and the tick (credit for the fourth gap). */
+  // R3, absent until used. docs/spec/19-evenings.md, Supplies and The Town Book.
+  /** The seat that last set `priority` and the tick (credit for the fourth gap). */
   prioritySet?: { seat: SeatId; tick: number };
   /**
-   * R3A: this season's supply record, for a custom of a kept supply (R3C): by SUPPLY_KINDS index, the
+   * This season's supply record, for a custom of a kept supply: by SUPPLY_KINDS index, the
    * nights its pieces of that kind were all supplied, and the nights one rested. `season` is the
    * absolute season index the counts are for (a stale season reads as zeros).
    */
   supplied?: { season: number; kept: number[]; rested: number[] };
   /**
-   * R3C: residents who bought each Treat here on the evening under way, by good index (recordSale
+   * Residents who bought each Treat here on the evening under way, by good index (recordSale
    * counts one a sale); the evening's close reads it and the next 17:00 starts it again.
    */
   customers?: number[];
   /**
-   * R3C: evenings this season with `TOWN_BOOK.specialtyCustomers` or more customers, by good index
+   * Evenings this season with `TOWN_BOOK.specialtyCustomers` or more customers, by good index
    * (`season`: the absolute season index; a stale season reads as zeros).
    */
   goodEvenings?: { season: number; n: number[] };
   /**
-   * R3C: by day of the season (index 0 to DAYS_PER_SEASON - 1), seasons running in which the place
+   * By day of the season (index 0 to DAYS_PER_SEASON - 1), seasons running in which the place
    * drew `TOWN_BOOK.customVisitors` or more on that day; an evening lost to weather holds the run.
    */
   dayRuns?: number[];
@@ -167,7 +167,7 @@ export interface RoundStop {
   /** Tick they arrived, or -1 while it is still ahead of them. */
   arrived: number;
   /**
-   * R2 (R2A, additive): the tick of day they set off for it, not before (the planner spreads a
+   * The tick of day they set off for it, not before (the planner spreads a
    * town's evening over the hours, so a seat serves three or four residents). Absent: as soon as the
    * stop before it is done.
    */
@@ -228,10 +228,10 @@ export interface EveningsState {
   tonight: EveningTally;
   /** The last PLACE_EVENINGS evenings before `tonight`, oldest first. */
   history: EveningTally[];
-  /** Fair evenings running with at least half the grown-ups out (R2C). */
+  /** Fair evenings running with at least half the grown-ups out. */
   outRun: number;
   /**
-   * R2X (additive): fair evenings with at least half the grown-ups out, counted whole (the Village's
+   * Fair evenings with at least half the grown-ups out, counted whole (the Village's
    * evening goal). Absent until the first one.
    */
   outFair?: number;
@@ -241,7 +241,7 @@ export interface EveningsState {
   stoodThisSeason: number;
   seatedSeasons: number;
   /**
-   * R2 (R2A, additive): the evening route grid, fixed at `PLACES.eveningHour` so lanterns lighting,
+   * The evening route grid, fixed at `PLACES.eveningHour` so lanterns lighting,
    * carts passing and charm recomputed mid-evening never change a round's routes, and saved so a seat
    * joining mid-evening routes exactly as its partner does. Each tile's class in 2 bits, four tiles a
    * byte (tile i in byte i >> 2, bits (i & 3) * 2), base64: 0 pleasant (charm `PLACES.pleasantCharm`
@@ -282,7 +282,7 @@ export interface GapStreak {
   n: number;
 }
 
-/** Open and lately closed gaps (R2C), saved. */
+/** Open and lately closed gaps, saved. */
 export interface GapsState {
   /** Open gaps, sorted by id. */
   open: Gap[];
@@ -300,7 +300,7 @@ export interface GapsState {
 // --- Streets -------------------------------------------------------------------------------------
 
 /**
- * A street's name, by road run (10-world-and-building.md, Roads [R2]). R2A decides what a run is
+ * A street's name, by road run (10-world-and-building.md, Roads). R2A decides what a run is
  * (the lot cutter's frontage runs are the model) and names it once, from what stands on it; the run
  * holding `anchor` keeps the name when roads change, and a row whose run is gone is dropped.
  */
@@ -351,7 +351,7 @@ export interface PlaceView {
   /** What it still wants, one short clause each ("a stall would sell to the 14 who come"). */
   wants: string[];
   household?: EntityId;
-  // R3 (R3.0), absent before R3A and R3C fill them.
+  // R3, absent before R3A and R3C fill them.
   /** Keep first, as it comes, or let it rest (place.setPriority); absent reads 'normal'. */
   priority?: PlacePriority;
   /** Its supplied pieces by kind: what they want a night and how many rest tonight. */
@@ -376,7 +376,7 @@ export interface EditionLine {
   refs: string[];
 }
 
-/** `evening.closed` at 21:00 (R2C): the tally, three to five lines, the places by visitors. */
+/** `evening.closed` at 21:00: the tally, three to five lines, the places by visitors. */
 export interface EveningView {
   tally: EveningTally;
   /** Three to five lines across both lanes; a gap closed today leads. */
@@ -403,7 +403,7 @@ export interface GapView {
   closers?: SeatId[];
 }
 
-/** `gaps.updated` (R2C). */
+/** `gaps.updated`. */
 export interface GapsView {
   open: GapView[];
   /** Closed in the last PLACE_EVENINGS days, oldest first. */
@@ -424,7 +424,7 @@ export interface StreetView {
 }
 
 /**
- * `footfall.updated` (R2A): copies of the two footfall layers for the Town overlay's sage ink and the
+ * `footfall.updated`: copies of the two footfall layers for the Town overlay's sage ink and the
  * endpaper map, hourly from 17:00 to 21:00 and after the 04:00 halving. The layers never travel as
  * layer patches (every step would dirty a chunk).
  */

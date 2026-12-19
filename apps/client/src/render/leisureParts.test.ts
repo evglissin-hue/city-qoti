@@ -1,4 +1,4 @@
-// P9J: the parts of the things people do beside the plans: field work by the season
+// The parts of the things people do beside the plans: field work by the season
 // (render/fieldWork.ts), the round's sitters on their seats (render/sitting.ts), greetings in
 // passing (render/greetings.ts), what a gathering's guests do (render/gatheringActs.ts) and the
 // sound spots (render/leisurePoses.ts).

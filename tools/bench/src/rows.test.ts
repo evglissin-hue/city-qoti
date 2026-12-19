@@ -1,4 +1,4 @@
-// R2E: rowsOf reads street lots (hand-made lots, no autoplay) and the outcome row that judges them.
+// rowsOf reads street lots (hand-made lots, no autoplay) and the outcome row that judges them.
 import { describe, expect, it } from 'vitest';
 import type { Lot } from '@qoti/sim';
 import { rowStreetRows } from './outcomes';

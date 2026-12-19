@@ -23,7 +23,7 @@ import { markKind } from './trees';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * P5B: the forest floor. Under the canopy, where a grown tree stands among others (four neighbors or more), last year's leaves lie
+ * The forest floor. Under the canopy, where a grown tree stands among others (four neighbors or more), last year's leaves lie
  * in ragged patches and a few small sprays of understory stand in them (art kit `forest-floor`: leaf
  * cards, flat and upright, in the crown material). The litter turns with the trees' autumn, so a
  * wood in October stands in its own gold, and the snow covers it. It is a close-up pleasure: it

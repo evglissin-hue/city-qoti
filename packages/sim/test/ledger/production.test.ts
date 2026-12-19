@@ -25,7 +25,7 @@ import { building, good, hire, stockOf, ticks, toWork } from './helpers';
 
 const H = TICKS_PER_HOUR;
 
-// R1: a business (workshop or farmstead) takes its trade; specialized buildings run their def's
+// A business (workshop or farmstead) takes its trade; specialized buildings run their def's
 // one method.
 function place(state: WorldState, def: string, x: number, z: number, trade?: string): Building {
   const d = content.buildingById.get(def)!;
@@ -69,7 +69,7 @@ describe('crafting', () => {
 
   it("bakes 3 bread from 2 grain every 2 hours at a baker's, and waits when the grain runs out", () => {
     const f = hamletFixture();
-    // R1X: the carrier collects surplus at a maker's door; this test counts the oven, not trade.
+    // The carrier collects surplus at a maker's door; this test counts the oven, not trade.
     f.state.carrier.families[0]!.sell = false;
     const bakery = building(f.state, f.b.bakery);
     toWork(f.state, bakery.rt!.workers);
@@ -186,7 +186,7 @@ function fullWoodpile(f: ReturnType<typeof hamletFixture>): void {
 
 describe('forestry', () => {
   /**
-   * R1X: a Lodge plants rather than fells while its wood holds fewer trees than its rule (12 within
+   * A Lodge plants rather than fells while its wood holds fewer trees than its rule (12 within
    * 8 tiles): saplings along the far edge of its reach make it a wood, away from the trees a test fells.
    */
   function youngWood(f: ReturnType<typeof hamletFixture>): void {
@@ -295,7 +295,7 @@ describe('farms', () => {
     expect(tileHarvest(HARVEST_STEP) / DAYS_PER_YEAR).toBeLessThan(1.3);
   });
 
-  // R1: a farmstead keeps the default 10-unit output buffer (the farmhouse kept 30).
+  // A farmstead keeps the default 10-unit output buffer (the farmhouse kept 30).
   it('holds standing grain in the field when the 10-unit buffer is full', () => {
     const { f, farm } = farmWithFields(20, 2);
     for (const i of fieldsOf(f.state, farm, content.buildingById.get('farmstead')!))
@@ -433,7 +433,7 @@ describe('field painting', () => {
     );
   });
 
-  // R1: a level 1 grain farm wants two hands (its trade's crew), so it keeps 24 tiles.
+  // A level 1 grain farm wants two hands (its trade's crew), so it keeps 24 tiles.
   it('caps fields at 12 tiles per hand', () => {
     const f = hamletFixture();
     const farm = grainFarm(f.state, 130, 120);

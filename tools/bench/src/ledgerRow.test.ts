@@ -1,4 +1,4 @@
-// R1F: the tune's Ledger view row formats the five families, four bars and the hands percentages.
+// The tune's Ledger view row formats the five families, four bars and the hands percentages.
 import { describe, expect, it } from 'vitest';
 import { autoplay } from './autoplay';
 import { startingTown } from './hamlet';

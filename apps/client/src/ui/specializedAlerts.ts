@@ -1,4 +1,4 @@
-// R3H: the Ledger hears when a specialized building climbs a level or slides back. The sim writes a
+// The Ledger hears when a specialized building climbs a level or slides back. The sim writes a
 // Chronicle entry for each; the last day's are lines here, several of a kind folded into one.
 import { TICKS_PER_DAY } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';

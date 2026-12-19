@@ -1,4 +1,4 @@
-// P7I: the card for a finished Village project. It opens when the fanfare ends (app/projectsHook.ts),
+// The card for a finished Village project. It opens when the fanfare ends (app/projectsHook.ts),
 // for both seats: the piece, how many pairs of hands raised it, what the town gets, and a button
 // that takes the camera to it.
 import { content } from '@qoti/content';

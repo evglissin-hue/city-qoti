@@ -178,7 +178,7 @@ describe('P2-E2: the orchard tree is painted', () => {
     }
     expect(pink).toBeGreaterThan(8);
     expect(green).toBeGreaterThan(pink);
-    // The crown is cores under leaf cards (P5B: a card's corners carry card surface bytes).
+    // The crown is cores under leaf cards (a card's corners carry card surface bytes).
     const leafTris = trianglesOf(g).filter(
       (t) => t.surface === SURFACE.leaf || cardOfSurface(t.surface) !== null,
     ).length;

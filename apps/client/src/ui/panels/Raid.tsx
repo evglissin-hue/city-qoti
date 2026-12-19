@@ -1,4 +1,4 @@
-// I3 (C5F): threats on screen, informing without alarming (P3, P36). During a raid a small bar with
+// Threats on screen, informing without alarming (P36). During a raid a small bar with
 // its only controls (ring the bell, light every lantern, open or shut the gates) and how it is
 // going; after it, the result card and the captive choice (offer a home or send them off, either
 // seat deciding). Warm words, clear facts, never red, never flashing.
@@ -24,7 +24,7 @@ export function RaidPanel({ session }: { session: Session }) {
   const raid = m.raid.value;
   const captives = captivesOf(session);
   const card = session.ui.raidCard.value;
-  // R1C: the live bar is the town's state, not a card, so it never waits. The result card takes its
+  // The live bar is the town's state, not a card, so it never waits. The result card takes its
   // turn in the card queue; the captive choice still waits behind that card only.
   const front = cardQueue(session)[0];
   return (
@@ -183,7 +183,7 @@ export function RaidResultCard({
 }
 
 /**
- * C5X: whether a home stands empty for a captive (bandit.decide 'home' needs one; without it the
+ * Whether a home stands empty for a captive (bandit.decide 'home' needs one; without it the
  * offer was refused with no word to the player).
  */
 export function homeFree(session: Session): boolean {

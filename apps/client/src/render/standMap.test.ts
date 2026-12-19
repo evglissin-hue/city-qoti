@@ -1,4 +1,4 @@
-// P6D: the standing map the water mirrors: what is painted where, and the march's budget.
+// The standing map the water mirrors: what is painted where, and the march's budget.
 import { MAP_SIZE } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import {

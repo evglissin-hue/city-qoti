@@ -67,37 +67,37 @@ describe('static and moving layers (V1.0)', () => {
     expect(moving).toEqual([
       'agents',
       'animals',
-      // P7E: storks, swallows, geese and the shooting star.
+      // Storks, swallows, geese and the shooting star.
       'birds',
-      // V1C: blob shadows under animals and carts.
+      // Blob shadows under animals and carts.
       'blobs',
       'carts',
-      // C5E: ambient critters and the weather's particles.
+      // Ambient critters and the weather's particles.
       'critters',
       'effects',
-      // C5E part 2: the bonfire's flames and the fireworks.
+      // The bonfire's flames and the fireworks.
       'festival-fx',
-      // C5E part 2: flood water rising and falling over the floodplain.
+      // Flood water rising and falling over the floodplain.
       'flood',
       'ghosts',
-      // P5G: petals in the air round a wedding couple (hidden and frameless at rest).
+      // Petals in the air round a wedding couple (hidden and frameless at rest).
       'moment-petals',
-      // P7C: the carolers' lantern glows (hidden and frameless unless they are out by night).
+      // The carolers' lantern glows (hidden and frameless unless they are out by night).
       'musicians',
       'notes',
       'overlays',
-      // P5E: dogs trotting with their families.
+      // Dogs trotting with their families.
       'pets',
       'presence',
-      // C5E part 2: a raid's telegraph signs (tracks, and crows that peck and wheel).
+      // A raid's telegraph signs (tracks, and crows that peck and wheel).
       'telegraph',
-      // P7D: the night watchman on his round.
+      // The night watchman on his round.
       'watchman',
       'water',
       'weather',
-      // P6E: deer, rabbits, a fox, a heron and starlings near the view.
+      // Deer, rabbits, a fox, a heron and starlings near the view.
       'wildlife',
-      // P7E: weathervanes, the clock's hands and kites.
+      // Weathervanes, the clock's hands and kites.
       'windToys',
     ]);
   });
@@ -153,7 +153,7 @@ describe('quality presets (V1.0)', () => {
   it('V1D: every preset uses its own building distance above the stand-in floor, and Low gets cached shadows', () => {
     for (const q of ['low', 'medium', 'high', 'ultra'] as const)
       expect(buildingDetailNow(q)).toBe(Math.max(QUALITY_PRESETS[q].buildingDetail, BUILDING_DETAIL_FLOOR));
-    // V1B: far levels keep their panes lit, so the floor is gone and each preset's distance applies.
+    // Far levels keep their panes lit, so the floor is gone and each preset's distance applies.
     expect(BUILDING_DETAIL_FLOOR).toBe(0);
     expect([buildingDetailNow('low'), buildingDetailNow('medium'), buildingDetailNow('ultra')]).toEqual([
       40, 60, 110,

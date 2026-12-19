@@ -1,4 +1,4 @@
-// P7J: the County Show's art (docs/build/cycle-p7j-county-show.md). The two Best Village prizes, in the
+// The County Show's art (docs/build/cycle-p7j-county-show.md). The two Best Village prizes, in the
 // cozy set's style (cozy.ts: chunky rounded primitives, centered on the origin, a tile across at most):
 // a silver cup on a stone plinth, and a marrow carved in stone on a low cart. And what the show layer
 // hangs on the town hall's front: a rosette (a pleated disc in its rank's color with two tails) and the

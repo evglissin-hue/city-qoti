@@ -1,4 +1,4 @@
-// P7J: the results card's arrival. A new result plays the rosette stinger only for a rosette proper
+// The results card's arrival. A new result plays the rosette stinger only for a rosette proper
 // (third or better in some class) and the card arrives as post when it ends; highly commended at best,
 // or nothing, arrives at once with no fanfare; a full load sends nothing.
 import type { ShowResultView } from '@qoti/sim';

@@ -1,5 +1,5 @@
 import { START_TREASURY } from '../../src/constants';
-// Test helpers for the Hearth systems (C3B): build pieces straight into state, recompute charm,
+// Test helpers for the Hearth systems: build pieces straight into state, recompute charm,
 // run the sim for a while. The shared hamlet fixture stays untouched.
 import { content } from '@qoti/content';
 import { MAP_SIZE, TICKS_PER_HOUR, TILE_FP } from '../../src/constants';
@@ -19,7 +19,7 @@ export const S = MAP_SIZE;
 export function standardWorld(): WorldState {
   const w = flatWorld();
   w.settings.mode = 'standard';
-  // Roads and pieces cost coins in standard valleys (C3C).
+  // Roads and pieces cost coins in standard valleys.
   w.economy.treasury = START_TREASURY;
   return w;
 }
@@ -91,7 +91,7 @@ export function build(
   });
 }
 
-/** R1 (R1D): a garden bed (2x2), what the Kitchen Garden and A Garden Plot count as a plot. */
+/** A garden bed (2x2), what the Kitchen Garden and A Garden Plot count as a plot. */
 export function plot(state: WorldState, x: number, z: number, seat: SeatId = 0): Building {
   return build(state, 'garden-bed', x, z, 0, seat);
 }
@@ -136,12 +136,12 @@ export function events<E extends SimCtx['events'][number]['e']>(
   return ctx.events.filter((x) => x.e === e) as Extract<SimCtx['events'][number], { e: E }>[];
 }
 
-/** R1 (R1D): Workshops land at (x, z) and a windmill whose reach holds it. */
+/** Workshops land at (x, z) and a windmill whose reach holds it. */
 export function bakerCouldOpen(s: WorldState, x: number, z: number): void {
   const crafts = content.zoneById.get('crafts')!.layerValue;
   for (let dz = 0; dz < 3; dz++)
     for (let dx = 0; dx < 3; dx++) s.map.zone[(z + dz) * MAP_SIZE + x + dx] = crafts;
-  // R1B: a windmill's reach walks the roads, so a lane joins its door to the land.
+  // A windmill's reach walks the roads, so a lane joins its door to the land.
   road(s, 'lane', x, z + 3, x + 10, z + 3);
   road(s, 'lane', x + 10, z + 3, x + 10, z + 11);
   road(s, 'lane', x + 4, z + 3, x + 4, z + 11);

@@ -1,4 +1,4 @@
-// V3X: timber braces stay clear of windows, doors and shopfronts, at every storeys value (the
+// Timber braces stay clear of windows, doors and shopfronts, at every storeys value (the
 // braces on added floors used to run behind windows). The probe reports every brace drawn and every
 // opening a held kit noted; no brace may cross an opening on the same face.
 import { describe, expect, it } from 'vitest';

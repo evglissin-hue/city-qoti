@@ -16,12 +16,12 @@ export interface InsertOptions {
   site?: boolean;
   foundation?: boolean;
   handmade?: boolean;
-  /** I2 (C4.0): grown on this lot, in this district style (growLot). */
+  /** Grown on this lot, in this district style (growLot). */
   lot?: number;
   style?: string;
-  /** R1 (R1.0): a business of this trade (content trade id), at level 1 with no keeper yet. */
+  /** A business of this trade (content trade id), at level 1 with no keeper yet. */
   trade?: string;
-  /** R2 (R2.0): a grown building's storeys (Building.storeys), chosen by the lot pass. */
+  /** A grown building's storeys (Building.storeys), chosen by the lot pass. */
   storeys?: number;
 }
 

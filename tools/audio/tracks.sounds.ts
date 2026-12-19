@@ -203,7 +203,7 @@ export function measureOf(kind: 'bed' | 'shot', id: string): SoundMeasure {
 }
 
 /**
- * A spot's loudness target (P7.0). A spot has no synth to match, and the engine lowers it by
+ * A spot's loudness target. A spot has no synth to match, and the engine lowers it by
  * distance, so its file is set where the recorded sounds of the same sort already sit. A looping spot
  * (a mill's wheel, a fire) is a steady bed heard from a place: integrated, at the beds' median,
  * -26 LUFS (the steady beds run -23 crowd to -37 night air; hearth, river and wind sit at -30 to

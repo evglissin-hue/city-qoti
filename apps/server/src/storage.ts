@@ -40,9 +40,9 @@ function fromBase64(text: string): Uint8Array {
 /**
  * RoomStorage on a Durable Object's SQLite database. Snapshots are stored as raw gzip bytes. C5F:
  * also the valley's Chronicle pictures (ImageStorage), capped and pruned by the protocol's storeImage.
- * V2.0: also the seats' perf runs (PerfStorage), one JSON row in `meta` under the key `perf`; the
+ * Also the seats' perf runs (PerfStorage), one JSON row in `meta` under the key `perf`; the
  * protocol's handlePerf keeps them trimmed to a few per seat, so no table of their own is needed.
- * P13: also the reports (ReportStorage), a row each in `reports` (a note's picture is too big to
+ * Also the reports (ReportStorage), a row each in `reports` (a note's picture is too big to
  * share one row with the rest), the oldest of a kind dropped past what the protocol keeps.
  */
 export class SqliteStorage implements RoomStorage, ImageStorage, PerfStorage, ReportStorage {

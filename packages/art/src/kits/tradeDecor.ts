@@ -1,4 +1,4 @@
-// P12 (P12G): the three pieces a trade makes for the Hearth (content tradeDecor.ts): a carpenter's
+// The three pieces a trade makes for the Hearth (content tradeDecor.ts): a carpenter's
 // settle, a weaver's awning and a chandler's candle stand. House style as decor.ts: chunky,
 // flat-shaded, gently beveled, centered on the origin, base at y 0, in tile units, facing +z (a
 // seat's back toward -z). Random draws and colors are made before the levels so both match.

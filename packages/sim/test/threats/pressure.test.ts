@@ -1,4 +1,4 @@
-// C5D: threat pressure, deterrence, the raid schedule and telegraphing (14-challenge.md).
+// Threat pressure, deterrence, the raid schedule and telegraphing (14-challenge.md).
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_DAY } from '../../src/constants';
 import type { WorldState } from '../../src/contracts';

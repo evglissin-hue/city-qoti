@@ -1,4 +1,4 @@
-// R1X: reads a stored snapshot's save version from the head of its gzip, without building a world.
+// Reads a stored snapshot's save version from the head of its gzip, without building a world.
 // Mirrors peekSaveVersion in @qoti/sim (the protocol may only import types from sim).
 
 const HEAD_BASE64_CHARS = 8192; // a multiple of 4

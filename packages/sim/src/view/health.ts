@@ -70,13 +70,13 @@ export type HealthKind =
   /** Nobody from the town can walk to the site's door. */
   | 'site-cut-off'
   /**
-   * R2X: a built building nobody from the town can walk to, for a whole day (a garden bed walled in
+   * A built building nobody from the town can walk to, for a whole day (a garden bed walled in
    * by a lot that grew across its door, on R2E's trial merge): the class behind site-cut-off, once
    * the site is finished.
    */
   | 'building-cut-off'
   /**
-   * R2X: a town whose growth waits on its evenings (homes held back past the free households) a whole
+   * A town whose growth waits on its evenings (homes held back past the free households) a whole
    * day with neither the Homes bar's reason (quietEvenings) nor a nowhere-to-go gap to say so.
    */
   | 'growth-waits-unseen'
@@ -99,7 +99,7 @@ export type HealthKind =
   /** An open guide task's goal cannot be met by anything the town can do, for a whole day. */
   | 'guide-dead-end'
   /**
-   * R1X: a hand-placed service (a well, a stall, a school) within half its reach of another of its
+   * A hand-placed service (a well, a stall, a school) within half its reach of another of its
    * kind: a cluster no player builds, where one answer was given to the same need again and again.
    */
   | 'service-clustered'
@@ -108,44 +108,44 @@ export type HealthKind =
   /** A festival plan that was current on the festival day and never started. */
   | 'festival-no-show'
   /**
-   * P2 (the R1 playtest): a bar said "a lot is free and waiting" three days running and no site of
+   * The R1 playtest: a bar said "a lot is free and waiting" three days running and no site of
    * its kind started: the pass keeps promising a start it cannot make, and gives no reason a player
    * could act on (the class behind "nothing was building and I could not see why").
    */
   | 'growth-wait-broken'
   /**
-   * R2E: an open gap (a place with nothing to sell, a shop nobody passes, nowhere to go) that no
+   * An open gap (a place with nothing to sell, a shop nobody passes, nowhere to go) that no
    * command could close, for a whole day: no outlet could stand within reach of the place, no seat
    * piece could go near the shop's door or the street. A kind this check has no rule for is never
    * flagged.
    */
   | 'gap-dead-end'
   /**
-   * R2C: an open gap of a kind whose closing piece the town cannot build at all (gaps/achievable.ts:
+   * An open gap of a kind whose closing piece the town cannot build at all (gaps/achievable.ts:
    * no outlet, or no seat piece, open to it), for a whole day. R2X split it from R2E's placement rule.
    */
   | 'gap-unmeetable'
-  /** R2E: a place no home's door can walk to (or to a tile beside it), for a whole day. */
+  /** A place no home's door can walk to (or to a tile beside it), for a whole day. */
   | 'place-unreachable'
   /**
-   * R2E: an outlet with Treats on its shelf and a place in reach whose visitors came on every evening
+   * An outlet with Treats on its shelf and a place in reach whose visitors came on every evening
    * of a whole season (a place with no visitors that evening neither counts nor resets) and bought
    * none of them there.
    */
   | 'treats-unsold'
   /**
-   * R2E: a tier gated by an evenings score (`NeedsBasket.evenings`) that no town can build: the gate
+   * A tier gated by an evenings score (`NeedsBasket.evenings`) that no town can build: the gate
    * is past the best evening content allows, or no seat piece or host is open to the town at the
    * tier's rank. Reported once per watcher, at the first look at or past that rank.
    */
   | 'tier-unreachable'
   /**
-   * R2E: a garden lot (`Lot.kind` 'garden') that something grew on or tried to: a building id on it,
+   * A garden lot (`Lot.kind` 'garden') that something grew on or tried to: a building id on it,
    * a building or site on its tiles, or a building whose `lot` is it. Flagged at once, once per lot.
    */
   | 'garden-grown'
   /**
-   * R3H: a built specialized building with levels that has failed its good day twice as many days
+   * A built specialized building with levels that has failed its good day twice as many days
    * running as it takes to slide (it slid and still fails), with no route the town can take: short
    * of a raw good nothing built makes and the carrier may not buy, goods with no built store to take
    * them, a Market Stall with no home in its food reach, a store with nothing built making what it
@@ -154,37 +154,37 @@ export type HealthKind =
    */
   | 'level-stuck'
   /**
-   * R3E: a supplied piece in town (a lantern, a fire, a cloth, a cafe table, a fountain) whose supply
+   * A supplied piece in town (a lantern, a fire, a cloth, a cafe table, a fountain) whose supply
    * can never come: its good has no maker the town can build and no neighbor sells it, or no outlet
    * or well def exists for it. From `content.supplies.fromRank`; once per piece def.
    */
   | 'supply-unsuppliable'
   /**
-   * R3E: a master's good in stock somewhere for a whole day while no outlet in town could shelve its
+   * A master's good in stock somewhere for a whole day while no outlet in town could shelve its
    * family (a pie with no outlet that takes Treats). It waits for no outlet at all, not for stock.
    */
   | 'master-good-unsold'
   /**
-   * R3X: a Village with lanterns whose lamplighter's job stood open at the 19:00 look on two evenings
+   * A Village with lanterns whose lamplighter's job stood open at the 19:00 look on two evenings
    * running while hands worked below its rank (a workplace's later hands, the remaining builders and
    * porters, level hands): the round R3F draws never walks. The chair met it on willow's Village,
    * where the first lamplighter could only come from two ranks below and every hand was a first or a second.
    */
   | 'lamplighter-unhired'
   /**
-   * R3E: a Town Book hint, or any content specialty or custom, that content cannot produce: a pattern,
+   * A Town Book hint, or any content specialty or custom, that content cannot produce: a pattern,
    * host or supply that does not exist, a flavor that is not a Treat, or one no maker can make. Once per page.
    */
   | 'page-unproducible'
   /**
-   * P3A: the hands spiral the owner met (too few hands, then too little food): food under three days
+   * The hands spiral the owner met (too few hands, then too little food): food under three days
    * in hand and food jobs open at two midday looks running, while hands work past the first at
    * workplaces that do not feed the town (the job ranks failed), or three sites wait and the Homes
    * bar names no lever (nothing on screen says what would bring hands).
    */
   | 'hands-spiral'
   /**
-   * P3A (meals): households that went without breakfast on two mornings running (a member's food
+   * Meals: households that went without breakfast on two mornings running (a member's food
    * need under MEAL_MISSED_BELOW at the 08:00 look) while an outlet with food stood in reach of their
    * door (`nearestOutletWithFood`): the town has the food and the household does not eat it (a purse
    * too thin for the shelf's prices, a trip that never comes). Names the households and the shelf.
@@ -206,26 +206,26 @@ export const IDLE_TICKS = 2 * TICKS_PER_HOUR;
 export const STUCK_TICKS = 6 * TICKS_PER_HOUR;
 /** No builder place beside a waiting site, an unachievable wish: a day before it counts. */
 export const DAY_TICKS = TICKS_PER_DAY;
-/** P3A: the hour the hands-spiral check looks (folk at work), and the days running it must hold. */
+/** The hour the hands-spiral check looks (folk at work), and the days running it must hold. */
 export const SPIRAL_HOUR = 12;
 export const SPIRAL_DAYS = 2;
-/** R3X: the hour the lamplighter look reads the job (after the 17:30 settling and the 18:00 job pass). */
+/** The hour the lamplighter look reads the job (after the 17:30 settling and the 18:00 job pass). */
 export const LAMP_LOOK_HOUR = 19;
-/** P3A (meals): the hour the meals-missed check looks (an hour after breakfast), and the food need that counts as a missed meal. */
+/** Meals: the hour the meals-missed check looks (an hour after breakfast), and the food need that counts as a missed meal. */
 export const MEALS_HOUR = 8;
 export const MEAL_MISSED_BELOW = 60;
-/** P3A: sites waiting at once that count as piling up. */
+/** Sites waiting at once that count as piling up. */
 export const SPIRAL_SITES = 3;
-/** P3A: a food workplace in this state can use no hands (the jobs pass's own STUCK bits). */
+/** A food workplace in this state can use no hands (the jobs pass's own STUCK bits). */
 const SPIRAL_STUCK = BuildingStatus.noTrees | BuildingStatus.noFields | BuildingStatus.missingInput;
-/** R2X: carrier visits a site's Materials may miss (a full cart) before site-unsupplied flags it. */
+/** Carrier visits a site's Materials may miss (a full cart) before site-unsupplied flags it. */
 export const CARRIER_VISITS_WAITED = 2;
 /** A season (6 days). */
 export const SEASON_TICKS = DAYS_PER_SEASON * TICKS_PER_DAY;
 /** A demand bar lit with no lot offered: three days before it counts. */
 export const DEMAND_TICKS = 3 * TICKS_PER_DAY;
 
-/** Every production method in content: specialized buildings' and trades' (R1). */
+/** Every production method in content: specialized buildings' and trades'. */
 const ALL_METHODS: readonly ProductionMethod[] = [
   ...content.buildings.flatMap((d) => d.methods ?? []),
   ...content.trades.flatMap((t) => (t.method ? [t.method] : [])),
@@ -237,7 +237,7 @@ const ALL_YEAR: ReadonlySet<number> = new Set();
 const FIELD_QUIET: ReadonlySet<number> = new Set([3, 0]);
 
 /**
- * P1: the seasons (0 spring to 3 winter) in which a good runs short by design, so a mill waiting on
+ * The seasons (0 spring to 3 winter) in which a good runs short by design, so a mill waiting on
  * it then is no dead end: a field crop in winter and spring (the barn is empty until the summer
  * cutting, and the windmill's line says so), a gathered good out of season, and what is made only
  * from them. A good that some producer makes all year is never quiet.
@@ -270,7 +270,7 @@ export function quietSeasons(good: string, seen: ReadonlySet<string> = new Set()
   return out;
 }
 
-/** P3A: true when the building's method grows or makes Food. */
+/** True when the building's method grows or makes Food. */
 function feedsTown(b: Building): boolean {
   const m = methodOf(b);
   if (!m) return false;
@@ -278,7 +278,7 @@ function feedsTown(b: Building): boolean {
   return m.outputs.some(([g]) => content.goodById.get(g)?.family === 'food');
 }
 
-/** P3A (meals): ids of the households with a member whose food need says they missed this morning's meal. */
+/** Meals: ids of the households with a member whose food need says they missed this morning's meal. */
 export function hungryHouseholds(state: WorldState): Set<number> {
   const out = new Set<number>();
   for (const h of state.households) {
@@ -295,7 +295,7 @@ export function hungryHouseholds(state: WorldState): Set<number> {
 }
 
 /**
- * P3A (meals): the households that missed breakfast this morning and the one before (`before`: the
+ * Meals: the households that missed breakfast this morning and the one before (`before`: the
  * hungry households of yesterday's look) with food on a shelf in reach of their door, in words, or
  * null. The words name the count and the shelf most of them could have shopped at.
  */
@@ -335,7 +335,7 @@ export function mealsMissed(state: WorldState, before: ReadonlySet<number>): str
 }
 
 /**
- * P3A: the hands spiral at this moment, in words, or null: food under three days in hand (stock and
+ * The hands spiral at this moment, in words, or null: food under three days in hand (stock and
  * pantries, the jobs pass's own test) and food jobs open, while hands work past the first at a
  * workplace that does not feed the town, or SPIRAL_SITES sites wait with the Homes bar silent.
  */
@@ -396,14 +396,14 @@ export function handsSpiral(state: WorldState): string | null {
 export class HealthWatch {
   /** Site id → [workDone seen, tick it was first seen at that value]. */
   private readonly progress = new Map<number, [number, number]>();
-  /** R3H: the last look at which some builder was at work on a site (the queue was moving). */
+  /** The last look at which some builder was at work on a site (the queue was moving). */
   private builtAt = -1;
-  /** R2X: building id → tick it was first seen built with no walk to its door; and the hour of the last look. */
+  /** Building id → tick it was first seen built with no walk to its door; and the hour of the last look. */
   private readonly cutOffSince = new Map<number, number>();
   private cutOffHour = -1;
-  /** R2X: the tick growth was first seen waiting on evenings with nothing saying so, or -1. */
+  /** The tick growth was first seen waiting on evenings with nothing saying so, or -1. */
   private unseenSince = -1;
-  /** R2X: the treasury at each day's carrier visit (the first look in CARRIER_HOUR), the last few days. */
+  /** The treasury at each day's carrier visit (the first look in CARRIER_HOUR), the last few days. */
   private readonly visitTreasury: number[] = [];
   private visitDay = -1;
   private unseenHour = -1;
@@ -419,7 +419,7 @@ export class HealthWatch {
   private readonly demandSince = new Map<number, number>();
   /** Demand bar → tick it was first seen promising a start (lotWaiting) with no site of its kind going up. */
   private readonly waitSince = new Map<number, number>();
-  /** R3H: building id → failing days in a row at 23:00; and the day last looked at. */
+  /** Building id → failing days in a row at 23:00; and the day last looked at. */
   private readonly failRun = new Map<number, number>();
   private levelDay = -1;
   /** `building:rule` → tick a specialized building's site rule was first seen broken. */
@@ -432,30 +432,30 @@ export class HealthWatch {
   /** Day index of a festival day on which a current plan was seen, and whether it was reported. */
   private festivalDay = -1;
   private festivalReported = false;
-  /** R2E: gap id → tick it was first seen with nothing that could close it; and the hour of the last look. */
+  /** Gap id → tick it was first seen with nothing that could close it; and the hour of the last look. */
   private readonly gapSince = new Map<number, number>();
-  /** R2C: gap id → tick it was first seen of a kind the town cannot meet at all. */
+  /** Gap id → tick it was first seen of a kind the town cannot meet at all. */
   private readonly unmeetableSince = new Map<number, number>();
   private gapHour = -1;
-  /** R2E: place id → tick it was first seen out of every home's reach; and the hour of the last look. */
+  /** Place id → tick it was first seen out of every home's reach; and the hour of the last look. */
   private readonly placeSince = new Map<string, number>();
   private placeHour = -1;
-  /** R2E: outlet id → evenings in a row its places had visitors and sold nothing; and the day last read. */
+  /** Outlet id → evenings in a row its places had visitors and sold nothing; and the day last read. */
   private readonly unsoldRun = new Map<number, number>();
   private unsoldDay = -1;
-  /** R2E: tiers (and `lot:<id>` rows) already reported, so each is said once. */
+  /** Tiers (and `lot:<id>` rows) already reported, so each is said once. */
   private readonly reported = new Set<string>();
-  /** R3E: master good → tick it was first seen in stock with no outlet to shelve it; and the hour and day of the last looks. */
+  /** Master good → tick it was first seen in stock with no outlet to shelve it; and the hour and day of the last looks. */
   private readonly unshelvedSince = new Map<number, number>();
   private masterHour = -1;
   private r3Day = -1;
-  /** R3X: the day of the last lamplighter look, and how many evenings running the job stood open. */
+  /** The day of the last lamplighter look, and how many evenings running the job stood open. */
   private lampDay = -1;
   private lampRun = 0;
-  /** P3A: the day of the last hands-spiral look, and how many looks running it held. */
+  /** The day of the last hands-spiral look, and how many looks running it held. */
   private spiralDay = -1;
   private spiralRun = 0;
-  /** P3A (meals): the day of the last morning look, and the households that were hungry at it. */
+  /** Meals: the day of the last morning look, and the households that were hungry at it. */
   private mealDay = -1;
   private mealHungry: ReadonlySet<number> = new Set();
 
@@ -471,7 +471,7 @@ export class HealthWatch {
       if (this.visitTreasury.length > 8) this.visitTreasury.shift();
     }
     const sites = state.buildings.filter((b) => b.stage === 'construction' && b.rt?.construction);
-    // R3H: a site with every material that waits while the builders build elsewhere is in a queue,
+    // A site with every material that waits while the builders build elsewhere is in a queue,
     // not stalled (a Hamlet with one builder and seven sites, hazel's workshop at the 48th hour). It
     // flags once no site has had a builder for STALL_TICKS, or after twice that however busy the
     // queue, so a site the builders pass over for ever still shows.
@@ -484,7 +484,7 @@ export class HealthWatch {
       seen.add(b.id);
       const last = this.progress.get(b.id);
       const allIn = c.needs.every((n) => n <= 0);
-      // P7 (merge): a village project's site (P7I) moves only on a work day the players call, and a
+      // A village project's site moves only on a work day the players call, and a
       // called day waits out the festival, the Show and storms by design (hazel's bandstand stood 96
       // hours with every work day called at the next visit). Its clock runs from the last look with a
       // work day called, so it flags once the goods are in and nobody has called one for STALL_TICKS.
@@ -492,7 +492,7 @@ export class HealthWatch {
       const projectSite = project?.siteId === b.id;
       const called = projectSite && project.workDay >= 0;
       // The clock runs from the last progress or the last look still waiting on materials: a site
-      // that waited days for its last stone was not stalled with everything in (C5A).
+      // that waited days for its last stone was not stalled with everything in.
       if (!last || last[0] !== c.workDone || !allIn || called) this.progress.set(b.id, [c.workDone, now]);
       const waited = last ? now - last[1] : 0;
       if (
@@ -593,7 +593,7 @@ export class HealthWatch {
         if (need <= 0 || (stock[g] ?? 0) > 0) return;
         const key = `${site.id}:${g}`;
         live.add(key);
-        // R1X: while the pass is closed the carrier cannot come at all; the wait counts from the thaw
+        // While the pass is closed the carrier cannot come at all; the wait counts from the thaw
         // (birch's grown farmstead asked for stone on the last day before the pass closed).
         if (closed) {
           this.siteWaitSince.set(key, now);
@@ -610,16 +610,16 @@ export class HealthWatch {
         });
         if (made) return;
         if (carrierMayBuy(state, g)) {
-          // R1X: a site's Materials are bought with coins in hand only, so a site waiting while the
+          // A site's Materials are bought with coins in hand only, so a site waiting while the
           // treasury cannot pay for them waits on coins (taxes and exports refill it), not a dead end.
-          // R2X: as the treasury stood at the carrier's visits over the days waited (it refills after
+          // As the treasury stood at the carrier's visits over the days waited (it refills after
           // the visit from the day's sales; R2B's birch flag was false).
           const price = state.market.prices[g] ?? content.goods[g]!.basePrice;
           const waited = Math.max(1, Math.ceil((now - since) / TICKS_PER_DAY));
           const atVisits = this.visitTreasury.slice(-waited);
           const inHand = atVisits.length > 0 ? Math.min(...atVisits) : state.economy.treasury;
           if (inHand < need * price * 2) return;
-          // R2X: the cart holds so much a visit and Food and Fuel load first, so a site's Materials
+          // The cart holds so much a visit and Food and Fuel load first, so a site's Materials
           // that did not fit today come tomorrow (hazel's Village tavern waited on brick behind a full
           // cart, and the next cart brought it). Two visits with none brought is the dead end.
           if (now - since < CARRIER_VISITS_WAITED * DAY_TICKS) return;
@@ -684,7 +684,7 @@ export class HealthWatch {
       const paintable = zones.filter((z) => !z.requires?.rank || rankAtLeast(state, z.requires.rank));
       if (paintable.length === 0) return;
       const values = paintable.map((z) => z.layerValue);
-      // R2F: a garden lot (zone 0) is never offered; skipped by name, not only by its zone.
+      // A garden lot (zone 0) is never offered; skipped by name, not only by its zone.
       if (state.lots.some((l) => l.kind !== 'garden' && !l.buildingId && values.includes(l.zone))) return;
       live.add(k);
       const since = this.demandSince.get(k) ?? now;
@@ -757,7 +757,7 @@ export class HealthWatch {
   }
 
   /**
-   * level-stuck (R3H): once a game day at 23:00, before the levels pass resets the counters, read each
+   * level-stuck: once a game day at 23:00, before the levels pass resets the counters, read each
    * built specialized building's day. Failing days in a row are counted (resting days hold the count,
    * any other day resets it); a building that failed twice the slide's days and has no route the town
    * can take is flagged.
@@ -839,7 +839,7 @@ export class HealthWatch {
     this.cutOffHour = hour;
     const live = new Set<number>();
     for (const b of state.buildings) {
-      // R3X: nobody has business at a finished wall's step; a piece going up is a site-cut-off.
+      // Nobody has business at a finished wall's step; a piece going up is a site-cut-off.
       if (b.stage !== 'built' || isWallDef(b.def) || townReachesDoor(state, b)) continue;
       live.add(b.id);
       const since = this.cutOffSince.get(b.id) ?? now;
@@ -854,7 +854,7 @@ export class HealthWatch {
     for (const id of [...this.cutOffSince.keys()]) if (!live.has(id)) this.cutOffSince.delete(id);
   }
 
-  /** R2E: the evening round's checks. Each reads live state through the sim's own APIs and is quiet on stand-ins. */
+  /** The evening round's checks. Each reads live state through the sim's own APIs and is quiet on stand-ins. */
   private checkEvenings(state: WorldState, out: HealthIssue[]): void {
     this.checkGaps(state, out);
     this.checkPlaces(state, out);
@@ -867,7 +867,7 @@ export class HealthWatch {
     this.checkLamplighter(state, out);
   }
 
-  /** lamplighter-unhired (R3X): at 19:00, after the settling and the evening's first job passes. */
+  /** lamplighter-unhired: at 19:00, after the settling and the evening's first job passes. */
   private checkLamplighter(state: WorldState, out: HealthIssue[]): void {
     const day = dayIndex(state.tick);
     if (day === this.lampDay || hourOf(state.tick) !== LAMP_LOOK_HOUR) return;
@@ -893,7 +893,7 @@ export class HealthWatch {
       });
   }
 
-  /** supply-unsuppliable (R3E): once a day from the supplies' rank, each supplied piece def standing in town is looked at once. */
+  /** supply-unsuppliable: once a day from the supplies' rank, each supplied piece def standing in town is looked at once. */
   private checkSuppliesR3(state: WorldState, out: HealthIssue[]): void {
     const day = dayIndex(state.tick);
     if (day === this.r3Day) return;
@@ -910,7 +910,7 @@ export class HealthWatch {
     }
   }
 
-  /** master-good-unsold (R3E): a master's good in stock a whole day while no outlet could shelve its family (read hourly). */
+  /** master-good-unsold: a master's good in stock a whole day while no outlet could shelve its family (read hourly). */
   private checkMasterGoodsR3(state: WorldState, out: HealthIssue[]): void {
     const hour = Math.floor(state.tick / TICKS_PER_HOUR);
     if (hour === this.masterHour) return;
@@ -940,7 +940,7 @@ export class HealthWatch {
     }
   }
 
-  /** page-unproducible (R3E): content pages once at the first look, hints as they appear. */
+  /** page-unproducible: content pages once at the first look, hints as they appear. */
   private checkPagesR3(state: WorldState, out: HealthIssue[]): void {
     if (!this.reported.has('pages')) {
       this.reported.add('pages');
@@ -1019,7 +1019,7 @@ export class HealthWatch {
       if (reach && reach.some((v) => v === 1)) {
         for (const p of places) {
           // Only places made of pieces someone built: the skating ice is found at bank tiles all along
-          // the river (R2A, seasons' skatingSpots), many on a far bank no home reaches, and nobody built
+          // the river (seasons' skatingSpots), many on a far bank no home reaches, and nobody built
           // it there or can move it (R2A's branch flagged it on four seeds).
           if (p.members.length === 0) continue;
           if (p.tiles.some((t) => reachesTile(reach, reader, t))) continue;
@@ -1178,7 +1178,7 @@ export class HealthWatch {
     }
     for (const id of [...this.deadSince.keys()]) if (!wishes.has(id)) this.deadSince.delete(id);
 
-    // The guide's open tasks (P8: every one, they tick in any order) and any waiting story step: the
+    // The guide's open tasks (every one, they tick in any order) and any waiting story step: the
     // same walk as a wish's target.
     const tasks = new Set<number>();
     if (!state.guide.over) {
@@ -1237,10 +1237,10 @@ export class HealthWatch {
   }
 }
 
-/** R3E: the master goods' indexes, in good order (found once). */
+/** The master goods' indexes, in good order (found once). */
 const MASTER_GOODS: readonly number[] = content.goods.flatMap((_, i) => (isMasterGood(i) ? [i] : []));
 
-/** R3E: the families a built outlet puts on its shelf (the tavern pours Treats; a stall or shop by its trade's level). */
+/** The families a built outlet puts on its shelf (the tavern pours Treats; a stall or shop by its trade's level). */
 function outletFamilies(b: Building): readonly string[] {
   const tags = content.buildingById.get(b.def)?.tags;
   if (!tags || b.stage !== 'built') return [];
@@ -1299,7 +1299,7 @@ function unmakeableInput(state: WorldState, b: Building, except: number): string
 }
 
 /**
- * R3H: why a specialized building that keeps failing its day has no way out, or null when the town
+ * Why a specialized building that keeps failing its day has no way out, or null when the town
  * has a route (a maker to build, a store to raise, a carrier to allow, a home to be built near).
  */
 function levelDeadEnd(state: WorldState, b: Building, def: BuildingDef): string | null {
@@ -1369,9 +1369,9 @@ function levelDeadEnd(state: WorldState, b: Building, def: BuildingDef): string 
 function ruleBroken(state: WorldState, b: Building, def: BuildingDef, rule: PlacementRule): string | null {
   const [w, d] = footprintSize(def, b.rot);
   if (rule.kind === 'woods') {
-    // R1X: a wood the Lodge has felled and replanted is regrowing, not gone (R1B's foresters plant
+    // A wood the Lodge has felled and replanted is regrowing, not gone (R1B's foresters plant
     // saplings in its range): only a wood with too few trees of any age is broken.
-    // R1X: and a wood the town has grown into is planted back by its Lodge (production/forestry,
+    // And a wood the town has grown into is planted back by its Lodge (production/forestry,
     // woodsThin): it is broken only when too few trees could ever stand there again.
     const reader = worldIndex(state).reader;
     let n = 0;
@@ -1411,7 +1411,7 @@ function ruleBroken(state: WorldState, b: Building, def: BuildingDef, rule: Plac
 }
 
 /**
- * service-clustered (R1X): a service placed by hand (not grown on a lot) within half its reach of an
+ * service-clustered: a service placed by hand (not grown on a lot) within half its reach of an
  * older one of its kind. A second service of a kind belongs where the first does not reach, or (for
  * a full well) beside it, never on top of it: the grown village's autoplayer stood seven wells on one
  * green, answering every far household's wish with a well at the town's middle. Storage reach
@@ -1455,7 +1455,7 @@ function serviceReach(defId: string): number {
   return r;
 }
 
-// --- R2E: the evening round's reads ----------------------------------------------------------------
+// --- The evening round's reads ----------------------------------------------------------------
 
 type RankName = (typeof RANKS)[number];
 
@@ -1600,7 +1600,7 @@ export function gapClosable(state: WorldState, gap: Gap): boolean {
     if (placeIndex(state).places.some((pl) => manhattan(pl.tile, door) <= p.placeNearShopRadius)) return true;
     return seatFitsNear(state, door, p.placeNearShopRadius);
   }
-  // R3.0: the fourth gap's own rule (R3A).
+  // The fourth gap's own rule.
   if (gap.kind === 'shortOfSupplies') return supplyGapClosable(state, gap);
   if (gap.kind === 'darkDoor') {
     const store = darkDoorStore(state, gap.subject);

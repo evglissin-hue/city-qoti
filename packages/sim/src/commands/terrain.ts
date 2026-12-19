@@ -1,6 +1,6 @@
 // Terraforming (C4.0 baseline; C4B owns it). docs/spec/10-world-and-building.md, Terrain rules.
 // Raise or lower land one level per command, never under buildings, roads, water or decor, within
-// the map's heights; standard valleys pay per tile. C4B: the land stays walkable, so no tile may end
+// the map's heights; standard valleys pay per tile. The land stays walkable, so no tile may end
 // up two or more levels from a neighbor unless it already was (and then no further); trees on the
 // tiles are uprooted, fields are turned over and sown again, worn ground starts fresh, and paths
 // that now climb a level get stairs.

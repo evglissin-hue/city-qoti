@@ -1,7 +1,7 @@
 import type { StoryArc } from './types';
 
 // Story characters (docs/spec/11-residents.md, Story characters). Each arc is a handful of letters
-// from one resident, and each letter teaches a system by asking for something (P6: teach through
+// from one resident, and each letter teaches a system by asking for something (teach through
 // residents). Goals are Conditions bound to the character: 'home' is their home, 'nearestMarket'
 // the market stall nearest it. Letters use {town}; lines are split by \n. Hints never use
 // placeholders.
@@ -11,7 +11,7 @@ import type { StoryArc } from './types';
 
 export const inventor: StoryArc = {
   id: 'inventor',
-  // R3B: a master by their arc, once it is done (counts for Master of the House, not a trade's season).
+  // A master by their arc, once it is done (counts for Master of the House, not a trade's season).
   mastery: 'carpenter',
   character: {
     given: 'Pippa',
@@ -120,7 +120,7 @@ export const inventor: StoryArc = {
 
 export const merchant: StoryArc = {
   id: 'merchant',
-  // R3B: a master by their arc, once it is done (counts for Master of the House, not a trade's season).
+  // A master by their arc, once it is done (counts for Master of the House, not a trade's season).
   mastery: 'shop',
   character: {
     given: 'Odette',

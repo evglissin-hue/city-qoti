@@ -1,4 +1,4 @@
-// Town Gate (C5D): a built gate in a wall run (a wall piece beside it), with at least `lanterns`
+// Town Gate: a built gate in a wall run (a wall piece beside it), with at least `lanterns`
 // lanterns within `lanternReach` tiles and a dressed stone wall (one wearing a module, C5C) within
 // `dressedReach` tiles. Anchored on the gate's tile.
 import { content } from '@qoti/content';

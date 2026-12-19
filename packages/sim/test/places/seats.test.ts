@@ -1,4 +1,4 @@
-// P9J: sitting for real. A resident seated on the round (AgentAnim.sit) is written onto a seat piece
+// Sitting for real. A resident seated on the round (AgentAnim.sit) is written onto a seat piece
 // of their place in the agent frame, facing the way its seat faces, so the client can draw them on
 // it; the sim's own state is untouched (view only).
 import { describe, expect, it } from 'vitest';

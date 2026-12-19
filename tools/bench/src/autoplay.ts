@@ -1,32 +1,32 @@
-// A headless pair of players for tuning (C3X): from the standard start, a Ledger player builds
+// A headless pair of players for tuning: from the standard start, a Ledger player builds
 // what the town is short of (homes, food, timber, stone, wells, a stall, a builder's yard, the
 // bread chain) and connects everything with paths, and a Hearth player answers wishes and dresses
 // the lanes with benches, flowers, trees and lanterns. It plays once a day at 09:00 and 15:00,
 // like two people dropping in, and logs a line per day. Used by `npm run tune` and a test that
 // holds the I1 acceptance targets (docs/spec/30-roadmap.md, I1).
-// I2 (C4A): the Ledger player claims the Charter when it is ready, and once the market opens at
+// The Ledger player claims the Charter when it is ready, and once the market opens at
 // Village rank it minds the money: it trims wages or firms up the income tax when purses fill
 // while the treasury slides (and the other way round when households go short), keeps a standing
 // order book at the Trading Post when there is one, and visits the County Bank when the treasury
 // runs low, paying it back once flush.
 //
-// C4D: at 15:00 the two also work together: the Ledger claims the Charter once it is ready, the
+// At 15:00 the two also work together: the Ledger claims the Charter once it is ready, the
 // Hearth asks the Ledger for food at the stall with a request (it closes itself when the porters
 // deliver), the Hearth sketches lanterns and flowers as a plan that the Ledger approves on its next
 // visit, and both keep an eye on the story characters' hints (a lantern by their door, a seat and
 // flowers by the market, a spare home for the next one to move in).
 //
-// C5.0: one player now, the planner (`planner.ts`), with one build queue, one labor budget and one
+// One player now, the planner (`planner.ts`), with one build queue, one labor budget and one
 // money reserve, fed by advisors (`advisors/`) that each mind an area and propose wants: the Ledger's
 // side is the street, charter, money and hamlet advisors, the Hearth's the hearth advisor, the C4D
 // loop the together advisor and the C4C Village half the village advisor. They play as the two
 // players did, to the coin (TUNE-RESTRUCTURE.md).
 //
-// R1.0: the zones-first Ledger. The street advisor zones Homes, Workshops and Farmland on the first
+// The zones-first Ledger. The street advisor zones Homes, Workshops and Farmland on the first
 // morning and the businesses grow by themselves; the advisors place only specialized buildings and
 // services, and send no standing order, sale, calling or labor pause (the carrier imports what is
 // short by itself). The night's growth pass is watched from the second day, and every day line
-// carries the growth numbers. R1F: the land advisor zones and sites, the plan advisor answers the
+// carries the growth numbers. The land advisor zones and sites, the plan advisor answers the
 // season card, and the decisions count keeps the Ledger's commands under R1's limit.
 import { content } from '@qoti/content';
 import {
@@ -67,7 +67,7 @@ export interface DayLine {
   vacantHomes: number;
   coins: number;
   food: number;
-  /** R3X: Food in the households' pantries (the carrier's essentials count it as food in hand). */
+  /** Food in the households' pantries (the carrier's essentials count it as food in hand). */
   pantryFood: number;
   foodMade: number;
   foodEaten: number;
@@ -83,9 +83,8 @@ export interface DayLine {
   leanTimes: boolean;
   built: number;
   sites: number;
-  /** Lots, grown buildings by zone kind and demand (C4B; R1: every run, from the first day). */
+  /** Lots, grown buildings by zone kind and demand (every run, from the first day). */
   growth?: GrowthLine;
-  // I2 (C4A)
   rank: string;
   /** Charter goals met, of the Charter on the board. */
   charter: string;
@@ -96,7 +95,7 @@ export interface DayLine {
   sales: number;
   taxes: number;
   trade: number;
-  /** P8: yesterday's exports alone, coins (what the town sold to the carrier). */
+  /** Yesterday's exports alone, coins (what the town sold to the carrier). */
   exports: number;
   /** Coins owed to the County Bank. */
   owed: number;
@@ -104,7 +103,7 @@ export interface DayLine {
   basket: number;
   wageLevel: number;
   taxRate: number;
-  // C4D: lives, stories and working together.
+  // Lives, stories and working together.
   couples: number;
   weddings: number;
   births: number;
@@ -113,10 +112,9 @@ export interface DayLine {
   story: number;
   requests: number;
   plans: number;
-  // I2 (C4C)
   craftsfolk: number;
   innovations: number;
-  /** R1F: the zones-first ledger numbers (balances, bars, businesses, hands, carrier). */
+  /** The zones-first ledger numbers (balances, bars, businesses, hands, carrier). */
   ledger?: LedgerLine;
 }
 
@@ -125,11 +123,11 @@ export interface AutoplayResult {
   days: DayLine[];
   /** Everything the players tried and whether the sim took it, for reading a run. */
   actions: string[];
-  /** The high street of a Village run (C4B), once laid. */
+  /** The high street of a Village run, once laid. */
   street?: HighStreet | null;
   /** Playtest round three: every health issue seen, checked each game hour (first sighting kept). */
   health: HealthIssue[];
-  /** R1F: every command the players sent, by lane and kind (the decisions count). */
+  /** Every command the players sent, by lane and kind (the decisions count). */
   decisions: DecisionRecord[];
 }
 
@@ -166,7 +164,7 @@ function dayLine(w: WorldState, day: number): DayLine {
     wages: coinsOf(y[cat('wages')]!),
     sales: coinsOf(y[cat('sales')]!),
     taxes: coinsOf(y[cat('taxes')]!),
-    // R1: the carrier books its sales and purchases as exports and imports (the peddler line is gone).
+    // The carrier books its sales and purchases as exports and imports (the peddler line is gone).
     trade: coinsOf(y[cat('exports')]! - y[cat('imports')]!),
     exports: coinsOf(y[cat('exports')]!),
     owed: coinsOf(loansOwed(w)),
@@ -209,7 +207,7 @@ function untilHour(h: Hamlet, hour: number, hourly?: () => void): void {
 
 /**
  * Plays `days` in-game days from the standard start and returns a line per day. With `village`,
- * the valley becomes a Village on that morning and the Ledger lays and zones a high street (C4B);
+ * the valley becomes a Village on that morning and the Ledger lays and zones a high street;
  * the day lines then carry the growth numbers and the result the street. From `handsOff` on both
  * players leave the valley alone, so what happens next is the village's own doing.
  */
@@ -220,18 +218,18 @@ export function autoplay(seed: string, days: number, opts: AutoplayOptions = {})
     threat: opts.threat,
     lean: opts.lean,
   });
-  // C5D: the threat dial (valleys start Peaceful). A recorded run has it in its settings already.
+  // The threat dial (valleys start Peaceful). A recorded run has it in its settings already.
   if (opts.threat && !opts.record) h.world.settings.threat = opts.threat;
   const planner = new Planner(h);
   planner.newcomer = !!opts.newcomer;
   // Every advisor that plays this run, in visit order.
-  // C5X: TUNE_SKIP=nature,festivals leaves advisors out, to see what each one costs (tuning only).
+  // TUNE_SKIP=nature,festivals leaves advisors out, to see what each one costs (tuning only).
   const skip = (process.env.TUNE_SKIP ?? '').split(',');
   const team = advisors
     .filter((a) => a.plays(opts, h.world) && !skip.includes(a.id))
     .sort((a, b) => a.slot - b.slot)
     .map((a) => ({ def: a, advisor: a.create(planner, opts) }));
-  /** R1F: runs an advisor's visit (or rank-up) with the planner told whose it is. */
+  /** Runs an advisor's visit (or rank-up) with the planner told whose it is. */
   const as = (t: { def: { id: string; lane: Lane }; advisor: Advisor }, f: (a: Advisor) => void) => {
     planner.advisor = { id: t.def.id, lane: t.def.lane };
     try {
@@ -255,18 +253,18 @@ export function autoplay(seed: string, days: number, opts: AutoplayOptions = {})
   try {
     for (let d = 1; d <= days; d++) {
       const playing = opts.handsOff === undefined || d < opts.handsOff;
-      // R1F lanes test: a lane that is off sends nothing from its day on, and its own advisors stay home.
+      // Lanes test: a lane that is off sends nothing from its day on, and its own advisors stay home.
       planner.runDay = d;
       planner.offLanes.clear();
       if (opts.hearthOffFrom !== undefined && d >= opts.hearthOffFrom) planner.offLanes.add('hearth');
       if (opts.ledgerOffFrom !== undefined && d >= opts.ledgerOffFrom) planner.offLanes.add('ledger');
-      // P3A: a newcomer pair composes no places (and dresses nothing) for the first evenings.
+      // A newcomer pair composes no places (and dresses nothing) for the first evenings.
       const visits = team.filter(
         (t) =>
           (t.def.lane === 'both' || !planner.offLanes.has(t.def.lane)) &&
           !(opts.newcomer && d < NEWCOMER_HEARTH_FROM && NEWCOMER_LATE.includes(t.def.id)),
       );
-      // The night's growth pass (01:00): what it wanted, and what it started. R1: from the second
+      // The night's growth pass (01:00): what it wanted, and what it started. From the second
       // day (the first starts after 01:00), not from the Village claim: the zones are open from founding.
       let night: GrowthNight | undefined;
       if (d > 1) {

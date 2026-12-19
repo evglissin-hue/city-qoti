@@ -1,4 +1,4 @@
-// The wildlife system slot (C5.0; C5C owns it): rolls sightings hourly at offset 140 from the
+// The wildlife system slot (C5C owns it): rolls sightings hourly at offset 140 from the
 // 'nature' stream; a first sighting fills a Field Guide page for both seats (systems/nature).
 // Returns at once in sandbox valleys.
 import { TICKS_PER_HOUR } from '../../constants';

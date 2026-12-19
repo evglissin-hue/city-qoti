@@ -1,6 +1,6 @@
 // Style kit gallery: every kit with seed, stage, level of detail and swatch sliders, a day and
 // night slider and a turntable. URL params (?kit=cottage&seed=3&night=1&spin=0) fix a view for
-// screenshots. C3D-1: ?set=trees lines up every forest tree at each growth stage plus its low
+// screenshots. ?set=trees lines up every forest tree at each growth stage plus its low
 // detail version; ?set=nature lines up the scattered nature props in two variants each.
 import {
   artKitId,
@@ -78,7 +78,7 @@ const ground = new Mesh(
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
 
-// V1A: the game's lean kit material (Lambert, the pattern array by surface id, glass and water
+// The game's lean kit material (Lambert, the pattern array by surface id, glass and water
 // glint), with the gallery's own night glow: window panes and flames blend toward window light.
 const kitUniforms = kitSurfaceUniforms(createPatternArray());
 kitUniforms.uPat.value.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -116,14 +116,14 @@ scene.add(holder);
 const parts: { mesh: Mesh; speed: number }[] = [];
 const residentMaterial = createResidentMaterial();
 const residentTime = residentMaterial.userData.time as { value: number };
-// P6G: the near level's material (small details grow in, lids blink); `&grow=0` shows them not yet grown.
+// The near level's material (small details grow in, lids blink); `&grow=0` shows them not yet grown.
 const residentNearMaterial = createResidentMaterial(undefined, undefined, true);
 const residentNearTime = residentNearMaterial.userData.time as { value: number };
 if (q.get('grow') === '0') (residentNearMaterial.userData.near as { value: Vector2 }).value.set(0, 0.001);
 else (residentNearMaterial.userData.near as { value: Vector2 }).value.set(1000, 2000);
-/** P9D: the motion page, when `?scene=motion` asks for it (it draws itself, a cell at a time). */
+/** The motion page, when `?scene=motion` asks for it (it draws itself, a cell at a time). */
 let motionPage: MotionPage | null = null;
-/** P11H: the beasts page, when `?scene=beasts` asks for it (beasts.ts). */
+/** The beasts page, when `?scene=beasts` asks for it (beasts.ts). */
 let beastPage: BeastPage | null = null;
 /** Figures on show with their animation (AgentAnim number) and walk speed in cycles per second. */
 const figures: { fig: Figure; anim: number; speed: number; phase: number; hold?: number }[] = [];
@@ -145,12 +145,12 @@ const state = {
 function sizeOf(id: string): { size: [number, number]; entrance: [number, number] } | null {
   const def = content.buildings.find((b) => artKitId(b.art) === id);
   if (def) return { size: def.size, entrance: def.entrance };
-  // C4E: kits whose defs are not in content yet carry the footprint they are drawn for.
+  // Kits whose defs are not in content yet carry the footprint they are drawn for.
   const fp = kitById.get(id)?.footprint;
   return fp ? { size: fp.size, entrance: fp.entrance } : null;
 }
 
-/** C4E: a kit id with an optional footprint, 'cottage@3x2' (entrance in the front row, middle). */
+/** A kit id with an optional footprint, 'cottage@3x2' (entrance in the front row, middle). */
 function kitAndSize(spec: string): {
   id: string;
   fp: { size: [number, number]; entrance: [number, number] } | null;
@@ -161,13 +161,13 @@ function kitAndSize(spec: string): {
   return { id, fp: { size: [w, d], entrance: [Math.floor(w / 2), d - 1] } };
 }
 
-/** C3D-1 lineups: trees by stage (and low detail, far right), or nature props by variant. */
+/** Lineups: trees by stage (and low detail, far right), or nature props by variant. */
 function lineup(set: string): boolean {
   if (set === 'trees') {
-    // V1C: each tree at both levels: stages 0 to 3 near, then stages 1 and 3 far, and a hedgerow
+    // Each tree at both levels: stages 0 to 3 near, then stages 1 and 3 far, and a hedgerow
     // row; the label gives the triangles of a mature tree at each level.
     const counts: string[] = [];
-    // P9G: every forest species in the tree table, then the hedgerow.
+    // Every forest species in the tree table, then the hedgerow.
     [
       ...content.trees
         .slice()
@@ -196,7 +196,7 @@ function lineup(set: string): boolean {
   if (set === 'nature') {
     const nature = kits.filter((k) => k.kind === 'nature');
     nature.forEach((kit, i) => {
-      // V1C: two variants near, and a third row at the far level.
+      // Two variants near, and a third row at the far level.
       for (let v = 0; v < 3; v++) {
         const opts: KitBuildOptions =
           v < 2 ? { seed: state.seed + v * 13 } : { seed: state.seed, lod: 'low' };
@@ -263,12 +263,12 @@ function buildLineup(): Group {
     if (i <= 0) continue;
     params[k] = v === 'true' ? true : v === 'false' ? false : Number.isFinite(Number(v)) ? Number(v) : v;
   }
-  // V3B: per-cell params, comma lists like seeds: &storeys=1.5,2,3,2 and &corners=-,-,-,R (L, R or -).
+  // Per-cell params, comma lists like seeds: &storeys=1.5,2,3,2 and &corners=-,-,-,R (L, R or -).
   const storeysList = (q.get('storeys') ?? '').split(',').map(Number);
   const cornersList = (q.get('corners') ?? '').split(',');
   const row = new Group();
   let x = 0;
-  // V1B: &join=1 stands the buildings side by side on one frontage and joins row kits into a row.
+  // &join=1 stands the buildings side by side on one frontage and joins row kits into a row.
   const join = q.get('join') === '1';
   const kitOf = (k: number): string => kitAndSize(ids[k] ?? '').id;
   ids.forEach((id, i) => {
@@ -326,7 +326,7 @@ function buildLineup(): Group {
 }
 
 /**
- * C4E: a grid of kits by district style (?scene=grid&rows=timber,stone,brick,plaster&kits=cottage,
+ * A grid of kits by district style (?scene=grid&rows=timber,stone,brick,plaster&kits=cottage,
  * townhouse@2x3,shop). Each row passes its style in params; columns keep their seeds across rows so
  * the same building can be compared style by style. `params` adds to every cell.
  */
@@ -379,7 +379,7 @@ function buildGrid(): void {
   gridSize = [total, rows.length * (rowD + gap)];
 }
 
-/** V1B: a text label as a sprite lying under a model (`size` is its width in tiles). */
+/** A text label as a sprite lying under a model (`size` is its width in tiles). */
 function label(text: string, size: number): Sprite {
   const c = document.createElement('canvas');
   c.width = 512;
@@ -399,7 +399,7 @@ function label(text: string, size: number): Sprite {
 }
 
 /**
- * V1B: every generator at both levels (?scene=levels&page=0, or &kits=cottage,shop): the near level
+ * Every generator at both levels (?scene=levels&page=0, or &kits=cottage,shop): the near level
  * on the left of each pair, the far level on the right, and the triangle counts printed under
  * each. `style` passes a district style to every kit; `per` sets kits per page.
  */
@@ -447,7 +447,7 @@ function buildLevels(): void {
 }
 
 /**
- * V1B: the swap, for a clip (?scene=swap&kits=cottage,townhouse,shop&style=brick&at=14): a row of
+ * The swap, for a clip (?scene=swap&kits=cottage,townhouse,shop&style=brick&at=14): a row of
  * homes, each built at both levels; the camera dollies out and back in, and each home shows its far
  * level beyond `at` tiles (5% hysteresis either side, as lod.ts swaps). `window.__swap(t)` puts the
  * camera at time t (0 to 1) and draws, so a script can step through frames.
@@ -512,7 +512,7 @@ function swapAt(t: number): void {
 };
 
 /**
- * C4E: village folk (?scene=folk): the story characters in their outfits, a couple hand in hand,
+ * Village folk (?scene=folk): the story characters in their outfits, a couple hand in hand,
  * a parent with a baby in a sling, and the farm animals and the cart beside them.
  */
 function buildFolk(): void {
@@ -577,7 +577,7 @@ function buildFolk(): void {
 }
 
 /**
- * P6G: the farm animals and the dogs (?scene=animals&level=near, or far): each coat of the sheep,
+ * The farm animals and the dogs (?scene=animals&level=near, or far): each coat of the sheep,
  * the cows and the ponies, and the eight dogs, standing.
  */
 function buildAnimals(): void {
@@ -592,7 +592,7 @@ function buildAnimals(): void {
     holder.add(mesh);
   };
   if (q.get('only') === 'dogs') {
-    // P11G: the eight dogs in a row, the wolf, and the yard cat's looks (sitting, loafing, curled).
+    // The eight dogs in a row, the wolf, and the yard cat's looks (sitting, loafing, curled).
     // At the size the game draws them (round two: a third of a villager for a collie).
     const sized = (g: BufferGeometry, k: number): BufferGeometry => g.clone().scale(k, k, k);
     for (let v = 0; v < 8; v++) put(sized(standingDog(v, level), dogScale(v)), -1.4 + v * 0.4, 0);
@@ -612,7 +612,7 @@ function buildAnimals(): void {
     put(standingAnimal('pony', v, 0, level), 0.35 + v * 0.75, 0.45);
   }
   for (let v = 0; v < 8; v++) put(standingDog(v, level), -1.45 + v * 0.42, 1.1);
-  // P6G: the wild ones (the deer's head and legs on their pivots, the fox's legs, the heron's wings out).
+  // The wild ones (the deer's head and legs on their pivots, the fox's legs, the heron's wings out).
   const wild = (kind: WildKind, x: number, z: number): void => {
     const a = wildArt(kind, level);
     put(a.body, x, z);
@@ -650,10 +650,10 @@ const ANIMS: Record<string, number> = {
   clap: 21,
   play: 22,
 };
-/** P4F: `?ph=` freezes the walk phase for stills; `?species=` shows one species; `?kind=` picks a work motion. */
+/** `?ph=` freezes the walk phase for stills; `?species=` shows one species; `?kind=` picks a work motion. */
 const phParam = q.get('ph');
 const speciesParam = q.get('species');
-/** P6G: `&level=near` shows the near level (`full` by default), `&bare=1` the front row alone. */
+/** `&level=near` shows the near level (`full` by default), `&bare=1` the front row alone. */
 const levelParam = q.get('level') === 'near' ? 'near' : 'full';
 const kindParam = Number(q.get('kind') ?? 0);
 /**
@@ -822,7 +822,7 @@ if (sceneName === 'lineup') {
   controls.target.set(0.1, 0.12, -0.15);
   state.spin = false;
 } else if (sceneName === 'surfaces') {
-  // V1A: every surface at three sizes; ?dist sets how far back the camera stands.
+  // Every surface at three sizes; ?dist sets how far back the camera stands.
   const { group } = buildSurfaces(material);
   holder.add(group);
   renderer.toneMapping = NeutralToneMapping;
@@ -842,7 +842,7 @@ if (sceneName === 'lineup') {
     controls.update();
   };
 } else if (sceneName === 'seasons') {
-  // C5E part 2: the trees in each season, with the game's foliage material.
+  // The trees in each season, with the game's foliage material.
   const { group, size } = buildSeasons(
     state.seed,
     q.get('rows')?.split(',') ?? undefined,
@@ -859,7 +859,7 @@ if (sceneName === 'lineup') {
   state.spin = false;
   info.textContent = `seasons, left to right: ${SEASON_NAMES.join(', ')}`;
 } else if (sceneName === 'grove') {
-  // P9G: the seven forest trees at their four stages, in each season.
+  // The seven forest trees at their four stages, in each season.
   const { group, size } = buildGrove(
     state.seed,
     Number(q.get('day') ?? 3),
@@ -874,7 +874,7 @@ if (sceneName === 'lineup') {
   state.spin = false;
   info.textContent = `grove: ${SEASON_NAMES.join(', ')}, stages 0 to 3 each; rows ${GROVE_ROWS.join(', ')}`;
 } else if (sceneName === 'trades') {
-  // R1E: every trade at levels 1 to 3 (and level 3 far), and the specialized buildings.
+  // Every trade at levels 1 to 3 (and level 3 far), and the specialized buildings.
   const { group, size, counts } = buildTrades(q, material, state.seed);
   holder.add(group);
   const dist = Number(q.get('dist') ?? Math.max(size[0] * 1.1, size[1] * 1.1) + 2);
@@ -886,7 +886,7 @@ if (sceneName === 'lineup') {
   state.spin = false;
   info.textContent = `trades, levels 1 to 3 and far (triangles): ${counts.join(', ')}`;
 } else if (sceneName === 'yards') {
-  // V3A: the yard and goods pieces, near in front and far behind, then signs and goods tables.
+  // The yard and goods pieces, near in front and far behind, then signs and goods tables.
   const { group, size, counts } = buildYards(q, material, state.seed);
   holder.add(group);
   const dist = Number(q.get('dist') ?? (q.has('row') ? 3.2 : Math.max(size[0] * 0.5, size[1]) + 3));
@@ -925,8 +925,8 @@ if (sceneName === 'lineup') {
   }
   state.spin = false;
 } else if (sceneName === 'people') {
-  // P9E: the people sheet, drawn as the game draws them (see people.ts for the parameters).
-  // P11A: `&sheet=rig` gives each figure a material of its own, its joints and spine set by hand.
+  // The people sheet, drawn as the game draws them (see people.ts for the parameters).
+  // `&sheet=rig` gives each figure a material of its own, its joints and spine set by hand.
   const sheet = buildPeople(q, residentMaterial, residentNearMaterial, (near, pose) => {
     const m = createResidentMaterial(undefined, undefined, near);
     if (near) (m.userData.near as { value: Vector2 }).value.set(1000, 2000);
@@ -963,7 +963,7 @@ if (sceneName === 'lineup') {
   info.textContent = beastPage.text;
   document.body.dataset.text = beastPage.text;
 } else if (sceneName === 'motion') {
-  // P9D: how people move, as a contact sheet (see figures.ts for the parameters).
+  // How people move, as a contact sheet (see figures.ts for the parameters).
   motionPage = buildMotionPage(q, residentMaterial, residentNearMaterial, material);
   holder.add(motionPage.group);
   ground.visible = false;

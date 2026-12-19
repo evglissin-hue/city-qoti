@@ -1,4 +1,4 @@
-// R3H: a specialized building climbs after LEVEL_UP_DAYS good days and slides after LEVEL_DOWN_DAYS
+// A specialized building climbs after LEVEL_UP_DAYS good days and slides after LEVEL_DOWN_DAYS
 // failing ones (levels/specialized.ts, run through the levels pass at its day end), trimming the
 // crew on the way down, resting days holding the run, the Chronicle and the events hearing of both.
 import { describe, expect, it } from 'vitest';
@@ -42,7 +42,7 @@ describe('climbing', () => {
   it('a quiet day resets a run, and so does a failing day at level 1', () => {
     const { state } = hamletFixture();
     const q = spot(state, 'quarry', 120, 100);
-    // P3A: two good days climb, so one good day then a quiet one shows the reset.
+    // Two good days climb, so one good day then a quiet one shows the reset.
     endDay(state, q, GOOD);
     endDay(state, q, {});
     expect(q.counters!.levelDays).toBe(0);

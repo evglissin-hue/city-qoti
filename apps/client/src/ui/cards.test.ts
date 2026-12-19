@@ -1,4 +1,4 @@
-// R1 (R1C): cards wait their turn, oldest first; paper by lamplight from dusk to dawn.
+// Cards wait their turn, oldest first; paper by lamplight from dusk to dawn.
 import { signal } from '@preact/signals';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';

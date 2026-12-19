@@ -14,7 +14,7 @@ export interface ManagerHooks {
   pointerLeave?(): void;
   /** Keys no tool used: pause, speed, lens and so on. Returns true when handled. */
   globalKey(e: KeyboardEvent): boolean;
-  /** I1: Ctrl+Z (Cmd+Z on a Mac) undoes this seat's latest command. */
+  /** Ctrl+Z (Cmd+Z on a Mac) undoes this seat's latest command. */
   undo?(): void;
 }
 
@@ -37,7 +37,7 @@ export class ToolManager {
     this.byId = new Map(this.tools.map((t) => [t.id, t]));
     this.current = this.byId.get('inspect')!;
     this.current.enter?.();
-    // P8D: a sign over a building explains itself under any tool at rest.
+    // A sign over a building explains itself under any tool at rest.
     const signs = signHover(render);
     this.cleanup.push(() => signs.stop());
 
@@ -123,7 +123,7 @@ export class ToolManager {
       return !!d;
     }
     if (hit?.kind === 'tree') {
-      // P9G: with that tree's species.
+      // With that tree's species.
       const v = this.ctx.mirror.layers.tree[hit.id] ?? 0;
       this.select('tree', content.trees.find((t) => t.species === v >> 3)?.id);
       return true;

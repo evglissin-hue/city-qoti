@@ -1,4 +1,4 @@
-// V4B: the ink style of `capture()` (17-presentation.md, Visual direction, second pass, 6: Storybook
+// The ink style of `capture()` (17-presentation.md, Visual direction, second pass, 6: Storybook
 // pictures). One offscreen pass a picture, at rest, never per frame: the renderer draws the valley
 // into a float target with a depth texture (`captureInk` in renderer.ts), and this pass turns its
 // color and depth into an ink-and-wash page:

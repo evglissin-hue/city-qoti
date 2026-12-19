@@ -1,5 +1,5 @@
-// Supplies' cross-track API (R3.0; R3A writes the bodies): docs/spec/19-evenings.md, Supplies. The
-// readers are wired already (R3.0, task 5), so R3A changes only this folder:
+// Supplies' cross-track API (R3A writes the bodies): docs/spec/19-evenings.md, Supplies. The
+// readers are wired already (task 5), so R3A changes only this folder:
 // - decorLit: charm's night values (hearth/charm/compute.ts) and a place's lit part (places/draw.ts);
 // - decorLitTonight: the threats' lit tiles and deterrence (threats/api.ts lanternLit, litTiles);
 // - pieceRests: a fire's warmth (places/draw.ts), a faded or dry piece's charm (charm/compute.ts);

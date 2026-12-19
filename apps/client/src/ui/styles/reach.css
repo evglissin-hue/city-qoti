@@ -1,4 +1,4 @@
-/* R1X: a specialized building's reach along the roads: strong enough to read on a brown road at
+/* A specialized building's reach along the roads: strong enough to read on a brown road at
    lamplight, the built ones' fainter than the ghost's. */
 .bp.reach-wash {
   fill: color-mix(in srgb, var(--ink) 62%, transparent);

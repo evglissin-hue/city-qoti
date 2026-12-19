@@ -1,4 +1,4 @@
-// R2.0: a newcomer starts with the evenings need at content.places.needStart, set explicitly.
+// A newcomer starts with the evenings need at content.places.needStart, set explicitly.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { NEED_IDS } from '../../src/constants';

@@ -1,4 +1,4 @@
-// Homes dress themselves (P1): window boxes, then a porch, then ivy, when the street is pleasant and the
+// Homes dress themselves: window boxes, then a porch, then ivy, when the street is pleasant and the
 // household content; never over a choice a player made by hand.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

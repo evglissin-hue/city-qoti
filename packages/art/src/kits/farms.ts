@@ -1,4 +1,4 @@
-// R1E: farm trades by level (kits/business.ts has the rules every level follows). Each draw fits
+// Farm trades by level (kits/business.ts has the rules every level follows). Each draw fits
 // its trade's look into the farmstead's 3x3 lot in its district style: grain and a barn, a market
 // garden's rows, an orchard's trees, a dairy's byre and cows, a sheep run's fold and the hives.
 //
@@ -481,7 +481,7 @@ function marketGarden(opts: KitBuildOptions | undefined): Built {
         // Seedlings: pale dashes along the bed.
         s.box(x0 + 0.05, 0.05, z - 0.02, xe - 0.05, 0.075, z + 0.02, 0xb4d46a);
       } else if (season === 1 || season === 2) {
-        // P5C: a row is a run of leafy mounds, each a soft lump overlapping the next (a slab of
+        // A row is a run of leafy mounds, each a soft lump overlapping the next (a slab of
         // one color read as paint), in the row's own hue with only a little light on top.
         const hue = crop[r % 4]!;
         const n = Math.max(1, Math.round((xe - x0 - 0.08) / 0.26));
@@ -922,7 +922,7 @@ export const FARM_LOOKS: Readonly<Record<string, BusinessDraw>> = {
   'vegetable-plot': marketGarden,
 };
 
-/** P9J: where a hand stands to work in a lot (kit space, as drawn) and the point they face. */
+/** Where a hand stands to work in a lot (kit space, as drawn) and the point they face. */
 export interface WorkSpot {
   at: [number, number];
   face: [number, number];
@@ -935,7 +935,7 @@ export const pickReach = (k: number): number => 0.02 + 0.34 * k;
 export const HIVE_STEP = 0.32;
 
 /**
- * P9J: where the hands of a farm trade work in its lot, in kit space as the lot draws it (mirrored
+ * Where the hands of a farm trade work in its lot, in kit space as the lot draws it (mirrored
  * with the house). The orchard: a picker under each tree's crown on its open side (away from the
  * lot's middle), facing the trunk, outer trees first. The hives: the keeper a short step to the
  * side of a hive, in its row (the flower strips run between the rows), on open grass clear of the

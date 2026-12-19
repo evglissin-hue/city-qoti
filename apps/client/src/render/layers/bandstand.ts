@@ -1,7 +1,7 @@
-// P9H: the bandstand's program, drawn and heard. The plan is render/bandstand.ts; the agents layer
+// The bandstand's program, drawn and heard. The plan is render/bandstand.ts; the agents layer
 // draws the players and the listeners through the pose provider (bandstandPoses.ts). This layer puts
 // the three instruments on the deck while the band plays (the festival's band props, held before
-// each player) and publishes the tune as a live music spot (P7.0): within about twenty tiles the
+// each player) and publishes the tune as a live music spot: within about twenty tiles the
 // soundtrack gives way to it, as it does to the barn dance. A missing recording is no spot at all.
 import { bandProps, ShapeBuilder } from '@qoti/art';
 import { type Rot4 } from '@qoti/sim';

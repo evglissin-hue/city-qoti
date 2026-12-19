@@ -16,7 +16,7 @@ let vegetables: number | undefined;
 type Placed = Pick<Building, 'x' | 'z' | 'rot' | 'def'>;
 
 /**
- * P3A: true when a garden bed stands within reach of a home. The one rule: gardenFlavors reads it,
+ * True when a garden bed stands within reach of a home. The one rule: gardenFlavors reads it,
  * and so does the inspector's line on which family's supper a bed feeds.
  */
 export function gardenBedReaches(bed: Placed, home: Placed): boolean {

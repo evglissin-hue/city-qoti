@@ -75,7 +75,7 @@ function walk(state: WorldState): void {
 describe('with walking', () => {
   it('runs porter trips over many ticks and still builds the site', () => {
     left.clear();
-    // R1: without the stall, whose restocking from the granary would come first; the site sits a
+    // Without the stall, whose restocking from the granary would come first; the site sits a
     // dozen tiles down the lane, so a trip takes a while.
     const f = withoutStall();
     run(f.state, { t: 'build.place', def: 'cottage', x: 62, z: 51, rot: 2 });
@@ -106,7 +106,7 @@ describe('with walking', () => {
   it('gives a trip up when the walk ends stuck, and puts the goods back', () => {
     left.clear();
     giveUp.clear();
-    // R1: a carpenter by the storehouse waits for timber (the windmill takes no wheat now).
+    // A carpenter by the storehouse waits for timber (the windmill takes no wheat now).
     const f = withoutStall();
     const mill = insertBuilding(f.state, null, content.buildingById.get('workshop')!, 40, 47, 0, 0, {
       site: false,

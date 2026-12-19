@@ -1,4 +1,4 @@
-// P7J: the County Show over the autoplayer's first show (docs/build/cycle-p7j-county-show.md, the
+// The County Show over the autoplayer's first show (docs/build/cycle-p7j-county-show.md, the
 // dead-end hunt): a decent village earns at least one rosette, and nobody wins everything.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

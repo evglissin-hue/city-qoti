@@ -1,4 +1,4 @@
-// R2.0: ten in-game days on the stand-ins, in Node, from a version 6 valley (migrated on load) or a
+// Ten in-game days on the stand-ins, in Node, from a version 6 valley (migrated on load) or a
 // fresh standard valley. Prints JSON: the snapshot it starts from (base64), the turn to run to, and
 // the hash there. The browser determinism e2e spec runs the same snapshot in a sim worker (so the
 // migration runs in the browser too) and compares the hash.

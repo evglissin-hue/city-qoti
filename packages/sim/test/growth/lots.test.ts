@@ -1,4 +1,4 @@
-// R2F: the lot cutter for streets (docs/build/cycle-r2f-street-lots.md, tasks 1 to 3 and 5): rows that
+// The lot cutter for streets (docs/build/cycle-r2f-street-lots.md, tasks 1 to 3 and 5): rows that
 // touch, gardens behind closed blocks, corner lots with two frontages, a pass that is idempotent and
 // free of the order of painting, and occupied lots that nothing moves.
 import { content } from '@qoti/content';

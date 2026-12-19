@@ -21,8 +21,8 @@ export function toolsForLens(tools: readonly Tool[], lens: Lens): Tool[] {
 }
 
 /**
- * I1 (C3E): overlay toggles in each lens's toolbar (render OverlayKind ids), alphabetical (by id, then
- * lens). P12B: both lenses see the danger (Floodplain and Threat), as both see the Town.
+ * Overlay toggles in each lens's toolbar (render OverlayKind ids), alphabetical (by id, then
+ * lens). Both lenses see the danger (Floodplain and Threat), as both see the Town.
  */
 export interface OverlayDef {
   id: string;
@@ -30,7 +30,7 @@ export interface OverlayDef {
   label: string;
   icon: string;
   hint: string;
-  /** I2 (C4E): shown from the Village rank on (zones, lots, traffic and the like). */
+  /** Shown from the Village rank on (zones, lots, traffic and the like). */
   village?: boolean;
 }
 

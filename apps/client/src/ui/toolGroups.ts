@@ -1,4 +1,4 @@
-// P3B: tools that are one idea share one button in the bottom bar; their kinds open on a small
+// Tools that are one idea share one button in the bottom bar; their kinds open on a small
 // shelf above it. Tool group registry: one line per group, in alphabetical order by id. Tools merge
 // here, in the layout, never in the tool registry: every tool keeps its id, and a tool no group
 // names keeps a button of its own, so a new tool shows up without a line here.

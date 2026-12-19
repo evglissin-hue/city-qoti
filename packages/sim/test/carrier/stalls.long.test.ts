@@ -1,4 +1,4 @@
-// R1A acceptance: nothing stalls (docs/spec/13-ledger.md, rule 3 and Tuning targets). Makers with
+// Nothing stalls (docs/spec/13-ledger.md, rule 3 and Tuning targets). Makers with
 // hands and none of their raw good in the valley are never a whole day without it while their
 // family's rule lets the carrier buy: the carrier brings it next morning. Every system runs; days
 // the pass is closed are left out (nothing comes then, by design). R1F's audit takes this check

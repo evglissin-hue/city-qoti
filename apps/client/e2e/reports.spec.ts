@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { DEBUG_QUERY, waitLive } from './helpers';
 
-// P13: what a valley keeps for its builders. A note to the builders (F8, or the menu) goes with a
+// What a valley keeps for its builders. A note to the builders (F8, or the menu) goes with a
 // picture of the view, the camera, the turn and the seat; an error the game did not catch puts up a
 // calm card with a way on, and is kept with the valley too (docs/spec/21-networking-and-saves.md,
 // Reports).

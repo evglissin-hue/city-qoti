@@ -1,6 +1,6 @@
 // Resident figures for the gallery: a species mesh plus the clothes it wears, each a one-instance
 // InstancedMesh with the same per-instance attributes the game's agents layer uses.
-// P9D: and the motion page (?scene=motion, below): figures played through the game's own gait
+// And the motion page (?scene=motion, below): figures played through the game's own gait
 // (apps/client/src/render/gait.ts) and laid out as a contact sheet.
 import {
   extraGeometry,
@@ -88,7 +88,7 @@ export interface Figure {
   group: Group;
   meshes: InstancedMesh[];
   /**
-   * Sets the animation: anim (AgentAnim number), walk phase, (C4E) the arm held out, 1 or 2, and
+   * Sets the animation: anim (AgentAnim number), walk phase, the arm held out, 1 or 2, and
    * (P9E0) the gait, the plain walk when left out.
    */
   pose(anim: number, phase: number, hold?: number, gait?: Readonly<Gait>): void;
@@ -155,7 +155,7 @@ export function makeFigure(
   };
 }
 
-// ---------------------------------------------------------------- P9D: the motion page
+// ---------------------------------------------------------------- The motion page
 //
 // ?scene=motion&sheet=walk|stops|turn|stand|motions: how people move, as a contact sheet. Every
 // figure is moved by the game's own gait: a made-up path stands in for the sim, `followStep` eases
@@ -172,7 +172,7 @@ export function makeFigure(
 //   &sheet=motions &list=hop,hammer,dig,stir,sweep,dance,talk,wave,sit,paper,pipe,clap (four frames each)
 //   &sheet=spine   P11C: the spine's part in each motion: the bare figure in each, from the side and
 //                  from in front (&list= the motions, as for &sheet=motions; two frames each)
-//   &views=side,quarter,front,above,back  the rows of a walk or stand sheet (P11C); &zoom=0.6 nearer
+//   &views=side,quarter,front,above,back  the rows of a walk or stand sheet; &zoom=0.6 nearer
 //   &bare=0        dressed as the look says (bare bodies by default); &level=near the near level;
 //                  &wear=skirt,apron more to wear, &coat=1 a coat, &id=7 another resident
 
@@ -227,7 +227,7 @@ const FRONT: View = { yaw: 0, pitch: 0.08, dist: 2.3 };
 /** A sitter on the bench (which faces the other way), from in front and above as the game looks down. */
 const BENCH: View = { yaw: Math.PI - 0.75, pitch: 0.5, dist: 2.3 };
 const ABOVE: View = { yaw: -0.6, pitch: 0.72, dist: 2.6 };
-/** P11C: from behind, to see the hips and the shoulders on a walk. */
+/** From behind, to see the hips and the shoulders on a walk. */
 const BACK: View = { yaw: Math.PI, pitch: 0.12, dist: 2.3 };
 const NAMED_VIEWS: Record<string, View> = {
   side: SIDE,
@@ -409,7 +409,7 @@ interface Staged {
   /** Stand the game's bench under it; `seatTop` is how high the seat is (tiles). */
   bench?: boolean;
   seatTop?: number;
-  /** P9J: figure units off the ground (a sleeper's `SLEEP_LIFT`), times the figure's height. */
+  /** Figure units off the ground (a sleeper's `SLEEP_LIFT`), times the figure's height. */
   lift?: number;
   view?: View;
 }
@@ -450,7 +450,7 @@ const STAGED: Record<string, Staged> = {
   rope: { motion: MOTION.turn, by: 'phase', span: TAU },
   hold: { motion: MOTION.hold, by: 'time', span: 3, prop: 'plank' },
   crier: { motion: MOTION.hold, kind: HOLD_PAPER, by: 'time', span: 3, prop: 'paper' },
-  // P9J: the things people do (a stroke over its four frames), asleep, a bite and a sip, a greeting.
+  // The things people do (a stroke over its four frames), asleep, a bite and a sip, a greeting.
   ...taskStaged('cast', TASK.cast, 'rod'),
   ...taskStaged('scatter', TASK.scatter, 'crust'),
   ...taskStaged('pour', TASK.pour, 'can'),
@@ -491,7 +491,7 @@ const STAGED: Record<string, Staged> = {
   concertina: { motion: MOTION.play, kind: 1, by: 'phase', span: Math.PI, prop: 'concertina' },
 };
 
-/** P9J: a task's line for the sheet: its four frames run through one stroke. */
+/** A task's line for the sheet: its four frames run through one stroke. */
 function taskStaged(name: string, kind: number, prop?: PropKind): Record<string, Staged> {
   const def = TASKS[kind as keyof typeof TASKS];
   return {
@@ -509,7 +509,7 @@ function stagedShots(who: number, a: Actor, def: Staged, count: number): Shot[] 
     const time = def.by === 'time' ? v : 0;
     const b = poseBody(def.motion, def.kind ?? 0, phase, time, 0, def.hop ?? 0, false, false, BODY);
     // Seated, the body rests on the seat (the layer's SEAT_DROP below its top) and leans back a little;
-    // P11C: on the ground as the game seats it (`GROUND_LIFT` in leisure.ts).
+    // On the ground as the game seats it (`GROUND_LIFT` in leisure.ts).
     const seat =
       (def.seatTop !== undefined
         ? def.seatTop - (SEAT_DROP - (def.seatTop < SEAT_LOW ? 0.008 : 0)) * a.scale[1]
@@ -648,7 +648,7 @@ export function buildMotionPage(
     ...(q.get('prop') ? { prop: q.get('prop') as PropKind } : {}),
   };
   const sheet = q.get('sheet') ?? 'walk';
-  // P11C: the rows a walk or a stand sheet is seen from, and how near the camera stands.
+  // The rows a walk or a stand sheet is seen from, and how near the camera stands.
   const views = (fallback: View[]): View[] => {
     const named = (q.get('views') ?? '').split(',').flatMap((n) => (NAMED_VIEWS[n] ? [NAMED_VIEWS[n]] : []));
     return named.length > 0 ? named : fallback;
@@ -738,7 +738,7 @@ export function buildMotionPage(
     for (const view of views([FRONT, QUARTER])) row(shots, view, (k) => labels[k]!);
     text = `standing at ease (${a.stage}): the weight on each leg, and the small acts`;
   } else if (sheet === 'spine') {
-    // P11C: a cell a motion at the middle of its stroke, the side above and the front below, so the
+    // A cell a motion at the middle of its stroke, the side above and the front below, so the
     // bend at the waist, the hips' share and the shoulders' turn can be read across every motion.
     const who = actor(whoList.length === 1 ? whoList[0]! : 'adult');
     const a = actors[who]!;

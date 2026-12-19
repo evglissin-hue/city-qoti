@@ -182,7 +182,7 @@ export function mockSession(view: ViewSnapshot = mockView(), seat: 0 | 1 = 0): M
     undo,
     render,
     renderer: null,
-    // P6A: where the pointer rests over the valley (the gap pins near it open up).
+    // Where the pointer rests over the valley (the gap pins near it open up).
     hoverSpot: signal<{ x: number; z: number } | null>(null),
     tools: null,
     connection: null,
@@ -202,7 +202,7 @@ export function mockSession(view: ViewSnapshot = mockView(), seat: 0 | 1 = 0): M
 }
 
 /**
- * I2 (C4F): a session on the village fixture with the village mocks' history (a story under way and
+ * A session on the village fixture with the village mocks' history (a story under way and
  * its letters, an in-progress Charter board when `charter` is set), answering inspect from the
  * fixture through the sim's own builders.
  */
@@ -221,7 +221,7 @@ export function mockVillageSession(seat: 0 | 1 = 0, opts: { charter?: boolean } 
 }
 
 /**
- * I3 (C5F): a session on the winter fixture (or the threat valley, or the raid at dusk) with the I3
+ * A session on the winter fixture (or the threat valley, or the raid at dusk) with the I3
  * mocks' history laid over it, answering inspect from the fixture.
  */
 export async function mockSeasonsSession(

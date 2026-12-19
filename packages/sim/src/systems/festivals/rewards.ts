@@ -1,4 +1,4 @@
-// What a festival gives (C5B; docs/spec/12-hearth.md, Festivals, Rewards). By stars, from content:
+// What a festival gives (docs/spec/12-hearth.md, Festivals, Rewards). By stars, from content:
 // town mood for two days, a bond heart for each guest (once a season), renown, the Watch's morale
 // (festivalMorale reads the history), a Chronicle entry marked for a snapshot, unlocks the first
 // time the town reaches 3, 4 and 5 stars, and Five Stars through state.seasons.bestStars. A poor

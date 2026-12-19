@@ -1,4 +1,4 @@
-// Holding ground on a raid night (P12A, Eyes on the street; docs/build/cycle-p12-one-valley.md).
+// Holding ground on a raid night (Eyes on the street; docs/build/cycle-p12-one-valley.md).
 // Judged once, as the raid starts: a place holds when WATCHED_FOLK folk are there and a lantern lights
 // it (a lit tile on its own ground or within WATCHED_PLACE_REACH of it), and a turn-out's kept door
 // (P12D's `keptDoor`) holds as it is. The result is saved on the live raid (`LiveRaid.held`) as the
@@ -33,7 +33,7 @@ export function heldList(state: WorldState): readonly RaidHeld[] {
   return state.raid?.held ?? EMPTY;
 }
 
-/** True for a turn-out's kept door (P12D), which holds until the raid ends. */
+/** True for a turn-out's kept door, which holds until the raid ends. */
 export function isDoor(h: Pick<RaidHeld, 'id'>): boolean {
   return h.id.startsWith('door:');
 }

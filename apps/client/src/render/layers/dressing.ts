@@ -62,7 +62,7 @@ import { setWoodpiles, woodpilesIn } from '../woodpiles';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * V3.0: the dressing layer's stub (docs/spec/17-presentation.md, Visual direction, second pass,
+ * The dressing layer's stub (docs/spec/17-presentation.md, Visual direction, second pass,
  * item 4). It keeps each building's placements (the pieces on its plot, from the resolver) up to
  * date as the Mirror changes, and draws nothing: V3A adds the instanced draws. With the shipped
  * rules table empty, a frame costs nothing and never drops the still frame.
@@ -80,7 +80,7 @@ export const DRESSING_SEED = 0x5eed1e55;
 const SEASONS: readonly DressingSeason[] = ['spring', 'summer', 'autumn', 'winter'];
 const CHOICES: ReadonlySet<string> = new Set<DressingChoice>(['plain', 'door', 'front']);
 
-/** P9H: a home's seasonal dressing as its players chose it (`custom.dressing`), or undefined for its whim. */
+/** A home's seasonal dressing as its players chose it (`custom.dressing`), or undefined for its whim. */
 export function dressingChoice(b: BuildingView): DressingChoice | undefined {
   const v = b.custom?.dressing;
   return typeof v === 'string' && CHOICES.has(v) ? (v as DressingChoice) : undefined;
@@ -131,14 +131,14 @@ export function dressingSubject(
   shown?: DressingSeason,
 ): DressingSubject {
   const def = drawDef(b.def);
-  // P5F: the season the picture shows (the calendar's, or a photo or debug pin), so a pinned
+  // The season the picture shows (the calendar's, or a photo or debug pin), so a pinned
   // midwinter has its wreaths; both seats on the calendar see the same.
   const season = shown ?? seasonOf(mirror);
   let kind: DressingSubject['kind'] = null;
   if (b.stage === 'built' && def) {
     if (b.trade) kind = 'business';
     else if (def.category === 'home') kind = 'home';
-    // V3X: any other building (a fishery, a lodge, and a tavern or herbalist too) is 'specialized':
+    // Any other building (a fishery, a lodge, and a tavern or herbalist too) is 'specialized':
     // every rule names a kind, a def or a trade, so this opens it only to rules that name its def.
     else kind = 'specialized';
   }
@@ -148,7 +148,7 @@ export function dressingSubject(
   const tier: DressingTier | undefined = h?.tier;
   const members = h?.members.length ?? 0;
   let births = 0;
-  // P5F: who lives here, for the household's signs (toys, a swing, a bench by the wall).
+  // Who lives here, for the household's signs (toys, a swing, a bench by the wall).
   let children = 0;
   let elders = 0;
   if (h) {
@@ -183,13 +183,13 @@ export function dressingSubject(
     level,
     ...(tier ? { tier } : {}),
     season,
-    // R3X: a master works here (the sim sets it while `Building.masterId` is set): the sign rule reads it.
+    // A master works here (the sim sets it while `Building.masterId` is set): the sign rule reads it.
     ...(b.master ? { master: true } : {}),
-    // P5F: the weather at a home's door (only homes have rules that read it, so a shower re-dresses
+    // The weather at a home's door (only homes have rules that read it, so a shower re-dresses
     // only them).
     ...(kind === 'home' && weather === 'wet' ? { weather } : {}),
     stats,
-    // P9H: the players' seasonal dressing for a home (absent is the household's whim).
+    // The players' seasonal dressing for a home (absent is the household's whim).
     ...(choice ? { dressing: choice } : {}),
   };
 }
@@ -226,7 +226,7 @@ export function lotBox(b: BuildingView, lot: YardRect): GroundBox {
 }
 
 /**
- * V3A: how far a yard may reach past its free yard (V3B's `yardOf`) onto free ground beside it
+ * How far a yard may reach past its free yard (V3B's `yardOf`) onto free ground beside it
  * (tiles). Half a tile, so two neighbours across a one-tile gap share it. V3X kept it on top of
  * `yardOf`: grown kits fill their plots almost to the edge, so on a lot the size of its house the
  * dressing would otherwise have nowhere to stand. A joined side or a garden lot is never free, so the
@@ -252,7 +252,7 @@ export function decorTilesOf(mirror: Mirror): Set<number> {
   return out;
 }
 
-/** P5F: decor positions (world), by the tile they stand on, for keeping yard pieces off them. */
+/** Decor positions (world), by the tile they stand on, for keeping yard pieces off them. */
 export function decorPointsOf(mirror: Mirror): Map<number, [number, number][]> {
   const out = new Map<number, [number, number][]>();
   for (const d of mirror.decor?.values() ?? []) {
@@ -266,7 +266,7 @@ export function decorPointsOf(mirror: Mirror): Map<number, [number, number][]> {
   return out;
 }
 
-/** P5F: the decor standing on a yard (world tiles) and the tiles round it. */
+/** The decor standing on a yard (world tiles) and the tiles round it. */
 export function decorOn(at: ReadonlyMap<number, [number, number][]>, yard: YardRect): [number, number][] {
   const out: [number, number][] = [];
   if (at.size === 0) return out;
@@ -300,7 +300,7 @@ export function roomyLot<T extends YardRect>(mirror: Mirror, decorTiles: Readonl
 }
 
 /**
- * V3X: the ground a building's dressing may use, in world tiles: V3B's free yard (`yardOf`: the lot
+ * The ground a building's dressing may use, in world tiles: V3B's free yard (`yardOf`: the lot
  * less joined sides and garden lots) grown by V3A's reach onto free ground. Null when the building has
  * no lot. `screen` is one `lotsFor(mirror)` for a whole rebuild.
  */
@@ -319,9 +319,9 @@ export interface DressingLayer extends RenderLayer {
   placementsOf(id: number): readonly Placement[];
   /** All placements over all buildings, for the debug overlay. */
   placementCount(): number;
-  /** V3A: instances visible after the last camera update (for tests and the perf overlay). */
+  /** Instances visible after the last camera update (for tests and the perf overlay). */
   drawnCount(): number;
-  /** V3A: instances in the batch, visible or not. */
+  /** Instances in the batch, visible or not. */
   instanceCount(): number;
 }
 
@@ -378,17 +378,17 @@ function lampRadius(kit: string): number {
 }
 
 const LAMP_INTENSITY = 0.85;
-/** P9H: a candle in a window or a lantern on a string is a small light: a touch of warm on the wall. */
+/** A candle in a window or a lantern on a string is a small light: a touch of warm on the wall. */
 function lampIntensity(kit: string): number {
   return kit === 'yard-window-candle' || kit === 'yard-eaves-garland' ? 0.4 : LAMP_INTENSITY;
 }
 
-/** P9H: pieces hung on the wall at a measured height: they keep the building's level, as sills do. */
+/** Pieces hung on the wall at a measured height: they keep the building's level, as sills do. */
 function wallHung(p: Placement): boolean {
   return p.anchor === 'sills' || p.kit === 'yard-eaves-garland';
 }
 
-/** P9H: how far under the measured eave a garland's line hangs, tiles (under the roof's edge, not in it). */
+/** How far under the measured eave a garland's line hangs, tiles (under the roof's edge, not in it). */
 const EAVES_BELOW = 0.03;
 const GOODS_DISC: readonly [radius: number, intensity: number] = [1.1, 0.5];
 /** The share of the detail distance within which pieces draw near. */
@@ -413,11 +413,11 @@ function geoKey(p: Placement): string {
   return `${p.kit}|${JSON.stringify(p.params ?? null)}|${variantOf(p)}`;
 }
 
-/** P5F: decor in a yard, as an obstacle: a planter's or a bench's footprint, knee high and more. */
+/** Decor in a yard, as an obstacle: a planter's or a bench's footprint, knee high and more. */
 const DECOR_STAND: Placement = { rule: 'decor', kit: 'decor', at: [0, 0, 0], yaw: 0, scale: 1, seed: 0 };
 const DECOR_BOUNDS: PieceBounds = { x0: -0.28, z0: -0.28, x1: 0.28, z1: 0.28, height: 1.2 };
 
-/** P5F: how high a wreath's foot hangs on a door (kit-local tiles above the ground). */
+/** How high a wreath's foot hangs on a door (kit-local tiles above the ground). */
 const WREATH_Y = 0.3;
 
 /** How far out past the plot's front edge a doorstep sign stands (within `FRONT_OVERHANG`). */
@@ -526,7 +526,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
     return c;
   }
 
-  /** R3X: the street face of the geometry the buildings layer draws for this building, cached. */
+  /** The street face of the geometry the buildings layer draws for this building, cached. */
   function facadeFor(b: BuildingView, width: number): Facade {
     const key = `${buildingKey(b, 'high')}|${width}`;
     let f = facades.get(key);
@@ -540,7 +540,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
     return f;
   }
 
-  /** P9H: the front eaves of the geometry the buildings layer draws for this building, cached. */
+  /** The front eaves of the geometry the buildings layer draws for this building, cached. */
   function eavesFor(b: BuildingView, width: number): EavesLine | null {
     const key = `${buildingKey(b, 'high')}|${width}`;
     if (eavesLines.has(key)) return eavesLines.get(key) ?? null;
@@ -553,7 +553,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
   }
 
   /**
-   * P9H: a garland along the front eaves: centered on the measured run, its width (to an eighth of a
+   * A garland along the front eaves: centered on the measured run, its width (to an eighth of a
    * tile, so a street of one kit shares a geometry) a little short of it, its line just under the
    * eave against the front wall. Null when the front has no eaves to hang it on.
    */
@@ -572,7 +572,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
   }
 
   /**
-   * R3X: the master's sign on the wall, or null when this facade has no wall to hang it on. It is fitted
+   * The master's sign on the wall, or null when this facade has no wall to hang it on. It is fitted
    * to the measured facade (flat wall at both brackets, nothing in its way, off windows and the door),
    * so it touches the wall wherever the kit stands it; the nearest of the places the facade offers
    * that no piece already placed stands in.
@@ -627,7 +627,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
   }
 
   /**
-   * P5F: a wreath hangs on the door itself: straight back from the door anchor to the first thing
+   * A wreath hangs on the door itself: straight back from the door anchor to the first thing
    * standing at a wreath's height (the door leaf), at the height of a hand. Null when the door does
    * not face the street or nothing stands behind it within a tile.
    */
@@ -660,7 +660,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
       Math.max(size[1], lot[3]),
     ];
     const mask = cloneClearance(clearanceFor(b, size, extent));
-    // P5F: decor the players set in the yard (a planter, a bench) stands in the way too.
+    // Decor the players set in the yard (a planter, a bench) stands in the way too.
     for (const at of decorNear(b, extent, decor)) markPlacement(mask, { ...DECOR_STAND, at }, DECOR_BOUNDS);
     const out: Placement[] = [];
     for (const r of raw) {
@@ -674,7 +674,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
         if (q) out.push(q);
         continue;
       }
-      // R3X: the master's sign hangs on the wall where the measured facade has room for it; a facade
+      // The master's sign hangs on the wall where the measured facade has room for it; a facade
       // with no wall to hang it on gets it on a post beside the door instead.
       if (r.kit === 'master-sign') {
         let q = fitSign(b, size, r, door, out);
@@ -721,7 +721,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
       const info = pieceInfo(p);
       if (!info) continue;
       let q = fitPlacement(p, info.bounds, mask, lot, door);
-      // V3A: no room under the side eaves (a cottage in a row): against the back wall instead.
+      // No room under the side eaves (a cottage in a row): against the back wall instead.
       if (!q && p.anchor === 'eaves' && back) {
         const depth = (info.bounds.z1 - info.bounds.z0) * p.scale;
         const [sx, , sz] = back.start;
@@ -735,7 +735,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
         ];
         q = fitPlacement({ ...p, at, yaw: Math.atan2(fx, fz) }, info.bounds, mask, lot, door);
       }
-      // V3A: still no room where the anchor put it: the nearest free spot within a tile of it.
+      // Still no room where the anchor put it: the nearest free spot within a tile of it.
       // Wall pieces (sills, eaves) never wander into the open: a lone water butt in a field looks lost.
       if (!q && p.anchor !== 'sills' && p.anchor !== 'eaves')
         q = nearestFree(p, info.bounds, mask, lot, door);
@@ -746,7 +746,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
     return out;
   }
 
-  /** P5F: decor points (world) as kit-local points on a building's ground (`extent`, kit-local). */
+  /** Decor points (world) as kit-local points on a building's ground (`extent`, kit-local). */
   function decorNear(
     b: BuildingView,
     extent: GroundBox,
@@ -851,13 +851,13 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
     viewDirty = true;
   }
 
-  /** P5F: the season the picture shows (`env.shown`), else the calendar's. */
+  /** The season the picture shows (`env.shown`), else the calendar's. */
   function shownSeason(): DressingSeason {
     const i = ctx?.env?.shown.season;
     return (i !== undefined ? SEASONS[i] : undefined) ?? (ctx ? seasonOf(ctx.mirror) : 'spring');
   }
 
-  /** P5F: the weather at the door, from the weather's look (the Mirror's, or a debug pin). */
+  /** The weather at the door, from the weather's look (the Mirror's, or a debug pin). */
   let wet = false;
 
   function rebuild(active: readonly DressingRule[]): boolean {
@@ -876,7 +876,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
       const box = yard ? lotBox(b, yard) : undefined;
       const dressed = subject.kind !== null && !!def;
       const level = dressed ? standLevel(mirror, b.def, b.x, b.z, b.rot) : 0;
-      // P5F: the decor on its ground keeps pieces off it, so it is part of the key.
+      // The decor on its ground keeps pieces off it, so it is part of the key.
       const decorPts = dressed && yard ? decorOn(decorAt, yard) : [];
       const key = `${subjectKey(subject)}|${box ? box.join(',') : ''}|${dressed ? buildingKey(b, 'high') : ''}|${decorPts.join(';')}`;
       const mkey = `${b.x},${b.z},${b.rot},${level}`;
@@ -928,7 +928,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
         if (before.length > 0 || placements.length > 0) changed = true;
       }
       cache.set(b.id, entry);
-      // P9J: the woodpiles where they are drawn, for a chopper to stand by (render/woodpiles.ts).
+      // The woodpiles where they are drawn, for a chopper to stand by (render/woodpiles.ts).
       setWoodpiles(
         b.id,
         woodpilesIn(entry.placements, (p) => worldOf(b, level, p, new Matrix4())),
@@ -1018,7 +1018,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
       dirty = true;
     },
     update(change) {
-      // V3A: decor, roads and the occupant layer move the free ground a yard may spill onto.
+      // Decor, roads and the occupant layer move the free ground a yard may spill onto.
       if (
         change.full ||
         change.buildings ||
@@ -1045,7 +1045,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
         lastLevel = level;
         dirty = true;
       }
-      // P5F: boots by the door once it is properly wet, back in once it has dried (a gap between, so
+      // Boots by the door once it is properly wet, back in once it has dried (a gap between, so
       // a passing shower's ease never flickers them).
       const env = ctx.env;
       if (env) {
@@ -1063,7 +1063,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
       }
       updateView();
       syncLamps();
-      // P5F: shutters and washing by the hour and the weather (render/homes.ts), on the day shown.
+      // Shutters and washing by the hour and the weather (render/homes.ts), on the day shown.
       if (env && setHomeShares(env, absoluteDay(ctx.mirror), env.shown.season)) changed = true;
       if (fed) {
         fed = false;

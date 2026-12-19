@@ -1,4 +1,4 @@
-// P12D: a turn-out against an early frost (straw over the ripest wheat; the frost passes the covered
+// A turn-out against an early frost (straw over the ripest wheat; the frost passes the covered
 // tiles by) and against a raid (the hands keep the richest store's door from dusk, as a held spot).
 import { describe, expect, it } from 'vitest';
 import type { WorldState } from '../../src/contracts';

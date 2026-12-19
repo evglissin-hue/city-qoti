@@ -1,4 +1,4 @@
-// R1D (T1): decor.move and build.move run the placing validators at the new spot with the piece
+// T1: decor.move and build.move run the placing validators at the new spot with the piece
 // itself left out; buildings in a standard valley are raised again by the builders for a third of
 // the work and no materials.
 import { content } from '@qoti/content';

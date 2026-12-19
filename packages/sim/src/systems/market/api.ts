@@ -60,7 +60,7 @@ export function outletFree(state: WorldState, outlet: EntityId, good: number): n
   return Math.max(0, (shelf.stock[good] ?? 0) - (shelf.reserved?.[good] ?? 0));
 }
 
-/** P3A (meals): the cheapest food any outlet can hand out now, at the till, pennies (Infinity when none). */
+/** Meals: the cheapest food any outlet can hand out now, at the till, pennies (Infinity when none). */
 export function cheapestFoodPrice(state: WorldState): number {
   let best = Infinity;
   for (let g = 0; g < content.goods.length; g++) {
@@ -70,7 +70,7 @@ export function cheapestFoodPrice(state: WorldState): number {
 }
 
 /**
- * P3A (meals): the coins a household keeps back for food, pennies: tomorrow's breakfast for every
+ * Meals: the coins a household keeps back for food, pennies: tomorrow's breakfast for every
  * member the pantry does not cover, at the cheapest food on a shelf. Nothing but food is bought
  * from this part of the purse (fill the belly, then please it): the 18:00 baskets, Treats and the
  * rest stop short of it. 0 with a full pantry, or no food on any shelf (there is nothing to keep it for).
@@ -101,7 +101,7 @@ export function purchase(
   if (qty <= 0) return 0;
   if (record) state.market.demandToday[good] = (state.market.demandToday[good] ?? 0) + qty;
   const price = tillPrice(state, good);
-  // P3A (meals): what a household owes its own breakfast is not spent on anything but food.
+  // Meals: what a household owes its own breakfast is not spent on anything but food.
   const purse = isFood(good) || !marketOpen(state) ? h.savings : h.savings - foodReserve(state, h);
   const affordable = price > 0 ? Math.floor(Math.max(0, purse) / price) : qty;
   let want = Math.min(qty, affordable);
@@ -111,7 +111,7 @@ export function purchase(
   for (const id of outlets) {
     if (want <= 0) break;
     const n = takeFromOutlet(state, id, good, want);
-    // R3.0: Follow the thread's door pairs: outlet to home, or to the place it was bought at (R3D).
+    // Follow the thread's door pairs: outlet to home, or to the place it was bought at.
     if (n > 0) recordThread(state, id, to, good, n);
     got += n;
     want -= n;

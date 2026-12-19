@@ -1,4 +1,4 @@
-// P6B: the land around the village. The pieces of an old field system that the countryside layer
+// The land around the village. The pieces of an old field system that the countryside layer
 // lays along its seeded patchwork: a dry-stone wall and a field gate (hedges are P5B's hedgerow).
 // Look only, never sim state. One tile long on local x, centered on the origin, base at y = 0,
 // sized next to a 0.3 tile resident. `opts.seed` picks a variant; `opts.lod` 'low' is the far one.

@@ -1,4 +1,4 @@
-// R2X: a resident's Day shows today's round only as today's. A round planned on an earlier day (a
+// A resident's Day shows today's round only as today's. A round planned on an earlier day (a
 // porter plans at 19:00, so at 19:31 their round is still last night's) is marked `roundEarlier`, so
 // the inspector never reads yesterday's stops as tonight's (the class: a stale plan read as live, as
 // evening trade's tonightStops).

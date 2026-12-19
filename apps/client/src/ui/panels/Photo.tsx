@@ -1,4 +1,4 @@
-// I3 (C5F): photo mode and the together note. Photo mode hides the interface but for a slim strip
+// Photo mode and the together note. Photo mode hides the interface but for a slim strip
 // (depth of field, time of day, save a PNG, Esc back) and frees the camera; the render side is C5E's
 // (`photo` on the renderer). Until it lands, the strip still hides the interface and saves the
 // canvas as it is. The together note is a quiet line while both seats share a moment.

@@ -1,4 +1,4 @@
-// P5C: what stands on the tended tiles: growth stages, stubble and stooks, from the map alone.
+// What stands on the tended tiles: growth stages, stubble and stooks, from the map alone.
 import { MAP_SIZE, Terrain, Water } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { Mirror } from '../../state/mirror';

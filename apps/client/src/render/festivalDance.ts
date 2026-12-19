@@ -1,4 +1,4 @@
-// P4G: where a resident at a live festival stands and how they move
+// Where a resident at a live festival stands and how they move
 // while the band plays. Client only and deterministic from the resident's id, the festival's site and
 // the clock, so both seats see the same dance; the sim never hears of it (as the C4P motions).
 // The agents layer asks `festivalPose` for each resident while a festival is live and plays the motion
@@ -96,7 +96,7 @@ export function setBandSouth(on: boolean): void {
 }
 
 /**
- * P4 (the master's chair): what the festival layer found on the site's open ground (`festivalGround.ts`):
+ * The master's chair: what the festival layer found on the site's open ground (`festivalGround.ts`):
  * where the stage stands (null: no room for one, the band stands at the ring's edge), the ring's
  * middle, how far the ground stays open round it, and a test for a tile a dancer may stand on.
  * Unset, the dance uses the site's own geometry (as before).
@@ -196,7 +196,7 @@ export function festivalPose(
   festival: FestivalView | null,
 ): FestivalPose | null {
   const pose = rawPose(id, x, z, nowSec, festival);
-  // P4: never into a building, the river or a tile the layer kept clear: a resident whose spot is not
+  // Never into a building, the river or a tile the layer kept clear: a resident whose spot is not
   // open ground keeps to their own walk.
   if (pose && ground && !ground.open(pose.x, pose.z)) return null;
   return pose;
@@ -218,7 +218,7 @@ function rawPose(
   const beats = beatsAt(nowSec);
   const step = frac(beats);
   const centre = ringCentre(site);
-  // P4: the rings keep to the open ground round the middle (a built-up site leaves less room).
+  // The rings keep to the open ground round the middle (a built-up site leaves less room).
   const reach = Math.min(Math.max(2, site.radius - 1), ground ? Math.max(1, ground.radius) : Infinity);
 
   // The band.

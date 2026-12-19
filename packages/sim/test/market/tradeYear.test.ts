@@ -1,4 +1,4 @@
-// R2B: the money invariant through evening sales at stops, passing and the doorstep, in the full
+// The money invariant through evening sales at stops, passing and the doorstep, in the full
 // pipeline over several evenings and in a year of the trade passes. Places are stubbed by hand.
 import { describe, expect, it, vi } from 'vitest';
 import { RoundFlags, TICKS_PER_DAY } from '../../src/constants';

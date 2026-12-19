@@ -15,14 +15,12 @@ const UNLOCK_WORD: Record<string, string> = {
   craftsfolk: 'Craftsfolk',
   loans: 'The County Bank',
   carts: 'Carts',
-  // R1 (R1.0)
   'shops-zone': 'The Shops zone',
   'townhouses-zone': 'Townhouses',
   'carrier-wares-treats': 'The carrier brings Wares and Treats',
   'porter-carry-8': 'Porters carry eight',
   'forecast-days-2': 'A forecast two days out',
   'resow-same-day': 'Fields sown again the day they are cut',
-  // P9C
   'builders-by-day': 'Builders start a fresh lot the same day',
 };
 

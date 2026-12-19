@@ -1,4 +1,4 @@
-/* P4A: the schematic cards. Shapes first (glyphs, bars, pips, counts); the words wait in a tooltip
+/* The schematic cards. Shapes first (glyphs, bars, pips, counts); the words wait in a tooltip
    (hover or keyboard focus) or in the fold. Paper, ink and the lens accents, all through tokens, so
    lamplight darkens the card with the rest of the paper. */
 
@@ -599,7 +599,7 @@ details.more > summary:focus-visible {
   }
 }
 
-/* --- P5A: words back on the cards ------------------------------------------------------------
+/* --- Words back on the cards ------------------------------------------------------------
    The rule: a glyph, two or three words, then the number or bar. Labels sit in one column so the
    bars and figures of a card's rows line up; a long label takes the room it needs and the shape
    wraps under it. */

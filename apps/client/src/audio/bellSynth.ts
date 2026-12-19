@@ -1,4 +1,4 @@
-// P7D: the town hall's chime, rendered (bells.ts says what and when). Registers one synthesized sound
+// The town hall's chime, rendered (bells.ts says what and when). Registers one synthesized sound
 // per chime kind with the spot player (spots.ts, `registerSynthSound`); each renders in the music's key
 // and mode with an OfflineAudioContext (oscillators and decaying gains, so the main thread runs no
 // sample loops but one pass to set the level): the valley's motif on tuned bells, then the hour struck

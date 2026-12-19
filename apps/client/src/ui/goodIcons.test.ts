@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // P4: the schematic cards show goods as their icon and a count (the name on hover), so a good without
 // a drawing reads as a blank dot. Every good the content defines has its own drawing.
-// P9B: the drawings are painted marks, a flat fill inside a darker outline. A mark with no color of
+// The drawings are painted marks, a flat fill inside a darker outline. A mark with no color of
 // its own falls back to a grey, a shape with no tone class draws nothing at all, and a pale good
 // whose outline is as pale as its fill is a ghost on the paper. Each of those is checked for every
 // mark, so a new good cannot arrive half drawn.

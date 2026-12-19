@@ -1,4 +1,4 @@
-// P8H: filling a pond back in (terrain.fill): its rules, its money, and that a dig then a fill gives
+// Filling a pond back in (terrain.fill): its rules, its money, and that a dig then a fill gives
 // back walkable grass. (The class check on undo lives in apps/client/src/state/undo.pond.test.ts.)
 import { describe, expect, it } from 'vitest';
 import { MAP_SIZE, PENNIES_PER_COIN } from '../../src/constants';

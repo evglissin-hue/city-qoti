@@ -1,4 +1,4 @@
-// C4A: the price rule (docs/spec/13-ledger.md, Market and prices). Curve points, smoothing,
+// The price rule (docs/spec/13-ledger.md, Market and prices). Curve points, smoothing,
 // clamps, then the daily pass on the village fixture under shortage and glut. Constants come from
 // constants.ts and content, so retuning them does not break these tests.
 import { content } from '@qoti/content';

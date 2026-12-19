@@ -114,7 +114,7 @@ function fakeSession(marks: boolean, sites = false, rank = 'hamlet', jobs = fals
 }
 
 /**
- * P8: every row of figures in a strip, as its text reads (a screen reader, a test's
+ * Every row of figures in a strip, as its text reads (a screen reader, a test's
  * `toContainText`), that has two parts with no space between them ("27 of 40out, fair").
  */
 function runTogether(root: Element): string[] {

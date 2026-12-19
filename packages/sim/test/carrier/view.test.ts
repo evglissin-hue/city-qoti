@@ -1,4 +1,4 @@
-// P12I: the trade page's view (view/tradePage.ts) and the edition's trade news. The lists, the
+// The trade page's view (view/tradePage.ts) and the edition's trade news. The lists, the
 // standing, the room out and what stayed behind, the buyer's cart, put first's refusals, and a seat
 // that loads a snapshot mid-season reading the same page and hashing alike.
 import { content } from '@qoti/content';

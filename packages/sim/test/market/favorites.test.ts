@@ -1,4 +1,4 @@
-// R1A (E1): favorites, sightings and the goods need's amount-and-variety average
+// E1: favorites, sightings and the goods need's amount-and-variety average
 // (docs/spec/13-ledger.md, Households: amount and variety).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

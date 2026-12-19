@@ -1,4 +1,4 @@
-// P4 (the master's chair): a festival on a built-up site (the grown village's lantern walk ran its stage
+// The master's chair: a festival on a built-up site (the grown village's lantern walk ran its stage
 // over cobbles beside a cottage and its strings across a roof) dresses only its open ground, and no
 // dancer is posed into a building. The class check: every piece and every pose on open ground.
 import type { FestivalView } from '@qoti/sim';

@@ -1,4 +1,4 @@
-// P12H: three valleys side by side at the head of New Valley, each a small painted map of that very
+// Three valleys side by side at the head of New Valley, each a small painted map of that very
 // valley, its name, its lean's line and the goods it is known for. Picking one carries its seed and
 // lean into the form below; "Draw three more" deals again. Arrow keys move between the cards and
 // Enter or Space picks the one in focus.

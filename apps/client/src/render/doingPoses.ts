@@ -1,4 +1,4 @@
-// P5E: a living village (docs/spec/17-presentation.md, A living village): folk doing small things by
+// A living village (docs/spec/17-presentation.md, A living village): folk doing small things by
 // the hour that you see rather than read. A pose provider (render/poses.ts, priority 20, below the
 // festival and the moments):
 //
@@ -409,7 +409,7 @@ export function planDoorsteps(
 }
 
 /**
- * P9J: the households that may send someone onto the step at some point in a door slot (the
+ * The households that may send someone onto the step at some point in a door slot (the
  * slot's chance taken at its start and its end, chats included), so the things people do further
  * from home (render/leisure.ts) leave them be and nobody is wanted in two places.
  */
@@ -540,9 +540,9 @@ let planTick = -1;
 let planSim: Float32Array | null = null;
 let lastNow = 0;
 
-// ------------------------------------------------------------------------- sound (P7A)
+// ------------------------------------------------------------------------- sound
 
-/** P7A: each game's sound (docs/build/cycle-p7a-world-sounds.md): one loop per group of children. */
+/** Each game's sound (docs/build/cycle-p7a-world-sounds.md): one loop per group of children. */
 export const GAME_SOUNDS: Record<GameKind, string> = {
   tag: 'children-tag',
   ball: 'children-ball',
@@ -551,15 +551,15 @@ export const GAME_SOUNDS: Record<GameKind, string> = {
   hopscotch: 'children-hopscotch',
   snowballs: 'children-snow',
   snowman: 'children-snow',
-  // P7 (merge): P7E's kites are a running game; they borrow tag's loop until they have their own.
+  // P7E's kites are a running game; they borrow tag's loop until they have their own.
   kite: 'children-tag',
 };
 
-/** P7A: seconds a door's latch is heard about after someone steps out (or turns back in). */
+/** Seconds a door's latch is heard about after someone steps out (or turns back in). */
 export const LATCH_WINDOW = 2;
 
 /**
- * P7A: the doings' sound spots: one loop per group of children at play, at the group's middle and
+ * The doings' sound spots: one loop per group of children at play, at the group's middle and
  * heard from about 15 tiles; a broom on the step (a loop), a rug beaten or washing wrung and a
  * watering can now and then while they are drawn; a quiet murmur between two neighbors chatting;
  * and, at street level only, a door's latch as someone steps out or goes back in. The pipe is silent.
@@ -659,7 +659,7 @@ export function doingSoundSpots(
 let offSpots: (() => void) | null = null;
 let spotMirror: Mirror | null = null;
 
-/** P7A: publishes the doings' sound spots (once, on the first frame that has a mirror). */
+/** Publishes the doings' sound spots (once, on the first frame that has a mirror). */
 function publishSpots(mirror: Mirror): void {
   spotMirror = mirror;
   if (offSpots) return;
@@ -847,7 +847,7 @@ function gamePose(g: GamePlan, now: number, x: number, z: number): StagedPose | 
   const seedT = now + hash2(g.key, 3, 113) * 20;
   switch (g.game) {
     case 'kite': {
-      // P7E: the flyers hold their lines, backs to the wind; the others watch the kites and cheer.
+      // The flyers hold their lines, backs to the wind; the others watch the kites and cheer.
       if (g.index >= KITES_PER_GROUP) {
         const [rx, rz] = ring(g, 0.9, g.index, g.n);
         return pose(rx, rz, kiteFlyer(g).heading, MOTION.clap, seedT * Math.PI);

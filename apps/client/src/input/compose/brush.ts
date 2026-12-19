@@ -19,7 +19,7 @@ export const BRUSH_MAX_PIECES = Math.min(24, MAX_RUN_SEGMENTS);
 const SCATTER = TILE_FP;
 /** Tries per stroke tile. */
 const TRIES = 3;
-/** P8G: small drifts (wildflowers) take more tries per tile: they sit close, so a stroke fills out. */
+/** Small drifts (wildflowers) take more tries per tile: they sit close, so a stroke fills out. */
 const SMALL_TRIES = 6;
 const SMALL_RADIUS = 40;
 
@@ -86,11 +86,11 @@ export function brushPieces(
   return pieces;
 }
 
-/** P8G: the piece the brush scatters by default: a loose drift that looks self-seeded. */
+/** The piece the brush scatters by default: a loose drift that looks self-seeded. */
 export const BRUSH_WILD = 'wildflowers';
 
 /**
- * P8G: what the brush may paint from the flowers on offer. By default the wildflowers alone, when
+ * What the brush may paint from the flowers on offer. By default the wildflowers alone, when
  * they are among them (free, so almost always); `formal` takes the beds and planters, today's
  * mix. With no wildflowers on offer the brush falls back to the mix, so it never stands idle.
  */

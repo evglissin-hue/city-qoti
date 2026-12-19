@@ -1,4 +1,4 @@
-// The scout (P12C; docs/build/cycle-p12-one-valley.md): at dusk on the eve of a raid a stranger walks
+// The scout (docs/build/cycle-p12-one-valley.md): at dusk on the eve of a raid a stranger walks
 // from the raid's side to the richest store's door and back, on the way the band's first raider would
 // take, and is judged at 20:30 by the ground he crossed. He is view only, like the circus's visitors:
 // nothing about him is saved, and where he is at any tick is worked out from the tick and his way.

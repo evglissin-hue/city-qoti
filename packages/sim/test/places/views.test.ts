@@ -1,4 +1,4 @@
-// R2A: the place view's present count and wants by example, and the seated pose in the agent frame.
+// The place view's present count and wants by example, and the seated pose in the agent frame.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import {

@@ -1,8 +1,8 @@
 /* eslint-disable no-restricted-syntax -- vi.mock factories are async */
-// R2C: the evenings' runs (outRun, allOut, stoodThisSeason, seatedSeasons) and the evening.closed event.
+// The evenings' runs (outRun, allOut, stoodThisSeason, seatedSeasons) and the evening.closed event.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorldState } from '../../src/contracts';
-// Loaded first, so the place index's own imports bind to the mock below (P12B: the import order moved).
+// Loaded first, so the place index's own imports bind to the mock below (the import order moved).
 import '../../src/systems/places/api';
 import { eveningView } from '../../src/view/evening';
 import { hamletFixture } from '../fixtures/hamlet';

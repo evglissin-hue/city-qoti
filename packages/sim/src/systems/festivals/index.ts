@@ -1,4 +1,4 @@
-// Festivals (C5B; docs/spec/12-hearth.md, Festivals). Two passes:
+// Festivals (docs/spec/12-hearth.md, Festivals). Two passes:
 // - `festivals` (75, 04:00 daily): the morning after a festival (day 1 of the next season) its
 //   temporary pieces are taken down unless kept, and a stale plan from an earlier season is put
 //   away (anything still put by goes back to the storehouses).

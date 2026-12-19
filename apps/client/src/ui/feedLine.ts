@@ -1,4 +1,4 @@
-// P4B: the left feed's rows are one line each: a glyph and at most eight words. The rest of the sentence
+// The left feed's rows are one line each: a glyph and at most eight words. The rest of the sentence
 // and the hint line live in the tooltip. A row can say its own short form (`Alert.short`); the rest are
 // cut at a sentence, then at a clause, and only then at the eighth word.
 

@@ -1,7 +1,7 @@
 import { expect as baseExpect, test, type Browser, type Page } from '@playwright/test';
 import { hashesAt, openBook as openShelfBook } from './helpers';
 
-// C5F acceptance: every season page opens on the live winter and raid fixtures, and festival
+// Every season page opens on the live winter and raid fixtures, and festival
 // planning, the Watch's posture, the captive choice and the threat dial round trip between two
 // browsers (a raid fixture moved online, a partner joining it). The panels' own clicks send the
 // commands; the relay, sims and mirrors are real.
@@ -24,7 +24,7 @@ async function waitLive(page: Page): Promise<void> {
 }
 
 /**
- * C5X: under software rendering the second seat can take long enough to join that C5D's raid has
+ * Under software rendering the second seat can take long enough to join that C5D's raid has
  * ended and the season turned, so the season report, the almanac or the raid result card may sit
  * on the desk; put them away until the captive choice shows (it waits behind the result card).
  */
@@ -91,7 +91,7 @@ async function raidForTwo(browser: Browser) {
   const a = await (await browser.newContext()).newPage();
   await a.goto('/?debug&quality=low&fixture=raid');
   await waitLive(a);
-  // C5X: paused, so C5D's raid (which now ends at dawn) is still on when the partner arrives; under
+  // Paused, so C5D's raid (which now ends at dawn) is still on when the partner arrives; under
   // software rendering moving online and joining took longer than the night.
   await a.getByTestId('speed-0').click();
   await a.getByTestId('menu-open').click();
@@ -118,7 +118,7 @@ test('festival, posture, captives and the threat dial round trip between two sea
   // The captive choice: seat 1 offers a home, and the card leaves both screens.
   await captiveCard(a);
   await captiveCard(b);
-  // C5X: C5D's decision needs an empty home for 'home'; by the time both seats are in, the fixture
+  // C5D's decision needs an empty home for 'home'; by the time both seats are in, the fixture
   // town may have none, and the card then offers only sending them off.
   const home = b.getByTestId('captive-home');
   await ((await home.isEnabled()) ? home : b.getByTestId('captive-send')).click();
@@ -128,7 +128,7 @@ test('festival, posture, captives and the threat dial round trip between two sea
   // Seat 1 plans the festival on the poster: a site by the map tool's draft, a dish on the menu.
   await openBook(b, 'hearth', 'festival');
   await b.getByTestId('festival-pick-site').click();
-  // C5X: on open ground as the sim wants it (no building, water or tree), clear of the poster.
+  // On open ground as the sim wants it (no building, water or tree), clear of the poster.
   const ground = await b.evaluate(() => window.__qoti.findOpenGround(7));
   expect(ground).not.toBeNull();
   const from = await b.evaluate(([x, z]) => window.__qoti.screenOf(x!, z!), ground!.from);

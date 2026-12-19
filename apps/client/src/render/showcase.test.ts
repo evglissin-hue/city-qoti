@@ -1,4 +1,4 @@
-// R1X: the debug showcases build R1's buildings, not the removed chain defs. Every def they place
+// The debug showcases build R1's buildings, not the removed chain defs. Every def they place
 // is in content, every business carries a trade of its def with a level and a keeper, and the piles
 // and stores name only R1 goods.
 import { content } from '@qoti/content';

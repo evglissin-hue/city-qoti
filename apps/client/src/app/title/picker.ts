@@ -1,4 +1,4 @@
-// P12H: the three valleys on offer at New Valley (docs/build/cycle-p12-one-valley.md, P12H). Each is a
+// The three valleys on offer at New Valley (docs/build/cycle-p12-one-valley.md, P12H). Each is a
 // seed and a lean, dealt here on the main thread (cheap: no generation), with its name from the seed
 // and its lean's line; the painted map comes later from the card worker (valleyCards.ts). The three
 // dealt always differ in lean.

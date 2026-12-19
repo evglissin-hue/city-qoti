@@ -1,4 +1,4 @@
-// P3D: the title's living backdrop, the host side (no Preact). A small lived-in valley in the real
+// The title's living backdrop, the host side (no Preact). A small lived-in valley in the real
 // renderer behind the menu: a SimHost and a Mirror like a session's, but no room, no tools, no audio.
 // It is loaded with a dynamic import by Backdrop.tsx after the first paint, so Three.js and the sim
 // worker never sit in the menu's way. Everything it makes is counted in `backdropStats` and torn down
@@ -197,7 +197,7 @@ export function startBackdrop(opts: BackdropOptions): LiveBackdrop {
       return false;
     }
     renderer = r;
-    // V4X: `?debug` lets the shot scripts read the backdrop's own frames (does a still backdrop
+    // `?debug` lets the shot scripts read the backdrop's own frames (does a still backdrop
     // develop, does a drifting one stay a moving frame); nothing for players.
     if (new URLSearchParams(location.search).has('debug'))
       (globalThis as { __qotiBackdropStats?: () => RenderStats }).__qotiBackdropStats = () => r.stats;

@@ -8,7 +8,7 @@ import type { CameraController } from './camera';
 export type Selection =
   | { kind: 'building' | 'decor' | 'note' | 'resident'; id: number }
   | { kind: 'tree' | 'tile'; x: number; z: number }
-  /** R2D: a place by its string id (`seats:12`, `host:40`). */
+  /** A place by its string id (`seats:12`, `host:40`). */
   | { kind: 'place'; id: string };
 
 /** What tools need from the UI: messages, questions and the inspector selection. */
@@ -18,7 +18,6 @@ export interface UiApi {
   prompt(title: string, placeholder: string, maxLength: number): Promise<string | null>;
   select(selection: Selection | null): void;
   lens(): Lens;
-  // I1 (C3E)
   /** Opens the customization panel for a building. */
   customize?(id: number): void;
   /** The grain farm the field tool paints for, if one is picked. */
@@ -26,19 +25,17 @@ export interface UiApi {
   setFarm?(id: number | null): void;
   /** Current selection, so tools can start from it (the field tool from a selected grain farm). */
   selection?(): Selection | null;
-  // I2 (C4F)
   /** Opens a book panel (the plan tool opens the plans book). */
   openPanel?(id: string | null): void;
-  /** P7I: a one-shot tool is done and asks to be put away (back to looking). */
+  /** A one-shot tool is done and asks to be put away (back to looking). */
   leave?(): void;
   /** Draws one plan's blueprint (null clears it). */
   focusPlan?(id: number | null): void;
-  // I3 (C5F)
   /** The drafts the map tools fill for a book: the festival site and the Watch's guard points. */
   drafts?(): SeasonDrafts;
 }
 
-/** I3 (C5F): the festival planner's and the Watch's working copies, shared by books and tools. */
+/** The festival planner's and the Watch's working copies, shared by books and tools. */
 export interface SeasonDrafts {
   festival: Signal<FestivalDraft | null>;
   posture: Signal<[number, number][] | null>;

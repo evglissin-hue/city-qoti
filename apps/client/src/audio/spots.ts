@@ -1,4 +1,4 @@
-// Sound spots and live music (P7.0; docs/build/cycle-p7-voice-and-village.md, Sound in the engine).
+// Sound spots and live music (docs/build/cycle-p7-voice-and-village.md, Sound in the engine).
 // Render layers publish the sounds of what they draw (render/soundSpots.ts); every mix (about twice
 // a second) the engine asks this file what to play: loops by priority inside the voice cap, one-offs
 // at random gaps with a cooldown per key, and, among the music spots, the one live source the

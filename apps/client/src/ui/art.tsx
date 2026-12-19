@@ -1,4 +1,4 @@
-// I3 (C5F): small inked illustrations for the season pages: a vignette per season for the almanac
+// Small inked illustrations for the season pages: a vignette per season for the almanac
 // headers, weather glyphs for the top bar and forecast, line art per kind of creature for the Field
 // Guide, a compass arrow for a coming raid, wax seals and stars. Plain SVG in the ink of the panels.
 import type { RaidSide, WeatherKind } from '@qoti/sim';

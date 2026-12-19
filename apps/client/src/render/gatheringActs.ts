@@ -1,4 +1,4 @@
-// P9J: what a guest does through a gathering (docs/build/cycle-p9-people-and-plenty.md, P9J, the
+// What a guest does through a gathering (docs/build/cycle-p9-people-and-plenty.md, P9J, the
 // gatherings). P9I seats them; here each seated guest eats, lifts a cup, talks to a neighbor or just
 // sits, a turn of a few game minutes at a time, and at a picnic one guest plays a tune now and then.
 // Data, not motion: a pure function of the gathering, the seat and the game's tick, so both seats

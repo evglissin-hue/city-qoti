@@ -1,4 +1,4 @@
-// V2A: what the renderer counts about static changes (renderer.ts). Every static change drops the
+// What the renderer counts about static changes (renderer.ts). Every static change drops the
 // still frame (`revision`); only one that can move a caster re-renders the cached sun shadows
 // (`casters`). A layer that only changes light (the lights layer, V2B's meadow carpet) says so with
 // `RenderLayer.shadowless`, so the lamplighter's round and a window's quarter-hour step redraw the

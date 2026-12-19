@@ -1,6 +1,6 @@
-// I3 (C5F): the season's alerts for the left feed. Cold homes, firewood short for the winter, food
+// The season's alerts for the left feed. Cold homes, firewood short for the winter, food
 // days as winter opens, floods forecast, festival prep, a new species, commissions due, a raid on its
-// way and wolves tonight. Threats are told plainly and kindly (P3, P36), and each lens hears what it
+// way and wolves tonight. Threats are told plainly and kindly (P36), and each lens hears what it
 // can do about them: the Hearth lanterns, hedges and good cheer, the Ledger walls and the Watch.
 import { content } from '@qoti/content';
 import { DAYS_PER_SEASON, TICKS_PER_DAY, type Lens } from '@qoti/sim';
@@ -105,7 +105,7 @@ export function seasonAlerts(m: Mirror): Alert[] {
       }),
     );
   }
-  // P12F: a coming flood names the buildings still on bare bank, its own line under the forecast's.
+  // A coming flood names the buildings still on bare bank, its own line under the forecast's.
   for (const e of m.weather.value?.events ?? []) {
     if (e.event !== 'flood' || e.active || e.start <= now) continue;
     const text = exposedAlert(e.exposed);
@@ -122,7 +122,7 @@ export function seasonAlerts(m: Mirror): Alert[] {
     );
   }
 
-  // P12D: a turn-out, offered against trouble forecast (either lens may call it), or under way.
+  // A turn-out, offered against trouble forecast (either lens may call it), or under way.
   out.push(...turnOutAlerts(m, day));
 
   // Festival prep
@@ -226,7 +226,7 @@ export function seasonAlerts(m: Mirror): Alert[] {
 }
 
 /**
- * P12D: the turn-out's lines, the same in both lenses. An offer that can be called says what it would
+ * The turn-out's lines, the same in both lenses. An offer that can be called says what it would
  * do (the gist in the line, who comes and who loses the day in the hover and the note); one under way
  * says how it goes. Both open the turn-out card, where the button is.
  */

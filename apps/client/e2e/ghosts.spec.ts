@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { HAMLET_QUERY, screenOf, waitLive } from './helpers';
 
-// R1B: the build ghost runs the same site rules as the sim. A Windmill hard against a building
+// The build ghost runs the same site rules as the sim. A Windmill hard against a building
 // is refused with the open-ground message under the cursor; on open ground it is not.
 
 const ELBOW_ROOM = 'needs elbow room';

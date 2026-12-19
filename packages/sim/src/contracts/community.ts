@@ -1,12 +1,12 @@
-// P7 contracts (P7.0): the town's wish memory, Village projects and the County Show.
-// docs/build/cycle-p7-voice-and-village.md (P7.0) and the track briefs that write the rules:
+// Contracts: the town's wish memory, Village projects and the County Show.
+// docs/build/cycle-p7-voice-and-village.md and the track briefs that write the rules:
 // cycle-p7g-wishes.md, cycle-p7i-projects.md, cycle-p7j-county-show.md. Additive changes only during
 // the P7 wave. Lists are sorted as each field says (ids compared with `<`, never localeCompare);
 // every number that tunes play is in content, never here. Save version 10 adds these slices.
 import type { EntityId, Rot4, SeatId } from './ids';
 import type { TurnOutState } from './onevalley';
 
-// --- Wishes (P7G) ------------------------------------------------------------------------------
+// --- Wishes ------------------------------------------------------------------------------
 
 /**
  * What the town remembers of a wish template, from the first time it is offered. The pick at 07:00
@@ -20,7 +20,7 @@ export interface WishMemory {
   restsUntil: number;
 }
 
-// --- Village projects (P7I) --------------------------------------------------------------------
+// --- Village projects --------------------------------------------------------------------
 
 /**
  * The project under way. Its site is a building under construction (`siteId`, the def's
@@ -41,7 +41,7 @@ export interface ActiveProject {
   /** The seat that called it, or -1. */
   calledBy: SeatId | -1;
   /**
-   * Residents turned out on today's work day, sorted by id (empty outside one). P7I: the hands that
+   * Residents turned out on today's work day, sorted by id (empty outside one). The hands that
    * came on the stage's earlier, short-handed days are counted on the site's `construction.workDone`.
    */
   volunteers: EntityId[];
@@ -60,7 +60,7 @@ export interface ProjectsState {
   active: ActiveProject | null;
   /** Finished projects in the order they were finished. */
   done: FinishedProject[];
-  /** P12 (P12.0, save version 13; P12D writes): the turn-out called, and the season of the last call. */
+  /** P12.0, save version 13; P12D writes: the turn-out called, and the season of the last call. */
   turnOut: TurnOutState;
 }
 
@@ -78,12 +78,12 @@ export interface ProjectView {
   calledBy: SeatId | -1;
   /** How many came on the stage's work day. */
   volunteers: number;
-  /** P7I (additive): hands that have come on this stage's work days so far (the site's `workDone`). */
+  /** Hands that have come on this stage's work days so far (the site's `workDone`). */
   hands?: number;
-  /** P7I (additive): who came, sorted by id (the volunteers' poses). */
+  /** Who came, sorted by id (the volunteers' poses). */
   volunteerIds?: EntityId[];
   /**
-   * P7I (additive): workplaces that would lose hands if a work day were called now, [building, hands]
+   * Workplaces that would lose hands if a work day were called now, [building, hands]
    * by building id; only while the stage's goods are in and no day is called.
    */
   losing?: [EntityId, number][];
@@ -91,7 +91,7 @@ export interface ProjectView {
 
 export type FinishedProjectView = FinishedProject;
 
-// --- The County Show (P7J) ---------------------------------------------------------------------
+// --- The County Show ---------------------------------------------------------------------
 
 /** One class's result at a show. */
 export interface ShowClassResult {

@@ -18,14 +18,14 @@ import type { SeasonBlend } from './seasons';
 export const MAX_GROUND_LIGHTS = 32;
 
 /**
- * C3D-1: the world's shared look state, owned by the renderer and read by world layers. Values are
+ * The world's shared look state, owned by the renderer and read by world layers. Values are
  * shader uniform objects, so materials that hold them update without recompiling.
  */
 export interface WorldEnv {
   /** Seconds of ambient animation (water, clouds); frozen when ambient motion is off. */
   time: { value: number };
   /**
-   * V1.0: the clock animation inside static layers runs on (cloud shade on the ground, foliage
+   * The clock animation inside static layers runs on (cloud shade on the ground, foliage
    * sway, the sky's clouds and stars). The same object as `time` until V1D, which stops it while
    * the camera rests, so the still-frame cache stays true (docs/build/v1-wave-notes.md).
    */
@@ -55,19 +55,19 @@ export interface WorldEnv {
   /** Decor detail distance in tiles for the active quality preset (small props fade out beyond). */
   detailDistance: number;
   /**
-   * V1.0: buildings within this many tiles of the camera draw at full detail, the low version
+   * Buildings within this many tiles of the camera draw at full detail, the low version
    * beyond (the preset's, see quality.ts `buildingDetailNow`).
    */
   buildingDetail: number;
   /** Bumped whenever the camera moves, so level of detail can skip still frames. */
   viewRevision: number;
   /**
-   * V1.0: the pattern texture array (packages/art patterns.ts), created once and shared by the kit
-   * material (V1A) and the ground shader (V1C). Flat until V1A writes the generators.
+   * The pattern texture array (packages/art patterns.ts), created once and shared by the kit
+   * material and the ground shader. Flat until V1A writes the generators.
    */
   patterns: { value: DataArrayTexture };
   /**
-   * V1A: the season's look on the kit material (C5E builds on these): snow cover on upward faces
+   * The season's look on the kit material (C5E builds on these): snow cover on upward faces
    * (0 to 1), the tint multiplied into foliage surfaces, and the sway strength of leaf and flower
    * faces. Set by `applySeasonLook`.
    */
@@ -75,14 +75,14 @@ export interface WorldEnv {
   seasonTint: { value: Color };
   sway: { value: number };
   /**
-   * C5E: the trees' season (autumn color, bare branches, blossom, 0 to 1 each; `seasonBlendAt` in
+   * The trees' season (autumn color, bare branches, blossom, 0 to 1 each; `seasonBlendAt` in
    * render/seasons.ts) and the weather's look (rain wetness, fog, storm wind, overcast, dryness).
    * Static pictures read them, so a step drops the still frame (`renderer.invalidateStatic()`).
    */
   autumn: { value: number };
   bare: { value: number };
   blossom: { value: number };
-  /** P9G: berries on the rowans, 0 to 1 (late summer through autumn; `seasonBlendAt`). */
+  /** Berries on the rowans, 0 to 1 (late summer through autumn; `seasonBlendAt`). */
   berry: { value: number };
   wet: { value: number };
   snowfall: { value: number };
@@ -91,59 +91,57 @@ export interface WorldEnv {
   overcast: { value: number };
   dry: { value: number };
   /**
-   * P5 (the master's contract, render/wind.ts): the one wind over the valley, the way it blows
+   * The master's contract, render/wind.ts: the one wind over the valley, the way it blows
    * (xz, unit) and how gusty it is (0 still to 1 a gale's gusts). Plants bend with it in their shaders.
    */
   windDir: { value: Vector2 };
   windGust: { value: number };
   /**
-   * P5D: rain falling now (0 to 1; the particles'), apart from `wet`, how wet the ground is, which
+   * Rain falling now (0 to 1; the particles'), apart from `wet`, how wet the ground is, which
    * lingers for a while after a shower passes (render/air.ts).
    */
   rainfall: { value: number };
   /**
-   * C5E: the season (0 spring to 3 winter), day and hour the picture shows (the calendar's, or a
+   * The season (0 spring to 3 winter), day and hour the picture shows (the calendar's, or a
    * debug or photo mode pin), for layers that change with them (critters).
    */
   shown: { season: number; day: number; hour: number };
-  /** C5E: ambient critters and weather particles by preset (`QualityPreset.critters`). */
+  /** Ambient critters and weather particles by preset (`QualityPreset.critters`). */
   critters: 'none' | 'some' | 'all';
-  /** C5E: the river is frozen (0 or 1, eased over a few seconds in the water shader). */
+  /** The river is frozen (0 or 1, eased over a few seconds in the water shader). */
   frozen: { value: number };
   /**
-   * V2.0: the valley's lamplight as one top-down render target, sized by preset (2, 4, 6 and 8
+   * The valley's lamplight as one top-down render target, sized by preset (2, 4, 6 and 8
    * texels a tile; render/lightMap.ts). Black and never drawn until V2A; readers bind
    * `lightMapUniforms(env)`.
    */
   lightMap: WebGLRenderTarget;
-  /** V2.0: bumped each time the light map is redrawn (`drawLightMap`). */
+  /** Bumped each time the light map is redrawn (`drawLightMap`). */
   lightMapRevision: number;
-  /** V2.0: where layers feed the light map's discs, by source (`LightMapWriter`). */
+  /** Where layers feed the light map's discs, by source (`LightMapWriter`). */
   lightWriter: LightMapWriter;
   /**
-   * V2B: the meadow carpet's reach in tiles round the view's focus for the active preset
+   * The meadow carpet's reach in tiles round the view's focus for the active preset
    * (`QualityPreset.meadowCarpet`; 0 none, and the nature layer keeps its tufts).
    */
   meadowCarpet: number;
-  /** P6F: the active preset's near detail (`QualityPreset.nearDetail`, `render/nearDetail.ts`; 0 none). */
+  /** The active preset's near detail (`QualityPreset.nearDetail`, `render/nearDetail.ts`; 0 none). */
   nearDetail: number;
-  // V3 additions (V3.0).
-  /** V3: which dressing rules draw for the active preset (`QualityPreset.dressing`). */
+  /** Which dressing rules draw for the active preset (`QualityPreset.dressing`). */
   dressing: 'some' | 'all';
   /**
-   * V3: the endpaper map (`render/endpaper.ts`): its texture, written only by its writer from the
+   * The endpaper map (`render/endpaper.ts`): its texture, written only by its writer from the
    * worker's drawing, its revision, size and how much it covers the view (0 to 1, from the camera's
    * distance; 0 until V3D turns it on).
    */
   endpaper: EndpaperMap;
   /**
-   * V3: the endpaper map covers the whole view, so the scene pass may be skipped. Set by the endpaper
+   * The endpaper map covers the whole view, so the scene pass may be skipped. Set by the endpaper
    * layer (never true in V3.0); the renderer's one-line check is V3D's.
    */
   skipScene: boolean;
-  // V3C additions.
   /**
-   * V3C: haze with height (`lighting.ts`, `HazeUniforms`): the fog chunks' shared uniforms, the one
+   * Haze with height (`lighting.ts`, `HazeUniforms`): the fog chunks' shared uniforms, the one
    * module-wide set. The sky layer sets the terms on the frame drawn; the water layer writes the
    * river's nearness map.
    */
@@ -154,7 +152,7 @@ export interface WorldEnv {
 export const SEASONS: readonly Season[] = ['spring', 'summer', 'autumn', 'winter'];
 
 /**
- * V1A: sets the season's look on the env (snow, foliage tint). Returns true when it changed, so
+ * Sets the season's look on the env (snow, foliage tint). Returns true when it changed, so
  * the caller can drop the still-frame cache (`renderer.invalidateStatic()`).
  */
 export function applySeasonLook(env: WorldEnv, season: Season): boolean {
@@ -167,7 +165,7 @@ export function applySeasonLook(env: WorldEnv, season: Season): boolean {
 }
 
 /**
- * C5E: sets the hour's blend of the season (snow, foliage tint, the trees' weights). Returns true
+ * Sets the hour's blend of the season (snow, foliage tint, the trees' weights). Returns true
  * when anything changed, so the caller can drop the still frame.
  */
 export function applySeasonBlend(env: WorldEnv, b: SeasonBlend): boolean {
@@ -190,11 +188,11 @@ export function applySeasonBlend(env: WorldEnv, b: SeasonBlend): boolean {
   return true;
 }
 
-/** V1A: anisotropic filtering of the pattern array per preset (capped by the GPU's maximum). */
+/** Anisotropic filtering of the pattern array per preset (capped by the GPU's maximum). */
 export const PATTERN_ANISOTROPY: Record<Quality, number> = { low: 2, medium: 4, high: 8, ultra: 16 };
 
 /**
- * V1A: applies the preset's anisotropy to the pattern array (a re-upload of the texture on a
+ * Applies the preset's anisotropy to the pattern array (a re-upload of the texture on a
  * change, so call it on a quality change only). Returns true when it changed.
  */
 export function setPatternAnisotropy(env: WorldEnv, quality: Quality, max: number): boolean {

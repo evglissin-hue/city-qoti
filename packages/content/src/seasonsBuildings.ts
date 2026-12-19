@@ -1,12 +1,12 @@
 import type { BuildingDef } from './types';
 
-// I3 building stubs (C5.0): ids, names, footprints and lanes so every I3 track agrees on them.
+// Building stubs: ids, names, footprints and lanes so every I3 track agrees on them.
 // Owners: the new trades and the River Dock C5B, the apiary C5C, the bath house C5A, defenses and
-// the Watch House C5D. C5X: every stub now has its owner's numbers, so none is hidden from the
+// the Watch House C5D. Every stub now has its owner's numbers, so none is hidden from the
 // build picker any more. Stand-in kits until C5E draws them.
 
 /**
- * C5C: a row of hives and a keeper. Honey comes in as fast as the flowers around it allow: the
+ * A row of hives and a keeper. Honey comes in as fast as the flowers around it allow: the
  * pollinator score of its chunk sets the yield (a quarter with none, the full rate at 200), and
  * honeybees are only ever sighted near one.
  */
@@ -41,7 +41,7 @@ export const apiary: BuildingDef = {
 };
 
 /**
- * C5A: hot water and a warm bench all year (health cover like a herbalist's), and in winter the
+ * Hot water and a warm bench all year (health cover like a herbalist's), and in winter the
  * households in reach feel the cold far less (systems/warmth). It heats its water with firewood and
  * pays its way from a small daily fee from each household it serves (half a coin), which covers its
  * bath-keeper's wage, the firewood and the upkeep at base prices with about twenty households.
@@ -170,7 +170,7 @@ export const pitTrap: BuildingDef = {
 };
 
 /**
- * C5B: boats to Millhaven downstream, on the dock's own standing orders: bigger, cheaper loads than
+ * Boats to Millhaven downstream, on the dock's own standing orders: bigger, cheaper loads than
  * the caravans (systems/dock). No boats while the river is frozen. Village rank and renown 1.
  */
 export const riverDock: BuildingDef = {

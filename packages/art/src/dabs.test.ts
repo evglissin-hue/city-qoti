@@ -1,4 +1,4 @@
-// V2B: the dab kit (`dabs.ts`): brush dabs over soft blobs, deterministic by seed, thinned in a fixed
+// The dab kit (`dabs.ts`): brush dabs over soft blobs, deterministic by seed, thinned in a fixed
 // order, written through the caller's builder with surface leaf.
 import { content } from '@qoti/content';
 import { Color } from 'three';

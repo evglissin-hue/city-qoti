@@ -1,4 +1,4 @@
-// P7.0: the gates, targets, budgets, manifest checks and generated output for the new kinds: spot,
+// The gates, targets, budgets, manifest checks and generated output for the new kinds: spot,
 // stinger, theme and moment (docs/build/cycle-p7-voice-and-village.md, the music and sound plan).
 import { describe, expect, it } from 'vitest';
 import { isSound, trackUrl } from '../../apps/client/src/audio/tracks';

@@ -1,4 +1,4 @@
-// R3C part B: what the earned callings do. Calling ids are pushed by hand (the Town Book's close
+// What the earned callings do. Calling ids are pushed by hand (the Town Book's close
 // writes them in the real game).
 import { callingPhrases, content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

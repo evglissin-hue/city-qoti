@@ -1,4 +1,4 @@
-// Opening a shop (C5B; docs/spec/11-residents.md, Ages and life events, I3): once a season, on
+// Opening a shop (docs/spec/11-residents.md, Ages and life events, I3): once a season, on
 // day SHOP_DAY at SHOP_HOUR, a grown-up whose household has put by SHOP_SAVINGS and who has a trait
 // that suits shopkeeping opens a named shop on a vacant shop lot (growLot with the grown shop), with
 // its own sign. The town's builders put it up as for any grown building, so no money moves; the

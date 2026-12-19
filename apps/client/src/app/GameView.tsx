@@ -26,9 +26,9 @@ export function GameView({
   target: SessionTarget;
   openInvite: boolean;
   onLeave: () => void;
-  /** C4D: a solo valley moved online; open the new one. */
+  /** A solo valley moved online; open the new one. */
   onMove?: (target: SessionTarget) => void;
-  /** P1: the chapter card's "Found a new valley": leave for the title with a fresh seed. */
+  /** The chapter card's "Found a new valley": leave for the title with a fresh seed. */
   onNewValley?: () => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
@@ -42,7 +42,7 @@ export function GameView({
     const source = inkPictureSource(session);
     setPictureSource(source);
     if (openInvite) session.ui.inviteOpen.value = true;
-    // P13: a crash from here on is kept with this valley (app/crash.ts).
+    // A crash from here on is kept with this valley (app/crash.ts).
     setCrashHost({ target: session.target, context: () => reportContext(session) });
     if (container.current) void session.start(container.current);
     return () => {

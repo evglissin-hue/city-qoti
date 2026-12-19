@@ -1,4 +1,4 @@
-// C3D: ground-draped overlay geometry (charm, coverage, highlights). Overlays are their own
+// Ground-draped overlay geometry (charm, coverage, highlights). Overlays are their own
 // transparent meshes laid just above the ground, never edits to the terrain shader. Heights follow
 // the drawn ground (render/surface.ts): each sheet corner takes the highest of a few samples around
 // it, so a sheet never dips under the smooth slopes between corners.
@@ -121,7 +121,7 @@ export function drapeRing(
 }
 
 /**
- * C4E: one quad per tile (inset from the tile edges), corners on the drawn ground, each tile with
+ * One quad per tile (inset from the tile edges), corners on the drawn ground, each tile with
  * its own color. For road tiles in the traffic overlay and lots in land value.
  */
 export function drapeTiles(
@@ -154,7 +154,7 @@ export function drapeTiles(
 }
 
 /**
- * C4E: a ribbon round a rect of tiles [x0, x1) x [z0, z1), inset a little and following the ground
+ * A ribbon round a rect of tiles [x0, x1) x [z0, z1), inset a little and following the ground
  * in short steps. `dash` > 0 leaves gaps (every other run of that many steps), for empty lots.
  */
 export function drapeOutline(
@@ -212,7 +212,7 @@ export function drapeOutline(
 }
 
 /**
- * C4E: merges drape sheets (position, RGBA color, index) into one geometry, in order, so an overlay
+ * Merges drape sheets (position, RGBA color, index) into one geometry, in order, so an overlay
  * of many lots or homes costs one draw. Later sheets draw over earlier ones. Disposes the inputs.
  */
 export function mergeDrapes(sheets: readonly BufferGeometry[]): BufferGeometry {

@@ -1,4 +1,4 @@
-// C4B growth: the nightly pass scores lots, works out demand per zone and starts grown sites
+// Growth: the nightly pass scores lots, works out demand per zone and starts grown sites
 // (docs/spec/13-ledger.md, Zoning and growth). Most tests call growthPass directly on the village
 // fixture; the one that runs the clock switches off residents, so the fixture's households stay as
 // they are, and checks the site goes up through ordinary construction.
@@ -23,7 +23,7 @@ import { frontageMap, lotsIn, paintZone, zoneNow } from './helpers';
 
 const good = (id: string) => content.goodIndex.get(id)!;
 
-/** A built workplace nobody works at yet, so the town has open jobs (R1: a Forester's Lodge). */
+/** A built workplace nobody works at yet, so the town has open jobs (a Forester's Lodge). */
 function openWork(state: WorldState, x = 88, z = 46): Building {
   return insertBuilding(state, null, content.buildingById.get('foresters-lodge')!, x, z, 0, 0, {
     site: false,
@@ -34,7 +34,7 @@ function grown(state: WorldState): Building[] {
   return state.buildings.filter((b) => b.lot && b.stage === 'construction');
 }
 
-/** A night's pass on a new day: the day's allowance of starts begins again (P2, state.demand.starts). */
+/** A night's pass on a new day: the day's allowance of starts begins again (state.demand.starts). */
 function night(state: WorldState): number {
   state.demand.starts = { day: -1, n: 0 };
   return growthPass(state, createTickCtx(state));
@@ -116,7 +116,7 @@ describe('the nightly growth pass', () => {
     for (const id of f.lots.shops) expect(findById(s.lots, id)!.buildingId).toBe(0);
   });
 
-  // R1B: a Workshops lot grows the trade with the best positive score (need x supply x site x
+  // A Workshops lot grows the trade with the best positive score (need x supply x site x
   // keeper); with every family well covered and nothing new to make, nothing scores.
   it('grows a workshop for a trade the town needs, and none when no trade scores', () => {
     const f = villageFixture();
@@ -148,7 +148,7 @@ describe('the nightly growth pass', () => {
     expect(methodOf(shop!)?.outputs[0]?.[0]).toBe('cloth');
   });
 
-  // R1B: Food under four days of cover pulls every Food trade of Farmland alike; a good the carrier
+  // Food under four days of cover pulls every Food trade of Farmland alike; a good the carrier
   // keeps bringing pulls its own trade, so imported grain grows a grain farm.
   it('grows a farm when food runs low, and a grain farm for imported grain, with the land behind', () => {
     const f = villageFixture();
@@ -196,7 +196,7 @@ describe('the nightly growth pass', () => {
     }
   });
 
-  // R1B: with the carrier allowed to bring Materials (Essentials, the default), one site of each
+  // With the carrier allowed to bring Materials (Essentials, the default), one site of each
   // kind may start on bought timber while no other of its kind waits; on Never, growth waits.
   it('waits when the storehouses cannot spare the materials, and keeps a few sites at a time', () => {
     const f = villageFixture();
@@ -273,7 +273,7 @@ describe('the nightly growth pass', () => {
 });
 
 describe('grown workshops choose what to make', () => {
-  // R1B: a trade the town cannot feed scores half (the carrier would bring its raw good) against a
+  // A trade the town cannot feed scores half (the carrier would bring its raw good) against a
   // fed one's full supply; and a business keeps its trade while it is not in surplus.
   it('takes the trade it can feed before one the carrier would have to feed', () => {
     const f = villageFixture();

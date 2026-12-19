@@ -17,7 +17,7 @@
 // - site: the lot meets the trade's wants (./site).
 // - keeper: 1, or KEEPER_KEEN when a resident who keeps no business wants the trade (a fitting
 //   trait, or a finished apprenticeship in it); that resident is named the keeper.
-// - place (P12G): PLACE_CALLED when the lot is within PLACE_CALL_TILES of a pattern site a Town Book
+// - place: PLACE_CALLED when the lot is within PLACE_CALL_TILES of a pattern site a Town Book
 //   specialty pairs with a good the trade or its master makes (the Orchard Path calls a cider maker),
 //   else PLACE_PLAIN. Need stays in the product, so no place calls a trade the town has no use for.
 import { content, type TradeDef } from '@qoti/content';
@@ -60,9 +60,9 @@ export const FARM_FOOD_DAYS = 4;
 /** P12G, place in percent: a lot no pattern site calls the trade to; a lot one does (tune). */
 export const PLACE_PLAIN = 100;
 export const PLACE_CALLED = 125;
-/** P12G: tiles (Chebyshev, from the lot's edge) within which a pattern site calls its trade (tune). */
+/** Tiles (Chebyshev, from the lot's edge) within which a pattern site calls its trade (tune). */
 export const PLACE_CALL_TILES = 3;
-/** P12G: the level at which a business of a trade opens the trade's Hearth pieces for good. */
+/** The level at which a business of a trade opens the trade's Hearth pieces for good. */
 export const TRADE_PIECES_LEVEL = 2;
 
 /** Why a trade scored what it did, for the demand bars and R1F's advisors. */
@@ -83,7 +83,7 @@ export interface TradeTerms {
   code: NeedCode | null;
   /** The resident who would keep it (keeper above 100), else 0. */
   keeperId: EntityId;
-  /** P12G: percent, PLACE_CALLED when a pattern site near the lot calls the trade, else PLACE_PLAIN. */
+  /** Percent, PLACE_CALLED when a pattern site near the lot calls the trade, else PLACE_PLAIN. */
   place: number;
 }
 
@@ -117,7 +117,7 @@ export interface TownNeeds {
   memo: Map<string, { need: number; code: NeedCode | null }>;
   /** supplyOf by trade id, tonight (cleared with `memo`). */
   supplyMemo?: Map<string, number>;
-  /** P12G: the pattern sites that call each trade, by trade id, read when first asked. */
+  /** The pattern sites that call each trade, by trade id, read when first asked. */
   callers?: Map<string, PatternSite[]>;
 }
 
@@ -455,7 +455,7 @@ export function tradeScore(state: WorldState, lot: Lot, trade: TradeDef): number
   return tradeTerms(state, lot, trade, townNeeds(state, shops), new SiteCache(state)).score;
 }
 
-// --- P12G: a place calls a trade, and a trade makes pieces -------------------------------------------
+// --- A place calls a trade, and a trade makes pieces -------------------------------------------
 
 /** Goods a trade makes, and its master's good: what a Town Book specialty may pair with. */
 export function tradeGoods(t: TradeDef): string[] {

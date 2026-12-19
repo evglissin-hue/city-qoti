@@ -1,4 +1,4 @@
-// P7.0: the stories pass gives an arc added to content a row (no migration needed).
+// The stories pass gives an arc added to content a row (no migration needed).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { createWorld, defaultSettings } from '../../src/state/create';

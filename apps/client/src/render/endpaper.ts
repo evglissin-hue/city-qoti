@@ -1,4 +1,4 @@
-// V3.0: the endpaper map's interface (docs/spec/17-presentation.md, Visual direction, second pass,
+// The endpaper map's interface (docs/spec/17-presentation.md, Visual direction, second pass,
 // item 5; docs/spec/20-architecture.md, V3 contracts). Pulled far back, the valley cross-fades into
 // its own inked map: one texture, drawn off the main thread by `worker/endpaper.worker.ts` when the
 // town changes (never per frame) and shown on one quad by `layers/endpaper.ts`. V3.0's stub draws
@@ -41,14 +41,14 @@ export const ENDPAPER_DRAW_BUDGET_MS = 150;
 export const PARCHMENT = 0xeee2c2;
 
 /**
- * V3D: the map's margin in tiles round the valley. The texture covers world tiles [-M, tiles + M] on
+ * The map's margin in tiles round the valley. The texture covers world tiles [-M, tiles + M] on
  * both axes, square: texel (px, py) of a `size` map is tile x = -M + px * span / size, z = -M + py *
  * span / size, where span = tiles + 2M. Canvas y runs down the page, which is +z; the texture is
  * uploaded with flipY off, so v = 0 is the canvas's top row (z = -M).
  */
 export const ENDPAPER_MARGIN = 14;
 
-/** V3D: the side of the map's texture in tiles (the valley plus its margins). */
+/** The side of the map's texture in tiles (the valley plus its margins). */
 export function endpaperSpan(tiles: number): number {
   return tiles + 2 * ENDPAPER_MARGIN;
 }
@@ -60,15 +60,15 @@ export function endpaperSpan(tiles: number): number {
 export const ENDPAPER_ON = true;
 
 /**
- * V3D: the writer asks for the first drawing when the camera is this many tiles short of where the
+ * The writer asks for the first drawing when the camera is this many tiles short of where the
  * map begins to show, so it is ready when the fade starts (no blank or parchment-only frame).
  */
 export const ENDPAPER_LOOKAHEAD = 20;
 
-/** V3D: the page's pitch at full cover, radians (68 degrees): the sheet tilts up toward the reader. Never lower than the real pitch. */
+/** The page's pitch at full cover, radians (68 degrees): the sheet tilts up toward the reader. Never lower than the real pitch. */
 export const ENDPAPER_PAGE_PITCH = (68 * Math.PI) / 180;
 
-/** V3D: the table the sheet lies on, a deeper, warmer parchment than the sheet's edge (sRGB, 0 to 1). */
+/** The table the sheet lies on, a deeper, warmer parchment than the sheet's edge (sRGB, 0 to 1). */
 export const ENDPAPER_TABLE = [0.78, 0.67, 0.5] as const;
 
 /** How much the map covers the view at a camera distance: 0 to 200 tiles, rising to 1 at 240. */
@@ -138,7 +138,7 @@ export interface EndpaperInput {
   plans: EndpaperRoof[];
   labels: EndpaperLabel[];
   inks: EndpaperInks;
-  /** V3D: the terrain layer's kind per tile (sim `Terrain`: grass, meadow, forest floor, sand, rock, mountain, water, field). */
+  /** The terrain layer's kind per tile (sim `Terrain`: grass, meadow, forest floor, sand, rock, mountain, water, field). */
   terrain: Uint8Array;
   /** V3D, fed by V3C (`endpaperFeeds.river`): the river's course. Absent, the drawing derives one from `water`. */
   river?: EndpaperRiver;
@@ -150,25 +150,25 @@ export interface EndpaperInput {
   rows?: EndpaperRoof[][];
   /** V3D, fed by V3B (`endpaperFeeds.gardens`): garden lots behind the rows, in tiles, drawn as hedged greens. */
   gardens?: { x: number; z: number; w: number; d: number }[];
-  /** V3C: the river's centerline as x, z pairs in tiles, from `riverCourse` in `layers/water.ts`. */
+  /** The river's centerline as x, z pairs in tiles, from `riverCourse` in `layers/water.ts`. */
   riverPoints?: Float32Array;
-  /** V3C: the river's width in tiles at each point of `riverPoints`, from `riverCourse`. */
+  /** The river's width in tiles at each point of `riverPoints`, from `riverCourse`. */
   riverWidths?: Float32Array;
   /**
-   * V4B: where the town's lights stand, for the night layer: x, z (tiles) and a strength (1 a lamp
+   * Where the town's lights stand, for the night layer: x, z (tiles) and a strength (1 a lamp
    * post) per light, from shared state (`mapLamps`). Absent, the map has no lamplight at night.
    */
   lamps?: Float32Array;
 }
 
-/** V3D: the river's course (V3C's): x, z pairs in tiles along the river, and its width in tiles at each point. */
+/** The river's course (V3C's): x, z pairs in tiles along the river, and its width in tiles at each point. */
 export interface EndpaperRiver {
   points: Float32Array;
   widths: Float32Array;
 }
 
 /**
- * V3D: where `endpaperInput` takes V3B's rows and V3C's river from, so neither track edits this
+ * Where `endpaperInput` takes V3B's rows and V3C's river from, so neither track edits this
  * file: each sets its function here once (V3X wired them), from shared Mirror state only. Unset, the
  * map draws plain footprints and finds the river in `water`.
  */
@@ -179,7 +179,7 @@ export interface EndpaperFeeds {
 }
 
 /**
- * V3D: V3B's `endpaperStreets(mirror).rooflines` (`render/lots.ts` on V3B's branch) as the map's
+ * V3B's `endpaperStreets(mirror).rooflines` (`render/lots.ts` on V3B's branch) as the map's
  * rows: rooflines sharing a row id above 0 make one row, in the order given; row 0 (a lone lot) makes
  * none. V3X wired it into `endpaperFeeds.rows`, and V3B's gardens into `endpaperFeeds.gardens`.
  */
@@ -204,7 +204,7 @@ export function rowsOfRooflines(
   return [...rows.values()];
 }
 
-/** V3X: the river's course for the map: V3C's `riverCourse` over the shared water layer. */
+/** The river's course for the map: V3C's `riverCourse` over the shared water layer. */
 export function riverOfMirror(mirror: Mirror): EndpaperRiver | null {
   const tiles = mirror.size;
   const water = mirror.layers.water;
@@ -217,7 +217,7 @@ export function riverOfMirror(mirror: Mirror): EndpaperRiver | null {
 }
 
 /**
- * V3D: the feeds `endpaperInput` uses by default. V3X wired them: V3B's rows and gardens
+ * The feeds `endpaperInput` uses by default. V3X wired them: V3B's rows and gardens
  * (`endpaperStreets` in `lots.ts`) and V3C's river (`riverCourse` in `layers/water.ts`).
  */
 export const endpaperFeeds: EndpaperFeeds = {
@@ -237,13 +237,13 @@ export interface EndpaperMap {
   revision: number;
   size: number;
   cover: number;
-  /** V3D: the map's own uniform objects (the final pass shares them; see `ENDPAPER_GLSL`). */
+  /** The map's own uniform objects (the final pass shares them; see `ENDPAPER_GLSL`). */
   uniforms: EndpaperUniforms;
-  /** V3D: a real bitmap is in the texture (false in a browser whose worker cannot draw). */
+  /** A real bitmap is in the texture (false in a browser whose worker cannot draw). */
   ready: boolean;
-  /** V3D: the last drawing's time in the worker, ms (the `?debug` overlay). */
+  /** The last drawing's time in the worker, ms (the `?debug` overlay). */
   ms: number;
-  /** V4B: the night layer's texture (one black texel until the first drawing). */
+  /** The night layer's texture (one black texel until the first drawing). */
   night?: Texture;
 }
 
@@ -258,22 +258,22 @@ export interface EndpaperUniforms {
   /** The map's world origin (-M on both axes) in x, its span in tiles in y. */
   uEndpaperSpan: { value: Vector2 };
   uEndpaperTable: { value: Vector3 };
-  /** V4B: the night layer (lamplight in red). */
+  /** The night layer (lamplight in red). */
   tEndpaperNight: { value: Texture };
-  /** V4B: how much of the night shows, 0 by day to 1 at full night (`env.night`, set by the layer). */
+  /** How much of the night shows, 0 by day to 1 at full night (`env.night`, set by the layer). */
   uEndpaperNight: { value: number };
-  /** V4B: the deeper parchment by night, as a multiplier of the day's, and the lamplight's tint. */
+  /** The deeper parchment by night, as a multiplier of the day's, and the lamplight's tint. */
   uEndpaperNightPaper: { value: Vector3 };
   uEndpaperLamp: { value: Vector3 };
 }
 
-/** V4B: the night's parchment over the day's (sRGB): a slightly deeper sheet, never a dark filter. */
+/** The night's parchment over the day's (sRGB): a slightly deeper sheet, never a dark filter. */
 export const NIGHT_PAPER: [number, number, number] = [
   (storybookInk.nightPaper >> 16) / ((PARCHMENT >> 16) & 255),
   ((storybookInk.nightPaper >> 8) & 255) / ((PARCHMENT >> 8) & 255),
   (storybookInk.nightPaper & 255) / (PARCHMENT & 255),
 ];
-/** V4B: lamplight on the sheet, as a multiplier of the deepened paper (warmer and a little lighter). */
+/** Lamplight on the sheet, as a multiplier of the deepened paper (warmer and a little lighter). */
 export const LAMP_TINT: [number, number, number] = [1.17, 1.1, 0.95];
 
 function blankNight(): Texture {
@@ -299,7 +299,7 @@ export function endpaperUniforms(texture: Texture, night: Texture = blankNight()
 }
 
 /**
- * V3D: the final pass's map overlay. `endpaperOver(c, uv)` mixes the map over the graded, sRGB color
+ * The final pass's map overlay. `endpaperOver(c, uv)` mixes the map over the graded, sRGB color
  * `c` with opacity `uEndpaperCover` (it returns `c` untouched, with no fetch, at 0). Per pixel it casts
  * the page camera's ray onto the plane y = ground and samples the map there, so at small cover the
  * ink lies over the valley it maps. Rays that miss the sheet or point up see the table, and the
@@ -330,7 +330,7 @@ export const ENDPAPER_GLSL = /* glsl */ `
     vec2 mapUv = (p.xz - vec2(uEndpaperSpan.x)) / uEndpaperSpan.y;
     vec3 ink = texture2D(tEndpaper, clamp(mapUv, 0.0, 1.0)).rgb;
     float lampLit = texture2D(tEndpaperNight, clamp(mapUv, 0.0, 1.0)).r;
-    // V4B: by night the parchment deepens a little (the ink barely: the lettering keeps its
+    // By night the parchment deepens a little (the ink barely: the lettering keeps its
     // contrast) and the lamps pool warm on it.
     float sheet = smoothstep(0.45, 0.8, dot(ink, vec3(0.299, 0.587, 0.114)));
     vec3 deep = ink * mix(vec3(0.93), uEndpaperNightPaper, sheet);
@@ -514,16 +514,16 @@ export function endpaperInput(
   return input;
 }
 
-/** V4B: a decor kit's lamplight on the map at night (a lamp post 1), by art kit, sorted. */
+/** A decor kit's lamplight on the map at night (a lamp post 1), by art kit, sorted. */
 const MAP_LAMP_KITS: Readonly<Record<string, number>> = {
   bonfire: 1.3,
   'hanging-lantern': 0.75,
   lantern: 0.7,
   'lamp-post': 1,
 };
-/** V4B: a decor piece with a light the table does not name (its kit has light anchors). */
+/** A decor piece with a light the table does not name (its kit has light anchors). */
 const MAP_LAMP_OTHER = 0.6;
-/** V4B: a shop's door lamp or an oven's glow, and a home's lit windows (a faint warmth). */
+/** A shop's door lamp or an oven's glow, and a home's lit windows (a faint warmth). */
 const MAP_LAMP_DOOR = 0.8;
 const MAP_LAMP_HOME = 0.28;
 
@@ -544,7 +544,7 @@ function decorLamp(defId: string): number {
 }
 
 /**
- * V4B: the town's lights for the map's night layer, from shared state only: decor lamps where they
+ * The town's lights for the map's night layer, from shared state only: decor lamps where they
  * stand, a door lamp at every shop and oven, and a faint warmth at every built home (its lit
  * windows). Triples of x, z (tiles) and strength.
  */
@@ -570,7 +570,7 @@ export function mapLamps(mirror: Mirror): Float32Array {
 }
 
 /**
- * V3D: a fingerprint of everything the map draws (each layer, footprint, plan, label, ink and feed),
+ * A fingerprint of everything the map draws (each layer, footprint, plan, label, ink and feed),
  * so the writer redraws only when the picture would change. Two 32-bit FNV-1a hashes in different
  * seeds over the numbers, joined: about 1 ms on the grown village, run only when a drawing is due.
  */
@@ -647,9 +647,9 @@ export interface EndpaperReply {
   id: number;
   bitmap: ImageBitmap | null;
   ms: number;
-  /** V4B: the night layer (lamplight pools, a quarter of the map's size); `ms` includes it. */
+  /** The night layer (lamplight pools, a quarter of the map's size); `ms` includes it. */
   night?: ImageBitmap | null;
-  /** V4B: how long the night layer took, ms. */
+  /** How long the night layer took, ms. */
   nightMs?: number;
 }
 
@@ -685,9 +685,9 @@ export class EndpaperWriter {
   private askedSize: number;
   /** The bitmap now in the texture, closed when the next one replaces it. */
   private bitmap: { close?: () => void } | null = null;
-  /** V4B: the night layer's bitmap, likewise. */
+  /** The night layer's bitmap, likewise. */
   private nightBitmap: { close?: () => void } | null = null;
-  /** V4B: the last night layer's time in the worker, ms (inside `lastMs`). */
+  /** The last night layer's time in the worker, ms (inside `lastMs`). */
   nightMs = 0;
   private worker: EndpaperWorkerLike | null = null;
   /** The last drawing's time in the worker, ms (for the `?debug` overlay and V3D's budget check). */
@@ -777,7 +777,7 @@ export class EndpaperWriter {
       this.map.ready = true;
     }
     if (r.night) {
-      // V4B: the night layer, its own small texture (linear, no mipmaps: it is all soft pools).
+      // The night layer, its own small texture (linear, no mipmaps: it is all soft pools).
       const tex = new Texture(r.night as unknown as TexImageSource);
       tex.flipY = false;
       tex.colorSpace = NoColorSpace;

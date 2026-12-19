@@ -45,7 +45,7 @@ function anyBurning(state: WorldState, ids: readonly number[]): boolean {
 
 /**
  * Fills each place's charm, lit, winter, specialty and custom parts, its warmth and its draw (without
- * the live Treats part). R3.0: a place's lit part needs a lantern that burns (a candle tonight), its
+ * the live Treats part). A place's lit part needs a lantern that burns (a candle tonight), its
  * warmth a fire that is not cold, and the Town Book's parts come from R3C's specialties and customs.
  */
 export function refreshDraws(
@@ -60,7 +60,7 @@ export function refreshDraws(
   const litBonus = P.litBonus;
   const cold = -P.winterPenalty;
   const book = state.townBook.pages.length > 0;
-  // P12E: a mark's anniversary draws to its memorial's place as a custom's day does (null with none).
+  // A mark's anniversary draws to its memorial's place as a custom's day does (null with none).
   const anniversaries = anniversaryDraws(state, places);
   for (let i = 0; i < places.length; i++) {
     const p = places[i]!;

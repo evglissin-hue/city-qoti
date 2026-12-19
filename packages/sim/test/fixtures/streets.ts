@@ -1,4 +1,4 @@
-// R2F: a Village with a small street grid, grown for real with the full sim (docs/build/cycle-r2f-street-lots.md,
+// A Village with a small street grid, grown for real with the full sim (docs/build/cycle-r2f-street-lots.md,
 // acceptance). The village fixture's street B (z=70) gets three streets that close a block of Townhouses
 // south of it (x 66 to 84, z 70 to 80), a parade of Shops north of it (x 70 to 83, z 60 to 69), the storehouses
 // are stocked and the treasury is full, so builders have what they need. `growStreets` runs the clock.

@@ -74,7 +74,7 @@ export const pieContest: FestivalTwistDef = {
   id: 'pie-contest',
   name: 'Pie Contest',
   blurb: 'Judged on crust, filling and how long the judges stay quiet afterward.',
-  // R3B: pies come from a master baker, and a twist that names a good the town cannot make is not
+  // Pies come from a master baker, and a twist that names a good the town cannot make is not
   // offered (docs/spec/12-hearth.md, Festivals): the contest is offered once a master baker makes
   // pies (`masterMakes`), in any of the three warm seasons.
   seasons: [0, 1, 2],
@@ -92,10 +92,10 @@ export const snowSculptures: FestivalTwistDef = {
   },
 };
 
-// --- Scoring and rewards (C5B) ----------------------------------------------------------------
+// --- Scoring and rewards ----------------------------------------------------------------
 
 /**
- * How a festival scores. Both lanes show in it (P2): the Hearth's site, pieces and twist, the
+ * How a festival scores. Both lanes show in it: the Hearth's site, pieces and twist, the
  * Ledger's menu, and the music either can arrange. A plain Hamlet festival (a bare green, bread and
  * vegetables, no music) earns two stars; a planned one with a few pieces and a full table, three.
  */

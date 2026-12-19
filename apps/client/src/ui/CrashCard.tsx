@@ -1,7 +1,7 @@
 import { Component, type ComponentChildren } from 'preact';
 import { crashed, dismissCrash, reportCrash } from '../app/crash';
 
-// P13: what a player sees when something breaks. Calm, in voice, with a way back: the valley's
+// What a player sees when something breaks. Calm, in voice, with a way back: the valley's
 // turns are kept by the room (online) or on this device (solo), so a reload loses nothing played.
 
 /** The card over the valley while a crash is on show (app/crash.ts). */

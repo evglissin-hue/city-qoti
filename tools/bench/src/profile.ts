@@ -1,4 +1,4 @@
-// R3E: the two ways the bench plays a seed. The tuned player is the autoplayer as tuned through R2;
+// The two ways the bench plays a seed. The tuned player is the autoplayer as tuned through R2;
 // the newcomer pair is P3A's (`newcomer.ts`, docs/build): workplaces before homes, zoning late and in
 // lumps, no places for the first evenings, several sites at once, no labor sums.
 import type { AutoplayOptions } from './advisors/types';

@@ -1,4 +1,4 @@
-// R2B: good evenings (docs/spec/19-evenings.md, Good evenings): the score, the need, the bond heart
+// Good evenings (docs/spec/19-evenings.md, Good evenings): the score, the need, the bond heart
 // and the mood weights. Rounds are filled by hand (R2A's planner is a stand-in).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

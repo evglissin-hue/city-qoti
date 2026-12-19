@@ -1,4 +1,4 @@
-// R3D bench: Follow the thread's counts at City scale (docs/spec/22-quality.md: the counts stay inside
+// Bench: Follow the thread's counts at City scale (docs/spec/22-quality.md: the counts stay inside
 // the shared budget). On the flat 2,000-resident town, the busiest hour of writes (every household
 // buying at the 18:00 basket pass, 6 goods each, and the porters' deliveries) into a table already full
 // to the bound, the midnight halving over that table, and the Thread itself, the worker request an

@@ -1,4 +1,4 @@
-// P1 (playtest): the town hall could be removed but never rebuilt, and its builders raise everything
+// The town hall could be removed but never rebuilt, and its builders raise everything
 // else, so a valley without it could not build again and had to start over.
 import { describe, expect, it } from 'vitest';
 import { hamletFixture } from '../fixtures/hamlet';

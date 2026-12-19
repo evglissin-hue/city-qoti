@@ -1,4 +1,4 @@
-// P12B: the mark of a household kept in tonight while a raid's signs are out (evening.ts judges it).
+// The mark of a household kept in tonight while a raid's signs are out (evening.ts judges it).
 // A leaf module, so the gaps' rules and the views can ask without pulling in the evening's planning.
 import type { Household, Resident, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';

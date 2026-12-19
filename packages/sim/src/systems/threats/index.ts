@@ -1,4 +1,4 @@
-// The threats system (C5D): at 00:40 grows pressure with wealth, less deterrence, schedules a raid
+// The threats system: at 00:40 grows pressure with wealth, less deterrence, schedules a raid
 // on day 1 of a season above the threshold (Village rank on, never on Peaceful), lets fog delay the
 // signs a day, adds a sign a day, and plans the wolves' nights each winter. Returns at once in
 // sandbox valleys. docs/spec/14-challenge.md, Threat pressure.

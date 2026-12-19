@@ -5,7 +5,7 @@ import { mockVillageSession } from '../ui/mocks/session';
 import type { Mirror, MirrorChange } from './mirror';
 import { UndoStack } from './undo';
 
-// R3D: undo for a place's priority and the carrier's places switch. The sim's supplies are
+// Undo for a place's priority and the carrier's places switch. The sim's supplies are
 // stand-ins until R3A, so the mirror is moved by hand the way a turn would move it.
 function rig() {
   const { session } = mockVillageSession();

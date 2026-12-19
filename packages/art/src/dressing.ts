@@ -1,4 +1,4 @@
-// V3.0: the dressing resolver (docs/spec/20-architecture.md, V3 contracts). A pure function from a
+// The dressing resolver (docs/spec/20-architecture.md, V3 contracts). A pure function from a
 // building's shared state, the rules (packages/content/src/dressingRules.ts) and the plot's anchors
 // (anchors.ts) to the pieces on its plot, in kit-local space. Deterministic from its inputs alone, so
 // both seats draw the same plot and an unchanged building gives the same list.
@@ -37,13 +37,13 @@ export interface DressingSubject {
   /** The household's tier, for a home with one. */
   tier?: DressingTier;
   season: DressingSeason;
-  /** R3X: a master works here (`BuildingView.master`); only rules with `who.master` read it. */
+  /** A master works here (`BuildingView.master`); only rules with `who.master` read it. */
   master?: boolean;
-  /** P5F: the weather at the door (wet or dry); absent reads as dry. */
+  /** The weather at the door (wet or dry); absent reads as dry. */
   weather?: DressingWeather;
   /** The stats a rule may scale with (`DRESSING_STATS`); a missing one reads as 0. */
   stats: Readonly<Partial<Record<DressingStat, number>>>;
-  /** P9H: a home's seasonal dressing as its players chose it; absent is the household's whim. */
+  /** A home's seasonal dressing as its players chose it; absent is the household's whim. */
   dressing?: DressingChoice;
 }
 
@@ -51,7 +51,7 @@ export interface DressingSubject {
 export interface Placement {
   /** The rule that placed it. */
   rule: string;
-  /** V3A: the anchor it was set at (the layer's fit and ground logic read it); absent on older lists. */
+  /** The anchor it was set at (the layer's fit and ground logic read it); absent on older lists. */
   anchor?: DressingAnchor;
   kit: string;
   params?: Readonly<Record<string, number | string | boolean>>;
@@ -66,7 +66,7 @@ export interface Placement {
 }
 
 /**
- * R3X: a piece's params for one building. A string param written `'$trade'` reads the building's
+ * A piece's params for one building. A string param written `'$trade'` reads the building's
  * trade (its def when it has none), so one rule can paint each trade's own emblem; every other value
  * passes through unchanged.
  */
@@ -114,26 +114,26 @@ export function matches(rule: DressingRule, s: DressingSubject): boolean {
   if (w.place && (s.place === undefined || !w.place.includes(s.place))) return false;
   if (w.tier && (s.tier === undefined || !w.tier.includes(s.tier))) return false;
   if (w.season && !w.season.includes(s.season)) return false;
-  // R3X: a rule that names `master` dresses only a building with one; the rest never read the field.
+  // A rule that names `master` dresses only a building with one; the rest never read the field.
   if (w.master && !s.master) return false;
-  // P5F: the household's signs, by its stats; the doorstep in the wet.
+  // The household's signs, by its stats; the doorstep in the wet.
   for (const [stat, least] of w.atLeast ?? []) if ((s.stats[stat] ?? 0) < least) return false;
   for (const [stat, bound] of w.below ?? []) if ((s.stats[stat] ?? 0) >= bound) return false;
   if (w.weather && !w.weather.includes(s.weather ?? 'dry')) return false;
-  // P9H: the seasonal sets follow the players' choice: plain wears none, the front set only on 'front'.
+  // The seasonal sets follow the players' choice: plain wears none, the front set only on 'front'.
   if (rule.set && (s.dressing === 'plain' || (rule.set === 'front' && s.dressing !== 'front'))) return false;
   return true;
 }
 
 /**
- * P9H: true when a players' choice puts this rule on the home whatever its chance (a `door` rule
+ * True when a players' choice puts this rule on the home whatever its chance (a `door` rule
  * under 'door' or 'front', a `front` rule under 'front').
  */
 export function chosen(rule: DressingRule, s: DressingSubject): boolean {
   return !!rule.set && (s.dressing === 'door' || s.dressing === 'front');
 }
 
-/** P9H: how many points a point anchor has on this plot (0 for a rect or a run). */
+/** How many points a point anchor has on this plot (0 for a rect or a run). */
 function pointCount(anchor: DressingAnchor, a: KitAnchors): number {
   if (anchor === 'door') return a.door ? 1 : 0;
   if (anchor === 'sills') return a.sills?.length ?? 0;
@@ -188,7 +188,7 @@ export function resolveDressing(
     if (!matches(rule, subject)) continue;
     const base = mix32(mix32(seed, subject.id), rule.seed);
     const rnd = stream(base);
-    // P9H: the roll is always drawn, so a chosen set leaves every later number as it was.
+    // The roll is always drawn, so a chosen set leaves every later number as it was.
     if (rule.chance !== undefined && rnd() >= rule.chance && !chosen(rule, subject)) continue;
     const n = rule.count.perPoint
       ? Math.min(pointCount(rule.anchor, anchors), rule.count.max, DRESSING_MAX_PER_RULE)
@@ -301,17 +301,17 @@ export function validateDressingRules(
     if (r.chance !== undefined && !(r.chance > 0 && r.chance <= 1)) errors.push(`${at}: chance ${r.chance}`);
     for (const t of r.who.trade ?? []) if (!isTrade(t)) errors.push(`${at}: no trade ${t}`);
     for (const d of r.who.def ?? []) if (!isDef(d)) errors.push(`${at}: no building ${d}`);
-    // R3X: `master` only narrows: a rule that sets it sets it true (false would be every building).
+    // `master` only narrows: a rule that sets it sets it true (false would be every building).
     if (r.who.master !== undefined && r.who.master !== true)
       errors.push(`${at}: master must be true when set`);
     if (r.who.minLevel !== undefined && !(r.who.minLevel >= 1 && r.who.minLevel <= 3))
       errors.push(`${at}: minLevel ${r.who.minLevel}`);
-    // P5F: the stat bounds name known stats.
+    // The stat bounds name known stats.
     for (const [stat] of [...(r.who.atLeast ?? []), ...(r.who.below ?? [])])
       if (!stats.has(stat)) errors.push(`${at}: no stat ${stat}`);
     for (const w of r.who.weather ?? [])
       if (w !== 'wet' && w !== 'dry') errors.push(`${at}: no weather ${w}`);
-    // P9H: one per point is for point anchors; a set is 'door' or 'front'.
+    // One per point is for point anchors; a set is 'door' or 'front'.
     if (c.perPoint && r.anchor !== 'door' && r.anchor !== 'sills' && r.anchor !== 'eaves')
       errors.push(`${at}: perPoint on ${r.anchor}`);
     if (r.set !== undefined && r.set !== 'door' && r.set !== 'front') errors.push(`${at}: set ${r.set}`);
@@ -319,7 +319,7 @@ export function validateDressingRules(
   return errors;
 }
 
-// --- V3A: clearance. Derived anchors only guess where a house's walls stand, and a building kit
+// --- clearance. Derived anchors only guess where a house's walls stand, and a building kit
 // carries its own props, so a resolved piece can land in a wall or on a porch. The layer measures
 // the geometry the buildings layer draws and fits every piece to it. ---------------------------------
 
@@ -328,7 +328,7 @@ export const CLEAR_CELLS = 8;
 /** Height of one band, in tiles; 16 bands cover 0 to 1.6. */
 export const CLEAR_BAND = 0.1;
 const BANDS = 16;
-/** Triangles wholly below this are ground patches, doorsteps and flagstones, not obstacles (V3A: a piece may stand on a path). */
+/** Triangles wholly below this are ground patches, doorsteps and flagstones, not obstacles (a piece may stand on a path). */
 const GROUND_PATCH = 0.07;
 
 /** Which 0.1 tile height bands the kit's own triangles occupy, per cell of a plot's ground. */
@@ -471,7 +471,7 @@ function hits(c: Clearance, box: GroundBox, mask: number): boolean {
 }
 
 /**
- * P5F: true when the kit's geometry (or a placed piece) fills any cell under `box` between heights
+ * True when the kit's geometry (or a placed piece) fills any cell under `box` between heights
  * `y0` and `y1` (a door or a wall, for a wreath to hang on).
  */
 export function solidAt(c: Clearance, box: GroundBox, y0: number, y1: number): boolean {
@@ -493,7 +493,7 @@ export function markPlacement(c: Clearance, p: Placement, b: PieceBounds): void 
 export const DOOR_HALF = 0.25;
 /** How far a front or doorstep piece may overhang the lot's front edge (onto the verge). */
 export const FRONT_OVERHANG = 0.15;
-/** How far an awning may reach out past the lot's front edge (V3X). */
+/** How far an awning may reach out past the lot's front edge. */
 export const AWNING_OVERHANG = 0.45;
 const SNAP_STEP = 1 / 16;
 const SNAP_REACH = 1;
@@ -519,7 +519,7 @@ function overlaps(a: GroundBox, b: GroundBox): boolean {
 
 /** True for a piece that stands against a wall, and so snaps to it. */
 function snaps(p: Placement): boolean {
-  // V3A: doorstep pieces (boots, churns) stand against the front wall beside the door; a sign stays
+  // Doorstep pieces (boots, churns) stand against the front wall beside the door; a sign stays
   // out by the path, where it can be read.
   if (p.anchor === 'door') return p.kit !== 'yard-sign' && p.kit !== 'master-sign';
   return p.anchor === 'eaves' || p.anchor === 'sills' || p.anchor === 'front' || p.kit === 'yard-awning';
@@ -538,7 +538,7 @@ export function placementFree(
   mask: number = spanMask(q, bounds),
 ): boolean {
   const over = q.anchor === 'front' || q.anchor === 'door';
-  // V3X: an awning is meant to reach out over the verge, so a shop on a plot that is only its footprint
+  // An awning is meant to reach out over the verge, so a shop on a plot that is only its footprint
   // may still hang one.
   const reach = q.kit === 'yard-awning' ? AWNING_OVERHANG : FRONT_OVERHANG;
   const room: GroundBox = [lot[0], lot[1], lot[2], over ? lot[3] + reach : lot[3]];
@@ -565,7 +565,7 @@ export function fitPlacement(
 ): Placement | null {
   const fitted = fitTurned(p, bounds, clear, lot, door);
   if (fitted || !(p.anchor === 'front' || p.anchor === 'door')) return fitted;
-  // V3X: a table set a little askew has a deeper footprint than the strip of verge in front of a
+  // A table set a little askew has a deeper footprint than the strip of verge in front of a
   // shop's wall (a quarter turn of jitter on half a tile of table adds a tenth of a tile of depth):
   // when it finds no spot as turned, stand it square to the facade.
   const sx = Math.sin(p.yaw);
@@ -602,7 +602,7 @@ function fitTurned(
         const nz = z + fz * i * SNAP_STEP;
         if (free(moved(nx, nz))) return [nx, nz];
       }
-      // V3X: the steps may jump a strip as narrow as the piece; stand it flush with the front edge.
+      // The steps may jump a strip as narrow as the piece; stand it flush with the front edge.
       if (fz > 0 && (p.anchor === 'front' || p.anchor === 'door')) {
         const out =
           lot[3] +
@@ -644,7 +644,7 @@ function fitTurned(
   return null;
 }
 
-// --- P9H: the eaves line. A garland or a lantern string hangs along the front's eaves, which stand
+// --- The eaves line. A garland or a lantern string hangs along the front's eaves, which stand
 // anywhere from three quarters of a tile (a cottage) to two and more (a town house), so the layer
 // measures them on the geometry the buildings layer draws, as it measures the facade for a sign. ---
 

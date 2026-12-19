@@ -9,8 +9,8 @@ import type { PointerInfo, Tool } from '../tool';
 const WOBBLE = 5;
 
 /**
- * Click to look at something; left-drag on the ground pans the camera. P4A: resting the pointer on
- * a building or a resident shows a small peek card. P8D: so does a piece, a note, a tree, a road, a
+ * Click to look at something; left-drag on the ground pans the camera. Resting the pointer on
+ * a building or a resident shows a small peek card. So does a piece, a note, a tree, a road, a
  * lot, a field or water (never open grass); a click on bare ground
  * (no road, place, piece or tree) opens nothing and closes the open card.
  */
@@ -31,7 +31,7 @@ export function inspectTool(ctx: ToolContext): Tool {
   }
 
   /**
-   * What the resting pointer names. P8D: a sign is the sign hover's (input/signHover.ts), so the
+   * What the resting pointer names. A sign is the sign hover's (input/signHover.ts), so the
    * building under it waits; past buildings and residents, a piece, a note, a tree, and the ground
    * itself (a road, a lot, a field, water). Open grass says nothing.
    */

@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SHOTS_DIR, takeTool, waitLive } from './helpers';
 
-// R2D: a Village evening with places, read from the screen alone. The evening round's sim is still
-// stand-ins (R2A to R2C), so `&evening` lays the mock evening over the village fixture: places at the
+// A Village evening with places, read from the screen alone. The evening round's sim is still
+// stand-ins, so `&evening` lays the mock evening over the village fixture: places at the
 // wells and stalls, gaps (two open, one closed today by Bo), named streets, footfall and the edition.
 // At 1250 x 800 (the owner's laptop window), by day and by lamplight.
 const SHOTS = SHOTS_DIR;
@@ -26,9 +26,9 @@ async function open(page: Page) {
 
 /**
  * The well or stall nearest the start, and a tile of its place beside the building (not under it).
- * R2X: on real data a host's tiles include its own footprint, so the tile is neither road nor
+ * On real data a host's tiles include its own footprint, so the tile is neither road nor
  * building, and the one nearest the camera (the largest z), so the building's model cannot hide it.
- * P7C: by day a busker may play there, and a click on a resident opens theirs, so a tile out of the
+ * By day a busker may play there, and a click on a resident opens theirs, so a tile out of the
  * players' way is taken first.
  */
 async function aPlace(page: Page) {
@@ -79,7 +79,7 @@ test('each player can say what the other did for theirs today', async ({ page })
     await shot(page, `town-hearth-${light}`);
     await page.getByTestId('lens-ledger').click();
     await expect(page.getByTestId('overlays')).toContainText('Town');
-    // P4B: the evening's gaps are one line; their words are the tooltip and the pins' hover.
+    // The evening's gaps are one line; their words are the tooltip and the pins' hover.
     await expect(page.getByTestId('alerts')).toContainText('2 gaps this evening');
     await shot(page, `town-ledger-${light}`);
     await page.getByTestId('overlays').click();

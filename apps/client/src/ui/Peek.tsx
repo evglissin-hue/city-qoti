@@ -1,8 +1,8 @@
-// P4A: the peek card. After the pointer rests on a building or a resident (the inspect tool's
+// The peek card. After the pointer rests on a building or a resident (the inspect tool's
 // hover) a small paper card by the pointer says what it is at a glance: the header line, the status
 // chip and two or three rows. No buttons, so it never takes the pointer. It goes when the pointer
 // moves on, a key is pressed, the wheel turns or a tool is chosen.
-// P8D: a sign over a building says what it means and what would mend it (any idle tool), a merged
+// A sign over a building says what it means and what would mend it (any idle tool), a merged
 // group of signs lists its buildings, and the ground answers too: a road, a lot, a field, water, a
 // tree, a piece or a note (the inspect tool).
 import { content } from '@qoti/content';
@@ -90,7 +90,7 @@ export function Peek({ session }: { session: Session }) {
   );
 }
 
-/** P8D: the sign's own picture (the status atlas the sign over the roof is drawn from), small. */
+/** The sign's own picture (the status atlas the sign over the roof is drawn from), small. */
 export function SignBadge({ icon, size = 26 }: { icon: number; size?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -119,7 +119,7 @@ export function SignBadge({ icon, size = 26 }: { icon: number; size?: number }) 
 }
 
 /**
- * P8D: one building's sign: its picture and name, the trouble in its short words, the sim's own
+ * One building's sign: its picture and name, the trouble in its short words, the sim's own
  * line about it once the worker answers (ask on hover), and one line of what to do.
  */
 function SignPeek({ session, id }: { session: Session; id: number }) {
@@ -157,7 +157,7 @@ function SignPeek({ session, id }: { session: Session; id: number }) {
   );
 }
 
-/** P8D: a sign standing for several buildings: up to four, most pressing first, and how many more. */
+/** A sign standing for several buildings: up to four, most pressing first, and how many more. */
 function SignGroupPeek({ session, ids }: { session: Session; ids: number[] }) {
   const m = session.mirror;
   const rows: { id: number; name: string; t: SignTrouble }[] = [];
@@ -197,7 +197,7 @@ function SignGroupPeek({ session, ids }: { session: Session; ids: number[] }) {
   );
 }
 
-/** P8D: the ground and the small things on it: a heading and a line or two. */
+/** The ground and the small things on it: a heading and a line or two. */
 function GroundPeek({ words }: { words: PeekWords }) {
   return (
     <>
@@ -269,7 +269,7 @@ function ResidentPeek({ session, id }: { session: Session; id: number }) {
   if (!r) return null;
   const job = r.jobId ? m.buildings.get(r.jobId) : undefined;
   const band = r.moodBand;
-  // P9J: what anyone can see them doing (fishing, the ducks, the field by the season).
+  // What anyone can see them doing (fishing, the ducks, the field by the season).
   const doing = stagedLeisureDoing(m, id);
   return (
     <div class="peek-person">

@@ -1,4 +1,4 @@
-// R3G: the storybook of the valley. When a chapter closes, this book lays it out for the browser's own
+// The storybook of the valley. When a chapter closes, this book lays it out for the browser's own
 // print dialog, to paper or a file: the cover with the valley's endpaper map, a foreword, the
 // chapter's Chronicle with its pictures, the Pattern Book and Town Book pages found, and the folk.
 // The panel on screen is the title page and the Print button; the book itself is drawn into a print
@@ -222,9 +222,9 @@ function ChapterBook({
     };
   }, [chapter.id]);
 
-  // Every slot's picture: the registered source's (V4B), else the valley's own snapshot. On screen the
+  // Every slot's picture: the registered source's, else the valley's own snapshot. On screen the
   // book shows the slot-size pictures the Town Book and Pattern Book keep; the print-size ones (1600 x
-  // 1200, a heavy capture each) are inked only when the player prints (R3X).
+  // 1200, a heavy capture each) are inked only when the player prints.
   const gather = async (print: boolean): Promise<Pictures> => {
     const found = new Map<string, SlotPicture | null>();
     const snapshot = (id: EntityId, notable: boolean) => async () => {

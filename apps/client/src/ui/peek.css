@@ -1,4 +1,4 @@
-/* P4A: the peek card. A small paper card by the pointer; it never takes the pointer. */
+/* The peek card. A small paper card by the pointer; it never takes the pointer. */
 .peek-card {
   position: fixed;
   z-index: 41;
@@ -73,7 +73,7 @@
   flex: none;
 }
 
-/* P8D: a sign's card and the ground's lines. */
+/* A sign's card and the ground's lines. */
 .peek-card p {
   margin: 0;
   line-height: 1.3;

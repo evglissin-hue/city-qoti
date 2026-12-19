@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { HAMLET_QUERY, waitLive } from './helpers';
 
-// P12H: New Valley deals three valleys that differ in lean; the arrow keys move between the cards,
+// New Valley deals three valleys that differ in lean; the arrow keys move between the cards,
 // Enter picks, and the valley founded has the card's seed and lean.
 test('a picked valley founds with its seed and lean, picked by keyboard', async ({ page }) => {
   await page.route('**/api/**', (route) => route.abort());

@@ -81,7 +81,7 @@ export function makerFamily(b: Pick<Building, 'def' | 'trade'>): number | null {
 /**
  * True when the carrier may bring this maker's raw good (by index) next morning: the rule for the
  * family of what it makes is not Never and some neighbor sells the good. The audit's "while its
- * family's rule lets the carrier buy" (R1F), and the status line's "the carrier brings some at ten".
+ * family's rule lets the carrier buy", and the status line's "the carrier brings some at ten".
  */
 export function carrierCovers(state: WorldState, b: Pick<Building, 'def' | 'trade'>, good: number): boolean {
   const f = makerFamily(b);

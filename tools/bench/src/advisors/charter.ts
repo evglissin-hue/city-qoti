@@ -1,5 +1,5 @@
-// The charter advisor (C4A, ported in C5.0): the Ledger claims the Charter the moment it is ready.
-// C5A: and once the town is big enough for it, the last days of each season keep the books in
+// The charter advisor (ported in C5.0): the Ledger claims the Charter the moment it is ready.
+// And once the town is big enough for it, the last days of each season keep the books in
 // surplus while the Charter still wants a season that ended so (the planner holds whatever can
 // wait and would tip the season into deficit). Seasons of winter building and wheat put by spent
 // every coin, and a valley ready in all else waited a year for its rank.

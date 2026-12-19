@@ -1,4 +1,4 @@
-// P9I: a picnic or a tea party (docs/build/cycle-p9-people-and-plenty.md, P9I). A pose provider
+// A picnic or a tea party (docs/build/cycle-p9-people-and-plenty.md, P9I). A pose provider
 // (render/poses.ts, priority 16: under the festival (0), the moments (10) and a project's work day
 // (15), over the doings by the hour (20)). While a gathering is under way the sim walks each guest
 // to the tile under their seat (content `gatherings`, `seats`); here a guest who has arrived sits on
@@ -97,14 +97,14 @@ export const gatheringPoses: PoseProvider = {
     if (!s) return null;
     // Still on the way: the sim walks them in; they sit once they are at their seat's tile.
     if (Math.abs(s.x - x) > SEAT_REACH || Math.abs(s.z - z) > SEAT_REACH) return null;
-    // P9J: eating, a cup, a word with a neighbor, a tune (render/gatheringActs.ts).
+    // Eating, a cup, a word with a neighbor, a tune (render/gatheringActs.ts).
     const g = planned?.find((v) => v.id === s.gathering);
     const base = seatedPose(s, f.now);
     return g ? actPose(base, guestAct(g, s.index, f.mirror.tick.value), f.now, g.day) : base;
   },
 };
 
-/** P9J: what a seated guest is doing at `tick` (their gathering and act), or null when not seated at one. */
+/** What a seated guest is doing at `tick` (their gathering and act), or null when not seated at one. */
 export function seatedAct(id: number, tick: number): { gathering: GatheringView; act: GuestAct } | null {
   const s = seats.get(id);
   const g = s ? planned?.find((v) => v.id === s.gathering) : undefined;

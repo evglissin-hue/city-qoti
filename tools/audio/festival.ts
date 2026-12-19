@@ -1,4 +1,4 @@
-// Renders the festival's sound in layers and measures it (P4G): `npx tsx tools/audio/festival.ts <outdir>`.
+// Renders the festival's sound in layers and measures it: `npx tsx tools/audio/festival.ts <outdir>`.
 // For a hamlet and a village (and a city) it writes the band, the crowd and the cues as separate WAV
 // stems, plus a mix of band and crowd, and prints each layer's loudness the way the engine would mix
 // it (the ambience bus is about 1.35 times the music bus; the crowd is ducked under the band).

@@ -1,5 +1,5 @@
 /* eslint-disable no-restricted-syntax, @typescript-eslint/consistent-type-imports -- vi.mock factories are async by design */
-// R2B: shops follow the walkers (docs/spec/19-evenings.md, Shops follow the walkers). Places are
+// Shops follow the walkers (docs/spec/19-evenings.md, Shops follow the walkers). Places are
 // R2A's stand-in, stubbed by hand (stubPlaces.ts); footfall and the places' saved rows are written
 // by hand; the levels pass's day end is run directly.
 import { content } from '@qoti/content';
@@ -250,7 +250,7 @@ describe('places that drew a crowd with nothing to sell', () => {
     const z = Math.floor(spot(f) / S);
     const tavern = placeBuilding(s, 'tavern', x + 1, z - 3, 0);
     // An empty shelf serves nobody (porters stock only market shelves): the crowd still asks for a shop.
-    // An empty pouring stock serves nobody (R3A: the tavern sells what it pours): the crowd still asks for a shop.
+    // An empty pouring stock serves nobody (the tavern sells what it pours): the crowd still asks for a shop.
     const cider = content.goodIndex.get('cider')!;
     tavern.rt!.input[cider] = 3;
     expect(unservedPlaces(s)).toEqual([]);

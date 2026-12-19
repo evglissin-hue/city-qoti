@@ -1,4 +1,4 @@
-// P2: folk and open jobs, which the Folk chip and the feed both read.
+// Folk and open jobs, which the Folk chip and the feed both read.
 import { BuildingStatus, type BuildingView } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { readHands } from './hands';

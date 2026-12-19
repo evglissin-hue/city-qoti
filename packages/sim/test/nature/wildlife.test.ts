@@ -1,4 +1,4 @@
-// C5C: every species can be sighted in a fixture built for it (one test per content row, thresholds
+// Every species can be sighted in a fixture built for it (one test per content row, thresholds
 // read from content), never outside its seasons or hours or below its habitat; the first sighting
 // writes a Field Guide page, credits the right seats and unlocks the two achievements.
 import { content, type WildlifeDef } from '@qoti/content';

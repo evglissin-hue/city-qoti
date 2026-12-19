@@ -1,4 +1,4 @@
-/* P3B: View, undo and the camera keep to the bottom right corner, under the map, apart from the
+/* View, undo and the camera keep to the bottom right corner, under the map, apart from the
    tools. */
 .view-corner {
   position: absolute;

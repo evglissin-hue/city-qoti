@@ -1,4 +1,4 @@
-// P12D: a turn-out's hands at work (docs/build/cycle-p12-one-valley.md, Turn-out days). A pose
+// A turn-out's hands at work (docs/build/cycle-p12-one-valley.md, Turn-out days). A pose
 // provider beside the project work day's (same priority, the same crew poses): the sim's schedule
 // override stands each hand at its spot (the view's `at`: where each stands and the tile they work
 // at), and here they work it. Against a flood they carry sandbags (the seed sack) to the building's

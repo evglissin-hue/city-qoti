@@ -13,7 +13,7 @@ const detail = (f: ReturnType<typeof hamletFixture>, id: number) =>
 describe('building views', () => {
   it('shows how far through its cycle a producer is', () => {
     const f = hamletFixture();
-    // R1: the baker's workshop, one hand on a 2-hour cycle, is halfway after an hour.
+    // The baker's workshop, one hand on a 2-hour cycle, is halfway after an hour.
     const bakery = building(f.state, f.b.bakery);
     toWork(f.state, bakery.rt!.workers);
     ticks(f.state, TICKS_PER_HOUR);

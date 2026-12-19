@@ -1,4 +1,4 @@
-// P12E: an anniversary's page sits outside the Town Book's count (docs/build/cycle-p12-one-valley.md:
+// An anniversary's page sits outside the Town Book's count (docs/build/cycle-p12-one-valley.md:
 // "Its pages carry no leaning and sit outside the book's count and hints"). The page is read from the
 // mark and never written among the book's pages, so every reader of those pages reads the same with it
 // as without: the page counts, the leanings, the hints, the callings, and every count and condition in

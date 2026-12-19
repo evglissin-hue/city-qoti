@@ -128,7 +128,7 @@ export function startDevServer(opts: DevServerOptions): Promise<DevServer> {
         } else json(res, out.status, out.json ?? {});
         return;
       }
-      // V2.0: the seats' perf runs (Settings, Measure this laptop).
+      // The seats' perf runs (Settings, Measure this laptop).
       const perf = PERF_ROUTE.exec(url.pathname);
       if (perf) {
         const room = rooms.get(perf[1]!);
@@ -154,7 +154,7 @@ export function startDevServer(opts: DevServerOptions): Promise<DevServer> {
         );
         return json(res, out.status, out.json);
       }
-      // P13: crash reports, notes to the builders and frame times (packages/protocol/src/reports.ts).
+      // Crash reports, notes to the builders and frame times (packages/protocol/src/reports.ts).
       const report = REPORT_ROUTE.exec(url.pathname);
       if (report) {
         const room = rooms.get(report[1]!);

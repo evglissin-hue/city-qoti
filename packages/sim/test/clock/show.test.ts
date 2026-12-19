@@ -1,4 +1,4 @@
-// P7J: the County Show's judging (docs/build/cycle-p7j-county-show.md). Every summer day 4 at 21:00,
+// The County Show's judging (docs/build/cycle-p7j-county-show.md). Every summer day 4 at 21:00,
 // the same on both seats; thresholds rise with rank and with last year's show; nothing is judged
 // twice, and a save loaded on the day judges once; a storm does not stop it.
 import { content, showBar, showDefend, showNotes, type ShowDef } from '@qoti/content';

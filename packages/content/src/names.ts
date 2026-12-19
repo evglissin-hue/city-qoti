@@ -41,7 +41,7 @@ export const valleyNameSuffixes: readonly string[] = [
   'wick',
 ];
 
-// Shared family name pool for residents (docs/spec/11-residents.md): 100 in I1, 150 by I3 (C5C).
+// Shared family name pool for residents (docs/spec/11-residents.md): 100 in I1, 150 by I3.
 // Keep it sorted; add one entry per line.
 // prettier-ignore
 export const familyNames: readonly string[] = [

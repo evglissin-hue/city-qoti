@@ -1,4 +1,4 @@
-// R2A: the round (docs/spec/19-evenings.md, The round): planning, arrivals, seats and standing, the
+// The round (docs/spec/19-evenings.md, The round): planning, arrivals, seats and standing, the
 // tally, the weather, the shop first, afternoons, and a seat joining mid-evening planning exactly what
 // its partner plans.
 import { content } from '@qoti/content';

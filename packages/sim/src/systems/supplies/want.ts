@@ -1,4 +1,4 @@
-// What places want of the town's goods tonight (R3A): the carrier's buying for places (10:00) and the
+// What places want of the town's goods tonight: the carrier's buying for places (10:00) and the
 // fourth gap's words read it. Pure: reads saved state and the derived places only.
 import { content } from '@qoti/content';
 import type { WorldState } from '../../contracts';
@@ -38,7 +38,7 @@ export function placesWant(state: WorldState): number[] {
     }
   }
   // Map order is insertion order, which follows the pieces' ids: deterministic.
-  // R3X: what the County's crate at the Town Hall already covers is not bought.
+  // What the County's crate at the Town Hall already covers is not bought.
   const crate = crateHeld(state);
   for (const [g, row] of lanterns) {
     const covered = g === content.goodIndex.get('candles') ? crate : 0;

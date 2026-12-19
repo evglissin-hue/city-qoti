@@ -1,6 +1,6 @@
-// R2F: a town with no streets is cut as it was before the street cutter (acceptance: "a town with no
+// A town with no streets is cut as it was before the street cutter (acceptance: "a town with no
 // new streets hashes as before"). R2F checked the whole state's hash against the wave's base commit
-// 99eed98 (bdff8d54ee68d69d, storeys left out). With the whole wave merged (R2X) evenings move the
+// 99eed98 (bdff8d54ee68d69d, storeys left out). With the whole wave merged evenings move the
 // rest of the state on purpose, so the test keeps what R2F guards: the lots' geometry, which the
 // round cannot touch, fingerprinted here, and no rows, gardens or corners.
 import { describe, expect, it } from 'vitest';

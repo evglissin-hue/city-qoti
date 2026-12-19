@@ -1,4 +1,4 @@
-// P12H: a valley's lean, read (docs/build/cycle-p12-one-valley.md, P12H). `settings.lean` is fixed at
+// A valley's lean, read (docs/build/cycle-p12-one-valley.md, P12H). `settings.lean` is fixed at
 // founding (valley.setSettings refuses it); a valley with none (every valley from before save version
 // 13) reads no goods and no landmark, and plays as it always did.
 import { content, type LeanDef } from '@qoti/content';
@@ -15,7 +15,7 @@ export function leanDef(state: WorldState): LeanDef | undefined {
   return id ? content.leanById.get(id) : undefined;
 }
 
-/** P12I reads this: the goods the valley is known for, as good indexes (content order); empty with no lean. */
+/** Reads this: the goods the valley is known for, as good indexes (content order); empty with no lean. */
 export function leanGoods(state: WorldState): number[] {
   const out: number[] = [];
   for (const g of leanDef(state)?.goods ?? []) {

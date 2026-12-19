@@ -1,4 +1,4 @@
-// P5F: homes by the hour (docs/spec/17-presentation.md, Homes that look lived in). Shutters close
+// Homes by the hour (docs/spec/17-presentation.md, Homes that look lived in). Shutters close
 // through dusk and open after dawn, washing goes out on a fine morning and comes in by evening or
 // at the first rain, all in the world material from the glow codes the kits write (packages/art
 // homeCodes.ts): no geometry is rebuilt and nothing runs per building on the CPU. The share of
@@ -140,7 +140,7 @@ export function setHomeShares(env: WorldEnv, day: number, season: number): boole
  */
 const HOMES_VERTEX = /* glsl */ `
 vHomeSeam = 0.0;
-// P7E: codes from 20 up are the roofs' icicles (render/frost.ts), not the homes'.
+// Codes from 20 up are the roofs' icicles (render/frost.ts), not the homes'.
 if (glow > 5.5 && glow < 19.5) {
   float qCode = floor(glow + 0.0001);
   float qF = glow - qCode;

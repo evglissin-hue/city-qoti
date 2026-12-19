@@ -1,4 +1,4 @@
-// P7H: how the letter card reads a letter's ending (letterEnding), over every story arc in content.
+// How the letter card reads a letter's ending (letterEnding), over every story arc in content.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { givenName, letterEnding } from './letters';

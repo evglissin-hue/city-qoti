@@ -39,7 +39,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  /* P4B: rows are one line each and never push the panel wider. */
+  /* Rows are one line each and never push the panel wider. */
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
@@ -84,7 +84,7 @@ li.alert.tone-news {
 }
 
 .alert-line {
-  /* P4B: one row, one line: a glyph and at most eight words; the rest is in the tooltip. */
+  /* One row, one line: a glyph and at most eight words; the rest is in the tooltip. */
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -116,7 +116,7 @@ li.alert .dismiss {
   padding-left: 2px;
 }
 
-/* P3B: the folded rest of the feed, one quiet line that unfolds it. */
+/* The folded rest of the feed, one quiet line that unfolds it. */
 .alerts .feed-more {
   padding: 2px 6px;
   border: none;

@@ -1,4 +1,4 @@
-// Save version 12 to 13 (P12.0, one valley; docs/spec/21-networking-and-saves.md, Version changes).
+// Save version 12 to 13 (one valley; docs/spec/21-networking-and-saves.md, Version changes).
 // Frozen: it reads no system code and no content. It declares every saved field the P12 tracks write,
 // empty, where it is absent, and is idempotent (a field already present is left alone):
 //   - `marks`: none;

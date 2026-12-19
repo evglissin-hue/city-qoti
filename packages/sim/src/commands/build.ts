@@ -23,10 +23,10 @@ export const place: HandlerFor<'build.place'> = {
   validate(state, _seat, cmd) {
     const def = typeof cmd.def === 'string' ? content.buildingById.get(cmd.def) : undefined;
     if (!def) return 'INVALID';
-    // P1: a valley that lost its town hall (before P1 kept it) may raise one again.
+    // A valley that lost its town hall (before P1 kept it) may raise one again.
     const raise = mayRaiseTownHall(state, def.id);
     if (def.modes && !def.modes.includes(state.settings.mode) && !raise) return 'NOT_ALLOWED';
-    // I2 (C4C): a rank or an innovation first; grown-only defs (shops, workshops) are not placed.
+    // A rank or an innovation first; grown-only defs (shops, workshops) are not placed.
     if (!meetsRequires(state, def.requires, def.id)) return 'LOCKED';
     if (def.grows && !def.grows.handPlaced && isStandard(state)) return 'NOT_ALLOWED';
     const result = canPlaceBuilding(worldIndex(state).reader, def, cmd.x, cmd.z, cmd.rot);
@@ -48,7 +48,7 @@ export const place: HandlerFor<'build.place'> = {
       )
     )
       return 'CUT_OFF';
-    // I3 (C5D): a wall piece placed by hand may not enclose anything either. R3X: nor may any
+    // A wall piece placed by hand may not enclose anything either. Nor may any
     // building shut a neighbor's door in (a cottage grown beside a fishery's only way to its door).
     const standard = isStandard(state);
     if (def.defense?.blocks || standard) {
@@ -74,10 +74,10 @@ export const place: HandlerFor<'build.place'> = {
   apply(state, seat, cmd, ctx) {
     const def = content.buildingById.get(cmd.def)!;
     const placement = canPlaceBuilding(worldIndex(state).reader, def, cmd.x, cmd.z, cmd.rot);
-    // P1: the town hall's own builders are the ones who would build it, so the townsfolk raise a
+    // The town hall's own builders are the ones who would build it, so the townsfolk raise a
     // replacement at once, as the starting town's was.
     const raise = mayRaiseTownHall(state, def.id);
-    // Sandbox: built instantly. Standard: a construction site that builders finish (C3C).
+    // Sandbox: built instantly. Standard: a construction site that builders finish.
     const trees = matureTreesUnder(state, def, cmd.x, cmd.z, cmd.rot);
     const b = insertBuilding(state, ctx, def, cmd.x, cmd.z, cmd.rot, seat, {
       foundation: placement.foundation,
@@ -95,7 +95,7 @@ export const place: HandlerFor<'build.place'> = {
 };
 
 /**
- * P1 (playtest): a standard valley's town hall stays. Its builders raise everything else, so a
+ * A standard valley's town hall stays. Its builders raise everything else, so a
  * valley without it could never build again.
  */
 function keepsTownHall(state: WorldState, ids: readonly number[]): boolean {
@@ -117,10 +117,10 @@ export const remove: HandlerFor<'build.remove'> = {
       if (!existing) continue;
       const def = content.buildingById.get(existing.def);
       if (def) refundRemoval(state, ctx, existing, def);
-      // Residents and households notice the missing building on their next tick (C3A).
+      // Residents and households notice the missing building on their next tick.
       const b = removeById(state.buildings, id)!;
       bumpPlaceInputs(state);
-      // I2 (C4.0): a grown building's lot is free again.
+      // A grown building's lot is free again.
       if (b.lot) {
         const lot = findById(state.lots, b.lot);
         if (lot && lot.buildingId === id) lot.buildingId = 0;

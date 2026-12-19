@@ -1,4 +1,4 @@
-// V3B (E1a): the cottage and the house build their storeys and corners. `params.storeys` lifts the
+// E1a: the cottage and the house build their storeys and corners. `params.storeys` lifts the
 // walls by `storeyLift` (so `rowEaves` is always the kit's real eaves), the native storeys draw
 // exactly as an absent value, a taller cottage shows its own wall above a lower neighbor, and a
 // corner lot's second face is a second front.

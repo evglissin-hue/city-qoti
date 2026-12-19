@@ -1,4 +1,4 @@
-// R3C part B: festivals and the Town Book: Pilgrims' Rest's guests and renown, specialties as dishes of
+// Festivals and the Town Book: Pilgrims' Rest's guests and renown, specialties as dishes of
 // their own, and custom twists. Pages and callings are set by hand.
 import { content, festivalTuning } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

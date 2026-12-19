@@ -266,8 +266,8 @@ export const kits: readonly Kit[] = [
 export const kitById: ReadonlyMap<string, Kit> = new Map(kits.map((k) => [k.id, k]));
 
 /**
- * C5E: the kit a def draws with. I3 defs name a stand-in kit in `art.kit` and the kit they are
- * meant to draw with in `art.params.kit` (C5.0); once that kit exists it is the one, so content
+ * The kit a def draws with. I3 defs name a stand-in kit in `art.kit` and the kit they are
+ * meant to draw with in `art.params.kit`; once that kit exists it is the one, so content
  * never has to change when the art lands.
  */
 export function artKitId(art: { kit: string; params?: Record<string, unknown> }): string {

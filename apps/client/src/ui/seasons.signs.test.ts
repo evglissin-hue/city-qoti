@@ -1,4 +1,4 @@
-// P12C: every sign a raid can show has words in the Watch panel's list and the season card (both read
+// Every sign a raid can show has words in the Watch panel's list and the season card (both read
 // `signWord`), the scout's two readings included.
 import { SIGN_IDS } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';

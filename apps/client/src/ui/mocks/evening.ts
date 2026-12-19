@@ -1,4 +1,4 @@
-// R2D: mock evening views for UI work until R2A to R2C land (the place pass, the round, gaps and the
+// Mock evening views for UI work until R2A to R2C land (the place pass, the round, gaps and the
 // edition are stand-ins that find nothing). Built from whatever valley the Mirror holds, so they work
 // over every fixture: hosts (wells, stalls, a tavern), seat pieces and porches become places; the
 // evening footfall walks the roads from homes to them; the edition credits both seats by name.

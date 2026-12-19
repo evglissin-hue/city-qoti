@@ -1,4 +1,4 @@
-// P12G: under the Zones overlay, a free lot a place is calling a trade to wears the pattern's glyph
+// Under the Zones overlay, a free lot a place is calling a trade to wears the pattern's glyph
 // beside the trade's icon (its good's), a small paper tag on the lot (docs/build/cycle-p12-one-valley.md,
 // P12G, "Clear to the player" 3). Its words show on hover ("The Orchard Path calls a cider maker
 // here."). Drawn in the UI over the canvas, as the gap pins are: positions are projected each frame

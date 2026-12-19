@@ -1,4 +1,4 @@
-// P5B: leaf cards, shared by the client's crown material (forest trees, bushes, hedgerows) and the
+// Leaf cards, shared by the client's crown material (forest trees, bushes, hedgerows) and the
 // kit material (fruit and orchard trees). A card is a quad whose corners all sit at its center; a
 // vertex shader spreads them in view space, so the card faces the camera, and the fragment shader
 // cuts it to a spray of leaves with `LEAF_MASK_GLSL`.

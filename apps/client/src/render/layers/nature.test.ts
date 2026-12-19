@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P5C: the river's edge (P8F: reed beds, shingle on a bend's outside) and the lawn's ferns: where
+// P5C: the river's edge (reed beds, shingle on a bend's outside) and the lawn's ferns: where
 // the nature layer puts them, from the map alone.
 import { CHUNK_SIZE, MAP_SIZE, Terrain, Water } from '@qoti/sim';
 import { MeshBasicMaterial, PerspectiveCamera, Scene } from 'three';
@@ -91,7 +91,7 @@ describe('the river edge', () => {
         bedTiles.add(Math.floor(z) * 2 + (x < 24 ? 0 : 1));
       }
     }
-    // P8F: a straight bank is no bend's outside: grass to the water, no shingle.
+    // A straight bank is no bend's outside: grass to the water, no shingle.
     expect(pebbles).toBe(0);
     // Two banks, 96 tiles each: beds on some reaches, bare bank on others.
     console.log(`river edge, 192 bank tiles: reeds stand on ${bedTiles.size}`);

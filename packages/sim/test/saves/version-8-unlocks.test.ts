@@ -1,4 +1,4 @@
-// R2.0 player's chair: a Village saved before R2 had claimed its Charter before the brazier was among
+// A Village saved before R2 had claimed its Charter before the brazier was among
 // its unlocks, so the piece stayed locked forever in a migrated valley. The migration now unlocks it
 // for a town at Village rank or above. The class check: a migrated valley holds every unlock of every
 // Charter it has claimed.

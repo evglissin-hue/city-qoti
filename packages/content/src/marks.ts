@@ -1,6 +1,6 @@
 import type { ChronicleTemplate, DecorDef } from './types';
 
-// P12E: scars and anniversaries (docs/build/cycle-p12-one-valley.md). A flood, a raid or a wolf night
+// Scars and anniversaries (docs/build/cycle-p12-one-valley.md). A flood, a raid or a wolf night
 // that cost something leaves a mark on the spot; the Hearth gets one memorial piece for it, and a
 // year on folk gather there on the day. The pieces are locked until their mark is made (the sim
 // unlocks them; nothing else does). The words below are filled by the sim (systems/marks, view/marks):

@@ -41,7 +41,7 @@ export function NewValley({
   onBack: () => void;
 }) {
   const { creative } = form;
-  // P12H: the valleys on offer, dealt once a visit to the step (keeping the one picked, if any).
+  // The valleys on offer, dealt once a visit to the step (keeping the one picked, if any).
   const [offers, setOffers] = useState<ValleyOffer[]>(() =>
     dealAround(form.lean && form.seed ? { seed: form.seed, lean: form.lean } : null, cardSeed),
   );
@@ -168,7 +168,7 @@ export function NewValley({
               placeholder={copy.title.seedPlaceholder}
               data-testid="seed"
               autocomplete="off"
-              // P12H: a typed seed is a plain seed: no lean.
+              // A typed seed is a plain seed: no lean.
               onInput={(e) => onForm({ seed: (e.target as HTMLInputElement).value, lean: undefined })}
             />
           </label>

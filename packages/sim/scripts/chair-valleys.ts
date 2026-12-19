@@ -1,4 +1,4 @@
-// R3X (player's chair): makes the paused valleys the chair script opens, in Node, from real autoplayed
+// Makes the paused valleys the chair script opens, in Node, from real autoplayed
 // valleys: the grown fixture and the version 8 willow (migrated on load). Each runs on to an hour of an
 // evening and is saved as a .qoti (the raw serialized state).
 //   npx tsx packages/sim/scripts/chair-valleys.ts <outDir> [grown|willow|growncandles|lampweek|lampday60] [seed]

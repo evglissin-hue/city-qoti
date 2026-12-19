@@ -1,4 +1,4 @@
-// P13: where the valley was when a report was made, for crash reports and notes to the builders
+// Where the valley was when a report was made, for crash reports and notes to the builders
 // (packages/protocol/src/reports.ts, ReportContext).
 import type { ReportContext } from '@qoti/protocol';
 import { SIM_VERSION } from '@qoti/sim';

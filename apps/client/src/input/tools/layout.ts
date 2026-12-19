@@ -8,7 +8,7 @@ import type { Tool } from '../tool';
 
 /**
  * Lay it out (Hearth): a ghost of a pattern's pieces follows the cursor. Click builds them, each
- * piece as its own ordinary command (P4D: no plan to approve first); R turns the layout a quarter;
+ * piece as its own ordinary command (no plan to approve first); R turns the layout a quarter;
  * Esc puts it away. A piece that would be refused as things stand is skipped. The undo stack holds
  * one step a piece (it cannot group commands of mixed kinds), so Ctrl+Z takes them back one by one.
  *

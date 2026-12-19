@@ -1,10 +1,10 @@
-// C5E part 2: the seasonal trees (?scene=seasons): oak, birch, pine, an apple, a cherry and a pear
+// The seasonal trees (?scene=seasons): oak, birch, pine, an apple, a cherry and a pear
 // in four columns, spring to winter, each column drawn with the game's own foliage material and a
 // world env set to that season's blend at noon on its third day (autumn gold and rust, lacy bare
 // crowns and snow in winter, blossom in spring). The game's renderer modules are shared, so the
 // gallery shows exactly what the valley does.
 //
-// V2B: the painted green. Rows are spaced so crowns do not overlap, `?rows=oak,birch` picks rows
+// The painted green. Rows are spaced so crowns do not overlap, `?rows=oak,birch` picks rows
 // (any kit id, plus `meadow` for a patch of the meadow carpet), and each column's trees are built at
 // the season's dab thinning on its day (`?day=5` shows autumn's thinning part way).
 import { kitById, type KitBuildOptions } from '@qoti/art';
@@ -25,7 +25,7 @@ import { seasonBlendAt } from '../../client/src/render/seasons';
 import { thinStep } from '../../client/src/render/thin';
 
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-/** P9G: the forest trees from the tree table (kit id to its row), species order. */
+/** The forest trees from the tree table (kit id to its row), species order. */
 const FOREST = content.trees.slice().sort((a, b) => a.species - b.species);
 const FOREST_BY_KIT = new Map(FOREST.map((t) => [t.art.kit, t]));
 const ROWS: Record<string, [opts: KitBuildOptions, pine: boolean]> = {
@@ -48,9 +48,9 @@ const DEFAULT_ROWS = [
 /** Where the meadow row's patch lies on the stub map (a meadow with a flower drift or two). */
 const PATCH = { x: 96, z: 96, w: 2, d: 2 };
 
-/** P4E: the rows drawn with the crown material (the trees layer's). */
+/** The rows drawn with the crown material (the trees layer's). */
 const CROWN_ROWS = new Set([...FOREST.map((t) => t.art.kit), 'bush', 'hedgerow']);
-/** P5B: of those, the nature props that are built with leaf cards on request (`params.cards`). */
+/** Of those, the nature props that are built with leaf cards on request (`params.cards`). */
 const CARD_ROWS = new Set(['bush', 'hedgerow']);
 
 const COL = 2.2;
@@ -68,7 +68,7 @@ export function buildSeasons(
   rowIds: readonly string[] = DEFAULT_ROWS,
   day = 3,
   lod: 'high' | 'low' = 'high',
-  /** P5B: the kit material, for the fruit trees' leaf cards (the foliage material cannot draw them). */
+  /** The kit material, for the fruit trees' leaf cards (the foliage material cannot draw them). */
   kitMaterial?: Material,
 ): { group: Group; size: [number, number] } {
   const group = new Group();
@@ -82,7 +82,7 @@ export function buildSeasons(
     const thin = thinStep(col, day);
     rows.forEach((id, row) => {
       if (id === 'meadow') {
-        // V2B: a patch of the meadow carpet, with the season's color, snow and thinning.
+        // A patch of the meadow carpet, with the season's color, snow and thinning.
         const patch = meadowPatchMesh(
           env,
           stubMeadowGround(PATCH.x, PATCH.z, PATCH.w, PATCH.d),
@@ -126,7 +126,7 @@ export function buildSeasons(
 export const SEASON_NAMES = SEASONS;
 
 /**
- * P9G: the grove sheet (?scene=grove): every forest species in the tree table, a row each, at its
+ * The grove sheet (?scene=grove): every forest species in the tree table, a row each, at its
  * four growth stages in each of the four seasons (sixteen columns: spring's stages, then summer's,
  * autumn's and winter's), drawn as the trees layer draws them.
  */

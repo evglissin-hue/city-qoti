@@ -1,4 +1,4 @@
-// R2D: the evening edition's words, and its one line in the feed for players who would rather not
+// The evening edition's words, and its one line in the feed for players who would rather not
 // have a card at 21:00 (UiSettings.editionInFeed). The card and the feed line read the same view.
 import { eveningMood, MAP_SIZE, TICKS_PER_DAY, type EveningTally, type EveningView } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';

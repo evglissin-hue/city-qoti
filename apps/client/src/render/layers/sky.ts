@@ -6,13 +6,13 @@ import { SKY_MOON, SKY_MOON_LOOK } from '../moon';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * C3D-1 sky: a dome around the camera with the hour's gradient, a few soft painterly clouds that
+ * Sky: a dome around the camera with the hour's gradient, a few soft painterly clouds that
  * drift and catch the sun on their edges, and faint stars at night. Below the horizon it fades into
  * the fog color, so the valley's rim melts into haze.
  */
 
 /**
- * P7E: the lights of the night sky, shared by the dome and the horizon's haze curtain (which stands
+ * The lights of the night sky, shared by the dome and the horizon's haze curtain (which stands
  * in for the low sky from the street: `layers/horizon.ts`). `qMoonAt` is the moon for a view
  * direction: a disc with its phase (the lit limb toward where the sun went down, or will come up),
  * soft seas, a little earthshine on the dark side and a halo; pale by day, amber when it is the
@@ -80,11 +80,11 @@ void main() {
   // A warm glow around the sun near the horizon.
   float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
   col += uSun * pow(sunAmt, 12.0) * 0.25 * (1.0 - uNight);
-  // P5D: the weather's cover (uAir.w: a few fair-weather puffs on a clear day, a gray lid under rain),
+  // The weather's cover (uAir.w: a few fair-weather puffs on a clear day, a gray lid under rain),
   // drifting downwind with the cloud shadows (uCloud.xy), the moon, stars on a clear night, the
   // golden hour's shafts and the rainbow.
   float cover = uAir.w;
-  // P7E: the moon on its own path (render/moon.ts): uMoon is its direction and phase, uMoonLook its
+  // The moon on its own path (render/moon.ts): uMoon is its direction and phase, uMoonLook its
   // size, amber, how far it has risen and its lit share.
   vec3 moonDir = normalize(uMoon.xyz);
   float moonAmt = max(dot(d, moonDir), 0.0);
@@ -103,7 +103,7 @@ void main() {
     // The moon silvers the clouds' edges at night.
     cloud += vec3(0.55, 0.62, 0.75) * rim * nightK * pow(moonAmt, 6.0) * 0.25 * moonGlow;
     col = mix(col, cloud, puff * 0.85);
-    // P7E: the moon and the stars (SKY_LIGHTS_GLSL), behind the clouds.
+    // The moon and the stars (SKY_LIGHTS_GLSL), behind the clouds.
     col += qMoonAt(d, up, nightK) * (1.0 - puff * 0.9);
     col += qStarsAt(d, up, cover) * (1.0 - puff);
   }
@@ -132,7 +132,7 @@ void main() {
 }
 `;
 
-/** V3C: the hearths (households with a home) and where they gather, for the chimneys' winter haze. */
+/** The hearths (households with a home) and where they gather, for the chimneys' winter haze. */
 export function hearthsOf(mirror: Mirror): { count: number; x: number; z: number; radius: number } {
   let count = 0;
   let sx = 0;
@@ -200,7 +200,7 @@ export function skyLayer(): RenderLayer {
       dome.renderOrder = -1000;
       dome.userData.qotiShadows = false;
       dome.matrixAutoUpdate = true;
-      // V3C: the haze's terms are set as the dome draws (it is drawn first and every frame the scene
+      // The haze's terms are set as the dome draws (it is drawn first and every frame the scene
       // is), from the light step the renderer has just applied, so every material that fogs reads
       // the same terms on that frame and a still frame keeps them.
       dome.onBeforeRender = () => {
@@ -212,10 +212,10 @@ export function skyLayer(): RenderLayer {
         const winter = env.shown.season === 3 ? 1 : 0;
         const t = hazeTermsAt(env.shown.hour, winter, hearths.count);
         env.haze.terms.value.set(HAZE_LIFT, 0, HAZE_SPAN, 0);
-        // P5D: the river's dawn mist is the air's low mist now (lighting.ts AIR_FOG), at every zoom.
+        // The river's dawn mist is the air's low mist now (lighting.ts AIR_FOG), at every zoom.
         env.haze.adds.value.set(0, t.chimney, 0, 0);
         env.haze.town.value.set(hearths.x, hearths.z, hearths.radius, 0);
-        // P3C: the moon's muting follows the light step's night (lighting.ts, MOON).
+        // The moon's muting follows the light step's night (lighting.ts, MOON).
         const moon = moonTermsAt(env.night.value);
         MOON.value.set(moon.mute, moon.knee, moon.hold, 0);
       };

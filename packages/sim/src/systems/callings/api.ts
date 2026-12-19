@@ -1,6 +1,6 @@
-// Callings' cross-track API (R3.0; R3C wrote the effects): docs/spec/15-progression.md,
+// Callings' cross-track API (R3C wrote the effects): docs/spec/15-progression.md,
 // Callings. A calling is earned through the Town Book (three pages of a leaning), never chosen. The
-// readers are wired already (R3.0, task 5): the specialized buildings' capacity asks callingRoom (Mill
+// readers are wired already (task 5): the specialized buildings' capacity asks callingRoom (Mill
 // Town's room by the mills), charm's lantern light asks callingLanternCharm (Pilgrims' Rest).
 import { content, type CallingDef } from '@qoti/content';
 import type { Building, WorldState } from '../../contracts';

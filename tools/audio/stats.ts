@@ -65,7 +65,7 @@ export function stats(buf: Float32Array): { rmsDb: number; peak: number; centroi
 }
 
 /**
- * How much the strongest spectral line stands over its neighbors, in dB (P4G): the average power
+ * How much the strongest spectral line stands over its neighbors, in dB: the average power
  * spectrum in `[lo, hi]` Hz, each bin against the mean of the bins a few to a few dozen away on
  * both sides. Noise sits under 3 dB; a held pitch is 10 or more. Used to check the crowd has no pitch.
  */

@@ -40,7 +40,7 @@ const STAY_IN_RANK_LIMIT = 40;
 
 /**
  * The stops of tonight's round (R2A's `tonightStops`: the evening round planned today), or for an
- * elder, who has no evening window, today's afternoon round (R2X: their outing is the afternoon, and
+ * elder, who has no evening window, today's afternoon round (their outing is the afternoon, and
  * scoring them the floor every evening would hold back every household with an elder in it).
  */
 export function tonightOrAfternoon(state: WorldState, r: Resident): readonly RoundStop[] {
@@ -103,7 +103,7 @@ function eveningWeather(state: WorldState): EveningWeather {
 /**
  * Whether a grown-up's evening tonight counts toward the evenings need and the evening's tally. One
  * rule for the two nights that do not: a storm keeps the whole town in, and a household kept in while
- * a raid's signs are out (P12B) is treated exactly as a storm night, unless they got somewhere after
+ * a raid's signs are out is treated exactly as a storm night, unless they got somewhere after
  * all (the festival gathers everyone).
  */
 export function eveningCounts(state: WorldState, r: Resident): boolean {
@@ -150,7 +150,7 @@ export function closeEvening(state: WorldState, _ctx: TickCtx): void {
   }
 }
 
-// --- P12B: homes that stay in while a raid's signs are out ---------------------------------------
+// --- Homes that stay in while a raid's signs are out ---------------------------------------
 
 /** A raid's signs are out (a raid is telegraphed, and the valley is not Peaceful). */
 export function signsOut(state: WorldState): boolean {

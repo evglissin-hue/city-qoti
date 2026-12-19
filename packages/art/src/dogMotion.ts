@@ -1,4 +1,4 @@
-// P11G: how a dog (and the wolf) moves and rests, as plain sums on the shared four-legged gait
+// How a dog (and the wolf) moves and rests, as plain sums on the shared four-legged gait
 // (quadGait.ts). The pets layer and the gallery's beasts page both ask this module, so what the page
 // shows is what the valley does. No Three here; kits/dogs.ts turns a pose and a look into matrices.
 //

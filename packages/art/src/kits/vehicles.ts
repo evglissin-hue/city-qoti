@@ -1,4 +1,4 @@
-// C4E: the village cart (content `cart`, art.kit 'cart'): a two-wheeled farm cart with plank sides,
+// The village cart (content `cart`, art.kit 'cart'): a two-wheeled farm cart with plank sides,
 // a driver's board and shafts for a pony, built as parts the renderer animates: the body (shafts,
 // bed and the carter's bench), a wheel that turns about its axle, and the load on the bed, one
 // geometry per good. Faces +z with the axle at the origin on the ground; the pony walks between the
@@ -30,7 +30,7 @@ export function cartBodyGeometry(variant = 0): BufferGeometry {
   const wood = vary(palette.wood, rnd, 0.5);
   const paint = PAINTS[variant % PAINTS.length]!;
   // The bed: a floor, plank sides with a painted top rail, a tail board.
-  // V2C: planks and stakes are bare wood, the painted rails and tail cap are painted wood.
+  // Planks and stakes are bare wood, the painted rails and tail cap are painted wood.
   s.surface(SURFACE.woodGrain);
   s.box(-0.22, 0.2, -0.36, 0.22, BED_Y, 0.3, vary(palette.darkWood, rnd, 0.4));
   for (const x of [-0.22, 0.2]) {
@@ -176,7 +176,7 @@ export function mergeFlat(parts: BufferGeometry[]): BufferGeometry {
     });
     out.setAttribute(name, new Float32BufferAttribute(data, size));
   }
-  // V1.0: surface ids (geometry.ts) stay bytes; a part without them is plain.
+  // Surface ids (geometry.ts) stay bytes; a part without them is plain.
   const surface = new Uint8Array(parts.reduce((t, p) => t + p.getAttribute('position').count, 0));
   let o = 0;
   for (const p of parts) {

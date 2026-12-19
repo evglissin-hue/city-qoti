@@ -1,4 +1,4 @@
-// The renown system (C5B; docs/spec/15-progression.md, Renown). Points arrive through addRenown at
+// The renown system (docs/spec/15-progression.md, Renown). Points arrive through addRenown at
 // any time (./api.ts); the trade terms and the pull for arrivals read the level where they are
 // used (systems/trade, systems/residents/lifecycle). At 00:06 it settles the rest: on day 2 of each
 // season a notable visitor may call with a commission (systems/commissions, offerVisitor), up to

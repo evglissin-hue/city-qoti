@@ -182,7 +182,7 @@ export function buildNearGroundChunk(
           if (L.occupant[j] || L.road[j] || L.lot?.[j]) built = true;
           const tree = L.tree[j]!;
           if (!tree) continue;
-          // P9G: needles and cones under the evergreens (the tree table's `litter`), leaves under the rest.
+          // Needles and cones under the evergreens (the tree table's `litter`), leaves under the rest.
           if (treeDefAt(tree)?.litter === 'needle') {
             if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) pine++;
           } else broadleaf++;

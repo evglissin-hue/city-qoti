@@ -1,4 +1,4 @@
-// C5C: nature's effects through the yield hook beside C5A's registrations: pollinators lift crop
+// Nature's effects through the yield hook beside C5A's registrations: pollinators lift crop
 // growers up to POLLINATOR_BONUS and set the apiary's honey; summer pests take up to PEST_MAX, cut by
 // songbirds and frogs found and at home near the farm. Numbers come from the module's constants.
 import { content } from '@qoti/content';
@@ -27,7 +27,7 @@ function yieldOf(s: WorldState, b: Building): number {
   return yieldPermille(s, b, def, methodOf(b)!);
 }
 
-/** R1: a business of `trade` on its farmstead or workshop, on rich loam as `place` does. */
+/** A business of `trade` on its farmstead or workshop, on rich loam as `place` does. */
 function business(s: WorldState, trade: string, x: number, z: number): Building {
   const t = content.tradeById.get(trade)!;
   const d = content.buildingById.get(t.building)!;

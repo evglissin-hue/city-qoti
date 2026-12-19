@@ -1,4 +1,4 @@
-// P5A: the sky dial, in the middle of the top bar. A small brass and paper instrument: a half
+// The sky dial, in the middle of the top bar. A small brass and paper instrument: a half
 // window of sky the sun crosses by day and the moon by night, with the date, the time and the
 // weather beside it. Its own component, so only it re-renders each tick. A click opens the
 // season's card (what the weather chip did).

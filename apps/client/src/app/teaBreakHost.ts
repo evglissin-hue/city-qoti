@@ -1,4 +1,4 @@
-// V4C: tea-break mode's host (docs/spec/17-presentation.md, Visual direction, 6; V4 wave notes, Tea
+// Tea-break mode's host (docs/spec/17-presentation.md, Visual direction, 6; V4 wave notes, Tea
 // break and the camera). It pokes the idle timer from every key, click, drag, wheel, touch and real
 // pointer move on the window, asks it a few times a second whether a tea break is due, and runs one:
 // it keeps the player's view (`saveView`), follows a resident on their evening round or circles the
@@ -89,7 +89,7 @@ export class TeaBreakHost {
       ['selection', ui.selection.value !== null],
       ['panel', ui.panel.value !== null],
       ['dialog', ui.dialog.value !== null],
-      // P4B: post waiting quietly in the pile is not a card on show, so it does not hold a break back.
+      // Post waiting quietly in the pile is not a card on show, so it does not hold a break back.
       ['letter', ui.letter.value !== null && !isQuiet(this.session, 'away')],
       ['storyLetter', ui.storyLetter.value !== null && !isQuiet(this.session, 'story-letter')],
       ['almanac', ui.almanac.value !== null && !isQuiet(this.session, 'season-card')],

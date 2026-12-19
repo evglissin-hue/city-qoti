@@ -1,4 +1,4 @@
-// I3 (C5F): the trial card. What the winter (or the raid, or the flood) asks of the town, how it is
+// The trial card. What the winter (or the raid, or the flood) asks of the town, how it is
 // doing day by day, the County's seal pressed on success, and on a failure a kind word and when it
 // comes round again. Opens from the season card and the rank pennant's board.
 import type { TrialView } from '@qoti/sim';

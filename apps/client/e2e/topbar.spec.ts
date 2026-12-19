@@ -66,7 +66,7 @@ for (const { width, height } of SIZES) {
       });
       expect(problems, `${width}px ${lens}: ${JSON.stringify(problems)}`).toEqual([]);
 
-      // P5A: one row. Every part of the bar sits on one line (their vertical centers agree), the bar
+      // One row. Every part of the bar sits on one line (their vertical centers agree), the bar
       // stays slim, and the parts keep their order without touching: town, stats, the lens strip,
       // the dial, the speed and the menu.
       const row = await page.evaluate(() => {
@@ -155,7 +155,7 @@ for (const { width, height } of SIZES) {
           await expect(chip).toBeVisible();
           await expect(chip.locator('.chip-label')).toHaveText(name);
           await expect(chip.locator('.chip-amount')).toHaveText(/^\d[\d.]*k?( of \d[\d.]*k?)?$/);
-          // P8B: the icon is there at every width; the word beside it from 1800.
+          // The icon is there at every width; the word beside it from 1800.
           await expect(chip.locator('.good-icon')).toBeVisible();
           if (await shows('store-words')) await expect(chip.locator('.chip-label')).toBeVisible();
           else await expect(chip.locator('.chip-label')).toBeHidden();
@@ -187,7 +187,7 @@ for (const { width, height } of SIZES) {
         ).toBe(true);
       } else {
         await expect(page.getByTestId('folk-chip')).toBeHidden();
-        // P8B: the Hearth steers by Folk, Mood, Wishes and Patterns from day one.
+        // The Hearth steers by Folk, Mood, Wishes and Patterns from day one.
         for (const id of ['hearth-folk', 'hearth-mood', 'hearth-wishes', 'hearth-patterns']) {
           await expect(page.getByTestId(id)).toBeVisible();
           expect(await page.getByTestId(id).getAttribute('title'), `${id} says what it opens`).toMatch(
@@ -200,7 +200,7 @@ for (const { width, height } of SIZES) {
         }
       }
 
-      // P8B: larger type (figures 1.05rem, labels 0.8rem, the date line 0.85rem) and no dead gap
+      // Larger type (figures 1.05rem, labels 0.8rem, the date line 0.85rem) and no dead gap
       // wider than a chip: the strip's chips share the middle between them.
       const type = await page.evaluate(() => {
         const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);

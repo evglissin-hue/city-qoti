@@ -51,7 +51,7 @@ export type S2C =
   | {
       k: 'error';
       /**
-       * R1 (R1.0, additive): OLD_VALLEY answers a hello for a valley founded under the old rules
+       * OLD_VALLEY answers a hello for a valley founded under the old rules
        * (a save under version 6; docs/spec/21-networking-and-saves.md, The fresh start).
        */
       code:

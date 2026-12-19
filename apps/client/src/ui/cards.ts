@@ -1,4 +1,4 @@
-// R1 (R1C), P4B: cards. A card is a moment (the rank-up and the raid's result: front and center, one at
+// cards. A card is a moment (the rank-up and the raid's result: front and center, one at
 // a time, in the order they arrived) or post (the away letter, the chapter, the evening edition, a
 // festival's result, a season's pages, a story letter). Post that arrives by itself never opens by
 // itself: it waits in the corner pile (ui/Post.tsx) until the player clicks it. A card the player asks

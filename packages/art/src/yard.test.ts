@@ -1,4 +1,4 @@
-// V3A: the yard and goods pieces (kits/yard.ts, and the goods pieces at the end of kits/goods.ts).
+// The yard and goods pieces (kits/yard.ts, and the goods pieces at the end of kits/goods.ts).
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { kitById, kits } from './kits';
@@ -23,7 +23,7 @@ const SPECS: Spec[] = [
   { id: 'yard-skep', size: { w: 0.16, h: 0.22 } },
   { id: 'yard-pram', size: { d: 0.3 } },
   { id: 'yard-boots', size: { w: 0.12 } },
-  // P11G: the cat sculpted as a cat, round two finer: measured 729 (loaf) to 889 (sitting) near.
+  // The cat sculpted as a cat, round two finer: measured 729 (loaf) to 889 (sitting) near.
   { id: 'yard-cat', size: { w: 0.14, d: 0.14 }, near: 890 },
   { id: 'yard-washing-line', big: true, size: { w: 0.9, h: 0.5 } },
   { id: 'yard-sign', size: { h: 0.5 } },

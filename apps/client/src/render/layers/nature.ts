@@ -29,7 +29,7 @@ import { createCrownDepthMaterial, createCrownMaterial } from '../treeMaterial';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * C3D-1 nature: the small life between things, scattered from the map with a seeded hash (never
+ * Nature: the small life between things, scattered from the map with a seeded hash (never
  * sim state, the same on both laptops): grass tufts and wildflowers on open ground, bushes and ferns
  * at the forest's edge and under its trees, mushrooms and the odd fallen log in the woods, reeds at
  * the water line, rocks on stony ground. Nothing grows on roads, under buildings or around decor.
@@ -63,7 +63,7 @@ const PROPS: readonly PropSpec[] = [
   { kit: 'wildflowers', variants: 5, max: 76, shadows: false },
 ];
 
-/** P1: spots tried on an open tile (the tuft count wanted is spread over them). */
+/** Spots tried on an open tile (the tuft count wanted is spread over them). */
 const TUFT_TRIES = 6;
 
 const PROP_BY_KIT = new Map(PROPS.map((p) => [p.kit, p]));
@@ -75,14 +75,14 @@ const SIDES: readonly (readonly [number, number])[] = [
   [0, -1],
 ];
 
-/** P8F: how far in from the field's edge a field hedge stands, on average (tiles from the tile's middle). */
+/** How far in from the field's edge a field hedge stands, on average (tiles from the tile's middle). */
 const FIELD_HEDGE_IN = 0.36;
-/** P8F: the chance a field hedge stops short at a corner, and the noise under which it has a gap. */
+/** The chance a field hedge stops short at a corner, and the noise under which it has a gap. */
 export const CORNER_GAP = 0.65;
 const HEDGE_HOLE = 0.27;
 
 /**
- * P8F: whether a field's hedge has a gap on this tile's side (dx, dz) facing the field: at a run's
+ * Whether a field's hedge has a gap on this tile's side (dx, dz) facing the field: at a run's
  * end (a corner of the field) it mostly stops short, and along the run it comes and goes in soft
  * stretches. A pure function of the map and the tile, as everything in this layer.
  */
@@ -102,16 +102,16 @@ export function fieldHedgeGap(
   return patch(x + dx * 0.5, z + dz * 0.5, 3.5, 169) < HEDGE_HOLE;
 }
 
-/** P5C: reeds a shade deeper and more olive than the lawn's tufts, so a clump sits in the bank. */
+/** Reeds a shade deeper and more olive than the lawn's tufts, so a clump sits in the bank. */
 const REED_TINT: [number, number, number] = [0.84, 0.88, 0.76];
-/** P8F: the chance a bed carries a flag iris, and a bare stretch of bank a sedge tuft. */
+/** The chance a bed carries a flag iris, and a bare stretch of bank a sedge tuft. */
 export const IRIS_CHANCE = 0.45;
 const SEDGE_CHANCE = 0.2;
-/** P8F: how many pebble spots a tile of shingle bank tries along its waterline. */
+/** How many pebble spots a tile of shingle bank tries along its waterline. */
 const PEBBLE_SPOTS = 3;
 
 /**
- * P5C: how far from a bank point (tiles, towards the water at (dx, dz)) the ground meets the water
+ * How far from a bank point (tiles, towards the water at (dx, dz)) the ground meets the water
  * surface, or null when it does not within a tile (a cliff, a quay).
  */
 export function waterline(
@@ -132,14 +132,14 @@ export function waterline(
   return null;
 }
 
-/** V2B: the deciduous props, whose near geometry thins with the season (their kits read `params.thin`; P8F the bank's plants dry and the iris flowers by it). */
+/** The deciduous props, whose near geometry thins with the season (their kits read `params.thin`; P8F the bank's plants dry and the iris flowers by it). */
 const DECIDUOUS_PROPS = new Set(['bush', 'hedgerow', 'marsh-flower', 'reeds', 'rushes', 'sedge']);
 
-/** V2B: a dev or ?debug session logs each thinning swap. */
+/** A dev or ?debug session logs each thinning swap. */
 const logSwaps =
   typeof location !== 'undefined' && (import.meta.env?.DEV === true || location.search.includes('debug'));
 
-/** P5B: the props that are foliage of leaf cards (`params.cards`), drawn with the crown material. */
+/** The props that are foliage of leaf cards (`params.cards`), drawn with the crown material. */
 const CARD_PROPS = new Set(['bush', 'hedgerow']);
 
 export function propKinds(
@@ -162,7 +162,7 @@ export function propKinds(
       const cache = DECIDUOUS_PROPS.has(p.kit)
         ? new StepCache<BufferGeometry>((t) => kit.build({ seed, params: { thin: t, ...cards } }))
         : null;
-      // V2B: each wildflower variant is one drift color (`driftHue`).
+      // Each wildflower variant is one drift color (`driftHue`).
       const hue = p.kit === 'wildflowers' ? { params: { hue: v } } : {};
       const high = cache ? cache.get(thin) : kit.build({ seed, ...hue });
       if (!cache) owned.push(high);
@@ -210,7 +210,7 @@ class Placer {
 }
 
 /**
- * P8F: the life on one bank tile (a land tile with water beside it), from the map alone: its reed
+ * The life on one bank tile (a land tile with water beside it), from the map alone: its reed
  * bed's clump (`reedClump`, five to twelve reeds gathered at the waterline) with rushes at its foot,
  * sedge and now and then a flag iris; on a bend's outside shingle; elsewhere a bare bank, grass down
  * to the water and the odd sedge tuft.
@@ -289,7 +289,7 @@ export function buildNatureChunk(
   cz: number,
   /** Tiles with decor on or next to them (nothing grows there). */
   decorTiles: ReadonlySet<number>,
-  /** V2B: tiles of the meadow carpet's reach (`env.meadowCarpet`); above 0 it replaces the grass tufts. */
+  /** Tiles of the meadow carpet's reach (`env.meadowCarpet`); above 0 it replaces the grass tufts. */
   carpet = 0,
 ): ScatterChunk {
   const chunk = emptyScatterChunk(field.kinds.length);
@@ -303,7 +303,7 @@ export function buildNatureChunk(
   for (let z = z0; z < z0 + CHUNK_SIZE; z++) {
     for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
       const i = at(x, z);
-      // V1C: lily pads on still water near a bank (ponds and the river's slow edges).
+      // Lily pads on still water near a bank (ponds and the river's slow edges).
       if (L.water[i] && !L.road[i] && !L.occupant[i]) {
         let bank = false;
         for (let dz = -1; dz <= 1 && !bank; dz++)
@@ -324,7 +324,7 @@ export function buildNatureChunk(
       if (decorTiles.has(i)) continue;
       const terrain = L.terrain[i]!;
       if (terrain === Terrain.field) continue;
-      // V1C: hedgerows along the edges this tile shares with a field, just inside this tile. P8F:
+      // Hedgerows along the edges this tile shares with a field, just inside this tile. P8F:
       // never a neat box: the hedge often stops short of a corner, comes and goes in gaps, rises
       // and dips along its run, and stands a little in or out from the field's edge.
       for (const [dx, dz] of SIDES) {
@@ -370,7 +370,7 @@ export function buildNatureChunk(
       const warm = patch(x, z, 9, 3);
       const grassTint: [number, number, number] = [0.94 + warm * 0.14, 1, 0.9 + (1 - warm) * 0.1];
 
-      // P8F the bank: reeds in beds (on a river, gathered on the insides of bends; on a pond, along
+      // The bank: reeds in beds (on a river, gathered on the insides of bends; on a pond, along
       // one side), with rushes at their foot and now and then a flag iris; shingle and pebbles on a
       // bend's outside; elsewhere grass down to the water with the odd sedge tuft. Not on the town's
       // dressed stone.
@@ -394,7 +394,7 @@ export function buildNatureChunk(
         const bx = x + 0.5 + (tx / len) * 0.3 + (h(80) - 0.5) * 0.3;
         const bz = z + 0.5 + (tz / len) * 0.3 + (h(81) - 0.5) * 0.3;
         if (h(82) < 0.55) place.put('bush', bx, bz, 83, 0.75 + h(84) * 0.5);
-        // P5C: no ferns on a mown lawn (a lone bright fern by an orchard tree read as litter).
+        // No ferns on a mown lawn (a lone bright fern by an orchard tree read as litter).
         if (h(85) < 0.3 && mownAmount(homeDistance(L.occupant, x, z)) < 0.3)
           place.put('fern', ...spot(86), 87, 0.8 + h(88) * 0.4);
       }
@@ -409,7 +409,7 @@ export function buildNatureChunk(
           if (h(90) < 0.35) place.put('rock', ...spot(91), 92, 1 + h(93) * 1.2, 0.3);
           break;
         case Terrain.sand: {
-          // P8F: the river's sandy bank is drawn as grass down to the water (shingle only on a
+          // The river's sandy bank is drawn as grass down to the water (shingle only on a
           // bend's outside, at the waterline): short tufts, a little sparser than the field above.
           const [px, pz] = spot(111);
           if (h(110) < 0.45 && surfaceY(tiles, px, pz) > WATER_Y + 0.03)
@@ -421,7 +421,7 @@ export function buildNatureChunk(
           // Open grass and meadow: tufts clump with a soft noise, flowers bloom in patches.
           const meadow = terrain === Terrain.meadow;
           const clump = patch(x, z, 4, 120);
-          // P1: about 5 tufts on a meadow tile and 2 to 3 on plain grass, clumped by the noise; lawns
+          // About 5 tufts on a meadow tile and 2 to 3 on plain grass, clumped by the noise; lawns
           // near homes a touch sparser and neat. Tall fluffy tufts stand where the ground paints
           // long grass (the same weight as the ground shader), a few among wild grass; short ones
           // elsewhere.
@@ -439,7 +439,7 @@ export function buildNatureChunk(
             else place.put('grass-tuft', px, pz, 204 + k * 6, 0.8 + h(205 + k * 6) * 0.6, 0, grassTint);
           }
           const bloom = patch(x, z, 7, 9);
-          // V2B: flowers grow in drifts (the ground's painted dots take the same mask), a drift all
+          // Flowers grow in drifts (the ground's painted dots take the same mask), a drift all
           // one color with the odd stray.
           const flowers = (meadow ? 0.25 + bloom * 0.4 : Math.max(0, bloom - 0.6) * 0.8) * flowerDrift(x, z);
           const bloomHue = (salt: number) => (h(salt) < 0.85 ? driftHue(x, z) : Math.floor(h(salt + 1) * 5));
@@ -574,14 +574,14 @@ export function natureLayer(): RenderLayer {
     },
     frame() {
       if (!field || !env) return false;
-      // V2B: a quality change moves the carpet's reach, and with it where the tufts stand.
+      // A quality change moves the carpet's reach, and with it where the tufts stand.
       if (env.meadowCarpet !== carpet) {
         carpet = env.meadowCarpet;
         dirt.markAll();
       }
       if (ctx) for (const i of dirt.take(3, nearOf(env, ctx.mirror.meta.startArea))) rebuildChunk(i);
       field.lodScale = env.detailDistance / 80;
-      // V2B: the season's thinning of hedgerows and bushes, a static-layer event once a day at most.
+      // The season's thinning of hedgerows and bushes, a static-layer event once a day at most.
       const step = thinStep(env.shown.season, env.shown.day);
       let swapped = false;
       if (step !== onScreen) {

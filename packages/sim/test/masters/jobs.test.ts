@@ -1,4 +1,4 @@
-// R3B: the job rebalance leaves a master with their trade (level 3 and the master's good need them on
+// The job rebalance leaves a master with their trade (level 3 and the master's good need them on
 // the crew), as it leaves an apprentice to see their season out. Without the rule the newest hand of
 // a building is the one moved, and a new master often is the newest.
 import { describe, expect, it } from 'vitest';

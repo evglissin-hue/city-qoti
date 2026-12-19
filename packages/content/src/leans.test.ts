@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { content } from './index';
 
-// P12H: the five leans (docs/build/cycle-p12-one-valley.md). The sim's test checks the ids against LEAN_IDS.
+// The five leans (docs/build/cycle-p12-one-valley.md). The sim's test checks the ids against LEAN_IDS.
 describe('P12H leans', () => {
   it('has the five leans, sorted, each known for goods that exist', () => {
     expect(content.leans.map((l) => l.id)).toEqual(['garden', 'plain', 'river', 'shrine', 'works']);

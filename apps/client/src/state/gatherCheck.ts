@@ -1,4 +1,4 @@
-// P9I: the Gather tool's check (input/tools/gather.ts), here so the debug hook can ask it too. It
+// The Gather tool's check (input/tools/gather.ts), here so the debug hook can ask it too. It
 // follows the sim's (commands/gathering.ts, gatheringBlocked) as far as the Mirror can see; the sim
 // has the last word.
 import { content, gatheringById, type GatheringDef } from '@qoti/content';

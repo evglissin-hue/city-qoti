@@ -1,4 +1,4 @@
-// P4B: the post pile. Cards that are not moments (the evening edition, a season's pages, a festival's
+// The post pile. Cards that are not moments (the evening edition, a season's pages, a festival's
 // result, a story letter, the chapter, the away letter) never open by themselves: they wait here, in
 // one small pile above the toolbar, and open when the player clicks it. See ui/cards.ts for which
 // cards are post and the rules for opening and filing them.

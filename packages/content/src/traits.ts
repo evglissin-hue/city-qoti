@@ -114,7 +114,7 @@ export const practical: TraitDef = {
   effects: [['productivity', 5]],
 };
 
-/** I3 (C5.0): a captured bandit offered a home (C5D gives it; +10% at work, a small story). */
+/** A captured bandit offered a home (C5D gives it; +10% at work, a small story). */
 export const reformed: TraitDef = {
   id: 'reformed',
   name: 'Reformed',

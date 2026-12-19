@@ -1,9 +1,9 @@
-// Small readings of the town the planner, the advisors and the day lines share (C5.0: gathered
+// Small readings of the town the planner, the advisors and the day lines share (gathered
 // from the I1 and I2 players, unchanged).
 import { content } from '@qoti/content';
 import { evaluate, MAP_SIZE, type Lot, type WorldState } from '@qoti/sim';
 
-/** R2F: a garden lot is courtyard ground between rows; nothing ever grows on it, so no reader offers or counts it. */
+/** A garden lot is courtyard ground between rows; nothing ever grows on it, so no reader offers or counts it. */
 export function isGarden(lot: Pick<Lot, 'kind'>): boolean {
   return lot.kind === 'garden';
 }
@@ -13,7 +13,7 @@ export function growableLots(w: WorldState): Lot[] {
   return w.lots.filter((l) => !isGarden(l));
 }
 
-/** Good indexes of the Food family (R1: `GoodDef.family`, grain is porridge). */
+/** Good indexes of the Food family (`GoodDef.family`, grain is porridge). */
 export const FOODS = content.goods.flatMap((g, i) => (g.family === 'food' ? [i] : []));
 export const G = (id: string) => content.goodIndex.get(id)!;
 export const S = MAP_SIZE;
@@ -24,7 +24,7 @@ export function count(w: WorldState, def: string, built = false): number {
   return w.buildings.filter((b) => b.def === def && (!built || b.stage === 'built')).length;
 }
 
-/** R1: businesses of a trade (a grown workshop or farmstead with `Building.trade`); only standing with `built`. */
+/** Businesses of a trade (a grown workshop or farmstead with `Building.trade`); only standing with `built`. */
 export function countTrade(w: WorldState, trade: string, built = false): number {
   return w.buildings.filter((b) => b.trade === trade && (!built || b.stage === 'built')).length;
 }

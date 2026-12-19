@@ -1,6 +1,6 @@
-// Debug only (?debug&fixture=hamlet, =village [I2], =winter or =raid [I3]): a solo valley that starts as the sim's
+// Debug only (?debug&fixture=hamlet, =village, =winter or =raid): a solo valley that starts as the sim's
 // hamlet or village fixture, so panels can be tried and tested live before the tracks land.
-// V2.0: =grown opens a real town the bench's autoplayer grew (about 150 residents at Village rank),
+// =grown opens a real town the bench's autoplayer grew (about 150 residents at Village rank),
 // a snapshot in fixtures/grown.qoti that `npm run fixture:grown -w @qoti/client` regrows. With
 // &mock, the fixture's missing history (wishes, pages, Chronicle, stocks, budget) is laid over the
 // Mirror from the UI mocks, whose ids match the fixture.
@@ -27,9 +27,9 @@ import { readValleyFile } from './valleyFile';
 
 export const FIXTURE = new URLSearchParams(location.search).get('fixture');
 export const MOCK_OVERLAY = new URLSearchParams(location.search).has('mock');
-/** R2D: with &mock, `&evening` also lays a mock evening over the valley (places, gaps, the edition). */
+/** With &mock, `&evening` also lays a mock evening over the valley (places, gaps, the edition). */
 export const EVENING_MOCK = new URLSearchParams(location.search).has('evening');
-/** R3D: with &mock&evening, `&r3` also lays the R3 mocks (Town Book, supplies, priorities, masters). */
+/** With &mock&evening, `&r3` also lays the R3 mocks (Town Book, supplies, priorities, masters). */
 export const R3_MOCK = new URLSearchParams(location.search).has('r3');
 
 export type FixtureKind = 'grown' | 'hamlet' | 'village' | 'winter' | 'raid';
@@ -50,12 +50,12 @@ export async function createFixtureValley(
           : kind === 'village'
             ? (await import('../../../../packages/sim/test/fixtures/village')).villageFixture().state
             : (await import('../../../../packages/sim/test/fixtures/hamlet')).hamletFixture().state;
-  // P1 (playtest item 13): ?trial=passed starts at the end of the Village chapter, for screenshots.
+  // Playtest item 13: ?trial=passed starts at the end of the Village chapter, for screenshots.
   if (new URLSearchParams(location.search).get('trial') === 'passed') {
     state.charter.rank = 'village';
     state.trial = { kind: 'winter', charter: 'village', season: 3, year: 0, status: 'passed', measured: [] };
   }
-  // P5H: ?unlock=decor opens every decor piece, for shots of locked pieces placed.
+  // ?unlock=decor opens every decor piece, for shots of locked pieces placed.
   // A purse to place them with (the money invariant holds: the coins come from outside).
   if (new URLSearchParams(location.search).get('unlock') === 'decor') {
     for (const d of content.decor)
@@ -66,13 +66,13 @@ export async function createFixtureValley(
     if (store?.rt)
       for (let g = 0; g < content.goods.length; g++) store.rt.store[g] = (store.rt.store[g] ?? 0) + 40;
   }
-  // P7I: ?project=sign:piles1 and the like put a Village project under way (app/projectFixture.ts).
+  // ?project=sign:piles1 and the like put a Village project under way (app/projectFixture.ts).
   const project = new URLSearchParams(location.search).get('project');
   if (project) (await import('./projectFixture')).projectFixture(state, project);
-  // P9I: ?gathering=picnic:on and the like set a picnic or a tea party out (app/gatheringFixture.ts).
+  // ?gathering=picnic:on and the like set a picnic or a tea party out (app/gatheringFixture.ts).
   const gathering = new URLSearchParams(location.search).get('gathering');
   if (gathering) (await import('./gatheringFixture')).gatheringFixture(state, gathering);
-  // P9J: ?simhour=16.5 runs the fixture's own sim on to that hour of the day first, so its walkers
+  // ?simhour=16.5 runs the fixture's own sim on to that hour of the day first, so its walkers
   // and sitters are the afternoon's (the debug hour moves the light and the plans, not the sim).
   const simHour = Number(new URLSearchParams(location.search).get('simhour') ?? NaN);
   if (Number.isFinite(simHour)) runToHour(state, simHour);
@@ -93,7 +93,7 @@ export async function createFixtureValley(
   return v;
 }
 
-/** P9J (debug): runs the sim on to the next time it is `hour` o'clock (at most a day). */
+/** Debug: runs the sim on to the next time it is `hour` o'clock (at most a day). */
 function runToHour(state: WorldState, hour: number): void {
   const ofDay = (t: number): number => (t + START_HOUR * TICKS_PER_HOUR) % TICKS_PER_DAY;
   const want = Math.round(hour * TICKS_PER_HOUR) % TICKS_PER_DAY;
@@ -105,7 +105,7 @@ function runToHour(state: WorldState, hour: number): void {
 }
 
 /**
- * V2.0: the grown village, fetched only when asked for (the file is a Vite asset behind a dynamic
+ * The grown village, fetched only when asked for (the file is a Vite asset behind a dynamic
  * import, so it never enters the initial JS) and read like a valley file opened from the title.
  */
 async function grownState(): Promise<WorldState> {
@@ -117,8 +117,8 @@ async function grownState(): Promise<WorldState> {
 }
 
 /**
- * C5F: the raid at dusk with one raider already caught (as the I3 mocks have it), so the captive
- * choice can be tried live at once. C5X: C5D's raids catch their own, but only later in the night,
+ * The raid at dusk with one raider already caught (as the I3 mocks have it), so the captive
+ * choice can be tried live at once. C5D's raids catch their own, but only later in the night,
  * so this stays as a fixture convenience (the season-pages e2e uses it), not a stand-in.
  */
 function raidWithCaptive(f: { state: WorldState; raiders: number[] }): WorldState {
@@ -166,7 +166,7 @@ async function overlayFixtureMocks(session: Session): Promise<void> {
 }
 
 /**
- * I2 (C4F): the village mocks over the live village fixture: a story under way with its letters,
+ * The village mocks over the live village fixture: a story under way with its letters,
  * the couple, the trade log, an innovation halfway. With `charter`, an in-progress
  * Charter board (the fixture is already a Village, and no Town Charter exists in I2).
  */

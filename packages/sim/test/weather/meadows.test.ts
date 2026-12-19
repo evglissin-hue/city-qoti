@@ -1,4 +1,4 @@
-// P12F: water meadows (docs/build/cycle-p12-one-valley.md). The bank's shelter spares the buildings
+// Water meadows (docs/build/cycle-p12-one-valley.md). The bank's shelter spares the buildings
 // among reeds, ponds, hedges and trees; a flood takes half the young crop on the floodplain's fields
 // and leaves silt that grows them as if richer for a year; the forecast names what is still exposed.
 import { content, floodShelter } from '@qoti/content';

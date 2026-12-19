@@ -3,7 +3,7 @@ import { DataTexture, LinearFilter, RGBAFormat, UnsignedByteType, Vector4 } from
 import { drawDef } from './defs';
 
 /**
- * P6D: the standing map, what the water reflects. A top-down picture of everything that stands
+ * The standing map, what the water reflects. A top-down picture of everything that stands
  * above the water line, four texels a tile: the height of trees and buildings (red, `STAND_TOP`
  * tiles at 255), how much of that is foliage (green: 255 a crown, 0 a wall or a roof) and the
  * ground's own height above the water (blue). The water shader marches the mirrored view ray over

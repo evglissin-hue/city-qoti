@@ -2,7 +2,7 @@ import type { TreeDef } from './types';
 
 // Forest trees live in the `tree` map layer. Ornamental trees are decor (see decor.ts).
 //
-// P9G: this table is the one place a species is described. The sim, the renderer, the paper map,
+// This table is the one place a species is described. The sim, the renderer, the paper map,
 // the street namer, hover and the Tree tool all read it, so a new species is one row here and one
 // art kit (packages/art/src/kits/trees.ts). `species` is the saved tree layer's value (species * 8 +
 // stage): never renumber a row.

@@ -1,4 +1,4 @@
-// P7I: the Village project's site and the beacon's fire. A project's site is a Building under
+// The Village project's site and the beacon's fire. A project's site is a Building under
 // construction, but the generic construction look follows its materials and work; a project's
 // pieces go up a stage at a time, so this layer draws the site at the project's own stage (pegs and
 // string, stacks, frame in scaffolding, the roof or top) and the buildings layer skips it

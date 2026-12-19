@@ -1,4 +1,4 @@
-// P12I: a good's standing (docs/build/cycle-p12-one-valley.md, The trade page). Each good counts the
+// A good's standing (docs/build/cycle-p12-one-valley.md, The trade page). Each good counts the
 // units the town ever shipped out of the valley (`carrier.shipped`: the cart's, the boat's and the
 // buyer's cart's sales alike), and its standing is that count, doubled for a good the valley leans to
 // and doubled again for a master's good, read whenever it is asked (never saved, never fading):

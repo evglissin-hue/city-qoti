@@ -364,7 +364,7 @@ function wallTint(st: DistrictStyle, m: WallMaterial, plaster: number, rnd: () =
   }
 }
 
-/** P5F: how weathered a home is (`params.aged`: 0 crisp, 1 settled, 2 old). */
+/** How weathered a home is (`params.aged`: 0 crisp, 1 settled, 2 old). */
 export function agedOf(opts: KitBuildOptions | undefined): number {
   const a = opts?.params?.aged;
   return typeof a === 'number' ? a : 0;
@@ -395,7 +395,7 @@ export function districtLook(opts: KitBuildOptions | undefined, salt: number): D
   const roll = (p: number): boolean => choose() < p;
   const windowBoxes = c.windowBoxes ?? roll(d.windowBoxes);
   const shutters = c.shutters ?? roll(d.shutters);
-  // P5F: an old home (`params.aged` 2, by its age in the shared Mirror) has ivy whatever the style.
+  // An old home (`params.aged` 2, by its age in the shared Mirror) has ivy whatever the style.
   const ivy = roll(d.ivy) || agedOf(opts) >= 2;
   const porch = roll(d.porch);
   const leanTo = roll(d.leanTo);

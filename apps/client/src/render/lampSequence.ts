@@ -1,4 +1,4 @@
-// V4.0: a test scene for V4A, the handshake with R3F (docs/build/v4-wave-notes.md, Handshakes).
+// A test scene for V4A, the handshake with R3F (docs/build/v4-wave-notes.md, Handshakes).
 // R3F's lamplighter lights the lanterns one by one between 17:30 and 18:00: each is a light map
 // change, batched per tick, and every static change goes through `ctx.invalidate()`. With the
 // refinement on, each one redraws the still frame at rest, and the picture must not pop or restart

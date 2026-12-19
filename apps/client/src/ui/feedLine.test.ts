@@ -1,4 +1,4 @@
-// P4B: a feed row is one line of at most eight words; the whole sentence is in the tooltip.
+// A feed row is one line of at most eight words; the whole sentence is in the tooltip.
 import { describe, expect, it } from 'vitest';
 import { brief, ROW_WORDS, rowTitle } from './feedLine';
 

@@ -6,11 +6,11 @@ import type { DecorDef, StoryArc } from './types';
 // Ledger: flowers by the hives and an orchard, a seat to tell the bees from and a rain barrel for
 // them to drink at, a second apiary and honey put by, a skep by the stall and honey on it, a seat in
 // the orchard and a second Treat to go with the honey. Her finale is the Honey Stand; done, she is a
-// master beekeeper (R3B: a story master, by title).
+// master beekeeper (a story master, by title).
 
 export const beekeeper: StoryArc = {
   id: 'beekeeper',
-  // R3B: a master by her arc, once it is done (counts for Master of the House, not a trade's season).
+  // A master by her arc, once it is done (counts for Master of the House, not a trade's season).
   mastery: 'hives',
   character: {
     given: 'Myrtle',

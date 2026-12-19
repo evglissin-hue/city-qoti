@@ -1,4 +1,4 @@
-// The evenings' runs (docs/spec/19-evenings.md, Good evenings; 15-progression.md, the [R2] notes):
+// The evenings' runs (docs/spec/19-evenings.md, Good evenings; 15-progression.md, the notes):
 // fair evenings with half the grown-ups out (the Village's goal), evenings everyone went out (Out of
 // an Evening), and seasons with a seat for everyone (A Seat for Everyone). Kept at 21:10 from the
 // evening's tally, in every rank (a Hamlet's evenings count toward the Village's goal).

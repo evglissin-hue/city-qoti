@@ -1,4 +1,4 @@
-// R2A: the saved rows by example: a place found is named and remembered, found again is marked seen,
+// The saved rows by example: a place found is named and remembered, found again is marked seen,
 // not found for forgetDays days is forgotten, and places.updated says when something changed.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

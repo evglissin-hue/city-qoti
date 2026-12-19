@@ -1,4 +1,4 @@
-// P9 contracts (P9I): gatherings, a picnic and a tea party (docs/build/cycle-p9-people-and-plenty.md,
+// Contracts: gatherings, a picnic and a tea party (docs/build/cycle-p9-people-and-plenty.md,
 // P9I). The Hearth sets one out with `gathering.host`; the gatherings pass picks the guests at its
 // hour, a schedule override walks them to their seats, and at its end those who came are happier.
 // Save version 12 adds the slice. Additive changes only. Every number that tunes play is in content

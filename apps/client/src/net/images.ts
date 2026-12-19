@@ -1,4 +1,4 @@
-// C5F: where this client keeps a valley's Chronicle pictures. Online, the relay's image route with
+// Where this client keeps a valley's Chronicle pictures. Online, the relay's image route with
 // the seat token in an Authorization header; solo, IndexedDB through the protocol's own handleImage,
 // so the same rules hold everywhere (seat token, first write wins, 256 KB, a per-valley cap).
 import { handleImage, type ImageStorage, type RoomStorage } from '@qoti/protocol';

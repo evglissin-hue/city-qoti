@@ -222,7 +222,7 @@ for (const [scene, def] of Object.entries(SCENES)) {
     });
     const row = r.rows[0];
     await page.evaluate((q) => window.__qoti.renderer().setQuality(q), preset);
-    // V4A: runPerf's path ends with a jump home, and the buildings then swap their levels of detail
+    // runPerf's path ends with a jump home, and the buildings then swap their levels of detail
     // a few a frame (a static change each, seconds a frame in software), so settling waits for the
     // valley to go quiet again: otherwise it measures the swaps, and a sample goal never starts.
     await quiet(page);

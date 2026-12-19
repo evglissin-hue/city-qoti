@@ -6,7 +6,7 @@ export interface Near {
   z: number;
 }
 
-/** C3D-1: chunk indices sorted nearest first to a point (tiles), optionally only within `radius`. */
+/** Chunk indices sorted nearest first to a point (tiles), optionally only within `radius`. */
 export function nearestChunks(indices: Iterable<number>, near: Near, radius = Infinity): number[] {
   const d = (i: number) => {
     const cx = (i % CHUNKS_PER_SIDE) * CHUNK_SIZE + CHUNK_SIZE / 2 - near.x;
@@ -17,7 +17,7 @@ export function nearestChunks(indices: Iterable<number>, near: Near, radius = In
   return [...indices].filter((i) => d(i) <= r2).sort((a, b) => d(a) - d(b));
 }
 
-/** C3D-1: dirty chunk bookkeeping for layers that rebuild per chunk without owning meshes. */
+/** Dirty chunk bookkeeping for layers that rebuild per chunk without owning meshes. */
 export class ChunkDirt {
   private readonly dirty = new Set<number>();
 

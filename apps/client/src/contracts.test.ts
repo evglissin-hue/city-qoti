@@ -83,9 +83,7 @@ describe('I0 contracts', () => {
       | 'townName'
       | 'valleyName'
       | 'guide'
-      // R2 (R2.0)
       | 'eveningLingers'
-      // P12 (P12.0)
       | 'lean'
     >();
   });
@@ -132,7 +130,6 @@ describe('I0 contracts', () => {
       | 'terrain.raise'
       | 'terrain.lower'
       | 'build.pinRecipe'
-      // I3 (C5.0)
       | 'festival.plan'
       | 'festival.keepPiece'
       | 'commission.accept'
@@ -141,7 +138,6 @@ describe('I0 contracts', () => {
       | 'ledger.setQuietHours'
       | 'terrain.pond'
       | 'terrain.fill'
-      // P9 (P9I)
       | 'gathering.host'
       | 'build.setModule'
       | 'wall.paint'
@@ -154,26 +150,20 @@ describe('I0 contracts', () => {
       | 'watch.lightLanterns'
       | 'bandit.decide'
       | 'guide.setHidden'
-      // R1 (R1.0)
       | 'carrier.setRule'
       | 'carrier.setReserve'
       | 'carrier.setBudget'
       | 'season.setPlan'
       | 'decor.move'
       | 'build.move'
-      // R2 (R2.0)
       | 'road.setEvening'
       | 'road.rename'
       | 'place.rename'
-      // R3 (R3.0)
       | 'place.setPriority'
-      // P7 (P7.0)
       | 'project.start'
       | 'project.workDay'
       | 'project.cancel'
-      // P12 (P12D)
       | 'turnOut.call'
-      // P12 (P12I)
       | 'carrier.setFirst'
     >();
     expectTypeOf<SeatedCommand>().toEqualTypeOf<{ seat: SeatId; seq: number; cmd: Command }>();
@@ -207,18 +197,15 @@ describe('I0 contracts', () => {
       // P1 (playtest)
       | 'HALL_STAYS'
       | 'TOO_LATE'
-      // R1 (R1.0)
       | 'NEEDS_WOODS'
       | 'NEEDS_RIVER'
       | 'NEEDS_OPEN_GROUND'
       | 'NEEDS_ROAD'
       | 'NEEDS_VALLEY_ROAD'
-      // P9 (P9I)
       | 'ALREADY_SET'
       | 'HELD_TODAY'
       | 'TOO_COLD'
       | 'LARDER_SHORT'
-      // P12 (P12D)
       | 'SEASON_SPENT'
       | 'NOTHING_TO_SPARE'
     >();
@@ -257,7 +244,6 @@ describe('I0 contracts', () => {
       | 'plans'
       | 'requests'
       | 'stories'
-      // I3 (C5.0)
       | 'seasonCard'
       | 'weather'
       | 'festival'
@@ -274,32 +260,23 @@ describe('I0 contracts', () => {
       | 'raid'
       | 'trial'
       | 'guide'
-      // R1 (R1.0)
       | 'demand'
       | 'balances'
       | 'businesses'
-      // R2 (R2.0)
       | 'places'
       | 'gaps'
       | 'evening'
       | 'streets'
       | 'footfall'
-      // R3 (R3.0)
       | 'supplies'
       | 'townBook'
-      // P7 (P7.0)
       | 'project'
       | 'projectsDone'
       | 'show'
-      // P9 (P9I)
       | 'gatherings'
-      // P12 (P12.0)
       | 'watched'
-      // P12 (P12D)
       | 'turnOut'
-      // P12 (P12F)
       | 'shelter'
-      // P12 (P12E)
       | 'marks'
     >();
     expectTypeOf<ViewSnapshot['meta']>().toEqualTypeOf<WorldState['meta']>();
@@ -362,7 +339,6 @@ describe('I0 contracts', () => {
       | 'request.updated'
       | 'story.step'
       | 'life.event'
-      // I3 (C5.0)
       | 'season.started'
       | 'season.report'
       | 'weather.updated'
@@ -388,34 +364,24 @@ describe('I0 contracts', () => {
       | 'bandit.captured'
       | 'trial.updated'
       | 'guide.step'
-      // R1 (R1.0)
       | 'demand.updated'
       | 'balances.updated'
       | 'business.updated'
-      // R2 (R2.0)
       | 'places.updated'
       | 'evening.closed'
       | 'gaps.updated'
       | 'streets.updated'
       | 'footfall.updated'
-      // R3 (R3.0)
       | 'supplies.updated'
       | 'townBook.updated'
-      // P7 (P7.0)
       | 'project.updated'
       | 'project.done'
       | 'show.judged'
-      // P7 (P7H)
       | 'story.updated'
-      // P9 (P9I)
       | 'gathering.updated'
-      // P12 (P12.0)
       | 'watched.updated'
-      // P12 (P12D)
       | 'turnOut.updated'
-      // P12 (P12F)
       | 'shelter.updated'
-      // P12 (P12E)
       | 'marks.updated'
     >();
     expectTypeOf<keyof LayerPatch>().toEqualTypeOf<'layer' | 'rect' | 'data'>();
@@ -434,7 +400,7 @@ describe('I0 contracts', () => {
       | 'fertility'
       | 'parcelUnlocked'
       | 'decorNear'
-      // R1B: the valley road's gate and the roads' version (optional; caches key on it)
+      // The valley road's gate and the roads' version (optional; caches key on it)
       | 'valleyGate'
       | 'roadVersion'
       | 'occupantDef'
@@ -461,9 +427,9 @@ describe('I0 contracts', () => {
       | 'follow'
       | 'setBubbles'
       | 'highlight'
-      // R3G (additive): the endpaper map as a still for the printed storybook
+      // The endpaper map as a still for the printed storybook
       | 'endpaperStill'
-      // P8D (additive): the sign under a pointer, and the buildings of its group
+      // The sign under a pointer, and the buildings of its group
       | 'pickSign'
     >();
     expectTypeOf<Ghost['kind']>().toExtend<string>();
@@ -510,7 +476,7 @@ describe('I0 contracts', () => {
     expectTypeOf<TreeDef>().toHaveProperty('species');
     expectTypeOf<Cost>().toHaveProperty('coins');
     expectTypeOf<PlacementRule['kind']>().toEqualTypeOf<
-      // R1 (R1.0): the site rules of specialized buildings
+      // The site rules of specialized buildings
       | 'waterEdge'
       | 'deposit'
       | 'fertility'

@@ -29,7 +29,7 @@ const BUILDING_BUDGETS: Record<string, number> = {
   workshop: 3800,
 };
 
-/** C4E: grown and village buildings draw at a distance in their low detail: keep that cheap. */
+/** Grown and village buildings draw at a distance in their low detail: keep that cheap. */
 const LOW_BUDGET = 1500;
 
 const OPTS = { size: [2, 2] as [number, number], entrance: [1, 1] as [number, number] };
@@ -93,8 +93,8 @@ describe('art kits', () => {
           }
         }
       } else if (kit.kind === 'decor') {
-        // P4F: the resident kit is a full figure with legs, hands and a face. P11A: the finer figure
-        // (measured 1,264 to 1,344 by the head of hair; the cycle's cap is 1,400). P11G: the yard cat
+        // The resident kit is a full figure with legs, hands and a face. The finer figure
+        // (measured 1,264 to 1,344 by the head of hair; the cycle's cap is 1,400). The yard cat
         // sculpted as a cat, measured 729 to 889 (yard.test.ts holds it to 890).
         const cap = kit.id === 'resident' ? 1400 : kit.id === 'yard-cat' ? 890 : 400;
         expect(tris(kit.id, {}), kit.id).toBeLessThanOrEqual(cap);

@@ -1,4 +1,4 @@
-// R1A: the Balances view in full (docs/spec/13-ledger.md, Reports: Balances): five lines in family
+// The Balances view in full (docs/spec/13-ledger.md, Reports: Balances): five lines in family
 // order, cover from stock and use, pantries counted, wool never a flavor, the price weighted by
 // yesterday's purchases, and a year of history a day at a time.
 import { content } from '@qoti/content';

@@ -1,4 +1,4 @@
-// C4E: building defs as the renderer draws them. Content's def when there is one; otherwise, for a
+// Building defs as the renderer draws them. Content's def when there is one; otherwise, for a
 // def content does not know yet (village buildings whose content lands with another track, or the
 // debug village showcase), a stand-in from the art kit of the same id and the footprint it is drawn
 // for. The sim never sees stand-ins: they only let the art be drawn and reviewed.

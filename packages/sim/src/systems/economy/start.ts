@@ -20,7 +20,7 @@ export const START_GOODS: readonly [string, number][] = [
 ];
 
 /**
- * Granary stock at founding (R1: Food keeps in the Granary): [good id, units]. R1X: 56 (was 44), so
+ * Granary stock at founding (Food keeps in the Granary): [good id, units]. 56 (was 44), so
  * the founders and the first newcomers eat until the first farm and fishery are at work (hazel's
  * stores stood empty on day 4 with thirteen mouths and nothing made yet).
  */
@@ -44,7 +44,7 @@ const START_BUILDINGS: readonly string[] = [
 export const START_PATH_REACH = 9;
 
 /**
- * P8: whether a tile is on the line the founding path was painted along (the cross street through
+ * Whether a tile is on the line the founding path was painted along (the cross street through
  * the middle of the start area, with the river's flow). Read from the valley's meta, nothing saved:
  * the first days guide leaves these tiles out when it counts the footpath the players laid.
  */

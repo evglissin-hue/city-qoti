@@ -1,6 +1,6 @@
-// C4A acceptance: the money invariant across a 10-day headless run of the village with every flow
+// The money invariant across a 10-day headless run of the village with every flow
 // at work: wages and income tax, purchases at the till (outings and the household pass), price
-// caps and subsidies, the carrier on the Trading Post's terms both ways (R1: in place of the
+// caps and subsidies, the carrier on the Trading Post's terms both ways (in place of the
 // caravans' standing orders), a fresh loan, a repayment and a season's interest. Nothing isolated:
 // every system runs, as in the game.
 import { content } from '@qoti/content';

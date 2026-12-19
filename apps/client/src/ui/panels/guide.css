@@ -1,4 +1,4 @@
-/* The first days guide (C5H, P8A): the list card, the surveyor's notes and Show me. */
+/* The first days guide: the list card, the surveyor's notes and Show me. */
 
 .guide-card {
   position: fixed;
@@ -370,7 +370,7 @@
 }
 
 /*
- * P13: the surveyor's notes stand to the left, so what they describe stands in the light beside
+ * The surveyor's notes stand to the left, so what they describe stands in the light beside
  * them (on the first morning the camera puts the hamlet there, `frameTownBeside`). The wash is
  * deepest behind the sheet and clears over the town.
  */
@@ -614,7 +614,7 @@
   }
 }
 
-/* P1 player's chair: only one thing talks at a time, as the left feed does. While a book or a
+/* Only one thing talks at a time, as the left feed does. While a book or a
    picker is open the card steps aside (it covered the festival poster's music and the decor
    picker's first piece); Show me still points the way, and it is back when they close. */
 .game-ui:has(.book-slot) .guide-card,

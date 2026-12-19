@@ -1,4 +1,4 @@
-/* P13: the crash card (ui/CrashCard.tsx), above everything, the title included. */
+/* The crash card (ui/CrashCard.tsx), above everything, the title included. */
 .crash-backdrop {
   z-index: 1000;
 }

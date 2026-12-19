@@ -1,4 +1,4 @@
-// R3D: Follow the thread's counts (systems/threads). recordThread keeps the door pairs sorted and
+// Follow the thread's counts (systems/threads). recordThread keeps the door pairs sorted and
 // bounded (THREAD_PAIRS_PER_DOOR of each good a door), the midnight halving fades them like the flows
 // overlay's, and they are saved and hashed: a seat joining from a save reads the same pairs.
 import { describe, expect, it } from 'vitest';

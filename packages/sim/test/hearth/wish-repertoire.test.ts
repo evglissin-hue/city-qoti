@@ -1,4 +1,4 @@
-// P7G: wishes, more and rotating (docs/build/cycle-p7g-wishes.md). The seasons in data, leaving
+// Wishes, more and rotating (docs/build/cycle-p7g-wishes.md). The seasons in data, leaving
 // with the season, the town-wide rest, the freshness weight, and every target reachable.
 import { content, type WishTemplate } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

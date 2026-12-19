@@ -1,4 +1,4 @@
-// The fourth gap's two rules, as gapChecks.ts registers them (R3A). A leaf with no imports of its
+// The fourth gap's two rules, as gapChecks.ts registers them. A leaf with no imports of its
 // own, so it is always evaluated before either side reads or writes it, whatever cycle the place
 // pass's imports run through: supplies/api.ts reads it, gapChecks.ts fills it as it loads.
 import type { Gap, WorldState } from '../../contracts';

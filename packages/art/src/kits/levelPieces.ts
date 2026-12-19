@@ -1,4 +1,4 @@
-// R3H: the pieces a specialized building adds as it climbs (docs/build/cycle-r3h-specialized-levels.md,
+// The pieces a specialized building adds as it climbs (docs/build/cycle-r3h-specialized-levels.md,
 // Task 4). A kit reads `levelOf(opts)` (kits/business.ts) and calls these after its level 1 drawing,
 // from a stream of its own, so level 1 stays exactly what it was. Opaque and vertex colored; the big
 // pieces (a stack, a lean-to, a derrick) are drawn so they still read at the far level.
@@ -50,7 +50,7 @@ export function plankStack(
       t.box(x - 0.025, 0, z0, x + 0.025, 0.04, z1, palette.timber);
     for (let i = 0; i < layers; i++) {
       const y = 0.04 + i * 0.07;
-      // Two tans, both under the pale mark (P3C), so the stack reads as wood and never a stand-in.
+      // Two tans, both under the pale mark, so the stack reads as wood and never a stand-in.
       t.box(x0, y, z0, x1, y + 0.06, z1, vary(i % 2 ? 0xbc9763 : 0xc9a46e, rnd, 0.7));
     }
   });

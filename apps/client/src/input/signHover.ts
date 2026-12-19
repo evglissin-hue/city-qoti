@@ -1,4 +1,4 @@
-// P8D: a sign over a building explains itself. With any tool in hand that is not mid-gesture (no
+// A sign over a building explains itself. With any tool in hand that is not mid-gesture (no
 // button held), a pointer that rests on a sign for SIGN_DWELL raises the sign's card (a peek). The
 // tool manager feeds this every pointer move over the canvas; it clears its own card when the
 // pointer moves off, a button goes down or the pointer leaves the valley.

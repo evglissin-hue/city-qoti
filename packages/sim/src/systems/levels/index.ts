@@ -26,7 +26,7 @@ import { openTradePieces, TRADE_PIECES_LEVEL } from '../growth/trades';
 import { chronicle } from '../chronicle/api';
 
 /**
- * Good days in a row that move a business up a level. P3A: two (was three), so a business that does
+ * Good days in a row that move a business up a level. Two (was three), so a business that does
  * well from the start is level 2 by its fourth or fifth evening, where a player still notices it.
  */
 export const LEVEL_UP_DAYS = 2;
@@ -104,7 +104,7 @@ function levelCrew(b: Building): number {
   return crew ? crew[levelOf(b) - 1]! : 0;
 }
 
-/** R2B: the shop's tables, set or cleared after the level decision; the places and the art hear of a change. */
+/** The shop's tables, set or cleared after the level decision; the places and the art hear of a change. */
 function settleCafe(state: WorldState, ctx: TickCtx, b: Building, levelBefore: number): void {
   const now = wantsTables(state, b, levelOf(b));
   const changed = now !== !!b.cafe;
@@ -117,7 +117,7 @@ function settleCafe(state: WorldState, ctx: TickCtx, b: Building, levelBefore: n
 }
 
 /**
- * R3B: level 3 is held by a master on the crew. Without one (and not a migrated level 3, which holds
+ * Level 3 is held by a master on the crew. Without one (and not a migrated level 3, which holds
  * by `levelKept` until a master works there) the business keeps its level `MASTERY.graceDays` days
  * from `masterGone`, then slides one level. True when it slid today (that is its day's decision).
  */
@@ -140,7 +140,7 @@ function masterGrace(state: WorldState, ctx: TickCtx, b: Building, c: BusinessCo
 }
 
 /**
- * P3A: the first time a business reaches a level, the Chronicle says so (and the Ledger's feed reads
+ * The first time a business reaches a level, the Chronicle says so (and the Ledger's feed reads
  * it there). A business that slid back and climbs again is not news twice: the entries it already
  * has count the levels it reached before.
  */
@@ -170,7 +170,7 @@ function dayEnd(state: WorldState, ctx: TickCtx, b: Building): void {
   // Out of season: neither fails nor counts; its level and its keeper's days wait.
   if (!outOfSeason(state, b)) {
     const level = levelOf(b);
-    // R2B: evening steps past a shop's door are customers for its level (stepsPerCustomer to one).
+    // Evening steps past a shop's door are customers for its level (stepsPerCustomer to one).
     if (trade.id === 'shop') {
       const def = content.buildingById.get(b.def);
       if (def) {
@@ -209,9 +209,9 @@ function dayEnd(state: WorldState, ctx: TickCtx, b: Building): void {
     } else {
       c.levelDays = 0;
     }
-    // P12G: a business at level 2 opens its trade's Hearth pieces for good (the first one to get there).
+    // A business at level 2 opens its trade's Hearth pieces for good (the first one to get there).
     if (levelOf(b) >= TRADE_PIECES_LEVEL) openTradePieces(state, ctx, trade);
-    // R3B: below level 3 nothing is kept and nobody is missed.
+    // Below level 3 nothing is kept and nobody is missed.
     if (levelOf(b) < 3) {
       delete c.levelKept;
       delete c.masterGone;
@@ -233,7 +233,7 @@ export const levels: System = {
   offset: dailyOffset(23, 100),
   tick(state, ctx) {
     if (!isStandard(state)) return;
-    // R3H: specialized buildings with levels first: a Windmill's day reads its bakers' counters
+    // Specialized buildings with levels first: a Windmill's day reads its bakers' counters
     // before their own day end resets them (levels/specialized.ts).
     for (const b of state.buildings) {
       if (!b.trade && b.stage === 'built' && b.rt && content.buildingById.get(b.def)?.levels)

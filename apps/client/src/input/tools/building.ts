@@ -140,7 +140,7 @@ export function buildingTool(ctx: ToolContext): Tool {
     buildingChoices(ctx.mirror.settings.value.mode, ctx.ui.lens(), lostTownHall(ctx.mirror));
 
   /**
-   * R1X: the reach of a specialized building on the ground, along the roads as the sim walks it: a
+   * The reach of a specialized building on the ground, along the roads as the sim walks it: a
    * wash on every road tile within reach, for each standing one of the chosen kind (faint) and for
    * the ghost. Walked once per spot and per change of the map or the buildings, not per frame. Where
    * no road is in reach (a ghost in an empty field) the straight-line ring stays as the fallback.
@@ -214,7 +214,7 @@ export function buildingTool(ctx: ToolContext): Tool {
       place.ok &&
       ctx.mirror.settings.value.mode === 'standard' &&
       (!ctx.mirror.townReaches({ def: def.id, x, z, rot }) ||
-        // R3X: nor may it shut a neighbor's only way to their door (the sim says CUT_OFF here too).
+        // Nor may it shut a neighbor's only way to their door (the sim says CUT_OFF here too).
         wouldEnclose(
           ctx.mirror,
           footprintTiles(def, x, z, rot).map(([tx, tz]): [number, number, string] => [tx, tz, def.id]),

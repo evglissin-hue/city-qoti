@@ -1,4 +1,4 @@
-// R1D: the garden bed (docs/spec/12-hearth.md, The Pattern Book). It gives a home's household
+// The garden bed (docs/spec/12-hearth.md, The Pattern Book). It gives a home's household
 // vegetables as a flavor through the growing seasons (variety, never volume), counts for the
 // Kitchen Garden and for A Garden Plot, and a bed far from home gives nothing.
 import { content } from '@qoti/content';

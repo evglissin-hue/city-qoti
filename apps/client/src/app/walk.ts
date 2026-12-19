@@ -1,4 +1,4 @@
-// P7F: walk with a villager (docs/build/cycle-p7f-evening-walk.md), the session's side. Starting a
+// Walk with a villager (docs/build/cycle-p7f-evening-walk.md), the session's side. Starting a
 // walk keeps the player's view, marks the villager followed (so a tea break waits, as it does for a
 // follow) and asks the renderer to walk with them; a few times a second it looks for a friend met or
 // someone sharing their place (the hand over), and once they have been indoors a moment, someone

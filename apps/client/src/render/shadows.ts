@@ -1,4 +1,4 @@
-// Cached sun shadows (V1D; docs/spec/20-architecture.md, Lean renderer). The shadow map renders only
+// Cached sun shadows (docs/spec/20-architecture.md, Lean renderer). The shadow map renders only
 // when something it shows changed: the sun moved more than about half a degree (the light steps
 // every in-game quarter hour), the frustum had to follow the view, the map size changed, or the
 // renderer says static content changed. The frustum follows the view with hysteresis (it re-centers
@@ -7,7 +7,7 @@
 // for any reason but the sun draws every shadow edge exactly where it was. Moving layers never cast:
 // residents keep their own blob shadows (and V1C's blob layer covers animals and carts).
 //
-// V4A: each sample of the developing picture at rest (refine.ts) lights the static layers from a
+// Each sample of the developing picture at rest (refine.ts) lights the static layers from a
 // direction of its own, the sun moved inside its disc or a part of the sky, and renders a shadow
 // map for it: a second map of the same size (`SampleSun`), so the cached one, which moving layers
 // still receive, stays exactly as it was. The sample's frustum is the cached one's (center and
@@ -151,7 +151,7 @@ export class ShadowCache {
   }
 
   /**
-   * V4A: places `light` and its shadow camera (the sample's shadow, swapped in by `SampleSun`) for
+   * Places `light` and its shadow camera (the sample's shadow, swapped in by `SampleSun`) for
    * one sample lit from `dir`: the cached frustum's center and size, snapped to texels of a map
    * `size` across in `dir`'s own plane. Not a render of the cached map (`renders` stays). False
    * before the first render, when there is no frustum to follow.
@@ -184,7 +184,7 @@ export class ShadowCache {
 }
 
 /**
- * V4A: `dir` (toward the sun, unit) turned by `p`, a point of the unit disc, scaled to `radius`
+ * `dir` (toward the sun, unit) turned by `p`, a point of the unit disc, scaled to `radius`
  * radians: where the sun sits inside its disc for one sample.
  */
 export function discDirection(
@@ -205,11 +205,11 @@ export function discDirection(
     .normalize();
 }
 
-/** V4A: from this view distance (tiles) a sample's shadow map is coarser (`sampleShadowSize`). */
+/** From this view distance (tiles) a sample's shadow map is coarser (`sampleShadowSize`). */
 export const FAR_SAMPLE_VIEW = 90;
 
 /**
- * V4A (V3's far-camera list): a sample's shadow map size. On far views the shadow pass covers much
+ * V3's far-camera list: a sample's shadow map size. On far views the shadow pass covers much
  * of the valley and the sun's disc already softens every edge by more than a texel, so each
  * sample's map is half the cached one's (never under 1024): a quarter of the texels to fill, and
  * the cached map, which moving layers receive, keeps its size.
@@ -219,7 +219,7 @@ export function sampleShadowSize(plain: number, viewDistance: number): number {
 }
 
 /**
- * V4A: lights one sample of the development from a direction of its own with a shadow map of its
+ * Lights one sample of the development from a direction of its own with a shadow map of its
  * own, then puts the light back. `begin` swaps the light's shadow for the sample's (the same size,
  * bias and filter: no shader changes) and places both; `end` swaps the cached shadow back and
  * returns the light where `ShadowCache.apply` left it.
@@ -233,7 +233,7 @@ export class SampleSun {
   /**
    * Swaps in the sample's shadow and places it for `dir`, its filter `radius` texels wide and its
    * map `mapSize` across (the cached one's by default); false (nothing changed) if it cannot.
-   * V4X: `fit` puts the frustum about a capture's own aim (`center`, `half` in tiles) instead of
+   * `fit` puts the frustum about a capture's own aim (`center`, `half` in tiles) instead of
    * following the main view, so a capture of somewhere else gets its own soft shadows.
    */
   begin(

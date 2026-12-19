@@ -1,4 +1,4 @@
-// R3B: the pie contest is offered once a master baker makes pies, in its seasons, and its goal is on
+// The pie contest is offered once a master baker makes pies, in its seasons, and its goal is on
 // pies (docs/spec/12-hearth.md, Festivals).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

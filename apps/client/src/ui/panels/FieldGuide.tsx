@@ -1,4 +1,4 @@
-// I3 (C5F): the Field Guide, a naturalist's notebook. A contents page of every creature seen and the
+// The Field Guide, a naturalist's notebook. A contents page of every creature seen and the
 // blank pages still waiting (with three hints), then a page per species: line art, where and when
 // it was first seen, by whom, how often since, its line, and its habitats drawn on the valley.
 import { content } from '@qoti/content';
@@ -141,7 +141,7 @@ function SpeciesPage({ session, entry }: { session: Session; entry: FieldGuideEn
   const c = calendar(entry.firstTick);
   const seats = m.seats.value;
   const by = entry.seats.map((s) => seats.find((x) => x.seat === s)?.name ?? `Seat ${s + 1}`);
-  // C5X part 2: C5E's own overlay for the habitat (was C5F's stand-in, a wash on its chunks' tiles).
+  // C5E's own overlay for the habitat (was C5F's stand-in, a wash on its chunks' tiles).
   const show = (habitat: string) => (session.ui.overlay.value = `habitat:${habitat}`);
   return (
     <article class="notebook-page species-page" data-testid="species-page">

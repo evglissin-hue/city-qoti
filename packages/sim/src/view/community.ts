@@ -1,4 +1,4 @@
-// The P7 views (P7.0): the Village project under way, the finished ones and the County Show's
+// The P7 views: the Village project under way, the finished ones and the County Show's
 // results (src/contracts/community.ts). Pure: reads saved state only.
 import type { FinishedProjectView, ProjectView, ShowResultView, WorldState } from '../contracts';
 import { findById } from '../state/entities';

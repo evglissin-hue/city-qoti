@@ -1,4 +1,4 @@
-// V2C: the far levels of the dozen commonest decor pieces, and the smoke test for every decor kit.
+// The far levels of the dozen commonest decor pieces, and the smoke test for every decor kit.
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { content } from '@qoti/content';

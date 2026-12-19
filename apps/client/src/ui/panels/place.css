@@ -1,4 +1,4 @@
-/* R2D: the place card, the street's name and a resident's evening. Paper, ink and little else. */
+/* The place card, the street's name and a resident's evening. Paper, ink and little else. */
 
 .place .porch-line {
   margin: 2px 0 6px;
@@ -135,7 +135,7 @@ form.rename p {
   font-size: var(--text-md);
 }
 
-/* R3D: the priority control wears the Hearth's accent; the supplies in words stay quiet. */
+/* The priority control wears the Hearth's accent; the supplies in words stay quiet. */
 .place .village-dial button.active,
 .place .village-dial button.active:hover:not(:disabled) {
   background: var(--hearth);

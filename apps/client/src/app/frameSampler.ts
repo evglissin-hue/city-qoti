@@ -1,4 +1,4 @@
-// P13: frame times from ordinary play, for the builders (docs/spec/22-quality.md, Measuring the
+// Frame times from ordinary play, for the builders (docs/spec/22-quality.md, Measuring the
 // laptops). The renderer hands every animation frame's interval and what it drew (moving, still or
 // idle) to a FrameSampler, which counts it into a small histogram for the preset on screen; every
 // five minutes of play, or when the preset changes or the page goes, the histograms go to the

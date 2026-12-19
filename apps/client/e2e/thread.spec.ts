@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SHOTS_DIR, waitLive } from './helpers';
 
-// R3D: Follow the thread, the Town Book and R3's controls, read from the screen at 1250 x 800 (the
+// Follow the thread, the Town Book and R3's controls, read from the screen at 1250 x 800 (the
 // owner's laptop window), in both lenses, by day and by lamplight.
 // - The Thread runs on the real sim: in the grown village (a real autoplayed town with orchards,
 //   cider makers and a market stall), `__qoti.threadScene()` records a cider's door pairs through a
@@ -23,7 +23,7 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `${SHOTS}/r3d-${name}.png`, animations: 'disabled' });
 }
 
-/** P4A: a card's words wait under its "More" fold, which stays open once a player opens it. */
+/** A card's words wait under its "More" fold, which stays open once a player opens it. */
 async function openMore(page: Page) {
   const more = page.getByTestId('card-more').first();
   if (!(await more.evaluate((d) => (d as HTMLDetailsElement).open))) await more.locator('summary').click();
@@ -75,7 +75,7 @@ test('a cider followed from the orchard to the folk who drank it, its route on t
       await expect(thread).toContainText('pressed here');
       await expect(thread).toContainText(`mugs drunk at ${placeName}`);
       await expect(thread).toContainText(/taken home by \d+ households/);
-      // P4A: its names are chips that open them; the route is drawn only when asked for.
+      // Its names are chips that open them; the route is drawn only when asked for.
       await expect(thread.locator('button.thread-chip')).toHaveCount(3);
       expect(await page.evaluate(() => window.__qoti.groundHighlight())).not.toBe('thread');
       await thread.getByTestId('thread-route').click();
@@ -163,7 +163,7 @@ test('a place kept first and one let rest, each undone; the carrier buys for pla
     await page.getByTestId('lens-hearth').click();
     await page.evaluate((id) => window.__qoti.select({ kind: 'place', id }), kept!);
     await expect(page.getByTestId('place-priority')).toBeVisible();
-    // P4A: the supplies in words are the supply row's tooltip.
+    // The supplies in words are the supply row's tooltip.
     await page.getByTestId('place-supplies-block').locator('.supply-row .row-glyph').hover();
     await expect(page.getByTestId('place-supplies')).toBeVisible();
     await shot(page, `place-supplies-${light}`);

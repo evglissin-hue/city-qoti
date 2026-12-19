@@ -17,7 +17,7 @@ import { surfaceY, SurfaceTiles, WATER_Y } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * C3D-1 water: one surface at the water line over river tiles and the banks around them. The
+ * Water: one surface at the water line over river tiles and the banks around them. The
  * terrain's sloping banks cut the shoreline, so it follows the ground, not the tile grid. Each vertex
  * knows the water depth below it; the shader turns that into a shallow-to-deep gradient, see-through
  * shallows over the sand, soft foam where the water meets the bank, gentle moving ripples with sun
@@ -99,7 +99,7 @@ export function flowAt(m: WaterReader, x: number, z: number, dir: Vector2, out: 
 }
 
 /**
- * P6D: the river's course as a smooth line with its length run up along it, so every point of the
+ * The river's course as a smooth line with its length run up along it, so every point of the
  * water knows how far downstream it is (`s`) and how far off the middle (`n`). Streaks and drifting
  * foam are drawn in those two coordinates: they follow the bends and never shear.
  */
@@ -247,7 +247,7 @@ export function waterGeometry(
     lattice = out;
     return out;
   };
-  // P6D: the course coordinates on the same corners (s, n, still).
+  // The course coordinates on the same corners (s, n, still).
   let courseLat: Float32Array | null = null;
   const courseLatAt = (): Float32Array => {
     if (courseLat) return courseLat;
@@ -392,7 +392,7 @@ export function waterGeometry(
 }
 
 /**
- * V3C: the river's nearness over the valley for the dawn haze: `RIVER_HAZE_SIZE` squared bytes, row by
+ * The river's nearness over the valley for the dawn haze: `RIVER_HAZE_SIZE` squared bytes, row by
  * row in z, texel i covering tiles [i * 3, i * 3 + 3). 255 over water, easing smoothly to 0 about 9
  * tiles away. Pure.
  */
@@ -430,7 +430,7 @@ export interface RiverCourse {
 }
 
 /**
- * V3C: the river's centerline sampled every 3 tiles from where it enters the valley to where it
+ * The river's centerline sampled every 3 tiles from where it enters the valley to where it
  * leaves, in order of increasing coordinate along its long axis (north to south, or west to east, `we`;
  * `flow` names the axis, found from the water's extent when absent). Each sample is the middle of
  * the water run nearest the previous sample (the longest run at the start); its width is the run's
@@ -505,7 +505,7 @@ export function riverCourse(reader: WaterReader, flow?: 'ns' | 'we'): RiverCours
 }
 
 const WATER_GLSL = /* glsl */ `
-// C5E: ice. Cracks are the edges of a jittered cell pattern; skate marks are long, gently curving
+// ice. Cracks are the edges of a jittered cell pattern; skate marks are long, gently curving
 // scratches along the river; snow lies in drifts toward the banks.
 float qIceCracks(vec2 p) {
   vec2 i = floor(p);
@@ -539,7 +539,7 @@ vec3 qIce(vec2 wp, vec3 waterCol, float depth, float snow, float fine) {
   return mix(ice, vec3(0.93, 0.95, 0.98), drift * snow * 0.85);
 }
 
-// V3C: ripple height and its two neighbors for the normal, at one phase of the flow. The noise is
+// Ripple height and its two neighbors for the normal, at one phase of the flow. The noise is
 // advected along the river's local course dir; two phases half a cycle apart cross-fade so the
 // reset of each is never seen. Low draws one octave (QWATER_RICH false).
 vec3 qWaterH(vec2 p, vec2 dir, float ph) {
@@ -567,14 +567,14 @@ vec3 qWaterNormal(vec2 p, vec2 dir) {
 `;
 
 /**
- * V2A: lamplight trembling on the river. Light reflected toward the viewer comes from lamps beyond
+ * Lamplight trembling on the river. Light reflected toward the viewer comes from lamps beyond
  * the point, so the map is read a little farther from the camera, shaken by the ripples' normal
  * (it moves with them), stronger at grazing angles, by night squared; less on ice. One fetch, none
  * by day or on Low (`uLampWater`).
  */
 const WATER_LAMP_GLSL = /* glsl */ `
 if (uLampWater > 0.5 && uNight > 0.01) {
-  // P6D: three reaches, each shaken a little more, so a lamp lays a long trembling streak.
+  // Three reaches, each shaken a little more, so a lamp lays a long trembling streak.
   vec3 qLampL = qLightMap(wp + qAway * 0.5 + wn.xz * 3.0) * 0.45
     + qLightMap(wp + qAway * 1.3 + wn.xz * 6.0) * 0.35
     + qLightMap(wp + qAway * 2.4 + wn.xz * 9.0) * 0.3;
@@ -583,7 +583,7 @@ if (uLampWater > 0.5 && uNight > 0.01) {
 `;
 
 /**
- * P6D: what the water mirrors. The sky's gradient by the mirrored ray's climb (the horizon's color
+ * What the water mirrors. The sky's gradient by the mirrored ray's climb (the horizon's color
  * far off, the zenith's close by), and over it the standing map's painted reflection of the banks,
  * trees and buildings, dark and soft, in the season's tones. None of the map on Low or on ice.
  */
@@ -617,14 +617,14 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
   const mid = new Color(palette.riverMid);
   const deep = new Color(palette.riverDeep);
   const foam = new Color(palette.foam);
-  // V2A: lamplight on the river from the light map (not with ?debug&lights=loop; off on Low).
+  // Lamplight on the river from the light map (not with ?debug&lights=loop; off on Low).
   const map = !LIGHT_LOOP;
   m.onBeforeCompile = (shader) => {
     if (map) Object.assign(shader.uniforms, lightMapUniforms(env), lampQuality(env));
     Object.assign(shader.uniforms, {
-      // V3C: the ripples run on the static clock, so they rest when the camera does.
+      // The ripples run on the static clock, so they rest when the camera does.
       uTime: env.staticTime,
-      // P6D: the river flows on the running clock, at rest too (it is a moving layer: an idle frame
+      // The river flows on the running clock, at rest too (it is a moving layer: an idle frame
       // draws it over the kept picture anyway).
       uClock: env.time,
       uSkyTop: env.skyTop,
@@ -677,7 +677,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'varying float vFoam;',
           'varying vec3 vQWorld;',
           map ? `${LIGHT_MAP_GLSL}\nuniform float uLampWater;` : '',
-          // V3C: Low (no lamp water) draws one ripple octave.
+          // Low (no lamp water) draws one ripple octave.
           map ? '#define QWATER_RICH (uLampWater > 0.5)' : '#define QWATER_RICH true',
           NOISE_GLSL,
           STAND_GLSL,
@@ -689,7 +689,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
         [
           '#include <color_fragment>',
           'vec2 wp = vQWorld.xz;',
-          // P8F: the edge draws back into the shallows by a wandering few hundredths of depth (a
+          // The edge draws back into the shallows by a wandering few hundredths of depth (a
           // tenth of a tile or so), so the waterline is never the mesh's straight facet; the bank's
           // damp paint shows where it has drawn back.
           'float qEdge = 0.045 * smoothstep(0.3, 0.75, qNoise(wp * 1.7 + 3.1)) + 0.018 * qNoise(wp * 5.3 + 1.7);',
@@ -697,7 +697,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           // The local course (unit length; the valley's axis where the river has none).
           'float flowLen = length(vFlow);',
           'vec2 fdir = flowLen > 0.02 ? vFlow / flowLen : normalize(uFlow);',
-          // P6D: ponds lie still (a slow breath, a faint ripple); the river is live unless frozen.
+          // Ponds lie still (a slow breath, a faint ripple); the river is live unless frozen.
           'float still = clamp(vCourse.z, 0.0, 1.0);',
           'float live = (1.0 - still) * (1.0 - uFrozen);',
           'float qPx = length(fwidth(wp));',
@@ -710,10 +710,10 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'vec3 waterCol = mix(uShallow, uMid, smoothstep(0.015, 0.14, vDepth));',
           'waterCol = mix(waterCol, uDeep, smoothstep(0.12, 0.33, vDepth));',
           'waterCol = mix(waterCol, uDeep * 0.8, smoothstep(0.4, 0.6, vDepth)) * (1.0 - 0.3 * uNight);',
-          // P6D: a pond's middle is a deeper green-blue than the river's (never a swimming pool).
+          // A pond's middle is a deeper green-blue than the river's (never a swimming pool).
           'waterCol = mix(waterCol, vec3(0.055, 0.2, 0.17) * (1.0 - 0.3 * uNight), still * smoothstep(0.05, 0.22, vDepth) * 0.85);',
           'waterCol *= 0.94 + 0.1 * qNoise(wp * 0.8 - vFlow * uClock * 0.05);',
-          // P6D: the flow, drawn in the course's own coordinates (downstream, off the middle): long
+          // The flow, drawn in the course's own coordinates (downstream, off the middle): long
           // pale streaks sliding downstream and a faster, finer set beside them. (Specks of foam riding
           // along were tried and cut: at any size that showed, they read as litter.)
           'float streak = 0.0;',
@@ -731,16 +731,16 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'float band = 1.0 - smoothstep(qEdge, qEdge + 0.035 + 0.025 * pulse, vDepth);',
           'float broken = smoothstep(0.35, 0.6, qNoise(wp * 7.0 + vFlow * uClock * 0.3));',
           'float foam = band * mix(0.55, 1.0, broken);',
-          // V3C: white water trailing downstream of bridge piers; P6D: in fine lines along the course.
+          // White water trailing downstream of bridge piers; P6D: in fine lines along the course.
           'if (vFoam > 0.01) {',
           '  float lines = smoothstep(0.45, 0.72, qNoise(vec2(vCourse.x * 0.9 - uClock * 0.6, vCourse.y * 7.0)));',
           '  foam = max(foam, vFoam * mix(0.08, 0.45, lines) * smoothstep(0.0, 0.05, vDepth) * (1.0 - uFrozen));',
           '}',
           'diffuseColor.rgb = mix(waterCol, uFoam, foam * 0.85);',
           // See-through shallows over the sand; deep water nearly opaque.
-          // P6D: a pond closes over its bed sooner (a mirror, not a window).
+          // A pond closes over its bed sooner (a mirror, not a window).
           'diffuseColor.a = mix(0.35, 0.9 + 0.07 * still, smoothstep(0.0, 0.35 - 0.13 * still, vDepth)) + foam * 0.4;',
-          // C5E: frozen, the river is still and nearly opaque: ice, cracks, skate marks, snow.
+          // Frozen, the river is still and nearly opaque: ice, cracks, skate marks, snow.
           'if (uFrozen > 0.001) {',
           '  float fine = clamp(1.0 - length(fwidth(wp)) * 5.0, 0.0, 1.0);',
           '  diffuseColor.rgb = mix(diffuseColor.rgb, qIce(wp, waterCol, vDepth, uSnow, fine), uFrozen);',
@@ -763,7 +763,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'vec2 qAway = -viewDir.xz * inversesqrt(max(dot(viewDir.xz, viewDir.xz), 1e-4));',
           'float open = 1.0 - uFrozen;',
           WATER_MIRROR_GLSL,
-          // P6D: the sun on the water. A low sun lays a broad warm path toward the viewer; in it,
+          // The sun on the water. A low sun lays a broad warm path toward the viewer; in it,
           // and under a high sun too, small sparks wink on and off where the ripples catch it.
           'vec3 sunD = normalize(uSunDir);',
           'float sdot = max(dot(refl, sunD), 0.0);',
@@ -794,7 +794,7 @@ export function waterLayer(): RenderLayer {
   let env: WorldEnv | null = null;
   let start: readonly number[] = [0, 0, 0, 0];
   let mirror: LayerContext['mirror'] | null = null;
-  // P6D: the river's line (found again when the water changes) and what the water mirrors.
+  // The river's line (found again when the water changes) and what the water mirrors.
   let course: CourseLine | null | undefined;
   let stand: StandMap | null = null;
   let standTiles: SurfaceTiles | null = null;

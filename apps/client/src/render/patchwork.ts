@@ -1,12 +1,12 @@
 import { hash2 } from './coords';
 
 /**
- * P6B: the valley's old field system, look only. A seeded patchwork cuts the open land into
+ * The valley's old field system, look only. A seeded patchwork cuts the open land into
  * fields in two steps, as land was enclosed: first the cells of a jittered grid of sites (the old
  * holdings, with wandering boundaries), then most holdings are cut again by one straight line or
  * two parallel ones (the later, ruled enclosures), which meet the old boundaries in T junctions.
  * Each field is pasture or a hay meadow (where the long grass stands) and a shade lighter or
- * darker than its neighbors. P8F: the fields only tint the ground now; what stands on the land is
+ * darker than its neighbors. The fields only tint the ground now; what stands on the land is
  * the remnant of the old holdings' boundaries (`edgePieces`, below). Everything here is a pure
  * function of the tile, so both seats see the same land and no chunk needs its neighbors.
  */
@@ -289,7 +289,7 @@ function stony(x: number, z: number): boolean {
 }
 
 /**
- * P8F: what is left of the old boundaries. The valley was farmed long ago and let go: about a third
+ * What is left of the old boundaries. The valley was farmed long ago and let go: about a third
  * of the holdings' boundaries still stand in part, none of the later ruled cuts do, and every line
  * that stands wanders a tile or more off true, is gone for about half its length in long gaps, and
  * in stone country stands only as short stretches of wall, some of it tumbled.

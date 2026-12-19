@@ -1,4 +1,4 @@
-// R2B test helper: places stubbed by hand until R2A's place pass lands (docs/build/r2-wave-notes.md,
+// Test helper: places stubbed by hand until R2A's place pass lands (docs/build/r2-wave-notes.md,
 // "a fixture with R2A's places stubbed by hand"). R2B's code reads places only through the
 // cross-track API (`systems/places/api.ts`), so a test mocks that module and nothing of R2A's
 // internals, and keeps working once R2A's real index replaces the stand-in:

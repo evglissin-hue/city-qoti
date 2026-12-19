@@ -1,4 +1,4 @@
-// R3B: what the quarry's and the forester's masters bring (carved stone and ornamental trees, locked
+// What the quarry's and the forester's masters bring (carved stone and ornamental trees, locked
 // Hearth pieces) and the miller's room for one more baker (docs/spec/19-evenings.md, Masters).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

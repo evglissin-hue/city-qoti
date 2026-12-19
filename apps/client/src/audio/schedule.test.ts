@@ -1,4 +1,4 @@
-// The music player's schedule through a festival (P4G), against a fake audio context: nothing plays
+// The music player's schedule through a festival, against a fake audio context: nothing plays
 // over the band, a fading piece keeps its notes until its fade ends, the band comes in within two
 // seconds of the hour, and at the end it plays its written ending and the evening music waits a breath.
 import { describe, expect, it } from 'vitest';

@@ -1,4 +1,4 @@
-// R2B: a porter whose barrow has no way while evening streets are closed waits where they stand, task
+// A porter whose barrow has no way while evening streets are closed waits where they stand, task
 // kept, and their store says so; the job completes once the path returns. `pathFor` is R2A's
 // stand-in and never returns null today, so the null is mocked (`pathBetween` stays real).
 /* eslint-disable no-restricted-syntax */

@@ -1,4 +1,4 @@
-// V1A: the gallery's surfaces section (?scene=surfaces). Every surface id on a sample of its own
+// The gallery's surfaces section (?scene=surfaces). Every surface id on a sample of its own
 // (a wall for facade surfaces, a gable for roofs, a slab for the ground), each drawn at three sizes
 // in its cell, so one view shows the pattern close, at the default camera and far off, where it
 // must melt into its color without shimmer. ?season=winter shows the snow, ?night=1 the night.
@@ -26,7 +26,7 @@ const COLOR: Record<SurfaceName, number> = {
   field: palette2.fields[2]!,
   flags: palette2.flags,
   flowers: palette2.grass,
-  // V2C: the V2 surfaces, in the colors props, carts and residents wear them.
+  // The V2 surfaces, in the colors props, carts and residents wear them.
   woodGrain: palette2.wood,
   paintedWood: palette2.shutters[0]!,
   wroughtIron: palette2.metal,
@@ -84,7 +84,7 @@ export function buildSurfaces(material: Material): { group: Group; width: number
 }
 
 /**
- * The surface names in grid order, for the grid and the info line. V2C: the V2 surfaces (after the
+ * The surface names in grid order, for the grid and the info line. The V2 surfaces (after the
  * noise layer's slot) close the grid, a fourth row.
  */
 export const SURFACE_ORDER = (Object.keys(SURFACE) as SurfaceName[]).filter((n) => n !== 'plain');

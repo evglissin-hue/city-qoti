@@ -44,7 +44,7 @@ export const traffic: System = {
 function drive(state: WorldState, ctx: TickCtx, cart: Cart): void {
   const m = cart.move;
   if (!m) return;
-  // R2 (R2B): at 17:00 (or on any step after) a route that enters a closed evening street is planned
+  // At 17:00 (or on any step after) a route that enters a closed evening street is planned
   // again: the cart goes round, or waits where it stands until 21:00.
   if (m.version !== state.networkVersion || (m.progress === 0 && crossesClosed(state, m.path, m.step))) {
     if (!replan(state, cart)) return;
@@ -58,7 +58,7 @@ function drive(state: WorldState, ctx: TickCtx, cart: Cart): void {
   const road = state.map.road[next]!;
   const ticks = cartTicks(cart, road) || 4;
   const slow = slowdownPercent(state, next);
-  // I3 (C5.0): snow and the like through the walk hook.
+  // Snow and the like through the walk hook.
   const p = walkPermille(state, { kind: 'cart', id: cart.id }, next);
   const T = Math.max(1, Math.round((ticks * (p === 1000 ? slow : (slow * p) / 1000)) / 100));
   move.progress = advance(move.progress, T);

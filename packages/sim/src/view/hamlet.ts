@@ -1,4 +1,4 @@
-// I1 view builders (C3.0). Their output never feeds back into state, so floats are fine here.
+// I1 view builders. Their output never feeds back into state, so floats are fine here.
 // Tracks may enrich these (C3A residents, C3B Hearth, C3C Ledger) without changing their shapes.
 import { isFood, jobsOf, methodOf } from '../state/zones';
 import { seasonAt } from '../state/seasons';
@@ -138,10 +138,10 @@ export function runtimeView(
     output: goodPairs(rt.output),
     store: goodPairs(rt.store),
   };
-  // C4E: what a grown craft is making (R1: a business's trade method), and a home upgrade under way.
+  // What a grown craft is making (a business's trade method), and a home upgrade under way.
   if (method && owner.trade) view.method = method.id;
   if (rt.upgrade && rt.upgrade.some((q) => q > 0)) view.upgrading = true;
-  // C5E: damage, a shut gate and flood water, for the art.
+  // Damage, a shut gate and flood water, for the art.
   if (rt.hp !== undefined) {
     const max = def?.defense?.hp ?? 0;
     const hp = max > 0 ? Math.min(100, Math.floor((rt.hp * 100) / max)) : rt.hp > 0 ? 100 : 0;
@@ -293,7 +293,7 @@ export function wishView(state: WorldState, w: Wish): WishView {
     ['family', r ? r.family : 'neighbor'],
     ['place', home ? (content.buildingById.get(home.def)?.name.toLowerCase() ?? 'home') : 'home'],
     ['work', work ? (content.buildingById.get(work.def)?.name.toLowerCase() ?? 'work') : 'work'],
-    // P9F: a folk name ("Riverfolk"), capitalized like a people's name and the same for one or many.
+    // A folk name ("Riverfolk"), capitalized like a people's name and the same for one or many.
     ['species', sp?.name ?? 'neighbor'],
   ]);
   return {
@@ -423,11 +423,9 @@ export function townView(state: WorldState): TownView {
     attractiveness: state.stats.attractiveness,
     unlocked: [...state.hearth.unlocked],
     wishesGranted: state.stats.wishesGranted,
-    // I2 (C4.0)
     rank: state.charter.rank,
     charter: charterTally(state),
     tiers: tierCounts(state),
-    // I3 (C5.0)
     season: seasonAt(state.tick),
     weather: state.weather.today,
     renownLevel: state.renown.level,
@@ -441,7 +439,7 @@ export function townView(state: WorldState): TownView {
       bestStars: state.seasons.bestStars,
     },
     ...(!state.guide.over && { guide: guideView(state) }),
-    // R2 (R2.0): absent before the first evening.
+    // Absent before the first evening.
     ...(townEvenings(state) && { evenings: townEvenings(state) }),
   };
 }

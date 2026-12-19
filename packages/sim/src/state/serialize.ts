@@ -19,7 +19,7 @@ interface SaveFile {
   time: WorldState['time'];
   rng: string;
   nextId: number;
-  /** R2 (R2.0): the Uint16 layers (UINT16_LAYERS) sit beside the others, little-endian. */
+  /** The Uint16 layers (UINT16_LAYERS) sit beside the others, little-endian. */
   map: Record<LayerName | Uint16LayerName, string>;
   meta: WorldState['meta'];
   seats: WorldState['seats'];
@@ -36,7 +36,6 @@ interface SaveFile {
   achievements: WorldState['achievements'];
   stats: WorldState['stats'];
   networkVersion: number;
-  // I2 (C4.0)
   market: WorldState['market'];
   levers: WorldState['levers'];
   loans: WorldState['loans'];
@@ -49,7 +48,6 @@ interface SaveFile {
   requests: WorldState['requests'];
   stories: WorldState['stories'];
   village: WorldState['village'];
-  // I3 (C5.0)
   weather: WorldState['weather'];
   warmth: WorldState['warmth'];
   festival: WorldState['festival'];
@@ -63,27 +61,21 @@ interface SaveFile {
   trial: WorldState['trial'];
   guide: WorldState['guide'];
   seasons: WorldState['seasons'];
-  // R1 (R1.0)
   carrier: WorldState['carrier'];
   seasonPlan: WorldState['seasonPlan'];
   demand: WorldState['demand'];
-  // R2 (R2.0)
   places: WorldState['places'];
   gaps: WorldState['gaps'];
   streets: WorldState['streets'];
   evenings: WorldState['evenings'];
-  // R3 (R3.0)
   supplies: WorldState['supplies'];
   masters: WorldState['masters'];
   townBook: WorldState['townBook'];
   threads: WorldState['threads'];
-  // P7 (P7.0)
   wishMemory: WorldState['wishMemory'];
   projects: WorldState['projects'];
   show: WorldState['show'];
-  // P9 (P9I)
   gatherings: WorldState['gatherings'];
-  // P12 (P12.0)
   marks: WorldState['marks'];
   /** Absent until the first calling is earned. */
   calling?: string;

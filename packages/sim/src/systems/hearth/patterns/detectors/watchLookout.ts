@@ -1,4 +1,4 @@
-// Watch Lookout (C5D): a built watchtower with a bench within `benchReach` tiles and a view over a
+// Watch Lookout: a built watchtower with a bench within `benchReach` tiles and a view over a
 // lane (road of lane kind or better) or the river within `view` tiles. Anchored on the tower.
 import { content } from '@qoti/content';
 import { MAP_SIZE } from '../../../../constants';

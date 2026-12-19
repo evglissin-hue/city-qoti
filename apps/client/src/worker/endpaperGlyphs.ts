@@ -1,4 +1,4 @@
-// V3D: the endpaper map's pre-rendered marks: little trees (stamped thousands of times with
+// The endpaper map's pre-rendered marks: little trees (stamped thousands of times with
 // drawImage) and the paper grain tile. Made once per worker and cached; all of it deterministic.
 import { endpaperInk as K } from '../../../../packages/art/src/palette';
 import * as treeRows from '../../../../packages/content/src/trees';
@@ -61,7 +61,7 @@ function lump(g: Ctx, cx: number, cy: number, rx: number, ry: number, seed: numb
   g.closePath();
 }
 
-/** P9G: a tree's mark, as the tree table describes it: its shape and its ink pair. */
+/** A tree's mark, as the tree table describes it: its shape and its ink pair. */
 export interface TreeMark {
   shape: TreeGlyphShape;
   fill: number;
@@ -72,7 +72,7 @@ const INKS = K as Readonly<Record<string, number>>;
 /** The tree table, read straight from its file (the worker keeps the rest of content out of its bundle). */
 const TREE_TABLE: readonly TreeDef[] = Object.values(treeRows);
 
-/** P9G: the mark for each tree layer species, read from the tree table (row 0 reads as the oak). */
+/** The mark for each tree layer species, read from the tree table (row 0 reads as the oak). */
 export function treeMarks(): TreeMark[] {
   const out: TreeMark[] = [];
   for (const t of TREE_TABLE) {
@@ -89,7 +89,7 @@ export function treeMarks(): TreeMark[] {
 /** The atlas's rows: one per tree layer species, from 0 (read as the oak) to the table's highest. */
 export const TREE_ROWS = Math.max(...TREE_TABLE.map((t) => t.species)) + 1;
 
-/** P9G: a lumpy crown on a trunk: the oak's broad head, the birch's slim one, the maple's ball, the rowan's small one. */
+/** A lumpy crown on a trunk: the oak's broad head, the birch's slim one, the maple's ball, the rowan's small one. */
 function crownMark(
   g: Ctx,
   m: TreeMark,
@@ -155,7 +155,7 @@ function crownMark(
   }
 }
 
-/** P9G: the willow: a low, wide head over a curtain of fronds hanging nearly to the ground. */
+/** The willow: a low, wide head over a curtain of fronds hanging nearly to the ground. */
 function weepingMark(
   g: Ctx,
   m: TreeMark,
@@ -206,7 +206,7 @@ function weepingMark(
   g.stroke();
 }
 
-/** P9G: the poplar: a tall, narrow flame on a short trunk. */
+/** The poplar: a tall, narrow flame on a short trunk. */
 function columnMark(
   g: Ctx,
   m: TreeMark,
@@ -338,7 +338,7 @@ const glyphCache = new WeakMap<MakeCanvas, Map<string, Glyph[]>>();
 
 /**
  * The tree marks for a map scale: `[species 0..TREE_ROWS - 1][variant * 4 + stage]` (species 0
- * reads as oak). P9G: a row per species in the tree table, drawn as its `glyph` says.
+ * reads as oak). A row per species in the tree table, drawn as its `glyph` says.
  */
 export function treeGlyphs(make: MakeCanvas, sc: number): Glyph[][] {
   let perMake = glyphCache.get(make);

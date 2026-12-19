@@ -1,4 +1,4 @@
-// R3B: the masters' views (docs/spec/19-evenings.md, Masters): the resident inspector's craft, mastery
+// The masters' views (docs/spec/19-evenings.md, Masters): the resident inspector's craft, mastery
 // and master, the building inspector's master and apprentices, and the Businesses book's fields.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

@@ -114,7 +114,7 @@ export interface DecorPiece {
 }
 
 /**
- * R1D: validates a hand-composed set of pieces (point or linear decor, mixed defs): each piece as
+ * Validates a hand-composed set of pieces (point or linear decor, mixed defs): each piece as
  * decor.place would, and the pieces keep their distance from one another. All or nothing.
  */
 export function canPlaceDecorPieces(reader: MapReader, pieces: readonly DecorPiece[]): Placement {

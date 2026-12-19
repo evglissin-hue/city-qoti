@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DEBUG_QUERY, waitLive } from './helpers';
 
-// P3D: the front door. A menu of choices first; the form for making a valley is the second step.
+// The front door. A menu of choices first; the form for making a valley is the second step.
 
 async function leaveToTitle(page: Page) {
   await page.getByTestId('menu-open').click();

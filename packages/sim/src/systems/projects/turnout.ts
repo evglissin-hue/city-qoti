@@ -1,4 +1,4 @@
-// Turn-out days (P12D; docs/build/cycle-p12-one-valley.md). When a flood, an early frost or a raid
+// Turn-out days (docs/build/cycle-p12-one-valley.md). When a flood, an early frost or a raid
 // is forecast, either seat may call the town out once a season (`turnOut.call`). The hands come as a
 // Village project's volunteers do (`planVolunteers`, an ask of TURN_OUT_ASK), from 09:00 to 16:00 on
 // the eve, and their work accrues through the day so the player watches it happen:

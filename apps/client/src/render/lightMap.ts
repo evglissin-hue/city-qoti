@@ -1,4 +1,4 @@
-// V2.0: the light map's interface (docs/spec/17-presentation.md, Night as the signature; the wave's
+// The light map's interface (docs/spec/17-presentation.md, Night as the signature; the wave's
 // handshakes in docs/build/v2-wave-notes.md). One top-down texture of the valley's lamplight, sized
 // by preset (2, 4, 6 and 8 texels a tile on Low to Ultra), that every lit lantern, lamp, window's
 // spill, oven door, bonfire, festival light and shop front is drawn into as a soft additive disc,
@@ -14,7 +14,7 @@
 //   festival), bumping `env.lightMapRevision`.
 // - Readers bind `lightMapUniforms(env)` and include `LIGHT_MAP_GLSL`, then call `qLightMap(xz)`.
 //
-// V2.0 stub: `drawLightMap` draws no discs (it clears the target to black on a redraw), no shader
+// Stub: `drawLightMap` draws no discs (it clears the target to black on a redraw), no shader
 // reads it yet, and the ground's 32-light loop
 // (`MAX_GROUND_LIGHTS`, layers/lights.ts) stays in charge. V2A owns this file from here.
 import type { KitLampOptions } from '@qoti/art';
@@ -168,7 +168,7 @@ export function resizeLightMap(env: LightMapEnv, quality: Quality): boolean {
  * Redraws the map when a writer changed it; the renderer calls this once a frame after the layers'
  * `frame()`. Returns true when it redrew (and bumps `env.lightMapRevision`).
  *
- * V2A: every disc of every source in one instanced draw of soft additive discs into a scratch
+ * Every disc of every source in one instanced draw of soft additive discs into a scratch
  * target, then one blur pass from it into the map (two draws a redraw, none on a frame with no
  * change; with no disc at all, a clear). The scratch target, the disc buffers and the programs are
  * made on the first redraw.
@@ -186,7 +186,7 @@ export function drawLightMap(three: WebGLRenderer | null, env: LightMapEnv): boo
   return true;
 }
 
-/** V2A: what the last redraw of an env's map did (tests, and the `?debug` log). */
+/** What the last redraw of an env's map did (tests, and the `?debug` log). */
 export interface LightMapStats {
   /** Redraws so far. */
   redraws: number;
@@ -208,7 +208,7 @@ export function lightMapStats(env: LightMapEnv): LightMapStats {
 /**
  * The pool's shape across a disc, t the distance from its middle over its radius: a soft pool,
  * (1 - t^2)^2, with a bright core under the lamp and a faint skirt, so light pools and fades and
- * never ends in a ring. V2X: most of the light within half the radius (the skirt 0.06, was 0.22),
+ * never ends in a ring. Most of the light within half the radius (the skirt 0.06, was 0.22),
  * so neighboring lamps make pools with darker ground between, not one even wash. 1 in the middle,
  * 0 at the edge.
  */
@@ -436,7 +436,7 @@ export const LIGHT_LOOP: boolean = ((): boolean => {
 })();
 
 /**
- * V2A: the light map for a kit or resident material (`patchKitShader`'s and
+ * The light map for a kit or resident material (`patchKitShader`'s and
  * `createResidentMaterial`'s `lamp`), or none with the loop switched on.
  */
 export function kitLamp(env: LightMapEnv & { night: { value: number } }): KitLampOptions | undefined {
@@ -445,7 +445,7 @@ export function kitLamp(env: LightMapEnv & { night: { value: number } }): KitLam
 }
 
 /**
- * V2A: the preset's night switches for readers, one set per env (`QualityPreset.lampWater` and
+ * The preset's night switches for readers, one set per env (`QualityPreset.lampWater` and
  * `QualityPreset.rooms`, set by `Renderer.setQuality`): 1 or 0.
  */
 export interface LampQualityUniforms {
@@ -489,7 +489,7 @@ export function lightMapUniforms(env: LightMapEnv): LightMapUniforms {
 }
 
 /**
- * V2X: `qLampAlbedo(albedo)`, the albedo lamplight lands on: pulled toward a warm grey of the same
+ * `qLampAlbedo(albedo)`, the albedo lamplight lands on: pulled toward a warm grey of the same
  * brightness, so amber light on green grass, leaves and paths reads amber rather than olive or
  * yellow-green. Part of `LIGHT_MAP_GLSL`; on its own for a fragment shader that reads the map in
  * its vertex shader (the meadow carpet).
@@ -511,7 +511,7 @@ uniform vec4 uLightMapXf;
 vec3 qLightMap(vec2 xz) {
   return texture(uLightMap, xz * uLightMapXf.xy + uLightMapXf.zw).rgb;
 }
-// V2A: the shared strength curve. The lamplight a surface \`up\` tiles above the ground takes at a
+// The shared strength curve. The lamplight a surface \`up\` tiles above the ground takes at a
 // world point, with a smooth ceiling where pools crowd (l / sqrt(1 + 2.5 y^2), y its brightness:
 // nearly linear for one lamp's pool, never brighter than about 0.63 however many overlap), so a
 // dense street glows rather than floods; fading out between 1.5 and 4 tiles up. Readers still scale

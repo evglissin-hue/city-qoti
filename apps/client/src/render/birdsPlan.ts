@@ -1,4 +1,4 @@
-// P7E: where and when the birds of the season are, and the night's shooting star. Pure: the
+// Where and when the birds of the season are, and the night's shooting star. Pure: the
 // calendar the Mirror shows, the valley's seed and its buildings in, a plan out, so both seats see
 // the same stork on the same chimney, the same skein of geese on the same line and the same star.
 // The layer (layers/birds.ts) draws the plan; only wingbeats run on the local clock.

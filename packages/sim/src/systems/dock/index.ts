@@ -1,4 +1,4 @@
-// The River Dock (C5B; docs/spec/13-ledger.md, The carrier and trade). From R1A the carrier sails
+// The River Dock (docs/spec/13-ledger.md, The carrier and trade). From R1A the carrier sails
 // the boat: every three days while the river runs, the boat from Millhaven calls with the cart at
 // 10:00, carrying 120 units at 110% and 92% of the regional price (systems/carrier). It ties up for
 // a few hours as a Boat in `dock.boats` for the dock view, and this 08:02 pass clears the boats

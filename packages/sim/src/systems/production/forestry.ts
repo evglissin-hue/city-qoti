@@ -19,7 +19,7 @@ import { content } from '@qoti/content';
 
 export const FORESTRY_RANGE = 8;
 /**
- * R1X: true while a Lodge's woods hold fewer trees of any age than its site rule asks (the town grew
+ * True while a Lodge's woods hold fewer trees of any age than its site rule asks (the town grew
  * into them: lots, fields, sites). Its crew then plants rather than fells, so the woods come back
  * instead of holding at what the town left (hazel's Village Lodge stood at 7 young trees of 12).
  * The same window the audit's site-rule check reads.
@@ -188,7 +188,7 @@ function speciesFor(state: WorldState, i: number, rng: Rng): number {
 }
 
 /**
- * P9G: the species the lodge plants where no neighbor suggests one: the tree table's wild species
+ * The species the lodge plants where no neighbor suggests one: the tree table's wild species
  * (every one but those only ever planted, the poplar), in species order.
  */
 const WILD: readonly number[] = content.trees

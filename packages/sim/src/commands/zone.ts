@@ -1,4 +1,4 @@
-// Zoning (C4.0 baseline; C4B owns it): paint and clear the `zone` layer. R1: Homes, Workshops and
+// Zoning (C4.0 baseline; C4B owns it): paint and clear the `zone` layer. Homes, Workshops and
 // Farmland are open from founding; a zone with `requires.rank` (Shops, Townhouses) waits for it. Roads, water and buildings are never zoned; lots follow in the zoning system's
 // next hourly pass (systems/zoning).
 import { content } from '@qoti/content';
@@ -73,7 +73,7 @@ export const clear: HandlerFor<'zone.clear'> = {
     tilesChangedFor(ctx, changed, ['zone']);
     zonesChanged(state);
     tilesChangedFor(ctx, gone, ['lot']);
-    // R1B: free lots went, so a quiet bar may need land again.
+    // Free lots went, so a quiet bar may need land again.
     if (gone.length > 0) refreshDemand(state, ctx);
   },
 };

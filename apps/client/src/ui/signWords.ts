@@ -1,4 +1,4 @@
-// P8D: what a sign over a building means, in words. The sign itself is a small picture (render/signs.ts
+// What a sign over a building means, in words. The sign itself is a small picture (render/signs.ts
 // and the status atlas in render/icons.ts); resting on it shows these: the trouble's short words
 // (STATUS_WORDS) and one line of what would mend it. Pure, so the words are tested for every bit.
 import { BuildingStatus } from '@qoti/sim';

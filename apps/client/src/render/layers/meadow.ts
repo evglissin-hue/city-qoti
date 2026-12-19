@@ -90,7 +90,7 @@ export function bladePatchGeometry(): InstancedBufferGeometry {
   return g;
 }
 
-/** P6F: the fine things a tile's near patch holds (blades, seed heads, flowers, clover), by rank. */
+/** The fine things a tile's near patch holds (blades, seed heads, flowers, clover), by rank. */
 export const NEAR_PER_TILE = 240;
 /** Triangles each takes: a blade is a strip of three (foot, middle, tip); a flower's disc the same five points. */
 export const NEAR_TRIANGLES = 3;
@@ -150,7 +150,7 @@ export function keepsTile(layers: Mirror['layers'], i: number, floor?: ReadonlyS
   return (
     (t === Terrain.grass ||
       t === Terrain.meadow ||
-      // P8F: a river's sandy bank is painted as grass down to the water, so it grows the carpet
+      // A river's sandy bank is painted as grass down to the water, so it grows the carpet
       // too (before, a bank lay smooth and bare beside the meadow); only its shingle stays clear.
       (t === Terrain.sand && !shingleAt(layers.water, i % MAP_SIZE, Math.floor(i / MAP_SIZE)))) &&
     layers.road[i]! <= VERGE_ROAD_MAX &&
@@ -165,7 +165,7 @@ export const FLOOR_REACH = 1.3;
 export const FLOOR_PAD = 0.3;
 
 /**
- * P5 (the master's merge): the tiles a floored piece covers (a gazebo's deck, a picnic blanket, a
+ * The master's merge: the tiles a floored piece covers (a gazebo's deck, a picnic blanket, a
  * duck pond, a garden bridge: decor tagged 'floor'). The carpet stops there, so no blade stands up
  * through a floor; a tile counts when its middle is inside the piece's reach.
  */
@@ -193,7 +193,7 @@ export const VERGE_ROAD_MAX = 2;
 export const VERGE_HALF = [0.21, 0.33] as const;
 
 /**
- * P5C: how tall the verge lets a blade stand (0 on the path, 1 a fifth of a tile off its edge), as
+ * How tall the verge lets a blade stand (0 on the path, 1 a fifth of a tile off its edge), as
  * the shader works it out: `q` is the blade's root from the tile's middle, `half` the painted half
  * width, and `joins` the sides (+x, -x, +z, -z) the path runs on to.
  */
@@ -206,7 +206,7 @@ export function vergeAmount(
 ): number {
   let d = Math.hypot(qx, qz);
   if (bend > 0) {
-    // P8E: a bend's arc (roadShape): radius half a tile about the corner of the sides it joins.
+    // A bend's arc (roadShape): radius half a tile about the corner of the sides it joins.
     const sx = (bend - 1) % 2 === 1 ? 1 : -1;
     const sz = bend - 1 > 1.5 ? 1 : -1;
     const wx = qx - 0.5 * sx;
@@ -403,7 +403,7 @@ uniform int uLightCount;
 varying vec3 vQColor;
 varying vec3 vQGlow;
 varying vec2 vQXZ;
-// P3C: a flowering blade's head (rgb, and a 1 when it flowers) and how far up the blade a fragment is.
+// A flowering blade's head (rgb, and a 1 when it flowers) and how far up the blade a fragment is.
 varying vec4 vQHead;
 varying float vQTip;
 #ifdef Q_NEAR
@@ -476,7 +476,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   nrm = normalize(vec3(-grad.x, 1.0, -grad.y));
   col = vec3(0.0);
   glow = vec3(0.0);
-  // P6F: how much near detail this root carries (render/nearDetail.ts): a fine thing grows in by
+  // How much near detail this root carries (render/nearDetail.ts): a fine thing grows in by
   // its rank, and the carpet's own broad blades slim down as the fine ones come up among them.
   float nearK = qNearAmount(vec3(root.x, gy, root.y));
 #ifdef Q_NEAR
@@ -491,7 +491,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   float flags = floor(dat.a * 255.0 + 0.5);
   bool blocked = terr > 1.5 || road > ${VERGE_ROAD_MAX.toFixed(1)} || mod(flags, 2.0) >= 1.0 || mod(floor(flags / 4.0), 2.0) >= 1.0;
   if (blocked) return;
-  // P5C the verge: on a path's or a lane's own tile the blades stand outside the trodden band
+  // The verge: on a path's or a lane's own tile the blades stand outside the trodden band
   // (the tile's middle and the runs to the sides the road goes on, or a door's walk comes in),
   // short at its edge and full a fifth of a tile out (vergeAmount is the same sum on the CPU).
   float verge = 1.0;
@@ -499,7 +499,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
     float pathHalf = road < 1.5 ? ${VERGE_HALF[0].toFixed(2)} : ${VERGE_HALF[1].toFixed(2)};
     vec2 q = uv - 0.5;
     float dmin = length(q);
-    // P8E: a bend (roadShape, layers/roads.ts) is a quarter circle of radius half a tile about the
+    // A bend (roadShape, layers/roads.ts) is a quarter circle of radius half a tile about the
     // corner between the two sides it joins, so the blades keep off the arc, not the square.
     float bendCode = mod(floor(flags / ${BEND_UNIT.toFixed(1)}), 8.0);
     if (bendCode > 0.5) {
@@ -624,7 +624,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   width *= 1.0 - mix(0.62, 0.4, longK) * nearK;
 #endif
 
-  // Sway on the clock that stops at rest. P5D: the one wind (render/wind.ts): a gust rolls across
+  // Sway on the clock that stops at rest. The one wind (render/wind.ts): a gust rolls across
   // the meadow as a band of blades pressed downwind, their tips lifted into the light, over a small
   // flutter of their own; a still dawn barely stirs and a storm presses hard.
   float g = qGust(root, uTime);
@@ -710,14 +710,14 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   float lawn = max(mown, 0.0);
   vec3 foot = c * mix(mix(0.82, 0.74, longK), 0.8, lawn);
   vec3 top = c * mix(mix(1.15 + 0.06 * r2, 1.2 + 0.1 * r2, longK), 1.12 + 0.06 * r2, lawn) * vec3(1.03, 1.01, 0.95);
-  // P5D: a gust's crest bends the blades over to their paler side: a soft brightening wave.
+  // A gust's crest bends the blades over to their paler side: a soft brightening wave.
   // The underside is paler and a touch silvery, so the band reads as light, not as a lighter green.
   // The band shows on any breezy day (its shape, not its strength); a still day has none.
   float sheen = g / max(uWindGust, 0.25) * smoothstep(0.08, 0.45, uWindGust) * (0.45 + 0.55 * longK) * 0.85;
   top = mix(top, top * vec3(1.22, 1.27, 1.2) + vec3(0.012), sheen);
   foot *= 1.0 + 0.06 * g;
   // Wildflowers: a share of blades carry a small head at the tip in the ground's flower colors.
-  // P3C: only the head (the fragment shader paints the top fifth), never the whole blade: drifts of
+  // Only the head (the fragment shader paints the top fifth), never the whole blade: drifts of
   // blades combed one way and colored foot to tip read as hatching, the owner's "stripes". The
   // night takes them as it takes the rest (lighting.ts, the moon's muting); they half close too.
   float bloom = gc.a;
@@ -795,12 +795,12 @@ varying float vQTip;
 varying vec3 vQDisc;
 #endif
 ${NOISE_GLSL}
-// P5D: cloud shadows fall on the sun's light now (lighting.ts, the lights chunk), not the albedo.
+// Cloud shadows fall on the sun's light now (lighting.ts, the lights chunk), not the albedo.
 `;
 
 /**
  * The carpet's material: standard and matte like the ground, the blade built in the vertex shader.
- * P6F: with `fine` it is the near patch's (`nearPatchGeometry`), the same ground colors on finer things.
+ * With `fine` it is the near patch's (`nearPatchGeometry`), the same ground colors on finer things.
  */
 export function createMeadowMaterial(
   env: WorldEnv,
@@ -810,7 +810,7 @@ export function createMeadowMaterial(
   fine = false,
 ): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ roughness: 0.95, metalness: 0, side: DoubleSide });
-  // V2X: the light map, as the ground reads it, unless ?debug&lights=loop keeps the loop.
+  // The light map, as the ground reads it, unless ?debug&lights=loop keeps the loop.
   if (!LIGHT_LOOP) m.defines = { ...m.defines, Q_LIGHT_MAP: '' };
   if (fine) m.defines = { ...m.defines, Q_NEAR: '' };
   m.onBeforeCompile = (shader) => {
@@ -856,12 +856,12 @@ export function createMeadowMaterial(
       )
       .replace(
         '#include <color_fragment>',
-        // P3C: a flowering blade's head, the top fifth of the blade.
+        // A flowering blade's head, the top fifth of the blade.
         [
           '#include <color_fragment>',
           'diffuseColor.rgb = mix(vQColor, vQHead.rgb, vQHead.a * smoothstep(0.76, 0.86, vQTip));',
           '#ifdef Q_NEAR',
-          // P6F: a disc is cut to its shape: a flower's five petals round a warm eye, a clover's three leaves.
+          // A disc is cut to its shape: a flower's five petals round a warm eye, a clover's three leaves.
           'if (vQDisc.z > 0.5) {',
           '  float qR = length(vQDisc.xy);',
           '  float qA = atan(vQDisc.y, vQDisc.x);',
@@ -985,7 +985,7 @@ export function meadowLayer(): RenderLayer {
   /** A chunk in the filled area was rebuilt; refill when the streaming round the focus is done. */
   let pending = false;
   let worst = 0;
-  /** P5: the tiles under floored pieces (`flooredTiles`), kept in step with the Mirror's decor. */
+  /** The tiles under floored pieces (`flooredTiles`), kept in step with the Mirror's decor. */
   let floor: Set<number> = new Set();
 
   /** Recounts the floored tiles and marks the chunks round every tile that changed. */
@@ -1077,7 +1077,7 @@ export function meadowLayer(): RenderLayer {
   }
 
   /**
-   * P6F: the near patch round the near disc (`nearDisc`): shown only when the camera is close enough
+   * The near patch round the near disc (`nearDisc`): shown only when the camera is close enough
    * for any of it to stand, filled like the carpet (with the margin while the view moves, trimmed at
    * rest), and drawn only as far up its ranks as this camera can show. Returns true when it changed.
    */
@@ -1126,7 +1126,7 @@ export function meadowLayer(): RenderLayer {
   return {
     id: 'meadow',
     motion: 'static',
-    // V2X: it casts nothing, so its refills drop the still frame without a shadow render.
+    // It casts nothing, so its refills drop the still frame without a shadow render.
     shadowless: true,
     init(c) {
       ctx = c;

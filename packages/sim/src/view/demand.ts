@@ -13,7 +13,7 @@ const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 /** "a Windmill", "an Apiary". */
 const withArticle = (name: string): string => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
 
-/** P2: free lots that suit nothing wanted, by the site want they fail (unmetWant in growth/site.ts). */
+/** Free lots that suit nothing wanted, by the site want they fail (unmetWant in growth/site.ts). */
 function unsuitableWords(r: DemandReason): string {
   const what = r.good ? lower(goodName(r.good)) : null;
   const want = r.want ?? '';
@@ -94,7 +94,7 @@ export function demandView(state: WorldState): DemandView {
     const reasons = d.reasons[i] ?? [];
     return { kind, value: d.bars[i] ?? 0, lit: d.lit[i] ?? false, reasons, why: reasons.map(demandWhy) };
   });
-  // P12G: the places calling a trade the town needs to the free lots near them.
+  // The places calling a trade the town needs to the free lots near them.
   const calls = tradeCalls(state);
   return calls.length > 0 ? { bars, calls } : { bars };
 }

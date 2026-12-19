@@ -1,4 +1,4 @@
-/* P3B: the books open from one named button; its shelf names each book, its key, and what waits. */
+/* The books open from one named button; its shelf names each book, its key, and what waits. */
 .books-menu {
   position: relative;
   display: flex;

@@ -140,28 +140,22 @@ export function hashState(state: WorldState): string {
       trial: state.trial,
       guide: state.guide,
       seasons: state.seasons,
-      // R1 (R1.0)
       carrier: state.carrier,
       seasonPlan: state.seasonPlan,
       demand: state.demand,
-      // R2 (R2.0)
       places: state.places,
       gaps: state.gaps,
       streets: state.streets,
       evenings: state.evenings,
-      // R3 (R3.0)
       supplies: state.supplies,
       masters: state.masters,
       townBook: state.townBook,
       threads: state.threads,
       calling: state.calling ?? null,
-      // P7 (P7.0)
       wishMemory: state.wishMemory,
       projects: state.projects,
       show: state.show,
-      // P9 (P9I)
       gatherings: state.gatherings,
-      // P12 (P12.0)
       marks: state.marks,
     }),
   );

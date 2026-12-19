@@ -1,8 +1,8 @@
-// Bench scenario for festivals, renown, commissions and the River Dock (C5B): the winter fixture
+// Bench scenario for festivals, renown, commissions and the River Dock: the winter fixture
 // grown to 150 residents with its feast's well gathering place made real, a River Dock and
 // commissions open. Budgets (C5B brief): a festival's outcome (who comes, the joy parts, the
 // stars and the rewards) under 3 ms; a day of the renown, commissions and dock passes under 1 ms.
-// R1.0: the dock has no orders (the carrier sails the boat; R1A); its daily pass is still timed.
+// The dock has no orders (the carrier sails the boat; R1A); its daily pass is still timed.
 import { createTickCtx, type Household, type Resident, type WorldState } from '@qoti/sim';
 import { addDecorAt, placeFree } from '../../../packages/sim/test/fixtures/seasonsPlace';
 import { winterFixture } from '../../../packages/sim/test/fixtures/winter';

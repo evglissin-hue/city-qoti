@@ -1,4 +1,4 @@
-// `npm run outcomes -w @qoti/bench [seeds...] [--strict]` (R2E): measures what R2 promises
+// `npm run outcomes -w @qoti/bench [seeds...] [--strict]`: measures what R2 promises
 // (docs/spec/19-evenings.md, Acceptance; docs/build/cycle-r2e-bench.md, task 4) and prints one table:
 // outcome, seed, measured, target, PASS or MISS, and which cycle's code the number depends on.
 //
@@ -73,7 +73,7 @@ export interface EveningSample {
   outAny: number;
   /** Places standing. */
   places: number;
-  /** R3X: the town was a Village or more that evening (R2's evening goal is "in an autoplayed Village"). */
+  /** The town was a Village or more that evening (R2's evening goal is "in an autoplayed Village"). */
   village?: boolean;
   treatsAtStops: number;
   treatsPassing: number;
@@ -116,11 +116,11 @@ export interface RunRecord {
   gaps: SeenGap[];
   /** The street lots at the end of the run (R2F's rows and gardens). */
   rows: RowsMeasure;
-  /** R3E: what R3's rows and the report read (supplies, masters, the Town Book, the books). */
+  /** What R3's rows and the report read (supplies, masters, the Town Book, the books). */
   r3: R3Record;
 }
 
-/** R3E: one night's supplies, read at 18:00 or later (after the 17:30 settling). */
+/** One night's supplies, read at 18:00 or later (after the 17:30 settling). */
 export interface NightSample {
   day: number;
   /** 0 spring to 3 winter. */
@@ -136,7 +136,7 @@ export interface NightSample {
   drawn: { candles: number; firewood: number; cloth: number };
 }
 
-/** R3E: one day's books, read at 23:00. */
+/** One day's books, read at 23:00. */
 export interface R3DaySample {
   day: number;
   residents: number;
@@ -220,7 +220,7 @@ export function measureOut(evenings: readonly EveningSample[]): OutMeasure {
   let worst = 1;
   let worstDay = -1;
   for (const e of evenings) {
-    // R3X: a Village's evenings only, as R2's acceptance reads; the first Hamlet evenings (three
+    // A Village's evenings only, as R2's acceptance reads; the first Hamlet evenings (three
     // grown-ups, one out) put willow's worst at 33% on day 1.
     if (e.weather !== 'fair' || e.eligible <= 0 || e.village === false) continue;
     const share = e.out / e.eligible;
@@ -484,7 +484,7 @@ export function rowsCartLoop(marked: CartRun, free: CartRun): OutcomeRow[] {
 }
 
 /**
- * Outcome 6b: a one-road town; the cart waits at the edge, delivers after 21:00, no deadlock. R2X: the
+ * Outcome 6b: a one-road town; the cart waits at the edge, delivers after 21:00, no deadlock. The
  * scene's only way from lane A to street B is the far lane, so its pickup and drop are some 200 tiles
  * at a cart's pace (four hours with no evening street at all): the run goes on to 02:00 to see it home.
  */
@@ -702,7 +702,7 @@ export function recordRunWith(
   const onHour = (w: WorldState) => {
     const hour = clockHour(w);
     const day = dayOf(w);
-    // R3E: the night, once, after the 17:30 settling (18:00 to 23:00 of the same day).
+    // The night, once, after the 17:30 settling (18:00 to 23:00 of the same day).
     if (hour >= 18 && hour <= 23 && day !== lastNight) {
       lastNight = day;
       r3.nights.push(sampleNight(w));

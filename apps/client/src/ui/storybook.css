@@ -1,4 +1,4 @@
-/* R3G: the storybook. The panel on screen, and the printed book. Every rule here is scoped to the
+/* The storybook. The panel on screen, and the printed book. Every rule here is scoped to the
    storybook: the print rules act only while <body> carries `qoti-storybook` (the panel is open), and
    the page rules live in the print root itself (Storybook.tsx, `pageRules`), so printing anything
    else is unchanged. Sizes on paper are in mm and pt; a Chronicle picture is a column wide (80 x 60

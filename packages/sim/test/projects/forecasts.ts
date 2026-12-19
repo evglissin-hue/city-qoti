@@ -1,4 +1,4 @@
-// P12D test helpers: a Village with a flood, a frost or a raid forecast, and the clock to walk to it.
+// Test helpers: a Village with a flood, a frost or a raid forecast, and the clock to walk to it.
 import { content } from '@qoti/content';
 import { MAP_SIZE, TICKS_PER_DAY } from '../../src/constants';
 import type { Building, SimEvent, WorldState } from '../../src/contracts';

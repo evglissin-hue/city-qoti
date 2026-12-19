@@ -1,6 +1,6 @@
 import type { BuildingDef } from './types';
 
-// Buildings. Sandbox valleys ignore costs, jobs and production; standard valleys [I1] use them.
+// Buildings. Sandbox valleys ignore costs, jobs and production; standard valleys use them.
 // Numbers follow docs/spec/13-ledger.md (I1 buildings) and are marked (tune) there.
 // Coin costs and upkeep are in coins; the sim keeps money in pennies.
 
@@ -46,13 +46,13 @@ export const cottage: BuildingDef = {
   housing: { households: 1, residents: 4 },
   work: 5,
   tags: ['home'],
-  // A porch, ivy or flower boxes fit by module. P1: window boxes are added, by the players in
+  // A porch, ivy or flower boxes fit by module. Window boxes are added, by the players in
   // Customize (in a color of their choosing) or by the household as its street grows pleasant.
   moduleSlots: [
     ['front', 1],
     ['wall', 1],
   ],
-  // I2 (C4C): grows on low-density home lots, and becomes a townhouse when its household reaches
+  // Grows on low-density home lots, and becomes a townhouse when its household reaches
   // the Craftsfolk (materials by porter).
   grows: { zone: 'homes-low', handPlaced: true },
   upgradesTo: {
@@ -92,7 +92,7 @@ export const fishery: BuildingDef = {
   charm: [{ category: 'noise', value: -6, radius: 3 }],
   tags: ['smelly', 'workshop', 'fishery'],
   specialized: true,
-  // R3H: its levels (a catch carried off; frozen days count neither way); every number tune.
+  // Its levels (a catch carried off; frozen days count neither way); every number tune.
   levels: { crew: [3, 4, 5], good: 'carried' },
   art: { kit: 'fishers-hut' },
 };
@@ -136,13 +136,13 @@ export const forestersLodge: BuildingDef = {
   charm: [{ category: 'noise', value: -6, radius: 3 }],
   tags: ['workshop', 'forestry'],
   specialized: true,
-  // R3H: its levels (a good day fells with the woods above the site rule and the timber carried off); every number tune.
+  // Its levels (a good day fells with the woods above the site rule and the timber carried off); every number tune.
   levels: { crew: [3, 4, 5], reach: [8, 10, 12], good: 'carried' },
   reach: 8,
   art: { kit: 'foresters-lodge' },
 };
 
-/** Sandbox only: standard valleys house everyone in cottages until homes upgrade [I2]. */
+/** Sandbox only: standard valleys house everyone in cottages until homes upgrade. */
 export const house: BuildingDef = {
   id: 'house',
   name: 'House',
@@ -174,7 +174,7 @@ export const marketStall: BuildingDef = {
   charm: [{ category: 'comfort', value: 2, radius: 2 }],
   tags: ['outlet', 'market'],
   specialized: true,
-  // R3H: its levels (customers at the counter; a second vendor and a longer reach); every number tune.
+  // Its levels (customers at the counter; a second vendor and a longer reach); every number tune.
   levels: { crew: [1, 2, 2], reach: [14, 18, 22], good: 'customers' },
   reach: 14,
   stores: ['food', 'treats'],
@@ -208,7 +208,7 @@ export const quarry: BuildingDef = {
   charm: [{ category: 'noise', value: -10, radius: 4 }],
   tags: ['workshop'],
   specialized: true,
-  // R3H: its levels (cut and carried off); every number tune.
+  // Its levels (cut and carried off); every number tune.
   levels: { crew: [3, 4, 5], good: 'carried' },
   art: { kit: 'quarry' },
 };
@@ -248,7 +248,7 @@ export const storehouse: BuildingDef = {
   charm: [{ category: 'noise', value: -3, radius: 2 }],
   tags: ['storehouse', 'outlet'],
   specialized: true,
-  // R3H: its levels (a third full, then half, with every porter at work; stores keep the room they earn); every number tune.
+  // Its levels (a third full, then half, with every porter at work; stores keep the room they earn); every number tune.
   levels: { crew: [4, 5, 6], storage: [800, 1120, 1440], fullShare: [33, 50], good: 'full' },
   reach: 24,
   stores: ['fuel', 'materials', 'wares', 'treats'],
@@ -256,7 +256,7 @@ export const storehouse: BuildingDef = {
 };
 
 /**
- * R1: the Food store. Keeps 1,200 Food, which spoils half as fast in store; homes and shops in
+ * The Food store. Keeps 1,200 Food, which spoils half as fast in store; homes and shops in
  * reach draw on it (docs/spec/13-ledger.md, Land and specialized buildings).
  */
 export const granary: BuildingDef = {
@@ -282,7 +282,7 @@ export const granary: BuildingDef = {
   charm: [{ category: 'noise', value: -2, radius: 2 }],
   tags: ['storehouse', 'outlet', 'granary'],
   specialized: true,
-  // R3H: its levels (a third full, then half, with every porter at work; stores keep the room they earn); every number tune.
+  // Its levels (a third full, then half, with every porter at work; stores keep the room they earn); every number tune.
   levels: { crew: [2, 3, 4], storage: [1200, 1680, 2160], fullShare: [33, 50], good: 'full' },
   reach: 24,
   stores: ['food'],
@@ -302,7 +302,7 @@ export const townHall: BuildingDef = {
   charm: [{ category: 'comfort', value: 8, radius: 4 }],
   tags: ['civic', 'builders'],
   modes: ['sandbox'],
-  // C5C: an arcade along the front, a clock tower, ivy.
+  // An arcade along the front, a clock tower, ivy.
   moduleSlots: [
     ['front', 1],
     ['top', 1],
@@ -312,7 +312,7 @@ export const townHall: BuildingDef = {
 };
 
 /**
- * R1 (R1D): the vegetable plot and the herb garden back as one Hearth piece (docs/spec/12-hearth.md,
+ * The vegetable plot and the herb garden back as one Hearth piece (docs/spec/12-hearth.md,
  * The Pattern Book). Placed by hand beside a home; it makes nothing, it gives that home vegetables as
  * a flavor in the growing seasons (variety, not volume). A Build picker line: "A raised bed by a
  * door. Supper gets more interesting; it does not get bigger."
@@ -350,7 +350,7 @@ export const well: BuildingDef = {
 };
 
 /**
- * R1: the windmill no longer grinds; it lets bakers set up in its reach (2, or 4 when it stands 4+
+ * The windmill no longer grinds; it lets bakers set up in its reach (2, or 4 when it stands 4+
  * levels above the ground around it). Its miller keeps it turning.
  */
 export const windmill: BuildingDef = {
@@ -374,7 +374,7 @@ export const windmill: BuildingDef = {
   charm: [{ category: 'view', value: 2, radius: 2 }],
   tags: ['mill'],
   specialized: true,
-  // R3H: its levels (every baker it grinds for had grain; room for one more a level); every number tune.
+  // Its levels (every baker it grinds for had grain; room for one more a level); every number tune.
   levels: { capacity: [2, 3, 4], good: 'served' },
   reach: 24,
   capacity: 2,

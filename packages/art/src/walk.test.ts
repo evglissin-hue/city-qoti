@@ -1,4 +1,4 @@
-// P9D: the walk's shape: the shader's leg and the client's copy of it are the same sums, a foot on the
+// The walk's shape: the shader's leg and the client's copy of it are the same sums, a foot on the
 // ground stays where it landed, a swinging foot clears the ground, and the gait's packed channel
 // reads back.
 import { ShaderLib } from 'three';
@@ -191,7 +191,7 @@ describe('the walk (P9D)', () => {
     expect(v).toContain(`const float Q_SWING = ${Number(walkLegs().swing.toFixed(4))}`);
     expect(v).toContain('float lc = fract(ph * 0.15915494');
     expect(v).toContain('qLeg(lc, gSwing, gLive, gRun)');
-    // P11A: and the foot's roll at the ankle, from the same place in the cycle.
+    // And the foot's roll at the ankle, from the same place in the cycle.
     expect(v).toContain('vec3 qFootRoll(float c, float swing, float shin, float live, float run)');
     expect(v).toContain('qFootRoll(lc, gSwing, lg.x + lg.y, gLive, gRun)');
     // No em dash or stray template text in the shader.
@@ -318,7 +318,7 @@ describe('the walk (P9D)', () => {
     } as unknown as Parameters<NonNullable<ReturnType<typeof createResidentMaterial>['onBeforeCompile']>>[0];
     createResidentMaterial().onBeforeCompile(shader, null as never);
     expect(shader.vertexShader).toContain(glsl);
-    // P11C: the hips take BOW_HIPS of the bow (the client's lean, qBody and the legs) and the spine
+    // The hips take BOW_HIPS of the bow (the client's lean, qBody and the legs) and the spine
     // the rest.
     expect(shader.vertexShader).toContain(`wHip = wLean * ${BOW_HIPS};`);
     expect(shader.vertexShader).toContain(
@@ -368,7 +368,7 @@ describe('the walk (P9D)', () => {
     expect(shader.vertexShader).toContain(`elbow = ${ARM_FULL.elbow} - fw`);
   });
   it('seats the new legs: thighs level on a bench, shins near upright, knees up on the ground', () => {
-    // P11C: read the seated leg back out of the shader and check its shape (the body sits upright,
+    // Read the seated leg back out of the shader and check its shape (the body sits upright,
     // its slouch is in the spine above the hips).
     const shader = {
       uniforms: {},

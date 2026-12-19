@@ -1,4 +1,4 @@
-// V3B: rows, storeys, corners, gardens, yards and the endpaper feed, from synthetic lots.
+// Rows, storeys, corners, gardens, yards and the endpaper feed, from synthetic lots.
 import { afterEach, describe, expect, it } from 'vitest';
 import { MAP_SIZE, type BuildingView, type LotView } from '@qoti/sim';
 import { rowEaves } from '@qoti/art';

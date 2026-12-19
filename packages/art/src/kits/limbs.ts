@@ -1,4 +1,4 @@
-// P11H: the jointed leg every four-legged animal stands on, and the matrices that pose it.
+// The jointed leg every four-legged animal stands on, and the matrices that pose it.
 //
 // A leg is two parts from the rigged builder, each hanging straight down from its own pivot: the
 // upper from the shoulder or hip (its top buried in the body, so no open end shows as it swings) to
@@ -43,14 +43,14 @@ export interface LimbShape {
   light?: number;
   /** The share of the lower from the foot up in the light coat (white socks). */
   sock?: number;
-  /** P11H: the near make's slices round a leg (default 10), and the far make's (default 5). */
+  /** The near make's slices round a leg (default 10), and the far make's (default 5). */
   seg?: number;
   farSeg?: number;
-  /** P11H: the knob behind the joint at the near make (default true). */
+  /** The knob behind the joint at the near make (default true). */
   knob?: boolean;
 }
 
-/** P11H: how the parts are shared. `shareUpper`: one upper for all four legs at the near make too (one pool fewer). */
+/** How the parts are shared. `shareUpper`: one upper for all four legs at the near make too (one pool fewer). */
 export interface QuadLimbOptions {
   shareUpper?: boolean;
 }
@@ -342,7 +342,7 @@ export function poseQuad(
 }
 
 /**
- * P11H: a tail hung from `root` on the body's matrix: `swing` to the side (rad, + toward +x) and
+ * A tail hung from `root` on the body's matrix: `swing` to the side (rad, + toward +x) and
  * `lift` out from the breech (rad, + up and back). For a tail drawn as a part of its own.
  */
 export function poseTail(body: Matrix4, root: V3, swing: number, lift: number, out: Matrix4): Matrix4 {

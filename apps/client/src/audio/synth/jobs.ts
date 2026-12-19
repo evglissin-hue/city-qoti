@@ -1,4 +1,4 @@
-// Render jobs (C5G): a sound described as plain data, so it can be rendered in the audio worker
+// Render jobs: a sound described as plain data, so it can be rendered in the audio worker
 // (or, without workers, in idle time on the main thread) and cached by its key.
 import type { SoundCueId } from '../api';
 import { renderAmbience, type AmbienceId } from './ambience';

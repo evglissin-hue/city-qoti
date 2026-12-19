@@ -1,4 +1,4 @@
-/* R1 (R1C): cards wait their turn. A small stack at the corner says how many wait behind the one
+/* Cards wait their turn. A small stack at the corner says how many wait behind the one
    on show; it sits above the card's backdrop and never over the card itself. */
 .card-waiting[hidden] {
   display: none;

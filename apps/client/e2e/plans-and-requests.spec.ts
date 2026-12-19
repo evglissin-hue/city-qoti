@@ -1,7 +1,7 @@
 import { expect as baseExpect, test, type Browser, type Page } from '@playwright/test';
 import { counts, HAMLET_QUERY, hashesAt, SHOTS_DIR } from './helpers';
 
-// C4D acceptance: plans and requests round trip through the sim and both clients. Seat 0 sketches
+// Plans and requests round trip through the sim and both clients. Seat 0 sketches
 // a plan, seat 1 sees the ghost proposal, comments and approves it, and both see the bench it
 // builds; seat 1 asks seat 0 for timber and the request closes itself when the town has them; a
 // text request is closed by hand by the other seat. Then a solo valley moves online and a partner

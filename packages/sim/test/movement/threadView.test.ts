@@ -1,4 +1,4 @@
-// R3D: Follow the thread's sentence (view/threads.ts). Every Thread in an autoplayed Village agrees
+// Follow the thread's sentence (view/threads.ts). Every Thread in an autoplayed Village agrees
 // with the saved door pairs: its names come in the order the text gives them and open real things,
 // its counts are the pairs' counts, each named door reaches the next through the pairs, and the route
 // passes every named door. Then the brief's cider, built from counts, and the honest thin lines.
@@ -102,7 +102,7 @@ function disagreement(state: WorldState, subject: ThreadSubject, v: ThreadView):
         lastAt = i;
       }
     }
-    // R3X: "kept here, sold at the Tansley shop, taken home by 2 households" names its seller after
+    // "kept here, sold at the Tansley shop, taken home by 2 households" names its seller after
     // the subject's own door; the subject sells only when nothing is named after its "here".
     const here = /(sold|kept|on the shelf) here/.exec(t);
     if (here && subject.kind === 'building' && (last === undefined || t.indexOf(here[0]) > lastAt))

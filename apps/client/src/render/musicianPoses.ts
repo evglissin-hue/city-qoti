@@ -1,4 +1,4 @@
-// P7C: the musicians' pose provider (render/poses.ts, priority 15: the festival and a moment such as
+// The musicians' pose provider (render/poses.ts, priority 15: the festival and a moment such as
 // a wedding outrank it, it outranks a doing by the hour). It stages the residents of the plan
 // `musicians.ts` makes from the shared Mirror: the day's players at their places with their
 // instruments, and on winter evenings the carolers on their round with lanterns and each household

@@ -1,6 +1,6 @@
 import type { DecorDef } from './types';
 
-// P5H: decor, more of it and earned (docs/build/cycle-p5h-decor.md). Three small pieces are open from
+// Decor, more of it and earned (docs/build/cycle-p5h-decor.md). Three small pieces are open from
 // the first day, to fill the gaps in the starting set (somewhere to put the birds' breakfast, a well
 // to drop a wish in, a seat that is mostly log); sixteen more are earned, each by a feat (the
 // achievement's `rewards`), the Village Charter or the Charter's first winter, spread from the first

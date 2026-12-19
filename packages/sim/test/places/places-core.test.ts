@@ -1,4 +1,4 @@
-// R2A: the place index's sources by example and its determinism rule (a pure function of saved state).
+// The place index's sources by example and its determinism rule (a pure function of saved state).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { TILE_FP } from '../../src/constants';

@@ -1,4 +1,4 @@
-// R1B: a specialized building's reach is walking distance along roads; the Windmill's raised
+// A specialized building's reach is walking distance along roads; the Windmill's raised
 // capacity and the frozen Sawmill's one carpenter fewer.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

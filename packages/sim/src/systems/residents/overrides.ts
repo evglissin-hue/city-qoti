@@ -1,8 +1,8 @@
-// The schedule hook (C5.0): one registry of overrides read before the day table, so no I3 track
+// The schedule hook: one registry of overrides read before the day table, so no I3 track
 // edits the schedule. Each override names a priority and returns what a resident should be doing
 // this hour (an Activity) or null to leave them to the day table; the highest priority that has
-// something wins. C5B: the festival evening; C5D: the bell (indoors), Watch duty and turn-out;
-// C5A: skating and staying in during storms. The bell beats the festival. R3A: the lamplighter's round
+// something wins. The festival evening; C5D: the bell (indoors), Watch duty and turn-out;
+// Skating and staying in during storms. The bell beats the festival. The lamplighter's round
 // (`supplies/lamplighter.ts`, priority 60: above the festival, below the storm); it returns at once for
 // anyone not on `supplies.lamplighters`, since every override costs every resident a call.
 import type { Activity, Resident, WorldState } from '../../contracts';
@@ -23,7 +23,7 @@ import { rainIndoors, stormIndoors } from '../weather/effects';
 
 export interface ScheduleOverride {
   id: string;
-  /** Higher wins. Proposed: bell 100, Watch turn-out 90, a turn-out's hands 85 (P12D), storm 80, lamplighter 60, festival 50, Watch duty 40, barn dance 38 and project 35 (P7I), gathering 30 (P9I), skating 20. */
+  /** Higher wins. Proposed: bell 100, Watch turn-out 90, a turn-out's hands 85, storm 80, lamplighter 60, festival 50, Watch duty 40, barn dance 38 and project 35, gathering 30, skating 20. */
   priority: number;
   /** Activity kinds acted on: home and sleep go home, work goes in at `at`, leisure walks to `tile`. */
   pick: (state: WorldState, r: Resident, hour: number) => Activity | null;
@@ -78,7 +78,7 @@ export function scheduleOverride(state: WorldState, r: Resident, hour: number): 
 }
 
 /**
- * R2 (R2A): scheduleOverride without the overrides named in `skip`. A resident on the evening round
+ * scheduleOverride without the overrides named in `skip`. A resident on the evening round
  * already weighs rain (the rain-shy plan sheltered places only) and the ice (a place like any other),
  * so the round asks without 'rain' and 'skating'.
  */

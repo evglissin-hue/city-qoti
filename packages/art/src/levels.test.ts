@@ -1,4 +1,4 @@
-// V1B: the two levels of every building kit and joined facades.
+// The two levels of every building kit and joined facades.
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';
 import { artKitId, kitById, kits } from './kits';
@@ -10,7 +10,7 @@ const STYLES = ['', 'timber', 'stone', 'brick', 'plaster'];
 const HOME_LOW = 150;
 const HOMES = ['cottage', 'house', 'shop', 'townhouse', 'workshop'];
 /** Homes (and farmsteads) at the near level. */
-// P7E: 60 more for the icicles along the eaves (two triangles each, at most six an eave, drawn with
+// 60 more for the icicles along the eaves (two triangles each, at most six an eave, drawn with
 // no length outside a hard frost): the stone shop stood 24 under the old 4,000.
 const HOME_HIGH = 4060;
 /** A farmstead is a house and a barn on one lot. */

@@ -1,4 +1,4 @@
-// R2X: a pattern site keeps its anchor as it grows (patterns/engine.ts). Most detectors anchor a site
+// A pattern site keeps its anchor as it grows (patterns/engine.ts). Most detectors anchor a site
 // on its smallest tile, and a place's id is `site:<pattern>:<anchor>`, so a Lantern Walk lengthened at
 // its low end used to become a new place: its name, its evening counts and any open gap about it went
 // (willow's nothing-to-sell gaps vanished one evening before they would have closed). The class: an

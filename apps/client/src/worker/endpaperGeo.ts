@@ -1,4 +1,4 @@
-// V3D: geometry helpers for the endpaper map's drawing (no canvas here, so they are unit tested
+// Geometry helpers for the endpaper map's drawing (no canvas here, so they are unit tested
 // without a context): a stable hash, the hand-ink warp, marching squares with chained outlines,
 // connected patches, and the river's centerline. Drawing happens in endpaperDraw.ts.
 

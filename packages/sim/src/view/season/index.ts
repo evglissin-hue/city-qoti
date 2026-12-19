@@ -1,4 +1,4 @@
-// The two-page season report (C5.0): one builder per track, composed here in a fixed order, so
+// The two-page season report: one builder per track, composed here in a fixed order, so
 // four tracks fill their own lines without touching each other's files.
 import type { SeasonIndex, SeasonReportView, WorldState } from '../../contracts';
 import { seasonAt } from '../../state/seasons';

@@ -1,4 +1,4 @@
-// P9 slice (P9I, save version 12): gatherings (src/contracts/gatherings.ts). A fresh valley, sandbox
+// P9 slice (save version 12): gatherings (src/contracts/gatherings.ts). A fresh valley, sandbox
 // or standard, starts with none and nothing held.
 import type { GatheringsState, WorldState } from '../contracts';
 

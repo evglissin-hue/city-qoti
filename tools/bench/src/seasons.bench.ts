@@ -1,4 +1,4 @@
-// Bench scenario for the seasons (C5A): the winter fixture grown to 150 residents, and one in-game
+// Bench scenario for the seasons: the winter fixture grown to 150 residents, and one in-game
 // day of the seasons, weather, warmth and trials passes (with spoilage and the season report), against
 // a budget of 1 ms per day. The Village tick budget is the village scenario's (village.bench.ts).
 import { createTickCtx, type Household, type Resident } from '@qoti/sim';
@@ -42,7 +42,7 @@ export function seasonsBench(): { lines: string[]; failures: string[]; report: R
     state.households.push(h);
   }
   const ctx = createTickCtx(state);
-  // C5X: a few days first, so the JIT has compiled the passes, then the median day of forty (a cold
+  // A few days first, so the JIT has compiled the passes, then the median day of forty (a cold
   // mean of twenty swung from 0.84 to 1.30 ms between identical runs on one machine).
   const day = () => {
     turnDay(state, ctx);

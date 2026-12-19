@@ -1,5 +1,5 @@
 // The pattern texture array (V1.0 interface, V1A generators). The kit material (render/material.ts)
-// and the ground shader (V1C) sample one texture array with a layer per surface id (surface.ts)
+// and the ground shader sample one texture array with a layer per surface id (surface.ts)
 // plus the noise layer, laid on each face as the surface table says. Generated in code at load,
 // never authored (P46), and seeded, so both laptops build the same texels.
 //
@@ -45,7 +45,7 @@ export function lastPatternMs(): number {
 
 /**
  * The pattern array: `size` x `size` texels per layer, one layer per surface id with the noise layer
- * at 19 (`NOISE_LAYER`), then the room layers (V2.0, `ROOM_LAYER`), `PATTERN_LAYERS` in all, RGBA8,
+ * at 19 (`NOISE_LAYER`), then the room layers (`ROOM_LAYER`), `PATTERN_LAYERS` in all, RGBA8,
  * mipmapped, repeating. `fill` 'patterns' (the default) runs the
  * generators; 'flat' leaves every layer flat (R 128, G B A 0). Create it once and share it: about
  * 8.7 MB, plus a third again for the mipmaps. Anisotropy is the renderer's (see `setPatternAnisotropy`
@@ -433,7 +433,7 @@ export function generatePatterns(data: Uint8Array, size: number): void {
     });
   }
 
-  // V2C: the five surfaces of props, carts and residents. They sit on small things (a barrel is a
+  // The five surfaces of props, carts and residents. They sit on small things (a barrel is a
   // fifth of a tile), so each is a few soft strokes that read at street zoom and mip away to the
   // piece's own color from the default camera.
 
@@ -520,6 +520,6 @@ export function generatePatterns(data: Uint8Array, size: number): void {
     });
   }
 
-  // V2A: the little rooms behind lit windows (rooms.ts).
+  // The little rooms behind lit windows (rooms.ts).
   fillRooms(c8, size);
 }

@@ -82,7 +82,7 @@ describe('stand-in defs', () => {
 describe('grown building params', () => {
   it("carry the district style, a trade's look and level, the season and an upgrade", () => {
     expect(buildingParams(view({ style: 'brick' })).style).toBe('brick');
-    // R1E: a baker's workshop draws the bakery look and makes bread, at its level.
+    // A baker's workshop draws the bakery look and makes bread, at its level.
     const baker = buildingParams(view({ def: 'workshop', style: 'brick', trade: 'baker', level: 2 }));
     expect(baker.look).toBe('bakery');
     expect(baker.make).toBe('bread');
@@ -194,7 +194,7 @@ describe('stairs', () => {
     stairs.dispose();
   });
 
-  // P3C: the anchor check for the whole class (a piece drawn on the ground must stay on it): C4P's
+  // The anchor check for the whole class (a piece drawn on the ground must stay on it): C4P's
   // tread boxes reached down to the lowest ground under them, so beside a building's pad a flight
   // stood as a pale plinth with a sloped kerb, which the owner read as a stand-in. Now every vertex
   // of a flight lies within a riser's lip above the drawn ground and its setting below, across a

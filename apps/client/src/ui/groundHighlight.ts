@@ -1,4 +1,4 @@
-// R3D: the ground holds one highlight at a time, but two things want it at once: the inspector's own
+// The ground holds one highlight at a time, but two things want it at once: the inspector's own
 // picture (a place's inked outline, a resident's round) and the Thread's route. Two layers keep
 // them from clobbering one another: the thread layer wins while it is set, and the inspector's
 // picture comes back when it clears.

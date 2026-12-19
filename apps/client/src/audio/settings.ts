@@ -1,4 +1,4 @@
-// Per-player sound settings (C5G): a volume per bus and mute, saved in this browser only (never in
+// Per-player sound settings: a volume per bus and mute, saved in this browser only (never in
 // the valley). Stored behind try/catch so the game still works when storage throws.
 
 export interface AudioSettings {

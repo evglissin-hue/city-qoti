@@ -1,6 +1,6 @@
 import type { DecorDef } from './types';
 
-// R3B decor: the two pieces masters bring (docs/spec/19-evenings.md, Masters). Each is locked and
+// Decor: the two pieces masters bring (docs/spec/19-evenings.md, Masters). Each is locked and
 // opens with the first master of its kind: the quarry's master carves the stone, the forester's
 // master lays out the ornamental trees (MasterDef.unlocks). R3X gave each its own art kit.
 

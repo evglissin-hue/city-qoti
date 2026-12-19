@@ -1,6 +1,6 @@
-// V3.0: the endpaper map's worker (render/endpaper.ts). It draws the valley's inked map on an
+// The endpaper map's worker (render/endpaper.ts). It draws the valley's inked map on an
 // OffscreenCanvas from the compact copy the main thread posts, and returns it as an ImageBitmap, so
-// no drawing ever lands on the main thread. V3D: the drawing itself is endpaperDraw.ts; this file
+// no drawing ever lands on the main thread. The drawing itself is endpaperDraw.ts; this file
 // handles the messages, loads Alegreya once (a worker has no page fonts) and times the drawing.
 // Where OffscreenCanvas is missing it replies with no bitmap and the map stays parchment (the
 // Safari decision: no main-thread fallback, see the PR).
@@ -49,7 +49,7 @@ export function drawEndpaper(req: EndpaperRequest, opts: DrawOpts = {}): ImageBi
 }
 
 /**
- * V4B: the night layer (lamplight pools) for a request, as a bitmap made straight from its pixels:
+ * The night layer (lamplight pools) for a request, as a bitmap made straight from its pixels:
  * no canvas, so it never waits on the map's drawing. Null where `createImageBitmap` is missing.
  */
 export async function drawEndpaperNight(req: EndpaperRequest): Promise<ImageBitmap | null> {
@@ -73,7 +73,7 @@ function warm(req: EndpaperRequest): void {
   drawEndpaper({ ...req, size: 256 })?.close();
   const n = req.input.tiles * req.input.tiles;
   const woods = new Uint8Array(n);
-  // P9G: one of each species in the tree table (its rows of the glyph atlas).
+  // One of each species in the tree table (its rows of the glyph atlas).
   for (let s = 1; s < TREE_ROWS; s++) for (let st = 0; st < 4; st++) woods[s * 4 + st] = s * 8 + st;
   drawEndpaper({
     ...req,
@@ -99,7 +99,7 @@ scope.onmessage = async (e) => {
   warm(req);
   const t0 = performance.now();
   const bitmap = drawEndpaper(req);
-  // V4B: the night layer beside it, inside the same budget (`ms` counts both).
+  // The night layer beside it, inside the same budget (`ms` counts both).
   const t1 = performance.now();
   const night = bitmap ? await drawEndpaperNight(req) : null;
   const t2 = performance.now();

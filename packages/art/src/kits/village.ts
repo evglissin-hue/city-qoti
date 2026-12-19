@@ -1,4 +1,4 @@
-// C4E: the I2 chain buildings (docs/spec/13-ledger.md, Goods, I2 rows), each with a silhouette you
+// The I2 chain buildings (docs/spec/13-ledger.md, Goods, I2 rows), each with a silhouette you
 // can name from the default camera: the clay pit's terraced banks and pug mill, the brick kiln's
 // bottle, the pasture's shepherd's hut, the spinner's porch wheel and dye pots, the weaver's long
 // windows and tenter frame, the dairy's byre and churn stand, the cheesemaker's cellar, the orchard's
@@ -182,7 +182,7 @@ export function orchardTree(
   const heart: V3 = [x, 0.6 * k, z];
   const blobs: DabBlob[] = [
     { center: heart, radii: [0.31 * k, 0.24 * k, 0.31 * k], color: vary(leaf, rnd, 0.4) },
-    // V3B: the bough blobs sit well inside the heart's outline, bulging it a little, so the crown
+    // The bough blobs sit well inside the heart's outline, bulging it a little, so the crown
     // is one soft rounded lump rather than four.
     ...tips.map((t) => ({
       center: [x + (t[0] - x) * 0.6, t[1] + 0.08 * k, z + (t[2] - z) * 0.6] as V3,
@@ -193,7 +193,7 @@ export function orchardTree(
   const crown = (): void => {
     const was = s.currentSurface;
     s.surface(SURFACE.leaf);
-    // P4E: one lobed shell with smooth normals and a baked crown light (crown.ts), where dabs over a
+    // One lobed shell with smooth normals and a baked crown light (crown.ts), where dabs over a
     // core were: the lots' kit material draws no cells, so the geometry carries the softness.
     const lobes = blobs.map((bl) => ({ c: bl.center, r: bl.radii }));
     const bough = (tint: number): number => mixHex(tint, 0xf4eee8, season === 0 ? 0.35 : 0);

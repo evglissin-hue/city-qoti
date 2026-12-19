@@ -3,7 +3,7 @@
 // tile's corner, rows running along x on the four ridges the ground paints. The furrowed soil itself
 // is the terrain's.
 //
-// P5C: the crop is blades, not spikes. Each plant is a few thin curved blades (the meadow's own
+// The crop is blades, not spikes. Each plant is a few thin curved blades (the meadow's own
 // primitive, `grassBlade`: deep at the foot and light at the tip, shaded soft from above) and, from
 // stage 2, stems that carry a nodding ear, so a ripe field reads as one standing mass with a nap to
 // it rather than rows of cones. After the harvest the tile shows stubble (`stubbleTileGeometry`),
@@ -110,7 +110,7 @@ export function wheatTileGeometry(stage: number, lod: 'high' | 'low' = 'high'): 
   return s.build(false);
 }
 
-/** P5C: a harvested tile: short cut stalks on the ridges, pale straw, a little ragged. */
+/** A harvested tile: short cut stalks on the ridges, pale straw, a little ragged. */
 export function stubbleTileGeometry(): BufferGeometry {
   const rnd = seeded(47);
   const s = new ShapeBuilder();
@@ -141,7 +141,7 @@ export function stubbleTileGeometry(): BufferGeometry {
 }
 
 /**
- * P5C: a stook, sheaves stood together to dry: stems leaning in to a waist with the ears fanning out
+ * A stook, sheaves stood together to dry: stems leaning in to a waist with the ears fanning out
  * above it. Centered on the origin, about 0.36 tall.
  */
 export function stookGeometry(): BufferGeometry {

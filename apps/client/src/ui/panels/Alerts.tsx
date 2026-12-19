@@ -173,16 +173,14 @@ export function act(session: Session, a: Alert): void {
     case 'panel':
       session.ui.panel.value = action.panel;
       if (action.panel === 'patterns') session.ui.bookPage.value = action.page ?? null;
-      // I3 (C5F)
       if (action.panel === 'field-guide') session.ui.guidePage.value = action.page ?? null;
-      // R1C: the Trade book became the Balances book's Neighbors tab.
+      // The Trade book became the Balances book's Neighbors tab.
       if (action.panel === 'balances')
         session.ui.balancesTab.value = action.page === 'families' ? 'families' : 'neighbors';
       break;
     case 'place':
       session.render?.focus(action.x, action.z);
       break;
-    // I2 (C4F)
     case 'letter': {
       const letter = m.letters.value.find((l) => l.arc === action.arc && l.step === action.step);
       if (letter) openLetter(session, letter);

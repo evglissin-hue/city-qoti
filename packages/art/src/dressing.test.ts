@@ -254,7 +254,7 @@ describe('resolveDressing (V3.0)', () => {
   });
 });
 
-// --- V3A: clearance and fitting ---------------------------------------------------------------
+// --- Clearance and fitting ---------------------------------------------------------------
 
 /** A 3 x 3 plot with a wall slab on its left (x 0.4 to 0.5) and a flat path patch by the door. */
 function house() {

@@ -1,4 +1,4 @@
-// R1E: businesses drawn by trade and level (docs/spec/13-ledger.md, Zoning and growth: "Levels are
+// Businesses drawn by trade and level (docs/spec/13-ledger.md, Zoning and growth: "Levels are
 // drawn"; 17-presentation.md, Visual direction, second pass, item 4). A workshop, farmstead or shop
 // with a trade draws its trade's look (`look`: the kit id content's `TradeDef.look` names) in its
 // lot's district style, fitted to its own footprint, at its level:

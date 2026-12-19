@@ -1,4 +1,4 @@
-// The land advisor (R1F): the Ledger's ground, the way a sensible player plays the zones-first
+// The land advisor: the Ledger's ground, the way a sensible player plays the zones-first
 // Ledger (docs/spec/13-ledger.md, Land and specialized buildings; Zoning and growth). It lays the
 // first street on founding day and another ahead of growth, paints the zone whose demand bar is lit
 // along open frontage, and sites the specialized buildings: a Forester's Lodge by the woods, a quarry
@@ -78,11 +78,11 @@ const STONE_KEEP = 30;
 /** A street's length in tiles: 22 when the treasury allows, never under 8 (a short lane still answers a bar). */
 const STREET_TILES = 30;
 const SHORT_STREET = 8;
-/** P3A: the shortest lane a lit bar is answered with when coins are short (a lot or two of frontage). */
+/** The shortest lane a lit bar is answered with when coins are short (a lot or two of frontage). */
 const BAR_STUB = 4;
-/** P3A: mornings a bar is lit before its lane may spend the reserve and be a stub. */
+/** Mornings a bar is lit before its lane may spend the reserve and be a stub. */
 const BAR_WAIT_DAYS = 2;
-/** R3X: idle lots repainted for a lit bar no street can answer, at most. */
+/** Idle lots repainted for a lit bar no street can answer, at most. */
 const IDLE_LOTS = 3;
 /** The Hamlet's build queue for specialized buildings (I1's three). */
 const QUEUE = 3;
@@ -130,19 +130,19 @@ class Land implements Advisor {
   private streets = 0;
   /** The Village's street (shops and townhouses) is laid. */
   private villageStreet = false;
-  /** R2E: lane tiles of a village or shop street laid before Cobbles opened, to be cobbled when it does. */
+  /** Lane tiles of a village or shop street laid before Cobbles opened, to be cobbled when it does. */
   private lanes: [number, number][] = [];
-  /** R2E: the village street's tiles, where a closed block is sought near. */
+  /** The village street's tiles, where a closed block is sought near. */
   private core: [number, number][] = [];
-  /** R2E: closed blocks (a ring of street with lots inside it) laid, and the day one was last sought in vain. */
+  /** Closed blocks (a ring of street with lots inside it) laid, and the day one was last sought in vain. */
   private blocks = 0;
   private blockTried = 0;
   /** Day each zone was last painted for its bar. */
   private readonly painted = new Map<string, number>();
-  /** P3A: the first morning each bar was seen lit, while it stays lit. */
+  /** The first morning each bar was seen lit, while it stays lit. */
   private readonly litSince = new Map<string, number>();
 
-  /** P3A: playing as a newcomer pair (`newcomer.ts`). */
+  /** Playing as a newcomer pair (`newcomer.ts`). */
   private readonly newcomer: boolean;
 
   constructor(
@@ -162,16 +162,16 @@ class Land implements Advisor {
   private lay(label: string, zones?: readonly string[], forBar = false): boolean {
     const p = this.p;
     const village = rankAtLeast(p.w, 'village');
-    // R1F: as long as the treasury allows, keeping the planner's reserve (a Hamlet down to fifty
+    // As long as the treasury allows, keeping the planner's reserve (a Hamlet down to fifty
     // coins still lays a short lane for the homes its bar asks for).
-    // R1X: a Village may lay its lanes on the County Bank's credit, as its services go up: growth
+    // A Village may lay its lanes on the County Bank's credit, as its services go up: growth
     // waited for coins while the Homes bar asked for land for days.
-    // P3A: in a Hamlet (no credit), a lane a lit bar has asked for two mornings may spend the
+    // In a Hamlet (no credit), a lane a lit bar has asked for two mornings may spend the
     // reserve, which is there for such things; a Village keeps it (spent on credit it ran willow
     // into ten lean days).
     const credit = overdraftLimit(p.w) / PENNIES_PER_COIN;
     const means = p.coins() + credit - (forBar && !village ? 0 : MONEY_RESERVE);
-    // R2E: the village core (the Village's street, and later streets that carry shops or townhouses)
+    // The village core (the Village's street, and later streets that carry shops or townhouses)
     // is cobbled when Cobbles is open and the coins and stone allow; every other street is a lane.
     const core = (village && !zones) || !!zones?.some((z) => z === 'shops' || z === 'homes-medium');
     const stone = townStock(p.w)[G('stone')]! - STONE_KEEP;
@@ -181,11 +181,11 @@ class Land implements Advisor {
         : 0;
     const asStreet = cobbled >= SHORT_STREET;
     const length = asStreet ? cobbled : Math.min(STREET_TILES, Math.floor(means / LANE_COINS));
-    // P3A: a lit bar takes a stub of a lane (a lot or two of frontage) when that is all there is.
+    // A lit bar takes a stub of a lane (a lot or two of frontage) when that is all there is.
     const least = forBar && !village ? BAR_STUB : SHORT_STREET;
     if (length < least) return false;
     let street = planHighStreet(p.w, length);
-    // R3X: a town filled in near its middle may fit only a shorter street: try shorter ones down to
+    // A town filled in near its middle may fit only a shorter street: try shorter ones down to
     // the least it lays (hazel's Village audit: the Homes bar lit seven days while only a 30-tile
     // street was asked for and a 12-tile one fitted every day).
     // A bar lit two mornings (`forBar`) takes a stub of BAR_STUB even in a Village: hazel's last
@@ -220,7 +220,7 @@ class Land implements Advisor {
   }
 
   /**
-   * R2E: Cobbles is open now: cobble the core's lane tiles (one decision), as many as the coins and
+   * Cobbles is open now: cobble the core's lane tiles (one decision), as many as the coins and
    * stone allow from the junction outward, keeping the planner's reserves.
    */
   private cobble(): void {
@@ -238,7 +238,7 @@ class Land implements Advisor {
   }
 
   /**
-   * R2E: one closed block at the village core, as a sensible pair lays one: a ring of street near the
+   * One closed block at the village core, as a sensible pair lays one: a ring of street near the
    * village street, the inside zoned homes-medium (shops on the side nearest the street when shops
    * are open), so the lots cut inside close a hollow (gardens) and the ring's corners are corner lots.
    * Cobbles, coins in hand and stone allow it, as for the village street; a second only once the
@@ -298,14 +298,14 @@ class Land implements Advisor {
       const def = content.zoneById.get(zone);
       if (!def || !meetsRequires(w, def.requires)) return;
       const z = def.layerValue;
-      // R2F: a garden lot is never an empty lot something could grow on.
+      // A garden lot is never an empty lot something could grow on.
       if (
         growableLots(w).some(
           (l) => !l.buildingId && (l.zone === z || (i === 0 && l.zone === Zone.homesMedium)),
         )
       )
         return;
-      // R2E: shops go along the walks once there is footfall or a live place; else as before.
+      // Shops go along the walks once there is footfall or a live place; else as before.
       const tiles = (zone === 'shops' ? walkFrontage(w) : null) ?? frontageFor(w, zone);
       if (tiles && p.do(`zone ${zone} for its bar`, [{ t: 'zone.paint', zone, tiles }])) {
         this.painted.set(zone, today);
@@ -313,7 +313,7 @@ class Land implements Advisor {
       }
       left.push(zone);
     });
-    // P3A: a lane the treasury cannot pay for yet is saved for (the planner's laneReserve), so a
+    // A lane the treasury cannot pay for yet is saved for (the planner's laneReserve), so a
     // broke Hamlet's lit bar is answered in a day or two instead of never.
     if (left.length > 0 && this.streets < MAX_STREETS) {
       // The reserve and a stub only for a bar lit two mornings running: most days the coins come
@@ -321,14 +321,14 @@ class Land implements Advisor {
       const waited = left.some((z) => today - (this.litSince.get(z) ?? today) >= BAR_WAIT_DAYS);
       const laid = this.lay('another street', left, waited);
       p.laneReserve = laid ? 0 : BAR_STUB * LANE_COINS;
-      // R3X: no street fits (a town zoned out to its edge): a lit Homes bar takes the empty lots of
+      // No street fits (a town zoned out to its edge): a lit Homes bar takes the empty lots of
       // a zone nobody asks for, repainted, as a player does with ground left idle (hazel/village).
       if (!laid && left.includes('homes-low')) this.repaintIdle('homes-low');
     } else p.laneReserve = 0;
   }
 
   /**
-   * R3X: repaints up to `IDLE_LOTS` empty lots of zones whose own bar is not lit (nearest the town's
+   * Repaints up to `IDLE_LOTS` empty lots of zones whose own bar is not lit (nearest the town's
    * middle, porters' reach first) to `zone`, for a lit bar no street can answer.
    */
   private repaintIdle(zone: string): void {
@@ -366,7 +366,7 @@ class Land implements Advisor {
     const stock = townStock(w);
     for (const [g, q] of def.cost?.goods ?? []) if (stock[G(g)]! < q) return;
     const at = storehouseSpot(w, p.street);
-    // R1X: no priority bump (a chore the decisions count paid for); porters reach it in turn.
+    // No priority bump (a chore the decisions count paid for); porters reach it in turn.
     if (at) p.buildAt('storehouse for the far lots', 'storehouse', at[0], at[1], at[2]);
   }
 
@@ -460,7 +460,7 @@ class Land implements Advisor {
     // The Village's buildings, three starts a turn.
     const vb: Budget = { left: 3 };
     if (count(w, 'trading-post') === 0 && p.coins() > 150) this.want('trading-post', { budget: vb });
-    // R2X: pressing. The square is the one shelf that holds Wares and Treats for every home within
+    // pressing. The square is the one shelf that holds Wares and Treats for every home within
     // twenty tiles (a stall takes Food and Treats only, and a shop stocks what its zone's makers
     // bring), and a Village in debt never had 80 coins in hand on the turn it asked: none stood in
     // any of the four seeds by day 70, and Wares blocked Craftsfolk homes in three of them.
@@ -499,8 +499,8 @@ class Land implements Advisor {
 
   /**
    * Forester's Lodges: the first at once, a new one when the last working lodge's wood thins, and
-   * more while timber runs short as the town grows. R1X: a felled lodge is kept, since it replants
-   * its own wood (R1B); retiring it was a chore of the stand-in lodge.
+   * more while timber runs short as the town grows. A felled lodge is kept, since it replants
+   * its own wood; retiring it was a chore of the stand-in lodge.
    */
   private lodges(pop: number, turn: { budget: Budget; tally: number[] }): void {
     const w = this.w;
@@ -567,7 +567,7 @@ class Land implements Advisor {
   /**
    * Storehouses: two as soon as the town has twenty residents, then one per twenty (their porters
    * carry the town), and another raised to the front whenever three workplaces sit with their
-   * output full while every storehouse has its porters (R3X: with porter seats open, the hands are
+   * output full while every storehouse has its porters (with porter seats open, the hands are
    * what is short, and another storehouse is only more seats; willow's targets run sent 153
    * decisions against 150 on such storehouses).
    */
@@ -581,7 +581,7 @@ class Land implements Advisor {
     const few = pop >= 20 && count(w, 'storehouse') < Math.max(2, 1 + Math.floor(pop / 20));
     if (!few && !(backed >= 3 && !rising && !portersOpen)) return;
     const o = { urgent: !rankAtLeast(w, 'village'), pressing: backed >= 3 };
-    // R1X: toward the lots no porter reaches, when there are some: at a spot there that fits, else
+    // Toward the lots no porter reaches, when there are some: at a spot there that fits, else
     // one a short path would give a road at its door.
     const far = towardFarLots(w);
     if (far && (this.want('storehouse', { ...o, only: far }) || this.pathedStore(o))) return;
@@ -589,7 +589,7 @@ class Land implements Advisor {
   }
 
   /**
-   * R1X: a storehouse toward the far lots whose door needs a path first, as a player paints one and
+   * A storehouse toward the far lots whose door needs a path first, as a player paints one and
    * then sets the storehouse down. Every spot by willow's far home lots was zoned or had no road at
    * its door, so its second storehouse went up north of town and those lots stood empty for a week
    * with timber in store. The spot keeps off zoned land, and so does the path (at most 12 tiles);
@@ -708,7 +708,7 @@ class Land implements Advisor {
   }
 
   /**
-   * P3A: a newcomer pair's Ledger. The first morning: the lane out to the first work, zoned for
+   * A newcomer pair's Ledger. The first morning: the lane out to the first work, zoned for
    * Workshops and Farmland only, and the workplaces set down all at once (no homes yet). Homes are
    * zoned from NEWCOMER_ZONES_FROM, and the bars are answered only every NEWCOMER_LUMP_EVERY days,
    * in a lump: a person looks at the zones now and then, not every morning. The rest (lodges,
@@ -739,7 +739,7 @@ class Land implements Advisor {
     this.sites();
   }
 
-  /** P3A: the newcomer's first Homes: along open frontage by a road, or a lane of their own. */
+  /** The newcomer's first Homes: along open frontage by a road, or a lane of their own. */
   private zoneHomes(): void {
     const tiles = frontageFor(this.w, 'homes-low');
     if (tiles && this.p.do('zone homes-low at last', [{ t: 'zone.paint', zone: 'homes-low', tiles }])) {

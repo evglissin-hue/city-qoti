@@ -1,4 +1,4 @@
-// The festival band (P4G): a village dance. A set is a jig (6/8) played twice, a polka (2/4) twice and
+// The festival band: a village dance. A set is a jig (6/8) played twice, a polka (2/4) twice and
 // the jig once more, each tune the classic AABB (eight-bar parts, each played twice) in one key and
 // one mode (Ionian or Mixolydian) for the whole set, after a one-bar count-in on the drum. Every bar
 // is two beats of the same length (a dotted quarter in the jig, a quarter in the polka), so the set

@@ -1,4 +1,4 @@
-// V3D: the endpaper map's drawing (17-presentation.md, The long view). Pure functions of a 2D
+// The endpaper map's drawing (17-presentation.md, The long view). Pure functions of a 2D
 // context and the compact `EndpaperInput`: parchment, relief, water, fields, woods, roads, roofs,
 // plans, the two inks, lettering and a hand-drawn border. Every wobble comes from a hash of position
 // (endpaperGeo.ts), so the same input draws the same picture and a small change moves only its spot.
@@ -1270,7 +1270,7 @@ export function drawMap(g: Ctx, inp: EndpaperInput, size: number, opts: DrawOpts
   run('gardens', gardens);
   run('woods', woods);
   run('roads', roads);
-  // V4B: the footfall under the roofs, the goods routes over them as V3D drew them.
+  // The footfall under the roofs, the goods routes over them as V3D drew them.
   run('footfall', (cx) => inkLayer(cx, cx.inp.inks.footfall, 9, FOOTFALL_WEIGHT));
   run('roofs', roofs);
   run('plans', plans);
@@ -1279,11 +1279,11 @@ export function drawMap(g: Ctx, inp: EndpaperInput, size: number, opts: DrawOpts
   run('border', border);
 }
 
-// 12. The night layer (V4B) -------------------------------------------------------------------------
+// 12. The night layer -------------------------------------------------------------------------
 // Built in a plain buffer, never on a canvas: a canvas call would wait for the map's queued drawing
 // to finish, and the night would pay for the map.
 
-/** V4B: the night layer's side for a map of `size`: a quarter, since lamplight is soft. */
+/** The night layer's side for a map of `size`: a quarter, since lamplight is soft. */
 export function nightSize(size: number): number {
   return Math.max(64, Math.round(size / 4));
 }
@@ -1344,5 +1344,5 @@ export function drawNight(g: Ctx, inp: EndpaperInput, size: number): void {
   g.putImageData(img, 0, 0);
 }
 
-/** V4B: the lamplight's tint on the parchment (a token of `storybookInk`), for tests and the shader. */
+/** The lamplight's tint on the parchment (a token of `storybookInk`), for tests and the shader. */
 export const LAMP_POOL = storybookInk.lampPool;

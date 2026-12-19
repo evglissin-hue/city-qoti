@@ -1,4 +1,4 @@
-/* P7J: the County Show's results card, in the almanac's paper (seasons.css). */
+/* The County Show's results card, in the almanac's paper (seasons.css). */
 .show-results {
   position: relative;
   width: min(540px, 92vw);

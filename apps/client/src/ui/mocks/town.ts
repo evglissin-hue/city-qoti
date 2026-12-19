@@ -1,4 +1,4 @@
-// R3D: mock R3 views for UI work and screenshots until R3A to R3C land (the sim's supplies, masters
+// Mock R3 views for UI work and screenshots until R3A to R3C land (the sim's supplies, masters
 // and Town Book views are stand-ins that find nothing). Built from whatever valley the Mirror holds,
 // like ui/mocks/evening.ts: real places, lanterns, homes, businesses, residents and seats.
 // Debug only: `?debug&fixture=village&mock&evening&r3` lays them over the live fixture (the places

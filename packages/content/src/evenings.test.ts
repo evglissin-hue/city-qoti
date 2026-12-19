@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { content } from './index';
 
-// R2.0: the evening data (docs/spec/19-evenings.md). Shapes and sanity, never tuned values.
+// The evening data (docs/spec/19-evenings.md). Shapes and sanity, never tuned values.
 
 const KINDS = ['sit', 'eat', 'view', 'play', 'meet', 'walk'];
 const EM = '—';

@@ -1,4 +1,4 @@
-// P12E test helpers: a Village with a flood that reaches its stores, a bench to gather at, a memorial
+// Test helpers: a Village with a flood that reaches its stores, a bench to gather at, a memorial
 // placed by command, and the clock walked to a mark's anniversary.
 import { content } from '@qoti/content';
 import { DAYS_PER_YEAR, MAP_SIZE, TILE_FP } from '../../src/constants';

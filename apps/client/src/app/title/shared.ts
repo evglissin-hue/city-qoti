@@ -1,4 +1,4 @@
-// P3D: what the title's menu and its living backdrop share. The backdrop (title/backdrop.ts and
+// What the title's menu and its living backdrop share. The backdrop (title/backdrop.ts and
 // Backdrop.tsx) fills these in; the menu (Title.tsx and title/*.tsx) reads them. Nothing here
 // imports the renderer, so the menu never waits for Three.js.
 import { signal } from '@preact/signals';

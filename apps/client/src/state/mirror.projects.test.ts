@@ -9,7 +9,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { Mirror } from './mirror';
 
-// P7.0: the Mirror keeps the Village project, the finished projects and the County Show's results.
+// The Mirror keeps the Village project, the finished projects and the County Show's results.
 function mirror(): Mirror {
   const m = new Mirror();
   m.load(buildView(createWorld('p7-mirror', defaultSettings())));

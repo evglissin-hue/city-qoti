@@ -1,4 +1,4 @@
-// Habitats (C5C; docs/spec/12-hearth.md, Nature and the Field Guide). Six scores per chunk, 0 to
+// Habitats (docs/spec/12-hearth.md, Nature and the Field Guide). Six scores per chunk, 0 to
 // 255, summed from content's habitat sources (decor and building tags, modules, map tiles, pattern
 // sites) and recomputed at 02:00 for the chunks that changed since the last pass plus a rolling
 // sixth of the map (so slow changes, trees growing up, are caught within six days). Chunks whose
@@ -45,7 +45,7 @@ const TREE_STAGE: ReadonlyMap<string, number> = new Map([
 /** Points per piece by decor def, building def, module id; per tile by terrain, water, tree stage. */
 const decorPts = new Map<string, Pts>();
 const buildingPts = new Map<string, Pts>();
-/** R1: points by trade id, for a business whose trade is a 'building' source's ref (hasTag). */
+/** Points by trade id, for a business whose trade is a 'building' source's ref (hasTag). */
 const tradePts = new Map<string, Pts>();
 const modulePts = new Map<string, Pts>();
 const sitePts = new Map<string, Pts>();

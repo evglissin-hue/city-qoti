@@ -1,4 +1,4 @@
-// P12I: the tuner's watch on standing (docs/build/cycle-p12-one-valley.md, The trade page): the day
+// The tuner's watch on standing (docs/build/cycle-p12-one-valley.md, The trade page): the day
 // each good first came to be asked for by name (standing 150) and the town first known for something
 // (600), and every good's standing at the end. `npm run tune` prints it under the year view, so a
 // retune can see when the trade page first moves a valley away from the build before it.

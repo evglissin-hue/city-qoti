@@ -1,4 +1,4 @@
-// R2E: the land advisor cobbles the village core when Cobbles is open, and lays a lane when it is not
+// The land advisor cobbles the village core when Cobbles is open, and lays a lane when it is not
 // (then cobbles the lane once Cobbles opens). Cobbles is unlocked by hand in a short run.
 import { content } from '@qoti/content';
 import { MAP_SIZE, PENNIES_PER_COIN, type WorldState } from '@qoti/sim';

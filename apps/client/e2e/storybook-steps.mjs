@@ -1,4 +1,4 @@
-// R3G: the steps the storybook's e2e and its print script share: open a valley file, open the
+// The steps the storybook's e2e and its print script share: open a valley file, open the
 // storybook from the chapter card, lay in the valley's own pictures and a sample Town Book page.
 
 /** Opens the valley file solo, lets the chapter card show, and opens the storybook from it. */
@@ -21,7 +21,7 @@ export async function openStorybook(page, base, file, before = async () => {}) {
         ui[k].value = k === 'letter' ? null : typeof ui[k].value === 'boolean' ? false : null;
     }
   });
-  // P4B: the chapter arrives as post, in the pile above the toolbar; a player opens it from there.
+  // The chapter arrives as post, in the pile above the toolbar; a player opens it from there.
   // (No short timeout: a software-drawn village takes seconds a frame, and a click waits for two.)
   await page.getByTestId('pile-item-chapter').click();
   await page.getByTestId('chapter').waitFor({ state: 'visible', timeout: 10_000 });

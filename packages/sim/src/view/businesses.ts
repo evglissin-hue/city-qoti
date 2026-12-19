@@ -91,7 +91,7 @@ function statusWords(state: WorldState, b: Building): string {
   const rt = b.rt;
   if (!rt) return 'Standing';
   if (rt.paused) return 'Paused';
-  // R2 (R2B): an evening street's closed hours come first while they last (17:00 to 21:00).
+  // An evening street's closed hours come first while they last (17:00 to 21:00).
   if (rt.status & BuildingStatus.eveningWait) return 'Waiting at the edge of an evening street until 21:00';
   if (rt.status & BuildingStatus.eveningStreet)
     return 'Waiting till 21:00: no deliveries on an evening street';
@@ -124,7 +124,7 @@ export function businessView(state: WorldState, b: Building): BusinessView {
     const takes = profit.lines.filter((l) => l.pennies > 0).reduce((n, l) => n + l.pennies, 0);
     view.profit = { takes, pays: takes - profit.perDay };
   }
-  // R3.0: its master, the master's good and the grace after one leaves (R3B).
+  // Its master, the master's good and the grace after one leaves.
   Object.assign(view, businessMastery(state, b));
   return view;
 }

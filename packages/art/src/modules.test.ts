@@ -1,4 +1,4 @@
-// C5E: modules fit any home kit at both levels.
+// Modules fit any home kit at both levels.
 import { describe, expect, it } from 'vitest';
 import { kitById } from './kits';
 import { EXTRA_FLOOR, fitModules, fitOf } from './kits/modules';

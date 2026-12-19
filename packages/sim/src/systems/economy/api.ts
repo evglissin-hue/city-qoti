@@ -97,7 +97,7 @@ export function chargePlacement(
   const cost = placementCost(def);
   book(state, 'construction', cost);
   b.rt.construction.paid = cost;
-  // R1: cleared trees give timber (logs and planks are one good now).
+  // Cleared trees give timber (logs and planks are one good now).
   const timber = content.goodIndex.get('timber');
   if (clearedTrees > 0 && timber !== undefined) {
     const c = b.rt.construction;
@@ -152,7 +152,7 @@ export function chargeRoad(state: WorldState, ctx: TickCtx, kind: RoadKind, newT
 
 /**
  * Moves money between the treasury and the world outside the valley and books it (pennies; positive
- * amounts, the category says income or expense). I2 (C4.0): it also counts the flow in
+ * amounts, the category says income or expense). It also counts the flow in
  * `economy.external`, which keeps the money invariant; money between the treasury and households
  * goes through `pay()` (systems/economy/money.ts) instead.
  */

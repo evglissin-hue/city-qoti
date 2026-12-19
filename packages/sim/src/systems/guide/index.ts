@@ -1,4 +1,4 @@
-// The first days guide (C5H; docs/build/cycle-05h-first-days.md), reworked in P8
+// The first days guide (docs/build/cycle-05h-first-days.md), reworked in P8
 // (docs/build/cycle-p8-first-hour.md): two short task lists, the Hearth's and the Ledger's, done in
 // any order. Hourly at offset 190 in standard valleys whose guide is open, every open task whose goal
 // holds is ticked, all in one guide.step event. The together task is left off the lists while only
@@ -87,7 +87,7 @@ export function stepDone(state: WorldState, index: number): boolean {
  * takes the half step below the next id instead of an id of its own: unique (every entity id is
  * whole), in order among the entries (loading sorts them by id), and every id after it is what it
  * would have been without the guide. A valley of one seat gets its own kind, `guide-done-solo`,
- * which never credits a partnership. P8: a guide can now finish in any hour, so in the valley's
+ * which never credits a partnership. A guide can now finish in any hour, so in the valley's
  * first hour the Chronicle may write its founding line first in the same call; that line keeps the
  * whole id it would have taken at the next entry anyway, and the guide's is the last one written.
  */

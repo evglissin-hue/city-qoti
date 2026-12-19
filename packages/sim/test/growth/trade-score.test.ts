@@ -1,4 +1,4 @@
-// R1B: the trade score (docs/spec/13-ledger.md, Choosing a trade): need x supply x site x keeper,
+// The trade score (docs/spec/13-ledger.md, Choosing a trade): need x supply x site x keeper,
 // each term on its own, design note (a) (a made good no business makes yet while its raw good is made
 // here counts as need 0.25), and their product.
 import { content } from '@qoti/content';

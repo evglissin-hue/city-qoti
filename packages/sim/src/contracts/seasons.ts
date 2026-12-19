@@ -1,9 +1,9 @@
-// I3 state contracts (C5.0): seasons and weather, warmth, festivals, renown, commissions, the River
+// State contracts: seasons and weather, warmth, festivals, renown, commissions, the River
 // Dock, nature and the Field Guide, threats, the Watch, raids and trials; plus the first days guide
-// (C5H). docs/spec/20-architecture.md, "I3 contracts", and docs/build/i3-wave-notes.md for who owns
+// . docs/spec/20-architecture.md, "I3 contracts", and docs/build/i3-wave-notes.md for who owns
 // what at runtime. Additive changes only during the I3 wave. Per-good values are arrays (or
 // [good, qty] pairs) by good index; content ids are strings, never object keys. Nobody is ever
-// hurt (P3, P35): there is no state for injuries or destroyed homes, only goods, condition, mood
+// hurt (P35): there is no state for injuries or destroyed homes, only goods, condition, mood
 // and morale, all recoverable.
 import type { MoveState } from './hamlet';
 import type { EntityId, Rect, SeatId } from './ids';
@@ -13,7 +13,7 @@ import type { TradeLogEntry } from './village';
 /** Season index: 0 spring, 1 summer, 2 autumn, 3 winter (SEASON_IDS in constants). */
 export type SeasonIndex = 0 | 1 | 2 | 3;
 
-// --- Weather (C5A) -----------------------------------------------------------------------------
+// --- Weather -----------------------------------------------------------------------------
 
 /** Daily weather kinds (content.weather ids). */
 export type WeatherKind = 'clear' | 'cloudy' | 'rain' | 'storm' | 'fog' | 'snow' | 'heat';
@@ -47,14 +47,14 @@ export interface WeatherState {
     /** Tick it froze, or -1 while open. */
     frozenTick: number;
     /**
-     * R3 (R3.0): the skating spots, fixed at the freeze (tile indexes, row-major), so a seat joining
+     * The skating spots, fixed at the freeze (tile indexes, row-major), so a seat joining
      * mid-freeze sees the spots its partner sees whatever was built on the bank since. Absent while open.
      */
     spots?: number[];
   };
 }
 
-// --- Warmth (C5A) ------------------------------------------------------------------------------
+// --- Warmth ------------------------------------------------------------------------------
 
 /** A household's winter (Household.warmth). Absent outside winter and in valleys before I3. */
 export interface HouseholdWarmth {
@@ -76,7 +76,7 @@ export interface WarmthStats {
   coldHouseholds: EntityId[];
 }
 
-// --- Festivals, renown, commissions and the River Dock (C5B) -----------------------------------
+// --- Festivals, renown, commissions and the River Dock -----------------------------------
 
 /** Where a festival is held: a rect of open ground (6x6 or more) or a pattern site. */
 export type FestivalSite = { rect: Rect } | { pattern: string; anchor: number };
@@ -135,7 +135,7 @@ export interface FestivalState {
   outcome: FestivalOutcome | null;
   /** Last FESTIVAL_HISTORY_MAX festivals, oldest first. */
   history: FestivalRecord[];
-  /** C5B: residents going to tonight's festival (chosen at 18:00, sorted), absent outside one. */
+  /** Residents going to tonight's festival (chosen at 18:00, sorted), absent outside one. */
   guests?: EntityId[];
 }
 
@@ -173,7 +173,7 @@ export interface CommissionsState {
   list: Commission[];
 }
 
-/** A boat at or bound for the River Dock (an entity from nextId). R1: the carrier sails it (R1A). */
+/** A boat at or bound for the River Dock (an entity from nextId). The carrier sails it. */
 export interface Boat {
   id: EntityId;
   /** Neighbor id it trades for. */
@@ -193,7 +193,7 @@ export interface DockState {
   log: TradeLogEntry[];
 }
 
-// --- Nature and the Field Guide (C5C) ----------------------------------------------------------
+// --- Nature and the Field Guide ----------------------------------------------------------
 
 /** The six habitats, in HABITAT_IDS order (12-hearth.md, Nature). */
 export type HabitatId = 'pollinator' | 'wetland' | 'hedgerow' | 'woodland' | 'meadow' | 'garden';
@@ -203,7 +203,7 @@ export interface FieldGuideEntry {
   species: string;
   firstTick: number;
   /**
-   * Seats credited with the first sighting (C5C): those who placed the pieces that made the
+   * Seats credited with the first sighting: those who placed the pieces that made the
    * habitat where it was seen, like pattern credit; the seats connected then for wild places.
    */
   seats: SeatId[];
@@ -224,13 +224,13 @@ export interface NatureState {
   /** Summer pests per farm: [building id, permille of yield lost], sorted by id. */
   pests: [farm: EntityId, permille: number][];
   /**
-   * C5C (additive): chunks changed since the last habitats pass, sorted; absent when none, so a
+   * Chunks changed since the last habitats pass, sorted; absent when none, so a
    * valley that never changed hashes as before. The 02:00 pass recomputes these plus a rolling sixth.
    */
   dirty?: number[];
 }
 
-// --- Threats, the Watch, raids and trials (C5D, C5A) -------------------------------------------
+// --- Threats, the Watch, raids and trials -------------------------------------------
 
 export type RaidBand = 'small' | 'medium' | 'large';
 /** The map edge a raid comes from. */
@@ -340,13 +340,13 @@ export interface TrialState {
   measured: [name: string, value: number][];
 }
 
-// --- The first days guide (C5H) ----------------------------------------------------------------
+// --- The first days guide ----------------------------------------------------------------
 
 export interface GuideState {
-  /** P8 (save version 11): how many tasks are done. Before it, the index of the open step. */
+  /** Save version 11: how many tasks are done. Before it, the index of the open step. */
   step: number;
   /**
-   * P8 (save version 11): by task, in the content guide's order: the tick it was done, 0 or absent
+   * Save version 11: by task, in the content guide's order: the tick it was done, 0 or absent
    * while it is open, -1 when the guide finished without it (the together task in a valley one seat
    * ever joined). Before it, the done ticks of the finished steps, in step order.
    */
@@ -357,7 +357,7 @@ export interface GuideState {
   over: boolean;
 }
 
-// --- Town counters (I3) ------------------------------------------------------------------------
+// --- Town counters ------------------------------------------------------------------------
 
 /** Town counters added in I3 (achievements, the Charter trial, together moments). */
 export interface SeasonsStats {
@@ -366,11 +366,11 @@ export interface SeasonsStats {
   /** Winters where nobody was cold (Warm Hearths). */
   warmWinters: number;
   /**
-   * R1 (R1D), optional so saves stay at version 6: winters where the carrier brought no Food or Fuel
+   * R1, optional so saves stay at version 6: winters where the carrier brought no Food or Fuel
    * and nobody went hungry or cold (A Winter Without Imports). Absent until the first one closes.
    */
   importFreeWinters?: number;
-  /** R1 (R1D): this winter's tally, written each morning of winter: true once anything was imported or anyone was hungry. Absent outside winter. */
+  /** This winter's tally, written each morning of winter: true once anything was imported or anyone was hungry. Absent outside winter. */
   winterImported?: boolean;
   /** Best festival stars so far (Five Stars). */
   bestStars: number;

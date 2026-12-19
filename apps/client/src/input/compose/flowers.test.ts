@@ -1,4 +1,4 @@
-// P8G: flowers that look seeded: the brush's default, a dragged row that wanders within the sim's
+// Flowers that look seeded: the brush's default, a dragged row that wanders within the sim's
 // spacing rules, and looks that follow the place and nothing else.
 import { content } from '@qoti/content';
 import { canPlaceDecorPieces, DECOR_ROTATIONS, TILE_FP } from '@qoti/sim';

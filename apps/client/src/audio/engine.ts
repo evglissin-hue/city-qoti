@@ -1,4 +1,4 @@
-// The audio engine (C5G): a Web Audio graph (master, then music, ambience and effects buses, a
+// The audio engine: a Web Audio graph (master, then music, ambience and effects buses, a
 // shared room reverb), the music player, the ambience voices around the camera and the cues. It is
 // created on the first user gesture and loaded as its own chunk, so the title screen loads no
 // audio. Sound reads the Mirror and never touches the sim.
@@ -6,7 +6,7 @@ import type { Mirror, MirrorChange } from '../state/mirror';
 import type { AudioApi, DuckReason, SoundCueId, StingerId } from './api';
 import { MAX_VOICES, crowdReach, mixAmbience, type EmitterLevel } from './ambience';
 import { SoundBank } from './bank';
-// P7D: the town hall's chime registers its synthesized sounds with the spot player.
+// The town hall's chime registers its synthesized sounds with the spot player.
 import './bellSynth';
 import { CUE_GAP, CueLimiter } from './cues/limiter';
 import { cueForCommand, cueScene, cuesFor, type CueScene } from './cues/index';
@@ -157,16 +157,16 @@ export class AudioEngine implements AudioApi {
   private timer: ReturnType<typeof setInterval> | null = null;
   private lastMix = -1;
   private nextThunder = 0;
-  /** P7.0: why the soundtrack is lowered (duck.ts), and the level its gains were last set to. */
+  /** Why the soundtrack is lowered (duck.ts), and the level its gains were last set to. */
   private readonly ducks = new DuckStack();
   private duckLevel = 1;
   /** The level the live music (music spots) was last set to: the ducks but its own. */
   private liveLevel = 1;
   private raidDuck = false;
   private liveDuck = false;
-  /** P7.0: sound spots and live music (spots.ts). */
+  /** Sound spots and live music (spots.ts). */
   private readonly spots: SpotPlayer;
-  /** P7.0: stingers play on their own path (music slider and mute, no duck), one at a time. */
+  /** Stingers play on their own path (music slider and mute, no duck), one at a time. */
   private readonly stingerBus: GainNode;
   private readonly stingerLoader: LoopLoader;
   private readonly stingerQueue = new StingerQueue();
@@ -211,7 +211,7 @@ export class AudioEngine implements AudioApi {
     };
     send(this.duckGain, 0.55);
     send(this.buses.effects, 0.25);
-    // P1: the ambience gets the outdoors, not the music's room (it used to send 0.08 to the room). The
+    // The ambience gets the outdoors, not the music's room (it used to send 0.08 to the room). The
     // send taps the ambience after its highpass, so the reverb carries no rumble the mix took out.
     const outdoor = ctx.createConvolver();
     outdoor.buffer = outdoorSpace(ctx);
@@ -454,12 +454,12 @@ export class AudioEngine implements AudioApi {
     recorded: boolean;
     ambience: (EmitterLevel & { recorded: boolean })[];
     shots: string[];
-    /** P7.0: the loudest sound spots heard, the live music source, the duck reasons held, the stinger playing. */
+    /** The loudest sound spots heard, the live music source, the duck reasons held, the stinger playing. */
     spots: { key: string; sound: string; level: number }[];
     live: string | null;
     ducks: DuckReason[];
     stinger: StingerId | null;
-    /** P7C: the town musicians playing in the quiet gap (M1's loop voices): the track and the level asked for. */
+    /** The town musicians playing in the quiet gap (M1's loop voices): the track and the level asked for. */
     musicians: { track: string; gain: number }[];
   } {
     return {
@@ -533,9 +533,9 @@ export class AudioEngine implements AudioApi {
       // The band's first set is written from 16:00 on the festival's day and kept until it begins.
       ...festivalFlags(fest, today, hour),
       valleySeed: this.seed,
-      // P7D: the day of the season, for dated pieces (the first snow's).
+      // The day of the season, for dated pieces (the first snow's).
       day: clock.day,
-      // P9M: each festival's band plays the set made for it (one festival a season).
+      // Each festival's band plays the set made for it (one festival a season).
       festivalSeason: fest?.festival.season ?? clock.season,
     };
     const era = eraOf(ctx.rank);
@@ -612,7 +612,7 @@ export class AudioEngine implements AudioApi {
       m.patterns.values(),
     );
     const now = this.ctx.currentTime;
-    // P7.0: sound spots and live music. While a live tune plays, the soundtrack holds and fades out
+    // Sound spots and live music. While a live tune plays, the soundtrack holds and fades out
     // (the `live` duck), and the town's musicians play nothing: two tunes never sound at once.
     const spotPlan = this.spots.step(
       f,

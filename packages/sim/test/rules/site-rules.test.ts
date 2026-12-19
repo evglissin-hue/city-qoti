@@ -1,4 +1,4 @@
-// R1B: the five site rules of specialized buildings, checked by canPlaceBuilding (the sim and the
+// The five site rules of specialized buildings, checked by canPlaceBuilding (the sim and the
 // client ghost run this one function), and the valley road they lean on.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

@@ -37,15 +37,15 @@ const VIEW_PIECES = new Set(P.viewPieces);
 export interface PlaceExtra {
   /** A lantern or other light stands on its tiles (the lit part after `PLACES.litHour`). */
   lights: boolean;
-  /** Winter spares it: sheltered, warm, or the ice. R3.0: a fire's warmth is read each tick (`fires`). */
+  /** Winter spares it: sheltered, warm, or the ice. A fire's warmth is read each tick (`fires`). */
   winterExempt: boolean;
-  /** R3.0: the light pieces on its tiles, sorted by id (its lit part reads supplies' decorLit each tick). */
+  /** The light pieces on its tiles, sorted by id (its lit part reads supplies' decorLit each tick). */
   lamps: EntityId[];
-  /** R3.0: its fires (members that warm), sorted by id: warm while one burns (supplies' pieceRests). */
+  /** Its fires (members that warm), sorted by id: warm while one burns (supplies' pieceRests). */
   fires: EntityId[];
-  /** R3.0: sheltered, heated or the ice: winter spares it whatever its fires do. */
+  /** Sheltered, heated or the ice: winter spares it whatever its fires do. */
   exempt: boolean;
-  /** R3.0: a heated host (the Bath House, the tavern): warm whatever its fires do. */
+  /** A heated host (the Bath House, the tavern): warm whatever its fires do. */
   hostWarm: boolean;
   /** What stands there as found at rebuild (PlaceFeature bits: pieces, buildings, water). */
   base: number;
@@ -146,7 +146,7 @@ interface Draft {
   kinds: number;
   sheltered: boolean;
   warm: boolean;
-  /** R3.0: warm from a heated host (the Bath House, the tavern), not a fire. */
+  /** Warm from a heated host (the Bath House, the tavern), not a fire. */
   hostWarm: boolean;
   ice: boolean;
   walkTiles: number;

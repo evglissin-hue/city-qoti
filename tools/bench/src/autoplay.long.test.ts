@@ -2,7 +2,7 @@
 // toward 30 residents over about two to three evenings (12 to 18 in-game days) without dead ends:
 // nobody leaves, food keeps coming, the books stay out of lean times, and the Hearth side finds
 // patterns and grants wishes along the way. C4A adds the Village and its money.
-// R1.0: the advisors are stand-ins on the zones-first Ledger until R1F rewrites them, so the
+// The advisors are stand-ins on the zones-first Ledger until R1F rewrites them, so the
 // outcome targets (residents, wishes, the Village day, the basket, trade) are skipped; what holds
 // is structural: no dead ends, a street zoned from the first day, only content the player may
 // place by hand, the money invariant and determinism.
@@ -22,7 +22,7 @@ function placed(actions: readonly string[]): string[] {
   return [...out].sort();
 }
 
-// R3E: 300 s a test. With R3B's masters a Village run takes 80 s here and over 120 s on the CI
+// 300 s a test. With R3B's masters a Village run takes 80 s here and over 120 s on the CI
 // runner (the willow Village test timed out at 120 s on 7cdef17); the assertions are unchanged.
 describe('two players, three evenings', { timeout: 300_000 }, () => {
   for (const seed of ['willow', 'hazel']) {
@@ -36,7 +36,7 @@ describe('two players, three evenings', { timeout: 300_000 }, () => {
         run.health.filter((i) => !explained(i)).map((i) => i.text),
         why,
       ).toEqual([]);
-      // R1: Homes, Workshops and Farmland are zoned on the first morning; shops and townhouses wait
+      // Homes, Workshops and Farmland are zoned on the first morning; shops and townhouses wait
       // for Village rank.
       expect(run.street, why).toBeTruthy();
       // The action log numbers days within the season; the first day line already has lots.
@@ -74,20 +74,20 @@ describe('two players, three evenings', { timeout: 300_000 }, () => {
     });
   }
 
-  // R1F: back on with the land and plan advisors.
+  // Back on with the land and plan advisors.
   for (const seed of ['willow', 'hazel']) {
     it(`grows ${seed} without dead ends`, () => {
       const run = autoplay(seed, 18);
       const days = run.days;
       const last = days[days.length - 1]!;
       const why = `\n${formatDays(days)}`;
-      // C5B: the festival evenings (guests walking to the green, the mood they bring home) move
+      // The festival evenings (guests walking to the green, the mood they bring home) move
       // willow's third evening by a household.
       expect(last.residents, why).toBeGreaterThanOrEqual(27);
       expect(last.departures, why).toBe(0);
       for (const [k, d] of days.entries()) {
         expect(d.leanTimes, why).toBe(false);
-        // R1X: food keeps flowing: the stores may stand empty at a day's end once while the first
+        // Food keeps flowing: the stores may stand empty at a day's end once while the first
         // farm comes in (the carrier brings Food a household would go without the next morning),
         // never two days running.
         const prev = days[k - 1];
@@ -102,15 +102,15 @@ describe('two players, three evenings', { timeout: 300_000 }, () => {
     });
   }
 
-  // I2 (C4A): on from 30 residents to the Village Charter, then a Village whose money keeps moving:
+  // On from 30 residents to the Village Charter, then a Village whose money keeps moving:
   // no lean times, nobody leaving, purses and the treasury both alive, and not a penny made or
-  // lost inside the valley. R1: the carrier trades for both seeds (`standInPost` is a no-op now the
+  // lost inside the valley. The carrier trades for both seeds (`standInPost` is a no-op now the
   // Trading Post is in content).
   for (const [seed, standInPost] of [
     ['hazel', false],
     ['willow', true],
   ] as const) {
-    // R1F: back on with the land and plan advisors (R1: Village in about two evenings).
+    // Back on with the land and plan advisors (Village in about two evenings).
     it(`reaches the Village with ${seed}${standInPost ? ' (the post on)' : ''}`, () => {
       const run = autoplay(seed, 44, { standInPost });
       const days = run.days;
@@ -129,7 +129,7 @@ describe('two players, three evenings', { timeout: 300_000 }, () => {
       expect(last.savings, why).toBeGreaterThan(0);
       expect(moneyBalance(run.hamlet.world)).toBe(START_TREASURY);
     });
-    // R1X: back on with the tuned wave (the carrier sells Wares and Treats once their tier is in town).
+    // Back on with the tuned wave (the carrier sells Wares and Treats once their tier is in town).
     it(`keeps ${seed}'s Village money moving with no lean times`, () => {
       const run = autoplay(seed, 44, { standInPost });
       const days = run.days;
@@ -137,7 +137,7 @@ describe('two players, three evenings', { timeout: 300_000 }, () => {
       const village = days.find((d) => d.rank === 'village');
       for (const d of days) expect(d.leanTimes, why).toBe(false);
       const after = days.filter((d) => d.day > village!.day);
-      // P8: on some day the town sells to the carrier (exports above zero), where this asked for a
+      // On some day the town sells to the carrier (exports above zero), where this asked for a
       // day whose net trade was above zero. A Village here imports a little more than it exports
       // nearly every day on both seeds (hazel's exports are a few coins on ten days of thirty-one),
       // so the net was above zero on five days before the water wishes moved the run and on none
@@ -150,9 +150,9 @@ describe('two players, three evenings', { timeout: 300_000 }, () => {
       expect(days[days.length - 1]!.basket, why).toBeGreaterThanOrEqual(60);
     });
   }
-  // C4D: with lives, story characters, plans, requests and the Charter claim in play, a valley
+  // With lives, story characters, plans, requests and the Charter claim in play, a valley
   // still grows, eats and never stalls, and the together loop actually happens.
-  // R1F: back on with the land and plan advisors.
+  // Back on with the land and plan advisors.
   it('lives, stories and the together loop over six evenings (hazel, 40 days)', () => {
     const run = autoplay('hazel', 40);
     const days = run.days;
@@ -178,12 +178,12 @@ describe('two players, three evenings', { timeout: 300_000 }, () => {
   });
 });
 
-// C4C: the Village run. From the same start, the players claim the Village Charter, then build
-// the services and homes toward Craftsfolk. C4X: the run grows on without dead ends (no lean
+// The Village run. From the same start, the players claim the Village Charter, then build
+// the services and homes toward Craftsfolk. The run grows on without dead ends (no lean
 // times, nobody leaving, every ten days more residents), and the County Bank's loans stay inside
 // the line.
 describe('a Village run', { timeout: 400_000 }, () => {
-  // R1X: back on with the tuned wave. R1X measures oak at the Village charter on day 16 and 89
+  // Back on with the tuned wave. R1X measures oak at the Village charter on day 16 and 89
   // residents at day 70 (the roadmap's 110 was the chain economy's number), no lean times, no departures.
   it('grows on as a Village with its loans in hand (oak)', () => {
     const run = autoplay('oak', 70, { village: true });

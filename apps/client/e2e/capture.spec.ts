@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { waitLive } from './helpers';
 
-// C5E acceptance: photo mode saves a PNG larger than the canvas; `capture` returns a small PNG
+// Photo mode saves a PNG larger than the canvas; `capture` returns a small PNG
 // thumbnail (its main thread time is logged; a software renderer does the GPU's work on the CPU,
 // so the 50 ms budget is checked on a laptop); and a resting winter valley in falling snow keeps
 // drawing idle frames, with nothing from the season or the weather dropping the still frame.
@@ -108,7 +108,7 @@ test('a resting winter valley in falling snow draws idle frames', async ({ page 
   for (const key of ['season', 'weather']) expect(after?.[key] ?? 0).toBe(before?.[key] ?? 0);
 });
 
-// C5E part 2: the I3 pieces on show (defenses, a festival laid out for tonight with its bonfire,
+// The I3 pieces on show (defenses, a festival laid out for tonight with its bonfire,
 // the circus, fireworks going up, a flood, and a raid's tracks and crows) still leave a resting
 // valley drawing idle frames: what moves is in moving layers, and the festival's static pieces
 // drop the still frame only when they change.

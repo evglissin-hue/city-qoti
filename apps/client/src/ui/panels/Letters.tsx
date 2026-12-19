@@ -76,7 +76,7 @@ export function LettersPanel({ session }: { session: Session }) {
   );
 }
 
-/** P7H: whose part it is, as the letters name the two of you. */
+/** Whose part it is, as the letters name the two of you. */
 const PART_LANE = { hearth: 'The Hearth:', ledger: 'The Ledger:', either: 'Either of you:' } as const;
 
 function StoryCard({ session, s }: { session: Session; s: StoryView }) {

@@ -1,4 +1,4 @@
-// Starts sound on the first user gesture in a valley (C5G). The engine is its own chunk, loaded
+// Starts sound on the first user gesture in a valley. The engine is its own chunk, loaded
 // only then, so the title screen and the first paint load no audio. Until it lands, `audio()` is
 // the silent stub and calls to it simply do nothing.
 import { effect } from '@preact/signals';
@@ -28,7 +28,7 @@ export function runningAudioContext(): AudioContext | null {
 let titleFadeEnds = 0;
 
 /**
- * P7B: the title's theme is fading out until this audio time, so the valley's engine waits for it
+ * The title's theme is fading out until this audio time, so the valley's engine waits for it
  * (two tunes never play at once).
  */
 export function titleFadingUntil(t: number): void {
@@ -69,7 +69,7 @@ export function installAudio(source: AudioSource): () => void {
       setAudio(engine);
     });
   };
-  // P7B: the title's theme already woke the context with a gesture, so the valley's music follows
+  // The title's theme already woke the context with a gesture, so the valley's music follows
   // without a second gesture, once the theme's 3 s fade is done (two tunes never play at once).
   let timer: ReturnType<typeof setTimeout> | null = null;
   const woken = runningAudioContext();

@@ -1,4 +1,4 @@
-// V4X: a Chronicle picture belongs to its entry's place and moment, and is never the same picture
+// A Chronicle picture belongs to its entry's place and moment, and is never the same picture
 // twice in a row. No picture is better than a wrong one, so a repeat is dropped, not swapped.
 import { TICKS_PER_DAY, type ChronicleEntryView } from '@qoti/sim';
 
@@ -49,7 +49,7 @@ interface PagePlace {
 }
 
 /**
- * R3X: the Town Book pages that get a picture. A page's picture is its place, so two pages at one
+ * The Town Book pages that get a picture. A page's picture is its place, so two pages at one
  * place would show the same view: the first found there (by day, then id) gets it, and a later one
  * shows its framed name instead of a repeat.
  */
@@ -73,7 +73,7 @@ export interface BookSlot<P extends { url: string }> {
 }
 
 /**
- * R3X: a printed book never shows one picture twice. In book order a slot's picture is left out (the
+ * A printed book never shows one picture twice. In book order a slot's picture is left out (the
  * slot prints its framed name) when an earlier slot printed the same URL, when it is a Chronicle
  * picture `chroniclePictures` drops (the same aim within one game day as the one above it), or when
  * it is a Town Book page whose place an earlier page pictures.

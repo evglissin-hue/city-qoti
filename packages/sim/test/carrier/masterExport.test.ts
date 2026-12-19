@@ -1,4 +1,4 @@
-// R3X: a master's good sells on its own surplus (carrier step 5b), not behind its family's
+// A master's good sells on its own surplus (carrier step 5b), not behind its family's
 // twice-the-reserve gate. Each case sets the stores by hand and calls the 10:00 visit directly.
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';

@@ -1,4 +1,4 @@
-// P12E: the three memorial pieces a town earns from its scars (content/marks.ts). Each is unlocked
+// The three memorial pieces a town earns from its scars (content/marks.ts). Each is unlocked
 // by a trouble that left a mark and stands near it. House style as decor.ts: small chunky
 // primitives, centered on the origin, a tile across at most. Nothing gilded: these are put up by
 // neighbors, not commissioned.

@@ -4,7 +4,7 @@ import { Mirror } from '../state/mirror';
 import { computeAlerts } from './alerts';
 import { eveningMocks } from './mocks/evening';
 
-// R2D: the evening edition reaches the feed when the player chose a line over the card.
+// The evening edition reaches the feed when the player chose a line over the card.
 function withEdition(): Mirror {
   const m = new Mirror();
   m.load(buildView(createWorld('r2d-edition-feed', defaultSettings())));

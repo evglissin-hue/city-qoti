@@ -1,9 +1,9 @@
 /* eslint-disable no-restricted-syntax */
-// R2C: the evening edition (docs/spec/17-presentation.md, the evening edition). Places are injected
+// The evening edition (docs/spec/17-presentation.md, the evening edition). Places are injected
 // by hand because R2A's place index is a stand-in that finds none.
 import { describe, expect, it, vi } from 'vitest';
 import type { EveningTally, EveningView, WorldState } from '../../src/contracts';
-// Loaded first, so the place index's own imports bind to the mock below (P12B: the import order moved).
+// Loaded first, so the place index's own imports bind to the mock below (the import order moved).
 import '../../src/systems/places/api';
 import { eveningView } from '../../src/view/evening';
 import { givePlaces, indexFor } from './placestore';

@@ -22,7 +22,7 @@ export function brushDefs(ctx: ToolContext, formal = false): DecorDef[] {
   );
 }
 
-/** P8G: what the brush paints: loose wildflowers (the default) or the formal beds and planters. */
+/** What the brush paints: loose wildflowers (the default) or the formal beds and planters. */
 const KINDS = [
   { id: 'wild', label: 'Wildflowers' },
   { id: 'formal', label: 'Beds and planters' },

@@ -1,4 +1,4 @@
-// The duck stack (P7.0): why the soundtrack is lowered, held per reason. Each `hold(reason)` lasts
+// The duck stack: why the soundtrack is lowered, held per reason. Each `hold(reason)` lasts
 // until its own `release(reason)` (or, for `holdFor`, until the audio clock passes its time), so two
 // holders never end each other's duck early, and the music sits at the lowest level any held reason
 // asks for. Pure, with no timers: the engine calls `step(now)` on the audio clock.

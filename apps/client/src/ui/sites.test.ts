@@ -1,4 +1,4 @@
-// P2: the count of what open sites still wait for, which the Materials chip and the feed both read.
+// The count of what open sites still wait for, which the Materials chip and the feed both read.
 import { BuildingStatus, type BuildingView } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { mockSession } from './mocks/session';

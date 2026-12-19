@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { waitLive } from './helpers';
 
-// V4X: photo mode from open to a saved PNG, as a player does it (the round's "photo mode from open to
+// Photo mode from open to a saved PNG, as a player does it (the round's "photo mode from open to
 // saved PNG"; no spec covered Save PNG before). The camera button opens it and only its strip stays
 // on screen; the hour slider moves the picture's light, not the valley's clock; Save PNG hands over a
 // real PNG (it waits for the developed picture, at most PHOTO_DEVELOP_TIMEOUT_MS, then saves what it

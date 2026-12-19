@@ -1,7 +1,7 @@
-// The raiders' walk grid (C5D): like the residents' grid, except that walls and shut gates are
+// The raiders' walk grid: like the residents' grid, except that walls and shut gates are
 // obstacles raiders break (a high step cost, so they go round when a way round is short), traps
 // and open gates are ground, and fences and hedges are crossed (slowly, through the walk hook)
-// rather than walked round. P12A: ground that is holding on a raid night costs HELD_STEP_COST more a
+// rather than walked round. Ground that is holding on a raid night costs HELD_STEP_COST more a
 // step, so raiders skirt it when there is another way and cross it when there is not. A derived
 // index: never saved or hashed, rebuilt when the network changes, a wall piece is breached or mended
 // (`invalidateRaiderGrid`), or what holds changes (`heldNow` is part of the key, so the grid follows
@@ -17,7 +17,7 @@ import { heldNow, type HeldLookup } from './held';
 const S = MAP_SIZE;
 /** Step cost of a wall piece still standing (raiders would rather walk ten tiles round). */
 export const WALL_COST = 20;
-/** P12A: added to the step cost of a tile a place holds tonight (systems/raids/held) _(tune)_. */
+/** Added to the step cost of a tile a place holds tonight (systems/raids/held) _(tune)_. */
 export const HELD_STEP_COST = 6;
 
 interface Entry {

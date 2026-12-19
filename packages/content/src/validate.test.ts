@@ -83,7 +83,7 @@ describe('content', () => {
         'shed',
         'town-hall',
         'well',
-        // R1: the thirteen specialized buildings (docs/spec/13-ledger.md, Land and specialized buildings)
+        // The thirteen specialized buildings (docs/spec/13-ledger.md, Land and specialized buildings)
         'brickworks',
         'cart-shed',
         'fishery',
@@ -98,7 +98,7 @@ describe('content', () => {
         'storehouse',
         'trading-post',
         'windmill',
-        // R1: the business defs a trade grows as, and the Hearth's Apiary (hives placed by hand)
+        // The business defs a trade grows as, and the Hearth's Apiary (hives placed by hand)
         'apiary',
         'corner-shop',
         'farmstead',
@@ -119,7 +119,7 @@ describe('content', () => {
         'townhouse',
         'watch-house',
         'watchtower',
-        // P7I: the Village projects' finished pieces (never hand-placed)
+        // The Village projects' finished pieces (never hand-placed)
         'bandstand',
         'beacon',
         'great-barn',
@@ -150,7 +150,6 @@ describe('content', () => {
         'signpost',
         'wildflower-verge',
         'wildflowers',
-        // I2 (C4C)
         'cafe-table',
         'carved-stone',
         'flower-cart',
@@ -159,10 +158,10 @@ describe('content', () => {
         'maypole',
         'notice-board',
         'ornamental-tree',
-        // I3 (C5D): the Town Gate and Watch Lookout pieces
+        // The Town Gate and Watch Lookout pieces
         'gate-banner',
         'lookout-bench',
-        // I3 (C5.0): festival pieces
+        // Festival pieces
         'bonfire',
         'brazier',
         'bunting',
@@ -170,7 +169,7 @@ describe('content', () => {
         'festival-stall',
         'festival-table',
         'flower-arch',
-        // I3 (C5C): play, and the I3 Hearth patterns' unlocks
+        // Play, and the I3 Hearth patterns' unlocks
         'arbor-seat',
         'pear-tree',
         'reed-bed',
@@ -182,11 +181,11 @@ describe('content', () => {
         'rain-barrel',
         'tool-rack',
         'weathervane',
-        // P1: signature pieces of the callings (locked until R3 brings callings back)
+        // Signature pieces of the callings (locked until R3 brings callings back)
         'millstone-bench',
         'rose-arch',
         'wayside-shrine',
-        // P5H: the cozy set, three open and sixteen earned
+        // The cozy set, three open and sixteen earned
         'bird-table',
         'log-seat',
         'wishing-well',
@@ -207,17 +206,17 @@ describe('content', () => {
         'sundial',
         'swing-seat',
         'topiary',
-        // P7J: the County Show's prizes for Best Village
+        // The County Show's prizes for Best Village
         'county-cup',
         'prize-marrow',
-        // P12G: the pieces a trade makes
+        // The pieces a trade makes
         'awning',
         'candle-stand',
         'settle',
-        // P12H: the leans' landmarks (founded with the valley, never placed)
+        // The leans' landmarks (founded with the valley, never placed)
         'old-shrine',
         'old-summerhouse',
-        // P12E: the memorials a town's scars unlock
+        // The memorials a town's scars unlock
         'gate-plaque',
         'high-water-post',
         'wolf-stone',
@@ -315,7 +314,7 @@ describe('I1 content', () => {
     species: new Set(species.map((s) => s.id)),
     trait: new Set(traits.map((t) => t.id)),
     pattern: new Set(patterns.map((p) => p.id)),
-    // C5.0: the Field Guide's species arrive with C5C; until then a sighting may name one ahead.
+    // The Field Guide's species arrive with C5C; until then a sighting may name one ahead.
     wildlife: new Set(content.wildlife.length ? content.wildlife.map((w) => w.id) : ['kingfisher']),
   };
   const known = (ref: string) => {
@@ -324,7 +323,7 @@ describe('I1 content', () => {
   };
 
   it('keeps the goods order fixed (saves index per-good arrays by it)', () => {
-    // R1.0: the sixteen goods of docs/spec/13-ledger.md, in its order; append-only from here. R3.0
+    // The sixteen goods of docs/spec/13-ledger.md, in its order; append-only from here. R3.0
     // appended the nine masters' goods after them.
     expect(goods.slice(0, 16).map((g) => g.id)).toEqual([
       'grain',
@@ -369,7 +368,7 @@ describe('I1 content', () => {
         expect(m.hours > 0 && m.workers >= 1, `${b.id} ${m.id}`).toBe(true);
         expect(m.workers, `${b.id} ${m.id} workers`).toBeLessThanOrEqual(b.jobs?.count ?? 0);
       }
-      // R1: method switching is gone; a building has at most one method.
+      // Method switching is gone; a building has at most one method.
       expect((b.methods ?? []).length, `${b.id} methods`).toBeLessThanOrEqual(1);
       for (const [good] of b.upgradesTo?.goods ?? [])
         expect(ids.good.has(good), `${b.id} upgrade ${good}`).toBe(true);
@@ -378,7 +377,7 @@ describe('I1 content', () => {
 
   it('has seven species, sixteen traits with symmetric clashes, and name pools', () => {
     expect(species).toHaveLength(7);
-    // Sixteen to roll for newcomers, and Reformed [I3], which is only ever given.
+    // Sixteen to roll for newcomers, and Reformed, which is only ever given.
     expect(traits).toHaveLength(17);
     expect(traits.filter((t) => t.special).map((t) => t.id)).toEqual(['reformed']);
     for (const t of traits) {
@@ -416,11 +415,11 @@ describe('I1 content', () => {
   });
 
   it('has the thirteen wishes, twenty patterns (eight I1, six I2, six I3) and twenty achievements, with valid references', () => {
-    // P1 (playtest): A Second Well joined the twelve I1 wishes.
-    // P7G: twenty-six more, most of them seasonal. P8H: three for water.
+    // A Second Well joined the twelve I1 wishes.
+    // Twenty-six more, most of them seasonal. Three for water.
     expect(wishes).toHaveLength(42);
     expect(patterns).toHaveLength(20);
-    // R2.0 adds three evening feats. R1 (R1D): Market Day, A Winter Without Imports, A Town That Builds Itself, Porridge No More.
+    // R2.0 adds three evening feats. Market Day, A Winter Without Imports, A Town That Builds Itself, Porridge No More.
     // R3.0 adds three more: The Lamplighter's Round, Master of the House, Made Together.
     expect(achievements).toHaveLength(26);
     for (const w of wishes) {
@@ -438,27 +437,27 @@ describe('I1 content', () => {
       for (const ref of conditionRefs(a.condition)) expect(known(ref), `${a.id} ${ref}`).toBe(true);
     }
     const unlockable = new Set(patterns.flatMap((p) => p.unlocks));
-    // R2.0: a charter's unlock list opens pieces too (the brazier, from Village rank).
+    // A charter's unlock list opens pieces too (the brazier, from Village rank).
     for (const c of content.charters) for (const u of c.unlocks) unlockable.add(u);
-    // R3B: a master's unlocks open pieces too (the carved stone, the ornamental trees).
+    // A master's unlocks open pieces too (the carved stone, the ornamental trees).
     for (const m of content.masters) for (const u of m.unlocks ?? []) unlockable.add(u);
-    // P12G: a trade's pieces open when a business of it first reaches level 2.
+    // A trade's pieces open when a business of it first reaches level 2.
     for (const t of content.trades) for (const u of t.unlocks ?? []) unlockable.add(u);
-    // P7J: the County Show's Best Village prizes.
+    // The County Show's Best Village prizes.
     for (const p of content.show?.prizes ?? []) unlockable.add(p);
-    // P5H: a feat's rewards open pieces too (sim: achievements' unlock), each a real decor piece.
+    // A feat's rewards open pieces too (sim: achievements' unlock), each a real decor piece.
     for (const a of achievements)
       for (const r of a.rewards ?? []) {
         expect(ids.decor.has(r), `${a.id} rewards ${r}`).toBe(true);
         unlockable.add(r);
       }
-    // P7H: a story's rewards open pieces too (the honey stand, the street clock).
+    // A story's rewards open pieces too (the honey stand, the street clock).
     for (const s of content.stories)
       for (const r of [...s.steps.map((x) => x.reward), s.finale])
         for (const u of r.unlock ?? []) unlockable.add(u);
-    // Festival pieces [I3] are placed by the festival planner, not unlocked by a pattern. The
-    // callings' signature pieces [P1] wait, locked, for R3 to bring callings back earned. P12H: a
-    // lean's landmark comes with the valley and is never unlocked. P12E: a memorial is unlocked by
+    // Festival pieces are placed by the festival planner, not unlocked by a pattern. The
+    // callings' signature pieces wait, locked, for R3 to bring callings back earned. A
+    // lean's landmark comes with the valley and is never unlocked. A memorial is unlocked by
     // the trouble that leaves its mark (systems/marks), not by a list.
     for (const d of decor.filter(
       (x) =>
@@ -505,7 +504,7 @@ describe('I1 content', () => {
         !d.tags.includes('prize') &&
         !d.tags.includes('memorial'),
     );
-    // P7H: and the two story pieces (the honey stand, the street clock).
+    // And the two story pieces (the honey stand, the street clock).
     expect(cozy.length).toBe(21);
     for (const d of cozy) {
       expect(!!d.locked, d.id).toBe(!open.includes(d.id));
@@ -548,7 +547,7 @@ describe('building unlocks (playtest round six)', () => {
   });
 });
 
-// --- R1 (R1.0): the zones-first Ledger's content rules (docs/spec/13-ledger.md) -----------------
+// --- The zones-first Ledger's content rules (docs/spec/13-ledger.md) -----------------
 
 const FAMILIES = ['food', 'fuel', 'materials', 'wares', 'treats'] as const;
 
@@ -735,7 +734,7 @@ describe('R1 content', () => {
         expect(goodIds.has(g), `${n.id} ${g}`).toBe(true);
   });
 
-  // R1 (R1D): a pattern's Lay it out ghost names real pieces: decor, linear decor for runs, a
+  // A pattern's Lay it out ghost names real pieces: decor, linear decor for runs, a
   // building the Hearth can place, and every layout fits within a small ground.
   it('lays out patterns with real pieces, linear runs and a handful of tiles', () => {
     let laid = 0;

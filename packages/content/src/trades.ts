@@ -7,7 +7,7 @@ import type { ChronicleTemplate, TradeDef } from './types';
 // the building kits that exist today; R1E draws each trade and level from them.
 
 /**
- * P12 (P12G): what a trade's Hearth piece (`TradeDef.unlocks`, content/tradeDecor.ts) costs in the
+ * What a trade's Hearth piece (`TradeDef.unlocks`, content/tradeDecor.ts) costs in the
  * trade's own good, taken from the town's stores when placed and given back when removed (tune).
  */
 export const TRADE_PIECE_GOODS = 2;
@@ -298,7 +298,7 @@ export const shop: TradeDef = {
   keepers: ['cheerful', 'generous', 'thrifty'],
 };
 
-// --- P12 (P12G): a place calls a trade --------------------------------------------------------------
+// --- A place calls a trade --------------------------------------------------------------
 
 /**
  * A business opened on a lot a pattern site called it to (systems/growth/calls.ts): the Chronicle

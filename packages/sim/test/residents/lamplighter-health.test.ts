@@ -1,4 +1,4 @@
-// R3X: the lamplighter-unhired health kind (view/health.ts), the class of the chair's round 2 finding:
+// The lamplighter-unhired health kind (view/health.ts), the class of the chair's round 2 finding:
 // willow's Village kept its lamplighter's job open all evening while hands worked below its rank, so
 // the round R3F draws never walked. The look is at 19:00, after the settling and the 18:00 job pass.
 import { content } from '@qoti/content';

@@ -1,4 +1,4 @@
-/* R2D: the season report is one spread: the lines that cross lanes first, then the two pages. */
+/* The season report is one spread: the lines that cross lanes first, then the two pages. */
 .almanac-report:has(.report-cross) {
   width: min(760px, 94vw);
 }

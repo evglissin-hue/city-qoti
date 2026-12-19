@@ -3,7 +3,7 @@ import { askNote, pingMenu, sendPing, type PingKind } from './pingBus';
 
 const KINDS: PingKind[] = ['look', 'help', 'build'];
 
-/** The Alt+click menu: Look here, Help, Build here, and Leave a note (P4D). */
+/** The Alt+click menu: Look here, Help, Build here, and Leave a note. */
 export function PingMenuView() {
   const m = pingMenu.value;
   if (!m) return null;

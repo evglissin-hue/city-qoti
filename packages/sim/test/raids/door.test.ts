@@ -1,4 +1,4 @@
-// P12A: a turn-out's kept door (P12D's `keptDoor`, stubbed here until P12D lands) holds through the
+// A turn-out's kept door (P12D's `keptDoor`, stubbed here until P12D lands) holds through the
 // raid as a held place does, and all night: its store is never a target, its hands are not sent in by
 // the bell and take no fright, and the result card names it.
 import { describe, expect, it, vi } from 'vitest';

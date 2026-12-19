@@ -1,4 +1,4 @@
-// Mock I3 views for UI work (C5.0), built from the sim's winter and threat fixtures
+// Mock I3 views for UI work, built from the sim's winter and threat fixtures
 // (packages/sim/test/fixtures/winter.ts and threat.ts) with the sim's own view builders, so ids,
 // names and numbers match the live ?debug&fixture=winter and =raid valleys exactly. On top: a little
 // history the fixtures cannot have yet (a season report, a festival result, a raid's card, a
@@ -136,7 +136,7 @@ export const mockSeasonReport: SeasonReportView = {
   ],
 };
 
-/** R2D: the same report with the joint lines R2C adds (`together`), crediting Ada and Bo. */
+/** The same report with the joint lines R2C adds (`together`), crediting Ada and Bo. */
 export const mockSeasonReportCross = {
   ...mockSeasonReport,
   together: [
@@ -153,7 +153,7 @@ export const mockSeasonReportCross = {
   ],
 } satisfies SeasonReportView;
 
-/** P8A: the guide's lists as the sim sends them, the lane and the footpath just ticked. */
+/** The guide's lists as the sim sends them, the lane and the footpath just ticked. */
 const mockGuideTasks = (guideView(w).tasks ?? []).map((t) =>
   t.id === 'lane-to-gate' || t.id === 'first-path' ? { ...t, done: true } : t,
 );
@@ -172,12 +172,12 @@ export const mockGuide: GuideView = {
   over: false,
 };
 
-/** C5F: the whole winter and raid valleys as views, for panels that read the Mirror. */
+/** The whole winter and raid valleys as views, for panels that read the Mirror. */
 export const mockWinterView: ViewSnapshot = buildView(w);
 export const mockRaidView: ViewSnapshot = buildView(dusk.state);
 export const mockThreatView: ViewSnapshot = buildView(threat.state);
 
-/** C5F: inspect answers from the fixtures through the sim's own builders. */
+/** Inspect answers from the fixtures through the sim's own builders. */
 export function seasonsInspect(
   which: 'winter' | 'raid' | 'threat',
   kind: InspectKind,

@@ -23,7 +23,7 @@ import { StepCache, thinStep } from '../thin';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * C3D-1 forest: trees from the map's tree layer, instanced with per-chunk culling and a low
+ * Forest: trees from the map's tree layer, instanced with per-chunk culling and a low
  * detail version in the distance. Each tree gets a seeded variant, size, turn, tint and lean:
  * groves of big old trees and younger thickets, smaller trees and an outward lean at the forest's
  * edge, and neighbors huddling into clumps.
@@ -33,7 +33,7 @@ import type { LayerContext, RenderLayer } from './types';
 const VARIANTS = 3;
 /** Camera distance (world units, at Medium) beyond which trees use their low detail mesh. */
 export const TREE_LOD_DISTANCE = 72;
-/** V1C: a tree with no building within this many tiles is forest (far level sooner on Low and Medium). */
+/** A tree with no building within this many tiles is forest (far level sooner on Low and Medium). */
 export const TOWN_REACH = 6;
 /** Decor detail distances below this are Low and Medium (quality.ts: 40 and 80; High 140). */
 const FOREST_LOW_BELOW = 100;
@@ -42,13 +42,13 @@ function kindId(species: number, stage: number, variant: number): string {
   return `${species}:${stage}:${variant}`;
 }
 
-/** V2B: a dev or ?debug session logs each thinning swap. */
+/** A dev or ?debug session logs each thinning swap. */
 const logSwaps =
   typeof location !== 'undefined' && (import.meta.env?.DEV === true || location.search.includes('debug'));
 
-/** V2B: the deciduous kinds' near geometry by thinning step, per kind index (`null` for evergreens). */
+/** The deciduous kinds' near geometry by thinning step, per kind index (`null` for evergreens). */
 export type TreeStepCaches = (StepCache<BufferGeometry> | null)[];
-/** P4E: the far level by thinning step too (a far oak in winter is boughs, not a crown). */
+/** The far level by thinning step too (a far oak in winter is boughs, not a crown). */
 export type TreeLowCaches = (StepCache<BufferGeometry> | null)[];
 
 function treeKinds(thin: number): {
@@ -61,7 +61,7 @@ function treeKinds(thin: number): {
   const caches: TreeStepCaches = [];
   const lowCaches: TreeLowCaches = [];
   const owned: BufferGeometry[] = [];
-  // P9G: every species in the tree table, by its own kit, shader kind and leafiness.
+  // Every species in the tree table, by its own kit, shader kind and leafiness.
   for (const def of TREES) {
     const species = def.species;
     const kit = kitById.get(def.art.kit)!;
@@ -96,7 +96,7 @@ function treeKinds(thin: number): {
         if (lowCache) low = lowCache.get(thin);
         else {
           low = kit.build({ stage, seed, lod: 'low' });
-          // C5E: pines keep their needles (and their snow) in winter; the shader reads it.
+          // Pines keep their needles (and their snow) in winter; the shader reads it.
           markKind(low, def.shade);
           owned.push(low);
         }
@@ -115,7 +115,7 @@ function treeKinds(thin: number): {
   return { kinds, caches, lowCaches, owned };
 }
 
-/** P4E: the crown material's `tkind` (P9G: the tree table's `shade`; it lives in treeMaterial.ts). */
+/** The crown material's `tkind` (the tree table's `shade`; it lives in treeMaterial.ts). */
 export { markKind };
 
 /** Tints: warm, cool and plain, a little brighter or darker. */
@@ -289,7 +289,7 @@ export function treesLayer(): RenderLayer {
       if (ctx) for (const i of dirt.take(4, nearOf(env, ctx.mirror.meta.startArea))) rebuildChunk(i);
       field.lodScale = env.detailDistance / 80;
       field.forestLow = env.detailDistance < FOREST_LOW_BELOW;
-      // V2B: the season's thinning, a static-layer event that can only happen when the day changes.
+      // The season's thinning, a static-layer event that can only happen when the day changes.
       const step = thinStep(env.shown.season, env.shown.day);
       let swapped = false;
       if (step !== onScreen) {

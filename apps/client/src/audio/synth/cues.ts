@@ -1,10 +1,10 @@
-// One-shot sounds (C5G), from the band's own instruments so they belong with the music: a soft
+// One-shot sounds, from the band's own instruments so they belong with the music: a soft
 // marimba knock for placing, a falling hush for removing, a kalimba for finished sites, small
 // clinks for coins, paper and celesta for letters, little glockenspiel arpeggios for patterns,
 // achievements and the rank-up; and the larger I3 sounds: the town bell (struck bronze, its hum
 // and partials), a far howl, a cheer with claps, the watch horn, skates and thunder.
 // Musical cues are written in C major; the engine tunes them to the music's key as they play, and
-// renders them in the mode of what is playing (P4G): the third, sixth and seventh fall a semitone in
+// renders them in the mode of what is playing: the third, sixth and seventh fall a semitone in
 // a minor key and the seventh in a mixolydian one, so a chime never clashes with the tune.
 import type { SoundCueId } from '../api';
 import {
@@ -196,7 +196,7 @@ function howl(rand: Rand): Float32Array {
 }
 
 function cheer(rand: Rand): Float32Array {
-  // A happy crowd swelling on "hey!" and "ah", and a scatter of claps. No voice holds a pitch (P4G):
+  // A happy crowd swelling on "hey!" and "ah", and a scatter of claps. No voice holds a pitch:
   // each is noise through two vowel formants, so it is a crowd's roar and not a chord.
   const out = buf(2.6);
   const vowels: [number, number][] = [
@@ -275,7 +275,7 @@ function thunder(rand: Rand): Float32Array {
   return out;
 }
 
-// --- Fireworks (P4G): quiet, a little way off ---------------------------------------------------------
+// --- Fireworks: quiet, a little way off ---------------------------------------------------------
 
 /** A rocket's launch: a soft whistle that climbs and thins, over a breath of air. */
 function fireworkLaunch(rand: Rand): Float32Array {

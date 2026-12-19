@@ -1,4 +1,4 @@
-// R2B (from the dead-end hunt): a shelf holds what households buy. A Village's shops each stocked
+// From the dead-end hunt: a shelf holds what households buy. A Village's shops each stocked
 // eight wool, the weaver's input that no household ever buys, while the weaver went without and the
 // carrier would not buy what the town held (hazel, 70 days). Shelves now skip input-only goods, and
 // wool already on one goes on to the maker that wants it.

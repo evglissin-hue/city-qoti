@@ -1,4 +1,4 @@
-// The Town Book advisor (R3X): the pair read the book together. From Village rank they look at the
+// The Town Book advisor: the pair read the book together. From Village rank they look at the
 // three hints (`state.townBook.hints`: ids of specialties or customs not yet found) and work toward
 // the cheapest first, one action a day at most, with the moves a player has:
 // - a supply custom (a place's pieces of one kind kept every night of a season): that place first
@@ -194,7 +194,7 @@ class TownBook implements Advisor {
     const have = this.pieceDefs(pl);
     for (const k of KIND_PIECES) {
       if (have.some(k.has)) continue;
-      // R3X: a lantern goes up only where the town's coming candles will feed it.
+      // A lantern goes up only where the town's coming candles will feed it.
       if (k.def === 'lantern' && !candlesAllow(this.w)) continue;
       if (this.recent(`piece:${pl.id}:${k.def}`)) continue;
       if (this.addPiece(k.def, pl, 'to raise its draw')) return true;

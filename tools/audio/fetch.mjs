@@ -1,6 +1,6 @@
 // Fetches the CC0 recordings in manifest.json, checks each hash, trims, normalizes loudness and
 // transcodes them to AAC with ffmpeg, then writes apps/client/public/audio/CREDITS.md from the
-// manifest (C5G). `npm run audio:fetch`. The game's own sounds are synthesized; this pipeline is for
+// manifest. `npm run audio:fetch`. The game's own sounds are synthesized; this pipeline is for
 // recordings added later, and it refuses anything that is not CC0 or public domain.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';

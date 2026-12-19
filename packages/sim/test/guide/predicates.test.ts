@@ -1,4 +1,4 @@
-// R1D: the zones-first predicates behind the guide's letters, the story arcs, the wishes and the
+// The zones-first predicates behind the guide's letters, the story arcs, the wishes and the
 // festival twists (docs/build/cycle-r1d-hearth-first-days.md, tasks 4 to 6).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
@@ -65,7 +65,7 @@ describe('Bakery Nearby is voiced only where a baker could open', () => {
     zone(s, 'crafts', 146, 140, 148, 142);
     expect(tradeCouldOpen(s, bind, [['within', 12]], 'baker')).toBe(false);
     build(s, 'windmill', 150, 146);
-    // R1B: its reach walks the roads; none yet.
+    // Its reach walks the roads; none yet.
     expect(tradeCouldOpen(s, bind, [['within', 12]], 'baker')).toBe(false);
     road(s, 'lane', 146, 143, 156, 143);
     road(s, 'lane', 156, 143, 156, 151);

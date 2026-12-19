@@ -3,15 +3,15 @@ import type { Mirror, MirrorChange } from '../../state/mirror';
 import type { WorldEnv } from '../env';
 
 export interface LayerContext {
-  /** Where the layer adds its objects: its own root under the scene (V1.0, render/layerTags.ts). */
+  /** Where the layer adds its objects: its own root under the scene (render/layerTags.ts). */
   scene: Scene;
   mirror: Mirror;
   /** The shared kit material (vertex colors, matte). */
   material: Material;
   invalidate(): void;
-  /** C3D addition: the view camera, for levels of detail and culling in per-frame work. */
+  /** The view camera, for levels of detail and culling in per-frame work. */
   camera: Camera;
-  /** C3D-1: shared look state (time, night, sky, ground lights, camera). Set by the renderer. */
+  /** Shared look state (time, night, sky, ground lights, camera). Set by the renderer. */
   env?: WorldEnv;
 }
 
@@ -19,7 +19,7 @@ export interface LayerContext {
 export interface RenderLayer {
   id: string;
   /**
-   * V1.0: `moving` for layers that change while the camera rests (residents, animals, carts, smoke,
+   * `moving` for layers that change while the camera rests (residents, animals, carts, smoke,
    * water, ghosts, overlays, presence, notes); absent or `static` for the rest. The renderer puts
    * the layer's objects on Three.js layer 2 (moving) or 1 (static) (render/layerTags.ts), so V1D can
    * keep the static ones in the still-frame cache. A static layer that changes calls
@@ -27,13 +27,13 @@ export interface RenderLayer {
    */
   motion?: 'static' | 'moving';
   /**
-   * V2A: a static layer whose changes move no sun shadow caster (light only: the lights layer,
+   * A static layer whose changes move no sun shadow caster (light only: the lights layer,
    * V2B's meadow carpet). Its `invalidate` and `frame()` returning true drop the still frame but
    * leave the cached shadow map alone (render/statics.ts).
    */
   shadowless?: true;
   /**
-   * V2X: a moving layer showing something that passes the night bloom's threshold right now
+   * A moving layer showing something that passes the night bloom's threshold right now
    * (fireflies out, fireworks up, the festival fire). At rest the bloom is built once from the still
    * frame and reused; while any moving layer glows, it is built from the whole frame every
    * `LIVE_BLOOM_EVERY` idle frames instead, so the glow keeps its halo (post.ts, `LeanFrame.finish`).

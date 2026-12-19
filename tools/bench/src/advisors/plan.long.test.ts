@@ -1,4 +1,4 @@
-// C5A: the seasons advisor (R1F: the plan advisor, which took its duties) tells the one planner to keep new buildings off the floodplain once a
+// The seasons advisor (the plan advisor, which took its duties) tells the one planner to keep new buildings off the floodplain once a
 // flood is forecast, and lets it build there again when the flood has gone.
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';

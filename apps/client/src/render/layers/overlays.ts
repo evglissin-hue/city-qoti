@@ -65,13 +65,13 @@ import type { LayerContext, RenderLayer } from './types';
 
 export type HighlightArea =
   | { x: number; z: number; radius: number; tone?: 'hearth' | 'ledger' }
-  /** R2D: `outline` inks the tiles' edge with the faintest wash inside, in place of a filled block. */
+  /** `outline` inks the tiles' edge with the faintest wash inside, in place of a filled block. */
   | {
       tiles: [number, number][];
       tone?: 'hearth' | 'ledger';
       outline?: boolean;
       /**
-       * R3D: the tiles are a route in walking order (a Thread's, door to door): drawn as the town
+       * The tiles are a route in walking order (a Thread's, door to door): drawn as the town
        * overlay's ochre dashes, bolder and on a pale edge, so it reads on a brown road; a step
        * between tiles that are not neighbors (the start of the next leg) is not drawn.
        */
@@ -82,25 +82,25 @@ export type HighlightArea =
 export interface OverlaysLayer extends RenderLayer {
   set(kind: string | null): void;
   /**
-   * P2-D: once showed the waiting icons over sites in the Ledger. P4C: a site's waits are one of the
+   * P2-D: once showed the waiting icons over sites in the Ledger. A site's waits are one of the
    * lasting troubles the signs show in every lens, so this changes nothing now (kept for its callers).
    */
   setSiteMarkers(on: boolean): void;
-  /** P4C: photo mode and a tea break step the signs back (the interface does the same). */
+  /** Photo mode and a tea break step the signs back (the interface does the same). */
   setSignsQuiet(reason: 'photo' | 'teaBreak', on: boolean): void;
   /**
-   * P4C: the building whose sign is under a pointer, by its normalized device position (-1 to 1) and
+   * The building whose sign is under a pointer, by its normalized device position (-1 to 1) and
    * the viewport's aspect ratio, or null. A sign counts as its building for picking.
    */
   pickSign(ndcX: number, ndcY: number, aspect: number): number | null;
-  /** P8D: the buildings a sign stands for this frame (its group, the lead first), or just itself. */
+  /** The buildings a sign stands for this frame (its group, the lead first), or just itself. */
   signGroup(id: number): number[];
   /**
-   * P6A: where the pointer rests over the valley (tiles), or null when it left, and the building whose
+   * Where the pointer rests over the valley (tiles), or null when it left, and the building whose
    * sign it rests on, if any: the signs near it (and a group under it) open up.
    */
   setHover(spot: { x: number; z: number } | null, signId: number | null): void;
-  /** P6A: the signs on show and the counts on their groups' marks (for the shots and tests). */
+  /** The signs on show and the counts on their groups' marks (for the shots and tests). */
   signsShown(): { signs: number; groups: number };
   highlight(area: HighlightArea): void;
   /** The overlay showing now. */
@@ -133,28 +133,28 @@ const CHARM_LAYERS: Record<string, LayerName> = {
   noise: 'charmNoise',
 };
 
-/** Which status bits get an icon over a building with the Status overlay out: all of them. P4C: with no overlay out, `signs.ts` decides which lasting troubles show. */
+/** Which status bits get an icon over a building with the Status overlay out: all of them. With no overlay out, `signs.ts` decides which lasting troubles show. */
 export function shownStatusBits(kind: string | null, bits: number): number {
   return kind === 'status' ? bits : 0;
 }
 
-/** P4C: a sign's size in tiles (about two thirds of the Status overlay's badge) and its slow bob. */
+/** A sign's size in tiles (about two thirds of the Status overlay's badge) and its slow bob. */
 const SIGN_SIZE = 0.42;
 const SIGN_BOB = { amp: 0.14, speed: 1.15 };
-/** P6A: the fewest groups of signs on show at the opening camera (more as it comes in). */
+/** The fewest groups of signs on show at the opening camera (more as it comes in). */
 const SIGN_LEAST = 4;
-/** P6A: the count tab's cell against the sign's, so its number reads at the opening camera. */
+/** The count tab's cell against the sign's, so its number reads at the opening camera. */
 const COUNT_SCALE = 1.5;
-/** P6A: the first four of `STATUS_PRIORITY` (no road, disrepair, no hands, an input missing) block. */
+/** The first four of `STATUS_PRIORITY` (no road, disrepair, no hands, an input missing) block. */
 const BLOCKING_ICONS = new Set(STATUS_PRIORITY.slice(0, 4));
-/** P6A: seconds the pointer rests over an area before its signs open (a pass across does not). */
+/** Seconds the pointer rests over an area before its signs open (a pass across does not). */
 const HOVER_DWELL = 0.3;
 const pickMid = new Vector3();
 const pickEdge = new Vector3();
 
 const TONES = { hearth: new Color(palette.hearth), ledger: new Color(palette.ledger) };
 
-/** C4E: zone overlay tints by the zone def's token (docs/spec/13-ledger.md, Zoning and growth). */
+/** Zone overlay tints by the zone def's token (docs/spec/13-ledger.md, Zoning and growth). */
 const ZONE_TOKENS: Record<string, number> = {
   rose: 0xe0868c,
   plum: 0x9a6aa6,
@@ -163,7 +163,7 @@ const ZONE_TOKENS: Record<string, number> = {
   moss: 0x7f9a52,
 };
 
-/** C4E: tier colors for the needs overlay's rings, in TIERS order. */
+/** Tier colors for the needs overlay's rings, in TIERS order. */
 const TIER_TONES: Record<string, number> = {
   settler: 0x8a6f58,
   craftsfolk: 0x3f7f7a,
@@ -254,7 +254,7 @@ void main() {
 }
 `;
 
-/** C5E: one colorblind-safe hue per habitat, in HABITAT_IDS order (Okabe and Ito). */
+/** One colorblind-safe hue per habitat, in HABITAT_IDS order (Okabe and Ito). */
 export const HABITAT_COLORS = [0xe69f00, 0x56b4e9, 0x009e73, 0x0072b2, 0xf0e442, 0xcc79a7];
 
 export function overlaysLayer(): OverlaysLayer {
@@ -283,27 +283,27 @@ export function overlaysLayer(): OverlaysLayer {
     depthWrite: false,
     side: DoubleSide,
   });
-  // The glints where an outlet sells: a still mark (P4D).
+  // The glints where an outlet sells: a still mark.
   const glintMaterial = sheet.clone();
   glintMaterial.opacity = 0.8;
   const hlMaterial = sheet.clone();
   let status: IconSprites | null = null;
   let signs: IconSprites | null = null;
-  /** P6A: the counts on a group's mark, drawn over its sign's shoulder. */
+  /** The counts on a group's mark, drawn over its sign's shoulder. */
   let counts: IconSprites | null = null;
-  /** P6A: where the pointer rests, since when (layer time), and the sign it rests on. */
+  /** Where the pointer rests, since when (layer time), and the sign it rests on. */
   let hover: { x: number; z: number; at: number; sign: number | null } | null = null;
   let shownCounts = 0;
-  /** P6A: the signs the rule showed last frame (they hold their place a little longer). */
+  /** The signs the rule showed last frame (they hold their place a little longer). */
   let lastShown: ReadonlySet<number> = new Set();
-  /** P4C: each building's live troubles and when each began; what fades in or out over which roof. */
+  /** Each building's live troubles and when each began; what fades in or out over which roof. */
   const since: SinceMap = new Map();
   const fades = new Map<
     number,
     { icon: number; alpha: number; x: number; y: number; z: number; count: number }
   >();
   const quiet = { photo: false, teaBreak: false };
-  /** P8D: the groups of signs this frame, by their lead's id (for the sign's hover card). */
+  /** The groups of signs this frame, by their lead's id (for the sign's hover card). */
   let signGroups = new Map<number, number[]>();
   /** The signs drawn this frame (for picking). */
   let drawnSigns: { id: number; x: number; y: number; z: number }[] = [];
@@ -323,7 +323,7 @@ export function overlaysLayer(): OverlaysLayer {
     return mesh;
   }
 
-  // C4E: the village overlays draw one sheet per lot or home; they are gathered and merged into a
+  // The village overlays draw one sheet per lot or home; they are gathered and merged into a
   // single mesh, so a town of 150 homes costs one draw rather than 300.
   let gathered: BufferGeometry[] = [];
 
@@ -601,7 +601,7 @@ export function overlaysLayer(): OverlaysLayer {
     mesh.renderOrder = 6;
   }
 
-  // --- R2D: Town, one map and two inks ------------------------------------------------------------------
+  // --- Town, one map and two inks ------------------------------------------------------------------
 
   function town(lens: 'hearth' | 'ledger'): void {
     if (!ctx) return;
@@ -636,14 +636,14 @@ export function overlaysLayer(): OverlaysLayer {
     status.end();
   }
 
-  /** P6A: whether a world point is inside the camera's frame (with a small margin). */
+  /** Whether a world point is inside the camera's frame (with a small margin). */
   function inFrame(x: number, y: number, z: number): boolean {
     if (!ctx) return true;
     pickMid.set(x, y, z).project(ctx.camera);
     return pickMid.z < 1 && Math.abs(pickMid.x) <= 1.05 && Math.abs(pickMid.y) <= 1.05;
   }
 
-  /** P4C: the buildings' troubles changed: start or forget their clocks, and where each sign hangs. */
+  /** The buildings' troubles changed: start or forget their clocks, and where each sign hangs. */
   function trackSigns(): void {
     if (!ctx) return;
     trackTroubles(since, ctx.mirror.buildings.values(), ctx.mirror.tick.value);
@@ -658,7 +658,7 @@ export function overlaysLayer(): OverlaysLayer {
   }
 
   /**
-   * P4C: the signs, once a frame while any is held or fading: each building's trouble that has lasted
+   * The signs, once a frame while any is held or fading: each building's trouble that has lasted
    * shows its one most pressing sign, easing in and out. Returns whether anything is on show (the
    * frame must go on drawing for the bob and the fades).
    */
@@ -681,7 +681,7 @@ export function overlaysLayer(): OverlaysLayer {
     const hush = quiet.photo || quiet.teaBreak;
     const tick = ctx.mirror.tick.value;
     let moving = false;
-    // P6A: the troubles that have held, ranked and grouped; only the few the view's budget allows show.
+    // The troubles that have held, ranked and grouped; only the few the view's budget allows show.
     const marks: CalmMark[] = [];
     const wants = new Map<number, number>();
     for (const [id, f] of fades) {
@@ -743,12 +743,12 @@ export function overlaysLayer(): OverlaysLayer {
     signs.end();
     counts?.end();
     // The bob keeps the frame drawing while a sign shows (when ambient motion is on); a fade does too,
-    // and so does a pointer that has come to rest but not yet rested long enough (P6A).
+    // and so does a pointer that has come to rest but not yet rested long enough.
     const dwelling = hover !== null && time - hover.at < HOVER_DWELL + 0.05;
     return moving || dwelling || (drawnSigns.length > 0 && (env?.motion ?? true));
   }
 
-  // --- C4E: zones and lots, traffic, land value, needs by tier -----------------------------------
+  // --- Zones and lots, traffic, land value, needs by tier -----------------------------------
 
   /** The bounding rect of tiles where `test` holds, or null. */
   function bounds(test: (i: number) => boolean): [number, number, number, number] | null {
@@ -965,7 +965,7 @@ export function overlaysLayer(): OverlaysLayer {
    * Playtest round three: the soil everywhere, for placing a farmhouse or a plot: deep green on
    * rich soil, pale sage on good, sandy on thin (slower), nothing where no field can go.
    */
-  // --- C5E: habitats, floodplain, threat and warmth ---------------------------------------------
+  // --- Habitats, floodplain, threat and warmth ---------------------------------------------
   // Colorblind-safe (Okabe and Ito's palette): each habitat its own hue, never told apart by red and
   // green alone; threat and warmth are blue against orange.
 
@@ -1019,7 +1019,7 @@ export function overlaysLayer(): OverlaysLayer {
   }
 
   /**
-   * The floodplain in sky blue, deeper where a flood stands on it now. P12F: green where the bank's
+   * The floodplain in sky blue, deeper where a flood stands on it now. Green where the bank's
    * reeds, ponds, hedges and trees shelter its chunk in full (`mirror.shelter`), shading toward it.
    */
   function floodplain(): void {
@@ -1044,7 +1044,7 @@ export function overlaysLayer(): OverlaysLayer {
   /**
    * Threat: the Watch's reach in blue (watchtower ranges, and a few tiles about each member on
    * duty), the side the coming raid is expected from as an orange band along the valley's edge.
-   * P12B: under them a soft, pale blue wash where the town has eyes tonight (`mirror.watched`).
+   * Under them a soft, pale blue wash where the town has eyes tonight (`mirror.watched`).
    */
   function threat(): void {
     if (!ctx) return;
@@ -1218,7 +1218,7 @@ export function overlaysLayer(): OverlaysLayer {
     const area = highlightArea;
     if (!area) return;
     const tone = TONES[area.tone ?? 'hearth'];
-    // P4D: a place's outline is a quiet line; the other highlights hold a steady, middling strength.
+    // A place's outline is a quiet line; the other highlights hold a steady, middling strength.
     hlMaterial.opacity = 'tiles' in area && area.outline ? 1 : 0.62;
     const g = new Group();
     g.renderOrder = 5;
@@ -1369,14 +1369,14 @@ export function overlaysLayer(): OverlaysLayer {
         change.buildings ||
         change.residents ||
         change.rects.has('fieldOwner') ||
-        // C4E: the village overlays follow zones, lots, traffic and households too.
+        // The village overlays follow zones, lots, traffic and households too.
         (change.village && (kind === 'zones' || kind === 'land')) ||
         (change.households && kind === 'needs') ||
         ((change.rects.has('zone') || change.rects.has('lot')) && (kind === 'zones' || kind === 'land')) ||
         ((change.rects.has('traffic') || change.rects.has('road')) && kind === 'traffic') ||
-        // P12B: the watched wash follows watched.updated (hourly of an evening, through a raid, at dawn).
+        // The watched wash follows watched.updated (hourly of an evening, through a raid, at dawn).
         (change.watched && kind === 'threat') ||
-        // P12F: the Floodplain's green follows shelter.updated (checked on the hour).
+        // The Floodplain's green follows shelter.updated (checked on the hour).
         (change.shelter && kind === 'floodplain')
       ) {
         rebuild();
@@ -1414,7 +1414,7 @@ export function overlaysLayer(): OverlaysLayer {
         (flowMaterial.uniforms.uTime as { value: number }).value = time;
         dirty = true;
       }
-      // P4D: nothing breathes. The glints and the highlight hold still (their opacities are set below).
+      // Nothing breathes. The glints and the highlight hold still (their opacities are set below).
       return dirty;
     },
     set(k) {
@@ -1423,7 +1423,7 @@ export function overlaysLayer(): OverlaysLayer {
       rebuild();
     },
     setSiteMarkers() {
-      // P4C: a site's waits are a lasting trouble like any other; the signs show them in every lens.
+      // A site's waits are a lasting trouble like any other; the signs show them in every lens.
     },
     setSignsQuiet(reason, on) {
       const key = reason === 'photo' ? 'photo' : 'teaBreak';

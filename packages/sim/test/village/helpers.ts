@@ -12,7 +12,7 @@ import { villageFixture, type VillageFixture } from '../fixtures/village';
 
 export { good } from '../ledger/helpers';
 
-/** Places a built building; `trade` makes it a business (R1: a workshop, farmstead or shop). */
+/** Places a built building; `trade` makes it a business (a workshop, farmstead or shop). */
 export function place(
   state: WorldState,
   def: string,

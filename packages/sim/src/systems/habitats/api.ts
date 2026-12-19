@@ -12,7 +12,7 @@ export function habitatAt(state: WorldState, x: number, z: number, habitat: Habi
   return state.nature.habitats[h * CHUNKS_PER_SIDE * CHUNKS_PER_SIDE + c] ?? 0;
 }
 
-/** C5C: bees on an orchard or farm (or an apiary's honey), permille (1000 = no effect). */
+/** Bees on an orchard or farm (or an apiary's honey), permille (1000 = no effect). */
 export function pollinatorFactor(state: WorldState, buildingId: number): number {
   return pollinatorFactorOf(state, buildingId);
 }

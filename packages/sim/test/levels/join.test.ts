@@ -1,4 +1,4 @@
-// R3H: a joining seat loads the saved valley fresh and reads the same levels. Nothing new is saved
+// A joining seat loads the saved valley fresh and reads the same levels. Nothing new is saved
 // (Building.level and Building.counters already are), so the readers must agree with the host's from
 // those two fields alone: crew, room, reach, storage, the climb view, and the day's verdict.
 import { content } from '@qoti/content';

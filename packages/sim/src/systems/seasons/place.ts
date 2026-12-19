@@ -1,5 +1,5 @@
-// Places the seasons read (C5A): the middle of town for Chronicle snapshots, and the skating spots on
-// the bank beside the ice. R3.0: the spots are fixed when the river freezes and saved with it
+// Places the seasons read: the middle of town for Chronicle snapshots, and the skating spots on
+// the bank beside the ice. The spots are fixed when the river freezes and saved with it
 // (`weather.river.spots`), so a seat joining mid-freeze reads the spots its partner reads, whatever
 // was built or planted on the bank since. Pure: reads state.
 import { MAP_SIZE } from '../../constants';

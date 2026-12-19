@@ -1,4 +1,4 @@
-// V3.0: one shape for the lots the long view draws rows, back gardens, corner buildings and storeys from.
+// One shape for the lots the long view draws rows, back gardens, corner buildings and storeys from.
 import { Matrix4, Vector3 } from 'three';
 import {
   footprintSize,
@@ -39,13 +39,13 @@ export interface ScreenLot {
   /** The second frontage road tile (tile index z * size + x) of a corner lot, else undefined. */
   frontage2?: number;
   /**
-   * Storeys of the building on it (the sim's `params.storeys`), 1 when unknown or empty. V3B: along a
+   * Storeys of the building on it (the sim's `params.storeys`), 1 when unknown or empty. Along a
    * row, the one-step rule is applied (see `lotsFor`).
    */
   storeys: number;
-  /** V3B: true when the lot or its building carried a storeys value (else `storeys` is the default 1). */
+  /** True when the lot or its building carried a storeys value (else `storeys` is the default 1). */
   storeysKnown: boolean;
-  /** V3B: the district style id the lot was cut in ('brick', 'plaster', 'stone', 'timber') or ''. */
+  /** The district style id the lot was cut in ('brick', 'plaster', 'stone', 'timber') or ''. */
   style: string;
 }
 
@@ -59,7 +59,7 @@ export interface ScreenLots {
    */
   rows: Map<number, ScreenLot[]>;
   /**
-   * V3B: every garden lot, sorted by id. A garden shares its owner row's id (`row`) but is never in
+   * Every garden lot, sorted by id. A garden shares its owner row's id (`row`) but is never in
    * `rows`, which holds plots only.
    */
   gardens: ScreenLot[];
@@ -68,7 +68,7 @@ export interface ScreenLots {
 }
 
 /**
- * The lot fields R2 adds to `LotView` (R2.0, `cycle/r2-0-evenings-contracts` at 9847e74), read through
+ * The lot fields R2 adds to `LotView` (`cycle/r2-0-evenings-contracts` at 9847e74), read through
  * this optional view until R2X lands them on `main`: `row` (0 for none), `kind` (absent reads 'plot'),
  * `corner?: true`, `frontage2` (road tile index), `storeys` (the grown building's, absent while empty).
  */
@@ -140,7 +140,7 @@ function probeSides(mirror: Mirror, b: BuildingView): [SideProbe, SideProbe] | n
 }
 
 /**
- * V1B: a home's place in a row, for joined facades: on each side (the kit's x- and x+, at its
+ * A home's place in a row, for joined facades: on each side (the kit's x- and x+, at its
  * front row) the neighbor it joins (a built row kit with the same facing, its front on the same
  * line, standing at the same level) as `joinL` or `joinR` with the neighbor's kit, or `streetL` /
  * `streetR` where a road runs past that side instead (a corner house dresses it). The V3.0
@@ -166,7 +166,7 @@ function joinedIds(mirror: Mirror, b: BuildingView): [left: EntityId, right: Ent
   return sides ? [sides[0].nb?.id ?? 0, sides[1].nb?.id ?? 0] : [0, 0];
 }
 
-/** The storeys the lot or its building carried (R2.0), clamped to 1 to 4 in halves; undefined when none. */
+/** The storeys the lot or its building carried, clamped to 1 to 4 in halves; undefined when none. */
 function rawStoreys(lot: LotFields, b: BuildingView | undefined): number | undefined {
   const v = b as BuildingFields | undefined;
   const raw =
@@ -181,7 +181,7 @@ function rawStoreys(lot: LotFields, b: BuildingView | undefined): number | undef
 
 /**
  * The lots as the long view draws them. Rows, kinds, corners and storeys come from the sim's lot
- * fields when the Mirror carries them (R2). Where a lot has no positive `row` (the fields are
+ * fields when the Mirror carries them. Where a lot has no positive `row` (the fields are
  * missing, or R2.0's stand-in cutter gave 0), rows are joined from the occupant layer instead: homes
  * that `rowNeighbors` would join are chained, each chain gets a negative synthetic id, and a lone
  * home has row 0. That joined fallback stays until R2X lands. Pure: it reads the Mirror only.
@@ -279,7 +279,7 @@ export function lotsFor(mirror: Mirror): ScreenLots {
 }
 
 /**
- * V3B: neighbors in a row step by at most one storey (the sim's own rule, applied again here in
+ * Neighbors in a row step by at most one storey (the sim's own rule, applied again here in
  * case a lot's value arrives unchecked). Along a run of consecutive built plots with known storeys
  * whose buildings touch, each is raised to the upper envelope `s_i = max_j(b_j - |i - j|)`, capped
  * at 4. A valid row is unchanged.
@@ -344,7 +344,7 @@ function rowSides(
 }
 
 /**
- * V3B: the row params of every built row-kit building, from the lots: `joinL`/`joinR` (the
+ * The row params of every built row-kit building, from the lots: `joinL`/`joinR` (the
  * neighbor's kit) and `partyL`/`partyR` (its eaves, `rowEaves` of its kit and storeys, when its
  * storeys are known) for neighbors that really touch in the same row, `streetL`/`streetR` from the
  * road probe on an unjoined side, `storeys` when known (after the one-step clamp), and `corner`
@@ -401,7 +401,7 @@ export interface YardRect {
 }
 
 /**
- * V3B: the free yard of a building: its lot in world tiles, less what joined neighbors and a garden
+ * The free yard of a building: its lot in world tiles, less what joined neighbors and a garden
  * lot take. On a joined side the yard stops at the building's footprint edge (a party wall reaches
  * the lot line, so there is no side yard there), and any overlap with a garden lot is cut off (the
  * cut that keeps the most ground). Null when the building has no lot. `screen` is `lotsFor(mirror)`
@@ -457,7 +457,7 @@ export function yardOf(
   return { x: x0, z: z0, w: Math.max(0, x1 - x0), d: Math.max(0, z1 - z0) };
 }
 
-/** One roofline in a row, for the endpaper (V3D): the building's footprint, facing and storeys. */
+/** One roofline in a row, for the endpaper: the building's footprint, facing and storeys. */
 export interface EndpaperRoofline {
   /** The lot's row id (0 for a lone lot). */
   row: number;
@@ -470,7 +470,7 @@ export interface EndpaperRoofline {
 }
 
 /**
- * V3B: what the endpaper draws of the streets, as plain arrays: a roofline for each built plot (rows
+ * What the endpaper draws of the streets, as plain arrays: a roofline for each built plot (rows
  * in id order and each row's lots in order along the frontage, then lone lots by id with row 0) and
  * each garden lot's rectangle.
  */
@@ -511,7 +511,7 @@ export interface GardenSides {
 const DISTRICT_STYLES: ReadonlySet<string> = new Set(['brick', 'plaster', 'stone', 'timber']);
 
 /**
- * V3B: the `sides`, `walls` and `style` params of every garden lot. A side is what most of the
+ * The `sides`, `walls` and `style` params of every garden lot. A side is what most of the
  * tiles just outside it are (ties go plots, garden, road, open). Road and open sides always get a
  * wall, a garden-to-garden edge only on the lower id, a plot side never.
  */
@@ -579,7 +579,7 @@ export function gardenParams(mirror: Mirror, screen: ScreenLots): Map<EntityId, 
 }
 
 /**
- * V3B: a cheap signature of every lot field the long view draws from, so a village change that
+ * A cheap signature of every lot field the long view draws from, so a village change that
  * leaves the lots as they were (a plan, a request, a story) costs the buildings layer nothing.
  */
 export function lotSignature(mirror: Mirror): string {

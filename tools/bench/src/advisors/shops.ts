@@ -1,4 +1,4 @@
-// The shops advisor (R2E): the Ledger's reading of the evening round (docs/spec/19-evenings.md,
+// The shops advisor: the Ledger's reading of the evening round (docs/spec/19-evenings.md,
 // Shops follow the walkers; Evening streets; Gaps). It zones shops where folk walk of an evening and
 // by places that have nothing to sell, and marks a busy place's stretch of road an evening street
 // when carts can go round. It places no decor (the Hearth dresses the streets) and builds nothing.
@@ -286,7 +286,7 @@ class Shops implements Advisor {
       if (shopsLotNear(w, place)) continue;
       const tiles = shopsNear(w, place);
       if (!tiles) {
-        // R3X: no open ground by a road for shops (hazel's tree and well places stood hemmed in for
+        // No open ground by a road for shops (hazel's tree and well places stood hemmed in for
         // fifty days, their nothing-to-sell gaps never closing): a stall by the road beside the place
         // is the gap's other remedy ("a shop or stall with treats on the shelf within three tiles").
         if (this.stallBy(place)) {

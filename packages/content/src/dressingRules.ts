@@ -1,4 +1,4 @@
-// V3.0: the dressing rules, as data (docs/spec/17-presentation.md, Visual direction, second pass,
+// The dressing rules, as data (docs/spec/17-presentation.md, Visual direction, second pass,
 // item 4; docs/spec/20-architecture.md, V3 contracts). Each rule says who gets a piece, at which of
 // the plot's anchors, how many and how they vary; the resolver (packages/art/src/dressing.ts) turns
 // a building's shared state into placements and the dressing layer draws them. Nothing here touches
@@ -12,7 +12,7 @@
 
 /**
  * Who a building is for the dressing: a home, a business on a zoned lot, or a specialized building
- * (V3X: any other building, dressed only by rules that name its def).
+ * (any other building, dressed only by rules that name its def).
  */
 export type DressingKind = 'home' | 'business' | 'specialized';
 
@@ -42,7 +42,7 @@ export type DressingStat =
   | 'stock'
   | 'workers';
 
-/** P5F: the weather as a doorstep sees it: wet (rain, a storm, snow falling) or dry. */
+/** The weather as a doorstep sees it: wet (rain, a storm, snow falling) or dry. */
 export type DressingWeather = 'wet' | 'dry';
 
 export interface DressingStatDef {
@@ -140,18 +140,18 @@ export interface DressingWho {
   tier?: readonly DressingTier[];
   season?: readonly DressingSeason[];
   /**
-   * R3X: only a building a master works at (`BuildingView.master`). A rule without it ignores the
+   * Only a building a master works at (`BuildingView.master`). A rule without it ignores the
    * field, so every older rule matches as before.
    */
   master?: boolean;
   /**
-   * P5F: stats the building must have at least (each `[stat, least]`): toys where there are
+   * Stats the building must have at least (each `[stat, least]`): toys where there are
    * children, `[['children', 1]]`. A rule without it ignores it.
    */
   atLeast?: readonly (readonly [DressingStat, number])[];
-  /** P5F: stats the building must have fewer than (each `[stat, bound]`). */
+  /** Stats the building must have fewer than (each `[stat, bound]`). */
   below?: readonly (readonly [DressingStat, number])[];
-  /** P5F: only in this weather (boots by the door in the wet). */
+  /** Only in this weather (boots by the door in the wet). */
   weather?: readonly DressingWeather[];
 }
 
@@ -163,7 +163,7 @@ export interface DressingWho {
 export interface DressingCount {
   base: number;
   /**
-   * P9H: one piece at each of the anchor's points (a candle in every front window), up to `max`;
+   * One piece at each of the anchor's points (a candle in every front window), up to `max`;
    * point anchors only (door, sills, eaves). `base` and the stat are then not read.
    */
   perPoint?: true;
@@ -192,7 +192,7 @@ export interface DressingRule {
   /** Kept on Low, which draws only signs and stock piles (`QualityPreset.dressing` 'some'). */
   low?: true;
   /**
-   * P9H: the seasonal set the rule belongs to, which a home's `DressingChoice` turns on or off:
+   * The seasonal set the rule belongs to, which a home's `DressingChoice` turns on or off:
    * `door` the doorstep set (pots, pumpkins, a wreath), `front` the eaves and windows (garlands,
    * bunting, candles, the lantern string). A rule without it is never touched by the choice.
    */
@@ -200,7 +200,7 @@ export interface DressingRule {
 }
 
 /**
- * P9H: a home's seasonal dressing as its players chose it (`BuildingCustom.dressing`). Absent is the
+ * A home's seasonal dressing as its players chose it (`BuildingCustom.dressing`). Absent is the
  * household's own whim (each `door` rule by its chance, no `front` rule); `plain` is no seasonal
  * rule at all; `door` every `door` rule, chance or not; `front` every `door` and `front` rule.
  */
@@ -239,7 +239,7 @@ function levelTwo(trade: string, good: string, seed: number): DressingRule[] {
 }
 
 /**
- * V3A: the rules. Grouped by who they dress; within a group, one line each in its place. Counts read
+ * The rules. Grouped by who they dress; within a group, one line each in its place. Counts read
  * the stats in `DRESSING_STATS` (firewood and cloth are stand-ins until R2X). A yard is a few well
  * chosen things: chances keep homes from all looking stamped from one mold.
  */
@@ -260,7 +260,7 @@ export const dressingRules: readonly DressingRule[] = [
   { id: 'weaver-cloth', who: { trade: ['weaver'] }, anchor: 'yard', piece: { kit: 'yard-cloth-frame' }, count: { base: 1, stat: 'workers', perUnit: 0.5, max: 2 }, seed: 112 },
   { id: 'fishery-nets', who: { def: ['fishery'] }, anchor: 'yard', piece: { kit: 'yard-nets' }, count: { base: 1, max: 1 }, seed: 113 },
   { id: 'fishery-fish', who: { def: ['fishery'] }, anchor: 'eaves', piece: { kit: 'goods-fish-rack' }, count: { base: 1, max: 1 }, seed: 114 },
-  // V3X: buildings that dressed with nothing on the grown village, so a street still says who works there.
+  // Buildings that dressed with nothing on the grown village, so a street still says who works there.
   { id: 'forester-logs', who: { def: ['foresters-lodge'] }, anchor: 'eaves', piece: { kit: 'yard-woodpile' }, count: { base: 3, max: 4 }, seed: 410 },
   { id: 'forester-block', who: { def: ['foresters-lodge'] }, anchor: 'yard', piece: { kit: 'yard-chopping-block' }, count: { base: 1, max: 1 }, seed: 411 },
   { id: 'herbalist-greens', who: { def: ['herbalist'] }, anchor: 'yard', piece: { kit: 'goods-display', params: { good: 'vegetables' } }, count: { base: 1, max: 1 }, seed: 412 },
@@ -281,7 +281,7 @@ export const dressingRules: readonly DressingRule[] = [
   { id: 'home-lamp', who: { kind: ['home'], tier: ['merchant', 'patron'] }, anchor: 'yard', piece: { kit: 'yard-lamp' }, count: { base: 1, max: 1 }, seed: 209, chance: 0.6 },
   { id: 'home-sill-lamp', who: { kind: ['home'] }, anchor: 'sills', piece: { kit: 'yard-sill-lamp' }, count: { base: 1, max: 1 }, seed: 210, chance: 0.3 },
 
-  // P5F: homes that look lived in. The doorstep through the year, the weather at the door, and the
+  // Homes that look lived in. The doorstep through the year, the weather at the door, and the
   // signs of who lives there. Washing and shutters follow the hour in the material (render/homes.ts).
   { id: 'home-pots', who: { kind: ['home'], season: ['spring', 'summer'] }, anchor: 'door', piece: { kit: 'yard-pots' }, count: { base: 1, max: 1 }, seed: 601, chance: 0.55, set: 'door' },
   { id: 'home-pumpkins', who: { kind: ['home'], season: ['autumn'] }, anchor: 'door', piece: { kit: 'yard-pumpkins' }, count: { base: 1, max: 1 }, seed: 602, chance: 0.6, set: 'door' },
@@ -295,7 +295,7 @@ export const dressingRules: readonly DressingRule[] = [
   { id: 'home-handcart', who: { kind: ['home'], season: ['spring', 'summer', 'autumn'], atLeast: [['members', 4]] }, anchor: 'yard', piece: { kit: 'yard-handcart' }, count: { base: 1, max: 1 }, seed: 610, chance: 0.5 },
   { id: 'home-washing-small', who: { kind: ['home'], atLeast: [['children', 1]] }, anchor: 'yard', piece: { kit: 'yard-washing-line', params: { small: true } }, count: { base: 1, max: 1 }, seed: 611, chance: 0.85 },
 
-  // P9H: the front dressed, only where the players chose 'front' (Customize, Seasonal dressing). The
+  // The front dressed, only where the players chose 'front' (Customize, Seasonal dressing). The
   // garland and the lantern string are hung along the eaves by the layer; candles stand on the sills.
   { id: 'home-eaves-blossom', who: { kind: ['home'], season: ['spring'] }, anchor: 'front', piece: { kit: 'yard-eaves-garland', params: { kind: 'blossom' } }, count: { base: 1, max: 1 }, seed: 612, set: 'front' },
   { id: 'home-eaves-bunting', who: { kind: ['home'], season: ['summer'] }, anchor: 'front', piece: { kit: 'yard-eaves-garland', params: { kind: 'bunting' } }, count: { base: 1, max: 1 }, seed: 613, set: 'front' },
@@ -326,7 +326,7 @@ export const dressingRules: readonly DressingRule[] = [
   { id: 'storehouse-barrels', who: { def: ['storehouse'] }, anchor: 'eaves', piece: { kit: 'barrels' }, count: { base: 0, stat: 'fill', perUnit: 0.03, max: 3 }, seed: 403, low: true },
   { id: 'storehouse-sacks', who: { def: ['storehouse'] }, anchor: 'yard', piece: { kit: 'goods-sacks' }, count: { base: 0, stat: 'fill', perUnit: 0.04, max: 4 }, seed: 404, low: true },
 
-  // By master (R3X): the board a master's trade hangs at the door while they work there. `$trade`
+  // By master: the board a master's trade hangs at the door while they work there. `$trade`
   // reads the building's own trade (or def) for the emblem; the layer fits it to the facade.
   { id: 'master-sign', who: { kind: ['business', 'specialized'], master: true }, anchor: 'door', piece: { kit: 'master-sign', params: { emblem: '$trade' } }, count: { base: 1, max: 1 }, seed: 501, low: true },
 ];

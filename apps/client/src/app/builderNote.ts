@@ -1,4 +1,4 @@
-// P13: a note to the builders. One line from either seat, kept with the valley beside the perf runs
+// A note to the builders. One line from either seat, kept with the valley beside the perf runs
 // (net/reports.ts), with what the screen showed, the camera, the turn and the state hash, the build
 // and the seat, so the next build session can stand where the player stood (`npm run notes`).
 import { MAX_NOTE_PICTURE_CHARS, REPORT_TEXT_CAPS, type BuilderNoteInput } from '@qoti/protocol';

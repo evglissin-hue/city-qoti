@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 
 /** Command types the sim accepts that the client does not send, with why. */
 export const NO_CLIENT_SENDER: Record<string, string> = {
-  // System: only the room sends these (it drops any client-sent sys.*). P3D: `sys.seatJoined` is off
+  // System: only the room sends these (it drops any client-sent sys.*). `sys.seatJoined` is off
   // the list because the title's backdrop seats both players in its own local, throwaway copy of a
   // valley (its worker reads a snapshot and writes nothing back), which is what starts the clock so
   // folk walk; no room ever sees it.
@@ -23,13 +23,13 @@ export const NO_CLIENT_SENDER: Record<string, string> = {
 };
 
 /**
- * R1.0: commands that land before their buttons (R2.0 adds R2D's). Each names the cycle that owes the sender and why;
+ * Commands that land before their buttons (R2.0 adds R2D's). Each names the cycle that owes the sender and why;
  * the entry comes off when that cycle ships it (the test says so), so this list only shrinks.
  */
 export const OWED_SENDERS: Record<string, { cycle: 'R1C' | 'R1D' | 'R2D' | 'R3D' | 'P7I'; why: string }> = {};
 
 /**
- * R3.0: optional fields on commands the client already sends, owed by a named cycle. Keyed
+ * Optional fields on commands the client already sends, owed by a named cycle. Keyed
  * `<command>.<field>`; the entry comes off when a client literal sends the field.
  */
 export const OWED_FIELDS: Record<string, { cycle: 'R3D'; why: string }> = {};

@@ -1,4 +1,4 @@
-// P7I: the Village projects book (docs/build/cycle-p7i-projects.md), in P4A's schematic card style.
+// The Village projects book (docs/build/cycle-p7i-projects.md), in P4A's schematic card style.
 // The four projects, one at a time. Either seat starts one (Start picks the site with a ghost), either
 // seat may call off what is under way, and the Hearth's half of the card calls the work days: the town
 // turns out from 9 to 4 and the stage rises. The materials are the Ledger's: the haulers bring them

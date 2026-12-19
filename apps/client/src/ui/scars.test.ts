@@ -1,4 +1,4 @@
-// P12E: a mark's anniversary in the feed (its eve and its day, both lenses, pinned on the memorial)
+// A mark's anniversary in the feed (its eve and its day, both lenses, pinned on the memorial)
 // and the picker's word on a memorial piece held near its mark or too far from it.
 import { MAP_SIZE, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR, TILE_FP, type MarkView } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';

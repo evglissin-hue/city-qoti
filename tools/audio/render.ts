@@ -1,4 +1,4 @@
-// Shared by the audio previews (C5G, P4G): renders a composed piece to stereo samples exactly as the
+// Shared by the audio previews: renders a composed piece to stereo samples exactly as the
 // engine schedules it (gain, pan, release, the recorded instruments through the sampler's choice of
 // note), a stereo room, and a WAV writer. QOTI_PREVIEW_SYNTH=1 hears the synth alone.
 import { execFileSync } from 'node:child_process';

@@ -1,4 +1,4 @@
-// R2X: newcomers follow good evenings (growth/evenings.ts). Past `growthFreeHouseholds` homes come
+// Newcomers follow good evenings (growth/evenings.ts). Past `growthFreeHouseholds` homes come
 // only as fast as recent fair evenings send folk out, and the Homes bar says so (quietEvenings).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

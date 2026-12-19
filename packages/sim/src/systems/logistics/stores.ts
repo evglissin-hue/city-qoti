@@ -26,7 +26,7 @@ export function isStorehouse(def: BuildingDef | undefined): boolean {
 }
 
 /**
- * R1: the families a store takes (BuildingDef.stores: the Granary Food, the Storehouse the other
+ * The families a store takes (BuildingDef.stores: the Granary Food, the Storehouse the other
  * four); every good when it names none. Porters and stowing pick only a store that takes the good.
  */
 export function takes(def: BuildingDef | undefined, good: number): boolean {
@@ -50,7 +50,7 @@ export function sum(values: readonly number[]): number {
   return n;
 }
 
-/** Free units in a storage building at its level (R3H: `storageOf`), counting goods on their way in. */
+/** Free units in a storage building at its level (`storageOf`), counting goods on their way in. */
 export function storageSpace(b: Pick<Building, 'def' | 'level'>, rt: BuildingRuntime): number {
   return Math.max(0, storageOf(b) - sum(rt.store) - sum(rt.reservedIn));
 }

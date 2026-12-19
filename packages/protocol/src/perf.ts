@@ -1,4 +1,4 @@
-// Measure this laptop (V2.0; docs/spec/22-quality.md, Measuring the laptops): the perf tables a
+// Measure this laptop (docs/spec/22-quality.md, Measuring the laptops): the perf tables a
 // seat records with Settings, Measure this laptop, kept with the valley and never in sim state.
 // One route, shared by the Worker's ValleyRoom and the dev relay (a solo valley keeps its runs on
 // the device with the same trimming, `trimPerfRuns`):
@@ -36,7 +36,7 @@ export interface PerfRunPart {
   gpuP95: number | null;
   draws: number;
   triangles: number;
-  /** V4.0: `sample`, frames that folded a sample into the developing still frame (V4A). */
+  /** `sample`, frames that folded a sample into the developing still frame. */
   modes?: { moving: number; still: number; idle: number; sample?: number };
   shadowRenders?: number;
 }
@@ -49,7 +49,7 @@ export interface PerfRunRow {
   hour?: number;
   moving: PerfRunPart;
   idle: PerfRunPart;
-  /** V4.0: the still frame's own cost (every frame drawing it again); absent on Low and in older runs. */
+  /** The still frame's own cost (every frame drawing it again); absent on Low and in older runs. */
   still?: PerfRunPart;
 }
 

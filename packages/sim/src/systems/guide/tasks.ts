@@ -1,4 +1,4 @@
-// The first days guide's lists (P8): which tasks are ticked, which are left off, and whether the
+// The first days guide's lists: which tasks are ticked, which are left off, and whether the
 // guide finished. Pure reads, shared by the guide system and its view.
 import { content } from '@qoti/content';
 import type { GuideState, WorldState } from '../../contracts';

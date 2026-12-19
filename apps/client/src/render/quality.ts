@@ -5,7 +5,7 @@ export type CritterLevel = 'none' | 'some' | 'all';
 
 /**
  * A quality preset, with the values in docs/spec/17-presentation.md, Quality presets. The lean
- * renderer (V1D) reads every field but `maxDpr`, which only the classic engine read (V1X retired it).
+ * renderer reads every field but `maxDpr`, which only the classic engine read (V1X retired it).
  */
 export interface QualityPreset {
   /**
@@ -13,25 +13,24 @@ export interface QualityPreset {
    * lean one reads `renderScale`); kept so the preset contract only ever grows.
    */
   maxDpr: number;
-  /** Size of the cached sun shadow map (V1D: every preset has shadows; 0 would turn them off). */
+  /** Size of the cached sun shadow map (every preset has shadows; 0 would turn them off). */
   shadowMap: number;
-  /** V1.0: MSAA samples on the scene target, 0 or 4 (the canvas itself has no antialiasing). */
+  /** MSAA samples on the scene target, 0 or 4 (the canvas itself has no antialiasing). */
   msaa: 0 | 4;
   /** Keep redrawing while gentle ambient motion (water, smoke, sails) is in view. */
   ambientMotion: boolean;
-  /** C3D addition: residents within this many tiles get full figures (docs/spec/17, Quality presets). */
+  /** Residents within this many tiles get full figures (docs/spec/17, Quality presets). */
   residentDetail: number;
-  /** P6G: residents and animals within this many tiles get the near level (a finer make); 0 is off. */
+  /** Residents and animals within this many tiles get the near level (a finer make); 0 is off. */
   figureNear: number;
-  /** C3D-1: decor and small prop detail distance in tiles (17-presentation.md, Quality presets). */
+  /** Decor and small prop detail distance in tiles (17-presentation.md, Quality presets). */
   decorDistance: number;
-  // V1 additions (V1.0).
   /**
    * The pixel ratio moving frames are drawn at, at most: the device's, capped here (Low draws at
    * 0.75 of a pixel ratio of 1). Dynamic resolution scales it down from there while the camera moves.
    */
   renderScale: number;
-  /** The still-frame cache: static layers drawn once while the camera rests (V1D). */
+  /** The still-frame cache: static layers drawn once while the camera rests. */
   stillCache: boolean;
   /** Screen-space ambient occlusion on still frames (Ultra; V1D). */
   stillAo: boolean;
@@ -41,40 +40,36 @@ export interface QualityPreset {
   bloom: boolean;
   /** Ambient critters (V1C and the seasons art). */
   critters: CritterLevel;
-  // V1D additions.
   /**
    * The pixel ratio still and idle frames (the camera at rest) are drawn at, at most: the device's,
    * capped here, and never below `renderScale`. The still-frame cache draws the static layers once,
    * so a rest can afford a sharper picture than a pan (17-presentation.md, Quality presets).
    */
   stillScale: number;
-  // V2 additions.
-  /** V2A: little rooms behind lit windows (17-presentation.md, Quality presets; Low keeps the flat glow). */
+  /** Little rooms behind lit windows (17-presentation.md, Quality presets; Low keeps the flat glow). */
   rooms: boolean;
-  /** V2A: lamplight from the light map trembling on the river (none on Low). */
+  /** Lamplight from the light map trembling on the river (none on Low). */
   lampWater: boolean;
   /**
-   * V2B: the meadow carpet's reach in tiles around the view's focus (`layers/meadow.ts`): soft
+   * The meadow carpet's reach in tiles around the view's focus (`layers/meadow.ts`): soft
    * blades over grass and meadow within it, melting into the painted ground toward its edge. 0 is
    * none (Low keeps the tufts).
    */
   meadowCarpet: number;
   /**
-   * P6F: near detail (`render/nearDetail.ts`): finer grass, plants and small things on the ground
+   * Near detail (`render/nearDetail.ts`): finer grass, plants and small things on the ground
    * close to the eye. 0 is none (Low), 1 Medium's disc, more reaches wider and stands denser.
    */
   nearDetail: number;
-  // V3 additions (V3.0).
   /**
-   * V3: the dressing layer's pieces (`layers/dressing.ts`): 'some' draws only signs and stock
+   * The dressing layer's pieces (`layers/dressing.ts`): 'some' draws only signs and stock
    * piles (rules marked `low`), 'all' every rule, within the decor distance.
    */
   dressing: 'some' | 'all';
-  /** V3: the endpaper map's texture, square, in texels (`render/endpaper.ts`). */
+  /** The endpaper map's texture, square, in texels (`render/endpaper.ts`). */
   endpaperSize: 1024 | 2048;
-  // V4 additions (V4.0).
   /**
-   * V4: the samples the still frame develops to at rest (`render/refine.ts`, the cache's
+   * The samples the still frame develops to at rest (`render/refine.ts`, the cache's
    * `refine`): 0 keeps today's still frame (Low has no cache at all). *(tune)* against both laptops;
    * Medium falls back to 0 if its sample frames do not fit Kat's laptop (30-roadmap.md, V4).
    */
@@ -129,7 +124,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     refineSamples: 0,
   },
   medium: {
-    // Playtest round three: 1.5 on a Retina screen looked soft. V1D: moving frames draw at 1 (with
+    // Playtest round three: 1.5 on a Retina screen looked soft. Moving frames draw at 1 (with
     // dynamic resolution below that), and the camera at rest draws at the device's ratio, up to 2.
     maxDpr: 2,
     shadowMap: 2048,
@@ -153,7 +148,7 @@ export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
     endpaperSize: 2048,
     refineSamples: 8,
   },
-  // V1.0: for the stronger laptop or a desktop; never auto-detected.
+  // For the stronger laptop or a desktop; never auto-detected.
   ultra: {
     maxDpr: 2,
     shadowMap: 4096,

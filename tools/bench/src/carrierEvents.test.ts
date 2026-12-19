@@ -102,7 +102,7 @@ function growthEvents(): Ev[] {
   const { world, ctx } = growthTown();
   const systems = pipeline.filter((s) => ['zoning', 'growth'].includes(s.id));
   world.tick = Math.ceil(world.tick / TICKS_PER_DAY) * TICKS_PER_DAY;
-  // The growth system runs on the hour (P9C: day passes 09:00 to 16:00); these are the nights' passes.
+  // The growth system runs on the hour (day passes 09:00 to 16:00); these are the nights' passes.
   world.tick += dailyOffset(GROWTH_NIGHT_HOUR) - TICKS_PER_HOUR;
   const out: Ev[] = [];
   for (let n = 0; n < 3; n++) {
@@ -119,7 +119,7 @@ function growthEvents(): Ev[] {
 }
 
 /**
- * R2.0: lot views carry the lot fields (frontage, row, kind, corner, frontage2, storeys), grown
+ * Lot views carry the lot fields (frontage, row, kind, corner, frontage2, storeys), grown
  * buildings their storeys, and the town's unlocked ids the brazier. They are dropped here so the fingerprint stays the one written before the
  * speed-up, which is what this test compares against.
  */
@@ -143,7 +143,7 @@ function withoutR2Fields(events: Ev[]): Ev[] {
       void storeys;
       return { ...e, b };
     }
-    // R3A: every Balances line says what places drew and whether the carrier buys for them. P12I:
+    // Every Balances line says what places drew and whether the carrier buys for them. P12I:
     // the view carries the trade page (`trade`), dropped here as the later fields above are.
     const bal = (e as Ev & { b?: { lines?: Record<string, unknown>[]; trade?: unknown } }).b;
     if (e.e === 'balances.updated' && bal?.lines) {
@@ -165,7 +165,7 @@ const EXPECT = {
     n: 20,
     kinds:
       '[["balances.updated",4],["budget.updated",4],["notify",4],["town.updated",4],["trade.updated",4]]',
-    // R3X: the neighbors buy the nine masters' goods now (content neighbors.ts), so the trade view's
+    // The neighbors buy the nine masters' goods now (content neighbors.ts), so the trade view's
     // prices carry them; the same 20 events of the same kinds (was 084126526773b5a0).
     sha: 'aa2f6e768edd6a84',
   },
@@ -173,7 +173,7 @@ const EXPECT = {
     n: 44,
     kinds:
       '[["building.added",3],["business.updated",2],["demand.updated",3],["lot.updated",33],["tiles.changed",3]]',
-    // P3A: the autoplayer keeps the winter food back, so the town these nights grow differs. P2: the same 44 events; only the three demand.updated ones changed (a bar's last reason now
+    // The autoplayer keeps the winter food back, so the town these nights grow differs. The same 44 events; only the three demand.updated ones changed (a bar's last reason now
     // says where it stands). The other 41 hash as they did on main (3e70e3ef6f193f69 on both).
     sha: '492ca3e0388f1482',
   },

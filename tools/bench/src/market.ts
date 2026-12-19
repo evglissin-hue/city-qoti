@@ -1,16 +1,16 @@
-// Market and money bench (C4A): the daily passes of a 150-resident village against the brief's
+// Market and money bench: the daily passes of a 150-resident village against the brief's
 // budget (market pass under 2 ms per day): prices (with the market.updated view, profit report
 // included), wages and income tax, the 18:00 household pass, regional prices, the carrier with
 // every family on Always and selling, and a season's interest. Built on the shared village fixture,
 // grown to 150 residents in extra households sharing its homes and jobs (the passes never check
-// capacity). R1.0: the carrier's daily pass replaces the caravans and their order book.
+// capacity). The carrier's daily pass replaces the caravans and their order book.
 import { createTickCtx, findById, type Household, type Resident, type WorldState } from '@qoti/sim';
 import { villageFixture } from '../../../packages/sim/test/fixtures/village';
 import { updatePrices } from '../../../packages/sim/src/systems/market';
 import { shopBaskets } from '../../../packages/sim/src/systems/market/baskets';
 import { payWages } from '../../../packages/sim/src/systems/market/wages';
 import { stepNeighbor } from '../../../packages/sim/src/systems/trade';
-// R1.0: the carrier's daily pass, exported by R1.0's sim sweep (R1A grows it).
+// The carrier's daily pass, exported by R1.0's sim sweep (R1A grows it).
 import { carrierDay } from '../../../packages/sim/src/systems/carrier';
 import { chargeInterest } from '../../../packages/sim/src/systems/loans';
 import { marketView } from '../../../packages/sim/src/view/village';

@@ -49,7 +49,7 @@ describe('recorded music manifest', () => {
         expect(['bright', 'gentle'], `${e.id} energy`).toContain(e.energy);
       }
       if (e.kind === 'festival') expect(e.ranks?.length, `${e.id} ranks`).toBeGreaterThan(0);
-      // A town musician's loop has its place and hours; a loop played by name (P7: the carolers'
+      // A town musician's loop has its place and hours; a loop played by name (the carolers'
       // hums, the great barn's dance) has neither, its caller decides where and when.
       if (e.kind === 'loop' && e.place !== undefined) expect(e.hours, `${e.id} hours`).toHaveLength(2);
       if (e.kind === 'loop' && e.place === undefined) expect(e.hours, `${e.id} hours`).toBeUndefined();

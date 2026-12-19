@@ -1,4 +1,4 @@
-// R2E: what R2F's street lots look like in a bench town. `rowsOf` reads the lots (pure): row lots,
+// What R2F's street lots look like in a bench town. `rowsOf` reads the lots (pure): row lots,
 // the distinct rows, the garden lots behind them, corner lots and the row lots a building stands on.
 import type { Lot, WorldState } from '@qoti/sim';
 
@@ -62,7 +62,7 @@ export function rowsOf(w: Pick<WorldState, 'lots'>): RowsMeasure {
 }
 
 /**
- * R2E: whether a tile lies in a hollow the lots and buildings wall in (a ray each way meets a lot or a
+ * Whether a tile lies in a hollow the lots and buildings wall in (a ray each way meets a lot or a
  * building within 8 tiles before any road). R2F makes gardens of such ground, so nothing of the Hearth's
  * goes there, and no path is laid into it, which would open the hollow again.
  */

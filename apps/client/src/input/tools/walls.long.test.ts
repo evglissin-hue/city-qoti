@@ -1,4 +1,4 @@
-// I3 (C5F): wall ghosts agree with the sim (like roads in mirror.test.ts). For random runs over the
+// Wall ghosts agree with the sim (like roads in mirror.test.ts). For random runs over the
 // threat fixture, the ghost's rule on the client's Mirror and the sim's own wall.paint validation on
 // its state give the same answer, reason included, enclosures among them.
 import { buildView, commandHandlers, rngFromSeed, type Command } from '@qoti/sim';
@@ -46,7 +46,7 @@ describe('wall ghosts', () => {
     }
     expect(reasons.get('ok') ?? 0).toBeGreaterThan(10);
     expect(reasons.get('OCCUPIED') ?? 0).toBeGreaterThan(0);
-    // C5X: the ghost now runs C5D's own rule (rules/wall.ts), where a ring crossing a road takes a
+    // The ghost now runs C5D's own rule (rules/wall.ts), where a ring crossing a road takes a
     // gate there and stays open, so random rings rarely enclose; packages/sim/test/threats/walls.test.ts
     // covers WOULD_ENCLOSE on that same function. Stone walls wait for Town or Barnaby's arc.
     expect(reasons.get('LOCKED') ?? 0).toBeGreaterThan(0);

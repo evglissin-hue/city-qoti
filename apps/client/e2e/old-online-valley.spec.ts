@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-// R1X: an online room whose stored valley was saved before version 6 answers the hello with
+// An online room whose stored valley was saved before version 6 answers the hello with
 // OLD_VALLEY. The title screen grays the valley (Remove only), and the server keeps its bytes.
 const relayPort = Number(process.env.QOTI_RELAY_PORT ?? 8787);
 const dataDir = join(tmpdir(), `qoti-e2e-devdata-${relayPort}`);

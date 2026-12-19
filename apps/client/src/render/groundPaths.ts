@@ -5,7 +5,7 @@ import type { Mirror } from '../state/mirror';
 import { drawDef } from './defs';
 
 /**
- * V3A: the ground between the buildings. Pure CPU side of the worn paths, the cobble aprons and the
+ * The ground between the buildings. Pure CPU side of the worn paths, the cobble aprons and the
  * puddles' rain memory; ground.ts uploads the result as one small texture (one texel a tile) and
  * the ground shader draws it. Everything here reads the Mirror only, so both seats get the same
  * bytes, and runs when the town changes, never per frame.

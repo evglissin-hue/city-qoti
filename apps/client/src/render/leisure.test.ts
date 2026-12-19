@@ -1,4 +1,4 @@
-// P9J: things people do (render/leisure.ts and its provider, render/leisurePoses.ts). The plans are
+// Things people do (render/leisure.ts and its provider, render/leisurePoses.ts). The plans are
 // the same on both seats; nobody is in two doings, or in a doing and another scene; the caps, hours,
 // weather and seasons hold; every place is real (on open ground, never in water or a building's
 // footprint; a fishing spot on a bank tile beside water); a figure walks out of their own door along

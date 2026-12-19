@@ -1,4 +1,4 @@
-// P12E: the memorial and the anniversary (docs/build/cycle-p12-one-valley.md, Scars and
+// The memorial and the anniversary (docs/build/cycle-p12-one-valley.md, Scars and
 // anniversaries). The piece is locked until its mark exists, then either seat may place it; within
 // three tiles of the mark it stands for it, a fourth tile away it does not; taken up, the mark has
 // none again. On the day the memorial's place draws 15 more; 12 visitors keep the year, 11 do not;

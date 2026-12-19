@@ -1,4 +1,4 @@
-// Street names by road run (R2A): runs, anchors, naming and keeping.
+// Street names by road run: runs, anchors, naming and keeping.
 import { content, STREET_NAMES } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import type { Household, WorldState } from '../../src/contracts';

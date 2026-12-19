@@ -1,4 +1,4 @@
-// P12D: the button refuses, each with its reason: nothing would be spared, one was called this season,
+// The button refuses, each with its reason: nothing would be spared, one was called this season,
 // one is under way, the eve is over, no such trouble. And a solo valley calls one from either lens; a
 // version 12 valley loads and can call one.
 import { describe, expect, it } from 'vitest';

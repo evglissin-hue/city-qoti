@@ -1,4 +1,4 @@
-// The season report's threat lines (C5D): raids and what they cost, wolves' nights, and for the
+// The season report's threat lines: raids and what they cost, wolves' nights, and for the
 // Ledger the pressure band, deterrence and the Watch. The Hearth's page never shows raw pressure
 // (P36). Pure: reads state. Built at 23:02 on the season's last day.
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '../../constants';
@@ -8,7 +8,7 @@ import { dayIndex } from '../../systems/economy/time';
 import { raidsPossible, thresholdFor } from '../../systems/threats/pressure';
 
 /**
- * Pressure band: calm, rising (half way) or high (a raid is due next season). P12B: both lenses read
+ * Pressure band: calm, rising (half way) or high (a raid is due next season). Both lenses read
  * it (`ThreatView.pressureBand`, in words on the Watch board); the number stays the Ledger's.
  */
 export function pressureBand(state: WorldState): PressureBand {

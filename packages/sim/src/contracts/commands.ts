@@ -19,7 +19,7 @@ export type Command =
   /** Fixed point position (1 tile = 256), rotation 0 to 63. */
   | { t: 'decor.place'; def: string; fx: number; fz: number; rot: number }
   /**
-   * Linear decor, fixed point. R1D: with `pieces` the run is exactly those pieces (point or linear
+   * Linear decor, fixed point. With `pieces` the run is exactly those pieces (point or linear
    * decor, mixed defs), placed all or nothing as one command; `def` is the first piece's def and
    * `from`/`to` describe the gesture.
    */
@@ -42,7 +42,6 @@ export type Command =
   /** sys.* commands come only from the room; the room drops any client-sent sys.*. */
   | { t: 'sys.seatJoined'; seat: SeatId }
   | { t: 'sys.seatLeft'; seat: SeatId }
-  // I1 (C3.0)
   /** Paint and details (docs/spec/10-world-and-building.md, Customization phase 1). Marks the building handmade. */
   | { t: 'build.customize'; id: EntityId; custom: BuildingCustom }
   /** Raise a construction site to the front of the queue (or lower it back). */
@@ -51,7 +50,7 @@ export type Command =
   /** Paint wheat field tiles for a farmhouse (within its range, fertility 40+). Max 256 tiles. */
   | { t: 'field.paint'; farm: EntityId; tiles: [number, number][] }
   | { t: 'field.remove'; tiles: [number, number][] }
-  // I2 (C4.0). docs/spec/20-architecture.md, "I2 contracts".
+  // I2. docs/spec/20-architecture.md, "I2 contracts".
   /** Paint a zone (content zone id) on tiles. Max 256 tiles. Roads, water and buildings are skipped. */
   | { t: 'zone.paint'; zone: string; tiles: [number, number][] }
   /** Unzone tiles; lots on them go, grown buildings stay. Max 256 tiles. */
@@ -75,7 +74,7 @@ export type Command =
   | { t: 'plan.comment'; id: EntityId; text: string }
   /** The sending seat has looked at the plan. */
   | { t: 'plan.seen'; id: EntityId }
-  /** I2 (C4D): tweak an open plan: new items (and optionally a new name); the partner sees it afresh. */
+  /** Tweak an open plan: new items (and optionally a new name); the partner sees it afresh. */
   | { t: 'plan.edit'; id: EntityId; items: PlanItem[]; name?: string }
   | { t: 'request.add'; ask: RequestAsk }
   /** Close a request by hand (goods and charm requests also close themselves when met). */
@@ -85,10 +84,10 @@ export type Command =
   /** Raise or lower land by one level. Max TERRAFORM_MAX_TILES tiles, costs per tile. */
   | { t: 'terrain.raise'; tiles: [number, number][] }
   | { t: 'terrain.lower'; tiles: [number, number][] }
-  /** R1: pin a business's trade (content trade id), or null to let it choose again (13-ledger.md, Choosing a trade). */
+  /** Pin a business's trade (content trade id), or null to let it choose again (13-ledger.md, Choosing a trade). */
   | { t: 'build.pinRecipe'; id: EntityId; trade: string | null }
-  // I3 (C5.0). docs/spec/20-architecture.md, "I3 contracts". Owners in each handler's header.
-  /** Plan this season's festival: site, menu as [good id, qty] (up to 4), twist and music (C5B). */
+  // I3. docs/spec/20-architecture.md, "I3 contracts". Owners in each handler's header.
+  /** Plan this season's festival: site, menu as [good id, qty] (up to 4), twist and music. */
   | {
       t: 'festival.plan';
       site: FestivalSite | null;
@@ -96,23 +95,23 @@ export type Command =
       twist?: string;
       music?: 'none' | 'resident' | 'bandstand';
     }
-  /** Keep a keepable festival piece as permanent decor (C5B). */
+  /** Keep a keepable festival piece as permanent decor. */
   | { t: 'festival.keepPiece'; decor: EntityId }
   | { t: 'commission.accept'; id: EntityId }
   | { t: 'commission.decline'; id: EntityId }
-  /** A weekly market day (day of the season 1 to 6), or null for none (C5B). */
+  /** A weekly market day (day of the season 1 to 6), or null for none. */
   | { t: 'ledger.setMarketDay'; day: number | null }
-  /** Quiet hours: workshops rest in the evening, for charm and mood (C5B). */
+  /** Quiet hours: workshops rest in the evening, for charm and mood. */
   | { t: 'ledger.setQuietHours'; on: boolean }
-  /** Dig a pond on grass tiles (C5C). Max 64 tiles. */
+  /** Dig a pond on grass tiles. Max 64 tiles. */
   | { t: 'terrain.pond'; tiles: [number, number][] }
-  /** P8H: pond tiles back to grass (the inverse of terrain.pond; never river or canal). */
+  /** Pond tiles back to grass (the inverse of terrain.pond; never river or canal). */
   | { t: 'terrain.fill'; tiles: [number, number][] }
-  /** P9I: set out a picnic or a tea party on the three by three tiles round (x, z): today before its hour, else tomorrow. */
+  /** Set out a picnic or a tea party on the three by three tiles round (x, z): today before its hour, else tomorrow. */
   | { t: 'gathering.host'; kind: 'picnic' | 'tea'; x: number; z: number }
-  /** Fit a module in a slot (content module id), or null to take it off (C5C). */
+  /** Fit a module in a slot (content module id), or null to take it off. */
   | { t: 'build.setModule'; id: EntityId; slot: string; module: string | null }
-  /** Paint a run of wall pieces (palisade, stone wall) on tiles (C5D). Max 256 tiles. */
+  /** Paint a run of wall pieces (palisade, stone wall) on tiles. Max 256 tiles. */
   | { t: 'wall.paint'; def: string; tiles: [number, number][] }
   | { t: 'wall.remove'; tiles: [number, number][] }
   | { t: 'gate.set'; id: EntityId; open: boolean }
@@ -121,16 +120,16 @@ export type Command =
   | { t: 'watch.setBudget'; coins: number }
   /** Up to 3 guard tiles. */
   | { t: 'watch.setPosture'; guards: [number, number][] }
-  /** Ring the bell: residents go indoors and gates close (C5D). */
+  /** Ring the bell: residents go indoors and gates close. */
   | { t: 'watch.ringBell' }
   | { t: 'watch.lightLanterns' }
-  /** A captured raider: offer a home or send them off (C5D). */
+  /** A captured raider: offer a home or send them off. */
   | { t: 'bandit.decide'; id: EntityId; choice: 'home' | 'send' }
-  /** Hide or show the first days guide for the sending seat only (C5H). */
+  /** Hide or show the first days guide for the sending seat only. */
   | { t: 'guide.setHidden'; on: boolean }
-  // R1 (R1.0). docs/spec/20-architecture.md, "R1 contracts"; docs/spec/13-ledger.md.
+  // R1. docs/spec/20-architecture.md, "R1 contracts"; docs/spec/13-ledger.md.
   /**
-   * The carrier's rule for a family, and whether it sells what is over twice the reserve. R3 (R3.0):
+   * The carrier's rule for a family, and whether it sells what is over twice the reserve. R3:
    * `places`, when given, switches whether it buys for places too (absent leaves it as it was).
    */
   | { t: 'carrier.setRule'; family: GoodFamily; rule: CarrierRule; sell: boolean; places?: boolean }
@@ -144,27 +143,27 @@ export type Command =
   | { t: 'decor.move'; id: EntityId; fx: number; fz: number; rot: number }
   /** Move a hand-placed building: the builders take it down and raise it again for a third of its work. */
   | { t: 'build.move'; id: EntityId; x: number; z: number; rot: Rot4 }
-  // R2 (R2.0). docs/spec/20-architecture.md, "R2 contracts"; docs/spec/19-evenings.md.
+  // R2. docs/spec/20-architecture.md, "R2 contracts"; docs/spec/19-evenings.md.
   /** Mark road tiles an evening street (closed to carts 17:00 to 21:00), or clear them. Max 256 tiles. */
   | { t: 'road.setEvening'; tiles: [number, number][]; on: boolean }
   /** Rename a street (state.streets id); an empty name brings back the generated one. */
   | { t: 'road.rename'; id: EntityId; name: string }
   /** Rename a place (its PlaceId); an empty name brings back the generated one. */
   | { t: 'place.rename'; id: string; name: string }
-  // R3 (R3.0). docs/spec/20-architecture.md, "R3 contracts"; docs/spec/19-evenings.md, Supplies.
+  // R3. docs/spec/20-architecture.md, "R3 contracts"; docs/spec/19-evenings.md, Supplies.
   /** Keep a place first, take it as it comes, or let it rest, when supplies are short (its PlaceId). */
   | { t: 'place.setPriority'; id: string; priority: PlacePriority }
-  // P7 (P7.0). docs/build/cycle-p7-voice-and-village.md; P7I writes the handlers (cycle-p7i-projects.md).
+  // P7. docs/build/cycle-p7-voice-and-village.md; P7I writes the handlers (cycle-p7i-projects.md).
   /** Starts a Village project: its site placed as its building (x, z = footprint min corner). */
   | { t: 'project.start'; def: string; x: number; z: number; rot: Rot4 }
   /** Calls a work day on the project under way, for the next day. */
   | { t: 'project.workDay' }
   /** Cancels the project under way; what was delivered goes back to the stores. */
   | { t: 'project.cancel' }
-  // P12 (P12D). docs/build/cycle-p12-one-valley.md, Turn-out days.
+  // P12. docs/build/cycle-p12-one-valley.md, Turn-out days.
   /** Calls the town out against a forecast flood, early frost or raid: once a season, either seat. */
   | { t: 'turnOut.call'; kind: TurnOutKind }
-  // P12 (P12I). docs/build/cycle-p12-one-valley.md, The trade page.
+  // P12. docs/build/cycle-p12-one-valley.md, The trade page.
   /**
    * Puts a good first (`on`), or takes it off the list: goods put first leave before the rest when
    * the room out runs short (two at Village rank, three from Town). Either seat.
@@ -189,11 +188,11 @@ export interface BuildingCustom {
   /** Shop sign text, max 24 chars. */
   sign?: string | null;
   /**
-   * P9H: a home's seasonal dressing (homes only). Absent is the household's own whim; 'plain' is
+   * A home's seasonal dressing (homes only). Absent is the household's own whim; 'plain' is
    * nothing seasonal, 'door' this season's doorstep set always, 'front' the doorstep and the eaves.
    */
   dressing?: 'plain' | 'door' | 'front' | null;
-  /** P9H: the bandstand's program (the bandstand only). Absent plays airs; 'rest' keeps the band home. */
+  /** The bandstand's program (the bandstand only). Absent plays airs; 'rest' keeps the band home. */
   tune?: 'airs' | 'reels' | 'waltzes' | 'rest' | null;
 }
 
@@ -226,7 +225,6 @@ export type RejectReason =
   | 'TOGETHER_ONLY'
   | 'TOO_MANY'
   | 'INVALID'
-  // I1 (C3.0)
   /** Lean times: no new construction while the treasury is below zero. */
   | 'LEAN_TIMES'
   /** The piece is not unlocked yet (Pattern Book). */
@@ -235,13 +233,11 @@ export type RejectReason =
   | 'OUT_OF_RANGE'
   /** Undo target changed since the command it inverts. */
   | 'CHANGED'
-  // I2 (C4.0)
   /** Over the County Bank's credit limit. */
   | 'CREDIT_LIMIT'
   /** The Charter's goals are not all met yet. */
   | 'NOT_READY'
-  // I3 (C5.0)
-  /** A wall run would close residents' homes off from the roads (C5D). */
+  /** A wall run would close residents' homes off from the roads. */
   | 'WOULD_ENCLOSE'
   /** The river is frozen (the dock, a pond on ice). */
   | 'FROZEN'
@@ -255,7 +251,7 @@ export type RejectReason =
   | 'HALL_STAYS'
   /** Too late for this: a festival cannot be planned once its evening has begun. */
   | 'TOO_LATE'
-  // R1 (R1.0): the site rules of specialized buildings (10-world-and-building.md, From the redesign).
+  // The site rules of specialized buildings (10-world-and-building.md, From the redesign).
   /** Forester's Lodge: too few mature trees within reach. */
   | 'NEEDS_WOODS'
   /** Sawmill and River Dock: the door must be on the river's edge. */
@@ -266,7 +262,7 @@ export type RejectReason =
   | 'NEEDS_ROAD'
   /** Trading Post: too far from the valley road. */
   | 'NEEDS_VALLEY_ROAD'
-  // P9I: gatherings
+  // Gatherings
   /** One of that kind is already set out or under way. */
   | 'ALREADY_SET'
   /** One of that kind was already held that day. */
@@ -275,7 +271,7 @@ export type RejectReason =
   | 'TOO_COLD'
   /** The stores cannot spare what it takes (food never below a day's eating for the town). */
   | 'LARDER_SHORT'
-  // P12 (P12D): turn-out days
+  // Turn-out days
   /** The season's one turn-out has been called already. */
   | 'SEASON_SPENT'
   /** A turn-out would spare nothing: no building on the floodplain, no standing crop, no store, or no hands. */

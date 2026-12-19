@@ -18,7 +18,7 @@ function onlyOneStart(foodOpen: boolean) {
   const want = growthDemand(s);
   expect(want.homes).toBeGreaterThan(0);
   expect(want.farms).toBeGreaterThan(0);
-  // P9C: the allowance a pass now spends (a day pass borrows from the coming night).
+  // The allowance a pass now spends (a day pass borrows from the coming night).
   s.demand.starts = { day: allowanceNight(s.tick), n: GROWTH_PER_DAY - 1 };
   const before = new Set(s.buildings.map((b) => b.id));
   const started = growthPass(s, createTickCtx(s));

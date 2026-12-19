@@ -1,5 +1,5 @@
-// R3E: the supplies advisor (the Ledger's) makes what places burn: the carrier's places switch goes
-// on with money and off with debt (R3X: while it owes, over the cushion with steady income), at most once a day a family, with the family's rule and sell left
+// The supplies advisor (the Ledger's) makes what places burn: the carrier's places switch goes
+// on with money and off with debt (while it owes, over the cushion with steady income), at most once a day a family, with the family's rule and sell left
 // as they stand; and the two lanes stay apart (the Ledger sends no decor or priority, the Hearth no
 // zone, carrier rule or business). State is built by hand where the stand-ins cannot reach it.
 import { content } from '@qoti/content';
@@ -95,7 +95,7 @@ describe('the supplies advisor', () => {
     p.runDay = 12;
     advisor.visit({ afternoon: false });
     expect(!!wares().places).toBe(false);
-    // R3X: owing with the treasury over its cushion of 150 and three days with no loss: on, debt and all.
+    // Owing with the treasury over its cushion of 150 and three days with no loss: on, debt and all.
     w.economy.yesterday.money[UPKEEP] = 0;
     w.economy.treasury = (OWING_ON_COINS + 50) * PENNIES_PER_COIN;
     for (const day of [13, 14]) {
@@ -206,7 +206,7 @@ describe('the supplies advisor', () => {
     const lamps = run.decisions.filter((d) => d.advisor === 'lamps');
     for (const d of lamps) {
       expect(d.lane).toBe('hearth');
-      // R3X: and an Apiary now and then, the Hearth's own bees (a Hearth building, no zone or trade).
+      // And an Apiary now and then, the Hearth's own bees (a Hearth building, no zone or trade).
       expect(['place.setPriority', 'build.place', 'road.paint']).toContain(d.cmd.t);
       if (d.cmd.t === 'build.place') expect(d.cmd.def).toBe('apiary');
     }

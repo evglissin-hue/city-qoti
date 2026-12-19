@@ -1,4 +1,4 @@
-// P8H: undo after a pond dig fills it back in; a fill has no undo (the dig would cost again).
+// Undo after a pond dig fills it back in; a fill has no undo (the dig would cost again).
 import {
   applyTurn,
   buildView,

@@ -235,7 +235,7 @@ export function litTiles(state: WorldState): Set<number> {
   const lit = new Set<number>();
   for (const d of state.decor) {
     if (!content.decorById.get(d.def)?.tags.includes('lantern')) continue;
-    // R3: only lanterns with a candle tonight (supplies' decorLitTonight).
+    // Only lanterns with a candle tonight (supplies' decorLitTonight).
     if (!decorLitTonight(state, d)) continue;
     const x = decorTileX(d);
     const z = decorTileZ(d);
@@ -249,7 +249,7 @@ export function litTiles(state: WorldState): Set<number> {
   return lit;
 }
 
-/** Tiles inside a Lantern Walk pattern site (C3B): its light counts double. */
+/** Tiles inside a Lantern Walk pattern site: its light counts double. */
 export function lanternWalkTiles(state: WorldState): Set<number> {
   const out = new Set<number>();
   for (const s of state.hearth.sites) if (s.pattern === 'lantern-walk') for (const t of s.tiles) out.add(t);

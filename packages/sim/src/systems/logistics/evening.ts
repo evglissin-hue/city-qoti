@@ -1,4 +1,4 @@
-// R2 (R2B): what evening streets do to deliveries (docs/spec/19-evenings.md, Evening streets). From
+// What evening streets do to deliveries (docs/spec/19-evenings.md, Evening streets). From
 // 17:00 to 21:00 a stall or workshop whose door opens onto an evening street gets no delivery and
 // sends nothing out (`eveningStreet`), and a cart or porter caught behind a closed stretch waits at
 // its edge until 21:00 (`eveningWait` on its shed or store). Both are read from state, never saved.

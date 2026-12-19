@@ -1,4 +1,4 @@
-// Empty I1 slices and runtime helpers (C3.0). Sandbox valleys keep these slices empty.
+// Empty I1 slices and runtime helpers. Sandbox valleys keep these slices empty.
 import { content } from '@qoti/content';
 import type { BuildingDef } from '@qoti/content';
 import { BUILD_EFFORT, LEDGER_CATEGORIES, TICKS_PER_HOUR } from '../constants';
@@ -133,18 +133,18 @@ export function isStandard(state: WorldState): boolean {
   return state.settings.mode === 'standard';
 }
 
-/** The def id of the building every standard valley starts with and keeps (P1). */
+/** The def id of the building every standard valley starts with and keeps. */
 export const TOWN_HALL = 'town-hall';
 
 /**
- * P1 (playtest): a standard valley keeps its town hall, since its builders raise everything else.
+ * A standard valley keeps its town hall, since its builders raise everything else.
  * A valley that lost it before P1 may raise one again, so this says whether one still stands.
  */
 export function hasTownHall(state: WorldState): boolean {
   return state.buildings.some((b) => b.def === TOWN_HALL);
 }
 
-/** P1: true when a standard valley has lost its town hall and may raise a replacement. */
+/** True when a standard valley has lost its town hall and may raise a replacement. */
 export function mayRaiseTownHall(state: WorldState, defId: string): boolean {
   return defId === TOWN_HALL && isStandard(state) && !hasTownHall(state);
 }

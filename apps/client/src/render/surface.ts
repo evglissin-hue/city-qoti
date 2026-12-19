@@ -50,18 +50,18 @@ export interface SurfaceReader {
   padLevel?(x: number, z: number): number;
 }
 
-/** V3X: the shoreline mask's weights, one axis (their product sums to 256). */
+/** The shoreline mask's weights, one axis (their product sums to 256). */
 const WET_W = [1, 4, 6, 4, 1] as const;
 /**
- * P8F: the least water share a water tile's own mask holds. A pond one tile wide (or a ring round
+ * The least water share a water tile's own mask holds. A pond one tile wide (or a ring round
  * an island) has under half water round it, so the shoreline pulled its middle up to the waterline
  * and it drew pale and shallow; held here, its middle stays well under the water.
  */
 export const WATER_MASK_MIN = 0.66;
-/** P8F: how far the shoreline wanders off the mask's line (a share of the mask), so no reach runs ruler straight. */
+/** How far the shoreline wanders off the mask's line (a share of the mask), so no reach runs ruler straight. */
 const SHORE_WOBBLE = 0.07;
 /**
- * P8F: the level a pond is drawn at, for blending with its banks. A pond is dug to level 0 and may
+ * The level a pond is drawn at, for blending with its banks. A pond is dug to level 0 and may
  * lie beside level 2 ground, which drew as a rocky face (a dark wall up-slope of a new pond); drawn
  * at level 1 it meets that ground in a soft bank. Its bed stays where it is.
  */
@@ -72,14 +72,14 @@ function clampTile(v: number): number {
 }
 
 /**
- * V3X: the width of the sim's mountain rim (worldgen's `BORDER`: the outer tiles of the map stand at
+ * The width of the sim's mountain rim (worldgen's `BORDER`: the outer tiles of the map stand at
  * levels 13 to 15, above a cliff from the valley; `surface.test.ts` checks it against a generated
  * valley). Nothing is ever built there.
  */
 export const RIM_TILES = 6;
 
 /**
- * V3X: the level the ground is drawn at on the rim. Drawn as the sim has it, the rim is a straight
+ * The level the ground is drawn at on the rim. Drawn as the sim has it, the rim is a straight
  * wall round the valley and a box from far away, with a notch where the river leaves. Instead it is
  * drawn rising one level a tile from the valley's own edge (the tile straight inward from it), never
  * above the sim's level: one-level steps blend into slopes (as everywhere on the surface), so the
@@ -148,7 +148,7 @@ export function pinReach(px: number, pz: number): number {
   return PIN_REACH_MIN + (PIN_REACH_MAX - PIN_REACH_MIN) * (top + (bot - top) * b);
 }
 
-/** P8F: smooth noise (0 to 1) on a lattice a little over a tile, for the shoreline's wander. */
+/** Smooth noise (0 to 1) on a lattice a little over a tile, for the shoreline's wander. */
 function shoreWobble(px: number, pz: number): number {
   const u = px / 1.3;
   const v = pz / 1.3;
@@ -209,7 +209,7 @@ export class SurfaceTiles {
     for (let z = 0; z < this.ch; z++) {
       for (let x = 0; x < this.cw; x++) this.wets[z * this.cw + x] = this.readWet(x0 + x, z0 + z);
     }
-    // V4X: whether a pin lies within PIN_SPAN tiles, exact for every cached tile: the pins of a
+    // Whether a pin lies within PIN_SPAN tiles, exact for every cached tile: the pins of a
     // PIN_SPAN ring round the block are read too, so the block's own margin (where slope normals
     // sample) keeps the fast path in open ground instead of assuming a pin past the block's edge.
     const s = PIN_SPAN;
@@ -261,13 +261,13 @@ export class SurfaceTiles {
   }
 
   private readWet(x: number, z: number): number {
-    // V3X: a 5 x 5 binomial weighting (1 4 6 4 1 each way) rather than a 3 x 3 box, so a river that
+    // A 5 x 5 binomial weighting (1 4 6 4 1 each way) rather than a 3 x 3 box, so a river that
     // steps across the tile grid has a mask that runs smoothly along it, not one that jogs per tile.
     let n = 0;
     for (let dz = -2; dz <= 2; dz++)
       for (let dx = -2; dx <= 2; dx++)
         if (this.reader.water(clampTile(x + dx), clampTile(z + dz))) n += WET_W[dx + 2]! * WET_W[dz + 2]!;
-    // P8F: a water tile whose own middle the mask would leave dry (a thin pond) is held under.
+    // A water tile whose own middle the mask would leave dry (a thin pond) is held under.
     return n < 128 && this.reader.water(clampTile(x), clampTile(z)) ? WATER_MASK_MIN : n / 256;
   }
 
@@ -384,7 +384,7 @@ export function tileSurfaceY(t: SurfaceTiles, tx: number, tz: number, px: number
   let wetCell = false;
   for (let k = 0; k < 4; k++) if (IN[k] && Y[k]! < 0) wetCell = true;
   if (wetCell) {
-    // V3X: plain bilinear between the tile centers. The eased weights it had held the mask flat at
+    // Plain bilinear between the tile centers. The eased weights it had held the mask flat at
     // each tile center, so the shoreline bulged once a tile wherever the river crossed the grid.
     const eu = u;
     const ev = v;

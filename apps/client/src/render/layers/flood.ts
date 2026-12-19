@@ -25,7 +25,7 @@ export function floodLevel(t: number): number {
 }
 
 /**
- * C5E: flood water over the floodplain (C5A's flood event, 14-challenge.md's weather): one flat
+ * Flood water over the floodplain (C5A's flood event, 14-challenge.md's weather): one flat
  * sheet of brown-green water laid over every floodplain tile and the river beside it, raised from
  * the river's line to just over the plain's highest ground as the flood rises and lowered as it falls, so the ground itself draws the shoreline as it creeps up the
  * plain and back. A moving layer (its level changes with the clock); it casts no shadow. With

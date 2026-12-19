@@ -5,7 +5,7 @@ import { WheelClassifier } from './gesture';
 import { isTyping } from './typing';
 
 // Camera rules from docs/spec/17-presentation.md: FOV 30, pitch 30 to 65 (default 45), free yaw,
-// distance 4.5 to 320 tiles (P6C: the zoom curve brings the view down to the street below 20),
+// distance 4.5 to 320 tiles (the zoom curve brings the view down to the street below 20),
 // smooth damping, clamped to the valley, never inside the ground or a roof.
 export const FOV = 30;
 const PLAY = {
@@ -15,7 +15,7 @@ const PLAY = {
   distMax: 320,
   margin: 0,
 };
-// C5E: photo mode's free camera, beyond the play clamp (17-presentation.md, Camera).
+// Photo mode's free camera, beyond the play clamp (17-presentation.md, Camera).
 const FREE = {
   pitchMin: MathUtils.degToRad(8),
   pitchMax: MathUtils.degToRad(85),
@@ -40,47 +40,47 @@ const STREET_TILT_SHARE = 0.6;
 const STREET_PITCH_FLOOR = MathUtils.degToRad(5);
 /** At the nearest, the gaze rises by up to this share of the camera's height over the focus. */
 export const GAZE_LIFT = 0.65;
-/** P6C: the focus stays at most this far under the middle of the view (radians; half the view is 15 degrees). */
+/** The focus stays at most this far under the middle of the view (radians; half the view is 15 degrees). */
 const FOCUS_BELOW = MathUtils.degToRad(11);
-/** P7F: walking with someone, the focus sits at most this far under the middle of the view. */
+/** Walking with someone, the focus sits at most this far under the middle of the view. */
 const WALK_FOCUS_BELOW = MathUtils.degToRad(4);
-/** P6C: the camera keeps this far above whatever is under it (ground, roof or tree), in tiles. */
+/** The camera keeps this far above whatever is under it (ground, roof or tree), in tiles. */
 export const CLEARANCE = 0.35;
-/** P6C: a tree's crown, for the clearance (leaf-card trees stand up to about this, in tiles). */
+/** A tree's crown, for the clearance (leaf-card trees stand up to about this, in tiles). */
 const TREE_TOP = 1.7;
 
-/** P6C: at the nearest, the renderer's detail distances shrink by this share (renderer.ts). */
+/** At the nearest, the renderer's detail distances shrink by this share (renderer.ts). */
 export const STREET_DETAIL_CUT = 0.6;
 
-/** P6C: following a resident from farther out than this comes in to FOLLOW_NEAR, beside them. */
+/** Following a resident from farther out than this comes in to FOLLOW_NEAR, beside them. */
 export const FOLLOW_NEAR = 10;
 
-/** P6C: how far into the street the camera has come at `distance`: 0 from STREET_FROM out, 1 at STREET_AT. */
+/** How far into the street the camera has come at `distance`: 0 from STREET_FROM out, 1 at STREET_AT. */
 export function streetShare(distance: number): number {
   const x = MathUtils.clamp((STREET_FROM - distance) / (STREET_FROM - STREET_AT), 0, 1);
   return x * x * (3 - 2 * x);
 }
 
-/** P6C: the pitch shown for the player's `pitch` at `distance` (the zoom curve). Pure, for tests. */
+/** The pitch shown for the player's `pitch` at `distance` (the zoom curve). Pure, for tests. */
 export function curvedPitch(pitch: number, distance: number): number {
   const street = Math.max(STREET_PITCH_FLOOR, STREET_PITCH + (pitch - ORBIT_PITCH) * STREET_TILT_SHARE);
   return pitch + (Math.min(street, pitch) - pitch) * streetShare(distance);
 }
 
-/** P6C: the share of the camera's height over the focus the gaze rises by at `distance`. */
+/** The share of the camera's height over the focus the gaze rises by at `distance`. */
 export function gazeLift(distance: number): number {
   const t = streetShare(distance);
   return GAZE_LIFT * t * t;
 }
 
 /**
- * P6C: the camera's height at (x, z) clear of what stands under it: the ground, and from
+ * The camera's height at (x, z) clear of what stands under it: the ground, and from
  * `obstacle` (a roof's or a tree's top, absent none) whichever is higher, plus CLEARANCE.
  */
 export function clearHeight(ground: number, obstacle: number | null): number {
   return Math.max(ground, obstacle ?? ground) + CLEARANCE;
 }
-/** C5E: photo mode lifts the play clamp (pitch, distance and the valley's edge); off restores it. */
+/** Photo mode lifts the play clamp (pitch, distance and the valley's edge); off restores it. */
 export function setFreeCamera(on: boolean): void {
   limits = on ? FREE : PLAY;
 }
@@ -89,21 +89,21 @@ const SMOOTH_INPUT = 0.16;
 const SMOOTH_FOCUS = 0.42;
 const SMOOTH_REDUCED = 0.04;
 /**
- * V4C: a tea break's glide (`setDrift`): long enough that following a resident looks like a slow
+ * A tea break's glide (`setDrift`): long enough that following a resident looks like a slow
  * walk beside them and the move from the player's view to the busiest place takes a few seconds.
  */
 export const SMOOTH_DRIFT = 1.6;
-/** V4C: while a tea break follows a resident the view turns about them, a full turn in four minutes. */
+/** While a tea break follows a resident the view turns about them, a full turn in four minutes. */
 export const DRIFT_TURN = (2 * Math.PI) / 240;
-/** V4C: a tea break circles at the play camera's default pitch, inside the play clamp. */
+/** A tea break circles at the play camera's default pitch, inside the play clamp. */
 export const ORBIT_PITCH = MathUtils.degToRad(45);
-/** P7F: walking with a villager, the camera glides after them a touch slower than a focus. */
+/** Walking with a villager, the camera glides after them a touch slower than a focus. */
 export const SMOOTH_WALK = 0.6;
-/** V4C: a tea break never circles faster than a full turn in a minute. */
+/** A tea break never circles faster than a full turn in a minute. */
 const ORBIT_MAX_SPEED = (2 * Math.PI) / 60;
 
 /**
- * V4C: the pose a tea break's circle asks for, kept inside the play clamp whatever it is given (a
+ * The pose a tea break's circle asks for, kept inside the play clamp whatever it is given (a
  * pitch of 45 degrees and a distance from 4.5 to 320 tiles; P6C: the zoom curve and the clearance
  * keep a close circle above the roofs and never inside a wall), and its speed kept slow. Pure, for tests.
  */
@@ -127,7 +127,7 @@ export function orbitGoal(around: CameraOrbit): {
   };
 }
 
-/** P6C: where the clearance looks round the camera: its spot and four points a third of a tile out. */
+/** Where the clearance looks round the camera: its spot and four points a third of a tile out. */
 const CLEAR_SAMPLES: readonly (readonly [number, number])[] = [
   [0, 0],
   [0.35, 0.35],
@@ -136,15 +136,15 @@ const CLEAR_SAMPLES: readonly (readonly [number, number])[] = [
   [-0.35, -0.35],
 ];
 
-/** P6C: from where along the way from the focus (0) to the camera (1) a roof may block the sight line. */
+/** From where along the way from the focus (0) to the camera (1) a roof may block the sight line. */
 const SIGHT_FROM = 0.25;
-/** P6C: how far over a roof the sight line passes, in tiles. */
+/** How far over a roof the sight line passes, in tiles. */
 const SIGHT_MARGIN = 0.15;
-/** P7F: walking, the sight line is checked from this share of the way out (a villager has no roof of their own). */
+/** Walking, the sight line is checked from this share of the way out (a villager has no roof of their own). */
 const WALK_SIGHT_FROM = 0.1;
-/** P7F: walking with someone, the sight line is this wide either side (tiles). */
+/** Walking with someone, the sight line is this wide either side (tiles). */
 const SIGHT_BAND = 0.25;
-/** P6C: at most this share of the distance in raise (the view tips to about 60 degrees at most). */
+/** At most this share of the distance in raise (the view tips to about 60 degrees at most). */
 const SIGHT_RAISE_MAX = 1.3;
 
 type Field = 'x' | 'z' | 'yaw' | 'pitch' | 'distance';
@@ -187,12 +187,12 @@ interface View {
 }
 
 /**
- * V4.0: a camera pose to put back exactly (tea-break mode keeps the player's view while it drifts,
+ * A camera pose to put back exactly (tea-break mode keeps the player's view while it drifts,
  * and any input restores it): the ground point looked at, yaw and pitch in radians, the distance.
  */
 export type CameraView = View;
 
-/** V4.0: what tea-break mode's camera circles (V4C): a ground point, at a distance, once a while. */
+/** What tea-break mode's camera circles: a ground point, at a distance, once a while. */
 export interface CameraOrbit {
   x: number;
   z: number;
@@ -224,11 +224,11 @@ export class CameraController {
   };
   private readonly groundVel = { v: 0 };
   private smooth = SMOOTH_INPUT;
-  /** V4C: a tea break's slow glide is on. */
+  /** A tea break's slow glide is on. */
   private drift = false;
-  /** V4C: the tea break's circle, while it turns. */
+  /** The tea break's circle, while it turns. */
   private around: ReturnType<typeof orbitGoal> | null = null;
-  /** P7F: walking with a villager (`walkTo`): trees count on the sight line too. */
+  /** Walking with a villager (`walkTo`): trees count on the sight line too. */
   private walking = false;
   private readonly wheel = new WheelClassifier();
   private readonly ray = new Raycaster();
@@ -239,10 +239,10 @@ export class CameraController {
   /** Follows `prefers-reduced-motion`; the settings panel may also set it. */
   reducedMotion = prefersReducedMotion();
   private groundY = 0;
-  /** P6C: how far the camera is eased up over a roof or a rise (clearance), and its velocity. */
+  /** How far the camera is eased up over a roof or a rise (clearance), and its velocity. */
   private raise = 0;
   private readonly raiseVel = { v: 0 };
-  /** P6C: the top of whatever stands on a tile (a building's roof), absent none; the renderer sets it. */
+  /** The top of whatever stands on a tile (a building's roof), absent none; the renderer sets it. */
   obstacleTop: ((x: number, z: number) => number | null) | null = null;
   private drag: { mode: 'rotate' | 'pan'; x: number; y: number; id: number } | null = null;
   private readonly keys = new Set<string>();
@@ -324,13 +324,13 @@ export class CameraController {
     on(window, 'blur', () => this.keys.clear());
   }
 
-  /** P6C: the ground point the camera turns about (with the gaze lifted it no longer looks at it). */
+  /** The ground point the camera turns about (with the gaze lifted it no longer looks at it). */
   get focusPoint(): { x: number; y: number; z: number; lift: number } {
     const v = this.view;
     return { x: v.x, y: this.groundY, z: v.z, lift: gazeLift(v.distance) };
   }
 
-  /** Where the camera looks, for the ambience (C5G): ground focus, yaw and distance. */
+  /** Where the camera looks, for the ambience: ground focus, yaw and distance. */
   get look(): { x: number; z: number; yaw: number; distance: number } {
     const v = this.view;
     return { x: v.x, z: v.z, yaw: v.yaw, distance: v.distance };
@@ -380,7 +380,7 @@ export class CameraController {
     if (!p) return;
     let px = p.x;
     let pz = p.z;
-    // P6C: with the gaze lifted toward the horizon, the ground under the screen's middle lies past
+    // With the gaze lifted toward the horizon, the ground under the screen's middle lies past
     // the focus; measure the cursor from there, so zooming at the middle never drifts the view.
     if (gazeLift(this.view.distance) > 0) {
       const r = this.el.getBoundingClientRect();
@@ -411,11 +411,11 @@ export class CameraController {
   }
 
   /**
-   * Glides to a spot (go to partner, inspector links). Instant when motion is reduced. V4C: an
+   * Glides to a spot (go to partner, inspector links). Instant when motion is reduced. An
    * optional pitch (radians, kept inside the clamp) for the tea break's follow.
    */
   focus(x: number, z: number, distance?: number, pitch?: number): void {
-    // V4C: while a tea break drifts, a follow glides slowly, like a walk beside the resident.
+    // While a tea break drifts, a follow glides slowly, like a walk beside the resident.
     this.smooth = this.drift ? SMOOTH_DRIFT : SMOOTH_FOCUS;
     this.around = null;
     this.goal.x = x;
@@ -431,7 +431,7 @@ export class CameraController {
   }
 
   /**
-   * P13: the ground point that puts (x, z) `dx` pixels right of the screen's center at the goal's
+   * The ground point that puts (x, z) `dx` pixels right of the screen's center at the goal's
    * yaw and distance (a letter on the left, the town beside it). Moving the look point left along
    * the screen's right axis moves everything on screen to the right.
    */
@@ -442,13 +442,13 @@ export class CameraController {
     return { x: x - Math.cos(yaw) * dx * perPixel, z: z + Math.sin(yaw) * dx * perPixel };
   }
 
-  /** V4.0: the view the camera is settling on (its goal), to put back after a tea break. */
+  /** The view the camera is settling on (its goal), to put back after a tea break. */
   saveView(): CameraView {
     return { ...this.goal };
   }
 
   /**
-   * V4.0: puts a saved view back exactly: the goal and the shown view both, at once (any input during
+   * Puts a saved view back exactly: the goal and the shown view both, at once (any input during
    * a tea break restores the view where it was; no glide back, so nothing lands a pixel off).
    */
   restoreView(v: CameraView): void {
@@ -482,7 +482,7 @@ export class CameraController {
   }
 
   /**
-   * P7F: walk with a villager. Eases onto `pose` (the ground point, yaw and distance; the player's
+   * Walk with a villager. Eases onto `pose` (the ground point, yaw and distance; the player's
    * pitch, curved for the street, stays theirs) with the walk's glide, the yaw the short way round,
    * and keeps trees as well as roofs off the sight line. Reduced motion cuts to it. null stops
    * (the view stays where it is; `restoreView` puts the player's back).
@@ -508,13 +508,13 @@ export class CameraController {
     }
   }
 
-  /** P7F: whether a walk is framing the view. */
+  /** Whether a walk is framing the view. */
   get walkingWith(): boolean {
     return this.walking;
   }
 
   /**
-   * P7F: how far (tiles) the camera would have to rise over its street curve to stand clear and see
+   * How far (tiles) the camera would have to rise over its street curve to stand clear and see
    * the focus, were it at `pose` (the walk's sight line: roofs and crowns). The walk asks this of a
    * few yaws to pick the clearest side. Leaves the camera as it was.
    */
@@ -544,7 +544,7 @@ export class CameraController {
     return need;
   }
 
-  /** V4C: whether a tea break's circle is turning. */
+  /** Whether a tea break's circle is turning. */
   get orbiting(): boolean {
     return this.around !== null;
   }
@@ -598,7 +598,7 @@ export class CameraController {
     if (k.has('g')) this.rotateBy(0, -0.9 * dt);
     if (k.has('+') || k.has('=')) this.zoomBy(Math.exp(-1.4 * dt));
     if (k.has('-') || k.has('_')) this.zoomBy(Math.exp(1.4 * dt));
-    // V4C: the tea break's circle turns the goal's yaw; the drift's glide follows it round. A drift
+    // The tea break's circle turns the goal's yaw; the drift's glide follows it round. A drift
     // with no circle (a follow) turns too, slower, so the view never comes to rest during a tea break
     // (a tea break is a moving camera: the still frame and its refinement never run under one).
     const turn = this.around ? this.around.speed : this.drift ? DRIFT_TURN : 0;
@@ -626,14 +626,14 @@ export class CameraController {
     const step = Math.min(dt, 0.1);
     for (const f of FIELDS) v[f] = smoothDamp(v[f], g[f], this.vel[f], smooth, step);
     this.groundY = smoothDamp(this.groundY, ground, this.groundVel, SMOOTH_FOCUS, step);
-    // P6C: ease up over a roof or a rise (and back down past it); apply() never lets it clip.
+    // Ease up over a roof or a rise (and back down past it); apply() never lets it clip.
     this.raise = smoothDamp(this.raise, this.raiseNeeded(), this.raiseVel, SMOOTH_INPUT, step);
     if (Math.abs(this.raise) < 1e-4 && this.raiseNeeded() === 0) this.raise = 0;
     this.apply();
     return true;
   }
 
-  /** P6C: the camera's place on its curve before any clearance: x, height over the focus, z. */
+  /** The camera's place on its curve before any clearance: x, height over the focus, z. */
   private pose(): { x: number; h: number; z: number } {
     const v = this.view;
     const pitch = curvedPitch(v.pitch, v.distance);
@@ -645,7 +645,7 @@ export class CameraController {
     };
   }
 
-  /** P6C: the highest clear height over the camera's spot (its tile and a little round it). */
+  /** The highest clear height over the camera's spot (its tile and a little round it). */
   private clearAt(x: number, z: number): number {
     let top = -Infinity;
     for (const [ox, oz] of CLEAR_SAMPLES) {
@@ -661,7 +661,7 @@ export class CameraController {
   }
 
   /**
-   * P6C: how far the camera must rise over its curve to clear what is under it, and to see over
+   * How far the camera must rise over its curve to clear what is under it, and to see over
    * any roof between it and the ground point it turns about (0 when clear). Capped so a tall
    * building right by the focus tips the view down steeply rather than flying it up.
    */
@@ -669,7 +669,7 @@ export class CameraController {
     return this.clearance().total;
   }
 
-  /** P6C: the raise under the camera alone (`under`, a hard floor) and with the sight line (`total`). */
+  /** The raise under the camera alone (`under`, a hard floor) and with the sight line (`total`). */
   private clearance(): { under: number; total: number } {
     // The wide views stand far above any roof; skip the lookups there.
     const v = this.view;
@@ -679,10 +679,10 @@ export class CameraController {
     let need = under;
     if (this.obstacleTop) {
       // A sample every 0.4 tiles from a quarter of the way out (a roof right by the focus is the
-      // focus's own building) to the camera. P7F: walking with someone, every 0.2 tiles and a band
+      // focus's own building) to the camera. Walking with someone, every 0.2 tiles and a band
       // a quarter tile either side of the line, so an eave's corner never clips them.
       const len = Math.hypot(p.x - v.x, p.z - v.z);
-      // P7F: walking, the focus is the villager, not a building: look from much nearer them.
+      // Walking, the focus is the villager, not a building: look from much nearer them.
       const from = this.walking ? WALK_SIGHT_FROM : SIGHT_FROM;
       const steps = Math.ceil((len * (1 - from)) / (this.walking ? 0.2 : 0.4));
       const wide = this.walking && len > 0 ? SIGHT_BAND / len : 0;
@@ -697,7 +697,7 @@ export class CameraController {
           const tz = Math.floor(cz + sz * side);
           if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) continue;
           let top = this.obstacleTop(tx, tz);
-          // P7F: walking with someone, a tree's crown on the line counts as a roof does.
+          // Walking with someone, a tree's crown on the line counts as a roof does.
           if (this.walking && this.reader.tree(tx, tz)) {
             const crown = levelY(this.reader.height(tx, tz)) + TREE_TOP;
             top = top === null ? crown : Math.max(top, crown);
@@ -714,7 +714,7 @@ export class CameraController {
   }
 
   /**
-   * P6C: how high over the focus the gaze aims: a share of the camera's height (as it stands, a
+   * How high over the focus the gaze aims: a share of the camera's height (as it stands, a
    * raise over a roof or a crown included, so the horizon keeps its place), but never so high that
    * the focus drops further than FOCUS_BELOW under the middle of the view.
    */
@@ -723,7 +723,7 @@ export class CameraController {
     if (share <= 0 || height <= 0) return 0;
     const across = Math.max(0.5, Math.hypot(p.x - this.view.x, p.z - this.view.z));
     const focus = Math.atan(height / across);
-    // P7F: walking with someone, they stay nearer the middle (clear of the toolbar).
+    // Walking with someone, they stay nearer the middle (clear of the toolbar).
     const below = this.walking ? WALK_FOCUS_BELOW : FOCUS_BELOW;
     const gaze = Math.max(Math.atan((height * (1 - share)) / across), focus - below);
     return height - across * Math.tan(gaze);
@@ -736,10 +736,10 @@ export class CameraController {
     const floor = Math.max(0, this.clearance().under - CLEARANCE * 0.7);
     const y = this.groundY + p.h + Math.max(this.raise, floor);
     this.camera.position.set(p.x, y, p.z);
-    // P6C: closer in, the gaze rises off the ground toward the horizon (by a share of the curve's
+    // Closer in, the gaze rises off the ground toward the horizon (by a share of the curve's
     // height, so a raise over a roof looks down at the street instead).
     this.camera.lookAt(v.x, this.groundY + this.liftHeight(p, y - this.groundY), v.z);
-    // P6C: the near plane comes in with the camera, so a roof just under it is never cut.
+    // The near plane comes in with the camera, so a roof just under it is never cut.
     const near = MathUtils.clamp(v.distance * 0.06, 0.15, 0.5);
     if (Math.abs(near - this.camera.near) > 0.005) {
       this.camera.near = near;

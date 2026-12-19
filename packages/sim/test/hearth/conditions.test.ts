@@ -27,7 +27,7 @@ describe('near', () => {
     expect(evaluate(s, { near: { tree: 'mature', of: 'home', within: 5 } }, home)).toBe(true);
     expect(evaluate(s, { near: { tag: 'flower', of: 'home', within: 4, atLeast: 2 } }, home)).toBe(true);
     expect(evaluate(s, { near: { tag: 'flower', of: 'home', within: 4, atLeast: 3 } }, home)).toBe(false);
-    // R1: a business answers to its trade, so the fixture's baker's workshop is a 'baker'.
+    // A business answers to its trade, so the fixture's baker's workshop is a 'baker'.
     expect(evaluate(s, { near: { buildingTag: 'baker', of: 'home', within: 12 } }, home)).toBe(true);
     expect(evaluate(s, { near: { buildingTag: 'baker', of: 'home', within: 7 } }, home)).toBe(false);
     expect(evaluate(s, { near: { buildingCategory: 'civic', of: 'home', within: 9 } }, home)).toBe(true);

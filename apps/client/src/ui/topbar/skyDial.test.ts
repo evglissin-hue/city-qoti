@@ -1,4 +1,4 @@
-// P5A: the sky dial's sun and moon by hour, and the strip's trend mark.
+// The sky dial's sun and moon by hour, and the strip's trend mark.
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { hourOf, skyReading, SUNRISE, SUNSET } from './skyDial';

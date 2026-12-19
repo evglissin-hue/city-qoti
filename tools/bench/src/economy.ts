@@ -1,4 +1,4 @@
-// Bench scenarios for the I1 economy (C3C): the 40-resident hamlet's ms per tick against the
+// Bench scenarios for the I1 economy: the 40-resident hamlet's ms per tick against the
 // 0.5 ms budget (docs/build/cycle-03c-ledger-v1.md), and the standard start's first three days.
 import { content } from '@qoti/content';
 import { TICKS_PER_DAY, TICKS_PER_HOUR, townStock, type WorldState } from '@qoti/sim';
@@ -38,7 +38,7 @@ export function benchEconomy(): EconomyBench {
       `${perTick.toFixed(4)} ms/tick (budget ${HAMLET_TICK_BUDGET_MS} ms)  ${perTick <= HAMLET_TICK_BUDGET_MS ? 'ok' : 'OVER BUDGET'}`,
   );
 
-  // The standard start: the player adds food, timber and a stall on day 1 (R1: a fishery and a
+  // The standard start: the player adds food, timber and a stall on day 1 (a fishery and a
   // Forester's Lodge); three days of books.
   const start = startingTown('hazel');
   runTicks(start, 2 * TICKS_PER_HOUR);

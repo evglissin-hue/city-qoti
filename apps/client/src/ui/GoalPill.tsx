@@ -91,7 +91,7 @@ export function goalLine(c: CharterView | null, trial: TrialView | null, tick: n
       tone: 'charter',
     };
   }
-  // P1 (playtest item 13): the First Winter weathered closes the Village chapter; the pill reopens it.
+  // Playtest item 13: the First Winter weathered closes the Village chapter; the pill reopens it.
   if (trial && trial.status === 'passed') {
     return {
       text: 'Village chapter complete',
@@ -174,7 +174,7 @@ export function GoalPill({ session }: { session: Session }) {
       title={`${title}\nClick for the ${line.opens === 'trial' ? 'trial' : line.opens === 'chapter' ? 'chapter' : 'Charter board'}.`}
       onClick={() => {
         if (line.opens === 'chapter') {
-          // P4B: a chapter waiting in the pile opens on this click; an open one closes.
+          // A chapter waiting in the pile opens on this click; an open one closes.
           const waiting = isQuiet(session, 'chapter');
           openCard(session.ui, 'chapter');
           session.ui.chapter.value = waiting ? true : !open;

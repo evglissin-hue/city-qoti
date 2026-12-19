@@ -1,4 +1,4 @@
-// P9I: gatherings on the Village fixture (docs/build/cycle-p9-people-and-plenty.md, P9I). A picnic set
+// Gatherings on the Village fixture (docs/build/cycle-p9-people-and-plenty.md, P9I). A picnic set
 // out in the morning takes six of the food family from the stores (most plentiful first, never below
 // a day's eating for the town); at noon its neighbors are asked by a hash roll, walk to their seats
 // and sit; at three they go home happier, the food is eaten (the day's consumption) and the first

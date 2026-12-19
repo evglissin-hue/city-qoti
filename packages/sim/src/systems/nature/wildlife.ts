@@ -1,4 +1,4 @@
-// Wildlife and the Field Guide (C5C; docs/spec/12-hearth.md, Nature and the Field Guide). Hourly,
+// Wildlife and the Field Guide (docs/spec/12-hearth.md, Nature and the Field Guide). Hourly,
 // for each species in its seasons and hours: the watched chunks (where folk walk: a path or lane, or
 // a resident outdoors) whose habitat scores meet all its needs are suitable; fish are watched only by
 // a fisher at work on open water, honeybees only near an apiary. With n suitable chunks the chance of

@@ -1,4 +1,4 @@
-// R2A: place names by example, one per source, and what happens when a name is taken.
+// Place names by example, one per source, and what happens when a name is taken.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { TILE_FP } from '../../src/constants';

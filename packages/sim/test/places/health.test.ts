@@ -1,4 +1,4 @@
-// R3H: the level-stuck health kind (view/health.ts). A specialized building with levels that failed
+// The level-stuck health kind (view/health.ts). A specialized building with levels that failed
 // its good day twice the slide's days running (it slid and still fails) and has no route the town can
 // take is flagged; where a command could change the reason it stays quiet. Looked at once a game day
 // at 23:00, before the day end resets the counters.

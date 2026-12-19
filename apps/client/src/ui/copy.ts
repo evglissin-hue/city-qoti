@@ -24,7 +24,7 @@ export const copy = {
     more: 'More',
     seed: 'Seed',
     seedPlaceholder: 'Leave empty for a surprise',
-    // P1 (playtest item 13): arriving from the chapter card.
+    // Playtest item 13: arriving from the chapter card.
     freshNote:
       "Every valley is new land. Here is a fresh seed; keep it, or type a friend's to found the very same valley.",
     seedTag: (seed: string) => `seed ${seed}`,
@@ -37,7 +37,7 @@ export const copy = {
       `Take ${name} off this list? It stays on the relay, so your partner keeps it, but this device forgets the way in.`,
     forgetYes: 'Remove it',
     forgetNo: 'Keep it',
-    // R1C: valleys founded under the old rules.
+    // Valleys founded under the old rules.
     oldValley: 'Founded under the old rules. It cannot be opened in this version.',
     saveItsFile: 'Save its file',
     solo: 'Solo',
@@ -55,9 +55,9 @@ export const copy = {
       ['standard', 'Standard', 'The valley as it was meant to be.'],
       ['thoughtful', 'Thoughtful', 'Every plank is spoken for.'],
     ],
-    // I3 (C5F): the threat dial.
+    // The threat dial.
     threat: 'Threats',
-    // P3D: the menu before the form.
+    // The menu before the form.
     newOnlineSub: 'Found a town, then send a friend the link.',
     newSoloSub: 'Just you, the river, and nobody to rush you.',
     stepOnline: 'A valley for two',
@@ -92,7 +92,7 @@ export const copy = {
     ],
   },
   settings: {
-    // P1 (playtest item 13): the seed, shareable.
+    // Playtest item 13: the seed, shareable.
     seedLine: (seed: string) => `Valley seed: ${seed}. Share it and a friend can found the very same valley.`,
     copySeed: 'Copy the seed',
     copiedSeed: 'Copied',
@@ -109,11 +109,11 @@ export const copy = {
     teaBreak: 'Tea break',
     teaBreakHint:
       'After a minute and a half of quiet the camera wanders the valley. Any touch brings it back.',
-    // P13: frame times from ordinary play, for the builders (app/frameSampler.ts).
+    // Frame times from ordinary play, for the builders (app/frameSampler.ts).
     shareFrameTimes: 'Share frame times',
     shareFrameTimesHint:
       'Now and then, how smoothly the valley drew on this laptop goes to the builders with the valley. Nothing else.',
-    // R2D: the evening.
+    // The evening.
     editionInFeed: 'Evening edition in the feed',
     editionInFeedHint: 'A line in the left feed at 21:00 instead of a card. The rest is in its hover.',
     eveningLingers: 'A lingering evening',
@@ -121,7 +121,6 @@ export const copy = {
       'Dusk runs at half speed from 17:00 to 21:00, so you can watch the round. Both of you feel it.',
     // The solo voice: a solo valley has one founder, and nobody else to feel it.
     eveningLingersHintSolo: 'Dusk runs at half speed from 17:00 to 21:00, so you can watch the round.',
-    // I3 (C5F)
     dials: "The valley's dials",
     dialsHint:
       'Either of you can turn these any time. Your partner hears about it, and the Chronicle notes it.',
@@ -129,7 +128,7 @@ export const copy = {
     keepCopy: 'Keep a copy',
     keepCopyHint: 'A .qoti file of this valley, for safekeeping or another laptop.',
     saveCopy: 'Save a valley file',
-    // C4D: moving a solo valley online.
+    // Moving a solo valley online.
     together: 'Play together',
     togetherHint:
       'Move this valley online and invite someone to share it. Everything comes along: every lantern, every loaf, every opinion about the well.',
@@ -140,7 +139,7 @@ export const copy = {
     moveNo: 'Not yet',
     moving: 'Packing up the valley...',
     moveFailed: 'The valley could not reach the relay. Nothing has moved; try again in a moment.',
-    // C5G: sound.
+    // sound.
     sound: 'Sound',
     soundHint: 'Every note is made on the spot by your browser. No two evenings sound quite alike.',
     master: 'Everything',
@@ -181,7 +180,7 @@ export const copy = {
     build: 'Build here',
     note: 'Leave a note',
   },
-  // P13: a note to the builders (F8, or the menu): one line, sent with a picture of the view.
+  // A note to the builders (F8, or the menu): one line, sent with a picture of the view.
   builderNote: {
     menu: 'A note to the builders',
     title: 'A note to the builders',

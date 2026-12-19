@@ -1,4 +1,4 @@
-// P7J: the County Show's results card (docs/build/cycle-p7j-county-show.md). At 21:00 on the show's
+// The County Show's results card (docs/build/cycle-p7j-county-show.md). At 21:00 on the show's
 // day the judge reads the results on the town hall's step: each class with its rosette (or none) and
 // the judge's note in the house voice, Best Village last, then the County's letter. A moment card: it
 // opens when the rosette stinger ends. Words are content (`showNotes`, `showWords`), picked by a hash

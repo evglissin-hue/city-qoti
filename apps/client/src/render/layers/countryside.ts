@@ -28,7 +28,7 @@ import { createCrownDepthMaterial, createCrownMaterial } from '../treeMaterial';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * P6B: the land around the village. P8F: what is left of the valley's old holdings (`patchwork.ts`):
+ * The land around the village. What is left of the valley's old holdings (`patchwork.ts`):
  * a few hedges grown out into thorn and the odd tree, wandering and broken, and in stone country
  * short stretches of dry-stone wall, some of it tumbled. Look only: nothing here is sim state, and
  * every piece gives way to what the players build. A band round every building, road and the start
@@ -48,7 +48,7 @@ const HEDGE_GAP = 0.06;
 /** One hedge piece in so many carries a hawthorn, and far fewer a big old one (the hedge's tree). */
 const HAWTHORN = 0.06;
 const OLD_THORN = 0.035;
-/** P8F: where a remnant is thickest (`body`), the chance a piece grows a second, wilder body beside it. */
+/** Where a remnant is thickest (`body`), the chance a piece grows a second, wilder body beside it. */
 const THICKET = 0.45;
 
 interface PieceSpec {
@@ -63,7 +63,7 @@ interface PieceSpec {
   keep?: number;
 }
 
-// P8F: no field gates now: nobody has shut one on these fields in living memory.
+// No field gates now: nobody has shut one on these fields in living memory.
 const PIECES: readonly PieceSpec[] = [
   { kit: 'bush', variants: 1, max: 220, lod: 70, shadows: true, leafy: true },
   { kit: 'field-wall', variants: 1, max: 105, lod: 45, shadows: false, leafy: false },

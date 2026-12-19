@@ -1,4 +1,4 @@
-// Extra shapes on top of ShapeBuilder for the hamlet kits (C3D): horizontal cylinders for logs
+// Extra shapes on top of ShapeBuilder for the hamlet kits: horizontal cylinders for logs
 // and wheels, beams between two points, wedges and simple prisms.
 import type { ShapeBuilder, V3 } from './geometry';
 
@@ -14,7 +14,7 @@ export function cylX(
   seg = 6,
   capHex = hex,
 ): void {
-  // V1B: small logs drop out of the far level.
+  // Small logs drop out of the far level.
   if (s.isMinor(x1 - x0, r * 2, r * 2) && !s.silent) {
     s.nearOnly(() => cylX(s, x0, x1, y, z, r, hex, seg, capHex));
     return;
@@ -62,7 +62,7 @@ export function beam(s: ShapeBuilder, a: V3, b: V3, t: number, hex: number): voi
   const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   const len = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
   if (len < 1e-6) return;
-  // V1B: posts, rails and braces thinner than a few pixels drop out of the far level.
+  // Posts, rails and braces thinner than a few pixels drop out of the far level.
   if (s.isMinor(len, t * 2, t * 2) && !s.silent) {
     s.nearOnly(() => beam(s, a, b, t, hex));
     return;
@@ -96,7 +96,7 @@ export function beam(s: ShapeBuilder, a: V3, b: V3, t: number, hex: number): voi
     ];
     s.quad(c(a, s0, t0), c(a, s1, t1), c(b, s1, t1), c(b, s0, t0), hex, out);
   }
-  // V1B: the far level leaves out a beam's end caps.
+  // The far level leaves out a beam's end caps.
   if (s.low) return;
   s.quad(c(b, -1, -1), c(b, 1, -1), c(b, 1, 1), c(b, -1, 1), hex, f);
   s.quad(c(a, -1, -1), c(a, 1, -1), c(a, 1, 1), c(a, -1, 1), hex, [-f[0], -f[1], -f[2]]);

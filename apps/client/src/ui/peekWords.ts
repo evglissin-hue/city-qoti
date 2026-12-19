@@ -1,4 +1,4 @@
-// P8D: what the ground says when the pointer rests on it with the inspect tool in hand: a road, a
+// What the ground says when the pointer rests on it with the inspect tool in hand: a road, a
 // zoned lot, a field, water, a tree, a decor piece or a note. A heading and one or two short lines,
 // warm and dry. Pure functions of the Mirror, so every kind is tested.
 import { content } from '@qoti/content';
@@ -90,7 +90,7 @@ export function lotWords(m: Mirror, x: number, z: number): PeekWords | null {
   const b = lot.buildingId ? m.buildings.get(lot.buildingId) : undefined;
   if (!b) {
     const who = homes ? 'a family' : def.id === 'farms' ? 'a farmer' : 'a business';
-    // P12G: a place nearby calling a trade the town needs to this lot.
+    // A place nearby calling a trade the town needs to this lot.
     const calls = lotCalls(m, lot.id);
     const called = callsLine(calls);
     if (!called) return { glyph, title, lines: [`Waiting for ${who}.`] };
@@ -184,7 +184,7 @@ export function treeWords(m: Mirror, x: number, z: number): PeekWords | null {
   if (!v) return null;
   return {
     glyph: 'tree',
-    // P9G: the species' name and line from the tree table.
+    // The species' name and line from the tree table.
     title: treeDefAt(v)?.name ?? 'Tree',
     lines: [TREE_LINE[treeStage(v)] ?? '', ...(treeDefAt(v) ? [treeDefAt(v)!.line] : [])],
   };

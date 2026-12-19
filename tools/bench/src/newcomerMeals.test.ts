@@ -1,4 +1,4 @@
-// P3A (meals): the classifier of missed breakfasts (newcomerMeals.ts) and the money advisor's guard
+// Meals: the classifier of missed breakfasts (newcomerMeals.ts) and the money advisor's guard
 // (no wage trims while households in work miss meals). One short autoplay gives a Village-rank town;
 // each case then sets the household and the shelves by hand.
 import { content } from '@qoti/content';

@@ -1,4 +1,4 @@
-// R3B: a master's good on the shelves (docs/spec/19-evenings.md, Masters; 13-ledger.md, Goods). A pie
+// A master's good on the shelves (docs/spec/19-evenings.md, Masters; 13-ledger.md, Goods). A pie
 // made in a bakery reaches a shelf by the porters, is bought as a Treat on the round, and counts for
 // the household's variety once seen. A good no master makes is no flavor anybody wants (no demand,
 // base price); once the master is gone and the last is sold, it stops being asked for.

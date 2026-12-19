@@ -1,4 +1,4 @@
-// P6B: the field wall and gate: one tile long, on the ground, and cheap far away.
+// The field wall and gate: one tile long, on the ground, and cheap far away.
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { fieldGate, fieldWall } from './kits/countryside';

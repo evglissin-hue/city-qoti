@@ -1,4 +1,4 @@
-// Story letters (I2, C4F): the whole correspondence of a story arc, rebuilt from content up to its
+// Story letters: the whole correspondence of a story arc, rebuilt from content up to its
 // current step, with the arrival ticks of the ones that came this visit. Arcs the content does not
 // know yet (the C4.0 mocks) fall back to the letters the Mirror received.
 import { content } from '@qoti/content';
@@ -24,7 +24,7 @@ export function fillLetter(text: string, town: string, reader: string): string {
 }
 
 /**
- * P7H: how a letter ends, for the card's signature. A last line that is the writer's own name (in
+ * How a letter ends, for the card's signature. A last line that is the writer's own name (in
  * full, the given name alone, or with an initial: "Pippa", "B. Ashcombe", "Mother T.") is taken off,
  * since the card signs for them; then a closing of the writer's own (a short last line ending in a
  * comma: "Slowly yours,") is taken off too and returned, so the card signs under it and adds no

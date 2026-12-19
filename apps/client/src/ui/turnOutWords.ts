@@ -1,4 +1,4 @@
-// P12D: the turn-out's words (docs/build/cycle-p12-one-valley.md, Turn-out days). What a turn-out
+// The turn-out's words (docs/build/cycle-p12-one-valley.md, Turn-out days). What a turn-out
 // would do, shown before the button is pressed (who would come, which workplaces lose the day, what
 // would be spared), why it cannot be called, and how the day is going once it is. Pure: the alert,
 // the panel and the tests read the same lines. Every line reads right in a solo valley.

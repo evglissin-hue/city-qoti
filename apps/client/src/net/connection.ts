@@ -26,7 +26,7 @@ export interface RoomConnection {
   close(): void;
   status: Signal<ConnectionStatus>;
 
-  // C1 additions: catch-up, snapshots, hashes and errors.
+  // Catch-up, snapshots, hashes and errors.
   /** The room's welcome: valley meta, latest snapshot, stored log and nextTurn. */
   onWelcome(cb: (w: Welcome) => void): void;
   onNeedSnapshot(cb: (reason: Extract<S2C, { k: 'needSnapshot' }>['reason']) => void): void;
@@ -34,7 +34,7 @@ export interface RoomConnection {
   sendSnapshot(s: SnapshotUpload): void;
   sendHash(t: number, h: string): void;
 
-  // C2C additions: desync recovery and version hand-over.
+  // Desync recovery and version hand-over.
   /** The room's trusted snapshot after a desync: re-init the sim from it, then apply the log. */
   onResync(cb: (r: Extract<S2C, { k: 'resync' }>) => void): void;
   /** The valley moved to a newer game version; the page must reload to keep playing. */

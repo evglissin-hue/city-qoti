@@ -1,4 +1,4 @@
-// The seasons system (C5A; docs/spec/14-challenge.md, Seasons). Hourly at minute 2, it acts twice a
+// The seasons system (docs/spec/14-challenge.md, Seasons). Hourly at minute 2, it acts twice a
 // day at most:
 //   00:02  the season turns over on day 1: the season card (season.started), the winter counters
 //          open on Winter day 1 and close (Warm Hearths) on Spring day 1; the river freezes on
@@ -52,7 +52,7 @@ function report(state: WorldState, ctx: TickCtx): void {
 /** 00:02: what the new day brings the season and the river. */
 export function turnDay(state: WorldState, ctx: TickCtx): void {
   const { season, year, day } = seasonNow(state);
-  // R1 (R1D): yesterday's boat, read before the season turns (A Winter Without Imports).
+  // Yesterday's boat, read before the season turns (A Winter Without Imports).
   if ((season === 3 && day > 1) || (season === 0 && day === 1)) tallyImports(state);
   if (day === 1) startSeason(state, ctx, season, year);
   if (season === 3 && day === RIVER_FREEZE_DAY && !state.weather.river.frozen) freeze(state, ctx);
@@ -88,7 +88,7 @@ export function closeWinter(state: WorldState): void {
 }
 
 export function freeze(state: WorldState, ctx: TickCtx): void {
-  // R3.0: the spots are fixed now and saved, so a seat joining mid-freeze reads the same ones.
+  // The spots are fixed now and saved, so a seat joining mid-freeze reads the same ones.
   state.weather.river = { frozen: true, frozenTick: state.tick, spots: findSkatingSpots(state) };
   bumpPlaceInputs(state);
   markSkatingCharm(state);

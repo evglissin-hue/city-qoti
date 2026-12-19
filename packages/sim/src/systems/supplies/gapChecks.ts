@@ -1,4 +1,4 @@
-// The fourth gap's two audit rules and its words (R3A; docs/spec/22-quality.md, Playability [R3]):
+// The fourth gap's two audit rules and its words (docs/spec/22-quality.md, Playability):
 // whether the town can meet a place short of supplies at all (`gap-unmeetable`), and whether some
 // command could close one where it stands (`gap-dead-end`). api.ts's supplyGapAchievable and
 // supplyGapClosable call these. Also the one reading of a place's pieces the rule (gaps.ts) and the

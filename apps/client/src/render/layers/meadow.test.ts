@@ -62,7 +62,7 @@ describe('which tiles the carpet keeps', () => {
     set(6, Terrain.forestFloor);
     set(7, Terrain.sand);
     set(8, Terrain.rock);
-    // P5C the verge: a path's and a lane's tile keep the carpet (the shader clears the trodden band).
+    // The verge: a path's and a lane's tile keep the carpet (the shader clears the trodden band).
     set(9, Terrain.grass);
     L.road[at(9, 5)] = 1;
     set(10, Terrain.meadow);
@@ -70,7 +70,7 @@ describe('which tiles the carpet keeps', () => {
     set(11, Terrain.grass);
     L.road[at(11, 5)] = 4;
     const kept = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].filter((x) => keepsTile(L, at(x, 5)));
-    // P8F: a sandy bank is painted as grass, so it keeps the carpet (tile 7); shingle does not.
+    // A sandy bank is painted as grass, so it keeps the carpet (tile 7); shingle does not.
     expect(kept).toEqual([0, 1, 7, 9, 10]);
   });
 

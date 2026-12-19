@@ -1,4 +1,4 @@
-// R2A movement: the scaled A*, the evening route grid, round and barrow paths, footfall.
+// Movement: the scaled A*, the evening route grid, round and barrow paths, footfall.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { FOOTFALL_MAX, TICKS_PER_HOUR } from '../../src/constants';

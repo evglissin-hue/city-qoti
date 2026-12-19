@@ -1,4 +1,4 @@
-// The still-frame cache (V1D; docs/spec/20-architecture.md, Lean renderer). When the camera has
+// The still-frame cache (docs/spec/20-architecture.md, Lean renderer). When the camera has
 // rested for REST_MS, the renderer draws the static layers once into the still scene target, and
 // this keeps that picture (color and depth) in a target of its own. Each idle frame then restores it
 // with one full-screen pass that writes color and depth (the restore mesh, drawn first inside the
@@ -45,7 +45,7 @@ import { refineJitter, type RefineJitter } from './refine';
 export const REST_MS = 200;
 
 /**
- * V4: what the still frame's key is made of (the renderer's `stillKey`), so a new still frame can
+ * What the still frame's key is made of (the renderer's `stillKey`), so a new still frame can
  * say what changed. The joined key is the same string as before V4.0.
  */
 export interface StillKeyParts {
@@ -70,7 +70,7 @@ export function stillKeyOf(p: StillKeyParts): string {
 }
 
 /**
- * V4: why the still frame is drawn again. `first`, `targets` and `view` start the development over
+ * Why the still frame is drawn again. `first`, `targets` and `view` start the development over
  * (a moving camera has dropped to the plain moving frame anyway); the rest are a step of the light
  * or a small change to the town, which V4A folds in without a restart, so the picture never pops
  * (30-roadmap.md, V4 acceptance; the lamplighter's lamps, one light map change a tick).
@@ -95,7 +95,7 @@ export function restartsDevelopment(change: StillChange): boolean {
 }
 
 /**
- * V4: what `StillCache.refine` needs to draw and fold a sample. The renderer hands it over; the
+ * What `StillCache.refine` needs to draw and fold a sample. The renderer hands it over; the
  * cache never draws the scene itself.
  */
 export interface RefineContext {
@@ -104,7 +104,7 @@ export interface RefineContext {
   /** Draws the static layers into `target` with this sample's jitter (the renderer's scene pass). */
   draw(jitter: RefineJitter, target: WebGLRenderTarget): void;
   /**
-   * V4A: draws what the sky sees for a sky sample (`jitter.sky`) into `target`: the static layers
+   * Draws what the sky sees for a sky sample (`jitter.sky`) into `target`: the static layers
    * in plain white, red the light from that part of the sky through its shadow map, green the same
    * light without it (the renderer's `drawSky`). Without it, sky samples are color samples too.
    */
@@ -136,14 +136,14 @@ function copyMaterial(name: string): ShaderMaterial {
   });
 }
 
-/** V4A: the lens at rest has eased in fully once this many samples have folded since a restart. */
+/** The lens at rest has eased in fully once this many samples have folded since a restart. */
 export const LENS_RAMP_SAMPLES = 8;
 
-/** V4A: a pixel's sample count stops growing here (half floats hold whole numbers to 2048). */
+/** A pixel's sample count stops growing here (half floats hold whole numbers to 2048). */
 export const COUNT_CAP = 1024;
 
 /**
- * V4A: folds one sample into the running mean. `tAcc` holds the mean in rgb and the pixel's count
+ * Folds one sample into the running mean. `tAcc` holds the mean in rgb and the pixel's count
  * in alpha, or (`uFresh`) is the plain still frame itself, one sample. On Ultra the sample takes the
  * still frame's ambient occlusion (`tAo`, at `uAo`, as GTAOPass blends it), which is drawn once a
  * rest and never per sample.
@@ -166,7 +166,7 @@ const FOLD_FRAGMENT = /* glsl */ `
 `;
 
 /**
- * V4A: the fold-in of a light step or a small change. The new plain still frame's difference from
+ * The fold-in of a light step or a small change. The new plain still frame's difference from
  * the old one is added to the developed picture, so whatever the development had (soft shadows,
  * crisp edges, depth of field) stays and the change shows at once: a lamp's light adds exactly, a
  * moved shadow or a new building lands on top of the developed picture and never drops it back to
@@ -191,7 +191,7 @@ const REBASE_FRAGMENT = /* glsl */ `
   }
 `;
 
-/** V4A: the developed mean out of the accumulation (into the frame's own format, once settled). */
+/** The developed mean out of the accumulation (into the frame's own format, once settled). */
 const SHOW_FRAGMENT = /* glsl */ `
   uniform sampler2D tColor;
   varying vec2 vUv;
@@ -201,7 +201,7 @@ const SHOW_FRAGMENT = /* glsl */ `
 `;
 
 /**
- * V4A: the light the sky gives a pixel, as a share of what an open sky gives it: the sky samples'
+ * The light the sky gives a pixel, as a share of what an open sky gives it: the sky samples'
  * sums (red through the shadow maps, green without), with `uSkyEps` of open sky added to each so a
  * face the few sampled directions barely reached reads as open; then `uSky` of the way from 1 to it.
  */
@@ -215,7 +215,7 @@ const SKY_GLSL = /* glsl */ `
   }
 `;
 
-/** V4A: the restore while the picture develops with sky samples in it: the mean under the sky's shade. */
+/** The restore while the picture develops with sky samples in it: the mean under the sky's shade. */
 const RESTORE_SKY_FRAGMENT = /* glsl */ `
   uniform sampler2D tColor;
   uniform sampler2D tDepth;
@@ -227,7 +227,7 @@ const RESTORE_SKY_FRAGMENT = /* glsl */ `
   }
 `;
 
-/** V4A: the developed mean under the sky's shade, into the frame's own format (once settled). */
+/** The developed mean under the sky's shade, into the frame's own format (once settled). */
 const SHOW_SKY_FRAGMENT = /* glsl */ `
   uniform sampler2D tColor;
   ${SKY_GLSL}
@@ -237,7 +237,7 @@ const SHOW_SKY_FRAGMENT = /* glsl */ `
   }
 `;
 
-/** V4A: a sky sample's red and green into the sums (added by the blend, or written on the first). */
+/** A sky sample's red and green into the sums (added by the blend, or written on the first). */
 const SKY_ADD_FRAGMENT = /* glsl */ `
   uniform sampler2D tColor;
   varying vec2 vUv;
@@ -246,7 +246,7 @@ const SKY_ADD_FRAGMENT = /* glsl */ `
   }
 `;
 
-/** V4A: scales the sky sums by `uKeep` (a content change: fresh sky samples count for more there). */
+/** Scales the sky sums by `uKeep` (a content change: fresh sky samples count for more there). */
 const SKY_DECAY_FRAGMENT = /* glsl */ `
   uniform float uKeep;
   void main() {
@@ -255,7 +255,7 @@ const SKY_DECAY_FRAGMENT = /* glsl */ `
 `;
 
 /**
- * V4A: how deep the sky's shade goes at most (the share of a fully enclosed pixel's light it takes),
+ * How deep the sky's shade goes at most (the share of a fully enclosed pixel's light it takes),
  * and how many sky samples it takes to reach it (fewer show it fainter, so one direction's shadow
  * never stands alone) *(tune)*.
  */
@@ -276,7 +276,7 @@ function passMaterial(name: string, fragmentShader: string, uniforms: Record<str
 }
 
 /**
- * V4A: how much of a changed pixel's count a change that folds in keeps (`REBASE_FRAGMENT`). A lamp
+ * How much of a changed pixel's count a change that folds in keeps (`REBASE_FRAGMENT`). A lamp
  * or a light step only adds or moves light, so the developed picture stays true under the
  * difference and the count can stay high; a content change (R3F's lamplighter is one too, a
  * shadowless one) can put something new where the old development no longer applies, so fresh
@@ -289,7 +289,7 @@ export const FOLD_KEEP: Record<'content' | 'light' | 'lamps' | 'shadows', number
   shadows: 0.25,
 };
 
-/** V4A: a float target for the accumulation (rgb the mean, alpha the count). */
+/** A float target for the accumulation (rgb the mean, alpha the count). */
 function accumTarget(w: number, h: number): WebGLRenderTarget {
   return new WebGLRenderTarget(w, h, {
     format: RGBAFormat,
@@ -330,13 +330,13 @@ export class StillCache {
   /** Still frames drawn so far (the `?debug` overlay). */
   renders = 0;
   /**
-   * V4: samples folded into the kept picture after its plain still frame (0 is today's still
+   * Samples folded into the kept picture after its plain still frame (0 is today's still
    * frame). A new still frame for a restart sets it to 0; V4A's fold-in keeps some.
    */
   samples = 0;
-  /** V4: the samples this rest develops to (the governor's `refineGoal`; 0 in V4.0). */
+  /** The samples this rest develops to (the governor's `refineGoal`; 0 in V4.0). */
   goal = 0;
-  /** V4: why the last still frame was drawn (null before the first). */
+  /** Why the last still frame was drawn (null before the first). */
   lastChange: StillChange | null = null;
   /**
    * The full-screen mesh that restores the cached picture at the start of an idle frame. It lives in
@@ -350,17 +350,17 @@ export class StillCache {
   private aoPass: AoPass | null = null;
   private key = '';
   private lastMove = -Infinity;
-  /** V4A: the accumulation's two targets (read one, write the other) and which holds the mean. */
+  /** The accumulation's two targets (read one, write the other) and which holds the mean. */
   private readonly accum: [WebGLRenderTarget | null, WebGLRenderTarget | null] = [null, null];
   private current = 0;
-  /** V4A: the accumulation holds the development of the kept picture (else it is the plain still). */
+  /** The accumulation holds the development of the kept picture (else it is the plain still). */
   private developed = false;
-  /** V4A: the developed picture in the frame's own format, once settled (idle frames read it). */
+  /** The developed picture in the frame's own format, once settled (idle frames read it). */
   private shown: WebGLRenderTarget | null = null;
   private shownFresh = false;
-  /** V4A: bumped whenever the picture on show is a new one (a still frame, a settle): the rest bloom. */
+  /** Bumped whenever the picture on show is a new one (a still frame, a settle): the rest bloom. */
   private stamp = 0;
-  /** V4A: the AO's intensity the samples take (0 off this preset or before its code arrives). */
+  /** The AO's intensity the samples take (0 off this preset or before its code arrives). */
   private aoShare = 0;
   private readonly fold = passMaterial('StillFold', FOLD_FRAGMENT, {
     tAcc: { value: null },
@@ -377,10 +377,10 @@ export class StillCache {
     uKeep: { value: 1 },
   });
   private readonly show = passMaterial('StillShow', SHOW_FRAGMENT, { tColor: { value: null } });
-  /** V4A: the sky samples: one sample's visibility (half size, with depth) and their sums. */
+  /** The sky samples: one sample's visibility (half size, with depth) and their sums. */
   private skyPass: WebGLRenderTarget | null = null;
   private skySum: WebGLRenderTarget | null = null;
-  /** V4A: sky samples since the view was new, and how many their sums weigh (less after a decay). */
+  /** Sky samples since the view was new, and how many their sums weigh (less after a decay). */
   private skySamples = 0;
   private skyWeight = 0;
   private readonly skyUniforms = {
@@ -445,7 +445,7 @@ export class StillCache {
   }
 
   /**
-   * V2X: the cached picture (the static layers only, with any ambient occlusion), or null. V4A: the
+   * The cached picture (the static layers only, with any ambient occlusion), or null. The
    * picture on show: the plain still frame, the developing mean, or the developed picture once
    * settled (the rest bloom is built from it once per `pictureKey`, never per sample).
    */
@@ -457,7 +457,7 @@ export class StillCache {
   }
 
   /**
-   * V4A: what the picture on show was built for: the still frame's `key` and a stamp that moves on
+   * What the picture on show was built for: the still frame's `key` and a stamp that moves on
    * each new still frame and each settle, but not on each sample (the rest bloom's key).
    */
   pictureKey(key: string): string {
@@ -465,14 +465,14 @@ export class StillCache {
   }
 
   /**
-   * V4A: how far the lens at rest has eased in (post.ts `RestLens.ramp`): 0 on the plain still
+   * How far the lens at rest has eased in (post.ts `RestLens.ramp`): 0 on the plain still
    * frame, 1 once LENS_RAMP_SAMPLES have folded since the view was new (folds keep it).
    */
   get lensRamp(): number {
     return this.developed ? Math.min(1, this.samples / LENS_RAMP_SAMPLES) : 0;
   }
 
-  /** V4A: the plain still frame's depth (moving layers and the lens read it), or null. */
+  /** The plain still frame's depth (moving layers and the lens read it), or null. */
   get depth(): Texture | null {
     return this.target?.depthTexture ?? null;
   }
@@ -502,7 +502,7 @@ export class StillCache {
     this.lastChange = change;
     const w = src.width;
     const h = src.height;
-    // V4A: a light step or a small change folds into what has developed; the first still frame,
+    // A light step or a small change folds into what has developed; the first still frame,
     // a new view or new targets start over (and so does any still frame before a sample folded).
     const fold =
       !restartsDevelopment(change) &&
@@ -557,14 +557,14 @@ export class StillCache {
   }
 
   /**
-   * V4: whether the kept picture for `key` still has samples to develop this rest (one a frame).
+   * Whether the kept picture for `key` still has samples to develop this rest (one a frame).
    */
   developing(key: string): boolean {
     return this.enabled && this.valid(key) && this.samples < this.goal;
   }
 
   /**
-   * V4: develops the kept picture by up to `n` samples, each drawn by `ctx.draw` with its jitter
+   * Develops the kept picture by up to `n` samples, each drawn by `ctx.draw` with its jitter
    * (`refineJitter(samples + 1)`, the sequence running on through every fold) into the frame's
    * still target and folded into the accumulation; returns how many it added. The restore mesh
    * then shows the developing picture, and its depth stays the plain still frame's. Reaching the
@@ -591,7 +591,7 @@ export class StillCache {
   }
 
   /**
-   * V4A: once the goal is reached (or the governor stopped it), the developed mean goes into a
+   * Once the goal is reached (or the governor stopped it), the developed mean goes into a
    * target of the frame's own format, so a settled idle frame restores what it restored before V4
    * (and the rest bloom is built from it once). Cheap to call every resting frame.
    */
@@ -611,7 +611,7 @@ export class StillCache {
     this.showPicture();
   }
 
-  /** V4A: one sample into the running mean (from the plain still frame on the first). */
+  /** One sample into the running mean (from the plain still frame on the first). */
   private foldIn(frame: LeanFrame, sample: WebGLRenderTarget): void {
     const kept = this.target!;
     const { width: w, height: h } = kept;
@@ -634,7 +634,7 @@ export class StillCache {
     this.showPicture();
   }
 
-  /** V4A: one sky sample: what the sky sees from its direction, into the sums. */
+  /** One sky sample: what the sky sees from its direction, into the sums. */
   private skyIn(ctx: RefineContext, jitter: RefineJitter): void {
     const kept = this.target!;
     const w = Math.max(2, Math.ceil(kept.width / 2));
@@ -663,7 +663,7 @@ export class StillCache {
     this.showPicture();
   }
 
-  /** V4A: whether the picture on show takes the sky's shade (and sets how deep). */
+  /** Whether the picture on show takes the sky's shade (and sets how deep). */
   private skyOn(): boolean {
     const on = this.skySamples > 0 && this.skySum !== null;
     const u = this.skyUniforms;

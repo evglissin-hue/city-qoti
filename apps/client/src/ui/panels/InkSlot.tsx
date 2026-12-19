@@ -1,4 +1,4 @@
-// V4B: a book's picture slot (240 x 180 CSS px, landscape 4:3): the valley in ink and wash, asked
+// A book's picture slot (240 x 180 CSS px, landscape 4:3): the valley in ink and wash, asked
 // for only once the slot is on show (never while its card waits hidden in the queue) (app/inkPictures.ts). Until the picture comes, or where there is
 // no renderer to take one, the slot shows what the page drew before (its line drawing).
 import type { ComponentChildren } from 'preact';

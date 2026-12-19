@@ -1,4 +1,4 @@
-/** V2C: whether the resident bubbles show for an overlay kind (`Renderer.setOverlay`): only 'bubbles'. */
+/** Whether the resident bubbles show for an overlay kind (`Renderer.setOverlay`): only 'bubbles'. */
 export function bubblesFor(kind: string | null): boolean {
   return kind === 'bubbles';
 }

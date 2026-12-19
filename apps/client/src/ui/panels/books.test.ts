@@ -304,7 +304,7 @@ describe('alerts', () => {
     let text = view.text();
     expect(text).toContain('Wanted in the lanes');
     expect(text).toContain('fresh fish');
-    // P4B: the row says it short; the whole sentence is its tooltip.
+    // The row says it short; the whole sentence is its tooltip.
     expect(text).toContain('3 hints in the Pattern Book');
     expect(text).not.toContain('Baker:');
     view.unmount();
@@ -312,7 +312,7 @@ describe('alerts', () => {
     session.ui.lens.value = 'ledger';
     view = await mount(h(AlertsPanel, { session }));
     text = view.text();
-    // P4B: one building's trouble is a sign over its roof, not a line here (the baker waits for inputs).
+    // One building's trouble is a sign over its roof, not a line here (the baker waits for inputs).
     expect(text).not.toContain('Baker');
     expect(text).not.toContain('fresh fish');
   });

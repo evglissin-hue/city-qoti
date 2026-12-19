@@ -1,4 +1,4 @@
-// P4G's festival dance as the first pose provider (P5, render/poses.ts): at a live festival's site a
+// P4G's festival dance as the first pose provider (render/poses.ts): at a live festival's site a
 // resident takes the ring, the clap at the edge or the band's place that `festivalPose` gives; a
 // dance step and a clap come once a beat (the motion's half cycle), the band's bow once a bar, and
 // at the fireworks the dancers and the clappers look up.

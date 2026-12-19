@@ -1,4 +1,4 @@
-// P12F (water meadows): the bank's words. A coming flood's alert names the buildings still on bare
+// Water meadows: the bank's words. A coming flood's alert names the buildings still on bare
 // bank, and a building's card on the floodplain says what guards it, or what would. The sim sends
 // the numbers (`WeatherEventView.exposed`, `BuildingDetail.bank`); the words are here.
 import { floodShelter, type ShelterKind } from '@qoti/content';

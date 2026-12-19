@@ -1,5 +1,5 @@
 // Playtest round six: wheat from summer on, stone enough for the windmill, and a hamlet that can
-// buy a little of what it lacks through the daily peddler. R1: the wheat is grain from a farmstead's
+// buy a little of what it lacks through the daily peddler. The wheat is grain from a farmstead's
 // grain farm, and the peddler is the carrier stand-in, buying what open sites wait for.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
@@ -121,7 +121,7 @@ const windmillStone = () =>
   content.buildingById.get('windmill')!.cost!.goods!.find(([g]) => g === 'stone')![1];
 
 describe('stone', () => {
-  // P1 dead-end hunt: 30 as before, not 40. The cheaper windmill and bakery answer "stone scarce at
+  // Dead-end hunt: 30 as before, not 40. The cheaper windmill and bakery answer "stone scarce at
   // the windmill" (two more homes, a farmhouse and the windmill now take 26); 40 moved every
   // valley's first days, and willow's guide closed on its food step.
   it('starts at 30, and the windmill asks for less', () => {
@@ -150,7 +150,7 @@ describe('stone', () => {
   });
 });
 
-// R1.0 stand-in: R1A/R1B rewrites this. The carrier buys Materials an open site waits for beyond
+// Stand-in: R1A/R1B rewrites this. The carrier buys Materials an open site waits for beyond
 // stock (Essentials), Food and Fuel to their reserves, 20 units a day at 140% of a neighbor's price.
 describe('the carrier as an importer', () => {
   const note = (events: SimEvent[]) =>
@@ -187,7 +187,7 @@ describe('the carrier as an importer', () => {
     expectMoneyInvariant(before, f.state);
   });
 
-  // R1X: the cart carries its load each way, so a day's buying never leaves nothing to sell.
+  // The cart carries its load each way, so a day's buying never leaves nothing to sell.
   it('carries at most 20 units in a day, and at most 20 out', () => {
     const f = stoneShort();
     run(f.state, { t: 'carrier.setBudget', coins: 1000 });

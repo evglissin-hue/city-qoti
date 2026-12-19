@@ -1,4 +1,4 @@
-// R2E: the shops advisor's readings (walk frontage, the evening-street rule) and the bench's care
+// The shops advisor's readings (walk frontage, the evening-street rule) and the bench's care
 // for R2F's garden lots (never offered, zoned, grown or counted).
 import { content } from '@qoti/content';
 import {
@@ -62,7 +62,7 @@ const TOP: [number, number][] = [61, 62, 63, 64, 65].map((x) => [x, 60]);
 describe('walkFrontage', () => {
   it('follows the live places before anyone walks: on a fresh town, frontage by its well', () => {
     const w = startingTown('willow').world;
-    // R2X: the starting well is a place (R2A's hosts), so the walks start there, not at null.
+    // The starting well is a place (R2A's hosts), so the walks start there, not at null.
     const wells = placesView(w).places;
     expect(wells.map((p) => p.kinds)).toEqual([['meet']]);
     const walk = walkFrontage(w);

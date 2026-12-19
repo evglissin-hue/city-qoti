@@ -4,15 +4,15 @@
 export interface UiSettings {
   uiScale: number;
   reducedMotion: boolean;
-  /** R2D: the evening edition arrives as a line in the feed instead of a card at 21:00. */
+  /** The evening edition arrives as a line in the feed instead of a card at 21:00. */
   editionInFeed: boolean;
   /**
-   * V4.0: tea-break mode (`input/teaBreak.ts`): after 90 s without input the camera drifts. On by
+   * Tea-break mode (`input/teaBreak.ts`): after 90 s without input the camera drifts. On by
    * default; V4C puts the switch in the settings panel.
    */
   teaBreak: boolean;
   /**
-   * P13: frame times from ordinary play go to the builders with the valley (app/frameSampler.ts).
+   * Frame times from ordinary play go to the builders with the valley (app/frameSampler.ts).
    * On by default; the settings panel has the switch.
    */
   shareFrameTimes: boolean;

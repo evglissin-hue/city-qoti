@@ -1,4 +1,4 @@
-// The season report's cross-lane lines (R2C): the gaps mended, the season's busiest place with both
+// The season report's cross-lane lines: the gaps mended, the season's busiest place with both
 // lanes' credit, and how the evenings went. Pure: reads saved state. Built at 23:02 on the season's
 // last day, so tonight's evening is in `evenings.tonight`.
 import { PENNIES_PER_COIN } from '../../constants';

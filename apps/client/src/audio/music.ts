@@ -1,4 +1,4 @@
-// The music player (C5G): asks the director what to play, writes it with the composer, and
+// The music player: asks the director what to play, writes it with the composer, and
 // schedules the notes a little ahead on the audio clock. A new style at a phase change lets a piece
 // near its end finish, or fades it over STYLE_FADE_SECONDS and brings the next in over
 // CROSSFADE_SECONDS; otherwise pieces end on their own and the valley is quiet in between.
@@ -40,7 +40,7 @@ const LET_FINISH = 25;
 const STYLE_FADE_SECONDS = 9;
 /** Seconds a piece waits for its recordings before the synthesized band stands in for the rest. */
 const SAMPLE_WAIT = 8;
-/** P7.0: under a live tune the quiet gap is kept at least this long ahead (seconds), under the musicians' MIN_QUIET. */
+/** Under a live tune the quiet gap is kept at least this long ahead (seconds), under the musicians' MIN_QUIET. */
 const LIVE_GAP = 4;
 /** How long the evening's music takes to bow out when the festival band begins, seconds. */
 const FESTIVAL_FADE_SECONDS = 2.5;
@@ -253,7 +253,7 @@ export class MusicPlayer {
   /** The valley's seed, for the crowd's claps. */
   private seed: number;
   /**
-   * P7.0: a live tune is playing from the world (spots.ts): no new piece starts while it lasts, the gap
+   * A live tune is playing from the world (spots.ts): no new piece starts while it lasts, the gap
    * just goes on; a piece already playing keeps its time under the duck. The festival's band ignores it.
    */
   private livePause = false;
@@ -297,7 +297,7 @@ export class MusicPlayer {
     return this.director.until;
   }
 
-  /** P7.0: holds new pieces back while a live tune plays (and lets them go again). */
+  /** Holds new pieces back while a live tune plays (and lets them go again). */
   hold(on: boolean): void {
     this.livePause = on;
   }
@@ -335,7 +335,7 @@ export class MusicPlayer {
     const want = styleFor(hour, season, ctx).id;
     const wasLive = this.festivalLive;
     this.festivalLive = want === 'festival';
-    // P4G: the festival's band. When it begins, whatever else is playing bows out at once (a short
+    // The festival's band. When it begins, whatever else is playing bows out at once (a short
     // real fade, with its notes scheduled to the end of it) and any quiet gap is cancelled, so the
     // band is on within a couple of seconds and nothing plays over it. When the festival is over the
     // band finishes the part it is in and plays its written ending; no new set begins.
@@ -408,7 +408,7 @@ export class MusicPlayer {
       this.director.mode = 'playing';
       this.director.until = now + this.waiting.piece.seconds;
     }
-    // P7.0: under a live tune the gap lasts (a short rolling gap, so no musician starts in it either).
+    // Under a live tune the gap lasts (a short rolling gap, so no musician starts in it either).
     const paused = this.livePause && want !== 'festival';
     if (paused && !this.playing && this.director.mode === 'quiet')
       this.director.until = Math.max(this.director.until, now + LIVE_GAP);

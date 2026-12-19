@@ -85,7 +85,7 @@
   box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 
-/* P3B: a group of tools that are one idea (Roads, Land, Decor, Nature, Plans) wears a small caret,
+/* A group of tools that are one idea (Roads, Land, Decor, Nature, Plans) wears a small caret,
    and its kinds open on a shelf just over the bar. */
 .tool.group .label {
   display: inline-flex;

@@ -1,4 +1,4 @@
-// Helpers for the Ledger tests (C3C): hiring, putting workers at work, running ticks.
+// Helpers for the Ledger tests: hiring, putting workers at work, running ticks.
 import { content } from '@qoti/content';
 import { NEED_IDS, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
 import type { Building, EntityId, Resident, SimEvent, WorldState } from '../../src/contracts';
@@ -84,7 +84,7 @@ export function hire(state: WorldState, buildingId: EntityId, n: number, mood = 
   return ids;
 }
 
-/** Puts residents inside their workplace, as the schedule (C3A) does during work hours. */
+/** Puts residents inside their workplace, as the schedule does during work hours. */
 export function toWork(state: WorldState, ids: readonly EntityId[]): void {
   for (const id of ids) {
     const r = resident(state, id);
@@ -108,7 +108,7 @@ export function everyoneToWork(state: WorldState): void {
 
 /**
  * Runs `n` ticks at speed 1, calling `each` after every tick. Returns every event. The residents'
- * schedule (C3A) is off: these tests place workers by hand, and the Ledger is under test, not the
+ * schedule is off: these tests place workers by hand, and the Ledger is under test, not the
  * day table. Walking (the movement system) stays on.
  */
 export function ticks(state: WorldState, n: number, each?: (s: WorldState) => void): SimEvent[] {

@@ -40,7 +40,7 @@ export interface GapPass {
    */
   canOpen?: boolean;
   /**
-   * R2X: whether something could close a gap of this kind about this subject where it stands (R2E's
+   * Whether something could close a gap of this kind about this subject where it stands (R2E's
    * placement rule, view/health.ts gapClosable). A gap nothing could close is never opened: the audit
    * flagged a shop with no room for a seat near its door.
    */
@@ -213,7 +213,7 @@ function nothingToSell(pass: GapPass): void {
 function nobodyPasses(pass: GapPass): void {
   const { state } = pass;
   const d = def('nobodyPasses');
-  // R3X: the outlet's own evening customers (Building.roundSales, one a sale, stops and passing trade
+  // The outlet's own evening customers (Building.roundSales, one a sale, stops and passing trade
   // alike), read for the evening the round wrote them under. The gaps pass runs only when
   // `tonight.day` is today (gaps/index.ts), so a row of an earlier day is a quiet evening: 0.
   const tonight = state.evenings.tonight.day;
@@ -268,7 +268,7 @@ function nowhereToGo(pass: GapPass): void {
   const tallies = new Map<EntityId, StreetTally>();
   const today = dayIndex(state.tick);
   for (const h of state.households) {
-    // P12B: a household kept in while a raid's signs are out stayed in for fear, not for want of a place.
+    // A household kept in while a raid's signs are out stayed in for fear, not for want of a place.
     if (householdKeptIn(state, h, today)) continue;
     let planned = false;
     let went = false;
@@ -320,7 +320,7 @@ function nowhereToGo(pass: GapPass): void {
   sweep(state, d.kind, held);
 }
 
-// --- a dark door (P12B) ---------------------------------------------------------------------------
+// --- a dark door ---------------------------------------------------------------------------
 
 /**
  * One of the three richest stores (content's `threshold`) has a door front nobody will watch tonight,
@@ -350,7 +350,7 @@ function darkDoor(pass: GapPass): void {
 }
 
 /**
- * R2X: a Hamlet whose growth waits on its evenings reads the nowhere-to-go rule alone, so the town is
+ * A Hamlet whose growth waits on its evenings reads the nowhere-to-go rule alone, so the town is
  * told in the feed what would bring newcomers (the caller has checked the evening and the weather).
  */
 export function keepQuietStreets(pass: GapPass, achievable: (kind: GapKind) => boolean): void {
@@ -367,7 +367,7 @@ export function keepGaps(pass: GapPass, achievable: (kind: GapKind) => boolean):
   nobodyPasses(pass);
   pass.canOpen = achievable('nowhereToGo');
   nowhereToGo(pass);
-  // P12B: the fifth gap, a rich store's dark door.
+  // The fifth gap, a rich store's dark door.
   pass.canOpen = achievable('darkDoor');
   darkDoor(pass);
   pass.canOpen = true;

@@ -1,4 +1,4 @@
-// V2X: every light map reader goes through the shared strength curve (`qLamp`, lightMap.ts), so a
+// Every light map reader goes through the shared strength curve (`qLamp`, lightMap.ts), so a
 // crowd of pools glows rather than floods on every surface alike. A reader that samples the map
 // raw is listed here with its reason.
 import { readdirSync, readFileSync, statSync } from 'node:fs';

@@ -1,4 +1,4 @@
-// C5H, P8A: where Show me points, when it is done, each seat's list, the notes, the clock's wait for
+// Where Show me points, when it is done, each seat's list, the notes, the clock's wait for
 // the welcome, and where the off-screen chip may sit.
 import { content } from '@qoti/content';
 import {
@@ -79,7 +79,7 @@ describe('Show me', () => {
   it('points at a book until it is open', () => {
     const g = step({ panel: 'wishes' }, 'hearth');
     expect(pointTargets(g, ui({ lens: 'ledger' }))).toEqual(['book-wishes', 'lens-hearth']);
-    // P3B: in its own lens the Books button points the way while the shelf is shut.
+    // In its own lens the Books button points the way while the shelf is shut.
     expect(pointTargets(g, ui({ lens: 'hearth' }))).toEqual(['book-wishes', 'books']);
     expect(pointTargets(g, ui({ lens: 'hearth', panel: 'wishes' }))).toEqual([]);
   });
@@ -110,8 +110,8 @@ describe('Show me', () => {
   });
 
   it("names only tools, books and overlays the client has (the content's points)", () => {
-    // R1D: the zone brush for the homes, Workshops and the first workshop.
-    // P8: and the Hearth's own tasks: a footpath, flowers, a seat from Decor, a pond.
+    // The zone brush for the homes, Workshops and the first workshop.
+    // And the Hearth's own tasks: a footpath, flowers, a seat from Decor, a pond.
     const tools = ['building', 'decor', 'flowers', 'lane', 'path', 'plan', 'pond', 'zone'];
     for (const s of content.guide.steps) {
       const p = s.point;

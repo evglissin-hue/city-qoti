@@ -58,7 +58,7 @@ describe('worldgen properties', () => {
       }
       expect(stone, seed).toBeGreaterThanOrEqual(24);
       expect(clay, seed).toBeGreaterThan(0);
-      // And a first quarry's worth of stone close by (C3X).
+      // And a first quarry's worth of stone close by.
       let near = 0;
       for (let z = Math.max(0, z0 - NEAR_STONE_REACH); z <= Math.min(S - 1, z1 + NEAR_STONE_REACH); z++) {
         for (let x = Math.max(0, x0 - NEAR_STONE_REACH); x <= Math.min(S - 1, x1 + NEAR_STONE_REACH); x++) {

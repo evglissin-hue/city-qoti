@@ -1,4 +1,4 @@
-// R3H: the hands a specialized building's level adds come last at rank 6 (residents/jobs.ts, slotPriority),
+// The hands a specialized building's level adds come last at rank 6 (residents/jobs.ts, slotPriority),
 // behind food work, builders and porters, so a bigger crew never takes a hand a farm or a site wants. The level 1 crew
 // keeps the ranks it had; a Fishery's added hands are food work and rank as such.
 import { content } from '@qoti/content';

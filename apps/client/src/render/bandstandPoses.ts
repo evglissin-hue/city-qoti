@@ -1,4 +1,4 @@
-// P9H: the bandstand's pose provider (render/poses.ts, priority 16: the festival and the moments
+// The bandstand's pose provider (render/poses.ts, priority 16: the festival and the moments
 // outrank it, the town's musicians are cast elsewhere, and it outranks a doing by the hour). It stages
 // the plan `bandstand.ts` makes from the shared Mirror: the three players up on the deck with their
 // instruments, and the listeners standing before the steps, clapping as each tune ends. Residents

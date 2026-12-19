@@ -79,7 +79,7 @@ export function writeSeasonSummary(state: WorldState, ctx: TickCtx, t: number): 
 }
 
 /**
- * P7 (P7G): the kind words for the week's seasonal wishes that left with their season, as one list
+ * The kind words for the week's seasonal wishes that left with their season, as one list
  * ("the skating wish went out with the thaw and the candle wish went out as the days grew long"),
  * up to DIGEST_EXAMPLES of them; '' when there are none. Empties the week's list.
  */
@@ -100,7 +100,7 @@ function goneWords(state: WorldState, ctx: TickCtx, refs: number[]): string {
 }
 
 /**
- * The week's granted wishes in one entry, and (P7G) a kind word for the seasonal wishes that left
+ * The week's granted wishes in one entry, and a kind word for the seasonal wishes that left
  * with their season; nothing when neither happened.
  */
 export function writeDigest(state: WorldState, ctx: TickCtx): void {

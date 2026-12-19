@@ -1,4 +1,4 @@
-// The season report's weather, harvest and warmth lines (C5A), and the season card's lines that
+// The season report's weather, harvest and warmth lines, and the season card's lines that
 // make winter visible early (the larder and the woodpile from autumn on). Pure: reads state. The
 // report is built at 23:02 on the season's last day, so `economy.season` still holds this season.
 import { content } from '@qoti/content';

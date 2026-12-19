@@ -1,4 +1,4 @@
-/* P13: the slip for a note to the builders (ui/BuilderNote.tsx), under the top bar. */
+/* The slip for a note to the builders (ui/BuilderNote.tsx), under the top bar. */
 .builder-note {
   position: absolute;
   top: 64px;

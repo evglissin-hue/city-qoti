@@ -1,4 +1,4 @@
-// P1 (playtest item 13): the Village chapter. When the First Winter trial of the Village Charter has
+// Playtest item 13: the Village chapter. When the First Winter trial of the Village Charter has
 // passed, each seat sees a card once with the story so far, what is still open and the way to a new
 // valley. This file is the pure part: when the chapter is done, whether a seat has seen it, and the
 // numbers on the card, all from what the mirror already has.

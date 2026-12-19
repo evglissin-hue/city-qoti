@@ -1,6 +1,6 @@
-// The frozen river (C5A; docs/spec/14-challenge.md, Seasons). From Winter day 2 to Spring day 1:
+// The frozen river (docs/spec/14-challenge.md, Seasons). From Winter day 2 to Spring day 1:
 // no fishing (the yield hook gives fishers nothing), the water sawmill's wheel stands still, and
-// the bank beside the ice is a skating outing for the evening (the schedule hook). Boats (C5B) and wolves (C5D) read isFrozen.
+// the bank beside the ice is a skating outing for the evening (the schedule hook). Boats and wolves read isFrozen.
 import type { BuildingDef, ProductionMethod } from '@qoti/content';
 import type { Activity, Building, Resident, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
@@ -10,7 +10,7 @@ import { isFrozen } from './api';
 import { nearestSpot } from './place';
 
 /**
- * R1: the Sawmill no longer saws for the town (it lets carpenters set up in its reach), so the
+ * The Sawmill no longer saws for the town (it lets carpenters set up in its reach), so the
  * frozen wheel costs nothing here; a frozen Sawmill serves one carpenter fewer (see capacityOf in
  * systems/specialized/api.ts).
  * Kept for callers: a method sawing timber by water saws at the full rate.

@@ -1,4 +1,4 @@
-// C5B: commissions (docs/spec/13-ledger.md, Commissions): offered (only what the town can meet),
+// Commissions (docs/spec/13-ledger.md, Commissions): offered (only what the town can meet),
 // accepted and met (goods leave with the asker, the reward crosses the valley's edge with book()),
 // missed (the offer only closes), declined, and lapsed when left unanswered.
 import { content } from '@qoti/content';

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { clickTile, counts, DEBUG_QUERY, dragTiles, openBook, takeTool, waitLive } from './helpers';
 
-// C4F: the village UI against a live village (the sim's village fixture), and plans
+// The village UI against a live village (the sim's village fixture), and plans
 // round-tripping between two browsers.
 
 const VILLAGE_QUERY = '?debug&quality=low&fixture=village';
@@ -26,7 +26,7 @@ test('every village panel opens and works against a live village', async ({ page
 
   // Ledger books.
   await page.getByTestId('lens-ledger').click();
-  // R1C: the Balances book replaced Market and Trade. The fixture's bakery is a workshop business
+  // The Balances book replaced Market and Trade. The fixture's bakery is a workshop business
   // keeping the baker's trade, so the Food row says who makes bread.
   await openBook(page, 'balances');
   await page.getByTestId('balances-families').click();
@@ -108,7 +108,7 @@ test('plans round trip between two browsers', async ({ browser }) => {
   await b.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 180_000 });
 
   // A sketches a bench with the ordinary decor tool and proposes it.
-  // P4D: the Plans button left the bar; the book opens from the feed's plan line (here, the debug hook).
+  // The Plans button left the bar; the book opens from the feed's plan line (here, the debug hook).
   await a.evaluate(() => window.__qoti.openPanel('plans'));
   await a.getByTestId('sketch-start').click();
   await takeTool(a, 'decor');

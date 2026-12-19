@@ -135,7 +135,7 @@ export const lifePhrases = {
     'A letter from the County Clerk: "Every goal on your Charter is met. Present yourselves at the Town Hall to claim the rank of {rank}, and wipe your feet."',
   ],
   /**
-   * R3X: the County's crate of candles at the Charter. `letter`: {candles} {lanterns} {nights} {town};
+   * The County's crate of candles at the Charter. `letter`: {candles} {lanterns} {nights} {town};
    * `none`: sent when no lantern stands yet; `news`: the Hearth's one line on the evening of the claim.
    */
   charterCrate: {

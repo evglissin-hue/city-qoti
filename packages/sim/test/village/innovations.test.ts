@@ -1,6 +1,6 @@
-// C4C: each I2 innovation fills its notebook bar from what the town does and unlocks in a fixture,
+// Each I2 innovation fills its notebook bar from what the town does and unlocks in a fixture,
 // and what it unlocks becomes buildable (or, for wheelbarrows, porters carry 8). The innovations
-// pass is called directly at chosen hours. R1: the Brick Kiln follows a worked quarry and opens the
+// pass is called directly at chosen hours. The Brick Kiln follows a worked quarry and opens the
 // Brickworks, Carts count timber, the Water Wheel a Forester's Lodge by the river.
 import { describe, expect, it } from 'vitest';
 import { START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR, WORK_HOURS } from '../../src/constants';
@@ -36,7 +36,7 @@ describe('innovations', () => {
     for (let z = 40; z < 43; z++) for (let x = 70; x < 73; x++) s.map.deposit[z * S + x] = Deposit.clay;
     const cmd = { t: 'build.place', def: 'brickworks', x: 70, z: 40, rot: 0 } as const;
     expect(rejection(run(s, cmd))).toBe('LOCKED');
-    // R1B: a day counts when a quarry with hands cut stone that day (counted at 23:00).
+    // A day counts when a quarry with hands cut stone that day (counted at 23:00).
     const quarry = place(s, 'quarry', 120, 40);
     quarry.rt!.workers.push(s.residents[0]!.id);
     at(s, 1, 23);
@@ -139,7 +139,7 @@ describe('innovations', () => {
     at(state, 2, 23);
     pass(state);
     expect(progress(state, 'water-wheel')).toBe(33);
-    // C5.0: the condition names Pippa's arc by id ('inventor'), wherever it sits in the list.
+    // The condition names Pippa's arc by id ('inventor'), wherever it sits in the list.
     const s = state.stories.find((x) => x.arc === 'inventor')!;
     s.residentId = state.residents[0]!.id;
     s.step = 2;

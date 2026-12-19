@@ -1,4 +1,4 @@
-// C4A: the County Bank (docs/spec/13-ledger.md, Budget and Levers): loan limits by rank, interest
+// The County Bank (docs/spec/13-ledger.md, Budget and Levers): loan limits by rank, interest
 // each season, and the credit line that lets a Village dip below zero before lean times.
 // Isolated where the clock runs: only the economy and loan passes matter, so the residents'
 // schedule, the household pass, wages and caravans are off.

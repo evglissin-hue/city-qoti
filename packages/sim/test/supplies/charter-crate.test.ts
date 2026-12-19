@@ -1,4 +1,4 @@
-// R3X: the County's crate at the Charter. The day the town is made a Village its lanterns begin to burn
+// The County's crate at the Charter. The day the town is made a Village its lanterns begin to burn
 // candles; the County sends `charterCrateNights` nights of them for the lanterns then standing, in the
 // Town Hall's store, which the lanterns' settling draws first, so the fortnight is lit under the households' Wares floor. The letter and the Hearth's one line come once.
 import { content, lifePhrases } from '@qoti/content';

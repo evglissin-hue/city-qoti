@@ -7,7 +7,7 @@ import { groundY } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * P7B: the proclamation's bunting (render/proclamation.ts plans it from the shared Mirror): strings
+ * The proclamation's bunting (render/proclamation.ts plans it from the shared Mirror): strings
  * of flags on poles across the streets that meet the town hall, from the claim to the end of the
  * next day. Static: it looks once a second (as the moments layer does) and rebuilds, dropping the
  * still frame, only when the bunting goes up or comes down.

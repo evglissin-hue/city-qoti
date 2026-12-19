@@ -1,4 +1,4 @@
-// C5A: the season's turn, the frozen river, the weather and its events (docs/spec/14-challenge.md,
+// The season's turn, the frozen river, the weather and its events (docs/spec/14-challenge.md,
 // Seasons, Weather and events). Odds, effects and event numbers are read from content.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
@@ -49,7 +49,7 @@ function method(def: string) {
   return content.buildingById.get(def)!.methods![0]!;
 }
 
-/** R1: a grain farm, a farmstead business with trade 'grain-farm'. */
+/** A grain farm, a farmstead business with trade 'grain-farm'. */
 function farmAt(state: WorldState, x: number, z: number) {
   const b = placeFree(state, 'farmstead', x, z);
   b.trade = 'grain-farm';
@@ -94,7 +94,7 @@ describe('the season turns', () => {
     const comfortAt = (t: number) => state.map.charmComfort[t]!;
     state.tick = tickAt(0, 3, RIVER_FREEZE_DAY, 0) + 2;
     recomputeDirty(state, null);
-    // R3.0: the spots are fixed at the freeze; before it, read where they will be from the map.
+    // The spots are fixed at the freeze; before it, read where they will be from the map.
     const bank = findSkatingSpots(state)[0]!;
     const spot = [bank - 1, bank + 1, bank - MAP_SIZE, bank + MAP_SIZE].find((t) => state.map.water[t])!;
     const bankBefore = comfortAt(bank);
@@ -121,7 +121,7 @@ describe('the season turns', () => {
     expect(state.warmth.winter).toBe(0);
   });
 
-  // R1: the Sawmill makes nothing of its own (it lets carpenters set up in its reach), so its hand
+  // The Sawmill makes nothing of its own (it lets carpenters set up in its reach), so its hand
   // sawing while frozen is gone until R1B's frozen-river rule; the fishing still stops.
   it('stops fishing while the river is frozen', () => {
     const { state } = villageFixture();

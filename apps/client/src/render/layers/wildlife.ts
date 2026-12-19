@@ -53,7 +53,7 @@ import { blobChannel, type BlobChannel } from './blobs';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * P6E wildlife: the larger, rarer creatures beyond the village, for looks only. Deer graze at the
+ * Wildlife: the larger, rarer creatures beyond the village, for looks only. Deer graze at the
  * forest's edge at dawn and dusk, rabbits sit about meadows and field edges by day (more in
  * spring), a fox crosses open ground at night now and then, a heron stands in the river's
  * shallows by day, and starlings wheel over the fields at dusk in autumn and winter (and on the odd
@@ -390,10 +390,10 @@ export interface Pose {
   /** Index of the current rest-and-move slot, and how far into its rest (0..1, 1 when moving). */
   k: number;
   rest: number;
-  /** P11F: seconds into this rest (or into this move), and how long it lasts. */
+  /** Seconds into this rest (or into this move), and how long it lasts. */
   since: number;
   span: number;
-  /** P11F: the move's ends (its start and the next rest's spot), when moving. */
+  /** The move's ends (its start and the next rest's spot), when moving. */
   ax: number;
   az: number;
   bx: number;
@@ -403,7 +403,7 @@ export interface Pose {
 /**
  * A grazer's wander, a pure function of its seed and the time: it rests a while at a seeded spot
  * near home, then walks (or hops) to the next, and so on. `ok` keeps the spots on open ground.
- * P11F: `moveShare` is the share of each slot spent moving (0.28; the deer take longer, to walk).
+ * `moveShare` is the share of each slot spent moving (0.28; the deer take longer, to walk).
  */
 export function wander(
   w: Wild,
@@ -485,7 +485,7 @@ export function folkNear(frame: Float32Array, x: number, z: number, r: number): 
   return best;
 }
 
-/** P7A: one drawn wild animal as its sound hears it; `fled` is seconds since it took flight, or -1. */
+/** One drawn wild animal as its sound hears it; `fled` is seconds since it took flight, or -1. */
 export interface WildSound {
   kind: WildKind;
   seed: number;
@@ -494,11 +494,11 @@ export interface WildSound {
   fled: number;
 }
 
-/** P7A: a flight's sound is due for this long after it starts (the heron's croak, the deer's snap). */
+/** A flight's sound is due for this long after it starts (the heron's croak, the deer's snap). */
 export const FLIGHT_WINDOW = 3;
 
 /**
- * P7A: the wildlife's sound spots (docs/build/cycle-p7a-world-sounds.md), from what is drawn: the
+ * The wildlife's sound spots (docs/build/cycle-p7a-world-sounds.md), from what is drawn: the
  * heron's croak and wingbeats as it lifts (once a flight), a twig snap as deer bolt (once for the
  * group, wherever it was), a fox's bark now and then on a night it crosses, and the starlings' rush
  * now and then while the murmuration wheels. Rabbits stay silent.
@@ -584,7 +584,7 @@ export const wildlifePlanned: Record<WildKind, number> = {
 export const wildlifeSpots: [WildKind, number, number][] = [];
 
 /**
- * P11F: a growable instanced pool with a tint per instance (FramePool's, with the instance color):
+ * A growable instanced pool with a tint per instance (FramePool's, with the instance color):
  * the shared stick and ear take their color from it, the rabbits their coats.
  */
 class WildPool {
@@ -649,7 +649,7 @@ class WildPool {
   }
 }
 
-/** P11F: the rabbit's doings at rest, by weight (it nibbles most, sits up now and then). */
+/** The rabbit's doings at rest, by weight (it nibbles most, sits up now and then). */
 const RABBIT_DOINGS: [RabbitDo, number][] = [
   ['nibble', 0.38],
   ['sit', 0.26],
@@ -665,13 +665,13 @@ const HOP = 0.26;
 const HOP_TIME = 0.42;
 const BOLT = 0.5;
 /**
- * P11F: rabbits are drawn half again larger than life: true to size one sank into the meadow grass and
+ * Rabbits are drawn half again larger than life: true to size one sank into the meadow grass and
  * was a brown dot at the play camera; at this size its ears and hop read there.
  */
 const RABBIT_SIZE = 1.5;
 /** How fast each flees (tiles a second). */
 const FLEE: Partial<Record<WildKind, number>> = { deer: 2.6, rabbit: 3.2 };
-/** P11F: a fox crossing's pace (tiles a second), and its pause halfway (seconds). */
+/** A fox crossing's pace (tiles a second), and its pause halfway (seconds). */
 const FOX_PACE = 0.75;
 const FOX_PAUSE = 3.2;
 
@@ -688,14 +688,14 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   let ctx: LayerContext | null = null;
   let blobs: BlobChannel | null = null;
   let wilds: Wild[] = [];
-  /** P11F: one pool per part's geometry (the shared stick and ear one each, whoever draws them). */
+  /** One pool per part's geometry (the shared stick and ear one each, whoever draws them). */
   const pools = new Map<BufferGeometry, WildPool>();
-  /** P6G: animals within this many tiles are drawn in the near make (kits/wildlife.ts); 0 is off. */
+  /** Animals within this many tiles are drawn in the near make (kits/wildlife.ts); 0 is off. */
   let figureNear = 0;
   const flights = new Map<number, Flight>();
-  /** P11F: rabbits that heard folk coming (not yet close enough to bolt): they freeze. */
+  /** Rabbits that heard folk coming (not yet close enough to bolt): they freeze. */
   const wary = new Set<number>();
-  /** P7A: what was drawn last frame, for the sound. */
+  /** What was drawn last frame, for the sound. */
   const sounding: WildSound[] = [];
   let offSpots: (() => void) | null = null;
   let key = '';
@@ -758,7 +758,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       const r = SHY[w.kind];
       if (!r || flights.has(w.seed)) continue;
       const at = where(w);
-      // P11F: a rabbit freezes when it hears folk coming, a little before it bolts.
+      // A rabbit freezes when it hears folk coming, a little before it bolts.
       if (w.kind === 'rabbit' && folkNear(frameA, at[0], at[1], r * 1.8)) wary.add(w.seed);
       const f = folkNear(frameA, at[0], at[1], r);
       if (!f) continue;
@@ -890,7 +890,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   }
 
   /**
-   * P11F: a rabbit: at rest it nibbles, sits, sits up tall, washes, or freezes when folk are about;
+   * A rabbit: at rest it nibbles, sits, sits up tall, washes, or freezes when folk are about;
    * it moves in a short run of hops (push, stretch, land on the forefeet, gather); it bolts for cover
    * in long low bounds with its scut up.
    */
@@ -955,7 +955,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   }
 
   /**
-   * P11F: a deer grazes with a look up now and then, its ears flicking; walks between spots in four
+   * A deer grazes with a look up now and then, its ears flicking; walks between spots in four
    * beats (or trots, when the way is long); bounds for cover when folk come near.
    */
   function drawDeer(w: Wild, art: WildArt, fl: Flight | undefined): boolean {
@@ -1020,7 +1020,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   }
 
   /**
-   * P11F: the heron: long stillnesses, hunched or tall; a few slow steps to the next spot near home,
+   * The heron: long stillnesses, hunched or tall; a few slow steps to the next spot near home,
    * the neck in its hunting S; a strike; when folk come near it lifts off on slow deep beats with its
    * neck drawn in and its legs trailing.
    */
@@ -1083,7 +1083,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   }
 
   /**
-   * P11F: the fox crosses open ground at night at a trot, its brush level; halfway it stops to look
+   * The fox crosses open ground at night at a trot, its brush level; halfway it stops to look
    * with a forepaw raised, or pounces on something in the grass; then on its way.
    */
   function drawFox(w: Wild, art: WildArt): boolean {

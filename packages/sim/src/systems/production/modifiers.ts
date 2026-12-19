@@ -1,9 +1,9 @@
-// The yield hook (C5.0): one registry of output modifiers that production applies to farm, gather
+// The yield hook: one registry of output modifiers that production applies to farm, gather
 // and craft work, so no I3 track edits production itself. Each source returns permille (1000 = no
 // change); they multiply. C5A registers weather, drought, early frost, the frozen river and the
 // Seed Drill; C5C pollinators and pests (systems/nature/effects). Playtest round six: the soil under 'soil' buildings.
 // Felling and planting are never modified. R1 took out P1's `calling` and playtest round seven's
-// `decor` lines: an unlock is never "+5%" (P6).
+// `decor` lines: an unlock is never "+5%".
 import type { BuildingDef, ProductionMethod } from '@qoti/content';
 import type { Building, WorldState } from '../../contracts';
 import { quietYield } from '../festivals/levers';

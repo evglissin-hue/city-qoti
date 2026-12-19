@@ -1,7 +1,7 @@
-// R1C: the Balances book. Where the five families stand (days of cover, what is on offer, what it
+// The Balances book. Where the five families stand (days of cover, what is on offer, what it
 // costs, what the carrier moved), the carrier's terms for each, its purse and this season's deals,
 // and, on the second tab, the neighbors it trades with. It replaces the Market, Trade and Dock books.
-// P12I: a first tab, the trade page (balancesTrade.tsx): what the town sells, buys and keeps.
+// A first tab, the trade page (balancesTrade.tsx): what the town sells, buys and keeps.
 import { content } from '@qoti/content';
 import {
   CARRIER_BUDGET_MAX,

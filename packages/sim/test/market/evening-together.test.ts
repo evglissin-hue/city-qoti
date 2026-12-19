@@ -1,4 +1,4 @@
-// R2B: an evening end to end across R2B's parts (the master's cross-check): a treat bought at a stop
+// An evening end to end across R2B's parts (the master's cross-check): a treat bought at a stop
 // by the trade pass shows in the 21:00 score and moves the evenings need; a household that went
 // nowhere is sent for from the doorstep at 21:30 and scores the floor; money holds throughout.
 // Places and stops are stubbed by hand until R2A's round lands.

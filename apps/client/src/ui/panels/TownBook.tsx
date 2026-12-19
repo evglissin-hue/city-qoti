@@ -52,7 +52,7 @@ export function TownBookPanel({ session }: { session: Session }) {
   const seats = m.seats.value;
   const order = townBookOrder(book.pages);
   const [current, setCurrent] = useState<number | null>(null);
-  // P12E: an anniversary opened from the back of the book (its def id), outside the folios.
+  // An anniversary opened from the back of the book (its def id), outside the folios.
   const [back, setBack] = useState<string | null>(null);
   const anniversaries = book.anniversaries ?? [];
   const backPage = anniversaries.find((p) => p.def === back) ?? null;

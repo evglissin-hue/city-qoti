@@ -1,4 +1,4 @@
-// P7H: the two pieces the Village's later story characters leave behind (content/clockmaker.ts and
+// The two pieces the Village's later story characters leave behind (content/clockmaker.ts and
 // beekeeper.ts), in the cozy set's house style (cozy.ts): small chunky primitives, warm paint, a tile
 // across at most, under 400 triangles, the small touches near-only.
 import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';

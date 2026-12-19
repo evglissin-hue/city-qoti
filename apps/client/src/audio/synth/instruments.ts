@@ -1,4 +1,4 @@
-// The band (C5G), synthesized with care for how real instruments make their sound:
+// The band, synthesized with care for how real instruments make their sound:
 // - a nylon guitar and an upright bass: tuned plucked strings (Karplus-Strong with a fractional
 //   delay, so every note is in tune) with the pluck point, a soft fingertip and a wooden body;
 // - a felt piano: up to 24 stretched partials per note from a hammer's spectrum, two strings a
@@ -527,7 +527,7 @@ function rim(variant: number): Float32Array {
   return fadeEdges(normalize(out, 0.5), 0.0005, 0.02);
 }
 
-// --- The festival band (P4G): accordion, fiddle, frame drum, tambourine, hand claps ----------------
+// --- The festival band: accordion, fiddle, frame drum, tambourine, hand claps ----------------
 
 /** A squeezebox: two reeds a few cents apart (the musette beat), a bellows' swell, a boxy body. */
 function accordion(midi: number, layer: number): Float32Array {

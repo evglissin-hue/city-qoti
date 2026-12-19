@@ -1,4 +1,4 @@
-// P12I: the trade page (docs/build/cycle-p12-one-valley.md, The trade page): the Balances book's
+// The trade page (docs/build/cycle-p12-one-valley.md, The trade page): the Balances book's
 // first tab, the steward's view of what leaves the valley, what comes in and what stays. Derived on
 // every read from saved state (the carrier's record and terms, `shipped`, `first`, the lean, the
 // masters, the trade log, the evenings), so a seat that joins mid-season reads the same page. Views
@@ -325,7 +325,7 @@ export function tradePageView(
 const lower = (g: number) => content.goods[g]!.name.toLowerCase();
 
 /**
- * The edition's trade news for `day` (P12I; view/evening.ts pushes it): goods first asked for by name
+ * The edition's trade news for `day` (view/evening.ts pushes it): goods first asked for by name
  * at that day's visit, and the first day the town is known for something. Empty on other days.
  */
 export function tradeEditionLines(state: WorldState, day: number): EditionLine[] {

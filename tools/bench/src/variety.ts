@@ -1,4 +1,4 @@
-// `npm run variety -w @qoti/bench [seed ...]` (R3E): can the Merchants' and Patrons' variety wants be
+// `npm run variety -w @qoti/bench [seed ...]`: can the Merchants' and Patrons' variety wants be
 // met by masters, specialties and trade, with no good the Ledger has to wire? Two parts.
 //
 // 1. A static content reading, per family (Food, Wares, Treats): every flavor that can reach a
@@ -28,8 +28,8 @@ const FAMILY_NAMES: Record<VarietyFamily, string> = { food: 'Food', wares: 'Ware
 
 /**
  * What each tier wants of a family's flavors on offer (docs/spec/13-ledger.md, Population tiers).
- * Content holds only the Craftsfolk's basket (`content.basketByTier`), so the Merchants' (I4) and the
- * Patrons' (I5) wants are written here from that table.
+ * Content holds only the Craftsfolk's basket (`content.basketByTier`), so the Merchants' and the
+ * Patrons' wants are written here from that table.
  */
 export const TIER_WANTS: Record<'craftsfolk' | 'merchant' | 'patron', Record<VarietyFamily, number>> = {
   craftsfolk: { food: 3, wares: 1, treats: 1 },

@@ -28,7 +28,7 @@ function removeBuilding(s: WorldState, id: number): void {
 describe('the achievability walk', () => {
   it('needs a building the town has or can place now', () => {
     const s = standardWorld();
-    // R1: a carpenter grows in a sawmill's reach, and the sawmill waits for Pippa's water wheel.
+    // A carpenter grows in a sawmill's reach, and the sawmill waits for Pippa's water wheel.
     const carpenter: Condition = { near: { buildingTag: 'carpenter', of: 'home', within: 12 } };
     expect(achievable(s, carpenter)).toBe(false);
     s.innovations.find((i) => i.id === 'water-wheel')!.unlockedTick = 1;
@@ -82,11 +82,11 @@ describe('the achievability walk', () => {
     const s = f.state;
     // The fixture has a baker and a windmill, so the wish is on offer far from them.
     findById(s.households, f.households[2])!.homeId = build(s, 'cottage', 140, 140).id;
-    // R1 (R1D): and only where a baker could open: Workshops land in a windmill's reach.
+    // And only where a baker could open: Workshops land in a windmill's reach.
     expect(generateWishes(s, createTickCtx(s), [wish('bakery-nearby')])).toBe(0);
     bakerCouldOpen(s, 143, 140);
     expect(generateWishes(s, createTickCtx(s), [wish('bakery-nearby')])).toBeGreaterThanOrEqual(1);
-    // R1: a baker is always within reach (a windmill needs nothing), so the same wish asking for a
+    // A baker is always within reach (a windmill needs nothing), so the same wish asking for a
     // carpenter stands in: no sawmill and no water wheel, no wish, until a sawmill stands.
     const carpentry = {
       ...wish('bakery-nearby'),
@@ -157,7 +157,7 @@ describe('lanterns over bridges and through gates', () => {
   });
 });
 
-// P7G: the two season checks are data now (`WishTemplate.seasons`); test/p7g/wishes.test.ts holds
+// The two season checks are data now (`WishTemplate.seasons`); test/p7g/wishes.test.ts holds
 // the rules. These say the two wishes keep to the seasons their conditions used to check.
 describe('fresh fish and the frozen river', () => {
   it('is not offered in winter, when the river freezes', () => {

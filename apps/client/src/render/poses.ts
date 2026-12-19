@@ -1,5 +1,5 @@
 // P5 (the master's contract for the wave, docs/build/cycle-p5-richness.md): a resident staged in a
-// scene the client draws, over the sim's own position and motion. The festival's dance (P4G) is the
+// scene the client draws, over the sim's own position and motion. The festival's dance is the
 // first; P5E's small doings by the hour and P5G's moments add theirs through the registry
 // (`poseProviders.ts`, one line each). Providers are asked in priority order and the first pose
 // wins; the agents layer eases a resident into it and back out. Looks only: a provider reads the
@@ -25,23 +25,23 @@ export interface StagedPose {
   /** A lean that replaces the motion's own (negative leans back, as the finale's look up). */
   lean?: number;
   /**
-   * P5G (additive): pieces worn for the scene on top of the resident's own clothes (a wedding's
+   * Pieces worn for the scene on top of the resident's own clothes (a wedding's
    * flower crown, bouquet, buttonhole; a child's knit hat and scarf in the snow), over or in place
    * of their own: a head piece replaces their hat, a scarf their scarf. The rig carries them as it
    * does the everyday extras.
    */
   wear?: readonly ExtraKind[];
-  /** P5E (additive): something held for the scene (a broom, a pipe, laundry), drawn with the figure. */
+  /** Something held for the scene (a broom, a pipe, laundry), drawn with the figure. */
   prop?: PropKind;
-  /** P5G (additive): the cloth color for `wear` (hex); pieces with colors of their own ignore it. */
+  /** The cloth color for `wear` (hex); pieces with colors of their own ignore it. */
   wearTint?: number;
   /**
-   * P9J (additive): a seated pose that is not the resident's own sit on a bench (a picnic guest, a
+   * A seated pose that is not the resident's own sit on a bench (a picnic guest, a
    * tea party's), so no habit's paper or pipe comes out with it.
    */
   noHabit?: boolean;
   /**
-   * P9J (additive): a piece on the ground that goes with the work (the sawyer's sawhorse), drawn at
+   * A piece on the ground that goes with the work (the sawyer's sawhorse), drawn at
    * the figure's place, facing and scale but not with its arm or its bow, so it stays put.
    */
   ground?: PropKind;

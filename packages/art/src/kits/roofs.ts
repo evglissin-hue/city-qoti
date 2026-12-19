@@ -6,7 +6,7 @@ import { vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
 
-/** V1B: the surface each roof material is drawn in (shingles take the tile courses). */
+/** The surface each roof material is drawn in (shingles take the tile courses). */
 export const ROOF_SURFACE: Record<RoofMaterial, number> = {
   tile: SURFACE.tile,
   slate: SURFACE.slate,
@@ -37,9 +37,9 @@ export interface RoofSpec {
   plain?: boolean;
   /** Underside color (defaults to deep shade: shadowed timber, or a dark thatch, never pale). */
   soffit?: number;
-  /** C4E: a lean-to's high side at c1 instead of c0 (for lean-tos on the low sides of a wall). */
+  /** A lean-to's high side at c1 instead of c0 (for lean-tos on the low sides of a wall). */
   highAtC1?: boolean;
-  /** V1B: sides flush with a party wall ('l' x-, 'r' x+): no verge boards there. */
+  /** Sides flush with a party wall ('l' x-, 'r' x+): no verge boards there. */
   flush?: string;
 }
 
@@ -105,7 +105,7 @@ function slope(
   const m = spec.material;
   const roofSurface = ROOF_SURFACE[m];
   if (s.low) {
-    // V1B: the far level is the plane itself (half a lip up, the courses' average) and the eave's
+    // The far level is the plane itself (half a lip up, the courses' average) and the eave's
     // thickness; the courses run silently so the random draws match the near level.
     s.nearOnly(() => slopeNear(s, spec, bl, br, tr, tl, n, color));
     s.essential(() => {
@@ -190,7 +190,7 @@ function slopeNear(
 }
 
 /**
- * P7E: an icicle's glow value: 20 (clear of the homes' codes, homeCodes.ts), plus its rank (0 to 15:
+ * An icicle's glow value: 20 (clear of the homes' codes, homeCodes.ts), plus its rank (0 to 15:
  * low ranks form first), plus its length as a share of ICICLE_MAX.
  */
 export const ICICLE_GLOW = 20;
@@ -199,7 +199,7 @@ export const ICICLE_RANKS = 16;
 export const ICICLE_MAX = 0.25;
 
 /**
- * P7E: icicles along an eave from a to b (the near make only). Each is built with no length: a
+ * Icicles along an eave from a to b (the near make only). Each is built with no length: a
  * small ring under the eave and a tip at its middle, the tip's normal straight down, and `glow`
  * carrying its rank and its length. A material that knows frost (the client's, render/frost.ts)
  * draws the tip down by the length as the frost deepens, lower ranks first; any other material
@@ -251,7 +251,7 @@ function icicles(s: ShapeBuilder, a: V3, b: V3, outward: V3): void {
 
 /** The roof proper. Returns the ridge height actually used (thatch sits a little higher). */
 export function roofPart(s: ShapeBuilder, spec: RoofSpec): void {
-  // V1B: a structural part: its far version draws even inside a kit's decoration.
+  // A structural part: its far version draws even inside a kit's decoration.
   s.essential(() => roofBody(s, spec));
 }
 
@@ -430,7 +430,7 @@ function ridge(s: ShapeBuilder, spec: RoofSpec, a: V3, b: V3, r = 0.05): void {
     : spec.material === 'shingle'
       ? spec.trim
       : vary(spec.color, spec.rnd, 1.6);
-  // V1B: ridge and hip caps are near-only (drawn after their random draw, so the far level matches).
+  // Ridge and hip caps are near-only (drawn after their random draw, so the far level matches).
   if (s.low) return;
   s.surface(ROOF_SURFACE[spec.material]);
   const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -548,7 +548,7 @@ export function gableEnds(
     .map((c) => [c, Math.max(y, roofAt(c) - t)] as const);
   for (const ae of [a0, a1]) {
     const out: V3 = along ? [ae === a0 ? -1 : 1, 0, 0] : [0, 0, ae === a0 ? -1 : 1];
-    // V1B: the gable is convex, so a fan from its first corner closes it in the fewest triangles.
+    // The gable is convex, so a fan from its first corner closes it in the fewest triangles.
     const ring: V3[] = [P(ae, y, c0), ...top.map(([c, yy]) => P(ae, yy, c)), P(ae, y, c1)];
     s.essential(() => {
       for (let i = 1; i < ring.length - 1; i++) s.tri(ring[0]!, ring[i]!, ring[i + 1]!, hex, out);

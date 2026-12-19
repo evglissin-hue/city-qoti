@@ -53,7 +53,7 @@ const SETUPS = new Map<string, (s: WorldState) => void>([
       s.stats.wishesGranted = 5;
     },
   ],
-  // I3 (C5.0): the counters the I3 tracks keep.
+  // The counters the I3 tracks keep.
   [
     'field-notes',
     (s) => {
@@ -91,7 +91,7 @@ const SETUPS = new Map<string, (s: WorldState) => void>([
       s.seasons.warmWinters = 1;
     },
   ],
-  // R1 (R1D): the zones-first feats.
+  // The zones-first feats.
   [
     'a-town-that-builds-itself',
     (s) => {
@@ -124,14 +124,14 @@ const SETUPS = new Map<string, (s: WorldState) => void>([
       }
     },
   ],
-  // R3 (R3B): the first master made.
+  // The first master made.
   [
     'master-of-the-house',
     (s) => {
       s.masters.made = 1;
     },
   ],
-  // R2 (R2C): the evening feats read the runs and the gaps the gaps pass keeps (test/r2c).
+  // The evening feats read the runs and the gaps the gaps pass keeps (test/r2c).
   [
     'out-of-an-evening',
     (s) => {
@@ -144,7 +144,7 @@ const SETUPS = new Map<string, (s: WorldState) => void>([
       s.evenings.seatedSeasons = 1;
     },
   ],
-  // R3 (R3C): a Town Book page credited to both seats.
+  // A Town Book page credited to both seats.
   [
     'made-together',
     (s) => {
@@ -168,7 +168,7 @@ const SETUPS = new Map<string, (s: WorldState) => void>([
       s.gaps.closedBySeat = [3, 7, 0, 0];
     },
   ],
-  // R3 (R3A): a season settled with every lantern lit counts for the lamplighter's round.
+  // A season settled with every lantern lit counts for the lamplighter's round.
   [
     'lamplighters-round',
     (s) => {
@@ -177,7 +177,7 @@ const SETUPS = new Map<string, (s: WorldState) => void>([
   ],
 ]);
 
-// R3 (R3.0): each R3 feat read a counter whose stand-in (R3.0) always gave 0. R3A (lampSeasons, The
+// Each R3 feat read a counter whose stand-in always gave 0. R3A (lampSeasons, The
 // Lamplighter's Round), R3B (Master of the House) and R3C (Made Together) replaced them, so every feat
 // has its setup now and none is pending.
 const PENDING = new Set<string>();
@@ -211,7 +211,7 @@ describe('every achievement', () => {
       const before = [...s.hearth.unlocked];
       const ctx = createTickCtx(s);
       expect(checkAchievements(s, ctx)).toContain(a.id);
-      // P5H: a feat's rewards open on the shelf (hearth.unlocked); a feat without any opens nothing.
+      // A feat's rewards open on the shelf (hearth.unlocked); a feat without any opens nothing.
       for (const r of a.rewards ?? []) expect(s.hearth.unlocked, `${a.id} opens ${r}`).toContain(r);
       if (!content.achievements.some((x) => x.id !== a.id && s.achievements.some((y) => y.id === x.id)))
         expect(s.hearth.unlocked.length).toBe(

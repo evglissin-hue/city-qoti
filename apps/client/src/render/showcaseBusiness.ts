@@ -1,4 +1,4 @@
-// Debug only (R1X): what the village and town showcases need to place R1's buildings. The chain
+// Debug only: what the village and town showcases need to place R1's buildings. The chain
 // economy's old goods map to the sixteen R1 goods, and a business def (workshop, farmstead, corner
 // shop) is given a trade, a level and a keeper, deterministically from the order the scene places
 // them in, so the same layout always shows the same mix. In this client's Mirror only.

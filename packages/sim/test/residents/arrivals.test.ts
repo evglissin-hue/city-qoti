@@ -1,4 +1,4 @@
-// R2X: who arrives never depends on what residents do. R2A's round drew grown-ups' evenings from its
+// Who arrives never depends on what residents do. R2A's round drew grown-ups' evenings from its
 // own stream, which changed how often the shared `residents` stream was drawn and so reshuffled the
 // households that walked in (hazel's first families came smaller). Arrivals now draw from a
 // generator of their own per wave (arrivalsRng), seeded from the valley's seed and the tick.

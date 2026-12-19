@@ -1,4 +1,4 @@
-// C5B test helpers: the winter fixture with its feast's well gathering place made real (two
+// Test helpers: the winter fixture with its feast's well gathering place made real (two
 // benches and a cherry tree by the well, so the pattern detector finds the site), the clock moved
 // to a given hour of the season, and runners that play every system.
 import { content } from '@qoti/content';

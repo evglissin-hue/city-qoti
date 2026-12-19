@@ -1,4 +1,4 @@
-// P6F: the small things a close look earns, scattered by the renderer's near-ground layer by habitat
+// The small things a close look earns, scattered by the renderer's near-ground layer by habitat
 // (never placed by players, never sim state): fallen leaves under the broadleaves in autumn, needles
 // and a cone under the pines, a dandelion and a cushion of moss at a wall's foot, a molehill out in
 // the rough grass. Centered on the origin, base at y = 0, sized beside a 0.3 tile resident, and kept

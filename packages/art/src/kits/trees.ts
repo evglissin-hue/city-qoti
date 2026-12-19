@@ -3,20 +3,20 @@
 // far level for forests: about 16 triangles with the near level's silhouette, height and colors;
 // `opts.seed` picks a variant (canopy lumps, lean of the crown, hue).
 //
-// C3D-1: storybook trees. Oaks are broad, lumpy crowns of several clumps with sunlit tops; birches
+// Storybook trees. Oaks are broad, lumpy crowns of several clumps with sunlit tops; birches
 // are slender white trunks with airy, tall crowns; pines are stacked, slightly drooping tiers.
-// V1C (trees v2): fuller crowns of a few soft blobs (smooth normals, so they shade round rather
+// Trees v2: fuller crowns of a few soft blobs (smooth normals, so they shade round rather
 // than faceted), a root flare at the foot of the trunk, leaf surface ids, and a far level a tenth
 // of the near one's cost. Hedgerows along fields come from the same kit.
 //
-// V2B (painted green): near oak, birch and fruit crowns are brush dabs (`dabs.ts`) laid over the
+// Painted green: near oak, birch and fruit crowns are brush dabs (`dabs.ts`) laid over the
 // crown's blobs, around a smaller, darker core that shows through the gaps as depth; the far dome
 // keeps today's shape with the dabs' tints in its vertex colors. The season's thinning
 // (`params.thin`, 1 full to 0 bare) drops dabs in a fixed order and leaves the core, which the
 // foliage shader turns to bare twigs in winter. Dab vertices carry a `dab` attribute (1), so the
 // shader can keep their autumn color while the core goes to twigs.
 //
-// P5B (clump foliage): oak and birch crowns are a few separate clumps on the boughs, each a small
+// Clump foliage: oak and birch crowns are a few separate clumps on the boughs, each a small
 // dark core under leaf cards (`crown.ts`: quads the crown material turns to the camera and cuts to
 // a spray of leaves); pines keep their skirts as shade under hanging needle boughs. The far level is
 // the same tree in fewer, larger clumps inside the near outline. P4E's lobed shell and V2B's dabs
@@ -44,21 +44,21 @@ function stageOf(opts: KitBuildOptions | undefined): number {
   return Math.min(3, Math.max(0, Math.round(st)));
 }
 
-/** V2B: the season's thinning a build asks for (`params.thin`, 1 full to 0 bare). */
+/** The season's thinning a build asks for (`params.thin`, 1 full to 0 bare). */
 export function thinOf(opts: KitBuildOptions | undefined): number {
   const t = opts?.params?.['thin'];
   return typeof t === 'number' ? Math.min(1, Math.max(0, t)) : 1;
 }
 
-/** P5B: whether a build asks for leaf cards (`params.cards`: the caller draws with the crown material). */
+/** Whether a build asks for leaf cards (`params.cards`: the caller draws with the crown material). */
 export function cardsOf(opts: KitBuildOptions | undefined): boolean {
   return opts?.params?.['cards'] === 1;
 }
 
-/** V2B: the deep shade of a crown's core, seen through the gaps between the dabs. */
+/** The deep shade of a crown's core, seen through the gaps between the dabs. */
 export const CORE_SHADE = 0x22361f;
 
-/** V2B: the area-weighted mean color of a set of blobs (what a far crown stands in for). */
+/** The area-weighted mean color of a set of blobs (what a far crown stands in for). */
 export function meanBlobColor(blobs: readonly DabBlob[]): number {
   let w = 0;
   let mean = blobs[0]?.color ?? 0x6a8f3a;
@@ -70,7 +70,7 @@ export function meanBlobColor(blobs: readonly DabBlob[]): number {
   return mean;
 }
 
-/** V2B: blobs whose soft normals point from part way between the crown's heart and their own middle. */
+/** Blobs whose soft normals point from part way between the crown's heart and their own middle. */
 export function toward(blobs: readonly DabBlob[], heart: V3, k: number): DabBlob[] {
   return blobs.map((bl) => ({
     ...bl,
@@ -99,12 +99,12 @@ interface Soft {
  * Builds trees and keeps note of the soft parts, so their normals can point out from their own
  * centers (round, painterly shading) once the geometry exists.
  */
-/** P4E: a vertex's position as a map key (at the build's own scale, `1` before scaling). */
+/** A vertex's position as a map key (at the build's own scale, `1` before scaling). */
 function posKey(p: V3, scale: number): string {
   return `${Math.round((p[0] / scale) * 1e4)},${Math.round((p[1] / scale) * 1e4)},${Math.round((p[2] / scale) * 1e4)}`;
 }
 
-/** P4E: a lump of a crown: its own ellipsoid, and the crown whose light it shares. */
+/** A lump of a crown: its own ellipsoid, and the crown whose light it shares. */
 interface Lump {
   from: number;
   to: number;
@@ -117,7 +117,7 @@ interface Lump {
   normals?: Map<string, V3>;
 }
 
-/** P5B: a card's two triangles, counterclockwise as the camera sees them. */
+/** A card's two triangles, counterclockwise as the camera sees them. */
 const CARD_CORNERS: readonly [number, number][] = [
   [-1, -1],
   [1, -1],
@@ -130,14 +130,14 @@ const CARD_CORNERS: readonly [number, number][] = [
 export class TreeBuilder {
   readonly s = new ShapeBuilder();
   private readonly soft: Soft[] = [];
-  /** P4E: crown lumps (spherized normals, baked crown light) and twig ranges (`dab` 3). */
+  /** Crown lumps (spherized normals, baked crown light) and twig ranges (`dab` 3). */
   private readonly lumps: Lump[] = [];
   private readonly twigged: [number, number][] = [];
-  /** P4E: a tree built from lumps skips the classic height bake (the crown paints its own). */
+  /** A tree built from lumps skips the classic height bake (the crown paints its own). */
   bake = true;
 
   /**
-   * P4E: one crown lump: a subdivided icosahedron (`detail` 1 is 80 triangles, 0 is 20) pushed in
+   * One crown lump: a subdivided icosahedron (`detail` 1 is 80 triangles, 0 is 20) pushed in
    * and out by a smooth noise of its direction (`amp`). Its normals lean from its own surface
    * toward the crown's center by `k` (`build`), and its colors take the crown's light.
    */
@@ -170,7 +170,7 @@ export class TreeBuilder {
   }
 
   /**
-   * P4E: one continuous crown surface (`lobedShell`): the smooth union of `lobes`, an icosphere of
+   * One continuous crown surface (`lobedShell`): the smooth union of `lobes`, an icosphere of
    * `detail` subdivisions (2: 320 triangles, 1: 80). `colors` pick each vertex's lobe tint (the
    * nearest lobe, a few percent of value apart); the crown's light is baked from crown space.
    */
@@ -232,11 +232,11 @@ export class TreeBuilder {
     return this;
   }
 
-  /** P5B: leaf cards: each one's first vertex and half width (the `card` attribute, `build`). */
+  /** Leaf cards: each one's first vertex and half width (the `card` attribute, `build`). */
   private readonly carded: [number, number, number][] = [];
 
   /**
-   * P5B: a crown of clump foliage (`crown.ts`): a dark core in each clump under leaf cards. `thin`
+   * A crown of clump foliage (`crown.ts`): a dark core in each clump under leaf cards. `thin`
    * (1 full to 0 bare) drops cards in their own order and shrinks the cores, and whole clumps go
    * with it (`rolls`, one per clump); the last leaves hang on with no core behind them.
    */
@@ -260,13 +260,13 @@ export class TreeBuilder {
     return this;
   }
 
-  /** P5B: one leaf card (see `leafCrown`): its center, shading normal, color and half width. */
+  /** One leaf card (see `leafCrown`): its center, shading normal, color and half width. */
   card(p: V3, n: V3, hex: number, size: number, flat = false): this {
     this.carded.push([this.s.points(p, n, hex, 6), size, flat ? 2 : 1]);
     return this;
   }
 
-  /** P4E: marks the triangles drawn by `fn` as twigs (`dab` 3), where winter snow can rest. */
+  /** Marks the triangles drawn by `fn` as twigs (`dab` 3), where winter snow can rest. */
   twigs(fn: () => void): this {
     const from = this.s.triangles * 3;
     fn();
@@ -274,10 +274,10 @@ export class TreeBuilder {
     return this;
   }
 
-  /** V2B: vertex ranges written as dabs (the `dab` attribute). */
+  /** Vertex ranges written as dabs (the `dab` attribute). */
   private readonly dabbed: [number, number][] = [];
 
-  /** V2B: brush dabs over `blobs` (see dabs.ts), marked as dabs for the foliage shader. */
+  /** Brush dabs over `blobs` (see dabs.ts), marked as dabs for the foliage shader. */
   dabs(blobs: readonly DabBlob[], opts: DabOptions): this {
     const from = this.s.triangles * 3;
     brushDabs(this.s, blobs, opts);
@@ -286,7 +286,7 @@ export class TreeBuilder {
   }
 
   /**
-   * V2B: the core under a crown's dabs: each blob shrunk to `k` of its size, in its color deep in
+   * The core under a crown's dabs: each blob shrunk to `k` of its size, in its color deep in
    * shade, round (soft normals), showing through the gaps as depth. Bare (`thin` 0, no dabs left)
    * it is today's whole crown with its sunlit top, which the foliage shader turns to winter twigs.
    */
@@ -306,7 +306,7 @@ export class TreeBuilder {
         continue;
       }
       const r: V3 = [bl.radii[0] * k, bl.radii[1] * k, bl.radii[2] * k];
-      // P3C: `restDetail` for the clumps after the first: they show only through the gaps, shaded
+      // `restDetail` for the clumps after the first: they show only through the gaps, shaded
       // round by their soft normals whatever their facets (an orchard tree's do the same).
       this.crown(bl.center, r, mixHex(bl.color, CORE_SHADE, shade), i === 0 ? detail : restDetail, rnd, 0.06);
     }
@@ -314,7 +314,7 @@ export class TreeBuilder {
   }
 
   /**
-   * V2B: the far dome painted with the near dabs' tints: lighter and warmer on top, the mean color
+   * The far dome painted with the near dabs' tints: lighter and warmer on top, the mean color
    * round the middle, deeper underneath (`dabTint`), as vertex colors.
    */
   paintedDome(c: V3, r: V3, mean: number, skyLighten: number, phase: number, rnd: () => number): this {
@@ -421,7 +421,7 @@ export class TreeBuilder {
   }
 
   /**
-   * The trunk with a root flare. P3C: a bole that bends a little on its way up (two limbs, the
+   * The trunk with a root flare. A bole that bends a little on its way up (two limbs, the
    * second leaning on from the first), root spurs at its foot and bark a shade darker low down,
    * where the owner's playtest of V3 found a plain six-sided post with a skirt.
    */
@@ -436,7 +436,7 @@ export class TreeBuilder {
     const pos = g.getAttribute('position');
     const nor = g.getAttribute('normal');
     const col = g.getAttribute('color');
-    // P4E: crown lumps: normals spherized toward the crown's center, and the crown's own light baked
+    // Crown lumps: normals spherized toward the crown's center, and the crown's own light baked
     // in (cool and dark under and inside, warm and bright on top and out).
     for (const l of this.lumps) {
       const cc = l.c.map((x) => x * scale) as V3;
@@ -508,16 +508,16 @@ export class TreeBuilder {
       }
     }
     nor.needsUpdate = true;
-    // V2B: dab vertices, for the foliage shader (both levels carry the attribute).
+    // Dab vertices, for the foliage shader (both levels carry the attribute).
     const dab = new Float32Array(pos.count);
-    // P3C: 1 plus a fraction of its own per dab (one triangle), so the foliage shader can pick
+    // 1 plus a fraction of its own per dab (one triangle), so the foliage shader can pick
     // whole dabs (blossom strokes) where noise across the crown cut each dab in two.
     for (const [a, b] of this.dabbed)
       for (let v = a; v + 2 < b; v += 3)
         dab.fill(1 + ((Math.imul(v / 3 + 1, 2654435761) >>> 0) / 4294967296) * 0.999, v, v + 3);
     for (const [a, b] of this.twigged) dab.fill(3, a, b);
     g.setAttribute('dab', new Float32BufferAttribute(dab, 1));
-    // P5B: leaf cards: each corner's offset from the card's center (xy, world units; the crown
+    // Leaf cards: each corner's offset from the card's center (xy, world units; the crown
     // material applies it in view space) and its place on the card (zw, -1 to 1, times the card's
     // sort: 1 a near crown's, 2 lying flat on the ground, 3 a far crown's). Zero elsewhere.
     const card = new Float32Array(pos.count * 4);
@@ -532,7 +532,7 @@ export class TreeBuilder {
 }
 
 /**
- * P3C: a limb, a frustum from `a` (radius r0) to `b` (radius r1) along any direction, open at both
+ * A limb, a frustum from `a` (radius r0) to `b` (radius r1) along any direction, open at both
  * ends (its ends sit inside a trunk or a crown), smooth-shaded round its axis.
  */
 export function limb(
@@ -591,7 +591,7 @@ export function limb(
 }
 
 /**
- * P3C: a tree's trunk into `s`: root spurs and a darker flare at the foot, then a bole of two
+ * A tree's trunk into `s`: root spurs and a darker flare at the foot, then a bole of two
  * limbs bending a little (the bend's way from `seed`), tapering from `r` to 0.6 of it at `h`.
  */
 export function trunkInto(
@@ -630,14 +630,14 @@ export function trunkInto(
   }
 }
 
-/** P1: a clump's own leaf color: the tree's, nudged towards sunny yellow-green, deep green or olive. */
+/** A clump's own leaf color: the tree's, nudged towards sunny yellow-green, deep green or olive. */
 function clumpColor(leaf: number, rnd: () => number): number {
   const roll = rnd();
   const toward = roll < 0.4 ? 0x9bb84c : roll < 0.7 ? 0x3c6a36 : 0x7a9a3c;
   return vary(mixHex(leaf, toward, 0.03 + rnd() * 0.05), rnd, 0.35);
 }
 
-/** P1: which of a species' three mature shapes a build seed picks (the stages below keep one). */
+/** Which of a species' three mature shapes a build seed picks (the stages below keep one). */
 function shapeOf(seed: number | undefined, stage: number): number {
   return stage === 3 ? Math.abs(Math.floor(seed ?? 0)) % 3 : 0;
 }
@@ -647,7 +647,7 @@ function unit(v: V3): V3 {
   return [v[0] / l, v[1] / l, v[2] / l];
 }
 
-/** P4E: a twig with `levels` more forks, each two thinner, shorter twigs spread to either side, reaching up. */
+/** A twig with `levels` more forks, each two thinner, shorter twigs spread to either side, reaching up. */
 function twig(
   s: ShapeBuilder,
   from: V3,
@@ -673,7 +673,7 @@ function twig(
 }
 
 /**
- * P4E: the limbs of a deciduous crown: boughs from the trunk's top reaching toward `bough` lobes
+ * The limbs of a deciduous crown: boughs from the trunk's top reaching toward `bough` lobes
  * (seen between the clumps in summer), and as the crown thins, branches off each bough's end to the
  * lobes round it, then twigs: by winter the bare tree fills the volume the leafy crown had.
  */
@@ -734,7 +734,7 @@ function boughs(
   }
 }
 
-/** P5B: a ring of clumps round the crown at a height, or a few near its axis. */
+/** A ring of clumps round the crown at a height, or a few near its axis. */
 interface ClumpTier {
   n: number;
   /** The ring's radius and height as shares of the crown's radii, and the clumps' size (1: the shape's). */
@@ -753,7 +753,7 @@ interface ClumpShape {
   far: readonly ClumpTier[];
 }
 
-/** P5B: a species' leaf cards: how many on a mean clump and their size, near and far, and their wrap. */
+/** A species' leaf cards: how many on a mean clump and their size, near and far, and their wrap. */
 interface CardStyle {
   per: number;
   sizeK: number;
@@ -825,7 +825,7 @@ const OAK_CLUMPS: readonly ClumpShape[] = [
 ];
 
 /**
- * P5B: the clumps of a crown, rolled the same at any thinning: rings of pads round the crown's
+ * The clumps of a crown, rolled the same at any thinning: rings of pads round the crown's
  * ellipsoid, one side heavier than the other (`heavy`), each its own size, tint and thinning roll.
  */
 function clumpCrown(
@@ -1058,7 +1058,7 @@ const PINE_SHAPES: readonly { tiers: number; width: number; rise: number; tip: n
 ];
 
 /**
- * P4E: one drooping skirt of a pine: a frustum from a narrow top ring at `y1` to a wide lower edge at
+ * One drooping skirt of a pine: a frustum from a narrow top ring at `y1` to a wide lower edge at
  * `y0`, the lower edge scalloped (every other point hangs lower and a touch farther out) and
  * irregular (a radius jitter from `rnd`), smooth-shaded (normals out and up, leaning a little toward
  * the trunk's axis), deep green below and lighter above. `far` skips the scallops and the underside.
@@ -1135,7 +1135,7 @@ function pineSkirt(
       );
     }
   }
-  // P5B: needle boughs: hanging sprays along the skirt's edge (they break the outline into boughs)
+  // Needle boughs: hanging sprays along the skirt's edge (they break the outline into boughs)
   // and a few lying on it, lighter than the skirt, which is their shade.
   const rim = far ? 4 : 8;
   const lie = far ? 0 : 7;
@@ -1230,7 +1230,7 @@ export const pine: Kit = {
 };
 
 /**
- * P9G: what one of the newer broadleaves needs to be built the way the oak and birch are (a trunk,
+ * What one of the newer broadleaves needs to be built the way the oak and birch are (a trunk,
  * boughs that become the bare winter tree, clumps of leaf cards over dark cores), each with a shape
  * of its own.
  */
@@ -1345,7 +1345,7 @@ function broadleaf(id: string, spec: BroadleafSpec): Kit {
   };
 }
 
-/** P9G: the willow's dome leaves: small and narrow, many to a pad. */
+/** The willow's dome leaves: small and narrow, many to a pad. */
 const WILLOW_CARDS: CardStyle = {
   per: 10,
   sizeK: 0.6,
@@ -1357,7 +1357,7 @@ const WILLOW_CARDS: CardStyle = {
 };
 
 /**
- * P9G: willow crowns: a low, wide, flattish dome of pads (the strands that hang from its rim are
+ * Willow crowns: a low, wide, flattish dome of pads (the strands that hang from its rim are
  * `willowStrands`), so from above it is a broad pale disc and from the side a curtain.
  */
 const WILLOW_CLUMPS: readonly ClumpShape[] = [
@@ -1408,7 +1408,7 @@ const WILLOW_CLUMPS: readonly ClumpShape[] = [
 ];
 
 /**
- * P9G: the willow's strands, hanging from the dome's rim nearly to the ground: a line of leaf cards
+ * The willow's strands, hanging from the dome's rim nearly to the ground: a line of leaf cards
  * down each (a few large ones far off), pale at the top and a little deeper below, which thin with
  * the season like the rest; near, a whip runs down inside each, so a bare willow still weeps.
  */
@@ -1479,10 +1479,10 @@ export const willow: Kit = broadleaf('willow', {
   dress: willowStrands,
 });
 
-/** P9G: the maple's leaves: broad, many, close (the densest crown in the valley). */
+/** The maple's leaves: broad, many, close (the densest crown in the valley). */
 const MAPLE_CARDS: CardStyle = { per: 24, sizeK: 0.46, farPer: 5, farSizeK: 0.58, farWrap: 1.25 };
 
-/** P9G: maple crowns: round and dense, a ball of a tree on a short, straight bole. */
+/** Maple crowns: round and dense, a ball of a tree on a short, straight bole. */
 const MAPLE_CLUMPS: readonly ClumpShape[] = [
   // Round: a near sphere.
   {
@@ -1545,7 +1545,7 @@ export const maple: Kit = broadleaf('maple', {
   core: 0.76,
 });
 
-/** P9G: the poplar's leaves: small and quick, on short sprays held close to the stem. */
+/** The poplar's leaves: small and quick, on short sprays held close to the stem. */
 const POPLAR_CARDS: CardStyle = {
   per: 13,
   sizeK: 0.66,
@@ -1556,7 +1556,7 @@ const POPLAR_CARDS: CardStyle = {
   lean: 0.45,
 };
 
-/** P9G: poplar crowns: a column, small clumps stacked close up a leader, tall and narrow. */
+/** Poplar crowns: a column, small clumps stacked close up a leader, tall and narrow. */
 const POPLAR_CLUMPS: readonly ClumpShape[] = [
   // Column: the classic Lombardy flame.
   {
@@ -1631,7 +1631,7 @@ export const poplar: Kit = broadleaf('poplar', {
   core: 0.66,
 });
 
-/** P9G: the rowan's leaflets: fine, airy sprays (the birch's cards). */
+/** The rowan's leaflets: fine, airy sprays (the birch's cards). */
 const ROWAN_CARDS: CardStyle = {
   per: 13,
   sizeK: 0.64,
@@ -1642,7 +1642,7 @@ const ROWAN_CARDS: CardStyle = {
   lean: 0.4,
 };
 
-/** P9G: rowan crowns: small, light and open, a few sprays up a slim, forked stem. */
+/** Rowan crowns: small, light and open, a few sprays up a slim, forked stem. */
 const ROWAN_CLUMPS: readonly ClumpShape[] = [
   // Open: an airy, roughly round head.
   {
@@ -1706,7 +1706,7 @@ export const rowan: Kit = broadleaf('rowan', {
 });
 
 /**
- * V1C: a hedgerow segment along a field edge, one tile long on local x: a row of clipped, lumpy
+ * A hedgerow segment along a field edge, one tile long on local x: a row of clipped, lumpy
  * blobs with the odd taller shoot. Far, three domes.
  */
 export const hedgerow: Kit = {
@@ -1726,10 +1726,10 @@ export const hedgerow: Kit = {
       c: vary(leaf, rnd, 1.2),
       phase: rnd() * Math.PI,
     }));
-    // V2B: near, a darker core under dabs, each lump shading from below its own middle (so the
+    // Near, a darker core under dabs, each lump shading from below its own middle (so the
     // run's top catches the sky and joined segments shade alike); far, the domes painted with the
     // dabs' mean tint. Thins with the season like the trees (`params.thin`).
-    // P3C: down on the ground (centers at 0.6 of the height, were 0.7: a gap showed under it).
+    // Down on the ground (centers at 0.6 of the height, were 0.7: a gap showed under it).
     const blobs: DabBlob[] = parts.map(({ x, h, c }) => ({
       center: [x, h * 0.6, 0],
       radii: [0.24, h * 0.6, 0.17],
@@ -1737,7 +1737,7 @@ export const hedgerow: Kit = {
       color: c,
     }));
     if (cardsOf(opts)) {
-      // P5B: leaf cards over three low cores along the run; bare, the stems below.
+      // Leaf cards over three low cores along the run; bare, the stems below.
       const thin = thinOf(opts);
       t.bake = false;
       if (thin > 0) {
@@ -1766,7 +1766,7 @@ export const hedgerow: Kit = {
       }
       return t.build(1);
     }
-    // P4E: near, one lobed shell along the run (smooth normals, a baked light), where dabs over a core
+    // Near, one lobed shell along the run (smooth normals, a baked light), where dabs over a core
     // were; the segments' ends match, so a hedge reads as one clipped mass. Bare, a few stems.
     const thin = thinOf(opts);
     t.bake = false;
@@ -1799,7 +1799,7 @@ export const hedgerow: Kit = {
 };
 
 /**
- * P5B: the forest floor under one tree: fallen-leaf litter (three or four leaf cards lying flat, in
+ * The forest floor under one tree: fallen-leaf litter (three or four leaf cards lying flat, in
  * the browns and olives of last year's leaves; the crown material turns them gold with the tree's
  * own autumn and snows them over) and two or three small sprays of understory standing in it. All
  * leaf cards, so it needs the crown material; the forest floor layer scatters it under the canopy.

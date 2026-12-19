@@ -147,7 +147,7 @@ describe('building a site', () => {
     const f = withoutStall();
     const store = building(f.state, f.b.storehouse);
     store.rt!.store[good('timber')] = 4;
-    // R1: the carrier buys Materials a site waits for; here it stays home, so the timber runs short.
+    // The carrier buys Materials a site waits for; here it stays home, so the timber runs short.
     f.state.carrier.families[familyIndex('materials')]!.rule = 'never';
     run(f.state, { t: 'build.place', def: 'cottage', x: 52, z: 51, rot: 2 });
     const site = f.state.buildings[f.state.buildings.length - 1]!;

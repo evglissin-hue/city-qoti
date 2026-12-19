@@ -1,4 +1,4 @@
-// R2F: the hourly storeys refit on a quiet hour (the master's review: the full refit would not
+// The hourly storeys refit on a quiet hour (the master's review: the full refit would not
 // survive a Town's lot count). With nothing but tiers and levels moving, only the rows of the
 // buildings that changed are refit, and the result is what a full refit finds, over the 40 grids.
 import { content } from '@qoti/content';

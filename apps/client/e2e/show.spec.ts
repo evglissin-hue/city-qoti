@@ -1,4 +1,4 @@
-// P7J: the County Show in the game. The judge is staged today on the grown valley (debug hook) as a
+// The County Show in the game. The judge is staged today on the grown valley (debug hook) as a
 // figure of its own, and the results card opens with eight classes, the judge's notes and the
 // County's letter, and closes.
 import { expect, test } from '@playwright/test';

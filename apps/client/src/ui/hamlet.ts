@@ -7,12 +7,11 @@ export const NEED_LABEL: Record<string, string> = {
   shelter: 'Shelter',
   belonging: 'Belonging',
   beauty: 'Beauty',
-  // I2 (C4F)
   goods: 'Goods',
   social: 'Company',
   health: 'Health',
   education: 'Schooling',
-  // R2 (R2B): the evenings need, in beauty's place in mood.
+  // The evenings need, in beauty's place in mood.
   evenings: 'Evenings out',
 };
 
@@ -88,7 +87,6 @@ export const HISTORY_WORD: Record<string, string> = {
   'wish-expired': 'Let a wish go',
   born: 'Was born in the valley',
   'grew-up': 'Grew up a little',
-  // I2 (C4F)
   couple: 'Fell for someone',
   wedding: 'Got married',
   birth: 'Welcomed a baby',
@@ -106,7 +104,7 @@ export const TIER_WORD: Record<string, string> = {
   patron: 'Patron',
 };
 
-/** P9F: one person of a tier, lowercase, to follow a folk name ("Riverfolk craftsperson"). */
+/** One person of a tier, lowercase, to follow a folk name ("Riverfolk craftsperson"). */
 const TIER_ONE: Record<string, string> = {
   settler: 'settler',
   craftsfolk: 'craftsperson',
@@ -115,7 +113,7 @@ const TIER_ONE: Record<string, string> = {
 };
 
 /**
- * P9F: a resident's folk and tier as one short label. The folk name works as an adjective, so
+ * A resident's folk and tier as one short label. The folk name works as an adjective, so
  * "Riverfolk craftsperson" reads as a person, not the echo of "Riverfolk, Craftsfolk".
  */
 export function folkAndTier(folk: string, tier: string): string {

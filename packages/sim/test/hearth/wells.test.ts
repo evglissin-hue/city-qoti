@@ -1,4 +1,4 @@
-// P1 (playtest): a resident asked for "a well closer to home" while home sat inside a well's radius.
+// A resident asked for "a well closer to home" while home sat inside a well's radius.
 // The wish wanted a well within 4 steps; the well serves homes within 8, the radius its overlay draws.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

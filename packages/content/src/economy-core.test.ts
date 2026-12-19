@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { commissions, content, neighbors } from './index';
 
-// R1A: neighbors sell every family, commissions ask for real goods, deals name a family and a side.
+// Neighbors sell every family, commissions ask for real goods, deals name a family and a side.
 describe('neighbors, commissions and charters (R1A)', () => {
   const families = ['food', 'fuel', 'materials', 'wares', 'treats'];
 

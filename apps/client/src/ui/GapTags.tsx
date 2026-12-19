@@ -1,4 +1,4 @@
-// R2D, P4B: pins on the ground at each open gap (docs/spec/19-evenings.md, Gaps), in both lenses. A
+// Pins on the ground at each open gap (docs/spec/19-evenings.md, Gaps), in both lenses. A
 // small round paper pin with a glyph for its kind, tinted by lane. It carries no text at rest: the
 // full words and what would close it show on hover and focus, and a click centers the camera there.
 // Pins hide beyond the default camera's distance and spread out where they share a tile. Drawn in the
@@ -33,7 +33,7 @@ export function GapTags({ session }: { session: Session }) {
   const open = m.gaps.value?.open ?? [];
   const standard = m.settings.value.mode === 'standard';
   const refs = useRef(new Map<number, HTMLElement>());
-  /** P6A: the pin the pointer rests on (its group opens while it does). */
+  /** The pin the pointer rests on (its group opens while it does). */
   const pinHover = useRef<number | null>(null);
   const live = standard && open.length > 0;
   useEffect(() => {
@@ -46,7 +46,7 @@ export function GapTags({ session }: { session: Session }) {
       const api = session.renderer as unknown as Partial<RenderApi> | null;
       const project = api?.project?.bind(api) as Project | undefined;
       const gaps = m.gaps.peek()?.open ?? [];
-      // P6A: only the few gaps the view's budget allows show; the rest fade back until the camera
+      // Only the few gaps the view's budget allows show; the rest fade back until the camera
       // comes in or the pointer rests over their area (a resting pointer: still a moment).
       const env = (session.renderer as unknown as { env?: RenderEnv } | null)?.env;
       const spot = session.hoverSpot.peek();

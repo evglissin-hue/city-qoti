@@ -1,4 +1,4 @@
-// R2B: evening trade (docs/spec/19-evenings.md, Evening trade). Places are stubbed by hand.
+// Evening trade (docs/spec/19-evenings.md, Evening trade). Places are stubbed by hand.
 import { content } from '@qoti/content';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PENNIES_PER_COIN, RoundFlags, TICKS_PER_HOUR } from '../../src/constants';

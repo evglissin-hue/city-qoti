@@ -1,4 +1,4 @@
-// C4C: the hiring and hauling changes the Village needed once the whole town ran (found with the
+// The hiring and hauling changes the Village needed once the whole town ran (found with the
 // autoplayer): elders hand their jobs on, open services and Village shortages hire first, porters
 // skip destinations they cannot walk to, and grown-only or locked defs cannot be hand-placed.
 import { content } from '@qoti/content';
@@ -31,7 +31,7 @@ describe('hiring in a Village', () => {
     const lodge = content.buildingById.get('foresters-lodge')!;
     expect(slotPriority(tavern, 0)).toBeLessThan(slotPriority(lodge, 0));
     const { state, b } = villageWith();
-    // R1: the granary's first porter ranks with an open service, and it was here first.
+    // The granary's first porter ranks with an open service, and it was here first.
     findById(state.buildings, b.granary)!.rt!.paused = true;
     const t = place(state, 'tavern', 40, 58);
     t.rt!.status = 2; // missing input: still worth staffing
@@ -40,7 +40,7 @@ describe('hiring in a Village', () => {
     expect(seeker.jobId).toBe(t.id);
   });
 
-  // R1.0 stand-in: R1A/R1B rewrites this. The Craftsfolk basket wants families (Fuel, Wares and
+  // Stand-in: R1A/R1B rewrites this. The Craftsfolk basket wants families (Fuel, Wares and
   // Treats past Food), so every flavor of a short family is short, and the raw goods their trades
   // take with them.
   it('names what the Craftsfolk basket is short of, with what its workshops need, only in a Village', () => {
@@ -65,7 +65,7 @@ describe('hauling in a Village', () => {
     const store = findById(state.buildings, b.storehouses[1])!;
     toWork(state, store.rt!.workers);
     state.tick = 2 * TICKS_PER_HOUR;
-    // R1: the porters first restock the stalls from the granary nearby, then turn to the site.
+    // The porters first restock the stalls from the granary nearby, then turn to the site.
     ticks(state, 4 * TICKS_PER_HOUR);
     const planks = content.goodIndex.get('timber')!;
     expect(near.rt!.construction!.delivered[planks]).toBeGreaterThan(0);
@@ -116,7 +116,7 @@ describe('placing Village buildings', () => {
     expect(rejection(run(state, { t: 'build.place', def: 'workshop', x: 50, z: 36, rot: 0 }))).toBe(
       'NOT_ALLOWED',
     );
-    // R1: the Village opens the Sawmill; the Cart Shed still waits for the Carts innovation.
+    // The Village opens the Sawmill; the Cart Shed still waits for the Carts innovation.
     expect(rejection(run(state, { t: 'build.place', def: 'cart-shed', x: 96, z: 36, rot: 0 }))).toBe(
       'LOCKED',
     );

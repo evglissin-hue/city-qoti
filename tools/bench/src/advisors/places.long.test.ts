@@ -1,4 +1,4 @@
-// R2E: the places advisor composes somewhere to go: benches in rows, seats near a quarter of the
+// The places advisor composes somewhere to go: benches in rows, seats near a quarter of the
 // grown-ups, the tavern in the Hearth's lane, none of it in a Hearth-off run.
 import { content } from '@qoti/content';
 import { TILE_FP, type WorldState } from '@qoti/sim';
@@ -84,8 +84,8 @@ describe('the places advisor', () => {
     const planner = new Planner(run.hamlet);
     planner.advisor = { id: 'places', lane: 'hearth' };
     const advisor = places.create(planner);
-    // R2X: a Village with no tavern gets its tavern first, which can take a whole visit; the rows
-    // come on the next. P3A: a shop that can be a Corner Cafe is dressed first and that takes a
+    // A Village with no tavern gets its tavern first, which can take a whole visit; the rows
+    // come on the next. A shop that can be a Corner Cafe is dressed first and that takes a
     // visit too, now that a visit keeps to its three commands (it used to dress two shops at once).
     let sent: typeof planner.decisions = [];
     for (let v = 0; v < 3; v++) {

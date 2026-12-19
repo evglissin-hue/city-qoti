@@ -1,4 +1,4 @@
-// R3X: a market outlet keeps room for its Treats. Measured on the tuned autoplayer (willow, day 100):
+// A market outlet keeps room for its Treats. Measured on the tuned autoplayer (willow, day 100):
 // shops ended the afternoon full of food and Wares with 3 Treats, so the round's stops there went bare.
 // Food and Wares restock now stops short of `PLACES.treatsRoom` units of storage while the Treats the
 // outlet holds are fewer, so every outlet def that takes Treats ends the afternoon with one on its shelf

@@ -1,4 +1,4 @@
-// P9G: four more trees. Worldgen sets the new wild species without moving anything else: every
+// Four more trees. Worldgen sets the new wild species without moving anything else: every
 // layer but the trees' species, the tree layer's presence and stages, the meta and the stream's end
 // state hash to what they were before P9G (recorded from the cycle branch before the change).
 import { content } from '@qoti/content';

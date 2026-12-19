@@ -1,4 +1,4 @@
-// P9J: the pose provider for the things people do (render/poses.ts, priority 21: after the festival,
+// The pose provider for the things people do (render/poses.ts, priority 21: after the festival,
 // the moments, the town's music, the band, the gatherings and the doorstep doings, so any of those
 // wins). It stages the plans `leisure.ts` makes (out of the door, along the way, at the doing, home
 // again), the farm hands' field work by the season (`fieldWork.ts`), the round's sitters on their

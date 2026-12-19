@@ -1,4 +1,4 @@
-// R3A: the supplies core. The settling at 17:30 (candles for the lanterns, cloth once a season, fires
+// The supplies core. The settling at 17:30 (candles for the lanterns, cloth once a season, fires
 // that may burn), the pieces' rests, the places' purse and winter mark, household candles, the place
 // counts and the Lamplighter's Round. Every test holds with all systems running: they call the
 // settling and the readers directly on the village fixture, and one test runs the whole sim twice.

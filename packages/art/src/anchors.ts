@@ -1,4 +1,4 @@
-// V3.0: where a plot's dressing goes (docs/spec/20-architecture.md, V3 contracts). Every building kit
+// Where a plot's dressing goes (docs/spec/20-architecture.md, V3 contracts). Every building kit
 // has a doorstep, a yard, walls, sills, a shop front, a garden and eaves: the kit's own anchors where
 // it gives them, otherwise derived here from its footprint and entrance, so no kit needs an edit.
 // A kit overrides one only where the derived place is wrong, and each override is a carve-out in the

@@ -1,4 +1,4 @@
-// R2F acceptance: a grown Village street (docs/build/cycle-r2f-street-lots.md). The full sim runs a few
+// A grown Village street (docs/build/cycle-r2f-street-lots.md). The full sim runs a few
 // days on a street grid with stocked stores; real growth is slow there (a Village's demand asks for a
 // building every few days), so the rest of the lots go up by hand in the order growth would offer them,
 // each day through the full sim (builders, the hourly zoning pass, the storeys refit).

@@ -1,4 +1,4 @@
-// R2F: cutter bugs these tests expose (kept failing on purpose, see the report). Not to be patched here.
+// Cutter bugs these tests expose (kept failing on purpose, see the report). Not to be patched here.
 import { describe, expect, it } from 'vitest';
 import { Road } from '../../src/map/layers';
 import { villageFixture } from '../fixtures/village';

@@ -1,4 +1,4 @@
-// R3B: the master's own cycle (docs/spec/19-evenings.md, Masters: what a master brings). A master
+// The master's own cycle (docs/spec/19-evenings.md, Masters: what a master brings). A master
 // inside a bakery bakes pies from the bakery's grain while the other hands make bread; with no grain
 // or a full pie buffer the master works the trade's recipe like any hand; a gatherer's master takes
 // the raw good from the building's own output; and the lane never counts a short day.

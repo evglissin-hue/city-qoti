@@ -46,7 +46,7 @@ export function predicateParams(cond: Condition, code: string): Params | null {
   return null;
 }
 
-/** The `ref` a condition gives a named predicate (searching all/any/not), or undefined (C5.0). */
+/** The `ref` a condition gives a named predicate (searching all/any/not), or undefined. */
 export function predicateRef(cond: Condition, code: string): string | undefined {
   if ('all' in cond || 'any' in cond) {
     for (const c of 'all' in cond ? cond.all : cond.any) {
@@ -156,7 +156,7 @@ export function lodgeByRiver(state: WorldState, _bind: unknown, params: Params):
 }
 
 /**
- * The story arc `ref` (C5.0; or, for older conditions, the arc at index `arc` of content.stories)
+ * The story arc `ref` (or, for older conditions, the arc at index `arc` of content.stories)
  * has reached `step` with its character here.
  */
 export function storyStep(state: WorldState, _bind: unknown, params: Params, ref?: string): boolean {

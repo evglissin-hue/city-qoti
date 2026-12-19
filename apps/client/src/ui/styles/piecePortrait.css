@@ -108,7 +108,7 @@
   font-size: var(--text-sm);
 }
 
-/* P5H: a locked piece on the decor shelf is a muted swatch of itself, and its way to be earned shows
+/* A locked piece on the decor shelf is a muted swatch of itself, and its way to be earned shows
    in one line over the shelf while it is hovered. */
 .decor-picker .card.locked .thumb img {
   filter: grayscale(0.85) sepia(0.25) brightness(0.92);

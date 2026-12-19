@@ -1,4 +1,4 @@
-// P12H: the New Valley cards' painter. Generates a valley from its seed and lean (as createWorld will
+// The New Valley cards' painter. Generates a valley from its seed and lean (as createWorld will
 // at founding) and draws it with the endpaper map's drawing, off the main thread, so dealing three
 // valleys never freezes the title screen. One request at a time, in the order asked.
 import { defaultSettings, generateValley, type LeanId } from '@qoti/sim';

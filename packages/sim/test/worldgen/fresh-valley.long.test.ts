@@ -1,4 +1,4 @@
-// R1.0: a new standard valley starts the zones-first way (docs/spec/02-game-overview.md, Standard
+// A new standard valley starts the zones-first way (docs/spec/02-game-overview.md, Standard
 // valley from R1), and with Homes, Workshops and Farmland zoned along the start path on day 0 it
 // plays ten in-game days with no error, the money invariant holding, a farmstead business grown,
 // and the same hash from two identical runs.

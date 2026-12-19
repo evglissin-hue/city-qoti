@@ -1,4 +1,4 @@
-// R1B: the inspector's BuildingDetail for businesses and specialized buildings: the trades the
+// The inspector's BuildingDetail for businesses and specialized buildings: the trades the
 // Ledger may pin (its zone's, its site allowing), the pinned flag, and a specialized building's reach,
 // served and capacity.
 import { content } from '@qoti/content';

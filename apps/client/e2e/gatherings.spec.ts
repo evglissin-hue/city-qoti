@@ -3,7 +3,7 @@ import { content, gatheringById } from '@qoti/content';
 import { rejectText } from '../src/ui/messages';
 import { screenOf, SHOTS_DIR, takeTool, waitLive } from './helpers';
 
-// P9I: a picnic, from the player's chair. In the grown village on a fine morning (11:00), the Hearth's
+// A picnic, from the player's chair. In the grown village on a fine morning (11:00), the Hearth's
 // Gather tool shows a three by three ghost; over a building it says why not, over open ground it says
 // when and what it costs. A click sets the picnic out: the larder drops by six of the food family
 // and the blankets go down. At noon the neighbors come and sit; at three they go home with a lovely

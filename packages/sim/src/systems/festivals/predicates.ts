@@ -1,4 +1,4 @@
-// The festival twists' goals (C5B), as named code predicates for the Condition DSL (registered in
+// The festival twists' goals, as named code predicates for the Condition DSL (registered in
 // conditions/code.ts). Each reads this season's plan; with no plan they are false. Kept free of the
 // festival API's imports so the predicate registry can load first.
 import { content } from '@qoti/content';

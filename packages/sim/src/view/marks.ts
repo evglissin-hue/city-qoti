@@ -1,4 +1,4 @@
-// P12E: the marks' views (docs/build/cycle-p12-one-valley.md, Scars and anniversaries): `marks.updated`
+// The marks' views (docs/build/cycle-p12-one-valley.md, Scars and anniversaries): `marks.updated`
 // for the feed and the picker, a building's mark for its card, the evening edition's lines, and the
 // anniversaries' pages at the back of the Town Book. Pure reads of saved state and the derived place
 // index; nothing here writes.
@@ -181,7 +181,7 @@ export function anniversaryPages(state: WorldState): AnniversaryPageView[] {
 }
 
 /**
- * The evening edition's lines for `day` (P12E): a mark made today, and each anniversary today with a
+ * The evening edition's lines for `day`: a mark made today, and each anniversary today with a
  * memorial and a place, kept or not (read from the visitors, so the edition at 21:00 says what the
  * close a moment later records).
  */

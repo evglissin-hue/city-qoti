@@ -1,4 +1,4 @@
-// The projects advisor (P7I, docs/build/cycle-p7i-projects.md): the Hearth takes on the Village
+// The projects advisor (docs/build/cycle-p7i-projects.md): the Hearth takes on the Village
 // projects in content order, the village sign first. At the afternoon visit, with none under way, it
 // starts the next one it may once the town has all its goods over the timber reserve and the stone,
 // brick and timber the Ledger's wants hold back, at the nearest spot the planner's findSpot offers (else

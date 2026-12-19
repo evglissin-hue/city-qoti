@@ -33,7 +33,7 @@ function benchNear(
     if (alongX) s.box(x + a0, y0, z + c0, x + a1, y1, z + c1, c);
     else s.box(x + c0, y0, z + a0, x + c1, y1, z + a1, c);
   };
-  // V2C: unpainted slats are grain, a colored bench is painted wood; the legs are dark timber.
+  // Unpainted slats are grain, a colored bench is painted wood; the legs are dark timber.
   s.surface(hex === palette.wood ? SURFACE.woodGrain : SURFACE.paintedWood);
   box(-L, 0.1, -0.05, L, 0.125, 0.05, wood);
   box(-L, 0.15, 0.04, L, 0.23, 0.06, wood);
@@ -173,7 +173,7 @@ function rowboatNear(
   const widths = [0.6, 0.95, 1, 0.85, 0];
   const depth = 0.09;
   const inner = vary(palette.wood, rnd, 0.5);
-  // V2C: the outside hull is painted, the inside, thwart and oars are bare wood.
+  // The outside hull is painted, the inside, thwart and oars are bare wood.
   for (let i = 0; i < stations.length - 1; i++) {
     const a0 = stations[i]!;
     const a1 = stations[i + 1]!;
@@ -447,13 +447,13 @@ function milkChurnNear(s: ShapeBuilder, x: number, z: number): void {
 }
 
 /**
- * V1B: props are near-only detail on a building: at the low level they run silently (so random
+ * Props are near-only detail on a building: at the low level they run silently (so random
  * draws match the high level) and draw nothing. Decor kits build at the high level and keep them.
  */
 function quiet<A extends unknown[], R>(fn: (s: ShapeBuilder, ...a: A) => R): (s: ShapeBuilder, ...a: A) => R {
   return (s, ...a) => {
     let r!: R;
-    // V2C: a prop sets its own surface ids and leaves the caller's as it found it.
+    // A prop sets its own surface ids and leaves the caller's as it found it.
     const was = s.currentSurface;
     s.nearOnly(() => {
       r = fn(s, ...a);

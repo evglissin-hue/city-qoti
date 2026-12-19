@@ -1,5 +1,5 @@
-// P11F: the wild ones remade, each a few parts posed every frame by kits/wildMotion.ts.
-// P6G/P6E before it: one piece each, or a body with rigid legs swung from the hip.
+// The wild ones remade, each a few parts posed every frame by kits/wildMotion.ts.
+// Before it: one piece each, or a body with rigid legs swung from the hip.
 //
 // Facing +z, standing on y 0, in tile units, two makes (`far`, and `near` up close). The parts:
 //
@@ -27,7 +27,7 @@ import { quadLimbs, type QuadLimbs } from './limbs';
 export const WILD_KINDS = ['deer', 'rabbit', 'fox', 'heron', 'starling'] as const;
 export type WildKind = (typeof WILD_KINDS)[number];
 
-/** P11F: the named parts of a wild animal (`stick` and `ear` are shared between kinds). */
+/** The named parts of a wild animal (`stick` and `ear` are shared between kinds). */
 export type WildPart =
   'body' | 'head' | 'ear' | 'foot' | 'brush' | 'wing' | 'stick' | 'upper' | 'upperHind' | 'lower';
 
@@ -38,7 +38,7 @@ export interface WildArt {
   head?: BufferGeometry;
   /** P6E's one-piece leg (no longer used: legs are jointed now). */
   leg?: BufferGeometry;
-  /** The heron's wing panel (P11F: the arm and the hand both, see `parts.wing`). */
+  /** The heron's wing panel (the arm and the hand both, see `parts.wing`). */
   wing?: BufferGeometry;
   /** Where the legs meet the body (front left, front right, hind left, hind right). */
   hips: V3[];
@@ -49,12 +49,12 @@ export interface WildArt {
   stride: number;
   /** Radius for a soft ground shadow (0 for none). */
   shadow: number;
-  /** P11F: every part by name, for kits/wildMotion.ts. */
+  /** Every part by name, for kits/wildMotion.ts. */
   parts: Partial<Record<WildPart, BufferGeometry>>;
-  /** P11F: the deer's legs (quadGait.ts) and their parts (kits/limbs.ts). */
+  /** The deer's legs (quadGait.ts) and their parts (kits/limbs.ts). */
   legs?: QuadLegs;
   limbs?: QuadLimbs;
-  /** P11F: the near make (small things, a heron's toes, a fawn's spots, are drawn only up close). */
+  /** The near make (small things, a heron's toes, a fawn's spots, are drawn only up close). */
   near?: boolean;
 }
 
@@ -105,7 +105,7 @@ function stick(level: AnimalLevel): BufferGeometry {
     { fur: 0xffffff, light: 0xffffff },
     (b, near) => {
       b.fine = 1;
-      // P11F round two: a limb with mass, full through its top third (the muscle), tapering to a
+      // A limb with mass, full through its top third (the muscle), tapering to a
       // slim lower third (a pastern, a shank) and a small ball at the end.
       const rows: [number, number][] = near
         ? [
@@ -137,7 +137,7 @@ function stick(level: AnimalLevel): BufferGeometry {
 }
 
 /**
- * P11F round two: the ear's back is built a mid gray (`EAR_BACK`) and its inside white, so an ear
+ * The ear's back is built a mid gray (`EAR_BACK`) and its inside white, so an ear
  * tinted with its animal's coat times `EAR_LIFT` has its coat's color behind and a pale inside.
  */
 const EAR_BACK = 0xbababa;
@@ -198,7 +198,7 @@ function once(key: string, make: () => BufferGeometry): BufferGeometry {
 }
 
 /**
- * P11F round two: a wild animal's eye: dark, a thin rim of `rim` round it and a small catchlight up
+ * A wild animal's eye: dark, a thin rim of `rim` round it and a small catchlight up
  * close; far away a dark nub. (animals.ts's `eye` rings it wide, a farm animal's mild look.)
  */
 function wildEye(b: RigBuilder, near: boolean, c: V3, normal: V3, r: number, rim: number): void {
@@ -222,12 +222,12 @@ function wildEye(b: RigBuilder, near: boolean, c: V3, normal: V3, r: number, rim
 }
 const EYE_DARK = 0x18120f;
 
-/** P11F: the shared stick at a make (one geometry for every kind, so one draw). */
+/** The shared stick at a make (one geometry for every kind, so one draw). */
 export function wildStick(level: AnimalLevel): BufferGeometry {
   return once(`stick:${level}`, () => stick(level));
 }
 
-/** P11F: the shared ear at a make. */
+/** The shared ear at a make. */
 export function wildEar(level: AnimalLevel): BufferGeometry {
   return once(`ear:${level}`, () => ear(level));
 }
@@ -269,7 +269,7 @@ function rabbit(level: AnimalLevel): WildArt {
   const tints: Tints = { fur: R.fur, light: R.light };
   const body = wpart(level, tints, (b) => {
     // The arched back high over the loins, the round haunch, the chest smaller and lower.
-    // P11F round two: shorter and rounder, a compact loaf with the arch highest over the hips.
+    // Shorter and rounder, a compact loaf with the arch highest over the hips.
     b.loft({
       rings: [
         { p: [0, 0.05, -0.079], rx: 0, ry: 0 },
@@ -339,7 +339,7 @@ function rabbit(level: AnimalLevel): WildArt {
     (b, near) => {
       // From the hock (the heel, at the origin) forward to the toes, the sole flat and pale.
       b.loft({
-        // P11F round two: a long flat furred paw, wide at the toes, pale underneath and at the toes.
+        // A long flat furred paw, wide at the toes, pale underneath and at the toes.
         rings: [
           { p: [0, 0.001, -0.0075], rx: 0, ry: 0 },
           { p: [0, 0.001, -0.0045], rx: 0.0068, ry: 0.0068 },
@@ -394,7 +394,7 @@ export const DEER = {
 
 /** The deer's barrel, rump to chest. */
 const DEER_BARREL = [
-  // P11F round two: the rump a little higher than the withers, the chest deep, the belly tucked.
+  // The rump a little higher than the withers, the chest deep, the belly tucked.
   { p: [0, 0.41, -0.214] as V3, rx: 0, ry: 0 },
   { p: [0, 0.41, -0.2] as V3, rx: 0.038, ry: 0.046 },
   { p: [0, 0.398, -0.17] as V3, rx: 0.055, ry: 0.07 },
@@ -511,7 +511,7 @@ function deer(level: AnimalLevel): WildArt {
     level,
     tints,
     legs,
-    // P11F round two: a muscled shoulder and forearm, a thigh and gaskin; fine below knee and hock.
+    // A muscled shoulder and forearm, a thigh and gaskin; fine below knee and hock.
     { top: 0.024, depth: 1.3, joint: 0.0098, shank: 0.0058, foot: 'cloven', footColor: hoof, footR: 0.0078 },
     { top: 0.032, depth: 1.55, joint: 0.0108, shank: 0.0062, foot: 'cloven', footColor: hoof, footR: 0.0078 },
   );
@@ -565,7 +565,7 @@ function fox(level: AnimalLevel): WildArt {
   const tints: Tints = { fur: F.fur, light: F.light };
   const dark = 0x2c2220;
   const body = wpart(level, tints, (b) => {
-    // P11F round two: a body about one and a half times its legs' height, the chest deep and
+    // A body about one and a half times its legs' height, the chest deep and
     // narrow, a waist, the haunch and the shoulders swelling the sides; a white throat and chest.
     b.loft({
       rings: [
@@ -835,7 +835,7 @@ function heron(level: AnimalLevel): WildArt {
       // trailing edge's feathers scalloped behind, thin; the far end rounded. White: the hand takes
       // the slate of the flight feathers, and the arm the gray, drawn from the wrist in (mirrored),
       // so the two broad roots meet at the wrist and the arm narrows into the body.
-      // P11F round two: broad through the arm, then rounding to the tip with the primaries
+      // Broad through the arm, then rounding to the tip with the primaries
       // stepping out one past another (a sawtooth on the trailing edge), the leading edge sweeping back.
       const n = near ? 7 : 4;
       const chord = (x: number): number => (x < 0.45 ? 1 : 1 - 0.6 * Math.pow((x - 0.45) / 0.55, 1.4));
@@ -899,7 +899,7 @@ const BUILD: Record<WildKind, (level: AnimalLevel) => WildArt> = { deer, rabbit,
 const built = new Map<string, WildArt>();
 
 /**
- * The parts of one wild animal at a make (P6G: `far`, or `near` up close; the starling has one),
+ * The parts of one wild animal at a make (`far`, or `near` up close; the starling has one),
  * built once; the layer clones what it instances.
  */
 export function wildArt(kind: WildKind, level: AnimalLevel = 'far'): WildArt {

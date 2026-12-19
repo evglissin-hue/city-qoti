@@ -1,4 +1,4 @@
-// R1.0 commands: the carrier's levers, the season plan and pinning a business's trade validate
+// Commands: the carrier's levers, the season plan and pinning a business's trade validate
 // (good and bad input, NOT_ALLOWED in a sandbox) and apply through the normal turn path.
 import { describe, expect, it } from 'vitest';
 import { PENNIES_PER_COIN } from '../../src/constants';

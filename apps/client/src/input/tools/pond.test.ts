@@ -1,4 +1,4 @@
-// P8H: the pond tool's pre-check agrees with the sim on a table of cases, shows a price, and says why
+// The pond tool's pre-check agrees with the sim on a table of cases, shows a price, and says why
 // in one plain line. The same for the fill check Erase uses on pond tiles.
 import {
   buildView,

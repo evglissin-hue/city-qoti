@@ -1,9 +1,9 @@
 /* eslint-disable no-restricted-syntax -- vi.mock factories are async */
-// R2C: the gaps pass is cheap (a village's worth of places in well under a millisecond) and
+// The gaps pass is cheap (a village's worth of places in well under a millisecond) and
 // deterministic (two identical states run through the same evenings end identical).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Place, WorldState } from '../../src/contracts';
-// Loaded first, so the place index's own imports bind to the mock below (P12B: the import order moved).
+// Loaded first, so the place index's own imports bind to the mock below (the import order moved).
 import '../../src/systems/places/api';
 import { findById } from '../../src/state/entities';
 import { villageFixture } from '../fixtures/village';

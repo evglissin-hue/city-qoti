@@ -1,4 +1,4 @@
-// How a festival scores (C5B; docs/spec/12-hearth.md, Festivals). Five joy parts, each 0 to 100,
+// How a festival scores (docs/spec/12-hearth.md, Festivals). Five joy parts, each 0 to 100,
 // weighed by content (festivalTuning.weights): the site (its charm, a pattern site's bonus), the
 // variety of festival pieces on it, the menu (variety, and sufficiency per guest), the music and
 // the twist (its goal held). The score is joy x turnout (guests out of residents in reach, with
@@ -27,7 +27,7 @@ export function varietyPart(state: WorldState, rect: Rect): number {
 
 /**
  * Half variety (distinct goods put by), half sufficiency (units put by a guest). `extraDishes` counts
- * the specialties on the menu as dishes of their own (R3C; scoreFestival passes specialtyDishes).
+ * the specialties on the menu as dishes of their own (scoreFestival passes specialtyDishes).
  */
 export function menuPart(plan: FestivalPlan, guests: number, extraDishes = 0): number {
   const t = festivalTuningNow();
@@ -61,7 +61,7 @@ export function musicPart(state: WorldState, plan: FestivalPlan): number {
 }
 
 /**
- * The twist's part. A custom's twist (R3C) holds when the festival's ground covers the place where
+ * The twist's part. A custom's twist holds when the festival's ground covers the place where
  * the town keeps that custom; it has no goal, so without a `rect` it never holds. Others hold their goal.
  */
 export function twistPart(state: WorldState, plan: FestivalPlan, rect?: Rect): number {
@@ -69,7 +69,7 @@ export function twistPart(state: WorldState, plan: FestivalPlan, rect?: Rect): n
   if (!def) return 0;
   if (def.custom !== undefined)
     return rect && customKeptIn(state, def.custom, rect) ? festivalTuningNow().twist : 0;
-  // P12E: an anniversary's twist holds when the ground covers its memorial.
+  // An anniversary's twist holds when the ground covers its memorial.
   if (def.anniversary !== undefined)
     return rect && anniversaryKeptIn(state, def.anniversary, rect) ? festivalTuningNow().twist : 0;
   if (!def.goal) return 0;

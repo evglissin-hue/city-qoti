@@ -112,7 +112,7 @@ function setup(world: World, rules?: readonly DressingRule[], level: 'some' | 'a
   env.dressing = level;
   env.focus.set(11, 0, 11);
   env.shown.hour = 12;
-  // The renderer shows the calendar's season unless pinned (P5F: the dressing follows what it shows).
+  // The renderer shows the calendar's season unless pinned (the dressing follows what it shows).
   env.shown.season = world.season ?? 1;
   const scene = new Scene();
   layer.init({
@@ -211,7 +211,7 @@ describe('dressingSubject (V3.0)', () => {
     for (const r of content.dressingRules ?? []) {
       const named = (r.who.def?.length ?? 0) + (r.who.trade?.length ?? 0);
       const kinds = r.who.kind ?? [];
-      // R3X: a rule for a master's building opens specialized ones too, but only those with a master.
+      // A rule for a master's building opens specialized ones too, but only those with a master.
       expect(
         named > 0 || r.who.master === true || (kinds.length > 0 && !kinds.includes('specialized')),
         r.id,
@@ -335,7 +335,7 @@ describe('lotBox (V3.0)', () => {
   });
 });
 
-// --- V3A: the layer draws, clears walls and lights the yards ---------------------------------------
+// --- The layer draws, clears walls and lights the yards ---------------------------------------
 
 const ANCHORS_ALL: DressingRule['anchor'][] = ['door', 'eaves', 'front', 'garden', 'sills', 'walls', 'yard'];
 
@@ -617,7 +617,7 @@ describe('roomyLot (V3A)', () => {
   });
 });
 
-// --- V3X: no shop-front piece is unplaceable by size alone ------------------------------------------
+// --- No shop-front piece is unplaceable by size alone ------------------------------------------
 
 const SEASON_IDS = ['spring', 'summer', 'autumn', 'winter'] as const;
 
@@ -632,12 +632,12 @@ describe('dressingLayer, front and door pieces fit every plot they match (V3X)',
       const asks: (string | undefined)[] =
         def.category === 'home' || trades.length === 0 ? [undefined] : trades.map((t) => t.id);
       for (const trade of asks) {
-        // R3X: only what can have a master gets the master's sign (masterSign.test.ts covers those).
+        // Only what can have a master gets the master's sign (masterSign.test.ts covers those).
         if (rule.who.master && !content.masterByOf.has(trade ?? def.id)) continue;
         const b = building(1, def.id, {
           ...(trade ? { trade, level: 3 } : {}),
           ...(rule.who.master ? { master: true } : {}),
-          // P9H: the front set dresses only a home its players dressed at the front.
+          // The front set dresses only a home its players dressed at the front.
           ...(rule.set === 'front' ? { custom: { dressing: 'front' } } : {}),
         });
         const households: Partial<HouseholdView>[] =
@@ -651,7 +651,7 @@ describe('dressingLayer, front and door pieces fit every plot they match (V3X)',
                 } as Partial<HouseholdView>,
               ]
             : [];
-        // P5F: a seasonal or a wet-weather rule is asked in its own season and weather.
+        // A seasonal or a wet-weather rule is asked in its own season and weather.
         const season = SEASON_IDS.indexOf(rule.who.season?.[0] ?? 'summer') as 0 | 1 | 2 | 3;
         const weather = rule.who.weather?.[0] ?? 'dry';
         if (matches(rule, dressingSubject(mirrorOf({ buildings: [b], households, season }), b, weather)))
@@ -699,7 +699,7 @@ describe('dressingLayer, front and door pieces fit every plot they match (V3X)',
   }
 });
 
-// --- P9H: the players' seasonal dressing ------------------------------------------------------------
+// --- The players' seasonal dressing ------------------------------------------------------------
 
 describe('dressingLayer, house dressing (P9H)', () => {
   const home = (dressing?: string) => building(1, 'cottage', dressing ? { custom: { dressing } } : {});

@@ -1,4 +1,4 @@
-// Life events on the village fixture (C4D): couples and moving in together, weddings at the
+// Life events on the village fixture: couples and moving in together, weddings at the
 // festival or on a chosen day, births, apprenticeships, retiring and the seaside. Nobody dies.
 // The life passes are called directly (lifeMorning, lifeEvening) with the clock moved by hand, so
 // no other system runs; the walk to the gate uses the residents and movement systems with the

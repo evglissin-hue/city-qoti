@@ -1,4 +1,4 @@
-// R3H: the Ledger's lines for a level climbed or lost: one line each, several of a kind folded.
+// The Ledger's lines for a level climbed or lost: one line each, several of a kind folded.
 import { TICKS_PER_DAY, type ChronicleEntryView } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { Mirror } from '../state/mirror';

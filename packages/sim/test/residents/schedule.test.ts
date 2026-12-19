@@ -58,7 +58,7 @@ describe('the day table', () => {
       expect(x.inside).toBe(homeOf(f, x));
     untilHour(r, 8.5);
     for (const x of [p.clover, p.hazel, p.wendell, p.finn, p.pippa]) {
-      // Builders and porters may already be out on a Ledger task (C3C) by 08:30.
+      // Builders and porters may already be out on a Ledger task by 08:30.
       if (x.activity.kind === 'task') continue;
       expect(x.inside, x.given).toBe(x.jobId);
       expect(x.activity.kind).toBe('work');
@@ -100,7 +100,7 @@ describe('the day table', () => {
     const f = hamletFixture();
     const r = runner(f.state);
     const { crumb } = people(f);
-    // R1: the granary's open porter jobs would come first, and porters keep long hours; Crumb
+    // The granary's open porter jobs would come first, and porters keep long hours; Crumb
     // takes a workshop job instead.
     findById(f.state.buildings, f.b.granary)!.rt!.paused = true;
     untilHour(r, 1);
@@ -158,7 +158,7 @@ describe('the day table', () => {
   });
 
   it('faces idle residents toward what they came to see', () => {
-    // R2 (R2A): grown-ups' evenings are the round now (a Hamlet with nowhere worth the walk stays in),
+    // Grown-ups' evenings are the round now (a Hamlet with nowhere worth the walk stays in),
     // so the pose is set up by hand: an idle resident on leisure faces the tile they came to see.
     const f = hamletFixture();
     const p = f.state.residents.find((x) => x.stage === 'adult')!;
@@ -182,7 +182,7 @@ describe('shopping', () => {
     const f = hamletFixture();
     const r = runner(f.state);
     const h = findById(f.state.households, f.households[0])!;
-    // R1: the Food keeps in the granary.
+    // The Food keeps in the granary.
     const store = findById(f.state.buildings, f.b.granary)!;
     const bread = content.goodIndex.get('bread')!;
     const veg = content.goodIndex.get('vegetables')!;

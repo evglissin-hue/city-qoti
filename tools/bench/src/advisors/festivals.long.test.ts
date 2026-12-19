@@ -1,4 +1,4 @@
-// C5B acceptance: the autoplayer with every system on holds a festival every season, at least one
+// The autoplayer with every system on holds a festival every season, at least one
 // reaches three stars in the first Village year, and the menu never causes a food shortage (the
 // evening of every festival ends with at least a day's food in store, and the town is never left
 // with less food than it had before the menu was put by, beyond what the guests ate).
@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { autoplay } from '../autoplay';
 
 describe('the festivals advisor', { timeout: 300_000 }, () => {
-  // R1.0: the menu, twists and plans hold on the zones-first Ledger; the stars and the larder are
+  // The menu, twists and plans hold on the zones-first Ledger; the stars and the larder are
   // R1F's targets (below).
   it('plans a festival every season of a year on hazel, each a different twist from the last', () => {
     const missed: number[] = [];
@@ -33,7 +33,7 @@ describe('the festivals advisor', { timeout: 300_000 }, () => {
   });
 
   for (const seed of ['hazel', 'willow']) {
-    // R1F: back on with the land and plan advisors.
+    // Back on with the land and plan advisors.
     it(`holds a festival every season on ${seed}, three stars in the first Village year, and keeps the larder`, () => {
       const short: string[] = [];
       const missed: number[] = [];

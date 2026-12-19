@@ -89,7 +89,7 @@ export function befriend(state: WorldState, a: Resident, b: Resident, points: nu
   fa.lastMet = fb.lastMet = day;
   fa.level = fb.level = levelFor(fa.points);
   if (fa.level > before && fa.level === 1) {
-    // R2 (R2A): friendships made between 17:00 and 21:00 count in the evening's tally.
+    // Friendships made between 17:00 and 21:00 count in the evening's tally.
     const tally = state.evenings.tonight;
     const tod = tickOfDay(state.tick);
     const P = content.places;
@@ -117,7 +117,7 @@ let keys = new Float64Array(256);
 
 /**
  * Where a resident is for friendship purposes: a building, a 3 x 3 patch outdoors, or nowhere. R2
- * (R2A): folk at a stop of their round count as outdoors at the patch of the stop's tile, so everyone
+ * : folk at a stop of their round count as outdoors at the patch of the stop's tile, so everyone
  * at one place (a bench, a tavern's room) shares it.
  */
 function placeKey(state: WorldState, r: Resident): number {

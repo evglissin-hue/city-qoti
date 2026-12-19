@@ -1,4 +1,4 @@
-// The watched system (P12.0): sends the watched flags to the clients on the hour, from the evening's
+// The watched system: sends the watched flags to the clients on the hour, from the evening's
 // first hour to the walk home, through a raid, and at 06:00 (the night's last word). It changes no
 // state: watched ground is derived (./watched.ts). Returns at once in sandbox valleys.
 import { TICKS_PER_HOUR } from '../../constants';

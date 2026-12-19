@@ -1,4 +1,4 @@
-// C5A: the trial machinery and the Village's first winter (docs/spec/15-progression.md, Ranks and
+// The trial machinery and the Village's first winter (docs/spec/15-progression.md, Ranks and
 // Charters; i3-wave-notes.md, Decisions): announced after the claim, run through the winter,
 // weathered or failed, and a failed trial returns the next winter and costs nothing else.
 import { content } from '@qoti/content';

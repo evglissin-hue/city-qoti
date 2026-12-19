@@ -1,4 +1,4 @@
-// Story characters and life lines (C4D): well-formed arcs, characters made of real species and
+// Story characters and life lines: well-formed arcs, characters made of real species and
 // compatible traits, letters that use only {town}, hints with no placeholders, and clean words.
 import { describe, expect, it } from 'vitest';
 import { type Condition, content, lifePhrases, stories } from './index';
@@ -37,7 +37,7 @@ function clean(text: string, allowed: readonly string[], where: string): void {
   for (const p of placeholders(text)) expect(allowed, `${where}: {${p}}`).toContain(p);
 }
 
-// C5.0: the I3 arcs are stubs until C5A (herbalist) and C5D (stonemason) write them; C5X drops this.
+// The I3 arcs are stubs until C5A (herbalist) and C5D (stonemason) write them; C5X drops this.
 const STUBS = new Set(['herbalist', 'stonemason']);
 const written = stories.filter((a) => !STUBS.has(a.id) || a.steps.length > 0);
 

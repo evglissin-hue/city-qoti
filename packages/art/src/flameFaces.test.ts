@@ -3,7 +3,7 @@ import type { BufferGeometry } from 'three';
 import { GLOW_DIAL } from './homeCodes';
 import { kitById, kits } from './kits';
 
-// P9A: the owner saw the town hall's clock as a solid orange square: a flat panel tagged glow 2, the
+// The owner saw the town hall's clock as a solid orange square: a flat panel tagged glow 2, the
 // lantern flame, which burns at flame strength in the era's color, flickers and blooms. A flame is a
 // small thing. These tests pin that no kit tags a big flat face as a flame (use GLOW_DIAL for a lit
 // dial, or a pane, glow 1, for a window), and that the town hall's dials are real dials.

@@ -1,4 +1,4 @@
-// Stingers (P7.0): a moment's recorded fanfare, one at a time. This is the pure part: which way a
+// Stingers: a moment's recorded fanfare, one at a time. This is the pure part: which way a
 // stinger plays (its recording, or the moment's tuned synth cue) and the queue that keeps two from
 // overlapping. The engine plays the recording on its own path (the music slider and mute, no duck).
 import type { SoundCueId, StingerId } from './api';

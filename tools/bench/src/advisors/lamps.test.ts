@@ -1,7 +1,7 @@
-// R3E: the lamps advisor keeps places alive. Candles short: the busiest place is kept and the far
+// The lamps advisor keeps places alive. Candles short: the busiest place is kept and the far
 // one rests; candles cover: a rest returns to normal; a set priority is never sent again; no
 // lantern goes down past the candle cover at Village rank, and a Hamlet's lanterns are free. State is
-// built by hand (stock, rank, decor, places), since the stand-ins (R3A to R3C) make none of it.
+// built by hand (stock, rank, decor, places), since the stand-ins make none of it.
 import { content } from '@qoti/content';
 import {
   doorTile,

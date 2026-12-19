@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { HAMLET_QUERY, waitLive } from './helpers';
 
-// R1C: the Purse and Businesses books, and a trade pinned from the book and the inspector.
+// The Purse and Businesses books, and a trade pinned from the book and the inspector.
 
 const VILLAGE_QUERY = '?debug&quality=low&noguide&fixture=village';
 
@@ -34,14 +34,14 @@ test('the Purse and Businesses books open, and a trade can be pinned and let go'
   await expect(pin).toHaveAttribute('aria-pressed', 'true');
   await row.locator('.business-main').click();
   await expect(page.getByTestId('building-inspector')).toBeVisible();
-  // P4A: the card's pin is one of its glyph buttons.
+  // The card's pin is one of its glyph buttons.
   const inspectorPin = page.getByTestId('building-inspector').locator('.panel-actions button.pin');
   await expect(inspectorPin).toHaveAttribute('aria-pressed', 'true');
   await inspectorPin.click();
   await expect(inspectorPin).toHaveAttribute('aria-pressed', 'false');
 });
 
-// P8C: a fresh valley's shelves are small, and the closed Shops zone points at the Market Stall.
+// A fresh valley's shelves are small, and the closed Shops zone points at the Market Stall.
 test('day one: three or four books a lens, no building twice, Shops points at the stall', async ({
   page,
 }) => {

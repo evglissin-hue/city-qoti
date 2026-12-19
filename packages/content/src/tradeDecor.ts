@@ -1,7 +1,7 @@
 import { TRADE_PIECE_GOODS } from './trades';
 import type { DecorDef } from './types';
 
-// P12 (P12G): the pieces a trade makes for the Hearth (docs/build/cycle-p12-one-valley.md, P12G). Each
+// The pieces a trade makes for the Hearth (docs/build/cycle-p12-one-valley.md, P12G). Each
 // is locked until a business of its trade first reaches level 2 (`TradeDef.unlocks`), then open for
 // good, and costs TRADE_PIECE_GOODS of the trade's own good from the town's stores, given back when it
 // is removed. Stats sit beside each piece's nearest cousin: the settle seats like a bench, the candle

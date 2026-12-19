@@ -1,4 +1,4 @@
-// R3.0: the skating spots are fixed when the river freezes and saved with it, so a seat joining
+// The skating spots are fixed when the river freezes and saved with it, so a seat joining
 // mid-freeze (from a snapshot) reads the spots its partner reads, whatever changed on the bank since.
 import { describe, expect, it } from 'vitest';
 import { RIVER_FREEZE_DAY } from '../../src/constants';

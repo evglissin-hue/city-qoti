@@ -1,4 +1,4 @@
-// `npx tsx tools/bench/src/townBookMarks.ts <seed> [days]` (R3X): how far the autoplayer's two seats get
+// `npx tsx tools/bench/src/townBookMarks.ts <seed> [days]`: how far the autoplayer's two seats get
 // toward each Town Book mark. One process per seed (the machine is shared). Plays the tuned
 // autoplayer as a Village and, each evening, reads saved state:
 //   - specialty: the best customers of its good in one evening at a site of its pattern, and the most

@@ -53,7 +53,7 @@ const BUILDING_APPEAL: readonly [tag: string, base: number, species: string, bon
   ['baker', 3, 'mouse', 6],
   ['civic', 2, 'fox', 2],
   ['garden', 3, 'rabbit', 4],
-  // I2 (C4C): the tavern of an evening (a third as tempting by day).
+  // The tavern of an evening (a third as tempting by day).
   ['tavern', 10, 'badger', 6],
 ];
 
@@ -143,7 +143,7 @@ export function chooseLeisure(state: WorldState, rng: Rng, r: Resident, evening:
     consider(Math.floor(d.fx / TILE_FP), Math.floor(d.fz / TILE_FP), appeal, seat && !def.blocksWalking);
   }
 
-  // Buildings: the well, the market for a fox, a baker's for a mouse (R1: a tag or a trade, hasTag).
+  // Buildings: the well, the market for a fox, a baker's for a mouse (a tag or a trade, hasTag).
   eachBuildingNear(state, cx, cz, R, (b, door) => {
     if (b.stage !== 'built') return;
     let appeal = 0;
@@ -251,7 +251,7 @@ export function chooseVisit(state: WorldState, r: Resident): [friend: number, do
 }
 
 /**
- * R2 (R2A): a resident's taste for a place on the round (19-evenings.md, The round: Choosing), from
+ * A resident's taste for a place on the round (19-evenings.md, The round: Choosing), from
  * what stands there, as chooseLeisure weighs species and traits: a rabbit's flowers, a squirrel's
  * trees, a hedgehog's hedges and herbs, an otter's water, a fox's market, a mouse's bakery, a badger's
  * tavern; Green Fingers and nature, Romantics and lanterns or water, the quiet-minded and a quiet
@@ -308,7 +308,7 @@ export function tasteWith(t: Taste, f: number, place: Place): number {
 }
 
 /**
- * R2 (R2A): a play place near home for a child (a swing or see-saw within `PLACES.homebodyRadius` of
+ * A play place near home for a child (a swing or see-saw within `PLACES.homebodyRadius` of
  * the door, docs/spec/19-evenings.md, The round: children play at play places and near home): the
  * tile to make for, or -1 when there is none.
  */

@@ -1,4 +1,4 @@
-// P12I: the trade page is inert on empty. A grown Village (willow after 70 autoplayed days, the
+// The trade page is inert on empty. A grown Village (willow after 70 autoplayed days, the
 // version 8 golden, migrated on load) runs a season with nothing put first and every standing under
 // 150; each day's state hash (with `carrier.shipped`, the one field the page writes, read as zeros)
 // must match the hashes taken on the build before P12I (`inert.snapshot.json`). The stores are

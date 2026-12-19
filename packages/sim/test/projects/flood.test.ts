@@ -1,4 +1,4 @@
-// P12D: a turn-out against a flood (docs/build/cycle-p12-one-valley.md, Turn-out days). Two hands
+// A turn-out against a flood (docs/build/cycle-p12-one-valley.md, Turn-out days). Two hands
 // sandbag one floodplain building over the full day, the richest store first; the flood spares what
 // they sandbagged and nothing else; a call at 12:30 on the eve spares in proportion; the workplaces
 // that lose the day are the ones the preview named; the edition tells it.

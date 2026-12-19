@@ -1,6 +1,6 @@
 import type { BuildingDef, ChronicleTemplate, ProjectDef } from './types';
 
-// Village projects (P7I, docs/build/cycle-p7i-projects.md): one at a time, started by either seat at
+// Village projects (docs/build/cycle-p7i-projects.md): one at a time, started by either seat at
 // Village rank. Each stage's goods come in through the construction path (haulers, as for any site),
 // then the Hearth calls a work day and volunteers raise the stage. The village sign is the small
 // first one: its `unlocks` open the other three. Goods are ones a Village makes (timber, stone,

@@ -253,7 +253,7 @@ describe('a resident day', () => {
     expect(text).toContain('Stood, no seat left, bought a treat.');
     expect(text).toContain('Evenings: middling');
     expect(text).toContain('Last evening: a good one');
-    // P4D: nothing is drawn on the ground until the player asks for the round.
+    // Nothing is drawn on the ground until the player asks for the round.
     expect(calls.filter((c) => c.method === 'highlight')).toEqual([]);
     await view.click('day-show-round');
     const drawn = calls.find((c) => c.method === 'highlight')?.args[0] as { tiles: [number, number][] };
