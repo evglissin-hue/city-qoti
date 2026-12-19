@@ -8,7 +8,7 @@
 // GTAOPass, once per still). The renderer decides when the cache is stale: any change in the key
 // (the view, a static layer, the light, a shadow render, the targets) means drawing it again.
 //
-// V4A, the developing picture (17-presentation.md, Visual direction, 6): once the plain still
+// The developing picture (17-presentation.md, Visual direction, 6): once the plain still
 // frame is kept, `refine` draws one jittered sample a frame (the renderer's `drawSample`) and folds
 // it into a float accumulation beside the kept picture: a running mean per pixel, with the
 // pixel's sample count in alpha. The restore mesh shows the developing picture; its depth stays

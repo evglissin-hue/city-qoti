@@ -82,7 +82,7 @@ export type HighlightArea =
 export interface OverlaysLayer extends RenderLayer {
   set(kind: string | null): void;
   /**
-   * P2-D: once showed the waiting icons over sites in the Ledger. A site's waits are one of the
+   * Once showed the waiting icons over sites in the Ledger. A site's waits are one of the
    * lasting troubles the signs show in every lens, so this changes nothing now (kept for its callers).
    */
   setSiteMarkers(on: boolean): void;

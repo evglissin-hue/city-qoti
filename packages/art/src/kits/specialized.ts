@@ -169,7 +169,7 @@ function brickworks(opts: KitBuildOptions | undefined): Built {
   // Drying hacks: one by the pit, one in front of the kiln.
   dryingHack(s, px0 + 0.05, 1.5, px1 - 0.05, 2.05, c, rnd);
   dryingHack(s, 0.25, 2.3, 1.2, 2.85, c, rnd);
-  // R3H level 2: a big tall hack beside them, three tiers of bricks under one roof; level 3 a second.
+  // Level 2: a big tall hack beside them, three tiers of bricks under one roof; level 3 a second.
   if (lv >= 2) dryingHack(s, 1.35, 2.3, 2.1, 2.9, c, streams(opts, 161).rnd, 3);
   if (lv >= 3) dryingHack(s, 0.25, 1.65, 1.25, 2.1, c, streams(opts, 261).rnd, 3);
   // Fired bricks stacked at the front by the output, more of them as it fills.
@@ -372,7 +372,7 @@ function granary(opts: KitBuildOptions | undefined): Built {
     sacks(s, 0.5, 0, 2.55, 2, rnd);
   });
   if (lv >= 3) {
-    // R3H level 3: a side wing, a lean-to with its own roof, sacks stacked inside.
+    // Level 3: a side wing, a lean-to with its own roof, sacks stacked inside.
     const lr = streams(opts, 262).rnd;
     leanTo(
       s,

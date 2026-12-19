@@ -1,4 +1,4 @@
-// R3B, apprentices (11-residents.md, Lives; 19-evenings.md, Masters): the master path needs no
+// Apprentices (11-residents.md, Lives; 19-evenings.md, Masters): the master path needs no
 // school, the school path joins a master's workshop under them, a finished apprentice of a master
 // stays at the trade, and ten days of their own make a master with no hearts asked.
 import { MASTERY } from '@qoti/content';

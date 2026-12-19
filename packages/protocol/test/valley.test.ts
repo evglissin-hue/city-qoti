@@ -3,7 +3,7 @@ import { MemoryStorage } from '../src/storage';
 import { createValley, NEW_VALLEY_LEANS, normalizeSettings } from '../src/valley';
 
 // Playtest item 13: the protocol may only import sim types, so a valley with no typed name
-// stays unnamed here and the sim names it from its seed (packages/sim/test/p1/valley-name.test.ts).
+// stays unnamed here and the sim names it from its seed (packages/sim/test/worldgen/valley-name.test.ts).
 describe('valley names', () => {
   it('leaves an untyped name empty for the sim to fill, and keeps a typed one', () => {
     expect(normalizeSettings({}).valleyName).toBe('');

@@ -1,4 +1,4 @@
-// R3H, found by the dead-end hunt: a site with every material that waits while the town's builders
+// Found by the dead-end hunt: a site with every material that waits while the town's builders
 // build elsewhere is in a queue, not stalled (hazel's workshop behind one builder and six other sites
 // reached the 48th hour once its Lodge's woods reached farther). site-stalled (view/health.ts) flags
 // it once no builder has worked a site for STALL_TICKS, or after twice that however busy the queue.

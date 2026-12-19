@@ -1,4 +1,4 @@
-// P9I saves (docs/spec/21-networking-and-saves.md, Version changes): the 11-to-12 migration run on a
+// Saves (docs/spec/21-networking-and-saves.md, Version changes): the 11-to-12 migration run on a
 // real version 11 valley three days in.
 //
 // The fixture packages/sim/test/golden/v11-hazel-day3.json is a real version 11 valley, written at

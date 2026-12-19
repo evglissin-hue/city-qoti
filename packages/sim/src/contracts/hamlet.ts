@@ -430,7 +430,7 @@ export interface TownStats {
   /** Granted wishes since the last weekly digest: [residentId, template]. */
   digest: [EntityId, string][];
   /**
-   * P7G, save version 10: seasonal wishes that left with their season since the last weekly
+   * Save version 10: seasonal wishes that left with their season since the last weekly
    * digest: [residentId, template]. The digest says a kind word for each and empties it.
    */
   digestGone: [EntityId, string][];

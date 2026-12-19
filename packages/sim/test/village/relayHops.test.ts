@@ -1,4 +1,4 @@
-// P7 merge, found by the dead-end hunt: a relay of more than one hop. A site whose only storehouse
+// Found by the dead-end hunt: a relay of more than one hop. A site whose only storehouse
 // holds none of a good, with the good two storehouses away, used to wait for good: each storehouse
 // relayed only to one that itself reached the site (oak's Village, autoplay.long.test.ts: four sites at
 // the north end waited up to 28 days for timber while the town's store of it climbed from 139 to

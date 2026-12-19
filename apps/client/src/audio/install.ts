@@ -10,7 +10,7 @@ let engine: AudioEngine | null = null;
 let context: AudioContext | null = null;
 
 /**
- * P7B, the title path: the one audio context the title's theme and the valley's engine share,
+ * The title path: the one audio context the title's theme and the valley's engine share,
  * created and resumed on a user gesture (call it from a gesture handler). The title never starts
  * the session engine; the valley's engine starts at once on a context the title already woke.
  */

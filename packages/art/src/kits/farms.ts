@@ -54,7 +54,7 @@ interface Lot {
 /**
  * A humble outbuilding: weatherboard walls under a small gable roof of shingle (or what the look
  * names) with a little overhang, a plank door and a window on the end. The ridge runs along x or z.
- * P2-E2: it is built with the same shell, surfaces and roof builder as the farm's other buildings.
+ * It is built with the same shell, surfaces and roof builder as the farm's other buildings.
  */
 function shed(
   lot: Lot,
@@ -218,7 +218,7 @@ function lotOf(opts: KitBuildOptions | undefined, salt: number, paint: number): 
     );
   // The yard: packed earth along the front, bigger at level 3.
   const [yx0, yx1] = xr(0.1 + hw + 0.1, w - 0.1);
-  // P2-E2: worn earth, not a rectangle: a soft, uneven patch by the door and a little more at the gate.
+  // Worn earth, not a rectangle: a soft, uneven patch by the door and a little more at the gate.
   const yl = Math.min(yx0, yx1);
   const yr = Math.max(yx0, yx1);
   earthPatch(
@@ -247,7 +247,7 @@ function lotOf(opts: KitBuildOptions | undefined, salt: number, paint: number): 
     );
     for (let i = 0; i < 2; i++) hen(s, m(1.5 + rnd() * 1.3), d - 0.35 - rnd() * 0.15, rnd() * 6.28, rnd);
     steppingStones(s, hdoor, hz1 + 0.1, d - 0.08, rnd);
-    // P2-E2: a small window on the gable end that is free (the other stands near the lot's edge,
+    // A small window on the gable end that is free (the other stands near the lot's edge,
     // where a neighbor's wall hides it), as the grown cottage does.
     const gable: Face = left ? { dir: 'x+', plane: hx1 } : { dir: 'x-', plane: hx0 };
     windowPart(
@@ -290,7 +290,7 @@ function lotOf(opts: KitBuildOptions | undefined, salt: number, paint: number): 
 }
 
 /**
- * P2-E2: a patch of bare ground in the game's earth colors and dirt surface: a ring of nine to
+ * A patch of bare ground in the game's earth colors and dirt surface: a ring of nine to
  * eleven points round (`cx`, `cz`) with radii of a little under to a little over `rx` and `rz`, so
  * it is soft and a little irregular, never a rectangle. A farm lot has no floor of its own: its
  * grass is the valley's meadow, and only worked ground (a yard, a trodden spot, a ring of mulch,

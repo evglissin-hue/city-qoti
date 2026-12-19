@@ -1,4 +1,4 @@
-// P2-A: roofs have no loose slabs: a fascia belongs to a slope that starts at the eaves.
+// Roofs have no loose slabs: a fascia belongs to a slope that starts at the eaves.
 import { describe, expect, it } from 'vitest';
 import { seeded, ShapeBuilder, type Lod, type V3 } from './geometry';
 import { roofPart, type RoofMaterial, type RoofShape, type RoofSpec } from './kits/roofs';

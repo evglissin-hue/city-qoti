@@ -1,4 +1,4 @@
-// P3A meals ("lack of food"): at Village rank households with savings missed breakfast on 20 to 50 of 70
+// Meals ("lack of food"): at Village rank households with savings missed breakfast on 20 to 50 of 70
 // days. The rules that fix it: fill the belly (the cheapest food for tomorrow's meals) before pleasing it
 // (shopFood); keep tomorrow's breakfast out of every other purchase (foodReserve in purchase); a household
 // in work whose purse is short of the cheapest food eats on the slate (onTheSlate); a household that cannot

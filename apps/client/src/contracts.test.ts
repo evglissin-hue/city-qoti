@@ -416,7 +416,7 @@ describe('I0 contracts', () => {
       | 'pickEntity'
       | 'setGhost'
       | 'setOverlay'
-      // P2-D (additive): the waiting markers over sites, on in the Ledger
+      // The waiting markers over sites, on in the Ledger (additive)
       | 'setSiteMarkers'
       | 'setPresence'
       | 'ping'

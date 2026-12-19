@@ -1,4 +1,4 @@
-// R3B, level 3 and the grace (13-ledger.md, Levels; 19-evenings.md, Masters: losing one): level 3
+// Level 3 and the grace (13-ledger.md, Levels; 19-evenings.md, Masters: losing one): level 3
 // needs a master of the trade on the crew; a migrated level 3 holds (`levelKept`) until a master
 // works there; with the master gone a business keeps its level six days and then slides one level.
 import { MASTERY } from '@qoti/content';

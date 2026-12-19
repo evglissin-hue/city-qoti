@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// R1D T2: the decor tool's click and drag, a seat's own facing, and the fence tool's openings.
+// The decor tool's click and drag, a seat's own facing, and the fence tool's openings.
 import type { Command } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import type { TilePick } from '../../render/api';

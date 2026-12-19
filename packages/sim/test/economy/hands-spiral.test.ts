@@ -1,4 +1,4 @@
-// P3A hands spiral (view/health.ts): handsSpiral words the moment (food under three days in hand
+// Hands spiral (view/health.ts): handsSpiral words the moment (food under three days in hand
 // and food jobs open, while hands work past the first at workplaces that do not feed the town, or
 // three sites wait with the Homes bar silent), and HealthWatch's 'hands-spiral' flags it at the
 // day's first look from 12:00 two days running, the run resetting on a day it does not hold.

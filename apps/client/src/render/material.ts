@@ -203,7 +203,7 @@ function patchNightGlow(
         lamp
           ? // A flame burns its era's color at its flicker; a pane keeps the candle glow, lighting
             // the little room behind it (qRoomTint, packages/art materials.ts; 1 with rooms off).
-            // V2X, the owner's first night on the laptop: panes a third softer than flames (1.7, was
+            // After the owner's first night on the laptop: panes a third softer than flames (1.7, was
             // 2.4 like them), so lit windows glow rather than flare under the night's bloom.
             // A lamp the lamplighter lit (vFlame < 0) burns from dusk, LAMP_DUSK_FLOOR at least.
             `totalEmissiveRadiance += (vDial > 0.5 ? ${DIAL} : vFlame != 0.0 ? uFlame * abs(vFlame) * 2.4 : vec3(1.0, 0.7, 0.36) * qRoomTint * 1.7) * vGlow * (vFlame < 0.0 ? max(uNight, ${LAMP_DUSK_FLOOR.toFixed(3)} * smoothstep(0.0, 0.025, uNight)) : uNight);`

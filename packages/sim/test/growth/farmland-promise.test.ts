@@ -1,4 +1,4 @@
-// P7 merge, found by the dead-end hunt: the Farmland bar asks for land on short Food cover only while
+// Found by the dead-end hunt: the Farmland bar asks for land on short Food cover only while
 // the Food makers fall behind its use, as the trade score's cover need does (docs/spec/13-ledger.md,
 // The trade score: "so the bar never asks for land nothing would take"). On oak's year the farms made
 // more than the town ate and the stock was climbing, so the growth pass wanted no farm, yet the bar

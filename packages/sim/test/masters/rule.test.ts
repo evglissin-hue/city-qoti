@@ -1,4 +1,4 @@
-// R3B, becoming a master: four hearts and 20 days in one trade, in a business of level 2 or more or at
+// Becoming a master: four hearts and 20 days in one trade, in a business of level 2 or more or at
 // a specialized building; one a trade a season, apprentices included; by days then id; the sign
 // (`Building.masterId`) follows the crew; the words; and what a master unlocks.
 import { content, MASTERY } from '@qoti/content';

@@ -1,4 +1,4 @@
-// C3X acceptance (docs/spec/30-roadmap.md, I1): from founding, a hamlet played sensibly grows
+// Acceptance (docs/spec/30-roadmap.md, I1): from founding, a hamlet played sensibly grows
 // toward 30 residents over about two to three evenings (12 to 18 in-game days) without dead ends:
 // nobody leaves, food keeps coming, the books stay out of lean times, and the Hearth side finds
 // patterns and grants wishes along the way. C4A adds the Village and its money.

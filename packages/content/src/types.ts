@@ -9,7 +9,7 @@ import type { DressingRule } from './dressingRules';
 export type ContentLane = 'hearth' | 'ledger' | 'shared';
 
 /**
- * V1.0, reserved for I4 (docs/spec/18-eras.md, Data): the Old Age, the Age of Steam (Town) and the
+ * Reserved for I4 (docs/spec/18-eras.md, Data): the Old Age, the Age of Steam (Town) and the
  * Bright Age (City). Defs list the eras they belong to in `eras`; no data or sim state yet.
  */
 export type Era = 'old' | 'steam' | 'bright';

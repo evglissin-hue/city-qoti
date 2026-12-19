@@ -193,7 +193,7 @@ function dprCapFromUrl(): number | undefined {
 /**
  * The Three.js scene for one valley. Draws on demand: when the camera moves or something changes.
  *
- * V1D, the lean renderer (docs/spec/20-architecture.md, Lean renderer): each drawn frame is one
+ * The lean renderer (docs/spec/20-architecture.md, Lean renderer): each drawn frame is one
  * scene pass into a float target, the quarter resolution blur chain and one final pass (post.ts).
  * While the camera moves the scene pass draws every layer; once it has rested for REST_MS the
  * static layers are drawn once into the still-frame cache (cache.ts) and each idle frame restores
@@ -245,7 +245,7 @@ export class Renderer implements RenderApi {
   private quality: Quality = 'medium';
   /** The preset's pixel ratio for this screen; dynamic resolution scales it down when frames lag. */
   private basePixelRatio = 1;
-  /** P2-F: moving frames aim at the close-up ratio (camera near the ground, or following). */
+  /** Moving frames aim at the close-up ratio (camera near the ground, or following). */
   private closeUp = false;
   private readonly resolution = ((): DynamicResolution => {
     const r = new DynamicResolution();
@@ -301,7 +301,7 @@ export class Renderer implements RenderApi {
   private fpsWindow = performance.now();
   private lightHour = -1;
   /**
-   * P5D, debug only: `?debug&wind=0.9` pins the wind's gustiness, and `?debug&shower=15` puts a rain
+   * Debug only: `?debug&wind=0.9` pins the wind's gustiness, and `?debug&shower=15` puts a rain
    * day's shower end at that hour (render/air.ts), for shots of a gust and of the after-rain moments.
    */
   private readonly airPin = ((): { wind: number | null; shower: number | null } => {
@@ -320,7 +320,7 @@ export class Renderer implements RenderApi {
     return Number.isFinite(v) ? v : null;
   })();
   /**
-   * C5E, debug only: `?debug&season=autumn&day=3` pins the season's look and `&weather=storm` (or
+   * Debug only: `?debug&season=autumn&day=3` pins the season's look and `&weather=storm` (or
    * `drought`, `frozen`) the weather's, for screenshots and look checks; the sim is untouched.
    */
   private readonly lookOverride = ((): { season: number | null; day: number; weather: string | null } => {
@@ -349,7 +349,7 @@ export class Renderer implements RenderApi {
     // rests so the still-frame cache stays true (docs/build/v1-wave-notes.md). Set before any
     // material or layer binds it.
     this.env.staticTime = { value: 0 };
-    // P5D, debug only: the env for shot scripts (stepping the sway's clock between frames).
+    // Debug only: the env for shot scripts (stepping the sway's clock between frames).
     if (location.search.includes('debug')) (globalThis as { __qotiEnv?: WorldEnv }).__qotiEnv = this.env;
     pinShower(this.airPin.shower);
     this.material = createWorldMaterial(this.env);
@@ -787,7 +787,7 @@ export class Renderer implements RenderApi {
     const target = this.viewTarget();
     const dist = this.camera.position.distanceTo(target);
     this.viewDistance = dist;
-    // P2-F: the close-up ratio follows the camera's distance (with hysteresis) and following;
+    // The close-up ratio follows the camera's distance (with hysteresis) and following;
     // targets are resized only when it flips. Dynamic resolution off (fixedres) keeps the preset's.
     const close = this.resolution.enabled && closeUpNow(this.closeUp, dist, this.followId !== null);
     if (close !== this.closeUp) {

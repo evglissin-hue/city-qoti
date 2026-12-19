@@ -1185,7 +1185,7 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
   if (L.custom.sign) {
     anchors.sign = { center: fascia, normal: [0, 0, 1], width: fasciaW, height: 0.12 };
   } else if (lv >= 2) {
-    // R1E level 2 and up: the fascia carries the keeper's name, lettered by the buildings layer.
+    // Level 2 and up: the fascia carries the keeper's name, lettered by the buildings layer.
     anchors.sign = {
       center: [fascia[0], fascia[1], fascia[2] + 0.012],
       normal: [0, 0, 1],

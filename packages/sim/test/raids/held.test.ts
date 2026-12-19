@@ -1,4 +1,4 @@
-// P12A, Eyes on the street: places that hold on a raid night (systems/raids/held.ts), the raiders'
+// Eyes on the street: places that hold on a raid night (systems/raids/held.ts), the raiders'
 // plans round them (grid.ts), the drain on held ground (systems/defenses), the bell and the fright
 // (systems/watch/overrides, run.ts), and both seats reading the same night.
 import { content } from '@qoti/content';

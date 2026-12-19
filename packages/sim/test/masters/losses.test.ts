@@ -1,4 +1,4 @@
-// R3B, losing one (19-evenings.md, Masters): a master retires, or their household is flagged as
+// Losing one (19-evenings.md, Masters): a master retires, or their household is flagged as
 // leaving, and the morning writes a Chronicle line and a notice, once. The sign comes down at 23:45;
 // a retired master keeps the flag and the title.
 import { masterWords } from '@qoti/content';

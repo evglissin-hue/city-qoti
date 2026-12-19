@@ -174,8 +174,8 @@
   --umber-98: #fffaf0;
   --umber-99: #fffdf6;
 
-  /* The season's paper, by day and by lamplight: ui/seasons.css sets --paper and its kin to these
-     on the game interface. Faint on purpose, so the panels stay quick to read. */
+  /* The season's paper, by day and by lamplight: ui/styles/seasonPaper.css sets --paper and its kin
+     to these on the game interface. Faint on purpose, so the panels stay quick to read. */
   --spring-paper: #f8f0df;
   --spring-paper-light: #fdf9ef;
   --spring-paper-deep: #efe4cc;

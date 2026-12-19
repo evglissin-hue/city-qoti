@@ -1,4 +1,4 @@
-// P3A job ranks (systems/residents/jobs.ts, slotPriority): with the town short of food and short of
+// Job ranks (systems/residents/jobs.ts, slotPriority): with the town short of food and short of
 // timber or stone for the sites, every hand of a food workplace ranks 0, but a lodge's or quarry's
 // first hand ranks 0 and its later hands rank 1 (they used to rank 0 for every hand), so a handful
 // of hands also reaches the fishery and the storehouse.

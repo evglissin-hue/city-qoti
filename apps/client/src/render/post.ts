@@ -73,7 +73,7 @@ export const TILT_FROM = 0.1;
 export const TILT_TO = 0.52;
 
 /**
- * V4A, the lens at rest: the tilt-shift's mask from the still frame's depth instead of the screen
+ * The lens at rest: the tilt-shift's mask from the still frame's depth instead of the screen
  * height, at quarter resolution. A pixel's depth is turned into the screen height a point of the
  * ground plane at that depth would have (`tanPitch` the view's tilt below level, `tanHalfFov` half
  * the vertical field, `focus` the distance to the ground point in the middle along the view axis),

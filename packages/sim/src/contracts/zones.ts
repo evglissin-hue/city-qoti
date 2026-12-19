@@ -112,7 +112,7 @@ export type DemandReasonCode =
   /** Homes: households would come (the town's pull is 25+) and jobs are open. */
   | 'newcomers'
   /**
-   * R2X, Homes: newcomers hold back for want of good evenings: past `PlacesTuning.growthFreeHouseholds`
+   * Homes: newcomers hold back for want of good evenings: past `PlacesTuning.growthFreeHouseholds`
    * homes come only as fast as recent fair evenings send folk out (`value`: the percent out).
    */
   | 'quietEvenings'
@@ -226,7 +226,7 @@ export interface BusinessCounters {
    */
   masterGone?: number;
   /**
-   * R3.0, the 8-to-9 migration: it reached level 3 on its keeper's working days before masters
+   * The 8-to-9 migration: it reached level 3 on its keeper's working days before masters
    * existed, and keeps level 3 without a master (13-ledger.md, Levels); it can still slide for the
    * other reasons. Cleared once a master works there.
    */

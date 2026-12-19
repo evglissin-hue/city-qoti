@@ -1,4 +1,4 @@
-// R1X E2: a specialized building's served count reaches the Businesses book when a business in its
+// A specialized building's served count reaches the Businesses book when a business in its
 // reach goes (demolished) or changes to a trade it does not enable, not only when one comes.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

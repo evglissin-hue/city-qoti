@@ -2,7 +2,7 @@ import { expect as baseExpect, test, type Browser, type Page } from '@playwright
 import { GUIDE_QUERY, SHOTS_DIR } from './helpers';
 import { GUIDE_SEED } from './seeds';
 
-// C5H, reworked in P8A: a new standard valley opens the County surveyor's welcome on both seats
+// A new standard valley opens the County surveyor's welcome on both seats
 // (the founder's clock waits while it is read in the first hour); each lens has its own list, with
 // the partner's in a line under it; Show me points at the lane tool or the way to it; a Forester's
 // Lodge with its door on the lane ticks `timber` on both screens; one seat hiding the guide leaves

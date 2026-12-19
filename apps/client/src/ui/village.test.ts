@@ -50,7 +50,7 @@ describe('village alerts', () => {
     expect(settlers.some((a) => a.key === 'tier-short-settler-wares')).toBe(false);
   });
 
-  // R1X, from the player's chair: three cider makers waiting read "the cider makers are waiting",
+  // From the player's chair: three cider makers waiting read "the cider makers are waiting",
   // and a business resting till spring raises no alert at all.
   it('names makers waiting on a raw good in the plural, and lets resting businesses be', () => {
     const { session } = mockVillageSession();

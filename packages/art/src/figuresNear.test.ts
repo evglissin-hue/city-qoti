@@ -382,7 +382,7 @@ describe('the wildlife near make', () => {
       expect(b.stride).toBe(a.stride);
       const farMost = Math.max(...far.get(kind)!.map(frameTris));
       const nearMost = Math.max(...near.get(kind)!.map(frameTris));
-      // P11F budget (cycle-p11-finer-figures.md): far under 800 an animal, near under 4,500.
+      // Budget (cycle-p11-finer-figures.md): far under 800 an animal, near under 4,500.
       // Measured (P11F round two), the most of its poses: rabbit 776 / 3664, deer 710 (a buck) /
       // 4424 (a spotted fawn), fox 630 / 4384, heron 629 / 4396 (in flight, the wings out).
       expect(farMost, `${kind} far`).toBeLessThan(800);

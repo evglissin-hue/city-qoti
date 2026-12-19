@@ -155,11 +155,11 @@ void main() {
   vec2 wind = normalize(mix(still, uWindDir, uNear) + vec2(1e-4, 0.0));
   vec3 c = qSmokeAt(t, base, seed, climb, lean, wind);
   vec3 view = cameraPosition - c;
-  // P2-F: the strip turns about the vertical to face the camera, so it never twists however the
+  // The strip turns about the vertical to face the camera, so it never twists however the
   // column leans (the old turn about its own tangent made bow ties where the lean lined up with the
   // view). Its width is always across the screen; only a camera straight overhead sees it edge on.
   vec3 side = vec3(-view.z, 0.0, view.x) / max(length(view.xz), 1e-4);
-  // P2-F: the column widens through its first two thirds, then thins back out so the top
+  // The column widens through its first two thirds, then thins back out so the top
   // breaks up into wisps instead of ending as a wide flat band.
   float width =
     (0.08 + t * 0.34) * (1.0 - 0.62 * smoothstep(0.62, 1.0, t)) * (1.0 + uCold * 0.45) * (1.0 + 0.9 * uNear);
@@ -193,7 +193,7 @@ varying float vLit;
 varying vec3 vGlow;
 #include <fog_pars_fragment>
 void main() {
-  // P2-F: soft across the ribbon with no straight side (the edge eases to zero), and breaking into
+  // Soft across the ribbon with no straight side (the edge eases to zero), and breaking into
   // puffs toward the top: two slow noises travel up it and carve gaps that grow with height.
   float s = 1.0 - abs(vUv.x * 2.0 - 1.0);
   float across = s * s * (3.0 - 2.0 * s);

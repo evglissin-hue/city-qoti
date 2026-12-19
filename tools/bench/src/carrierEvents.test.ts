@@ -1,4 +1,4 @@
-// R1X E11: the carrier's day and the growth night put the same events on the wire, in the same
+// The carrier's day and the growth night put the same events on the wire, in the same
 // order, whatever is cached inside. The expectations were written before the speed-up.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

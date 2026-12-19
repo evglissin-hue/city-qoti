@@ -1,4 +1,4 @@
-// R2 benches (docs/spec/22-quality.md, redesign budgets): the place pass (1 ms an hour at Village
+// Benches (docs/spec/22-quality.md, redesign budgets): the place pass (1 ms an hour at Village
 // scale, 3 ms at City scale), planning the round (under 0.4 ms a tick for 2,000 residents between
 // 17:00 and 17:30), a whole evening at City scale against the sim tick budget, and the gaps pass
 // (under 1 ms, the share of "gaps, supplies, masters, the Town Book" that R2 owns).

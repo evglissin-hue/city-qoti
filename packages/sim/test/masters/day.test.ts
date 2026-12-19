@@ -1,4 +1,4 @@
-// R3B, the masters' day (19-evenings.md, Masters): working days by trade, counted from the crews at
+// The masters' day (19-evenings.md, Masters): working days by trade, counted from the crews at
 // 23:45. An apprentice under a master counts double; a day resting out of season counts nothing and
 // loses nothing; days are kept across a change of work.
 import { content, MASTERY } from '@qoti/content';

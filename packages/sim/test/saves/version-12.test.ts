@@ -1,4 +1,4 @@
-// P12.0 saves (docs/spec/21-networking-and-saves.md, Version changes): the 12-to-13 migration run on a
+// Saves (docs/spec/21-networking-and-saves.md, Version changes): the 12-to-13 migration run on a
 // real version 12 valley fourteen days in.
 //
 // The fixture packages/sim/test/golden/v12-hazel-day14.json is a real version 12 valley, written at

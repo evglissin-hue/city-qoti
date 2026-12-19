@@ -614,7 +614,7 @@ interface Why {
   reach: boolean;
   fit: boolean;
   /**
-   * P9C, an input: true when only materials the stores can spare count (a day's pass with
+   * An input: true when only materials the stores can spare count (a day's pass with
    * GROWTH_DAY_OWN_MATERIALS), so a site that would go up on bought timber waits for the night.
    */
   own?: boolean;

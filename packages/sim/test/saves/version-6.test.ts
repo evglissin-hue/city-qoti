@@ -1,4 +1,4 @@
-// R2.0 saves (docs/spec/21-networking-and-saves.md, Version changes): the 6-to-7 migration run on a
+// Saves (docs/spec/21-networking-and-saves.md, Version changes): the 6-to-7 migration run on a
 // real version 6 save, and the evening round's new state surviving a round trip.
 //
 // The fixture packages/sim/test/golden/v6-hazel-day3.json (the save's bytes in base64) was written by the last commit before R2.0

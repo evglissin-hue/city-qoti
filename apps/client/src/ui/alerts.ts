@@ -43,7 +43,7 @@ export type AlertAction =
   | { kind: 'plan'; id: number }
   | { kind: 'request'; id: number }
   | { kind: 'market'; good: string }
-  // P2-D: a zone brush or another tool, as the top bar's demand bars open them.
+  // A zone brush or another tool, as the top bar's demand bars open them.
   | { kind: 'tool'; tool: string; variant?: string };
 
 /** Who is reading, for requests and plans addressed to them and letters already read. */
@@ -504,7 +504,7 @@ function villageAlerts(m: Mirror, who: AlertContext): Alert[] {
   return out;
 }
 
-// --- P2-D: what the town is waiting for ---------------------------------------------------------
+// --- What the town is waiting for ---------------------------------------------------------
 
 const lower = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1);
 const aOrAn = (word: string): string => (/^[aeiou]/i.test(word) ? `An ${word}` : `A ${word}`);

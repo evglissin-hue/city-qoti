@@ -1,4 +1,4 @@
-// P7 merge, found by the dead-end hunt: a village project's site moves only on a work day the
+// Found by the dead-end hunt: a village project's site moves only on a work day the
 // players call, and a called day waits out the festival, the County Show and storms by design (hazel's
 // bandstand stood 96 hours with its goods in and every work day called at the next visit, and the
 // watch called it stalled). site-stalled (view/health.ts) flags a project's site only when its goods

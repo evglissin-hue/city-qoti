@@ -202,7 +202,7 @@ const STILL_BY = 3.5;
  * One chunk of river surface. Per vertex: `wdepth` (water depth below it), `wflow` (the local flow
  * direction, unit length or less) and `wfoam` (0 to 1, foam around bridge tiles and trailing
  * downstream of them). `dir` is the valley's flow axis in x, z; `road` finds the bridges.
- * P6D adds `wcourse`: the distance downstream along the course, the distance off its middle, and
+ * Per vertex too, `wcourse`: the distance downstream along the course, the distance off its middle, and
  * how still the water is there (1 a pond, a canal or water well away from the river; 0 the river).
  * Still water has no flow. `course` is the river's line (found from the reader when left out).
  */

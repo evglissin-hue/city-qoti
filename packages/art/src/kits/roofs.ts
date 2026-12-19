@@ -57,12 +57,12 @@ const LIP: Record<RoofMaterial, number> = { tile: 0.03, slate: 0.016, thatch: 0.
 const RIDGE_REACH = 0.012;
 const THICK: Record<RoofMaterial, number> = { tile: 0.06, slate: 0.05, thatch: 0.16, shingle: 0.05 };
 
-/** P2-E1: the underside of an overhang: shadowed timber or a deep shade of the thatch. */
+/** The underside of an overhang: shadowed timber or a deep shade of the thatch. */
 export function soffitOf(spec: RoofSpec): number {
   return spec.soffit ?? (spec.material === 'thatch' ? lighten(spec.color, 0.3) : lighten(spec.trim, 0.6));
 }
 
-/** P2-E1: how far a gable roof reaches past its gable wall: the same on both slopes, and modest. */
+/** How far a gable roof reaches past its gable wall: the same on both slopes, and modest. */
 export const VERGE_OVERHANG = 0.05;
 
 function lighten(hex: number, k: number): number {
@@ -370,7 +370,7 @@ function roofBody(s: ShapeBuilder, spec: RoofSpec): void {
 }
 
 /**
- * P2-E1: the verge along a slope's gable edge a to b (eave end to top end), facing `out`: the slab's
+ * The verge along a slope's gable edge a to b (eave end to top end), facing `out`: the slab's
  * own thick edge for thatch, a barge board for tile, slate and shingle. It is cut square to the
  * slope (not vertical), so it reads as the roof's edge, on both slopes of a gable alike. Near level
  * only.

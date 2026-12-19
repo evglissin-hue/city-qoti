@@ -85,7 +85,7 @@ export interface ShellSpec {
    */
   party?: PartySides;
   /**
-   * P2-A: the lot this house stands on, [width, depth] in tiles (kit-local, from 0, 0). The roof's
+   * The lot this house stands on, [width, depth] in tiles (kit-local, from 0, 0). The roof's
    * overhang and verges are clamped to it, so an unjoined house never roofs over its neighbor.
    */
   lot?: [number, number];
@@ -192,7 +192,7 @@ export function shell(s: ShapeBuilder, sp: ShellSpec): Shell {
   const ox = r.ridgeAlongX ? verge : ov;
   const oz = r.ridgeAlongX ? ov : verge;
   const ridge = top + r.rise + (r.material === 'thatch' ? 0.08 : 0);
-  // P2-A: the eaves and verges stop at the lot's edge (never past it, on any side).
+  // The eaves and verges stop at the lot's edge (never past it, on any side).
   // The ridge cap and verge boards reach a hair past the outline, so the clamp keeps them off the edge.
   const PAD = 0.04;
   const [lotW, lotD] = sp.lot ? [sp.lot[0] - PAD, sp.lot[1] - PAD] : [Infinity, Infinity];

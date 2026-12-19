@@ -1,4 +1,4 @@
-// R1X E10: a business's profit line in the Businesses view, and the ghost's reach helper agrees with
+// A business's profit line in the Businesses view, and the ghost's reach helper agrees with
 // the sim's own walk.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

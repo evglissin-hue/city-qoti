@@ -366,7 +366,7 @@ export interface SeasonsStats {
   /** Winters where nobody was cold (Warm Hearths). */
   warmWinters: number;
   /**
-   * R1, optional so saves stay at version 6: winters where the carrier brought no Food or Fuel
+   * Optional so saves stay at version 6: winters where the carrier brought no Food or Fuel
    * and nobody went hungry or cold (A Winter Without Imports). Absent until the first one closes.
    */
   importFreeWinters?: number;

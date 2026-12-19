@@ -1,4 +1,4 @@
-// P7I, the direction check: the village sign end to end on the Village fixture. Started by one seat,
+// The village sign end to end on the Village fixture. Started by one seat,
 // its three stages' goods come in by the haulers, each stage takes one work day (called by the other
 // seat), volunteers turn out at 09:00 and stand at the site, and at 16:00 of the third the sign
 // stands, the Chronicle writes it down and the other three projects open.

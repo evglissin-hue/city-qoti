@@ -1,4 +1,4 @@
-// P7.0 saves (docs/spec/21-networking-and-saves.md, Version changes): the 9-to-10 migration run on a
+// Saves (docs/spec/21-networking-and-saves.md, Version changes): the 9-to-10 migration run on a
 // real version 9 valley, the older fixtures carried through every step, and the empty P7 slices.
 //
 // The fixture packages/sim/test/golden/v9-ember-day84.json is a real version 9 valley (a Village, rank

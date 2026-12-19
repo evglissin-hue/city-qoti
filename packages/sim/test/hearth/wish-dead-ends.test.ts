@@ -157,7 +157,7 @@ describe('lanterns over bridges and through gates', () => {
   });
 });
 
-// The two season checks are data now (`WishTemplate.seasons`); test/p7g/wishes.test.ts holds
+// The two season checks are data now (`WishTemplate.seasons`); test/hearth/wish-repertoire.test.ts holds
 // the rules. These say the two wishes keep to the seasons their conditions used to check.
 describe('fresh fish and the frozen river', () => {
   it('is not offered in winter, when the river freezes', () => {

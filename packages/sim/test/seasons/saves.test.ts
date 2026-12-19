@@ -1,4 +1,4 @@
-// R3.0 saves (docs/spec/21-networking-and-saves.md, Version changes): the 8-to-9 migration run on a
+// Saves (docs/spec/21-networking-and-saves.md, Version changes): the 8-to-9 migration run on a
 // real version 8 valley, and the version 6 fixture carried through every step to the current version.
 //
 // The fixture packages/sim/test/golden/v8-willow-day70.json (the save's bytes in base64, same format

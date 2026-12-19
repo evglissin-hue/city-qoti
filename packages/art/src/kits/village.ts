@@ -117,7 +117,7 @@ export function seasonOf(opts: KitBuildOptions | undefined): number {
  * An orchard apple tree for a season: blossom in spring, green with small fruit in summer, red
  * apples among warming leaves in autumn, bare branches in winter. About 0.75 tall at k 1.
  *
- * P2-E2: the crown is painted like the valley's fruit trees (decor.ts, trees.ts): brush dabs over a
+ * The crown is painted like the valley's fruit trees (decor.ts, trees.ts): brush dabs over a
  * deep core, in the same greens by season (the oak and birch swatches), with blossom as small soft
  * dabs and fruit as dots. `light` (a packed orchard's back rows) spends fewer dabs (`dabs` sets the
  * count outright). Far off the

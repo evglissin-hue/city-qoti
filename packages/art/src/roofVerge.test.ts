@@ -1,4 +1,4 @@
-// P2-E1: a roof reads as one solid roof from every side. At a gable the verge of both slopes is as
+// A roof reads as one solid roof from every side. At a gable the verge of both slopes is as
 // far past the wall as the other and no more than a little, it has thickness, and every face that
 // looks down (the soffit) is a deep shade, never the pale color of the top.
 import { describe, expect, it } from 'vitest';

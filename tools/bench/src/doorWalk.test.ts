@@ -1,4 +1,4 @@
-// P7 merge, found by the dead-end hunt: findSpot never offers a spot whose door the walk grid shuts
+// Found by the dead-end hunt: findSpot never offers a spot whose door the walk grid shuts
 // out, and the planner sets none down whichever advisor chose it. The sim's CUT_OFF check
 // (townReachesDoor) ignored decor then, so the beekeeper's second apiary (P7H's story) went down with
 // its door in the cherry trees the story had set round Juniper's home on an earlier day, and stood at

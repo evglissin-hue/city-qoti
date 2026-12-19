@@ -1,4 +1,4 @@
-// R1X E11: townStock skips the buildings that keep no goods (a home with no storage and no method):
+// townStock skips the buildings that keep no goods (a home with no storage and no method):
 // the sum reads the same as before only while their `store` and `output` stay zero. This plays the
 // bench autoplayer thirty days on two seeds, one of them through a Village claim so townhouses
 // stand, and looks every game hour, so a unit that lay there even for an hour would show.

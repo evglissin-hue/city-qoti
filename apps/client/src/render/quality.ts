@@ -186,13 +186,13 @@ export function buildingDetailNow(q: Quality): number {
   return Math.max(QUALITY_PRESETS[q].buildingDetail, BUILDING_DETAIL_FLOOR);
 }
 
-/** P2-F: the camera counts as close to the ground under this many tiles (going in). */
+/** The camera counts as close to the ground under this many tiles (going in). */
 export const CLOSE_UP_ON = 20;
-/** P2-F: and stops counting as close past this many (going out), so the target never flaps. */
+/** And stops counting as close past this many (going out), so the target never flaps. */
 export const CLOSE_UP_OFF = 24;
 
 /**
- * P2-F: whether moving frames aim at the close-up pixel ratio. Following a resident always does;
+ * Whether moving frames aim at the close-up pixel ratio. Following a resident always does;
  * otherwise it switches on under CLOSE_UP_ON tiles and off again only past CLOSE_UP_OFF.
  */
 export function closeUpNow(was: boolean, distance: number, following: boolean): boolean {

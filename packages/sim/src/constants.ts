@@ -61,7 +61,7 @@ export const GROWTH_BY_DAY: boolean = true;
 /** Whether a day's pass starts homes only (businesses wait for the night); tried, off. */
 export const GROWTH_DAY_HOMES_ONLY: boolean = false;
 /**
- * P9C, the master's round: the rank from which the day passes run. A hamlet's builders plan by night
+ * The master's round: the rank from which the day passes run. A hamlet's builders plan by night
  * as they always have, so the first days, where a start half a day sooner beside the players' first
  * essentials moved the whole year, play exactly as before; the Village charter brings starts by day
  * (its unlock list names 'builders-by-day' for the players, but growth asks the rank, so a Village
@@ -75,14 +75,14 @@ export const GROWTH_DAY_FROM_RANK: 'hamlet' | 'village' | 'town' | 'city' = 'vil
  */
 export const GROWTH_DAY_IDLE_BUILDER: boolean = true;
 /**
- * P9C, the master's round: whether a day's pass starts only on lots cut since the night's pass. The
+ * The master's round: whether a day's pass starts only on lots cut since the night's pass. The
  * night has not looked at such a lot yet, so a start on it answers the players ("I zoned it today,
  * the builders came today") without refilling the town's site slots through the day, which grew
  * towns faster than their treasuries followed. A lot the night passed over waits for the night.
  */
 export const GROWTH_DAY_FRESH_LOTS: boolean = true;
 /**
- * P9C, the master's round: whether a day's start needs its materials in the town's own stores. The
+ * The master's round: whether a day's start needs its materials in the town's own stores. The
  * night may start one site a kind on timber the carrier buys; by day that pulled a poor town's
  * purchases forward and into debt (birch: 6 days in the red became 28, and its lanes test failed),
  * so a site that would go up on bought timber waits for the night as before.

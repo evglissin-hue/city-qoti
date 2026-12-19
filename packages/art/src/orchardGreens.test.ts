@@ -1,4 +1,4 @@
-// P2-E2: the farms belong to the valley. A farm lot draws no floor of its own (its grass is the
+// The farms belong to the valley. A farm lot draws no floor of its own (its grass is the
 // meadow the terrain paints), only the ground that is really worked, in soft patches; the orchard's
 // trees are painted with dabs like the valley's; the shed has painted surfaces; the farmhouse has a
 // window on its free gable.

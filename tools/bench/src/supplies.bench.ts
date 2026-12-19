@@ -1,4 +1,4 @@
-// R3A benches (docs/spec/22-quality.md): the supplies at City scale (2,000 residents, 300 lanterns and
+// Benches (docs/spec/22-quality.md): the supplies at City scale (2,000 residents, 300 lanterns and
 // more, fires and cloth among the places, a stock above the reserves, a few lamplighters). Run by system
 // id through the pipeline, as the sim runs them, over whole days:
 //   (a) the settling: the supplies system's run at 17:30 (the run after which the night turns over);

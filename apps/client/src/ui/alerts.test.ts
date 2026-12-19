@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P2-D: the Ledger's feed says what the town is waiting for (sites, zones, builders, hands), each
+// The Ledger's feed says what the town is waiting for (sites, zones, builders, hands), each
 // line with something to click. Words, order, keys and the click on a zone line. One building's
 // own trouble is a sign over its roof, not a feed line; three or more sharing one make one town line.
 import {

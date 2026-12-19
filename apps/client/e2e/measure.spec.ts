@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { counts, DEBUG_QUERY, waitLive } from './helpers';
 
-// V2.0 acceptance (docs/spec/22-quality.md, Measuring the laptops): Settings, Measure this laptop
+// Acceptance (docs/spec/22-quality.md, Measuring the laptops): Settings, Measure this laptop
 // runs every preset in the valley on screen and in the two showcases (quick durations here, since
 // the browser draws in software), shows and copies the table, keeps the run with the valley for
 // this seat through the relay and lists it, and puts the valley back exactly as it was: the Mirror's

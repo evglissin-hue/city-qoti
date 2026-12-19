@@ -697,7 +697,7 @@ function tradingPost(opts: KitBuildOptions | undefined): Built {
   if (c.chimney ?? true)
     anchors.smoke!.push(chimneyPart(s, x0 + 0.3, z0 + 0.35, sh.top - 0.1, sh.ridge + 0.05, palette.brick));
   if (lv >= 2) {
-    // R3H level 2: a cart bay with a loaded cart and stacked bales, bales along the veranda too.
+    // Level 2: a cart bay with a loaded cart and stacked bales, bales along the veranda too.
     const lr = streams(opts, 164).rnd;
     const bx0 = x1 + 0.14;
     const bx1 = w - 0.08;

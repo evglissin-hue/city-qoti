@@ -3,7 +3,7 @@
 // (docs/spec/13-ledger.md, Tuning targets and acceptance): hands in food at days 40 and 70, the
 // Ledger's decisions, the first Craftsfolk and the Craftsfolk share at day 70, businesses a whole day
 // without their raw good while the carrier may buy, and the money (lowest treasury, owed, the tab).
-// R2E adds the evening: share out, the average evening, places and seats, Treats on the round, gaps,
+// Then the evening: share out, the average evening, places and seats, Treats on the round, gaps,
 // the Hearth's decisions and R1's Craftsfolk lines as PASS/FAIL; '-' while no evening is tallied.
 // TARGETS_DAYS=1 adds a line per day with the numbers behind it.
 import { content } from '@qoti/content';

@@ -26,7 +26,7 @@ const FREE = {
 let limits = PLAY;
 
 /**
- * P6C, the zoom curve: from STREET_FROM tiles in, the view comes down toward the street. The
+ * The zoom curve: from STREET_FROM tiles in, the view comes down toward the street. The
  * player's pitch (30 to 65 degrees) eases toward STREET_PITCH plus a share of their own tilt, so
  * at the nearest (STREET_AT) the default 45 stands at 18 degrees and the range is 9 to 30, and
  * the gaze lifts from the ground toward the horizon so the sky and the far valley come into view.
@@ -461,7 +461,7 @@ export class CameraController {
   }
 
   /**
-   * V4.0, built by V4C: tea-break mode's slow circle about a point, or null to stop (the view stays
+   * Tea-break mode's slow circle about a point, or null to stop (the view stays
    * where the circle left it). The circle's center, distance and the play camera's 45 degree pitch
    * are the goal (inside the play clamp, `orbitGoal`), the yaw turns at `speed`, and the camera eases
    * onto it with the drift's long glide. Any hands-on move, a `focus` or a `restoreView` ends it.
@@ -550,7 +550,7 @@ export class CameraController {
   }
 
   /**
-   * V4.0, built by V4C: tea-break mode's slow glide: while it is on, `focus` and `orbit` ease with
+   * Tea-break mode's slow glide: while it is on, `focus` and `orbit` ease with
    * `SMOOTH_DRIFT` instead of the interface's quicker glide. Off goes back to the hands-on glide.
    */
   setDrift(on: boolean): void {

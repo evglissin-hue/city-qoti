@@ -67,7 +67,7 @@ export function quadLeg(o: QuadLegInit): QuadLeg {
 }
 
 export type QuadGaitName = 'walk' | 'trot' | 'canter' | 'bound' | 'hop';
-/** P11H step two adds `kneel`: down on the forelegs' knees, the hind legs standing (halfway to lying, a cow's way down and up). */
+/** `kneel`: down on the forelegs' knees, the hind legs standing (halfway to lying, a cow's way down and up). */
 export type QuadRestName = 'stand' | 'cock' | 'lie' | 'kneel';
 
 /** A body motion through a cycle: amplitude, the phase of its peak, and how many times a cycle. */

@@ -58,7 +58,7 @@ export function Toolbar({ session }: { session: Session }) {
     const t = manager?.tool(manager.active.value);
     if (t && t.id !== 'inspect' && t.lane !== 'shared' && t.lane !== lens) manager?.putAway();
   }, [lens]);
-  // P2-D: the Ledger marks sites waiting for materials or builders without the Status overlay.
+  // The Ledger marks sites waiting for materials or builders without the Status overlay.
   useEffect(() => {
     session.render?.setSiteMarkers?.(lens === 'ledger');
   }, [lens]);

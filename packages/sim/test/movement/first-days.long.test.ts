@@ -1,4 +1,4 @@
-// R1B acceptance (docs/build/cycle-r1b-land-businesses.md): a fresh standard valley that zones
+// Acceptance (docs/build/cycle-r1b-land-businesses.md): a fresh standard valley that zones
 // Farmland, Homes and Workshops and sites a windmill grows a farm, homes and a baker in the
 // windmill's reach within its first days, with no hand placement of a production building.
 import { content } from '@qoti/content';

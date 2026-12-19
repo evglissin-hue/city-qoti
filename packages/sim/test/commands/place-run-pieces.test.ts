@@ -1,4 +1,4 @@
-// R1D T2: decor.placeRun with `pieces` places exactly those pieces, all or nothing.
+// decor.placeRun with `pieces` places exactly those pieces, all or nothing.
 import { describe, expect, it } from 'vitest';
 import { DECOR_CAP, TILE_FP } from '../../src/constants';
 import { rejection, run } from '../helpers';

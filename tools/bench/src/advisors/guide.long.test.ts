@@ -1,4 +1,4 @@
-// C5H acceptance, as P8 left it: the autoplayer never follows the County surveyor's lists, and by the
+// The first days guide's acceptance: the autoplayer never follows the County surveyor's lists, and by the
 // guide's last day (the end of the first summer) it has still ticked most of them, on willow and
 // hazel.
 import { content } from '@qoti/content';

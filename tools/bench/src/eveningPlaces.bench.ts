@@ -1,4 +1,4 @@
-// R2A benches (docs/spec/22-quality.md): the place pass (budget 1 ms an hour at Village scale, 3 ms
+// Benches (docs/spec/22-quality.md): the place pass (budget 1 ms an hour at Village scale, 3 ms
 // at City scale) and the planning of the evening round (under 0.4 ms a tick for 2,000 residents
 // between 17:00 and 17:30). Both are run by system id through the pipeline, as the sim runs them.
 // The place pass is timed twice on each scene, after a change (one more bench placed before each

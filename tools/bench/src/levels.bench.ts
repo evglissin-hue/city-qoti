@@ -1,4 +1,4 @@
-// R3H bench (docs/spec/22-quality.md): the levels pass at its day end (23:30) at City scale, with
+// Bench (docs/spec/22-quality.md): the levels pass at its day end (23:30) at City scale, with
 // specialized buildings that climb and slide (levels/specialized.ts) beside the businesses' own day
 // end. The budget is 2 ms a night at City scale, the one 22-quality.md gives the other nightly pass
 // ("Trade choice and growth"): the "gaps, supplies, masters, the Town Book" share (1 ms an hour) is

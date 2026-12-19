@@ -1,4 +1,4 @@
-// R2.0 stand-ins and cross-track API stubs (docs/build/r2-wave-notes.md, Cross-track APIs): the
+// Stand-ins and cross-track API stubs (docs/build/r2-wave-notes.md, Cross-track APIs): the
 // places and gaps systems do nothing yet, and the helpers R2A, R2B and R2C call behave as fixed.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

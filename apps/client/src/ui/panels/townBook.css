@@ -1,4 +1,5 @@
-/* The Town Book: the Pattern Book's spread (hamlet.css), with a picture slot and a calling tally. */
+/* The Town Book: the Pattern Book's spread (styles/patternBook.css), with a picture slot and a
+   calling tally. */
 
 .town-book .tb-contents {
   display: grid;

@@ -1,4 +1,4 @@
-// R1B keepers (docs/spec/13-ledger.md, A business): the first hand hired keeps the business; when the
+// Keepers (docs/spec/13-ledger.md, A business): the first hand hired keeps the business; when the
 // keeper goes the longest-serving hand takes the keys; a keeper the growth pass named is seated first
 // once the business is built.
 import { describe, expect, it } from 'vitest';

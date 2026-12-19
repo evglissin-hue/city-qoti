@@ -1,4 +1,4 @@
-// P12 slice (save version 13): one valley (src/contracts/onevalley.ts). A fresh valley, sandbox
+// The state slice (save version 13): one valley (src/contracts/onevalley.ts). A fresh valley, sandbox
 // or standard, starts with no marks; the turn-out lives on `projects` (state/community.ts) and the
 // goods shipped and put first on the carrier (state/zones.ts).
 import { MARK_KINDS } from '../constants';

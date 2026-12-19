@@ -1,4 +1,4 @@
-// V3B-E4: back gardens. The sim cuts the ground inside a closed block, behind the rows of joined
+// Back gardens. The sim cuts the ground inside a closed block, behind the rows of joined
 // houses, into garden lots (at most 4 x 4 tiles, never built on); this kit draws one. A garden is
 // world aligned: kit x runs 0..w, kit z runs 0..d, y = 0 the ground (the lot's origin, no rotation).
 // Around it, boundary walls on the edges the client asks for (brick, plaster, dry stone, timber or a

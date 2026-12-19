@@ -1163,7 +1163,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       geese: birdsSpots.geese,
       clatter: birdsSpots.clatter,
     }),
-    /** P7E, shots: where to look for a kind of bird now ([x, z]), or null. */
+    /** Shots: where to look for a kind of bird now ([x, z]), or null. */
     birdsShow: (what: string): number[] | null =>
       what === 'stork'
         ? birdsSpots.stork
@@ -1174,7 +1174,7 @@ export function installDebugHook(getSession: () => Session | null): void {
             : null,
     /** The weathervanes, clocks and kites drawn on the last frame, and where the first kite flies. */
     windToys: () => ({ ...windToysShown }),
-    /** P7E, shots: holds a shooting star part way across the sky toward (dx, dz), or lets it go (no arguments). */
+    /** Shots: holds a shooting star part way across the sky toward (dx, dz), or lets it go (no arguments). */
     star: (dx?: number, dz?: number) => {
       starForce.bearing = dx === undefined || dz === undefined ? null : Math.atan2(dx, dz);
     },
@@ -1183,7 +1183,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       birdsSkip.seconds += seconds;
       if (hold !== undefined) birdsSkip.hold = hold;
     },
-    /** P7E, shots: turns the camera (no glide) to look along (dx, dz) over the ground. */
+    /** Shots: turns the camera (no glide) to look along (dx, dz) over the ground. */
     face: (dx: number, dz: number) => {
       const r = s()?.renderer;
       if (!r) return;
@@ -1200,7 +1200,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       r?.rig.snap();
     },
     /**
-     * C3D-1, look checks only: overwrites a rect of a map layer in this client's mirror (never the
+     * Look checks only: overwrites a rect of a map layer in this client's mirror (never the
      * sim), for art that has no sim behind it yet, such as fields and crops. `value` may be a
      * function of the tile.
      */

@@ -1,4 +1,4 @@
-// C4B determinism across a save: the zoning skip, the route cache and the counted-passes list are
+// Determinism across a save: the zoning skip, the route cache and the counted-passes list are
 // derived memory, so a seat that loads a snapshot mid-game must tick on exactly like the seat that
 // never stopped (the joining seat in a two-player valley does just that).
 import { describe, expect, it } from 'vitest';

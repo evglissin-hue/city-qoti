@@ -1,7 +1,7 @@
-// R1.0 saves (docs/spec/21-networking-and-saves.md, The fresh start): a current valley round-trips
+// Saves (docs/spec/21-networking-and-saves.md, The fresh start): a current valley round-trips
 // to an equal hash; the same bytes under a version before 6 are refused as an old valley. P2 took
 // version 7 (the day's growth starts) and R2.0 version 8 (the evening round); R2.0's chain from a
-// real version 6 valley is tested in test/r2-0/saves.test.ts.
+// real version 6 valley is tested in test/saves/version-6.test.ts.
 import { gunzipSync, gzipSync, strFromU8, strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { createWorld, defaultSettings } from '../../src/state/create';

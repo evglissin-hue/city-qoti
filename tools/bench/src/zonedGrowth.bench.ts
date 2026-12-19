@@ -1,4 +1,4 @@
-// R1 benches (docs/spec/22-quality.md, redesign budgets): the night's growth pass, which chooses a
+// Benches (docs/spec/22-quality.md, redesign budgets): the night's growth pass, which chooses a
 // trade for every lot it grows (budget 2 ms a night, the growth pass alone; the hourly zoning passes
 // of the night are timed and reported beside it), and the carrier's 10:00 pass (budget 0.5 ms a
 // day), both at City scale: the 2,000-resident flat town at rank City with two new lanes zoned

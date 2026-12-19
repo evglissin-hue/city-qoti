@@ -63,7 +63,7 @@ export const palette = {
   darkWood: 0x6e4a2e,
   door: 0x4a3324,
 
-  // Roofs, earthy as weathered roofs are: terracotta that has seen rain, slate gone grey, plum
+  // Roofs, earthy as weathered roofs are: terracotta that has seen rain, slate gone gray, plum
   // muted toward brown. Lit by a blue sky, a bluer slate reads navy and a redder plum violet, and
   // over a whole town that is a toy box.
   roofTerracotta: 0xa9654a,

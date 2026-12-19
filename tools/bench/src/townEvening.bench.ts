@@ -1,4 +1,4 @@
-// R3 benches (docs/spec/22-quality.md, R3 budget row): the 17:30 settling and the lamplighter's walk,
+// Benches (docs/spec/22-quality.md, R3 budget row): the 17:30 settling and the lamplighter's walk,
 // the masters' day, the Town Book's evening close, the thread counts, the specialized buildings'
 // day, and the together line (gaps, supplies, masters and the Town Book under 1 ms an hour).
 // Every scene runs the real systems by id through the pipeline (or the real API function the system

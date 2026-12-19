@@ -1,4 +1,4 @@
-// P8 saves (docs/spec/21-networking-and-saves.md, Version changes): the 10-to-11 migration run on a
+// Saves (docs/spec/21-networking-and-saves.md, Version changes): the 10-to-11 migration run on a
 // real version 10 valley three days in, with the old guide six steps along.
 //
 // The fixture packages/sim/test/golden/v10-hazel-day3.json is a real version 10 valley, written at

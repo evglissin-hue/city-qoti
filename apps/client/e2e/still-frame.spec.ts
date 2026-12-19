@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// V4A acceptance (docs/build/cycle-v4a-rest-refinement.md): at rest the still frame develops to
+// Acceptance (docs/build/cycle-v4a-rest-refinement.md): at rest the still frame develops to
 // the preset's samples and settles into idle frames; moving the camera drops to the plain moving
 // frame on the very next frame; lamps lighting one by one at rest fold into the developed picture
 // and never take it back to the plain still frame; `?debug&refine=0` keeps today's still frame.

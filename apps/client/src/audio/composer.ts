@@ -44,9 +44,9 @@ export interface Piece {
   seconds: number;
   /** The mode the tune is in (the chimes take it). Absent: the style's own (major or minor). */
   mode?: 'major' | 'minor' | 'mixolydian';
-  /** P4G, festival sets: the seconds at which the band may stop for its written ending. */
+  /** Festival sets: the seconds at which the band may stop for its written ending. */
   cuts?: number[];
-  /** P4G, festival sets: the ending to play from a cut (times from its start). */
+  /** Festival sets: the ending to play from a cut (times from its start). */
   ending?: { notes: Note[]; seconds: number };
 }
 

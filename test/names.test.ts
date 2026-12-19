@@ -19,11 +19,17 @@ const ID =
 /** The golden scripts keep their names: pinned data that docs, the bench and the e2e name. */
 const PINNED = 'packages/sim/test/golden/';
 
-/** A path part named for a cycle: the whole part, its first word, or a dotted middle word. */
-const CYCLE_PART = new RegExp(`^${ID}(?:-\\d)?(?:$|[-.])|\\.${ID}\\.`, 'i');
+/** A path part named for a cycle: the whole part, its first word (`v1contracts` too), or a dotted middle word. */
+const CYCLE_PART = new RegExp(`^${ID}(?:-\\d)?(?:$|[-.]|[a-z])|\\.${ID}\\.`, 'i');
 
-/** A comment line that opens with a cycle's id as its tag: "// R1D: ", " * P9 (P9B): ", "/* V4A: ". */
-const CYCLE_TAG = new RegExp(`^\\s*(?://+|/\\*\\*?|\\*)\\s*-*\\s*${ID}(?:\\s*\\([^)]*\\))?:\\s`);
+/**
+ * A comment line that opens with a cycle's id as its tag: "// R1D: ", " * P9 (P9B): ", "/* V4A: ", a
+ * task's tag ("// P2-E1: ", "// R1D T2: ") or the id before a label ("/** P7E, shots: "). A section
+ * marker in a contract ("// I2, absent until used.") has no colon and is not a tag.
+ */
+const CYCLE_TAG = new RegExp(
+  `^\\s*(?://+|/\\*\\*?|\\*)\\s*-*\\s*${ID}(?:-[A-Z]\\d?|-\\d|\\s+T\\d+)*(?:,\\s[^:()]{1,40}?)?(?:\\s*\\([^)]*\\))?:\\s`,
+);
 
 describe('names and comments', () => {
   it('name files and folders for what they hold, not the cycle that made them', () => {
@@ -56,9 +62,20 @@ describe('names and comments', () => {
     expect(CYCLE_PART.test('v12-hazel-day14.json')).toBe(false);
     expect(CYCLE_PART.test('carrier')).toBe(false);
     expect(CYCLE_PART.test('i18n.ts')).toBe(false);
+    expect(CYCLE_PART.test('v1contracts.test.ts')).toBe(true);
+    expect(CYCLE_PART.test('v2bDetails.test.ts')).toBe(true);
+    expect(CYCLE_PART.test('c5x')).toBe(true);
+    expect(CYCLE_PART.test('pets.ts')).toBe(false);
+    expect(CYCLE_PART.test('richness.ts')).toBe(false);
     expect(CYCLE_TAG.test('// R1D: the steward')).toBe(true);
     expect(CYCLE_TAG.test(' * P9 (P9B): goods')).toBe(true);
     expect(CYCLE_TAG.test('/* V4A: the still frame */')).toBe(true);
     expect(CYCLE_TAG.test('// The steward reads R1D-era saves too.')).toBe(false);
+    expect(CYCLE_TAG.test('// P2-E1: the underside of an overhang')).toBe(true);
+    expect(CYCLE_TAG.test('// R1D T2: the decor tool')).toBe(true);
+    expect(CYCLE_TAG.test('  /** P7E, shots: where to look for a bird */')).toBe(true);
+    expect(CYCLE_TAG.test('// V3D, fed by V3C (`endpaperFeeds.river`): the river')).toBe(true);
+    expect(CYCLE_TAG.test('  // I2, absent until used.')).toBe(false);
+    expect(CYCLE_TAG.test(' * P9C, has the tables). Off, growth runs at 01:00 only.')).toBe(false);
   });
 });

@@ -495,7 +495,7 @@ function retire(state: WorldState, ctx: TickCtx): Resident[] {
 }
 
 /**
- * R3B, losing one: a Chronicle line and a notice for each master who retired today and for each
+ * Losing one: a Chronicle line and a notice for each master who retired today and for each
  * master whose household the morning pass flagged as leaving (the flag is set at 06:00 just before
  * this runs, and the household walks out at 09:00, so the name is still at hand). The guard: a
  * household that has already set off has no home (`homeId` 0), so one that stays flagged on the walk

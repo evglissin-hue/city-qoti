@@ -1,4 +1,4 @@
-// R1B labor (docs/spec/13-ledger.md, Labor; 11-residents.md, Jobs): no lever needed. A business with
+// Labor (docs/spec/13-ledger.md, Labor; 11-residents.md, Jobs): no lever needed. A business with
 // nothing to do rests and frees its hands, who take the most important open job elsewhere; the
 // granary's porters no longer swallow a fresh town's few hands; firewood is short from Summer day 4
 // while the woodpile is under the Fuel mark.

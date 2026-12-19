@@ -1,4 +1,4 @@
-// P2-A: a grown or business kit keeps its geometry (roof overhang included) inside its own lot, so
+// A grown or business kit keeps its geometry (roof overhang included) inside its own lot, so
 // two unjoined neighbors never cut into each other.
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';

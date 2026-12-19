@@ -100,7 +100,7 @@ export interface EndpaperRoof {
   w: number;
   d: number;
   rot: number;
-  /** V3D, from V3B's rows: the building's storeys (absent 1); a taller roof casts a longer shadow on the map. */
+  /** From the rows: the building's storeys (absent 1); a taller roof casts a longer shadow on the map. */
   storeys?: number;
 }
 
@@ -140,15 +140,15 @@ export interface EndpaperInput {
   inks: EndpaperInks;
   /** The terrain layer's kind per tile (sim `Terrain`: grass, meadow, forest floor, sand, rock, mountain, water, field). */
   terrain: Uint8Array;
-  /** V3D, fed by V3C (`endpaperFeeds.river`): the river's course. Absent, the drawing derives one from `water`. */
+  /** Fed by `endpaperFeeds.river`: the river's course. Absent, the drawing derives one from `water`. */
   river?: EndpaperRiver;
   /**
-   * V3D, fed by V3B (`endpaperFeeds.rows`): roofs joined into rows, each row's footprints in order
+   * Fed by `endpaperFeeds.rows`: roofs joined into rows, each row's footprints in order
    * along it. A roof in a row is drawn with one ridge running the row's length. Absent, every roof
    * is drawn alone (a hipped roof).
    */
   rows?: EndpaperRoof[][];
-  /** V3D, fed by V3B (`endpaperFeeds.gardens`): garden lots behind the rows, in tiles, drawn as hedged greens. */
+  /** Fed by `endpaperFeeds.gardens`: garden lots behind the rows, in tiles, drawn as hedged greens. */
   gardens?: { x: number; z: number; w: number; d: number }[];
   /** The river's centerline as x, z pairs in tiles, from `riverCourse` in `layers/water.ts`. */
   riverPoints?: Float32Array;

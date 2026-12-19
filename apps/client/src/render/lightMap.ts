@@ -425,7 +425,7 @@ export function disposeLightMap(env: LightMapEnv): void {
 }
 
 /**
- * V2A, debug only: `?debug&lights=loop` keeps the ground's 32-light loop (`MAX_GROUND_LIGHTS`) and
+ * Debug only: `?debug&lights=loop` keeps the ground's 32-light loop (`MAX_GROUND_LIGHTS`) and
  * reads the map nowhere, the night before V2A, so V2X can measure both on one build
  * (`v2-perf.mjs`) before it retires the loop. Read once a page.
  */

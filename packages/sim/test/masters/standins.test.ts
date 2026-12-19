@@ -1,4 +1,4 @@
-// R3.0 stand-ins (docs/build/r3-wave-notes.md): the supplies, masters, Town Book and threads systems and
+// Stand-ins (docs/build/r3-wave-notes.md): the supplies, masters, Town Book and threads systems and
 // views behave as fixed until R3A to R3D replace them. When one of them lands, the matching test here
 // is rewritten by that cycle, not deleted.
 import { describe, expect, it } from 'vitest';
@@ -84,7 +84,7 @@ describe('supplies in a fresh standard valley (a Hamlet)', () => {
     const { s } = freshWithLanterns();
     const subject = { kind: 'good', good: 'cider' } as const;
     const t = threadView(s, subject);
-    // R3D replaced the stand-in: with no counts yet, the Thread says so (test/r3d/threadView.test.ts).
+    // No stand-in any more: with no counts yet, the Thread says so (test/movement/threadView.test.ts).
     expect(t).toEqual({ subject, text: 'Nobody has bought any cider lately.', refs: [], route: [] });
     const book = townBookView(s);
     expect(book.pages).toEqual([]);

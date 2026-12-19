@@ -1,4 +1,4 @@
-// R1B levels (docs/spec/13-ledger.md, Levels): up after two good days, down after four failing
+// Levels (docs/spec/13-ledger.md, Levels): up after two good days, down after four failing
 // ones, out-of-season days count neither, room to grow, a master for level 3, and a crew
 // that grows with the level. The levels system's day end is run directly, so the rest of the town
 // stays out of it.

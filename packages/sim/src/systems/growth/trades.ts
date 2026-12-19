@@ -57,7 +57,7 @@ export const CARRIER_NEED_DAYS = 3;
 export const NEW_TIER_SHARE = 10;
 /** Below this many days of Food in hand, Farmland asks for land (Food's need reads at least this). */
 export const FARM_FOOD_DAYS = 4;
-/** P12G, place in percent: a lot no pattern site calls the trade to; a lot one does (tune). */
+/** Place in percent: a lot no pattern site calls the trade to; a lot one does (tune). */
 export const PLACE_PLAIN = 100;
 export const PLACE_CALLED = 125;
 /** Tiles (Chebyshev, from the lot's edge) within which a pattern site calls its trade (tune). */

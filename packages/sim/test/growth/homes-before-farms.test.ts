@@ -1,4 +1,4 @@
-// P3A growth order (systems/growth/index.ts, startSites): while food jobs stand open at built
+// Growth order (systems/growth/index.ts, startSites): while food jobs stand open at built
 // workplaces that grow or make Food, the night's pass tries homes before farms (the hands first);
 // with none open, farms come first as before. One start left for the day shows which went first.
 import { describe, expect, it } from 'vitest';

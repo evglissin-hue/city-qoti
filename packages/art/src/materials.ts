@@ -1001,18 +1001,18 @@ void qRigSetup() {
         qAy = -side * 0.38;
         elbow = 1.23 + strike * 0.08;
       } else if (kind < 3.5) {
-        // P7C, a lute: the left hand up the neck, the right strumming over the bowl.
+        // A lute: the left hand up the neck, the right strumming over the bowl.
         // The left elbow out and the forearm up to the nut, the right hand on the strings.
         if (side > 0.0) { qAx = -0.22; qAy = -0.02; qAz = 0.25; elbow = 1.8 + sin(ph * 2.0) * 0.05; }
         else { qAx = -0.5 + sin(ph * 4.0) * 0.03; qAy = 0.68 + sin(ph * 4.0) * 0.07; elbow = 0.7 + sin(ph * 4.0) * 0.1; }
       } else if (kind < 4.5) {
-        // P7C, a recorder or a shepherd's pipe: both hands on it before the mouth, the fingers at work.
+        // A recorder or a shepherd's pipe: both hands on it before the mouth, the fingers at work.
         // The left hand above the right on it, the elbows down.
         qAx = (side > 0.0 ? -0.76 : -0.69) + sin(ph * 6.0 + side) * 0.02;
         qAy = side > 0.0 ? -0.76 : 0.63;
         elbow = side > 0.0 ? 1.65 : 1.29;
       } else {
-        // P7C, whistling: the hands in the pockets, rocking on the heels.
+        // Whistling: the hands in the pockets, rocking on the heels.
         qAx = 0.14;
         qAz = side * 0.02;
         qAy = -side * 0.18;

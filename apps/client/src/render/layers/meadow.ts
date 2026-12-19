@@ -27,7 +27,7 @@ import type { LayerContext, RenderLayer } from './types';
 import { BEND_UNIT } from './roads';
 
 /**
- * V2B the meadow carpet: soft grass blades over grass and meadow terrain round the view's focus,
+ * The meadow carpet: soft grass blades over grass and meadow terrain round the view's focus,
  * within the preset's reach (`env.meadowCarpet`, none on Low). One instanced draw: the shared patch
  * is one tile's 50 blades (a triangle each) and each open tile is an instance, so the vertex shader
  * builds every blade from the painted ground's textures (color, lawn and meadow amounts, flags)
@@ -96,7 +96,7 @@ export const NEAR_PER_TILE = 240;
 export const NEAR_TRIANGLES = 3;
 
 /**
- * P6F the near patch: one tile's fine things for the near disc (`render/nearDetail.ts`), each a strip
+ * The near patch: one tile's fine things for the near disc (`render/nearDetail.ts`), each a strip
  * of five points the vertex shader shapes into a curved blade, a seed head on its stalk, or a small
  * disc (a flower, a clover leaf) by the ground it stands on. They are ordered by rank on a
  * low-discrepancy sequence, so any first share of them covers the tile evenly: the layer draws only
@@ -407,7 +407,7 @@ varying vec2 vQXZ;
 varying vec4 vQHead;
 varying float vQTip;
 #ifdef Q_NEAR
-// P6F the near patch: a thing's rank and the roll that picks its kind; a disc's own plane (xy) and
+// The near patch: a thing's rank and the roll that picks its kind; a disc's own plane (xy) and
 // what it is (z: 1 a flower, 2 a clover leaf, 0 a blade).
 attribute vec2 aRank;
 varying vec3 vQDisc;
@@ -1015,7 +1015,7 @@ export function meadowLayer(): RenderLayer {
     material = createMeadowMaterial(env, tex, reachU, nearU);
     mesh = dress(new Mesh(geometry, material), 'meadow');
     ctx.scene.add(mesh);
-    // P6F the near patch: the fine grass and its small company, drawn only inside the near disc.
+    // The near patch: the fine grass and its small company, drawn only inside the near disc.
     fine.geometry = nearPatchGeometry();
     ensureCapacity(fine, 256);
     fine.geometry.instanceCount = 0;

@@ -60,7 +60,7 @@ export interface ProjectsState {
   active: ActiveProject | null;
   /** Finished projects in the order they were finished. */
   done: FinishedProject[];
-  /** P12.0, save version 13; P12D writes: the turn-out called, and the season of the last call. */
+  /** Save version 13: the turn-out called, and the season of the last call. */
   turnOut: TurnOutState;
 }
 

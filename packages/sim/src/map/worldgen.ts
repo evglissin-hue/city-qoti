@@ -4,7 +4,7 @@
 // A valley's lean (settings.lean, content `leans`) pushes the dials it has (river width, low
 // bank, meadow, fertility floor) and then adds what is new (old wood, extra deposits, a lake, a shrine
 // and its spring) in map/lean.ts from its own stream, after every draw the no-lean path makes, so a
-// valley with no lean generates exactly as before (test/p12h/nolean.test.ts pins it).
+// valley with no lean generates exactly as before (test/worldgen/no-lean.test.ts pins it).
 import { MAP_SIZE } from '../constants';
 import type { MapLayers, Rect, ValleySettings, WorldMeta } from '../contracts';
 import { content, type LeanWorldgen, trees, valleyNamePrefixes, valleyNameSuffixes } from '@qoti/content';

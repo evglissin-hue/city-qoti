@@ -41,7 +41,7 @@ const PER_FRAME = 3;
 const PITCH = 0.62;
 const YAW = -0.72;
 
-/** P9G added 'tree': a forest species by its tree table id, drawn with the crown material in summer. */
+/** 'tree' is a forest species by its tree table id, drawn with the crown material in summer. */
 export type ThumbnailKind = 'building' | 'decor' | 'tree';
 
 const cache = new Map<string, Signal<string | null>>();

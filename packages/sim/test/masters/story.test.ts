@@ -1,4 +1,4 @@
-// R3B, story masters (11-residents.md, Story characters): a story character is a master by their arc,
+// Story masters (11-residents.md, Story characters): a story character is a master by their arc,
 // once it is done (its finale given), counts for Master of the House and does not use the trade's
 // season.
 import { content } from '@qoti/content';

@@ -1,4 +1,4 @@
-// R2B test kit for the evening trade tests: stalls, rounds and owed Treats set by hand (R2A's planner
+// Test kit for the evening trade tests: stalls, rounds and owed Treats set by hand (R2A's planner
 // is a stand-in). Not a test file; the tests mock `systems/places/api` themselves (see stubPlaces.ts).
 import { content } from '@qoti/content';
 import { RoundFlags, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';

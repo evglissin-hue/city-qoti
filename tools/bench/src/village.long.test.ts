@@ -1,4 +1,4 @@
-// C4B acceptance (docs/build/cycle-04b-growth.md): from a hamlet the autoplayer has grown, the
+// Acceptance (docs/build/cycle-04b-growth.md): from a hamlet the autoplayer has grown, the
 // valley becomes a Village, the Ledger lays and zones a high street, and over the next days
 // the zoned frontage grows homes and shops by itself, never starting what the night did not want,
 // while the town keeps eating, never runs into lean times and nobody leaves.
