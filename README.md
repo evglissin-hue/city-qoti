@@ -32,7 +32,7 @@ Add `?debug` to the URL for the dev overlay and the `window.__qoti` test hook.
 ```sh
 npm run typecheck   # tsc in every workspace
 npm run lint        # ESLint (with the sim determinism rules), Prettier and leftover merge markers
-npm test            # Vitest, the fast tier: every area, about three minutes
+npm test            # Vitest, the fast tier: every area, three to four minutes
 npm run test:long   # Vitest, the long tier: the tests that play days, seasons and years
 npm run build       # client, gallery and a dry-run Worker bundle
 npm run e2e         # Playwright: co-op, solo and determinism specs (starts its own servers)

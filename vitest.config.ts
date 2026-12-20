@@ -1,8 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
 // One Vitest project per area, so failures say where they live. The tests come in two tiers:
-// - fast (`npm test`): every test file but the *.long.test.ts ones, less the tests tagged long. Two
-//   to three minutes on a four-core machine; run it on every change.
+// - fast (`npm test`): every test file but the *.long.test.ts ones, less the tests tagged long. Three
+//   to four minutes on a four-core machine; run it on every change.
 // - long (`npm run test:long`, scripts/test-long.mjs): the *.long.test.ts files and the tests tagged
 //   long, which play the simulation for days, seasons and years (the autoplayer, the golden year, the
 //   advisors, seed sweeps). CI runs it beside the fast tier; run it before a pull request.
@@ -17,9 +17,11 @@ export default defineConfig({
   test: {
     // Generous: the sim tests are quick alone but share the machine with builds and browsers.
     testTimeout: 20_000,
-    // Every core: the workers wait on imports often enough that the main process keeps up (on four
-    // cores, 285 s with three workers, 236 with four).
-    maxWorkers: '100%',
+    // Workers: Vitest's own count, one fewer than the cores. Every core is about a fifth faster (on
+    // four cores, 285 s with three workers, 236 with four), but the tests that hold code to a time
+    // budget (terrain and meadow chunks, street furniture, sound spots, gaps) then share their core
+    // with a neighbor: on the CI host they ran two to four times slower and failed budgets the code
+    // meets. Keep the spare core.
     tags: [
       {
         name: 'long',

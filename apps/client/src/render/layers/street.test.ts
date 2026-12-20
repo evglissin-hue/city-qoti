@@ -222,9 +222,13 @@ describe('streetFurniture', () => {
       w.lots!.push(...s.lots!);
     }
     const m = mirrorOf(w);
-    streetFurniture(m);
+    // The budget is for the steady state: a rebuild in a running game, long after the engine has
+    // optimized this code. The first twenty or so calls run about two and a half times slower than
+    // that, and on a test host with every core busy they alone pass the bound. So warm up past
+    // them, then take the best of twenty.
+    for (let i = 0; i < 40; i++) streetFurniture(m);
     let best = Infinity;
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 20; i++) {
       const t0 = performance.now();
       streetFurniture(m);
       best = Math.min(best, performance.now() - t0);
