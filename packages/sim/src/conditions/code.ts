@@ -125,6 +125,7 @@ export function trialPassed(
   _params: readonly [string, number][],
   ref?: string,
 ): boolean {
+  if (ref !== undefined && state.charter.sealed?.includes(ref)) return true;
   return state.trial?.status === 'passed' && state.trial.charter === ref;
 }
 

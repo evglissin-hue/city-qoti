@@ -5,7 +5,7 @@ import { content } from '@qoti/content';
 import { isStandard } from '../state/hamlet';
 import { startCharter } from '../state/village';
 import { applyRankDefaults } from '../state/zones';
-import { celebrateRank, refreshCharter } from '../systems/charter';
+import { celebrateRank, heldUntilSealed, refreshCharter } from '../systems/charter';
 import { sendCharterCrate } from '../systems/supplies/crate';
 import { townView } from '../view';
 import { charterView } from '../view/village';
@@ -26,7 +26,11 @@ export const claim: HandlerFor<'charter.claim'> = {
       { rank: def.rank, tick: state.tick, seats: [...state.time.connected] },
     ];
     for (const u of def.unlocks) if (!state.hearth.unlocked.includes(u)) state.hearth.unlocked.push(u);
-    state.charter = { ...startCharter(def.rank), history };
+    const sealed = state.charter.sealed;
+    state.charter = { ...startCharter(def.rank), history, ...(sealed && { sealed }) };
+    // A Charter with a trial keeps the next one off the board until the trial seals it (the wave
+    // notes, Ruling 9), so the First Winter keeps its board, pill and chapter as they were.
+    if (def.trial) heldUntilSealed(state);
     refreshCharter(state, null);
     const text = def.proclamation.split('{town}').join(state.settings.townName);
     celebrateRank(state, ctx, def.rank, text);

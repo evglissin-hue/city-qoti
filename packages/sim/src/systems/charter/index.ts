@@ -20,7 +20,9 @@ export const charter: System = {
   every: TICKS_PER_HOUR,
   offset: 160,
   tick(state, ctx) {
-    if (isStandard(state)) refreshCharter(state, ctx);
+    if (!isStandard(state)) return;
+    openSealedCharter(state, ctx);
+    refreshCharter(state, ctx);
   },
 };
 
@@ -53,6 +55,26 @@ export function refreshCharter(state: WorldState, ctx: TickCtx | null): void {
       text: fillText(lines[state.charter.history.length % lines.length]!, [['rank', rankName(def.rank)]]),
     });
   }
+}
+
+/**
+ * Takes the next Charter off the board while the one just claimed waits for its trial's seal (the
+ * wave notes, Ruling 9): the board shows the trial and the chapter, as before there was a next Charter.
+ */
+export function heldUntilSealed(state: WorldState): void {
+  state.charter.charter = '';
+  state.charter.progress = [];
+  state.charter.ready = false;
+}
+
+/**
+ * The next Charter goes up the morning after the current rank's Charter is sealed (the wave notes,
+ * Ruling 9), and for a migrated valley already sealed, on its first pass.
+ */
+export function openSealedCharter(state: WorldState, ctx: TickCtx | null): void {
+  // I4 stand-in (I4A): the Town Charter stays off the board after the Village's seal; I4A opens it.
+  void state;
+  void ctx;
 }
 
 /** A rank as words: 'village', 'market town'. */
