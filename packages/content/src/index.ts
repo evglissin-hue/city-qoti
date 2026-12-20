@@ -3,6 +3,7 @@
 // append-only, because a good's position is its index in every per-good array in saved state
 // (R1.0 started it afresh with the sixteen goods of docs/spec/13-ledger.md).
 import * as A from './achievements';
+import { AGREEMENTS } from './agreements';
 import * as Ba from './baskets';
 import * as Bk from './beekeeper';
 import * as B from './buildings';
@@ -13,8 +14,10 @@ import * as Ck from './clockmaker';
 import * as C from './chronicle';
 import * as CD from './cozyDecor';
 import * as D from './decor';
+import * as Di from './districts';
 import * as Dr from './dressing';
 import * as DrR from './dressingRules';
+import { ERA } from './era';
 import * as Co from './commissions';
 import * as CT from './customTwists';
 import * as Fe from './festivals';
@@ -47,12 +50,14 @@ import * as Se from './seasons';
 import * as Sr from './stories';
 import * as Sp from './species';
 import * as St from './styles';
+import { STEAM } from './steam';
 import * as Sm from './stonemason';
 import * as Sh from './show';
 import * as Si from './signatureDecor';
 import { SUPPLIES } from './supplies';
 import * as Sw from './swatches';
 import * as TB from './townBook';
+import { TOURISM } from './tourism';
 import * as T from './trees';
 import * as Th from './threats';
 import * as Tr from './traits';
@@ -74,6 +79,7 @@ import type {
   Content,
   CustomDef,
   DecorDef,
+  DistrictPolicyDef,
   DistrictStyleDef,
   EventDef,
   FestivalDef,
@@ -281,7 +287,7 @@ export const trees: readonly TreeDef[] = [
 /**
  * APPEND-ONLY from R1.0. Never reorder or remove: saves store per-good arrays by these indexes. The
  * order is docs/spec/13-ledger.md's list of the sixteen goods; R3.0 appended the nine masters' goods
- * after cider.
+ * after cider, and I4.0 coal, glass and tea after them.
  */
 // prettier-ignore
 export const goods: readonly GoodDef[] = [
@@ -311,6 +317,10 @@ export const goods: readonly GoodDef[] = [
   G.toys,
   G.soap,
   G.smokedFish,
+  // The Town's goods (I4.0).
+  G.coal,
+  G.glass,
+  G.tea,
 ];
 
 // prettier-ignore
@@ -883,6 +893,15 @@ export const gaps: readonly GapDef[] = [
   Gp.darkDoor,
 ];
 
+/** The district policies, sorted by id. */
+// prettier-ignore
+export const districtPolicies: readonly DistrictPolicyDef[] = [
+  Di.garden,
+  Di.market,
+  Di.mill,
+  Di.oldTown,
+];
+
 export const content: Content = {
   buildings,
   decor,
@@ -973,4 +992,11 @@ export const content: Content = {
   show,
   leans,
   leanById: byId(leans),
+  era: ERA,
+  steam: STEAM,
+  districtPolicies,
+  districtPolicyById: byId(districtPolicies),
+  districts: Di.DISTRICTS,
+  agreements: AGREEMENTS,
+  tourism: TOURISM,
 };
