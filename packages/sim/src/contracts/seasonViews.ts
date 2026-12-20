@@ -4,6 +4,7 @@
 import type { EntityId, SeatId } from './ids';
 import type { FloodExposedView, RaidHeldView } from './onevalley';
 import type { RaidBand, RaidSide, SeasonIndex, WeatherKind } from './seasons';
+import type { WindView } from './town';
 
 export interface WeatherEventView {
   id: EntityId;
@@ -29,6 +30,8 @@ export interface WeatherView {
   forecast: [day: number, kind: WeatherKind][];
   events: WeatherEventView[];
   frozen: boolean;
+  /** I4: the day's wind (`windOf`), which a works' smoke drifts with; V5B's one wind follows it. */
+  wind?: WindView;
 }
 
 /**

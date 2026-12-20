@@ -1,8 +1,10 @@
 // I0 contract (docs/spec/20-architecture.md). Additive changes only during parallel waves.
+import type { Era } from '@qoti/content';
 import type { HistoryItem, LifeStage, MoodBand, TierId } from './hamlet';
 import type { EntityId, LayerName, Lens, Rot4, SeatId, Speed } from './ids';
 import type { FinishedProjectView, ProjectView, ShowResultView } from './community';
 import type { GatheringView } from './gatherings';
+import type { AgreementView, DistrictView, EraView, TourismView } from './town';
 import type { ValleySettings } from './settings';
 import type { WorldState } from './state';
 import type {
@@ -65,6 +67,13 @@ export interface BuildingView {
   cafe?: true;
   /** A master works here: the sign over the door (R3B sets it; R3F draws it). */
   master?: true;
+  // I4 (docs/build/i4-wave-notes.md). V5A draws the era and style; V5B the smoke.
+  /** The era it was built in, or restyled to (Building.era); absent reads 'old'. */
+  era?: Era;
+  /** The district its door tile is in (a DistrictRow's id); absent outside every district. */
+  district?: number;
+  /** A works' smoke for the day, 0 to 100 (Building.smoke); absent with none. */
+  smoke?: number;
 }
 
 export interface DecorView {
@@ -191,6 +200,15 @@ export interface ViewSnapshot {
   show?: ShowResultView[];
   /** Gatherings set out, under way and just over, sorted by id. */
   gatherings?: GatheringView[];
+  // I4 (docs/build/i4-wave-notes.md).
+  /** The valley's era and what it opened. */
+  era?: EraView;
+  /** Every district, sorted by id. */
+  districts?: DistrictView[];
+  /** Trade contracts on the list, sorted by id. */
+  agreements?: AgreementView[];
+  /** Guests at the inns. */
+  tourism?: TourismView;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -732,6 +750,8 @@ export interface CharterView {
   history: { rank: RankId; tick: number; seats: SeatId[] }[];
   /** Callings earned, in order (the board and the goal pill show them). */
   callings?: { id: string; name: string }[];
+  /** I4: Charters sealed by their trials, in order (CharterState.sealed), for the chapters. */
+  sealed?: string[];
 }
 
 export interface InnovationView {

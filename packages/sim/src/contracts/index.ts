@@ -13,6 +13,7 @@ export type * from './seasons';
 export type * from './settings';
 export type * from './sim';
 export type * from './state';
+export type * from './town';
 export type * from './views';
 export type * from './village';
 export type * from './zones';
