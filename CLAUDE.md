@@ -14,7 +14,7 @@ These are created in cycle C1; keep this list accurate.
 
 - `npm ci`: install (also generates `packages/sim/src/version.generated.ts`)
 - `npm run dev`: client and local relay (client on http://localhost:5173, relay on :8787)
-- `npm test`: the fast tier of the unit tests (Vitest, about three minutes; run it on every change); `npm run test:long`: the long tier, the tests that play days, seasons and years (`*.long.test.ts` files and tests tagged `long`; `vitest.config.ts` says which goes where)
+- `npm test`: the fast tier of the unit tests (Vitest, three to four minutes; run it on every change); `npm run test:long`: the long tier, the tests that play days, seasons and years (`*.long.test.ts` files and tests tagged `long`; `vitest.config.ts` says which goes where)
 - `npm run e2e`: Playwright (starts its own servers; first run needs `npx playwright install chromium`); `npm run e2e:smoke`: its smoke set (tests tagged `@smoke`)
 - `npm run typecheck`, `npm run lint` (ESLint, Prettier check and leftover merge conflict markers), `npm run format`, `npm run build`
 - `npm run bench`: headless simulation benchmarks with budget checks; `npm run tune`, `npm run audit` and `npm run lanes` (`-w @qoti/bench`): the autoplayer's day table, the dead-end hunt, and the lanes test with the decisions count
