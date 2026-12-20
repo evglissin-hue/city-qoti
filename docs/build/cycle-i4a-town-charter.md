@@ -1,58 +1,60 @@
 # I4A: The Town Charter, its trial, Merchants and the era
 
-**Iteration**: I4 Town, wave one. **Wave**: parallel. **Branch**: `cycle/i4a-town-charter`, from `cycle/i4x-integration`; PR into `cycle/i4x-integration`. **Recommended effort**: xhigh.
-**Depends on**: I4.0. **Runs alongside**: I4B to I4H, V5A, V5B. **Ports**: client 5271, relay 8881.
-*Draft (R3X, 2026-11-23); every design call marked "proposed (R3X draft)" waits for the master's or the owner's word.*
+**Iteration**: I4 Town, wave one. **Wave**: parallel. **Branch**: `cycle/i4a-town-charter`, from `cycle/i4x-integration` after I4.0; pull request into `cycle/i4x-integration`. **Model**: Fable. **Ports**: client 5271, relay 8881.
+**Depends on**: I4.0. **Runs alongside**: I4B to I4H, V5A, V5B.
+*Rewritten 2026-12-20 against the code at P13's head; the rulings are in `docs/build/i4-wave-notes.md` (Rulings 8 to 18).*
 
 ## Goal
 
-A grown Village can claim the Town Charter when its goals are met, and the County then sends a bandit gang to test it: a Medium raid at dusk on day 5 of the next season, telegraphed like any raid. Repelled, the Charter is sealed and the valley enters the Age of Steam: the Chronicle opens a chapter titled for it, `era.changed` goes to both seats, the Charter board lists what the era opens in both lanes, and from the next morning builders put up new buildings in the era. Failed, the trial comes round again next season and costs nothing beyond the raid's own losses. Households with the means move up to Merchants, who ask for more variety, a clinic and a school in reach, Watch cover and better evenings.
+The morning after a Village is sealed, the Town Charter goes up on the board. When its goals hold, the town claims it, and the County sends a bandit gang to test it at dusk on day 5 of the next season, telegraphed like any raid (on the Peaceful dial, a County muster that always holds). Repelled, the Charter is sealed and the valley enters the Age of Steam: the Chronicle opens a chapter titled for it, `era.changed` reaches every seat, the Charter board lists what the era opened in both lanes, and from the next site new buildings are of the era. Failed, the trial comes round next season and costs nothing beyond the raid's own losses. Households with the means move up to Merchants, who ask for more variety, a clinic and a school in reach, Watch cover and better evenings, and live in a Merchants' house.
 
 ## Read
 
-- `CLAUDE.md`; `docs/build/i4-wave-notes.md` (Rulings, File ownership I4A, Handshakes, the order of a day)
-- `docs/spec/15-progression.md`: Ranks and Charters (Town; from the redesign; Eras; the rank-up moment; As built C5A, trials; Trials; The end of the Village chapter)
+- `CLAUDE.md`; `docs/build/i4-wave-notes.md` (How the wave works; Rulings 8 to 18; File ownership I4A; Stand-ins; Handshakes)
+- `docs/spec/15-progression.md`: Ranks and Charters (Town and the redesign's rows, Eras, the rank-up moment, As built C5A trials, Trials, The end of the Village chapter)
 - `docs/spec/18-eras.md`: Rules, The era moment, Data
-- `docs/spec/14-challenge.md`: Telegraphing, Raid resolution, As built (C5D), Difficulty dials
-- `docs/spec/13-ledger.md`: Households, Population tiers; `docs/spec/19-evenings.md`: Good evenings (the tiers' evenings)
-- `docs/spec/20-architecture.md`: I4 contracts (I4.0)
+- `docs/spec/14-challenge.md`: Telegraphing, Raid resolution, As built (C5D), One valley (P12), Difficulty dials
+- `docs/spec/13-ledger.md`: Households, Population tiers; `docs/spec/20-architecture.md`: I4 contracts
 
 ## You own
 
-The I4A paths in the wave notes: `packages/sim/src/systems/charter/**`, `systems/trials/**`, `scheduleTrialRaid` in `systems/threats/api.ts` (only that), `systems/tiers/**`, `systems/services/**`, `systems/era/**`, `view/era.ts`, the Town lines of the Charter's view; content `charters.ts`, `era.ts`, the Merchants row in `baskets.ts` and the tier's wants, `townBuildings.ts`; tests `packages/sim/test/i4a/**`.
+The I4A paths in the wave notes: `packages/sim/src/systems/charter/**`, `systems/trials/**`, `commands/charter.ts`, a new `systems/threats/trial.ts` (and the one call into it from `threats/pressure.ts`'s booking), `systems/tiers/**`, `systems/services/**`, `systems/era/**` beyond I4.0's API, `view/era.ts`, the Town lines of the Charter view (`view/village.ts`), the wanted-variety function in `systems/market/balances.ts` (for the Merchants' wants); content: the Town Charter in `charters.ts`, `era.ts`, the Merchants row in `baskets.ts`, `townBuildings.ts`, the townhouse's `upgradesTo` in `villageBuildings.ts`, the trial's words in `seasonsChronicle.ts` and `villageText.ts`'s tier lines; tests in `packages/sim/test/{charter,trials,tiers,services,era}/`.
 
 ## You can rely on
 
-- I4.0: `WorldState.era` and `eraSince`, `Building.era` set at a site's creation, `EraView`, `era.changed`, `eraLookOf`, the Town Charter's content with its goals, trial and unlocks (the claim held shut by a stand-in), the `raid` trial kind's slot, `merchantsMet` wired into tiers, the clinic's def, the counts the goals read.
-- C5A's trials machinery (`TRIAL_KINDS`, open, measure, judge, seal; the letter, the Chronicle page, renown); C5D's raids (schedule, telegraph, resolution, the result card, repelled and held); C4D's claim and rank-up moment; R1A's baskets and tiers by amount and variety; R2B's evenings need; R3E's variety check (`tools/bench/src/variety.ts`).
+- I4.0: `WorldState.era` and `valleyEra`; `Building.era` set at a site's creation from the valley's era; `CharterState.sealed` (the judge appends), `trialPassed` reading it; the claim of a Charter with a trial leaving the next Charter off the board (the stand-in also holds it off after the seal); `EraView` and `era.changed`; the Town Charter, the Merchants basket (with `near` and `watched`), the clinic and the Merchants' house in content; the counts the goals read (`watchMembers` new); the era gate in `meetsRequires`.
+- As built: the trials machinery (`systems/trials/index.ts`: `TRIAL_KINDS`, `openTrial`, `stepTrial`, `judge`; `TrialKind` is your interface, not a contract); the raid booking (`systems/threats/pressure.ts`: `threatDay`, `raidersFor`, `bandFor`, `pickSide(state, rng)`; `ScheduledRaid` in `contracts/seasons.ts`); raids (`systems/raids/run.ts`: repelled, held, the `RaidRecord` in `threats.history`, pressure reset); P12's scout (`threats/scout.ts`, which can cut a band by two at 20:30), held places, turn-outs, homes that stay in and marks, all of which a trial raid meets as any raid; the claim and board (`commands/charter.ts`, `systems/charter/index.ts`, `countOf`), `celebrateRank` and P7B's crier; tiers (`systems/tiers/api.ts`: `nextTier` needs the basket and `merchant` in `hearth.unlocked`; `homeRoute`, `startUpgrade`, `finishUpgrade`, `checkTier`, `jobFits`, `tierShortages`, `tierProgress`); service cover (`systems/services/coverage.ts`); watched ground (`watchedDistance(state, tile, WATCHED_TONIGHT, limit)`).
 
 ## Tasks
 
-1. **The claim**: the Town Charter claimable once its goals hold (the stand-in's claim opens), the rank-up moment as C4D's (the proclamation, a mood lift, `rank.up`). The Village chapter card loses its "the Town Charter comes in a later update" line and leads to the Town Charter instead.
-2. **The raid trial** (a `raid` row in `TRIAL_KINDS`): announced at the claim for day 5 of the next season (`15-progression.md`, Trials; the kind's season is "the next one", I4.0's additive field), the raid booked through `scheduleTrialRaid` as a Medium band (C5D's sizes, x1.5 on Fierce as any raid), telegraphed two days ahead with its side and band, resolved by C5D's rules. Judged the next morning: repelled (C5D's meaning: nothing stolen, or more raiders turned back than got away) seals the Charter; otherwise it returns next season and takes nothing more. Proposed (R3X draft): a trial raid resets pressure as a raid does and is the season's one raid.
-3. **The seal and the era moment** (the sim's half, `18-eras.md`): `era` turns to `steam`, `eraSince` is today, `era.changed` with `EraView` (what the era opens: the palette, the Steam Engine's row, districts' Steam styles, Merchants), a Chronicle chapter page titled "The Age of Steam" (words in `era.ts`), the County letter, the trial's renown. Village and Market Town keep their era (`18-eras.md`). New sites take the era from the next site created; nothing already standing changes.
-4. **Merchants** (`13-ledger.md`, Population tiers): `merchantsMet` from amount, variety (Food 5, Wares 3, Treats 3 against what the household saw in three days), evenings of 65, a school and a clinic in reach, Watch cover, and savings; up after three days running, down after four failing, as built for Craftsfolk; the upgrade's materials as a site (R1X: home upgrades are sites). The home's Next tier line says what is missing in words.
-5. **The clinic** (a Town unlock): a service with a reach and capacity, numbers in `townBuildings.ts`; its cover counts for Merchants.
-6. **The goals in the new terms**: each Charter goal measured by a count, with the master and pages (R3) on the board; the Charter view's Town lines and the trial's view (for I4G).
-7. **Tests**: the claim opens only with every goal met; the trial raid is booked for day 5 of the next season, telegraphed, and seals the Charter when repelled; a failed trial returns and changes nothing else; the era turns once, on the seal, and `Building.era` of sites created after it is `steam` while every older building stays `old`; a Merchants household moves up and slides back as specified; a seat joining mid-trial reads its partner's trial and raid; a year with a sealed Town hashes the same twice; the Town Charter's feat (if the master adds A Town Now) has a setup and leaves `PENDING`.
+1. **The Town Charter on the board**: the morning after the Village Charter is sealed, the next Charter opens (a County letter), and a migrated valley already sealed gets it on its first hourly pass. Remove I4.0's stand-in.
+2. **The claim**: as built when every goal holds (proclamation, mood lift, `rank.up`, P7B's gathering); the lines that say "ideally together" get their solo readings where they are yours.
+3. **The raid trial** (Rulings 10 and 11): a `raid` row in `TRIAL_KINDS` whose season is the one after the claim; `scheduleTrialRaid` books it on day 1 of that season for day 5 as the season's one raid (Medium, 7 raiders *tune*, x1.5 on Fierce, the side from the `threats` stream); the trial measures the raid's record once the raid is over and is judged from it; repelled seals; failed returns next season. On Peaceful (the dial read on the day), the County muster at dusk on day 5 (the Watch at the Town Hall), always weathered. The trial's letters and Chronicle lines are a winter's today: give the raid its own (the Trial panel's strings are I4G's).
+4. **The seal and the era** (Ruling 12): `era` turns to `steam` with the day; `era.changed` with `EraView` (what it opened, from `era.ts`); a Chronicle entry for the chapter page ("The Age of Steam") that R3G's storybook can read; the County letter; the trial's renown as built. Nothing standing changes; the next site created is of the era. After the Town seal there is no next Charter in content (Market Town is I5): the board's state for a sealed Town is a view field I4G reads.
+5. **Merchants** (Rulings 15 to 17): the tier opens at the claim; `checkTier` reads `near` (buildings standing within reach of the door) and `watched` (the door within reach of ground watched tonight); up after three days, down after four, as built; the Merchants' house as the townhouse's upgrade (brick, timber, glass; the carrier's essentials bring a home upgrade's Materials); `jobFits` lets Merchants take any job; `tierShortages` and the wanted variety read the Merchants' wants too; the missing words and the slide-back lines name Merchants (`villageText.ts` hard-codes "Settlers again").
+6. **The clinic**: health cover as the herbalist's (content), and the `near` target; nothing else.
+7. **The Charter view's Town lines**: the goals, `sealed`, the trial, what the era opened (for I4G).
+8. **Tests**: the Town Charter goes up only after the Village seal (and for a migrated sealed valley); the claim opens only with every goal met; the trial raid is booked for day 5 of the next season as the season's one raid, telegraphed, and seals the Charter when repelled; a failed trial returns and takes nothing else; the muster seals on Peaceful; the era turns once, on the seal, and sites created after it are of the era while every older building keeps its own; a Merchants household moves up and slides back as specified, and a Merchants resident who loses a job finds another; a seat joining mid-trial reads its partner's trial and raid; a year with a sealed Town hashes the same twice (a long test).
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "I4 stand-in (I4A)" packages apps tools --exclude-dir=dist` is empty.
-- [ ] A headless run from a Town fixture (I4H's, or a scripted one) claims the Town, meets its trial raid on day 5 of the next season, seals on a repelled raid and turns the era once; with no Watch and no walls the trial fails and returns.
-- [ ] Merchants households appear in a town that meets the wants and slide back when it stops; the home's line names what is missing.
-- [ ] Every number is in content; a year hashes the same in Node and a browser worker; the lanes test passes on both profiles; typecheck, lint, unit tests and build pass.
+- [ ] No `I4 stand-in (I4A)` marker is left.
+- [ ] A headless Town (scripted from a grown Village, or I4H's fixture once it lands) claims, meets its raid on day 5 of the next season, seals on a repelled raid and turns the era once; with no Watch and no walls the trial fails and returns; on Peaceful the muster seals it.
+- [ ] Merchants appear in a town that meets their wants and slide back when it stops; the home's line names what is missing.
+- [ ] Every number is in content or a named constant; a year hashes the same in Node and a browser worker; the lanes test passes; typecheck, lint, both unit tiers and build pass.
 
 ## Out of scope
 
-Drawing the era (V5A, V5B), the title card, the trial card and the Charter board on screen (I4G), steam works and smoke (I4B), restyling (I4C), the advisors that prepare for the trial (I4H), the bandit chief and the other threats (wave two).
+Drawing the era (V5A, V5B), the title card, the trial card and the Charter board on screen (I4G), steam (I4B), restyling (I4C), the advisors that prepare for the trial (I4H), the bandit chief and the other threats (wave two).
 
 ## Notes
 
-- Proposed (R3X draft): the trial is the Medium gang raid of `15-progression.md`; the bandit chief waits for wave two (the owner's call; the wave notes, For the owner to confirm, 3).
-- Open: what the trial is on the Peaceful dial (no raids); proposed (R3X draft) for discussion only: a drill at dusk that always holds, so the era still turns. Settle with the master before building it.
-- Open: whether a household moving up to Merchants needs glass for its upgrade (I4.0's call), and whether Merchants take skilled jobs only (`13-ledger.md`: "R1X tunes whether keepers and level 3 crews become skilled jobs").
-- Open: "Watch cover" for a Merchants home (I4.0 settles; proposed, R3X draft: inside a Watch House's or watchtower's reach).
+- The 40 Craftsfolk residents may be beyond what R3's tuning reaches; measure the claim day with I4H's readings and report it. Tuning the goals is I4X's.
+- `content/folk.test.ts` fails "hop", "den" and species words in content strings; `defaultSettings` puts the threat dial on Peaceful, so a test town sets `threat: 'standard'` (`test/fixtures/threat.ts`).
 - The trial raid draws its side from the `threats` stream like any raid; nothing else in I4A rolls dice.
-- The Town Charter's 40 Craftsfolk sits far above the Craftsfolk share R3 left (wave notes, Starting after R3X): measure the claim day with I4H's fixture and report it; tune the goals only with the master (I4X).
-- Runs as the build and review loop (`31-parallel-development.md`), one or two rounds of quality check, dead-end hunt and player's chair before the PR.
+- Merchants already wear a bowler and coat on screen; the era's clothes are V5B's.
+- Run it as the build and review loop, one or two rounds before the pull request.
+
+## As built
+
+Filled in by the cycle.
