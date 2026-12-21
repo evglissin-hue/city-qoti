@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { atReferenceSpeed, describeReading, hostSpeed } from '../../../../tools/measure/hostSpeed';
 import { registerSoundSpots, type SoundSpot } from '../render/soundSpots';
 import { DuckStack } from './duck';
 import { MusicianDirector, envAt, type Candidate } from './musicians';
@@ -387,12 +388,20 @@ describe('the spot step cost', () => {
       }),
     );
     for (let i = 0; i < 20; i++) w.step(spots, i * 0.5); // warm up
-    const runs = 400;
-    const t0 = performance.now();
-    for (let i = 0; i < runs; i++) w.step(spots, 10 + i * 0.5);
-    const ms = (performance.now() - t0) / runs;
-    console.info(`spot step with 60 spots: ${ms.toFixed(4)} ms`);
-    expect(ms).toBeLessThan(0.5);
+    const host = hostSpeed();
+    // The best of eight batches of fifty steps, not the mean of them all: on a machine with every
+    // core busy a batch that was set aside for a while says nothing about the code. Held at an
+    // ordinary host's speed (tools/measure/hostSpeed.ts), as every wall-clock bound is.
+    const runs = 50;
+    let ms = Infinity;
+    for (let b = 0; b < 8; b++) {
+      const t0 = performance.now();
+      for (let i = 0; i < runs; i++) w.step(spots, 10 + (b * runs + i) * 0.5);
+      ms = Math.min(ms, (performance.now() - t0) / runs);
+    }
+    const reading = describeReading('spot step with 60 spots, best batch of eight', ms, host);
+    console.info(reading);
+    expect(atReferenceSpeed(ms, host), reading).toBeLessThan(0.5);
   });
 });
 

@@ -1,5 +1,6 @@
 import { MAP_SIZE, type DecorView } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
+import { atReferenceSpeed, describeReading, hostSpeed } from '../../../../tools/measure/hostSpeed';
 import type { Mirror } from '../state/mirror';
 import { AO_FLOOR, AO_SIZE, GroundAo } from './groundAo';
 
@@ -63,6 +64,7 @@ describe('ground AO texture', () => {
       warm.markRect([96, 96, 111, 111]);
       warm.update();
     }
+    const host = hostSpeed();
     const times: number[] = [];
     for (let k = 0; k < 7; k++) {
       ao.markRect([96, 96, 111, 111]);
@@ -72,12 +74,14 @@ describe('ground AO texture', () => {
       times.push(ao.lastMs);
     }
     expect(ao.pending).toBe(false);
-    // The best of 7, not the median: the runner shares the machine with other workers and CI hosts
-    // differ by 1.6 to 1.9 times, so one slow run says nothing. A real regression makes even the
-    // best run slow, so the 4 ms budget stays as it is.
+    // The best of 7, not the median: the runner shares the machine with other workers, so one slow
+    // run says nothing. CI's hosts differ by a factor of two, so the reading is held at an ordinary
+    // host's speed (tools/measure/hostSpeed.ts). A real regression makes even the best run slow, so
+    // the 4 ms budget stays as it is.
     const best = Math.min(...times);
-    console.log(`ground AO: one chunk rebuilt in ${best.toFixed(2)} ms best of 7 (${ao.lastTexels} texels)`);
-    expect(best).toBeLessThan(4);
+    const reading = describeReading(`ground AO, one chunk of ${ao.lastTexels} texels, best of 7`, best, host);
+    console.info(reading);
+    expect(atReferenceSpeed(best, host), reading).toBeLessThan(4);
     const fresh = new GroundAo(mirror);
     for (const [x, z] of [
       [103.2, 101],

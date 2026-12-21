@@ -4,6 +4,7 @@
 import { CHUNK_SIZE, MAP_SIZE, Terrain, Water } from '@qoti/sim';
 import { type Mesh, type MeshStandardMaterial, PerspectiveCamera, Scene, ShaderLib } from 'three';
 import { describe, expect, it } from 'vitest';
+import { atReferenceSpeed, describeReading, hostSpeed } from '../../../../../tools/measure/hostSpeed';
 import { Mirror } from '../../state/mirror';
 import { bankKind, shingleAt } from '../banks';
 import { createWorldEnv } from '../env';
@@ -415,11 +416,13 @@ describe('chunk build time', () => {
   it('builds a full chunk well within the 4 ms rebuild budget', () => {
     const m = mixed();
     const tiles = new SurfaceTiles(m);
-    // Wall-clock on a shared CI host swings by 1.6 to 1.9 times, so a single slow run says nothing
-    // about the code. Warm up first (JIT, caches), then time each of the three chunks 7 times and take
-    // its fastest run; the budget is per chunk, so the worst of those bests is held to the 4 ms. A real
-    // regression still fails, because even the best run is then slow.
+    // Warm up first (JIT, caches), then time each of the three chunks 7 times and take its fastest
+    // run, so one slow run says nothing; the budget is per chunk, so the worst of those bests is held
+    // to the 4 ms. CI's hosts differ by a factor of two, so the reading is held at an ordinary host's
+    // speed (tools/measure/hostSpeed.ts). A real regression still fails: even the best run is then
+    // slow, and the host's own speed has not changed.
     for (let k = 0; k < 3; k++) buildMeadowChunk(tiles, m, 1 + k, 1);
+    const host = hostSpeed();
     let worst = 0;
     for (let c = 0; c < 3; c++) {
       let best = Infinity;
@@ -431,7 +434,8 @@ describe('chunk build time', () => {
       }
       worst = Math.max(worst, best);
     }
-    console.info(`[v2b] meadow chunk best-of-7, worst chunk ${worst.toFixed(2)} ms (Node)`);
-    expect(worst).toBeLessThan(4);
+    const reading = describeReading('meadow chunk, best of 7, worst chunk', worst, host);
+    console.info(reading);
+    expect(atReferenceSpeed(worst, host), reading).toBeLessThan(4);
   });
 });

@@ -17,3 +17,10 @@ how to run it.
 
 Headless Chromium draws in software here, so draws and triangles mean something and milliseconds
 only compare two builds. Take timings on a laptop (`QOTI_HEADED=1`).
+
+One module here is imported, not run: `hostSpeed.ts`, the host calibration. The unit tests that hold
+code to a time budget (and the bench) time a fixed piece of work that shares no code with the game,
+and hold their readings at an ordinary CI host's speed, so a host twice as slow does not fail code
+that meets its budget and code that slows down still fails. The rule is in
+`docs/spec/22-quality.md`, Performance budgets; its tests are in `hostSpeed.test.ts`, and the bench's
+side of it is `tools/bench/src/budget.ts`.
