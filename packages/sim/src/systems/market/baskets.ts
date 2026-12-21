@@ -23,7 +23,7 @@ import { PENNIES_PER_COIN, TICKS_PER_HOUR, TIERS } from '../../constants';
 import type { EntityId, Household, Resident, System, TickCtx, WorldState } from '../../contracts';
 import { foodDays } from '../../conditions';
 import { findById } from '../../state/entities';
-import { rankAtLeast } from '../../state/village';
+import { goodOpen } from '../../state/village';
 import { familyIndex } from '../../state/zones';
 import { calendar } from '../clock/calendar';
 import { dailyOffset, dayIndex, tickOfDay } from '../economy/time';
@@ -401,9 +401,7 @@ function asked(id: string, open: readonly boolean[]): boolean {
 /** By good: the town can be asked for it now (`asked`). */
 function askable(state: WorldState): boolean[] {
   const inTown = masterGoodsInTown(state);
-  return content.goods.map(
-    (def, g) => (!isMasterGood(g) || inTown[g] === true) && (!def.rank || rankAtLeast(state, def.rank)),
-  );
+  return content.goods.map((_, g) => (!isMasterGood(g) || inTown[g] === true) && goodOpen(state, g));
 }
 
 /**

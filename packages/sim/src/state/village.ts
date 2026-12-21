@@ -110,6 +110,15 @@ export function rankAtLeast(state: WorldState, rank: RankId): boolean {
   return RANKS.indexOf(state.charter.rank) >= RANKS.indexOf(rank);
 }
 
+/**
+ * True once the valley can have good index `g` at all: a good of a later rank (the Town's coal, glass
+ * and tea, `GoodDef.rank`) is not listed, asked for or counted short before the valley reaches it.
+ */
+export function goodOpen(state: WorldState, g: number): boolean {
+  const rank = content.goods[g]?.rank;
+  return !rank || rankAtLeast(state, rank);
+}
+
 /** True once the innovation is unlocked. */
 export function hasInnovation(state: WorldState, id: string): boolean {
   for (const i of state.innovations) if (i.id === id) return i.unlockedTick >= 0;
