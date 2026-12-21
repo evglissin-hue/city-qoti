@@ -446,7 +446,11 @@ describe('standard valleys start neutral', () => {
       'brick-kiln',
       'carts',
       'cobbles',
+      // The Age of Steam's three, locked until the era turns.
+      'glassworks',
+      'printing-press',
       'seed-drill',
+      'steam-engine',
       'water-wheel',
       'wheelbarrows',
     ]);

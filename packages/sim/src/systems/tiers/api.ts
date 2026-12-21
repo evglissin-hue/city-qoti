@@ -9,6 +9,7 @@ import { BuildingStatus, MAP_SIZE, PENNIES_PER_COIN, TIER_UP_DAYS, TIERS } from 
 import type { Building, EntityId, Household, TickCtx, TierId, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
 import { eveningsNeed } from '../../state/evenings';
+import { rankAtLeast } from '../../state/village';
 import { familyIndex } from '../../state/zones';
 import { calendar } from '../clock/calendar';
 import { householdVariety, SHELF_GOODS } from '../market/balances';
@@ -389,6 +390,9 @@ export function tierShortages(state: WorldState, stock: readonly number[]): stri
     if (have >= need) continue;
     for (const [id] of group.goods) {
       const g = content.goodIndex.get(id) ?? -1;
+      // A good the valley cannot have yet (the Town's tea) is nobody's shortage.
+      const from = content.goods[g]?.rank;
+      if (from && !rankAtLeast(state, from)) continue;
       if (!isMasterGood(g) || inTown[g]) out.add(id);
     }
   }

@@ -474,6 +474,8 @@ describe('every producer at full and partial staffing', () => {
   const cases: [string, string | undefined, number, number, string, number][] = [
     ['brickworks', undefined, 3, 4, 'brick', 6],
     ['brickworks', undefined, 1, 12, 'brick', 6],
+    ['glassworks', undefined, 2, 4, 'glass', 4],
+    ['glassworks', undefined, 1, 8, 'glass', 4],
     ['quarry', undefined, 3, 2, 'stone', 6],
     ['quarry', undefined, 2, 2, 'stone', 4],
     ['fishery', undefined, 2, 2, 'fish', 4],
@@ -518,7 +520,8 @@ describe('every producer at full and partial staffing', () => {
       }
     }
     for (const d of content.buildings) {
-      if (d.specialized && d.methods?.length) expect(covered, d.id).toContain(d.id);
+      // A burn-only method (the steam mill's coal) makes nothing to count here.
+      if (d.specialized && d.methods?.some((m) => m.outputs.length)) expect(covered, d.id).toContain(d.id);
     }
   });
 });
