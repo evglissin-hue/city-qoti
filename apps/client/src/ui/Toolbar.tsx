@@ -27,6 +27,7 @@ import { TreePicker } from './TreePicker';
 import { BuildCard, CostLine, Thumb } from './pickerCards';
 import { lenses, overlays, toolsForLens, type OverlayDef } from './lenses';
 import { doorMark, markBookSeen } from './bookMarks';
+import { DistrictShelf } from './DistrictShelf';
 import { BOOK_BLURB, markBookOpened, shelfFor } from './shelf';
 import { booksFor, toggleBook, type PanelDef } from './panels';
 import { barSlots, slotBand, type BarSlot } from './toolGroups';
@@ -130,6 +131,7 @@ export function Toolbar({ session }: { session: Session }) {
             </div>
           )}
         {current?.id === 'field' && <FieldHint session={session} kinds={kinds} />}
+        {current?.id === 'district' && <DistrictShelf session={session} hint={current.hint} />}
         {!inRow && kinds}
         <div class="toolbar-row panel">
           <div class="lenses" role="group" aria-label="Lens" title="Tab switches lens">

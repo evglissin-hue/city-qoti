@@ -59,7 +59,11 @@ export function AlertsPanel({ session }: { session: Session }) {
   void m.charter.value;
   if (m.settings.value.mode !== 'standard') return null;
   const lens = session.ui.lens.value;
-  const who = { seat: session.seat, lettersRead: session.ui.lettersRead.value };
+  const who = {
+    seat: session.seat,
+    lettersRead: session.ui.lettersRead.value,
+    solo: session.target.mode === 'solo',
+  };
   const all = alertsForLens(
     computeAlerts(m, session.ui.letters.value, who),
     lens,
