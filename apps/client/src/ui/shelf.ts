@@ -21,10 +21,10 @@ type ShelfRule = (s: Session) => boolean;
 // prettier-ignore
 export const shelfRules: ReadonlyMap<string, ShelfRule> = new Map<string, ShelfRule>([
   ['achievements', (s) => [...s.mirror.achievements.values()].some((a) => a.unlocked)],
-  // Drawn from Town rank (a sandbox valley has them from the start).
-  ['districts', (s) => s.mirror.settings.value.mode === 'sandbox' || rankAtLeast(s.mirror.town.value?.rank, 'town')],
   // A trade business (a bakery, a farm), not the specialized buildings the town starts with.
   ['businesses', (s) => [...s.mirror.businesses.values()].some((b) => b.trade !== null)],
+  // Drawn from Town rank (a sandbox valley has them from the start).
+  ['districts', (s) => s.mirror.settings.value.mode === 'sandbox' || rankAtLeast(s.mirror.town.value?.rank, 'town')],
   ['festival', (s) => { const f = s.mirror.festival.value; return !!f?.plan || !!f?.live || !!s.mirror.festivalResult.value; }],
   ['field-guide', (s) => s.mirror.fieldGuide.size > 0],
   ['letters', (s) => s.mirror.letters.value.some((l) => l.tick >= 0) || s.ui.letters.value.length > 0],

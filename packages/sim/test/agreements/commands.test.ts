@@ -165,6 +165,17 @@ describe('agreement.reopen', () => {
     expect(statusOf(state, 6)).toBe('declined');
   });
 
+  it('either seat may take back the answer the other gave', () => {
+    const state = townOn(3);
+    offer(state, 1);
+    offer(state, 2);
+    expect(tryCmd(state, { t: 'agreement.accept', id: 1 }, 0)).toBeUndefined();
+    expect(tryCmd(state, { t: 'agreement.reopen', id: 1 }, 1)).toBeUndefined();
+    expect(tryCmd(state, { t: 'agreement.decline', id: 2 }, 1)).toBeUndefined();
+    expect(tryCmd(state, { t: 'agreement.reopen', id: 2 }, 0)).toBeUndefined();
+    expect([statusOf(state, 1), statusOf(state, 2)]).toEqual(['offered', 'offered']);
+  });
+
   it('refuses bad ids, low rank and a sandbox', () => {
     const state = townOn(3);
     offer(state, 1, 'declined');

@@ -69,7 +69,9 @@ describe('the Districts book', () => {
     expect(view.get('district-1').textContent).toContain('12 tiles');
     expect(view.get('district-2').textContent).toContain('1 tile');
     expect(view.text()).toContain('Lamps and benches of the Old Age');
-    expect(view.get('districts-foot').textContent).toBe(`2 of ${content.districts.max} districts drawn`);
+    expect(view.get('districts-foot').textContent).toContain(`2 of ${content.districts.max} districts drawn`);
+    // The foot keeps the way back to the brush once districts are drawn.
+    expect(view.get('districts-foot').textContent).toContain('Take out the district brush');
   });
 
   it('sends the policy and shows its line', async () => {

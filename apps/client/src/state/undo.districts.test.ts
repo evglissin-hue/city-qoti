@@ -168,14 +168,21 @@ describe('undo for districts', () => {
     r.raw({ t: 'district.rename', id: 1, name: 'Elsewhere' });
     r.turn();
     expect(r.undoOnce()).toEqual({ ok: false, reason: 'CHANGED' });
-    r.undo.clear();
-    r.run({ t: 'district.paint', id: 2, tiles: strip(60, 40, 2) });
-    const wore = r.row(2)!.name;
-    r.run({ t: 'district.rename', id: 2, name: 'Quay' });
-    expect(r.undoOnce()).toMatchObject({ ok: true });
-    expect(r.rejected).toEqual([]);
-    expect(r.row(2)!.name).toBe(wore);
     expect(generated).toBeTruthy();
+  });
+
+  it("undoing a district's first rename asks for the generated name back, with ''", () => {
+    const r = realRig('undo-district-first-rename');
+    r.run({ t: 'district.paint', id: 1, tiles: strip(60, 40, 2) });
+    expect(r.row(1)!.renamedBy).toBeUndefined();
+    r.run({ t: 'district.rename', id: 1, name: 'Quay' });
+    const sent: Command[] = [];
+    const out = r.undo.undo(r.mirror, (cmd) => {
+      sent.push(cmd);
+      return r.raw(cmd);
+    });
+    expect(out).toMatchObject({ ok: true, label: 'the rename' });
+    expect(sent).toEqual([{ t: 'district.rename', id: 1, name: '' }]);
   });
 
   it('undoing a removal brings back its tiles, name, policy and style', () => {

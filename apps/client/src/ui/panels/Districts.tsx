@@ -66,8 +66,11 @@ function Policy({ session, d }: { session: Session; d: DistrictView }) {
 function Style({ session, d }: { session: Session; d: DistrictView }) {
   const valleyEra = session.mirror.era.value?.era ?? 'old';
   const styles = content.styles.filter((s) => styleReached(s.era, valleyEra));
+  // A restyle under way goes on under the newly picked style (the sim keeps the work paid for);
+  // only "Call it off" stops it. Picking "As the land suggests" has nothing to restyle to.
+  const restyling = !!d.restyle && d.restyle.left > 0;
   const set = (style: string | null) =>
-    session.submit({ t: 'district.setStyle', id: d.id, style, restyle: false });
+    session.submit({ t: 'district.setStyle', id: d.id, style, restyle: restyling && style !== null });
   const chosen = content.styleById.get(d.style ?? '');
   return (
     <div class="district-col" data-testid={`district-style-${d.id}`}>
@@ -177,7 +180,7 @@ function District({ session, d }: { session: Session; d: DistrictView }) {
           class="district-name"
           title="Rename"
           data-testid={`district-name-${d.id}`}
-          onClick={() => void renameDistrict(prompt(session), session.submit, d)}
+          onClick={() => void renameDistrict(prompt(session), (cmd) => session.submit(cmd), d)}
         >
           {d.name}
         </button>
@@ -225,7 +228,7 @@ export function DistrictsPanel({ session }: { session: Session }) {
     <Frame
       id="districts"
       class="book-panel districts"
-      icon="townbook"
+      icon="district"
       kicker="The town's shape"
       title="Districts"
       onClose={close}
@@ -251,6 +254,19 @@ export function DistrictsPanel({ session }: { session: Session }) {
       )}
       <p class="small muted districts-foot" data-testid="districts-foot">
         {footLine(list.length)}
+        {list.length > 0 && (
+          <>
+            {' '}
+            <button
+              type="button"
+              class="link"
+              data-testid="districts-brush"
+              onClick={() => session.tools?.select('district')}
+            >
+              Take out the district brush
+            </button>
+          </>
+        )}
       </p>
     </Frame>
   );

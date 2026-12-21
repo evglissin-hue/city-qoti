@@ -210,10 +210,10 @@ function capture(cmd: Command, m: Mirror): Before | null {
         : null;
     }
     case 'district.rename': {
-      // The sim takes no empty name, so a district that wore its generated name goes back to it
-      // spelled out (and then counts as named by its seat, which reads the same).
+      // A district that wore its generated name goes back to it with '' (the command's contract:
+      // '' brings back the generated name and forgets who named it), so it follows the town again.
       const row = m.districts.value.find((d) => d.id === cmd.id);
-      return row ? { t: 'name', value: row.name } : null;
+      return row ? { t: 'name', value: row.renamedBy === undefined ? '' : row.name } : null;
     }
     case 'district.remove': {
       const row = m.districts.value.find((d) => d.id === cmd.id);
