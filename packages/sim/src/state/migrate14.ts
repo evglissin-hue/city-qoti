@@ -67,7 +67,16 @@ export function migrate13to14(save: SaveObject): SaveObject {
   for (const b of buildings) {
     const rt = b.rt as Obj | undefined;
     if (!rt) continue;
-    for (const k of ['input', 'output', 'store', 'reservedIn', 'reservedOut', 'producedToday', 'upgrade', 'moduleWork'])
+    for (const k of [
+      'input',
+      'output',
+      'store',
+      'reservedIn',
+      'reservedOut',
+      'producedToday',
+      'upgrade',
+      'moduleWork',
+    ])
       pad(rt[k], zero);
     const c = rt.construction as Obj | null | undefined;
     if (c) {
@@ -140,12 +149,15 @@ export function migrate13to14(save: SaveObject): SaveObject {
     if (innovations.some((i) => i.id === id)) continue;
     innovations.push({ id, progress: 0, counter: 0, unlockedTick: -1 });
   }
-  innovations.sort((a, b) => ((a.id as string) < (b.id as string) ? -1 : (a.id as string) > (b.id as string) ? 1 : 0));
+  innovations.sort((a, b) =>
+    (a.id as string) < (b.id as string) ? -1 : (a.id as string) > (b.id as string) ? 1 : 0,
+  );
 
   // The Charters sealed so far: a weathered trial in the one slot.
   const charter = clone(save.charter) as Obj;
   const trial = save.trial as Obj | null | undefined;
-  if (!Array.isArray(charter.sealed) && trial && trial.status === 'passed') charter.sealed = [trial.charter as string];
+  if (!Array.isArray(charter.sealed) && trial && trial.status === 'passed')
+    charter.sealed = [trial.charter as string];
 
   // The district layer, all zeros.
   const map = { ...(save.map as Record<string, string>) };
