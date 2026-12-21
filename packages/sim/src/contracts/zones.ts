@@ -383,6 +383,8 @@ export interface TradeGoodView {
   first: number;
   /** Why it cannot be put first now; null when it can, or already is. */
   refusal: FirstRefusal | null;
+  /** Units still owed on contracts taken on (absent with none): they go before any other sale. */
+  contract?: number;
 }
 
 /** The buyer's cart: what it takes a day of the goods the town is known for, outside the cart's room. */
@@ -435,6 +437,29 @@ export interface TradePageView {
   leanGoods: string[];
   /** Masters' goods the valley leans to that no master makes yet. */
   masterHints: MasterHintView[];
+  /** Trade contracts taken on, oldest first: they load before anything else on the cart's room out. */
+  contracts?: TradeContractView[];
+}
+
+/** A trade contract under way, as the trade page's orders list it. */
+export interface TradeContractView {
+  id: number;
+  neighborName: string;
+  /** A content good id. */
+  good: string;
+  amount: number;
+  /** Units sent so far, and still to send. */
+  delivered: number;
+  left: number;
+  /** Pennies a unit sent, and a unit short at the deadline. */
+  price: number;
+  fee: number;
+  /** The day it is judged (days since the valley began). */
+  deadline: number;
+  /** Units the town holds of the good now above its reserve and winter mark (what the cart may load). */
+  holds: number;
+  /** The deadline falls in winter. */
+  winter: boolean;
 }
 
 /** `business.updated`: a business or specialized building, for the Businesses book. */
