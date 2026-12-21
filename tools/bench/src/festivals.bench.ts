@@ -3,6 +3,7 @@
 // commissions open. Budgets (C5B brief): a festival's outcome (who comes, the joy parts, the
 // stars and the rewards) under 3 ms; a day of the renown, commissions and dock passes under 1 ms.
 // The dock has no orders (the carrier sails the boat; R1A); its daily pass is still timed.
+import { held } from './budget';
 import { createTickCtx, type Household, type Resident, type WorldState } from '@qoti/sim';
 import { addDecorAt, placeFree } from '../../../packages/sim/test/fixtures/seasonsPlace';
 import { winterFixture } from '../../../packages/sim/test/fixtures/winter';
@@ -96,14 +97,15 @@ export function festivalsBench(): { lines: string[]; failures: string[]; report:
   const dayMs = (performance.now() - t0) / days;
 
   const failures: string[] = [];
-  if (outcomeMs > FESTIVAL_OUTCOME_BUDGET_MS) failures.push(`festival outcome ${outcomeMs.toFixed(3)} ms`);
-  if (dayMs > FESTIVAL_DAY_BUDGET_MS)
-    failures.push(`renown, commissions and dock day ${dayMs.toFixed(3)} ms`);
+  const outcomeHeld = held("festivals, a festival's outcome", outcomeMs, FESTIVAL_OUTCOME_BUDGET_MS);
+  const dayHeld = held('festivals, a day of renown, commissions and the dock', dayMs, FESTIVAL_DAY_BUDGET_MS);
+  if (!outcomeHeld.pass) failures.push(`festival outcome ${outcomeMs.toFixed(3)} ms${outcomeHeld.at}`);
+  if (!dayHeld.pass) failures.push(`renown, commissions and dock day ${dayMs.toFixed(3)} ms${dayHeld.at}`);
   return {
     lines: [
       `festivals       ${state.residents.length} residents: ${outcomeMs.toFixed(3)} ms a festival's outcome ` +
-        `(budget ${FESTIVAL_OUTCOME_BUDGET_MS} ms), ${dayMs.toFixed(3)} ms a day of renown, commissions and the dock ` +
-        `(budget ${FESTIVAL_DAY_BUDGET_MS} ms)  ` +
+        `(budget ${FESTIVAL_OUTCOME_BUDGET_MS} ms)${outcomeHeld.at}, ${dayMs.toFixed(3)} ms a day of renown, commissions and the dock ` +
+        `(budget ${FESTIVAL_DAY_BUDGET_MS} ms)${dayHeld.at}  ` +
         (failures.length ? 'OVER BUDGET' : 'ok'),
     ],
     failures,

@@ -6,6 +6,7 @@
 // the pipeline, as the sim runs them, so they keep measuring the real passes after their internals
 // change. Timing is wall time after warm-up, median and worst over many samples, as R1A's and R1B's
 // benches do; a night is timed on a fresh copy of the town that has lived through warm nights.
+import { held } from './budget';
 import { content } from '@qoti/content';
 import {
   createTickCtx,
@@ -184,11 +185,13 @@ export function zonedGrowthBench(): { lines: string[]; failures: string[]; repor
   }
   const growthMs = median(nightMs);
   if (grew === 0) failures.push('r1 growth grew nothing (measures nothing)');
-  if (growthMs > R1_BUDGET.growthMsPerNight) over(`r1 growth ${growthMs.toFixed(3)} ms a night`);
+  const nightHeld = held('r1 growth night, median', growthMs, R1_BUDGET.growthMsPerNight);
+  if (!nightHeld.pass) over(`r1 growth ${growthMs.toFixed(3)} ms a night${nightHeld.at}`);
   lines.push(
     `r1 growth night ${residents} residents, rank city, ${lots} lots, ${grew} grew: ` +
       `${growthMs.toFixed(2)} ms median, ${worst(nightMs).toFixed(2)} worst over ${NIGHTS} nights after ${WARM_NIGHTS} warm, growth pass only, zoning ${median(zoningMs).toFixed(2)} beside it (budget ${R1_BUDGET.growthMsPerNight} ms)  ` +
-      ok(grew > 0 && growthMs <= R1_BUDGET.growthMsPerNight),
+      ok(grew > 0 && nightHeld.pass) +
+      nightHeld.at,
   );
 
   // Carrier: every family short of its reserve, every rule Always, coins and budget to spare.
@@ -219,11 +222,13 @@ export function zonedGrowthBench(): { lines: string[]; failures: string[]; repor
   const carrierMs = median(dayMs);
   const families = prep.world.carrier.families.length;
   if (bought === 0) failures.push('r1 carrier bought nothing (measures nothing)');
-  if (carrierMs > R1_BUDGET.carrierMsPerDay) over(`r1 carrier ${carrierMs.toFixed(3)} ms a day`);
+  const dayHeld = held('r1 carrier day, median', carrierMs, R1_BUDGET.carrierMsPerDay);
+  if (!dayHeld.pass) over(`r1 carrier ${carrierMs.toFixed(3)} ms a day${dayHeld.at}`);
   lines.push(
     `r1 carrier day  ${residents} residents, ${families} families short, ${bought} units carried: ` +
       `${carrierMs.toFixed(2)} ms median, ${worst(dayMs).toFixed(2)} worst over ${NIGHTS} days after ${WARMUP} warm-up (budget ${R1_BUDGET.carrierMsPerDay} ms)  ` +
-      ok(bought > 0 && carrierMs <= R1_BUDGET.carrierMsPerDay),
+      ok(bought > 0 && dayHeld.pass) +
+      dayHeld.at,
   );
 
   return {

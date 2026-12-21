@@ -9,6 +9,7 @@
 //   the 2,000-resident tick budget (4 ms average); the worst tick of zoning, growth or traffic is
 //   reported against the 12 ms worst-tick budget (like the residents bench, timing noise on shared
 //   machines makes single ticks a poor gate).
+import { held } from './budget';
 import { content } from '@qoti/content';
 import {
   cartTile,
@@ -369,7 +370,6 @@ function nightBench(lines: string[], failures: string[], stress: boolean): Growt
   const worstMs = sorted[sorted.length - 1]!;
   const lotsNow = growableLots(world).length;
   const bizNow = world.buildings.filter((b) => b.trade).length;
-  const pass = medianMs <= GROWTH_NIGHT_BUDGET.msPerNight;
   const kinds = world.buildings.filter((b) => content.buildingById.get(b.def)?.specialized).length;
   if (stress) {
     lines.push(
@@ -378,20 +378,22 @@ function nightBench(lines: string[], failures: string[], stress: boolean): Growt
     );
     return { residents: town.residents, lots: lotsNow, businesses: bizNow, medianMs, worstMs, nights: times };
   }
-  if (!pass) failures.push(`growth night ${medianMs.toFixed(2)} ms median, ${worstMs.toFixed(2)} ms worst`);
+  const nightHeld = held('growth night R1B, median', medianMs, GROWTH_NIGHT_BUDGET.msPerNight);
+  if (!nightHeld.pass)
+    failures.push(
+      `growth night ${medianMs.toFixed(2)} ms median, ${worstMs.toFixed(2)} ms worst${nightHeld.at}`,
+    );
   lines.push(
     `growth night R1B ${medianMs.toFixed(2)} ms median, ${worstMs.toFixed(2)} ms worst over ${NIGHTS} nights (after ` +
       `${WARMUP_NIGHTS} warm) at City scale (${town.residents} residents, ${world.buildings.length} buildings, ` +
       `${kinds} specialized, ${lotsNow} lots (${emptyLots} empty), ${bizNow} businesses) ` +
-      `(budget ${GROWTH_NIGHT_BUDGET.msPerNight} ms)  ${pass ? 'OK' : 'OVER'}`,
+      `(budget ${GROWTH_NIGHT_BUDGET.msPerNight} ms)  ${nightHeld.verdict}`,
   );
   return { residents: town.residents, lots: lotsNow, businesses: bizNow, medianMs, worstMs, nights: times };
 }
 
 /** Both growth benches; appends report lines and budget failures. */
 export function growthBench(lines: string[], failures: string[]): GrowthReport {
-  const ok = (pass: boolean) => (pass ? 'ok' : 'OVER BUDGET');
-
   // 150 residents: thirty households of five on three lanes, a fourth lane zoned, 12 carts.
   const village = flatTown('bench-village', 3, 30, 70, 5);
   stockUp(village.world);
@@ -401,13 +403,13 @@ export function growthBench(lines: string[], failures: string[]): GrowthReport {
   measure(village, vCarts, TICKS_PER_DAY / 4, all);
   const v = measure(village, vCarts, 3 * TICKS_PER_DAY, all);
   const vCpu = mineOnly(village, vCarts, 2 * TICKS_PER_DAY);
-  const vOk = vCpu <= GROWTH_BUDGET.msPerHour;
-  if (!vOk) failures.push(`village growth and traffic ${vCpu.toFixed(3)} ms/hour`);
+  const vHeld = held('village growth, CPU an in-game hour', vCpu, GROWTH_BUDGET.msPerHour);
+  if (!vHeld.pass) failures.push(`village growth and traffic ${vCpu.toFixed(3)} ms/hour${vHeld.at}`);
   lines.push(
     `village growth  ${village.residents} residents, ${vCarts.length} carts, ${v.lots} lots, ${v.grown} grown in ` +
       `${v.hours} h: zoning, growth and traffic ${vCpu.toFixed(3)} ms CPU per in-game hour (wall clock ` +
       `${v.mineMsPerHour.toFixed(3)}), worst tick ${v.mineWorstMs.toFixed(2)} ms ` +
-      `(budget ${GROWTH_BUDGET.msPerHour} ms/hour)  ${ok(vOk)}`,
+      `(budget ${GROWTH_BUDGET.msPerHour} ms/hour)  ${vHeld.verdict}`,
   );
 
   // 2,000 residents: the residents bench town, then a lane zoned a stroke an hour and 100 carts.
@@ -423,17 +425,17 @@ export function growthBench(lines: string[], failures: string[]): GrowthReport {
     if (s) paint(town.world, s);
   });
   const tCpu = mineOnly(town, tCarts, TICKS_PER_DAY);
-  const tOk = t.tickAvgMs <= RESIDENT_BUDGET.townTickMs;
-  if (!tOk)
+  const tHeld = held('town growth, a tick', t.tickAvgMs, RESIDENT_BUDGET.townTickMs);
+  if (!tHeld.pass)
     failures.push(
-      `town growth and traffic ${t.tickAvgMs.toFixed(3)} ms/tick, worst ${t.mineWorstMs.toFixed(1)} ms`,
+      `town growth and traffic ${t.tickAvgMs.toFixed(3)} ms/tick, worst ${t.mineWorstMs.toFixed(1)} ms${tHeld.at}`,
     );
   lines.push(
     `town growth     ${town.residents} residents, ${tCarts.length} carts, ${t.lots} lots, ${t.grown} grown: ` +
       `movement, schedules, zoning, growth and traffic ${t.tickAvgMs.toFixed(3)} ms/tick (without carts and ` +
       `zones ${base.tickAvgMs.toFixed(3)}; budget ${RESIDENT_BUDGET.townTickMs} ms); zoning, growth and ` +
       `traffic ${tCpu.toFixed(2)} ms CPU per in-game hour, worst tick ${t.mineWorstMs.toFixed(1)} ms ` +
-      `(reported against ${RESIDENT_BUDGET.townWorstMs} ms)  ${ok(tOk)}`,
+      `(reported against ${RESIDENT_BUDGET.townWorstMs} ms)  ${tHeld.verdict}`,
   );
   return {
     village: { residents: village.residents, carts: vCarts.length, cpuMsPerHour: vCpu, ...v },

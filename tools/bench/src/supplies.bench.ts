@@ -7,6 +7,7 @@
 //       first timed day) with nobody in the job (`supplies.lamplighters` emptied);
 //   (c) supplies in all: the supplies system's total time over a day, over 24, in ms an hour.
 // Gaps, supplies, masters and the Town Book together stay under 1 ms an hour; supplies take half of it.
+import { held } from './budget';
 import { content } from '@qoti/content';
 import {
   insertBuilding,
@@ -205,21 +206,24 @@ export function suppliesBench(): { lines: string[]; failures: string[]; report: 
   if (d.lamplighters < LAMPLIGHTERS_WANTED) failures.push(`r3a hired ${d.lamplighters} lamplighters`);
 
   const settleMed = median(d.settling);
-  if (settleMed > R3A_BUDGET.settlingMs) failures.push(`r3a settling ${settleMed.toFixed(3)} ms`);
+  const settleHeld = held('r3a settling', settleMed, R3A_BUDGET.settlingMs);
+  if (!settleHeld.pass) failures.push(`r3a settling ${settleMed.toFixed(3)} ms${settleHeld.at}`);
   lines.push(
-    `r3a settling    ${setup}: ${settleMed.toFixed(3)} ms median, ${worst(d.settling).toFixed(3)} worst, over ${d.settling.length} evenings (budget ${R3A_BUDGET.settlingMs} ms)  ${ok(d.settling.length > 0 && settleMed <= R3A_BUDGET.settlingMs)}`,
+    `r3a settling    ${setup}: ${settleMed.toFixed(3)} ms median, ${worst(d.settling).toFixed(3)} worst, over ${d.settling.length} evenings (budget ${R3A_BUDGET.settlingMs} ms)  ${ok(d.settling.length > 0 && settleHeld.pass)}${settleHeld.at}`,
   );
 
   const walkMs = median(walkDiffs);
-  if (walkMs > R3A_BUDGET.walkMsPerTick) failures.push(`r3a walk ${walkMs.toFixed(3)} ms a tick`);
+  const walkHeld = held('r3a walk, a tick', walkMs, R3A_BUDGET.walkMsPerTick);
+  if (!walkHeld.pass) failures.push(`r3a walk ${walkMs.toFixed(3)} ms a tick${walkHeld.at}`);
   lines.push(
-    `r3a walk        17:30 to 18:00 against a twin with no lamplighters: ${walkMs.toFixed(3)} ms a tick median difference (walk ${median(walkAll).toFixed(3)}, twin ${median(twinAll).toFixed(3)}, worst walk tick ${worst(walkAll).toFixed(2)}; ${reached} of ${d.lamps} lamps reached before 18:00), over ${DAYS} days (budget ${R3A_BUDGET.walkMsPerTick} ms)  ${ok(walkMs <= R3A_BUDGET.walkMsPerTick)}`,
+    `r3a walk        17:30 to 18:00 against a twin with no lamplighters: ${walkMs.toFixed(3)} ms a tick median difference (walk ${median(walkAll).toFixed(3)}, twin ${median(twinAll).toFixed(3)}, worst walk tick ${worst(walkAll).toFixed(2)}; ${reached} of ${d.lamps} lamps reached before 18:00), over ${DAYS} days (budget ${R3A_BUDGET.walkMsPerTick} ms)  ${walkHeld.verdict}`,
   );
 
   const perHour = median(d.suppliesMsPerHour);
-  if (perHour > R3A_BUDGET.suppliesMsPerHour) failures.push(`r3a supplies ${perHour.toFixed(3)} ms an hour`);
+  const hourHeld = held('r3a supplies, an hour', perHour, R3A_BUDGET.suppliesMsPerHour);
+  if (!hourHeld.pass) failures.push(`r3a supplies ${perHour.toFixed(3)} ms an hour${hourHeld.at}`);
   lines.push(
-    `r3a supplies    the system's day over 24: ${perHour.toFixed(3)} ms an hour median, ${worst(d.suppliesMsPerHour).toFixed(3)} worst, over ${DAYS} days (budget ${R3A_BUDGET.suppliesMsPerHour} ms an hour, of 1 with gaps, masters and the Town Book)  ${ok(perHour <= R3A_BUDGET.suppliesMsPerHour)}`,
+    `r3a supplies    the system's day over 24: ${perHour.toFixed(3)} ms an hour median, ${worst(d.suppliesMsPerHour).toFixed(3)} worst, over ${DAYS} days (budget ${R3A_BUDGET.suppliesMsPerHour} ms an hour, of 1 with gaps, masters and the Town Book)  ${hourHeld.verdict}`,
   );
 
   return {

@@ -6,6 +6,7 @@
 // Eyes on the street: two readings of places that hold on a raid night. A holding square on the
 // approach to one store (the band splits three ways, so two of its six head there), against the same
 // raid with nobody out; and four holding places with the stores on dark ground still raided.
+import { held } from './budget';
 import { createTickCtx, runTick, type Household, type Resident, type WorldState } from '@qoti/sim';
 import { MAP_SIZE, RoundFlags, TICKS_PER_HOUR } from '../../../packages/sim/src/constants';
 import type { Building, Place, Raider } from '../../../packages/sim/src/contracts';
@@ -135,17 +136,19 @@ export function raidsBench(): { lines: string[]; failures: string[]; report: Rec
   });
   const perTick = raidMs / ticks;
   const failures: string[] = [];
-  if (perTick > RAID_TICK_BUDGET_MS) failures.push(`raid tick ${perTick.toFixed(3)} ms`);
-  if (perDay > THREAT_DAY_BUDGET_MS) failures.push(`threat day ${perDay.toFixed(3)} ms median`);
+  const tickHeld = held('raids, a tick', perTick, RAID_TICK_BUDGET_MS);
+  const dayHeld = held('raids, the daily threat pass', perDay, THREAT_DAY_BUDGET_MS);
+  if (!tickHeld.pass) failures.push(`raid tick ${perTick.toFixed(3)} ms${tickHeld.at}`);
+  if (!dayHeld.pass) failures.push(`threat day ${perDay.toFixed(3)} ms median${dayHeld.at}`);
   const holding = holdingBench();
   failures.push(...holding.failures);
   return {
     lines: [
       ...holding.lines,
       `raids           ${state.residents.length} residents, ${maxRaiders} raiders, ${WATCH} Watch: ` +
-        `${perTick.toFixed(3)} ms a tick for raids and defenses (budget ${RAID_TICK_BUDGET_MS} ms), ` +
+        `${perTick.toFixed(3)} ms a tick for raids and defenses (budget ${RAID_TICK_BUDGET_MS} ms)${tickHeld.at}, ` +
         `${perDay.toFixed(3)} ms the daily threat pass and roster median, ${worstDay.toFixed(3)} worst over ` +
-        `${DAYS} days after ${WARM_DAYS} warm (budget ${THREAT_DAY_BUDGET_MS} ms)  ` +
+        `${DAYS} days after ${WARM_DAYS} warm (budget ${THREAT_DAY_BUDGET_MS} ms)${dayHeld.at}  ` +
         (failures.length ? 'OVER BUDGET' : 'ok'),
     ],
     failures,

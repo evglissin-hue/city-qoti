@@ -1,5 +1,6 @@
 // Bench scenarios for the I1 economy: the 40-resident hamlet's ms per tick against the
 // 0.5 ms budget (docs/build/cycle-03c-ledger-v1.md), and the standard start's first three days.
+import { held } from './budget';
 import { content } from '@qoti/content';
 import { TICKS_PER_DAY, TICKS_PER_HOUR, townStock, type WorldState } from '@qoti/sim';
 import { build, FIRST_DAY_BUILDS, fortyResidentHamlet, runTicks, startingTown } from './hamlet';
@@ -32,10 +33,11 @@ export function benchEconomy(): EconomyBench {
   runTicks(hamlet, 2 * TICKS_PER_HOUR);
   const ms = runTicks(hamlet, 3 * TICKS_PER_DAY);
   const perTick = ms / (3 * TICKS_PER_DAY);
-  if (perTick > HAMLET_TICK_BUDGET_MS) failures.push(`hamlet economy tick ${perTick.toFixed(4)} ms`);
+  const tickHeld = held('hamlet economy, a tick', perTick, HAMLET_TICK_BUDGET_MS);
+  if (!tickHeld.pass) failures.push(`hamlet economy tick ${perTick.toFixed(4)} ms${tickHeld.at}`);
   lines.push(
     `hamlet economy  ${hamlet.world.residents.length} residents, ${hamlet.world.buildings.length} buildings: ` +
-      `${perTick.toFixed(4)} ms/tick (budget ${HAMLET_TICK_BUDGET_MS} ms)  ${perTick <= HAMLET_TICK_BUDGET_MS ? 'ok' : 'OVER BUDGET'}`,
+      `${perTick.toFixed(4)} ms/tick (budget ${HAMLET_TICK_BUDGET_MS} ms)  ${tickHeld.verdict}`,
   );
 
   // The standard start: the player adds food, timber and a stall on day 1 (a fishery and a

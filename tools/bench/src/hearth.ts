@@ -1,6 +1,7 @@
 // Hearth benches: charm recompute per dirty chunk and the Pattern Book pass per in-game hour,
 // on the shared hamlet fixture and on a dense block built next to it, against the budgets in the
 // C3B brief (charm under 2 ms per chunk, patterns under 3 ms per hour on the hamlet).
+import { held } from './budget';
 import {
   CHUNKS_PER_SIDE,
   createTickCtx,
@@ -101,12 +102,13 @@ export function hearthBench(): { lines: string[]; failures: string[]; report: Re
   const denseChunk = time(dense, true);
   const anyMedian = median(all);
   const worst = Math.max(townChunk.median, denseChunk.median);
-  if (worst > HEARTH_BUDGET.charmChunkMs) failures.push(`charm chunk ${worst.toFixed(2)} ms`);
+  const chunkHeld = held('charm chunk, the slower median', worst, HEARTH_BUDGET.charmChunkMs);
+  if (!chunkHeld.pass) failures.push(`charm chunk ${worst.toFixed(2)} ms${chunkHeld.at}`);
   lines.push(
     `charm chunk     hamlet ${townChunk.median.toFixed(2)} ms (max ${townChunk.max.toFixed(2)}), ` +
       `dense block at night ${denseChunk.median.toFixed(2)} ms (max ${denseChunk.max.toFixed(2)}), ` +
       `any chunk ${anyMedian.toFixed(2)} ms (budget ${HEARTH_BUDGET.charmChunkMs} ms)  ` +
-      (worst <= HEARTH_BUDGET.charmChunkMs ? 'ok' : 'OVER BUDGET'),
+      chunkHeld.verdict,
   );
 
   // Patterns: the hourly pass on the plain hamlet, and on the hamlet with the dense block.
@@ -124,13 +126,13 @@ export function hearthBench(): { lines: string[]; failures: string[]; report: Re
   };
   const plain = pass(hamletFixture().state);
   const busy = pass(hamlet);
-  if (plain.median > HEARTH_BUDGET.patternsHourMs)
-    failures.push(`patterns pass ${plain.median.toFixed(2)} ms`);
+  const patternsHeld = held('patterns pass, hamlet', plain.median, HEARTH_BUDGET.patternsHourMs);
+  if (!patternsHeld.pass) failures.push(`patterns pass ${plain.median.toFixed(2)} ms${patternsHeld.at}`);
   lines.push(
     `patterns pass   hamlet ${plain.median.toFixed(2)} ms (max ${plain.max.toFixed(2)}), ` +
       `with the dense block ${busy.median.toFixed(2)} ms (max ${busy.max.toFixed(2)}) ` +
       `(budget ${HEARTH_BUDGET.patternsHourMs} ms on the hamlet)  ` +
-      (plain.median <= HEARTH_BUDGET.patternsHourMs ? 'ok' : 'OVER BUDGET'),
+      patternsHeld.verdict,
   );
 
   // A full map recompute, as on a valley's first tick.
