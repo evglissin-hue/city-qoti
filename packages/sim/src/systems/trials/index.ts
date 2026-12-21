@@ -18,14 +18,20 @@ import type { SeasonIndex, System, TickCtx, TrialState, WorldState } from '../..
 import { isStandard } from '../../state/hamlet';
 import { trialView } from '../../view/seasons';
 import { chronicle } from '../chronicle/api';
-import { dailyOffset } from '../economy/time';
 import { openSealedCharter } from '../charter';
 import { eraSealedBy, turnEra } from '../era/turn';
 import { addRenown } from '../renown/api';
 import { seasonNow } from '../seasons/api';
 import { larder } from '../seasons/stores';
-import { dayIndex, hourOf } from '../economy/time';
-import { measureRaidTrial, raidTrialHeld, raidTrialMorning, raidTrialOver, raidTrialPassed } from './raid';
+import { dailyOffset, dayIndex, hourOf } from '../economy/time';
+import {
+  measureRaidTrial,
+  raidTrialHeld,
+  raidTrialMorning,
+  raidTrialOver,
+  raidTrialPassed,
+  raidTrialRoom,
+} from './raid';
 
 export { larder };
 
@@ -73,6 +79,12 @@ export interface TrialKind {
    * again. Absent: a season run is a trial held.
    */
   held?: (measured: readonly [string, number][]) => boolean;
+  /**
+   * For a kind set for the season running now: false when that season can no longer hold it (too
+   * late for the raid to be telegraphed, or the season's raid has already come), so it is set for
+   * the season after instead. Absent: any day of its season will do.
+   */
+  room?: (state: WorldState) => boolean;
   /** The kind's own words, chosen by what it measured and the valley's dial. */
   words?: (state: WorldState, measured: readonly [string, number][]) => TrialWords;
 }
@@ -103,6 +115,7 @@ export const TRIAL_KINDS: ReadonlyMap<TrialState['kind'], TrialKind> = new Map<T
     morning: raidTrialMorning,
     over: raidTrialOver,
     held: raidTrialHeld,
+    room: raidTrialRoom,
     words: (state, m) => {
       const muster = state.settings.threat === 'peaceful';
       const L = raidTrial.letters;
@@ -170,7 +183,8 @@ function comingSeason(
   if (k.season !== 'next') return nextSeason(state, k.season);
   const now = seasonNow(state);
   const today = seasonNumber(now.year, now.season);
-  const at = after === undefined ? today + 1 : Math.max(after + 1, today);
+  let at = after === undefined ? today + 1 : Math.max(after + 1, today);
+  if (at === today && k.room && !k.room(state)) at = today + 1;
   return { season: (at % 4) as SeasonIndex, year: Math.floor(at / 4) };
 }
 

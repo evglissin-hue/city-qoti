@@ -505,6 +505,33 @@ describe('a season with nothing to judge', () => {
   });
 });
 
+describe('a season with no room left for the trial', () => {
+  it('set again on the raid day or after, it waits for the next season', () => {
+    const state = claimed();
+    trialsAt(state, 3, TRIAL_RAID_DAY);
+    expect(state.trial).toMatchObject({ status: 'upcoming', season: 0, year: 2 });
+  });
+
+  it('is never judged from a raid that came before it was set', () => {
+    const state = claimed();
+    // The valley slept through its summer; the autumn had a raid of its own on day 3.
+    state.threats.history.push({
+      tick: tickAt(1, 2, 3, 18),
+      band: 'small',
+      side: 'n',
+      stolen: 0,
+      captured: 0,
+      repelled: true,
+    });
+    trialsAt(state, 2, 4);
+    expect(state.trial).toMatchObject({ status: 'upcoming', season: 3, year: 1 });
+    trialsAt(state, 2, 5);
+    trialsAt(state, 2, 6);
+    expect(state.trial!.status).toBe('upcoming');
+    expect(state.charter.sealed).toEqual(['village']);
+  });
+});
+
 describe('a seat joining mid-trial', () => {
   it("reads its partner's trial and raid from the snapshot", () => {
     const state = booked();

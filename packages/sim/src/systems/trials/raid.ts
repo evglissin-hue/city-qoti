@@ -15,6 +15,7 @@
 import { raidTrial } from '@qoti/content';
 import type { TickCtx, TrialState, WorldState } from '../../contracts';
 import { threatView } from '../../view/seasons';
+import { dayIndex } from '../economy/time';
 import { seasonNow } from '../seasons/api';
 import { callOffTrialRaid, TRIAL_RAID_DAY, trialRaidRecord } from '../threats/trial';
 
@@ -73,6 +74,18 @@ export function raidTrialOver(state: WorldState, m: readonly [string, number][])
 /** A raid came, or a muster was taken. */
 export function raidTrialHeld(m: readonly [string, number][]): boolean {
   return value(m, 'raid') === 1 || value(m, 'muster') === 1;
+}
+
+/**
+ * The season running now can still hold the trial: its raid can be booked with an evening of
+ * warning (or the muster's day is still ahead), and no raid has come this season already, so the
+ * trial is never judged from a raid that came before it was set.
+ */
+export function raidTrialRoom(state: WorldState): boolean {
+  if (state.raid || seasonNow(state).day >= TRIAL_RAID_DAY) return false;
+  const first = dayIndex(state.tick) - (seasonNow(state).day - 1);
+  for (const h of state.threats.history) if (dayIndex(h.tick) >= first) return false;
+  return true;
 }
 
 /** True on the day the Watch musters: the trial's day 5, once the morning called it. */
