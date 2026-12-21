@@ -517,9 +517,11 @@ export function endpaperInput(
 /** A decor kit's lamplight on the map at night (a lamp post 1), by art kit, sorted. */
 const MAP_LAMP_KITS: Readonly<Record<string, number>> = {
   bonfire: 1.3,
+  'gas-lamp': 1,
   'hanging-lantern': 0.75,
   lantern: 0.7,
   'lamp-post': 1,
+  'old-town-lantern': 0.75,
 };
 /** A decor piece with a light the table does not name (its kit has light anchors). */
 const MAP_LAMP_OTHER = 0.6;

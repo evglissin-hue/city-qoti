@@ -5,6 +5,7 @@ import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { artKitId, kitById } from './kits';
+import { LIGHT_GLOW } from './kits/lamplight';
 import { SURFACE } from './surface';
 
 const PIECES = ['gas-lamp', 'heritage-plaque', 'iron-bench', 'iron-railing', 'old-town-lantern'];
@@ -118,7 +119,8 @@ describe('town decor kits', () => {
       for (let k = 0; k < 3; k++)
         expect(Math.abs(light![k]! - f.center[k]!), id).toBeLessThanOrEqual(f.half[k]! + 1e-6);
       for (const lod of [undefined, 'low'] as const) {
-        expect(glowMax(build(id, lod)), id).toBe(2);
+        // Lit every night, the gas lamp in gas light and the old town's lantern by candle.
+        expect(glowMax(build(id, lod)), id).toBeCloseTo(id === 'gas-lamp' ? 2 + LIGHT_GLOW.steam : 2);
         expect(glowMax(build(id, lod, { flame: 'off' })), id).toBe(0);
         expect(glowMax(build(id, lod, { rest: 'unlit' })), id).toBe(0);
         const g = build(id, lod);

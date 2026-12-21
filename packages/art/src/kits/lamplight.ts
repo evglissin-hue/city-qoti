@@ -10,7 +10,7 @@
 //   a client that lights it itself when the lamp is reached (`lampFlameGeometry`, `KitAnchors.flames`).
 import type { BufferGeometry } from 'three';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
-import { palette, palette2 } from '../palette';
+import { LAMP_COLORS, palette, palette2 } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
@@ -56,8 +56,8 @@ export function lampGlassGlow(opts?: KitBuildOptions, own: LampLight = 'old'): n
  * lamplighter (`flame: 'off'`), so the lit glass's warmth is the change; sooty and dark resting
  * unlit (no candle tonight).
  */
-export function lampGlassColor(opts?: KitBuildOptions): number {
-  if (lampGlassGlow(opts)) return palette.lantern;
+export function lampGlassColor(opts?: KitBuildOptions, own: LampLight = 'old'): number {
+  if (lampGlassGlow(opts, own)) return LAMP_COLORS[lightOf(opts, own)];
   return restOf(opts) === 'unlit' ? palette.lanternDark : palette.lanternGlass;
 }
 
@@ -94,7 +94,7 @@ export function lampGlass(
   own: LampLight = 'old',
 ): void {
   const glow = lampGlassGlow(opts, own);
-  const glass = lampGlassColor(opts);
+  const glass = lampGlassColor(opts, own);
   s.glow(glow);
   const candle = !glow && restOf(opts) !== 'unlit';
   const wax = y0 + (y1 - y0) * 0.36;
@@ -340,7 +340,7 @@ export const gasLampKit: Kit = {
     );
     s.surface(SURFACE.plain);
     // Lit every night, unlit for the client to light (`flame: 'off'`), or resting unlit.
-    lampGlass(s, -g, y0, -g, g, y1, g, opts, (b, ...a) => farBox(b, ...a, 'bt'));
+    lampGlass(s, -g, y0, -g, g, y1, g, opts, (b, ...a) => farBox(b, ...a, 'bt'), 'steam');
     s.surface(SURFACE.wroughtIron);
     s.levels(
       () => {
