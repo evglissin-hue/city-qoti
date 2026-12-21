@@ -29,7 +29,7 @@ export const clinic: BuildingDef = {
   charm: [{ category: 'comfort', value: 3, radius: 3 }],
   tags: ['clinic', 'civic'],
   requires: { rank: 'town' },
-  art: { kit: 'herbalist' },
+  art: { kit: 'herbalist', params: { kit: 'clinic' } },
 };
 
 /**
