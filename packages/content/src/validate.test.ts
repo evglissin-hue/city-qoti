@@ -124,6 +124,18 @@ describe('content', () => {
         'beacon',
         'great-barn',
         'village-sign',
+        // The Town's (clinic, Merchants' house, the evening hosts, the lighthouse) and the Age of
+        // Steam's works.
+        'clinic',
+        'glassworks',
+        'inn',
+        'library',
+        'lighthouse',
+        'merchant-house',
+        'post-office',
+        'printing-press',
+        'steam-mill',
+        'theater',
       ].sort(),
     );
     expect(decor.map((d) => d.id).sort()).toEqual(
@@ -353,6 +365,10 @@ describe('I1 content', () => {
       'toys',
       'soap',
       'smoked-fish',
+      // 28 goods: coal, glass and tea appended for the Town.
+      'coal',
+      'glass',
+      'tea',
     ]);
     goods.forEach((g, i) => expect(content.goodIndex.get(g.id)).toBe(i));
     for (const g of goods) expect(g.basePrice > 0 && g.carry > 0, g.id).toBe(true);
@@ -580,6 +596,8 @@ describe('R1 content', () => {
       'toys',
       'soap',
       'smoked-fish',
+      // Glass: the Town's one made good (coal and tea are raw).
+      'glass',
     ]);
   });
 
@@ -672,6 +690,9 @@ describe('R1 content', () => {
         'quarry',
         'river-dock',
         'sawmill',
+        // The Age of Steam's two: the steam mill and the Glassworks.
+        'glassworks',
+        'steam-mill',
         'storehouse',
         'trading-post',
         'windmill',

@@ -14,7 +14,7 @@ describe('I2 content', () => {
   });
 
   it('baskets and neighbors name real goods', () => {
-    expect(baskets.map((b) => b.tier).sort()).toEqual(['craftsfolk', 'settler']);
+    expect(baskets.map((b) => b.tier).sort()).toEqual(['craftsfolk', 'merchant', 'settler']);
     // Baskets want families, never a named good (validate.test.ts checks their shape).
     for (const b of baskets) expect(b.wants.length, b.tier).toBeGreaterThan(0);
     for (const n of neighbors) {

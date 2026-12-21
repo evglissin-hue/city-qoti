@@ -5,7 +5,7 @@ import type { FlavorLike, NeedsBasket } from './types';
 // a household's on a winter day (the warmth pass at 07:30 buys it). Variety is the number of a
 // family's flavors a household wants on offer over the last three days. No tier names a single good,
 // so a town with no windmill reaches Craftsfolk on porridge, fish and cheese. Every number tunes in
-// R1X. Merchants and Patrons arrive with I4 and I5.
+// R1X. The Merchants arrive with the Town; Patrons come with the Market Town.
 
 export const craftsfolk: NeedsBasket = {
   tier: 'craftsfolk',
@@ -24,6 +24,31 @@ export const craftsfolk: NeedsBasket = {
   // put by kept nearly every household from moving up at day 70 on every seed. 6 (it was the
   // one thing missing for most households on every seed once evenings and Wares opened the tier).
   savings: 6,
+};
+
+/**
+ * The Merchants (docs/build/i4-wave-notes.md, Ruling 15). Up after three days running, down after
+ * four failing, as built for Craftsfolk. Cover is asked by `near` (a clinic within 16 tiles, a school
+ * within 14, standing at all, so a childless household is not failed by the school's children-only
+ * cover) and `watched` (the door within 6 tiles of ground watched tonight), not by `services`.
+ */
+export const merchant: NeedsBasket = {
+  tier: 'merchant',
+  wants: [
+    { family: 'food', amount: 1, variety: 5 },
+    { family: 'fuel', amount: 1, perHousehold: true, season: 3, variety: 0 },
+    { family: 'wares', amount: 0.4, perHousehold: true, variety: 3 },
+    { family: 'treats', amount: 0.3, variety: 3 },
+  ],
+  services: [],
+  charm: 0,
+  evenings: 65,
+  savings: 20,
+  near: [
+    ['clinic', 16],
+    ['school', 14],
+  ],
+  watched: 6,
 };
 
 export const settler: NeedsBasket = {

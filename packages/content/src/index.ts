@@ -20,6 +20,7 @@ import * as DrR from './dressingRules';
 import { ERA } from './era';
 import * as Co from './commissions';
 import * as CT from './customTwists';
+import * as EB from './eveningBuildings';
 import * as Fe from './festivals';
 import * as FC from './festivalsChronicle';
 import * as FD from './fineDecor';
@@ -51,12 +52,14 @@ import * as Sr from './stories';
 import * as Sp from './species';
 import * as St from './styles';
 import { STEAM } from './steam';
+import * as SBd from './steamBuildings';
 import * as Sm from './stonemason';
 import * as Sh from './show';
 import * as Si from './signatureDecor';
 import { SUPPLIES } from './supplies';
 import * as Sw from './swatches';
 import * as TB from './townBook';
+import * as TBd from './townBuildings';
 import { TOURISM } from './tourism';
 import * as T from './trees';
 import * as Th from './threats';
@@ -143,6 +146,7 @@ export const buildings: readonly BuildingDef[] = [
   VB.brickworks,
   B.buildersYard,
   VB.cartShed,
+  TBd.clinic,
   VB.cornerShop,
   B.cottage,
   VB.farmstead,
@@ -150,25 +154,34 @@ export const buildings: readonly BuildingDef[] = [
   B.forestersLodge,
   B.gardenBed,
   SB.gate,
+  SBd.glassworks,
   B.granary,
   Pj.greatBarnBuilding,
   VB.herbalist,
   He.herbalistsCottage,
   B.house,
+  EB.inn,
+  EB.library,
+  EB.lighthouse,
   VB.marketSquare,
   B.marketStall,
+  TBd.merchantHouse,
   SB.netTrap,
   SB.palisade,
   SB.pitTrap,
+  EB.postOffice,
+  SBd.printingPress,
   B.quarry,
   SB.riverDock,
   VB.sawmill,
   VB.school,
   B.shed,
+  SBd.steamMill,
   Th.stoneBridge,
   SB.stoneWall,
   B.storehouse,
   VB.tavern,
+  EB.theater,
   B.townHall,
   VB.townhouse,
   VB.tradingPost,
@@ -558,6 +571,7 @@ export const zones: readonly ZoneDef[] = [
 // prettier-ignore
 export const baskets: readonly NeedsBasket[] = [
   Ba.craftsfolk,
+  Ba.merchant,
   Ba.settler,
 ];
 
@@ -565,6 +579,8 @@ export const baskets: readonly NeedsBasket[] = [
 export const neighbors: readonly NeighborDef[] = [
   N.millhaven,
   N.stonecross,
+  // Appended last: a neighbor's content index seeds its price drift.
+  N.portAmberly,
 ];
 
 // prettier-ignore
@@ -573,13 +589,17 @@ export const innovations: readonly InnovationDef[] = [
   I.brickKiln,
   I.carts,
   I.cobbles,
+  I.glassworks,
+  I.printingPress,
   I.seedDrill,
+  I.steamEngine,
   I.waterWheel,
   I.wheelbarrows,
 ];
 
 // prettier-ignore
 export const charters: readonly CharterDef[] = [
+  Ch.townCharter,
   Ch.villageCharter,
 ];
 

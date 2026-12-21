@@ -26,6 +26,10 @@
 .good-cloth {
   --good: var(--good-cloth);
 }
+.good-coal {
+  --good: var(--good-coal);
+  --good-ink: var(--good-coal-ink);
+}
 .good-coats {
   --good: var(--good-coats);
 }
@@ -47,6 +51,10 @@
 }
 .good-furniture {
   --good: var(--good-furniture);
+}
+.good-glass {
+  --good: var(--good-glass);
+  --good-ink: var(--good-glass-ink);
 }
 .good-grain {
   --good: var(--good-grain);
@@ -73,6 +81,9 @@
 .good-stone {
   --good: var(--good-stone);
   --good-ink: var(--good-stone-ink);
+}
+.good-tea {
+  --good: var(--good-tea);
 }
 .good-timber {
   --good: var(--good-timber);
