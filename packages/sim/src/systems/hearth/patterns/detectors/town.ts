@@ -1,22 +1,26 @@
 // Shared bits for the Town's pages: pieces near a set of tiles (a rounded reach, as the rest of the
 // Book counts it), seats, lights and grown trees. Each page's file exports the measure its detector
 // and its closest attempt both read, so what the Book asks for is what the page needs.
+import { content } from '@qoti/content';
 import { MAP_SIZE } from '../../../../constants';
 import type { Decor, Rect, WorldState } from '../../../../contracts';
 import { decorInRect } from '../../../../conditions/geo';
 import { TREE_MATURE, treeStage } from '../../../../map/layers';
-import { hasTag, tileOf } from '../shared';
+import { tileOf } from '../shared';
 
 const S = MAP_SIZE;
 
+const SEATS = new Set(content.decor.filter((d) => d.tags.includes('seat')).map((d) => d.id));
+const LIGHTS = new Set(content.decor.filter((d) => d.tags.includes('lantern')).map((d) => d.id));
+
 /** A seat piece: a bench, a log seat, deck chairs (tag 'seat'). */
 export function isSeat(defId: string): boolean {
-  return hasTag(defId, 'seat');
+  return SEATS.has(defId);
 }
 
 /** A lantern, a lamp post or a gas lamp (tag 'lantern'). */
 export function isLight(defId: string): boolean {
-  return hasTag(defId, 'lantern');
+  return LIGHTS.has(defId);
 }
 
 /** A tree on the map grown to its full height. */

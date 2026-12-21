@@ -35,7 +35,13 @@ interface Near {
   z: number;
 }
 
-function lawnAt(state: WorldState, x0: number, z0: number, size: number, near: readonly Near[]): FestivalLawn | null {
+function lawnAt(
+  state: WorldState,
+  x0: number,
+  z0: number,
+  size: number,
+  near: readonly Near[],
+): FestivalLawn | null {
   const x1 = x0 + size - 1;
   const z1 = z0 + size - 1;
   for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (!openGround(state, x, z)) return null;
