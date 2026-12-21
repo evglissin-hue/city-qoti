@@ -11,6 +11,7 @@ how to run it.
 | `colorblind.py` | A screenshot beside its colorblind simulation (deuteranopia, protanopia, tritanopia). |
 | `lamp-round.mjs` | What each lamp the lamplighter lights costs the still frame. |
 | `layer-cost.mjs` | One render layer at a time over the grown village, so a layer's cost reads beside its triangles. |
+| `mill-quarter.ts` | The evening goal and the works' output with every workshop in a mill quarter, beside the same seed as it is (headless, no game running). |
 | `perf.mjs` | The perf table: moving, settling and settled frame times by scene and quality preset. |
 | `rest.mjs` | The rest check: fails if a static layer keeps changing while nothing moves. |
 
