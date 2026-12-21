@@ -46,6 +46,7 @@ const ICONS: Record<string, () => JSX.Element> = {
   down: () => svg([<path key="a" d="M12 5v14M6.5 13.5 12 19l5.5-5.5" />]),
   dock: () => svg([<path key="w" d="M3 17.5q2.2-1.5 4.5 0t4.5 0 4.5 0 4.5 0" />, <path key="p" d="M5 14h14M7 14v-3M12 14v-3M17 14v-3" />, <path key="b" d="M9 8.5h6l-1 2.5h-4z" />, <path key="m" d="M12 8.5V4.5l3 2.2" />]),
   earthworks: () => svg([<path key="m" d="M3.5 20.5h17" />, <path key="h" d="M5.5 20.5c1.2-3.6 3.4-5.5 6.5-5.5s5.3 1.9 6.5 5.5" />, <path key="s" d="M17 3.5 12.8 11" />, <path key="g" d="M15.4 4.6l3-1.6" />, <path key="b" d="M10.6 10l3.9 2.2-1.6 2.8-3.9-2.2z" />]),
+  district: () => svg([<rect key="a" x="4" y="4" width="16" height="16" rx="1.5" stroke-dasharray="2.5 2" />, <path key="b" d="M12 4v16M4 12h16" />, <rect key="c" x="6.5" y="6.5" width="3.5" height="3.5" />, <rect key="d" x="14" y="14" width="3.5" height="3.5" />]),
   erase: () => svg([<path key="a" d="M7 17.5h10" />, <path key="b" d="M6.5 13.5 13 7l4 4-6.5 6.5H8.5z" />]),
   exit: () => svg([<path key="d" d="M10 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H10" />, <path key="a" d="M10 12h9.5M16 8.5l3.5 3.5-3.5 3.5" />]),
   eye: () => svg([<path key="a" d="M3.5 12s3-5.5 8.5-5.5 8.5 5.5 8.5 5.5-3 5.5-8.5 5.5S3.5 12 3.5 12z" />, <circle key="b" cx="12" cy="12" r="2.4" />]),

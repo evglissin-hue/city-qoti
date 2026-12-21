@@ -78,6 +78,10 @@ export async function createFixtureValley(
   if (Number.isFinite(simHour)) runToHour(state, simHour);
   state.settings.townName = townName;
   state.settings.valleyName = 'Fixture Vale';
+  // ?town=claimed and the like raise the valley to a point of the Town's story (app/townFixture.ts);
+  // after the name is set, since its Chronicle lines print it.
+  const town = new URLSearchParams(location.search).get('town');
+  if (town) (await import('./townFixture')).townFixture(state, town);
   state.time.connected = [];
   const valleyId = randomId();
   const { token } = await LocalRoom.create(valleyId, { seed: state.seed, settings: state.settings });

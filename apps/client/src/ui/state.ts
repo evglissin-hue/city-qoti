@@ -90,6 +90,8 @@ export function createUiState() {
     customize: signal<number | null>(null),
     /** The grain farm whose fields the field tool paints. */
     farm: signal<number | null>(null),
+    /** What the district brush paints: a district id, a new district or the eraser. */
+    districtBrush: signal<number | 'new' | 'erase'>('new'),
     /** Overlay shown by the lens toolbar toggles. */
     overlay: signal<string | null>(null),
     /** Resident the camera follows. */
