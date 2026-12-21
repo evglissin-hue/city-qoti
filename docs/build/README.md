@@ -118,10 +118,10 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P6F Near detail | P6 | parallel (Fable) | `cycle-p6f-near-detail.md` | P5 | merged into `main` by P6 ([evglissin-hue/city-qoti#82](https://github.com/evglissin-hue/city-qoti/pull/82)) |
 | P6G Figures up close | P6 | parallel (Fable) | `cycle-p6g-figures.md` | P5 | merged into `main` by P6 ([evglissin-hue/city-qoti#82](https://github.com/evglissin-hue/city-qoti/pull/82)) |
 | I4.0 Town contracts | I4 wave one | serial (the I4 master, on the hub) | `cycle-i4-0-contracts.md` | P13 | built on `cycle/i4x-integration` (2026-12-21; save version 14; today's game kept, the golden year replayed hour by hour; see As built in the brief); wave notes final `i4-wave-notes.md` (the owner confirmed two waves, 2026-12-20) |
-| I4A The Town Charter, its trial, Merchants and the era | I4 wave one | parallel (Fable) | `cycle-i4a-town-charter.md` | I4.0 | brief final (2026-12-20); branch `cycle/i4a-town-charter` |
-| I4B Steam works, coal and smoke | I4 wave one | parallel (Opus) | `cycle-i4b-steam-works.md` | I4.0 | brief final (2026-12-20); branch `cycle/i4b-steam-works` |
-| I4C Districts, policies and styles | I4 wave one | parallel (Fable) | `cycle-i4c-districts.md` | I4.0 | brief final (2026-12-20); branch `cycle/i4c-districts` |
-| I4D Trade contracts and Port Amberly | I4 wave one | parallel (Opus) | `cycle-i4d-trade-contracts-port.md` | I4.0 | brief final (2026-12-20); branch `cycle/i4d-trade-port` |
+| I4A The Town Charter, its trial, Merchants and the era | I4 wave one | parallel (Fable) | `cycle-i4a-town-charter.md` | I4.0 | building since 2026-12-21 (first batch, high effort) on `cycle/i4a-town-charter` |
+| I4B Steam works, coal and smoke | I4 wave one | parallel (Opus) | `cycle-i4b-steam-works.md` | I4.0 | building since 2026-12-21 (first batch, high effort) on `cycle/i4b-steam-works` |
+| I4C Districts, policies and styles | I4 wave one | parallel (Fable) | `cycle-i4c-districts.md` | I4.0 | building since 2026-12-21 (first batch, high effort) on `cycle/i4c-districts` |
+| I4D Trade contracts and Port Amberly | I4 wave one | parallel (Opus) | `cycle-i4d-trade-contracts-port.md` | I4.0 | building since 2026-12-21 (first batch, high effort) on `cycle/i4d-trade-port` |
 | I4E The Town's evenings | I4 wave one | parallel (Fable) | `cycle-i4e-town-evenings.md` | I4.0 | brief final (2026-12-20); branch `cycle/i4e-town-evenings` |
 | I4F The seven pages and the feats | I4 wave one | parallel (Opus) | `cycle-i4f-patterns-feats.md` | I4.0 | brief final (2026-12-20; Rooftop Garden moved to the Bright Age, Old Town is I4C's); branch `cycle/i4f-patterns-feats` |
 | I4G The Town's interface | I4 wave one | parallel (Fable) | `cycle-i4g-interface.md` | I4.0 | brief final (2026-12-20); branch `cycle/i4g-interface` |
