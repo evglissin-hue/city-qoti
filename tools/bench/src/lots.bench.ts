@@ -8,6 +8,7 @@
 //   change, a quiet hour, and every row (after lots or buildings moved).
 //
 // Wall time, median over samples, as the other benches do.
+import { held } from './budget';
 import { content } from '@qoti/content';
 import {
   createWorld,
@@ -76,7 +77,6 @@ export function streetGrid(kind: number = Road.street): WorldState {
 export function lotsBench(): { lines: string[]; failures: string[]; report: object } {
   const lines: string[] = [];
   const failures: string[] = [];
-  const ok = (pass: boolean) => (pass ? 'ok' : 'OVER BUDGET');
 
   // The full cut from scratch.
   const cut: number[] = [];
@@ -165,20 +165,26 @@ export function lotsBench(): { lines: string[]; failures: string[]; report: obje
   }
   const wholeRefitMs = median(whole);
 
+  const fullHeld = held('lots street grid, full cut', fullMs, LOTS_BUDGET.fullCutMs);
+  const afterHeld = held('lots after a building', afterMs, LOTS_BUDGET.afterBuildingMs);
+  const strokeHeld = held('lots after a stroke, whole plan', strokeMs, LOTS_BUDGET.strokeMs);
+  const refitHeld = held('lots hourly refit', refitMs, LOTS_BUDGET.refitMs);
   lines.push(
-    `lots street grid  ${plots} row lots, ${gardens} gardens: full cut ${fullMs.toFixed(1)} ms (cap ${LOTS_BUDGET.fullCutMs}) ${ok(fullMs <= LOTS_BUDGET.fullCutMs)}`,
-    `lots after a building  pass ${afterMs.toFixed(3)} ms (budget ${LOTS_BUDGET.afterBuildingMs}) ${ok(afterMs <= LOTS_BUDGET.afterBuildingMs)}; the same grid of lanes ${laneMs.toFixed(3)} ms (${lanes.lots.length} lots)`,
-    `lots after a stroke  whole plan ${strokeMs.toFixed(3)} ms (budget ${LOTS_BUDGET.strokeMs}, worst tick) ${ok(strokeMs <= LOTS_BUDGET.strokeMs)}`,
-    `lots hourly refit  ${refitMs.toFixed(3)} ms with a tier change, ${quietMs.toFixed(3)} ms quiet, over ${plots} built row lots (budget ${LOTS_BUDGET.refitMs}) ${ok(refitMs <= LOTS_BUDGET.refitMs)}; every row ${wholeRefitMs.toFixed(3)} ms (after lots or buildings move)`,
+    `lots street grid  ${plots} row lots, ${gardens} gardens: full cut ${fullMs.toFixed(1)} ms (cap ${LOTS_BUDGET.fullCutMs}) ${fullHeld.verdict}`,
+    `lots after a building  pass ${afterMs.toFixed(3)} ms (budget ${LOTS_BUDGET.afterBuildingMs}) ${afterHeld.verdict}; the same grid of lanes ${laneMs.toFixed(3)} ms (${lanes.lots.length} lots)`,
+    `lots after a stroke  whole plan ${strokeMs.toFixed(3)} ms (budget ${LOTS_BUDGET.strokeMs}, worst tick) ${strokeHeld.verdict}`,
+    `lots hourly refit  ${refitMs.toFixed(3)} ms with a tier change, ${quietMs.toFixed(3)} ms quiet, over ${plots} built row lots (budget ${LOTS_BUDGET.refitMs}) ${refitHeld.verdict}; every row ${wholeRefitMs.toFixed(3)} ms (after lots or buildings move)`,
   );
-  if (fullMs > LOTS_BUDGET.fullCutMs)
-    failures.push(`lots full cut ${fullMs.toFixed(1)} ms over ${LOTS_BUDGET.fullCutMs}`);
-  if (afterMs > LOTS_BUDGET.afterBuildingMs)
-    failures.push(`lots pass after a building ${afterMs.toFixed(3)} ms over ${LOTS_BUDGET.afterBuildingMs}`);
-  if (strokeMs > LOTS_BUDGET.strokeMs)
-    failures.push(`lots whole plan ${strokeMs.toFixed(3)} ms over ${LOTS_BUDGET.strokeMs}`);
-  if (refitMs > LOTS_BUDGET.refitMs)
-    failures.push(`lots hourly refit ${refitMs.toFixed(3)} ms over ${LOTS_BUDGET.refitMs}`);
+  if (!fullHeld.pass)
+    failures.push(`lots full cut ${fullMs.toFixed(1)} ms over ${LOTS_BUDGET.fullCutMs}${fullHeld.at}`);
+  if (!afterHeld.pass)
+    failures.push(
+      `lots pass after a building ${afterMs.toFixed(3)} ms over ${LOTS_BUDGET.afterBuildingMs}${afterHeld.at}`,
+    );
+  if (!strokeHeld.pass)
+    failures.push(`lots whole plan ${strokeMs.toFixed(3)} ms over ${LOTS_BUDGET.strokeMs}${strokeHeld.at}`);
+  if (!refitHeld.pass)
+    failures.push(`lots hourly refit ${refitMs.toFixed(3)} ms over ${LOTS_BUDGET.refitMs}${refitHeld.at}`);
   return {
     lines,
     failures,

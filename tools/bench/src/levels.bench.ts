@@ -6,6 +6,7 @@
 // it (R3H's part); the whole pass, the businesses' day ends included, and a stress mix are reported.
 // The scene runs the real system by id through the pipeline, as the sim does. Timing is wall time
 // after warm-up, median and worst over many days, as zonedGrowth.bench and evening.bench do.
+import { held } from './budget';
 import { content } from '@qoti/content';
 import { insertBuilding, MAP_SIZE, pipeline, TICKS_PER_DAY, type WorldState } from '@qoti/sim';
 import { dailyOffset } from '../../../packages/sim/src/systems/economy/time';
@@ -32,7 +33,6 @@ function median(values: number[]): number {
   const s = [...values].sort((a, b) => a - b);
   return s[Math.floor(s.length / 2)]!;
 }
-const ok = (pass: boolean) => (pass ? 'ok' : 'OVER BUDGET');
 
 /** Specialized defs with levels that flatTown's workplaces do not already carry, and how many of each to add. */
 const EXTRA = ['fishery', 'granary', 'sawmill', 'brickworks', 'trading-post'];
@@ -135,17 +135,17 @@ function levelsScene(): R3hResult {
   trimTo(town.world, CITY_EACH);
   const city = timeLevels(town, false);
   const mine = timeLevels(town, true);
-  const pass = mine.med <= R3H_BUDGET.levelsMs;
+  const nightHeld = held('r3h levels, their day ends', mine.med, R3H_BUDGET.levelsMs);
   return {
     lines: [
       `r3h levels ${town.residents} residents, ${mine.leveled} specialized buildings with levels (${CITY_EACH} of each kind), ` +
         `their day ends alone: ${mine.med.toFixed(3)} ms median, ${mine.worst.toFixed(3)} worst at 23:30 over ${SAMPLES} days ` +
-        `(budget ${R3H_BUDGET.levelsMs} ms a night, as trade choice and growth)  ${ok(pass)}`,
+        `(budget ${R3H_BUDGET.levelsMs} ms a night, as trade choice and growth)  ${nightHeld.verdict}`,
       `r3h levels whole pass (the businesses' day ends too): ${city.med.toFixed(3)} ms median, ${city.worst.toFixed(3)} worst; ` +
         `stress mix, ${stress.leveled} specialized buildings (flatTown's mix, 71 Windmills): ${stress.med.toFixed(3)} ms median, ` +
         `${stress.worst.toFixed(3)} worst (reported, no budget)`,
     ],
-    failures: pass ? [] : [`r3h levels ${mine.med.toFixed(3)} ms`],
+    failures: nightHeld.pass ? [] : [`r3h levels ${mine.med.toFixed(3)} ms${nightHeld.at}`],
     report: {
       residents: town.residents,
       specialized: mine.leveled,
