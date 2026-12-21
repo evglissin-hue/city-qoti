@@ -57,10 +57,22 @@ const LOOKS = [
   ['town-night', 60, 0.4, -0.7, 22],
 ];
 
+/** Stands on the grown village drawn as the Age of Steam: the default camera and the street. */
+const STEAM_LOOKS = [
+  ['town-day', 60, 0.4, -0.7, 11],
+  ['street-day', 26, 0.9, -0.55, 11],
+  ['close-day', 14, 2.2, -0.42, 15],
+  ['town-golden', 60, 0.4, -0.7, 18.5],
+  ['street-golden', 26, 0.9, -0.55, 18.5],
+  ['town-night', 60, 0.4, -0.7, 22],
+  ['street-night', 26, 0.9, -0.55, 22],
+];
+
 const SCENES = {
   title: 'the title, day and dusk, with the live backdrop',
   first: 'a new solo valley at its first frame, the welcome letter open',
   grown: 'the grown village from valley, town and street distance, noon to night',
+  steam: 'the grown village drawn as the Age of Steam (the debug era switch): day, golden hour, night',
   books: 'every book of the grown village, opened in turn',
   cards: 'the evening edition and the season card of the grown village',
   stills: "redraws the title's two stills into apps/client/src/app/title/stills/ (writes into the tree)",
@@ -120,10 +132,10 @@ async function live(p) {
   await p.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 240_000 });
 }
 
-/** The grown village, paused, with no guide. */
-async function grown() {
+/** The grown village, paused, with no guide (`more` adds to the address, such as an era). */
+async function grown(more = '') {
   const p = await page();
-  await p.goto(`${opts.base}/?debug&quality=${opts.quality}&fixture=grown&noguide`);
+  await p.goto(`${opts.base}/?debug&quality=${opts.quality}&fixture=grown&noguide${more}`);
   await live(p);
   await p
     .getByTestId('speed-0')
@@ -166,6 +178,18 @@ const run = {
       await p.evaluate(([x, z, dd, t, tl]) => window.__qoti.look(x, z, dd, t, tl), [...start, d, turn, tilt]);
       await p.waitForTimeout(9000);
       await save(p, `grown-${n}`);
+    }
+    await p.close();
+  },
+
+  async steam() {
+    // Every building as the Age of Steam builds it, grown homes in the Steam styles.
+    const { p, start } = await grown('&era=steam&style=steam');
+    for (const [n, d, turn, tilt, hour] of STEAM_LOOKS) {
+      await p.evaluate((h) => window.__qoti.setHour(h), hour);
+      await p.evaluate(([x, z, dd, t, tl]) => window.__qoti.look(x, z, dd, t, tl), [...start, d, turn, tilt]);
+      await p.waitForTimeout(9000);
+      await save(p, `steam-${n}`);
     }
     await p.close();
   },
