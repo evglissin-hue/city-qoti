@@ -418,9 +418,9 @@ export function tierProgress(
 }
 
 /**
- * Residents take jobs at their tier or one below (docs/spec/13-ledger.md, Population tiers): a
- * Settler cannot take a skilled job, and Craftsfolk refuse nothing but a Merchants' job. Merchants
- * and above take a job of any tier, so none is jobless for want of a fitting one.
+ * Settlers and Craftsfolk take jobs at their tier or one below (docs/spec/13-ledger.md, Population
+ * tiers): a Settler cannot take a skilled job. Merchants and above take a job of any tier, at the
+ * job's own wage, so none is jobless for want of a fitting one and a keeper can always be seated.
  */
 export function jobFits(residentTier: TierId, def: BuildingDef | undefined): boolean {
   const job = tierIndex(def?.jobs?.tier);

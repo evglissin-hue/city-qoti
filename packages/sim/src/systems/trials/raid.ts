@@ -1,8 +1,9 @@
 // The Town's trial (docs/build/i4-wave-notes.md, Rulings 10 and 11): the `raid` row of TRIAL_KINDS.
 // It runs in the season after the claim. The threat pass books its raid for dusk on day 5
-// (systems/threats/trial.ts), and the trial is judged from that raid's record the first morning the
-// raid is over: repelled (the raids' own meaning) seals the Charter; otherwise it returns next
-// season and takes nothing beyond what the gang carried off.
+// (systems/threats/trial.ts), and the trial is judged from that raid's record within the hour the
+// raid is over (a gang takes most of the night, so the seal usually comes in the small hours of day
+// 6): repelled (the raids' own meaning) seals the Charter; otherwise it returns next season and
+// takes nothing beyond what the gang carried off.
 //
 // On the Peaceful dial there are no raids, so the County takes a muster instead: the dial is read
 // once, on the morning of day 5, and written into what the trial measured, so both seats and a seat

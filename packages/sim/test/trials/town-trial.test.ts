@@ -12,7 +12,7 @@ import { scheduleOverride } from '../../src/systems/residents/overrides';
 import { raidStartTick } from '../../src/systems/threats/api';
 import { threatDay, THRESHOLD, warningDays } from '../../src/systems/threats/pressure';
 import { TRIAL_RAID_DAY, TRIAL_RAIDERS, trialRaidRecord } from '../../src/systems/threats/trial';
-import { stepTrial, TRIAL_RENOWN } from '../../src/systems/trials';
+import { stepTrial, TRIAL_RENOWN, trials } from '../../src/systems/trials';
 import { musterHall, MUSTER_HOURS, musterTile } from '../../src/systems/trials/muster';
 import { createTickCtx, type SimCtx } from '../../src/turn';
 import { trialView, threatView } from '../../src/view/seasons';
@@ -297,6 +297,40 @@ describe('a repelled raid seals the Charter and turns the era', () => {
     trialsAt(state, 2, 1);
     expect(state.trial!.status).toBe('passed');
     expect(state.era.now).toBe('steam');
+  });
+});
+
+describe('judged the hour the raid is over', () => {
+  /** The trials system's own tick, as the pipeline calls it (the clock has moved on a tick). */
+  function hourly(state: WorldState, season: number, day: number, hour: number): SimCtx {
+    state.tick = tickAt(1, season, day, hour) + 9;
+    const ctx = createTickCtx(state);
+    trials.tick(state, ctx);
+    return ctx;
+  }
+
+  it('the gang gone at three in the morning, the seal comes at eight past', () => {
+    const state = booked();
+    for (let d = 2; d <= TRIAL_RAID_DAY; d++) trialsAt(state, 1, d);
+    // Midnight and the small hours: still on the map, nothing to judge.
+    for (const h of [0, 1, 2])
+      expect(hourly(state, 1, 6, h).events.some((e) => e.e === 'era.changed')).toBe(false);
+    expect(state.trial!.status).toBe('running');
+    raidOver(state, true);
+    const ctx = hourly(state, 1, 6, 3);
+    expect(state.trial!.status).toBe('passed');
+    expect(state.era.now).toBe('steam');
+    expect(ctx.events.filter((e) => e.e === 'era.changed')).toHaveLength(1);
+    // The hours after write nothing more.
+    expect(hourly(state, 1, 6, 4).events).toHaveLength(0);
+  });
+
+  it('a winter trial is never judged between its days', () => {
+    const { state } = sealedVillage(3, 3, 10);
+    state.trial = { kind: 'winter', charter: 'village', season: 3, year: 1, status: 'running', measured: [] };
+    state.charter.sealed = [];
+    for (const h of [1, 9, 17]) expect(hourly(state, 3, 3, h).events).toHaveLength(0);
+    expect(state.trial.status).toBe('running');
   });
 });
 

@@ -1,20 +1,19 @@
 // Trials (docs/spec/15-progression.md, Ranks and Charters). Daily at 00:08 the trial machinery
 // moves the Charter's trial through its life: upcoming (announced, with an evening or a season to
-// prepare), running (through its season, measuring), then judged the first day after: passed seals
-// the Charter (a County letter, a Chronicle page, renown through addRenown), failed returns the next
-// time its season comes round and costs nothing else. As decided for I3 (i3-wave-notes.md), the
-// claim still grants the rank; the trial that follows seals it.
+// prepare), running (through its season, measuring), then judged the first day after, or for the
+// raid within the hour the raid is over. Passed seals the Charter (a County letter, a Chronicle
+// page, renown through addRenown); failed returns the next time its season comes round and costs
+// nothing else. The claim still grants the rank; the trial that follows seals it.
 //
 // Kinds are a table (TRIAL_KINDS): the season a kind runs in, what it measures each day, and how it
 // is judged. `winter` is the first winter after the claim (everyone warm and the larder never
 // empty); `raid` is the Town's (./raid: a bandit gang at dusk on day 5 of the season after the claim,
-// or a muster on the Peaceful dial), judged the morning after its dusk instead of at the season's
-// end. The flood adds a row here, without new contracts.
+// or a muster on the Peaceful dial), judged once its dusk is done instead of at the season's end. The flood adds a row here, without new contracts.
 //
 // The seal: a weathered trial writes the Charter into `charter.sealed`, turns the era when that
 // Charter's seal opens one (../era/turn), and puts the next Charter on the board (../charter).
 import { content, raidTrial } from '@qoti/content';
-import { DAYS_PER_SEASON, TICKS_PER_DAY } from '../../constants';
+import { DAYS_PER_SEASON, TICKS_PER_HOUR } from '../../constants';
 import type { SeasonIndex, System, TickCtx, TrialState, WorldState } from '../../contracts';
 import { isStandard } from '../../state/hamlet';
 import { trialView } from '../../view/seasons';
@@ -25,7 +24,7 @@ import { eraSealedBy, turnEra } from '../era/turn';
 import { addRenown } from '../renown/api';
 import { seasonNow } from '../seasons/api';
 import { larder } from '../seasons/stores';
-import { dayIndex } from '../economy/time';
+import { dayIndex, hourOf } from '../economy/time';
 import { measureRaidTrial, raidTrialHeld, raidTrialMorning, raidTrialOver, raidTrialPassed } from './raid';
 
 export { larder };
@@ -120,17 +119,21 @@ export const TRIAL_KINDS: ReadonlyMap<TrialState['kind'], TrialKind> = new Map<T
   }],
 ]);
 
-/** 00:08 */
+/** 00:08, the day's step. */
 export const TRIALS_OFFSET = dailyOffset(0, 8);
 
+// Hourly at eight past: the day's step at 00:08, and on the other hours only a look at whether a
+// running trial that can end before its season does (the raid) is over, which costs a valley with no
+// such trial one comparison.
 export const trials: System = {
   id: 'trials',
   order: 95,
-  every: TICKS_PER_DAY,
-  offset: TRIALS_OFFSET,
+  every: TICKS_PER_HOUR,
+  offset: TRIALS_OFFSET % TICKS_PER_HOUR,
   tick(state, ctx) {
     if (!isStandard(state)) return;
-    stepTrial(state, ctx);
+    if (hourOf(state.tick) === 0) stepTrial(state, ctx);
+    else settleTrial(state, ctx);
   },
 };
 
@@ -262,6 +265,21 @@ export function stepTrial(state: WorldState, ctx: TickCtx): void {
   // An upcoming trial whose season slipped by (a valley loaded late) waits for the next one.
   if (t.status === 'upcoming' && today > at)
     openTrial(state, ctx, t.charter, t.kind, { why: 'postponed', after: at });
+}
+
+/**
+ * Between the day's steps: a running trial whose kind can be over before its season ends is judged
+ * the hour it is (the raid's, once the gang has gone), not the next midnight.
+ */
+export function settleTrial(state: WorldState, ctx: TickCtx): void {
+  const t = state.trial;
+  if (!t || t.status !== 'running') return;
+  const k = TRIAL_KINDS.get(t.kind);
+  if (!k?.over) return;
+  const measured = k.measure(state, t.measured);
+  if (!k.over(state, measured)) return;
+  t.measured = measured;
+  judge(state, ctx, t, k);
 }
 
 function judge(state: WorldState, ctx: TickCtx, t: TrialState, k: TrialKind): void {

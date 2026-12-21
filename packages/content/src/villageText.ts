@@ -1,5 +1,6 @@
 // Words for the Village systems: tier notices and what the inspector says is missing.
-// {family} is the household's family name, {home} the old home's name, {tier} the tier's name, {to} the name of the home it upgrades into.
+// {family} is the household's family name, {home} the old home's name, {tier} the tier's name and
+// {to} the name of the home it upgrades into.
 
 export const villagePhrases = {
   /** A home upgrade starts (materials on their way). */
