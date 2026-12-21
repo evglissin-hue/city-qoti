@@ -69,6 +69,8 @@ import type { Advisor, AdvisorDef, AutoplayOptions, Visit } from './types';
 
 /** Streets the Ledger lays at most, the high street included. */
 const MAX_STREETS = 16;
+/** Streets more a Town lays: it opens far more jobs than its first sixteen streets house hands for. */
+const TOWN_STREETS = 10;
 /** Tiles of frontage that answer a bar for a while (a few lots); less, and a street is laid too. */
 const ENOUGH_FRONTAGE = 24;
 /** Coins a tile of lane costs. */
@@ -310,6 +312,8 @@ class Land implements Advisor {
     const w = this.w;
     const today = day(w);
     const left: string[] = [];
+    const town = rankAtLeast(w, 'town');
+    const beyond = new Set(town ? farFrontages(w) : []);
     BAR_ZONES.forEach((zone, i) => {
       if (!w.demand.lit[i]) this.litSince.delete(zone);
       else if (!this.litSince.has(zone)) this.litSince.set(zone, today);
@@ -317,10 +321,14 @@ class Land implements Advisor {
       const def = content.zoneById.get(zone);
       if (!def || !meetsRequires(w, def.requires)) return;
       const z = def.layerValue;
-      // A garden lot is never an empty lot something could grow on.
+      // A garden lot is never an empty lot something could grow on. Nor, in a Town, is one no porter
+      // reaches: willow and rowan stood at 140 residents with 70 jobs open for the sake of three such lots.
       if (
         growableLots(w).some(
-          (l) => !l.buildingId && (l.zone === z || (i === 0 && l.zone === Zone.homesMedium)),
+          (l) =>
+            !l.buildingId &&
+            !beyond.has(l.frontage) &&
+            (l.zone === z || (i === 0 && l.zone === Zone.homesMedium)),
         )
       )
         return;
@@ -334,7 +342,7 @@ class Land implements Advisor {
     });
     // A lane the treasury cannot pay for yet is saved for (the planner's laneReserve), so a
     // broke Hamlet's lit bar is answered in a day or two instead of never.
-    if (left.length > 0 && this.streets < MAX_STREETS) {
+    if (left.length > 0 && this.streets < MAX_STREETS + (town ? TOWN_STREETS : 0)) {
       // The reserve and a stub only for a bar lit two mornings running: most days the coins come
       // and a full lane follows (stubs every day cost oak eight more decisions than its limit).
       const waited = left.some((z) => today - (this.litSince.get(z) ?? today) >= BAR_WAIT_DAYS);

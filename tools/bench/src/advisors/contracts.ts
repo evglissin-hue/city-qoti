@@ -13,9 +13,9 @@ import type { Advisor, AdvisorDef } from './types';
 /**
  * How many times over the town holds a contract's goods before it signs. Holding them once was not
  * enough: the cart takes them over several mornings, the homes buy from the same shelves meanwhile, and
- * willow's Town missed five of its first six.
+ * willow's Town missed five of its first six; at half as much again it still missed four of five.
  */
-const SPARE_TIMES = 1.5;
+const SPARE_TIMES = 3;
 
 class Contracts implements Advisor {
   constructor(readonly p: Planner) {}
