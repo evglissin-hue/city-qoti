@@ -174,6 +174,8 @@ interface RaidOutcome {
   /** Raiders sent to the watched store, and those of them who went home with nothing and uncaught. */
   sent: number;
   turnedBack: number;
+  /** Those of them caught: a posted Watch member keeps the store's door (Ruling 49). */
+  captured: number;
   /**
    * The morale each raider for the watched store had as his next step was onto holding ground (the
    * moment the nerve rule reads it), in the order they got there; with nobody out, as he reached the
@@ -250,6 +252,12 @@ function stepsOntoHeld(state: WorldState, r: Raider): boolean {
 function holdingRaid(places: readonly string[], square: boolean): RaidOutcome {
   const state = threatFixture().state;
   state.tick = raidStartTick(state.threats.scheduled!);
+  // Signed on, as the 05:30 roster leaves a played town's Watch, so the turn-out holds them to
+  // their guard points instead of the day table sending them home.
+  for (const id of state.watch.members) {
+    const r = state.residents.find((x) => x.id === id);
+    if (r) r.watch = { dutyDay: 0, shakenUntil: 0 };
+  }
   const targets = raidTargets(state);
   const store = targets[0]!;
   bumpPlaceInputs(state);
@@ -297,6 +305,7 @@ function holdingRaid(places: readonly string[], square: boolean): RaidOutcome {
     stolen: state.threats.history[state.threats.history.length - 1]!.stolen,
     sent: sent.length,
     turnedBack: sent.filter((r) => r.state !== 'captured' && r.load.length === 0).length,
+    captured: sent.filter((r) => r.state === 'captured').length,
     arrived: [...arrived.values()],
     lostHeld,
     lostDark,
@@ -316,7 +325,16 @@ export function holdingBench(): { lines: string[]; failures: string[]; report: R
   );
   const failures: string[] = [];
   if (square.held < 1) failures.push('holding: the square at the door did not hold');
-  if (square.turnedBack !== 2) failures.push(`holding: the square turned back ${square.turnedBack} of 2`);
+  // A posted member keeps its door (Ruling 49), so the raiders sent for the square's store are
+  // captured at the door when the square has not already turned them back: either way they leave
+  // with nothing, and nothing is lost from a holding door.
+  const empty = square.turnedBack + square.captured;
+  if (empty !== square.sent)
+    failures.push(
+      `holding: ${square.sent - empty} of ${square.sent} raiders for the square's store got away with goods`,
+    );
+  if (square.lostHeld > 0 || four.lostHeld > 0)
+    failures.push(`holding: ${square.lostHeld} and ${four.lostHeld} goods gone from holding doors`);
   if (none.turnedBack !== 0) failures.push(`holding: ${none.turnedBack} turned back with nobody out`);
   if (four.held < 4) failures.push(`holding: ${four.held} places held of 4`);
   if (four.lostDark <= 0)
@@ -325,7 +343,8 @@ export function holdingBench(): { lines: string[]; failures: string[]; report: R
   return {
     lines: [
       `raids holding   square at the first store's door (nerve ${HELD_NERVE}): ${square.turnedBack} of ` +
-        `${square.sent} raiders for it turned back (${none.turnedBack} with nobody out), arriving with morale ` +
+        `${square.sent} raiders for it turned back and ${square.captured} captured at the door ` +
+        `(${none.turnedBack} turned back with nobody out), arriving with morale ` +
         `${m(square.arrived)} (${m(none.arrived)} at the door with nobody out); ${square.stolen} goods taken ` +
         `(${none.stolen} with nobody out); nerve 5 to 9 turns back ${table.map(([n, k]) => `${n}:${k}`).join(' ')}; ` +
         `four holding: ${four.held} held, ${four.lostDark} goods gone from stores on dark ground, ` +

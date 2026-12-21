@@ -17,7 +17,7 @@ import * as D from './decor';
 import * as Di from './districts';
 import * as Dr from './dressing';
 import * as DrR from './dressingRules';
-import { ERA } from './era';
+import { ERA, eraBegan } from './era';
 import * as Co from './commissions';
 import * as CT from './customTwists';
 import * as EB from './eveningBuildings';
@@ -137,6 +137,8 @@ export { TRADE_PIECE_GOODS } from './trades';
 export { lifePhrases } from './lives';
 export { familyNames, valleyNamePrefixes, valleyNameSuffixes } from './names';
 export { villagePhrases } from './villageText';
+export { charterPosted } from './charters';
+export { raidTrial } from './seasonsChronicle';
 export * from './types';
 export * from './dressingRules';
 
@@ -510,6 +512,7 @@ export const chronicle: readonly ChronicleTemplate[] = [
   SC.circus,
   SC.coldSnap,
   FC.commissionDone,
+  eraBegan,
   FC.festival,
   FC.firstBoat,
   SC.firstFrost,

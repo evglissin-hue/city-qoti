@@ -106,6 +106,8 @@ describe('the Chronicle', () => {
     'project-cancelled': ['project', 'credit'],
     'project-done': ['project', 'hands'],
     'project-started': ['project', 'credit'],
+    // The era's first page.
+    'era-began': ['era'],
   };
 
   it('has at least three variants per kind, using only the params its callers pass', () => {
