@@ -1,6 +1,6 @@
 // The district commands validate and store: painting, policy, style, rename and remove.
 import { content } from '@qoti/content';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { MAP_SIZE } from '../../src/constants';
 import type { Command, WorldState } from '../../src/contracts';
 import { hamletFixture } from '../fixtures/hamlet';
@@ -141,15 +141,9 @@ describe('district.setPolicy', () => {
 });
 
 describe('district.setStyle', () => {
-  const oldStyle = content.styles[0]!.id;
-  // The content has no Steam style yet; a stand-in goes into the lookup for these tests only.
-  const steamStyle = 'test-steam-style';
-  beforeAll(() => {
-    content.styleById.set(steamStyle, { ...content.styles[0]!, id: steamStyle, era: 'steam' });
-  });
-  afterAll(() => {
-    content.styleById.delete(steamStyle);
-  });
+  const oldStyle = 'brick';
+  // Brick Terrace, a Steam style.
+  const steamStyle = 'terrace';
 
   it('sets a style, clearing any restyle under way', () => {
     const state = town();

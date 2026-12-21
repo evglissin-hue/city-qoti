@@ -1,5 +1,5 @@
-// The styles a valley may grow in follow its era: the four Old Age starters keep their order, and
-// the Steam styles open only once the era has turned.
+// The styles a valley may grow in follow its era: the four Old Age starters keep their order among
+// themselves, and the Steam styles open only once the era has turned.
 import { describe, expect, it } from 'vitest';
 import { createWorld, defaultSettings } from '../../src/state/create';
 import { stylesOpen } from '../../src/systems/growth/desirability';
@@ -10,16 +10,16 @@ describe('stylesOpen', () => {
     expect(stylesOpen(state).map((s) => s.id)).toEqual(['brick', 'plaster', 'stone', 'timber']);
   });
 
-  it('adds the two Steam styles after the starters once the era has turned', () => {
+  it('adds the two Steam styles once the era has turned', () => {
     const state = createWorld('styles-open', defaultSettings());
     state.era = { now: 'steam', since: 1 };
     expect(stylesOpen(state).map((s) => s.id)).toEqual([
       'brick',
+      'crescent',
       'plaster',
       'stone',
-      'timber',
       'terrace',
-      'crescent',
+      'timber',
     ]);
   });
 });

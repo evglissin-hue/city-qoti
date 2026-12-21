@@ -630,14 +630,15 @@ export const carts: readonly CartDef[] = [
 ];
 
 // prettier-ignore
+// Sorted like every registry: the growth pass picks only from the styles of the eras the valley has
+// reached (stylesOpen), so the Old Age's four keep their order among themselves.
 export const styles: readonly DistrictStyleDef[] = [
   St.brick,
+  St.crescent,
   St.plaster,
   St.stone,
-  St.timber,
-  // Appended, never sorted in: the starters keep their order and the Steam styles follow them.
   St.terrace,
-  St.crescent,
+  St.timber,
 ];
 
 /** In SeasonIndex order (spring 0 to winter 3), not alphabetical. */
