@@ -1,3 +1,4 @@
+import { STEAM } from './steam';
 import type { BuildingDef } from './types';
 
 // The Age of Steam's works (docs/spec/18-eras.md; docs/build/i4-wave-notes.md, Rulings 19, 23 and
@@ -5,8 +6,9 @@ import type { BuildingDef } from './types';
 
 /**
  * An engine house beside a mill: it drives the nearest windmill or sawmill within its reach, giving
- * it room for two more hands, and burns coal a day of work. A burn-only method, as the Bath House
- * burns firewood; without coal it rests.
+ * it room for two more hands, and burns coal a day of work (`STEAM.coalPerDay`, one stoking of six
+ * hours, at most one a day). A burn-only method, as the Bath House burns firewood; without coal it
+ * rests and the mill falls back to its own count.
  */
 export const steamMill: BuildingDef = {
   id: 'steam-mill',
@@ -30,15 +32,15 @@ export const steamMill: BuildingDef = {
       id: 'stoke-boiler',
       name: 'Stoke the boiler',
       kind: 'craft',
-      inputs: [['coal', 1]],
+      inputs: [['coal', STEAM.coalPerDay]],
       outputs: [],
-      hours: 4,
+      hours: 6,
       workers: 2,
     },
   ],
   work: 18,
   charm: [{ category: 'noise', value: -8, radius: 4 }],
-  placement: [{ kind: 'road' }],
+  placement: [{ kind: 'road' }, { kind: 'mill', within: STEAM.driveRadius }],
   tags: ['steam-mill', 'works'],
   requires: { rank: 'town', innovation: 'steam-engine' },
   eras: ['steam'],
