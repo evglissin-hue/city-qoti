@@ -87,6 +87,18 @@ describe('contract offers', () => {
     expect(ctx.events.some((e) => e.e === 'notify' && e.kind === 'letter')).toBe(true);
   });
 
+  it('never ask for more than the town could send by the deadline: its spare now and what the cart carries out', () => {
+    const none = townFixture();
+    madeLastSeason(none.state, [['cheese', 100]], false);
+    expect(offersOn(none.state)).toEqual([]);
+    const { state, store } = townFixture();
+    madeLastSeason(state, [['cheese', 100]], false);
+    state.carrier.families[0]!.reserve = 0;
+    store.rt!.store[good('cheese')] = 25;
+    const [a] = offersOn(state);
+    expect(a?.amount).toBe(25);
+  });
+
   it('skip an amount under the smallest worth offering', () => {
     const { state } = townFixture();
     const small = Math.ceil((content.agreements.amountMin * 1000) / content.agreements.amountPermille) - 1;

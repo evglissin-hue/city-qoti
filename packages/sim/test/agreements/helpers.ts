@@ -1,7 +1,7 @@
 // A Town for the trade contract tests: the hamlet fixture at Town rank, with a post office on free
 // land, last season's making set by hand, and the stores emptied so each case stocks what it means.
 import { content } from '@qoti/content';
-import { MAP_SIZE } from '../../src/constants';
+import { CARRIER_DAYS, MAP_SIZE } from '../../src/constants';
 import type { Agreement, Building, WorldState } from '../../src/contracts';
 import { hamletFixture, type HamletFixture } from '../fixtures/hamlet';
 import { placeFree } from '../fixtures/seasonsPlace';
@@ -51,9 +51,22 @@ export function townFixture(post = true): Town {
   return { ...f, store: building(s, f.b.storehouse) };
 }
 
-/** Sets what the town made of goods last season (by id). */
-export function madeLastSeason(state: WorldState, made: readonly [id: string, units: number][]): void {
-  for (const [id, n] of made) state.economy.lastSeason!.produced[good(id)] = n;
+/**
+ * Sets what the town made of goods last season (by id), and, unless `sold` is false, a carrier's
+ * record that carried the same out over its days, so the town could send what a neighbor asks.
+ */
+export function madeLastSeason(
+  state: WorldState,
+  made: readonly [id: string, units: number][],
+  sold = true,
+): void {
+  const c = state.carrier;
+  const n = content.goods.length;
+  c.sold = Array.from({ length: CARRIER_DAYS }, () => new Array<number>(n).fill(0));
+  for (const [id, units] of made) {
+    state.economy.lastSeason!.produced[good(id)] = units;
+    if (sold) c.sold[0]![good(id)] = units;
+  }
 }
 
 /** A contract taken on, pushed onto the list by hand. */

@@ -5,9 +5,9 @@
 //   open at once, one a neighbor that trades with the town, each for a good the town made last
 //   season that the neighbor buys and the carrier sells (never wool or coal, never a good kept), not
 //   already under contract. Who writes and for what is chosen by a hash of the seed, the day and the
-//   neighbor (no RNG stream). The amount is a share of last season's making; the price a unit is
-//   above what the cart would get, and the fee a unit short a share of the price; the deadline falls
-//   in the next season.
+//   neighbor (no RNG stream). The amount is a share of last season's making, and no more than the
+//   town could send by the deadline (`sendable`); the price a unit is above what the cart would get,
+//   and the fee a unit short a share of the price; the deadline falls in the next season.
 // - 10:00, the carrier (systems/carrier): a contract's goods go first on the cart's room out, from
 //   stock above the family's reserve and winter mark, paid on delivery.
 // - 23:54: a contract fully sent, or at its deadline, is judged. Kept: renown and the count. Short:
@@ -20,7 +20,9 @@ import { cyrb128 } from '../../rng/cyrb128';
 import { isStandard } from '../../state/hamlet';
 import { goodOpen, rankAtLeast } from '../../state/village';
 import { regionalPrice } from '../../view/village';
-import { agreementViews } from '../../view/agreements';
+import { agreementViews, contractSpare } from '../../view/agreements';
+import { siteTotal } from '../../view/tradePage';
+import { balanceStock, familyUses } from '../market/balances';
 import { keptReason } from '../carrier/first';
 import { carrierSellPrice, neighborTrades } from '../carrier/terms';
 import { coinsText } from '../economy';
@@ -52,6 +54,7 @@ function askOf(
   day: number,
   neighbor: string,
   taken: readonly number[],
+  canSend: (good: number) => number,
 ): { good: number; amount: number; order: number } | null {
   const def = content.neighborById.get(neighbor);
   const made = state.economy.lastSeason?.produced;
@@ -63,7 +66,8 @@ function askOf(
     if (g === undefined || taken.includes(g) || !goodOpen(state, g)) continue;
     // The carrier must sell it: wool and coal are inputs, and a family kept back stays kept.
     if (keptReason(state, g) !== null) continue;
-    const amount = Math.floor(((made[g] ?? 0) * tuning.amountPermille) / 1000);
+    // A share of last season's making, and no more than the town could send by the deadline.
+    const amount = Math.min(Math.floor(((made[g] ?? 0) * tuning.amountPermille) / 1000), canSend(g));
     if (amount >= tuning.amountMin) goods.push([g, amount]);
   }
   if (goods.length === 0) return null;
@@ -72,6 +76,31 @@ function askOf(
   const h = cyrb128(`${state.seed}:agreement:${day}:${neighbor}`);
   const [good, amount] = goods[(h[0]! >>> 0) % goods.length]!;
   return { good, amount, order: h[1]! >>> 0 };
+}
+
+/**
+ * Units of a good the town could send by a deadline `days` off, as the offers read it (cached per
+ * good for the call): what it holds now above the family's reserve and winter mark, and what the cart
+ * carried out of it a day over the carrier's record, for each day to come. So a neighbor never asks a
+ * town for the bread it eats.
+ */
+export function sendable(state: WorldState, days: number): (good: number) => number {
+  const sites = siteTotal(state);
+  const stock = balanceStock(state);
+  const uses = familyUses(state, sites);
+  const rows = state.carrier.sold;
+  const memo = new Map<number, number>();
+  return (good) => {
+    let n = memo.get(good);
+    if (n === undefined) {
+      let sold = 0;
+      for (const row of rows) sold += row[good] ?? 0;
+      const coming = rows.length > 0 ? Math.floor((sold * days) / rows.length) : 0;
+      n = contractSpare(state, good, stock, uses, sites) + coming;
+      memo.set(good, n);
+    }
+    return n;
+  };
 }
 
 /** The price a unit a neighbor offers for a good: a share of its regional price, and above the cart's. */
@@ -99,11 +128,12 @@ export function offerAgreements(state: WorldState, ctx: TickCtx): Agreement[] {
     }
   }
   if (slots <= 0) return [];
+  const canSend = sendable(state, tuning.deadlineDays);
   const asks: { neighbor: string; good: number; amount: number; order: number }[] = [];
   for (const def of content.neighbors) {
     // A neighbor with a contract open waits for it to close before it writes again.
     if (writing.has(def.id) || !neighborTrades(state, def.id)) continue;
-    const ask = askOf(state, day, def.id, taken);
+    const ask = askOf(state, day, def.id, taken, canSend);
     if (ask) asks.push({ neighbor: def.id, ...ask });
   }
   asks.sort((a, b) => a.order - b.order || (a.neighbor < b.neighbor ? -1 : 1));
