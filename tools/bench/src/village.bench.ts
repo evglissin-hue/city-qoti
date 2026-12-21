@@ -16,6 +16,7 @@ import { villageFixture } from '../../../packages/sim/test/fixtures/village';
 import { updateServices } from '../../../packages/sim/src/systems/services';
 import { updateTiers } from '../../../packages/sim/src/systems/tiers';
 import { runPatterns } from '../../../packages/sim/src/systems/hearth/patterns/engine';
+import { townFixture } from '../../../packages/sim/test/hearth/townScenes';
 
 export const VILLAGE_TICK_BUDGET_MS = 0.5;
 /** Hourly and daily passes (tune). */
@@ -86,11 +87,17 @@ export function villageBench(): { lines: string[]; failures: string[]; report: R
   const services = best(() => updateServices(state));
   const tiers = best(() => updateTiers(state, ctx));
   const patterns = best(() => runPatterns(state, ctx));
+  // The same village made a Town with the Town's seven pages laid out beside it: the pass with every
+  // Town detector looking, and finding.
+  const town = townFixture();
+  const townCtx = createTickCtx(town);
+  const townPatterns = best(() => runPatterns(town, townCtx));
   const passes = (
     [
       ['services', services],
       ['tiers', tiers],
       ['patterns', patterns],
+      ['patterns as a Town', townPatterns],
     ] as const
   ).map(([name, v]) => ({ name, v, held: held(`village ${name} pass`, v, VILLAGE_PASS_BUDGET_MS) }));
   for (const p of passes)
@@ -111,6 +118,7 @@ export function villageBench(): { lines: string[]; failures: string[]; report: R
       services,
       tiers,
       patterns,
+      townPatterns,
       placed: placed.length,
     },
   };
