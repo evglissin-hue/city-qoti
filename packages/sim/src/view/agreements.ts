@@ -10,10 +10,13 @@ import { balanceStock, familyUses, SHELF_GOODS } from '../systems/market/balance
 import { winterDay } from '../systems/agreements/time';
 import { siteTotal } from './tradePage';
 
+/** Materials' family index (counted in units, with no winter mark). */
+const MATERIALS = 2;
+
 /**
  * Units of a good the cart may load on contract now: what the town holds of it, within the family's
- * stock above its reserve and (while the marks stand) its winter mark. `uses` are the families' uses a
- * day in hundredths, `sites` the Materials open sites still need.
+ * stock above its reserve and (while the marks stand, or always with `markAlways`) its winter mark.
+ * `uses` are the families' uses a day in hundredths, `sites` the Materials open sites still need.
  */
 export function contractSpare(
   state: WorldState,
@@ -21,15 +24,27 @@ export function contractSpare(
   stock: readonly number[],
   uses: readonly number[],
   sites: number,
+  markAlways = false,
 ): number {
   const def = content.goods[good];
   if (!def) return 0;
   const f = familyIndex(def.family);
-  let reserve = reserveUnitsFor(state, f, uses[f] ?? 0, sites, false);
-  if (marksStand(state)) reserve = Math.max(reserve, reserveUnitsFor(state, f, uses[f] ?? 0, sites, true));
+  const use = uses[f] ?? 0;
+  let reserve = reserveUnitsFor(state, f, use, sites, false);
+  if (marksStand(state)) reserve = Math.max(reserve, reserveUnitsFor(state, f, use, sites, true));
+  else if (markAlways && f !== MATERIALS)
+    reserve = Math.max(reserve, Math.ceil((markDays(state, f) * use) / 100));
   let family = 0;
   for (const g of SHELF_GOODS[f]!) family += stock[g] ?? 0;
   return Math.max(0, Math.min(stock[good] ?? 0, family - reserve));
+}
+
+/** The season plan's winter mark for a family in days, as `winterMark` reads it while the marks stand. */
+function markDays(state: WorldState, family: number): number {
+  const plan = state.seasonPlan;
+  if (family === 0) return plan.food ?? plan.reserve;
+  if (family === 1) return plan.fuel ?? plan.reserve;
+  return plan.reserve;
 }
 
 const open = (a: Agreement): boolean => a.status === 'offered' || a.status === 'accepted';

@@ -87,16 +87,24 @@ describe('contract offers', () => {
     expect(ctx.events.some((e) => e.e === 'notify' && e.kind === 'letter')).toBe(true);
   });
 
-  it('never ask for more than the town could send by the deadline: its spare now and what the cart carries out', () => {
+  it('never ask for more than the town holds to spare, its winter mark counted before it stands', () => {
     const none = townFixture();
     madeLastSeason(none.state, [['cheese', 100]], false);
     expect(offersOn(none.state)).toEqual([]);
     const { state, store } = townFixture();
     madeLastSeason(state, [['cheese', 100]], false);
     state.carrier.families[0]!.reserve = 0;
+    state.seasonPlan.food = 0;
     store.rt!.store[good('cheese')] = 25;
     const [a] = offersOn(state);
     expect(a?.amount).toBe(25);
+    // Spring, and the marks do not stand yet: a Food mark of a season's eating still keeps the cheese.
+    const marked = townFixture();
+    madeLastSeason(marked.state, [['cheese', 100]], false);
+    marked.state.carrier.families[0]!.reserve = 0;
+    marked.state.seasonPlan.food = 100;
+    marked.store.rt!.store[good('cheese')] = 25;
+    expect(offersOn(marked.state, 0, 1)).toEqual([]);
   });
 
   it('skip an amount under the smallest worth offering', () => {

@@ -6,7 +6,7 @@
 //   season that the neighbor buys and the carrier sells (never wool or coal, never a good kept), not
 //   already under contract. Who writes and for what is chosen by a hash of the seed, the day and the
 //   neighbor (no RNG stream). The amount is a share of last season's making, and no more than the
-//   town could send by the deadline (`sendable`); the price a unit is above what the cart would get,
+//   town holds to spare now (`sendable`); the price a unit is above what the cart would get,
 //   and the fee a unit short a share of the price; the deadline falls in the next season.
 // - 10:00, the carrier (systems/carrier): a contract's goods go first on the cart's room out, from
 //   stock above the family's reserve and winter mark, paid on delivery.
@@ -66,7 +66,7 @@ function askOf(
     if (g === undefined || taken.includes(g) || !goodOpen(state, g)) continue;
     // The carrier must sell it: wool and coal are inputs, and a family kept back stays kept.
     if (keptReason(state, g) !== null) continue;
-    // A share of last season's making, and no more than the town could send by the deadline.
+    // A share of last season's making, and no more than the town holds to spare now.
     const amount = Math.min(Math.floor(((made[g] ?? 0) * tuning.amountPermille) / 1000), canSend(g));
     if (amount >= tuning.amountMin) goods.push([g, amount]);
   }
@@ -79,28 +79,16 @@ function askOf(
 }
 
 /**
- * Units of a good the town could send by a deadline `days` off, as the offers read it (cached per
- * good for the call): what it holds now above the family's reserve and winter mark, and what the cart
- * carried out of it a day over the carrier's record, for each day to come. So a neighbor never asks a
- * town for the bread it eats.
+ * Units of a good the town could send on contract, as the offers read it: what it holds now above
+ * the family's reserve and its winter mark, the mark counted even before it stands (most of a
+ * contract's days fall from Summer day 4 to the thaw, when the marks hold the stock). So a neighbor
+ * never asks a town for the bread it eats, nor for what the cart sold off last week.
  */
-export function sendable(state: WorldState, days: number): (good: number) => number {
+export function sendable(state: WorldState): (good: number) => number {
   const sites = siteTotal(state);
   const stock = balanceStock(state);
   const uses = familyUses(state, sites);
-  const rows = state.carrier.sold;
-  const memo = new Map<number, number>();
-  return (good) => {
-    let n = memo.get(good);
-    if (n === undefined) {
-      let sold = 0;
-      for (const row of rows) sold += row[good] ?? 0;
-      const coming = rows.length > 0 ? Math.floor((sold * days) / rows.length) : 0;
-      n = contractSpare(state, good, stock, uses, sites) + coming;
-      memo.set(good, n);
-    }
-    return n;
-  };
+  return (good) => contractSpare(state, good, stock, uses, sites, true);
 }
 
 /** The price a unit a neighbor offers for a good: a share of its regional price, and above the cart's. */
@@ -128,7 +116,7 @@ export function offerAgreements(state: WorldState, ctx: TickCtx): Agreement[] {
     }
   }
   if (slots <= 0) return [];
-  const canSend = sendable(state, tuning.deadlineDays);
+  const canSend = sendable(state);
   const asks: { neighbor: string; good: number; amount: number; order: number }[] = [];
   for (const def of content.neighbors) {
     // A neighbor with a contract open waits for it to close before it writes again.

@@ -39,7 +39,7 @@ describe('a Town with a post office', () => {
       ['cheese', 100],
       ['candles', 100],
     ]);
-    for (const f of ['food', 'wares']) {
+    for (const f of ['food', 'wares'] as const) {
       state.carrier.families[familyIndex(f)]!.reserve = 0;
       state.carrier.families[familyIndex(f)]!.sell = true;
     }
