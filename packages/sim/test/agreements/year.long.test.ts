@@ -1,17 +1,18 @@
-// A Town's year with trade contracts and Port Amberly: the grown willow Village raised to Town rank
-// with a post office, taking every contract offered, plays a year. Played twice it hashes the same
+// A Town's year with trade contracts and Port Amberly: the grown willow Village, its stores stocked as
+// the carrier's inert run has them (so it has goods to spare and is offered contracts it can meet),
+// raised to Town rank with a post office, taking every contract offered, plays a year. Played twice it hashes the same
 // (offers by hash, no RNG stream), and the money invariant holds across it.
 import { describe, expect, it } from 'vitest';
 import { DAYS_PER_YEAR } from '../../src/constants';
 import type { WorldState } from '../../src/contracts';
 import { hashState } from '../../src/state/hash';
-import { loadWillow, runDays } from '../carrier/inert';
+import { runDays, stockedWillow } from '../carrier/inert';
 import { expectMoneyInvariant, moneySnapshot } from '../money';
 import { run } from '../helpers';
 import { placeAnywhere } from './helpers';
 
 function townYear(): { state: WorldState; hash: string; offered: number } {
-  const state = loadWillow();
+  const state = stockedWillow();
   state.charter.rank = 'town';
   placeAnywhere(state, 'post-office');
   let offered = 0;
@@ -28,18 +29,14 @@ function townYear(): { state: WorldState; hash: string; offered: number } {
 }
 
 describe('a Town year with contracts', () => {
-  it(
-    'hashes the same twice, keeps the money invariant, and trades with Port Amberly',
-    { timeout: 900_000 },
-    () => {
-      const before = moneySnapshot(loadWillow());
-      const a = townYear();
-      const b = townYear();
-      expect(a.hash).toBe(b.hash);
-      expect(a.offered).toBeGreaterThan(0);
-      const { kept, short } = a.state.agreements;
-      expect(kept + short).toBeGreaterThan(0);
-      expectMoneyInvariant(before, a.state);
-    },
-  );
+  it('hashes the same twice and keeps the money invariant', { timeout: 900_000 }, () => {
+    const before = moneySnapshot(stockedWillow());
+    const a = townYear();
+    const b = townYear();
+    expect(a.hash).toBe(b.hash);
+    expect(a.offered).toBeGreaterThan(0);
+    const { kept, short } = a.state.agreements;
+    expect(kept + short).toBeGreaterThan(0);
+    expectMoneyInvariant(before, a.state);
+  });
 });
