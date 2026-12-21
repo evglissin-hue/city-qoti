@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
-import { dayAndLamplight, openTown, townShot, type TownHook } from './town';
+import { expect, test, type Page } from '@playwright/test';
+import { waitLive } from './helpers';
+import { dayAndLamplight, openTown, townQuery, townShot, type TownHook } from './town';
 
 // The day the Town Charter is sealed the Age of Steam begins, and the game says so once: a title
 // card over the valley, a title page in the Chronicle, and the board's list of what the age opened,
@@ -45,4 +46,50 @@ test('a town still in the first age shows no title card', async ({ page }) => {
   await openTown(page, 'claimed', 'stopped');
   await page.waitForTimeout(2500);
   await expect(page.getByTestId('era-card')).toBeHidden();
+});
+
+test('two seats each see the title card once, the one who joins later too', async ({ browser }) => {
+  test.setTimeout(420_000);
+  const card = (p: Page) => p.getByTestId('era-card');
+  const a = await (await browser.newContext({ viewport: { width: 1250, height: 800 } })).newPage();
+  await a.goto(townQuery('sealed', 'stopped'));
+  await waitLive(a);
+  await expect(card(a)).toBeVisible({ timeout: 30_000 });
+  await a.getByTestId('era-card-close').click();
+  await expect(card(a)).toBeHidden();
+
+  // The valley moves online and a partner joins it, days after the age began.
+  await a.getByTestId('menu-open').click();
+  await a.getByTestId('settings-open').click();
+  await a.getByTestId('move-online').click();
+  await a.getByTestId('move-online-yes').click();
+  await expect(a.getByTestId('invite-link')).toHaveValue(/#v=[0-9a-f]{32}&s=1&k=[0-9a-f]{32}$/, {
+    timeout: 120_000,
+  });
+  await waitLive(a);
+  const link = await a.getByTestId('invite-link').inputValue();
+  await a.getByRole('button', { name: 'Done' }).click();
+
+  const context = await browser.newContext({ viewport: { width: 1250, height: 800 } });
+  const b = await context.newPage();
+  const invite = new URL(link);
+  invite.search = '?debug&clean&quality=low&noguide';
+  await b.goto(invite.toString());
+  await b.getByTestId('join').click();
+  await waitLive(b);
+  await expect(card(b)).toBeVisible({ timeout: 60_000 });
+  await expect(b.getByTestId('era-title')).toContainText('Age of Steam');
+  await townShot(b, 'era-card-second-seat');
+  // Each seat dismisses its own: the first seat's desk stays clear while the second reads.
+  await expect(card(a)).toBeHidden();
+  await b.getByTestId('era-card-close').click();
+  await expect(card(b)).toBeHidden();
+
+  // Seen once: the second seat comes back to the valley and is not told again.
+  await b.reload();
+  await waitLive(b);
+  await b.waitForTimeout(4000);
+  await expect(card(b)).toBeHidden();
+  await a.waitForTimeout(500);
+  await expect(card(a)).toBeHidden();
 });
