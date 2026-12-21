@@ -42,10 +42,10 @@ The I4C paths in the wave notes: `packages/sim/src/systems/districts/**`, `syste
 
 ## Acceptance criteria
 
-- [ ] No `I4 stand-in (I4C)` marker is left.
-- [ ] Each policy and a restyle visibly change a headless Town as specified; Old Town is found after the era turns and broken by a restyle.
-- [ ] Growth's night stays inside its 2 ms at City scale with districts and policies (the bench's growth lines; compare with the hub in the same container); `worksLate` and the evening-street check cost nothing measurable for residents and tiles outside a district; the lanes test passes and the evening goal's worst fair evening is reported with a mill quarter.
-- [ ] A year hashes the same in Node and a browser worker; typecheck, lint, both unit tiers and build pass.
+- [x] No `I4 stand-in (I4C)` marker is left.
+- [x] Each policy and a restyle visibly change a headless Town as specified; Old Town is found after the era turns and broken by a restyle.
+- [x] Growth's night stays inside its 2 ms at City scale with districts and policies (the bench's growth lines; compare with the hub in the same container); `worksLate` and the evening-street check cost nothing measurable for residents and tiles outside a district; the lanes test passes and the evening goal's worst fair evening is reported with a mill quarter.
+- [x] A year hashes the same in Node and a browser worker; typecheck, lint, both unit tiers and build pass.
 
 ## Out of scope
 
@@ -74,5 +74,17 @@ Built 2026-12-21 on `cycle/i4c-districts` by one session, one round and a review
 - **Old Town**: the detector as `18-eras.md` now says. A removal ends the site when it leaves fewer than six; a restyle of any building in reach ends it at once (the brief's "a restyle or removal of a member breaks the site", read strictly for the restyle and by count for the removal, since a detector keeps no memory of who its members were).
 - **The season plan's district**: `construction/first.ts`.
 - **Tests**: `packages/sim/test/districts/` (commands, names, the mill quarter, restyling, Old Town, a year), `growth/district-policies.test.ts`, `growth/district-styles.test.ts`, `traffic/market-quarter.test.ts`, `construction/build-first-district.test.ts`; the long tier's `districts/year.long.test.ts` plays willow's version 13 Village as a Town with four districts for a year (same hash twice and for a seat joining halfway, the money invariant held, seven buildings restyled); `apps/client/e2e/determinism.spec.ts` replays the same year in a browser worker.
+- **Checks** (2026-12-21, in this container, on the branch with the hub merged): typecheck, lint and build pass; the fast tier passes (651 files, 6,227 tests); the long tier passes (111 and 120 tests, the golden year unmoved); the e2e smoke set passes but for the co-op latency check (1,439 ms against 250, the container's software rendering); the district year hashes the same in Node and in a browser worker (`f614bd90dce450bb`); the audit passes with no dead-end flag; the lanes test passes (Ledger 93 of 150 in 70 days, as on the hub: the autoplayer draws no districts).
+- **The bench against the hub, same container**: one full run each. Every line is inside its budget on both but the r1 carrier day on this branch's run (0.55 ms against 0.46 on the hub's run, budget 0.5; this cycle does not touch the carrier, and the carrier R1A line moved the same way, 0.44 against 0.35: the host). The growth night read 1.95 ms on this branch's run and 1.33 on the hub's, so it was measured alone, alternating the two builds in fresh processes: 1.57 and 1.68 ms cold on this branch against 1.59 and 1.44 on the hub, 0.91 to 1.02 ms warm on both. Districts cost growth's night nothing that can be measured in a valley without them. Round planning 0.181 ms a tick (hub 0.197), the r2a planning difference 0.320 (hub 0.310): `worksLate` costs nothing measurable with no mill quarter.
+- **A mill quarter and the evenings** (`npx tsx tools/measure/mill-quarter.ts`: each bench seed for 70 days as it is, and with every workshop in a mill quarter from day 20; an extreme, since a player draws one over some works):
+
+  | Seed | Worst fair evening | Mean fair evening | Late hands | Residents | Made by the works |
+  |---|---|---|---|---|---|
+  | willow | 56% to 45% | 77% to 75% | 27 | 144 to 140 | 5,439 to 4,721 |
+  | hazel | 61% to 50% | 78% to 71% | 18 | 119 to 103 | 6,421 to 6,342 |
+  | oak | 44% to 30% | 67% to 50% | 32 | 111 to 123 | 5,708 to 6,952 |
+  | birch | 63% to 51% | 80% to 71% | 15 | 92 to 74 | 3,551 to 3,111 |
+
+  The late shift does what the ruling says (the bench is manned to seven, the hands are out later and fewer of them find a place), and the cost is large when the whole town works late: the worst fair evening falls 11 to 14 points and three of four towns end smaller, because quiet evenings hold homes back. The works make more per resident on three seeds (hazel 54 to 62, oak 51 to 57, birch 39 to 42; willow 38 to 34) but more in all only on oak. For I4H and I4X to tune; the lever is in `systems/residents` (see the mill quarter above).
 - **Dead ends looked for** (the autoplayer draws no districts, so the audit cannot find these): a restyle with no builders, with a building nobody can reach, with the stock or the coins short, on an old town, on an empty district, called off mid-job, its building removed or moved mid-job, its district removed mid-job; a garden quarter over the only Workshops land (the bar asks for land, the health check is not fooled by the lot); a market quarter over a storehouse's street (its doors get no delivery from 17:00 to 21:00, and the building says so, as on any evening street).
 
