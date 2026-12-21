@@ -163,6 +163,8 @@ export function placesUnderSmoke(w: WorldState): number {
   return n;
 }
 
+const trialKey = (t: { year: number; season: number }): string => `${t.year}/${t.season}`;
+
 /** Reads one run hour by hour. Give its `onHour` and `onDay` to the autoplayer. */
 export class TownWatcher {
   readonly rec: TownRecord = { ...NO_TOWN, trials: [], flows: { ...NO_FLOWS }, pages: [] };
@@ -176,6 +178,27 @@ export class TownWatcher {
   private takings = 0;
   /** Buildings whose restyle has been counted (one turned twice counts once). */
   private readonly painted = new Set<number>();
+  /** Contracts judged before the run began. */
+  private readonly before = { kept: 0, short: 0 };
+
+  /** `from`: the valley a resumed run plays on, so that what it did before is not counted as the run's. */
+  constructor(from?: WorldState) {
+    if (!from) return;
+    const claimed = from.charter.history.find((h) => h.rank === 'town');
+    if (claimed) this.rec.claimDay = dayIndex(claimed.tick) + 1;
+    if (from.era.now === 'steam') this.rec.eraDay = from.era.since;
+    this.era = from.era.now;
+    if (from.trial?.status === 'passed' || from.trial?.status === 'failed')
+      this.judged = trialKey(from.trial);
+    const log = from.trade.log;
+    const tick = log[log.length - 1]?.tick ?? -1;
+    this.logged = { tick, same: log.filter((e) => e.tick === tick).length };
+    this.takings = from.tourism.season.pennies;
+    for (const b of from.buildings) if (b.restyled) this.painted.add(b.id);
+    for (const a of from.agreements.list) this.sent.set(a.id, { delivered: a.delivered, status: a.status });
+    this.before.kept = from.agreements.kept;
+    this.before.short = from.agreements.short;
+  }
 
   readonly onHour = (w: WorldState): void => {
     const day = dayIndex(w.tick) + 1;
@@ -188,7 +211,7 @@ export class TownWatcher {
     this.era = w.era.now;
     const t = w.trial;
     if (t && t.kind === 'raid' && (t.status === 'passed' || t.status === 'failed')) {
-      const key = `${t.year}/${t.season}`;
+      const key = trialKey(t);
       if (key !== this.judged) {
         this.judged = key;
         const raid = w.threats.history[w.threats.history.length - 1];
@@ -235,8 +258,8 @@ export class TownWatcher {
     r.districts = w.districts.list.length;
     r.policies = [...new Set(w.districts.list.flatMap((d) => (d.policy ? [d.policy] : [])))].sort();
     r.restyled = w.buildings.filter((b) => b.restyled).length;
-    r.kept = w.agreements.kept;
-    r.short = w.agreements.short;
+    r.kept = w.agreements.kept - this.before.kept;
+    r.short = w.agreements.short - this.before.short;
     const found = new Set(w.hearth.discovered.map((d) => d.pattern));
     r.pages = TOWN_PAGES.filter((p) => found.has(p));
     r.feats = TOWN_FEATS.filter((id) => w.achievements.some((a) => a.id === id));

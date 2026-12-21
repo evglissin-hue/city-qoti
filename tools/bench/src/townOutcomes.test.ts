@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';
 import { startingTown } from './hamlet';
 import { heldBackWords, rowClaimDay, rowMoney, sceneRows, townRows, unionRows } from './townOutcomes';
-import { NO_FLOWS, NO_TOWN, TOWN_COLUMNS, TOWN_FEATS, TOWN_PAGES, TownWatcher } from './townRecord';
+import { NO_FLOWS, NO_TOWN, PORT, TOWN_COLUMNS, TOWN_FEATS, TOWN_PAGES, TownWatcher } from './townRecord';
 import { playScene, TOWN_SCENES } from './townScenes';
 
 const PORT_SOLD = 12_000;
@@ -109,6 +109,27 @@ describe('the Town recorder', () => {
     w.agreements.list[0]!.delivered = 20;
     town.onHour(w);
     expect(town.rec.flows.contracts).toBe(20 * 300);
+  });
+
+  it('counts nothing a resumed valley did before the run', () => {
+    const w = startingTown('willow').world;
+    w.charter.rank = 'town';
+    w.charter.history.push({ rank: 'town', tick: 0, seats: [0] });
+    w.era = { now: 'steam', since: 70 };
+    w.agreements.kept = 2;
+    const cider = content.goodIndex.get('cider')!;
+    const sale = (tick: number) => ({ tick, neighbor: PORT, good: cider, qty: -10, pennies: PORT_SOLD });
+    w.trade.log.push(sale(0), sale(10));
+    const town = new TownWatcher(w);
+    town.onHour(w);
+    expect(town.rec).toMatchObject({ claimDay: 1, eraDay: 70, eraTurns: 0, trials: [] });
+    expect(town.rec.flows.portSold).toBe(0);
+    w.trade.log.push(sale(10), sale(20));
+    w.agreements.kept = 3;
+    town.onHour(w);
+    town.onDay(w, { day: 1 });
+    expect(town.rec.flows.portSold).toBe(2 * PORT_SOLD);
+    expect(town.rec.kept).toBe(1);
   });
 
   it('sees the claim and the era turning, once each', () => {

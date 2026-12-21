@@ -17,6 +17,8 @@ import {
   type WorldState,
 } from '@qoti/sim';
 import { TREE_MATURE, treeStage } from '../../../../packages/sim/src/map/layers';
+import { reachesTile } from '../../../../packages/sim/src/rules/reach';
+import { reachOf } from '../../../../packages/sim/src/state/reach';
 import { doorTile } from '../../../../packages/sim/src/systems/movement/api';
 import type { Planner } from '../planner';
 import { idx, S } from '../town';
@@ -110,7 +112,10 @@ class TownPages implements Advisor {
     return this.w.buildings.filter((b) => b.stage === 'built' && !!content.buildingById.get(b.def)?.housing);
   }
 
-  /** Tiles round the homes, nearest their middle first. */
+  /**
+   * Tiles round the homes that the town can walk to, nearest their middle first (willow's sanctuary went
+   * under three fine trees on the far bank, where nobody could sit).
+   */
   private near(): Pt[] {
     const homes = this.homes();
     if (homes.length === 0) return [];
@@ -122,8 +127,12 @@ class TownPages implements Advisor {
     for (let z = Math.min(...zs) - REACH; z <= Math.max(...zs) + REACH; z++)
       for (let x = Math.min(...xs) - REACH; x <= Math.max(...xs) + REACH; x++)
         if (x > 1 && z > 1 && x < S - 8 && z < S - 8) out.push([x, z]);
+    const reach = reachOf(this.w);
+    const reader = worldIndex(this.w).reader;
     const far = ([x, z]: Pt) => Math.abs(x - mx) + Math.abs(z - mz);
-    return out.sort((a, b) => far(a) - far(b) || a[1] - b[1] || a[0] - b[0]);
+    return out
+      .filter(([x, z]) => reachesTile(reach, reader, idx(x, z)))
+      .sort((a, b) => far(a) - far(b) || a[1] - b[1] || a[0] - b[0]);
   }
 
   // --- The pages ----------------------------------------------------------------------------------

@@ -752,7 +752,7 @@ export function recordRunWith(
       r3.tavernDay = line.day;
     if (!r3.firstClimb) r3.firstClimb = specializedClimb(w, line.day);
   };
-  const town = new TownWatcher();
+  const town = new TownWatcher(opts.from);
   const run = autoplay(seed, days, {
     village: true,
     ...opts,
