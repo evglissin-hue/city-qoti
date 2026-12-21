@@ -127,7 +127,6 @@ function Restyle({ session, d }: { session: Session; d: DistrictView }) {
   const go = (restyle: boolean) =>
     session.submit({ t: 'district.setStyle', id: d.id, style: d.style, restyle });
   if (r && r.left > 0) {
-    const short = (r as { short?: string }).short;
     return (
       <div class="district-restyle" data-testid={`district-restyle-${d.id}`}>
         <Meter
@@ -136,7 +135,7 @@ function Restyle({ session, d }: { session: Session; d: DistrictView }) {
           testid={`district-meter-${d.id}`}
         />
         <p class="small" data-testid={`district-progress-${d.id}`}>
-          {restyleProgress({ done: r.done, left: r.left, short })}
+          {restyleProgress(r)}
         </p>
         <button
           type="button"

@@ -3,8 +3,8 @@ import { takeTool } from './helpers';
 import { dayAndLamplight, openTown, townShot, type TownHook } from './town';
 
 // Districts from the player's chair: the Ledger's brush draws one beside the Town Hall, the shelf
-// shows its chip, the Districts book sets its policy (the Ledger's) and its style (the Hearth's),
-// and undo walks every step back to a valley with no district at all.
+// shows its chip, the Districts book sets its policy (the Ledger's) and its style (the Hearth's)
+// and starts a restyle of what stands, and undo walks every step back to a valley with no district.
 
 const districts = (page: Page) =>
   page.evaluate(() => (window.__qoti as unknown as TownHook).mirror()?.districts.value ?? []);
@@ -31,7 +31,9 @@ async function drawByTheHall(page: Page): Promise<void> {
   await page.mouse.up();
 }
 
-test('a district is drawn, given a policy and a style, and undone step by step', async ({ page }) => {
+test('a district is drawn, given a policy, a style and a restyle, and undone step by step', async ({
+  page,
+}) => {
   await openTown(page, 'claimed', 'stopped');
   await page.evaluate(() => (window.__qoti as unknown as TownHook).setLens('ledger'));
   await takeTool(page, 'district');
@@ -55,8 +57,19 @@ test('a district is drawn, given a policy and a style, and undone step by step',
   await page.evaluate(() => (window.__qoti as unknown as TownHook).setLens('hearth'));
   await townShot(page, 'districts-book-hearth');
 
-  // Undo: the style, the policy, then the district itself.
+  // A restyle of what stands is started from the book, and reads as under way.
+  await page.evaluate(() => (window.__qoti as unknown as TownHook).setLens('ledger'));
+  await page.getByTestId(`district-restyle-go-${d.id}`).click();
+  await expect.poll(async () => (await districts(page))[0]?.restyle ?? null).not.toBeNull();
+  await expect(
+    page.getByTestId(`district-restyle-${d.id}`).or(page.getByTestId(`district-restyle-done-${d.id}`)),
+  ).toBeVisible();
+  await townShot(page, 'districts-restyle');
+
+  // Undo: the restyle, the style, the policy, then the district itself.
   await page.keyboard.press('Escape');
+  await page.getByTestId('undo').click();
+  await expect.poll(async () => (await districts(page))[0]?.restyle ?? null).toBeNull();
   await page.getByTestId('undo').click();
   await expect.poll(async () => (await districts(page))[0]?.style ?? null).toBeNull();
   await page.getByTestId('undo').click();

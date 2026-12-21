@@ -20,7 +20,16 @@ export interface TownHook {
   ui(): Record<string, { value: unknown }> | null;
   mirror(): {
     buildings: Map<number, { x: number; z: number }>;
-    districts: { value: { id: number; name: string; tiles: number; policy?: string; style?: string }[] };
+    districts: {
+      value: {
+        id: number;
+        name: string;
+        tiles: number;
+        policy?: string | null;
+        style?: string | null;
+        restyle?: { done: number; left: number };
+      }[];
+    };
     agreements: { value: { id: number; status: string; delivered: number }[] };
     era: { value: { now: string } | null };
   } | null;
