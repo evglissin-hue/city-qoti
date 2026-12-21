@@ -20,7 +20,7 @@ export const gasLamp: DecorDef = {
   supply: { kind: 'nightly', good: 'candles', qty: 1, per: 4, rests: 'unlit' },
 };
 
-// Borrows the bench's look.
+// A park bench on cast iron scroll frames, slats painted park green.
 export const ironBench: DecorDef = {
   id: 'iron-bench',
   seats: 2,
@@ -29,13 +29,13 @@ export const ironBench: DecorDef = {
   radius: 48,
   onRoad: true,
   tags: ['bench', 'seat'],
-  art: { kit: 'bench' },
+  art: { kit: 'iron-bench' },
   charm: [{ category: 'comfort', value: 3, radius: 2 }],
   eras: ['steam'],
   cost: { coins: 14, goods: [['stone', 2]] },
 };
 
-// Borrows the fence's look.
+// Cast iron railings on a low stone kerb.
 export const ironRailing: DecorDef = {
   id: 'iron-railing',
   name: 'Iron railing',
@@ -44,7 +44,7 @@ export const ironRailing: DecorDef = {
   linear: true,
   blocksWalking: true,
   tags: ['fence'],
-  art: { kit: 'fence' },
+  art: { kit: 'iron-railing' },
   slows: 20,
   eras: ['steam'],
   cost: { coins: 3, goods: [['stone', 1]] },

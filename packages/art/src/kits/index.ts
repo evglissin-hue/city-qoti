@@ -134,6 +134,8 @@ export const kits: readonly Kit[] = [
   Sd.honeyStand,
   B.house2,
   Fd.lampPost,
+  D.ironBench,
+  D.ironRailing,
   D.lantern,
   N.lilyPads,
   Cz.logSeat,

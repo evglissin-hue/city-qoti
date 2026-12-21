@@ -133,6 +133,10 @@ export const palette = {
   coals: 0xd8643a,
   basinDry: 0xbcae97,
   basinStain: 0x8c8172,
+
+  // Town pieces: a park bench's painted slats and a heritage plaque's enamel.
+  parkGreen: 0x41694a,
+  enamelBlue: 0x274675,
 } as const;
 
 /** A lamp's light by era: candle gold, greener gas, paler electric white. */
