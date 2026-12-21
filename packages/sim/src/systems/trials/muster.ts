@@ -50,6 +50,8 @@ export function musterTile(state: WorldState, hall: Building, k: number): number
 export function watchMuster(state: WorldState, r: Resident, hour: number): Activity | null {
   if (!r.watch || !state.trial || state.trial.kind !== 'raid') return null;
   if (hour < MUSTER_HOURS[0] || hour >= MUSTER_HOURS[1] || !musterDay(state)) return null;
+  // A member shaken by an earlier night is let off, as on a raid day.
+  if (r.watch.shakenUntil > state.tick) return null;
   const k = state.watch.members.indexOf(r.id);
   const hall = k < 0 ? undefined : musterHall(state);
   return hall ? { kind: 'leisure', tile: musterTile(state, hall, k) } : null;
