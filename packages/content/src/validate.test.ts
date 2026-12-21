@@ -536,8 +536,9 @@ describe('I1 content', () => {
         !d.tags.includes('prize') &&
         !d.tags.includes('memorial'),
     );
-    // And the two story pieces (the honey stand, the street clock).
-    expect(cozy.length).toBe(21);
+    // And the two story pieces (the honey stand, the street clock), and Old Town's two (the
+    // heritage plaque and the old town lantern, which draw as themselves).
+    expect(cozy.length).toBe(23);
     for (const d of cozy) {
       expect(!!d.locked, d.id).toBe(!open.includes(d.id));
       if (!d.locked) continue;

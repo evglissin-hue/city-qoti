@@ -19,7 +19,7 @@ export const oldTown: PatternDef = {
   hintOrder: 28,
 };
 
-// Borrows the shop sign's look.
+// An enamel plaque on a stone plinth, facing the road.
 export const heritagePlaque: DecorDef = {
   id: 'heritage-plaque',
   name: 'Heritage plaque',
@@ -27,14 +27,14 @@ export const heritagePlaque: DecorDef = {
   radius: 32,
   onRoad: true,
   tags: ['sign', 'plaque'],
-  art: { kit: 'shop-sign' },
+  art: { kit: 'heritage-plaque' },
   charm: [{ category: 'comfort', value: 2, radius: 2 }],
   locked: true,
   earn: 'Find Old Town. The plaque says so, at length.',
   cost: { coins: 12, goods: [['stone', 1]] },
 };
 
-// Borrows the hanging lantern's look and its supply.
+// A horn lantern on an oak post, on the hanging lantern's candle supply.
 export const oldTownLantern: DecorDef = {
   id: 'old-town-lantern',
   name: 'Old town lantern',
@@ -42,7 +42,7 @@ export const oldTownLantern: DecorDef = {
   radius: 32,
   onRoad: true,
   tags: ['lantern', 'light'],
-  art: { kit: 'hanging-lantern' },
+  art: { kit: 'old-town-lantern' },
   charm: [{ category: 'light', value: 3, radius: 3, nightValue: 7 }],
   locked: true,
   earn: 'Find Old Town. Its lamplighters still know the old rounds.',

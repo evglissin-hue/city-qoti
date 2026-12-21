@@ -172,7 +172,14 @@ describe('resting pieces (R3F)', () => {
 
 describe('lamplight (R3F)', () => {
   it('gives each town lamp its glass as flame boxes, matching the glass it draws', () => {
-    for (const id of ['lantern', 'hanging-lantern', 'lamp-post', 'candle-stand']) {
+    for (const id of [
+      'lantern',
+      'hanging-lantern',
+      'lamp-post',
+      'candle-stand',
+      'gas-lamp',
+      'old-town-lantern',
+    ]) {
       const s = SUPPLIED.find((p) => p.id === id)!;
       const flames = s.kit.anchors?.({ params: s.params }).flames ?? [];
       expect(flames.length, id).toBe(id === 'lamp-post' ? 2 : 1);
