@@ -98,12 +98,26 @@ Every lanes run passes, and no lane alone raises a Craftsfolk household on any s
 - **Outcomes**: `townOutcomes.ts`, `townScenes.ts` (one scripted scene a system) and `townRecord.ts` (a run's days, feats, pages and each flow of money), printed by `npm run outcomes`; the same record's columns in the report, the targets and the year view.
 - **Bench lines** (`townSystems.bench.ts`): the night with four districts against none (growth's own 2 ms), and the patterns pass on a Town's folk and pieces. The second has a budget of its own, 6 ms an hour, twice the hamlet's 3, because the scene has ten times the hamlet's residents and pieces; it is a pass an hour, spread nowhere near a tick's budget at play. The guests' evening is I4E's line.
 
+### The lanes with the new advisors
+
+`npm run lanes` on the hub with I4A to I4D in (70 days; no seed is a Town by then, so what moved is the wave's rules and not the Town's advisors: the golden year did not move):
+
+| Lanes test | both: residents, Craftsfolk households | Hearth off: residents | Ledger off: residents | Ledger decisions (limit 150) | Hearth | refused |
+|---|---|---|---|---|---|---|
+| willow | 120, 10 | 51 (43%) | 23 (19%) | 124 | 465 | 2 |
+| hazel | 98, 2 | 51 (52%) | 24 (24%) | 99 | 818 | 0 |
+| oak | 110, 6 | 47 (43%) | 23 (21%) | 133 | 639 | 3 |
+| birch | 96, 4 | 46 (48%) | 24 (25%) | 94 | 817 | 6 |
+
+Every run passes, and no lane alone raises a Craftsfolk household.
+
 ### What the runs say, for I4X
 
 - **The Town is reached late or not at all.** Willow claims it about day 60 to 65 and rowan about day 90; hazel, oak, birch and ash had not in 145 days, holding 4 to 25 of the 40 Craftsfolk residents. What holds their Settlers back is "a little more put by" and "good evenings out", and the count swings with the seasons (rowan's residents read 24, 0 and 48 at three looks ten days apart), so a town that meets the goal one week misses it the next.
 - **A Town does not pay its way.** On every seed upkeep runs ahead of taxes at Town size, a third or more of the debt is interest added to the loan, and most Towns end at or near the credit line. Given 6,000 coins from outside, willow and rowan have 500 and 900 of them left 40 days later.
 - **No Merchants household was seen in any run.** Every Craftsfolk home that could move up lacks Wares of three kinds, most lack a clinic and a school in reach, and a watched street by the door.
-- **Hands are the Town's limit.** 65 to 90 jobs stand open. A brickworks built after the seal gets nobody for weeks, so the twenty bricks the Steam Engine waits for never come, and with the ruling that labor needs no lever there is nothing a Ledger can do but house more folk. Homes come slower than they could, since each needs timber and the cart brings 20 a day at most.
+- **The Steam Engine can take two or three years to learn.** It asks for twenty bricks fired since the seal, but `shortages` (`systems/residents/jobs.ts`) counts bricks as short only under twenty in store, and in a Town short of hands little but a short good gets one. Rowan sealed on day 118 had fired 12 by day 140 and 18 some 35 days later, with 22 bricks in store and both brickworks empty, and learned it about day 186. A line there would mend it: bricks are short while the Steam Engine is next and its count is not in.
+- **Hands are the Town's limit.** 65 to 90 jobs stand open, and with the ruling that labor needs no lever there is nothing a Ledger can do but house more folk. Homes come slower than they could, since each needs timber and the cart brings 20 a day at most.
 - **The Steam Engine can be learned with nothing to drive.** Neither Town had a windmill or a sawmill when it came. The Steam Engine's card could say that an engine needs one.
 - **Posting the Watch is not enough alone.** Six at three doors with the bell and the lanterns still lost 40 goods and the trial on willow; with a tower by each door and a turn-out the same town lost 16 and passed.
 - **Town pages hide behind Village ones.** The Pattern Book shows three hints at a time in order, so a Town that skipped the Hedgerow Lane, the Sitting Wall and the Kitchen Garden is never shown a Town page's.
