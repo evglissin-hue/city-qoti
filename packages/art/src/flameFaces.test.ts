@@ -26,6 +26,7 @@ const EXCEPTIONS: Record<string, [number, string]> = {
   brazier: [0.1, 'a fire: a volume of flame blobs in a bowl, not a panel'],
   'brick-kiln': [0.05, 'a fire seen through the kiln mouth, set into dark brick'],
   brickworks: [0.05, 'the kiln mouth, as the brick kiln'],
+  lighthouse: [0.065, 'the lamp: a lens in the lantern room, a volume and the one light the building is for'],
   smithy: [0.075, 'the forge hearth: embers under the hood, set into a dark hearth'],
 };
 

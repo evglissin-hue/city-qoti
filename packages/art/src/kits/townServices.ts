@@ -527,7 +527,7 @@ function readingDoor(s: ShapeBuilder, f: Face, u: number, y: number, hex: number
   s.surface(SURFACE.plain);
 }
 
-/** The lantern on the ridge: a drum, eight glass lights burning at night, a copper cap. */
+/** The lantern on the ridge: a drum, eight glass lights lit with the reading room, a copper cap. */
 function ridgeLantern(
   s: ShapeBuilder,
   x: number,
@@ -540,7 +540,8 @@ function ridgeLantern(
   s.surface(SURFACE.stone);
   s.cylinder(x, z, 0.29, 0.27, y - 0.2, y + 0.08, palette2.stones[0]!, 8, turn);
   s.cylinder(x, z, 0.3, 0.3, y + 0.08, y + 0.11, palette2.stones[1]!, 8, turn);
-  s.glow(2).surface(SURFACE.glass);
+  // Panes, lit by the hour as the windows under them are (a flame this size would blaze).
+  s.glow(1).surface(SURFACE.glass);
   s.cylinder(x, z, 0.22, 0.22, y + 0.11, y + 0.42, 0xc9d8c9, 8, turn);
   s.glow(0).surface(SURFACE.plain);
   s.nearOnly(() => {

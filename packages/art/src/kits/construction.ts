@@ -78,11 +78,14 @@ const MASSING: Record<string, Partial<Massing>> = {
   woodcutter: { inset: [0.3, 0.18, 0.2, 0.9], wallH: 0.66, rise: 0.48 },
   // The Town's buildings (the Lighthouse's site is its tower's foot, scaffolded to the gallery).
   clinic: { inset: [0.28, 0.2, 0.28, 1.15], wallH: 1.65, rise: 0.6, shape: 'hip' },
+  glassworks: { inset: [0.14, 0.3, 1.18, 0.5], wallH: 1.06, rise: 0.5 },
   inn: { inset: [0.18, 0.85, 0.18, 0.55], wallH: 2.4, rise: 0.62, shape: 'hip' },
   library: { inset: [0.25, 0.2, 0.25, 1.0], wallH: 1.62, rise: 0.6, shape: 'hip' },
   lighthouse: { inset: [0.42, 0.5, 0.94, 0.86], wallH: 3.0, rise: 0.4, shape: 'hip' },
   'merchant-house': { inset: [0.18, 0.25, 0.18, 0.26], wallH: 2.18, rise: 0.7 },
   'post-office': { inset: [0.16, 0.18, 0.16, 0.6], wallH: 1.58, rise: 0.55, shape: 'hip' },
+  'printing-press': { inset: [0.14, 0.22, 0.14, 0.45], wallH: 1.62, rise: 0.4, alongX: false },
+  'steam-mill': { inset: [0.8, 0.3, 0.16, 0.55], wallH: 2.35, rise: 0.5, alongX: false },
   theater: { inset: [1.16, 0.18, 0.16, 0.55], wallH: 2.0, rise: 0.5, shape: 'hip' },
 };
 

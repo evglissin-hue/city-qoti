@@ -157,8 +157,21 @@ function canopy(s: ShapeBuilder, u0: number, u1: number, z0: number, out: number
       s.glow(0);
     },
     () => {
+      // Far off the bulbs are cards, one each: a single lit strip would burn as one long flame.
       s.glow(2);
-      block(s, u0 + 0.03, yo - 0.1, z1 - 0.008, u1 - 0.03, yo - 0.074, z1 + 0.016, palette.lantern);
+      for (let i = 0; i < n; i++) {
+        const u = u0 + 0.04 + ((u1 - u0 - 0.08) * i) / (n - 1);
+        const y = yo - 0.1;
+        const z = z1 + 0.016;
+        s.quad(
+          [u - 0.03, y, z],
+          [u + 0.03, y, z],
+          [u + 0.03, y + 0.04, z],
+          [u - 0.03, y + 0.04, z],
+          palette.lantern,
+          [0, 0, 1],
+        );
+      }
       s.glow(0);
     },
   );
