@@ -5,7 +5,7 @@ import type { DecorDef } from './types';
 // borrows an existing art kit, named in the comment above it. Prices and charm follow the nearest
 // piece. Every number tunes.
 
-// Borrows the lamp post's look. Still burns candles: gas light is a look, not a supply.
+// A cast iron gas lamp. Still burns candles: gas light is a look, not a supply.
 export const gasLamp: DecorDef = {
   id: 'gas-lamp',
   name: 'Gas lamp',
@@ -13,7 +13,7 @@ export const gasLamp: DecorDef = {
   radius: 32,
   onRoad: true,
   tags: ['lantern', 'light'],
-  art: { kit: 'lantern', params: { kit: 'lamp-post', arms: 1 } },
+  art: { kit: 'gas-lamp' },
   charm: [{ category: 'light', value: 3, radius: 3, nightValue: 8 }],
   eras: ['steam'],
   cost: { coins: 16, goods: [['stone', 1]] },

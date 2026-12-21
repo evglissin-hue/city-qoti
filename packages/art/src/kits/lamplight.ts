@@ -10,9 +10,10 @@
 //   a client that lights it itself when the lamp is reached (`lampFlameGeometry`, `KitAnchors.flames`).
 import type { BufferGeometry } from 'three';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
-import { palette } from '../palette';
+import { palette, palette2 } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
+import { farBox, farCylinder } from './decorFar';
 import type { Kit, KitBuildOptions } from './types';
 
 /** How a supplied piece rests (content's `RestKind`, kept as a string here: art reads no content). */
@@ -248,4 +249,99 @@ export const brazier: Kit = {
     return s.build();
   },
   anchors: () => ({ lights: [BRAZIER_FIRE] }),
+};
+
+// --- Gas lamp -----------------------------------------------------------------------------------
+
+/** The gas lamp's iron: the lamp post's, a touch greener. */
+const GAS_IRON = palette2.metal;
+/** The gas lamp's glass box (the client lights it over the same box, `KitAnchors.flames`). */
+const GAS_GLASS = { x: 0.038, y0: 0.718, y1: 0.822 } as const;
+
+/**
+ * A cast iron gas street lamp of the 1800s (about 0.93): a stepped base, a slender fluted column
+ * with collars, a short ladder bar under the head, and one four-sided lantern that widens upward
+ * (its corner irons flare past a straight glass) under a vented roof with a finial. One lantern on
+ * the column, where the lamp post has two on arms. The far level keeps the base, the column, the
+ * ladder bar, the glass, the roof and the finial.
+ */
+export const gasLampKit: Kit = {
+  id: 'gas-lamp',
+  kind: 'decor',
+  build: (opts) => {
+    const s = new ShapeBuilder(opts?.lod ?? 'high');
+    const iron = GAS_IRON;
+    const { x: g, y0, y1 } = GAS_GLASS;
+    s.surface(SURFACE.wroughtIron);
+    s.levels(
+      () => {
+        // Stepped base.
+        s.cylinder(0, 0, 0.09, 0.085, 0, 0.03, iron, 8, Math.PI / 8);
+        s.cylinder(0, 0, 0.068, 0.062, 0.03, 0.075, iron, 8, Math.PI / 8);
+        s.cylinder(0, 0, 0.048, 0.034, 0.075, 0.15, iron, 8, Math.PI / 8);
+        // The column and its flutes (a thin raised strip on four faces), with three collars.
+        s.cylinder(0, 0, 0.028, 0.019, 0.15, 0.66, iron, 8, Math.PI / 8);
+        const flute = mixHex(iron, palette.stone, 0.18);
+        for (const [dx, dz] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ] as const) {
+          // Just proud of the face, which tapers in from 0.026 at the foot to 0.0175 at the top.
+          const at = (r: number, side: number, y: number): V3 => [dx * r - dz * side, y, dz * r + dx * side];
+          s.quad(
+            at(0.0265, -0.005, 0.18),
+            at(0.0265, 0.005, 0.18),
+            at(0.019, 0.0035, 0.62),
+            at(0.019, -0.0035, 0.62),
+            flute,
+            [dx, 0, dz],
+          );
+        }
+        s.cylinder(0, 0, 0.041, 0.041, 0.15, 0.175, iron, 6);
+        s.cylinder(0, 0, 0.032, 0.032, 0.42, 0.445, iron, 6);
+        s.cylinder(0, 0, 0.028, 0.035, 0.62, 0.66, iron, 6);
+        // The ladder bar: the lamplighter's ladder leans on it.
+        s.box(-0.11, 0.655, -0.011, 0.11, 0.672, 0.011, iron);
+        for (const x of [-0.11, 0.11]) s.box(x - 0.012, 0.651, -0.015, x + 0.012, 0.677, 0.015, iron);
+        // The cup under the lantern, opening upward.
+        s.cylinder(0, 0, 0.018, 0.052, 0.67, 0.712, iron, 4, Math.PI / 4);
+      },
+      () => {
+        farCylinder(s, 0, 0, 0.09, 0.07, 0, 0.075, iron, 6, 0, true);
+        farCylinder(s, 0, 0, 0.035, 0.02, 0.075, 0.67, iron, 4, Math.PI / 4, false);
+        farBox(s, -0.12, 0.653, -0.015, 0.12, 0.675, 0.015, iron, 'bk');
+        farCylinder(s, 0, 0, 0.02, 0.055, 0.67, 0.712, iron, 4, Math.PI / 4, false);
+      },
+    );
+    s.surface(SURFACE.plain);
+    // Lit every night, unlit for the client to light (`flame: 'off'`), or resting unlit.
+    lampGlass(s, -g, y0, -g, g, y1, g, opts, (b, ...a) => farBox(b, ...a, 'bt'));
+    s.surface(SURFACE.wroughtIron);
+    s.levels(
+      () => {
+        s.box(-0.045, y0 - 0.008, -0.045, 0.045, y0, 0.045, iron);
+        for (const sx of [-1, 1])
+          for (const sz of [-1, 1])
+            beam(s, [sx * 0.042, y0, sz * 0.042], [sx * 0.058, y1, sz * 0.058], 0.0055, iron);
+        s.box(-0.062, y1, -0.062, 0.062, y1 + 0.012, 0.062, iron);
+        // The roof, its vent cap and the finial.
+        s.cylinder(0, 0, 0.093, 0.028, y1 + 0.012, 0.888, iron, 4, Math.PI / 4);
+        s.box(-0.02, 0.888, -0.02, 0.02, 0.9, 0.02, iron);
+        s.cylinder(0, 0, 0.03, 0, 0.9, 0.915, iron, 4, Math.PI / 4);
+        s.blob(0, 0.922, 0, 0.014, 0.016, 0.014, palette.mustard, 0);
+      },
+      () => {
+        farCylinder(s, 0, 0, 0.093, 0.022, y1, 0.9, iron, 4, Math.PI / 4);
+        farBox(s, -0.014, 0.9, -0.014, 0.014, 0.938, 0.014, palette.mustard);
+      },
+    );
+    s.surface(SURFACE.plain);
+    return s.build();
+  },
+  anchors: () => ({
+    lights: [[0, (GAS_GLASS.y0 + GAS_GLASS.y1) / 2, 0]],
+    flames: [flameBox(-GAS_GLASS.x, GAS_GLASS.y0, -GAS_GLASS.x, GAS_GLASS.x, GAS_GLASS.y1, GAS_GLASS.x)],
+  }),
 };
