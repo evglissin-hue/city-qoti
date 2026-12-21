@@ -361,6 +361,56 @@ export function railing(s: ShapeBuilder, a: [number, number], b: [number, number
   beam(s, [a[0], 0.09, a[1]], [b[0], 0.09, b[1]], 0.006, palette.ink);
 }
 
+/**
+ * An iron balcony along a face: a thin stone slab on scrolled brackets at height `y` (the sill of
+ * the floor it serves), a railing of fine bars under a hand rail. Far off it is the slab and one
+ * dark band where the railing stands.
+ */
+export function ironBalcony(
+  s: ShapeBuilder,
+  f: Face,
+  u0: number,
+  u1: number,
+  y: number,
+  stone: number,
+  out = 0.1,
+  o = 0,
+): void {
+  if (u1 - u0 < 0.3) return;
+  const h = 0.15;
+  const p = (u: number, yy: number, off: number): V3 => facePoint(f, u, yy, o + off);
+  s.levels(
+    () => {
+      s.surface(SURFACE.stone);
+      faceBox(s, f, u0, y - 0.025, o, u1, y, o + out, stone, true);
+      const nb = Math.max(2, Math.round((u1 - u0) / 0.5) + 1);
+      for (let i = 0; i < nb; i++) {
+        const u = u0 + 0.05 + ((u1 - u0 - 0.1) * i) / (nb - 1);
+        faceBox(s, f, u - 0.018, y - 0.1, o, u + 0.018, y - 0.025, o + out * 0.7, stone, true);
+      }
+      s.surface(SURFACE.wroughtIron);
+      const r = out - 0.012;
+      const n = Math.max(2, Math.round((u1 - u0) / 0.055));
+      for (let i = 0; i <= n; i++) {
+        const u = u0 + 0.012 + ((u1 - u0 - 0.024) * i) / n;
+        beam(s, p(u, y, r), p(u, y + h, r), 0.005, palette.ink);
+      }
+      for (const u of [u0 + 0.012, u1 - 0.012]) {
+        beam(s, p(u, y + h, 0), p(u, y + h, r), 0.007, palette.ink);
+        beam(s, p(u, y, r / 2), p(u, y + h, r / 2), 0.005, palette.ink);
+      }
+      beam(s, p(u0 + 0.012, y + h, r), p(u1 - 0.012, y + h, r), 0.008, palette.ink);
+      beam(s, p(u0 + 0.012, y + 0.03, r), p(u1 - 0.012, y + 0.03, r), 0.005, palette.ink);
+      s.surface(SURFACE.plain);
+    },
+    () => {
+      s.surface(SURFACE.wroughtIron);
+      faceBox(s, f, u0, y - 0.025, o, u1, y + h * 0.75, o + out, mixHex(palette.ink, stone, 0.35), true);
+      s.surface(SURFACE.plain);
+    },
+  );
+}
+
 /** Post and rail fencing (paddocks and pastures): stout posts, two rails. */
 export function postAndRail(
   s: ShapeBuilder,

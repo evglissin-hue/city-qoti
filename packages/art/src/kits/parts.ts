@@ -1291,6 +1291,11 @@ function dormerNear(
   rnd: () => number,
   lights?: V3[],
 ): void {
+  const set = eraSet(s);
+  if (set) {
+    steamDormer(s, set.paint, f, u, yBase, depth, roof, rnd, lights);
+    return;
+  }
   const w = 0.32;
   const h = 0.26;
   s.surface(SURFACE.plaster);
@@ -1325,6 +1330,64 @@ function dormerNear(
   s.surface(SURFACE.timber);
   faceBox(s, f, u - w / 2 - 0.02, yBase + h - 0.02, 0, u + w / 2 + 0.02, yBase + h + 0.01, 0.03, trim);
   s.surface(SURFACE.plain);
+}
+
+/**
+ * The Age of Steam's dormer: a painted box with lead cheeks under a low slate pediment, one sash
+ * window in its face. It stands on the wall head of a mansard as well as on a pitched slope.
+ */
+function steamDormer(
+  s: ShapeBuilder,
+  paint: number,
+  f: Face,
+  u: number,
+  yBase: number,
+  depth: number,
+  roof: number,
+  rnd: () => number,
+  lights?: V3[],
+): void {
+  const w = 0.3;
+  const h = 0.3;
+  const lead = mixHex(roof, 0x9aa0a6, 0.35);
+  s.surface(SURFACE.plain);
+  faceBox(s, f, u - w / 2, yBase, -depth, u + w / 2, yBase + h, 0, lead, true);
+  faceBox(s, f, u - w / 2 - 0.012, yBase, -0.02, u + w / 2 + 0.012, yBase + h, 0.012, paint, true);
+  windowPart(
+    s,
+    f,
+    u,
+    yBase + h * 0.5 - 0.01,
+    0.17,
+    0.18,
+    { frame: paint, shutter: null, box: false, flowers: [] },
+    rnd,
+    lights,
+    0.012,
+  );
+  const out = outwardOf(f);
+  const p = (uu: number, yy: number, o: number): V3 => facePoint(f, uu, yy, o);
+  const peak = yBase + h + 0.075;
+  s.surface(SURFACE.slate);
+  for (const side of [-1, 1]) {
+    s.quad(
+      p(u + side * (w / 2 + 0.035), yBase + h, 0.04),
+      p(u + side * (w / 2 + 0.035), yBase + h, -depth),
+      p(u, peak, -depth),
+      p(u, peak, 0.04),
+      roof,
+      [f.dir[0] === 'x' ? 0 : side, 1, f.dir[0] === 'x' ? side : 0],
+    );
+  }
+  s.surface(SURFACE.plain);
+  s.tri(
+    p(u - w / 2 - 0.035, yBase + h, 0.04),
+    p(u + w / 2 + 0.035, yBase + h, 0.04),
+    p(u, peak, 0.04),
+    paint,
+    out,
+  );
+  faceBox(s, f, u - w / 2 - 0.035, yBase + h - 0.018, 0, u + w / 2 + 0.035, yBase + h, 0.04, paint, true);
 }
 
 /** A hanging sign on an iron bracket, sticking out from a face at height y. Returns the board's center. */

@@ -29,6 +29,7 @@ import {
   flowerBorder,
   gardenEdge,
   hen,
+  ironBalcony,
   ivyPart,
   leanToPart,
   postAndRail,
@@ -362,16 +363,20 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
       );
     // A room in the roof (a half storey off the native) always shows a dormer; a whole
     // storey has none; the native storeys keep the look's choice.
-    if (F.native ? L.dormer && L.roofShape !== 'hip' && bw > 1.4 && sh.roof.ridgeAlongX : F.half) {
+    const mansard = sh.roof.shape === 'mansard';
+    if (
+      mansard ||
+      (F.native ? L.dormer && L.roofShape !== 'hip' && bw > 1.4 && sh.roof.ridgeAlongX : F.half)
+    ) {
       const spread = bw > 1.4 && L.roofShape !== 'hip';
       if (sh.roof.ridgeAlongX) {
         const du = !spread ? (x0 + x1) / 2 : doorU < (x0 + x1) / 2 ? x1 - 0.42 : x0 + 0.42;
         dormerPart(
           s,
-          { dir: 'z+', plane: z1 - 0.1 },
+          { dir: 'z+', plane: mansard ? z1 : z1 - 0.1 },
           du,
-          sh.top + 0.02,
-          0.28,
+          sh.top + (mansard ? 0.035 : 0.02),
+          mansard ? 0.2 : 0.28,
           L.wallColor,
           L.roofColor,
           L.trim,
@@ -759,6 +764,7 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
   const rise = eraRise(era);
   const floorH = STOREY_H + rise;
   const formal = formalFront(s);
+  const crescent = eraSet(s)?.flavor === 'crescent';
   const mansard = L.roofShape === 'mansard';
   const dormers = N === 2 || N > floors || mansard;
   const bw0 = clamp(w - 0.36, 1.4, 2.3);
@@ -876,7 +882,15 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
       if (i >= 2) s.nearOnly(draw);
       else draw();
     };
-    for (let i = 1; i < floors; i++) upper(i, upFront, ox0, ox1, { ...style, box: true }, 0.52, [0.2, 0.3]);
+    // A crescent's first floor opens onto an iron balcony, the flower boxes left off behind it.
+    const balcony = crescent && floors >= 2;
+    for (let i = 1; i < floors; i++)
+      upper(i, upFront, ox0, ox1, { ...style, box: !(balcony && i === 1) }, 0.52, [0.2, 0.3]);
+    if (balcony) {
+      const nob = N >= 3 ? 0.08 : 0;
+      const sill = 1.12 + rise + nob / 2 - ((0.3 + nob) * 1.16) / 2;
+      ironBalcony(s, upFront, ox0 + 0.07, ox1 - 0.07, sill - 0.012, L.trim, 0.1);
+    }
     const side = { ...style, box: false };
     for (const f of [
       { dir: 'x+', plane: ox1 },
@@ -934,15 +948,15 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
         }
       }
     } else if (dormers) {
-      const n = bw > 1.9 ? 2 : 1;
+      const n = bw > 1.9 || (mansard && bw > 1.5) ? 2 : 1;
       for (let i = 0; i < n; i++) {
         const u = n === 1 ? (ox0 + ox1) / 2 : ox0 + ((ox1 - ox0) * (i + 0.5)) / n;
         dormerPart(
           s,
-          { dir: 'z+', plane: oz1 - 0.1 },
+          { dir: 'z+', plane: mansard ? oz1 : oz1 - 0.1 },
           u,
-          sh.top + 0.02,
-          0.3,
+          sh.top + (mansard ? 0.035 : 0.02),
+          mansard ? 0.2 : 0.3,
           L.upperColor,
           L.roofColor,
           L.trim,
@@ -1365,10 +1379,10 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
         for (const u of wide ? [ox0 + 0.55, ox1 - 0.55] : [(ox0 + ox1) / 2])
           dormerPart(
             s,
-            { dir: 'z+', plane: oz1 - 0.1 },
+            { dir: 'z+', plane: sh.roof.shape === 'mansard' ? oz1 : oz1 - 0.1 },
             u,
-            sh.top + 0.02,
-            0.28,
+            sh.top + (sh.roof.shape === 'mansard' ? 0.035 : 0.02),
+            sh.roof.shape === 'mansard' ? 0.2 : 0.28,
             L.upperColor,
             sh.roof.color,
             L.trim,
