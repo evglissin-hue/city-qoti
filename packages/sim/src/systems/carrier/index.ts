@@ -784,7 +784,8 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
   const needs = seen.needs;
   const siteTotal = seen.siteTotal;
 
-  // 2. Essentials, in the fixed order: Food, Fuel, Materials a site waits for, raw goods for makers.
+  // 2. Essentials, in the fixed order: Food, Fuel, the works' coal, Materials a site waits for, raw
+  // goods for makers.
   if (families[FOOD]!.rule !== 'never') {
     const want = dayUse(day, FOOD) - have(day, FOOD);
     if (want > 0) buyCheapest(state, day, SHELF_GOODS[FOOD]!, want, 'tab');
@@ -792,6 +793,13 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
   if (families[FUEL]!.rule !== 'never' && seasonAt(state.tick).season === 3) {
     const want = WARMTH_PER_HOUSEHOLD * state.households.length - have(day, FUEL);
     if (want > 0) buyCheapest(state, day, SHELF_GOODS[FUEL]!, want, 'tab');
+  }
+  // The works' fuel (a steam mill's coal), from coins in hand: a mill never runs on the tab. A few
+  // units, ahead of a site's Materials: a growing town's cart is full of those every day, and an
+  // engine without coal rests and its mill loses its room (the sites' Materials come tomorrow).
+  for (const [g, units] of worksWants(state)) {
+    const want = units - (day.town[g] ?? 0);
+    if (want > 0) buy(state, day, g, want, 'essential');
   }
   if (families[MATERIALS]!.rule !== 'never') {
     for (const g of GOODS_BY_FAMILY[MATERIALS]!) {
@@ -804,11 +812,6 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
   for (let g = 0; g < n; g++) {
     const want = makers[g]! - (day.town[g] ?? 0);
     if (want > 0) buy(state, day, g, want, 'tab');
-  }
-  // The works' fuel (a steam mill's coal), from coins in hand: a mill never runs on the tab.
-  for (const [g, units] of worksWants(state)) {
-    const want = units - (day.town[g] ?? 0);
-    if (want > 0) buy(state, day, g, want, 'essential');
   }
 
   // 3. The tab is paid down from what is left of the day's budget.

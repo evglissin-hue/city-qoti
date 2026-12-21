@@ -22,6 +22,7 @@ import { masterWork } from './master';
 import { yieldPermille } from './modifiers';
 import { conditionPercent, consume, crewPower, cycleWork, heightPercent, produce } from './produce';
 import { inputsShort, outputBlocked, refreshAllStatus } from './status';
+import { engineMayBurn, noteBurned, STEAM_MILL } from '../steam/api';
 
 const FARM_OFFSET = 7;
 const STATUS_OFFSET = 20;
@@ -87,6 +88,8 @@ function canRun(
     return false;
   }
   if (method.kind === 'fell' && rt.status & BuildingStatus.noTrees) return false;
+  // A steam mill burns its day's coal and no more, and only with a mill to drive.
+  if (b.def === STEAM_MILL && !engineMayBurn(state, b)) return false;
   return !outputBlocked(def, rt, method);
 }
 
@@ -155,6 +158,7 @@ function finishCycle(
     if (g === undefined) continue;
     rt.input[g]! -= qty;
     consume(state, g, qty);
+    noteBurned(b, g, qty);
   }
   for (const [id, qty] of method.outputs) {
     const g = content.goodIndex.get(id);

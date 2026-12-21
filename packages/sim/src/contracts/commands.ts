@@ -295,4 +295,7 @@ export type RejectReason =
   /** The season's one turn-out has been called already. */
   | 'SEASON_SPENT'
   /** A turn-out would spare nothing: no building on the floodplain, no standing crop, no store, or no hands. */
-  | 'NOTHING_TO_SPARE';
+  | 'NOTHING_TO_SPARE'
+  // The Age of Steam's works
+  /** Steam mill: no windmill or sawmill near enough to drive. */
+  | 'NEEDS_MILL';

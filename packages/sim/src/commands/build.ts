@@ -17,6 +17,7 @@ import { meetsRequires } from '../systems/innovations/api';
 import { announceServers } from '../systems/specialized/announce';
 import { checkIds, type HandlerFor, tilesChangedFor, worldChanged } from './util';
 import { bumpPlaceInputs } from '../systems/places/inputs';
+import { markPlume } from '../systems/steam/api';
 
 export const place: HandlerFor<'build.place'> = {
   type: 'build.place',
@@ -117,6 +118,8 @@ export const remove: HandlerFor<'build.remove'> = {
       if (!existing) continue;
       const def = content.buildingById.get(existing.def);
       if (def) refundRemoval(state, ctx, existing, def);
+      // A works' plume goes with it (it may reach past the charm marks below).
+      markPlume(state, existing);
       // Residents and households notice the missing building on their next tick.
       const b = removeById(state.buildings, id)!;
       bumpPlaceInputs(state);
