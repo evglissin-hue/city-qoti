@@ -46,8 +46,19 @@ export interface DistrictRow {
   policy: DistrictPolicyId | null;
   /** A content style id (DistrictStyleDef); null leans by the calling, else the land. */
   style: string | null;
-  /** A restyle under way: the style the builders are turning it to, since when. */
-  restyle?: { style: string; startedTick: number };
+  /**
+   * A restyle under way: the style the builders are turning it to, since when, and the jobs handed
+   * out and paid for (the 06:10 pass opens them): each a building and the builder-ticks done on it
+   * so far. `jobs` is sorted by building id and absent when none is open.
+   */
+  restyle?: { style: string; startedTick: number; jobs?: RestyleJob[] };
+}
+
+/** A restyle job on one building: paid for when it opened, worked by a builder as a task. */
+export interface RestyleJob {
+  building: EntityId;
+  /** Builder-ticks done so far. */
+  work: number;
 }
 
 export interface DistrictsState {
@@ -67,8 +78,12 @@ export interface DistrictView {
   era: Era;
   /** Tiles painted. */
   tiles: number;
-  /** The restyle under way: buildings done and still to do. */
-  restyle?: { style: string; done: number; left: number };
+  /**
+   * The restyle under way: buildings in the style, and still to do (those being worked on among
+   * them). `short` names what the next one waits for when the town cannot pay for it: a good id, or
+   * 'coins'.
+   */
+  restyle?: { style: string; done: number; left: number; short?: string };
 }
 
 // --- Trade contracts (the wave notes, Rulings 32 to 34) ------------------------------------------
