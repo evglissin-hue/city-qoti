@@ -1,6 +1,7 @@
 // What the Town's specs share: the debug fixture's address (app/townFixture.ts), the loose hook
-// they read, and a picture taker that only writes when TOWN_SHOTS is set.
+// they read, and a picture taker for the pull request.
 import type { Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
 import { SHOTS_DIR, waitLive } from './helpers';
 
 export type TownStage = 'posted' | 'claimed' | 'running' | 'sealed';
@@ -44,16 +45,18 @@ export async function openTown(page: Page, stage: TownStage, ...options: string[
   await waitLive(page);
 }
 
-/** A picture for the pull request, only when TOWN_SHOTS is set (never in the tree). */
+/**
+ * A picture for the pull request. Written to test-results/shots/ (ignored by git), which CI uploads
+ * with the Playwright report, so the pictures ride with the run and never sit in the tree.
+ */
 export async function townShot(page: Page, name: string): Promise<void> {
-  if (!process.env.TOWN_SHOTS) return;
+  mkdirSync(SHOTS_DIR, { recursive: true });
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${SHOTS_DIR}/town-${name}.jpg`, type: 'jpeg', quality: 85 });
 }
 
 /** The same card by day and by lamplight, in the lens it is in. */
 export async function dayAndLamplight(page: Page, name: string): Promise<void> {
-  if (!process.env.TOWN_SHOTS) return;
   await page.evaluate(() => window.__qoti.setHour(12));
   await townShot(page, `${name}-day`);
   await page.evaluate(() => window.__qoti.setHour(21));
