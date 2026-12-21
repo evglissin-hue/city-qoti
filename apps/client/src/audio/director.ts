@@ -6,7 +6,7 @@ import { FESTIVAL } from '@qoti/sim';
 import { pick, type Rand } from './rng';
 import { FESTIVAL_STYLE } from './festival';
 import type { Instrument } from './synth/instruments';
-import { eraOf, playSeconds, type Track } from './tracks';
+import { playSeconds, recordedEra, type Era, type Track } from './tracks';
 import { TRACKS } from './tracks.data';
 
 export type Phase = 'morning' | 'afternoon' | 'evening' | 'night';
@@ -43,11 +43,13 @@ export type BassPattern = 'pedal' | 'root5' | 'sparse' | 'walk' | 'bossa' | 'fun
 export type DrumPattern = 'brushes' | 'jazz' | 'shaker' | 'bossa' | 'funk' | 'waltz';
 
 /**
- * What the valley tells the music besides the hour and season (combined pass). Optional everywhere,
- * so old callers keep working. `rank` 0 hamlet to 4 city; `valleySeed` is shared by both seats.
+ * What the valley tells the music besides the hour and season (combined pass). `rank` 0 hamlet to
+ * 4 city; `era` is the valley's own (the Old Age until its Town Charter is sealed, whatever the
+ * rank), and picks the recordings; `valleySeed` is shared by both seats.
  */
 export interface MusicContext {
   rank: number;
+  era: Era;
   weather: 'clear' | 'rain' | 'storm' | 'fog' | 'snow' | string;
   festival: boolean;
   /** A festival begins within a couple of hours (the band's first set is written and loaded early). */
@@ -523,10 +525,11 @@ function energyWeight(t: Track, weather: string | undefined): number {
 }
 
 /**
- * M1: an everyday recorded piece for the hour, if the library holds one for the rank's era. Candidates
- * are the era's pieces of this time of day and season; the last two played are left out (never down
- * to nothing); one draw from `rand` picks among the rest, weighted by the weather, with the season's
- * own pieces counting SEASON_WEIGHT times. No candidate, no draw.
+ * M1: an everyday recorded piece for the hour, if the library holds one for the valley's era or an
+ * earlier one (recordedEra). Candidates are that era's pieces of this time of day and season; the
+ * last two played are left out (never down to nothing); one draw from `rand` picks among the rest,
+ * weighted by the weather, with the season's own pieces counting SEASON_WEIGHT times. No candidate,
+ * no draw.
  */
 export function chooseRecordedPiece(
   tracks: readonly Track[],
@@ -536,7 +539,7 @@ export function chooseRecordedPiece(
   rand: Rand,
   recentTracks: readonly string[],
 ): Track | undefined {
-  const era = eraOf(ctx.rank);
+  const era = recordedEra(tracks, ctx.era, 'piece');
   const phase = phaseOf(hour);
   const all = tracks.filter(
     (t) =>
@@ -570,7 +573,9 @@ export function chooseRecordedPiece(
 }
 
 /**
- * M1: the festival set for a rank (the last played is avoided when there is another). A set
+ * M1: the festival set for a rank (the last played is avoided when there is another), from the
+ * valley's era or the nearest earlier one with sets (recordedEra). A rank above every rank those
+ * sets were recorded for takes the highest rank's, so a Town keeps a recorded band. A set
  * made for a festival carries its season and plays only at that festival, where it comes first; the
  * rank's everyday sets (no season) follow it, so a long evening alternates the two, and a festival
  * with no set of its own plays the rank's sets as before. Pure, so the set readied from 16:00 and
@@ -580,11 +585,14 @@ export function chooseFestivalTrack(
   tracks: readonly Track[],
   rank: number,
   recentTracks: readonly string[],
-  season?: number,
+  season: number | undefined,
+  era: Era,
 ): Track | undefined {
-  const sets = tracks.filter(
-    (t) => t.kind === 'festival' && t.era === eraOf(rank) && t.ranks?.includes(rank),
-  );
+  const from = recordedEra(tracks, era, 'festival');
+  const recorded = tracks.filter((t) => t.kind === 'festival' && t.era === from);
+  const top = Math.max(...recorded.flatMap((t) => t.ranks ?? []));
+  const band = Math.min(rank, top);
+  const sets = recorded.filter((t) => t.ranks?.includes(band));
   const own = sets.filter((t) => t.season !== undefined && t.season === season);
   const ordered = [...own, ...sets.filter((t) => t.season === undefined)];
   const last = recentTracks[recentTracks.length - 1];
@@ -611,7 +619,7 @@ export function choosePiece(
     choice.ensemble = ctx.rank;
     choice.weather = ctx.weather;
     if (style.id === FESTIVAL_STYLE_ID) {
-      const track = chooseFestivalTrack(tracks, ctx.rank, recentTracks, ctx.festivalSeason);
+      const track = chooseFestivalTrack(tracks, ctx.rank, recentTracks, ctx.festivalSeason, ctx.era);
       if (track) choice.track = track;
     }
   }

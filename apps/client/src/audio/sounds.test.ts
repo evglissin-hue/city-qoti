@@ -12,6 +12,7 @@ import {
   isUntuned,
   shotGain,
   soundFor,
+  stingerFor,
   type SoundSource,
 } from './sounds';
 import { CUE_IDS } from './synth/cues';
@@ -53,6 +54,17 @@ function buffer(len = 4): AudioBuffer {
   } as unknown as AudioBuffer;
 }
 
+describe('stingerFor', () => {
+  it("takes the era's own fanfare, else the nearest earlier one", () => {
+    const old = sound('bed', 'rain', { id: 'old-stinger', kind: 'stinger', stinger: 'charter' });
+    const steam: Track = { ...old, id: 'steam-stinger', era: 'steam' };
+    expect(stingerFor('charter', 'steam', [old])).toBe(old);
+    expect(stingerFor('charter', 'steam', [old, steam])).toBe(steam);
+    expect(stingerFor('charter', 'old', [old, steam])).toBe(old);
+    expect(stingerFor('season', 'old', [old])).toBeUndefined();
+  });
+});
+
 describe('soundFor', () => {
   const bed = sound('bed', 'rain');
   const steam = sound('bed', 'rain', { id: 'steam-bed-rain', era: 'steam' });
@@ -62,6 +74,9 @@ describe('soundFor', () => {
     expect(soundFor('rain', 'steam', 'bed', [bed, steam])).toBe(steam);
     expect(soundFor('rain', 'old', 'shot', [bed])).toBeUndefined();
     expect(soundFor('wind', 'old', 'bed', [bed])).toBeUndefined();
+    // The nearest earlier era's, never a later one's.
+    expect(soundFor('rain', 'bright', 'bed', [bed, steam])).toBe(steam);
+    expect(soundFor('rain', 'old', 'bed', [steam])).toBeUndefined();
   });
 });
 

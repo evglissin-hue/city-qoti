@@ -55,3 +55,17 @@ describe("the town's tunes in the shipped library", () => {
     }
   });
 });
+
+describe('tunes across the eras', () => {
+  it('hands a place to a later era only once it has a tune of that era', () => {
+    const tune = (id: string, place: 'market' | 'green', era: string) => ({ id, kind: 'loop', place, era });
+    const book = [tune('old-market', 'market', 'old'), tune('old-green', 'green', 'old')];
+    expect(tunesOf(book, 'steam', 'market').map((t) => t.id)).toEqual(['old-market']);
+    const added = [...book, tune('steam-market', 'market', 'steam')];
+    expect(tunesOf(added, 'steam', 'market').map((t) => t.id)).toEqual(['steam-market']);
+    expect(tunesOf(added, 'bright', 'market').map((t) => t.id)).toEqual(['steam-market']);
+    expect(tunesOf(added, 'old', 'market').map((t) => t.id)).toEqual(['old-market']);
+    // The green has none of the Age of Steam's: its players stay.
+    expect(tunesOf(added, 'steam', 'green').map((t) => t.id)).toEqual(['old-green']);
+  });
+});

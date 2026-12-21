@@ -8,7 +8,7 @@ import { MusicPlayer, noteLayer, notePan, pieceGain } from './music';
 import { seededRand } from './rng';
 import { zoneFor } from './sampler';
 import { valleySeed } from './settings';
-import { eraOf } from './tracks';
+import { recordedEra } from './tracks';
 import { TRACKS } from './tracks.data';
 
 describe("audio.spec.ts's valley", () => {
@@ -21,30 +21,32 @@ describe("audio.spec.ts's valley", () => {
   });
   const seed = valleySeed(world.settings.valleyName, world.settings.townName);
 
-  it('opens on a recorded track in a hamlet or a village when the library has one, else on a piece with recordings to fetch', () => {
-    for (let rank = 0; rank <= 4; rank++)
-      for (const weather of ['clear', 'rain', 'storm', 'fog', 'snow']) {
-        // The music player's first step: the director's opening breath is over, its dice are the valley's.
-        const choice = stepDirector(
-          startDirector(0),
-          6,
-          START_HOUR,
-          0,
-          seededRand(seed),
-          (c) => compose(c).seconds,
-          { rank, weather, festival: false, valleySeed: seed },
-        );
-        expect(choice).not.toBeNull();
-        const phase = phaseOf(START_HOUR);
-        const library = TRACKS.some((t) => t.kind === 'piece' && t.era === eraOf(rank) && t.phase === phase);
-        if (library) {
-          expect(choice!.track, `rank ${rank}, ${weather}`).toBeDefined();
-          continue;
+  it('opens on a recorded track in any rank and era when the library has one, else on a piece with recordings to fetch', () => {
+    for (const era of ['old', 'steam', 'bright'] as const)
+      for (let rank = 0; rank <= 4; rank++)
+        for (const weather of ['clear', 'rain', 'storm', 'fog', 'snow']) {
+          // The music player's first step: the director's opening breath is over, its dice are the valley's.
+          const choice = stepDirector(
+            startDirector(0),
+            6,
+            START_HOUR,
+            0,
+            seededRand(seed),
+            (c) => compose(c).seconds,
+            { rank, era, weather, festival: false, valleySeed: seed },
+          );
+          expect(choice).not.toBeNull();
+          const phase = phaseOf(START_HOUR);
+          const from = recordedEra(TRACKS, era, 'piece');
+          const library = TRACKS.some((t) => t.kind === 'piece' && t.era === from && t.phase === phase);
+          if (library) {
+            expect(choice!.track, `rank ${rank}, ${weather}`).toBeDefined();
+            continue;
+          }
+          expect(choice!.track).toBeUndefined();
+          const recorded = compose(choice!).notes.filter((n) => zoneFor(n.inst, n.midi, noteLayer(n)));
+          expect(recorded.length, `rank ${rank}, ${weather}`).toBeGreaterThan(0);
         }
-        expect(choice!.track).toBeUndefined();
-        const recorded = compose(choice!).notes.filter((n) => zoneFor(n.inst, n.midi, noteLayer(n)));
-        expect(recorded.length, `rank ${rank}, ${weather}`).toBeGreaterThan(0);
-      }
   });
 });
 

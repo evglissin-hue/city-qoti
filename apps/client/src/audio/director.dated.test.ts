@@ -33,6 +33,7 @@ const TRACKS: Track[] = [
   piece('moment-first-snow', { season: 3, day: 2 }),
 ];
 const ctx = (day?: number): MusicContext => ({
+  era: 'old',
   rank: 0,
   weather: 'snow',
   festival: false,

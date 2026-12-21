@@ -1,7 +1,7 @@
 // Recorded music (M1): pieces, festival sets and town musicians produced with ElevenLabs on the
 // owner's account. Each is listed with its provenance and analysis in tools/audio/tracks.json;
 // `npm run audio:tracks` measures the files and writes tracks.data.ts from it. The director picks a
-// track for the era, the time of day and the season (director.ts), the player plays it past the
+// track for the valley's era, the time of day and the season (director.ts), the player plays it past the
 // music EQ and the room (music.ts, recorded.ts), and the town musicians play in the quiet between
 // pieces (musicians.ts). docs/build/cycle-m1-old-age-music.md, Direction.
 import type { Era } from '@qoti/content';
@@ -131,12 +131,24 @@ export function trackUrl(t: Pick<Track, 'file'> & Partial<Pick<Track, 'kind'>>):
   return (t.kind !== undefined && isSound({ kind: t.kind }) ? SOUND_BASE : TRACK_BASE) + t.file;
 }
 
+const ERA_ORDER: readonly Era[] = ['old', 'steam', 'bright'];
+
 /**
- * The era a rank's music belongs to: a hamlet and a village are the Old Age, a town and a market
- * town the Age of Steam, a city the Bright Age. The valley's own era replaces this when I4 lands it.
+ * The era whose recordings of a kind the valley hears in `era`: that era when `tracks` holds one of
+ * its own, else the nearest earlier era that does (the Age of Steam keeps the Old Age's recordings
+ * until it has its own), else `era` itself, which finds nothing. Pass a narrower list (one place's
+ * loops, one sound's takes) to fall back for that alone.
  */
-export function eraOf(rank: number): Era {
-  return rank <= 1 ? 'old' : rank <= 3 ? 'steam' : 'bright';
+export function recordedEra(
+  tracks: readonly { era: string; kind: string }[],
+  era: Era,
+  kind: TrackKind,
+): Era {
+  for (let i = ERA_ORDER.indexOf(era); i >= 0; i--) {
+    const e = ERA_ORDER[i]!;
+    if (tracks.some((t) => t.kind === kind && t.era === e)) return e;
+  }
+  return era;
 }
 
 /** The tonic as the player's `key` (MIDI, 48 is C; `keyShift` takes it the short way round). */
