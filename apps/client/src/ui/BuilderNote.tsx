@@ -1,6 +1,6 @@
 // The slip for a note to the builders. F8 or the menu opens it; one line, Enter sends it with
 // a picture of the view, the camera and where the valley was (app/builderNote.ts). Either seat.
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { REPORT_TEXT_CAPS } from '@qoti/protocol';
 import { sendBuilderNote } from '../app/builderNote';
 import type { Session } from '../app/session';
@@ -11,7 +11,9 @@ export function BuilderNote({ session }: { session: Session }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
+  // With the render that shows the slip, not a frame after it: a plain effect runs after the next
+  // paint, and on a slow frame text typed before then was wiped, leaving Send disabled.
+  useLayoutEffect(() => {
     if (!open) return;
     setText('');
     input.current?.focus();

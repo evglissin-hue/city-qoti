@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { removalRequest } from '../input/removal';
 
 /** Asks before removing the partner's handmade work, with an optional reason sent to them. */
@@ -6,7 +6,8 @@ export function RemovalConfirm() {
   const req = removalRequest.value;
   const [reason, setReason] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
+  // With the render that shows the question, so nothing typed in its first frame is wiped.
+  useLayoutEffect(() => {
     setReason('');
     input.current?.focus();
   }, [req]);
