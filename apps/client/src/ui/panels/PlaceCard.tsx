@@ -24,6 +24,7 @@ import { setGroundLayer, tilePairs } from '../groundHighlight';
 import { Thread } from './Thread';
 import { placeCallLines } from '../callWords';
 import { Dial } from './villageParts';
+import { placeGuestsLine, placePerformanceLine } from './townBuildingWords';
 import './place.css';
 
 const KIND_WORD: Record<PlaceKind, string> = {
@@ -51,6 +52,7 @@ const PART_LABEL: [keyof PlaceView['parts'], string][] = [
   ['lit', 'lanterns lit'],
   ['treats', 'treats'],
   ['winter', 'winter'],
+  ['performance', 'a show or band night'],
 ];
 
 /** The draw's nonzero parts, in order: [[38, "charm"], [4, "pieces"], [-20, "winter"]]. */
@@ -422,6 +424,8 @@ export function PlaceCard({
   const porch = p.source === 'porch';
   const goes = p.kinds.length ? `A place to ${kindsWords(p.kinds)}` : 'A place';
   const sum = drawSum(p);
+  const guestsLine = placeGuestsLine(p, when);
+  const showLine = placePerformanceLine(p);
   const eatKind = p.kinds.includes('eat');
   // A pattern site calling a trade the town needs to the free lots near it.
   const calls = placeCallLines(m, p.id);
@@ -465,6 +469,13 @@ export function PlaceCard({
           </span>
         )}
       </GlyphRow>
+
+      {(guestsLine || showLine) && (
+        <div class="place-nights small muted" data-testid="place-nights">
+          {guestsLine && <p data-testid="place-guests">{guestsLine}</p>}
+          {showLine && <p data-testid="place-performance">{showLine}</p>}
+        </div>
+      )}
 
       <div class="chip-row" data-testid="place-facts">
         <Tip text={`${coverWords(p)}. ${capital(seatsWords(p))}.`} focusable>
