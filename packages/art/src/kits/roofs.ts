@@ -1,10 +1,11 @@
-// Roofs for the hamlet: gable, hip, half-hip (jerkinhead), gambrel (barn) and lean-to shapes, in
+// Roofs: gable, hip, half-hip (jerkinhead), gambrel (barn), lean-to and mansard shapes, in
 // tile, slate, thatch or shingle. Slopes are drawn as courses: each course a strip a little
 // steeper than the roof with a small riser at its foot, so rows of tiles and shingles catch the
 // light. Thatch is thick and soft-edged with a rolled ridge. Gable ends are closed by `gableEnds`.
-import { vary, type ShapeBuilder, type V3 } from '../geometry';
+import { mixHex, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
+import { eraRoof, eraSet } from './era';
 
 /** The surface each roof material is drawn in (shingles take the tile courses). */
 export const ROOF_SURFACE: Record<RoofMaterial, number> = {
@@ -14,7 +15,18 @@ export const ROOF_SURFACE: Record<RoofMaterial, number> = {
   shingle: SURFACE.tile,
 };
 
-export type RoofShape = 'gable' | 'hip' | 'halfHip' | 'gambrel' | 'lean';
+export type RoofShape = 'gable' | 'hip' | 'halfHip' | 'gambrel' | 'lean' | 'mansard';
+
+/** A mansard's knee: how far up the roof's height its steep lower slope ends. */
+const MANSARD_KNEE = 0.78;
+
+/**
+ * How far in from the eave a mansard's knee stands, for a roof `rise` high and `half` across to
+ * the middle: a steep slope, about 70 degrees, that never eats more than 45% of the half width.
+ */
+function mansardInset(rise: number, half: number): number {
+  return Math.min(half * 0.45, rise * MANSARD_KNEE * 0.34);
+}
 export type RoofMaterial = 'tile' | 'slate' | 'thatch' | 'shingle';
 
 export interface RoofSpec {
@@ -255,7 +267,12 @@ export function roofPart(s: ShapeBuilder, spec: RoofSpec): void {
   s.essential(() => roofBody(s, spec));
 }
 
-function roofBody(s: ShapeBuilder, spec: RoofSpec): void {
+function roofBody(s: ShapeBuilder, asked: RoofSpec): void {
+  // The era lays its own material (slate where thatch was) and paints the woodwork.
+  const set = eraSet(s);
+  const spec: RoofSpec = set
+    ? { ...asked, ...eraRoof(set, asked.material, asked.color), trim: mixHex(set.paint, 0x8a8478, 0.3) }
+    : asked;
   const { x0, z0, x1, z1, y0, y1, ridgeAlongX } = spec;
   // Work in (a along the ridge, c across it) and map back to x, z.
   const P = (a: number, y: number, c: number): V3 => (ridgeAlongX ? [a, y, c] : [c, y, a]);
@@ -349,6 +366,51 @@ function roofBody(s: ShapeBuilder, spec: RoofSpec): void {
           board(s, spec, p0, p1, ridgeAlongX ? [da, 0, 0] : [0, 0, da]);
       }
       ridge(s, spec, P(a0 - RIDGE_REACH, y1, cm), P(a1 + RIDGE_REACH, y1, cm));
+      break;
+    }
+    case 'mansard': {
+      // A steep lower slope to the knee on every open side, a shallow hipped cap above it. An end
+      // flush with a party wall stands straight (the gable end closes it); an open end is hipped.
+      const yk = y0 + (y1 - y0) * MANSARD_KNEE;
+      const m = mansardInset(y1 - y0, half);
+      const flushA0 = ridgeAlongX && !!spec.flush?.includes('l');
+      const flushA1 = ridgeAlongX && !!spec.flush?.includes('r');
+      const ka0 = flushA0 ? a0 : a0 + m;
+      const ka1 = flushA1 ? a1 : a1 - m;
+      const kc0 = c0 + m;
+      const kc1 = c1 - m;
+      slope(s, spec, P(a0, y0, c1), P(a1, y0, c1), P(ka1, yk, kc1), P(ka0, yk, kc1), up(0.35), color);
+      slope(s, spec, P(a1, y0, c0), P(a0, y0, c0), P(ka0, yk, kc0), P(ka1, yk, kc0), up(-0.35), color);
+      if (!flushA0)
+        slope(s, spec, P(a0, y0, c0), P(a0, y0, c1), P(ka0, yk, kc1), P(ka0, yk, kc0), end(-0.35), color);
+      if (!flushA1)
+        slope(s, spec, P(a1, y0, c1), P(a1, y0, c0), P(ka1, yk, kc0), P(ka1, yk, kc1), end(0.35), color);
+      // The cap: a low hip whose ridge runs to a flush end.
+      const capHalf = (kc1 - kc0) / 2;
+      const inset = Math.min(capHalf, (ka1 - ka0) / 2);
+      const ra0 = flushA0 ? ka0 : ka0 + inset;
+      const ra1 = flushA1 ? ka1 : ka1 - inset;
+      const cap = vary(color, () => 0.35, 1.2);
+      slope(s, spec, P(ka0, yk, kc1), P(ka1, yk, kc1), P(ra1, y1, cm), P(ra0, y1, cm), up(1), cap);
+      slope(s, spec, P(ka1, yk, kc0), P(ka0, yk, kc0), P(ra0, y1, cm), P(ra1, y1, cm), up(-1), cap);
+      if (!flushA0)
+        slope(s, spec, P(ka0, yk, kc0), P(ka0, yk, kc1), P(ra0, y1, cm), P(ra0, y1, cm), end(-1), cap);
+      if (!flushA1)
+        slope(s, spec, P(ka1, yk, kc1), P(ka1, yk, kc0), P(ra1, y1, cm), P(ra1, y1, cm), end(1), cap);
+      // A lead roll along the knee, and down the open corners.
+      for (const kc of [kc0, kc1]) ridge(s, spec, P(ka0, yk, kc), P(ka1, yk, kc), 0.028);
+      for (const [flush, ea, ka] of [
+        [flushA0, a0, ka0],
+        [flushA1, a1, ka1],
+      ] as const) {
+        if (flush) continue;
+        ridge(s, spec, P(ka, yk, kc0), P(ka, yk, kc1), 0.028);
+        for (const [ec, kc] of [
+          [c0, kc0],
+          [c1, kc1],
+        ] as const)
+          ridge(s, spec, P(ea, y0, ec), P(ka, yk, kc), 0.028);
+      }
       break;
     }
     case 'lean': {
@@ -488,6 +550,12 @@ function profile(spec: RoofSpec, c: number): number {
     }
     case 'halfHip':
       return Math.min(y0 + (y1 - y0) * (1 - dc / half), y0 + (y1 - y0) * 0.58);
+    case 'mansard': {
+      const yk = y0 + (y1 - y0) * MANSARD_KNEE;
+      const m = mansardInset(y1 - y0, half);
+      const dk = half - m;
+      return dc >= dk ? y0 + ((yk - y0) * (half - dc)) / m : yk + ((y1 - yk) * (dk - dc)) / dk;
+    }
     default:
       return y0 + (y1 - y0) * (1 - dc / half);
   }
@@ -509,6 +577,9 @@ export function gableEnds(
 ): void {
   if (spec.shape === 'hip') return;
   const along = spec.ridgeAlongX;
+  // A mansard's open ends are hipped: only an end flush with a party wall has a gable to close.
+  const mansard = spec.shape === 'mansard';
+  if (mansard && !(along && spec.flush)) return;
   const P = (a: number, yy: number, c: number): V3 => (along ? [a, yy, c] : [c, yy, a]);
   const a0 = along ? wx0 : wz0;
   const a1 = along ? wx1 : wz1;
@@ -522,6 +593,10 @@ export function gableEnds(
   const cs: number[] = [c0];
   if (spec.shape === 'gable') cs.push(cm);
   if (spec.shape === 'gambrel') cs.push(cm - half * 0.68, cm, cm + half * 0.68);
+  if (mansard) {
+    const dk = half - mansardInset(spec.y1 - spec.y0, half);
+    cs.push(cm - dk, cm, cm + dk);
+  }
   // A half-hip's little hip plane is level across the ridge, at a height set by how far the wall
   // stands in from the roof's end: the gable rises until it meets that plane.
   let cap = Infinity;
@@ -547,6 +622,7 @@ export function gableEnds(
     .sort((a, b) => a - b)
     .map((c) => [c, Math.max(y, roofAt(c) - t)] as const);
   for (const ae of [a0, a1]) {
+    if (mansard && !spec.flush?.includes(ae === a0 ? 'l' : 'r')) continue;
     const out: V3 = along ? [ae === a0 ? -1 : 1, 0, 0] : [0, 0, ae === a0 ? -1 : 1];
     // The gable is convex, so a fan from its first corner closes it in the fewest triangles.
     const ring: V3[] = [P(ae, y, c0), ...top.map(([c, yy]) => P(ae, yy, c)), P(ae, y, c1)];
