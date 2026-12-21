@@ -3,9 +3,9 @@
 // Town rank and the Age of Steam by hand (the Town Charter and its seal are another cycle's), with
 // four districts drawn round the Town Hall by command, one of each policy: a market quarter being
 // restyled to Brick Terrace, a mill quarter, a garden quarter in Stucco Crescent and an old town.
-import { content } from '@qoti/content';
+import { content, type DistrictPolicyId } from '@qoti/content';
 import { MAP_SIZE, TICKS_PER_DAY } from '../../src/constants';
-import type { Command, DistrictPolicyId, Rect, WorldState } from '../../src/contracts';
+import type { Command, Rect, WorldState } from '../../src/contracts';
 import { base64ToBytes } from '../../src/state/base64';
 import { deserialize } from '../../src/state/serialize';
 import { applyTurn, createTickCtx } from '../../src/turn';

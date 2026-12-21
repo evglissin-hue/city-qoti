@@ -17,15 +17,17 @@ import { content, type DistrictStyleDef, type Era } from '@qoti/content';
 import { MAP_SIZE, PENNIES_PER_COIN, TICKS_PER_HOUR } from '../../constants';
 import type { Building, DistrictRow, RestyleJob, TickCtx, WorldState } from '../../contracts';
 import { footprintSize } from '../../rules/footprint';
+import { decorClosed, doorReached, townReach } from '../../rules/reach';
+import { gateTiles } from '../../rules/wall';
 import { findById } from '../../state/entities';
 import { isStandard } from '../../state/hamlet';
+import { worldIndex } from '../../state/worldIndex';
 import { districtViews } from '../../view/districts';
 import { book, spendBlocked } from '../economy/api';
 import { storehouseStock, takeStock } from '../economy/decorCost';
 import { emitBuilding, emitMoney } from '../economy/emit';
 import { buildingEra } from '../era/api';
 import { doorTile } from '../movement/api';
-import { pathBetween } from '../movement/paths';
 import { buildingTile } from './api';
 
 const S = MAP_SIZE;
@@ -162,22 +164,24 @@ export function restyleCounts(state: WorldState): Map<number, RestyleCount> {
   return out;
 }
 
-/** The doors of the builders' places that have builders: where a restyle job is walked to from. */
-export function builderDoors(state: WorldState): number[] {
-  const out: number[] = [];
+/**
+ * Where a builder can walk to from the builders' places that have builders (1 a tile), or null when
+ * the town has no builder: one flood of the map, as the town's own reach is read (rules/reach.ts).
+ */
+export function builderReach(state: WorldState): Uint8Array | null {
+  const doors: number[] = [];
   for (const b of state.buildings) {
     if (b.stage !== 'built' || !b.rt || b.rt.workers.length === 0) continue;
     const def = content.buildingById.get(b.def);
-    if (def?.jobs?.role === 'builder') out.push(doorTile(b, def));
+    if (def?.jobs?.role === 'builder') doors.push(doorTile(b, def));
   }
-  return out;
+  if (doors.length === 0) return null;
+  return townReach(worldIndex(state).reader, doors, gateTiles(state.buildings), decorClosed(state.decor));
 }
 
-/** True when a builder from one of `doors` can walk to the building's door. */
-function reachable(state: WorldState, doors: readonly number[], b: Building): boolean {
-  const door = doorTile(b);
-  for (const from of doors) if (from === door || pathBetween(state, from, door) !== null) return true;
-  return false;
+/** True when a builder can walk to the building's door. */
+function reachable(state: WorldState, reach: Uint8Array | null, b: Building): boolean {
+  return !!reach && doorReached(reach, worldIndex(state).reader, b);
 }
 
 /**
@@ -189,7 +193,7 @@ export function nextRestyle(
   state: WorldState,
   row: DistrictRow,
   left: readonly Building[],
-  doors: readonly number[] = builderDoors(state),
+  reach: Uint8Array | null = builderReach(state),
 ): { next: Building | null; short: string | null } {
   const style = row.restyle ? content.styleById.get(row.restyle.style) : undefined;
   if (!style) return { next: null, short: null };
@@ -197,7 +201,7 @@ export function nextRestyle(
   for (const b of left) {
     if (row.restyle!.jobs?.some((j) => j.building === b.id)) continue;
     waiting = true;
-    if (!reachable(state, doors, b)) continue;
+    if (!reachable(state, reach, b)) continue;
     return { next: b, short: restyleShort(state, b, style.era ?? 'old') };
   }
   return { next: null, short: waiting ? 'builders' : null };
@@ -218,7 +222,7 @@ function tidyJobs(row: DistrictRow): void {
 export function restylePass(state: WorldState, ctx: TickCtx): void {
   let changed = false;
   let counts: Map<number, RestyleCount> | null = null;
-  let doors: number[] | null = null;
+  let reach: Uint8Array | null | undefined;
   for (const row of state.districts.list) {
     const r = row.restyle;
     if (!r) continue;
@@ -246,18 +250,18 @@ export function restylePass(state: WorldState, ctx: TickCtx): void {
       changed = true;
       continue;
     }
-    doors ??= builderDoors(state);
+    if (reach === undefined) reach = builderReach(state);
     // A job whose building no builder can walk to this morning (a bridge gone) keeps its progress
     // and does not hold the day's job back.
     let open = 0;
     for (const j of r.jobs ?? []) {
       const b = findById(state.buildings, j.building);
-      if (b && b.stage === 'built' && reachable(state, doors, b)) open++;
+      if (b && b.stage === 'built' && reachable(state, reach, b)) open++;
     }
     while (open < content.districts.restylesPerDay) {
       // The nearest building a builder can reach; it waits for its materials, and no farther one
       // jumps the line. A town with no builders opens nothing, so it pays for nothing.
-      const { next, short } = nextRestyle(state, row, left, doors);
+      const { next, short } = nextRestyle(state, row, left, reach);
       if (!next || short) break;
       payRestyle(state, ctx, next, era);
       (r.jobs ??= []).push({ building: next.id, work: 0 });

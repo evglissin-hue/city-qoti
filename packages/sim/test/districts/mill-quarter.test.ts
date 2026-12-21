@@ -4,7 +4,7 @@
 // outside it, keep the ordinary day.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { TICKS_PER_HOUR } from '../../src/constants';
+import { BUILD_HOURS, TICKS_PER_HOUR } from '../../src/constants';
 import type { Building, Resident, WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import { deliveryFirst, isWorkshop, worksLate } from '../../src/systems/districts/api';
@@ -170,6 +170,14 @@ describe('a mill quarter', { timeout: 120_000 }, () => {
     const other = plain === 'west' ? 'east' : 'west';
     expect(firstCall(other)).toBe(other);
     expect(firstCall(plain)).toBe(plain);
+  });
+
+  it('ends its late shift at the hour the content names, which is the builders’ own', () => {
+    // `worksLate` rides on the builders' long day (residents/schedule.ts, `keepsLongHours`), so the
+    // shift ends at BUILD_HOURS[1] and the evening is planned at PLACES.latePlanHour. The district
+    // number says the same hour; tuning it alone would change nothing, so the three are held together.
+    expect(content.districts.millLateHour).toBe(BUILD_HOURS[1]);
+    expect(content.places.latePlanHour).toBe(BUILD_HOURS[1]);
   });
 
   it('costs nothing where there is no mill quarter', () => {

@@ -3,7 +3,7 @@
 // the looks (V5A, V5B).
 import { content } from '@qoti/content';
 import type { DistrictView, WorldState } from '../contracts';
-import { nextRestyle, restyleCounts, type RestyleCount } from '../systems/districts/restyle';
+import { builderReach, nextRestyle, restyleCounts, type RestyleCount } from '../systems/districts/restyle';
 import { valleyEra } from '../systems/era/api';
 
 /** `districts.updated` and the snapshot's districts: every district, sorted by id. */
@@ -18,6 +18,8 @@ export function districtViews(state: WorldState): DistrictView[] {
   }
   const era = valleyEra(state);
   let counts: Map<number, RestyleCount> | null = null;
+  // Where the builders can walk, read once and only when a restyle waits.
+  let reach: Uint8Array | null | undefined;
   return list.map((d) => {
     const view: DistrictView = {
       id: d.id,
@@ -35,7 +37,8 @@ export function districtViews(state: WorldState): DistrictView[] {
       view.restyle = { style: d.restyle.style, done: c?.done ?? 0, left: c?.left.length ?? 0 };
       // What the next building waits for, when no job is open: a good, coins, or builders.
       if (c && !d.restyle.jobs) {
-        const { short } = nextRestyle(state, d, c.left);
+        if (reach === undefined) reach = builderReach(state);
+        const { short } = nextRestyle(state, d, c.left, reach);
         if (short) view.restyle.short = short;
       }
     }
