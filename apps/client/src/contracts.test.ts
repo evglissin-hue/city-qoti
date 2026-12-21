@@ -173,6 +173,7 @@ describe('I0 contracts', () => {
       | 'district.remove'
       | 'agreement.accept'
       | 'agreement.decline'
+      | 'agreement.reopen'
     >();
     expectTypeOf<SeatedCommand>().toEqualTypeOf<{ seat: SeatId; seq: number; cmd: Command }>();
     expectTypeOf<Turn>().toEqualTypeOf<{ t: number; cmds: SeatedCommand[] }>();

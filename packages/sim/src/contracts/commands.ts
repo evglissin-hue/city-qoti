@@ -188,7 +188,13 @@ export type Command =
   /** Takes on an offered contract. */
   | { t: 'agreement.accept'; id: number }
   /** Declines an offered contract. */
-  | { t: 'agreement.decline'; id: number };
+  | { t: 'agreement.decline'; id: number }
+  /**
+   * Takes an answer back (the undo stack's way back from accept and decline): a declined offer, or
+   * an accepted one nothing has been sent on, returns to 'offered' while the offer's wait has not
+   * run out; otherwise NOT_FOUND.
+   */
+  | { t: 'agreement.reopen'; id: number };
 
 /**
  * Customization fields (all optional; null clears a field back to the kit default). Swatch values
