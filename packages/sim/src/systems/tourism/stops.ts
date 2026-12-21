@@ -1,11 +1,11 @@
 // A guest's hour at a stop (docs/build/i4-wave-notes.md, Rulings 38 and 39). When an hour of the
 // evening is done, each guest who planned a stop for it is counted on the place's row
-// (`PlaceState.guests`, beside the residents' `visitors` and never in them) and buys a Treat there if
-// an outlet serves the place: after the residents of that hour, from the outlet's own shelf, paid from
-// outside the valley (booked as `visitors`). The room is paid a night at the planning hour, the same
+// (`PlaceState.guests`, beside the residents' `visitors` and never in them) and, at the first of their
+// stops an outlet serves, buys the evening's one Treat: after the residents of that hour, from the
+// outlet's own shelf, paid from outside the valley (booked as `visitors`). The room is paid a night at the planning hour, the same
 // way. Money moves with `book()` only, so the money invariant holds.
 import { content } from '@qoti/content';
-import type { EntityId, PlaceState, WorldState } from '../../contracts';
+import type { EntityId, Guest, PlaceState, WorldState } from '../../contracts';
 import { placeState } from '../../state/evenings';
 import { book } from '../economy/api';
 import { takeFromOutlet } from '../economy/outlets';
@@ -93,22 +93,37 @@ function buyTreat(state: WorldState, place: string, outlets: readonly EntityId[]
 }
 
 /**
+ * The stop a guest buys their Treat at tonight: the first of their stops that an outlet is in reach
+ * of (a place's outlets are structural, so this reads the same at any hour and on any seat). One
+ * Treat a guest an evening: a full inn takes a round of drinks from the town's shelves, not the cellar.
+ */
+function treatStop(state: WorldState, stops: Guest['stops']): number {
+  for (let k = 0; k < stops.length; k++) {
+    const place = placeById(state, stops[k]![0]);
+    if (place && place.outlets.length > 0) return k;
+  }
+  return -1;
+}
+
+/**
  * The hour `hour` of the evening is done: guests who planned a stop for it were there. Counts each
- * on the place's row and sells them a Treat where one is served. Returns true when anyone stopped.
+ * on the place's row and sells them their Treat where it is served. Returns true when anyone stopped.
  */
 export function visitStops(state: WorldState, hour: number): boolean {
   // Signs that came out after the planning hour send the guests back to the inn, as the view draws.
   if (signsOut(state) || state.raid !== null) return false;
   let any = false;
   for (const g of state.tourism.guests) {
-    for (const [id, at] of g.stops) {
+    for (let k = 0; k < g.stops.length; k++) {
+      const [id, at] = g.stops[k]!;
       if (at !== hour) continue;
       const row = placeState(state, id);
       if (!row) continue;
       countGuest(row);
       any = true;
+      if (treatStop(state, g.stops) !== k) continue;
       const place = placeById(state, id);
-      if (!place || place.outlets.length === 0) continue;
+      if (!place) continue;
       const serving = placeServes(state, place);
       if (serving.length > 1) serving.sort((a, b) => a - b);
       if (serving.length > 0) buyTreat(state, id, serving);

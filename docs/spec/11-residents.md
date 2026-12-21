@@ -66,7 +66,7 @@ Two per resident, compatible pairs only (no Cheerful + Grumpy).
 | Grumpy | mood -5; complains in wishes; befriends Grumpy fast |
 | Curious | explores leisure spots further (radius +50%); finds pattern hints |
 | Shy | prefers quiet leisure; befriends slowly but deeply |
-| Bookish | wants a library [I4]; reading nook wishes |
+| Bookish | wants a library [I4: "A Library Near Home", a library within 14 tiles of home, voiced from Town rank; favors the library on the round]; reading nook wishes |
 | Sporty | wants greens and paths; walks faster |
 | Romantic | forms couples [I2]; loves lantern-lit spots |
 | Thrifty | buys cheapest substitutes [I2]; saves more |

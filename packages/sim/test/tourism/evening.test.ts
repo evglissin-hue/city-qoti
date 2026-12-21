@@ -281,6 +281,35 @@ describe('guests at their stops', () => {
     expect(short.row().guests).toEqual([5]);
   });
 
+  it('buy one Treat an evening, at the first of their stops an outlet serves', () => {
+    const w = town({ cider: 12 });
+    const [g] = lodge(w.s, w.inn, 1, 1);
+    sixOClock(w);
+    const bench = benches(w.s)[0]!;
+    const inn = `host:${w.inn.id}`;
+    // A bench no outlet reaches, then the common room, then (were there one) another served place.
+    expect(bench.outlets).toEqual([]);
+    g!.stops = [
+      [bench.id, 18],
+      [inn, 19],
+    ];
+    w.s.tick = at(1, 19);
+    visitStops(w.s, 18);
+    expect(w.inn.rt!.input[goodIx('cider')]).toBe(12);
+    visitStops(w.s, 19);
+    expect(w.inn.rt!.input[goodIx('cider')]).toBe(11);
+    // The other way round: the Treat is bought at the inn at six, and the bench is only a seat.
+    g!.stops = [
+      [inn, 18],
+      [bench.id, 19],
+    ];
+    visitStops(w.s, 18);
+    visitStops(w.s, 19);
+    expect(w.inn.rt!.input[goodIx('cider')]).toBe(10);
+    expect(placeState(w.s, bench.id)!.guests).toEqual([2]);
+    expect(placeState(w.s, inn)!.guests).toEqual([2]);
+  });
+
   it('pay for the room every night, booked as visitors', () => {
     const w = town();
     lodge(w.s, w.inn, 6, 1);
