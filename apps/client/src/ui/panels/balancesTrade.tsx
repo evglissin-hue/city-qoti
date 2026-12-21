@@ -10,6 +10,8 @@ import type { Session } from '../../app/session';
 import { coins, goodName } from '../format';
 import { GoodIcon } from '../goodIcons';
 import { FAMILY_WORD } from '../village';
+import { contractOwed, owedTo } from './contractViews';
+import { ownedNote } from './contractWords';
 import { Empty, Heading, Toggle } from './parts';
 import {
   buyNote,
@@ -99,7 +101,7 @@ export function TradeTab({
                 <FamilyRow family={family} rule={sellRule(ctx, family)} span={canFirst ? 4 : 3} />
                 {rows.map((row) => (
                   <tr key={row.good} class="trade-row" data-testid={`trade-row-${row.good}`}>
-                    <GoodCell row={row} note={sellNote(row, ctx)} />
+                    <GoodCell row={row} note={withContract(sellNote(row, ctx), row, ctx)} />
                     <td class="num">{row.sold > 0 ? row.sold : <span class="idle">·</span>}</td>
                     <td class="num">{row.sold > 0 ? coins(row.soldPennies) : ''}</td>
                     {canFirst && (
@@ -172,6 +174,14 @@ export function TradeTab({
       )}
     </div>
   );
+}
+
+/** A row's note, with the units owed on contracts said first. */
+function withContract(note: string, row: TradeGoodView, ctx: TradeWordsCtx): string {
+  const owed = contractOwed(row);
+  if (owed <= 0) return note;
+  const own = ownedNote(owed, owedTo(ctx.page, row.good));
+  return note ? `${own} · ${note}` : own;
 }
 
 function FamilyRow({ family, rule, span }: { family: GoodFamily; rule: string; span: number }) {

@@ -25,6 +25,7 @@ import type { BalancesTab } from '../state';
 import { FAMILY_WORD } from '../village';
 import './balances.css';
 import { CommissionsTab, DockTab, Neighbors, TradeLog } from './balancesNeighbors';
+import { ContractRows } from './balancesContracts';
 import { TradeTab } from './balancesTrade';
 import { GoodCard } from './GoodCard';
 import { Empty, Frame, Heading, Sparkline, Toggle } from './parts';
@@ -139,6 +140,7 @@ export function BalancesPanel({ session }: { session: Session }) {
           <Empty>No Ledger in a creative valley. Everything is free and nobody haggles.</Empty>
         ) : tab === 'trade' ? (
           <TradeTab session={session} view={view}>
+            <ContractRows session={session} />
             <CommissionsTab session={session} />
             <Deals session={session} view={view} />
           </TradeTab>
