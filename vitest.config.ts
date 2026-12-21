@@ -21,7 +21,8 @@ export default defineConfig({
     // four cores, 285 s with three workers, 236 with four), but the tests that hold code to a time
     // budget (terrain and meadow chunks, street furniture, sound spots, gaps) then share their core
     // with a neighbor: on the CI host they ran two to four times slower and failed budgets the code
-    // meets. Keep the spare core.
+    // meets. Keep the spare core. (What is left is the host's own speed, which those tests allow for
+    // with tools/measure/hostSpeed.ts.)
     tags: [
       {
         name: 'long',

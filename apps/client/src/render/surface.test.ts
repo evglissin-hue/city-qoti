@@ -7,6 +7,7 @@ import {
   type WorldState,
 } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
+import { atReferenceSpeed, describeReading, hostSpeed } from '../../../../tools/measure/hostSpeed';
 import { levelY } from './coords';
 import { buildTerrainChunk } from './layers/terrain';
 import {
@@ -204,6 +205,7 @@ describe('ground surface', () => {
     const tiles = new SurfaceTiles(worldReader(world));
     // Warm up the JIT, as a running client would be after its first frames.
     for (let i = 0; i < 12; i++) buildTerrainChunk(tiles, i % CHUNKS_PER_SIDE, 6);
+    const host = hostSpeed();
     let tris = 0;
     const times: number[] = [];
     for (let cz = 0; cz < CHUNKS_PER_SIDE; cz++) {
@@ -219,11 +221,12 @@ describe('ground surface', () => {
     times.sort((a, b) => a - b);
     const median = times[times.length >> 1]!;
     const p90 = times[Math.floor(times.length * 0.9)]!;
-    console.info(
-      `terrain: ${tris} triangles, chunk build median ${median.toFixed(2)} ms, p90 ${p90.toFixed(2)} ms`,
-    );
-    // 22-quality.md: chunk rebuild 4 ms each. The median keeps a busy test machine's hiccups out.
-    expect(median).toBeLessThan(4);
+    const reading = describeReading('terrain chunk build, median', median, host);
+    console.info(`terrain: ${tris} triangles, p90 ${p90.toFixed(2)} ms. ${reading}`);
+    // 22-quality.md: chunk rebuild 4 ms each. The median keeps a busy test machine's hiccups out, and
+    // the reading is held at an ordinary host's speed (tools/measure/hostSpeed.ts): CPU time still
+    // runs twice as long on the slowest hosts CI hands out.
+    expect(atReferenceSpeed(median, host), reading).toBeLessThan(4);
     expect(tris).toBeLessThan(300_000);
   });
 });
