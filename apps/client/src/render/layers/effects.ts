@@ -26,6 +26,15 @@ import type { BuildingView } from '@qoti/sim';
 import { buildingKey, buildingKitOptions, buildingMatrix, standLevel } from '../kitGeometry';
 import { LIGHT_MAP_GLSL, lightMapUniforms } from '../lightMap';
 import type { WorldEnv } from '../env';
+import {
+  PLUME_FRAG,
+  PLUME_VERT,
+  plumeLean,
+  plumePuffs,
+  plumesOf,
+  plumeTops,
+  type PlumeStack,
+} from '../plumes';
 import type { LayerContext, RenderLayer } from './types';
 
 /** Kit anchors and parts rerun the generator, so cache them per def. */
@@ -151,8 +160,8 @@ void main() {
     (1.45 - uCold * 0.3) * (0.85 + 0.3 * fract(seed * 7.13)) * (0.7 + 0.4 * strength) * (1.0 - 0.5 * uNear);
   float gust = 0.8 + 0.2 * sin(uTime * 0.27 + seed * 9.0);
   float lean = (1.0 + uStorm * 1.6) * gust * (1.0 + 0.6 * uNear);
-  vec2 still = normalize(vec2(0.92, 0.39));
-  vec2 wind = normalize(mix(still, uWindDir, uNear) + vec2(1e-4, 0.0));
+  // The valley's one wind at every distance: the ribbons, the works' plumes and the trees agree.
+  vec2 wind = normalize(uWindDir + vec2(1e-4, 0.0));
   vec3 c = qSmokeAt(t, base, seed, climb, lean, wind);
   vec3 view = cameraPosition - c;
   // The strip turns about the vertical to face the camera, so it never twists however the
@@ -268,6 +277,44 @@ function bindSmoke(m: ShaderMaterial, env: WorldEnv): void {
   Object.assign(m.uniforms, lightMapUniforms(env));
 }
 
+/** One puff's quad: x and y across the billow (-0.5 to 0.5), turned to the camera in the shader. */
+function puffQuad(): InstancedBufferGeometry {
+  const g = new InstancedBufferGeometry();
+  g.setAttribute(
+    'position',
+    new Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3),
+  );
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  return g;
+}
+
+/** The plumes' material (render/plumes.ts), bound to the env's look and the light map. */
+function plumeMaterial(time: { value: number }): ShaderMaterial {
+  return new ShaderMaterial({
+    uniforms: {
+      ...UniformsUtils.merge([
+        UniformsLib.fog,
+        { uLean: { value: 0.45 }, uCoal: { value: new Vector3(0.3, 0.28, 0.27) } },
+      ]),
+      uTime: time,
+    },
+    vertexShader: PLUME_VERT,
+    fragmentShader: PLUME_FRAG,
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    fog: true,
+  });
+}
+
+function bindPlume(m: ShaderMaterial, env: WorldEnv): void {
+  m.uniforms.uNight = env.night;
+  m.uniforms.uSky = env.sky;
+  m.uniforms.uSunColor = env.sunColor;
+  m.uniforms.uWindDir = env.windDir;
+  Object.assign(m.uniforms, lightMapUniforms(env));
+}
+
 interface Spinner {
   mesh: Mesh;
   base: Matrix4;
@@ -280,13 +327,16 @@ interface Spinner {
 }
 
 /**
- * Effects: windmill sails that turn slowly and soft chimney smoke that rises in ribbons, leans with
- * the wind and fades (the stacked puffs before it). Both come from the optional kit contract
- * (`parts`, `anchors().smoke`); kits without them add nothing.
+ * Effects: windmill sails that turn slowly, soft chimney smoke that rises in ribbons, leans with
+ * the wind and fades, and a works' plume, thick with the day's smoke (render/plumes.ts). They come
+ * from the optional kit contract (`parts`, `anchors().smoke`, `anchors().stacks`); kits without them
+ * add nothing.
  */
 export interface EffectsLayer extends RenderLayer {
-  /** Smoke is a Medium and High nicety; Low hides it and stops its redraws. */
+  /** Smoke (the ribbons and the plumes) is a Medium and High nicety; Low hides it and stops its redraws. */
   setSmoke(on: boolean): void;
+  /** The plumes standing now (tests and tools). */
+  plumes(): readonly PlumeStack[];
 }
 
 export function effectsLayer(): EffectsLayer {
@@ -295,8 +345,12 @@ export function effectsLayer(): EffectsLayer {
   let spinners: Spinner[] = [];
   let chimneys: Vector3[] = [];
   let smoke: Mesh<InstancedBufferGeometry, ShaderMaterial> | null = null;
+  let stacks: PlumeStack[] = [];
+  let plume: Mesh<InstancedBufferGeometry, ShaderMaterial> | null = null;
   let time = 0;
   const material = smokeMaterial();
+  // The plumes share the ribbons' clock (the one uniform object).
+  const plumeMat = plumeMaterial(material.uniforms.uTime as { value: number });
   const q = new Quaternion();
   const s = new Vector3();
   function clearSpinners(): void {
@@ -308,10 +362,16 @@ export function effectsLayer(): EffectsLayer {
     if (!ctx) return;
     clearSpinners();
     chimneys = [];
+    stacks = [];
     for (const b of ctx.mirror.buildings.values()) {
       const level = standLevel(ctx.mirror, b.def, b.x, b.z, b.rot);
       const place = buildingMatrix(b.def, b.x, b.z, b.rot, level);
-      for (const [x, y, z] of anchorsOf(b).smoke ?? [])
+      const anchors = anchorsOf(b);
+      // A works smoking today: its plume stands in for its chimney's ribbons.
+      const def = b.stage === 'built' && b.smoke ? drawDef(b.def) : undefined;
+      const plumes = def ? plumesOf(b.smoke, plumeTops(anchors, def.size), place) : [];
+      stacks.push(...plumes);
+      for (const [x, y, z] of plumes.length ? [] : (anchors.smoke ?? []))
         chimneys.push(new Vector3(x, y, z).applyMatrix4(place));
       for (const { geometry, part } of b.stage === 'built' ? partsOf(b.def) : []) {
         const mesh = new Mesh(geometry, ctx.material);
@@ -360,6 +420,25 @@ export function effectsLayer(): EffectsLayer {
       smoke.visible = smokeOn;
       ctx.scene.add(smoke);
     }
+    if (plume) {
+      ctx.scene.remove(plume);
+      plume.geometry.dispose();
+      plume = null;
+    }
+    const puffs = plumePuffs(stacks);
+    if (puffs.count > 0) {
+      const g = puffQuad();
+      g.setAttribute('stack', new InstancedBufferAttribute(puffs.stack, 4));
+      g.setAttribute('puff', new InstancedBufferAttribute(puffs.puff, 2));
+      g.instanceCount = puffs.count;
+      plume = new Mesh(g, plumeMat);
+      plume.name = 'plumes';
+      plume.frustumCulled = false;
+      // Over the ribbons: a plume is the thicker smoke.
+      plume.renderOrder = 4;
+      plume.visible = smokeOn;
+      ctx.scene.add(plume);
+    }
     animate(0);
     ctx.invalidate();
   }
@@ -379,6 +458,10 @@ export function effectsLayer(): EffectsLayer {
     // Smoke moves on the GPU from the clock; C5E part 2: winter smoke is fuller and slower.
     material.uniforms.uTime!.value = time;
     material.uniforms.uCold!.value = Math.min(1, ctx?.env?.snow.value ?? 0);
+    // The plumes lean by the strength of the sim's wind, eased so a new day's wind is no jump.
+    const lean = plumeLean(ctx?.mirror.weather.value?.wind?.strength);
+    const u = plumeMat.uniforms.uLean!;
+    u.value += (lean - u.value) * (dt > 0 ? Math.min(1, dt * 0.4) : 1);
   }
 
   return {
@@ -386,14 +469,17 @@ export function effectsLayer(): EffectsLayer {
     motion: 'moving',
     init(c) {
       ctx = c;
-      if (c.env) bindSmoke(material, c.env);
+      if (c.env) {
+        bindSmoke(material, c.env);
+        bindPlume(plumeMat, c.env);
+      }
       rebuild();
     },
     update(change) {
       if (change.full || change.buildings || change.rects.has('height')) rebuild();
     },
     frame(dt) {
-      if (spinners.length === 0 && !(smoke && smokeOn)) return false;
+      if (spinners.length === 0 && !((smoke || plume) && smokeOn)) return false;
       animate(dt);
       // The street-level shape, from the camera's distance to the focus.
       const env = ctx?.env;
@@ -403,15 +489,22 @@ export function effectsLayer(): EffectsLayer {
     setSmoke(on) {
       smokeOn = on;
       if (smoke) smoke.visible = on;
+      if (plume) plume.visible = on;
       ctx?.invalidate();
     },
+    plumes: () => stacks,
     dispose() {
       clearSpinners();
       if (smoke) {
         ctx?.scene.remove(smoke);
         smoke.geometry.dispose();
       }
+      if (plume) {
+        ctx?.scene.remove(plume);
+        plume.geometry.dispose();
+      }
       material.dispose();
+      plumeMat.dispose();
     },
   };
 }
