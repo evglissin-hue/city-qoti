@@ -87,7 +87,7 @@ describe('fifteenMinuteTown', () => {
 
   it('is false when the only outlet and workplace is still a site', () => {
     const { s, market } = town();
-    market.stage = 'site';
+    market.stage = 'construction';
     expect(fifteenMinuteTown(s, undefined, TILES)).toBe(false);
   });
 
