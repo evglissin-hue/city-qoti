@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { seeded, ShapeBuilder, type Lod, type V3 } from './geometry';
 import { roofPart, type RoofMaterial, type RoofShape, type RoofSpec } from './kits/roofs';
 
-const SHAPES: RoofShape[] = ['gable', 'hip', 'halfHip', 'gambrel', 'lean'];
+const SHAPES: RoofShape[] = ['gable', 'hip', 'halfHip', 'gambrel', 'lean', 'mansard'];
 const MATERIALS: RoofMaterial[] = ['tile', 'slate', 'thatch', 'shingle'];
 const Y0 = 2;
 const Y1 = 3.4;
