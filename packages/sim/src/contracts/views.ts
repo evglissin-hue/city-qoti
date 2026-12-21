@@ -750,6 +750,14 @@ export interface CharterView {
   callings?: { id: string; name: string }[];
   /** Charters sealed by their trials, in order (CharterState.sealed), for the chapters. */
   sealed?: string[];
+  /**
+   * Why no Charter is on the board (`charter` is ''): 'seal' while the Charter just claimed waits
+   * for its trial's seal, 'top' when the rank's Charter is sealed and none follows it yet (a sealed
+   * Town, until the Market Town's Charter is written). Absent while a Charter is up.
+   */
+  waiting?: 'seal' | 'top';
+  /** What the valley's era opened in both lanes, once it has left the Old Age (the board lists it). */
+  era?: EraView;
 }
 
 export interface InnovationView {
