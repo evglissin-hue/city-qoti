@@ -1,15 +1,31 @@
 // Trade contracts (agreements in code; docs/build/i4-wave-notes.md, Rulings 32 to 34): what other
-// systems ask of them. I4D writes the bodies.
-import type { WorldState } from '../../contracts';
+// systems ask of them.
+import type { Agreement, WorldState } from '../../contracts';
+
+/** The post office's def id (content `eveningBuildings.ts`). */
+export const POST_OFFICE_DEF = 'post-office';
 
 /** Contracts the valley has kept, ever (the Contract Kept feat counts them). */
 export function agreementsKept(state: WorldState): number {
-  // I4 stand-in (I4D): reads the saved tally, which nothing writes until contracts are offered.
   return state.agreements.kept;
 }
 
 /** A post office stands, built: neighbors send contract offers only then. */
-export function postOfficeStands(_state: WorldState): boolean {
-  // I4 stand-in (I4D): no offers, so none is looked for.
+export function postOfficeStands(state: WorldState): boolean {
+  for (const b of state.buildings) {
+    if (b.stage === 'built' && b.def === POST_OFFICE_DEF) return true;
+  }
   return false;
+}
+
+/** Units still owed on a contract. */
+export function owed(a: Agreement): number {
+  return Math.max(0, a.amount - a.delivered);
+}
+
+/** The contracts taken on with goods still to send, in id order (the cart loads them first). */
+export function owing(state: WorldState): Agreement[] {
+  const out: Agreement[] = [];
+  for (const a of state.agreements.list) if (a.status === 'accepted' && owed(a) > 0) out.push(a);
+  return out;
 }
