@@ -43,8 +43,12 @@ export function Toolbar({ session }: { session: Session }) {
   const overlay = session.ui.overlay.value;
   // The village overlays wait for the Village rank.
   const village = (m.charter.value?.rank ?? m.town.value?.rank ?? 'hamlet') !== 'hamlet';
+  // Smoke waits for the Age of Steam.
+  const steamAge = (m.era.value?.era ?? 'old') !== 'old';
   const lensOverlays =
-    mode === 'standard' ? overlays.filter((o) => o.lens === lens && (village || !o.village)) : [];
+    mode === 'standard'
+      ? overlays.filter((o) => o.lens === lens && (village || !o.village) && (steamAge || !o.era))
+      : [];
   // No overlay unless asked; the Ledger opens on the plain valley.
   const shown = overlay !== 'off' && lensOverlays.some((o) => o.id === overlay) ? overlay : null;
   // A tool may show its own overlay while it is out (the farm's reach, where clay lies).

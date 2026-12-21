@@ -45,6 +45,8 @@ import {
 import type { Mirror } from '../../state/mirror';
 import { inkStrength, routeEdges, townInk, townLens } from '../overlayTown';
 import { threadPath, tileOutline, townGlints, townRoutes, townSheet } from '../overlayTownDraw';
+import { districtWash } from '../overlayDistrictDraw';
+import { smokeArrows, smokeWash, smokingWorks } from '../overlaySmokeDraw';
 import { watchedWash } from '../overlayThreatDraw';
 import { chunkOfTile, floodTint, shelterShares } from '../overlayFloodDraw';
 import { drapeGrid, drapeOutline, drapeRing, drapeTiles, groundY, mergeDrapes, type Rgba } from '../drape';
@@ -1098,6 +1100,34 @@ export function overlaysLayer(): OverlaysLayer {
     }
   }
 
+  /** Smoke: where the works' smoke lies today in a gray-brown wash, and the wind's arrows. */
+  function smoke(): void {
+    if (!ctx) return;
+    const m = ctx.mirror;
+    const wind = m.weather.value?.wind ?? { dir: 0, strength: 0 };
+    const works = smokingWorks(m.buildings.values());
+    const wash = smokeWash(m, works, wind);
+    if (wash) add(wash);
+    // With no works smoking, one arrow at the town hall (or the middle of the map) still says which
+    // way smoke would go.
+    let hall: [number, number] = [MAP_SIZE / 2, MAP_SIZE / 2];
+    for (const b of m.buildings.values())
+      if (b.def === 'town-hall') {
+        const def = content.buildingById.get(b.def);
+        const [w, d] = def ? footprintSize(def, b.rot) : [1, 1];
+        hall = [b.x + w / 2, b.z + d / 2];
+        break;
+      }
+    add(smokeArrows(m, works, wind, hall));
+  }
+
+  /** The district wash: every district's tiles in its own tint (shown while the district brush is out). */
+  function districts(): void {
+    if (!ctx) return;
+    const wash = districtWash(ctx.mirror, ctx.mirror.layers.district);
+    if (wash) add(wash);
+  }
+
   /** Warmth: homes with someone cold in blue, warm homes a faint orange. */
   function warmth(): void {
     if (!ctx) return;
@@ -1200,6 +1230,8 @@ export function overlaysLayer(): OverlaysLayer {
       habitats(kind === 'habitats' ? null : kind.slice(8));
     else if (kind === 'floodplain') floodplain();
     else if (kind === 'threat') threat();
+    else if (kind === 'smoke') smoke();
+    else if (kind === 'districts') districts();
     else if (kind === 'warmth') merged(warmth);
     else if (kind === 'resources') resources();
     statusRebuild = true;
@@ -1377,7 +1409,10 @@ export function overlaysLayer(): OverlaysLayer {
         // The watched wash follows watched.updated (hourly of an evening, through a raid, at dawn).
         (change.watched && kind === 'threat') ||
         // The Floodplain's green follows shelter.updated (checked on the hour).
-        (change.shelter && kind === 'floodplain')
+        (change.shelter && kind === 'floodplain') ||
+        // Smoke follows the works' smoke (building.updated, already above) and the day's wind.
+        (change.seasons && kind === 'smoke') ||
+        ((change.districts || change.rects.has('district')) && kind === 'districts')
       ) {
         rebuild();
       }
