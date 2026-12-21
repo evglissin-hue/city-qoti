@@ -54,6 +54,7 @@ import {
   planHighStreet,
   promoteToVillage,
   farFrontages,
+  standingStreet,
   storehouseSpot,
   towardFarLots,
   unreachedLots,
@@ -272,6 +273,23 @@ class Land implements Advisor {
     this.blocks++;
     const shops = !!w.demand.lit[1] || count(w, 'market-square') > 0;
     p.do('zone the block', zoneBlock(block, shops, nearestSide(block, this.core)));
+  }
+
+  /**
+   * Playing on from a save: the high street and the core as they stand, and as many of the Ledger's
+   * streets counted as laid as the town has names for, so a grown town does not start over.
+   */
+  resume(): void {
+    const w = this.w;
+    const street = standingStreet(w);
+    this.p.street = street;
+    if (!street) return;
+    this.streets = Math.max(1, Math.min(MAX_STREETS, w.streets.length));
+    if (rankAtLeast(w, 'village')) {
+      this.villageStreet = true;
+      this.core = street.tiles;
+      this.blocks = 1;
+    }
   }
 
   /** The Village chapter: another street, with shops and townhouses now they are open. */

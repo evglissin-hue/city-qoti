@@ -47,7 +47,7 @@ import {
 } from '@qoti/sim';
 import { advisors, type Advisor, type AutoplayOptions } from './advisors';
 import type { Lane } from './advisors/types';
-import { command, runTicks, startingTown, type Hamlet } from './hamlet';
+import { command, resumedTown, runTicks, startingTown, type Hamlet } from './hamlet';
 import type { DecisionRecord } from './decisions';
 import { ledgerLine, type LedgerLine } from './ledgerRow';
 import { NEWCOMER_HEARTH_FROM, NEWCOMER_LATE } from './newcomer';
@@ -184,6 +184,13 @@ function dayLine(w: WorldState, day: number): DayLine {
   };
 }
 
+/** Whole days a valley has behind it: the day it is in counts once its 01:00 growth pass has gone by. */
+export function daysPlayed(w: WorldState): number {
+  const at = w.tick + START_HOUR * TICKS_PER_HOUR;
+  const past = at % TICKS_PER_DAY >= TICKS_PER_HOUR;
+  return Math.floor(at / TICKS_PER_DAY) + (past ? 1 : 0);
+}
+
 /** Ticks until the clock next shows `hour`:00, with `hourly` after each game hour. */
 function untilHour(h: Hamlet, hour: number, hourly?: () => void): void {
   const now = (h.world.tick + START_HOUR * TICKS_PER_HOUR) % TICKS_PER_DAY;
@@ -209,15 +216,21 @@ function untilHour(h: Hamlet, hour: number, hourly?: () => void): void {
  * Plays `days` in-game days from the standard start and returns a line per day. With `village`,
  * the valley becomes a Village on that morning and the Ledger lays and zones a high street;
  * the day lines then carry the growth numbers and the result the street. From `handsOff` on both
- * players leave the valley alone, so what happens next is the village's own doing.
+ * players leave the valley alone, so what happens next is the village's own doing. With `from` the
+ * run plays on from a saved valley: `days` more days, each line numbered from the valley's founding.
  */
 export function autoplay(seed: string, days: number, opts: AutoplayOptions = {}): AutoplayResult {
-  const h = startingTown(seed, {
-    economy: opts.economy ?? 'standard',
-    record: opts.record,
-    threat: opts.threat,
-    lean: opts.lean,
-  });
+  const h = opts.from
+    ? resumedTown(opts.from)
+    : startingTown(seed, {
+        economy: opts.economy ?? 'standard',
+        record: opts.record,
+        threat: opts.threat,
+        lean: opts.lean,
+      });
+  // The days already played: a save written at a day's end (23:00) plays on from the next morning, and
+  // one from the small hours plays the day it is in.
+  const played = opts.from ? daysPlayed(h.world) : 0;
   // The threat dial (valleys start Peaceful). A recorded run has it in its settings already.
   if (opts.threat && !opts.record) h.world.settings.threat = opts.threat;
   const planner = new Planner(h);
@@ -243,15 +256,16 @@ export function autoplay(seed: string, days: number, opts: AutoplayOptions = {})
   const tags = store.tags;
   const lend = opts.standInPost && !content.buildingById.has('trading-post');
   /** First day that began at Village rank (claimed or granted); 0 while a Hamlet. */
-  let villageFrom = 0;
+  let villageFrom = opts.from && rankAtLeast(h.world, 'village') ? played : 0;
   const watch = new HealthWatch();
   const health = new Map<string, HealthIssue>();
   const look = () => {
     for (const i of watch.check(h.world)) if (!health.has(i.kind + i.id)) health.set(i.kind + i.id, i);
     opts.onHour?.(h.world);
   };
+  if (opts.from) for (const t of team) as(t, (a) => a.resume?.());
   try {
-    for (let d = 1; d <= days; d++) {
+    for (let d = played + 1; d <= played + days; d++) {
       const playing = opts.handsOff === undefined || d < opts.handsOff;
       // Lanes test: a lane that is off sends nothing from its day on, and its own advisors stay home.
       planner.runDay = d;
