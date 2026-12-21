@@ -14,7 +14,9 @@ import { createTickCtx, applyTurns } from '../../src/turn';
 /** Everything worldgen makes but the species of the trees, as one hash. */
 function allButSpecies(seed: string): string {
   const v = generateValley(seed, defaultSettings());
-  const parts = LAYER_NAMES.filter((n) => n !== 'tree').map((n) => {
+  // The district layer (save version 14) came after this record; it is all zeros at founding.
+  if (v.map.district.some((d) => d !== 0)) throw new Error('a district at founding');
+  const parts = LAYER_NAMES.filter((n) => n !== 'tree' && n !== 'district').map((n) => {
     const l = v.map[n];
     return fnv64Hex(new Uint8Array(l.buffer, l.byteOffset, l.byteLength));
   });

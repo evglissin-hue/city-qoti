@@ -1,6 +1,7 @@
 // I0 contract (docs/spec/20-architecture.md). Additive changes only during parallel waves:
 // add a new command in its own commit so merges stay trivial. Write each command on one line where
 // it fits; the sender test (test/every-command-has-a-sender.test.ts) reads this union.
+import type { DistrictPolicyId } from '@qoti/content';
 import type { EntityId, Lens, RoadKind, Rot4, SeatId, Speed, TreeSpecies } from './ids';
 import type { ValleySettings } from './settings';
 import type { PlacePriority } from './evenings';
@@ -168,7 +169,26 @@ export type Command =
    * Puts a good first (`on`), or takes it off the list: goods put first leave before the rest when
    * the room out runs short (two at Village rank, three from Town). Either seat.
    */
-  | { t: 'carrier.setFirst'; good: string; on: boolean };
+  | { t: 'carrier.setFirst'; good: string; on: boolean }
+  // I4. docs/build/i4-wave-notes.md, Rulings 26 to 31: districts, from Town rank, either seat.
+  /**
+   * Paints tiles into district `id`: an id on the list, or the next free id (up to the content max),
+   * which makes a new district; id 0 takes the tiles out of every district.
+   */
+  | { t: 'district.paint'; id: number; tiles: [number, number][] }
+  /** Sets a district's policy, or clears it with null. */
+  | { t: 'district.setPolicy'; id: number; policy: DistrictPolicyId | null }
+  /** Sets a district's style, or clears it with null; `restyle` asks the builders to restyle what stands. */
+  | { t: 'district.setStyle'; id: number; style: string | null; restyle?: boolean }
+  /** Names a district; '' brings back the generated name. */
+  | { t: 'district.rename'; id: number; name: string }
+  /** Removes a district: its tiles leave it and its row goes. */
+  | { t: 'district.remove'; id: number }
+  // I4. Rulings 32 to 34: trade contracts, either seat.
+  /** Takes on an offered contract. */
+  | { t: 'agreement.accept'; id: number }
+  /** Declines an offered contract. */
+  | { t: 'agreement.decline'; id: number };
 
 /**
  * Customization fields (all optional; null clears a field back to the kit default). Swatch values

@@ -77,6 +77,7 @@ import { doorTile } from '../movement/api';
 import { renownEffect } from '../renown/api';
 import { calendar } from '../clock/calendar';
 import { isFrozen } from '../seasons/api';
+import { worksWants } from '../steam/api';
 import { buyerUnits } from './buyer';
 import { carryForPlaces, placesFloor } from './places';
 import { knownFor } from './standing';
@@ -803,6 +804,11 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
   for (let g = 0; g < n; g++) {
     const want = makers[g]! - (day.town[g] ?? 0);
     if (want > 0) buy(state, day, g, want, 'tab');
+  }
+  // The works' fuel (a steam mill's coal), from coins in hand: a mill never runs on the tab.
+  for (const [g, units] of worksWants(state)) {
+    const want = units - (day.town[g] ?? 0);
+    if (want > 0) buy(state, day, g, want, 'essential');
   }
 
   // 3. The tab is paid down from what is left of the day's budget.

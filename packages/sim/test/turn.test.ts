@@ -113,10 +113,11 @@ describe('applyTurn', () => {
 });
 
 describe('systems and views', () => {
-  it('registers the I0 systems and the I1, I2, I3, R1, R2 and R3 slots at their orders', () => {
+  it("registers every system at its order, the Town's four among them", () => {
     const orders = new Map(systems.map((s) => [s.id, s.order]));
     expect([...orders]).toEqual([
       ['achievements', 90],
+      ['agreements', 47],
       ['baskets', 67],
       ['callings', 88],
       ['carrier', 65],
@@ -127,6 +128,7 @@ describe('systems and views', () => {
       ['commissions', 93],
       ['construction', 20],
       ['defenses', 86],
+      ['districts', 25],
       ['dock', 68],
       ['dressing', 71],
       ['economy', 60],
@@ -159,11 +161,13 @@ describe('systems and views', () => {
       ['services', 56],
       ['shelter', 15],
       ['show', 89],
+      ['steam', 31],
       ['stories', 96],
       ['supplies', 57],
       ['threads', 41],
       ['threats', 80],
       ['tiers', 58],
+      ['tourism', 101],
       ['townbook', 81],
       ['trade', 64],
       ['traffic', 54],

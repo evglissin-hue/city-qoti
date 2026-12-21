@@ -24,6 +24,7 @@ import type { ServiceKind } from '../services/weights';
 import { dayIndex } from '../residents/time';
 import { bumpPlaceInputs } from '../places/inputs';
 import { isMasterGood } from '../../state/masters';
+import { goodOpen } from '../../state/village';
 import { masterGoodsInTown } from '../masters/api';
 
 /** Charm a home may fall short by before its household counts as failing its tier (hysteresis). */
@@ -389,7 +390,8 @@ export function tierShortages(state: WorldState, stock: readonly number[]): stri
     if (have >= need) continue;
     for (const [id] of group.goods) {
       const g = content.goodIndex.get(id) ?? -1;
-      if (!isMasterGood(g) || inTown[g]) out.add(id);
+      // Nor is a good the valley cannot have yet (the Town's tea before the Town).
+      if ((!isMasterGood(g) || inTown[g]) && goodOpen(state, g)) out.add(id);
     }
   }
   // What homes waiting to upgrade take, from content (brick and timber for a townhouse).

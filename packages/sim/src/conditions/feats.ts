@@ -73,3 +73,39 @@ export function marketDay(state: WorldState, _bind?: Binding): boolean {
   }
   return have.size === base.length;
 }
+
+/**
+ * The 15-Minute Town: every household with a home has Food, a school, a clinic and a place on the
+ * round within `tiles` (default 10) road tiles of its door.
+ */
+export function fifteenMinuteTown(
+  _state: WorldState,
+  _bind?: Binding,
+  _params?: readonly [string, number][],
+): boolean {
+  // I4 stand-in (I4F): never yet.
+  return false;
+}
+
+/** Reformed: a former bandit, taken in on a bond, stands on the Watch. */
+export function reformedAtBond(
+  _state: WorldState,
+  _bind?: Binding,
+  _params?: readonly [string, number][],
+): boolean {
+  // I4 stand-in (I4F): never yet.
+  return false;
+}
+
+/**
+ * Old Friends: two residents are friends at level 5 and their households have both lived in town
+ * `days` (default 48) days.
+ */
+export function oldFriends(
+  _state: WorldState,
+  _bind?: Binding,
+  _params?: readonly [string, number][],
+): boolean {
+  // I4 stand-in (I4F): never yet.
+  return false;
+}

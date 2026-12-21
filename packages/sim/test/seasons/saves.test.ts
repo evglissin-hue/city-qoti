@@ -26,7 +26,8 @@ import { expectMoneyInvariant, moneySnapshot } from '../money';
 
 const V8 = 16;
 const V9 = content.goods.length;
-const NEW_BASE = [400, 400, 400, 400, 600, 1200, 800, 300, 400];
+// The nine masters' goods, then coal, glass and tea (28 goods: appended for the Town).
+const NEW_BASE = [400, 400, 400, 400, 600, 1200, 800, 300, 400, 150, 500, 500];
 
 function bytes8(): Uint8Array {
   return base64ToBytes(v8.save);
@@ -50,7 +51,7 @@ describe('the version 8 fixture', () => {
   it('is a real version 8 save, 16 goods long, with no R3 state', () => {
     const raw = parse8();
     expect(raw.saveVersion).toBe(8);
-    expect(V9).toBe(25);
+    expect(V9).toBe(28);
     expect((raw.market as { prices: number[] }).prices).toHaveLength(V8);
     expect((raw.households as { pantry: number[] }[])[0]!.pantry).toHaveLength(V8);
     for (const k of ['supplies', 'masters', 'townBook', 'threads']) expect(raw[k]).toBeUndefined();
@@ -68,7 +69,7 @@ describe('migration 8 to 9 (R3.0) on the real valley', () => {
     expect(state.saveVersion).toBe(SAVE_VERSION);
   });
 
-  it('pads every per-good array the header names to 25', () => {
+  it('pads every per-good array the header names to 28', () => {
     const allLong = (xs: unknown[]): void => {
       expect(xs.length).toBeGreaterThan(0);
       for (const x of xs) expect((x as number[]).length).toBe(V9);
@@ -215,8 +216,9 @@ describe('migration 8 to 9 (R3.0) on the real valley', () => {
     const lens = (o: SaveObject): number[] =>
       (o.buildings as { rt?: { store: number[] } }[]).flatMap((b) => (b.rt ? [b.rt.store.length] : []));
     expect(lens(twice)).toEqual(lens(once));
-    expect(new Set(lens(once))).toEqual(new Set([V9]));
-    expect((twice.market as { prices: number[] }).prices).toHaveLength(V9);
+    // migrate8to9 pads to the 25 goods of its day (the masters'), not to today's 28.
+    expect(new Set(lens(once))).toEqual(new Set([25]));
+    expect((twice.market as { prices: number[] }).prices).toHaveLength(25);
   });
 
   it('re-serializes and deserializes to an equal hash', () => {
@@ -227,7 +229,7 @@ describe('migration 8 to 9 (R3.0) on the real valley', () => {
 });
 
 describe('the version 6 fixture, through every step to the current version', () => {
-  it('lands on the current version with the R3 slices empty and every per-good array 25 long', () => {
+  it('lands on the current version with the R3 slices empty and every per-good array 28 long', () => {
     const s = deserialize(base64ToBytes(v6.save));
     expect(s.saveVersion).toBe(SAVE_VERSION);
     expect(s.masters).toEqual({ lastMade: [], made: 0 });

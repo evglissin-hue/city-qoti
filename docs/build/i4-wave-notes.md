@@ -1,238 +1,263 @@
 # I4 wave notes: how the tracks meet
 
-**Draft (R3X, 2026-11-23).** Written for the R3X master, who owes the I4 briefs and will review and edit this; I4.0 makes it final against the types it fixes, as R3.0 did for R3. Every design call in this draft is marked "proposed (R3X draft)": until the master or the owner rules, it is a suggestion, not a decision. Where the spec is silent the question is written down instead (Open questions, below, and in each brief), not answered.
+**Final for wave one (the I4 master, 2026-12-20).** The R3X master drafted these notes on 2026-11-23; ten cycles (P4 to P13) merged after that draft, so the master traced every claim against the code on `cycle/i4x-integration` (P13's head) and rewrote them. Every design call is now a ruling with its date (Rulings, below). Where a ruling is a matter of the owner's taste rather than of the code, it says so; those wait for the owner's word at the playtest and are reversible.
 
-Read this with your brief. I4.0 fixes the types and shapes (`docs/spec/20-architecture.md`, "I4 contracts", which I4.0 writes); these notes fix who owns which file, the stand-ins each cycle replaces, the runtime handshakes and the order of a day, so the pieces fit when I4X merges them. If something here is wrong for your track, do the sensible thing, keep it additive, and say so in your PR.
+Read this with your brief. I4.0 fixes the types and shapes (`docs/spec/20-architecture.md`, "I4 contracts", which I4.0 writes); these notes fix who owns which file, the stand-ins each cycle replaces, the runtime handshakes and the order of a day, so the pieces fit when I4X merges them. If something here is wrong for your track, do the sensible thing, keep it additive, and say so in your pull request and in a message to the master.
 
-## The split: two waves (for the owner to confirm)
+## The split: two waves
 
-Proposed (R3X draft): I4's scope (`30-roadmap.md`, I4 Town) does not fit one wave of honest work. R3 ran eight parallel cycles with V4's three beside it; I4 with V5 inside it would need about sixteen. So I4 runs as two waves, each a contracts cycle, a parallel wave and an integration, each ending playable with a playtest evening.
+The owner confirmed the split on 2026-12-20 (through the coordinator): wave one, The Town, is built now; wave two, The wider valley, waits, and I4X writes its briefs.
 
-**Wave one, The Town** (this file): I4.0, then I4A to I4H with V5A and V5B, then I4X. Save version 10.
+**Wave one, The Town**: I4.0 (save version 14), then I4A to I4H with V5A and V5B, then I4X.
 
 - The Town Charter and its bandit raid trial; the era state and the era moment; the Merchants tier; the clinic.
-- The Age of Steam's Ledger: steam works as specialized buildings, coal, smoke that costs charm and evenings; the Steam Engine, Glassworks and Printing Press innovations.
+- The Age of Steam's Ledger: the steam mill, coal, smoke that costs charm and so evenings; the Steam Engine, Glassworks and Printing Press.
 - Districts with policies and styles; restyling across eras; Old Town; the callings' style lean that R3C left for districts.
-- Trade contracts; Port Amberly and the flavors it trades.
-- The library, theater, post office, inn and bandstand; tourism (guests who stay at the inn and walk the evening round); Captain Wendell Rook; Juniper Reed's mastery.
-- The 8 new patterns, each a place; more achievements.
-- V5: the Age of Steam kit on buildings, the era's light, smoke and pieces, the era moment's look and sound.
+- Trade contracts (the post office); Port Amberly and the goods it trades (sea coal, tea, glass).
+- The library, theater, inn and post office; band nights at the bandstand; guests at the inn who walk the evening round; Captain Wendell Rook; Juniper Reed's mastery.
+- Seven new patterns and Old Town, each a place; the Town's feats.
+- V5: the Age of Steam kit on buildings; the era's light, smoke, pieces and clothes; the era moment's look and its music wiring.
 
-**Wave two, The wider valley** (briefs written by I4X): proposed ids I4.5 (contracts, save version 11), I4J onward, V5C, then I4Y.
-
-- Parcels and expansion (purchase, bridges, camps and dens cleared by Watch expeditions), with the worldgen rim (new valleys only; the owner's ruling of 2026-11-17 puts it beside parcels).
-- Canals, locks and barges; levees and irrigation ditches; the ditch and moat.
-- The great owl, river raiders and the bandit chief; Watch patrol routes.
-- The block builder for landmarks.
-- Time-lapse.
-- V5C: canals, locks, barges, bridges over canals, levees and ditches, the sloping rim's look.
-
-**Why this split** (proposed, R3X draft):
-
-- Wave one is everything the Town Charter needs to be reached, sealed and felt in both lanes (P6: an era must change how each lane plays). Nothing in wave two gates the Town claim, the trial or the era's play.
-- Wave two changes the map: a new water kind in the walk grid and the porters' routes, worldgen (every new valley's hash), parcels that lock land a migrated valley already built on. Keeping it apart keeps wave one's worldgen and every new valley's hash unchanged, so wave one's golden hashes move only where its rules change.
-- The three new threats lean on wave two's land and water (river raiders on docks and barges, the owl over open racks, the chief as a Large band); Watch expeditions resolve "like a raid in reverse", so camps, dens and the chief share one threats cycle.
-- The block builder and time-lapse are standalone tools (sim, art and client for one; client and storage for the other) that gate nothing.
-- Coal in wave one comes by the carrier from Stonecross (proposed, R3X draft; Rulings below); the pit on a seam arrives with parcels ("new parcels reveal new resources", `15-progression.md`, Expansion) and coal by barge with canals.
-
-If the owner prefers one wave, the natural cuts from wave two are time-lapse and the block builder first, then the threats; parcels, the rim and canals stay together either way.
+**Wave two, The wider valley** (briefs written by I4X; proposed ids I4.5, I4J onward, V5D, then I4Y; save version 15): parcels and expansion with the worldgen rim; canals, locks and barges; levees and irrigation ditches; the great owl, river raiders and the bandit chief with Watch patrol routes; the block builder for landmarks; time-lapse; and the look of all of it.
 
 ## How the wave works
 
-- **Branches.** I4.0 branches from `main` once R3X has merged (and V4X, if it has landed) and opens its PR into `cycle/i4x-integration`, which the master cuts at `main` for it, as R3.0's PR went into `cycle/r3x-integration`. Every wave cycle branches from `cycle/i4x-integration` at or after I4.0's merge and opens its PR into it, never into `main`. I4X merges the wave there, tunes, and opens the one PR into `main`. Proposed (R3X draft): **V5A and V5B are wave cycles like the rest** (branch from and PR into `cycle/i4x-integration`), unlike V4, which merged into `main` as it went: V5 draws from I4.0's views (the era, smoke, districts), which reach `main` only with I4X.
-- **The cycles** (recommended effort; proposed, R3X draft):
-  - **I4A** The Town Charter, its trial, Merchants and the era (xhigh)
-  - **I4B** Steam works, coal and smoke (xhigh)
-  - **I4C** Districts, policies and styles, with restyling and Old Town (Opus, xhigh: it crosses zoning, growth, construction and the patterns)
-  - **I4D** Trade contracts and Port Amberly (high)
-  - **I4E** The Town's evenings: the library, theater, post office, inn and bandstand, guests, Rook and Juniper (xhigh: it hooks the round's planner)
-  - **I4F** The eight patterns and the feats (high)
-  - **I4G** The Town's interface (xhigh)
-  - **I4H** The bench (high)
-  - **V5A** The Steam kit on buildings (Opus, xhigh)
-  - **V5B** The era's light, smoke, pieces and moment (Opus, xhigh)
-  - then **I4X** (xhigh: it merges a gameplay wave and a look wave at once)
-- **Contracts are additive** (`31-parallel-development.md`, Contracts policy): new optional fields, new union members, new types, each new command or event in its own commit. I4 renames and removes nothing.
-- **Saves go to version 10** (I4.0, `state/migrate10.ts`, frozen: it reads no system code and keeps its own small tables). A change to the shape of saved state in the wave adds an optional field, absent until used, rather than bumping the version; if a cycle must change a saved shape, it says so in its PR and I4X keeps one version (10) for the merge with an idempotent step. Wave two's contracts take 11. What 10 carries is in I4.0's brief, task 11.
-- **Mark your stand-ins.** I4.0 marks each in code with `// I4 stand-in (I4x): ...` (or `(V5A)`, `(V5B)`), naming the cycle that replaces it. When you replace one, delete the comment. I4X's first step is `grep -rn "I4 stand-in" packages apps tools --exclude-dir=dist --exclude-dir=node_modules`: anything left is a cycle's unfinished work. A test (`test/i4-0/standins.test.ts`) holds that every marker names one of I4A to I4H, V5A, V5B.
-- **Numbers live in content**, never a literal in a system. Proposed files (R3X draft; I4.0 fixes the names): `content.era` (`era.ts`: the moment's words, what each era opens), `content.steam` (`steam.ts`: smoke and coal numbers), `steamBuildings.ts`, `townBuildings.ts` (the clinic), `eveningBuildings.ts` (library, theater, post office, inn, bandstand), `content.districts` (`districts.ts`: the policies), `styles.ts` (each style's `era`), `content.contracts` (`contracts.ts`), `neighbors.ts` (Port Amberly; Stonecross's coal), `content.tourism` (`tourism.ts`), the Town Charter in `charters.ts`, the Merchants row in `baskets.ts`, `townPatterns.ts`, `townDecor.ts`, `townAchievements.ts`. A cycle that needs a new number adds an optional field to the tuning type (additive) and its value in its own file.
-- **Ports** (dev server and relay), a free block (proposed, R3X draft): I4.0 5270 and 8880, I4A 5271 and 8881, I4B 5272 and 8882, I4C 5273 and 8883, I4D 5274 and 8884, I4E 5275 and 8885, I4F 5276 and 8886, I4G 5277 and 8887, I4H 5278 and 8888, V5A 5279 and 8889, V5B 5280 and 8890, I4X 5281 and 8891. Wave two takes 5282 to 5289 and 8892 to 8899. R3 used 5240 to 5249 and 8840 to 8859, V4 5260 to 5264 and 8870 to 8874; none overlaps.
-- **Build and review loop** (`31-parallel-development.md`): an Opus master plans and briefs, Sonnet `executor` agents build in their own worktrees (each merges `cycle/i4x-integration` first), the master checks quality, runs the dead-end hunt and plays from the player's chair, one or two rounds before the PR.
+- **Branches.** `cycle/i4x-integration` is the hub. I4.0 is built on it by the master. Every wave cycle starts a cloud session on its own branch `cycle/<id>-<slug>` from the hub at or after I4.0, and opens its pull request into the hub, never into `main`. The master reviews and merges each pull request into the hub as it turns green; I4X then integrates and opens the one pull request into `main`.
+- **The session start check warns about `main`.** `.claude/hooks/session-start.sh` compares your branch with `origin/main` and, if `main` has commits you lack, suggests `git checkout -B <branch> origin/main`. Never do that: your base is the hub, which holds I4.0 and P13. If it warns, run `git fetch origin main && git merge --no-edit FETCH_HEAD` on your branch, and tell the master.
+- **Merge the hub often** (`git fetch origin cycle/i4x-integration && git merge --no-edit FETCH_HEAD`), always before opening the pull request and whenever the master says another cycle landed. Never merge another wave cycle's branch into yours.
+- **Contracts are additive** (`31-parallel-development.md`, Contracts policy): new optional fields, new union members, new types. A new command or event goes in the contracts file in a commit of its own. Nothing is renamed or removed. A cycle that needs a breaking change stops that part, writes the proposal in its pull request and messages the master.
+- **Saves are at version 14**, and 14 is I4.0's alone. No wave cycle bumps it. Every saved field the wave writes is declared by I4.0 (Handshakes, below), optional or empty until used. If you find you need another saved field, stop and message the master: I4X keeps one version for the merge.
+- **Mark your stand-ins.** I4.0 marks each stand-in in code with `// I4 stand-in (I4B): what it does now` (the id names the cycle that replaces it). When you replace one, delete the comment. `test/stand-ins.test.ts` holds that every marker names one of I4A to I4H, V5A, V5B; I4X makes it hold that none is left.
+- **Numbers live in content**, never a literal in a system: an optional field on the tuning type and its value in your content file, or a named exported constant at the top of the system that owns the rule. Every number below is *(tune)*.
+- **Names say what code is** (`CLAUDE.md`): no file or folder named for a cycle (`test/names.test.ts`), no comment that opens with a cycle id. Sim tests go in `packages/sim/test/<system>/`; e2e specs are named for what they check (`districts.spec.ts`, never `i4g-*.spec.ts`).
+- **Two test tiers** (`vitest.config.ts`): a test that plays a day or more, sweeps seeds, or takes about a second and a half goes in a `*.long.test.ts` file or is tagged `long` (the literal `tags: ['long']`), with its own timeout past 120 s.
+- **Pictures never go in the tree** (`test/repo-images.test.ts`). Take them with `npm run shots -- <scene>` (`tools/shots/shots.mjs`; add your scene there) or from a spec (`apps/client/test-results/shots/`), and attach them to the pull request. Measuring scripts are in `tools/measure/` (`perf.mjs`, `rest.mjs`, `lamp-round.mjs`, `layer-cost.mjs`).
+- **The changelog, the what's-new note and the board are I4X's.** Do not edit `CHANGELOG.md`, `apps/client/src/ui/whatsNew.ts` or `docs/build/README.md`: put your changelog sentence and your what's-new lines (Tobias's voice, at most 140 characters a line, no em dash, no cycle id or file name) in your pull request description, and I4X writes them, one entry for the wave.
+- **Spec and As built.** Update the spec sections for your area where the build differs (an "As built" paragraph, as earlier cycles did), and fill your brief's As built section.
+- **Solo is first class** (P12's rule). A solo valley never mentions a partner: any new line that names "your partner" or "both of you" needs its solo reading (`soloWords`, the `*Solo` strings in `copy.ts`). No new command is refused for the lens of the seat that sent it: either seat may do anything, so a solo founder is never stuck. "Both screens" means one screen in a solo valley.
+- **Words.** No em dashes anywhere. In-game text is warm, dry and witty, never babyish; US spelling; no exclamation marks. Screen text names the folk, never the species (`folkLabel`; content's `folk.test.ts` fails "den", "hop", "creatures" and species words in content strings).
+- **The machine.** Each cloud session has its own container: four cores, software rendering (a few frames a second), Chromium and Playwright preinstalled (never run `playwright install`; set `QOTI_CHROMIUM=/opt/pw-browsers/chromium` and pass `--trace off`). Timings: fast unit tier about 3 minutes, long tier about 13, full e2e about 1.3 hours, bench about 8 minutes, audit about 2.5. Two checks fail here on `main` too: the co-op latency check (`coop.spec.ts`, 250 ms budget, about 1,400 ms here) and `npm run bench` (over budget on several lines). Compare with the hub in the same container before chasing them, and let CI decide. The Cloudflare check "Workers Builds: city-qoti" fails on every branch but `main`: ignore it. Do not edit client, art or sim source while an e2e or shots run is going (the dev server reloads the page). A hand-started relay makes `old-online-valley` fail: let Playwright start its own servers.
+- **Ports** (only matters when two runs share a machine): I4A 5271/8881, I4B 5272/8882, I4C 5273/8883, I4D 5274/8884, I4E 5275/8885, I4F 5276/8886, I4G 5277/8887, I4H 5278/8888, V5A 5279/8889, V5B 5280/8890, I4X 5281/8891. `QOTI_CLIENT_PORT`, `QOTI_RELAY_PORT` and `npm run shots -- --base http://localhost:<port>` move them.
+- **Build and review loop** (`31-parallel-development.md`): each wave session runs its cycle as a master would, with Sonnet `executor` agents for well-scoped pieces (their worktrees start from `main`, so each executor first merges your branch), one or two rounds of quality check, the dead-end hunt and the player's chair before the pull request.
+- **Push often.** Containers are reclaimed when idle: commit in small steps and push before ending any turn.
 
-## Starting after R3X
+## Starting from today's code
 
-Filled at R3X's PR (2026-11-24, R3X's head; R3E's tools, 70 days, four bench seeds with the tuned and newcomer profiles):
+What the R3X draft did not know, traced on 2026-12-20 (P13's head):
 
-- **Saves are at version 9** (R3.0); 10 is I4.0's. R3X kept 9: no saved shape changed in R3X.
-- **R3's systems are live**: no `R3 stand-in` is left (R3H removed the last), the newcomer profile is live since P3A merged (`NEWCOMER_LIVE`), "a shop nobody passes" reads the outlet's own evening customers (`Building.roundSales`, R3X), and the golden year (`r1-year.json`) was re-recorded in R3E and R3H because the autoplayer plays new advisors.
-- **The Town Charter's numbers meet R3's tuning**: 120 residents including 40 Craftsfolk needs about a third of residents Craftsfolk, and P3A measured the Craftsfolk share at 15% on average over days 40 to 70 (`13-ledger.md`, What holds, P3A). I4H reads the claim day on every bench seed; I4X tunes. R3X's reading: Craftsfolk at day 70 are 13, 23, 5 and 33% of households on willow, hazel, oak and birch (tuned) and 20, 13, 5 and 18% (newcomer), 16% on average; what holds Settlers back is the six coins put by and evenings of 50 more than goods (`r3xWhy`, `r3xCrafts`). A Town Charter at a third Craftsfolk is out of reach on three seeds of four without new money or a lighter savings line.
-- **The variety wants**: R3E's `variety.ts` prints which flavors can reach the Merchants' wants (Food 5, Wares 3, Treats 3) and from where; I4A builds the tier on it, I4D adds Port Amberly's flavors.
-- **Village money is a closed loop**: the household loop nets the treasury nothing, and debt per resident tracks the autoplayer's share of the credit line (`tools/bench/src/debt.ts`). R3X's figure: 17.3 to 18.6 coins owed per resident on every seed and profile, the loans at 90% of the line; no lean day. R3's one new outside income is the masters' goods on the carrier's cart (38 to 206 units a seed over 70 days, butter and smoked fish; workshop masters do not come in 70 days). I4's new outside money (contracts, Port Amberly, guests) and new sinks (coal, restyling, the new buildings' upkeep) are measured against it.
-- **The R3 playtest** (`docs/playtests/R3.md`) ends with "three things to change before I4": the master places each in a brief or a P cycle once the owner has played.
-- **R3X's misses**, each with its number and the cycle it needs:
-  - **Six Town Book pages and a calling**: R3X's second session made the specialty mark one a Village can meet (a Treat sold at one place on three evenings of a season; four customers on three evenings was out of reach even if every Treat a household wants were sold on the round). By day 70: willow 5 pages and a calling, hazel 3 and a calling, birch 2, oak 0 (newcomer runs 0 to 1); in the first Village year 0 to 2. Customs bind early: one needs the same day three seasons running, so none before about day 46. Needs more Treats sold on the round: a Village sells 1.4 to 3.3 a day at place stops, households want 0.1 to 0.2 a member a day and about 60% of the honey goes to candles. I4E (the evenings) and I4D (flavors by trade); I4E may also weigh a custom's three seasons against a first Village year.
-  - **Lanterns against candles (R3X lamps, measured on the tuned bench, 70 days)**: a candle lights eight lanterns a night, the County's crate is a fortnight, chandlers draw honey off the Treats shelves and places draw candles off the outlets' shelves (`19-evenings.md`, As built (R3X lamps)), and the autoplayer stands lanterns to the candles coming (a Hamlet stands 48 free; held at 16 the Village came 4 to 10 days later). Fair nights at least half lit: willow 21 of 41, hazel 27 of 41, oak 16 of 29, birch 36 of 46 (mean lit share on fair nights 54, 69, 58 and 76%, from 3, 4, 0 and 3%); Village day + 7 is fully lit on every seed. Handed on to I4H: (1) dark nights remain after the crate (Village+8 to +21: willow 7, hazel 3, oak 9, birch 5) and in winter and early spring (willow 49 to 52): the bees rest in winter and a chandler's hand comes and goes with its honey (a resting workplace lets its hand go; a player has no lever), so a Village wants a candle stock laid down in autumn; (2) the worst fair evening still falls on a dark-lamp evening (willow 48%, day 51: 1 lamp lit, 8 places resting; hazel 46%, oak 41%), which lamps alone do not lift: R2's places measure; (3) the Craftsfolk share at day 70 moved (birch 33 to 13%, oak 5 to 8%, willow 9 to 13%, hazel 21 to 15%) with no pin choice behind it that I could find.
-  - **The worst fair evening** fell below R2X's 48 to 54% on oak (35%, day 51) and willow (43%, day 45; 46% before the specialty mark drew visitors to its places), hazel at 49%; the means are 62 to 84%. Lanterns resting for want of candles take lamplight's draw from the places R2 lit for nothing. I4E reads it.
-  - **A third Craftsfolk by day 70**: 16% on average (above). I4A.
-  - **The nothing-to-sell gap at a tavern** opens and rarely closes (willow 5 opened, 1 closed; hazel 6, 0): households owe under one Treat most evenings. I4E.
-  - **The specialty mark is a floor**: `TOWN_BOOK.specialtyCustomers` is 1 (a Treat sold at one place on three evenings of a season) for a round that sells two or three Treats a night; I4E raises it as it brings Treats to the places.
-  - **`r3 specialized day`** measured 0.42 to 0.45 ms against its 0.5 ms budget in quiet runs: watch it as I4 adds levels.
-  - **Hazel's Ledger decisions** sit at 148 of the lanes test's 150; I4's new Ledger levers (contracts, policies) need room: I4H should measure the lanes test first.
+- **Saves are at 13** (P7.0 took 10, P8 11, P9I 12, P12.0 13); I4.0 takes 14 (`state/migrate14.ts`). Real fixtures: `packages/sim/test/golden/v6-hazel-day3.json` through `v12-hazel-day14.json`; I4.0 writes a version 13 Village fixture.
+- **System slots**: every order from 60 to 100 is taken (P12 took 61 `marks`, 83 `scout`, 85 `watched`). I4's systems take districts 25, steam 31, agreements 47, tourism 101 (`packages/sim/test/turn.test.ts` pins them).
+- **Already built**: the bandstand (P7I's Village project, a host with standing room for 8, its program P9H, and a band of three that plays in the afternoon on screen); `hasBandstand` (`systems/festivals/api.ts`, reads the `bandstand-green` unlock); a rank gate per neighbor (`NeighborDef.rank`, read by `neighborTrades`); former bandits with a bond (C5D's `bandit.decide`); `Era` and `eras?` on building, decor and road defs (V1.0, unread); `Water.canal`, `Deposit.sand` and `Deposit.coal` (wave two's names, already reserved); recorded Old Age music chosen by era, the era read from the rank (`apps/client/src/audio/tracks.ts`, `eraOf`); a client-side wind (`render/wind.ts`, the same westerly in every valley); watched ground (P12: `systems/threats/watched.ts`); day visitors as view-only walkers (P12H: `view/season/visitors.ts`); P12I's trade page, standing, the buyer's cart and named commissions.
+- **Not built, though the draft relied on it**: a Town Charter (content holds the Village Charter only), any era state, a raid row in `TRIAL_KINDS`, a Merchants basket, a clinic, wind in the sim, any trade contract, Port Amberly, coal, glass, tea, districts, guests, the eight pages, Rook. I4.0 lays every contract below.
+- **Numbers the wave starts from** (older readings; I4H takes fresh ones on the hub after I4.0): the tuned bench seeds claim the Village on days 13 (willow), 13 (hazel), 19 (oak) and 15 (birch); P12's towns at day 70 were about a sixth smaller than R3X's (337 folk over willow, hazel and oak against 405); Craftsfolk at day 70 were 5 to 33% of households at R3X (`npx tsx tools/bench/src/craftsfolk.ts <seed> [days]` reads it); debt per resident is the bench report's `owedPerResident` (`npm run report -w @qoti/bench`), last read at R3X (17.3 to 18.6 coins) before P12's money advisor changed; the Ledger's decisions were 139, 104, 128 and 82 in 70 days at P9 (limit 150).
+- **Budgets at their edge** in a quiet container (P12): growth's night 1.86 to 2.03 ms of 2; evening planning 0.37 to 0.41 ms of 0.4; the carrier's day 0.47 or 0.65 ms of 0.5. Every I4 hook on these lines must return at once when it has nothing to do (no districts, no guests, no steam mill), and costs measured with something to do go in I4H's new lines, not in the old ones.
 
 ## Rulings
 
-### Settled before this draft
+All dated 2026-12-20 unless marked. "Owner's taste" marks a call the master made on the owner's behalf that is a matter of taste, kept reversible, listed in the master's report.
 
-- **The worldgen rim** is I4's, new valleys only, beside parcels and expansion (the owner, 2026-11-17).
-- **The bandstand** waits for I4 with the theater and the inn; `bandstand-green` stays an unlock (the R3 master, 2026-11-17; `19-evenings.md`).
-- **I4 adds no goods for the Ledger to wire** (the redesign, `30-roadmap.md`, I4): coal and glass come from one specialized building each; tea and the like come by trade; paper, books, iron and music boxes are dropped unless they come by trade.
-- **Eras layer, never replace; restyling is opt-in; older pieces stay buildable; no time skip; the era opens the palette and innovations bring the machines; every era adds at least one system or constraint per lane** (`18-eras.md`, Rules).
-- **The callings' style weights wait for I4's districts** (R3C), and **Juniper Reed's mastery waits for I4** (R3B).
-- **The Town Charter adds a master and 2 pages in the Town Book** (`15-progression.md`, from the redesign).
+### Settled before
 
-### For the owner to confirm (scope; proposed, R3X draft)
+- Two waves (the owner, through the coordinator, 2026-12-20).
+- The worldgen rim is I4's, new valleys only, beside parcels (the owner, 2026-11-17): wave two.
+- I4 adds no goods for the Ledger to wire (the redesign): coal and glass come from one specialized building each or by trade, tea by trade.
+- Eras layer, never replace; restyling is opt-in; older pieces stay buildable; no time skip; the era opens the palette and innovations bring the machines; every era adds a system or constraint per lane (`18-eras.md`, Rules).
+- The Town Charter adds a master and 2 Town Book pages (`15-progression.md`, from the redesign).
 
-1. **Two waves**, as above.
-2. **The library, theater, post office and inn open at Town rank in I4** (the roadmap's I4 scope), though `15-progression.md` lists the library, theater and glassworks among Market Town's unlocks (I5). Proposed: the roadmap wins, with the Glassworks opened by its innovation as `15-progression.md`'s innovations table says (I4); Market Town's row keeps Patrons, the tram and gas lamps, and the Patrons' "library or theater" want reads buildings already standing.
-3. **The Town's trial is a Medium bandit gang raid** (`15-progression.md`, the roadmap's "the bandit raid trial"), though `14-challenge.md`'s table names the bandit chief as the Town trial. Proposed: the gang raid seals the Town; the chief is wave two's Large band and a candidate for Market Town's trial (I5 decides).
-4. **Coal by the cart in wave one**: Stonecross sells coal from Town rank (the archive's "sells stone and later iron and coal"); the coal pit and seams come with parcels in wave two, coal by barge with canals. The alternative is a seam stamped by worldgen in I4.0 (every new valley's hash moves) and by the migration into migrated valleys (frozen code writing an old valley's map).
-5. **Rooftop Garden** is in `12-hearth.md`'s I4 patterns and in `18-eras.md`'s Bright Age patterns. Proposed: it stays one of I4's eight (the roadmap counts eight); `18-eras.md` loses it from the Bright Age list.
-6. **Gas lamps**: V5 draws the Age of Steam's lamps burning gas (`18-eras.md`, the era moment's light), but a lamp that needs no candles waits for the Gas Lamps innovation at Market Town (`15-progression.md`, I5). Proposed: in I4 every lamp still burns R3's candles; only its light and look change.
-7. **Not in I4** (named in older docs, absent from the roadmap's I4 scope): the horse tram (I5's tram), the royal visit, road safety, smugglers and the factory fire, a new festival theme per season, remappable keys, the chapel and the guest house, a second calling choice at the Town Charter (callings are earned since R3). Each waits for the owner to schedule.
+### Scope
 
-### Proposed design calls (R3X draft), for the master
+1. **The library, theater, inn and post office open at Town rank** (the roadmap's I4 scope wins over `15-progression.md`'s Market Town row, whose Patrons later read buildings already standing). The Glassworks and Printing Press open with their innovations in the Age of Steam.
+2. **The Town's trial is a Medium bandit gang raid** (`15-progression.md`'s table). The bandit chief is wave two's Large band and a candidate for Market Town's trial (I5 decides).
+3. **Coal comes by the cart from Port Amberly**, the coast town ("sea coal"), from Town rank. The coal pit and seams come with parcels in wave two; coal by barge with canals.
+4. **Rooftop Garden moves to the Bright Age** (I5), where `18-eras.md` already lists it: nothing in the game has a roof anyone stands on. I4's eight new pages are seven of `12-hearth.md`'s list and Old Town. *Owner's taste.*
+5. **Gas lamps**: every lamp still burns R3's candles in I4; only its light and look change by era (the Gas Lamps innovation that needs no candles is I5's).
+6. **Not in I4** (named in older docs, absent from the roadmap's I4 scope): the horse tram, the royal visit, road safety, smugglers, the factory fire, a festival theme per season, remappable keys, the chapel and guest house, a second calling choice at the Town Charter. Each waits for the owner.
+7. **The brass band's recordings wait for the owner.** The Age of Steam's set is recorded with the owner's ElevenLabs account, whose credits are nearly spent until they reset on 29 December. V5B wires the music to the valley's era; until a Steam set exists the Age of Steam plays the Old Age recordings (so nothing a Town hears gets worse, and town musicians keep their tunes), and no session spends the owner's credits. *Owner's call.*
 
-Each brief carries its own with the open questions; the ones that cross tracks:
+### The Town Charter, its trial and the era
 
-- **The era is set by the trials system at the seal** (`18-eras.md`, Data) and saved with the day it turned (`WorldState.era`, `eraSince`). `Building.era` is set when a site is created, from the valley's era, and changed only by restyling. A household's clothes follow over the next season, a few a day, derived from the household id and the days since the era turned (`eraLookOf`, never saved).
-- **The wind** is derived: a prevailing wind per valley from its seed, turned by the day's weather (`windOf`), so smoke stays a pure function of saved state.
-- **Smoke reaches places through charm only**: `smokeAt` lowers charm downwind, so the draw, home desirability and patterns follow without a second hook (`18-eras.md`: "Smoke lowers charm downwind and with it the draw of every place there").
-- **A district** is painted tiles in a `district` map layer (a byte a tile, 0 none, up to 15 districts) with a row each (name, policy, style, the restyle under way). The Ledger draws and sets the policy; the Hearth sets the style (P22). One policy a district.
-- **A lamp's light** follows the era of its district's style, else the valley's era (`18-eras.md`: "district by district as they are restyled").
-- **Guests never take a resident's seat**: they are planned after residents, on what room is left, so the lanes test reads the town's own evenings.
-- **The trial's moment on screen**: the title card shows on both screens when `era.changed` arrives (the morning after the trial); the fireworks and the evening's grade wait for that dusk.
-- **No new RNG stream**: offers, guests and shows are chosen by hash and order (seed, day, id), as trade's drift is; the trial's raid takes its side from the `threats` stream as any raid does.
+8. **The goals** (content, *tune*): 120 residents including 40 Craftsfolk residents (`tierResidents`), 8 patterns discovered, a 3-star festival, Food of 5 flavors and Wares of 2 on the shelves, a Watch of 6 (a new count, `watchMembers`), a master in the town and 2 Town Book pages. I4H reads the claim day on every seed; I4X tunes the numbers (the 40 Craftsfolk is likely out of reach as R3 left the town).
+9. **The next Charter waits for the seal.** When a Charter with a trial is claimed, the next Charter stays off the board until that trial is weathered; then it opens (a County letter). So the Village's First Winter keeps its board, pill and chapter exactly as today, and the Town Charter appears the morning after the Village is sealed. `CharterState.sealed` keeps every sealed Charter in order, so the Village chapter survives the Town's trial taking the one trial slot. I4.0 holds the Town Charter off the board (a stand-in); I4A opens it at the seal and for migrated valleys already sealed.
+10. **The trial**: claimed, the Town's trial is announced for day 5 of the next season (a County letter). On day 1 of that season the trials pass books the season's raid itself as a Medium band of 7 *(tune)* (x1.5 on Fierce, as any raid, so it may come Large), so it is the season's one raid; it is telegraphed two days ahead as any raid, and P12's scout, held places, turn-outs and homes that stay in all apply. Repelled (C5D's meaning) seals the Charter; otherwise it returns next season and takes nothing beyond the raid's own losses. Judged once the raid is over, from its record. Renown: the raid's own and the trial's 3.
+11. **On the Peaceful dial** the trial is a County muster: at dusk on day 5 the Watch turns out at the Town Hall before the County's inspector, and it always holds. The dial is read on the day. *Owner's taste.*
+12. **The era turns at the seal.** `WorldState.era` (`{ now: 'old', since: 0 }` from founding; the migration adds it) becomes `steam`, with the day; `era.changed` carries `EraView` (what the era opens in both lanes); the Chronicle opens a chapter page "The Age of Steam"; the Charter board lists what it opened. From the next site created, new buildings are of the era (`Building.era`); nothing already standing changes. Village and Market Town keep their era.
+13. **What opens when.** At the Town claim: Merchants, districts and their policies, trade contracts (with a post office), the clinic, the library, theater, inn and post office, Port Amberly, guests, the seven pages (looked for from Town rank), Rook's arrival. At the seal: the era's buildings in brick and slate, the two Steam district styles and restyling to them, the era's pieces (gas lamp, iron bench, iron railing), the Steam Engine, Glassworks and Printing Press innovations, Old Town, band nights, clothes following. A def with `eras` is placeable only once the valley's era reaches the earliest era it lists (I4.0 adds the gate to `meetsRequires`).
+14. **The music and the moment.** The title card shows on every connected screen when `era.changed` arrives (each seat dismisses its own; a seat that joins later sees it once); the fireworks, the warmer grade and the music's turn wait for that dusk. The era moment's fireworks show in a solo valley too (V5B draws them from the era's Chronicle entry; the together moment's fireworks of the same evening are not doubled).
+
+### Merchants and the clinic
+
+15. **The Merchants basket** (content, *tune*): Food 1, Fuel 1 a household in winter, Wares 0.4, Treats 0.3; variety Food 5, Wares 3, Treats 3 over three days; evenings 65; savings 20 coins; a clinic within 16 tiles and a school within 14 of the door (`NeedsBasket.near`: buildings standing within reach, so a childless household is not failed by the school's children-only cover); Watch cover, read as the door within 6 tiles of ground watched tonight (`NeedsBasket.watched`, P12's `WATCHED_TONIGHT`, the reading P12B's homes that stay in already use). Up after three days running, down after four failing, as built for Craftsfolk.
+16. **The Merchants' house**: the townhouse upgrades in place into a `merchant-house` (12 brick, 6 timber, 4 glass, brought as a home upgrade's materials are; the carrier buys glass from Port Amberly when the town makes none), three storeys.
+17. **Merchants take any job.** `jobFits` lets a Merchants resident take a job of any tier (wages by the job), so no Merchants resident is ever jobless for want of a fitting job and a keeper can always be seated.
+18. **The clinic** is a Town service: health cover (radius 16, capacity 120, *tune*) like the herbalist's, and the building the Merchants' `near` asks for. Mother Thornbury's letter about plans for a clinic stays as it is.
+
+### Steam, coal and smoke
+
+19. **The steam mill is an engine house beside a mill.** A specialized building with a tall stack (Town rank, the Steam Engine): it drives the nearest windmill or sawmill within 6 tiles (ties by id), giving it room for 2 more bakers or carpenters (`steamRoom`, added in `capacityOf`), and a driven sawmill keeps its full count when the river freezes. It burns coal (1 a day of work, *tune*; a burn-only method, as the Bath House burns firewood); without coal it rests and the mill falls back to its own count. One steam mill drives one mill. *Owner's taste* (the spec's "more workshops of one kind" read through the only reach-capped trades the town has).
+20. **Coal** is the one new raw good, in the Fuel family, for the works only: households keep burning firewood (warmth burns firewood), never buy coal, and the Fuel line's cover and marks ignore it (it joins `INPUT_ONLY`, as wool does for Wares). The carrier buys a steam mill's coal as an essential (outside the budget, as a maker's raw good is) through `worksWants`, which I4.0 wires into the carrier's essentials. Port Amberly sells it.
+21. **Smoke** is saved per works for the day (`Building.smoke`, settled in the weather's tick, after it, from the coal burned the day before) and drifts downwind: `smokeAt(state, tile)` is a pure function of the works' smoke and `windOf`, never a cached field. It enters charm in the noise category before the muffle, so hedges, walls and grown trees screen it (`15-progression.md`'s Mill Town: "the Hearth screens them with trees and hedges"), and through charm it lowers the draw of every place and the pull of every home downwind. Charm chunks under a plume are marked when a works' smoke or the wind changes.
+22. **The wind** is the sim's: `windOf(state)` is one of eight compass directions (the way the wind blows) and a strength 0 to 3, a pure function of the seed (a prevailing wind per valley), the day (turned a step by hash) and today's weather. `WeatherView.wind` carries it; V5B makes the client's one wind ease toward it, so trees, chimney ribbons and the works' plumes agree.
+23. **The Glassworks** stands on the river's edge (the river's sand; the `river` site rule, so it competes with the Sawmill and the Fishery for bank), once a Brickworks stands and the Glassworks innovation holds: it makes glass from firewood (one method). Glass is a Materials good for the Merchants' house and for restyles to the Steam styles; Port Amberly also sells it, so nothing waits on a Glassworks.
+24. **The Printing Press** is the town paper: once one stands, guests come more (the inn's arrivals, read by tourism), and the evening edition carries the town's name as its masthead. It needs a library and a Sawmill standing and the Printing Press innovation. *Owner's taste.*
+25. **The innovations** (content conditions, *tune*): the Steam Engine, the Age of Steam and a Brickworks that has fired 20 brick since the era turned (the smithy's stand-in); the Glassworks, the Age of Steam and a Brickworks standing; the Printing Press, the Age of Steam, a library and a Sawmill standing.
+
+### Districts
+
+26. **A district** is painted tiles in a `district` map layer (a byte a tile, 0 none, up to 15 districts) with a row each (id, name, policy, style, the restyle under way). A tile is in one district at most. Districts exist from Town rank. Either seat may paint, rename, remove, set a policy or set a style (the Districts book shows the Ledger's control and the Hearth's).
+27. **The policies** (content `districts.ts`, one a district, *tune*), each with an effect a player can see:
+    - **Market quarter**: every street and lane in it is an evening street from 17:00 to 21:00 by itself (carts keep off, walks are pleasant), and its Shops lots are taken first by growth.
+    - **Mill quarter**: the workshops in it work late, to 19:00, and their hands plan the evening late as builders and porters already do (`keepsLongHours`, through I4.0's `worksLate` hook); the porters serve its workshops first (`deliveryFirst`, wired into logistics' order).
+    - **Garden quarter**: no workshop grows there (the bars, calls and health readers leave its Workshops lots out), and its homes are more desirable.
+    - **Old town**: new growth in it is built in the Old Age whatever the valley's era, and it is never restyled, so an old core can grow and keep its look.
+28. **Styles**: a district's style sets the style of the buildings that grow in it, read when a building grows (`growLot`), not only when a lot is cut. With no style, a lot leans to the town's calling (`CallingDef.styleWeights`, unread until now), else C4B's pick. The four Old Age starters gain `era: 'old'`; two Steam styles are added, **Brick Terrace** (`terrace`: red brick, slate, sash windows, chimney stacks) and **Stucco Crescent** (`crescent`: cream stucco, iron balconies, slate mansards). Their ids avoid the art kit's substring matcher. *Owner's taste.*
+29. **Restyling** (`district.setStyle` with `restyle`): builders restyle one building a day per district (*tune*) as a builder's job (not a site: the building keeps working and housing), paying the style's materials from the town's stock at the start (brick and glass for a Steam style; stone, timber or plaster's materials for a revival, at the same cost) and paint in coins (booked as `construction`). Done, the building takes the style and its era (`Building.era`; a revival sets an older one) and `restyled`. Grown and hand-placed buildings alike; landmarks and the Town Hall keep theirs; a building's own custom choices win over the style's defaults. A restyle never changes a footprint.
+30. **Old Town** (`18-eras.md`): six or more buildings of an earlier era than the valley's within 6 tiles of a gathering place (a well, the Market Square, a fountain), none restyled; site bonus charm +6 within 4 (*tune*); more guests (tourism reads it); unlocks the heritage plaque and the old town lantern. Before the era turns none can exist. A restyle or removal of a member breaks it.
+31. **The season plan's district**: "where to build first" may name a district (`buildFirst: 'district:<id>'`), whose sites the builders take first.
+
+### Trade contracts and Port Amberly
+
+32. **Trade contracts are "agreements" in code** (`systems/agreements`, `AgreementsState`, `agreement.accept`), so they never read as the shared `contracts/` types folder; players read "contract". They are not commissions: a commission is "have this in stock, win a reward"; a contract is a sale at an agreed price over time, with a fee if short.
+33. **Offers** come from Town rank once a post office stands: on days 1 and 4 of a season, two open at most, each from a trading neighbor, for a good the town made last season (never wool or coal), an amount sized to a share of last season's making, a price above the cart's and a deadline in the next season. Chosen by hash of the seed, the day and the neighbor; no RNG stream. An offer waits 3 days.
+34. **Delivery**: an accepted contract's goods go first on the cart's room out each day (before put first and ordinary sales), taken only from stock above the family's reserve and winter mark, never what a festival has put by; each delivery is paid at the contract's price (booked as `exports`) and counts toward standing (`carrier.shipped`). At 23:54 on the deadline the rest is judged: kept, renown +2 and the count (`agreementsKept`); short, a fee for each unit missing (a new expense category, `forfeits`), paid from coins in hand only (what the treasury cannot pay is waived), renown -1.
+35. **Port Amberly** is reached by the cart (not the boat, which stays Millhaven's), from Town rank (`rank: 'town'`), appended last in the neighbors' list (its content index seeds its drift, so the others keep theirs). It sells sea coal, tea and glass, and buys the masters' goods and the town's specialties at better prices than the valley's neighbors; it offers a season's deal like the others. *Owner's taste* (the route).
+36. **Tea** is a Treats good, raw, sold only by Port Amberly: a Merchants household's third Treat can come by trade. Like the masters' goods, it does not show in a Treats line, and no basket asks for it, until a neighbor that sells it is reachable (as built: `GoodDef.rank: 'town'` on coal, glass and tea; Balances lists such a good and a basket asks for it only from that rank).
+
+### The Town's evenings
+
+37. **The new hosts** (content `eveningBuildings.ts`, *tune*): the **library** (Town; a quiet sheltered sitting place, seats 10; Bookish folk favor it, `HostDef.favoredBy`; Bookish residents may wish for one within 14 tiles of home); the **theater** (Town; sheltered, seats 24; two show nights a season, days 2 and 5, add to its draw); the **inn** (Town; a common room with seats 12, rooms 8, pours Treats from its own input as the tavern does); the **post office** (Town; sheltered meeting host, seats 4, standing 6; where contracts are offered, its inspector lists them; I4D reads it standing). The bandstand is P7I's: in the Age of Steam it holds a band night on day 3 of every season (the brass band Sundays), adding to its draw; P9H's afternoon band plays on. `hasBandstand` stays as it is.
+38. **Guests** are saved rows (`TourismState`): from Town rank with an inn standing, guests arrive at the valley gate at 16:00 (how many from renown's level, rooms free, the season with summer most, an Old Town and a printing press standing; none while the pass is closed or on a raid's eve), each takes a room for one to three nights, plans its evening at 18:00 after every resident has planned (residents plan over the 17:00 hour), on the room the residents' plans leave (read through `plannedCounts`, which I4.0 exports), and leaves at 09:00. Guests are counted apart: they never take a resident's seat (residents' seats and standing room are counted for residents alone), the residents' evening tally, the lanes test, the evening goal and `PlaceState.visitors` (which watched ground, gaps and the buyer's cart read) stay the town's own folk; `PlaceState.guests` counts them for the place card and the edition.
+39. **Guests' money**: a guest buys a Treat at a stop that serves one, after the residents of that hour (the outlet's stock, booked as `visitors`, through `recordSale` with its guest flag, so the Town Book and the outlet's round sales count it and the residents' tally does not), and pays for the room (booked as `visitors`). `TourismState` keeps the season's guests and takings for the bench. No new ledger category.
+40. **Captain Wendell Rook** (`11-residents.md`): a story arc (id `captain`, appended last to the stories registry) for a Town: he arrives at Town rank and his steps ask for a Promenade by the Water, a mooring post, an inn within 6 tiles of the river (a river-only check) and an evening at it; his finale unlocks the Lighthouse, a landmark building raised by hand (`requires: { story: true }`, as Barnaby's Stone Bridge). Letters in his voice: warm, dry, a man who misses the water, distinct from Tobias's.
+41. **Juniper Reed becomes the bandmaster**: her arc gains `mastery: 'bandstand'` (a `MasterDef` with no good, title bandmaster); once her arc is done and a bandstand stands she is its master, counts for "a master in the town" and Master of the House, and a band night with its bandmaster draws more. *Owner's taste.*
+
+### Patterns and feats
+
+42. **The seven pages** (rules written by the master, `cycle-i4f-patterns-feats.md`; ids `arcade-street`, `quiet-lane`, `festival-ground`, `allotments`, `riverside-steps`, `bandstand-on-green`, `old-tree-sanctuary`), looked for and hinted from Town rank, with Old Town (`old-town`, I4C's). From Town rank the Town's pages are hinted before older undiscovered pages, and a curious resident's letter only names a page of a rank the town has reached.
+43. **Old Tree Sanctuary and Old Friends need no new saved state**: the sanctuary asks for grown trees with nothing built near (the game keeps no tree age), and Old Friends asks for two residents friends at level 5 whose households have both lived in the town for two years (48 days). *Owner's taste.*
+44. **The feats**: A Town Now (Town rank), The 15-Minute Town (every home within 10 road tiles of an outlet with Food, a workplace and a green, straight distances), Contract Kept (5 contracts kept), Reformed (a former bandit at bond 5), Old Friends.
+
+### Interface
+
+45. **Contracts follow commissions on screen**: a Ledger feed line and Take it on / Decline rows in the Balances trade page's orders, with undo while the offer waits; never a card that opens by itself (P4B). Only the era moment's title card takes the middle by itself, as the rank-up does.
+46. **The Districts book** joins the town's own shape (`BOOK_GROUPS`: the Pattern Book and the Town Book), so it adds no door; the district brush is a Ledger tool (the Ledger has 5 named tools of 7).
+47. **Undo** for every district command and for accepting or declining a contract offer.
+
+48. **The bench holds on a slow host** (2026-12-21, the coordinator's finding: CI's check job runs about 1.7 times `main`'s figures on a slow host, about one run in two): I4H adds a calibration line measured in the same run by a workload that shares no code with the sim, scales the budgets by it, keeps the raw numbers beside the scaled ones in `bench-report.json`, and writes the rule into `22-quality.md`; a seeded slowdown must still fail. In the wave, not deferred.
 
 ## Lessons carried over (read first)
 
-From R3, still holding:
-
-- I3's lesson stands: write tests that hold when every system runs beside yours; isolate with `withoutSystems([...])` but never assume another system is absent.
-- **Derived means a pure function of saved state when read** (R2's rule on `Place`). Smoke at a tile, a district's policy at a lot, tonight's show, a household's era look: work them out from saved state each time, or cache only against a key that covers every input. A seat joining from a snapshot must read what its partner reads.
-- **Derived caches need a writer list** (R2X): the place index's counter is only as safe as the writers that bump it. The new hosts are buildings, already structural; guests and shows are moving parts of the draw. If your cycle finds it must add a structural input, add its bump and let the verifier prove it.
-- **One kind of choice, one source of order.** R2X's arrivals reshuffled when the round borrowed the `residents` stream. Settle by priority, distance, days and id; choose offers and guests by hash.
-- **A rule that counts a run resets on one bad day** (R2X): count whole unless the design says running; a day lost to weather holds a run.
-- **Content a Charter, innovation, master or calling unlocks needs a migration** (R2.0's lesson): a piece added to the Village Charter's list, or to an unlock a valley already holds (`bandstand-green`), is unlocked for valleys already past it (`test/r2-0/unlocks.test.ts` checks the class). The Town Charter's own list is new, so it needs nothing.
-- **Every hook on a hot path costs every resident** (R3.0, R3A): a schedule override is called on every resident's every schedule decision, and the R2A planning line rose from 0.36 to 0.44 ms a tick with one stand-in registered. A late shift or a guest's hook returns at once for anyone it is not about.
-- **The money invariant** (`treasury + savings - external`) holds through everything: contracts, Port Amberly, guests, coal and paint move money with `pay()` or book outside money as the visitors do.
-- No cycle edits another's file to make its own test pass. Ask in your PR, or use the cross-track API below.
-
-From R3X, new:
-
-- **A Village's money is a closed loop.** Any new outside income (contracts, Port Amberly's trade, guests' rooms and Treats) or sink (coal, restyling's paint, the new buildings' upkeep) is measured with `tools/bench/src/debt.ts` and against the credit line, seed by seed, before it is tuned: debt per resident, not coins, is the reading.
-- **The bench plays two profiles**, tuned and newcomer, and both hold P3A's hands-and-food lines (about a third of hands in food; the newcomer reaches Village with no Hamlet day where a household missed breakfast).
-- **Wall-clock tests take the best of several runs** against their budget, and long autoplay tests stay under 300 s on a slow host. A Town takes far more days than a Village: start long runs from a saved fixture, not from founding.
-- **Never re-baseline a hash unless the rules changed, and say which rule** in the commit that does it.
+- **Some content moves every valley at once.** The sim derives a few figures from the whole of content at load: the charm reach (`CHARM_REACH`, from every def's largest charm radius, now 6: a radius past 5 widens every recompute), the decor reach, the clearance. I4.0's lighthouse had a radius of 6 and changed which charm chunks every valley queues from its third day. Keep new radii within today's largest, or say in your pull request that you mean to move them. The golden year (`r1-year.json`, the long tier) is the check: the autoplayer must send the same turns in a Village.
+- **Stand-in content notes from I4.0** (each owner decides): the Merchants' house is sandbox-only for now (`modes: ['sandbox']`, no `grows`), so I4A makes it the townhouse's upgrade for Merchants in standard valleys (Ruling 16); the steam mill is a specialized building with only a road site rule and a 4-hour burn for 2 hands (the Bath House's shape), so I4B gives it Ruling 19's site and 1 coal a day of work; the inn carries the `tavern` tag and the tavern's pouring method, and the lighthouse is story-gated with no story naming it yet (`every-goal-is-achievable` skips it until the captain's arc does), both I4E's; every new building borrows an existing kit (`params.kit` names it), V5A's to replace (the Merchants' house is the townhouse kit at three storeys: 4,169 triangles near, over the home budget of 4,060 in `packages/art/src/levels.test.ts`, so its own look must come in under it).
+- **A number read from the Mirror is up to an in-game hour old** (the stocks are the sim's last hourly report): never do exact arithmetic on it against a running town in an e2e spec; stop the clock (`state.time.desired = [0, 0]` in a fixture) or read the sim. Under Playwright in a cloud container the game clock runs at about 1.7 ticks a wall second, so a wall-clock wait is not a game-time wait: wait on `__qoti.clock().tick`.
+- Write tests that hold when every system runs beside yours; isolate with `withoutSystems([...])` but never assume another system is absent.
+- **Derived means a pure function of saved state when read.** Smoke at a tile, a district's policy at a lot, tonight's performance, a guest's plan (saved), a household's era look (derived on the client): work them out from saved state each time, or cache only against a key that covers every input. A seat joining from a snapshot must read what its partner reads.
+- **Derived caches need a writer list** (R2X): the place index's counter is only as safe as the writers that bump it. The new hosts are buildings, already structural; a performance is a moving part of the draw.
+- **One kind of choice, one source of order**: settle by priority, distance, days and id; choose offers and guests by hash; no new RNG stream. If you find you need dice, message the master first.
+- **A rule that counts a run resets on one bad day**: count whole unless the design says running.
+- **Content a Charter, innovation, master or calling unlocks needs care for valleys already past it** (`packages/sim/test/saves/version-8-unlocks.test.ts` checks the class). The Town Charter's own list is new.
+- **Every hook on a hot path costs every resident**: a schedule override or a taste hook is called on every resident's every decision; return at once for anyone it is not about.
+- **The money invariant** (`treasury + savings - external`) holds through everything: contracts, Port Amberly, guests, coal, paint and fees move money with `pay()` or `book()`.
+- **A Village's money is a closed loop**: any new outside income or sink is measured as debt per resident (`npm run report -w @qoti/bench`, `owedPerResident`), seed by seed, against a fresh baseline taken on the hub after I4.0.
+- **The bench plays two profiles**, tuned and newcomer; the lanes test plays the tuned one.
+- **Never re-baseline a hash unless a rule changed, and say which rule** in the commit. The golden year (`packages/sim/test/golden/r1-year.json`, checked in the long tier) is re-recorded with `npm run golden:year -w @qoti/bench` when the autoplayer or a rule changes; the carrier's inert snapshot (`packages/sim/test/carrier/inert.snapshot.json`) and the worldgen pins likewise.
+- No cycle edits another's file to make its own test pass: ask the master, or use the cross-track API below.
 
 ## File ownership
 
-Each path has one owner in the wave. Outside your paths: small, necessary edits only (a registry line, an export, an additive contract member), listed in your PR. Contracts files (`packages/sim/src/contracts/**`, `packages/content/src/types.ts`, `packages/protocol/src/messages.ts`, `apps/client/src/render/api.ts`, `apps/client/src/worker/messages.ts`) are shared: additive members in their own commits. I4.0 wires every reader below to its owner's stub, so the hooks are in place: change the stub's body in your file, not the reader. Paths are proposed (R3X draft); I4.0 fixes them.
+Each path has one owner in the wave. Outside your paths: small, necessary edits only (a registry line, an export, an additive contract member, a pinned count in a test), listed in your pull request. Contract files (`packages/sim/src/contracts/**`, `packages/content/src/types.ts`, `packages/protocol/src/messages.ts`, `apps/client/src/render/api.ts`, `apps/client/src/worker/messages.ts`, `packages/art/src/kits/types.ts`) are shared: additive members in their own commits.
 
 ### I4A, the Town Charter, its trial, Merchants and the era
 
-- `packages/sim/src/systems/charter/**` (the Town claim; the Village chapter card's line that the Town Charter "comes in a later update" goes), `systems/trials/**` (the `raid` row of `TRIAL_KINDS`, the seal, the era set at the seal, `era.changed`, the era moment's Chronicle chapter page), the trial's raid in `systems/threats/**` (`scheduleTrialRaid` only: wave two takes the rest of threats), `systems/tiers/**` (Merchants), `systems/services/**` (the clinic), a new `systems/era/**` (the era's API and what it opens), `view/era.ts`, the Town lines of the Charter's view.
-- Content: `charters.ts` (the Town Charter), `era.ts`, the Merchants row in `baskets.ts` and the tier's wants, `townBuildings.ts` (the clinic).
-- Tests: new `packages/sim/test/i4a/**`.
+- `packages/sim/src/systems/charter/**`, `systems/trials/**`, `commands/charter.ts`, the trial raid in `systems/threats/` (a new `systems/threats/trial.ts` with `scheduleTrialRaid`, and the one call into it from `pressure.ts`'s booking; the rest of threats is no one's in the wave), `systems/tiers/**`, `systems/services/**` (the clinic), `systems/era/**` (beyond I4.0's `valleyEra`), `view/era.ts`, the Town lines of `view/village.ts`'s Charter view.
+- Content: the Town Charter in `charters.ts`, `era.ts`, the Merchants row in `baskets.ts`, `townBuildings.ts` (the clinic and the Merchants' house), the townhouse's `upgradesTo` line in `villageBuildings.ts`, the trial's words in `seasonsChronicle.ts`.
+- Tests: `packages/sim/test/{charter,trials,tiers,services,era}/`.
 
-### I4B, steam works, coal and smoke
+### I4B, steam, coal and smoke
 
-- A new `systems/steam/**` (`smokeAt`, `buildingSmoke`, `steamRoom` bodies; the 06:00 smoke settling; charm chunks marked downwind), `systems/production/**` (steam works burn coal and work through a frozen river; the Glassworks makes glass), `systems/specialized/**` (`capacityOf` adds `steamRoom`), `systems/innovations/**` (Steam Engine, Glassworks, Printing Press), `view/steam.ts`.
-- Content: `steam.ts`, `steamBuildings.ts`, the coal and glass numbers in `goods.ts` (I4.0 appends the goods), the three rows in `innovations.ts`.
-- Tests: new `packages/sim/test/i4b/**`.
+- `systems/steam/**` (the bodies of `smokeAt`, `steamRoom`, `worksWants`, the smoke settling), `systems/production/**`, `systems/specialized/**`, `systems/innovations/**`, `view/steam.ts`.
+- Content: `steam.ts`, `steamBuildings.ts`, the numbers of coal and glass in `goods.ts`, the three rows in `innovations.ts`.
+- Tests: `packages/sim/test/{steam,production,specialized,innovations}/`.
 
 ### I4C, districts, policies and styles
 
-- A new `systems/districts/**` (the policies' API bodies: `policyAllows`, `policyDesirability`, `shiftEnd`, `cartsFirst`, `styleFor`; the 06:10 restyle pass), `systems/zoning/**` (a lot's style from its district, else the calling's lean, else as C4B), `systems/growth/**` (policies in the trade choice and desirability), `systems/construction/**` (restyle jobs: paint, materials, a new era and style when done; the season plan's "where to build first" by district), `systems/traffic/**` (carts first), `systems/hearth/patterns/detectors/oldTown.ts` (one file and its registry line), `view/districts.ts`.
-- Content: `districts.ts`, `styles.ts` (each style's `era`; the Steam styles), the `styleWeights` reading in `callings.ts`, Old Town's pattern def and its unlocks (heritage plaque, old town lantern).
-- Tests: new `packages/sim/test/i4c/**`.
+- `systems/districts/**` (the policies' and styles' bodies, district names, the restyle pass), `systems/zoning/**`, `systems/growth/**`, `systems/construction/**` (restyle jobs, the season plan's district), `systems/traffic/**`, `systems/hearth/patterns/detectors/oldTown.ts` and its registry line, `view/districts.ts`.
+- Content: `districts.ts`, `styles.ts` (each style's `era`, the two Steam styles), `oldTown.ts` (Old Town's pattern def and its two pieces), the `styleWeights` reading of `callings.ts`.
+- Tests: `packages/sim/test/{districts,zoning,growth,construction,traffic}/`.
 
 ### I4D, trade contracts and Port Amberly
 
-- A new `systems/contracts/**` (offers, acceptance, deliveries, the deadline; renown and the fee), `systems/carrier/**` (contract loads at 10:00; Port Amberly's terms), `systems/trade/**` (Port Amberly's prices and drift), `systems/dock/**` (the boat to Port Amberly), `view/contracts.ts`, the I4 lines of `view/balances.ts`, the `contractsKept` count's body.
-- Content: `contracts.ts`, `neighbors.ts` (Port Amberly; I4.0 adds Stonecross's coal line), tea and any other traded flavor's numbers in `goods.ts`.
-- Tests: new `packages/sim/test/i4d/**`.
+- `systems/agreements/**`, `systems/carrier/**`, `systems/trade/**`, `systems/dock/**`, `view/agreements.ts`, the I4 lines of `view/balances.ts` and `view/tradePage.ts`.
+- Content: `agreements.ts`, `neighbors.ts` (Port Amberly), the numbers of tea in `goods.ts`.
+- Tests: `packages/sim/test/{agreements,carrier,trade}/`.
 
 ### I4E, the Town's evenings
 
-- A new `systems/tourism/**` (guests at the gate, rooms at the inns, `guestsTonight` and `guestStops` bodies, departures; `hostShow` in `tourism/shows.ts`: the theater's nights and the bandstand's band), `systems/market/round.ts` (a guest's purchase at a stop, money from outside), `systems/stories/**` (Captain Rook's arc; Juniper Reed's mastery), `systems/festivals/api.ts` (`hasBandstand`: a bandstand standing), `view/tourism.ts`.
-- Content: `eveningBuildings.ts` (seats, shelter, rooms, shows; the bandstand as a piece), `tourism.ts`, Rook's arc and Juniper's mastery in `stories.ts`, Bookish's library wish in `wishes.ts`.
-- Tests: new `packages/sim/test/i4e/**`.
+- `systems/tourism/**` (guests, rooms, plans, purchases, performances), `systems/stories/**`, `view/tourism.ts` (`writeGuestRows` and the view), the guests' line of `view/evening.ts` (the edition's `extra`).
+- Content: `eveningBuildings.ts` (library, theater, inn, post office, the Lighthouse), `tourism.ts`, Rook's arc in a new `captain.ts` and its registry line, Juniper's `mastery` in `stories.ts` and her `MasterDef` line in `masters.ts`, Bookish's library wish in `wishes.ts`.
+- Tests: `packages/sim/test/{tourism,stories}/`.
 
-### I4F, the eight patterns and the feats
+### I4F, the seven pages and the feats
 
-- `systems/hearth/patterns/detectors/{arcadeStreet,quietLane,festivalGround,allotments,riversideSteps,rooftopGarden,bandstandGreen,oldTreeSanctuary}.ts` (new) and their registry lines, the bodies of the counts its feats read (`oldFriends`, `reformedBond`, `fifteenMinuteTown`, in a new `conditions/i4.ts`).
-- Content: `townPatterns.ts` (rules, site bonuses, unlocks, hints, layouts), `townDecor.ts` (the unlock pieces, with existing kits until V5B draws them), `townAchievements.ts`.
-- Tests: new `packages/sim/test/i4f/**`.
+- `systems/hearth/patterns/detectors/{arcadeStreet,quietLane,festivalGround,allotments,riversideSteps,bandstandOnGreen,oldTreeSanctuary}.ts` and their registry lines, the Town pages' hint order in `systems/hearth/patterns/engine.ts`, their closest attempts in `systems/hearth/patterns/progress.ts`, the hint leak's one line in `systems/hearth/wishes/index.ts`, the bodies of the feats' predicates in `conditions/feats.ts`.
+- Content: `townPatterns.ts`, `townDecor.ts` (the pages' unlock pieces), `townAchievements.ts`.
+- Tests: `packages/sim/test/{hearth,achievements}/`.
 
 ### I4G, the Town's interface
 
-- In the client: the district tool (`input/tools/district.ts`, one registry line) and a Districts book (`ui/panels/Districts.tsx`, a line on P3B's Books shelf); the Town lines in `ui/panels/{Charter,Trial,RankUp,Chronicle,Balances,BuildingInspector,ResidentInspector,PlaceCard,Edition,SeasonPlan}.tsx` and `ui/GoalPill.tsx`; the contracts card (a line in `ui/cards.ts` and its panel); the era moment's title card (`ui/panels/EraMoment.tsx`, new); the picker by era (`ui/Picker.tsx`); the smoke overlay (`ui/lenses.ts` one line, its ramp in `render/layers/overlays.ts`, the one render file it takes, as R2D took `overlayTown.ts`); `state/mirror.ts` (era, districts, contracts, tourism), `state/undo.ts` (the district commands, a contract accepted), `worker/messages.ts` (additive); e2e `apps/client/e2e/i4g-*.spec.ts`, shots `docs/build/screenshots/i4g-*`.
-- Senders owed: every I4 command (`OWED_SENDERS`, `OWED_FIELDS` name I4G).
+- In the client: `ui/**` (the panels, books, words, cards, feed, pickers, shelf, chapter and storybook), `input/catalog.ts` (the picker by era), `input/tools/district.ts` and its registry line, `state/undo.ts`, `state/mirror.ts` (beyond I4.0's signals), `app/` hooks (`session.ts` lines, `seasonsHook.ts`, `teaBreakHost.ts`), the smoke overlay (`ui/lenses.ts` lines, `render/overlaySmokeDraw.ts`, its builder and dispatch lines in `render/layers/overlays.ts`), `ui/icons.tsx`; e2e specs named for what they check; scenes for the Town in `tools/shots/shots.mjs`.
+- Senders owed: every I4 command (`OWED_SENDERS` names I4G).
 
 ### I4H, the bench
 
-- `tools/bench/**` (advisors, `lanes.ts`, `outcomes.ts`, `targets*`, `audit.ts`, `autoplay.ts`, `debt.ts`'s new categories, new `i4.bench.ts` and `i4Outcomes.ts`), `packages/sim/src/view/health.ts` (the I4 health kinds; other cycles name theirs in their PRs), `apps/client/scripts/grow-fixture.mjs` (a Town fixture), with their tests (`tools/bench/src/**/*.test.ts`, new `packages/sim/test/i4h/**`).
+- `tools/bench/**` (advisors, `lanes.ts`, `outcomes.ts`, `targets*`, `audit.ts`, `autoplay.ts`, `debt.ts`, `benchReport.ts`, a new `townSystems.bench.ts` and `townOutcomes.ts`), `packages/sim/src/view/health.ts` and `healthContent.ts` (the I4 kinds; other cycles name theirs in their pull requests), `apps/client/scripts/grow-fixture.mjs` and a Town fixture (`apps/client/src/app/fixtures/town.qoti`, the `town` kind's line in `apps/client/src/app/fixture.ts`), the golden year when the advisors change.
+- Tests: `tools/bench/src/**/*.test.ts`, `packages/sim/test/health/`.
 
 ### V5A, the Steam kit on buildings
 
-- In `packages/art/src`: `kits/{parts,roofs,details,style,district,grown,rows,buildings,business,workplaces,workshops,services,specialized,village,modules}.ts` (the era as a parameter set on the shared parts; the new buildings' looks), the new surfaces' generators in `patterns.ts` and values in `surface.ts`, palette additions by append (shared with V5B), `materials.ts` values.
-- In the client: `render/layers/buildings.ts` (kit selection by era and style; a restyle rebuilds through the kit key), `render/kitGeometry.ts` (the key holds the era); the gallery's Steam section (`apps/gallery`); shots `docs/build/screenshots/v5a-*`.
+- In `packages/art/src`: `kits/{parts,roofs,details,style,district,grown,rows,buildings,business,workplaces,workshops,services,specialized,village,modules,construction}.ts`, the new buildings' kits, `surface.ts` and `patterns.ts` (new surfaces), `materials.ts` values, `palette.ts` by append (shared with V5B).
+- In the client: `render/layers/buildings.ts`, `render/kitGeometry.ts`, `render/defs.ts`, `render/lots.ts` (rows across eras), the debug era switch for kits; the gallery's Steam section (`apps/gallery`); the `steam` scene in `tools/shots/shots.mjs`.
 
-### V5B, the era's light, smoke, pieces and moment
+### V5B, the era's light, smoke, pieces, clothes and moment
 
-- In the client: `render/lightMap.ts`, `render/lighting.ts`, `render/layers/lights.ts` (lamp color by district era), `render/layers/effects.ts` (plumes from `BuildingView.smoke`, drifting with the wind), `render/layers/street.ts` (street furniture by district style and era), `render/look.ts` (the moment's grade), `render/layers/festivalFx.ts` (the moment's fireworks), `render/layers/{agents,decor}.ts`; and, as a carve-out like V4C's one file under `input/`, `apps/client/src/audio/**` for the brass band.
-- In `packages/art/src/kits`: `residents.ts` (waistcoats, bonnets, boaters), `decor.ts`, `fineDecor.ts`, `garden.ts`, `festival.ts`, `props.ts`, `lamplight.ts` (the gas lamp, cast iron benches and railings, the bandstand, the eight patterns' unlock pieces, Old Town's plaque and lantern).
-- Shots `docs/build/screenshots/v5b-*`.
+- In the client: `render/{lightMap,lighting,look,material,wind,bandstand,lookInput}.ts`, `render/layers/{lights,effects,street,festivalFx,agents,decor,dressing,musicians,bandstand}.ts`, `apps/client/src/audio/**` (the music by the valley's era; the brass band's slots); its own scenes in `tools/shots/shots.mjs`.
+- In `packages/art/src/kits`: `residents.ts` and the wardrobe files it draws from (`people.ts`; new hats), `decor.ts`, `fineDecor.ts`, `garden.ts`, `festival.ts`, `props.ts`, `lamplight.ts` (the gas lamp, the iron bench and railing, the heritage plaque and old town lantern, the pages' unlock pieces), `palette.ts` by append (shared with V5A).
 
 ### Shared, by turn
 
-- `packages/sim/src/index.ts` (exports), `systems/index.ts`, `commands/index.ts`, `content/src/index.ts`, `systems/hearth/patterns/detectors` registry, `apps/client/src/ui/panels/index.ts`, `input/tools/index.ts`, `ui/lenses.ts`, `render/layers/index.ts`, `packages/art/src/kits/index.ts`: one sorted line each.
-- `content/goods.ts`: I4.0 appends the goods (never reordered); each owner tunes only its own goods' numbers.
-- `packages/sim/src/conditions/**`: I4.0 wires the new counts to their owners' stubs; bodies live in the owners' files.
-- Nobody edits in the wave: `systems/residents/index.ts`, `systems/residents/round.ts` (I4.0 wires the guests' hook), `systems/places/**` (I4.0 wires `hostShow` and the new hosts), `systems/hearth/charm/**` (I4.0 wires `smokeAt`). `residents/overrides.ts` is a registry: I4C may add the late shift's one line, nobody else.
-- `CHANGELOG.md`, `docs/build/README.md`: one line each, merged by I4X.
+- One sorted line each: `packages/sim/src/index.ts` (exports), `systems/index.ts`, `commands/index.ts`, `packages/content/src/index.ts` (but the goods, stories and neighbors lists are append-only, so their new rows go last), the detectors registry, `apps/client/src/ui/panels/index.ts`, `input/tools/index.ts`, `ui/lenses.ts`, `render/layers/index.ts`, `packages/art/src/kits/index.ts`.
+- `packages/content/src/goods.ts`: I4.0 appends coal, glass and tea; each owner tunes only its own goods' numbers.
+- `packages/sim/src/conditions/**`: I4.0 wires the new counts and predicates to their owners' stubs; bodies live in the owners' files.
+- Wired by I4.0 and no one's in the wave: `systems/residents/**` (I4.0 exports `plannedCounts`, wires `worksLate` into `keepsLongHours` and the hosts' `favoredBy` into the taste), `systems/places/**` (I4.0 wires `performanceAt` into the draw and the guest flag into `recordSale`), `systems/hearth/charm/**` (I4.0 wires `smokeAt`), `systems/logistics/**` (I4.0 wires `deliveryFirst`), `systems/market/**` (I4.0 adds coal to `INPUT_ONLY` and hides tea until it can be had), `view/agents.ts` (I4.0 wires `writeGuestRows`), `view/index.ts` and `view/seasons.ts` (I4.0 adds the building and weather fields), `state/**` (I4.0's saves).
+- Tests that pin counts (`content/validate.test.ts`'s numbers of patterns, feats and specialized buildings, `registries.test.ts`'s tool list, `shelf.test.ts`'s doors): update the number in the commit that adds the thing, and say so.
 
 ## Stand-ins (each replaced by its cycle)
 
-Proposed (R3X draft); I4.0 fixes the names. Every stand-in keeps today's game: nothing a player meets changes before the Town claim, which the stand-in holds shut.
+Every stand-in keeps today's game: nothing a player meets changes before the Town Charter goes on the board, which the stand-in holds off.
 
 | Stand-in | Where | What it does now | Replaced by |
 |---|---|---|---|
-| The Town claim | `systems/charter` (the claim for `town`) | the Town Charter shows its goals but cannot be claimed | I4A |
-| The raid trial | `systems/trials` (`TRIAL_KINDS` `raid`), `systems/threats/api.ts` (`scheduleTrialRaid`) | no trial raid; never sealed | I4A |
-| The era turning | `systems/trials` (the seal) | the era stays `old` | I4A |
-| Merchants | `systems/tiers/api.ts` (`merchantsMet`) | no household reaches Merchants | I4A |
-| The clinic | `systems/services` | a building with no cover | I4A |
-| Smoke | `systems/steam/api.ts` (`smokeAt`, `buildingSmoke`) | no smoke anywhere | I4B |
-| A steam mill's room | `systems/steam/api.ts` (`steamRoom`) | 0 | I4B |
-| Coal and glass | `systems/production` | steam works and the Glassworks burn and make nothing | I4B |
-| The three innovations | `systems/innovations/measures.ts` | never met | I4B |
-| Policies | `systems/districts/api.ts` (`policyAllows` true, `policyDesirability` 0, `shiftEnd` the standard hour, `cartsFirst` false) | no policy does anything | I4C |
-| A district's style | `systems/districts/api.ts` (`styleFor`) | the zoning pass's pick as C4B | I4C |
+| The Town Charter on the board | `systems/charter` (the next Charter at the seal) | stays off the board after the Village seal | I4A |
+| The Town claim and trial | `systems/trials` (`TRIAL_KINDS` has no `raid` row), `systems/threats/trial.ts` (`scheduleTrialRaid`) | no trial raid; never sealed | I4A |
+| The era turning | `systems/trials` (the seal) | the era stays the Old Age | I4A |
+| Merchants | `systems/tiers` (`near`, `watched`, `jobFits`) | the basket is in content, but `merchant` is never unlocked | I4A |
+| The clinic | `systems/services` | a building with health cover and nothing more | I4A |
+| Smoke | `systems/steam/api.ts` (`smokeAt`, the settling) | no smoke anywhere | I4B |
+| A steam mill's room and coal | `systems/steam/api.ts` (`steamRoom`, `worksWants`) | 0, nothing bought | I4B |
+| The three innovations | `systems/innovations/measures.ts` | never met (the era never turns) | I4B |
+| Policies | `systems/districts/api.ts` (`policyAllows` true, `policyDesirability` 0, `worksLate` false, `deliveryFirst` false, `eveningStreetAt` false, `growsInEra` the valley's) | no policy does anything | I4C |
+| A district's style and name | `systems/districts/api.ts` (`styleFor`, `districtName`) | the lot's own style; "District N" | I4C |
 | Restyling | `systems/districts/index.ts` | nothing restyles | I4C |
 | Old Town | `systems/hearth/patterns/detectors/oldTown.ts` | never found | I4C |
-| Contracts | `systems/contracts/index.ts` | none offered | I4D |
-| Port Amberly | `systems/{trade,carrier,dock}` (`neighborReachable`) | not reachable | I4D |
-| Guests | `systems/tourism/api.ts` (`guestsTonight`, `guestStops`) | none | I4E |
-| Shows | `systems/tourism/shows.ts` (`hostShow`) | 0 | I4E |
-| Captain Rook | `content/stories.ts` (his arrival) | never arrives | I4E |
-| The eight patterns | `systems/hearth/patterns/detectors/*` | never found | I4F |
-| I4 counts | `conditions` (`contractsKept`; `oldFriends`, `reformedBond`, `fifteenMinuteTown`) | 0 | I4D, I4F |
-| The feats' setups | `packages/sim/test/hearth/achievements.test.ts` (`PENDING`) | I4's feats left out | I4A, I4D, I4F |
-| Era looks | `packages/art` (`KitBuildOptions.era`) | read and ignored: every building draws Old Age | V5A |
-| Gas light, plumes, the moment | `render/layers/{lights,effects}.ts`, `render/look.ts`, `festivalFx.ts` | the old lamp color, no plume, no grade | V5B |
+| Contracts | `systems/agreements/index.ts` | none offered | I4D |
+| Contracts kept | `systems/agreements/api.ts` (`agreementsKept`) | 0 | I4D |
+| Guests | `systems/tourism/index.ts`, `view/tourism.ts` (`writeGuestRows`) | none | I4E |
+| Performances | `systems/tourism/api.ts` (`performanceAt`) | 0 | I4E |
+| The seven pages | content `townPatterns.ts` (detectors not yet registered) | never found | I4F |
+| The feats' predicates | `conditions/feats.ts` (`fifteenMinuteTown`, `reformedAtBond`, `oldFriends`) | false | I4F |
+| Era looks | `apps/client/src/render/kitGeometry.ts` passes `params.era`; the kits ignore it | every building draws Old Age | V5A |
+| Gas light, plumes, the moment, clothes | `render/layers/{lights,effects}.ts`, `render/look.ts`, `festivalFx.ts`, `render/lookInput.ts` | the old lamp color, no plume, no grade, Old Age clothes | V5B |
 
-Not stand-ins (real from I4.0): the contracts and their helpers, `valleyEra`, `Building.era` set at a site's creation, `eraLookOf`, `windOf`, `districtAt`, the district and contract commands (validate and store), the new hosts' seats and shelter on the round, the migration, the views.
+Not stand-ins (real from I4.0): the contracts and their helpers, `valleyEra`, `Building.era` set at a site's creation, `CharterState.sealed`, `windOf`, `districtAt`, the district and agreement commands (validate and store), the new hosts on the round with their seats and shelter, `plannedCounts`, the hosts' `favoredBy` in the taste, the era gate in `meetsRequires`, the migration, the views and the Mirror's new signals.
 
 ## Handshakes
 
@@ -240,57 +265,61 @@ Not stand-ins (real from I4.0): the contracts and their helpers, `valleyEra`, `B
 
 | State | Written by | Read by |
 |---|---|---|
-| `WorldState.era`, `eraSince` | I4A (the seal) | construction (`Building.era`), the pickers (content `eras`), I4C (restyle to the era), `eraLookOf`, V5A and V5B through the views, I4G (the title card) |
-| `Building.era` | construction (I4.0, real); I4C (restyle) | V5A (the kit's era), Old Town (I4C), I4H |
-| `Building.restyled` (proposed) | I4C | Old Town ("never restyled") |
-| Each works' smoke for the day | I4B (06:00) | `smokeAt` (charm, so the draw and desirability), `BuildingView.smoke` (V5B's plume), I4G's overlay, I4H |
-| `map.district`, `districts` rows | the district commands (I4.0 validates and stores; I4G sends); I4C (the restyle under way) | I4C's readers, V5A (style and era per building), V5B (lamp color, street furniture), I4G, I4H |
-| `contracts` (offers, accepted, delivered, results) | I4D | I4G's card, `contractsKept` (Contract Kept, I4F), renown, I4H |
-| `tourism` (guests, rooms) | I4E | the round's planner (the hook), the tally, I4G (edition, place card), I4H |
-| `Household.tier` `merchant` | I4A (tiers) | baskets, V5A (floors by tier, as V3B), I4G |
-| `trials` (the Town's raid) | I4A | I4G's trial card, I4H |
-| Pattern sites | I4F, I4C (Old Town) | places (as R2A: every site is a place), the Pattern Book |
-| Story state (Rook) | I4E | letters, as today |
+| `WorldState.era` (`EraState`: the era, since which day) | I4A (the seal) | `valleyEra`, construction (`Building.era`), `meetsRequires` (the era gate), the innovations (I4B), I4C (restyle, Old Town), I4E (band nights), `EraView` (V5A, V5B, I4G) |
+| `CharterState.sealed` | the judge (I4.0 real; I4A's seal) | `trialPassed`, the Charter view, I4G's chapters |
+| `Building.era`, `restyled` | construction at a site's creation (I4.0 real); I4C (restyle, old town growth) | V5A (the kit's era), Old Town, I4H |
+| `Building.smoke`, `rt.burned` | I4B (the day's settling; the engine's burn) | `smokeAt` (charm, so draw and desirability), `BuildingView.smoke` (V5B's plume, I4G's overlay), I4H |
+| `map.district`, `districts` rows | the district commands (I4.0 validates and stores; I4G sends); I4C (names, the restyle under way) | I4C's readers, V5A (style and era per building), V5B (lamp color, street furniture), I4G, I4H |
+| `agreements` (offers, accepted, results, kept) | I4D | I4G, `agreementsKept` (Contract Kept, I4F), renown, I4H |
+| `tourism` (guests with their rooms and stops; the season's tally) | I4E | the edition, the place card, `PlaceState.guests`, I4G, I4H |
+| `PlaceState.guests` | I4E | I4G (place card), the edition |
+| `Household.tier` `merchant` | I4A | baskets, storeys, V5A (floors by tier), I4G |
+| `trial` (the Town's raid trial) | I4A | I4G, I4H |
+| Pattern sites | I4F, I4C (Old Town) | places (every site is a place), the Pattern Book, charm, tourism (Old Town) |
+| Story state (Rook, Juniper) | I4E | letters, masters |
 
-### Cross-track API (signatures fixed by I4.0; proposed, R3X draft)
+### Cross-track API (signatures fixed by I4.0)
 
-| API | File | Owner | Readers wired |
+| API | File | Body by | Readers wired by I4.0 |
 |---|---|---|---|
-| `valleyEra(state)`, `eraOf(state, b)`, `eraLookOf(state, h)` | `systems/era/api.ts` | I4.0 (real) | construction, views, pickers |
-| `merchantsMet(state, h)` | `systems/tiers/api.ts` | I4A | the tiers pass |
-| `scheduleTrialRaid(state, band, day)` | `systems/threats/api.ts` | I4A | the trials pass |
-| `windOf(state)` | `systems/weather/api.ts` | I4.0 (real) | `smokeAt`, `WeatherView.wind` |
-| `smokeAt(state, i)`, `buildingSmoke(state, b)` | `systems/steam/api.ts` | I4B | charm's compute (`hearth/charm/compute.ts`), `BuildingView.smoke` |
-| `steamRoom(state, specialized)` | same | I4B | `capacityOf` (`specialized/api.ts`) |
-| `districtAt(state, i)` | `systems/districts/api.ts` | I4.0 (real) | everything that asks |
-| `policyAllows(state, lot, trade)`, `policyDesirability(state, lot)` | same | I4C | growth's trade choice and desirability |
-| `shiftEnd(state, b)`, `cartsFirst(state, i)` | same | I4C | the work schedule (through the late shift's override), traffic |
-| `styleFor(state, lot)` | same | I4C | zoning's style pick |
-| `neighborReachable(state, neighbor)` | `systems/trade/api.ts` | I4D | the carrier, the dock, Balances |
-| `guestsTonight(state)`, `guestStops(state, ctx)` | `systems/tourism/api.ts` | I4E | the round's planner (`residents/round.ts`), after residents plan |
-| `hostShow(state, place)` | `systems/tourism/shows.ts` | I4E | the draw (`DrawParts.show`, `places/draw.ts`) |
-| `contractsKept(state)` | `systems/contracts/api.ts` | I4D | conditions |
-| `oldFriends`, `reformedBond`, `fifteenMinuteTown` | `conditions/i4.ts` | I4F | conditions |
+| `valleyEra(state)`, `buildingEra(b)` | `systems/era/api.ts` | I4.0 (real) | construction, `meetsRequires`, views |
+| `windOf(state)` | `systems/weather/wind.ts` | I4.0 (real) | `smokeAt`, `WeatherView.wind` |
+| `smokeAt(state, x, z)` | `systems/steam/api.ts` | I4B | charm's compute (noise, before the muffle) |
+| `steamRoom(state, sp)` | same | I4B | `capacityOf` (`specialized/api.ts`) |
+| `worksWants(state)` | same | I4B | the carrier's essentials |
+| `districtAt(state, tile)` | `systems/districts/api.ts` | I4.0 (real) | everything that asks |
+| `policyAllows(state, lot, trade)`, `policyDesirability(state, lot)`, `styleFor(state, lot)`, `growsInEra(state, lot)` | same | I4C | growth and zoning (I4C's own files) |
+| `worksLate(state, r)` | same | I4C | `keepsLongHours` (`residents/schedule.ts`) |
+| `deliveryFirst(state, b)` | same | I4C | the porters' job order (`logistics`) |
+| `eveningStreetAt(state, tile)` | same | I4C | traffic's evening check (I4C's own) |
+| `agreementsKept(state)` | `systems/agreements/api.ts` | I4D | conditions (`agreementsKept`) |
+| `postOfficeStands(state)` | same | I4D | the offers (I4D's own) |
+| `performanceAt(state, place)` | `systems/tourism/api.ts` | I4E | the draw (`DrawParts.performance`, `places/draw.ts`) |
+| `writeGuestRows(state, out, n, grow)` | `view/tourism.ts` | I4E | the agent frame (`view/agents.ts`), after the day visitors and raiders |
+| `plannedCounts(state)` | `systems/residents/round.ts` | I4.0 (real, exported) | tourism |
+| `fifteenMinuteTown`, `reformedAtBond`, `oldFriends` | `conditions/feats.ts` | I4F | conditions (code predicates) |
+| `innByRiver` | `systems/tourism/api.ts` | I4E | conditions (Rook's step) |
 
-### The order of a day (where each I4 system runs; proposed, R3X draft)
+As built in I4.0 (beyond the table): `eraOpen(state, eras)` (`systems/era/api.ts`) is the era gate both `meetsRequires` and `decor.place` use; `InsertOptions.era` lets growth raise a building in another era than the valley's (I4C's `growsInEra`); `stylesOpen(state)` (`systems/growth/desirability.ts`) is the styles the growth pass may pick, those of the eras reached; a building's district is read from the `district` layer (`districtAt`; the client has the layer), so `BuildingView` carries no district; the views are `view/era.ts` (I4A), `view/districts.ts` (I4C), `view/agreements.ts` (I4D) and `view/tourism.ts` (I4E), each a real view its owner extends (the stand-in parts are marked).
 
-New systems in free slots: `districts` 25, `steam` 61, `contracts` 83, `tourism` 85. I4.0 keeps the system order test true.
+### The order of a day (I4 systems: districts 25, steam 31, agreements 47, tourism 101)
 
 | Time | System (order) | I4 work |
 |---|---|---|
-| 00:04 | weather (14) | the day's weather as before; `windOf` reads it with the valley's prevailing wind (derived, I4.0) |
-| 00:08 | trials (95) | after the Town claim the raid trial opens for day 5 of the next season (a letter); judged the morning after; weathered seals the Charter: `era` turns to `steam`, `era.changed`, the Chronicle's chapter page, the Charter board lists what the era opens (I4A) |
-| 00:40 | threats (80) | pressure as before; the trial's raid booked for its day (Medium), telegraphed as any raid (I4A) |
-| 06:00 | steam (61) | each works' smoke for the day from yesterday's coal and today's wind; charm chunks downwind marked (I4B) |
-| 06:10 | districts (25) | the day's restyle jobs handed to the builders (I4C) |
-| 09:00 | contracts (83) | offers on days 1 and 4 of a season, as commissions (I4D) |
-| 09:00 | tourism (85) | guests leave by the gate (I4E) |
-| 10:00 | carrier (65) | coal like any Fuel and any raw good a works rests for; contract loads leave with the cart; Port Amberly's flavors and loads by the boat (I4D) |
-| 16:00 | tourism (85) | guests arrive at the valley gate (renown, rooms, the season) and take rooms at the inns (I4E) |
-| 17:00 to 17:30 | residents (50) | residents plan the round as R2A; then `guestStops` plans the guests on what room is left (I4E's body) |
-| 17:00 to 21:00 | baskets (67), places (73) | guests buy Treats at stops, booked as outside money (I4E); a show adds to a host's draw (`hostShow`) |
-| 21:00 | residents (50) | home; a mill quarter's late shift ends at `shiftEnd` (I4C) |
-| 23:50 | contracts (83) | deadlines judged: kept (coins, renown, the count) or short (a fee, renown off) (I4D) |
+| 00:04 | weather (14), then steam (31) in the same tick | the day's weather and `windOf`; each works' smoke for the day from yesterday's burn and today's wind; charm chunks under the plumes marked (I4B) |
+| 00:08 | trials (95) | the Town's trial announced, run and judged; the seal turns the era and opens the next Charter (I4A) |
+| 00:40 | threats (80) | pressure as before; on day 1 of the trial season the trial raid is the season's raid (I4A) |
+| 01:00, 09:00 to 16:00 | growth (26) | policies in the trade choice and desirability, styles at `growLot`, old town growth (I4C) |
+| 06:10 | districts (25) | the day's restyle jobs to the builders (I4C) |
+| 09:00 | tourism (101) | guests leave by the gate (I4E) |
+| 09:54 | agreements (47, hourly at 54 past) | offers on days 1 and 4 of a season (I4D) |
+| 10:00 | carrier (65) | contract loads first in the room out; coal for the works as an essential; Port Amberly's goods (I4D, I4B's `worksWants`) |
+| 16:00 | tourism (101) | guests arrive at the valley gate and take rooms (I4E) |
+| 17:00 to 18:00 | residents (50) | residents plan the round over the hour (as built); a mill quarter's hands plan at 19:00 (I4C, through `keepsLongHours`) |
+| 18:00 | tourism (101) | guests plan their stops on the room the residents left (I4E) |
+| 18:00 to 21:00 | market (62), places (73), tourism (101) | residents buy at stops; guests buy after them; a show or band night adds to its host's draw (I4E) |
+| 19:00 | residents (50) | a mill quarter's workshops end their late shift (I4C) |
+| 23:54 | agreements (47) | deadlines judged: kept or short (I4D) |
 
 ### Events
 
@@ -298,50 +327,37 @@ New systems in free slots: `districts` 25, `steam` 61, `contracts` 83, `tourism`
 |---|---|
 | `era.changed` (`EraView`) | I4A, at the seal |
 | `districts.updated` (`DistrictView[]`) | the district commands (I4.0); I4C when a restyle moves on |
-| `contracts.updated` (`ContractView[]`) | I4D: an offer, an acceptance, a delivery, a result |
-| `tourism.updated` (`TourismView`) | I4E: arrivals, departures, tonight's guests |
-| `charter.updated` | as before; I4A for the Town's goals, claim and trial |
+| `agreements.updated` (`AgreementView[]`) | I4D: an offer, an acceptance, a delivery, a result |
+| `tourism.updated` (`TourismView`) | I4E: arrivals, departures, tonight's plans |
+| `charter.updated`, `trial.updated` | as before; I4A for the Town's goals, claim and trial |
 | `building.updated` | as before; I4B when a works' smoke changes, I4C when a restyle finishes |
 
 ### Panels and the views they read (I4G)
 
 | Panel | Reads |
 |---|---|
-| The Charter board and the goal pill | `CharterView` (the Town's goals, the trial, what the era opens) |
-| The trial card | the trial and the raid's telegraph, as the Village's trial and C5D's raid card |
-| The era moment (title card, both screens) | `era.changed`, `EraView` |
-| The Districts book and tool | `DistrictView` (name, policy, style, era, the restyle under way); sends the district commands |
-| The contracts card | `ContractView`; sends `contract.accept`, `contract.decline` |
-| Balances | Port Amberly's flavors and terms, contract loads |
-| The building inspector | `BuildingDetail` for the steam works (coal, smoke), the inn (rooms, guests), the theater and bandstand (tonight's show), the library, the post office, the clinic |
-| The home inspector | the Next tier line for Merchants |
-| The place card and the evening edition | `PlaceView.guests`, `DrawParts.show`, `TourismView` |
+| The Charter board and the goal pill | `CharterView` (the Town's goals, `sealed`, what the era opened), `TrialView` (the raid trial) |
+| The trial card | `TrialView` and `ThreatView` (the raid's telegraph), as the Village's trial and C5D's raid card |
+| The era moment's title card | `era.changed`, `EraView` |
+| The Districts book and the district brush | `DistrictView` (name, policy, style, era, the restyle under way); sends the district commands |
+| Contracts (feed line, the trade page's orders, the post office's inspector) | `AgreementView`; sends `agreement.accept`, `agreement.decline` |
+| Balances | Port Amberly in Neighbors (generic), contract loads in the trade page |
+| The building inspector | `BuildingDetail` for the steam mill (coal, smoke, the mill it drives), the Glassworks, the Printing Press, the clinic, the inn (rooms, tonight's guests), the theater and bandstand (the next show or band night), the library, the post office (offers), a building's era and style |
+| The home inspector | the Next tier line for Merchants (generic since R1) |
+| The place card and the evening edition | `PlaceView.guests`, `DrawParts.performance`, `TourismView`, the edition's lines (sim-written) |
 | The smoke overlay | `BuildingView.smoke`, `WeatherView.wind` |
 
-V5A reads `BuildingView.era`, `style` and `district`. V5B reads `DistrictView` (style and era), `BuildingView.smoke`, `WeatherView.wind`, `EraView` and `era.changed`, and the agent row's household (for `eraLookOf`, sent in the view).
+V5A reads `BuildingView.era`, `style` and `district` (and `params.era` in the kit key). V5B reads `DistrictView`, `BuildingView.smoke`, `WeatherView.wind`, `EraView` and `era.changed`, the households' ids and the era's day (for clothes, derived on the client), and the bandstand's band nights (from `PlaceView`).
 
-## Open questions (for I4.0 to settle with the master)
+## What waits for wave two (shapes already reserved)
 
-Each brief lists its own; these cross tracks:
-
-- What the bandit raid trial is on the Peaceful threat dial, where no raid ever comes (`14-challenge.md`, Difficulty dials).
-- Whether a household may burn coal as a Fuel flavor in winter (coal "joins Fuel"), and whether a home's coal smokes.
-- Whether a migrated valley that already meets the Town Charter's goals may claim at once (nothing carries; proposed, R3X draft: yes, from the morning after it loads), and whether I4.0's version 9 fixture should be such a valley.
-- Where Port Amberly is reached from (proposed, R3X draft: the River Dock's boat, a longer trip) and which flavors it sells beyond tea (the archive's salt fits no family; a Wares flavor would help the Patrons in I5).
-- What the post office does: the spec names it in I4's scope and nowhere else.
-- The Steam era's district styles (names and swatches): `12-hearth.md` lists only the four Old Age starters.
-
-## What waits for wave two (shapes reserved by I4.0)
-
-I4.0 reserves names only, with no saved state, so wave two's contracts cycle (proposed: I4.5, save version 11) designs them against what wave one built:
-
-| Item | Reserved in I4.0 | Wave two designs |
+| Item | Reserved | Wave two designs |
 |---|---|---|
-| Parcels and expansion | the `parcel` layer and `parcelUnlocked` already exist (every parcel unlocked); `ParcelRule` named in content types | the unlock state, purchase, bridges to a parcel, camps and dens as map features, Watch expeditions, what a migrated valley keeps (proposed, R3X draft: every parcel open) |
-| The worldgen rim | nothing (worldgen changes only new valleys; maps are saved) | the rim's slope, the horizon meeting it, the golden scripts that generate maps |
-| Canals, barges, locks | `water` 4 `canal` (`10-world-and-building.md`, Map layers) | digging, the walk grid, barges as carriers, locks |
-| Levees, irrigation, the moat | names in `DefenseDef` and the floodplain overlay | the flood's and drought's rules with them |
-| Great owl, river raiders, bandit chief | threat ids in content | their approach, targets and counters, patrol routes |
-| The block builder | `LandmarkDef` named | blocks, plots, adapting pieces, the Lighthouse rebuilt by blocks if wave one built it fixed |
-| Time-lapse | nothing in the sim | stored periodic snapshots (`21-networking-and-saves.md`, Chronicle snapshots) and the player |
-| Coal seams and sand deposits | `deposit` 3 `sand`, 4 `coal` | seams revealed with parcels, the coal pit |
+| Parcels and expansion | the `parcel` layer and `parcelUnlocked` (every parcel open) | the unlock state, purchase, bridges, camps and dens, Watch expeditions, what a migrated valley keeps |
+| The worldgen rim | nothing (worldgen changes only new valleys) | the rim's slope, the horizon meeting it |
+| Canals, barges, locks | `Water.canal` 4 | digging, the walk grid, barges as carriers, locks |
+| Levees, irrigation, the moat | names only (`DefenseDef`, the floodplain overlay) | the flood's and drought's rules with them |
+| Great owl, river raiders, bandit chief | none yet (wave two's contracts add the ids) | approach, targets, counters, patrol routes |
+| The block builder | none | blocks, plots, adapting pieces, the Lighthouse rebuilt by blocks |
+| Time-lapse | nothing in the sim | stored periodic snapshots and the player |
+| Coal seams and sand deposits | `Deposit.sand` 3, `Deposit.coal` 4 | seams with parcels, the coal pit |

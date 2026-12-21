@@ -1,5 +1,6 @@
 // Command registry: one line per command, in alphabetical order by type.
 import type { Command, CommandType } from '../contracts';
+import * as agreement from './agreement';
 import * as bandit from './bandit';
 import * as build from './build';
 import * as carrier from './carrier';
@@ -7,6 +8,7 @@ import * as charter from './charter';
 import * as commission from './commission';
 import * as customize from './customize';
 import * as decor from './decor';
+import * as district from './district';
 import * as festival from './festival';
 import * as field from './field';
 import * as gathering from './gathering';
@@ -40,6 +42,8 @@ import * as zone from './zone';
 
 // prettier-ignore
 export const commandHandlers: readonly AnyHandler[] = [
+  agreement.accept,
+  agreement.decline,
   bandit.decide,
   customize.customize,
   move.moveBuilding,
@@ -60,6 +64,11 @@ export const commandHandlers: readonly AnyHandler[] = [
   decor.place,
   decor.placeRun,
   decor.remove,
+  district.paint,
+  district.remove,
+  district.rename,
+  district.setPolicy,
+  district.setStyle,
   festival.keepPiece,
   festival.plan,
   field.paint,

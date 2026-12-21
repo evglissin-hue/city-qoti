@@ -15,6 +15,7 @@ import { isStandard } from '../../state/hamlet';
 import { trialView } from '../../view/seasons';
 import { chronicle } from '../chronicle/api';
 import { dailyOffset } from '../economy/time';
+import { openSealedCharter } from '../charter';
 import { addRenown } from '../renown/api';
 import { seasonNow } from '../seasons/api';
 import { larder } from '../seasons/stores';
@@ -157,6 +158,10 @@ function judge(state: WorldState, ctx: TickCtx, t: TrialState, k: TrialKind): vo
       seats: [...state.time.connected],
     });
     addRenown(state, ctx, TRIAL_RENOWN, 'trial');
+    // The record of sealed Charters outlives the one trial slot (the wave notes, Ruling 9).
+    const sealed = state.charter.sealed ?? [];
+    if (!sealed.includes(t.charter)) state.charter.sealed = [...sealed, t.charter];
+    openSealedCharter(state, ctx);
     ctx.events.push({
       e: 'notify',
       kind: 'letter',

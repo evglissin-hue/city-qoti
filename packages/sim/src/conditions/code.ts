@@ -8,7 +8,9 @@ import { doorTileOf } from '../systems/movement/api';
 import { pavedDesireTiles } from '../systems/traffic/wear';
 import { decorInRect, decorTileX, decorTileZ, expandRect } from './geo';
 import type { Binding } from './index';
-import { marketDay, porridgeNoMore } from './feats';
+import { fifteenMinuteTown, marketDay, oldFriends, porridgeNoMore, reformedAtBond } from './feats';
+import { ERA_ORDER, eraAtLeast, eraIndex } from '../systems/era/api';
+import { innByRiver } from '../systems/tourism/api';
 import { findRoute } from './route';
 // The innovations' predicates live with their measures.
 import {
@@ -125,7 +127,22 @@ export function trialPassed(
   _params: readonly [string, number][],
   ref?: string,
 ): boolean {
+  if (ref !== undefined && state.charter.sealed?.includes(ref)) return true;
   return state.trial?.status === 'passed' && state.trial.charter === ref;
+}
+
+/**
+ * The valley's era is `ref` (an era id: 'steam') or later; without a ref, `era` (0 the Old Age, 1
+ * steam, 2 bright). An unknown era never holds.
+ */
+export function eraAtLeastCode(
+  state: WorldState,
+  _bind: Binding,
+  params: readonly [string, number][],
+  ref?: string,
+): boolean {
+  const era = ref !== undefined ? ERA_ORDER[eraIndex(ref)] : ERA_ORDER[param(params, 'era', 0)];
+  return era !== undefined && eraAtLeast(state, era);
 }
 
 // Registry: one line per predicate, alphabetical.
@@ -136,10 +153,12 @@ export const codePredicates: ReadonlyMap<string, CodePredicate> = new Map<string
   ['decorBy', decorBy],
   ['desireLines', desireLines],
   ['dressedWall', dressedWall],
+  ['eraAtLeast', eraAtLeastCode],
   ['festivalByWater', festivalByWater],
   ['fitted', fitted],
   ['festivalMenu', festivalMenu],
   ['festivalPieces', festivalPieces],
+  ['fifteenMinuteTown', fifteenMinuteTown],
   ['guideFarmland', guideFarmland],
   ['guideFoodWorked', guideFoodWorked],
   ['guideHomes', guideHomes],
@@ -147,9 +166,11 @@ export const codePredicates: ReadonlyMap<string, CodePredicate> = new Map<string
   ['guideLane', guideLane],
   ['guidePath', guidePath],
   ['guidePond', guidePond],
+  ['innByRiver', innByRiver],
   ['lanternRoute', lanternRoute],
   ['lodgeByRiver', lodgeByRiver],
   ['marketDay', marketDay],
+  ['oldFriends', oldFriends],
   ['pantryHolds', pantryHolds],
   ['pathRoute', pathRoute],
   ['pondCouldBeDug', pondCouldBeDug],
@@ -159,6 +180,7 @@ export const codePredicates: ReadonlyMap<string, CodePredicate> = new Map<string
   ['quarryWorked', quarryWorked],
   ['raidSeen', raidSeen],
   ['rankAtLeast', rankAtLeastCode],
+  ['reformedAtBond', reformedAtBond],
   ['riverFrozen', riverFrozen],
   ['seasonDeal', seasonDeal],
   ['seasonIs', seasonIs],

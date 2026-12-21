@@ -117,18 +117,18 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | P6E Wildlife | P6 | parallel (Opus) | `cycle-p6e-wildlife.md` | P5 | merged into `main` by P6 ([evglissin-hue/city-qoti#82](https://github.com/evglissin-hue/city-qoti/pull/82)) |
 | P6F Near detail | P6 | parallel (Fable) | `cycle-p6f-near-detail.md` | P5 | merged into `main` by P6 ([evglissin-hue/city-qoti#82](https://github.com/evglissin-hue/city-qoti/pull/82)) |
 | P6G Figures up close | P6 | parallel (Fable) | `cycle-p6g-figures.md` | P5 | merged into `main` by P6 ([evglissin-hue/city-qoti#82](https://github.com/evglissin-hue/city-qoti/pull/82)) |
-| I4.0 Town contracts | I4 wave one | serial | `cycle-i4-0-contracts.md` | R3X | brief drafted (R3X); wave notes `i4-wave-notes.md` (the split into two waves waits on the owner) |
-| I4A The Town Charter, its trial, Merchants and the era | I4 wave one | parallel | `cycle-i4a-town-charter.md` | I4.0 | brief drafted (R3X) |
-| I4B Steam works, coal and smoke | I4 wave one | parallel | `cycle-i4b-steam-works.md` | I4.0 | brief drafted (R3X) |
-| I4C Districts, policies and styles | I4 wave one | parallel | `cycle-i4c-districts.md` | I4.0 | brief drafted (R3X) |
-| I4D Trade contracts and Port Amberly | I4 wave one | parallel | `cycle-i4d-trade-contracts-port.md` | I4.0 | brief drafted (R3X) |
-| I4E The Town's evenings | I4 wave one | parallel | `cycle-i4e-town-evenings.md` | I4.0 | brief drafted (R3X) |
-| I4F The eight patterns and the feats | I4 wave one | parallel | `cycle-i4f-patterns-feats.md` | I4.0 | brief drafted (R3X) |
-| I4G The Town's interface | I4 wave one | parallel | `cycle-i4g-interface.md` | I4.0 | brief drafted (R3X) |
-| I4H The bench | I4 wave one | parallel | `cycle-i4h-bench.md` | I4.0 | brief drafted (R3X) |
-| V5A The Steam kit on buildings | I4 wave one (V5) | parallel | `cycle-v5a-steam-buildings.md` | I4.0 | brief drafted (R3X) |
-| V5B The era's light, smoke, pieces and moment | I4 wave one (V5) | parallel | `cycle-v5b-steam-light.md` | I4.0 | brief drafted (R3X) |
-| I4X I4 wave one integration and tuning | I4 wave one | integration | `cycle-i4x-integration.md` | I4A to I4H, V5A, V5B | brief drafted (R3X) |
+| I4.0 Town contracts | I4 wave one | serial (the I4 master, on the hub) | `cycle-i4-0-contracts.md` | P13 | built on `cycle/i4x-integration` (2026-12-21; save version 14; today's game kept, the golden year replayed hour by hour; see As built in the brief); wave notes final `i4-wave-notes.md` (the owner confirmed two waves, 2026-12-20) |
+| I4A The Town Charter, its trial, Merchants and the era | I4 wave one | parallel (Fable) | `cycle-i4a-town-charter.md` | I4.0 | building since 2026-12-21 (first batch, high effort) on `cycle/i4a-town-charter` |
+| I4B Steam works, coal and smoke | I4 wave one | parallel (Opus) | `cycle-i4b-steam-works.md` | I4.0 | building since 2026-12-21 (first batch, high effort) on `cycle/i4b-steam-works` |
+| I4C Districts, policies and styles | I4 wave one | parallel (Fable) | `cycle-i4c-districts.md` | I4.0 | building since 2026-12-21 (first batch, high effort) on `cycle/i4c-districts` |
+| I4D Trade contracts and Port Amberly | I4 wave one | parallel (Opus) | `cycle-i4d-trade-contracts-port.md` | I4.0 | building since 2026-12-21 (first batch, high effort) on `cycle/i4d-trade-port` |
+| I4E The Town's evenings | I4 wave one | parallel (Fable) | `cycle-i4e-town-evenings.md` | I4.0 | brief final (2026-12-20); branch `cycle/i4e-town-evenings` |
+| I4F The seven pages and the feats | I4 wave one | parallel (Opus) | `cycle-i4f-patterns-feats.md` | I4.0 | brief final (2026-12-20; Rooftop Garden moved to the Bright Age, Old Town is I4C's); branch `cycle/i4f-patterns-feats` |
+| I4G The Town's interface | I4 wave one | parallel (Fable) | `cycle-i4g-interface.md` | I4.0 | brief final (2026-12-20); branch `cycle/i4g-interface` |
+| I4H The bench | I4 wave one | parallel (Opus) | `cycle-i4h-bench.md` | I4.0 | brief final (2026-12-20); branch `cycle/i4h-bench` |
+| V5A The Steam kit on buildings | I4 wave one (V5) | parallel (Fable) | `cycle-v5a-steam-buildings.md` | I4.0 | brief final (2026-12-20); branch `cycle/v5a-steam-buildings` |
+| V5B The era's light, smoke, pieces, clothes and moment | I4 wave one (V5) | parallel (Fable) | `cycle-v5b-steam-light.md` | I4.0 | brief final (2026-12-20); branch `cycle/v5b-steam-light` |
+| I4X I4 wave one integration and tuning | I4 wave one | integration (the I4 master) | `cycle-i4x-integration.md` | I4A to I4H, V5A, V5B | brief final (2026-12-20); on `cycle/i4x-integration` |
 | M1 The Old Age soundtrack | between P4 and I4 | serial (master and a wave) | `cycle-m1-old-age-music.md` | P4 | merged into `main` ([evglissin-hue/city-qoti#81](https://github.com/evglissin-hue/city-qoti/pull/81)) (the 24 tracks with the seasons' own pieces and the 24 recorded sounds; the dead-end hunt, the player's chair and one review round, with the festival band's late start from P4G fixed; see As built in the brief); the owner's ears in the game remain |
 | P7 A voice for the valley, and a fuller Village | after P5 and P6, before I4 | serial (master and two waves of ten sessions) | `cycle-p7-voice-and-village.md` | P5, P6 ([evglissin-hue/city-qoti#82](https://github.com/evglissin-hue/city-qoti/pull/82)), M1 | merged into `main` ([evglissin-hue/city-qoti#83](https://github.com/evglissin-hue/city-qoti/pull/83)) (the ten tracks, the dead-end hunt and the door rule for decor; the takes in, 83 with the watchman's calls, `docs/build/p7-takes.md`; the full checks and the player's chair, 2026-12-08, see As built in the brief); the owner's ears in the game remain |
 | P7A Sounds for the world, and the street | P7 wave one | parallel (Opus) | `cycle-p7a-world-sounds.md` | P7.0 | merged into `main` by P7 ([evglissin-hue/city-qoti#83](https://github.com/evglissin-hue/city-qoti/pull/83)); its 29 sounds are in |

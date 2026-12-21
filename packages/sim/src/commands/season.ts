@@ -20,9 +20,18 @@ function validPlan(state: WorldState, plan: SeasonPlanInput): boolean {
     if (typeof plan.deal !== 'string' || !state.carrier.offers.some((o) => o.id === plan.deal)) return false;
   }
   if (plan.buildFirst !== undefined && plan.buildFirst !== null) {
-    if (typeof plan.buildFirst !== 'string' || !content.zoneById.has(plan.buildFirst)) return false;
+    if (typeof plan.buildFirst !== 'string') return false;
+    if (!content.zoneById.has(plan.buildFirst) && districtOfPlan(state, plan.buildFirst) === null)
+      return false;
   }
   return true;
+}
+
+/** The district a plan's `buildFirst` names ('district:<id>', one that exists), or null. */
+export function districtOfPlan(state: WorldState, buildFirst: string | null): number | null {
+  if (buildFirst === null || !buildFirst.startsWith('district:')) return null;
+  const id = Number(buildFirst.slice('district:'.length));
+  return isInt(id) && state.districts.list.some((d) => d.id === id) ? id : null;
 }
 
 export const setPlan: HandlerFor<'season.setPlan'> = {

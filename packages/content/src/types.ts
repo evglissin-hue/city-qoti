@@ -195,6 +195,14 @@ export interface HostDef {
   sheltered?: boolean;
   /** Heated: winter spares it. */
   warm?: boolean;
+  // I4, absent until used (docs/build/i4-wave-notes.md, Rulings 37 and 38).
+  /** Rooms for guests (the inn): how many guests it can put up a night. */
+  rooms?: number;
+  /**
+   * Residents with one of these traits like it more on the round (the library and the Bookish): the
+   * taste adds `bonus` for them, and nothing for anyone else.
+   */
+  favoredBy?: { traits: string[]; bonus: number };
 }
 
 export interface DecorDef {
@@ -466,6 +474,20 @@ export interface Content {
   /** What a valley can lean to (the sim's LEAN_IDS), sorted by id. */
   leans: readonly LeanDef[];
   leanById: ReadonlyMap<string, LeanDef>;
+  // I4. docs/build/i4-wave-notes.md.
+  /** The eras' words and what each opens. */
+  era: EraContent;
+  /** The steam mill, coal and smoke. */
+  steam: SteamTuning;
+  /** The district policies, sorted by id. */
+  districtPolicies: readonly DistrictPolicyDef[];
+  districtPolicyById: ReadonlyMap<string, DistrictPolicyDef>;
+  /** District numbers: how many, restyling, the policies' numbers. */
+  districts: DistrictTuning;
+  /** Trade contracts. */
+  agreements: AgreementTuning;
+  /** Guests and the evening's performances. */
+  tourism: TourismTuning;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -517,6 +539,11 @@ export interface GoodDef {
   seasons?: [spring: number, summer: number, autumn: number, winter: number];
   /** Art kit for carried bundles and stock piles (packages/art). */
   art?: ArtRef;
+  /**
+   * The rank from which the valley can have it at all (the Town's tea and glass come with Port
+   * Amberly's trade): the books do not list it before then. Absent: from founding.
+   */
+  rank?: RankName;
 }
 
 /**
@@ -822,7 +849,12 @@ export type CountWhat =
    * Rosette points (1 highly commended to 4 first) at the latest County Show. A show class measured by
    * it is judged on the points of the classes listed before it at the same show (Best Village).
    */
-  | 'showPoints';
+  | 'showPoints'
+  // I4 (docs/build/i4-wave-notes.md, Rulings 8 and 44).
+  /** Members of the Watch now (the Town Charter's Watch of 6). */
+  | 'watchMembers'
+  /** Trade contracts kept, ever (Contract Kept; the City Charter's three). */
+  | 'agreementsKept';
 
 // --- Hearth content ---------------------------------------------------------------------------
 
@@ -1053,6 +1085,15 @@ export interface NeedsBasket {
    * of `charm` and the tavern in `services`; absent asks nothing.
    */
   evenings?: number;
+  // I4, absent until used (docs/build/i4-wave-notes.md, Ruling 15).
+  /**
+   * Buildings that must stand within reach of the home's door, [def id, tiles] (Merchants: a clinic
+   * within 16 and a school within 14), straight-line from door to door. Unlike `services` it asks
+   * nothing of the building's capacity, so a household with no children is not failed by a school.
+   */
+  near?: [def: string, tiles: number][];
+  /** Watch cover: the home's door within this many tiles of ground watched tonight (P12's `WATCHED_TONIGHT`). */
+  watched?: number;
 }
 
 /** A zone the Ledger paints (docs/spec/13-ledger.md, Zoning and growth). */
@@ -1264,6 +1305,12 @@ export interface DistrictStyleDef {
   blurb: string;
   /** Where the style comes naturally: by water, up the hillside, on streets, among gardens, by zone. */
   suits: { water?: boolean; high?: boolean; street?: boolean; nature?: boolean; zones?: string[] };
+  /**
+   * The era the style belongs to (18-eras.md, Rules: styles are keyed by era). Restyling to it
+   * gives a building this era; a district may take it once the valley has reached it. Absent reads
+   * 'old'.
+   */
+  era?: Era;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2123,4 +2170,131 @@ export interface LeanDef {
   goods: readonly string[];
   worldgen: LeanWorldgen;
   landmark?: LeanLandmark;
+}
+
+// ---------------------------------------------------------------------------------------------
+// I4 content types (the Town, wave one). docs/build/i4-wave-notes.md; docs/spec/20-architecture.md,
+// I4 contracts. Every number is (tune); a cycle that needs another number adds an optional field.
+
+/** An era as the town meets it: its name, its moment's words and what it opens (18-eras.md). */
+export interface EraDef {
+  id: Era;
+  /** "The Age of Steam". */
+  name: string;
+  /** The Chronicle's chapter title page when the era begins. */
+  chapter: string;
+  /** The County's letter at the seal that opens it ({town}). */
+  letter: string;
+  /** What the era opens, one short line each, by lane (the Charter board's list). */
+  opens: { hearth: string[]; ledger: string[] };
+}
+
+export interface EraContent {
+  /** In Era order: old, steam, bright. */
+  eras: readonly EraDef[];
+  /** Days over which households' clothes follow the era after it turns (about a season). */
+  clothesDays: number;
+}
+
+/** The steam mill, coal and smoke (docs/build/i4-wave-notes.md, Rulings 19 to 22). */
+export interface SteamTuning {
+  /** Coal a steam mill burns a day of work. */
+  coalPerDay: number;
+  /** Room a steam mill gives the windmill or sawmill it drives (bakers or carpenters). */
+  room: number;
+  /** Tiles within which a steam mill drives the nearest windmill or sawmill. */
+  driveRadius: number;
+  /** Days of the works' coal the carrier keeps in store (`worksWants`). */
+  coalDays: number;
+  /** A works' smoke for the day (0 to 100) for each unit of coal burned the day before. */
+  smokePerCoal: number;
+  /** Tiles a plume runs downwind at full strength. */
+  plumeLength: number;
+  /** Tiles either side of the plume's line it spreads to at its far end. */
+  plumeSpread: number;
+  /** Charm noise at the stack for smoke 100, fading to nothing at the plume's end. */
+  noiseAtStack: number;
+}
+
+/** The four district policies (docs/spec/13-ledger.md, Districts; the wave notes, Ruling 27). */
+export type DistrictPolicyId = 'market' | 'mill' | 'garden' | 'old-town';
+
+/** A district policy: its words. Its effects live in the sim (systems/districts), its numbers in `DistrictTuning`. */
+export interface DistrictPolicyDef {
+  id: DistrictPolicyId;
+  /** "Market quarter". */
+  name: string;
+  /** What it does, in one line for the Districts book. */
+  line: string;
+}
+
+export interface DistrictTuning {
+  /** Districts a valley may have at most (ids 1 to this). */
+  max: number;
+  /** Buildings restyled a day in each district. */
+  restylesPerDay: number;
+  /** Paint for a restyle, in coins a tile of the building's footprint. */
+  paintCoins: number;
+  /** Materials a restyle takes a tile of footprint, by the era of the style it turns to. */
+  restyleGoods: { era: Era; goods: [good: string, qty: number][] }[];
+  /** A market quarter's Shops lots: desirability added (so they come first). */
+  marketShops: number;
+  /** A garden quarter's homes: desirability added. */
+  gardenHomes: number;
+  /** The hour a mill quarter's workshops end their late shift. */
+  millLateHour: number;
+}
+
+/** Trade contracts (docs/build/i4-wave-notes.md, Rulings 32 to 34). */
+export interface AgreementTuning {
+  /** Days of the season offers come on (1-based). */
+  offerDays: number[];
+  /** Offers open at once, at most. */
+  openMax: number;
+  /** Contracts taken on at once, at most. */
+  acceptedMax: number;
+  /** Days an offer waits before it lapses. */
+  waitDays: number;
+  /** The amount: permille of what the town made of the good last season. */
+  amountPermille: number;
+  /** The smallest amount worth an offer. */
+  amountMin: number;
+  /** The price a unit: permille of the neighbor's regional price. */
+  pricePermille: number;
+  /** The fee a unit short: permille of the contract's price. */
+  feePermille: number;
+  /** Days from the offer to the deadline. */
+  deadlineDays: number;
+  /** Renown for a kept contract, and renown lost for a short one (both positive). */
+  renownKept: number;
+  renownShort: number;
+}
+
+/** Guests at the inn and the evening's performances (docs/build/i4-wave-notes.md, Rulings 37 to 39). */
+export interface TourismTuning {
+  /** Guests a day by renown level (0 to 5), before rooms and the season. */
+  arrivalsByRenown: number[];
+  /** By season (spring, summer, autumn, winter), permille of the arrivals. */
+  seasonPermille: [number, number, number, number];
+  /** More guests a day with an Old Town standing, and with a printing press. */
+  oldTownMore: number;
+  pressMore: number;
+  /** Nights a guest stays, fewest and most. */
+  nightsMin: number;
+  nightsMax: number;
+  /** Stops a guest plans of an evening, at most. */
+  stopsMax: number;
+  /** A room a night, in pennies (booked as visitors). */
+  roomPennies: number;
+  /** The hours guests arrive, plan their evening and leave. */
+  arriveHour: number;
+  planHour: number;
+  leaveHour: number;
+  /** The theater's show nights (days of the season) and what a show adds to its draw. */
+  showDays: number[];
+  showDraw: number;
+  /** The bandstand's band night (a day of the season, from the Age of Steam), its draw, and more with its bandmaster. */
+  bandDay: number;
+  bandDraw: number;
+  bandmasterDraw: number;
 }

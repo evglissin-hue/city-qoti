@@ -175,12 +175,26 @@ const SETUPS = new Map<string, (s: WorldState) => void>([
       s.supplies.roundSeasons = 1;
     },
   ],
+  // The Town's feats that already read something real: the rank, and the saved tally of contracts kept.
+  [
+    'a-town-now',
+    (s) => {
+      s.charter.rank = 'town';
+    },
+  ],
+  [
+    'contract-kept',
+    (s) => {
+      s.agreements.kept = 5;
+    },
+  ],
 ]);
 
 // Each R3 feat read a counter whose stand-in always gave 0. R3A (lampSeasons, The
 // Lamplighter's Round), R3B (Master of the House) and R3C (Made Together) replaced them, so every feat
 // has its setup now and none is pending.
-const PENDING = new Set<string>();
+// The Town's three predicate feats read stand-ins that never hold until the cycle that owns them.
+const PENDING = new Set<string>(['fifteen-minute-town', 'old-friends', 'reformed']);
 
 describe('every achievement', () => {
   it('has a setup, or is pending on its R3 stand-in', () => {

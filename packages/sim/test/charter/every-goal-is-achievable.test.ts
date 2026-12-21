@@ -284,8 +284,12 @@ describe('every goal can be met by content alone', () => {
     // hand-placed def is reachable save those behind a rank no Charter reaches yet (Town).
     expect(reachable.size).toBeGreaterThan(25);
     const behindRank = (d: BuildingDef) => !!d.requires?.rank && !ranks.has(d.requires.rank);
+    // The Lighthouse waits for Captain Rook's story, whose finale names it (the arc is written
+    // later); until then no story unlocks it.
+    const waitsForItsStory = (d: BuildingDef) => d.id === 'lighthouse';
     for (const d of content.buildings)
-      if (handPlaceable(d) && !behindRank(d)) expect(reachable.has(d.id), d.id).toBe(true);
+      if (handPlaceable(d) && !behindRank(d) && !waitsForItsStory(d))
+        expect(reachable.has(d.id), d.id).toBe(true);
     // Every trade can grow somewhere, and a baker answers to 'baker'.
     expect(trades.map((t) => t.id).sort()).toEqual(content.trades.map((t) => t.id).sort());
     expect(answersTo('baker')).toBe(true);

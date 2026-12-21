@@ -37,7 +37,9 @@ describe('migration to 8 and the Charter unlocks', () => {
   });
 
   it('holds every unlock of every Charter a migrated valley has claimed', () => {
-    for (const rank of ['village', 'town']) {
+    // Only the Village: no valley saved at version 6 can have claimed the Town (its Charter opens
+    // for migrated valleys already sealed when the Town's systems land).
+    for (const rank of ['village']) {
       const state = deserialize(v6At(rank));
       const claimed = new Set(state.charter.history.map((h) => h.rank));
       claimed.add('village');

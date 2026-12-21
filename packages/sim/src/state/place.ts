@@ -1,7 +1,7 @@
 // Puts a building into state: footprint occupancy, trees cleared, runtime in standard valleys.
 // Shared by build.place, the standard starting town and test fixtures.
 import { emptyCounters } from './zones';
-import type { BuildingDef } from '@qoti/content';
+import type { BuildingDef, Era } from '@qoti/content';
 import { MAP_SIZE } from '../constants';
 import type { Building, Rot4, SeatId, TickCtx, WorldState } from '../contracts';
 import { tilesRect } from '../map/layers';
@@ -10,6 +10,7 @@ import { markCharmDirty } from '../systems/hearth/charm/dirty';
 import { buildingView } from '../view';
 import { createRuntime, isStandard } from './hamlet';
 import { bumpPlaceInputs } from '../systems/places/inputs';
+import { valleyEra } from '../systems/era/api';
 
 export interface InsertOptions {
   /** Standard valleys: start as a construction site (default true for player placements). */
@@ -23,6 +24,8 @@ export interface InsertOptions {
   trade?: string;
   /** A grown building's storeys (Building.storeys), chosen by the lot pass. */
   storeys?: number;
+  /** The era it is raised in; absent: the valley's (an Old Town grows the Old Age: growsInEra). */
+  era?: Era;
 }
 
 export function insertBuilding(
@@ -50,6 +53,9 @@ export function insertBuilding(
   if (opts.lot) b.lot = opts.lot;
   if (opts.style) b.style = opts.style;
   if (opts.storeys !== undefined) b.storeys = opts.storeys;
+  // The era its site is laid out in, kept unless a restyle changes it (absent: the Old Age).
+  const era = opts.era ?? valleyEra(state);
+  if (era !== 'old') b.era = era;
   if (opts.trade) {
     b.trade = opts.trade;
     b.keeperId = 0;

@@ -124,6 +124,18 @@ describe('content', () => {
         'beacon',
         'great-barn',
         'village-sign',
+        // The Town's (clinic, Merchants' house, the evening hosts, the lighthouse) and the Age of
+        // Steam's works.
+        'clinic',
+        'glassworks',
+        'inn',
+        'library',
+        'lighthouse',
+        'merchant-house',
+        'post-office',
+        'printing-press',
+        'steam-mill',
+        'theater',
       ].sort(),
     );
     expect(decor.map((d) => d.id).sort()).toEqual(
@@ -220,6 +232,19 @@ describe('content', () => {
         'gate-plaque',
         'high-water-post',
         'wolf-stone',
+        // The Town's pieces: the Age of Steam's three, the seven pages' unlocks and Old Town's two
+        'cold-frame',
+        'deck-chairs',
+        'festival-pole',
+        'garden-gate',
+        'gas-lamp',
+        'hanging-basket',
+        'heritage-plaque',
+        'iron-bench',
+        'iron-railing',
+        'old-town-lantern',
+        'owl-box',
+        'rowing-boat',
       ].sort(),
     );
     expect(roads.map((r) => r.id).sort()).toEqual(['lane', 'path', 'street']);
@@ -259,6 +284,7 @@ describe('content', () => {
       'bunting',
       'fence',
       'hedge',
+      'iron-railing', // the Age of Steam's fence
       'low-wall',
       'planter-wall',
       'wildflower-verge',
@@ -353,6 +379,10 @@ describe('I1 content', () => {
       'toys',
       'soap',
       'smoked-fish',
+      // 28 goods: coal, glass and tea appended for the Town.
+      'coal',
+      'glass',
+      'tea',
     ]);
     goods.forEach((g, i) => expect(content.goodIndex.get(g.id)).toBe(i));
     for (const g of goods) expect(g.basePrice > 0 && g.carry > 0, g.id).toBe(true);
@@ -418,10 +448,12 @@ describe('I1 content', () => {
     // A Second Well joined the twelve I1 wishes.
     // Twenty-six more, most of them seasonal. Three for water.
     expect(wishes).toHaveLength(42);
-    expect(patterns).toHaveLength(20);
+    // The Town's seven pages and Old Town make twenty-eight.
+    expect(patterns).toHaveLength(28);
     // R2.0 adds three evening feats. Market Day, A Winter Without Imports, A Town That Builds Itself, Porridge No More.
     // R3.0 adds three more: The Lamplighter's Round, Master of the House, Made Together.
-    expect(achievements).toHaveLength(26);
+    // The Town's five feats make thirty-one.
+    expect(achievements).toHaveLength(31);
     for (const w of wishes) {
       for (const ref of [...conditionRefs(w.when), ...conditionRefs(w.target)]) {
         expect(known(ref), `${w.id} ${ref}`).toBe(true);
@@ -580,6 +612,8 @@ describe('R1 content', () => {
       'toys',
       'soap',
       'smoked-fish',
+      // Glass: the Town's one made good (coal and tea are raw).
+      'glass',
     ]);
   });
 
@@ -672,6 +706,9 @@ describe('R1 content', () => {
         'quarry',
         'river-dock',
         'sawmill',
+        // The Age of Steam's two: the steam mill and the Glassworks.
+        'glassworks',
+        'steam-mill',
         'storehouse',
         'trading-post',
         'windmill',

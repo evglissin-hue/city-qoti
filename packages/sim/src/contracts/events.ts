@@ -2,6 +2,7 @@
 import type { RejectReason } from './commands';
 import type { FinishedProjectView, ProjectView, ShowResultView } from './community';
 import type { GatheringView } from './gatherings';
+import type { AgreementView, DistrictView, EraView, TourismView } from './town';
 import type { MarksView, ShelterView, TurnOutView, WatchedView } from './onevalley';
 import type { EntityId, LayerName, Rect, SeatId } from './ids';
 import type { ValleySettings } from './settings';
@@ -196,7 +197,16 @@ export type SimEvent =
   /** The bank's shelter per chunk moved: checked on the hour, the whole reading. */
   | { e: 'shelter.updated'; s: ShelterView }
   /** The valley's marks moved: one made or added to, a memorial placed or taken up, a year kept. */
-  | { e: 'marks.updated'; m: MarksView };
+  | { e: 'marks.updated'; m: MarksView }
+  // I4 (docs/build/i4-wave-notes.md, Events).
+  /** The valley entered a new era (I4A, at the seal of the Town Charter). */
+  | { e: 'era.changed'; v: EraView }
+  /** Every district, sorted by id (the district commands; I4C as a restyle moves on). */
+  | { e: 'districts.updated'; d: DistrictView[] }
+  /** Every trade contract on the list, sorted by id (I4D: an offer, an acceptance, a delivery, a result). */
+  | { e: 'agreements.updated'; a: AgreementView[] }
+  /** The guests at the inns (I4E: arrivals, departures, tonight's plans). */
+  | { e: 'tourism.updated'; t: TourismView };
 
 export interface LayerPatch {
   layer: LayerName;

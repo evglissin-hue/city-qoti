@@ -48,6 +48,7 @@ import {
   tickOfDay,
 } from './time';
 import { hasTrait, traitPercent } from './traits';
+import { worksLate } from '../districts/api';
 
 export const THINK_EVERY = 10;
 /** A resident who cannot get home finds their way in after this long. */
@@ -94,7 +95,8 @@ function keepsLongHours(state: WorldState, r: Resident): boolean {
       (!!job && !!content.buildingById.get(job.def)?.tags?.includes('cart-shed'));
     m.byJob.set(r.jobId, long);
   }
-  return long;
+  // A mill quarter's workshops keep the same longer day (district policy).
+  return long || worksLate(state, r);
 }
 
 const longHoursMemo = new WeakMap<WorldState, { tick: number; turn: number; byJob: Map<number, boolean> }>();

@@ -1,58 +1,71 @@
 # I4G: The Town's interface
 
-**Iteration**: I4 Town, wave one. **Wave**: parallel. **Branch**: `cycle/i4g-interface`, from `cycle/i4x-integration`; PR into `cycle/i4x-integration`. **Recommended effort**: xhigh.
-**Depends on**: I4.0. **Runs alongside**: I4A to I4F, I4H, V5A, V5B. **Ports**: client 5277, relay 8887.
-*Draft (R3X, 2026-11-23); every design call marked "proposed (R3X draft)" waits for the master's or the owner's word.*
+**Iteration**: I4 Town, wave one. **Wave**: parallel. **Branch**: `cycle/i4g-interface`, from `cycle/i4x-integration` after I4.0; pull request into `cycle/i4x-integration`. **Model**: Fable. **Ports**: client 5277, relay 8887.
+**Depends on**: I4.0. **Runs alongside**: I4A to I4F, I4H, V5A, V5B.
+*Rewritten 2026-12-20 against the code at P13's head; the rulings are in `docs/build/i4-wave-notes.md` (Rulings 9 to 14, 45 to 47).*
 
 ## Goal
 
-Everything wave one adds can be seen, read and used from the screen, in both lenses, as R3D was R3's interface. The Charter board shows the Town's goals and its trial; the era moment comes as a title card on both screens; the Ledger draws districts and sets their policies and the Hearth styles and restyles them; a contract is offered, accepted and followed on a card; Port Amberly's flavors and contract loads show in Balances; the new buildings explain themselves in their inspectors; guests show on the place card and in the evening edition; smoke has an overlay; the picker offers the era's pieces when the era arrives and keeps the older ones. Every new command has a sender and an undo.
+Everything wave one adds can be seen, read and used from the screen, in both lenses and in a solo valley, as R3D was R3's interface. The Charter board shows the Town's goals and its trial; the era moment comes as a title card; the Ledger draws districts and sets their policies and the Hearth styles and restyles them; a contract is offered, taken on and followed; Port Amberly and contract loads show in the Balances; the new buildings explain themselves in their inspectors; guests and performances show on the place card and in the edition; smoke has an overlay; the pickers offer the era's pieces when the era arrives and keep the older ones; the Village chapter and the Town's live side by side in the books. Every new command has a sender and an undo.
 
 ## Read
 
-- `CLAUDE.md`; `docs/build/i4-wave-notes.md` (Panels and the views they read; the era moment's proposed timing; File ownership I4G)
-- `docs/spec/17-presentation.md`: The redesign's interface (books, cards that wait their turn, the feed, the highlight's outline), UI; R2D's and R3D's As built (`docs/build/cycle-r2d-interface.md`, `cycle-r3d-follow-the-thread.md`)
-- `docs/spec/18-eras.md`: The era moment, Rules (older pieces stay buildable); `docs/spec/15-progression.md`: Ranks and Charters, the rank-up moment
+- `CLAUDE.md`; `docs/build/i4-wave-notes.md` (How the wave works; Rulings 9 to 14 and 45 to 47; Panels and the views they read; File ownership I4G)
+- `docs/spec/17-presentation.md`: The redesign's interface (books, the feed, cards that wait their turn and P4B's quiet news, the highlight's outline), UI
+- `docs/spec/18-eras.md`: The era moment, Rules (older pieces stay buildable); `docs/spec/15-progression.md`: Ranks and Charters, the rank-up moment, The end of the Village chapter
 - `docs/spec/13-ledger.md`: Districts, Levers, Reports; `docs/spec/12-hearth.md`: District styles; `docs/spec/16-coop.md` (guardrails, undo, lenses)
 - `docs/spec/20-architecture.md`: I4 contracts
 
 ## You own
 
-The I4G paths in the wave notes: `apps/client/src/input/tools/district.ts` (one registry line), `ui/panels/Districts.tsx` (a line on P3B's Books shelf), `ui/panels/EraMoment.tsx`, the contracts card (a line in `ui/cards.ts` and its panel), the I4 lines in `ui/panels/{Charter,Trial,RankUp,Chronicle,Balances,BuildingInspector,ResidentInspector,PlaceCard,Edition,SeasonPlan}.tsx` and `ui/GoalPill.tsx`, `ui/Picker.tsx` (by era), the smoke overlay (`ui/lenses.ts` one line, its ramp in `render/layers/overlays.ts`), `state/mirror.ts`, `state/undo.ts`, `worker/messages.ts` (additive); e2e `apps/client/e2e/i4g-*.spec.ts`; shots `docs/build/screenshots/i4g-*`.
+The I4G paths in the wave notes: `apps/client/src/ui/**`, `input/catalog.ts`, `input/tools/district.ts` and its registry line, `state/undo.ts`, `state/mirror.ts` beyond I4.0's four signals, the `app/` hooks (`session.ts` lines, `seasonsHook.ts`, `teaBreakHost.ts`), the smoke overlay (`ui/lenses.ts` lines, a new `render/overlaySmokeDraw.ts`, its builder, dispatch and refresh lines in `render/layers/overlays.ts`), `ui/icons.tsx`; e2e specs named for what they check; the Town's scenes in `tools/shots/shots.mjs` (`BOOKS` there too).
 
 ## You can rely on
 
-- I4.0: `EraView` and `era.changed`, the Town's `CharterView` lines and the raid trial's view, `DistrictView` and `districts.updated` with the district commands (validate and store; owed to you), `ContractView` and `contracts.updated` with `contract.accept` and `contract.decline` (owed to you), `TourismView` and `tourism.updated`, `PlaceView.guests`, `DrawParts.show`, `BuildingView.era`, `style`, `district` and `smoke`, `WeatherView.wind`, `season.setPlan`'s district field, the content `eras` on every def. Real data as I4A to I4F land; until then mocks, as R2D's `ui/mocks/evening.ts` did.
-- R1C's books and cards, R2D's Mirror, place card, evening edition and highlight API, R3D's inspectors and Town Book, P3B's bottom bar and Books shelf, C4F's zone tool (the district brush's model), C5F's trial and raid cards, C4D's rank-up moment, R3G's storybook (chapters).
+- I4.0: the Mirror's `era`, `districts`, `agreements` and `tourism` signals; `EraView` and `era.changed`; `CharterView` with `sealed`; `DistrictView` and the district commands (owed to you); `AgreementView` and `agreement.accept`, `agreement.decline` (owed to you); `TourismView`, `PlaceView.guests`, `DrawParts.performance`; `BuildingView.era`, `district`, `smoke`; `WeatherView.wind`; `season.setPlan`'s `buildFirst: 'district:<id>'`; the content of the Town (Charter, buildings, pieces with `eras`, pages, feats, styles, policies). Real data as I4A to I4F land: merge the hub often; until then, mocks (a new mock file: `ui/mocks/town.ts` is already R3's Town Book mock).
+- As built (the code is the reference; the draft's guesses are wrong in places):
+  - Panels registry `ui/panels/index.ts` (`PanelDef`; orders and keys in use: book keys b c h j k l m n o p u are taken, x and y are free); tools registry `input/tools/index.ts` (one factory a line, sorted; `district` goes between `decor` and `erase`); `apps/client/src/registries.test.ts` pins the tool list and the order; `ui/toolbar.test.ts` holds seven named tools a lens at most (the Ledger has five).
+  - The zone tool is hidden: zone brushes are the Zones shelf of the Ledger's Build picker (`Picker.tsx`, `input/catalog.ts`), and zone paint has no undo and no guardrail, so it is not a model for those. An inked edge is `render.highlight({ tiles, outline: true })`.
+  - Pickers: `ui/Picker.tsx` is the Ledger's; the Hearth's Build and Decor pickers are in `ui/Toolbar.tsx`; listing, locks and teasers in `input/catalog.ts` (`lensOffering`, `buildingChoices`, `decorChoices`, `teasableLater`); the card `ui/pickerCards.tsx`.
+  - Commissions on screen are the model for contracts: a Ledger feed line (`ui/seasonAlerts.ts`) and Take it on / Decline rows among the Balances trade page's orders (`balancesNeighbors.tsx`, mounted in `Balances.tsx`). Balances has three tabs (Trade first, Families, Neighbors, which renders any neighbor).
+  - Cards (`ui/cards.ts`): since P4B only moments take the middle by themselves; a card needs a `UiState` signal, a `cardTitle` case, a `closeCard` case (`app/seasonsHook.ts`), a tea-break line (`app/teaBreakHost.ts`), an entry in `ui/quietNews.test.ts`'s Esc map, and an app hook (`app/projectsHook.ts` is the model).
+  - The chapter and the storybook are Village-only today: `ui/chapter.ts` (`chapterDone` reads the current trial), `ui/storybook.ts` (`CHAPTERS` holds the Village; "Later Charters' chapters come with I4."), `ui/panels/Chapter.tsx` (the line "The Town Charter comes in a later update, and we would rather say so than invent a goal." asserted by `chapter.test.ts`), `GoalPill.tsx` and `Charter.tsx` (Village chapter branches only when `c.next` is empty), `Trial.tsx` (winter words).
+  - Books shelf `ui/shelf.ts` (`shelfRules`, `BOOK_BLURB`, `BOOK_GROUPS`; door lists pinned in `shelf.test.ts`), `ui/bookMarks.ts`.
+  - Overlays: P12's draw helpers in their own files (`render/overlayThreatDraw.ts`, `overlayFloodDraw.ts`) with a builder, a dispatch line in `rebuild()` and a refresh line in `update()` of `render/layers/overlays.ts`; the shared `ramp`; an overlay in both lenses is two lines in `ui/lenses.ts`; the glyph in `ui/icons.tsx`.
+  - Words: inspector words in `ui/panels/{buildingWords,specializedWords,levelWords,cardWords}.ts`; the edition's lines are written by the sim (`EveningView.lines`), the client prints them; solo helpers (`RankUp.tsx`'s `openTo`, `Chapter.tsx`'s `chapterMade`, `copy.ts`'s `*Solo` strings); `folkLabel` (never a species); stylesheets beside their component or in `ui/styles/` with theme tokens only (`ui/stylesheets.test.ts`).
+  - Undo (`state/undo.ts`: `capture()` and `inverseOf()`, `UndoEntry`, `groupNext`, `PLAN_KEYS` for a season-plan key); the guardrail helper `input/removal.ts` (`removeWithCare`).
+  - The sender test (`test/every-command-has-a-sender.test.ts`) counts any `t: '<cmd>'` literal in client source, undo inverses included (`undo.ts` uses `cmd.t` to avoid that).
 
 ## Tasks
 
-Where a task says how a thing looks, reads or is dismissed and names no spec section, it is proposed (R3X draft).
+Where a task says how a thing looks, reads or is dismissed and no spec section says, the call is yours: say it in the pull request.
 
-1. **The Town Charter and its trial**: the Charter board's Town goals with their lane icons and progress (the master and pages from R3 among them), the claim, the trial card for a raid (the day, the side and band as the telegraph reveals them, what helps: walls, towers, lanterns, the Watch), the result and what it sealed. The goal pill leads to the next step.
-2. **The era moment** (`18-eras.md`; proposed timing, R3X draft): when `era.changed` arrives, a title card across both screens ("The Age of Steam"), dismissed by each seat for itself; the Chronicle's chapter title page; the Charter board's list of what the era opens in both lanes. V5B's fireworks, grade and brass band follow at that dusk; check the two meet in place.
-3. **Districts**: the Ledger's district brush (paint, rename, remove; a ghost of the district's edge as C4F's zones), a Districts book in both lenses listing each district with its policy (the Ledger's control), its style and era (the Hearth's control), and a restyle under way (how far, what it waits on). Policies and styles say what they do in one line each. Undo for every district command; the partner's guardrail as for removing their work (`16-coop.md`).
-4. **Contracts and Port Amberly**: an offer as a card that waits its turn (neighbor, good, amount, price, deadline, the fee if short, whether the town holds it now), accepted or declined from it with undo while it waits; an accepted contract's progress; the result in the feed. Port Amberly in Balances' neighbors (its flavors, its terms, the boat's days) and contract loads in the carried columns.
-5. **The new buildings and folk**: the steam works' coal and smoke and the trade they make room for; the Glassworks and Printing Press; the inn (rooms, tonight's guests), the theater and bandstand (the next show night), the library, the post office (as I4E builds it), the clinic's reach; a home's Next tier line for Merchants; a building's era and style; the place card's guests and show; the evening edition's guests line. Each line short, warm and dry.
-6. **The picker by era** (`18-eras.md`, Rules): older pieces stay; later pieces appear when their era arrives; a piece of the era carries a small mark.
-7. **The smoke overlay**: on the Ledger's overlays, smoke by tile from the views (the wind's arrow shown), one line in `ui/lenses.ts`.
-8. **Senders and checks**: take every I4 command off `OWED_SENDERS` and `OWED_FIELDS`; no two feed lines read the same; cards never cover one another; the storybook prints the Town's chapter (R3G's chapter runs to the next sealed Charter: check it).
-9. **e2e and shots**: the Town claimed and its trial card; the title card on both seats; a district drawn, a policy set, a style set and a restyle under way, each undone; a contract accepted and kept; guests on a summer evening; the smoke overlay; both lenses, by day and lamplight, at 1250 px.
+1. **The Town Charter and its trial**: the board's Town goals with their lane tags and meters (the master and pages among them), the claim, and the trial for a raid (the day, the side and band as the telegraph reveals them, what helps: walls, towers, lanterns, the Watch, held places, a turn-out), the result and what it sealed; the muster on Peaceful; the goal pill leads to the next step. The Village chapter survives the Town's trial: chapters read `CharterView.sealed`; the storybook gains the Town's chapter (it runs to the Town's seal); the chapter card's "later update" line goes, and the Village chapter card leads to the Town Charter once it is posted. Trial words for a raid (not "stock up"). Solo readings for "ideally together" and "nicer together".
+2. **The era moment** (Ruling 14): a title card ("The Age of Steam") on every connected screen when `era.changed` arrives, a moment that takes the middle as the rank-up does, dismissed by each seat for itself and seen once by a seat that joins later (`ui/chapter.ts`'s seen-once memory is the model); the Chronicle's chapter title page; the Charter board's list of what the era opened in both lanes. V5B's fireworks, grade and music follow at that dusk: check the two meet in place.
+3. **Districts** (Rulings 26 to 31, 46, 47): the district brush as a Ledger tool (paint, erase, a new district, rename through `ui.prompt`; the district's edge inked with the highlight outline while the tool is out; a colored wash of districts while it is out, gone with the tool); a Districts book in the town's own shape (`BOOK_GROUPS` with the Pattern Book and the Town Book, so no new door), listing each district with its policy (the Ledger's control), its style and era (the Hearth's control), the restyle under way (how far, what it waits on); policies and styles say what they do in one line each; either seat may use every control; undo for every district command; the guardrail when removing a district the partner drew; the season plan's "build first" offers districts.
+4. **Contracts and Port Amberly** (Ruling 45): an offer is a Ledger feed line and a row among the trade page's orders (neighbor, good, amount, price, deadline, the fee if short, whether the town holds it now), taken on or declined there with undo while it waits; an accepted contract's progress there and in the post office's inspector; the result in the feed. Port Amberly in Neighbors; contract loads in the trade page.
+5. **The new buildings and folk**: the steam mill (coal, smoke, the mill it drives, why it rests), the Glassworks, the Printing Press, the clinic's reach, the inn (rooms, tonight's guests), the theater and the bandstand (the next show or band night; the bandmaster), the library, the post office (offers); a building's era and style; the Merchants' house; the place card's guests and tonight's performance; the edition's guests line (the sim writes it: check it reads well in place). Each line short, warm and dry.
+6. **The pickers by era** (Ruling 13): older pieces stay; later pieces appear when their era arrives (the sim's `meetsRequires` gate, mirrored in `input/catalog.ts`); a piece of the era carries a small mark; teasers for the Town's buildings read as "At Town rank".
+7. **The smoke overlay**: on the Ledger's and the Hearth's overlays (two lines), smoke by tile drawn from the views (each works' smoke and the wind, mirroring `smokeAt`'s plume shape), with the wind's arrow; `render/overlaySmokeDraw.ts`.
+8. **Senders and checks**: take every I4 command off `OWED_SENDERS`; no two feed lines read the same; cards never cover one another; the pinned lists move with reasons (tools, doors, the seven-tool limit, the Esc map, tool icons).
+9. **e2e and pictures**: specs named for what they check (for example `town-charter.spec.ts`, `era-moment.spec.ts`, `districts.spec.ts`, `contracts.spec.ts`, `guests.spec.ts`, `smoke-overlay.spec.ts`), one or two tagged `@smoke`: the Town claimed and its trial card; the title card once on each of two seats; a district drawn, a policy set, a style set and a restyle under way, each undone; a contract taken on and kept; guests on a summer evening; the smoke overlay; both lenses, by day and lamplight, at 1250 px; solo where it differs. Pictures attached to the pull request (from specs or `npm run shots`), never committed.
 
 ## Acceptance criteria
 
-- [ ] `OWED_SENDERS` and `OWED_FIELDS` hold no I4 entry; each command has undo; words are warm, dry, US spelling, no em dashes.
-- [ ] The e2e specs above pass with two browsers; the title card shows on both screens once; the shots are in the PR.
-- [ ] Panels read the Mirror, never the sim; typecheck, lint, unit tests, build and e2e pass.
+- [ ] `OWED_SENDERS` holds no I4 command; each command has undo; words are warm, dry, US spelling, no em dashes; every new line has its solo reading where it names a partner.
+- [ ] The e2e specs above pass with two browsers; the title card shows on each screen once; the pictures are in the pull request.
+- [ ] Panels read the Mirror, never the sim; typecheck, lint, both unit tiers, build and e2e pass.
 
 ## Out of scope
 
-The rules behind every line (I4A to I4F); every look and the era's grade, fireworks and music (V5A, V5B); advisors (I4H).
+The rules behind every line (I4A to I4F); every look, the era's grade, fireworks and music (V5A, V5B); advisors (I4H); the changelog and the what's-new note (give your lines in the pull request; I4X writes them).
 
 ## Notes
 
-- Open: whether the Districts book is a book on the shelf or a lens toolbar entry (P3B keeps the bottom bar to six or seven named tools); proposed (R3X draft): a book, with the brush in the Ledger's zone tool group.
-- Open: who may set a district's style when both seats are present (P22: the Hearth assigns or edits it); proposed (R3X draft): either seat, with the Hearth lens's control, as the composing tools are.
-- From R2D and R3D: keep lines inside the inspector's width at 1250 px; selections draw an inked outline, never a filled block.
-- Say in the PR what the interface cost and what you cut, so I4X knows.
-- Runs as the build and review loop (`31-parallel-development.md`): one or two rounds of quality check, dead-end hunt and player's chair (read every new line in place, in both lenses) before the PR.
+- Keep lines inside the inspector's 320 px column at 1250 px; selections draw an inked outline, never a filled block; nothing lights up unasked (P4D).
+- Say in the pull request what the interface cost (draws, frame time for the overlay) and what you cut.
+- Run it as the build and review loop: one or two rounds of quality check, dead-end hunt and player's chair (read every new line in place, in both lenses and solo) before the pull request.
+
+## As built
+
+Filled in by the cycle.

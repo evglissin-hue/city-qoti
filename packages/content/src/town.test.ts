@@ -70,6 +70,9 @@ describe('R3 supplies on decor', () => {
         'birdbath',
         // The chandler's candle stand burns candles as the lantern does.
         'candle-stand',
+        // The Age of Steam's gas lamp and Old Town's lantern still burn candles.
+        'gas-lamp',
+        'old-town-lantern',
       ].sort(),
     );
   });
@@ -158,8 +161,10 @@ describe('R3 masters', () => {
       expect(shelf, `${m.good} has a shelf`).toBe(true);
     }
     for (const [good, makers] of goodsMade) expect(makers, good).toHaveLength(1);
-    // Every new good has its maker.
-    for (const g of goods.slice(16))
+    // Every new good has its maker. The first nine after the sixteen are the masters' goods; the
+    // Town's coal, glass and tea (appended after them) have no master: coal and tea come by trade,
+    // glass from the Glassworks or by trade.
+    for (const g of goods.slice(16, 25))
       if (!g.raw || g.id === 'butter') expect(goodsMade.has(g.id), g.id).toBe(true);
   });
 

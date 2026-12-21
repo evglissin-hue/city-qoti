@@ -20,7 +20,11 @@ const OTHER_LOW = 600;
 
 function optsOf(id: string, style: string, seed: number): KitBuildOptions {
   const kit = kitById.get(id)!;
-  const def = content.buildings.find((b) => artKitId(b.art) === id);
+  // The kit's own building where there is one (the Merchants' house borrows the townhouse's kit at
+  // three storeys, and sorts first), else the first that draws with it.
+  const def =
+    content.buildings.find((b) => b.id === id && artKitId(b.art) === id) ??
+    content.buildings.find((b) => artKitId(b.art) === id);
   return {
     size: def?.size ?? kit.footprint?.size ?? [2, 2],
     entrance: def?.entrance ?? kit.footprint?.entrance ?? [1, 1],

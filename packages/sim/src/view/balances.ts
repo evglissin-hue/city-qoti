@@ -19,6 +19,7 @@ import { content } from '@qoti/content';
 import { GOOD_FAMILIES, PENNIES_PER_COIN, TAB_PER_RESIDENT } from '../constants';
 import type { BalanceLine, BalancesView, Building, WorldState } from '../contracts';
 import { methodOf } from '../state/zones';
+import { goodOpen } from '../state/village';
 import { tradePageView } from './tradePage';
 import { passClosed, winterMark } from '../systems/carrier/api';
 import {
@@ -60,9 +61,12 @@ export function balancesView(
   const lines: BalanceLine[] = GOOD_FAMILIES.map((family, f) => {
     // A master's good is listed once some master makes it, it is in store or on offer, so the
     // book shows nobody a flavor the town has never had (SHELF_GOODS holds none until R3B adds them).
-    const goods = SHELF_GOODS[f]!.filter(
-      (g) => !isMasterGood(g) || made.has(content.goods[g]!.id) || (stock[g] ?? 0) > 0 || offered[g] === true,
-    );
+    // A good the valley cannot have before a later rank (the Town's tea and glass) waits for it too.
+    const goods = SHELF_GOODS[f]!.filter((g) => {
+      const def = content.goods[g]!;
+      const seen = made.has(def.id) || (stock[g] ?? 0) > 0 || offered[g] === true;
+      return (!isMasterGood(g) || seen) && (goodOpen(state, g) || seen);
+    });
     const terms = c.families[f]!;
     const priceOf = (g: number): number => state.market.prices[g] ?? content.goods[g]!.basePrice;
     let weight = 0;

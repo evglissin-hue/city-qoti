@@ -13,6 +13,7 @@ import { entranceTiles, footprintTiles } from '../../rules/footprint';
 import { findById } from '../../state/entities';
 import { atLevel, hasTag } from '../../state/zones';
 import { doorTile } from '../movement/api';
+import { steamRoom } from '../steam/api';
 
 const S = MAP_SIZE;
 /** A door or lot may sit this many tiles (Manhattan) off the nearest road tile and still count. */
@@ -492,5 +493,7 @@ export function capacityOf(state: WorldState, specialized: Building): number {
   if (def.id === 'sawmill' && state.weather.river.frozen) cap -= 1;
   // A master miller's room for one more baker, Mill Town's room by each mill.
   cap += masterRoom(state, specialized) + callingRoom(state, specialized);
+  // A steam mill driving it: room for more hands (a sawmill driven keeps its room through the freeze).
+  cap += steamRoom(state, specialized);
   return Math.max(0, cap);
 }

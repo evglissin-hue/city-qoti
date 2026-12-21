@@ -157,6 +157,10 @@ export function hashState(state: WorldState): string {
       show: state.show,
       gatherings: state.gatherings,
       marks: state.marks,
+      era: state.era,
+      districts: state.districts,
+      agreements: state.agreements,
+      tourism: state.tourism,
     }),
   );
   return h.hex();
