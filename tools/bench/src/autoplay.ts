@@ -259,9 +259,16 @@ export function autoplay(seed: string, days: number, opts: AutoplayOptions = {})
   let villageFrom = opts.from && rankAtLeast(h.world, 'village') ? played : 0;
   const watch = new HealthWatch();
   const health = new Map<string, HealthIssue>();
+  /** The raid the pair last dropped in for (its first tick), -1 between raids. */
+  let raidMet = -1;
   const look = () => {
     for (const i of watch.check(h.world)) if (!health.has(i.kind + i.id)) health.set(i.kind + i.id, i);
     opts.onHour?.(h.world);
+    const raid = h.world.raid?.startTick ?? -1;
+    if (raid === raidMet) return;
+    raidMet = raid;
+    if (raid >= 0 && !planner.offLanes.has('ledger'))
+      for (const t of team) if (t.advisor.raidStarted) as(t, (a) => a.raidStarted!());
   };
   if (opts.from) for (const t of team) as(t, (a) => a.resume?.());
   try {

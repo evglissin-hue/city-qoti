@@ -64,6 +64,8 @@ export interface Visit {
 export interface Advisor {
   /** A run that starts from a save, before its first visit: read back from the town what a founding run remembers. */
   resume?(): void;
+  /** Runs within the hour a raid begins, for what the pair drops in to do that night. */
+  raidStarted?(): void;
   /** The first morning at Village rank, before that morning's visit. */
   rankUp?(): void;
   /** One visit: read the town, propose wants, pull levers. */

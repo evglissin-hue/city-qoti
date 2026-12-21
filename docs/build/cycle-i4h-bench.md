@@ -64,4 +64,27 @@ Changing a system to make a number pass (report it to the master and I4X); the i
 
 ## As built
 
-Filled in by the cycle.
+### The baseline
+
+Measured on the hub at `6bbb86d4` (I4.0, I4B and I4D in; I4A, I4C, I4E and I4F not yet), 70 days, `npm run report` and `npm run lanes`:
+
+```
+seed            worst@d mean crf% lean led/hea/ref treats mn/avg/mx/end gard climb         mstr     pg cl lit% all/win debt/res owed/line health
+willow          45%@15   74%  29%    0 115/464/2   11/54.1/131/63          0 6:foresters-l 20/26/26  2  0 98%/100%     18.1 2604/2880     treats-unsold:1
+willow/newcomer 58%@69   75%   0%    7 159/647/4   0/5.6/30/0              0 4:foresters-l 35/11/11  1  0 42%/50%      19.7 3016/3060     none
+hazel           61%@69   79%  12%    0 102/1030/1  0/31.0/83/25            0 4:foresters-l 40/16/16  2  0 59%/59%      19.0 2256/2380     none
+hazel/newcomer  60%@66   79%  14%    0 116/698/0   0/8.4/20/19             0 5:foresters-l 29/13/13  1  0 27%/37%      18.6 1845/1980     none
+oak             44%@66   67%   3%    0 116/720/2   12/31.2/76/22           0 3:foresters-l 30/13/13  2  0 51%/62%      19.8 2200/2220     treats-unsold:1
+oak/newcomer    64%@22   78%   4%    0 89/426/1    3/15.9/34/11            0 6:foresters-l 19/8/8    2  0 29%/38%      21.4 1175/1100     treats-unsold:1
+birch           63%@52   81%  13%    0 90/795/5    0/21.5/69/0             0 7:fishery:2   23/12/12  3  1 53%/66%      17.7 1624/1840     site-unsupplied:1
+birch/newcomer  51%@67   73%   7%    0 84/636/10   0/9.4/19/18             0 6:foresters-l 30/12/12  1  0 42%/60%      18.3 1319/1440     hands-spiral:1
+```
+
+| Lanes test | both: residents, Craftsfolk households | Hearth off: residents | Ledger off: residents | Ledger decisions (limit 150) | Hearth | refused |
+|---|---|---|---|---|---|---|
+| willow | 132, 12 | 51 (39%) | 23 (17%) | 120 | 465 | 2 |
+| hazel | 98, 2 | 51 (52%) | 24 (24%) | 95 | 818 | 0 |
+| oak | 107, 4 | 47 (44%) | 23 (21%) | 117 | 617 | 3 |
+| birch | 90, 7 | 46 (51%) | 24 (27%) | 93 | 827 | 6 |
+
+Every lanes run passes, and no lane alone raises a Craftsfolk household on any seed. Before any of the wave's own flows, every seed owes most of its credit line on the last day, and oak's newcomers are past theirs (1,175 on 1,100).

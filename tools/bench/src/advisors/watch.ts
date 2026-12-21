@@ -11,30 +11,43 @@
 //   the gates shut), and a palisade ring with gates round the richest store, if the timber and coins
 //   are there. During a raid (if a visit ever falls in one) it rings the bell and lights the lanterns.
 // - Captured bandits are offered a home while one stands empty, else sent off.
+// - The Town: a Watch of six once the Town Charter asks for one and the town is nearly big enough to
+//   claim it (on the Peaceful dial too, which has no raids but the same Charter). For the trial's raid
+//   the Watch is posted at the three richest doors that day (a posted pair holds its door), a
+//   watchtower stands by the richest, the town is called to turn out, and the Ledger is there at dusk.
 import { content } from '@qoti/content';
 import {
+  calendar,
   canPaintWall,
   DUTY_EVERY,
   frontOf,
   heldValue,
   raidsPossible,
   rankAtLeast,
+  handlerFor,
   threatView,
   vacantHomes,
   valuables,
   worldIndex,
   type Building,
+  type Command,
   type WorldState,
 } from '@qoti/sim';
 import { spareHands } from '../labor';
 import { costOf, URGENT, type Planner } from '../planner';
-import { G, S, sites } from '../town';
+import { charterOpen, count, G, S, sites } from '../town';
 import type { Advisor, AdvisorDef, Visit } from './types';
 
 /** The most members the advisor asks for. */
 export const WATCH_TARGET = 4;
 /** The fewest members once a raid has been telegraphed (pressing: may use the labor reserve). */
 export const WATCH_MIN = 2;
+/** The Watch a Town keeps: what its Charter asks for, two to each of three doors on the trial's night. */
+export const WATCH_TOWN = 6;
+/** Residents from which a Village recruits the Town Charter's Watch (before, the hands are worth more at work). */
+const RECRUIT_AT = 100;
+/** How near the richest store's door the trial's watchtower stands. */
+const TOWER_NEAR = 3;
 /** Coins a day for the stipend (half a coin each for four: a point of training a day). */
 export const WATCH_BUDGET = 2;
 /** Timber kept back when building a palisade ring (a Forester's Lodge must be rebuildable). */
@@ -45,6 +58,24 @@ function richest(w: WorldState): Building[] {
     .map((b) => ({ b, v: heldValue(b) }))
     .sort((a, b) => b.v - a.v || a.b.id - b.b.id)
     .map((x) => x.b);
+}
+
+/** The Watch the Town Charter asks for, once the town is nearly there, and what a Town keeps after. */
+export function townWatch(w: WorldState): boolean {
+  if (rankAtLeast(w, 'town')) return true;
+  return (
+    w.charter.charter === 'town' &&
+    w.residents.length >= RECRUIT_AT &&
+    (charterOpen(w).includes('watch') || w.watch.members.length >= WATCH_TOWN)
+  );
+}
+
+/** The Town's trial by raid is this season's, and not yet judged. */
+export function trialByRaid(w: WorldState): boolean {
+  const t = w.trial;
+  if (!t || t.kind !== 'raid' || (t.status !== 'upcoming' && t.status !== 'running')) return false;
+  const now = calendar(w.tick);
+  return t.season === now.season && t.year === now.year;
 }
 
 /** Tiles round a building's footprint at `r` tiles out (its door front inside the ring). */
@@ -75,10 +106,12 @@ class Watch implements Advisor {
 
   visit(_v: Visit): void {
     const w = this.w;
-    if (!rankAtLeast(w, 'village') || !raidsPossible(w)) return;
+    if (!rankAtLeast(w, 'village') || !(raidsPossible(w) || townWatch(w))) return;
     this.house();
     this.roster();
+    if (!raidsPossible(w)) return;
     this.posture();
+    this.trial();
     this.telegraphed();
     this.live();
     this.captives();
@@ -92,7 +125,7 @@ class Watch implements Advisor {
 
   private house(): void {
     if (this.w.buildings.some((b) => b.def === 'watch-house')) return;
-    const pressing = this.threatened();
+    const pressing = this.threatened() || townWatch(this.w);
     this.p.propose({
       def: 'watch-house',
       priority: pressing ? URGENT : 4,
@@ -109,7 +142,10 @@ class Watch implements Advisor {
     // Each spare hand covers DUTY_EVERY members' duty days; keep the planner's reserve of one.
     // Once raids are real, two at least: two members cost the work of half a hand.
     const allowed = Math.max(0, spareHands(w) - 1) * DUTY_EVERY;
-    const want = Math.min(WATCH_TARGET, Math.max(allowed, this.threatened() ? WATCH_MIN : 0));
+    const town = townWatch(w);
+    const want = town
+      ? WATCH_TOWN
+      : Math.min(WATCH_TARGET, Math.max(allowed, this.threatened() ? WATCH_MIN : 0));
     // With slack too: the spare hands flip by one most days, and willow's target went 2, 4, 2,
     // 4 eleven times in seventy days, each turn re-setting the posture (a chore). It rises when there
     // is room, and comes down only when the town is more than a hand short of the watch it keeps.
@@ -127,8 +163,9 @@ class Watch implements Advisor {
 
   private posture(): void {
     const w = this.w;
-    // Two to a guard point: one store with up to three members, the second with four.
-    const stores = richest(w).slice(0, w.watch.members.length >= 4 ? 2 : 1);
+    // Two to a guard point: one store with up to three members, the second with four, the third with six.
+    const members = w.watch.members.length;
+    const stores = richest(w).slice(0, members >= WATCH_TOWN ? 3 : members >= 4 ? 2 : 1);
     const guards = stores.map((b) => {
       const t = frontOf(b);
       return [t % S, Math.floor(t / S)] as [number, number];
@@ -137,8 +174,41 @@ class Watch implements Advisor {
     // A posture stands until the guard count changes or a guard point no longer fronts a
     // store (it followed the richest store before, and moved with every day's stock).
     const fronts = new Set(richest(w).map((b) => frontOf(b)));
-    if (guards.length === 0 || (now.length === guards.length && now.every((t) => fronts.has(t)))) return;
+    // On the day of the trial's raid the posts go to the doors that are the richest that day: a posted
+    // pair holds its door all night, and the gang heads for the three richest it can take.
+    const raidDay = trialByRaid(w) && w.threats.scheduled?.day === calendar(w.tick).day;
+    if (raidDay) {
+      const at = (t: readonly [number, number][]) => t.map(([x, z]) => z * S + x).join();
+      if (at(guards) === at(now.map((t) => [t % S, Math.floor(t / S)]))) return;
+    } else if (guards.length === 0 || (now.length === guards.length && now.every((t) => fronts.has(t))))
+      return;
     this.p.do('watch posture', [{ t: 'watch.setPosture', guards }]);
+  }
+
+  /** Ahead of the trial's raid: a tower by the richest door, and the town turned out to keep it. */
+  private trial(): void {
+    const w = this.w;
+    if (!trialByRaid(w)) return;
+    const store = richest(w)[0];
+    if (store && count(w, 'watchtower') === 0) {
+      const f = frontOf(store);
+      const [fx, fz] = [f % S, Math.floor(f / S)];
+      this.p.propose({
+        def: 'watchtower',
+        priority: URGENT,
+        cost: costOf('watchtower'),
+        pressing: true,
+        essential: true,
+        only: (x, z) => Math.max(Math.abs(x - fx), Math.abs(z - fz)) <= TOWER_NEAR,
+      });
+    }
+    const call: Command = { t: 'turnOut.call', kind: 'raid' };
+    if (!handlerFor(call)?.validate(w, 0, call as never)) this.p.do('turn out for the trial', [call]);
+  }
+
+  /** The trial's raid has come: the Ledger is there for it, as anyone would be. */
+  raidStarted(): void {
+    if (trialByRaid(this.w)) this.live();
   }
 
   private telegraphed(): void {
@@ -203,8 +273,8 @@ export const watch: AdvisorDef = {
   id: 'watch',
   lane: 'ledger',
   slot: 45,
-  // Threats and the Watch, once the content has a Watch House and the run turns the threat dial on.
-  plays: (opts) =>
-    !!opts.village && (opts.threat ?? 'peaceful') !== 'peaceful' && content.buildingById.has('watch-house'),
+  // Threats and the Watch, once the content has a Watch House. On the Peaceful dial (no raids) only the
+  // Town Charter's Watch is kept.
+  plays: (opts) => !!opts.village && content.buildingById.has('watch-house'),
   create: (p) => new Watch(p),
 };
