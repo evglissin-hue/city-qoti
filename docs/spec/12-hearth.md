@@ -126,6 +126,20 @@ The six unlocks are new decor (stand-in art until C4E draws them). Detectors onl
 
 The four unlocks and the Swing are new decor with stand-in art until C5E draws them. The detectors look only at orchards, play pieces, benches and pond tiles, so the whole patterns pass stays under 1 ms on the village fixture (bench: `village passes`).
 
+**I4 Town patterns (7, I4F)**, looked for and hinted from Town rank on (`townPatterns.ts`; Old Town, the eighth, is `18-eras.md`'s):
+
+| Pattern | Rule | Site bonus | Unlocks |
+|---|---|---|---|
+| Arcade Street | 3+ buildings side by side on one street (facing one way, fronts on one line, at most 1 tile between neighbors), each carrying the arcade module, with 2+ lanterns or lamp posts within 1 tile of the run's fronts | +7 comfort r3 | Hanging Basket |
+| Quiet Lane | a lane or path run of 8+ connected tiles with 4+ home doors facing it, noise of 1 or less on every tile of the run, and 2+ seats along it | +6 comfort r2 | Garden Gate |
+| Festival Ground | an open lawn of 6x6 tiles (no building, road, water or field) holding 2+ kept festival pieces, with 4+ seats on it or at its edge | +8 comfort r4 | Festival Pole |
+| Allotments | 4+ garden beds each within 6 tiles of another, a path or lane beside 2+ of them, and a tool rack, a rain barrel and a bench within 3 tiles of a bed | +6 nature r3 | Cold Frame |
+| Riverside Steps | a path or lane reaching the river's edge (a road tile beside river water), with stairs on it within 5 steps of that edge along the path, and a seat and a lantern within 2 tiles of where it meets the water | +7 view r3 | Rowing Boat |
+| Bandstand on the Green | the bandstand on open lawn (nothing else built, no road and no field within 2 tiles of its footprint), with 6+ seats within 5 tiles of it and 2+ grown trees within 6 | +8 comfort r4 | Deck Chairs |
+| Old Tree Sanctuary | 3+ grown trees within 3 tiles of one of them, no building within 4 tiles of any of them, 2+ seats and 3+ wildflower pieces within 3 tiles of the trees | +8 nature r4 | Owl Box |
+
+*As built (I4F)*: a seat is a seat piece (tag `seat`), as the Corner Cafe counts them; a light is a piece tagged `lantern` (the lantern, the lamp post, the gas lamp); wildflowers are the Wildflowers drift and the wildflower verge. Each page's file exports the measure its detector and its closest attempt both read (`arcadeRuns`, `quietRuns`, `lawnAround`, `allotmentPlots`, `riverMeetings`, `bandstandGreens`, `groves`), so the Book asks for what the page needs in words ("1 more garden bed within 6 steps of the others"). Quiet Lane's run is the quiet part of the lane: a tile with noise over 1 ends it, and its closest attempt says so. Riverside Steps' stairs come from a path that climbs a level, so on a flat bank the hint says to raise the ground first. A grove is looked for round each wildflower piece (forests are large and wildflowers few). Arcade Street and Quiet Lane are walks on the round, Festival Ground and Bandstand on the Green meeting places (content `places.walkPatterns`, `meetPatterns`); the others are places by their seats (Riverside Steps a view too, by the water). Allotments and Old Tree Sanctuary have a Lay it out (the sanctuary's trees go in as saplings); the others need modules, stairs, homes, kept pieces or the bandstand. From Town rank the Town's pages are hinted before older undiscovered ones (`hintOrderFor`), and a curious resident's postscript only names a page of a rank the town has reached (it could name a Village page in a Hamlet before). The seven detectors cost about 0.3 ms together on the Village fixture promoted to Town rank (Quiet Lane and Riverside Steps read the road tiles the pass already shares).
+
 **Later patterns** (rules written in their iteration's planning cycle):
 
 - **I3**: Orchard Path, Children's Corner, Reading Nook, Town Gate, Watch Lookout, Pond Garden.
