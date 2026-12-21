@@ -78,11 +78,15 @@ class Steam implements Advisor {
     if (count(w, STEAM_MILL) >= ENGINES_MAX || this.p.runDay - this.looked < RETRY_DAYS) return;
     if (w.buildings.some((b) => b.def === STEAM_MILL && b.stage === 'construction')) return;
     const mills = this.undriven();
+    // The first engine is what the age is about: it and its mill join a longer queue than the other
+    // buildings, and do not wait for spare hands (a Town has more jobs than hands for good).
+    const first = count(w, STEAM_MILL) === 0;
+    const priority = first ? 8 : 4;
     const want = {
       def: STEAM_MILL,
-      priority: 4,
+      priority,
       cost: costOf(STEAM_MILL),
-      pressing: false,
+      pressing: first,
       essential: false,
       town: true,
     };
@@ -92,9 +96,9 @@ class Steam implements Advisor {
       if (count(w, 'windmill') === 0 && count(w, 'sawmill') === 0)
         this.p.propose({
           def: 'windmill',
-          priority: 4,
+          priority,
           cost: costOf('windmill'),
-          pressing: false,
+          pressing: first,
           essential: false,
           town: true,
         });
