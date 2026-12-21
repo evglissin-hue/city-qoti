@@ -1,0 +1,161 @@
+// A contract's loads at the 10:00 visit (docs/build/i4-wave-notes.md, Ruling 34): first on the cart's
+// room out, before goods put first and ordinary sales; only from stock above the family's reserve and
+// winter mark; paid at the contract's price as exports and counted in what the town has shipped. The
+// closed pass stops them as it stops the cart.
+import { content } from '@qoti/content';
+import { describe, expect, it } from 'vitest';
+import { LEDGER_CATEGORIES, TICKS_PER_DAY } from '../../src/constants';
+import type { SimEvent, WorldState } from '../../src/contracts';
+import { carrierDay } from '../../src/systems/carrier';
+import { PASS_EVENT } from '../../src/systems/carrier/api';
+import { familyIndex } from '../../src/state/zones';
+import { balancesView } from '../../src/view/balances';
+import { agreementViews } from '../../src/view/agreements';
+import { createTickCtx } from '../../src/turn';
+import { tickAt } from '../fixtures/seasonsPlace';
+import { expectMoneyInvariant, moneySnapshot } from '../money';
+import { good } from '../ledger/helpers';
+import { accepted, townFixture } from '../agreements/helpers';
+
+const cheese = good('cheese');
+const bread = good('bread');
+const FOOD = familyIndex('food');
+const EXPORTS = LEDGER_CATEGORIES.findIndex((c) => c.id === 'exports');
+
+function visit(state: WorldState, season = 0, day = 2): SimEvent[] {
+  state.tick = tickAt(0, season, day, 10);
+  const ctx = createTickCtx(state);
+  carrierDay(state, ctx);
+  return ctx.events;
+}
+
+const soldToday = (state: WorldState, g: number): number =>
+  state.carrier.sold[state.carrier.sold.length - 1]![g] ?? 0;
+
+/** A Town with plenty of cheese and bread and Food kept at no reserve. */
+function stocked(cheeseUnits = 100, breadUnits = 0) {
+  const f = townFixture();
+  f.store.rt!.store[cheese] = cheeseUnits;
+  f.store.rt!.store[bread] = breadUnits;
+  f.state.carrier.families[FOOD]!.reserve = 0;
+  f.state.carrier.families[FOOD]!.sell = true;
+  return f;
+}
+
+describe("a contract's loads", () => {
+  it('go first on the cart, paid at the contract price, booked as exports and counted as shipped', () => {
+    const { state } = stocked();
+    const a = accepted(state, { good: cheese, amount: 15, price: 333 });
+    const before = moneySnapshot(state);
+    const shippedBefore = state.carrier.shipped[cheese] ?? 0;
+    const exportsBefore = state.economy.today.money[EXPORTS]!;
+    const events = visit(state);
+    expect(a.delivered).toBe(15);
+    expect(soldToday(state, cheese)).toBeGreaterThanOrEqual(15);
+    expect(state.carrier.shipped[cheese]! - shippedBefore).toBe(soldToday(state, cheese));
+    expect(state.economy.today.money[EXPORTS]! - exportsBefore).toBeGreaterThanOrEqual(15 * 333);
+    expect(state.trade.log.some((l) => l.neighbor === 'stonecross' && l.good === cheese && l.qty < 0)).toBe(
+      true,
+    );
+    const updated = events.find((e) => e.e === 'agreements.updated');
+    expect(updated).toMatchObject({ a: [{ id: a.id, delivered: 15 }] });
+    const note = events.find((e) => e.e === 'notify' && e.kind === 'carrier');
+    expect(note && 'text' in note ? note.text : '').toMatch(/15 cheese on contract first/);
+    expectMoneyInvariant(before, state);
+  });
+
+  it('take the whole room before goods put first and ordinary sales', () => {
+    const { state } = stocked(200, 200);
+    state.carrier.first = [bread];
+    const a = accepted(state, { good: cheese, amount: 500 });
+    visit(state);
+    // The peddler's cart (no Trading Post) carries 20 out: all of it went on contract.
+    expect(a.delivered).toBe(20);
+    expect(soldToday(state, bread)).toBe(0);
+  });
+
+  it('send what is left over several visits, never more than owed', () => {
+    const { state } = stocked(200);
+    const a = accepted(state, { good: cheese, amount: 25 });
+    visit(state, 0, 2);
+    expect(a.delivered).toBe(20);
+    visit(state, 0, 3);
+    expect(a.delivered).toBe(25);
+    visit(state, 0, 4);
+    expect(a.delivered).toBe(25);
+  });
+
+  it("never take the family's reserve", () => {
+    const { state } = stocked(30);
+    state.carrier.families[FOOD]!.reserve = 1000;
+    const a = accepted(state, { good: cheese, amount: 10 });
+    visit(state);
+    expect(a.delivered).toBe(0);
+    expect(state.buildings.reduce((n, b) => n + (b.rt?.store[cheese] ?? 0), 0)).toBe(30);
+  });
+
+  it('never go under the winter mark while the marks stand', () => {
+    const { state } = stocked(40);
+    state.seasonPlan.food = 1000;
+    const a = accepted(state, { good: cheese, amount: 10 });
+    // Summer day 5: the marks stand.
+    visit(state, 1, 5);
+    expect(a.delivered).toBe(0);
+  });
+
+  it('stop while snow shuts the pass', () => {
+    const { state } = stocked(100);
+    const a = accepted(state, { good: cheese, amount: 10 });
+    const start = tickAt(0, 3, 3, 0);
+    state.weather.events.push({
+      id: state.nextId++,
+      event: PASS_EVENT,
+      start,
+      end: start + 2 * TICKS_PER_DAY,
+      forecastTick: start - TICKS_PER_DAY,
+    });
+    visit(state, 3, 3);
+    expect(a.delivered).toBe(0);
+  });
+
+  it('leave a contract offered, turned down or closed alone', () => {
+    const { state } = stocked(100);
+    const offered = accepted(state, { good: cheese, amount: 10, status: 'offered' });
+    const kept = accepted(state, { good: cheese, amount: 10, status: 'kept' });
+    visit(state);
+    expect(offered.delivered).toBe(0);
+    expect(kept.delivered).toBe(0);
+  });
+
+  it('show on the trade page and in the view with what went, what is left and what the town could spare', () => {
+    const { state } = stocked(100);
+    const a = accepted(state, { good: cheese, amount: 30 });
+    visit(state);
+    const page = balancesView(state).trade!;
+    expect(page.contracts).toEqual([
+      expect.objectContaining({
+        id: a.id,
+        good: 'cheese',
+        delivered: 20,
+        left: 10,
+        neighborName: 'Stonecross',
+      }),
+    ]);
+    const row = page.goods.find((g) => g.good === 'cheese')!;
+    expect(row.contract).toBe(10);
+    expect(row.list).toBe('sell');
+    const view = agreementViews(state).find((v) => v.id === a.id)!;
+    expect(view.holds).toBe(80);
+    expect(page.contracts![0]!.holds).toBe(80);
+    expect(content.goods[cheese]!.id).toBe(view.good);
+  });
+
+  it('say when the deadline falls in winter', () => {
+    const { state } = stocked(0);
+    accepted(state, { good: cheese, amount: 10, deadline: 3 * 6 + 2 });
+    accepted(state, { good: cheese, amount: 10, deadline: 6 + 2 });
+    const [winter, summer] = agreementViews(state);
+    expect(winter!.winter).toBe(true);
+    expect(summer!.winter).toBeUndefined();
+  });
+});

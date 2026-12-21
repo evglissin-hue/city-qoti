@@ -52,8 +52,8 @@ export function townFixture(post = true): Town {
 }
 
 /** Sets what the town made of goods last season (by id). */
-export function madeLastSeason(state: WorldState, made: Record<string, number>): void {
-  for (const [id, n] of Object.entries(made)) state.economy.lastSeason!.produced[good(id)] = n;
+export function madeLastSeason(state: WorldState, made: readonly [id: string, units: number][]): void {
+  for (const [id, n] of made) state.economy.lastSeason!.produced[good(id)] = n;
 }
 
 /** A contract taken on, pushed onto the list by hand. */

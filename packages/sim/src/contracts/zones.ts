@@ -437,7 +437,7 @@ export interface TradePageView {
   leanGoods: string[];
   /** Masters' goods the valley leans to that no master makes yet. */
   masterHints: MasterHintView[];
-  /** Trade contracts taken on, oldest first: they load before anything else on the cart's room out. */
+  /** Trade contracts taken on with goods still to send, oldest first (absent with none): they load first. */
   contracts?: TradeContractView[];
 }
 

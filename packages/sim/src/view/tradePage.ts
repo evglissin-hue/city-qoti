@@ -330,7 +330,8 @@ export function tradePageView(
     knownAt: KNOWN_FOR,
     leanGoods: lean.map((g) => content.goods[g]!.id),
     masterHints: masterHints(state, lean),
-    contracts: contractRows(state, taken, stock, uses, found?.sites),
+    // Absent with no contract under way, so a valley without them reads exactly as before.
+    ...(taken.length > 0 ? { contracts: contractRows(state, taken, stock, uses, found?.sites) } : {}),
   };
 }
 
@@ -342,7 +343,6 @@ function contractRows(
   uses: readonly number[],
   sitesKnown?: number,
 ): TradeContractView[] {
-  if (taken.length === 0) return [];
   const sites = sitesKnown ?? siteTotal(state);
   return taken.map((a) => ({
     id: a.id,

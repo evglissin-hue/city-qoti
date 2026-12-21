@@ -25,18 +25,27 @@ function offersOn(state: WorldState, season = 1, day = 1) {
 describe('contract offers', () => {
   it('come only with a post office standing', () => {
     const none = townFixture(false);
-    madeLastSeason(none.state, { cheese: 100, bread: 100 });
+    madeLastSeason(none.state, [
+      ['cheese', 100],
+      ['bread', 100],
+    ]);
     expect(postOfficeStands(none.state)).toBe(false);
     expect(offersOn(none.state)).toEqual([]);
     const post = townFixture();
-    madeLastSeason(post.state, { cheese: 100, bread: 100 });
+    madeLastSeason(post.state, [
+      ['cheese', 100],
+      ['bread', 100],
+    ]);
     expect(postOfficeStands(post.state)).toBe(true);
     expect(offersOn(post.state).length).toBeGreaterThan(0);
   });
 
   it('come only from Town rank', () => {
     const { state } = townFixture();
-    madeLastSeason(state, { cheese: 100, bread: 100 });
+    madeLastSeason(state, [
+      ['cheese', 100],
+      ['bread', 100],
+    ]);
     state.charter.rank = 'village';
     expect(offersOn(state)).toEqual([]);
   });
@@ -44,7 +53,13 @@ describe('contract offers', () => {
   it('ask only for goods the town made last season that the neighbor buys, never wool or coal', () => {
     for (let day = 0; day < 4 * DAYS_PER_SEASON; day += 3) {
       const { state } = townFixture();
-      madeLastSeason(state, { cheese: 80, wool: 500, coal: 500, timber: 60, grain: 0 });
+      madeLastSeason(state, [
+        ['cheese', 80],
+        ['wool', 500],
+        ['coal', 500],
+        ['timber', 60],
+        ['grain', 0],
+      ]);
       state.tick = tickAt(0, 0, 1, 9) + day * TICKS_PER_DAY;
       const made = offerAgreements(state, createTickCtx(state));
       for (const a of made) {
@@ -57,7 +72,7 @@ describe('contract offers', () => {
 
   it('size the amount to a share of last season, price above the cart, and set the deadline next season', () => {
     const { state } = townFixture();
-    madeLastSeason(state, { cheese: 100 });
+    madeLastSeason(state, [['cheese', 100]]);
     const ctx = createTickCtx(state);
     state.tick = tickAt(0, 1, 1, 9);
     const [a] = offerAgreements(state, ctx);
@@ -75,13 +90,19 @@ describe('contract offers', () => {
   it('skip an amount under the smallest worth offering', () => {
     const { state } = townFixture();
     const small = Math.ceil((content.agreements.amountMin * 1000) / content.agreements.amountPermille) - 1;
-    madeLastSeason(state, { cheese: small });
+    madeLastSeason(state, [['cheese', small]]);
     expect(offersOn(state)).toEqual([]);
   });
 
   it('come on the offer days only, two open at most, one a neighbor, never a good already under contract', () => {
     const { state } = townFixture();
-    madeLastSeason(state, { cheese: 100, bread: 100, timber: 100, pies: 100, honey: 100 });
+    madeLastSeason(state, [
+      ['cheese', 100],
+      ['bread', 100],
+      ['timber', 100],
+      ['pies', 100],
+      ['honey', 100],
+    ]);
     expect(offersOn(state, 1, 2)).toEqual([]);
     const first = offersOn(state, 1, 1);
     expect(first.length).toBe(content.agreements.openMax);
@@ -102,7 +123,14 @@ describe('contract offers', () => {
     const run = (seed: string) => {
       const { state } = townFixture();
       state.seed = seed;
-      madeLastSeason(state, { cheese: 100, bread: 100, timber: 100, pies: 100, honey: 100, cider: 90 });
+      madeLastSeason(state, [
+        ['cheese', 100],
+        ['bread', 100],
+        ['timber', 100],
+        ['pies', 100],
+        ['honey', 100],
+        ['cider', 90],
+      ]);
       return offersOn(state).map((a) => [a.neighbor, a.good, a.amount, a.price]);
     };
     expect(run('alpha')).toEqual(run('alpha'));
@@ -112,7 +140,7 @@ describe('contract offers', () => {
 
   it('lapse after the wait, and the system offers at 09:54 only', () => {
     const { state } = townFixture();
-    madeLastSeason(state, { cheese: 100 });
+    madeLastSeason(state, [['cheese', 100]]);
     state.tick = offerTick(1, 1);
     let ctx = createTickCtx(state);
     agreements.tick(state, ctx);
@@ -132,7 +160,7 @@ describe('contract offers', () => {
 
   it('never ask for a good whose family the carrier keeps', () => {
     const { state } = townFixture();
-    madeLastSeason(state, { cheese: 100 });
+    madeLastSeason(state, [['cheese', 100]]);
     state.carrier.families[0]!.sell = false;
     expect(offersOn(state).filter((a) => a.good === good('cheese'))).toEqual([]);
   });
