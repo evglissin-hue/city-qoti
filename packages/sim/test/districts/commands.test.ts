@@ -209,6 +209,17 @@ describe('district.rename', () => {
     const low = hamletFixture().state;
     expect(tryCmd(low, { t: 'district.rename', id: 1, name: 'Fine' })).toBe('LOCKED');
   });
+
+  it("brings back the generated name with '' and lets it follow the district again", () => {
+    const state = town();
+    paint(state, 1, [[50, 50]]);
+    const generated = state.districts.list[0]!.name;
+    expect(tryCmd(state, { t: 'district.rename', id: 1, name: 'Mill Row' })).toBeUndefined();
+    expect(state.districts.list[0]).toMatchObject({ name: 'Mill Row', renamedBy: 0 });
+    expect(eventNames(state, { t: 'district.rename', id: 1, name: '' }, 1)).toContain('districts.updated');
+    expect(state.districts.list[0]!.name).toBe(generated);
+    expect(state.districts.list[0]!.renamedBy).toBeUndefined();
+  });
 });
 
 describe('district.remove', () => {

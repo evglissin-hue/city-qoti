@@ -98,13 +98,20 @@ export const rename: HandlerFor<'district.rename'> = {
     if (locked(state)) return 'LOCKED';
     if (!rowOf(state, cmd.id)) return isInt(cmd.id) ? 'NOT_FOUND' : 'INVALID';
     if (typeof cmd.name !== 'string') return 'INVALID';
+    if (cmd.name === '') return null;
     const name = cleanName(cmd.name);
     return name === null || name === '' ? 'INVALID' : null;
   },
   apply(state, seat: SeatId, cmd, ctx) {
     const row = rowOf(state, cmd.id)!;
-    row.name = cleanName(cmd.name)!;
-    row.renamedBy = seat;
+    if (cmd.name === '') {
+      // '' brings back the generated name, which follows the district again as it is drawn.
+      row.name = districtName(state, row.id);
+      delete row.renamedBy;
+    } else {
+      row.name = cleanName(cmd.name)!;
+      row.renamedBy = seat;
+    }
     ctx.events.push({ e: 'districts.updated', d: districtViews(state) });
   },
 };
