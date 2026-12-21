@@ -2,7 +2,7 @@
 // slows down still fails its bound on a slow host.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   atReferenceSpeed,
   calibrationWork,
@@ -10,11 +10,19 @@ import {
   hostSpeed,
   hostSpeedThrough,
   MAX_RELIEF,
-  measureHostSpeed,
   REFERENCE_MS,
   ROUNDS,
   speedOf,
 } from './hostSpeed';
+
+/**
+ * Rounds of side by side samples in a test that compares real timings. With every core busy (eight
+ * busy loops on four cores, 150 tries), 120 rounds kept each ratio within 5% of what it is on a quiet
+ * machine, and 40 let one drift a third of the way to its line.
+ */
+const SIDE_BY_SIDE_ROUNDS = 120;
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('the calibration work', () => {
   it('is the same work every time, on every machine', () => {
@@ -84,36 +92,52 @@ describe('on this machine', () => {
   });
 
   it('sampled through a loop, keeps the best sample and wants at least one', () => {
-    // Samples of a work that takes longer each time it runs: the first is the best, and it is kept.
-    let rounds = 0;
-    const through = hostSpeedThrough({ work: () => calibrationWork(rounds++ < 24 ? 1 : rounds - 23) });
+    // A scripted clock: the samples take 3, 2 and 5 ms whatever this machine is doing meanwhile.
+    const clock = [0, 3, 10, 12, 20, 25];
+    const real = performance.now.bind(performance);
+    vi.spyOn(performance, 'now').mockImplementation(() => clock.shift() ?? real());
+    const through = hostSpeedThrough({ work: () => 0 });
     expect(() => through.speed()).toThrow('before any sample');
     through.sample();
-    const first = through.speed().ms;
-    for (let i = 0; i < 4; i++) through.sample();
-    expect(through.speed().ms).toBe(first);
+    expect(through.speed().ms).toBe(3);
+    through.sample();
+    expect(through.speed().ms).toBe(2);
+    through.sample();
+    expect(through.speed().ms).toBe(2);
     expect(through.speed().referenceMs).toBe(REFERENCE_MS);
+    expect(clock).toEqual([]);
   });
 
   it('a seeded slowdown: a host half as fast gets the relief, code half as fast gets none', () => {
     // Real timings, with this machine standing in for the ordinary host whatever its speed. One round
     // of the work is the code under test; its bound is half again over what it takes here.
-    const once = (): number => calibrationWork(1);
-    const twice = (): number => calibrationWork(2);
-    const fourTimes = (): number => calibrationWork(4);
-    const here = measureHostSpeed({ work: once }).ms;
-    const timeOf = (work: () => number): number => measureHostSpeed({ work, referenceMs: here }).ms;
+    //
+    // The four readings are sampled side by side, round after round, each keeping its best, so a
+    // busy spell on this machine (other test files run beside this one) falls on all four alike.
+    // Timed one after another, one reading's whole run can sit in such a spell and read a third over
+    // the next, which is all it takes to cross a line drawn halfway between once and twice.
+    const codeHere = hostSpeedThrough({ work: () => calibrationWork(1) });
+    const calibrationThere = hostSpeedThrough({ work: () => calibrationWork(2) });
+    const codeThere = hostSpeedThrough({ work: () => calibrationWork(2) });
+    const regressedThere = hostSpeedThrough({ work: () => calibrationWork(4) });
+    for (let round = 0; round < SIDE_BY_SIDE_ROUNDS; round++) {
+      codeHere.sample();
+      calibrationThere.sample();
+      codeThere.sample();
+      regressedThere.sample();
+    }
+    const here = codeHere.speed().ms;
     const bound = here * 1.5;
     // The seeded slow host takes twice as long over everything: the calibration reads double.
-    const slow = measureHostSpeed({ work: twice, referenceMs: here });
+    const slow = speedOf(calibrationThere.speed().ms, here);
     expect(slow.factor).toBeGreaterThan(1.5);
     // There the code takes twice as long too. Read raw it is over its bound; held at the ordinary
     // host's speed it is inside, as it should be: the code did not change.
-    const unchanged = timeOf(twice);
+    const unchanged = codeThere.speed().ms;
     expect(unchanged).toBeGreaterThan(bound);
     expect(atReferenceSpeed(unchanged, slow)).toBeLessThan(bound);
     // The code itself twice as slow, on that slow host, fails with the relief and all.
-    const regressed = timeOf(fourTimes);
+    const regressed = regressedThere.speed().ms;
     expect(
       atReferenceSpeed(regressed, slow),
       describeReading('the regressed code', regressed, slow),
