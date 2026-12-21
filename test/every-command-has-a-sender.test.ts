@@ -38,6 +38,10 @@ export const OWED_SENDERS: Record<
     cycle: 'I4G',
     why: 'district and contract buttons arrive with the Districts and Contracts books',
   },
+  'agreement.reopen': {
+    cycle: 'I4G',
+    why: "the undo stack sends it, once a contract's row has its buttons",
+  },
   'district.paint': {
     cycle: 'I4G',
     why: 'district and contract buttons arrive with the Districts and Contracts books',
