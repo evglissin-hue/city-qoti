@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { inviteLink } from '../app/invite';
 import type { Session } from '../app/session';
 import { copy } from './copy';
@@ -8,7 +8,8 @@ export function Dialogs({ session }: { session: Session }) {
   const dialog = session.ui.dialog.value;
   const [text, setText] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
+  // With the render that shows the dialog, so nothing typed in its first frame is wiped.
+  useLayoutEffect(() => {
     setText('');
     input.current?.focus();
   }, [dialog]);

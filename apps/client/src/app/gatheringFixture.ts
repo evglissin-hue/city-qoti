@@ -1,7 +1,8 @@
 // Debug only (`?debug&fixture=grown&gathering=<spec>`, P9I): the grown village on a fine morning, or
 // with a picnic or a tea party set out near the town hall at a chosen point of its day, for the e2e
 // and for shots. The sim runs here, in the page, before the valley is written. Specs:
-//   morning                      11:00 on a fine day with a full larder, nothing set (the e2e hosts)
+//   morning                      11:00 on a fine day with a full larder, nothing set and the clock
+//                                stopped (the e2e hosts, and counts the larder before and after)
 //   picnic:set | tea:set         set out, waiting for its hour
 //   picnic:on | tea:on           an hour into it, the guests at their seats
 //   picnic:rain                  rain at its hour: called off, the food back in the stores
@@ -69,7 +70,13 @@ export function gatheringFixture(state: WorldState, spec: string): void {
   const now = clockOf(state);
   const day = Math.floor(now) + (now - Math.floor(now) > 10.5 / 24 ? 1 : 0);
   runTo(state, day, 11);
-  if (spec === 'morning') return;
+  if (spec === 'morning') {
+    // The clock stopped. The larder a page shows is a report the sim sends once an hour, so in a town
+    // left running the bakers and the breakfast tables come between a count and a click. Stopped, the
+    // page opens with the larder as it stands, and it stands until someone presses play.
+    state.time.desired = [0, 0];
+    return;
+  }
   const [kind, stage] = spec.split(':');
   const def = kind ? gatheringById.get(kind) : undefined;
   if (!def) return;

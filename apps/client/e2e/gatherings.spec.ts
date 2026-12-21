@@ -9,6 +9,11 @@ import { screenOf, SHOTS_DIR, takeTool, waitLive } from './helpers';
 // and the blankets go down. At noon the neighbors come and sit; at three they go home with a lovely
 // afternoon out in their mood. A wet day calls one off and the food goes back. Shots go to
 // test-results/shots/p9i-*.jpg when P9I_SHOTS is set.
+//
+// The morning opens with the clock stopped (app/gatheringFixture.ts) and stays so until the picnic
+// is set. The larder a page shows is the sim's hourly report, so with the town running, what was
+// baked or eaten since the last report would sit between the count before the click and the count
+// after it, and on a slow machine it did: the six came out of a larder six fuller than the page knew.
 
 const BASE = '?debug&clean&quality=low&noguide&fixture=grown';
 const SHOTS = process.env.P9I_SHOTS ? SHOTS_DIR : null;
@@ -24,6 +29,7 @@ interface Gathering {
   off?: string;
 }
 type Hook = {
+  clock(): { tick: number } | null;
   gatheringSite(kind: 'picnic' | 'tea'): [number, number] | null;
   gatherings(): { list: Gathering[]; seated: number[] };
   mirror(): { stocks: { value: { lines: { good: string; stock: number }[] } | null } } | null;
@@ -49,6 +55,8 @@ test('a picnic: set it out, see the neighbors come and sit, and go home happier'
   await page.route('**/api/**', (route) => route.abort());
   await page.goto(`/${BASE}&gathering=morning`);
   await waitLive(page);
+  const tick = () => page.evaluate(() => (window.__qoti as unknown as Hook).clock()?.tick ?? -1);
+  const opened = await tick();
   await page.evaluate(() => window.__qoti.setLens('hearth'));
   await takeTool(page, 'gather');
   await expect(page.getByTestId('variant-picnic')).toBeVisible();
@@ -82,6 +90,8 @@ test('a picnic: set it out, see the neighbors come and sit, and go home happier'
   await page.mouse.move(at.x + 1, at.y + 1);
   await expect(page.getByTestId('cursor-hint')).toHaveText(gatheringById.get('picnic')!.hint);
   await shot(page, 'ghost');
+  // Not a tick has passed since the page opened, so the larder it shows is the larder there is.
+  expect(await tick()).toBe(opened);
   const before = await food(page);
   await page.mouse.click(at.x + 1, at.y + 1);
   await expect.poll(async () => (await gatherings(page)).list.map((g) => g.state)).toEqual(['set']);
