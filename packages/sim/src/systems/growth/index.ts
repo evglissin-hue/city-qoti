@@ -65,6 +65,7 @@ import { attractiveness } from '../residents/lifecycle';
 import { foodIndexes, pantryFood } from '../residents/needs';
 import { announceServers } from '../specialized/announce';
 import { growLot, lotPlacement } from './api';
+import { hasPolicy, lotGrows, policyAllows, shopsFirst } from '../districts/api';
 import { BAR_ZONES, computeBars, craftPull, HOME_ZONES, writeBars, type BarInputs } from './bars';
 import { mix, servicesOf } from './desirability';
 import { homesPace } from './evenings';
@@ -394,15 +395,26 @@ function rowWaits(state: WorldState): Set<number> {
   return waits;
 }
 
-/** Empty lots with a road at the frontage, best first (Night.empty); never a garden. */
+/**
+ * Empty lots with a road at the frontage, best first (Night.empty); never a garden, and never a lot
+ * its district's policy lets nothing grow on (a Workshops lot in a garden quarter).
+ */
 function emptyLots(state: WorldState): Lot[] {
   const waits = rowWaits(state);
   return state.lots
-    .filter((l) => l.kind !== 'garden' && !l.buildingId && state.map.road[l.frontage])
+    .filter((l) => l.kind !== 'garden' && !l.buildingId && state.map.road[l.frontage] && lotGrows(state, l))
     .sort(
       (p, q) =>
         Number(waits.has(p.id)) - Number(waits.has(q.id)) || q.desirability - p.desirability || p.id - q.id,
     );
+}
+
+/** The Shops lots of `lots` in a market quarter, or null when the valley has no market quarter. */
+function marketFirst(state: WorldState, lots: readonly Lot[]): Set<number> | null {
+  if (!hasPolicy(state, 'market')) return null;
+  const first = new Set<number>();
+  for (const l of lots) if (shopsFirst(state, l)) first.add(l.id);
+  return first.size > 0 ? first : null;
 }
 
 /** A tile question whose index is built when it is first asked (a night that asks nothing builds nothing). */
@@ -664,7 +676,7 @@ function chooseTrade(
   let bestScore = 0;
   let bestCount = 0;
   for (const t of trades) {
-    if (night.goingUp.has(t.id)) continue;
+    if (night.goingUp.has(t.id) || !policyAllows(state, lot, t.id)) continue;
     // A trade with no need or no supply scores 0 whoever would keep it: skip it unread.
     if (Math.floor((needOf(state, t, night.needs).need * supplyOf(state, t, night.needs)) / NEED_FULL) <= 0)
       continue;
@@ -1036,7 +1048,15 @@ function startSites(
         lots.push(l);
         if (!shop && lots.length >= LOTS_TRIED) break;
       }
-      if (shop) lots.sort((p, q) => (reachOf.get(q.id) ?? 0) - (reachOf.get(p.id) ?? 0)); // stable
+      // A market quarter's Shops lots come first (district policy), then by reach. Stable.
+      if (shop) {
+        const first = marketFirst(state, lots);
+        lots.sort(
+          (p, q) =>
+            (first ? Number(first.has(q.id)) - Number(first.has(p.id)) : 0) ||
+            (reachOf.get(q.id) ?? 0) - (reachOf.get(p.id) ?? 0),
+        );
+      }
       let grew = false;
       for (const lot of lots.slice(0, LOTS_TRIED)) {
         let def: BuildingDef | null;

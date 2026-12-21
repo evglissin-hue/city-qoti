@@ -1,7 +1,9 @@
 // Districts as the client sees them (docs/spec/13-ledger.md, Districts): each row with its tiles
-// counted and the era its style belongs to, for the Districts book and the looks (V5A, V5B).
+// counted, the era its style belongs to and how far a restyle has come, for the Districts book and
+// the looks (V5A, V5B).
 import { content } from '@qoti/content';
 import type { DistrictView, WorldState } from '../contracts';
+import { builderReach, nextRestyle, restyleCounts, type RestyleCount } from '../systems/districts/restyle';
 import { valleyEra } from '../systems/era/api';
 
 /** `districts.updated` and the snapshot's districts: every district, sorted by id. */
@@ -15,6 +17,9 @@ export function districtViews(state: WorldState): DistrictView[] {
     if (id !== 0) tiles[id]! += 1;
   }
   const era = valleyEra(state);
+  let counts: Map<number, RestyleCount> | null = null;
+  // Where the builders can walk, read once and only when a restyle waits.
+  let reach: Uint8Array | null | undefined;
   return list.map((d) => {
     const view: DistrictView = {
       id: d.id,
@@ -26,8 +31,17 @@ export function districtViews(state: WorldState): DistrictView[] {
       tiles: tiles[d.id] ?? 0,
     };
     if (d.renamedBy !== undefined) view.renamedBy = d.renamedBy;
-    // I4 stand-in (I4C): a restyle under way shows its style; I4C counts the buildings done and left.
-    if (d.restyle) view.restyle = { style: d.restyle.style, done: 0, left: 0 };
+    if (d.restyle) {
+      counts ??= restyleCounts(state);
+      const c = counts.get(d.id);
+      view.restyle = { style: d.restyle.style, done: c?.done ?? 0, left: c?.left.length ?? 0 };
+      // What the next building waits for, when no job is open: a good, coins, or builders.
+      if (c && !d.restyle.jobs) {
+        if (reach === undefined) reach = builderReach(state);
+        const { short } = nextRestyle(state, d, c.left, reach);
+        if (short) view.restyle.short = short;
+      }
+    }
     return view;
   });
 }

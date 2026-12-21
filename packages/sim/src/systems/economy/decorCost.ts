@@ -21,7 +21,7 @@ function priced(state: WorldState, def: DecorDef): boolean {
 }
 
 /** Goods in the town's stock (every built building that keeps stock: its store and its shelf), by good index. */
-function storehouseStock(state: WorldState, good: number): number {
+export function storehouseStock(state: WorldState, good: number): number {
   let n = 0;
   for (const b of state.buildings) {
     if (b.stage !== 'built' || !b.rt || keepsNoStock(content.buildingById.get(b.def))) continue;
@@ -31,7 +31,7 @@ function storehouseStock(state: WorldState, good: number): number {
 }
 
 /** Takes up to `want` of a good from the town's stock: storehouses, then shelves, then other stores. Returns what is still wanted. */
-function takeStock(state: WorldState, g: number, want: number): number {
+export function takeStock(state: WorldState, g: number, want: number): number {
   for (let pass = 0; pass < 3 && want > 0; pass++) {
     for (const b of state.buildings) {
       if (want <= 0) break;

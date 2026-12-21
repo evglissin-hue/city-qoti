@@ -184,3 +184,25 @@ for (const which of ['v8', 'fresh'] as const) {
     expect(browserHash).toBe(node.hash);
   });
 }
+
+// A year of a Town with districts (four quarters, one of each policy, one being restyled by the
+// builders) replays to the same hash in a browser worker as in Node.
+test('a year of a Town with districts hashes the same in a browser worker and in Node', async ({ page }) => {
+  test.setTimeout(900_000);
+  const out = execFileSync('npx', ['tsx', 'packages/sim/scripts/district-year-hash.ts'], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  }).trim();
+  const node = JSON.parse(out) as { data: string; to: number; hash: string };
+  expect(node.hash).toMatch(/^[0-9a-f]{16}$/);
+
+  await page.goto(`/${DEBUG_QUERY}`);
+  await page.waitForFunction(() => typeof window.__qoti?.runSnapshot === 'function');
+  const browserHash = await page.evaluate(([data, to]) => window.__qoti.runSnapshot(data, to), [
+    node.data,
+    node.to,
+  ] as const);
+  console.log(`district year: node ${node.hash}, browser ${browserHash}`);
+  expect(browserHash).toBe(node.hash);
+});

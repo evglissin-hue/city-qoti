@@ -6,8 +6,8 @@
 import { content } from '@qoti/content';
 import { MAP_SIZE } from '../../constants';
 import type { WorldState } from '../../contracts';
-import { Flags } from '../../map/layers';
 import { base64ToBytes, bytesToBase64 } from '../../state/base64';
+import { eveningTest } from '../traffic/evening';
 import { walkGrid } from './grid';
 
 const N = MAP_SIZE * MAP_SIZE;
@@ -20,12 +20,14 @@ export const ROUND_SCALE = 4;
 
 /** Classes every tile as the map stands now and saves them; call at the start of the evening. */
 export function fixRouteGrid(state: WorldState): void {
-  const { road, flags, charm, charmNoise } = state.map;
+  const { road, charm, charmNoise } = state.map;
   const { pleasantCharm, noisyNoise } = content.places;
   const bytes = new Uint8Array(N >> 2);
+  // Marked by a seat, or any road in a market quarter (district policy).
+  const evening = eveningTest(state);
   for (let i = 0; i < N; i++) {
     let cls: number;
-    if (road[i] && flags[i]! & Flags.evening) cls = RouteClass.street;
+    if (road[i] && evening(i)) cls = RouteClass.street;
     else if (charmNoise[i]! >= noisyNoise) cls = RouteClass.noisy;
     else if (charm[i]! >= pleasantCharm) cls = RouteClass.pleasant;
     else cls = RouteClass.plain;

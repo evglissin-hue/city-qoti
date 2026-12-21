@@ -17,6 +17,7 @@ import { familyIndex } from '../../state/zones';
 import { rankAtLeast } from '../../state/village';
 import { demandView } from '../../view/demand';
 import { porterServed } from '../logistics/range';
+import { gardenWorkshopTile, hasPolicy, lotGrows } from '../districts/api';
 import {
   HOUSEHOLDS_PER_SHOP,
   outletCount,
@@ -123,6 +124,7 @@ export function freeLots(state: WorldState, zones: readonly number[], services: 
       l.kind !== 'garden' &&
       zones.includes(l.zone) &&
       state.map.road[l.frontage]! > 0 &&
+      lotGrows(state, l) &&
       porterServed(services.reach, l.frontage),
   );
 }
@@ -281,10 +283,12 @@ function unsuited(x: BarInputs, zones: readonly number[], t: TradeDef): DemandRe
   return r;
 }
 
-/** True when some tile is zoned for one of the zones. */
+/** True when some tile is zoned for one of the zones (Workshops land in a garden quarter does not count). */
 function anyZoned(state: WorldState, zones: readonly number[]): boolean {
   const zone = state.map.zone;
-  for (let i = 0; i < MAP_SIZE * MAP_SIZE; i++) if (zones.includes(zone[i]!)) return true;
+  const garden = zones.includes(Zone.crafts) && hasPolicy(state, 'garden');
+  for (let i = 0; i < MAP_SIZE * MAP_SIZE; i++)
+    if (zones.includes(zone[i]!) && !(garden && gardenWorkshopTile(state, i))) return true;
   return false;
 }
 
@@ -301,7 +305,7 @@ function landReason(state: WorldState, x: BarInputs, i: number, bar: Bar): Deman
   if (onRoad) return { code: 'outOfReach' };
   let lots = false;
   for (const l of state.lots) {
-    if (l.kind === 'garden' || !zones.includes(l.zone)) continue;
+    if (l.kind === 'garden' || !zones.includes(l.zone) || !lotGrows(state, l)) continue;
     // A free lot whose street is gone.
     if (!l.buildingId) return { code: 'noRoad' };
     lots = true;

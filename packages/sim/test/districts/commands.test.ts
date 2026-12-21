@@ -36,7 +36,7 @@ describe('district.paint', () => {
     );
     expect(rejection(ctx)).toBeUndefined();
     expect(state.districts.list).toEqual([
-      { id: 1, name: 'District 1', drawnBy: 1, policy: null, style: null },
+      { id: 1, name: 'Green Quarter', drawnBy: 1, policy: null, style: null },
     ]);
     expect(at(state, 50, 50)).toBe(1);
     expect(at(state, 51, 50)).toBe(1);
@@ -204,7 +204,7 @@ describe('district.rename', () => {
     expect(tryCmd(state, { t: 'district.rename', id: 1, name: 'x'.repeat(200) })).toBe('INVALID');
     expect(tryCmd(state, { t: 'district.rename', id: 1, name: 5 })).toBe('INVALID');
     expect(tryCmd(state, { t: 'district.rename', id: 2, name: 'Fine' })).toBe('NOT_FOUND');
-    expect(state.districts.list[0]!.name).toBe('District 1');
+    expect(state.districts.list[0]!.name).toBe('Green Quarter');
     expect(state.districts.list[0]!.renamedBy).toBeUndefined();
     const low = hamletFixture().state;
     expect(tryCmd(low, { t: 'district.rename', id: 1, name: 'Fine' })).toBe('LOCKED');
