@@ -11,6 +11,7 @@ import { seasonNow, weatherToday } from '../seasons/api';
 import { dayIndex } from '../economy/time';
 import { DETER_CAP, deterrenceParts, raidStartTick, towers, wealth } from './api';
 import { SCOUT_DETERRED, SCOUT_SEEN_TILES, scouted, scoutRaid, scoutWay } from './scout';
+import { scheduleTrialRaid } from './trial';
 import { watchedTiles } from './watched';
 
 const S = MAP_SIZE;
@@ -157,8 +158,13 @@ export function threatDay(state: WorldState, ctx: TickCtx): void {
     changed = true;
   }
 
+  // The Town's trial takes the season's one raid for itself (./trial).
+  const before = t.scheduled;
+  const tried = scheduleTrialRaid(state, ctx);
+  if (t.scheduled !== before) changed = true;
+
   // Day 1: schedule this season's raid when pressure is over the threshold.
-  if (day === 1 && !t.scheduled && raidsPossible(state) && t.pressure >= thresholdFor(state)) {
+  if (!tried && day === 1 && !t.scheduled && raidsPossible(state) && t.pressure >= thresholdFor(state)) {
     const rng = ctx.rng('threats');
     const raidOn = 3 + rng.int(3);
     const strength = raidersFor(state, t.pressure);
