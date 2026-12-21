@@ -1,11 +1,53 @@
 // Trade contracts as the client sees them (docs/build/i4-wave-notes.md, Rulings 32 to 34): every
-// contract on the list, with its neighbor's name and the good by id.
+// contract on the list, with its neighbor's name, the good by id, and what the town could load of it
+// now (the carrier's spare: above the family's reserve and winter mark).
 import { content } from '@qoti/content';
-import type { AgreementView, WorldState } from '../contracts';
+import type { Agreement, AgreementView, WorldState } from '../contracts';
+import { familyIndex } from '../state/zones';
+import { reserveUnitsFor } from '../systems/carrier';
+import { marksStand } from '../systems/carrier/api';
+import { balanceStock, familyUses, SHELF_GOODS } from '../systems/market/balances';
+import { winterDay } from '../systems/agreements/time';
+import { siteTotal } from './tradePage';
+
+/**
+ * Units of a good the cart may load on contract now: what the town holds of it, within the family's
+ * stock above its reserve and (while the marks stand) its winter mark. `uses` are the families' uses a
+ * day in hundredths, `sites` the Materials open sites still need.
+ */
+export function contractSpare(
+  state: WorldState,
+  good: number,
+  stock: readonly number[],
+  uses: readonly number[],
+  sites: number,
+): number {
+  const def = content.goods[good];
+  if (!def) return 0;
+  const f = familyIndex(def.family);
+  let reserve = reserveUnitsFor(state, f, uses[f] ?? 0, sites, false);
+  if (marksStand(state)) reserve = Math.max(reserve, reserveUnitsFor(state, f, uses[f] ?? 0, sites, true));
+  let family = 0;
+  for (const g of SHELF_GOODS[f]!) family += stock[g] ?? 0;
+  return Math.max(0, Math.min(stock[good] ?? 0, family - reserve));
+}
+
+const open = (a: Agreement): boolean => a.status === 'offered' || a.status === 'accepted';
 
 /** `agreements.updated` and the snapshot's agreements: sorted by id. */
 export function agreementViews(state: WorldState): AgreementView[] {
-  return state.agreements.list.map((a) => {
+  const list = state.agreements.list;
+  // The town's stock is read only when an open contract asks what it could spare.
+  let found: { stock: number[]; uses: number[]; sites: number } | null = null;
+  const holds = (a: Agreement): number => {
+    if (!open(a)) return 0;
+    if (!found) {
+      const sites = siteTotal(state);
+      found = { stock: balanceStock(state), uses: familyUses(state, sites), sites };
+    }
+    return contractSpare(state, a.good, found.stock, found.uses, found.sites);
+  };
+  return list.map((a) => {
     const view: AgreementView = {
       id: a.id,
       neighbor: a.neighbor,
@@ -18,10 +60,10 @@ export function agreementViews(state: WorldState): AgreementView[] {
       offeredDay: a.offeredDay,
       deadline: a.deadline,
       status: a.status,
-      // I4 stand-in (I4D): what the town could spare of the good is I4D's to work out.
-      holds: 0,
+      holds: holds(a),
     };
     if (a.acceptedBy !== undefined) view.acceptedBy = a.acceptedBy;
+    if (winterDay(a.deadline)) view.winter = true;
     return view;
   });
 }
