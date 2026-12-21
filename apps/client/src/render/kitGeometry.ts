@@ -36,19 +36,28 @@ function missing(): BufferGeometry {
   return new ShapeBuilder().box(-0.2, 0, -0.2, 0.2, 0.4, 0.2, 0xff00ff).build();
 }
 
-/** Geometry for a building def, built from its art kit at the def's footprint. */
+/**
+ * Geometry for a building def, built from its art kit at the def's footprint: the picker's
+ * portrait and the ghost under the cursor. A def that belongs to later eras only (the steam mill,
+ * the Glassworks, the Printing Press) is drawn in its first, since it can only ever be built
+ * there; one that every era may build keeps the Old Age's look here (a portrait is drawn once and
+ * kept), and takes its era when it is built. The debug era switch pins this too.
+ */
 export function buildingGeometry(defId: string): BufferGeometry {
   const key = `building:${defId}`;
   let g = cache.get(key);
   if (!g) {
     const def = drawDef(defId);
     const kit = def ? kitById.get(artKitId(def.art)) : undefined;
+    const own = def?.eras?.length && !def.eras.includes('old') ? def.eras[0] : undefined;
+    const era = kitEraPin?.era ?? own;
+    const params = { ...(def?.art.params ?? {}), ...(era && era !== 'old' ? { era } : {}) };
     g =
       def && kit
         ? kit.build({
             size: def.size,
             entrance: def.entrance,
-            ...(def.art.params ? { params: def.art.params } : {}),
+            ...(Object.keys(params).length ? { params } : {}),
           })
         : missing();
     cache.set(key, g);
@@ -193,15 +202,72 @@ export function isSeasonal(defId: string): boolean {
   return !!kit && SEASONAL_KITS.has(kit);
 }
 
+/**
+ * The debug era switch for the kits. `?debug&era=steam` draws every building as the Age of Steam
+ * builds it (and `era=old` as the Old Age does), whatever era each was built in, so a valley that
+ * has not reached Town rank shows the era for a review; the lamps read the same switch
+ * (`LAMP_ERA_PIN`, render/lighting.ts). `&style=terrace` or `&style=crescent` also draws every
+ * grown home in that Steam style, and `&style=steam` in the one nearer its own (brick and timber
+ * districts as Brick Terrace, plaster and stone as Stucco Crescent). The sim is never asked: this
+ * only changes what the kits are told.
+ */
+export interface KitEraPin {
+  era: 'old' | 'steam' | 'bright';
+  style: 'terrace' | 'crescent' | 'steam' | null;
+}
+
+export function parseKitEraPin(search: string): KitEraPin | null {
+  const q = new URLSearchParams(search);
+  const e = q.get('era');
+  if (!q.has('debug') || (e !== 'old' && e !== 'steam' && e !== 'bright')) return null;
+  const st = q.get('style');
+  return {
+    era: e,
+    style: e !== 'old' && (st === 'terrace' || st === 'crescent' || st === 'steam') ? st : null,
+  };
+}
+
+let kitEraPin: KitEraPin | null = typeof location === 'undefined' ? null : parseKitEraPin(location.search);
+
+/** Sets or clears the pin (tests; the page reads it once from its address). */
+export function setKitEraPin(pin: KitEraPin | null): void {
+  kitEraPin = pin;
+}
+
+/** The era a building draws in: the pin's when one is set, else the era it was built in. */
+export function drawnEra(b: Pick<BuildingView, 'era'>): 'old' | 'steam' | 'bright' {
+  return kitEraPin?.era ?? b.era ?? 'old';
+}
+
+/** The era a building's kit builds in ('steam' from the Age of Steam on), for `rowEaves`. */
+export function kitEraOf(b: Pick<BuildingView, 'era'>): 'old' | 'steam' {
+  return drawnEra(b) === 'old' ? 'old' : 'steam';
+}
+
+/** A pinned Steam style for a district style, or the style itself when none is pinned. */
+function drawnStyle(style: string): string {
+  const pin = kitEraPin?.style;
+  if (!pin || style === 'terrace' || style === 'crescent') return style;
+  if (pin !== 'steam') return pin;
+  const s = style.toLowerCase();
+  return s.includes('plaster') || s.includes('garden') || s.includes('stone') || s.includes('hill')
+    ? 'crescent'
+    : 'terrace';
+}
+
 /** Kit params for one building: its def's params, the player's customization and runtime levels. */
 export function buildingParams(b: BuildingView): Record<string, number | string | boolean> {
   const def = drawDef(b.def);
   const p: Record<string, number | string | boolean> = { ...(def?.art.params ?? {}) };
   for (const [k, v] of Object.entries(b.custom ?? {})) p[k] = v;
   // Grown buildings take their district's look; seasonal kits the season.
-  if (b.style) p.style = b.style;
-  // The era it was built in (absent for the Old Age, so no key changes and nothing rebuilds).
-  if (b.era && b.era !== 'old') p.era = b.era;
+  if (b.style) p.style = drawnStyle(b.style);
+  // The era it was built in (absent for the Old Age, so no key changes and nothing rebuilds), or
+  // the debug switch's.
+  const era = drawnEra(b);
+  if (era !== 'old') p.era = era;
+  // Pinned to the Old Age, a kit is told so (a Steam style alone would draw its own era).
+  else if (kitEraPin) p.era = 'old';
   if (def && SEASONAL_KITS.has(artKitId(def.art))) p.season = drawSeason;
   // A business draws its trade's look at its level (packages/art kits/business.ts).
   const trade = b.trade ? content.tradeById.get(b.trade) : undefined;
