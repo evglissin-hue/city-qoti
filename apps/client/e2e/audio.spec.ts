@@ -4,13 +4,12 @@ import { AUDIO_SEED } from './seeds';
 import type * as Mixbus from '../src/audio/mixbus';
 import { phaseOf } from '../src/audio/director';
 import { START_HOUR } from '@qoti/sim';
-import { eraOf } from '../src/audio/tracks';
 import { TRACKS } from '../src/audio/tracks.data';
 
-// The starting valley is a hamlet at START_HOUR: its first piece is recorded when the library has
-// one for that era and time of day.
+// The starting valley is a hamlet of the Old Age at START_HOUR: its first piece is recorded when the
+// library has one for that era and time of day.
 const OPENS_RECORDED = TRACKS.some(
-  (t) => t.kind === 'piece' && t.era === eraOf(0) && t.phase === phaseOf(START_HOUR),
+  (t) => t.kind === 'piece' && t.era === 'old' && t.phase === phaseOf(START_HOUR),
 );
 
 // Once the library has the title's theme, the first click on the title wakes the context for it,
