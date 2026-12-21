@@ -68,4 +68,29 @@ The rules behind every line (I4A to I4F); every look, the era's grade, fireworks
 
 ## As built
 
-Filled in by the cycle.
+Built on `cycle/i4g-interface` as the build and review loop: the master built the Charter, the trial, the chapters and the era moment, and six executors built the district brush, the overlays, the pickers, the inspector words, the Districts book and the contracts, each reviewed and corrected before it was merged. The hub was merged in three times (I4.0, then I4B and I4D, then the rename fix).
+
+**What stands, task by task**
+
+1. *The Town Charter and its trial.* `ui/chapter.ts` reads `CharterView.sealed` (with a passed trial as the fallback while a view does not carry it), so a chapter is done when the County sealed it and the Village chapter outlives the Town's trial. `ui/panels/Chapter.tsx`: the Village chapter's last page leads to the Town Charter ("It is longer.") with a button to the board; the "later update" line now belongs to the Town chapter alone (the Market Town Charter). `ui/storybook.ts` loops every sealed chapter. `ui/panels/trialWords.ts` words the raid trial (the day, the telegraph's side and band as they are revealed, what helps, the result and what it sealed) and the muster; `Trial.tsx`, `Charter.tsx` (the claim line, the trial ahead, the chapters, what the era opened), `GoalPill.tsx` and the ready alert read them, each with its solo reading.
+2. *The era moment.* `ui/era.ts` (names, what an age opens to each lane, seen-once memory by valley and seat), `app/eraHook.ts` (queues the card once a session; the card marks itself seen when it is on screen), `ui/panels/EraCard.tsx` (a moment in `ui/cards.ts`, beside the rank-up and the raid's result), the Chronicle's chapter title page and the board's list.
+3. *Districts.* `input/tools/district.ts` and `ui/DistrictShelf.tsx` (the brush, its chips, rename through `ui.prompt`, the inked edge and the wash while it is out); `ui/panels/Districts.tsx` with `districtWords.ts` and `ui/districtCare.ts` (the guardrail); `BOOK_GROUPS` puts the book behind the Pattern Book's door; `state/undo.ts` undoes all five district commands; `SeasonPlan.tsx` offers districts to build first.
+4. *Contracts.* `ui/panels/balancesContracts.tsx` and `contractWords.ts` (the offer row, progress, the result), `postOfficeLetters.tsx` (the post office's inspector), `ui/seasonAlerts.ts` (the offer and the result in the feed), Port Amberly in Neighbors, contract loads on the trade page's rows, undo through `agreement.reopen` (`state/undoContracts.ts`).
+5. *Buildings and folk.* `ui/panels/townBuildingWords.ts` and `TownBuildingLines.tsx`; the place card's guests and performance.
+6. *Pickers by era.* `input/catalog.ts` (`eraReached`, `eraMark`), `ui/pickerCards.tsx` (`EraTag`).
+7. *Smoke.* `render/overlaySmokeDraw.ts` and the `smoke` builder in `render/layers/overlays.ts`; one line a lens in `ui/lenses.ts`, shown from the Age of Steam.
+8. *Senders and checks.* `OWED_SENDERS` holds no I4 command. The moments are now `era`, `raid`, `rankup` (`ui/quietNews.test.ts`, Ruling 45 the reason); the tools and doors lists moved with the district brush and the Districts book.
+9. *e2e and pictures.* `apps/client/e2e/town-charter.spec.ts`, `era-moment.spec.ts` (with two seats), `districts.spec.ts`, `contracts.spec.ts`, `smoke-overlay.spec.ts`, their shared `town.ts`, and the `town` scene of `npm run shots`. They stand on a debug fixture, `?fixture=grown&town=<stage>[,offer][,peaceful][,stopped]` (`app/townFixture.ts`).
+
+**Calls made here** (no spec section said)
+
+- The era card marks itself seen when it has been on screen, not when it is queued, and the hook queues it once a session: a reload before the card's turn still shows it, and a browser that refuses storage is told once a session, not forever.
+- A contract answered by mistake is taken back with undo, which needed one additive command, `agreement.reopen` (Ruling 47): while the wait runs and nothing has been sent. The undo button is its only sender.
+- Undoing a district's first rename sends `''`, which the sim reads as "the generated name again".
+- A style picked while a restyle is under way keeps the restyle going in the new style.
+- A refused district or contract command says why in its own words (`rejectTextFor`).
+- The fixture's options ride after commas: a plus is a space in a URL.
+
+**Outside the owned paths** (each small and additive): `packages/sim` gained `agreement.reopen` (the contract line, the handler, its registry line, tests) and an export line for `ERA_ORDER` and `eraIndex`; `docs/spec/13-ledger.md` names the command; `render/api.ts` (`OverlayKind` gained `districts` and `smoke`); `state/mirror.ts` (`MirrorChange.districts`); `input/context.ts` (`UiApi.districtBrush`, `groupNext`); `app/session.ts`, `app/fixture.ts`; the pinned lists in `registries.test.ts`, `apps/client/src/contracts.test.ts` and `test/every-command-has-a-sender.test.ts`.
+
+**Still read through a stand-in** until the cycle that owns it reaches the hub: the trial's day (`TRIAL_DAY` in `trialWords.ts`, for the sim's `TRIAL_RAID_DAY`), the board's waiting Charter (`boardWaiting` in `Charter.tsx`), and what a restyle waits on (`restyle.short` in `Districts.tsx`).
