@@ -21,6 +21,8 @@ type ShelfRule = (s: Session) => boolean;
 // prettier-ignore
 export const shelfRules: ReadonlyMap<string, ShelfRule> = new Map<string, ShelfRule>([
   ['achievements', (s) => [...s.mirror.achievements.values()].some((a) => a.unlocked)],
+  // Drawn from Town rank (a sandbox valley has them from the start).
+  ['districts', (s) => s.mirror.settings.value.mode === 'sandbox' || rankAtLeast(s.mirror.town.value?.rank, 'town')],
   // A trade business (a bakery, a farm), not the specialized buildings the town starts with.
   ['businesses', (s) => [...s.mirror.businesses.values()].some((b) => b.trade !== null)],
   ['festival', (s) => { const f = s.mirror.festival.value; return !!f?.plan || !!f?.live || !!s.mirror.festivalResult.value; }],
@@ -40,12 +42,12 @@ export function onShelf(session: Session, id: string): boolean {
 /**
  * Books that share a door, the door first. The Chronicle keeps the town's records (the diary, its
  * plaques, the Field Guide's sightings and the Storybook to print); the Balances the accounts (goods
- * and coins); the Pattern Book the town's own shape (its patterns and the Town Book's places).
+ * and coins); the Pattern Book the town's own shape (its patterns, the Town Book's places and its districts).
  */
 export const BOOK_GROUPS: readonly (readonly string[])[] = [
   ['balances', 'purse'],
   ['chronicle', 'achievements', 'field-guide', 'storybook'],
-  ['patterns', 'town-book'],
+  ['patterns', 'town-book', 'districts'],
 ];
 
 /** The group a book belongs to, or null for a book with a door of its own. */
@@ -64,7 +66,11 @@ export function shelfFor(session: Session, lens: Lens, mode: ValleyMode): PanelD
   void session.mirror.hamletRevision.value;
   void session.mirror.revision.value;
   void session.mirror.town.value;
-  return booksFor(lens, mode).filter((b) => !folded(b.id) && onShelf(session, b.id));
+  const offered = booksFor(lens, mode);
+  // A book folds behind its group's door, unless the valley's mode offers no such door (a sandbox
+  // valley has the Districts book but not the Pattern Book): then it keeps a door of its own.
+  const doorless = (id: string) => !offered.some((b) => b.id === groupOf(id)?.[0]);
+  return offered.filter((b) => (!folded(b.id) || doorless(b.id)) && onShelf(session, b.id));
 }
 
 /**
@@ -139,6 +145,8 @@ export const BOOK_BLURB: Readonly<Record<string, string>> = {
   businesses: 'Businesses: every shop, workshop and farm, and how each is faring.',
   chronicle:
     'Chronicle: the town diary as things happen, with its plaques, the Field Guide and the Storybook.',
+  districts:
+    'Districts: patches of the town with a policy and a style of their own, and the restyle of what stands.',
   festival: "Festival: plan the season's festival and see how the last one went.",
   'field-guide': 'Field Guide: the birds, beasts and blooms your townsfolk have spotted.',
   letters: 'Letters: notes from the people who have taken an interest in your valley.',

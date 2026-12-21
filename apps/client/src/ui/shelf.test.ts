@@ -51,7 +51,8 @@ function lateGame(): Session {
   m.festival.value = mockFestival;
   m.townBook.value = { pages: [{}], hints: [], callings: [], leanings: [] } as unknown as TownBookView;
   m.trial.value = { status: 'passed', charter: 'village' } as unknown as TrialView;
-  m.town.value = { ...m.town.value!, rank: 'village' };
+  // Town rank: the Districts book waits for it (a village has the projects and the watch, not districts).
+  m.town.value = { ...m.town.value!, rank: 'town' };
   return session;
 }
 
@@ -123,6 +124,7 @@ describe('the shelf rules', () => {
       'storybook',
       'town-book',
       'watch',
+      'districts',
     ])
       expect(onShelf(session, id), id).toBe(false);
   });
@@ -205,6 +207,7 @@ describe('books that share a door', () => {
       'businesses:l',
       'charter:h',
       'chronicle:c',
+      'districts:x',
       'letters:o',
       'notebook:n',
       'patterns:b',
@@ -227,7 +230,35 @@ describe('books that share a door', () => {
       'field-guide',
       'storybook',
     ]);
-    expect(ids(tabsFor(late, 'town-book', 'hearth', 'standard'))).toEqual(['patterns', 'town-book']);
+    expect(ids(tabsFor(late, 'town-book', 'hearth', 'standard'))).toEqual([
+      'patterns',
+      'town-book',
+      'districts',
+    ]);
+  });
+});
+
+describe('the Districts book', () => {
+  it('waits for Town rank in a standard valley and sits behind the Pattern Book door', () => {
+    const village = dayOne();
+    village.mirror.town.value = { ...village.mirror.town.value!, rank: 'village' };
+    expect(onShelf(village, 'districts')).toBe(false);
+    const town = dayOne();
+    town.mirror.town.value = { ...town.mirror.town.value!, rank: 'town' };
+    expect(onShelf(town, 'districts')).toBe(true);
+    for (const lens of ['hearth', 'ledger'] as const) {
+      expect(ids(shelfFor(town, lens, 'standard'))).not.toContain('districts');
+      expect(ids(tabsFor(town, 'districts', lens, 'standard'))).toEqual(['patterns', 'districts']);
+    }
+    expect(folded('districts')).toBe(true);
+  });
+
+  it('is on the shelf from the start in a sandbox valley, with a door of its own', () => {
+    const sandbox = dayOne();
+    sandbox.mirror.settings.value = { ...sandbox.mirror.settings.value, mode: 'sandbox' };
+    expect(onShelf(sandbox, 'districts')).toBe(true);
+    for (const lens of ['hearth', 'ledger'] as const)
+      expect(ids(shelfFor(sandbox, lens, 'sandbox'))).toContain('districts');
   });
 });
 
@@ -260,8 +291,10 @@ describe('the dot counts only what is new', () => {
 
   it('a new hint marks the Pattern Book, and a door adds up the marks of the books behind it', () => {
     const session = lateGame();
-    // The Town Book has turned up and has not been opened: the door says so.
+    // The Town Book and the Districts book have turned up and not been opened: the door says so.
     expect(isNewBook(session, 'town-book')).toBe(true);
+    expect(doorMark(session, 'patterns')).toEqual({ count: 2, words: '2 new' });
+    markBookOpened(session, 'districts');
     expect(doorMark(session, 'patterns')).toEqual({ count: 1, words: 'new' });
     const hint = [...session.mirror.patterns.values()].find((p) => !p.hinted && !p.discovered);
     expect(hint).toBeDefined();
