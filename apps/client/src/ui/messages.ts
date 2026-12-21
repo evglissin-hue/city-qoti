@@ -46,6 +46,8 @@ export const REJECT_TEXT: Record<RejectReason, string> = {
   // Turn-out days
   SEASON_SPENT: 'The town has turned out once this season. Goodwill is a crop too, and it wants resting.',
   NOTHING_TO_SPARE: 'There is nothing a turn-out could save, or nobody free to save it.',
+  // The Age of Steam's works
+  NEEDS_MILL: 'An engine wants a mill to drive. Set it close beside a windmill or a sawmill.',
 };
 
 export function rejectText(reason: RejectReason | undefined): string {

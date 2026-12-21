@@ -4,6 +4,7 @@
 // to the bound, the midnight halving over that table, and the Thread itself, the worker request an
 // inspector makes (not the tick, but it must not stall one). Writes are spread over the town's doors
 // by a fixed sequence, so the table is the same run to run. Wall time after warm-up, median and worst.
+import { held } from './budget';
 import { content } from '@qoti/content';
 import { threadView, type WorldState } from '@qoti/sim';
 import { recordThread } from '../../../packages/sim/src/systems/threads/api';
@@ -36,7 +37,6 @@ function median(values: number[]): number {
   const s = [...values].sort((a, b) => a - b);
   return s[Math.floor(s.length / 2)]!;
 }
-const ok = (pass: boolean): string => (pass ? 'ok' : 'OVER');
 
 /** A fixed sequence (no dice in a bench either: the table is the same every run). */
 function sequence(seed: number): () => number {
@@ -142,15 +142,18 @@ export function threadBench(): R3dResult {
   const dm = median(decayMs);
   const tm = median(threadMs);
   const tw = Math.max(...threadMs);
+  const writesHeld = held('r3d threads, writes in the busiest hour', w, R3D_BUDGET.writesMsPerHour);
+  const decayHeld = held('r3d threads, midnight halving', dm, R3D_BUDGET.decayMs);
+  const threadHeld = held('r3d threads, a Thread', tm, R3D_BUDGET.threadMs);
   lines.push(
     `r3d threads    ${town.residents} residents, ${pairs} door pairs: ${writes} writes in the busiest hour ` +
-      `${w.toFixed(3)} ms (budget ${R3D_BUDGET.writesMsPerHour} ms)  ${ok(w <= R3D_BUDGET.writesMsPerHour)}; ` +
-      `midnight halving ${dm.toFixed(3)} ms (budget ${R3D_BUDGET.decayMs} ms)  ${ok(dm <= R3D_BUDGET.decayMs)}; ` +
-      `a Thread ${tm.toFixed(3)} ms, ${tw.toFixed(1)} worst (budget ${R3D_BUDGET.threadMs} ms)  ${ok(tm <= R3D_BUDGET.threadMs)}`,
+      `${w.toFixed(3)} ms (budget ${R3D_BUDGET.writesMsPerHour} ms)  ${writesHeld.verdict}; ` +
+      `midnight halving ${dm.toFixed(3)} ms (budget ${R3D_BUDGET.decayMs} ms)  ${decayHeld.verdict}; ` +
+      `a Thread ${tm.toFixed(3)} ms, ${tw.toFixed(1)} worst (budget ${R3D_BUDGET.threadMs} ms)  ${threadHeld.verdict}`,
   );
-  if (w > R3D_BUDGET.writesMsPerHour) failures.push(`r3d thread writes ${w.toFixed(3)} ms an hour`);
-  if (dm > R3D_BUDGET.decayMs) failures.push(`r3d thread halving ${dm.toFixed(3)} ms`);
-  if (tm > R3D_BUDGET.threadMs) failures.push(`r3d a Thread ${tm.toFixed(3)} ms`);
+  if (!writesHeld.pass) failures.push(`r3d thread writes ${w.toFixed(3)} ms an hour${writesHeld.at}`);
+  if (!decayHeld.pass) failures.push(`r3d thread halving ${dm.toFixed(3)} ms${decayHeld.at}`);
+  if (!threadHeld.pass) failures.push(`r3d a Thread ${tm.toFixed(3)} ms${threadHeld.at}`);
   return {
     lines,
     failures,

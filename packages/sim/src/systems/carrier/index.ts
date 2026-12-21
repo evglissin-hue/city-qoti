@@ -35,6 +35,11 @@
 //    festival's put-by goods are out of the stores, so
 //    they are never sold.
 //
+// docs/build/i4-wave-notes.md, Rulings 34 and 35: before anything else goes out, the cart loads the
+// contracts taken on (systems/agreements), oldest first, from stock above each family's reserve and
+// winter mark (not twice the reserve: the town promised them), paid at the contract's price; and
+// from Town rank the cart reaches Port Amberly like any neighbor (never the boat, which is Millhaven's).
+//
 // docs/build/cycle-p12-one-valley.md, The trade page: goods put first (`carrier.first`) sell
 // before step 5 by the rules that would sell them later, so only the order changes when the room runs
 // short; then 6. the buyer's cart (with a Trading Post, once the town is known for a good: standing.ts,
@@ -78,6 +83,8 @@ import { renownEffect } from '../renown/api';
 import { calendar } from '../clock/calendar';
 import { isFrozen } from '../seasons/api';
 import { worksWants } from '../steam/api';
+import { owed, owing } from '../agreements/api';
+import { agreementViews } from '../../view/agreements';
 import { buyerUnits } from './buyer';
 import { carryForPlaces, placesFloor } from './places';
 import { knownFor } from './standing';
@@ -183,6 +190,9 @@ interface Day {
   /** Units by good the buyer's cart took, and the pennies it left. */
   buyerSold: number[];
   buyerEarned: number;
+  /** Units by good sent on contracts, and the pennies they left. */
+  agreementSold: number[];
+  agreementEarned: number;
   /** Running stock by good: stores, shelves and output buffers, plus what it bought today. */
   town: number[];
   /** Food and Fuel in the pantries, by good. */
@@ -765,6 +775,8 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
     boatSold: new Array<number>(n).fill(0),
     buyerSold: new Array<number>(n).fill(0),
     buyerEarned: 0,
+    agreementSold: new Array<number>(n).fill(0),
+    agreementEarned: 0,
     town: seen.town,
     pantry,
     neighborIndex: new Map(state.trade.neighbors.map((x, i) => [x, i])),
@@ -784,7 +796,8 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
   const needs = seen.needs;
   const siteTotal = seen.siteTotal;
 
-  // 2. Essentials, in the fixed order: Food, Fuel, Materials a site waits for, raw goods for makers.
+  // 2. Essentials, in the fixed order: Food, Fuel, the works' coal, Materials a site waits for, raw
+  // goods for makers.
   if (families[FOOD]!.rule !== 'never') {
     const want = dayUse(day, FOOD) - have(day, FOOD);
     if (want > 0) buyCheapest(state, day, SHELF_GOODS[FOOD]!, want, 'tab');
@@ -792,6 +805,13 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
   if (families[FUEL]!.rule !== 'never' && seasonAt(state.tick).season === 3) {
     const want = WARMTH_PER_HOUSEHOLD * state.households.length - have(day, FUEL);
     if (want > 0) buyCheapest(state, day, SHELF_GOODS[FUEL]!, want, 'tab');
+  }
+  // The works' fuel (a steam mill's coal), from coins in hand: a mill never runs on the tab. A few
+  // units, ahead of a site's Materials: a growing town's cart is full of those every day, and an
+  // engine without coal rests and its mill loses its room (the sites' Materials come tomorrow).
+  for (const [g, units] of worksWants(state)) {
+    const want = units - (day.town[g] ?? 0);
+    if (want > 0) buy(state, day, g, want, 'essential');
   }
   if (families[MATERIALS]!.rule !== 'never') {
     for (const g of GOODS_BY_FAMILY[MATERIALS]!) {
@@ -804,11 +824,6 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
   for (let g = 0; g < n; g++) {
     const want = makers[g]! - (day.town[g] ?? 0);
     if (want > 0) buy(state, day, g, want, 'tab');
-  }
-  // The works' fuel (a steam mill's coal), from coins in hand: a mill never runs on the tab.
-  for (const [g, units] of worksWants(state)) {
-    const want = units - (day.town[g] ?? 0);
-    if (want > 0) buy(state, day, g, want, 'essential');
   }
 
   // 3. The tab is paid down from what is left of the day's budget.
@@ -880,6 +895,11 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
   if (day.boat) day.boat.room = BOAT_UNITS;
   const stands = marksStand(state);
   const sell: SellCtx = { siteTotal, stands, forPlaces, exportKeep: content.mastery.exportKeep ?? 8 };
+  // Contracts go first on the cart's room out (the agreements system judges them at 23:54).
+  if (day.cart.room > 0 && state.agreements.list.length > 0) {
+    if (sendAgreements(state, day, sell))
+      ctx.events.push({ e: 'agreements.updated', a: agreementViews(state) });
+  }
   // Goods put first go before the rest, each by the rule it would sell by later (its family's
   // surplus, and a master's good's own), so only the order changes when the room out runs short.
   // With none put first the visit is exactly as before.
@@ -958,6 +978,39 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
       visit: { post: seen.post ?? null, sites: seen.siteTotal },
     }),
   });
+}
+
+/**
+ * Loads the contracts taken on, oldest first: each good's units owed, within the cart's room out and
+ * the family's spare above its reserve and winter mark (and what places want tonight). Each unit is
+ * paid at the contract's price and counts toward standing. True when anything went.
+ */
+function sendAgreements(state: WorldState, day: Day, sell: SellCtx): boolean {
+  let any = false;
+  for (const a of owing(state)) {
+    const g = a.good;
+    const f = GOOD_FAMILY[g];
+    if (f === undefined) continue;
+    const ns = state.trade.neighbors.find((x) => x.id === a.neighbor);
+    if (!ns) continue;
+    let reserve = reserveUnits(state, day, f, sell.siteTotal, false);
+    if (sell.stands) reserve = Math.max(reserve, reserveUnits(state, day, f, sell.siteTotal, true));
+    let spare = Math.min(freeUnits(day, g), have(day, f) - reserve - sell.forPlaces[f]!, owed(a));
+    while (spare > 0 && day.cart.room > 0 && takeOne(day, g)) {
+      spare--;
+      day.cart.room--;
+      day.cart.traded = true;
+      a.delivered++;
+      day.earned += a.price;
+      day.agreementEarned += a.price;
+      day.sold[g]! += 1;
+      day.agreementSold[g]! += 1;
+      addDeal(day, ns, g, -1, a.price);
+      nudge(ns, g, -IMPACT_PER_UNIT);
+      any = true;
+    }
+  }
+  return any;
 }
 
 /** Sells a unit of a good from the store holding most of it. False when it cannot. */
@@ -1171,12 +1224,26 @@ function visitLines(state: WorldState, day: Day, closed: boolean): string[] {
     const where = boat ? 'at the dock' : 'at the gate';
     lines.push(`${who} left ${goodsText(day.bought)} ${where} and took ${coinsText(paid)} for it${tab}.`);
   }
-  // The buyer's cart has a line of its own; the carrier's line is what the cart and boat took.
-  const earned = day.earned - day.buyerEarned;
+  // Contracts and the buyer's cart have lines of their own; the carrier's line is what the cart and
+  // boat took besides.
+  if (day.agreementEarned > 0) {
+    const who = paid > 0 ? 'It' : 'The carrier';
+    lines.push(
+      `${who} loaded ${goodsText(day.agreementSold)} on contract first, for ${coinsText(day.agreementEarned)}.`,
+    );
+  }
+  const earned = day.earned - day.buyerEarned - day.agreementEarned;
   if (earned > 0) {
     const who =
-      paid > 0 ? 'It' : day.boat?.traded && !day.cart.traded ? 'The boat from Millhaven' : 'The carrier';
-    const sold = day.buyerEarned > 0 ? day.sold.map((q, g) => q - day.buyerSold[g]!) : day.sold;
+      paid > 0 || day.agreementEarned > 0
+        ? 'It'
+        : day.boat?.traded && !day.cart.traded
+          ? 'The boat from Millhaven'
+          : 'The carrier';
+    const sold =
+      day.buyerEarned > 0 || day.agreementEarned > 0
+        ? day.sold.map((q, g) => q - day.buyerSold[g]! - day.agreementSold[g]!)
+        : day.sold;
     lines.push(`${who} went off with ${goodsText(sold)}, leaving ${coinsText(earned)} behind.`);
   }
   if (day.buyerEarned > 0) {

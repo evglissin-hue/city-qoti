@@ -16,6 +16,7 @@ import {
   type Building,
   type WorldState,
 } from '@qoti/sim';
+import { held } from './budget';
 import { advance, median, scatterPlaces, worst } from './eveningPlaces.bench';
 import { flatTown } from './residents';
 
@@ -116,11 +117,12 @@ export function guestsBench(): { lines: string[]; failures: string[]; report: ob
   const planned = world.residents.filter((r) => r.round && r.round.length > 0).length;
   if (stops === 0) failures.push('guests planning planned no stops (measures nothing)');
   if (planned === 0) failures.push('guests planning ran with no resident planned (measures nothing)');
-  if (med > GUESTS_BUDGET.planningMs) failures.push(`guests planning ${med.toFixed(3)} ms`);
+  const plan = held('guests planning', med, GUESTS_BUDGET.planningMs);
+  if (!plan.pass) failures.push(`guests planning ${med.toFixed(3)} ms${plan.at}`);
   lines.push(
     `guests planning ${t.guests.length} guests in a full inn, ${town.residents} residents (${planned} with a round), ${scatter.benches} benches: ` +
       `${med.toFixed(3)} ms median at 18:00, ${worst(ms).toFixed(3)} worst, ${stops} stops planned, over ${ms.length} passes ` +
-      `(budget ${GUESTS_BUDGET.planningMs} ms)  ${stops > 0 && planned > 0 && med <= GUESTS_BUDGET.planningMs ? 'ok' : 'OVER BUDGET'}`,
+      `(budget ${GUESTS_BUDGET.planningMs} ms)  ${stops > 0 && planned > 0 ? plan.verdict : 'MEASURES NOTHING'}`,
   );
   return {
     lines,

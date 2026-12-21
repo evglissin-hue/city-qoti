@@ -11,6 +11,7 @@ const DET_MESSAGE = 'Not deterministic. The sim uses its own clock and seeded RN
 const APPS = ['**/apps/**', '@qoti/client', '@qoti/gallery', '@qoti/server'];
 const TOOLS = ['**/tools/**', '@qoti/bench', '@qoti/dev-server'];
 const VIEW = ['three', 'three/*', 'preact', 'preact/*', '@preact/*'];
+const CLIENT_BANS = ['@qoti/gallery', '@qoti/server', '**/apps/gallery/**', '**/apps/server/**', 'ws'];
 
 const BANNED_GLOBALS = [
   'Date',
@@ -191,7 +192,24 @@ export default defineConfig([
   },
   {
     files: ['apps/client/**'],
-    rules: deps(['@qoti/gallery', '@qoti/server', '**/apps/gallery/**', '**/apps/server/**', 'ws', ...TOOLS]),
+    rules: deps([...CLIENT_BANS, ...TOOLS]),
+  },
+  {
+    // The one thing a client test may import from tools/: the host calibration its wall-clock bounds
+    // are held against (tools/measure/hostSpeed.ts). Game code may not, and nothing else in tools/.
+    files: ['apps/client/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': 'off',
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: [...CLIENT_BANS, '@qoti/bench', '@qoti/dev-server'], message: DEP_MESSAGE },
+            { regex: '/tools/(?!measure/hostSpeed$)', message: DEP_MESSAGE },
+          ],
+        },
+      ],
+    },
   },
   {
     files: ['apps/gallery/**'],

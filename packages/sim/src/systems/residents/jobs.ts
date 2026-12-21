@@ -17,6 +17,7 @@ import { winterMark } from '../carrier/api';
 import { isResting } from '../levels/resting';
 import { larderWelcomes, seasonNow, woodpileShort } from '../seasons/api';
 import { woodpile } from '../seasons/stores';
+import { engineTarget, STEAM_MILL } from '../steam/api';
 import { jobFits, tierShortages } from '../tiers/api';
 import { lamplighterJobs } from '../supplies/lamplighter';
 import { pushHistory } from './records';
@@ -364,18 +365,25 @@ function jobSeeker(state: WorldState, r: Resident): boolean {
 /** A building that cannot work as things stand (nothing to fell, no fields, no inputs). */
 const STUCK = BuildingStatus.noTrees | BuildingStatus.noFields | BuildingStatus.missingInput;
 
+/** Where a steam mill's stokers rank (an engine with a mill to drive). */
+export const ENGINE_HANDS = 1;
+
 /** Priority of a job at a building: its slot priority, or last when the building is stuck. */
-function jobPriority(b: Building, def: BuildingDef, k: number, short: Shortages): number {
+function jobPriority(state: WorldState, b: Building, def: BuildingDef, k: number, short: Shortages): number {
   // A tavern out of cider or a herbalist out of herbs still serves; it is never stuck.
   const stuck = def.category !== 'service' && !!b.rt && (b.rt.status & STUCK) !== 0;
-  return stuck ? 5 : slotPriority(def, k, short, methodOf(b));
+  if (stuck) return 5;
+  // A steam mill's stokers turn a whole mill (room for two more businesses rides on them): they rank
+  // with the vendors and the second builder and porter, behind food while it is short.
+  if (b.def === STEAM_MILL && engineTarget(state, b)) return ENGINE_HANDS;
+  return slotPriority(def, k, short, methodOf(b));
 }
 
 /** Priority of a building's next open slot (Infinity when it has none). */
-function openPriority(b: Building, short: Shortages): number {
+function openPriority(state: WorldState, b: Building, short: Shortages): number {
   if (openJobs(b) <= 0) return Infinity;
   const def = content.buildingById.get(b.def);
-  return def ? jobPriority(b, def, b.rt!.workers.length, short) : Infinity;
+  return def ? jobPriority(state, b, def, b.rt!.workers.length, short) : Infinity;
 }
 
 /** Takes `id` off the lamplighters' list (sorted by id), if it is there. */
@@ -457,7 +465,7 @@ function leastNeededHand(state: WorldState, to: BuildingDef | undefined, atLeast
     const rt = b.rt;
     const def = content.buildingById.get(b.def);
     if (!rt || !def || rt.workers.length === 0) continue;
-    const p = jobPriority(b, def, rt.workers.length - 1, short);
+    const p = jobPriority(state, b, def, rt.workers.length - 1, short);
     if (p <= bestP) continue;
     for (let i = rt.workers.length - 1; i >= 0; i--) {
       const r = findById(state.residents, rt.workers[i]!);
@@ -498,7 +506,7 @@ function fillOpenJobs(state: WorldState, ctx: TickCtx, only?: Resident): number 
     let bestP = Infinity;
     let bestD = Infinity;
     for (const b of open) {
-      const p = openPriority(b, short);
+      const p = openPriority(state, b, short);
       if (p === Infinity) continue;
       // Jobs at their tier or one below.
       if (!jobFits(r.tier, content.buildingById.get(b.def))) continue;
@@ -525,7 +533,7 @@ export function rebalanceJobs(state: WorldState, ctx?: TickCtx): boolean {
   let target: Building | null = null;
   let targetP = Infinity;
   for (const b of state.buildings) {
-    const p = openPriority(b, short);
+    const p = openPriority(state, b, short);
     if (p < targetP) {
       targetP = p;
       target = b;
@@ -538,7 +546,7 @@ export function rebalanceJobs(state: WorldState, ctx?: TickCtx): boolean {
     const rt = b.rt;
     const def = content.buildingById.get(b.def);
     if (!rt || !def || b === target || rt.workers.length === 0) continue;
-    const p = jobPriority(b, def, rt.workers.length - 1, short);
+    const p = jobPriority(state, b, def, rt.workers.length - 1, short);
     // Only a clear step up is worth the walk: two levels, or anything into a shortage.
     // A target ranked under 1 (the circulation, or food and short goods just behind it) takes a
     // hand from a short good's later hands (SHORT_LATER_HANDS) or anything after them, never from

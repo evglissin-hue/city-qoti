@@ -50,7 +50,9 @@ export type PlacementRule =
   /** A road at the door, of one of these kinds (any road when absent). NEEDS_ROAD. */
   | { kind: 'road'; roads?: ('path' | 'lane' | 'street')[] }
   /** Within `within` tiles of the valley road, the road that runs to the valley gate (Trading Post). NEEDS_VALLEY_ROAD. */
-  | { kind: 'valleyRoad'; within: number };
+  | { kind: 'valleyRoad'; within: number }
+  /** A windmill or sawmill within `within` tiles of the footprint (the steam mill drives it). NEEDS_MILL. */
+  | { kind: 'mill'; within: number };
 
 export interface BuildingDef {
   id: string;
