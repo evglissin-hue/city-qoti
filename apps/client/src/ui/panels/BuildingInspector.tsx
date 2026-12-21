@@ -26,6 +26,7 @@ import { Glyph } from '../icons';
 import { lookInput } from '../../render/lookInput';
 import { Portrait } from '../Portrait';
 import { BuildingMasterLines } from './masterLines';
+import { PostOfficeLetters } from './postOfficeLetters';
 import { Thread } from './Thread';
 import { climbLine, todayLine } from './specializedWords';
 import { chipTone, chipWords, kindGlyph } from './cardWords';
@@ -310,6 +311,8 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
           )}
         </>
       )}
+
+      {!site && def?.tags?.includes('post-office') && <PostOfficeLetters session={session} />}
 
       {detail && <VillageDetail session={session} detail={detail} household={household} />}
 

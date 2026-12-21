@@ -22,6 +22,7 @@ import {
   type Turn,
 } from '@qoti/sim';
 import type { Mirror, MirrorChange } from './mirror';
+import { contractAnswer } from './undoContracts';
 
 export interface UndoEntry {
   /** What undoing does, for the toast ("Undid the cottage"). */
@@ -86,6 +87,7 @@ function decorName(def: string): string {
 
 /** Commands this stack can undo, and what to remember before each runs. */
 function capture(cmd: Command, m: Mirror): Before | null {
+  if (cmd.t === 'agreement.accept' || cmd.t === 'agreement.decline') return { t: 'none' };
   switch (cmd.t) {
     case 'build.place':
     case 'decor.place':
@@ -224,6 +226,7 @@ function groupBy(tiles: [number, number][], values: number[], skip: (v: number) 
 /** Builds the inverse once a command was accepted. `change` is the update that applied it. */
 function inverseOf(p: Pending, m: Mirror, change: MirrorChange, seat: SeatId): UndoEntry | null {
   const { cmd, before } = p;
+  if (cmd.t === 'agreement.accept' || cmd.t === 'agreement.decline') return contractAnswer(cmd);
   switch (cmd.t) {
     case 'build.place': {
       const b = [...m.buildings.values()].find(
@@ -679,6 +682,11 @@ export class UndoStack {
     const seqs = entry.inverse.map((cmd) => submit(cmd));
     for (const s of seqs) if (s >= 0) this.undoSeqs.add(s);
     return { ok: true, label: entry.label, seqs };
+  }
+
+  /** The entry the next undo would take, for a button that offers it. */
+  peek(): UndoEntry | undefined {
+    return this.entries[this.entries.length - 1];
   }
 
   /** Forget everything (a resync starts the world over). */
