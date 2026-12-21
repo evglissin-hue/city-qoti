@@ -129,7 +129,15 @@ function playSteamYear(check: boolean): YearRun {
     if (engine && mill) {
       if (day !== lastDay) {
         lastDay = day;
-        if ((engine.smoke ?? 0) > 0) out.smokyDays++;
+        if ((engine.smoke ?? 0) > 0) {
+          out.smokyDays++;
+          // The tiles under its plume today (it reaches at most 13 tiles past the stack).
+          let n = 0;
+          for (let z = Math.max(0, engine.z - 16); z < Math.min(S, engine.z + 17); z++)
+            for (let x = Math.max(0, engine.x - 16); x < Math.min(S, engine.x + 17); x++)
+              if (smokeAt(world, x, z) > 0) n++;
+          out.plumeTiles = Math.max(out.plumeTiles, n);
+        }
       }
       // The hour's charm pass ran in this turn (at CHARM_OFFSET past the hour).
       const pass = Math.floor((world.tick - 1 - CHARM_OFFSET) / TICKS_PER_HOUR);
@@ -154,9 +162,6 @@ function playSteamYear(check: boolean): YearRun {
         }
       }
     }
-  }
-  if (engine) {
-    for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) if (smokeAt(world, x, z) > 0) out.plumeTiles++;
   }
   out.coalBought = world.carrier.bought.reduce((n, row) => n + (row[COAL] ?? 0), 0);
   out.hash = hashState(world);
