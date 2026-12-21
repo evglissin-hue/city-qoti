@@ -26,7 +26,8 @@ export const steamMill: BuildingDef = {
     ],
   },
   upkeep: 3,
-  jobs: { count: 2, role: 'worker', tier: 'craftsfolk' },
+  // Stokers: Settlers' work (Craftsfolk take it too), so a young Town can man its engine.
+  jobs: { count: 2, role: 'worker' },
   methods: [
     {
       id: 'stoke-boiler',
