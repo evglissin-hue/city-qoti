@@ -10,10 +10,12 @@
 import { content } from '@qoti/content';
 import { CARRIER_HOUR, GOOD_FAMILIES, RANKS } from '../constants';
 import type {
+  Agreement,
   Building,
   BuyerView,
   EditionLine,
   MasterHintView,
+  TradeContractView,
   TradeGoodView,
   TradeList,
   TradePageView,
@@ -44,6 +46,9 @@ import { listText } from '../systems/economy';
 import { masterMakes } from '../systems/masters/api';
 import { SHELF_GOODS } from '../systems/market/balances';
 import { leanGoods } from '../state/lean';
+import { owed, owing } from '../systems/agreements/api';
+import { winterDay } from '../systems/agreements/time';
+import { contractSpare } from './agreements';
 
 /** The day index of the carrier's last visit: today's from ten, yesterday's before. */
 export function lastVisitDay(state: WorldState): number {
@@ -74,7 +79,7 @@ function shippedBeforeVisit(state: WorldState): number[] {
 }
 
 /** Units of Materials open sites and home upgrades still need (the carrier's siteTotal). */
-function siteTotal(state: WorldState): number {
+export function siteTotal(state: WorldState): number {
   const mats = new Set<number>(SHELF_GOODS[2]!);
   let n = 0;
   for (const b of state.buildings) {
@@ -223,6 +228,10 @@ export function tradePageView(
     return false;
   };
   const limit = firstLimit(state);
+  // Contracts taken on, by good: units still owed (they load first, so the good is on the sell list).
+  const taken = owing(state);
+  const owedOf = new Array<number>(n).fill(0);
+  for (const a of taken) owedOf[a.good]! += owed(a);
 
   const goods: TradeGoodView[] = [];
   for (let g = 0; g < n; g++) {
@@ -234,6 +243,7 @@ export function tradePageView(
     const isMade = made.has(id);
     const at = c.first.indexOf(g);
     const present =
+      owedOf[g]! > 0 ||
       has > 0 ||
       isMade ||
       sold > 0 ||
@@ -245,7 +255,7 @@ export function tradePageView(
     if (!present) continue;
     const kept = keptReason(state, g);
     let list: TradeList;
-    if (sold > 0) list = 'sell';
+    if (sold > 0 || owedOf[g]! > 0) list = 'sell';
     else if (bought > 0 || (everIn(c.bought, g) && !everIn(c.sold, g) && has <= overOf(g))) list = 'buy';
     else if (kept !== null) list = 'keep';
     else list = 'sell';
@@ -275,6 +285,7 @@ export function tradePageView(
       refusal: at >= 0 ? null : firstRefusal(state, g, kept, limit),
     };
     if (list === 'keep' && kept) row.kept = kept;
+    if (owedOf[g]! > 0) row.contract = owedOf[g]!;
     goods.push(row);
   }
   // Ties stay in content order: the rows were pushed in it, and the sort is stable.
@@ -319,7 +330,33 @@ export function tradePageView(
     knownAt: KNOWN_FOR,
     leanGoods: lean.map((g) => content.goods[g]!.id),
     masterHints: masterHints(state, lean),
+    // Absent with no contract under way, so a valley without them reads exactly as before.
+    ...(taken.length > 0 ? { contracts: contractRows(state, taken, stock, uses, found?.sites) } : {}),
   };
+}
+
+/** The trade page's orders: the contracts taken on with goods still to send, oldest first. */
+function contractRows(
+  state: WorldState,
+  taken: readonly Agreement[],
+  stock: readonly number[],
+  uses: readonly number[],
+  sitesKnown?: number,
+): TradeContractView[] {
+  const sites = sitesKnown ?? siteTotal(state);
+  return taken.map((a) => ({
+    id: a.id,
+    neighborName: content.neighborById.get(a.neighbor)?.name ?? a.neighbor,
+    good: content.goods[a.good]?.id ?? '',
+    amount: a.amount,
+    delivered: a.delivered,
+    left: owed(a),
+    price: a.price,
+    fee: a.fee,
+    deadline: a.deadline,
+    holds: contractSpare(state, a.good, stock, uses, sites),
+    winter: winterDay(a.deadline),
+  }));
 }
 
 const lower = (g: number) => content.goods[g]!.name.toLowerCase();

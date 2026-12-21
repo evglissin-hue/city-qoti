@@ -38,6 +38,7 @@ import { threadBench } from './thread.bench';
 import { levelsBench } from './levels.bench';
 import { raidsBench } from './raids.bench';
 import { seasonsBench } from './seasons.bench';
+import { steamBench } from './steam.bench';
 import { villageBench } from './village.bench';
 import { benchHost, calibrationLine, held, heldBudgets } from './budget';
 import { measureHostSpeed } from '../../measure/hostSpeed';
@@ -233,6 +234,10 @@ failures.push(...thread.failures);
 const levels = levelsBench();
 lines.push(...levels.lines);
 failures.push(...levels.failures);
+// The steam mills' morning settling at City scale (I4B), and the charm its plumes cost.
+const steam = steamBench();
+lines.push(...steam.lines);
+failures.push(...steam.failures);
 
 const heapMb = process.memoryUsage().heapUsed / 1024 / 1024;
 lines.push(`memory          ${heapMb.toFixed(0)} MB heap in use`);
@@ -282,6 +287,7 @@ const report = {
   townEvening: townEvening.report,
   thread: thread.report,
   levels: levels.report,
+  steam: steam.report,
   heapMb,
   failures,
 };

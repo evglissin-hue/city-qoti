@@ -2,8 +2,8 @@
 #   check: install, typecheck, lint, the unit tests' fast tier (npm test), build and bench. The
 #   bench fails on sim and worldgen budgets.
 #   long: the unit tests' long tier (npm run test:long), the ones that play days, seasons and years.
-#   e2e (n of 3): the end-to-end suite (Chromium) in three parallel shards.
-# A pull request is green when check, long and all three e2e jobs pass.
+#   e2e (n of 5): the end-to-end suite (Chromium) in five parallel shards.
+# A pull request is green when check, long and all five e2e jobs pass.
 name: CI
 
 on:
@@ -83,16 +83,20 @@ jobs:
         run: npm run test:long
 
   e2e:
-    name: e2e (${{ matrix.shard }} of 3)
+    name: e2e (${{ matrix.shard }} of 5)
     runs-on: ubuntu-24.04
-    # R3 and V4: one serial run of the suite took 50 minutes on a fast runner and 90 to 100 on a
-    # slow one (Measure this laptop alone 11 to 27), which cut runs off and pushed slow shots past
-    # their timeouts. Three shards keep each job well inside the limit on any runner.
-    timeout-minutes: 75
+    # A slow runner takes up to 2.5 times an ordinary one's time over the same tests, and the job's
+    # limit, like a test's (tools/measure/timeLimitRoom.ts), is there to end a run that hangs, so it
+    # needs that room. In three shards the middle one took 55 to 57 minutes on an ordinary runner
+    # (54 of the suite's 106) and a runner a third slower was cut off at 75, three runs in five on
+    # 2026-12-21. Playwright splits by test count in file order, and in five shards the longest
+    # takes 26 minutes on an ordinary runner (six would make it 30). When the longest passes 35,
+    # add a shard.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     env:
       WRANGLER_SEND_METRICS: 'false'
     steps:
@@ -110,7 +114,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: End to end
-        run: npm run e2e -- --shard=${{ matrix.shard }}/3
+        run: npm run e2e -- --shard=${{ matrix.shard }}/5
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}

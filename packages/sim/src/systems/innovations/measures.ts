@@ -10,6 +10,8 @@
 //   timberRate, stoneRate  read yesterday's books; no counter
 //   waterWheel       days a Forester's Lodge by the river felled a tree (timber or firewood),
 //                    counted at 23:00; the story step fills the bar outright
+//   brickSinceEra    brick the Brickworks fired since the era turned to the Age of Steam (the
+//                    Steam Engine), counted at 23:00 from each Brickworks' day
 import { content, type Condition, type InnovationDef } from '@qoti/content';
 import { MAP_SIZE, RANKS, WORK_HOURS } from '../../constants';
 import type { Building, InnovationState, WorldState } from '../../contracts';
@@ -18,6 +20,7 @@ import { hourOf } from '../economy/time';
 import { defOf, isStorehouse } from '../logistics/stores';
 import { findById } from '../../state/entities';
 import { Water } from '../../map/layers';
+import { eraAtLeast } from '../era/api';
 
 const S = MAP_SIZE;
 const WORK_SAMPLES = WORK_HOURS[1] - WORK_HOURS[0];
@@ -165,6 +168,20 @@ export function storyStep(state: WorldState, _bind: unknown, params: Params, ref
   return !!s && s.residentId !== 0 && s.step >= param(params, 'step', 0);
 }
 
+/** Brick the Brickworks fired since the Age of Steam came (the Steam Engine). */
+export function brickSinceEra(state: WorldState, _bind: unknown, params: Params): boolean {
+  return counterOf(state, 'brickSinceEra') >= param(params, 'brick', 20);
+}
+
+/** Brick every Brickworks fired today, while the valley is in the Age of Steam (else 0). */
+export function brickFiredToday(state: WorldState): number {
+  if (!eraAtLeast(state, 'steam')) return 0;
+  let n = 0;
+  for (const b of state.buildings)
+    if (b.def === 'brickworks' && b.stage === 'built') n += madeToday(b, 'brick');
+  return n;
+}
+
 // --- Counters and progress ---------------------------------------------------------------------
 
 /** The busiest storehouse's share of its porters out on a trip right now, 0 to 100. */
@@ -188,6 +205,9 @@ export function tickMeasure(state: WorldState, def: InnovationDef, s: Innovation
   switch (def.measure) {
     case 'quarryDays':
       if (hour === LAST_HOUR && quarryWorkedToday(state)) s.counter++;
+      return;
+    case 'brickSinceEra':
+      if (hour === LAST_HOUR) s.counter += brickFiredToday(state);
       return;
     case 'waterWheel': {
       // A simple counter: days a lodge by the river felled a tree.
@@ -237,6 +257,9 @@ export function measureProgress(state: WorldState, def: InnovationDef, s: Innova
       v = share(Math.floor(s.counter / STREAK) + Math.min(0.99, today), days);
       break;
     }
+    case 'brickSinceEra':
+      v = share(s.counter, p('brickSinceEra', 'brick', 20));
+      break;
     case 'waterWheel': {
       const story = predicateParams(def.condition, 'storyStep') ?? [];
       const arc = predicateRef(def.condition, 'storyStep');

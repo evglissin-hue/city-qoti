@@ -550,6 +550,32 @@ export interface BuildingDetail {
   bank?: BuildingBankView;
   /** The mark a trouble left on it, and its anniversary's standing. */
   mark?: BuildingMarkView;
+  /** A steam mill: its coal, its smoke and the mill it drives (view/steam.ts). */
+  steam?: SteamMillDetail;
+  /** A windmill or sawmill a steam mill drives: which, and the room it gives today. */
+  drivenBy?: { id: EntityId; room: number };
+}
+
+/**
+ * A steam mill in the inspector (docs/build/i4-wave-notes.md, Ruling 19). Numbers and reasons only;
+ * the client words them.
+ */
+export interface SteamMillDetail {
+  /** The windmill or sawmill it drives, and the room it gives today (0 when it did not run yesterday). */
+  drives?: { id: EntityId; def: string; room: number };
+  /** Coal in its bunker (the input buffer) and coal burned since the morning. */
+  coal: number;
+  burnedToday: number;
+  /** Coal a day of work, and the coal in the town's stores. */
+  perDay: number;
+  inStore: number;
+  /** Today's smoke, 0 to 100 (Building.smoke). */
+  smoke: number;
+  /**
+   * Why it is not burning: no mill within reach to drive, no coal in the bunker or the stores, no
+   * hands, or paused. Absent while it burns (or has burned its day's coal).
+   */
+  resting?: 'no-mill' | 'no-coal' | 'no-hands' | 'paused';
 }
 
 /**

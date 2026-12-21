@@ -153,10 +153,11 @@ export const steamEngine: InnovationDef = {
   condition: {
     all: [
       { code: 'eraAtLeast', ref: 'steam' },
-      // I4B makes it 20 brick fired since the era turned (the stand-in is a Brickworks standing).
-      { count: { what: 'buildings', ref: 'brickworks', atLeast: 1 } },
+      // A Brickworks that has fired 20 brick since the era turned (the smithy's stand-in).
+      { code: 'brickSinceEra', params: [['brick', 20]] },
     ],
   },
+  measure: 'brickSinceEra',
   unlocks: ['steam-mill'],
   rank: 'town',
 };

@@ -53,7 +53,7 @@ async function open(page: Page, query: string) {
 test('a cider followed from the orchard to the folk who drank it, its route on the ground', async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(360_000);
   await open(page, GROWN);
   const scene = await page.evaluate(() => window.__qoti.threadScene());
   expect(
@@ -213,7 +213,7 @@ test('a place kept first and one let rest, each undone; the carrier buys for pla
 });
 
 test('masters, apprentices, the lamplighter, a candle and callings, in both lenses', async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(450_000);
   await open(page, MOCKS);
   await page.waitForFunction(() => window.__qoti.businesses().some((b) => b.masterId));
   const ids = await page.evaluate(() => {

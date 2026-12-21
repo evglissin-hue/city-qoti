@@ -12,12 +12,19 @@ const executablePath = process.env.QOTI_CHROMIUM || undefined;
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 120_000,
+  // A time limit ends a test that hangs, so it has room for a slow CI host: at least 2.5 times the
+  // test's time on an ordinary one. The longest test without a limit of its own takes 108 s there.
+  // After each run the time limit reporter lists the tests that passed with less room than that.
+  timeout: 300_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
+  reporter: [
+    ['list'],
+    ['../../tools/measure/timeLimitRoom.ts'],
+    ['html', { open: 'never', outputFolder: 'playwright-report' }],
+  ],
   outputDir: 'test-results',
   use: {
     baseURL: `http://localhost:${clientPort}`,

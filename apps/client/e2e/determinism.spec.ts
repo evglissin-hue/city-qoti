@@ -87,10 +87,13 @@ test('a year of the threat fixture hashes the same in a browser worker and in No
   expect(browserHash).toBe(node.hash);
 });
 
-// A year of the Town fixture (every Town Pattern Book page laid out, its detectors running each
-// hour) replays to the same hash in a browser worker as in Node.
-test('a year of the Town fixture hashes the same in a browser worker and in Node', async ({ page }) => {
-  test.setTimeout(600_000);
+// A year of a Town with trade contracts (the grown willow Village raised to Town rank, a post office
+// and three contracts taken on) replays to the same hash in a browser worker as in Node: the cart's
+// loads, Port Amberly's trade, the neighbors' offers and the deadlines judged.
+test('a year of a Town with trade contracts hashes the same in a browser worker and in Node', async ({
+  page,
+}) => {
+  test.setTimeout(900_000);
   const out = execFileSync('npx', ['tsx', 'packages/sim/scripts/town-year-hash.ts'], {
     cwd: root,
     encoding: 'utf8',
@@ -105,7 +108,29 @@ test('a year of the Town fixture hashes the same in a browser worker and in Node
     node.data,
     node.to,
   ] as const);
-  console.log(`town fixture year: node ${node.hash}, browser ${browserHash}`);
+  console.log(`town year with contracts: node ${node.hash}, browser ${browserHash}`);
+  expect(browserHash).toBe(node.hash);
+});
+
+// A year of the Town pages fixture (the village fixture made a Town with every Town Pattern Book page
+// laid out, its detectors running each hour) replays to the same hash in a browser worker as in Node.
+test('a year of the Town pages fixture hashes the same in a browser worker and in Node', async ({ page }) => {
+  test.setTimeout(600_000);
+  const out = execFileSync('npx', ['tsx', 'packages/sim/scripts/town-pages-year-hash.ts'], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  }).trim();
+  const node = JSON.parse(out) as { data: string; to: number; hash: string };
+  expect(node.hash).toMatch(/^[0-9a-f]{16}$/);
+
+  await page.goto(`/${DEBUG_QUERY}`);
+  await page.waitForFunction(() => typeof window.__qoti?.runSnapshot === 'function');
+  const browserHash = await page.evaluate(([data, to]) => window.__qoti.runSnapshot(data, to), [
+    node.data,
+    node.to,
+  ] as const);
+  console.log(`town pages fixture year: node ${node.hash}, browser ${browserHash}`);
   expect(browserHash).toBe(node.hash);
 });
 
