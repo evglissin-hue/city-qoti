@@ -1,18 +1,23 @@
-// The Charter board (docs/spec/15-progression.md, Ranks and Charters). C4.0 baseline: hourly at
-// offset 160 each goal's measure is counted, the claim opens when every goal is met, and
-// charter.updated goes out when anything moved. charter.claim grants the rank. C4D adds the
-// County's letter when the claim opens and the rank-up moment (celebrateRank); the trial is I3.
-import { content, lifePhrases } from '@qoti/content';
+// The Charter board (docs/spec/15-progression.md, Ranks and Charters). Hourly at offset 160 each
+// goal's measure is counted, the claim opens when every goal is met (the County's letter), and
+// charter.updated goes out when anything moved. charter.claim grants the rank and the rank-up
+// moment (celebrateRank). A Charter with a trial keeps the next one off the board until the trial
+// seals it; then the next goes up (openSealedCharter).
+import { charterPosted, content, lifePhrases } from '@qoti/content';
 import { ResidentFlags, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../constants';
 import type { System, TickCtx, WorldState } from '../../contracts';
 import { countOf } from '../../conditions';
 import { isStandard } from '../../state/hamlet';
+import { charterFrom } from '../../state/village';
 import { fillText } from '../../view/hamlet';
 import { charterView } from '../../view/village';
 import { chronicle } from '../chronicle/api';
 import { creditText } from '../chronicle/text';
 import { flavorsOnOffer } from '../market/balances';
 import { addMoodModifier } from '../residents/api';
+import { boardWaiting } from './board';
+
+export { boardWaiting };
 
 export const charter: System = {
   id: 'charter',
@@ -69,12 +74,31 @@ export function heldUntilSealed(state: WorldState): void {
 
 /**
  * The next Charter goes up the morning after the current rank's Charter is sealed (the wave notes,
- * Ruling 9), and for a migrated valley already sealed, on its first pass.
+ * Ruling 9): the judge calls this at the seal, and the hourly pass calls it too, so a migrated valley
+ * already sealed gets its Charter on its first pass. The County writes once. Nothing happens while
+ * a Charter is on the board, while the seal is still owed, or at the top.
  */
 export function openSealedCharter(state: WorldState, ctx: TickCtx | null): void {
-  // I4 stand-in (I4A): the Town Charter stays off the board after the Village's seal; I4A opens it.
-  void state;
-  void ctx;
+  const c = state.charter;
+  if (c.charter !== '' || boardWaiting(state) !== null) return;
+  const def = content.charterById.get(charterFrom(c.rank));
+  if (!def) return;
+  c.charter = def.id;
+  c.progress = new Array<number>(def.goals.length).fill(0);
+  c.ready = false;
+  if (ctx) {
+    const lines = charterPosted;
+    ctx.events.push({
+      e: 'notify',
+      kind: 'letter',
+      text: fillText(lines[c.history.length % lines.length]!, [['rank', rankName(def.rank)]]),
+    });
+  }
+  // Count the new goals at once (a town may already meet some), and tell the board either way.
+  const before = ctx?.events.length ?? 0;
+  refreshCharter(state, ctx);
+  if (ctx && !ctx.events.slice(before).some((e) => e.e === 'charter.updated'))
+    ctx.events.push({ e: 'charter.updated', c: charterView(state) });
 }
 
 /** A rank as words: 'village', 'market town'. */

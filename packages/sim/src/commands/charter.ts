@@ -7,6 +7,7 @@ import { startCharter } from '../state/village';
 import { applyRankDefaults } from '../state/zones';
 import { celebrateRank, heldUntilSealed, refreshCharter } from '../systems/charter';
 import { sendCharterCrate } from '../systems/supplies/crate';
+import { openTrial, TRIAL_KINDS } from '../systems/trials';
 import { townView } from '../view';
 import { charterView } from '../view/village';
 import { balancesView } from '../view/balances';
@@ -35,6 +36,11 @@ export const claim: HandlerFor<'charter.claim'> = {
     const text = def.proclamation.split('{town}').join(state.settings.townName);
     celebrateRank(state, ctx, def.rank, text);
     ctx.events.push({ e: 'rank.up', rank: def.rank, text });
+    // A trial that comes the season after the claim (the Town's raid) is set at the claim, so
+    // "next season" is counted from the day the town claimed; the winter's is set by the trials
+    // pass the next morning, as it always was.
+    if (def.trial && TRIAL_KINDS.get(def.trial.kind)?.season === 'next')
+      openTrial(state, ctx, def.id, def.trial.kind);
     // The carrier takes up the new rank's default rules (Wares and Treats turn to Always at
     // Village rank) for every family the Ledger has not set by hand.
     applyRankDefaults(state);

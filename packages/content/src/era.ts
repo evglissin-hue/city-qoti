@@ -1,7 +1,7 @@
 // The eras as the town meets them (docs/spec/18-eras.md; docs/build/i4-wave-notes.md, Rulings 12 and
 // 13). The words of the era moment and what each era opens, by lane, for the Charter board. I4A owns
 // the words; the numbers are (tune).
-import type { EraContent } from './types';
+import type { ChronicleTemplate, EraContent } from './types';
 
 export const ERA: EraContent = {
   eras: [
@@ -35,4 +35,18 @@ export const ERA: EraContent = {
     },
   ],
   clothesDays: 6,
+};
+
+/**
+ * The Chronicle's entry on the day an era begins: the chapter's first page ({era} is the chapter's
+ * title, "The Age of Steam"), which the storybook reads to open the chapter.
+ */
+export const eraBegan: ChronicleTemplate = {
+  kind: 'era-began',
+  text: [
+    '{era} begins in {town}. The County has sealed the Charter, the builders have been told about brick, and the chimneys are already comparing heights.',
+    'A new chapter: {era}. Nothing in {town} looks different this morning, which will not last. The next house goes up in brick and slate.',
+    '{era}, as of today. {town} woke up the same town in a new age, and spent breakfast deciding what that ought to cost.',
+  ],
+  notable: true,
 };
