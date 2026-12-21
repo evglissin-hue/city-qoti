@@ -151,7 +151,9 @@ export const lighthouse: BuildingDef = {
     ],
   },
   work: 24,
-  charm: [{ category: 'view', value: 10, radius: 6 }],
+  // A radius past 5 would widen every charm recompute in every valley (CHARM_REACH, the sim's
+  // hearth/charm/sources.ts): keep it within 5 (tune).
+  charm: [{ category: 'view', value: 10, radius: 5 }],
   tags: ['landmark', 'lighthouse'],
   requires: { story: true },
   art: { kit: 'shed', params: { kit: 'lighthouse' } },
