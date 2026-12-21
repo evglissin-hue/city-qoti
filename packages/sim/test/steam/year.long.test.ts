@@ -100,11 +100,18 @@ function playSteamYear(check: boolean): YearRun {
   let mill: Building | null = null;
   let lastPass = -1;
   let lastDay = -1;
+  let visit: readonly number[] | undefined;
   while (world.lastTurn < golden.lastTurn) {
     const t = world.lastTurn + 1;
     const before = world.tick;
     applyTurn(world, byTurn.get(t) ?? { t, cmds: [] }, ctx);
     ctx.events.length = 0;
+    // The year's coal, visit by visit: the carrier keeps a row for each of its last few visits only.
+    const row = world.carrier.bought[world.carrier.bought.length - 1];
+    if (row && row !== visit) {
+      visit = row;
+      out.coalBought += row[COAL] ?? 0;
+    }
     const day = Math.floor(world.tick / TICKS_PER_DAY);
     if (!engine && day >= STEAM_FROM_DAY && world.charter.rank === 'village') {
       mill = world.buildings.find((b) => b.def === 'windmill' && b.stage === 'built') ?? null;
@@ -163,7 +170,6 @@ function playSteamYear(check: boolean): YearRun {
       }
     }
   }
-  out.coalBought = world.carrier.bought.reduce((n, row) => n + (row[COAL] ?? 0), 0);
   out.hash = hashState(world);
   return out;
 }
