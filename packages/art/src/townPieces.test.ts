@@ -4,13 +4,17 @@ import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { artKitId, kitById } from './kits';
+import { ROWING_BOAT_DRAFT } from './kits/garden';
 
 /** Each piece and the height it should read as. */
 const PIECES: Readonly<Record<string, readonly [min: number, max: number]>> = {
   'cold-frame': [0.18, 0.27],
+  'deck-chairs': [0.26, 0.32],
   'festival-pole': [1.18, 1.32],
   'garden-gate': [0.5, 0.62],
   'hanging-basket': [0.55, 0.66],
+  'owl-box': [0.75, 0.86],
+  'rowing-boat': [0.14, 0.2],
 };
 
 const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
@@ -60,4 +64,13 @@ describe('the Town pieces', () => {
       }
     });
   }
+
+  it('the rowing boat floats with its keel at the ground and its gunwale well above the water', () => {
+    const g = kitById.get('rowing-boat')!.build({ seed: 2 });
+    const { min, max } = boundsOf(g);
+    expect(min[1]).toBeCloseTo(0, 3);
+    expect(ROWING_BOAT_DRAFT).toBeGreaterThan(0);
+    expect(ROWING_BOAT_DRAFT).toBeLessThan(max[1]! / 2);
+    expect(max[0]! - min[0]!).toBeGreaterThan(0.55);
+  });
 });

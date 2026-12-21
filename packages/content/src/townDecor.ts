@@ -105,7 +105,7 @@ export const coldFrame: DecorDef = {
   cost: { coins: 10, goods: [['timber', 3]] },
 };
 
-// Borrows the log seat's look.
+// A clinker-built rowing boat with its oars shipped.
 export const rowingBoat: DecorDef = {
   id: 'rowing-boat',
   name: 'Rowing boat',
@@ -113,13 +113,13 @@ export const rowingBoat: DecorDef = {
   radius: 64,
   onWater: true,
   tags: ['boat'],
-  art: { kit: 'log-seat' },
+  art: { kit: 'rowing-boat' },
   charm: [{ category: 'view', value: 4, radius: 3 }],
   locked: true,
   cost: { coins: 18, goods: [['timber', 4]] },
 };
 
-// Borrows the bench's look; two seats, as a bench has.
+// Two striped folding deck chairs, angled for a chat.
 export const deckChairs: DecorDef = {
   id: 'deck-chairs',
   seats: 2,
@@ -127,20 +127,20 @@ export const deckChairs: DecorDef = {
   lane: 'hearth',
   radius: 48,
   tags: ['seat', 'deck-chairs'],
-  art: { kit: 'bench' },
+  art: { kit: 'deck-chairs' },
   charm: [{ category: 'comfort', value: 3, radius: 2 }],
   locked: true,
   cost: { coins: 10, goods: [['timber', 2]] },
 };
 
-// Borrows the bird table's look.
+// A deep nest box on a rough pole, with a sloped lid and someone inside.
 export const owlBox: DecorDef = {
   id: 'owl-box',
   name: 'Owl box',
   lane: 'hearth',
   radius: 32,
   tags: ['birds', 'owl-box'],
-  art: { kit: 'bird-table' },
+  art: { kit: 'owl-box' },
   charm: [{ category: 'nature', value: 4, radius: 3 }],
   locked: true,
   cost: { coins: 10, goods: [['timber', 2]] },
