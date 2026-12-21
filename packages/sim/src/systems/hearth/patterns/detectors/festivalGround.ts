@@ -1,9 +1,9 @@
 // Festival Ground: an open lawn `lawn` (6) tiles square or more, up to `maxLawn` (10) (no building,
 // road, water or field on it), holding `kept` (2) or more festival pieces a seat chose to keep, with
 // `seats` (4) or more seat pieces on it or at its edge (1 tile out). Each kept piece looks at the
-// open squares around it; of those that make the page, the one with the smallest north-west tile is
-// the site (then the smallest), so a ground that gains a piece keeps its anchor. Overlapping lawns
-// count once. Anchored on the lawn's north-west tile.
+// open squares around it; of those that make the page, the smallest is the site (then the one with
+// the smallest north-west tile), so a ground that gains a piece keeps its square and its anchor.
+// Overlapping lawns count once. Anchored on the lawn's north-west tile.
 import { MAP_SIZE } from '../../../../constants';
 import type { Decor, EntityId, Rect, WorldState } from '../../../../contracts';
 import { decorInRect } from '../../../../conditions/geo';
@@ -38,7 +38,7 @@ interface Near {
 
 /**
  * The open squares of `minSize` to `maxSize` tiles holding a kept piece, skipping those overlapping
- * `taken`: the first that makes the page (smallest north-west tile, then smallest), else the
+ * `taken`: the first that makes the page (the smallest, then the smallest north-west tile), else the
  * fullest (most kept pieces, then most seats up to `needSeats`), for the closest attempt.
  */
 export function lawnAround(
@@ -82,9 +82,9 @@ export function lawnAround(
   let found: FestivalLawn | null = null;
   let fullest: FestivalLawn | null = null;
   let fullestScore = -1;
-  for (let z0 = pz - maxSize + 1; z0 <= pz && !found; z0++) {
-    for (let x0 = px - maxSize + 1; x0 <= px && !found; x0++) {
-      for (let size = minSize; size <= maxSize && !found; size++) {
+  for (let size = minSize; size <= maxSize && !found; size++) {
+    for (let z0 = pz - size + 1; z0 <= pz && !found; z0++) {
+      for (let x0 = px - size + 1; x0 <= px && !found; x0++) {
         const x1 = x0 + size - 1;
         const z1 = z0 + size - 1;
         if (x0 < 0 || z0 < 0 || x1 >= S || z1 >= S || x1 < px || z1 < pz) continue;
