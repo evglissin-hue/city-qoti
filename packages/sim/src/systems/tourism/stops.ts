@@ -5,14 +5,18 @@
 // outlet's own shelf, paid from outside the valley (booked as `visitors`). The room is paid a night at the planning hour, the same
 // way. Money moves with `book()` only, so the money invariant holds.
 import { content } from '@qoti/content';
-import type { EntityId, Guest, PlaceState, WorldState } from '../../contracts';
+import type { EntityId, Guest, Place, PlaceState, WorldState } from '../../contracts';
+import { findById } from '../../state/entities';
 import { placeState } from '../../state/evenings';
 import { book } from '../economy/api';
 import { takeFromOutlet } from '../economy/outlets';
 import { marketOpen, outletFree, priceOf } from '../market/api';
 import { TREATS } from '../market/round';
+import { doorTile } from '../movement/api';
+import { pathBetween } from '../movement/paths';
 import { placeById, placeServes, recordSale } from '../places/api';
 import { signsOut } from '../residents/evening';
+import { approachTile } from '../residents/round';
 import { recordThread } from '../threads/api';
 
 const T = content.tourism;
@@ -92,6 +96,14 @@ function buyTreat(state: WorldState, place: string, outlets: readonly EntityId[]
   return false;
 }
 
+/** True when a guest can walk from their inn's door to somewhere to stand at the place. */
+function reached(state: WorldState, inn: EntityId, place: Place): boolean {
+  const b = findById(state.buildings, inn);
+  if (!b) return false;
+  const tile = approachTile(state, place);
+  return tile >= 0 && pathBetween(state, doorTile(b), tile) !== null;
+}
+
 /**
  * The stop a guest buys their Treat at tonight: the first of their stops that an outlet is in reach
  * of (a place's outlets are structural, so this reads the same at any hour and on any seat). One
@@ -118,12 +130,13 @@ export function visitStops(state: WorldState, hour: number): boolean {
       const [id, at] = g.stops[k]!;
       if (at !== hour) continue;
       const row = placeState(state, id);
-      if (!row) continue;
+      const place = placeById(state, id);
+      // A place gone since the plan, or one no path from the inn reaches (the far bank of an
+      // unbridged river), is passed over, as the walkers' view passes over it.
+      if (!row || !place || !reached(state, g.inn, place)) continue;
       countGuest(row);
       any = true;
       if (treatStop(state, g.stops) !== k) continue;
-      const place = placeById(state, id);
-      if (!place) continue;
       const serving = placeServes(state, place);
       if (serving.length > 1) serving.sort((a, b) => a - b);
       if (serving.length > 0) buyTreat(state, id, serving);

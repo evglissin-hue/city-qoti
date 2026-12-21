@@ -58,8 +58,8 @@ export function guestsEditionLine(state: WorldState): EditionLine | null {
   if (!top) return null;
   const text =
     stops === 1
-      ? `One of the inn's guests took the evening air and stopped at ${top.name}.`
-      : `The inn's guests took the evening air: ${stops} stops on the round, and ${top.name} saw the most of them.`;
+      ? `One guest from the inn was out this evening, at ${top.name}.`
+      : `Guests from the inn were out this evening: ${stops} stops on the round, most of them at ${top.name}.`;
   return { text, seats: [], refs: [top.id] };
 }
 

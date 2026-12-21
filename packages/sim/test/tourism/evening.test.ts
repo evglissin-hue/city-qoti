@@ -217,6 +217,8 @@ describe('guests plan their evening', () => {
     rain.s.lastTurn += 1;
     planGuests(rain.s);
     for (const g of c) for (const [id] of g.stops) expect(placeById(rain.s, id)!.sheltered, id).toBe(true);
+    // A wet night is spent downstairs: every guest has their own inn's common room.
+    expect(c.every((g) => g.stops.length > 0)).toBe(true);
   });
 });
 

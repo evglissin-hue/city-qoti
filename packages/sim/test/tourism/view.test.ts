@@ -178,7 +178,7 @@ describe('guests in the views', () => {
     expect(guestsEditionLine(w.s)).toBeNull();
     placeState(w.s, a.id)!.guests = [1];
     const one = guestsEditionLine(w.s)!;
-    expect(one.text).toMatch(/^One of the inn's guests/);
+    expect(one.text).toMatch(/^One guest from the inn/);
     expect(one.refs).toEqual([a.id]);
     placeState(w.s, a.id)!.guests = [2];
     placeState(w.s, b.id)!.guests = [5];
@@ -186,7 +186,7 @@ describe('guests in the views', () => {
     expect(line.text).toContain('7 stops');
     expect(line.text).toContain(placeState(w.s, b.id)!.name);
     expect(line.refs).toEqual([b.id]);
-    expect(line.text).not.toMatch(/—|!/);
+    expect(line.text).not.toMatch(/\u2014|!/);
     // The place card's count, absent where no guest stopped.
     const view = placesView(w.s);
     expect(view.places.find((p) => p.id === b.id)?.guests).toEqual([5]);

@@ -1,5 +1,6 @@
-// The guests' evening (docs/build/i4-wave-notes.md, Ruling 38). At the planning hour, after every
-// resident has planned, each guest plans one to three stops, an hour each, on the room the residents'
+// The guests' evening (docs/build/i4-wave-notes.md, Ruling 38). At the planning hour, after the
+// residents' planning hour (those who keep long hours plan an hour later still, on the residents'
+// counts alone, and take their seats as ever), each guest plans one to three stops, an hour each, on the room the residents'
 // plans leave: scored as residents score a place (its draw, the walk from where they are, a whim),
 // but a place with no room left is never crowded into. Their own inn's common room needs no reason to
 // go: it is downstairs, so on a wet night, or in a town with little else, a guest still has an evening
@@ -21,9 +22,10 @@ import { findById } from '../../state/entities';
 import { dayIndex } from '../economy/time';
 import { mix } from '../growth/desirability';
 import { doorTile } from '../movement/api';
+import { walkGrid } from '../movement/grid';
 import { placeDraw, placesNear } from '../places/api';
 import { signsOut } from '../residents/evening';
-import { eveningWeather } from '../residents/round';
+import { approachTile, eveningWeather } from '../residents/round';
 import { HOUR } from '../residents/time';
 
 const T = content.tourism;
@@ -162,6 +164,7 @@ function candidates(state: WorldState, rainy: boolean, first: number, last: numb
   const hours = Math.max(0, last - first + 1);
   const byPlace = new Map<PlaceId, Candidate>();
   const byInn: Candidates['byInn'] = new Map();
+  const cost = walkGrid(state).cost;
   for (const g of state.tourism.guests) {
     if (byInn.has(g.inn)) continue;
     const b = findById(state.buildings, g.inn);
@@ -175,6 +178,8 @@ function candidates(state: WorldState, rainy: boolean, first: number, last: numb
       if (!open(place, rainy)) continue;
       let c = byPlace.get(place.id);
       if (!c) {
+        // Somewhere to stand at it, as the residents' plan asks.
+        if (approachTile(state, place, cost) < 0) continue;
         const room = new Int32Array(hours).fill(place.seats - place.childSeats + place.standing);
         const host = place.source === 'host' ? Number(place.id.slice(5)) : 0;
         c = { place, draw: placeDraw(state, place) * 100, room, host };

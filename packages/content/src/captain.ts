@@ -31,7 +31,7 @@ export const captain: StoryArc = {
     {
       letter: [
         'To {town}, from a bench I had to bring myself,',
-        'A captain ashore does one thing every evening: he walks down to the water to see that it is behaving. I have done so each night this week, through a patch of nettles, and stood there like a heron with opinions.',
+        'A captain ashore does one thing every evening: he walks down to the water to see that it is behaving. I have done so each night this week, through a patch of nettles, and stood there like a mooring post with opinions.',
         'A river wants a front. A long walk right along the bank, a couple of benches for those of us whose knees have retired too, and a couple of lanterns so the evening lasts. The Pattern Book calls it a Promenade by the Water, which is a grand name for a plain truth: folk will walk beside a river every night of their lives, if you let them.',
         'I would take it kindly. So would the nettles, I expect. They have seen enough of me.',
         'W. Rook',
@@ -69,7 +69,7 @@ export const captain: StoryArc = {
         'To {town}, from the front step of the inn,',
         'It has a sign, a door and a smell of new timber. What it lacks is a welcome, and on a river a welcome is two things.',
         'The first is light. A boat finds its berth by the lamps on the bank, and so does a guest who has walked the round and forgotten which street he is staying in. From the Hearth: three lanterns within four tiles of the inn.',
-        'The second is something in the cellar. An inn pours what it is given, as the tavern does, and yours has been given nothing. From the Ledger: cider in the stock of the inn, ready to pour. The porters carry it over once the stores have some to spare.',
+        'The second is something in the cellar. An inn pours what it is given, as the tavern does, and a new cellar is an empty one. From the Ledger: cider in the stock of the inn, ready to pour. The porters carry it over once the stores have some to spare.',
         'A lit door and a full jug. Harbors have been founded on less.',
         'W. Rook',
       ].join('\n'),
