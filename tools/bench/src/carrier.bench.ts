@@ -2,6 +2,7 @@
 // market bench's village grown to 2,000 residents in 400 households and 1,000 buildings, at City rank with a Trading
 // Post and a River Dock, every family on Always and selling, and the larder emptied each morning so
 // the cart (400 units) and the boat (120) both come in full: the heaviest visit the rules allow.
+import { held } from './budget';
 import { content } from '@qoti/content';
 import { createTickCtx, type WorldState } from '@qoti/sim';
 import { insertBuilding } from '../../../packages/sim/src/state/place';
@@ -83,11 +84,12 @@ export function carrierBench(): CarrierBench {
   });
   const ms = median(times);
   const worst = Math.max(...times);
-  if (ms > CARRIER_BUDGET_MS) failures.push(`carrier ${ms.toFixed(3)} ms per day`);
+  const dayHeld = held('carrier R1A, a day', ms, CARRIER_BUDGET_MS);
+  if (!dayHeld.pass) failures.push(`carrier ${ms.toFixed(3)} ms per day${dayHeld.at}`);
   lines.push(
     `carrier R1A     ${state.residents.length} residents and ${state.buildings.length} buildings at City rank, ${units} units a visit: ` +
       `${ms.toFixed(3)} ms per day median, ${worst.toFixed(3)} ms worst (budget ${CARRIER_BUDGET_MS} ms)  ` +
-      `${ms <= CARRIER_BUDGET_MS ? 'ok' : 'OVER BUDGET'}`,
+      dayHeld.verdict,
   );
   return {
     lines,

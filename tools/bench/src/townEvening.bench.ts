@@ -9,6 +9,7 @@
 // How R3A to R3D's and R3H's own lines join: add one `{ id, label, run }` to `TOWN_EVENING_SCENES` below,
 // kept sorted by id; `townEveningBench` prints one line a scene and enforces whatever the scene's failures
 // say. A scene returns `{ lines, failures, report }` and keeps its own budget in `TOWN_EVENING_BUDGET`.
+import { held } from './budget';
 import {
   type Building,
   type Resident,
@@ -152,14 +153,16 @@ function settlingScene(): R3Result {
   const pass = median(settle) + median(lit);
   const w = median(walk);
   const fails: string[] = [];
-  if (pass > TOWN_EVENING_BUDGET.settlingMs) fails.push(`r3 settling ${pass.toFixed(3)} ms`);
-  if (w > TOWN_EVENING_BUDGET.walkMs) fails.push(`r3 settling walk ${w.toFixed(3)} ms`);
+  const settleHeld = held('r3 settling city, 17:30 and 18:00 together', pass, TOWN_EVENING_BUDGET.settlingMs);
+  const walkHeld = held("r3 settling city, the walk's override calls", w, TOWN_EVENING_BUDGET.walkMs);
+  if (!settleHeld.pass) fails.push(`r3 settling ${pass.toFixed(3)} ms${settleHeld.at}`);
+  if (!walkHeld.pass) fails.push(`r3 settling walk ${w.toFixed(3)} ms${walkHeld.at}`);
   return {
     lines: [
       `r3 settling city ${t.residents} residents, ${world.decor.length} decor, ${world.supplies.lamps.length} lamps: ` +
         `17:30 settling ${median(settle).toFixed(3)} ms median (${worst(settle).toFixed(2)} worst) and 18:00 ${median(lit).toFixed(3)}, ` +
-        `${pass.toFixed(3)} together (budget ${TOWN_EVENING_BUDGET.settlingMs} ms); the walk's override calls for every resident at 17 and 18 ` +
-        `${w.toFixed(3)} ms (budget ${TOWN_EVENING_BUDGET.walkMs} ms)  ${ok(fails.length === 0)}`,
+        `${pass.toFixed(3)} together (budget ${TOWN_EVENING_BUDGET.settlingMs} ms)${settleHeld.at}; the walk's override calls for every resident at 17 and 18 ` +
+        `${w.toFixed(3)} ms (budget ${TOWN_EVENING_BUDGET.walkMs} ms)${walkHeld.at}  ${ok(fails.length === 0)}`,
     ],
     failures: fails,
     report: {
@@ -177,12 +180,13 @@ function mastersScene(): R3Result {
   const samples = samplesOf(t.world, t.ctx, 'masters');
   const med = median(samples);
   const budget = TOWN_EVENING_BUDGET.mastersMs;
+  const dayHeld = held('r3 masters day city', med, budget);
   return {
     lines: [
       `r3 masters day city ${t.residents} residents, ${t.world.buildings.length} buildings: ${med.toFixed(3)} ms median, ` +
-        `${worst(samples).toFixed(3)} worst at 23:45 over ${SAMPLES} days (budget ${budget} ms)  ${ok(med <= budget)}`,
+        `${worst(samples).toFixed(3)} worst at 23:45 over ${SAMPLES} days (budget ${budget} ms)  ${dayHeld.verdict}`,
     ],
-    failures: med > budget ? [`r3 masters day ${med.toFixed(3)} ms`] : [],
+    failures: dayHeld.pass ? [] : [`r3 masters day ${med.toFixed(3)} ms${dayHeld.at}`],
     report: { residents: t.residents, medianMs: med, worstMs: worst(samples) },
   };
 }
@@ -195,12 +199,13 @@ function bookCloseScene(): R3Result {
   const samples = samplesOf(world, ctx, 'townbook');
   const med = median(samples);
   const budget = TOWN_EVENING_BUDGET.bookCloseMs;
+  const closeHeld = held('r3 town book close city', med, budget);
   return {
     lines: [
       `r3 town book close city ${t.residents} residents, ${world.places.length} place rows: ${med.toFixed(3)} ms median, ` +
-        `${worst(samples).toFixed(3)} worst at 21:20 over ${SAMPLES} evenings (budget ${budget} ms)  ${ok(med <= budget)}`,
+        `${worst(samples).toFixed(3)} worst at 21:20 over ${SAMPLES} evenings (budget ${budget} ms)  ${closeHeld.verdict}`,
     ],
-    failures: med > budget ? [`r3 town book close ${med.toFixed(3)} ms`] : [],
+    failures: closeHeld.pass ? [] : [`r3 town book close ${med.toFixed(3)} ms${closeHeld.at}`],
     report: { rows: world.places.length, medianMs: med, worstMs: worst(samples) },
   };
 }
@@ -245,13 +250,19 @@ function threadsScene(): R3Result {
   const mid = median(midnight);
   const rec = median(record);
   const fails: string[] = [];
-  if (mid > TOWN_EVENING_BUDGET.threadsMidnightMs) fails.push(`r3 threads midnight ${mid.toFixed(3)} ms`);
-  if (rec > TOWN_EVENING_BUDGET.threadsRecordMs) fails.push(`r3 threads record ${rec.toFixed(3)} ms`);
+  const midHeld = held('r3 threads city, midnight halving', mid, TOWN_EVENING_BUDGET.threadsMidnightMs);
+  const recHeld = held(
+    "r3 threads city, a day's recordThread calls",
+    rec,
+    TOWN_EVENING_BUDGET.threadsRecordMs,
+  );
+  if (!midHeld.pass) fails.push(`r3 threads midnight ${mid.toFixed(3)} ms${midHeld.at}`);
+  if (!recHeld.pass) fails.push(`r3 threads record ${rec.toFixed(3)} ms${recHeld.at}`);
   return {
     lines: [
       `r3 threads city ${t.residents} residents, ${rows} pairs to start: midnight halving ${mid.toFixed(3)} ms median ` +
-        `(${worst(midnight).toFixed(3)} worst, budget ${TOWN_EVENING_BUDGET.threadsMidnightMs} ms); recordThread over a day's ${calls} deliveries ` +
-        `${rec.toFixed(3)} ms (budget ${TOWN_EVENING_BUDGET.threadsRecordMs} ms)  ${ok(fails.length === 0)}`,
+        `(${worst(midnight).toFixed(3)} worst, budget ${TOWN_EVENING_BUDGET.threadsMidnightMs} ms)${midHeld.at}; recordThread over a day's ${calls} deliveries ` +
+        `${rec.toFixed(3)} ms (budget ${TOWN_EVENING_BUDGET.threadsRecordMs} ms)${recHeld.at}  ${ok(fails.length === 0)}`,
     ],
     failures: fails,
     report: { pairs: rows, calls, midnightMs: mid, midnightWorstMs: worst(midnight), recordMs: rec },
@@ -289,13 +300,14 @@ function specializedScene(): R3Result {
   }
   const med = median(own);
   const budget = TOWN_EVENING_BUDGET.specializedMs;
+  const dayHeld = held('r3 specialized day city, specializedDayEnd', med, budget);
   return {
     lines: [
       `r3 specialized day city ${t.residents} residents, ${eligible.length} specialized buildings with levels: ` +
         `specializedDayEnd ${med.toFixed(3)} ms median (budget ${budget} ms); the whole levels pass at 23:30 ` +
-        `${median(pass).toFixed(3)} ms median, ${worst(pass).toFixed(2)} worst, reported only  ${ok(med <= budget)}`,
+        `${median(pass).toFixed(3)} ms median, ${worst(pass).toFixed(2)} worst, reported only  ${dayHeld.verdict}`,
     ],
-    failures: med > budget ? [`r3 specialized day ${med.toFixed(3)} ms`] : [],
+    failures: dayHeld.pass ? [] : [`r3 specialized day ${med.toFixed(3)} ms${dayHeld.at}`],
     report: {
       eligible: eligible.length,
       dayEndMs: med,
@@ -357,12 +369,13 @@ function togetherScene(): R3Result {
     }
     const med = median(perHour);
     const budget = TOWN_EVENING_BUDGET.togetherMsPerHour;
+    const hourHeld = held(`r3 together ${scale}, an hour`, med, budget);
     const split = TOGETHER.map((id) => `${id} ${median(by[id]).toFixed(3)}`).join(', ');
     lines.push(
       `r3 together ${scale.padEnd(7)} ${t.residents} residents, ${world.places.length} place rows: ${med.toFixed(3)} ms an hour median, ` +
-        `${worst(perHour).toFixed(3)} worst over ${perHour.length} days (by system, ms an hour: ${split}; budget ${budget} ms an hour)  ${ok(med <= budget)}`,
+        `${worst(perHour).toFixed(3)} worst over ${perHour.length} days (by system, ms an hour: ${split}; budget ${budget} ms an hour)  ${hourHeld.verdict}`,
     );
-    if (med > budget) failures.push(`r3 together ${scale} ${med.toFixed(3)} ms an hour`);
+    if (!hourHeld.pass) failures.push(`r3 together ${scale} ${med.toFixed(3)} ms an hour${hourHeld.at}`);
     report[scale] = { residents: t.residents, medianMsPerHour: med, worstMsPerHour: worst(perHour) };
   }
   return { lines, failures, report };

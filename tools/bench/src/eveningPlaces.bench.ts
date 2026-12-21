@@ -6,6 +6,7 @@
 // derived place index and reads it again, so it may rebuild either way. Planning is the residents
 // system's time on the ticks 17:00 to 17:30 minus its time on 16:00 to 16:30 the same day, per
 // tick. Wall time after warm-up, median and worst.
+import { held } from './budget';
 import {
   applyTurn,
   createTickCtx,
@@ -210,11 +211,12 @@ export function eveningPlacesBench(): { lines: string[]; failures: string[]; rep
     const { changed, steady } = placePass(world, ctx, scatter);
     const med = median(changed);
     if (scatter.benches === 0) failures.push(`r2a ${name} place pass has no benches (measures nothing)`);
-    if (med > budget) failures.push(`r2a ${name} place pass ${med.toFixed(3)} ms an hour`);
+    const hourHeld = held(`r2a places ${name}, after a change`, med, budget);
+    if (!hourHeld.pass) failures.push(`r2a ${name} place pass ${med.toFixed(3)} ms an hour${hourHeld.at}`);
     lines.push(
       `r2a places ${name.padEnd(7)} ${world.residents.length} residents, ${world.decor.length} decor, ${scatter.benches} benches placed: ` +
         `after a change ${med.toFixed(2)} ms median, ${worst(changed).toFixed(2)} worst; steady ${median(steady).toFixed(2)} median, ${worst(steady).toFixed(2)} worst, ` +
-        `over ${changed.length} passes (budget ${budget} ms an hour)  ${ok(scatter.benches > 0 && med <= budget)}`,
+        `over ${changed.length} passes (budget ${budget} ms an hour)  ${ok(scatter.benches > 0 && hourHeld.pass)}${hourHeld.at}`,
     );
     report[name] = {
       residents: world.residents.length,
@@ -240,11 +242,12 @@ export function eveningPlacesBench(): { lines: string[]; failures: string[]; rep
   scatterPlaces(evenings.world);
   const plan = planning(evenings.world, evenings.ctx);
   const planMs = median(plan.diffs);
-  if (planMs > R2A_BUDGET.planningMsPerTick) failures.push(`r2a planning ${planMs.toFixed(3)} ms a tick`);
+  const planHeld = held('r2a planning, a tick', planMs, R2A_BUDGET.planningMsPerTick);
+  if (!planHeld.pass) failures.push(`r2a planning ${planMs.toFixed(3)} ms a tick${planHeld.at}`);
   lines.push(
     `r2a planning    ${evenings.residents} residents, 17:00 to 17:30 over 16:00 to 16:30: ` +
       `${planMs.toFixed(3)} ms a tick median difference (evening ${median(plan.evening).toFixed(3)}, baseline ${median(plan.base).toFixed(3)}, worst evening tick ${worst(plan.evening).toFixed(2)}), ` +
-      `over ${EVENINGS} evenings (budget ${R2A_BUDGET.planningMsPerTick} ms)  ${ok(planMs <= R2A_BUDGET.planningMsPerTick)}`,
+      `over ${EVENINGS} evenings (budget ${R2A_BUDGET.planningMsPerTick} ms)  ${planHeld.verdict}`,
   );
   report.planning = {
     residents: evenings.residents,
