@@ -18,6 +18,8 @@
  * The work's best run on an ordinary CI host, in milliseconds. To record it again, read the
  * calibration figure the wall-clock tests print in CI's check job over a dozen runs and take the
  * one the ordinary runs agree on (about two runs in three; the slow ones read 1.7 to 2.2 times it).
+ * The first check job to print it (2026-12-21) read 1.56 to 1.94 ms across the test files on a host
+ * whose meadow and terrain chunks took about 1.25 times an ordinary run's: 1.5 for the ordinary host.
  */
 export const REFERENCE_MS = 1.5;
 
