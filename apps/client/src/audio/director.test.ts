@@ -21,7 +21,7 @@ import {
   type PieceChoice,
 } from './director';
 import { pick, seededRand } from './rng';
-import { eraOf, playSeconds, type Track } from './tracks';
+import { playSeconds, recordedEra, type Era, type Track } from './tracks';
 import { TRACKS } from './tracks.data';
 
 describe('music director', () => {
@@ -81,6 +81,7 @@ describe('music director', () => {
 });
 
 const ctx = (over: Partial<MusicContext> = {}): MusicContext => ({
+  era: 'old',
   rank: 2,
   weather: 'clear',
   festival: false,
@@ -347,7 +348,8 @@ const FIXTURES: Track[] = [
   fixture({ id: 'hamlet-set', kind: 'festival', ranks: [0] }),
   fixture({ id: 'village-set', kind: 'festival', ranks: [1] }),
 ];
-const wctx = (rank: number, weather = 'clear', festival = false): MusicContext => ({
+const wctx = (rank: number, weather = 'clear', festival = false, era: Era = 'old'): MusicContext => ({
+  era,
   rank,
   weather,
   festival,
@@ -365,20 +367,39 @@ describe('recorded pieces (M1)', () => {
             const hour = HOUR_OF[phase];
             const rand = seededRand(rank + season);
             const c = stepDirector(d, 10, hour, season, rand, len, wctx(rank, weather), FIXTURES)!;
-            if (rank <= 1) {
-              expect(c.track).toBeDefined();
-              expect(c.track!.kind).toBe('piece');
-              expect(c.track!.era).toBe(eraOf(rank));
-              expect(c.track!.phase).toBe(phase);
-              if (c.track!.season !== undefined) expect(c.track!.season).toBe(season);
-              expect(c.style.id).toBe(styleFor(hour, season).id);
-            } else {
-              expect(c.track).toBeUndefined();
-            }
+            // Before its seal a valley of any rank is in the Old Age, and hears its recordings.
+            expect(c.track).toBeDefined();
+            expect(c.track!.kind).toBe('piece');
+            expect(c.track!.era).toBe('old');
+            expect(c.track!.phase).toBe(phase);
+            if (c.track!.season !== undefined) expect(c.track!.season).toBe(season);
+            expect(c.style.id).toBe(styleFor(hour, season).id);
           }
         }
       }
     }
+  });
+
+  it('gives every rank, era, time of day and season a recorded piece and festival set from the shipped library', () => {
+    const hourOf: Record<Phase, number> = { morning: 8, afternoon: 14, evening: 19, night: 23 };
+    for (const era of ['old', 'steam', 'bright'] as const)
+      for (let rank = 0; rank <= 4; rank++)
+        for (let season = 0; season < 4; season++) {
+          const at = `${era}, rank ${rank}, season ${season}`;
+          expect(chooseFestivalTrack(TRACKS, rank, [], season, era), at).toBeDefined();
+          for (const phase of PHASES)
+            expect(
+              chooseRecordedPiece(
+                TRACKS,
+                wctx(rank, 'clear', false, era),
+                hourOf[phase],
+                season,
+                seededRand(1),
+                [],
+              ),
+              `${at}, ${phase}`,
+            ).toBeDefined();
+        }
   });
 
   it('never plays the same track twice running, over a long mixed run', () => {
@@ -474,7 +495,7 @@ describe('recorded pieces (M1)', () => {
     expect(run()).toEqual(run());
   });
 
-  it('leaves Town and later ranks drawing from rand exactly as before', () => {
+  it('leaves a valley with no recorded piece for it drawing from rand exactly as before', () => {
     // Today's algorithm: choosePiece's draws, then the gap draw.
     const legacy = () => {
       const rand = seededRand(4242);
@@ -489,8 +510,10 @@ describe('recorded pieces (M1)', () => {
       }
       return out;
     };
-    for (const tracks of [FIXTURES, []]) {
-      for (let rank = 2; rank <= 4; rank++) {
+    // No library at all, and one whose only pieces are a later era's (an Old Age valley waits).
+    const later: Track[] = FIXTURES.filter((t) => t.kind === 'piece').map((t) => ({ ...t, era: 'steam' }));
+    for (const tracks of [later, []]) {
+      for (let rank = 0; rank <= 4; rank++) {
         const d = startDirector(0);
         const rand = seededRand(4242);
         const got: number[] = [];
@@ -539,14 +562,15 @@ describe('recorded pieces (M1)', () => {
       choosePiece(fest, seededRand(1), [], wctx(rank, 'clear', true), FIXTURES).track?.id;
     expect(set(0)).toBe('hamlet-set');
     expect(set(1)).toBe('village-set');
-    for (const r of [2, 3, 4]) expect(set(r)).toBeUndefined();
+    // Above every recorded rank, the highest recorded rank's band.
+    for (const r of [2, 3, 4]) expect(set(r)).toBe('village-set');
     for (let rank = 0; rank <= 4; rank++) {
       const d = startDirector(0);
       const w = wctx(rank, 'clear', true);
       const c = stepDirector(d, 10, 18, 0, seededRand(1), len, w, FIXTURES)!;
       expect(c.style.id).toBe(FESTIVAL_STYLE_ID);
-      expect(c.track?.id).toBe(rank === 0 ? 'hamlet-set' : rank === 1 ? 'village-set' : undefined);
-      if (c.track) expect(c.track.kind).toBe('festival');
+      expect(c.track?.id).toBe(rank === 0 ? 'hamlet-set' : 'village-set');
+      expect(c.track!.kind).toBe('festival');
     }
     expect(choosePiece(fest, seededRand(1), [], undefined, FIXTURES).track).toBeUndefined();
   });
@@ -590,8 +614,8 @@ describe('recorded pieces (M1)', () => {
     // The evening alternates: after its own set, the rank's, then its own again.
     expect(at(0, 0, ['spring-set'])).toBe('hamlet-set');
     expect(at(0, 0, ['spring-set', 'hamlet-set'])).toBe('spring-set');
-    // A town is past the Old Age, so neither plays there.
-    expect(at(0, 2)).toBeUndefined();
+    // A town is above the recorded ranks, so it keeps the village's evening.
+    expect(at(0, 2)).toBe('spring-set');
     // The director's own step picks it too.
     const d = startDirector(0);
     const c = stepDirector(
@@ -610,13 +634,13 @@ describe('recorded pieces (M1)', () => {
   it("gives every season's festival in the shipped library a set of its own at both Old Age ranks (P9M)", () => {
     for (let season = 0; season < 4; season++)
       for (const rank of [0, 1]) {
-        const t = chooseFestivalTrack(TRACKS, rank, [], season);
+        const t = chooseFestivalTrack(TRACKS, rank, [], season, 'old');
         expect(t, `season ${season}, rank ${rank}`).toBeDefined();
         expect(t!.season, `season ${season}, rank ${rank}`).toBe(season);
         // The next festival of that season plays the rank's own set, then its own again.
-        const next = chooseFestivalTrack(TRACKS, rank, [t!.id], season)!;
+        const next = chooseFestivalTrack(TRACKS, rank, [t!.id], season, 'old')!;
         expect(next.season, `season ${season}, rank ${rank}, next`).toBeUndefined();
-        expect(chooseFestivalTrack(TRACKS, rank, [t!.id, next.id], season)!.id).toBe(t!.id);
+        expect(chooseFestivalTrack(TRACKS, rank, [t!.id, next.id], season, 'old')!.id).toBe(t!.id);
       }
   });
 
@@ -646,12 +670,44 @@ describe('recorded pieces (M1)', () => {
     }
   });
 
+  it('keeps a band for a rank above every recorded one, from the highest recorded rank', () => {
+    for (const rank of [2, 3, 4])
+      expect(chooseFestivalTrack(FIXTURES, rank, [], 0, 'old')!.id).toBe('village-set');
+    expect(chooseFestivalTrack(FIXTURES, 0, [], 0, 'old')!.id).toBe('hamlet-set');
+    // A rank the sets leave out below the highest recorded one has none, as before.
+    const gap = FIXTURES.filter((t) => t.id !== 'village-set');
+    gap.push(fixture({ id: 'town-set', kind: 'festival', ranks: [2] }));
+    expect(chooseFestivalTrack(gap, 1, [], 0, 'old')).toBeUndefined();
+  });
+
+  it("keeps the earlier era's recordings until the manifest holds one of its own, then hands over", () => {
+    const piece = fixture({ id: 'steam-afternoon', kind: 'piece', phase: 'afternoon', era: 'steam' });
+    const added = [...FIXTURES, piece];
+    expect(recordedEra(FIXTURES, 'steam', 'piece')).toBe('old');
+    expect(recordedEra(FIXTURES, 'bright', 'piece')).toBe('old');
+    expect(recordedEra(added, 'steam', 'piece')).toBe('steam');
+    expect(recordedEra(added, 'bright', 'piece')).toBe('steam');
+    // Never the other way: an Old Age valley does not hear a later set.
+    expect(recordedEra(added, 'old', 'piece')).toBe('old');
+    expect(recordedEra([piece], 'old', 'piece')).toBe('old');
+    const play = (tracks: Track[], era: Era) =>
+      chooseRecordedPiece(tracks, wctx(2, 'clear', false, era), 13, 0, seededRand(1), [])!.id;
+    expect(play(FIXTURES, 'steam')).toMatch(/^afternoon-/);
+    expect(play(added, 'steam')).toBe('steam-afternoon');
+    expect(play(added, 'old')).toMatch(/^afternoon-/);
+    // Each kind hands over on its own: the sets stay the Old Age's.
+    expect(chooseFestivalTrack(added, 2, [], 0, 'steam')!.id).toBe('village-set');
+    const set = fixture({ id: 'steam-set', kind: 'festival', ranks: [2, 3], era: 'steam' });
+    expect(chooseFestivalTrack([...added, set], 2, [], 0, 'steam')!.id).toBe('steam-set');
+    expect(chooseFestivalTrack([...added, set], 4, [], 0, 'steam')!.id).toBe('steam-set');
+  });
+
   it('times a recorded piece by playSeconds, and a composed one as before', () => {
     const d = startDirector(0);
     const c = stepDirector(d, 10, 8, 0, seededRand(1), () => 999, wctx(0), FIXTURES)!;
     expect(d.until).toBe(10 + playSeconds(c.track!));
     const e = startDirector(0);
-    stepDirector(e, 10, 8, 0, seededRand(1), () => 999, wctx(3), FIXTURES);
+    stepDirector(e, 10, 8, 0, seededRand(1), () => 999, wctx(3), []);
     expect(e.until).toBe(10 + 999);
   });
 

@@ -235,7 +235,7 @@ describe('the musicians of the day', () => {
       resetMusicians();
       const plan = planMusicians(m, tickAt(d, 10));
       expect(plan.turns.market).toBe(turnOf('market', d));
-      const spots = musicSpots(plan, tickAt(d, 10), 0);
+      const spots = musicSpots(plan, tickAt(d, 10), 'old');
       // One spot a player, each live music with a tune of its own place.
       expect(new Set(spots.map((s) => s.key)).size).toBe(spots.length);
       for (const s of spots) expect(s).toMatchObject({ play: 'loop', music: true, range: BUSKER_RANGE });
@@ -246,7 +246,7 @@ describe('the musicians of the day', () => {
     expect(tunesOf(TRACKS, 'old', 'tavern').length).toBeGreaterThan(0);
     // Out of hours there is nothing to hear and nobody staged.
     const plan = planMusicians(m, tickAt(day + 2, 10));
-    expect(musicSpots(plan, tickAt(day + 2, 20), 0)).toEqual([]);
+    expect(musicSpots(plan, tickAt(day + 2, 20), 'old')).toEqual([]);
     const roles = rolesOf(plan);
     const lute = plan.buskers.find((b) => b.place === 'market')!;
     expect(poseOf(plan, roles.get(lute.who), tickAt(day + 2, 10), 0)).toMatchObject({
@@ -364,13 +364,13 @@ describe('the carolers', () => {
     const plan = evening(m);
     const t = plan.carol!.from + TICKS_PER_HOUR;
     expect(humOf(0)).toBeNull();
-    expect(musicSpots(plan, t, 0)).toEqual([]);
+    expect(musicSpots(plan, t, 'old')).toEqual([]);
     setTuneBook([
       { id: 'carol-hum-1', kind: 'loop', era: 'old' },
       { id: 'carol-hum-2', kind: 'loop', era: 'old' },
     ]);
     const at = carolAt(plan.carol!, t)!;
-    expect(musicSpots(plan, t, 0)).toEqual([
+    expect(musicSpots(plan, t, 'old')).toEqual([
       {
         key: 'musicians:carol',
         sound: humOf(plan.carol!.turn),

@@ -3,13 +3,13 @@
 // file is the loader (fetch and decode once at the synth's rate, scale by the manifest's gain once,
 // so the play paths keep their levels), the lookup, and the bed player that decides, level by level,
 // whether the recording or the synth plays. docs/build/cycle-m1-old-age-music.md, the recorded sounds.
-import type { SoundCueId } from './api';
+import type { SoundCueId, StingerId } from './api';
 import type { EmitterLevel } from './ambience';
 import { LoopVoice, type LoopContext } from './musicians';
 import { RENDER_RATE } from './synth/dsp';
 import { TUNED_CUES } from './synth/cues';
 import { TRACKS } from './tracks.data';
-import { trackUrl, type Era, type Track } from './tracks';
+import { recordedEra, trackUrl, type Era, type Track } from './tracks';
 
 /**
  * Loops decoded at once, beds and spot loops together (a 30 s loop is about 4 MB at 32 kHz
@@ -45,8 +45,8 @@ export const isUntuned = (id: SoundCueId): boolean => !TUNED_CUES.has(id);
 
 /**
  * The recording that stands in for a synth sound (an ambience id for a bed, a cue id for a shot): the
- * valley's era first, then any era's, or none. Only Old Age recordings exist, so they serve every
- * era until an era brings its own.
+ * valley's era's, else the nearest earlier era's (recordedEra, for this sound alone), or none. A later
+ * era's never plays early.
  */
 export function soundFor(
   id: string,
@@ -54,13 +54,16 @@ export function soundFor(
   kind: 'bed' | 'shot',
   tracks: readonly Track[] = TRACKS,
 ): Track | undefined {
-  let any: Track | undefined;
-  for (const t of tracks) {
-    if (t.kind !== kind || t.sound !== id) continue;
-    if (t.era === era) return t;
-    any ??= t;
-  }
-  return any;
+  const takes = tracks.filter((t) => t.kind === kind && t.sound === id);
+  const from = recordedEra(takes, era, kind);
+  return takes.find((t) => t.era === from);
+}
+
+/** A moment's recorded fanfare in the valley's era, or the nearest earlier one's (recordedEra). */
+export function stingerFor(id: StingerId, era: Era, tracks: readonly Track[] = TRACKS): Track | undefined {
+  const takes = tracks.filter((t) => t.kind === 'stinger' && t.stinger === id);
+  const from = recordedEra(takes, era, 'stinger');
+  return takes.find((t) => t.era === from);
 }
 
 type Fetcher = (url: string) => Promise<ArrayBuffer>;

@@ -87,7 +87,7 @@ function scene(at: Partial<Record<LoopPlace, number>> = {}): AmbienceScene {
   };
 }
 
-const C: MusicianConditions = { hour: 12, season: 1, festival: false, zoom: 60, yaw: 0, rank: 0 };
+const C: MusicianConditions = { hour: 12, season: 1, festival: false, zoom: 60, yaw: 0, era: 'old' };
 const who = (s: AmbienceScene, c: Partial<MusicianConditions> = {}) =>
   candidates(s, { ...C, ...c }, TRACKS).map((x) => x.track.place);
 
@@ -120,7 +120,11 @@ describe('places and hours', () => {
   });
 
   it('is silent for another era, in the festival, and where nothing is', () => {
-    expect(who(scene({ market: 1 }), { rank: 2 })).toEqual([]);
+    // A later era's tunes never play early.
+    const later: Track[] = TRACKS.map((t) => ({ ...t, era: 'steam' }));
+    expect(candidates(scene({ market: 1 }), C, later)).toEqual([]);
+    // The Age of Steam keeps the Old Age's players until it has its own.
+    expect(who(scene({ market: 1 }), { era: 'steam' })).toEqual(['market']);
     expect(who(scene({ market: 1 }), { festival: true })).toEqual([]);
     expect(who(scene())).toEqual([]);
   });

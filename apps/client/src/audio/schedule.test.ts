@@ -65,7 +65,7 @@ function setup() {
 describe('the festival through the music player', () => {
   it('brings the band in within two seconds, with nothing else playing over it, and ends on its ending', () => {
     const s = setup();
-    const base: MusicContext = { rank: 1, weather: 'clear', festival: false, valleySeed: 4 };
+    const base: MusicContext = { rank: 1, era: 'old', weather: 'clear', festival: false, valleySeed: 4 };
     let festival = false;
     let hour = 17.5;
     const c = () => ({ ...base, festival, festivalSoon: !festival && hour >= 16 && hour < 18 });
@@ -125,7 +125,7 @@ describe('the festival through the music player', () => {
 describe('a fading piece', () => {
   it('keeps scheduling notes until its fade ends, not past it', () => {
     const s = setup();
-    const base: MusicContext = { rank: 1, weather: 'clear', festival: false, valleySeed: 4 };
+    const base: MusicContext = { rank: 1, era: 'old', weather: 'clear', festival: false, valleySeed: 4 };
     s.advance(
       40,
       () => 8,
