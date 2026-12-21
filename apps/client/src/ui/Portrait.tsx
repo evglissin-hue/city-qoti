@@ -327,6 +327,29 @@ export function hatOf(kind: string, color: number, f: Frame, small: boolean): JS
             ]),
       ];
       break;
+    case 'boater':
+      parts = [
+        <ellipse key="b" cx={cx} cy={hb} rx={rx + 4.6} ry={1.7} fill={c} />,
+        <path key="d" d={`M${L + 0.6} ${hb} V${hb - 4.4} H${R - 0.6} V${hb} Z`} fill={c} />,
+        <path key="r" d={`M${L + 0.6} ${hb - 0.2} V${hb - 2.2} H${R - 0.6} V${hb - 0.2} Z`} fill="#34435a" />,
+      ];
+      break;
+    case 'bonnet':
+      parts = [
+        // The brim frames the face; the crown sits behind it, and the ribbon ties under the chin.
+        <path
+          key="b"
+          d={`M${L - 2.6} ${hb + 5.6} C${L - 3.4} ${top - 5.6} ${R + 3.4} ${top - 5.6} ${R + 2.6} ${hb + 5.6} L${R + 0.4} ${hb + 5} C${R + 0.6} ${top - 1.6} ${L - 0.6} ${top - 1.6} ${L - 0.4} ${hb + 5} Z`}
+          fill={c}
+        />,
+        <path
+          key="r"
+          d={`M${L - 2.2} ${hb + 1} Q${cx} ${top - 6.4} ${R + 2.2} ${hb + 1} L${R + 1.9} ${hb - 0.8} Q${cx} ${top - 8} ${L - 1.9} ${hb - 0.8} Z`}
+          fill={dark}
+        />,
+        ...(small ? [] : [<circle key="k" cx={R + 1.6} cy={hb + 5.4} r={1} fill={dark} />]),
+      ];
+      break;
     case 'bowler':
       parts = [
         <path
