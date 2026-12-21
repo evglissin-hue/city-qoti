@@ -1,13 +1,14 @@
 // Debug only (`?debug&fixture=grown&town=<spec>`): the grown village raised to a point of the Town's
 // story, for the e2e and for shots. The state is written here, in the page, before the valley is
-// saved; nothing in a real valley takes this road. Specs, with `+` options after:
+// saved; nothing in a real valley takes this road. Specs, with options after commas
+// (`town=claimed,offer,stopped`):
 //   posted        the Village sealed by its First Winter and the Town Charter on the board
 //   claimed       the Town claimed, its trial (the gang at dusk on day 5) a season ahead
 //   running       the trial's season is this one (the day is the fixture's own)
 //   sealed        the Town sealed today: the Age of Steam begun, the Chronicle's lines written
-//   +offer        a neighbor's contract on offer (the first neighbor that buys a good the town holds)
-//   +peaceful     the Peaceful dial (the trial is a muster)
-//   +stopped      the clock stopped, so a page's numbers stand while a spec reads them
+//   ,offer        a neighbor's contract on offer (the first neighbor that buys a good the town holds)
+//   ,peaceful     the Peaceful dial (the trial is a muster)
+//   ,stopped      the clock stopped, so a page's numbers stand while a spec reads them
 import { content } from '@qoti/content';
 import {
   calendar,
@@ -58,7 +59,7 @@ function offer(state: WorldState): void {
 }
 
 export function townFixture(state: WorldState, spec: string): void {
-  const [head, ...options] = spec.split('+');
+  const [head, ...options] = spec.split(',');
   const stage = STAGES.find((s) => s === head) ?? 'posted';
   const town = state.settings.townName;
   const cal = calendar(state.tick);
