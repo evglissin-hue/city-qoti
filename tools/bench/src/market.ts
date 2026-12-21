@@ -4,6 +4,7 @@
 // every family on Always and selling, and a season's interest. Built on the shared village fixture,
 // grown to 150 residents in extra households sharing its homes and jobs (the passes never check
 // capacity). The carrier's daily pass replaces the caravans and their order book.
+import { held } from './budget';
 import { createTickCtx, findById, type Household, type Resident, type WorldState } from '@qoti/sim';
 import { villageFixture } from '../../../packages/sim/test/fixtures/village';
 import { updatePrices } from '../../../packages/sim/src/systems/market';
@@ -105,12 +106,13 @@ export function benchMarket(): MarketBench {
   }
   const ms = median(total);
   const worst = Math.max(...total);
-  if (ms > MARKET_BUDGET_MS) failures.push(`market pass ${ms.toFixed(3)} ms per day`);
+  const dayHeld = held('market, a day', ms, MARKET_BUDGET_MS);
+  if (!dayHeld.pass) failures.push(`market pass ${ms.toFixed(3)} ms per day${dayHeld.at}`);
   lines.push(
     `market          ${state.residents.length} residents, ${state.households.length} households: ` +
       `${ms.toFixed(3)} ms per day median, ${worst.toFixed(3)} ms worst (prices ${median(parts.prices).toFixed(3)}, ` +
       `wages ${median(parts.wages).toFixed(3)}, baskets ${median(parts.baskets).toFixed(3)}, ` +
-      `carrier ${median(parts.trade).toFixed(3)}) (budget ${MARKET_BUDGET_MS} ms)  ${ms <= MARKET_BUDGET_MS ? 'ok' : 'OVER BUDGET'}`,
+      `carrier ${median(parts.trade).toFixed(3)}) (budget ${MARKET_BUDGET_MS} ms)  ${dayHeld.verdict}`,
   );
   return {
     lines,
