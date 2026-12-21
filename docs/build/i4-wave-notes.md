@@ -18,7 +18,7 @@ The owner confirmed the split on 2026-12-20 (through the coordinator): wave one,
 - Seven new patterns and Old Town, each a place; the Town's feats.
 - V5: the Age of Steam kit on buildings; the era's light, smoke, pieces and clothes; the era moment's look and its music wiring.
 
-**Wave two, The wider valley** (briefs written by I4X; proposed ids I4.5, I4J onward, V5D, then I4Y; save version 15): parcels and expansion with the worldgen rim; canals, locks and barges; levees and irrigation ditches; the great owl, river raiders and the bandit chief with Watch patrol routes; the block builder for landmarks; time-lapse; and the look of all of it.
+**Wave two, The wider valley** (briefs written by I4X; proposed ids I4.5, I4J onward, V5D, then I4Y; save version 15; the plan and its proposed rulings: `i4-wave-two-notes.md`): parcels and expansion with the worldgen rim; canals, locks and barges; levees and irrigation ditches; the great owl, river raiders and the bandit chief with Watch patrol routes; the block builder for landmarks; time-lapse; and the look of all of it.
 
 ## How the wave works
 
