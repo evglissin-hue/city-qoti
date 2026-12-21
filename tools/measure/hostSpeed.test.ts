@@ -8,6 +8,7 @@ import {
   calibrationWork,
   describeReading,
   hostSpeed,
+  hostSpeedThrough,
   MAX_RELIEF,
   measureHostSpeed,
   REFERENCE_MS,
@@ -80,6 +81,18 @@ describe('on this machine', () => {
     expect(first.relief).toBeGreaterThanOrEqual(1);
     expect(first.relief).toBeLessThanOrEqual(MAX_RELIEF);
     console.info(describeReading('the calibration work itself', first.ms, first));
+  });
+
+  it('sampled through a loop, keeps the best sample and wants at least one', () => {
+    // Samples of a work that takes longer each time it runs: the first is the best, and it is kept.
+    let rounds = 0;
+    const through = hostSpeedThrough({ work: () => calibrationWork(rounds++ < 24 ? 1 : rounds - 23) });
+    expect(() => through.speed()).toThrow('before any sample');
+    through.sample();
+    const first = through.speed().ms;
+    for (let i = 0; i < 4; i++) through.sample();
+    expect(through.speed().ms).toBe(first);
+    expect(through.speed().referenceMs).toBe(REFERENCE_MS);
   });
 
   it('a seeded slowdown: a host half as fast gets the relief, code half as fast gets none', () => {

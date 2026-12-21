@@ -124,6 +124,31 @@ export function hostSpeed(): HostSpeed {
   return cached;
 }
 
+/**
+ * A calibration spread through a long timed loop, for a reading that takes a second or so to gather.
+ * `hostSpeed()` times 50 ms once, and on a machine busy with other test files that moment and the
+ * loop's can differ by half (CI, 2026-12-21: 1.38 ms in a process whose terrain chunks took 1.8 times
+ * an ordinary run's). Call `sample()` every few iterations of the loop and `speed()` after it: the
+ * best sample, as `measureHostSpeed` keeps the best run, so pair it with readings that are best-ofs too.
+ */
+export function hostSpeedThrough(options: MeasureOptions = {}): { sample(): void; speed(): HostSpeed } {
+  const work = options.work ?? calibrationWork;
+  const referenceMs = options.referenceMs ?? REFERENCE_MS;
+  for (let i = 0; i < WARM_RUNS; i++) work();
+  let best = Infinity;
+  return {
+    sample(): void {
+      const t0 = performance.now();
+      work();
+      best = Math.min(best, performance.now() - t0);
+    },
+    speed(): HostSpeed {
+      if (best === Infinity) throw new Error('hostSpeedThrough: speed() before any sample()');
+      return speedOf(best, referenceMs);
+    },
+  };
+}
+
 /** A reading in milliseconds as an ordinary host would have read it: what the bound is held against. */
 export function atReferenceSpeed(rawMs: number, host: HostSpeed = hostSpeed()): number {
   return rawMs / host.relief;
