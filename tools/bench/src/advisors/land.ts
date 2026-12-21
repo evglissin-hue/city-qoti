@@ -27,6 +27,7 @@ import {
   TICKS_PER_DAY,
   townStock,
   worldIndex,
+  townReachesDoor,
   type Building,
   type Rot4,
   type WorldState,
