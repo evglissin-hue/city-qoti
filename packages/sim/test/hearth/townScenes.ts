@@ -3,6 +3,7 @@
 import type { Building, EntityId, WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import { refreshStairs } from '../../src/systems/traffic/streets';
+import { villageFixture } from '../fixtures/village';
 import { build, decor, plot, road, S, tree } from './helpers';
 
 export function arcade(b: Building): Building {
@@ -103,4 +104,21 @@ export function sanctuaryScene(w: WorldState, opts: { flowers?: number; trees?: 
   decor(w, 'bench', 60, 163);
   decor(w, 'log-seat', 63, 163);
   return w;
+}
+
+/**
+ * The village fixture made a Town, with all seven pages laid out beside it: what the year's
+ * determinism checks run (a long test in Node, and in a browser worker).
+ */
+export function townFixture(): WorldState {
+  const { state } = villageFixture();
+  state.charter.rank = 'town';
+  arcadeScene(state);
+  quietScene(state);
+  festivalScene(state);
+  allotmentsScene(state);
+  riversideScene(state);
+  bandstandScene(state);
+  sanctuaryScene(state);
+  return state;
 }
