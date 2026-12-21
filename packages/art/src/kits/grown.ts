@@ -6,7 +6,7 @@
 // ('make' names the good a grown craft or farm is making, 'out:<good>' its output pile).
 import type { ShapeBuilder } from '../geometry';
 import { seeded, vary, type V3 } from '../geometry';
-import { palette } from '../palette';
+import { palette, palette2 } from '../palette';
 import { SURFACE } from '../surface';
 import { beam, cylX } from '../shapes';
 import {
@@ -44,6 +44,7 @@ import { eraSet, eraSetOf } from './era';
 import {
   eraRise,
   fitRow,
+  ROW_EAVES,
   ROW_NATIVE_STOREYS,
   rowEra,
   rowOf,
@@ -744,7 +745,16 @@ function cantEntrance(
 
 // --- Townhouse (Craftsfolk) ---------------------------------------------------------------------
 
-function townhouseOf(opts: KitBuildOptions | undefined): Built {
+/**
+ * The townhouse, and the Merchants' house on the same plan (`kit` 'merchant-house'): three storeys
+ * natively, always a formal front with its ridge along the street, a dressed stone ground floor,
+ * stone quoins, and a balcony over the door.
+ */
+function townhouseOf(
+  opts: KitBuildOptions | undefined,
+  kit: 'townhouse' | 'merchant-house' = 'townhouse',
+): Built {
+  const grand = kit === 'merchant-house';
   const [w, d] = opts?.size ?? [2, 2];
   const [ex] = opts?.entrance ?? [Math.floor(w / 2), d - 1];
   const L = homeLook(opts, 31);
@@ -756,14 +766,14 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
   // Storeys (absent draws the native two). Whole floors carry window rows; a half storey is a
   // room in the roof under dormers.
   const nat = storeysOf(opts);
-  const N = nat ?? ROW_NATIVE_STOREYS.townhouse!;
+  const N = nat ?? ROW_NATIVE_STOREYS[kit]!;
   const floors = Math.floor(N);
   // The era: taller floors, and a Steam style's formal front (its ridge along the street, a
   // mansard's dormers at any storeys, a course at every floor line).
   const era = rowEra(opts);
   const rise = eraRise(era);
   const floorH = STOREY_H + rise;
-  const formal = formalFront(s);
+  const formal = formalFront(s) || grand;
   const crescent = eraSet(s)?.flavor === 'crescent';
   const mansard = L.roofShape === 'mansard';
   const dormers = N === 2 || N > floors || mansard;
@@ -785,9 +795,10 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
     x1,
     z1,
     base: 0.12,
-    wallH: 1.46 + storeyLift('townhouse', nat, era),
-    wall: L.wall,
-    wallColor: L.wallColor,
+    wallH: ROW_EAVES[kit]! - 0.12 + storeyLift(kit, nat, era),
+    // The Merchants' ground floor is dressed stone under whatever the floors above are built of.
+    wall: grand ? 'stone' : L.wall,
+    wallColor: grand ? vary(palette2.stones[1]!, rnd, 0.4) : L.wallColor,
     trim: L.trim,
     ...(floors >= 2
       ? { upper: { at: 0.72 + rise, wall: L.upper, color: L.upperColor, jetty: timberUpper ? 0.08 : 0.025 } }
@@ -824,7 +835,9 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
       anchors.lights,
       clad,
     );
-    porchPart(s, front, doorU, 0.3, 0.8, 0.22, vary(L.roofColor, rnd, 0.4), L.trim, false);
+    // The Merchants' balcony is the porch in the Old Age (a gabled hood would stand in its floor).
+    const hood = vary(L.roofColor, rnd, 0.4);
+    if (!grand || eraSet(s)) porchPart(s, front, doorU, 0.3, 0.8, 0.22, hood, L.trim, false);
     const style = windowsOf(L);
     // Ground floor: a bay window on the wider side of the door, sash windows elsewhere.
     const leftRoom = doorU - x0;
@@ -883,15 +896,29 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
       else draw();
     };
     // A crescent's first floor opens onto an iron balcony, the flower boxes left off behind it.
-    const balcony = crescent && floors >= 2;
+    const balcony = (crescent || grand) && floors >= 2;
     for (let i = 1; i < floors; i++)
       upper(i, upFront, ox0, ox1, { ...style, box: !(balcony && i === 1) }, 0.52, [0.2, 0.3]);
     if (balcony) {
       const nob = N >= 3 ? 0.08 : 0;
       const sill = 1.12 + rise + nob / 2 - ((0.3 + nob) * 1.16) / 2;
-      ironBalcony(s, upFront, ox0 + 0.07, ox1 - 0.07, sill - 0.012, L.trim, 0.1);
+      // The Merchants' balcony is the width of the room over the door, a crescent's the whole front.
+      if (crescent) ironBalcony(s, upFront, ox0 + 0.07, ox1 - 0.07, sill - 0.012, L.trim, 0.1);
+      else
+        ironBalcony(
+          s,
+          upFront,
+          Math.max(ox0 + 0.07, doorU - 0.42),
+          Math.min(ox1 - 0.07, doorU + 0.42),
+          sill - 0.012,
+          L.trim,
+          0.12,
+          0,
+          false,
+        );
     }
-    const side = { ...style, box: false };
+    // The Merchants' side and back windows go without shutters (three storeys of them, and the budget).
+    const side = { ...style, box: false, ...(grand ? { shutter: null } : {}) };
     for (const f of [
       { dir: 'x+', plane: ox1 },
       { dir: 'x-', plane: ox0 },
@@ -920,7 +947,7 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
     }
     // The back wall's windows are glass alone at the far level (nobody looks, and the budget).
     for (let i = 1; i < floors; i++)
-      upper(i, { dir: 'z-', plane: oz0 }, ox0, ox1, { ...side, lean: true }, 0.7, [0.2, 0.26]);
+      upper(i, { dir: 'z-', plane: oz0 }, ox0, ox1, { ...side, lean: true }, grand ? 0.95 : 0.7, [0.2, 0.26]);
     if (gableFront) {
       // An attic window high in the gable, and decorative bargeboards on timber fronts.
       if (N > 1) {
@@ -1010,6 +1037,11 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
 
 export const townhouse: Kit = {
   ...houseKit('townhouse', townhouseOf),
+  footprint: { size: [2, 2], entrance: [1, 1] },
+};
+
+export const merchantHouse: Kit = {
+  ...houseKit('merchant-house', (o) => townhouseOf(o, 'merchant-house')),
   footprint: { size: [2, 2], entrance: [1, 1] },
 };
 

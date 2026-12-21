@@ -30,6 +30,7 @@ import type { KitBuildOptions } from './types';
 export const ROW_EAVES: Readonly<Record<string, number>> = {
   cottage: 0.88,
   house: 1.46,
+  'merchant-house': 2.3,
   shop: 1.64,
   townhouse: 1.58,
 };
@@ -38,6 +39,7 @@ export const ROW_EAVES: Readonly<Record<string, number>> = {
 export const ROW_NATIVE_STOREYS: Readonly<Record<string, number>> = {
   cottage: 1.5,
   house: 2,
+  'merchant-house': 3,
   shop: 2,
   townhouse: 2,
 };

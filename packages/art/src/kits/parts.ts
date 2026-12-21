@@ -749,7 +749,18 @@ function windowNear(
   const bot = y - h / 2;
   s.surface(SURFACE.plain);
   // The frame stands proud of the wall; the pane sits back in it, so the frame casts a reveal.
-  faceBox(s, f, u - w / 2 - fw, bot - fw, o, u + w / 2 + fw, top + fw, o + 0.024, style.frame);
+  faceBox(
+    s,
+    f,
+    u - w / 2 - fw,
+    bot - fw,
+    o,
+    u + w / 2 + fw,
+    top + fw,
+    o + 0.024,
+    style.frame,
+    style.sash === true,
+  );
   s.glow(1).surface(SURFACE.glass);
   faceQuad(s, f, u - w / 2, bot, u + w / 2, top, o + 0.026, palette.windowDay);
   if (style.arch) {
@@ -792,7 +803,9 @@ function windowNear(
     const half = style.sash && j * 2 === rows ? 0.016 : 0.009;
     faceQuad(s, f, u - w / 2, my - half, u + w / 2, my + half, o + 0.031, style.frame);
   }
-  // Sill and lintel.
+  // Sill and lintel. A sash has one of each on every window of a tall front, so its two leave out
+  // the faces nobody sees (against the wall, and underneath).
+  const lean = style.sash === true;
   s.surface(style.lintel !== undefined || style.sill !== undefined ? SURFACE.stone : SURFACE.plain);
   faceBox(
     s,
@@ -804,10 +817,22 @@ function windowNear(
     bot - fw + 0.004,
     o + 0.065,
     style.sill ?? style.frame,
+    lean,
   );
   if (style.lintel !== undefined && !style.arch) {
     s.surface(SURFACE.stone);
-    faceBox(s, f, u - w / 2 - 0.05, top + fw, o, u + w / 2 + 0.05, top + fw + 0.06, o + 0.03, style.lintel);
+    faceBox(
+      s,
+      f,
+      u - w / 2 - 0.05,
+      top + fw,
+      o,
+      u + w / 2 + 0.05,
+      top + fw + 0.06,
+      o + 0.03,
+      style.lintel,
+      lean,
+    );
   }
   if (style.shutter !== null) {
     s.surface(SURFACE.timber);

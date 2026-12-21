@@ -153,6 +153,7 @@ export const kits: readonly Kit[] = [
   Ms.masterSign,
   Fd.maypole,
   N.meadowTuft,
+  Gr.merchantHouse,
   Cg.millstoneBench,
   Ng.molehill,
   Cz.moonBench,

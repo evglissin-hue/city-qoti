@@ -363,8 +363,8 @@ export function railing(s: ShapeBuilder, a: [number, number], b: [number, number
 
 /**
  * An iron balcony along a face: a thin stone slab on scrolled brackets at height `y` (the sill of
- * the floor it serves), a railing of fine bars under a hand rail. Far off it is the slab and one
- * dark band where the railing stands.
+ * the floor it serves), a railing of fine bars under a hand rail. Far off it is one dark band
+ * where the railing stands (nothing at all with `far` false: a short balcony is too small to miss).
  */
 export function ironBalcony(
   s: ShapeBuilder,
@@ -375,6 +375,7 @@ export function ironBalcony(
   stone: number,
   out = 0.1,
   o = 0,
+  far = true,
 ): void {
   if (u1 - u0 < 0.3) return;
   const h = 0.15;
@@ -404,8 +405,19 @@ export function ironBalcony(
       s.surface(SURFACE.plain);
     },
     () => {
+      // Far off: the railing's dark band and the slab's top, two faces (the homes' far cap is tight).
+      if (!far) return;
+      const band = mixHex(palette.ink, stone, 0.35);
       s.surface(SURFACE.wroughtIron);
-      faceBox(s, f, u0, y - 0.025, o, u1, y + h * 0.75, o + out, mixHex(palette.ink, stone, 0.35), true);
+      faceQuad(s, f, u0, y - 0.025, u1, y + h * 0.75, o + out, band);
+      s.quad(
+        p(u0, y + h * 0.75, 0),
+        p(u0, y + h * 0.75, out),
+        p(u1, y + h * 0.75, out),
+        p(u1, y + h * 0.75, 0),
+        band,
+        [0, 1, 0],
+      );
       s.surface(SURFACE.plain);
     },
   );

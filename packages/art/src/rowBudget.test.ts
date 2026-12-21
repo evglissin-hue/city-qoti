@@ -11,12 +11,24 @@ const STYLES = ['brick', 'plaster', 'stone', 'timber'];
 const STOREYS = [1.5, 2, 3, 2, 1.5, 2];
 const N = 24;
 
-function cell(i: number, joined: boolean, storeys: boolean, lod: 'high' | 'low'): KitBuildOptions {
+/** The Age of Steam's row: the same run in its two styles, a block of each. */
+const STEAM_STYLES = ['terrace', 'crescent'];
+
+function cell(
+  i: number,
+  joined: boolean,
+  storeys: boolean,
+  lod: 'high' | 'low',
+  steam = false,
+): KitBuildOptions {
   const id = KITS[i % KITS.length]!;
   const def = content.buildings.find((b) => artKitId(b.art) === id);
   const params: Record<string, string | number | boolean> = {
     ...(def?.art.params ?? {}),
-    style: STYLES[Math.floor(i / 6) % STYLES.length]!,
+    style: steam
+      ? STEAM_STYLES[Math.floor(i / 6) % STEAM_STYLES.length]!
+      : STYLES[Math.floor(i / 6) % STYLES.length]!,
+    ...(steam ? { era: 'steam' } : {}),
   };
   if (storeys) params.storeys = STOREYS[i % STOREYS.length]!;
   if (joined) {
@@ -26,14 +38,14 @@ function cell(i: number, joined: boolean, storeys: boolean, lod: 'high' | 'low')
   return { size: [2, 2], entrance: [1, 1], seed: (i % 6) + 1, params, ...(lod === 'low' ? { lod } : {}) };
 }
 
-function rowTriangles(joined: boolean, storeys: boolean, lod: 'high' | 'low'): number {
+function rowTriangles(joined: boolean, storeys: boolean, lod: 'high' | 'low', steam = false): number {
   let n = 0;
   for (let i = 0; i < N; i++) {
     const id = KITS[i % KITS.length]!;
     n +=
       kitById
         .get(id)!
-        .build(cell(i, joined, storeys, lod))
+        .build(cell(i, joined, storeys, lod, steam))
         .getAttribute('position').count / 3;
   }
   return n;
@@ -44,6 +56,14 @@ describe('a row of 24 joined homes (V3B budget)', () => {
     const far = rowTriangles(true, true, 'low');
     const near = rowTriangles(true, true, 'high');
     console.info(`[rowBudget] 24 joined homes: far ${far}, near ${near}`);
+    expect(far).toBeLessThanOrEqual(3000);
+    expect(near).toBeLessThanOrEqual(70000);
+  });
+
+  it('stays within the same budget as a Steam terrace and crescent', { timeout: 60000 }, () => {
+    const far = rowTriangles(true, true, 'low', true);
+    const near = rowTriangles(true, true, 'high', true);
+    console.info(`[rowBudget] 24 joined Steam homes: far ${far}, near ${near}`);
     expect(far).toBeLessThanOrEqual(3000);
     expect(near).toBeLessThanOrEqual(70000);
   });

@@ -66,5 +66,5 @@ export const merchantHouse: BuildingDef = {
   tier: 'merchant',
   modes: ['sandbox'],
   requires: { rank: 'town' },
-  art: { kit: 'townhouse', params: { storeys: 3 } },
+  art: { kit: 'townhouse', params: { storeys: 3, kit: 'merchant-house' } },
 };
