@@ -3,7 +3,7 @@
 // the looks (V5A, V5B).
 import { content } from '@qoti/content';
 import type { DistrictView, WorldState } from '../contracts';
-import { restyleCounts, restyleShort, type RestyleCount } from '../systems/districts/restyle';
+import { nextRestyle, restyleCounts, type RestyleCount } from '../systems/districts/restyle';
 import { valleyEra } from '../systems/era/api';
 
 /** `districts.updated` and the snapshot's districts: every district, sorted by id. */
@@ -33,11 +33,9 @@ export function districtViews(state: WorldState): DistrictView[] {
       counts ??= restyleCounts(state);
       const c = counts.get(d.id);
       view.restyle = { style: d.restyle.style, done: c?.done ?? 0, left: c?.left.length ?? 0 };
-      // What the next building waits for, when no job is open and the town cannot pay for one.
-      const next = c?.left[0];
-      const style = content.styleById.get(d.restyle.style);
-      if (next && style && !d.restyle.jobs) {
-        const short = restyleShort(state, next, style.era ?? 'old');
+      // What the next building waits for, when no job is open: a good, coins, or builders.
+      if (c && !d.restyle.jobs) {
+        const { short } = nextRestyle(state, d, c.left);
         if (short) view.restyle.short = short;
       }
     }

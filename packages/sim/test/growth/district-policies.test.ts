@@ -16,7 +16,7 @@ import { lotGrows, policyAllows, policyDesirability } from '../../src/systems/di
 import { createTickCtx } from '../../src/turn';
 import { orchardPath, town } from '../construction/helpers';
 import { paintDistrict, row, setPolicy, setStyle, townFixture, turnEra } from '../districts/helpers';
-import { lotsIn, paintZone, zoneNow } from './helpers';
+import { paintZone, zoneNow } from './helpers';
 
 const D = content.districts;
 const WORKSHOPS = DEMAND_KINDS.indexOf('workshops');

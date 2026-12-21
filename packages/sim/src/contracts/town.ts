@@ -80,8 +80,8 @@ export interface DistrictView {
   tiles: number;
   /**
    * The restyle under way: buildings in the style, and still to do (those being worked on among
-   * them). `short` names what the next one waits for when the town cannot pay for it: a good id, or
-   * 'coins'.
+   * them). `short` names what the next one waits for while no job is open: a good id, 'coins', or
+   * 'builders' when the town has no builder who can walk to any of them.
    */
   restyle?: { style: string; done: number; left: number; short?: string };
 }

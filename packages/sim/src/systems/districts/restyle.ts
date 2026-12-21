@@ -4,7 +4,8 @@
 // day's jobs: a job is paid for when it opens (the style's materials from the town's whole stock, as
 // a decor piece is paid, and paint in coins booked as construction) and is then a builder's task, not
 // a site, so the building keeps working and housing. With the stock or the coins short nothing opens
-// and the restyle waits for the next morning. Done, the building takes the style, the style's era
+// and the restyle waits for the next morning; so it does while the town has no builder who can walk
+// to the building (none at all, or a river in the way), and a building out of reach is passed over. Done, the building takes the style, the style's era
 // and `restyled`. Landmarks, the Town Hall and defenses keep their look; an old town is never
 // restyled; a building's own custom choices are not touched, so they win over the style's defaults.
 //
@@ -23,6 +24,8 @@ import { book, spendBlocked } from '../economy/api';
 import { storehouseStock, takeStock } from '../economy/decorCost';
 import { emitBuilding, emitMoney } from '../economy/emit';
 import { buildingEra } from '../era/api';
+import { doorTile } from '../movement/api';
+import { pathBetween } from '../movement/paths';
 import { buildingTile } from './api';
 
 const S = MAP_SIZE;
@@ -159,6 +162,47 @@ export function restyleCounts(state: WorldState): Map<number, RestyleCount> {
   return out;
 }
 
+/** The doors of the builders' places that have builders: where a restyle job is walked to from. */
+export function builderDoors(state: WorldState): number[] {
+  const out: number[] = [];
+  for (const b of state.buildings) {
+    if (b.stage !== 'built' || !b.rt || b.rt.workers.length === 0) continue;
+    const def = content.buildingById.get(b.def);
+    if (def?.jobs?.role === 'builder') out.push(doorTile(b, def));
+  }
+  return out;
+}
+
+/** True when a builder from one of `doors` can walk to the building's door. */
+function reachable(state: WorldState, doors: readonly number[], b: Building): boolean {
+  const door = doorTile(b);
+  for (const from of doors) if (from === door || pathBetween(state, from, door) !== null) return true;
+  return false;
+}
+
+/**
+ * The next building a restyle would open a job on (the nearest of `left` with no job that a builder
+ * can walk to), and what holds it back: a good the town is short of, 'coins', or 'builders' when the
+ * town has no builder who can reach any of them. Both null when nothing waits.
+ */
+export function nextRestyle(
+  state: WorldState,
+  row: DistrictRow,
+  left: readonly Building[],
+  doors: readonly number[] = builderDoors(state),
+): { next: Building | null; short: string | null } {
+  const style = row.restyle ? content.styleById.get(row.restyle.style) : undefined;
+  if (!style) return { next: null, short: null };
+  let waiting = false;
+  for (const b of left) {
+    if (row.restyle!.jobs?.some((j) => j.building === b.id)) continue;
+    waiting = true;
+    if (!reachable(state, doors, b)) continue;
+    return { next: b, short: restyleShort(state, b, style.era ?? 'old') };
+  }
+  return { next: null, short: waiting ? 'builders' : null };
+}
+
 /** Drops a row's `jobs` when the list is empty, and keeps it sorted by building. */
 function tidyJobs(row: DistrictRow): void {
   const r = row.restyle;
@@ -174,6 +218,7 @@ function tidyJobs(row: DistrictRow): void {
 export function restylePass(state: WorldState, ctx: TickCtx): void {
   let changed = false;
   let counts: Map<number, RestyleCount> | null = null;
+  let doors: number[] | null = null;
   for (const row of state.districts.list) {
     const r = row.restyle;
     if (!r) continue;
@@ -202,14 +247,21 @@ export function restylePass(state: WorldState, ctx: TickCtx): void {
       changed = true;
       continue;
     }
-    let open = r.jobs?.length ?? 0;
-    for (const b of left) {
-      if (open >= content.districts.restylesPerDay) break;
-      if (r.jobs?.some((j) => j.building === b.id)) continue;
-      // The nearest building waits for its materials: no farther one jumps the line.
-      if (restyleShort(state, b, era)) break;
-      payRestyle(state, ctx, b, era);
-      (r.jobs ??= []).push({ building: b.id, work: 0 });
+    doors ??= builderDoors(state);
+    // A job whose building no builder can walk to this morning (a bridge gone) keeps its progress
+    // and does not hold the day's job back.
+    let open = 0;
+    for (const j of r.jobs ?? []) {
+      const b = findById(state.buildings, j.building);
+      if (b && reachable(state, doors, b)) open++;
+    }
+    while (open < content.districts.restylesPerDay) {
+      // The nearest building a builder can reach; it waits for its materials, and no farther one
+      // jumps the line. A town with no builders opens nothing, so it pays for nothing.
+      const { next, short } = nextRestyle(state, row, left, doors);
+      if (!next || short) break;
+      payRestyle(state, ctx, next, era);
+      (r.jobs ??= []).push({ building: next.id, work: 0 });
       open++;
       changed = true;
     }

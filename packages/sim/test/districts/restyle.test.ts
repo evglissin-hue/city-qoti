@@ -4,7 +4,7 @@
 // short it waits. A paid job and its progress are saved on the district's row.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { PENNIES_PER_COIN, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
+import { LEDGER_CATEGORIES, PENNIES_PER_COIN, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
 import type { Building, SimEvent, WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import { hashState } from '../../src/state/hash';
@@ -37,6 +37,11 @@ function stockOf(state: WorldState, good: string): number {
   let n = 0;
   for (const b of state.buildings) if (b.rt) n += (b.rt.store[g(good)] ?? 0) + (b.rt.output[g(good)] ?? 0);
   return n;
+}
+
+/** Pennies booked as construction this season: the paint, in these tests. */
+function paintBooked(state: WorldState): number {
+  return state.economy.season.money[LEDGER_CATEGORIES.findIndex((c) => c.id === 'construction')]!;
 }
 
 /** A Town in the Age of Steam, brick and glass in store, the cottages a district set to restyle. */
@@ -131,6 +136,53 @@ describe('restyling a district', { timeout: 120_000 }, () => {
     ticks(s, TICKS_PER_DAY);
     expect(jobs(s)).toHaveLength(1);
     expect(districtViews(s)[0]!.restyle!.short).toBeUndefined();
+  });
+
+  it('opens nothing, and pays for nothing, while the town has no builder', () => {
+    const f = restyling();
+    const s = f.state;
+    // The Town Hall's builders are let go.
+    const hall = findById(s.buildings, f.b.townHall)!;
+    for (const id of hall.rt!.workers) findById(s.residents, id)!.jobId = 0;
+    hall.rt!.workers = [];
+    const paint = paintBooked(s);
+    const brick = stockOf(s, 'brick');
+    ticks(s, 2 * TICKS_PER_DAY);
+    expect(jobs(s)).toEqual([]);
+    expect(paintBooked(s)).toBe(paint);
+    expect(stockOf(s, 'brick')).toBe(brick);
+    expect(districtViews(s)[0]!.restyle).toEqual({ style: 'terrace', done: 0, left: 7, short: 'builders' });
+  });
+
+  it('passes over a building no builder can walk to, and never pays for it', () => {
+    const f = townFixture();
+    const s = f.state;
+    turnEra(s);
+    const store = findById(s.buildings, f.b.storehouses[0])!.rt!.store;
+    store[g('brick')] = 200;
+    store[g('glass')] = 60;
+    // Two cottages in one district: one across the fixture's river (x 100, 101), which has no bridge.
+    const across = place(s, 'cottage', 104, 44);
+    const near = place(s, 'cottage', 90, 44);
+    paintDistrict(s, 1, [104, 44, 105, 45]);
+    paintDistrict(s, 1, [90, 44, 91, 45]);
+    // More of the district lies across the river, so the cottage there is nearest its middle.
+    paintDistrict(s, 1, [104, 40, 108, 43]);
+    setStyle(s, 1, 'terrace', true);
+    everyoneToWork(s);
+    ticks(s, MORNING);
+    expect(jobs(s).map((j) => j.building)).toEqual([near.id]);
+    eventsUntil(s, () => near.restyled === true, 12 * H);
+    expect(near.restyled).toBe(true);
+    const paint = paintBooked(s);
+    const brick = stockOf(s, 'brick');
+    // The days go by: the far cottage stays on the list, and nothing is paid for it.
+    ticks(s, 2 * TICKS_PER_DAY);
+    expect(across.restyled).toBeUndefined();
+    expect(jobs(s)).toEqual([]);
+    expect(paintBooked(s)).toBe(paint);
+    expect(stockOf(s, 'brick')).toBe(brick);
+    expect(districtViews(s)[0]!.restyle).toEqual({ style: 'terrace', done: 1, left: 1, short: 'builders' });
   });
 
   it('leaves the Town Hall, landmarks and defenses as they are', () => {
