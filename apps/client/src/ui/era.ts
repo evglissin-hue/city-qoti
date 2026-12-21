@@ -4,7 +4,7 @@
 // seen-once memory (per valley, seat and era, as the chapter's is) and the order of the eras, all
 // from content and what the Mirror already has.
 import { content, type Era } from '@qoti/content';
-import type { EraView } from '@qoti/sim';
+import { ERA_ORDER, type EraView } from '@qoti/sim';
 
 /** An era's place in content's order (0 the Old Age); -1 for an id that is no era. */
 export function eraPlace(era: string): number {
@@ -40,6 +40,14 @@ export function pastOldAge(v: EraView | null | undefined): v is EraView {
 /** Where a seat's "I have seen this era's title card" lives, per valley, seat and era. */
 export function eraKey(valleyId: string, seat: number, era: string): string {
   return `qoti.era.v1.${valleyId}.${seat}.${era}`;
+}
+
+/**
+ * A solo valley that moves online is the same valley under a new id: the title cards this seat has
+ * seen there stay seen, so opening the valley for two does not announce the age again.
+ */
+export function carryErasSeen(from: string, to: string, seat: number, toSeat: number = seat): void {
+  for (const era of ERA_ORDER) if (eraSeen(from, seat, era)) markEraSeen(to, toSeat, era);
 }
 
 export function eraSeen(valleyId: string, seat: number, era: string): boolean {

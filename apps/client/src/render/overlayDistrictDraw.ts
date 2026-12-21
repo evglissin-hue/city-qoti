@@ -28,7 +28,7 @@ export function districtTint(id: number): string {
 }
 
 /** The wash's alpha: a translucent tint, so roofs and roads read through it. */
-export const DISTRICT_WASH_ALPHA = 0.34;
+export const DISTRICT_WASH_ALPHA = 0.24;
 
 /** The tiles of every district, with the tint of its id: tile order, nothing for 0 or an id past the list. */
 export function districtTiles(layer: ArrayLike<number>): { x: number; z: number; rgba: Rgba }[] {

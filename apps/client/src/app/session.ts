@@ -59,6 +59,8 @@ import { projectsAfterUpdate } from './projectsHook';
 import { seasonsAfterUpdate, seasonsEscape } from './seasonsHook';
 import { showAfterUpdate } from './showHook';
 import { postQuietly } from '../ui/cards';
+import { carryChaptersSeen } from '../ui/chapter';
+import { carryErasSeen } from '../ui/era';
 import { markNewsRead, readSeen, unreadNews, WHATS_NEW } from '../ui/whatsNew';
 import { loadSnapshots, photoApi, snapshotsAfterUpdate } from './snapshots';
 
@@ -790,6 +792,9 @@ export class Session {
     if (this.target.mode !== 'solo') return;
     const snap = await this.host.snapshot();
     const target = await moveValleyOnline(snap.data, this.target);
+    // The same valley under a new id: what this seat has read here stays read there.
+    carryChaptersSeen(this.target.valleyId, target.valleyId, this.seat, target.seat);
+    carryErasSeen(this.target.valleyId, target.valleyId, this.seat, target.seat);
     this.onMove?.(target);
   }
 

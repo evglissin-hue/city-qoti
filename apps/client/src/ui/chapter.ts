@@ -205,3 +205,8 @@ export function chapterOpen(m: Mirror): ChapterOpen {
 export function rankWord(rank: RankId): string {
   return RANK_WORD[rank];
 }
+
+/** A valley that moves online keeps what this seat has read of its chapters (the id is new, the valley is not). */
+export function carryChaptersSeen(from: string, to: string, seat: number, toSeat: number = seat): void {
+  for (const c of CHAPTERS) if (chapterSeen(from, seat, c.charter)) markChapterSeen(to, toSeat, c.charter);
+}

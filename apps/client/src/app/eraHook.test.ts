@@ -3,7 +3,8 @@
 import type { EraView } from '@qoti/sim';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MirrorChange } from '../state/mirror';
-import { markEraSeen } from '../ui/era';
+import { carryChaptersSeen, chapterSeen, markChapterSeen } from '../ui/chapter';
+import { carryErasSeen, eraSeen, markEraSeen } from '../ui/era';
 import { createUiState } from '../ui/state';
 import { eraAfterUpdate } from './eraHook';
 
@@ -82,5 +83,20 @@ describe('the era moment', () => {
     s.ui.eraCard.value = null;
     eraAfterUpdate(s, change());
     expect(s.ui.eraCard.value).toBeNull();
+  });
+
+  it('a valley that moves online keeps what its seat has read (the id is new, the valley is not)', () => {
+    markEraSeen('solo-vale', 0, 'steam');
+    markChapterSeen('solo-vale', 0, 'village');
+    carryErasSeen('solo-vale', 'online-vale', 0);
+    carryChaptersSeen('solo-vale', 'online-vale', 0);
+    expect(eraSeen('online-vale', 0, 'steam')).toBe(true);
+    expect(chapterSeen('online-vale', 0, 'village')).toBe(true);
+    // Only what was read: the Town chapter and the partner's seat are still new.
+    expect(chapterSeen('online-vale', 0, 'town')).toBe(false);
+    expect(eraSeen('online-vale', 1, 'steam')).toBe(false);
+    const moved = { ...host(steam, 0), target: { valleyId: 'online-vale' } };
+    eraAfterUpdate(moved, change(true));
+    expect(moved.ui.eraCard.value).toBeNull();
   });
 });

@@ -235,6 +235,7 @@ const run = {
     await panel(p, 'trial');
     await fourWays(p, 'trial');
     await panel(p, 'balances');
+    await p.getByTestId('contracts').scrollIntoViewIfNeeded();
     await fourWays(p, 'contract-offer');
     await p.close();
 
