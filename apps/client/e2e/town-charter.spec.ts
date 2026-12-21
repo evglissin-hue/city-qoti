@@ -17,6 +17,8 @@ test('the Town Charter is on the board once the Village is sealed @smoke', async
   await expect(board).toContainText('Town Charter');
   await expect(board).not.toContainText('later update');
   await expect(page.getByTestId('charter-chapters')).toContainText('Village');
+  // What claiming it will ask: the gang at dusk, the season after.
+  await expect(page.getByTestId('charter-trial-ahead')).toContainText(/dusk on day 5/i);
   await dayAndLamplight(page, 'charter-posted');
 
   // The Village chapter's last page leads here, not to "a later update".
@@ -33,9 +35,7 @@ test('the Town Charter is on the board once the Village is sealed @smoke', async
 test('a claimed Town reads its trial: the gang at dusk, a season ahead', async ({ page }) => {
   await openTown(page, 'claimed', 'stopped');
   await page.evaluate(openPanel, 'charter');
-  const ahead = page.getByTestId('charter-trial-ahead');
-  await expect(ahead).toBeVisible();
-  await expect(ahead).toContainText(/dusk/i);
+  await expect(page.getByTestId('charter-trial')).toBeVisible();
   await townShot(page, 'charter-claimed');
 
   await page.evaluate(openPanel, 'trial');
@@ -52,8 +52,8 @@ test('on the Peaceful dial the trial is a muster, and nobody comes to rob the to
   await page.evaluate(openPanel, 'trial');
   const card = page.getByTestId('trial-when');
   await expect(card).toBeVisible();
-  await expect(page.locator('.panel', { has: card })).toContainText(/muster/i);
-  await expect(page.locator('.panel', { has: card })).not.toContainText(/gang/i);
+  await expect(page.getByTestId('trial')).toContainText(/no gang comes/i);
+  await expect(page.getByTestId('trial')).toContainText(/a muster always holds/i);
   await townShot(page, 'trial-muster');
 });
 
