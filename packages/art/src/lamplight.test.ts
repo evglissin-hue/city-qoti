@@ -91,10 +91,13 @@ describe('resting pieces (R3F)', () => {
         'festival-table',
         'flower-arch',
         'fountain',
+        // The Town's gas lamp and Old Town's lantern burn candles as the lamp post and hanging lantern do.
+        'gas-lamp',
         'hanging-lantern',
         'lamp-post',
         'lantern',
         'maypole',
+        'old-town-lantern',
       ].sort(),
     );
     for (const s of SUPPLIED) expect(s.kit, s.id).toBeDefined();
