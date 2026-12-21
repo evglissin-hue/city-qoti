@@ -526,9 +526,10 @@ function energyWeight(t: Track, weather: string | undefined): number {
 
 /**
  * M1: an everyday recorded piece for the hour, if the library holds one for the valley's era or an
- * earlier one (recordedEra). Candidates are that era's pieces of this time of day and season; the last two played are left out (never down
- * to nothing); one draw from `rand` picks among the rest, weighted by the weather, with the season's
- * own pieces counting SEASON_WEIGHT times. No candidate, no draw.
+ * earlier one (recordedEra). Candidates are that era's pieces of this time of day and season; the
+ * last two played are left out (never down to nothing); one draw from `rand` picks among the rest,
+ * weighted by the weather, with the season's own pieces counting SEASON_WEIGHT times. No candidate,
+ * no draw.
  */
 export function chooseRecordedPiece(
   tracks: readonly Track[],
