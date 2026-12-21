@@ -175,7 +175,9 @@ describe('undo for districts', () => {
     const r = realRig('undo-district-first-rename');
     r.run({ t: 'district.paint', id: 1, tiles: strip(60, 40, 2) });
     expect(r.row(1)!.renamedBy).toBeUndefined();
+    const generated = r.row(1)!.name;
     r.run({ t: 'district.rename', id: 1, name: 'Quay' });
+    expect(r.row(1)).toMatchObject({ name: 'Quay' });
     const sent: Command[] = [];
     const out = r.undo.undo(r.mirror, (cmd) => {
       sent.push(cmd);
@@ -183,6 +185,10 @@ describe('undo for districts', () => {
     });
     expect(out).toMatchObject({ ok: true, label: 'the rename' });
     expect(sent).toEqual([{ t: 'district.rename', id: 1, name: '' }]);
+    r.turn();
+    expect(r.rejected).toEqual([]);
+    expect(r.row(1)!.name).toBe(generated);
+    expect(r.row(1)!.renamedBy).toBeUndefined();
   });
 
   it('undoing a removal brings back its tiles, name, policy and style', () => {
