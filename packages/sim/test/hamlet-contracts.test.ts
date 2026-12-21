@@ -131,6 +131,10 @@ describe('R1 shapes', () => {
       'toys',
       'soap',
       'smoked-fish',
+      // 28 goods: coal, glass and tea appended for the Town.
+      'coal',
+      'glass',
+      'tea',
     ]);
   });
 

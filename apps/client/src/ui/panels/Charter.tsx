@@ -22,6 +22,7 @@ const UNLOCK_WORD: Record<string, string> = {
   'forecast-days-2': 'A forecast two days out',
   'resow-same-day': 'Fields sown again the day they are cut',
   'builders-by-day': 'Builders start a fresh lot the same day',
+  merchant: 'Merchants',
 };
 
 /** An unlock's real name (content's, or a word for a capability), or undefined. */

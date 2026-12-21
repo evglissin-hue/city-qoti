@@ -17,6 +17,11 @@ export function kindWord(def: BuildingDef | undefined, trade?: string): string {
   if (tags.includes('dock')) return 'Waterside';
   if (tags.includes('bell') || tags.includes('watch-house') || tags.includes('tower')) return 'Watch';
   if (tags.includes('trap')) return 'Trap';
+  // The Town's evening places.
+  if (tags.includes('inn')) return 'Lodging';
+  if (tags.includes('library')) return 'Reading room';
+  if (tags.includes('post-office')) return 'Post';
+  if (tags.includes('theater')) return 'Evening out';
   if (tags.includes('wall') || tags.includes('gate')) return 'Defense';
   if (tags.includes('builders') && def.category === 'service') return 'Builders';
   if (tags.includes('market') || tags.includes('outlet') || def.coverage?.some((c) => c.kind === 'food')) {
@@ -135,9 +140,21 @@ const DOING_WORDS: Record<string, (d: BuildingDef) => string> = {
   fishery: () => 'Brings in fish from the water at its door.',
   granary: (d) =>
     `The food store: keeps up to ${d.storage?.toLocaleString('en-US')} food, which spoils half as fast in here. Homes and shops in reach draw on it.`,
+  inn: () =>
+    'A common room of an evening, with rooms upstairs for guests. It pours Treats from its own cellar, as the tavern does.',
+  library: () => 'Quiet seats for ten and a good lamp. Bookish folk like it best, and say so.',
+  lighthouse: () =>
+    'A landmark raised by hand, once Captain Rook has finished explaining why. It gives the neighbors something to look at.',
   'market-square': (d) =>
     `The town's main outlet: stalls for every family of goods, where the carrier sets out what it brought and market day is held. Homes within ${d.coverage?.[0]?.radius ?? 20} tiles shop here.`,
+  'post-office': () =>
+    'Where trade contracts are offered, and where a few folk can stand about waiting for letters, which is most of what a post office is for.',
+  'printing-press': () =>
+    'The town paper. Guests come more once one stands, and the evening edition gets a masthead with the town on it.',
   quarry: () => 'Cuts stone from the deposit it stands on.',
+  'steam-mill': () =>
+    `An engine house beside a mill: it drives the nearest windmill or sawmill within ${content.steam.driveRadius} tiles, with room for ${content.steam.room} more hands, and burns coal while it works. Without coal it rests.`,
+  theater: () => 'A sheltered hall for twenty-four, with a show on the second and fifth day of every season.',
   'town-hall': () =>
     "The town's heart. Its builders work from here, and it lends a good deal of comfort to the streets around it.",
   'trading-post': () =>

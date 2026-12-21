@@ -1,4 +1,4 @@
-import { content } from '@qoti/content';
+import { content, type BuildingDef } from '@qoti/content';
 import { DEMAND_KINDS } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { mockView } from '../ui/mocks/session';
@@ -86,6 +86,16 @@ describe('catalog', () => {
     'stone-wall': 'ledger',
     storehouse: 'ledger',
     tavern: 'hearth',
+    // The Town's.
+    clinic: 'hearth',
+    glassworks: 'ledger',
+    inn: 'hearth',
+    library: 'hearth',
+    lighthouse: 'hearth',
+    'post-office': 'ledger',
+    'printing-press': 'ledger',
+    'steam-mill': 'ledger',
+    theater: 'hearth',
     'town-hall': 'ledger',
     'trading-post': 'ledger',
     'village-sign': 'hearth',
@@ -133,7 +143,8 @@ describe('catalog', () => {
 
   it('shelves every specialized building as Specialized', () => {
     const specialized = content.buildings.filter((d) => d.specialized);
-    expect(specialized.length).toBe(13);
+    // 15: the steam mill and the Glassworks are specialized too.
+    expect(specialized.length).toBe(15);
     for (const d of specialized) {
       expect(buildingGroup(d), d.id).toBe('specialized');
       expect(ledgerShelf(d), d.id).toBe('specialized');
@@ -245,15 +256,18 @@ describe('catalog', () => {
     expect(shelfNews(next.open, ['brazier', 'sundial']).fresh).toEqual([]);
   });
 
-  it('does not tease buildings for a rank whose Charter does not exist (no Town rank dead end)', () => {
+  it('does not tease buildings for a rank whose Charter does not exist (no dead end)', () => {
     const wall = content.buildingById.get('stone-wall')!;
     expect(wall.requires?.rank).toBe('town');
-    expect(content.charters.some((c) => c.rank === 'town')).toBe(false);
+    // The Town Charter exists now, so the Town's buildings are teased; the City's do not exist yet.
+    expect(content.charters.some((c) => c.rank === 'town')).toBe(true);
+    expect(content.charters.some((c) => c.rank === 'city')).toBe(false);
+    const later: BuildingDef = { ...wall, id: 'a-city-building', requires: { rank: 'city' } };
     const village = content.buildings.filter((b) => b.requires?.rank === 'village');
     expect(village.length).toBeGreaterThan(0);
-    const teased = teasableLater([wall, ...village]).map((d) => d.id);
-    expect(teased).not.toContain('stone-wall');
-    expect(teased.sort()).toEqual(village.map((d) => d.id).sort());
+    const teased = teasableLater([later, wall, ...village]).map((d) => d.id);
+    expect(teased).not.toContain('a-city-building');
+    expect(teased.sort()).toEqual([wall, ...village].map((d) => d.id).sort());
     // And the locked-in-the-picker behavior is unchanged: the wall still reports its rank lock.
     expect(buildingLock(mirror(), wall)?.kind).toBe('rank');
   });

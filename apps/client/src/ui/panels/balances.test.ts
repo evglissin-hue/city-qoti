@@ -184,7 +184,9 @@ describe('the Balances book', () => {
     session.ui.balancesTab.value = 'neighbors';
     view = await mount(h(BalancesPanel, { session }));
     expect(view.get('no-post').textContent).toContain('No Trading Post yet');
-    for (const n of content.neighbors) expect(view.get(`neighbor-${n.id}`).textContent).toContain(n.name);
+    // Port Amberly trades from Town rank; a village's carrier does not know it yet.
+    for (const n of content.neighbors.filter((x) => !x.rank))
+      expect(view.get(`neighbor-${n.id}`).textContent).toContain(n.name);
     expect(view.get('neighbor-millhaven').textContent).toContain('They sell');
     const log = view.get('trade-log-table').textContent ?? '';
     expect(log).toContain('Sold 20 vegetables');
