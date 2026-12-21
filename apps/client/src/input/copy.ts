@@ -36,6 +36,21 @@ export const INPUT_COPY = {
         }`,
   eveningSame: (unmark: boolean) =>
     unmark ? 'Nothing here was kept for strolling.' : 'Already kept for strolling.',
+  // The district brush.
+  districtTool: 'Draw the town into districts. Drag to paint, Shift+drag to take tiles out',
+  districtAdd: (name: string) => `Drag to add to ${name}`,
+  districtNew: 'Drag to draw a new district',
+  districtErase: 'Drag to take tiles out of their district',
+  districtDragging: (verb: 'add' | 'new' | 'erase', n: number, name: string) =>
+    `${verb === 'erase' ? 'Take out' : verb === 'new' ? 'Draw' : 'Add'} ${n} ${n === 1 ? 'tile' : 'tiles'}${
+      verb === 'add' ? ` to ${name}` : verb === 'new' ? ` as ${name}` : ''
+    }`,
+  districtSame: (verb: 'add' | 'erase', name: string) =>
+    verb === 'erase' ? 'Nothing there belongs to a district.' : `That is already ${name}.`,
+  districtFull: (max: number) => `The town already has ${max} districts. Remove one before drawing another.`,
+  districtFullTitle: (max: number) =>
+    `${max} districts is the most a town can keep straight. Remove one first.`,
+  districtRename: (name: string) => `Rename ${name}`,
   roadHint: 'F flips the bend. Esc lets go.',
   streetLocked: (innovation: string) =>
     `Streets want ${innovation} first. Cut plenty of stone and the notebook will work it out.`,
