@@ -197,6 +197,8 @@ export { grantReward, storyStep } from './systems/stories/api';
 // The places a story goal is measured from (the bench's story advisor reads the nearest market).
 export { storyBinding } from './systems/stories';
 export { countsAsBuilt, hasBuilt, meetsRequires, unlockInnovation } from './systems/innovations/api';
+// The eras in order, for the client's pickers (they mirror the sim's era gate).
+export { ERA_ORDER, eraIndex } from './systems/era/api';
 // Services, tiers and carts for the client and the bench.
 export { serviceCoverage, servedBy } from './systems/services/coverage';
 export { checkTier, homeRoute, nextTier, tierProgress } from './systems/tiers/api';

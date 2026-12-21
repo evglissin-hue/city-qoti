@@ -12,6 +12,7 @@ import {
   ledgerShelf,
   ledgerShelves,
   lostTownHall,
+  mirrorEra,
   PICKER_HEAD,
   SHELF_LABEL,
   SHOPS_STAND_IN,
@@ -47,7 +48,7 @@ export function LedgerPicker({ session, tool }: { session: Session; tool: Tool }
   const mode = m.settings.value.mode;
   const free = mode !== 'standard';
   const shelves = ledgerShelves(mode);
-  const all = buildingChoices(mode, 'ledger', lostTownHall(m));
+  const all = buildingChoices(mode, 'ledger', lostTownHall(m), mirrorEra(m));
   const locks = new Map(all.map((d) => [d.id, buildingLock(m, d)] as const));
   const defs = all.filter((d) => locks.get(d.id)?.kind !== 'rank');
   const later = teasableLater(all.filter((d) => locks.get(d.id)?.kind === 'rank'));

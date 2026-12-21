@@ -19,7 +19,7 @@ import type { TilePick } from '../../render/api';
 import type { Mirror } from '../../state/mirror';
 import { setGroundMarks, type GroundMark } from '../../ui/marks';
 import { rejectText } from '../../ui/messages';
-import { buildingChoices, costBlock, lostTownHall } from '../catalog';
+import { buildingChoices, costBlock, lostTownHall, mirrorEra } from '../catalog';
 import type { ToolContext } from '../context';
 import { INPUT_COPY } from '../copy';
 import { cursorHint } from '../hint';
@@ -137,7 +137,12 @@ export function buildingTool(ctx: ToolContext): Tool {
   let stop: (() => void) | null = null;
 
   const choices = () =>
-    buildingChoices(ctx.mirror.settings.value.mode, ctx.ui.lens(), lostTownHall(ctx.mirror));
+    buildingChoices(
+      ctx.mirror.settings.value.mode,
+      ctx.ui.lens(),
+      lostTownHall(ctx.mirror),
+      mirrorEra(ctx.mirror),
+    );
 
   /**
    * The reach of a specialized building on the ground, along the roads as the sim walks it: a

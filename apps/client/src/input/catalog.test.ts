@@ -22,6 +22,9 @@ import {
   shelfNews,
   teasableLater,
   buildingLock,
+  eraMark,
+  eraReached,
+  mirrorEra,
 } from './catalog';
 
 function mirror(overrides: Parameters<typeof mockView>[0] = {}): Mirror {
@@ -270,5 +273,118 @@ describe('catalog', () => {
     expect(teased.sort()).toEqual([wall, ...village].map((d) => d.id).sort());
     // And the locked-in-the-picker behavior is unchanged: the wall still reports its rank lock.
     expect(buildingLock(mirror(), wall)?.kind).toBe('rank');
+  });
+
+  describe('the pickers by era', () => {
+    const eraMirror = (era: 'old' | 'steam' | 'bright') => {
+      const m = mirror();
+      m.era.value = { era, since: 1, opens: { hearth: [], ledger: [] } };
+      return m;
+    };
+    const lenses = ['hearth', 'ledger'] as const;
+    const offered = (era: 'old' | 'steam' | 'bright') =>
+      new Set(lenses.flatMap((l) => buildingChoices('standard', l, false, era).map((d) => d.id)));
+    const later = content.buildings.filter((d) => d.eras && eraMark(d));
+
+    it('reads the Old Age from a Mirror with no era, and follows the sim rule', () => {
+      expect(mirrorEra(mirror())).toBe('old');
+      expect(mirrorEra(eraMirror('steam'))).toBe('steam');
+      expect(eraReached('old', undefined)).toBe(true);
+      expect(eraReached('old', [])).toBe(true);
+      expect(eraReached('old', ['steam'])).toBe(false);
+      expect(eraReached('steam', ['steam'])).toBe(true);
+      expect(eraReached('bright', ['steam'])).toBe(true);
+      expect(eraReached('steam', ['bright', 'steam'])).toBe(true);
+      expect(eraReached('old', ['old', 'steam'])).toBe(true);
+    });
+
+    it('offers no building of a later era in the Old Age, and every one in its era', () => {
+      expect(later.length).toBeGreaterThan(0);
+      const old = offered('old');
+      for (const d of later) expect(old.has(d.id), d.id).toBe(false);
+      const steam = offered('steam');
+      for (const d of later) {
+        const placeable = lenses.some((l) => buildingChoices('standard', l, false, 'steam').includes(d));
+        expect(placeable, d.id).toBe(true);
+        expect(steam.has(d.id), d.id).toBe(true);
+      }
+      // Older pieces stay: everything offered in the Old Age is offered in every later era.
+      for (const id of old) {
+        expect(steam.has(id), id).toBe(true);
+        expect(offered('bright').has(id), id).toBe(true);
+      }
+      // No era given: no filtering (sandbox valleys have no era gate).
+      expect(buildingChoices('standard', 'ledger').length).toBeGreaterThanOrEqual(
+        buildingChoices('standard', 'ledger', false, 'old').length,
+      );
+      const sandbox = buildingChoices('sandbox', 'ledger', false, 'old').map((d) => d.id);
+      expect(sandbox).toEqual(buildingChoices('sandbox', 'ledger').map((d) => d.id));
+    });
+
+    it('offers no decor of a later era in the Old Age, and every one in its era', () => {
+      const laterDecor = content.decor.filter((d) => d.eras && eraMark(d));
+      expect(laterDecor.length).toBeGreaterThan(0);
+      const ids = (era: 'old' | 'steam' | 'bright') => {
+        const m = eraMirror(era);
+        return new Set(
+          [false, true].flatMap((linear) =>
+            lenses.flatMap((l) => decorChoices(m, l, linear).map((c) => c.def.id)),
+          ),
+        );
+      };
+      const old = ids('old');
+      for (const d of laterDecor) expect(old.has(d.id), d.id).toBe(false);
+      const steam = ids('steam');
+      for (const d of laterDecor) expect(steam.has(d.id), d.id).toBe(true);
+      for (const id of old) expect(steam.has(id), id).toBe(true);
+    });
+
+    it('marks exactly the defs whose earliest era is past the Old Age', () => {
+      for (const d of [...content.buildings, ...content.decor]) {
+        const first = d.eras?.length ? d.eras.map((e) => ['old', 'steam', 'bright'].indexOf(e)) : [0];
+        const past = Math.min(...first) > 0;
+        expect(eraMark(d) !== null, d.id).toBe(past);
+      }
+      const mark = eraMark(content.buildingById.get('steam-mill')!);
+      expect(mark?.short).toBe('Steam');
+      expect(mark?.title).toBe('Of the Age of Steam');
+    });
+
+    it('teases every placeable Town building as "At Town rank" in a Village, in its own lens', () => {
+      const m = mirror();
+      const townDefs = content.buildings.filter(
+        (d) => d.requires?.rank === 'town' && !d.eras?.length && (!d.modes || d.modes.includes('standard')),
+      );
+      expect(townDefs.length).toBeGreaterThan(0);
+      for (const d of townDefs) {
+        // Grown-only defs come up on lots, not from a picker.
+        if (d.grows && !d.grows.handPlaced) continue;
+        const lens = lensOffering(d);
+        const choices = buildingChoices('standard', lens, false, 'old');
+        expect(
+          choices.map((c) => c.id),
+          d.id,
+        ).toContain(d.id);
+        const lock = buildingLock(m, d);
+        expect(lock?.kind, d.id).toBe('rank');
+        expect(lock?.text, d.id).toBe('At Town rank');
+        const teased = teasableLater(choices.filter((c) => buildingLock(m, c)?.kind === 'rank'));
+        expect(
+          teased.map((c) => c.id),
+          d.id,
+        ).toContain(d.id);
+      }
+      // The era's buildings are hidden, not teased, until their era arrives.
+      const tease = teasableLater(buildingChoices('standard', 'ledger', false, 'old')).map((d) => d.id);
+      for (const d of later) expect(tease, d.id).not.toContain(d.id);
+    });
+
+    it('keeps an innovation-gated building of the era greyed with its reason once its era is here', () => {
+      const m = eraMirror('steam');
+      const mill = content.buildingById.get('steam-mill')!;
+      const lock = buildingLock(m, mill);
+      expect(lock).not.toBeNull();
+      expect(['rank', 'innovation']).toContain(lock!.kind);
+    });
   });
 });
