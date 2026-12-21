@@ -50,7 +50,7 @@ export const ironRailing: DecorDef = {
   cost: { coins: 3, goods: [['stone', 1]] },
 };
 
-// Borrows the planter's look.
+// A wicker basket of geraniums hung from an iron bracket.
 export const hangingBasket: DecorDef = {
   id: 'hanging-basket',
   name: 'Hanging basket',
@@ -58,13 +58,13 @@ export const hangingBasket: DecorDef = {
   radius: 32,
   onRoad: true,
   tags: ['basket'],
-  art: { kit: 'planter' },
+  art: { kit: 'hanging-basket' },
   charm: [{ category: 'nature', value: 3, radius: 2 }],
   locked: true,
   cost: { coins: 8, goods: [['timber', 1]] },
 };
 
-// Borrows the fence's look.
+// A picket gate standing ajar under a rose arch.
 export const gardenGate: DecorDef = {
   id: 'garden-gate',
   name: 'Garden gate',
@@ -72,7 +72,7 @@ export const gardenGate: DecorDef = {
   radius: 24,
   onRoad: true,
   tags: ['gate'],
-  art: { kit: 'fence' },
+  art: { kit: 'garden-gate' },
   charm: [{ category: 'comfort', value: 2, radius: 1 }],
   locked: true,
   cost: { coins: 8, goods: [['timber', 2]] },
@@ -92,14 +92,14 @@ export const festivalPole: DecorDef = {
   cost: { coins: 16, goods: [['timber', 4]] },
 };
 
-// Borrows the herb planter's look.
+// A timber frame of seedlings under glazed lights, one propped open.
 export const coldFrame: DecorDef = {
   id: 'cold-frame',
   name: 'Cold frame',
   lane: 'hearth',
   radius: 40,
   tags: ['frame'],
-  art: { kit: 'herb-planter' },
+  art: { kit: 'cold-frame' },
   charm: [{ category: 'nature', value: 3, radius: 2 }],
   locked: true,
   cost: { coins: 10, goods: [['timber', 3]] },
