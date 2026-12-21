@@ -1,6 +1,6 @@
 // The civic advisor: what a Town builds beyond a Village's services. The Ledger raises the clinic
 // and the post office (the neighbors' contracts come by it) and an inn for guests, the Hearth a
-// library, a theater and a bandstand for the evenings (what goes round them is the places advisor's). One site at a time,
+// library and a theater for the evenings (what goes round them is the places advisor's). One site at a time,
 // in the order a town misses them, each where the most homes can walk to it. None of it is urgent, so it
 // waits for coins the way everything that can wait does (planner.ts).
 import { content } from '@qoti/content';
@@ -30,7 +30,6 @@ export const CIVIC: readonly (readonly [def: string, seat: 0 | 1])[] = [
   ['clinic', 0],
   ['inn', 0],
   ['library', 1],
-  ['bandstand', 1],
   ['theater', 1],
 ];
 /** A site joins a queue no longer than this. */
