@@ -2,7 +2,9 @@
 // nothing put first and every standing under 150, a season of a grown Village hashes day by day as it
 // did on the build before P12I, sales, prices, commissions and every RNG draw included. Re-recorded for
 // save version 14 (the hash covers the Town's slices, and every per-good array has three more goods):
-// the season's sales on the twenty-five goods were the same, the three new goods unsold.
+// the season's sales on the twenty-five goods were the same, the three new goods unsold. Re-recorded
+// again when the Town Charter began to go up on a sealed Village's board (this valley's First Winter
+// is weathered): with the board set back to bare before hashing, the six hashes were the old ones.
 import { describe, expect, it } from 'vitest';
 import { askedFor } from '../../src/systems/carrier/standing';
 import pinned from './inert.snapshot.json';

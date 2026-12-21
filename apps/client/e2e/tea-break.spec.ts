@@ -526,7 +526,9 @@ async function twoSeats(browser: Browser, onA: (a: Page) => void) {
 }
 
 test('two seats: one seat on a tea break sends nothing and moves nobody else', async ({ browser }) => {
-  test.setTimeout(400_000);
+  // About 160 s on an ordinary CI host. Two seats share a slow host's cores, and one took 408 s (cut
+  // off at 400) and then 372 for the same steps.
+  test.setTimeout(600_000);
   // A's socket, both ways and in order: what A sends, and what the relay sends A (a request for a
   // snapshot comes this way).
   const wire: { out: boolean; k: string }[] = [];
