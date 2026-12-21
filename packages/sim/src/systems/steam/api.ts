@@ -119,7 +119,7 @@ export function millDriver(state: WorldState, mill: Building): Building | undefi
 
 /** Room a steam mill gives the windmill or sawmill it drives (bakers or carpenters); 0 when none drives it. */
 export function steamRoom(state: WorldState, specialized: Building): number {
-  if (!DRIVEN_MILLS.has(specialized.def)) return 0;
+  if (!DRIVEN_MILLS.has(specialized.def) || state.era.now === 'old') return 0;
   const e = pairing(state).driver.get(specialized.id);
   return e && engineRan(e) ? STEAM.room : 0;
 }
@@ -145,7 +145,8 @@ export function noteBurned(b: Building, good: number, qty: number): void {
  * buys what the stores lack of it (so a winter's closed pass, at most four days, finds it in store).
  */
 export function worksWants(state: WorldState): readonly [good: number, units: number][] {
-  if (COAL < 0) return NONE;
+  // No steam mill stands before the Age of Steam (its def lists the era): nothing to scan.
+  if (COAL < 0 || state.era.now === 'old') return NONE;
   const p = pairing(state);
   if (p.engines.length === 0) return NONE;
   let want = 0;
@@ -294,6 +295,8 @@ export function forgetPlumes(state: WorldState): void {
  * the muffle, so hedges, walls and grown trees beside a tile screen it.
  */
 export function smokeAt(state: WorldState, x: number, z: number): number {
+  // Nothing smokes before the Age of Steam: charm's hot loop returns at once.
+  if (state.era.now === 'old') return 0;
   const p = plumesOf(state);
   if (p.list.length === 0 || x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) return 0;
   const px = x + 0.5;
