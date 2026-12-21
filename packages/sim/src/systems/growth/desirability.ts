@@ -5,7 +5,7 @@
 // storehouse close by and farms want good soil. The district style follows the street (new lots
 // take their neighbors' style) or the land (timber by the water, stone up the hill, brick on the
 // streets, plaster among the gardens). Floats inside, integers out.
-import { content, type SpeciesDef } from '@qoti/content';
+import { content, type DistrictStyleDef, type SpeciesDef } from '@qoti/content';
 import { MAP_SIZE, Zone } from '../../constants';
 import type { Lot, TickCtx, WorldState } from '../../contracts';
 import { Road } from '../../map/layers';
@@ -17,6 +17,7 @@ import { placesNear } from '../places/api';
 import { eveningPassers } from './outlets';
 import { averageAround, homeCount, tasteScore, treeCount, waterWithin } from '../residents/desirability';
 import { coverageAt } from '../../state/zones';
+import { eraOpen, valleyEra } from '../era/api';
 
 const S = MAP_SIZE;
 
@@ -191,13 +192,27 @@ function isHigh(state: WorldState, x: number, z: number): boolean {
   return h >= averageAround(state.map.height, x, z, 8) + 1;
 }
 
+const openMemo = new Map<string, readonly DistrictStyleDef[]>();
+
+/** The district styles whose era the valley has reached, in content order. */
+export function stylesOpen(state: WorldState): readonly DistrictStyleDef[] {
+  const now = valleyEra(state);
+  let list = openMemo.get(now);
+  if (!list) {
+    list = content.styles.filter((s) => eraOpen(state, s.era ? [s.era] : undefined));
+    openMemo.set(now, list);
+  }
+  return list;
+}
+
 /**
  * The district style for a new lot: most often its neighbors' (lots within six tiles, the most
  * common style, so a street reads as one place), otherwise the one the land suits best.
  */
 export function pickStyle(state: WorldState, lot: Lot): string {
   const [x, z] = lotMiddle(lot);
-  const styles = content.styles;
+  // The styles of the eras the valley has reached (the Old Age's four until the Town is sealed).
+  const styles = stylesOpen(state);
   if (styles.length === 0) return '';
   // Neighbors on the same side of the same road, in the same kind of zone (a row of cottages, a
   // parade of shops) read as one; across the road or past the shops it may change.

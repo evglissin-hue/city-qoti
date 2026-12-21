@@ -31,8 +31,8 @@ import { doorTile } from '../movement/api';
 export const VARIETY_DAYS = 3;
 /** A newly opened tier with no household yet counts one household in this many as if it had. */
 export const NEW_TIER_SHARE = 10;
-/** Goods only ever an input, never on a shelf (wool is the weaver's). */
-export const INPUT_ONLY: ReadonlySet<string> = new Set(['wool']);
+/** Goods only ever an input, never on a shelf (wool is the weaver's, coal the steam mill's). */
+export const INPUT_ONLY: ReadonlySet<string> = new Set(['coal', 'wool']);
 
 const FOOD = 0;
 const FUEL = 1;
