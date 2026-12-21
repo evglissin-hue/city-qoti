@@ -88,3 +88,23 @@ birch/newcomer  51%@67   73%   7%    0 84/636/10   0/9.4/19/18             0 6:f
 | birch | 90, 7 | 46 (51%) | 24 (27%) | 93 | 827 | 6 |
 
 Every lanes run passes, and no lane alone raises a Craftsfolk household on any seed. Before any of the wave's own flows, every seed owes most of its credit line on the last day, and oak's newcomers are past theirs (1,175 on 1,100).
+
+### What was built
+
+- **Resuming**: `autoplay`'s `from` plays on from a saved valley (`TUNE_LOAD`; `TUNE_PURSE` puts coins in its hand from outside, for a pictures' valley only). It is what makes a Town affordable to test: the claim is a season's play away, the year after it another minute.
+- **The Ledger's advisors** (`tools/bench/src/advisors/`): `civic` (post office, clinic, school, library, inn, theater, in the order the homes ask), `contracts` (signs only when the town holds the goods three times over and declines the rest), `quarters` (market, mill and old town quarters), `steam` (a mill to drive, then an engine on the spot whose plume falls on the fewest places and homes), and the trial in `watch` (six posted at the three richest doors, a tower by the richest, the bell, the lanterns and a turn-out). At Town rank the land advisor also zones past lots no porter reaches and lays ten streets more.
+- **The Hearth's**: `styles` (dresses districts and restyles to the era, or keeps an Old Town) and `townPages` (follows the Town pages' hints).
+- **Health**: seven kinds in `view/healthTown.ts`, and the audit's Town run.
+- **Outcomes**: `townOutcomes.ts`, `townScenes.ts` (one scripted scene a system) and `townRecord.ts` (a run's days, feats, pages and each flow of money), printed by `npm run outcomes`; the same record's columns in the report, the targets and the year view.
+- **Bench lines** (`townSystems.bench.ts`): the night with four districts against none (growth's own 2 ms), and the patterns pass on a Town's folk and pieces. The second has a budget of its own, 6 ms an hour, twice the hamlet's 3, because the scene has ten times the hamlet's residents and pieces; it is a pass an hour, spread nowhere near a tick's budget at play. The guests' evening is I4E's line.
+
+### What the runs say, for I4X
+
+- **The Town is reached late or not at all.** Willow claims it about day 60 to 65 and rowan about day 90; hazel, oak, birch and ash had not in 145 days, holding 4 to 25 of the 40 Craftsfolk residents. What holds their Settlers back is "a little more put by" and "good evenings out", and the count swings with the seasons (rowan's residents read 24, 0 and 48 at three looks ten days apart), so a town that meets the goal one week misses it the next.
+- **A Town does not pay its way.** On every seed upkeep runs ahead of taxes at Town size, a third or more of the debt is interest added to the loan, and most Towns end at or near the credit line. Given 6,000 coins from outside, willow and rowan have 500 and 900 of them left 40 days later.
+- **No Merchants household was seen in any run.** Every Craftsfolk home that could move up lacks Wares of three kinds, most lack a clinic and a school in reach, and a watched street by the door.
+- **Hands are the Town's limit.** 65 to 90 jobs stand open. A brickworks built after the seal gets nobody for weeks, so the twenty bricks the Steam Engine waits for never come, and with the ruling that labor needs no lever there is nothing a Ledger can do but house more folk. Homes come slower than they could, since each needs timber and the cart brings 20 a day at most.
+- **The Steam Engine can be learned with nothing to drive.** Neither Town had a windmill or a sawmill when it came. The Steam Engine's card could say that an engine needs one.
+- **Posting the Watch is not enough alone.** Six at three doors with the bell and the lanterns still lost 40 goods and the trial on willow; with a tower by each door and a turn-out the same town lost 16 and passed.
+- **Town pages hide behind Village ones.** The Pattern Book shows three hints at a time in order, so a Town that skipped the Hedgerow Lane, the Sitting Wall and the Kitchen Garden is never shown a Town page's.
+- **Contracts reward stock, not promise.** Holding the goods one and a half times over at the signing, willow kept one and missed four: the homes buy from the same shelves while the cart waits for its mornings.
