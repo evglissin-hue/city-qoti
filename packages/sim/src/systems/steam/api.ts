@@ -141,7 +141,7 @@ export function noteBurned(b: Building, good: number, qty: number): void {
 
 /**
  * Coal the works want bought today as an essential: [good index, units], enough for `coalDays`
- * days of every staffed engine that drives a mill, less what their bunkers hold. The carrier
+ * days of every engine at work that drives a mill, less what their bunkers hold. The carrier
  * buys what the stores lack of it (so a winter's closed pass, at most four days, finds it in store).
  */
 export function worksWants(state: WorldState): readonly [good: number, units: number][] {
@@ -151,7 +151,8 @@ export function worksWants(state: WorldState): readonly [good: number, units: nu
   let want = 0;
   for (const e of p.engines) {
     const rt = e.rt;
-    if (e.stage !== 'built' || !rt || rt.paused || rt.workers.length === 0 || !p.target.has(e.id)) continue;
+    // Unstaffed too: an engine with no coal reads stuck and hires last, so its coal comes first.
+    if (e.stage !== 'built' || !rt || rt.paused || !p.target.has(e.id)) continue;
     want += STEAM.coalDays * STEAM.coalPerDay - (rt.input[COAL] ?? 0) - (rt.reservedIn[COAL] ?? 0);
   }
   return want > 0 ? [[COAL, want]] : NONE;
