@@ -7,7 +7,7 @@ import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
-import { flameBox, lampGlass } from './lamplight';
+import { flameBox, lampGlass, lampGlassGlow } from './lamplight';
 import { CORE_SHADE, limb, trunkInto } from './trees';
 import type { Kit, KitBuildOptions } from './types';
 
@@ -613,7 +613,8 @@ export const streetLamp: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    s.glow(2);
+    // Lit every night, in the light the street asks for (`params.light`: a candle, or gas).
+    s.glow(lampGlassGlow(opts));
     s.levels(
       () => s.box(-0.032, 0.635, -0.202, 0.032, 0.715, -0.138, palette.lantern),
       () => farBox(s, -0.032, 0.635, -0.202, 0.032, 0.715, -0.138, palette.lantern, 'bt'),

@@ -488,7 +488,9 @@ export {
   LAMP_LIT_GLOW,
   LAMP_LIT_GROW,
   lampFlameGeometry,
+  LIGHT_GLOW,
   restOf,
   type FlameBox,
+  type LampLight,
   type PieceRest,
 } from './kits/lamplight';

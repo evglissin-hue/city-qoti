@@ -52,7 +52,8 @@ function flameClusters(g: BufferGeometry): Cluster[] {
   const byCorner = new Map<string, number>();
   const tris: number[] = [];
   for (let t = 0; t < pos.count; t += 3) {
-    if (glow.getX(t) < 1.99 || glow.getX(t) > 2.01) continue;
+    // A flame lit every night, in any light (the light is the part after the point: 2, 2.2, 2.4).
+    if (glow.getX(t) < 1.99 || glow.getX(t) > 2.99) continue;
     const id = parent.length;
     parent.push(id);
     tris.push(t);

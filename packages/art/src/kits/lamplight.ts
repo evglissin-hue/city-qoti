@@ -26,12 +26,28 @@ export function restOf(opts?: KitBuildOptions): PieceRest | null {
   return typeof r === 'string' && (RESTS as readonly string[]).includes(r) ? (r as PieceRest) : null;
 }
 
+/** The light a lamp burns, by era (content's `Era`, kept as strings here: art reads no content). */
+export type LampLight = 'old' | 'steam' | 'bright';
+
 /**
- * The glow written on a lamp's glass: 2 (lit every night, today's) unless the lamp rests unlit or the
- * client lights it itself (`flame: 'off'`), then 0.
+ * What a flame's glow carries for its light: a flame is glow 2 (lit every night) or 3 (lit by the
+ * lamplighter), and the part after the point names its light (0 a candle, 0.2 gas, 0.4 electric),
+ * so the kit material burns each lamp its own color with no color per draw.
  */
-export function lampGlassGlow(opts?: KitBuildOptions): number {
-  return restOf(opts) === 'unlit' || opts?.params?.flame === 'off' ? 0 : 2;
+export const LIGHT_GLOW: Readonly<Record<LampLight, number>> = { old: 0, steam: 0.2, bright: 0.4 };
+
+/** The light a build asks for (`params.light`), else the kit's own (`own`, a candle unless given). */
+export function lightOf(opts?: KitBuildOptions, own: LampLight = 'old'): LampLight {
+  const l = opts?.params?.light;
+  return l === 'old' || l === 'steam' || l === 'bright' ? l : own;
+}
+
+/**
+ * The glow written on a lamp's glass: 2 with its light (lit every night, today's) unless the lamp
+ * rests unlit or the client lights it itself (`flame: 'off'`), then 0.
+ */
+export function lampGlassGlow(opts?: KitBuildOptions, own: LampLight = 'old'): number {
+  return restOf(opts) === 'unlit' || opts?.params?.flame === 'off' ? 0 : 2 + LIGHT_GLOW[lightOf(opts, own)];
 }
 
 /**
@@ -52,7 +68,8 @@ const WAX = 0xf0e2bc;
  * params): one warm pane box, glow 2, as before R3. Unlit for the client to light (`flame: 'off'`):
  * clean cool glass with the candle's wax showing in its lower third, so a lamp waiting for the
  * lamplighter (and every lamp by day) reads as a lamp with a candle in it. Resting unlit (no candle
- * tonight): sooty glass alone, empty. The lit glass the client draws covers the whole box.
+ * tonight): sooty glass alone, empty. The lit glass the client draws covers the whole box. `own` is
+ * the kit's own light (a gas lamp's is 'steam'); `params.light` asks for another.
  */
 export function lampGlass(
   s: ShapeBuilder,
@@ -73,8 +90,9 @@ export function lampGlass(
     z1: number,
     hex: number,
   ) => void,
+  own: LampLight = 'old',
 ): void {
-  const glow = lampGlassGlow(opts);
+  const glow = lampGlassGlow(opts, own);
   const glass = lampGlassColor(opts);
   s.glow(glow);
   const candle = !glow && restOf(opts) !== 'unlit';
@@ -109,7 +127,8 @@ export function clothOf(hex: number, opts?: KitBuildOptions): number {
 /**
  * The glow written on a lit lamp's glass drawn by the client (`lampFlameGeometry`): 3, a lamp the
  * lamplighter lit, which burns from his round at dusk (the kit material gives it a floor of
- * brightness before full night; 2 is a light that is only seen once it is dark).
+ * brightness before full night; 2 is a light that is only seen once it is dark), with its light
+ * after the point (`LIGHT_GLOW`).
  */
 export const LAMP_LIT_GLOW = 3;
 
@@ -120,13 +139,17 @@ export const LAMP_LIT_GROW: V3 = [1.08, 1.02, 1.08];
  * A lit lamp's glass, a unit box (-0.5 to 0.5) in the lantern's warm glass color with glow
  * `LAMP_LIT_GLOW`. The client scales one instance over each flame box (`KitAnchors.flames`) of each
  * lamp lit tonight, so lighting a lamp is a matrix in one instanced draw, never a change to the
- * lantern's own geometry (no shadow redrawn, no decor rebuilt).
+ * lantern's own geometry (no shadow redrawn, no decor rebuilt). One geometry a light: the lamps of
+ * a gas-lit district are a second instanced draw.
  */
-export function lampFlameGeometry(): BufferGeometry {
+export function lampFlameGeometry(light: LampLight = 'old'): BufferGeometry {
   const s = new ShapeBuilder('high');
   s.surface(SURFACE.plain);
-  s.glow(LAMP_LIT_GLOW);
-  s.box(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5, mixHex(palette.lantern, 0xfff1c8, 0.25));
+  s.glow(LAMP_LIT_GLOW + LIGHT_GLOW[light]);
+  // The glass by day: a candle's warm glass, a gas mantle's paler green gold, a bulb's cream.
+  const glass =
+    light === 'steam' ? palette.lampGas : light === 'bright' ? palette.lampElectric : palette.lantern;
+  s.box(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5, mixHex(glass, 0xfff1c8, 0.25));
   s.glow(0);
   return s.build(false);
 }

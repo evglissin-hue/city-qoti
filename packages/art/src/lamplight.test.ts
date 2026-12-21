@@ -13,6 +13,9 @@ import {
   lampFlameGeometry,
   LAMP_LIT_GLOW,
   lampGlassColor,
+  lampGlassGlow,
+  LIGHT_GLOW,
+  lightOf,
   restOf,
   type PieceRest,
 } from './kits/lamplight';
@@ -202,6 +205,43 @@ describe('lamplight (R3F)', () => {
     expect(g.boundingBox!.max.toArray()).toEqual([0.5, 0.5, 0.5]);
     const glow = g.getAttribute('glow');
     for (let i = 0; i < glow.count; i++) expect(glow.getX(i)).toBe(LAMP_LIT_GLOW);
+  });
+
+  it("writes a flame's light after the point of its glow: a candle 0, gas 0.2, electric 0.4", () => {
+    expect(LIGHT_GLOW).toEqual({ old: 0, steam: 0.2, bright: 0.4 });
+    expect(lampGlassGlow()).toBe(2);
+    expect(lampGlassGlow({ params: { light: 'steam' } })).toBeCloseTo(2.2);
+    expect(lampGlassGlow({ params: { light: 'bright' } })).toBeCloseTo(2.4);
+    // A kit's own light (a gas lamp's) holds unless the build asks for another.
+    expect(lampGlassGlow(undefined, 'steam')).toBeCloseTo(2.2);
+    expect(lampGlassGlow({ params: { light: 'old' } }, 'steam')).toBe(2);
+    expect(lightOf({ params: { light: 'neon' } })).toBe('old');
+    // An unlit lamp, or one the client lights, carries no glow whatever its light.
+    expect(lampGlassGlow({ params: { light: 'steam', flame: 'off' } })).toBe(0);
+    expect(lampGlassGlow({ params: { light: 'steam', rest: 'unlit' } })).toBe(0);
+    for (const light of ['old', 'steam', 'bright'] as const) {
+      const glow = lampFlameGeometry(light).getAttribute('glow');
+      for (let i = 0; i < glow.count; i++)
+        expect(glow.getX(i)).toBeCloseTo(LAMP_LIT_GLOW + LIGHT_GLOW[light]);
+      // What the kit material reads back: the light's index, whole, from a 32-bit float.
+      expect(Math.floor((glow.getX(0) % 1) * 5 + 0.5)).toBe(['old', 'steam', 'bright'].indexOf(light));
+    }
+  });
+
+  it("lights the street's lamp posts in the light they are built for", () => {
+    for (const id of ['lamp-post', 'lantern', 'hanging-lantern', 'street-lamp']) {
+      const kit = kitById.get(id);
+      if (!kit) continue;
+      const flames = (light?: string): number[] => {
+        const glow = kit.build(light ? { params: { light } } : {}).getAttribute('glow');
+        const out = new Set<number>();
+        for (let i = 0; i < glow.count; i++)
+          if (glow.getX(i) >= 1.5 && glow.getX(i) < 3.5) out.add(Math.round(glow.getX(i) * 10) / 10);
+        return [...out];
+      };
+      expect(flames(), id).toEqual([2]);
+      expect(flames('steam'), id).toEqual([2.2]);
+    }
   });
 
   it('gives the lamplighter a pole whose light rises toward upright as he reaches', () => {
