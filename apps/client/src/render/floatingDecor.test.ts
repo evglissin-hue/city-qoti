@@ -14,7 +14,16 @@ const pool: SurfaceReader = {
   occupant: () => 0,
 };
 const yOf = (x: number, z: number, def?: string): number =>
-  new Vector3().setFromMatrixPosition(decorMatrix(pool, x * TILE_FP, z * TILE_FP, 0, undefined, def)).y;
+  new Vector3().setFromMatrixPosition(
+    decorMatrix(
+      pool as unknown as Parameters<typeof decorMatrix>[0],
+      x * TILE_FP,
+      z * TILE_FP,
+      0,
+      undefined,
+      def,
+    ),
+  ).y;
 
 describe('floating decor', () => {
   it('floats the rowing boat at its draft on water, and stands it on the ground ashore', () => {

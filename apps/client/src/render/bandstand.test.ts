@@ -17,14 +17,19 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { TRACKS } from '../audio/tracks.data';
 import {
   BAND_HOURS,
+  BAND_NIGHT_HOURS,
+  BAND_NIGHT_TURN,
   BAND_RANGE,
   bandDoing,
+  bandNight,
   bandPlaying,
   bandRest,
   bandSound,
   CLAP_TICKS,
   hasTrack,
   LISTENING,
+  MAX_LISTENERS,
+  MAX_NIGHT_LISTENERS,
   ON_THE_BANDSTAND,
   planBand,
   resetBand,
@@ -294,5 +299,88 @@ describe('the bandstand band (P9H)', () => {
     const band = order.indexOf('bandstand');
     expect(band).toBeGreaterThan(order.indexOf('moments'));
     expect(band).toBeLessThan(order.indexOf('doings'));
+  });
+});
+
+describe('band nights', () => {
+  /** The world with the sim's word on tonight: the bandstand's place and its `performance` part. */
+  const nightWorld = (performance: number, tune?: string) => {
+    const m = world(0, tune) as World & { places: Map<string, unknown> };
+    m.places = new Map([
+      ['host:50', { def: 'bandstand', members: [50], parts: { performance } }],
+      ['host:77', { def: 'tavern', members: [77], parts: {} }],
+    ]);
+    return m;
+  };
+
+  it("reads the night from the bandstand's place alone: a positive performance in its draw", () => {
+    const stand = nightWorld(0).buildings.get(50)!;
+    expect(bandNight(world(), stand)).toBe(false);
+    expect(bandNight(nightWorld(0), stand)).toBe(false);
+    expect(bandNight(nightWorld(6), stand)).toBe(true);
+    // Another host's show (the theater's) is not the bandstand's night.
+    const m = nightWorld(0);
+    m.places.set('host:90', { def: 'theater', members: [90], parts: { performance: 8 } });
+    expect(bandNight(m, stand)).toBe(false);
+    expect(bandNight(nightWorld(6), null)).toBe(false);
+  });
+
+  it('keeps the afternoon band and adds an evening set from seven to ten', () => {
+    const m = nightWorld(6);
+    const afternoon = planBand(m, at(1, 16, 3));
+    expect(afternoon.night).toBe(false);
+    expect(bandPlaying(afternoon, at(1, 16, 3))).toBe(true);
+    expect(bandPlaying(afternoon, at(1, BAND_HOURS[1], 3))).toBe(false);
+    const evening = planBand(m, at(1, 20, 3));
+    expect(evening.night).toBe(true);
+    expect(evening.stand).toBe(50);
+    expect(evening.players).toHaveLength(3);
+    expect(bandPlaying(evening, at(1, BAND_NIGHT_HOURS[0], 3) - 1)).toBe(false);
+    expect(bandPlaying(evening, at(1, BAND_NIGHT_HOURS[0], 3))).toBe(true);
+    expect(bandPlaying(evening, at(1, 21.9, 3))).toBe(true);
+    expect(bandPlaying(evening, at(1, BAND_NIGHT_HOURS[1], 3))).toBe(false);
+    // The plan turns between the sets, and the same reads give the same plan on both seats.
+    expect(planBand(m, at(1, BAND_NIGHT_TURN, 3) - 1).night).toBe(false);
+    expect(planBand(m, at(1, BAND_NIGHT_TURN, 3)).night).toBe(true);
+    resetBand();
+    expect(planBand(nightWorld(6), at(1, 20, 3))).toEqual(evening);
+  });
+
+  it('plays no evening set on any other night', () => {
+    const p = planBand(nightWorld(0), at(1, 20, 3));
+    expect(p.night).toBe(false);
+    expect(bandPlaying(p, at(1, 20, 3))).toBe(false);
+    expect(bandPlaying(planBand(world(), at(1, 20, 3)), at(1, 20, 3))).toBe(false);
+  });
+
+  it('gathers more of the town than an afternoon does, and they stay', () => {
+    const night = planBand(nightWorld(6), at(1, 20, 3));
+    resetBand();
+    const day = planBand(nightWorld(6), at(1, 16, 3));
+    expect(day.listeners.length).toBeLessThanOrEqual(MAX_LISTENERS);
+    expect(night.listeners.length).toBeGreaterThan(MAX_LISTENERS);
+    expect(night.listeners.length).toBeLessThanOrEqual(MAX_NIGHT_LISTENERS);
+    const mid = at(1, 20.5, 3);
+    expect(night.listeners.filter((l) => mid >= l.from && mid < l.to).length).toBe(night.listeners.length);
+    const who = new Set([...night.players, ...night.listeners].map((q) => q.who));
+    expect(who.size).toBe(night.players.length + night.listeners.length);
+    expect(bandDoing(night, mid, night.listeners[0]!.who)).toBe(LISTENING);
+  });
+
+  it("is the sim's to call: rain, winter and a resting program do not send it home, a festival does", () => {
+    const wet = nightWorld(6);
+    wet.weather.value = { today: 'rain' };
+    expect(bandPlaying(planBand(wet, at(1, 16, 3)), at(1, 16, 3))).toBe(false);
+    expect(bandPlaying(planBand(wet, at(1, 20, 3)), at(1, 20, 3))).toBe(true);
+    resetBand();
+    expect(bandPlaying(planBand(nightWorld(6), at(3, 20, 3)), at(3, 20, 3))).toBe(true);
+    resetBand();
+    const resting = planBand(nightWorld(6, 'rest'), at(1, 20, 3));
+    expect(resting.program).toBe('airs');
+    expect(bandPlaying(resting, at(1, 20, 3))).toBe(true);
+    resetBand();
+    const fest = nightWorld(6);
+    fest.festival.value = { live: true, day: dayIn(1, 3) };
+    expect(bandPlaying(planBand(fest, at(1, 20, 3)), at(1, 20, 3))).toBe(false);
   });
 });
