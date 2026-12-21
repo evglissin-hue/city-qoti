@@ -20,11 +20,9 @@ import { roomLeft } from '../../src/systems/tourism/plan';
 import { createTickCtx } from '../../src/turn';
 import { agentFrame } from '../../src/view/agents';
 import { expectMoneyInvariant, moneySnapshot } from '../money';
-import { at, H, lodge, runTo, SPOTS, town } from './kit';
+import { at, BY_THE_INN, H, lodge, runTo, town } from './kit';
 
 const VISITORS = LEDGER_CATEGORIES.findIndex((c) => c.id === 'visitors');
-/** The kit's benches, and one by the inn's door that its jug serves. */
-const BY_THE_INN: readonly [number, number][] = [...SPOTS, [47, 57]];
 /** The third day of summer, a fair evening in the fixture's valley (the tests say so if that moves). */
 const DAY = DAYS_PER_SEASON + 2;
 
