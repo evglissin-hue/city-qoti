@@ -7,8 +7,8 @@
 import { MAP_SIZE } from '../../constants';
 import type { WorldState } from '../../contracts';
 import { markChunks } from '../hearth/charm/dirty';
-import { Flags } from '../../map/layers';
 import { roadNoise, trafficFlow } from './api';
+import { eveningTile } from './evening';
 import { countedTiles } from './passes';
 
 /** Noise per TRAFFIC_NOISE_FLOW cart passes per hour on a tile, and the most traffic adds. */
@@ -23,7 +23,7 @@ function tileNoise(state: WorldState, i: number): number {
   if (!road) return 0;
   let n = roadNoise(road);
   // No cart noise falls on an evening street, all day: the calm is the street's gain.
-  if (state.map.traffic[i] && !(state.map.flags[i]! & Flags.evening))
+  if (state.map.traffic[i] && !eveningTile(state, i))
     n += Math.min(TRAFFIC_NOISE_MAX, Math.floor(trafficFlow(state, i) / TRAFFIC_NOISE_FLOW));
   return n;
 }
