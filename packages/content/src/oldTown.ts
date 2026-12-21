@@ -19,7 +19,7 @@ export const oldTown: PatternDef = {
   hintOrder: 28,
 };
 
-// Borrows the shop sign's look.
+// An enamel plaque on a stone plinth, facing the road.
 export const heritagePlaque: DecorDef = {
   id: 'heritage-plaque',
   name: 'Heritage plaque',
@@ -27,7 +27,7 @@ export const heritagePlaque: DecorDef = {
   radius: 32,
   onRoad: true,
   tags: ['sign', 'plaque'],
-  art: { kit: 'shop-sign' },
+  art: { kit: 'heritage-plaque' },
   charm: [{ category: 'comfort', value: 2, radius: 2 }],
   locked: true,
   earn: 'Find Old Town. The plaque says so, at length.',
