@@ -42,11 +42,14 @@ import {
 import { writeFileSync } from 'node:fs';
 import { autoplay, type AutoplayOptions } from './autoplay';
 import { heldActions, stuckCommands, STUCK_DAYS, type StuckCommand } from './decisions';
+import { fixtureTown } from './townFixture';
 
 export const DEFAULT_SEEDS = ['willow', 'hazel', 'oak', 'birch'];
 export const YEAR_DAYS = 24;
 export const VILLAGE_DAYS = 44;
 export const VILLAGE_SEED = 'hazel';
+/** Days the Town fixture is played on for, where the Town's dead ends live. */
+export const TOWN_DAYS = 12;
 /** A template offered this many times and never granted is flagged. */
 export const NEVER_GRANTED_AFTER = 3;
 
@@ -353,6 +356,7 @@ export function audit(
   villageDays = VILLAGE_DAYS,
   villageSeed = VILLAGE_SEED,
   log: (line: string) => void = () => {},
+  townDays = 0,
 ): AuditResult {
   // Every seed plays with the place index verifier on (a writer that forgets to bump throws).
   setPlaceVerify(true);
@@ -361,10 +365,19 @@ export function audit(
   if (villageDays > 0) plan.push([villageSeed, villageDays, 'village']);
   // And every seed as a newcomer pair plays it (newcomer.ts), where the hands spiral lives.
   for (const s of seeds) plan.push([s, days, 'newcomer']);
+  // And the Town, resumed: no seed reaches one in the days above.
+  const town = townDays > 0 ? fixtureTown() : undefined;
+  if (town) plan.push([town.seed, townDays, 'town']);
   for (const [seed, d, label] of plan) {
     const t0 = performance.now();
     // The tuned pair also reads the story characters' letters (a newcomer pair does not).
-    const r = playOne(seed, d, label, label === 'newcomer' ? { newcomer: true } : { storyfolk: true });
+    const how: AutoplayOptions =
+      label === 'newcomer'
+        ? { newcomer: true }
+        : label === 'town'
+          ? { from: town, village: true, threat: 'standard', storyfolk: true }
+          : { storyfolk: true };
+    const r = playOne(seed, d, label, how);
     runs.push(r);
     log(
       `${seed.padEnd(7)} ${label.padEnd(7)} ${String(d).padStart(2)} days  ${String(r.residents).padStart(3)} residents  ${r.rank.padEnd(8)} ` +
@@ -493,12 +506,15 @@ export function formatSummary(r: AuditResult): string {
 }
 
 if (process.argv[1]?.endsWith('audit.ts')) {
-  // AUDIT_ONLY=village plays the Village run alone (the wishes' year: AUDIT_VILLAGE_DAYS=68).
+  // AUDIT_ONLY=village plays the Village run alone (the wishes' year: AUDIT_VILLAGE_DAYS=68), and
+  // AUDIT_ONLY=town the Town's.
   const villageOnly = process.env.AUDIT_ONLY === 'village';
   const seeds = villageOnly ? [] : process.argv.length > 2 ? process.argv.slice(2) : DEFAULT_SEEDS;
   const days = Number(process.env.AUDIT_DAYS ?? YEAR_DAYS);
-  const villageDays = Number(process.env.AUDIT_VILLAGE_DAYS ?? VILLAGE_DAYS);
-  const result = audit(seeds, days, villageDays, VILLAGE_SEED, console.log);
+  const townOnly = process.env.AUDIT_ONLY === 'town';
+  const villageDays = townOnly ? 0 : Number(process.env.AUDIT_VILLAGE_DAYS ?? VILLAGE_DAYS);
+  const townDays = villageOnly ? 0 : Number(process.env.AUDIT_TOWN_DAYS ?? TOWN_DAYS);
+  const result = audit(townOnly ? [] : seeds, days, villageDays, VILLAGE_SEED, console.log, townDays);
   console.log(formatSummary(result));
   if (process.env.AUDIT_JSON) writeFileSync(process.env.AUDIT_JSON, `${JSON.stringify(result, null, 2)}\n`);
   process.exit(result.flags.length || result.stuck.length || result.hearthStalled.length ? 1 : 0);

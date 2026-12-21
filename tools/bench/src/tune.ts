@@ -6,6 +6,8 @@
 // file) or shoot with the e2e scripts. TUNE_ACTIONS=1 lists everything the player tried. P12H:
 // TUNE_LEAN=<lean> founds the valley with a lean. TUNE_LOAD=<file> plays on from a saved valley (a .qoti
 // file, a TUNE_SAVE of an earlier run) instead of founding one: `days` more days (the threat dial is this run's; the rest is the valley's).
+// TUNE_PURSE=<coins>, with TUNE_LOAD, puts that many coins in the valley's hand first, from outside it (a
+// pictures' valley has to afford what it shows: the Town fixture's).
 // TUNE_PROFILE=newcomer plays the newcomer pair (profile.ts).
 //
 // One run plays every advisor whose system it finds (the Village's services and Craftsfolk
@@ -13,7 +15,7 @@
 // the storehouses the Trading Post's tag until C4C's post landed, and did nothing since). Last comes
 // the year view: a line per day with the season, weather, cold households, festival stars, threat
 // band and raid results ('-' until the I3 systems fill them).
-import { deserialize, serialize, type WorldState, type ValleySettings } from '@qoti/sim';
+import { deserialize, PENNIES_PER_COIN, serialize, type WorldState, type ValleySettings } from '@qoti/sim';
 import { standingLine, StandingWatch } from './standing';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { autoplay, formatDays } from './autoplay';
@@ -40,6 +42,11 @@ const threat = (process.argv[7] ?? 'standard') as 'peaceful' | 'standard' | 'fie
 // TUNE_LEAN=river (plain, works, garden, shrine) founds the valley with that lean.
 const lean = (process.env.TUNE_LEAN || undefined) as ValleySettings['lean'];
 const from = process.env.TUNE_LOAD ? deserialize(readFileSync(process.env.TUNE_LOAD)) : undefined;
+if (from && process.env.TUNE_PURSE) {
+  const pennies = Math.round(Number(process.env.TUNE_PURSE) * PENNIES_PER_COIN);
+  from.economy.treasury += pennies;
+  from.economy.external += pennies;
+}
 const newcomer = process.env.TUNE_PROFILE === 'newcomer';
 const run = autoplay(from?.seed ?? seed, days, {
   economy,

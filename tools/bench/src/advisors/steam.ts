@@ -86,7 +86,21 @@ class Steam implements Advisor {
       essential: false,
       town: true,
     };
-    if (mills.length === 0 || !this.p.allows(want)) return;
+    // An engine drives a mill, and a town that never had the timber for one has none (willow and rowan
+    // both reached the Steam Engine without): the windmill goes up first.
+    if (mills.length === 0) {
+      if (count(w, 'windmill') === 0 && count(w, 'sawmill') === 0)
+        this.p.propose({
+          def: 'windmill',
+          priority: 4,
+          cost: costOf('windmill'),
+          pressing: false,
+          essential: false,
+          town: true,
+        });
+      return;
+    }
+    if (!this.p.allows(want)) return;
     const at = this.spot(mills);
     if (!at) {
       this.looked = this.p.runDay;
