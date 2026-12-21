@@ -16,7 +16,13 @@ function bounds(id: string, opts: object = {}) {
 
 describe('the master-sign kit (R3X)', () => {
   it('has an emblem for every trade and building a master can have, and no others', () => {
-    expect([...MASTER_EMBLEMS].sort()).toEqual(content.masters.map((m) => m.of).sort());
+    // A sign hangs where a master works: over a business of the trade or a specialized building. A
+    // title with no crew (the bandstand's bandmaster) has no door to hang one on.
+    const worked = content.masters.filter(
+      (m) => content.tradeById.has(m.of) || !!content.buildingById.get(m.of)?.specialized,
+    );
+    expect(worked.length).toBe(content.masters.length - 1);
+    expect([...MASTER_EMBLEMS].sort()).toEqual(worked.map((m) => m.of).sort());
   });
 
   it('builds every emblem, on a wall and on a post, within its size and the decor budget', () => {

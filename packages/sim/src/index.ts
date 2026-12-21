@@ -478,3 +478,9 @@ export { recordThread } from './systems/threads/api';
 export { threadView } from './view/threads';
 export { townBookView } from './view/townBook';
 export { findSkatingSpots, skatingSpots } from './systems/seasons/place';
+// Guests at the inn, for the bench and the interface (docs/build/i4-wave-notes.md, Rulings 37 to 39).
+export { bandTonight, performanceAt, showTonight } from './systems/tourism/api';
+export { arrivalsToday } from './systems/tourism/arrivals';
+export { guestsAt, guestsOpen, innsStanding, roomsStanding } from './systems/tourism/inns';
+export { planGuests } from './systems/tourism/plan';
+export { GUEST_ID_BASE, GUEST_ID_SPAN, guestsEditionLine, tourismView } from './view/tourism';
