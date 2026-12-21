@@ -914,7 +914,7 @@ if (sceneName === 'lineup') {
   // The Age of Steam: each era's homes side by side, the era's buildings, a terrace of twenty.
   const { group, size, info: note } = buildSteam(q, material, state.seed);
   holder.add(group);
-  const dist = Number(q.get('dist') ?? Math.max(size[0] * 0.85, size[1] * 1.6) + 6);
+  const dist = Number(q.get('dist') ?? Math.max(size[0] * (q.has('view') ? 0.68 : 0.85), size[1] * 1.6) + 5);
   const yaw = Number(q.get('yaw') ?? 0.2);
   camera.position.set(Math.sin(yaw) * dist, dist * Number(q.get('pitch') ?? 0.7), Math.cos(yaw) * dist);
   controls.target.set(Number(q.get('tx') ?? 0), Number(q.get('ty') ?? 0.6), Number(q.get('tz') ?? 0));
