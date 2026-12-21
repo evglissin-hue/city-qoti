@@ -38,6 +38,8 @@ import type {
 } from '../contracts';
 import { residentName, townStock } from './hamlet';
 import { findById } from '../state/entities';
+import { boardWaiting } from '../systems/charter/board';
+import { eraView } from './era';
 import { calendar } from '../systems/clock/calendar';
 import { dayIndex } from '../systems/economy/time';
 import { marketOpen } from '../systems/market/api';
@@ -323,6 +325,7 @@ export function nextRank(rank: RankId): RankId | null {
 export function charterView(state: WorldState): CharterView {
   const c = state.charter;
   const def = content.charterById.get(c.charter);
+  const waiting = boardWaiting(state);
   return {
     rank: c.rank,
     next: def?.rank ?? null,
@@ -337,6 +340,11 @@ export function charterView(state: WorldState): CharterView {
     ...(state.townBook.callings.length > 0 && {
       callings: state.townBook.callings.map((id) => ({ id, name: content.callingById.get(id)?.name ?? id })),
     }),
+    // The Town's lines: the Charters sealed so far, why the board is bare when it is, and what the
+    // era opened once the Town's seal turned it.
+    ...(c.sealed && c.sealed.length > 0 && { sealed: [...c.sealed] }),
+    ...(waiting && { waiting }),
+    ...(state.era.now !== 'old' && { era: eraView(state) }),
   };
 }
 

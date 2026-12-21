@@ -405,6 +405,7 @@ export { markFlood, markRaid, markTrouble, markWolves, settleMemorials } from '.
 export { anniversaryPages, buildingMarkDetail, marksEditionLines, marksView } from './view/marks';
 // The threat schedule, the Watch and raids, for the autoplayer, the tuner and the bench.
 export { raidsPossible, SIGN_IDS, thresholdFor } from './systems/threats/pressure';
+export { TRIAL_RAID_DAY, TRIAL_RAIDERS } from './systems/threats/trial';
 export { DUTY_EVERY } from './systems/watch';
 export { RAID_TICKS, raidTargets } from './systems/raids/run';
 export { pressureBand } from './view/season/threat';

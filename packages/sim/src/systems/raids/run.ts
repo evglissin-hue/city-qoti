@@ -321,6 +321,21 @@ export function watchGoal(state: WorldState, residentId: number): number | null 
   const r = findById(state.residents, residentId);
   if (!r) return null;
   for (const [tower, crew] of towerCrews(state)) if (crew.includes(residentId)) return frontOf(tower);
+  // A posted member holds the door: they meet the raider who comes to it and go no farther.
+  const post = postOf(state, residentId);
+  if (post !== null) {
+    let comer: Raider | null = null;
+    let comerD = Infinity;
+    for (const x of raid.raiders) {
+      if (!active(x) || dist(post, x.tile) > POST_REACH) continue;
+      const d = dist(r.tile, x.tile);
+      if (d < comerD) {
+        comer = x;
+        comerD = d;
+      }
+    }
+    return comer ? comer.tile : post;
+  }
   let best: Raider | null = null;
   let bestD = INTERCEPT_RANGE + 1;
   for (const x of raid.raiders) {
@@ -335,10 +350,53 @@ export function watchGoal(state: WorldState, residentId: number): number | null 
   return guardTile(state, raid.watch.indexOf(w));
 }
 
+/**
+ * A guard point is the player's promise that a door is watched (docs/build/i4-wave-notes.md, Ruling
+ * 49): POST_HOLDERS members to each guard point keep it through the raid (postOf). They meet a
+ * raider who comes within POST_REACH tiles of the point and never walk farther from it, so a raider
+ * who reaches the door finds it kept; the members beyond them are the ones who walk out to intercept.
+ * (Before this a posted member walked out to meet the gang, was run past, and the door stood open.)
+ */
+export const POST_HOLDERS = 2;
+export const POST_REACH = 2;
+
+/**
+ * The guard point a member keeps tonight, or null for one who is free to intercept. The members
+ * on their feet who crew no tower are counted off round the guard points, POST_HOLDERS to each, so
+ * every point has its holders before anyone is spare, and a spare member steps up when a holder is
+ * shaken.
+ */
+export function postOf(state: WorldState, residentId: number): number | null {
+  const raid = state.raid;
+  if (!raid) return null;
+  const crews = towerCrews(state);
+  let j = 0;
+  for (const w of raid.watch) {
+    if (w.state !== 'guard' && w.state !== 'intercept') continue;
+    if (crews.some(([, crew]) => crew.includes(w.resident))) continue;
+    if (w.resident === residentId) {
+      const points = Math.max(1, state.watch.posture.length);
+      return j < points * POST_HOLDERS ? guardTile(state, j) : null;
+    }
+    j++;
+  }
+  return null;
+}
+
+/**
+ * A guard point set on a building means its door: the tile in front of it, where a raider has to
+ * stand to rob it (a member told to guard the storehouse does not stand in its doorway).
+ */
+function doorOf(state: WorldState, tile: number): number {
+  const id = state.map.occupant[tile] ?? 0;
+  const b = id > 0 ? findById(state.buildings, id) : undefined;
+  return b && b.stage === 'built' ? frontOf(b) : tile;
+}
+
 /** The k-th member's guard point: the posture, else the richest store's door. */
 export function guardTile(state: WorldState, k: number): number {
   const p = state.watch.posture;
-  if (p.length > 0) return p[k % p.length]!;
+  if (p.length > 0) return doorOf(state, p[k % p.length]!);
   const t = raidTargets(state)[0] ?? valuables(state)[0];
   if (t) return frontOf(t);
   const hall = state.buildings.find((b) => b.def === 'town-hall');

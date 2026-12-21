@@ -5,14 +5,21 @@
 // the def swaps in place. Shared by the tiers system, logistics (deliveries) and the inspector.
 import type { BuildingDef, NeedsBasket } from '@qoti/content';
 import { content, villagePhrases } from '@qoti/content';
-import { BuildingStatus, MAP_SIZE, PENNIES_PER_COIN, TIER_UP_DAYS, TIERS } from '../../constants';
+import {
+  BuildingStatus,
+  MAP_SIZE,
+  PENNIES_PER_COIN,
+  TIER_UP_DAYS,
+  TIERS,
+  WATCHED_TONIGHT,
+} from '../../constants';
 import type { Building, EntityId, Household, TickCtx, TierId, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
 import { eveningsNeed } from '../../state/evenings';
 import { familyIndex } from '../../state/zones';
 import { calendar } from '../clock/calendar';
 import { householdVariety, SHELF_GOODS } from '../market/balances';
-import { basketGroups } from '../market/baskets';
+import { basketGroups, type NeedGroup } from '../market/baskets';
 import { goodsArray, isStandard } from '../../state/hamlet';
 import { householdView } from '../../view/hamlet';
 import { emitBuilding } from '../economy/emit';
@@ -26,6 +33,7 @@ import { bumpPlaceInputs } from '../places/inputs';
 import { isMasterGood } from '../../state/masters';
 import { goodOpen } from '../../state/village';
 import { masterGoodsInTown } from '../masters/api';
+import { watchedDistance } from '../threats/watched';
 
 /** Charm a home may fall short by before its household counts as failing its tier (hysteresis). */
 export const CHARM_SLACK = 5;
@@ -76,14 +84,30 @@ export function outletStock(state: WorldState): number[] {
 export interface TierContext {
   stock: number[];
   covered: Map<ServiceKind, Map<EntityId, number>>;
+  /** Door tiles of the built buildings of every def a basket's `near` names, by def id. */
+  doors: Map<string, number[]>;
 }
+
+/** Def ids any basket names in `near`, once. */
+const nearDefs: readonly string[] = (() => {
+  const ids = new Set<string>();
+  for (const b of content.basketByTier.values()) for (const [def] of b.near ?? []) ids.add(def);
+  return [...ids].sort();
+})();
 
 export function tierContext(state: WorldState): TierContext {
   const covered = new Map<ServiceKind, Map<EntityId, number>>();
   for (const kind of ['social', 'health', 'education'] as const) {
     covered.set(kind, serviceCoverage(state, kind).quality);
   }
-  return { stock: outletStock(state), covered };
+  const doors = new Map<string, number[]>();
+  if (nearDefs.length > 0) {
+    for (const id of nearDefs) doors.set(id, []);
+    for (const b of state.buildings) {
+      if (b.stage === 'built') doors.get(b.def)?.push(doorTile(b));
+    }
+  }
+  return { stock: outletStock(state), covered, doors };
 }
 
 /** Average charm around a home's door. */
@@ -134,7 +158,8 @@ export function checkTier(
   const M = villagePhrases.missing;
   const home = findById(state.buildings, h.homeId);
   const def = home ? content.buildingById.get(home.def) : undefined;
-  if (aspiring && !homeRoute(def, basket.tier)) missing.push(M.home ?? 'home');
+  if (aspiring && !homeRoute(def, basket.tier))
+    missing.push(villagePhrases.missingHome[basket.tier] ?? M.home ?? 'home');
   const own = !aspiring && h.basket && h.tier === basket.tier;
   // Tiers read amount and variety; no tier names a single good. Moving up: the household gets the
   // family in its own basket, or (for a want of under a unit a day, which one unit meets for days)
@@ -178,8 +203,43 @@ export function checkTier(
     if (avg !== null && avg < basket.evenings - (aspiring ? 0 : content.places.eveningsSlack))
       missing.push(M.evenings ?? 'evenings');
   }
+  if (home && basket.near) checkNear(tc, home, basket.near, missing);
+  if (home && basket.watched !== undefined && basket.watched > 0) {
+    const reach = basket.watched;
+    if (watchedDistance(state, doorTile(home), WATCHED_TONIGHT, reach) > reach)
+      missing.push(M.watched ?? 'a watched street');
+  }
   if (aspiring && h.savings < basket.savings * PENNIES_PER_COIN) missing.push(M.savings ?? 'savings');
   return { tier: basket.tier, missing };
+}
+
+/**
+ * A basket's `near`: a built building of each def with its door within the tiles of the home's door
+ * (straight line, squared integers). Staffing and capacity are not asked.
+ */
+function checkNear(
+  tc: TierContext,
+  home: Building,
+  near: readonly (readonly [def: string, tiles: number])[],
+  missing: string[],
+): void {
+  const door = doorTile(home);
+  const hx = door % MAP_SIZE;
+  const hz = (door - hx) / MAP_SIZE;
+  for (const [id, tiles] of near) {
+    let found = false;
+    for (const d of tc.doors.get(id) ?? []) {
+      const x = d % MAP_SIZE;
+      const dx = x - hx;
+      const dz = (d - x) / MAP_SIZE - hz;
+      if (dx * dx + dz * dz <= tiles * tiles) {
+        found = true;
+        break;
+      }
+    }
+    if (!found)
+      missing.push(villagePhrases.missing[id] ?? (content.buildingById.get(id)?.name ?? id).toLowerCase());
+  }
 }
 
 /**
@@ -224,6 +284,7 @@ function notice(
   const text = fillText(phrase(list, h.id + dayIndex(state.tick)), [
     ['family', h.family],
     ['home', (def?.name ?? 'home').toLowerCase()],
+    ['to', (content.buildingById.get(def?.upgradesTo?.def ?? '')?.name ?? 'home').toLowerCase()],
     ['tier', villagePhrases.tierNames[tierIndex(h.tier)] ?? h.tier],
   ]);
   const door = doorTile(home);
@@ -357,12 +418,14 @@ export function tierProgress(
 }
 
 /**
- * Residents take jobs at their tier or one below (docs/spec/13-ledger.md, Population tiers): a
- * Settler cannot take a skilled job, and Merchants and above refuse basic ones.
+ * Settlers and Craftsfolk take jobs at their tier or one below (docs/spec/13-ledger.md, Population
+ * tiers): a Settler cannot take a skilled job. Merchants and above take a job of any tier, at the
+ * job's own wage, so none is jobless for want of a fitting one and a keeper can always be seated.
  */
 export function jobFits(residentTier: TierId, def: BuildingDef | undefined): boolean {
   const job = tierIndex(def?.jobs?.tier);
   const own = tierIndex(residentTier);
+  if (own >= tierIndex('merchant')) return true;
   return job <= own && job >= own - 1;
 }
 
@@ -375,16 +438,30 @@ export function jobFits(residentTier: TierId, def: BuildingDef | undefined): boo
  */
 export function tierShortages(state: WorldState, stock: readonly number[]): string[] {
   if (!tiersActive(state)) return [];
-  const basket = content.basketByTier.get('craftsfolk');
-  if (!basket) return [];
+  const craft = content.basketByTier.get('craftsfolk');
+  if (!craft) return [];
+  // Every tier above Settlers the valley has opened: Craftsfolk (always, once tiers are active) and
+  // each higher one it unlocked. A group's need is the largest of them.
+  const baskets = [craft];
+  for (const tier of TIERS.slice(tierIndex('craftsfolk') + 1)) {
+    const b = content.basketByTier.get(tier);
+    if (b && state.hearth.unlocked.includes(tier)) baskets.push(b);
+  }
   const out = new Set<string>();
   const pop = state.residents.length;
   const homes = state.households.length;
   // A master's good the town does not have is nobody's shortage (no hand could make it).
   const inTown = masterGoodsInTown(state, stock);
-  for (const group of basketGroups(basket)) {
-    if (group.id === 'food' || group.perDay <= 0) continue;
-    const need = Math.max(4, Math.ceil(group.perDay * (group.perHousehold ? homes : pop)));
+  const groups = new Map<string, { group: NeedGroup; need: number }>();
+  for (const basket of baskets) {
+    for (const group of basketGroups(basket)) {
+      if (group.id === 'food' || group.perDay <= 0) continue;
+      const need = Math.max(4, Math.ceil(group.perDay * (group.perHousehold ? homes : pop)));
+      const seen = groups.get(group.id);
+      if (!seen || need > seen.need) groups.set(group.id, { group: seen?.group ?? group, need });
+    }
+  }
+  for (const { group, need } of groups.values()) {
     let have = 0;
     for (const [id] of group.goods) have += stock[content.goodIndex.get(id) ?? -1] ?? 0;
     if (have >= need) continue;
