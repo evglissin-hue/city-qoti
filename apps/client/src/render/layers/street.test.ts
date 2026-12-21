@@ -3,6 +3,7 @@
 import { MAP_SIZE, TILE_FP, type BuildingView, type DecorView, type LotView } from '@qoti/sim';
 import { PerspectiveCamera, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
+import { atReferenceSpeed, describeReading, hostSpeed } from '../../../../../tools/measure/hostSpeed';
 import type { Mirror } from '../../state/mirror';
 import { createWorldEnv } from '../env';
 import { STREET_LIGHT_SOURCE, STYLES, streetDiscs, streetFurniture, streetLayer } from './street';
@@ -227,14 +228,18 @@ describe('streetFurniture', () => {
     // that, and on a test host with every core busy they alone pass the bound. So warm up past
     // them, then take the best of twenty.
     for (let i = 0; i < 40; i++) streetFurniture(m);
+    const host = hostSpeed();
     let best = Infinity;
     for (let i = 0; i < 20; i++) {
       const t0 = performance.now();
       streetFurniture(m);
       best = Math.min(best, performance.now() - t0);
     }
-    // The budget is 2 ms on a 192 x 192 valley; the bound here leaves room for a busy test machine.
-    expect(best).toBeLessThan(6);
+    // The budget is 2 ms on a 192 x 192 valley; the bound here leaves room for a busy test machine,
+    // and is held at an ordinary host's speed (tools/measure/hostSpeed.ts).
+    const reading = describeReading('street furniture on a large town, best of 20', best, host);
+    console.info(reading);
+    expect(atReferenceSpeed(best, host), reading).toBeLessThan(6);
   });
 });
 

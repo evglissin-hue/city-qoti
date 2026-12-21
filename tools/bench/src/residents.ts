@@ -2,6 +2,7 @@
 // and the synthetic 2,000-resident town (movement and schedules only, budget 4 ms average). Both
 // are flat grid towns built straight into state: lanes, homes facing them, workplaces, wells,
 // benches and flowers, with households settled in at once.
+import { held } from './budget';
 import { content } from '@qoti/content';
 import {
   applyTurn,
@@ -205,17 +206,15 @@ export interface ResidentsReport {
 
 /** Both residents benches; appends report lines and budget failures. */
 export function residentsBench(lines: string[], failures: string[]): ResidentsReport {
-  const ok = (pass: boolean) => (pass ? 'ok' : 'OVER BUDGET');
-
   // 40 residents: ten households of four in a one-lane hamlet with its workplaces.
   const hamlet = flatTown('bench-hamlet', 1, 10, 6, 4);
   wholeTicks(hamlet, TICKS_PER_DAY / 4);
   const h = wholeTicks(hamlet, 2 * TICKS_PER_DAY);
-  const hOk = h.avgMs <= RESIDENT_BUDGET.hamletTickMs;
-  if (!hOk) failures.push(`hamlet tick ${h.avgMs.toFixed(4)} ms`);
+  const hHeld = held('hamlet, a tick', h.avgMs, RESIDENT_BUDGET.hamletTickMs);
+  if (!hHeld.pass) failures.push(`hamlet tick ${h.avgMs.toFixed(4)} ms${hHeld.at}`);
   lines.push(
     `hamlet          ${hamlet.residents} residents, ${hamlet.buildings} buildings: ${h.avgMs.toFixed(4)} ms/tick, ` +
-      `worst ${h.worstMs.toFixed(2)} ms (budget ${RESIDENT_BUDGET.hamletTickMs} ms)  ${ok(hOk)}`,
+      `worst ${h.worstMs.toFixed(2)} ms (budget ${RESIDENT_BUDGET.hamletTickMs} ms)  ${hHeld.verdict}`,
   );
 
   // 2,000 residents: four hundred households of five, with workplaces for most of the grown-ups.
@@ -227,12 +226,12 @@ export function residentsBench(lines: string[], failures: string[]): ResidentsRe
     for (const r of w.residents) if (!r.inside) out++;
     outdoorsPeak = Math.max(outdoorsPeak, out);
   });
-  const tOk = t.avgMs <= RESIDENT_BUDGET.townTickMs;
-  if (!tOk) failures.push(`town tick ${t.avgMs.toFixed(3)} ms`);
+  const tHeld = held('town, a tick of movement and schedules', t.avgMs, RESIDENT_BUDGET.townTickMs);
+  if (!tHeld.pass) failures.push(`town tick ${t.avgMs.toFixed(3)} ms${tHeld.at}`);
   lines.push(
     `town            ${town.residents} residents, ${town.buildings} buildings: ${t.avgMs.toFixed(3)} ms/tick ` +
       `for movement and schedules, worst ${t.worstMs.toFixed(1)} ms, ${outdoorsPeak} outdoors at the busiest ` +
-      `(budget ${RESIDENT_BUDGET.townTickMs} ms average)  ${ok(tOk)}`,
+      `(budget ${RESIDENT_BUDGET.townTickMs} ms average)  ${tHeld.verdict}`,
   );
   return {
     hamlet: { residents: hamlet.residents, buildings: hamlet.buildings, ...h },

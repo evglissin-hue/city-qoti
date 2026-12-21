@@ -3,6 +3,7 @@
 // residents) on a synthetic town, and with NATURE_PLAY=1 the autoplayer on willow and hazel with every
 // system on: species in the Field Guide over the first Village year (10 or more), and the money and
 // labor the Hearth spent. `npm run bench -w @qoti/bench` runs the timing part.
+import { held } from './budget';
 import { content } from '@qoti/content';
 import {
   createTickCtx,
@@ -88,13 +89,14 @@ export function natureBench(): { lines: string[]; failures: string[]; report: Re
   natureTimings(village, 2);
   const wildlife = natureTimings(village, 48).wildlife;
   const failures: string[] = [];
-  if (habitats > HABITATS_BUDGET_MS) failures.push(`habitats ${habitats.toFixed(3)} ms`);
-  if (wildlife > WILDLIFE_BUDGET_MS) failures.push(`wildlife ${wildlife.toFixed(3)} ms`);
-  const ok = (b: boolean) => (b ? 'ok' : 'OVER');
+  const habitatsHeld = held('nature habitats, a day', habitats, HABITATS_BUDGET_MS);
+  const wildlifeHeld = held('nature wildlife, an hour', wildlife, WILDLIFE_BUDGET_MS);
+  if (!habitatsHeld.pass) failures.push(`habitats ${habitats.toFixed(3)} ms${habitatsHeld.at}`);
+  if (!wildlifeHeld.pass) failures.push(`wildlife ${wildlife.toFixed(3)} ms${wildlifeHeld.at}`);
   return {
     lines: [
-      `nature          habitats ${habitats.toFixed(3)} ms a day, the whole synthetic map (budget ${HABITATS_BUDGET_MS} ms)  ${ok(habitats <= HABITATS_BUDGET_MS)}`,
-      `nature          wildlife ${wildlife.toFixed(3)} ms an hour at ${village.residents.length} residents (budget ${WILDLIFE_BUDGET_MS} ms)  ${ok(wildlife <= WILDLIFE_BUDGET_MS)}`,
+      `nature          habitats ${habitats.toFixed(3)} ms a day, the whole synthetic map (budget ${HABITATS_BUDGET_MS} ms)  ${habitatsHeld.verdict}`,
+      `nature          wildlife ${wildlife.toFixed(3)} ms an hour at ${village.residents.length} residents (budget ${WILDLIFE_BUDGET_MS} ms)  ${wildlifeHeld.verdict}`,
     ],
     failures,
     report: { habitatsMs: habitats, wildlifeMs: wildlife },

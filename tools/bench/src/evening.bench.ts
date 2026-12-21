@@ -5,6 +5,7 @@
 // Every scene runs the real systems by id through the pipeline, as the sim does, so it keeps
 // measuring the real pass after R2A to R2C replace their stand-ins (on stand-ins the numbers are near
 // zero). Timing is wall time after warm-up, median and worst over many samples, as zonedGrowth.bench does.
+import { held } from './budget';
 import { content } from '@qoti/content';
 import {
   applyTurn,
@@ -58,7 +59,6 @@ function median(values: number[]): number {
 }
 const worst = (values: number[]): number => Math.max(...values);
 const mean = (values: number[]): number => values.reduce((a, c) => a + c, 0) / values.length;
-const ok = (pass: boolean) => (pass ? 'ok' : 'OVER BUDGET');
 const now = () => performance.now();
 
 type System = (typeof pipeline)[number];
@@ -174,13 +174,14 @@ function placesScene(label: string, town: Town, budget: number): R2Result {
     if (i >= WARMUP) still.push(ms);
   }
   const med = median(changed);
+  const hourHeld = held(`r2 places ${label}, an hour`, med, budget);
   return {
     lines: [
       `r2 places ${label} ${town.residents} residents, ${world.buildings.length} buildings, ${dressed.benches} benches, ` +
         `${dressed.lanterns} lanterns, ${dressed.beds} beds: ${med.toFixed(3)} ms median, ${worst(changed).toFixed(3)} worst ` +
-        `over ${SAMPLES} hours with the index invalidated, ${median(still).toFixed(3)} ms with no change (budget ${budget} ms)  ${ok(med <= budget)}`,
+        `over ${SAMPLES} hours with the index invalidated, ${median(still).toFixed(3)} ms with no change (budget ${budget} ms)  ${hourHeld.verdict}`,
     ],
-    failures: med > budget ? [`r2 places ${label} ${med.toFixed(3)} ms an hour`] : [],
+    failures: hourHeld.pass ? [] : [`r2 places ${label} ${med.toFixed(3)} ms an hour${hourHeld.at}`],
     report: {
       residents: town.residents,
       benches: dressed.benches,
@@ -234,13 +235,13 @@ function planScene(): R2Result {
   const b = median(before);
   const p = median(planning);
   const diff = p - b;
+  const planHeld = held('r2 round planning, a tick', diff, EVENING_BUDGET.roundPlanMsPerTick);
   return {
     lines: [
       `r2 round planning ${town.residents} residents: ${p.toFixed(3)} ms a tick 17:00 to 17:30 against ${b.toFixed(3)} ` +
-        `16:00 to 16:30, planning costs ${diff.toFixed(3)} ms a tick, the residents system alone (budget ${EVENING_BUDGET.roundPlanMsPerTick} ms)  ${ok(diff <= EVENING_BUDGET.roundPlanMsPerTick)}`,
+        `16:00 to 16:30, planning costs ${diff.toFixed(3)} ms a tick, the residents system alone (budget ${EVENING_BUDGET.roundPlanMsPerTick} ms)  ${planHeld.verdict}`,
     ],
-    failures:
-      diff > EVENING_BUDGET.roundPlanMsPerTick ? [`r2 round planning ${diff.toFixed(3)} ms a tick`] : [],
+    failures: planHeld.pass ? [] : [`r2 round planning ${diff.toFixed(3)} ms a tick${planHeld.at}`],
     report: { residents: town.residents, planMsPerTick: p, baselineMsPerTick: b, diffMsPerTick: diff },
   };
 }
@@ -332,12 +333,13 @@ function eveningScene(): R2Result {
   const avg = mean(msRest);
   const w = worst(msRest);
   const fails: string[] = [];
-  if (avg > EVENING_BUDGET.eveningTickMs) fails.push(`r2 evening ${avg.toFixed(3)} ms a tick`);
+  const tickHeld = held('r2 evening, an average tick', avg, EVENING_BUDGET.eveningTickMs);
+  if (!tickHeld.pass) fails.push(`r2 evening ${avg.toFixed(3)} ms a tick${tickHeld.at}`);
   return {
     lines: [
       `r2 evening ${town.residents} residents, pipeline less logistics 17:00 to 21:30: ${median(msRest).toFixed(3)} ms a tick median, ` +
         `${avg.toFixed(3)} average, ${w.toFixed(1)} worst over ${msRest.length} ticks (budget ${EVENING_BUDGET.eveningTickMs} ms average enforced; ` +
-        `the ${EVENING_BUDGET.eveningWorstMs} ms worst is reported: slowest single passes in ms: ${slow})  ${ok(fails.length === 0)}`,
+        `the ${EVENING_BUDGET.eveningWorstMs} ms worst is reported: slowest single passes in ms: ${slow})  ${tickHeld.verdict}`,
       `r2 evening with logistics (fixture spikes, reported only): ${median(ms).toFixed(3)} ms median, ${mean(ms).toFixed(3)} average, ` +
         `${worst(ms).toFixed(1)} worst (at ${worstAt}), ${over12} ticks over ${EVENING_BUDGET.eveningWorstMs} ms; ms a tick by system, top three: ${top}`,
     ],
@@ -378,13 +380,14 @@ function gapsScene(): R2Result {
     if (i >= WARMUP) samples.push(ms);
   }
   const med = median(samples);
+  const gapsHeld = held('r2 gaps', med, EVENING_BUDGET.gapsMs);
   return {
     lines: [
       `r2 gaps ${town.residents} residents, ${world.places.length} place rows, ${world.gaps.open.length} open: ` +
         `${med.toFixed(3)} ms median, ${worst(samples).toFixed(3)} worst at 21:00 over ${SAMPLES} evenings ` +
-        `(budget ${EVENING_BUDGET.gapsMs} ms, gaps alone)  ${ok(med <= EVENING_BUDGET.gapsMs)}`,
+        `(budget ${EVENING_BUDGET.gapsMs} ms, gaps alone)  ${gapsHeld.verdict}`,
     ],
-    failures: med > EVENING_BUDGET.gapsMs ? [`r2 gaps ${med.toFixed(3)} ms`] : [],
+    failures: gapsHeld.pass ? [] : [`r2 gaps ${med.toFixed(3)} ms${gapsHeld.at}`],
     report: {
       rows: world.places.length,
       open: world.gaps.open.length,
