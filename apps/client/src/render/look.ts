@@ -270,6 +270,18 @@ export function applyGrade(u: LookUniforms, season: GradeSeason, warmth: number,
   u.uLookContrast.value = g.contrast;
 }
 
+/** How much warmer the grade is at the height of a new era's first evening (in `warmth`'s units). */
+export const ERA_EVENING_WARMTH = 0.45;
+
+/**
+ * The grade's warmth on the evening of the era's moment (`evening` 0 to 1, render/eraMoment.ts):
+ * the dusk's own split tone and a little more, held on into the night, so the first gas-lit
+ * evening is golden under the fireworks. The same grade, no pass of its own.
+ */
+export function eraEveningWarmth(warmth: number, evening: number): number {
+  return warmth + ERA_EVENING_WARMTH * evening;
+}
+
 /**
  * Bloom at golden hour and night only, as the presets in 17-presentation.md say: none by day
  * (the bloom chain is skipped), a soft halo round sunlit gold at golden hour, and a tight warm one

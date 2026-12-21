@@ -15,6 +15,7 @@ import {
   Vector3,
 } from 'three';
 import { audio } from '../../audio/api';
+import { dayOfTick, eraShowDue } from '../eraMoment';
 import { setFestivalFinale } from '../festivalDance';
 import { activeSite, festivalSite, sitePosts } from '../festivalSite';
 import { lineClear, openTile } from '../festivalGround';
@@ -51,7 +52,8 @@ const FLAG_COLORS = [0xe9707a, 0xf3d35b, 0x8fb8d9, 0x9cc38a, 0xf4ecdd, 0xd99a5e]
 /**
  * Festival effects that move on their own (a moving layer, never cached, no sun shadows): the
  * bonfire's flames licking and leaning and embers drifting up and fading, and fireworks for a
- * rank-up or a sealed Charter (the `fireworks` together moment). Fireworks are gentle on purpose
+ * rank-up or a sealed Charter (the `fireworks` together moment) and for a new era's first evening
+ * (render/eraMoment.ts, in a solo valley too). Fireworks are gentle on purpose
  * (accessibility, 17-presentation.md): each burst blooms over a second and fades over three, in
  * soft colors, and nothing lights the sky or the town: no flashing.
  */
@@ -77,6 +79,8 @@ export function festivalFxLayer(): FestivalFxLayer {
   let flagKey = '';
   /** The day the 21:00 finale last started on, so it runs once. */
   let showDay = -1;
+  /** The sim's day a show of any kind last went up on, so an evening has one show, not two. */
+  let eveningShow = -1;
   let siteFire: Vector3 | null = null;
   const flagGeo = (() => {
     const g = new BufferGeometry();
@@ -245,6 +249,7 @@ export function festivalFxLayer(): FestivalFxLayer {
 
   function startShow(x: number, z: number, skip = 0): void {
     if (!ctx) return;
+    eveningShow = dayOfTick(ctx.mirror.tick.value);
     const rnd = seeded(Math.floor(time * 1000) + 1);
     const y = 0;
     rockets = [];
@@ -413,6 +418,13 @@ export function festivalFxLayer(): FestivalFxLayer {
         const c = ctx.mirror.clock.value;
         if (f?.live && c.hour >= 21 && c.hour < 22 && showDay !== f.day && !sparks) {
           showDay = f.day;
+          const [x, z] = showPlace();
+          startShow(x, z);
+        }
+        // A new era's first evening: one show over the town, unless the evening has had its show
+        // (the together moment's fireworks for the sealed Charter, or a festival's finale).
+        const tick = ctx.mirror.tick.value;
+        if (eveningShow !== dayOfTick(tick) && !sparks && eraShowDue(ctx.mirror, tick)) {
           const [x, z] = showPlace();
           startShow(x, z);
         }

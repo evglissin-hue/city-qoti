@@ -10,6 +10,7 @@ import {
   Quaternion,
 } from 'three';
 import { setTownMusic, tuneBook, tuneOfTurn } from '../../audio/tunes';
+import { eraFelt } from '../eraMoment';
 import type { LightDisc } from '../lightMap';
 import { musicNow, musicPlanOf, singerPose } from '../musicianPoses';
 import { buskersAt, carolAt, musicTick, setMusiciansSeason, type MusicPlan } from '../musicians';
@@ -170,7 +171,7 @@ export function musiciansLayer(): RenderLayer {
           out: buskersAt(plan, tick).map((b) => ({ place: b.place, x: b.x, z: b.z })),
           listener: { x: q.x, z: q.z },
         });
-        return musicSpots(plan, tick, m.era.value?.era ?? 'old');
+        return musicSpots(plan, tick, eraFelt(m, m.tick.value));
       });
     },
     update() {

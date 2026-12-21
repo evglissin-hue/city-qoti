@@ -1,13 +1,7 @@
 import { LAMP_COLORS } from '@qoti/art';
-import { content, type Era } from '@qoti/content';
-import {
-  MAP_SIZE,
-  START_HOUR,
-  TICKS_PER_DAY,
-  TICKS_PER_HOUR,
-  type DistrictView,
-  type EraView,
-} from '@qoti/sim';
+import type { Era } from '@qoti/content';
+import { MAP_SIZE, type DistrictView } from '@qoti/sim';
+import { eraBefore, eraLightTick, eraTurnTick, type EraSource } from './eraMoment';
 import {
   Color,
   DataTexture,
@@ -380,66 +374,6 @@ export function lampColor(eras?: readonly Era[]): number {
   return LAMP_COLORS[lampEra(eras)];
 }
 
-const ERA_ORDER: readonly Era[] = ['old', 'steam', 'bright'];
-
-/** What the era's turn is read from (the Mirror satisfies it). */
-export interface EraSource {
-  readonly era: { readonly value: Pick<EraView, 'era' | 'since'> | null };
-  readonly chronicle?: { readonly value: readonly { readonly kind: string; readonly tick: number }[] };
-}
-
-/** The Chronicle entry the era's turn writes (the sim's `turnEra`). */
-export const ERA_BEGAN = 'era-began';
-
-const dayOfTick = (tick: number): number => Math.floor((tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
-const turnTicks = new WeakMap<object, number>();
-
-/**
- * The tick the valley's era turned, or null in the Old Age: its Chronicle entry's tick (the entry is
- * written in the tick the era turns, and a seat that joins later has it in its snapshot), else the
- * midnight that began its day. Remembered by the era view it was read for.
- */
-export function eraTurnTick(src: EraSource): number | null {
-  const era = src.era.value;
-  if (!era || era.era === 'old') return null;
-  const known = turnTicks.get(era);
-  if (known !== undefined) return known;
-  let turned = era.since * TICKS_PER_DAY - START_HOUR * TICKS_PER_HOUR;
-  const entries = src.chronicle?.value ?? [];
-  for (let i = entries.length - 1; i >= 0; i--) {
-    const e = entries[i]!;
-    if (e.kind === ERA_BEGAN && dayOfTick(e.tick) === era.since) {
-      turned = e.tick;
-      break;
-    }
-  }
-  turnTicks.set(era, turned);
-  return turned;
-}
-
-/**
- * The tick from which the valley's lamps burn the light of an era that turned at `turned`: at once
- * when the lamps are out (07:00 to 18:00), else from the morning they next go out. The seal is
- * usually judged in the small hours with the night's lamps lit; they burn the old light until
- * morning, and the lamplighter's round that evening is the first in the new one, so no lamp ever
- * changes color while it is lit.
- */
-export function eraLightTick(turned: number): number {
-  const ofDay = (((turned + START_HOUR * TICKS_PER_HOUR) % TICKS_PER_DAY) + TICKS_PER_DAY) % TICKS_PER_DAY;
-  const out = content.supplies.outHour * TICKS_PER_HOUR;
-  const lit = content.supplies.litHour * TICKS_PER_HOUR;
-  if (ofDay >= out && ofDay < lit) return turned;
-  return turned + (ofDay < out ? out - ofDay : TICKS_PER_DAY - ofDay + out);
-}
-
-/**
- * The day whose evening is the era's moment: the first dusk the lamps are lit in the new light
- * (`eraLightTick`), so the fireworks, the warm grade and the gas light share one evening.
- */
-export function eraMomentDay(turned: number): number {
-  return dayOfTick(eraLightTick(turned));
-}
-
 /**
  * The era the valley's lamps burn at `tick`: the valley's own from `eraLightTick`, the era before it
  * until then. Pure in the Mirror's views and the tick, so both seats and a seat joining later agree.
@@ -450,7 +384,7 @@ export function valleyLampEra(src: EraSource, tick: number): Era {
   const era = src.era.value;
   if (turned === null || !era) return 'old';
   if (tick >= eraLightTick(turned)) return era.era;
-  return ERA_ORDER[Math.max(0, ERA_ORDER.indexOf(era.era) - 1)]!;
+  return eraBefore(era.era);
 }
 
 /**

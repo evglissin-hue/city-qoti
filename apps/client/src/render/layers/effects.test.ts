@@ -59,7 +59,7 @@ describe('the effects layer', () => {
     const m = new Mirror();
     m.buildings.set(2, building(2, 'steam-mill', 40, 40, { smoke: 30 }));
     m.buildings.set(3, building(3, 'steam-mill', 60, 40, { smoke: 100 }));
-    m.buildings.set(4, building(4, 'steam-mill', 80, 40, { smoke: 100, stage: 'site' }));
+    m.buildings.set(4, building(4, 'steam-mill', 80, 40, { smoke: 100, stage: 'construction' }));
     const r = setup(m);
     const stacks = r.layer.plumes();
     expect(stacks.length).toBeGreaterThanOrEqual(2);
@@ -101,12 +101,12 @@ describe('the effects layer', () => {
   it("leans the plumes by the strength of the sim's wind", () => {
     const m = new Mirror();
     m.buildings.set(2, building(2, 'steam-mill', 40, 40, { smoke: 60 }));
-    m.weather.value = { ...(m.weather.value ?? {}), wind: { dir: 2, strength: 3 } } as never;
+    m.weather.value = { wind: { dir: 2, strength: 3 } } as never;
     const r = setup(m);
     const lean = (r.plumes()!.material as unknown as { uniforms: { uLean: { value: number } } }).uniforms
       .uLean;
     expect(lean.value).toBe(1);
-    m.weather.value = { ...m.weather.value, wind: { dir: 2, strength: 0 } } as never;
+    m.weather.value = { wind: { dir: 2, strength: 0 } } as never;
     r.layer.frame?.(0.5);
     expect(lean.value).toBeLessThan(1);
     expect(lean.value).toBeGreaterThan(0.18);

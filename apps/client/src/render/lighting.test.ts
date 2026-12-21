@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MAP_SIZE, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
+import { ERA_BEGAN, eraLightTick, eraMomentDay, eraTurnTick } from './eraMoment';
 import {
   districtLampEra,
-  ERA_BEGAN,
-  eraLightTick,
-  eraMomentDay,
-  eraTurnTick,
   lampEraAt,
   lampTown,
   lightingAt,
