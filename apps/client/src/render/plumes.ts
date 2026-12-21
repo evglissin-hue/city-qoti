@@ -5,7 +5,7 @@
 // of every plume in one instanced draw; nothing here is written per frame but the clock and the
 // wind's strength.
 import type { KitAnchors } from '@qoti/art';
-import { Matrix4, Vector3 } from 'three';
+import { Vector3, type Matrix4 } from 'three';
 import { LIGHT_MAP_GLSL } from './lightMap';
 
 /** Billows alive at once in one plume, from the stack's mouth to where it thins to nothing. */
