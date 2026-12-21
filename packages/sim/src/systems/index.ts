@@ -19,8 +19,12 @@
 // 83 scout (20:30: judges the stranger who walked the raid's way on its eve).
 // 15 shelter (on the hour: sends the bank's shelter and a coming flood's exposed buildings when they move).
 // 61 marks (hourly, ten ticks past: settles the memorials, the anniversary's morning and its evening after 21:00).
+// I4 slots (docs/build/i4-wave-notes.md, The order of a day): 25 districts (06:10), 31 steam (daily
+// in the weather's tick, after the weather), 47 agreements (hourly at 54 past: offers at 09:54, the
+// deadlines at 23:54) and 101 tourism (hourly, last).
 import type { System } from '../contracts';
 import { achievements } from './achievements';
+import { agreements } from './agreements';
 import { carrier } from './carrier';
 import { charter } from './charter';
 import { chronicle } from './chronicle';
@@ -28,6 +32,7 @@ import { clock } from './clock';
 import { commissions } from './commissions';
 import { construction } from './construction';
 import { defenses } from './defenses';
+import { districts } from './districts';
 import { dock } from './dock';
 import { dressing } from './dressing';
 import { economy } from './economy';
@@ -64,11 +69,13 @@ import { seasons } from './seasons';
 import { services } from './services';
 import { shelter } from './weather/shelterSystem';
 import { show } from './show';
+import { steam } from './steam';
 import { stories } from './stories';
 import { supplies } from './supplies';
 import { threats } from './threats';
 import { threads } from './threads';
 import { tiers } from './tiers';
+import { tourism } from './tourism';
 import { townbook } from './townbook';
 import { trade } from './trade';
 import { traffic } from './traffic';
@@ -84,6 +91,7 @@ import { zoning } from './zoning';
 // prettier-ignore
 export const systems: readonly System[] = [
   achievements,
+  agreements,
   baskets,
   callings,
   carrier,
@@ -94,6 +102,7 @@ export const systems: readonly System[] = [
   commissions,
   construction,
   defenses,
+  districts,
   dock,
   dressing,
   economy,
@@ -126,11 +135,13 @@ export const systems: readonly System[] = [
   services,
   shelter,
   show,
+  steam,
   stories,
   supplies,
   threads,
   threats,
   tiers,
+  tourism,
   townbook,
   trade,
   traffic,

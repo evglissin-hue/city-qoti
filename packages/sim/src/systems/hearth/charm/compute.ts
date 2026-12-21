@@ -12,6 +12,7 @@ import { windowBoxesOn } from '../../../rules/windowBoxes';
 import { findById } from '../../../state/entities';
 import { skatingSpots } from '../../seasons/place';
 import { streetNoise } from '../../traffic/noise';
+import { smokeAt } from '../../steam/api';
 import {
   BUILDING_SOURCES,
   CAT,
@@ -420,9 +421,12 @@ export function recomputeChunk(
         cats[key % 5]! += best1[key]! + best2[key]!;
         keyUsed[key] = 0;
       }
-      // Streets and the carts on them are heard too. Muffled by what stands beside.
+      // Streets and the carts on them are heard too, and a works' smoke counts with them. Muffled by
+      // what stands beside.
       cats[CAT.noise] =
-        ((noise + streetNoise(state, tx, tz)) * (1000 - Math.min(MUFFLE_MAX, muffle * MUFFLE_EACH))) / 1000;
+        ((noise + streetNoise(state, tx, tz) + smokeAt(state, tx, tz)) *
+          (1000 - Math.min(MUFFLE_MAX, muffle * MUFFLE_EACH))) /
+        1000;
 
       // Water in view: the nearest river or pond tile within the radius.
       let w2 = Infinity;

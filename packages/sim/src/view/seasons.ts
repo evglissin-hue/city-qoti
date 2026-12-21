@@ -45,6 +45,7 @@ import { weatherCardLines } from './season/weather';
 import { floodExposed } from './bank';
 import { pressureBand } from './season/threat';
 import { raidsPossible } from '../systems/threats/pressure';
+import { windOf } from '../systems/weather/wind';
 
 const goodId = (i: number): string => content.goods[i]?.id ?? '';
 const tileXZ = (t: number): [number, number] => [t % MAP_SIZE, Math.floor(t / MAP_SIZE)];
@@ -74,6 +75,8 @@ export function weatherView(state: WorldState): WeatherView {
       .filter((v) => v.forecastTick <= state.tick && v.end > state.tick)
       .map((v) => weatherEventView(state, v)),
     frozen: w.river.frozen,
+    // The day's wind: the steam mills' smoke drifts with it, and the client's one wind follows it.
+    wind: windOf(state),
   };
 }
 

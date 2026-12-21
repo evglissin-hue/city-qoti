@@ -70,8 +70,6 @@ export interface BuildingView {
   // I4 (docs/build/i4-wave-notes.md). V5A draws the era and style; V5B the smoke.
   /** The era it was built in, or restyled to (Building.era); absent reads 'old'. */
   era?: Era;
-  /** The district its door tile is in (a DistrictRow's id); absent outside every district. */
-  district?: number;
   /** A works' smoke for the day, 0 to 100 (Building.smoke); absent with none. */
   smoke?: number;
 }

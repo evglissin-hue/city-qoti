@@ -313,6 +313,7 @@ export const coal: GoodDef = {
   raw: true,
   basePrice: 150,
   carry: 4,
+  rank: 'town',
 };
 
 /** From the Glassworks on the riverbank (firewood and the river's sand), or by the cart from Port Amberly. */
@@ -324,6 +325,7 @@ export const glass: GoodDef = {
   raw: false,
   basePrice: 500,
   carry: 4,
+  rank: 'town',
 };
 
 /** Tea from Port Amberly, by the cart only: a Treat no valley grows. */
@@ -335,4 +337,5 @@ export const tea: GoodDef = {
   raw: true,
   basePrice: 500,
   carry: 6,
+  rank: 'town',
 };

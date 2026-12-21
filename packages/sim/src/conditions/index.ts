@@ -4,6 +4,7 @@
 //
 // Distances are gaps between tile rectangles (conditions/geo.ts): a target on a tile touching the
 // home is 0 tiles away, so "within 3" means the home's own footprint plus three rings around it.
+import { agreementsKept } from '../systems/agreements/api';
 import { callingsCount } from '../systems/callings/api';
 import { mastersCount, mastersMade } from '../systems/masters/api';
 import { lampSeasons } from '../systems/supplies/api';
@@ -307,6 +308,11 @@ export function countOf(state: WorldState, what: string, ref?: string): number {
       return foodProduced(state, ref);
     case 'decor':
       return decorCount(state, ref);
+    // The Town's: the Watch's members (Reformed's count) and contracts kept (Contract Kept).
+    case 'watchMembers':
+      return state.watch.members.length;
+    case 'agreementsKept':
+      return agreementsKept(state);
     case 'showPoints': {
       const last = state.show.results[state.show.results.length - 1];
       let n = 0;

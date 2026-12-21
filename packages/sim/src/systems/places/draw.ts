@@ -14,6 +14,7 @@ import { findById } from '../../state/entities';
 import { decorLit, pieceRests } from '../supplies/api';
 import { customToday, placeSpecialty } from '../townbook/api';
 import { anniversaryDraws } from '../marks/api';
+import { performanceAt } from '../tourism/api';
 
 const P = content.places;
 const WINTER = 3;
@@ -89,6 +90,9 @@ export function refreshDraws(
     // The Town Book's parts: none before its first page (the draw runs each tick; keep it cheap).
     parts.specialty = book ? placeSpecialty(state, p) : 0;
     parts.custom = (book ? customToday(state, p) : 0) + (anniversaries?.get(p.id) ?? 0);
+    // Tonight's show or band night at a host (absent until the first one).
+    const performance = performanceAt(state, p);
+    if (performance !== 0 || parts.performance !== undefined) parts.performance = performance;
     const total =
       parts.charm +
       parts.site +
@@ -97,7 +101,8 @@ export function refreshDraws(
       parts.lit +
       parts.winter +
       parts.specialty +
-      parts.custom;
+      parts.custom +
+      performance;
     p.draw = Math.max(0, Math.min(100, total));
   }
 }

@@ -46,6 +46,7 @@ import {
   tileDistance,
 } from './stores';
 import { buildsFirst } from '../construction/first';
+import { deliveryFirst } from '../districts/api';
 import { deliverUpgrade } from '../tiers/api';
 import { deliverModule } from '../modules';
 import { isCartJob, keepCarts, matchCarts, stepCartJob, tickIdleCarts, type CartHooks } from './carts';
@@ -341,7 +342,7 @@ function assign(
     if (need.want <= 0 || cls > bestCls || !within(reach, need.dest.door)) continue;
     const goods = need.good >= 0 ? [need.good] : stallOrder(need.dest.rt);
     // Among equal classes, a site on the season plan's "build first" zone is served first.
-    const first = buildsFirst(state, need.dest.b);
+    const first = buildsFirst(state, need.dest.b) || deliveryFirst(state, need.dest.b);
     for (const g of goods) {
       let found = false;
       for (const s of spots) {

@@ -539,6 +539,11 @@ export interface GoodDef {
   seasons?: [spring: number, summer: number, autumn: number, winter: number];
   /** Art kit for carried bundles and stock piles (packages/art). */
   art?: ArtRef;
+  /**
+   * I4: the rank from which the valley can have it at all (the Town's tea and glass come with Port
+   * Amberly's trade): the books do not list it before then. Absent: from founding.
+   */
+  rank?: RankName;
 }
 
 /**

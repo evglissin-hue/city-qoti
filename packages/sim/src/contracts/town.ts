@@ -89,7 +89,7 @@ export interface Agreement {
   fee: number;
   /** The day it was offered (days since the valley began). */
   offeredDay: number;
-  /** The day it is judged at 23:50 (days since the valley began). */
+  /** The day it is judged, at 23:54 (days since the valley began). */
   deadline: number;
   status: AgreementStatus;
   /** Units sent so far. */
