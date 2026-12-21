@@ -52,7 +52,7 @@ function grove(w: WorldState, x: number, z: number): void {
 }
 
 function charmLayers(w: WorldState): string {
-  return CHARM_LAYERS.map((k) => Buffer.from(w.map[k]).toString('base64')).join('|');
+  return CHARM_LAYERS.map((k) => Array.prototype.join.call(w.map[k], ',')).join('|');
 }
 
 describe('smoke', () => {
