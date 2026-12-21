@@ -17,7 +17,13 @@
 // - `params.corner`: 'L' or 'R', the kit-local side (x- or x+) a corner lot's second street runs
 //   past (`ScreenLot.frontage2`). That side is a second front (`streetL` or `streetR` is set too):
 //   a canted entrance on the front corner, windows and sills on both faces, never a blank wall.
+//
+// The era: the Age of Steam builds its floors taller (`STEAM_STOREY_H` a whole floor against
+// `STOREY_H`), so a Steam home's eaves stand `eraRise` higher for each whole floor, its native
+// storeys included. `rowEaves` takes the era, so a Steam terrace beside an Old Age cottage steps
+// its roofline at the party wall and both sides agree where.
 import type { PartySides } from './buildings';
+import { eraOf, STEAM_STOREY_H, type KitEra } from './era';
 import type { KitBuildOptions } from './types';
 
 /** Wall tops (eaves) of the kits that join into rows, so a neighbor knows where it steps up. */
@@ -54,26 +60,40 @@ export function storeysOf(opts: KitBuildOptions | undefined): number | undefined
   return clampStoreys(opts?.params?.storeys);
 }
 
+/** How much taller than the Old Age's one whole floor stands in `era` (zero in the Old Age). */
+export function eraRise(era: KitEra | undefined): number {
+  return era === 'steam' ? STEAM_STOREY_H - STOREY_H : 0;
+}
+
+/** The era a row kit builds in, as a `KitEra` (the era from `params.era`, or its style's). */
+export function rowEra(opts: KitBuildOptions | undefined): KitEra {
+  return eraOf(opts);
+}
+
 /** The wall height `storeys` floors take (whole floors, plus a knee wall for a half). */
-export function storeyWall(storeys: number): number {
+export function storeyWall(storeys: number, era?: KitEra): number {
   const whole = Math.floor(storeys);
-  return whole * STOREY_H + (storeys > whole ? HALF_STOREY_H : 0);
+  return whole * (STOREY_H + eraRise(era)) + (storeys > whole ? HALF_STOREY_H : 0);
 }
 
 /**
- * How much taller (or lower, when negative) a row kit's walls stand at `storeys` than at its
- * native storeys. A kit adds this to its own wall height, so `rowEaves` and the kit always agree.
+ * How much taller (or lower, when negative) a row kit's walls stand at `storeys` in `era` than at
+ * its native storeys in the Old Age. A kit adds this to its own wall height, so `rowEaves` and the
+ * kit always agree. Zero at the native storeys in the Old Age.
  */
-export function storeyLift(kit: string, storeys: number | undefined): number {
+export function storeyLift(kit: string, storeys: number | undefined, era?: KitEra): number {
   const native = ROW_NATIVE_STOREYS[kit];
-  if (storeys === undefined || native === undefined) return 0;
-  return storeyWall(storeys) - storeyWall(native);
+  if (native === undefined) return 0;
+  return storeyWall(storeys ?? native, era) - storeyWall(native);
 }
 
-/** A row kit's eaves height at `storeys` (absent: native, `ROW_EAVES`); undefined for other kits. */
-export function rowEaves(kit: string, storeys?: number): number | undefined {
+/**
+ * A row kit's eaves height at `storeys` (absent: native, `ROW_EAVES`) in `era` (absent: the Old
+ * Age); undefined for other kits.
+ */
+export function rowEaves(kit: string, storeys?: number, era?: KitEra): number | undefined {
   const e = ROW_EAVES[kit];
-  return e === undefined ? undefined : e + storeyLift(kit, clampStoreys(storeys));
+  return e === undefined ? undefined : e + storeyLift(kit, clampStoreys(storeys), era);
 }
 
 /** True for kits that join their neighbors into rows. */
