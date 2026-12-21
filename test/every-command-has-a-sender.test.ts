@@ -26,7 +26,39 @@ export const NO_CLIENT_SENDER: Record<string, string> = {
  * Commands that land before their buttons (R2.0 adds R2D's). Each names the cycle that owes the sender and why;
  * the entry comes off when that cycle ships it (the test says so), so this list only shrinks.
  */
-export const OWED_SENDERS: Record<string, { cycle: 'R1C' | 'R1D' | 'R2D' | 'R3D' | 'P7I'; why: string }> = {};
+export const OWED_SENDERS: Record<
+  string,
+  { cycle: 'I4G' | 'R1C' | 'R1D' | 'R2D' | 'R3D' | 'P7I'; why: string }
+> = {
+  'agreement.accept': {
+    cycle: 'I4G',
+    why: 'district and contract buttons arrive with the Districts and Contracts books',
+  },
+  'agreement.decline': {
+    cycle: 'I4G',
+    why: 'district and contract buttons arrive with the Districts and Contracts books',
+  },
+  'district.paint': {
+    cycle: 'I4G',
+    why: 'district and contract buttons arrive with the Districts and Contracts books',
+  },
+  'district.remove': {
+    cycle: 'I4G',
+    why: 'district and contract buttons arrive with the Districts and Contracts books',
+  },
+  'district.rename': {
+    cycle: 'I4G',
+    why: 'district and contract buttons arrive with the Districts and Contracts books',
+  },
+  'district.setPolicy': {
+    cycle: 'I4G',
+    why: 'district and contract buttons arrive with the Districts and Contracts books',
+  },
+  'district.setStyle': {
+    cycle: 'I4G',
+    why: 'district and contract buttons arrive with the Districts and Contracts books',
+  },
+};
 
 /**
  * Optional fields on commands the client already sends, owed by a named cycle. Keyed
@@ -78,13 +110,14 @@ describe('every command has a sender', () => {
     expect(missing, 'commands no client code sends (add a sender or allowlist with a reason)').toEqual([]);
   });
 
-  it('keeps the owed list honest: real commands, not sent yet, owed by R1C, R1D, R2D, R3D or P7I', () => {
+  it('keeps the owed list honest: real commands, not sent yet, owed by I4G, R1C, R1D, R2D, R3D or P7I', () => {
     for (const [t, owed] of Object.entries(OWED_SENDERS)) {
       expect(types, `${t} is not a command`).toContain(t);
       expect(sent(t), `${t} is sent now: take it off OWED_SENDERS`).toBe(false);
-      expect(['R1C', 'R1D', 'R2D', 'R3D', 'P7I'], `${t} must name the cycle that owes its sender`).toContain(
-        owed.cycle,
-      );
+      expect(
+        ['I4G', 'R1C', 'R1D', 'R2D', 'R3D', 'P7I'],
+        `${t} must name the cycle that owes its sender`,
+      ).toContain(owed.cycle);
       expect(owed.why.length, `${t} needs a reason`).toBeGreaterThan(10);
       expect(t in NO_CLIENT_SENDER, `${t} is both owed and allowlisted`).toBe(false);
     }
