@@ -44,6 +44,7 @@ import { specializedClimb } from '../systems/levels/specialized';
 import type { ServiceKind } from '../systems/services/weights';
 import { bankDetail } from './bank';
 import { buildingMarkDetail } from './marks';
+import { steamDetail } from './steam';
 
 export { residentDetail };
 
@@ -357,6 +358,8 @@ export function buildingDetail(state: WorldState, id: EntityId): BuildingDetail 
   Object.assign(detail, bankDetail(state, b));
   // The mark a trouble left on it, and its anniversary's standing.
   Object.assign(detail, buildingMarkDetail(state, b));
+  // A steam mill's coal, smoke and mill; a mill's engine.
+  Object.assign(detail, steamDetail(state, b));
   return detail;
 }
 

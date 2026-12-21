@@ -125,6 +125,8 @@ export interface AgreementView {
   /** Units the town holds of the good now, above its reserve and winter mark. */
   holds: number;
   acceptedBy?: SeatId;
+  /** The deadline falls in winter, when snow may shut the pass and stop the cart (absent otherwise). */
+  winter?: boolean;
 }
 
 // --- Guests at the inn (the wave notes, Rulings 38 and 39) ---------------------------------------

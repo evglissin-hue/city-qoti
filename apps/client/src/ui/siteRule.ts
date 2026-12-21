@@ -22,6 +22,7 @@ const WORDS: RuleWords = {
   openGround: () => 'On open ground',
   road: (r) => (r.roads ? 'Beside a lane or street' : 'Beside a road'),
   valleyRoad: () => 'Near the valley road',
+  mill: () => 'Beside a windmill or sawmill',
 };
 
 /** One rule in words. */

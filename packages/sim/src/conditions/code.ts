@@ -14,6 +14,7 @@ import { innByRiver } from '../systems/tourism/api';
 import { findRoute } from './route';
 // The innovations' predicates live with their measures.
 import {
+  brickSinceEra,
   lodgeByRiver,
   portersBusy,
   quarryWorked,
@@ -149,6 +150,7 @@ export function eraAtLeastCode(
 // prettier-ignore
 export const codePredicates: ReadonlyMap<string, CodePredicate> = new Map<string, CodePredicate>([
   ['benchByPond', benchByPond],
+  ['brickSinceEra', brickSinceEra],
   ['bridgeBuilt', bridgeBuilt],
   ['decorBy', decorBy],
   ['desireLines', desireLines],

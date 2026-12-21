@@ -217,6 +217,7 @@ describe('I0 contracts', () => {
       | 'LARDER_SHORT'
       | 'SEASON_SPENT'
       | 'NOTHING_TO_SPARE'
+      | 'NEEDS_MILL'
     >();
   });
 
@@ -503,6 +504,7 @@ describe('I0 contracts', () => {
       | 'openGround'
       | 'road'
       | 'valleyRoad'
+      | 'mill'
     >();
     expectTypeOf<Content>().toHaveProperty('buildingById');
   });

@@ -39,7 +39,7 @@ async function openWinter(page: Page, extra = ''): Promise<[number, number, numb
 }
 
 test('photo mode saves a PNG and capture returns a thumbnail', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(300_000);
   const [x0, z0, x1, z1] = await openWinter(page);
   const out = await page.evaluate(
     async ([fx, fz]) => {

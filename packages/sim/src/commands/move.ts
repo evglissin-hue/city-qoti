@@ -25,6 +25,7 @@ import { shutsDoor } from './decor';
 import { type HandlerFor, tilesChangedFor, worldChanged } from './util';
 import { bumpPlaceInputs } from '../systems/places/inputs';
 import { settleMemorials } from '../systems/marks/write';
+import { markPlume } from '../systems/steam/api';
 
 function decorRect(fx: number, fz: number): [number, number, number, number] {
   const x = Math.floor(fx / TILE_FP);
@@ -117,9 +118,12 @@ export const moveBuilding: HandlerFor<'build.move'> = {
     for (const [x, z] of oldTiles) {
       if (state.map.occupant[z * MAP_SIZE + x] === b.id) state.map.occupant[z * MAP_SIZE + x] = 0;
     }
+    // A works' plume moves with it: charm under the old and the new one is worked out again.
+    markPlume(state, b);
     b.x = cmd.x;
     b.z = cmd.z;
     b.rot = rot;
+    markPlume(state, b);
     bumpPlaceInputs(state);
     b.foundation = placement.foundation;
     const newTiles = footprintTiles(def, b.x, b.z, b.rot);

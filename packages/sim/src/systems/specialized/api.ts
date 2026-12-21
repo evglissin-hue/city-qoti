@@ -477,7 +477,8 @@ function levelsAbove(state: WorldState, b: Building): number {
 /**
  * How many it may serve: the def's capacity; the Windmill's raised capacity when it stands the
  * given number of levels above the ground around it; R3H, one more for each level it has climbed
- * (`levels.capacity`); a frozen river takes one carpenter from the Sawmill (its wheel is stopped).
+ * (`levels.capacity`); a frozen river takes one carpenter from the Sawmill (its wheel is stopped)
+ * unless a steam mill drives it; a steam mill that ran yesterday gives the mill it drives its room.
  */
 export function capacityOf(state: WorldState, specialized: Building): number {
   const def = content.buildingById.get(specialized.def);
@@ -490,10 +491,12 @@ export function capacityOf(state: WorldState, specialized: Building): number {
     cap = Math.max(cap, def.raisedCapacity[1]);
   }
   cap += more;
-  if (def.id === 'sawmill' && state.weather.river.frozen) cap -= 1;
+  // A steam mill that ran yesterday drives it: room for more hands, and a sawmill it drives keeps
+  // its whole count through the freeze (the engine turns the saw the frozen wheel cannot).
+  const steam = steamRoom(state, specialized);
+  if (def.id === 'sawmill' && state.weather.river.frozen && steam === 0) cap -= 1;
   // A master miller's room for one more baker, Mill Town's room by each mill.
   cap += masterRoom(state, specialized) + callingRoom(state, specialized);
-  // A steam mill driving it: room for more hands (a sawmill driven keeps its room through the freeze).
-  cap += steamRoom(state, specialized);
+  cap += steam;
   return Math.max(0, cap);
 }

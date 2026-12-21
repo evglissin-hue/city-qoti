@@ -1,6 +1,6 @@
 import { applyTurn } from '@qoti/sim';
 import { afterEach, describe, expect, it } from 'vitest';
-import { calibrationWork, measureHostSpeed, speedOf } from '../../measure/hostSpeed';
+import { calibrationWork, hostSpeedThrough, speedOf } from '../../measure/hostSpeed';
 import { calibrationLine, held, heldBudgets, setBenchHost } from './budget';
 import { fortyResidentHamlet, runTicks } from './hamlet';
 
@@ -65,40 +65,65 @@ describe('a bench reading against its budget', () => {
 
 describe('a seeded slowdown in a scene', () => {
   const WARM_TICKS = 200;
-  const TICKS = 400;
+  const BATCH_TICKS = 25;
+  // Rounds of side by side readings. With every core busy, 120 rounds of the calibration kept its
+  // ratio within 5% of a quiet machine's (tools/measure/hostSpeed.test.ts has the figures).
+  const ROUNDS = 120;
+  // The slowed scene is ten times over its budget, so a few of its slow batches are enough.
+  const SLOWED_EVERY = 8;
 
   /**
    * A scene for this test only: the 40-resident hamlet, the same seed and so the same ticks every
-   * time, in milliseconds a tick. `slowdown` is the regression, one line of busy work a tick.
+   * time. `slowdown` is the regression, one line of busy work a tick. It is timed a batch of ticks
+   * at a time and keeps its best batch, in milliseconds a tick.
    */
-  function sceneMs(slowdown = false): number {
+  function scene(slowdown = false): { batch(): void; ms(): number } {
     const h = fortyResidentHamlet('hazel');
     runTicks(h, WARM_TICKS);
-    const t0 = performance.now();
-    for (let i = 0; i < TICKS; i++) {
-      applyTurn(h.world, { t: h.world.lastTurn + 1, cmds: [] }, h.ctx);
-      h.ctx.events.length = 0;
-      h.ctx.dirty.clear();
-      if (slowdown) calibrationWork(1);
-    }
-    return (performance.now() - t0) / TICKS;
+    let best = Infinity;
+    return {
+      batch(): void {
+        const t0 = performance.now();
+        for (let i = 0; i < BATCH_TICKS; i++) {
+          applyTurn(h.world, { t: h.world.lastTurn + 1, cmds: [] }, h.ctx);
+          h.ctx.events.length = 0;
+          h.ctx.dirty.clear();
+          if (slowdown) calibrationWork(1);
+        }
+        best = Math.min(best, (performance.now() - t0) / BATCH_TICKS);
+      },
+      ms: () => best,
+    };
   }
-  const best = (runs: number, slowdown = false): number => {
-    let ms = Infinity;
-    for (let i = 0; i < runs; i++) ms = Math.min(ms, sceneMs(slowdown));
-    return ms;
-  };
 
   it('fails the check on this host, on a faster one and on a slower one, and a slow host alone does not', () => {
-    // Real timings, with this machine standing in for the ordinary host whatever its speed. The
-    // scene's budget is half again over what it takes here.
-    const here = best(3);
+    // Real timings, with this machine standing in for the ordinary host whatever its speed.
+    //
+    // Every reading is taken side by side with the others, round after round, each keeping its best:
+    // two runs of the unchanged scene (the same ticks, batch for batch), the slowed one, and the
+    // calibration once and twice over. A busy spell on this machine (other test files run beside
+    // this one) then falls on all of them alike. Timed one after another, one reading's whole run
+    // can sit in such a spell and read a third over the next.
+    const first = scene();
+    const again = scene();
+    const withSlowdown = scene(true);
+    const once = hostSpeedThrough({ work: () => calibrationWork(1) });
+    const twice = hostSpeedThrough({ work: () => calibrationWork(2) });
+    for (let round = 0; round < ROUNDS; round++) {
+      first.batch();
+      again.batch();
+      if (round % SLOWED_EVERY === 0) withSlowdown.batch();
+      once.sample();
+      twice.sample();
+    }
+    // The scene's budget is half again over what it takes here.
+    const here = first.ms();
     const budget = here * 1.5;
-    const slowed = sceneMs(true);
+    const slowed = withSlowdown.ms();
     const ordinary = speedOf(1.5, 1.5);
 
     setBenchHost(ordinary);
-    expect(held('the scene, unchanged', best(3), budget).pass).toBe(true);
+    expect(held('the scene, unchanged', again.ms(), budget).pass).toBe(true);
     const onThisHost = held('the scene, slowed', slowed, budget);
     expect(onThisHost.pass, onThisHost.verdict).toBe(false);
 
@@ -108,8 +133,7 @@ describe('a seeded slowdown in a scene', () => {
 
     // The seeded slow host takes twice as long over everything: its calibration reads double (timed
     // for real, twice the work against this machine's once), and so does the scene.
-    const once = measureHostSpeed({ work: () => calibrationWork(1) }).ms;
-    const slowHost = measureHostSpeed({ work: () => calibrationWork(2), referenceMs: once });
+    const slowHost = speedOf(twice.speed().ms, once.speed().ms);
     expect(slowHost.factor).toBeGreaterThan(1.5);
     setBenchHost(slowHost);
     // The unchanged scene there is over its budget as read and inside it as held: the code did not change.
