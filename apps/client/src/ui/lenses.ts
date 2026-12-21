@@ -32,6 +32,8 @@ export interface OverlayDef {
   hint: string;
   /** Shown from the Village rank on (zones, lots, traffic and the like). */
   village?: boolean;
+  /** Shown once the town is past the Old Age (the steam works smoke). */
+  era?: true;
 }
 
 // prettier-ignore
@@ -46,6 +48,8 @@ export const overlays: readonly OverlayDef[] = [
   { id: 'land', lens: 'ledger', label: 'Land value', icon: 'land', hint: 'Which lots folk would most like to live on', village: true },
   { id: 'needs', lens: 'ledger', label: 'Needs', icon: 'needs', hint: 'How content each home is, ringed by its tier', village: true },
   { id: 'resources', lens: 'ledger', label: 'Soil and stone', icon: 'soilstone', hint: 'Rich soil, clay and stone across the valley' },
+  { id: 'smoke', lens: 'hearth', label: 'Smoke', icon: 'smoke', hint: "Where the works' smoke drifts today, and which way the wind is taking it", village: true, era: true },
+  { id: 'smoke', lens: 'ledger', label: 'Smoke', icon: 'smoke', hint: "Where the works' smoke drifts today, and which way the wind is taking it", village: true, era: true },
   { id: 'status', lens: 'ledger', label: 'Status', icon: 'status', hint: 'Buildings that want attention' },
   { id: 'threat', lens: 'hearth', label: 'Threat', icon: 'threat', hint: 'Pale blue where the town has eyes tonight, deep blue what the Watch can see, orange where trouble is expected from' },
   { id: 'threat', lens: 'ledger', label: 'Threat', icon: 'threat', hint: 'Pale blue where the town has eyes tonight, deep blue what the Watch can see, orange where trouble is expected from' },

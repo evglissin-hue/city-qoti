@@ -485,6 +485,8 @@ describe('everything stays in reach (P3B)', () => {
     const { session } = mockSession();
     withTools(session);
     session.mirror.town.value = { ...session.mirror.town.value!, rank: 'village' };
+    // Smoke waits for the Age of Steam (the era-gated overlays), so the town is in it.
+    session.mirror.era.value = { era: 'steam', since: 0, opens: { hearth: [], ledger: [] } };
     view = await mount(h(Toolbar, { session }));
     const { overlays } = await import('./lenses');
     const { panels, booksFor } = await import('./panels');

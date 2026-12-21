@@ -96,6 +96,7 @@ const ICONS: Record<string, () => JSX.Element> = {
   seaside: () => svg([<circle key="s" cx="15.5" cy="8" r="3" />, <path key="w" d="M3.5 15c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4 .5M3.5 19c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4 .5" />]),
   settings: () => svg([<path key="a" d="M4.5 7.5h2.7M10.8 7.5h8.7M4.5 12h8.7M16.8 12h2.7M4.5 16.5h1.7M9.8 16.5h9.7" />, <circle key="b" cx="9" cy="7.5" r="1.8" />, <circle key="c" cx="15" cy="12" r="1.8" />, <circle key="d" cx="8" cy="16.5" r="1.8" />]),
   smile: () => svg([<circle key="c" cx="12" cy="12" r="8" />, <path key="e" d="M9 10v1M15 10v1" />, <path key="m" d="M8.5 14c1 1.8 2.3 2.5 3.5 2.5s2.5-.7 3.5-2.5" />]),
+  smoke: () => svg([<path key="c" d="M8 20.5v-8h4v8" />, <path key="b" d="M7 12.5h6" />, <path key="s" d="M10.5 9.5c-1.8-1.4 1.4-2.6 0-4.2 2.4.2 3.4 1.6 3 2.6 1.8-.8 3.4-.4 4.5.8" />, <path key="g" d="M4 20.5h16" />]),
   snowflake: () => svg([<path key="a" d="M12 3.5v17M4.6 7.75l14.8 8.5M4.6 16.25l14.8-8.5" />, <path key="b" d="m10 5 2 1.5L14 5M10 19l2-1.5 2 1.5" />]),
   soilstone: () => svg([<path key="g" d="M3.5 19h17" />, <path key="s" d="M5.5 19c0-3.2 1.6-5.5 4-5.5s4 2.3 4 5.5z" />, <path key="p" d="M17 19v-5.5M17 14.5c-1.8 0-2.8-1-3-2.5 1.8 0 2.8 1 3 2.5zM17 13.5c1.8 0 2.8-1 3-2.5-1.8 0-2.8 1-3 2.5z" />]),
   spring: () => svg([<path key="s" d="M12 20.5v-9" />, <path key="a" d="M12 12c-4 0-6-2-6-5.5 4 0 6 2 6 5.5z" />, <path key="b" d="M12 15c3.5 0 5.5-1.6 5.5-4.5-3.5 0-5.5 1.6-5.5 4.5z" />]),
