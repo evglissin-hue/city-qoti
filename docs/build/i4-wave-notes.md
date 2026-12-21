@@ -142,8 +142,11 @@ All dated 2026-12-20 unless marked. "Owner's taste" marks a call the master made
 46. **The Districts book** joins the town's own shape (`BOOK_GROUPS`: the Pattern Book and the Town Book), so it adds no door; the district brush is a Ledger tool (the Ledger has 5 named tools of 7).
 47. **Undo** for every district command and for accepting or declining a contract offer.
 
+48. **The bench holds on a slow host** (2026-12-21, the coordinator's finding: CI's check job runs about 1.7 times `main`'s figures on a slow host, about one run in two): I4H adds a calibration line measured in the same run by a workload that shares no code with the sim, scales the budgets by it, keeps the raw numbers beside the scaled ones in `bench-report.json`, and writes the rule into `22-quality.md`; a seeded slowdown must still fail. In the wave, not deferred.
+
 ## Lessons carried over (read first)
 
+- **A number read from the Mirror is up to an in-game hour old** (the stocks are the sim's last hourly report): never do exact arithmetic on it against a running town in an e2e spec; stop the clock (`state.time.desired = [0, 0]` in a fixture) or read the sim. Under Playwright in a cloud container the game clock runs at about 1.7 ticks a wall second, so a wall-clock wait is not a game-time wait: wait on `__qoti.clock().tick`.
 - Write tests that hold when every system runs beside yours; isolate with `withoutSystems([...])` but never assume another system is absent.
 - **Derived means a pure function of saved state when read.** Smoke at a tile, a district's policy at a lot, tonight's performance, a guest's plan (saved), a household's era look (derived on the client): work them out from saved state each time, or cache only against a key that covers every input. A seat joining from a snapshot must read what its partner reads.
 - **Derived caches need a writer list** (R2X): the place index's counter is only as safe as the writers that bump it. The new hosts are buildings, already structural; a performance is a moving part of the draw.
