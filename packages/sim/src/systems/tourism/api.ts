@@ -9,8 +9,10 @@ import type { Binding } from '../../conditions';
 import { Water } from '../../map/layers';
 import { footprintSize } from '../../rules/footprint';
 import { findById } from '../../state/entities';
+import { placeState } from '../../state/evenings';
 import { dayIndex } from '../economy/time';
 import { eraAtLeast } from '../era/api';
+import { treatsOnShelf } from '../market/round';
 
 const T = content.tourism;
 const S = MAP_SIZE;
@@ -107,6 +109,18 @@ function riverWithin(state: WorldState, b: Building, within: number): boolean {
 
 /** How near the river the captain's inn must stand, in tiles, unless the condition says. */
 export const INN_RIVER_TILES = 6;
+/** How many folk make an evening at the captain's inn, unless the condition says. */
+export const INN_EVENING_FOLK = 6;
+
+function param(params: readonly [string, number][], name: string, fallback: number): number {
+  for (const [k, v] of params) if (k === name) return v;
+  return fallback;
+}
+
+/** True for a built building that takes guests under the inn's tag. */
+function isInn(b: Building): boolean {
+  return b.stage === 'built' && (content.buildingById.get(b.def)?.tags?.includes(INN_TAG) ?? false);
+}
 
 /** An inn stands by the river, within `within` tiles of it (the captain's step: Rook comes ashore to one). */
 export function innByRiver(
@@ -115,12 +129,39 @@ export function innByRiver(
   params: readonly [string, number][],
   _ref?: string,
 ): boolean {
-  let within = INN_RIVER_TILES;
-  for (const [k, v] of params) if (k === 'within') within = v;
+  const within = param(params, 'within', INN_RIVER_TILES);
+  for (const b of state.buildings) if (isInn(b) && riverWithin(state, b, within)) return true;
+  return false;
+}
+
+/** An inn has a Treat in its own stock, ready to pour (the captain's step: something in the cellar). */
+export function innPours(state: WorldState): boolean {
+  for (const b of state.buildings) if (isInn(b) && treatsOnShelf(state, b)) return true;
+  return false;
+}
+
+/**
+ * An inn by the river (within `within` tiles) had an evening: `folk` or more stopped under its roof
+ * in one of the evenings its place remembers, the town's own folk and guests counted together.
+ */
+export function innEvening(
+  state: WorldState,
+  _bind: Binding,
+  params: readonly [string, number][],
+  _ref?: string,
+): boolean {
+  const within = param(params, 'within', INN_RIVER_TILES);
+  const folk = param(params, 'folk', INN_EVENING_FOLK);
   for (const b of state.buildings) {
-    if (b.stage !== 'built') continue;
-    if (!(content.buildingById.get(b.def)?.tags?.includes(INN_TAG) ?? false)) continue;
-    if (riverWithin(state, b, within)) return true;
+    if (!isInn(b) || !riverWithin(state, b, within)) continue;
+    const row = placeState(state, `host:${b.id}`);
+    if (!row) continue;
+    const guests = row.guests;
+    // The guests' counts end where the visitors' do: the last entry of each is the same evening.
+    const shift = guests ? row.visitors.length - guests.length : 0;
+    for (let k = 0; k < row.visitors.length; k++) {
+      if (row.visitors[k]! + (guests?.[k - shift] ?? 0) >= folk) return true;
+    }
   }
   return false;
 }

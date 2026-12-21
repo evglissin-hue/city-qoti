@@ -114,10 +114,21 @@ describe('R3 masters', () => {
   const tradeIds = new Set(trades.map((t) => t.id));
   const specializedIds = new Set(buildings.filter((b) => b.specialized).map((b) => b.id));
 
+  // A title with no crew: the bandstand's bandmaster, a story character's by her arc.
+  const titles = new Set(['bandstand']);
+
   it('has one row for each trade and each specialized building that has masters, sorted and unique', () => {
     sortedUnique(masters.map((m) => m.of));
     for (const m of masters) {
-      expect(tradeIds.has(m.of) || specializedIds.has(m.of), m.of).toBe(true);
+      if (titles.has(m.of)) {
+        // A host that stands, and nothing a crew would make or bring.
+        expect(content.buildingById.get(m.of)?.host, m.of).toBeDefined();
+        expect(Object.keys(m).sort(), m.of).toEqual(['of', 'title']);
+        expect(
+          content.stories.some((a) => a.mastery === m.of),
+          m.of,
+        ).toBe(true);
+      } else expect(tradeIds.has(m.of) || specializedIds.has(m.of), m.of).toBe(true);
       expect(content.masterByOf.get(m.of)).toBe(m);
       expect(m.title, m.of).toMatch(/^[a-z ]+$/);
     }

@@ -10,7 +10,7 @@ import { decorInRect, decorTileX, decorTileZ, expandRect } from './geo';
 import type { Binding } from './index';
 import { fifteenMinuteTown, marketDay, oldFriends, porridgeNoMore, reformedAtBond } from './feats';
 import { ERA_ORDER, eraAtLeast, eraIndex } from '../systems/era/api';
-import { innByRiver } from '../systems/tourism/api';
+import { innByRiver, innEvening, innPours } from '../systems/tourism/api';
 import { findRoute } from './route';
 // The innovations' predicates live with their measures.
 import {
@@ -167,6 +167,8 @@ export const codePredicates: ReadonlyMap<string, CodePredicate> = new Map<string
   ['guidePath', guidePath],
   ['guidePond', guidePond],
   ['innByRiver', innByRiver],
+  ['innEvening', innEvening],
+  ['innPours', innPours],
   ['lanternRoute', lanternRoute],
   ['lodgeByRiver', lodgeByRiver],
   ['marketDay', marketDay],

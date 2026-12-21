@@ -44,6 +44,15 @@ export const baker: MasterDef = {
   apprentices: true,
 };
 
+/**
+ * The bandstand's bandmaster: a title with no good and no crew. Juniper Reed is one by her arc
+ * (`StoryArc.mastery`), and a band night with its bandmaster draws more (TourismTuning.bandmasterDraw).
+ */
+export const bandstand: MasterDef = {
+  of: 'bandstand',
+  title: 'bandmaster',
+};
+
 export const carpenter: MasterDef = {
   of: 'carpenter',
   title: 'master carpenter',

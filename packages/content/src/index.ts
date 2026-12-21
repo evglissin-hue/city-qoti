@@ -8,6 +8,7 @@ import * as Ba from './baskets';
 import * as Bk from './beekeeper';
 import * as B from './buildings';
 import * as Cl from './callings';
+import * as Cp from './captain';
 import * as Ca from './carts';
 import * as Ch from './charters';
 import * as Ck from './clockmaker';
@@ -393,6 +394,7 @@ export const wishes: readonly WishTemplate[] = [
   W.aHedge,
   W.aHotBath,
   W.aLampAtTheWell,
+  W.aLibraryNearHome,
   W.aPondInSight,
   W.aProperPath,
   W.aRainBarrel,
@@ -642,6 +644,7 @@ export const stories: readonly StoryArc[] = [
   Sm.stonemason,
   Bk.beekeeper,
   Ck.clockmaker,
+  Cp.captain,
 ];
 
 // prettier-ignore
@@ -841,6 +844,7 @@ function byId<T extends { id: string }>(list: readonly T[]): ReadonlyMap<string,
 // prettier-ignore
 export const masters: readonly MasterDef[] = [
   Ma.baker,
+  Ma.bandstand,
   Ma.carpenter,
   Ma.chandler,
   Ma.ciderMaker,

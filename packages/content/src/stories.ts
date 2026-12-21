@@ -251,6 +251,8 @@ export const merchant: StoryArc = {
 
 export const musician: StoryArc = {
   id: 'musician',
+  // The bandstand's bandmaster by her arc, once it is done (a title: the bandstand keeps no crew).
+  mastery: 'bandstand',
   character: {
     given: 'Juniper',
     family: 'Reed',
