@@ -100,9 +100,10 @@ export const stonecross: NeighborDef = {
 export const portAmberly: NeighborDef = {
   id: 'port-amberly',
   name: 'Port Amberly',
-  blurb: 'A harbor town on the coast: sea coal by the sack, tea by the chest, and glass that arrived in one piece.',
+  blurb:
+    'A harbor town on the coast: sea coal by the sack, tea by the chest, and glass that arrived in one piece.',
   character:
-    'Harbor country: it sells sea coal, tea and glass, and pays well for a master\'s pies, mead, coats and cordial, and for anything a town is known for.',
+    "Harbor country: it sells sea coal, tea and glass, and pays well for a master's pies, mead, coats and cordial, and for anything a town is known for.",
   sells: [
     ['coal', 90],
     ['tea', 100],

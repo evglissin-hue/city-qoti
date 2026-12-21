@@ -107,7 +107,13 @@ export const townCharter: CharterDef = {
       measure: { what: 'patternsDiscovered' },
       target: 8,
     },
-    { id: 'festival', text: 'A 3-star festival', lane: 'hearth', measure: { what: 'festivalStars' }, target: 3 },
+    {
+      id: 'festival',
+      text: 'A 3-star festival',
+      lane: 'hearth',
+      measure: { what: 'festivalStars' },
+      target: 3,
+    },
     {
       id: 'food',
       text: 'Food of 5 flavors on the shelves',
@@ -135,6 +141,7 @@ export const townCharter: CharterDef = {
   // The Merchants' tier. The rest of what the Town opens (the clinic, the library, theater, inn and
   // post office, Port Amberly) is gated by rank in its own def.
   unlocks: ['merchant'],
-  proclamation: 'By order of the County, {town} is a town. The bunting is to be replaced with something heavier.',
+  proclamation:
+    'By order of the County, {town} is a town. The bunting is to be replaced with something heavier.',
   trial: townTrial,
 };
