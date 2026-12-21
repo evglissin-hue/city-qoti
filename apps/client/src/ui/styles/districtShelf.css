@@ -1,0 +1,18 @@
+/* The district brush's shelf over the bar: a chip a district, wearing its tint. */
+.district-shelf {
+  flex-wrap: wrap;
+  max-width: min(720px, 92vw);
+}
+
+.district-shelf button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.district-shelf .district-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid var(--ink-line);
+}

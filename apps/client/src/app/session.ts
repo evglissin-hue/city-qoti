@@ -872,6 +872,8 @@ export class Session {
         this.ui.planFocus.value = id;
       },
       drafts: () => ({ festival: this.ui.festivalDraft, posture: this.ui.postureDraft }),
+      districtBrush: this.ui.districtBrush,
+      groupNext: (count, label) => this.undo.groupNext(count, label),
     };
   }
 

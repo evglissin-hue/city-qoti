@@ -3,7 +3,7 @@
 // first checks that the target still looks the way the command left it (CHANGED otherwise); the
 // sim rejects the inverse if anything else moved on.
 import { signal } from '@preact/signals';
-import { content } from '@qoti/content';
+import { content, type DistrictPolicyId } from '@qoti/content';
 import {
   MAP_SIZE,
   PENNIES_PER_COIN,
@@ -13,7 +13,6 @@ import {
   type BuildingView,
   type CarrierRule,
   type Command,
-  type DistrictPolicyId,
   type DistrictView,
   type PlacePriority,
   type RejectReason,

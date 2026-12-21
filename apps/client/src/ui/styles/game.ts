@@ -37,6 +37,7 @@ import './plans.css';
 import './blueprint.css';
 import './reach.css';
 import './zoning.css';
+import './districtShelf.css';
 import './inspectors.css';
 import './rankPennant.css';
 import './rankUp.css';
