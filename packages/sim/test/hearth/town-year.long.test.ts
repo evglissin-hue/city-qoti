@@ -24,7 +24,9 @@ describe('a Town year with its pages', () => {
       'allotments',
       'arcade-street',
       'bandstand-on-green',
+      'festival-ground',
       'old-tree-sanctuary',
+      'quiet-lane',
       'riverside-steps',
     ])
       expect(found, id).toContain(id);
