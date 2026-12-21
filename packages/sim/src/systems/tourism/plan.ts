@@ -3,10 +3,14 @@
 // plans leave: scored as residents score a place (its draw, the walk from where they are, a whim),
 // but a place with no room left is never crowded into. Their own inn's common room needs no reason to
 // go: it is downstairs, so on a wet night, or in a town with little else, a guest still has an evening
-// (and the inn's own jug a customer). Guests are counted apart from the town's own
-// folk at every step: they read `plannedCounts` and never write it, so no resident's plan, seat or
+// (and the inn's own jug a customer). Guests are counted apart from the town's own folk at every
+// step: they read the residents' saved rounds and never write them, so no resident's plan, seat or
 // tally moves for them. The stops are saved on the guest's row, so a seat joining mid-evening reads
 // the same plan.
+//
+// The room the residents left is what `plannedCounts` (residents/round.ts) counts, taken here only
+// for the places in reach of an inn (`residentsPlanned`): counting a whole City's plans afresh cost
+// more than the guests' budget by itself, and almost none of those plans are near the inn.
 //
 // Determinism: guests plan in id order; the whim is a hash of the guest, the place and the day; no
 // RNG stream is drawn. Distance is Manhattan, as the residents' plan measures.
@@ -19,10 +23,12 @@ import { mix } from '../growth/desirability';
 import { doorTile } from '../movement/api';
 import { placeDraw, placesNear } from '../places/api';
 import { signsOut } from '../residents/evening';
-import { eveningWeather, plannedCounts } from '../residents/round';
+import { eveningWeather } from '../residents/round';
+import { HOUR } from '../residents/time';
 
 const T = content.tourism;
 const P = content.places;
+const S = MAP_SIZE;
 
 /** The first and last hours of day a guest sets off for a stop: from the planning hour, home by the round's end. */
 export function stopHours(): [first: number, last: number] {
@@ -35,21 +41,20 @@ export function guestsStayIn(state: WorldState): boolean {
 }
 
 function manhattan(a: number, b: number): number {
-  const S = MAP_SIZE;
   const ax = a % S;
   const bx = b % S;
   return Math.abs(ax - bx) + Math.abs((a - ax) / S - (b - bx) / S);
 }
 
-/** A place a guest of one inn may stop at, with what the residents' plans leave of it. */
+/** A place a guest may stop at, with what the residents' plans leave of it (one for a place, shared by every inn in reach of it). */
 interface Candidate {
   place: Place;
   /** Its draw now, in hundredths. */
   draw: number;
   /** Room left by the residents' plans and the guests planned so far, by hour from the first. */
   room: Int32Array;
-  /** The inn's own common room: worth it to its guests whatever it scores. */
-  own: boolean;
+  /** The building a host place is, or 0: an inn's own common room is worth it to its guests whatever it scores. */
+  host: number;
 }
 
 /** Places a guest may go to: nobody's porch, not the festival (it keeps its own guests), room for grown-ups, shelter in the rain. */
@@ -60,40 +65,127 @@ function open(place: Place, rainy: boolean): boolean {
   return place.seats - place.childSeats + place.standing > 0;
 }
 
-/** The places in reach of an inn's door with room at some hour of the evening, in id order. */
-function candidatesFor(
-  state: WorldState,
-  inn: number,
-  door: number,
-  rainy: boolean,
-  counts: ReadonlyMap<PlaceId, Int32Array>,
-  first: number,
-  last: number,
-): Candidate[] {
-  const out: Candidate[] = [];
-  const hours = last - first + 1;
-  const own = `host:${inn}`;
-  for (const place of placesNear(state, door, P.radius)) {
-    if (!open(place, rainy)) continue;
-    const planned = counts.get(place.id);
-    const all = place.seats - place.childSeats + place.standing;
-    const room = new Int32Array(hours);
-    let any = false;
-    for (let k = 0; k < hours; k++) {
-      const left = all - (planned?.[first + k] ?? 0);
-      if (left > 0) {
-        room[k] = left;
-        any = true;
+/**
+ * Tiles a resident's stop at a candidate place may be on (the place's anchor, the tiles round it and
+ * its own tiles: everywhere `approachTile` can send them), marked while the residents' plans are
+ * counted and cleared after. A scratch layer, never read outside `residentsPlanned`.
+ */
+const nearCandidate = new Uint8Array(S * S);
+
+function markTiles(place: Place, marked: number[]): void {
+  const x = place.tile % S;
+  const z = (place.tile - x) / S;
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx;
+      const nz = z + dz;
+      if (nx < 0 || nz < 0 || nx >= S || nz >= S) continue;
+      const t = nz * S + nx;
+      if (!nearCandidate[t]) {
+        nearCandidate[t] = 1;
+        marked.push(t);
       }
     }
-    if (any) out.push({ place, draw: placeDraw(state, place) * 100, room, own: place.id === own });
   }
-  return out;
+  for (const t of place.tiles) {
+    if (!nearCandidate[t]) {
+      nearCandidate[t] = 1;
+      marked.push(t);
+    }
+  }
+}
+
+/**
+ * Takes the residents' plans off the candidates' room: every stop of today's saved rounds at a
+ * candidate place, by the hour it is planned for, as `plannedCounts` counts them (a shop or a visit is
+ * no stop at a place). Only stops on a tile where a candidate can be approached are looked up, so a
+ * City's plans elsewhere cost a glance each.
+ */
+function residentsPlanned(
+  state: WorldState,
+  byPlace: ReadonlyMap<PlaceId, Candidate>,
+  first: number,
+  last: number,
+): void {
+  const marked: number[] = [];
+  for (const c of byPlace.values()) markTiles(c.place, marked);
+  const day = dayIndex(state.tick);
+  const residents = state.residents;
+  for (let i = 0; i < residents.length; i++) {
+    const r = residents[i]!;
+    if (r.roundDay !== day) continue;
+    const round = r.round;
+    if (!round) continue;
+    for (let k = 0; k < round.length; k++) {
+      const s = round[k]!;
+      if (!nearCandidate[s.tile] || s.kind === 'shop' || s.kind === 'visit') continue;
+      const hour = Math.max(0, Math.min(23, Math.floor((s.at ?? 0) / HOUR)));
+      if (hour < first || hour > last) continue;
+      const c = byPlace.get(s.place);
+      if (c) c.room[hour - first]! -= 1;
+    }
+  }
+  for (const t of marked) nearCandidate[t] = 0;
 }
 
 /** A guest's whim for a place tonight, in hundredths (a hash, never the stream). */
 function whim(g: Guest, place: Place, day: number): number {
   return ((mix(mix(g.id, place.tile), day) % (2 * P.whim + 1)) - P.whim) * 100;
+}
+
+/**
+ * The room the residents' plans leave tonight at the places in reach of the inns with guests, by
+ * place: [hour, room] for each hour of the guests' evening with any left. What `planGuests` plans
+ * on; tests hold it against `plannedCounts`.
+ */
+export function roomLeft(state: WorldState): Map<PlaceId, [hour: number, room: number][]> {
+  const [first, last] = stopHours();
+  const { byPlace } = candidates(state, eveningWeather(state) === 'rain', first, last);
+  const out = new Map<PlaceId, [number, number][]>();
+  for (const c of byPlace.values()) {
+    const hours: [number, number][] = [];
+    for (let k = 0; k < c.room.length; k++) if (c.room[k]! > 0) hours.push([first + k, c.room[k]!]);
+    if (hours.length > 0) out.set(c.place.id, hours);
+  }
+  return out;
+}
+
+interface Candidates {
+  /** Every candidate, by place. */
+  byPlace: Map<PlaceId, Candidate>;
+  /** By inn with guests: its door and the candidates in reach of it, in id order (null: the inn is gone). */
+  byInn: Map<number, { door: number; list: Candidate[] } | null>;
+}
+
+/** The places in reach of each inn with guests, with the room the residents' plans leave of them. */
+function candidates(state: WorldState, rainy: boolean, first: number, last: number): Candidates {
+  const hours = Math.max(0, last - first + 1);
+  const byPlace = new Map<PlaceId, Candidate>();
+  const byInn: Candidates['byInn'] = new Map();
+  for (const g of state.tourism.guests) {
+    if (byInn.has(g.inn)) continue;
+    const b = findById(state.buildings, g.inn);
+    if (!b) {
+      byInn.set(g.inn, null);
+      continue;
+    }
+    const door = doorTile(b);
+    const list: Candidate[] = [];
+    for (const place of placesNear(state, door, P.radius)) {
+      if (!open(place, rainy)) continue;
+      let c = byPlace.get(place.id);
+      if (!c) {
+        const room = new Int32Array(hours).fill(place.seats - place.childSeats + place.standing);
+        const host = place.source === 'host' ? Number(place.id.slice(5)) : 0;
+        c = { place, draw: placeDraw(state, place) * 100, room, host };
+        byPlace.set(place.id, c);
+      }
+      list.push(c);
+    }
+    byInn.set(g.inn, { door, list });
+  }
+  if (byPlace.size > 0) residentsPlanned(state, byPlace, first, last);
+  return { byPlace, byInn };
 }
 
 /**
@@ -106,20 +198,11 @@ export function planGuests(state: WorldState): void {
   for (const g of guests) if (g.stops.length > 0) g.stops = [];
   const [first, last] = stopHours();
   if (last < first || guestsStayIn(state)) return;
-  const rainy = eveningWeather(state) === 'rain';
-  const counts = plannedCounts(state);
+  const { byInn } = candidates(state, eveningWeather(state) === 'rain', first, last);
   const day = dayIndex(state.tick);
   const least = P.minScore * 100;
-  // One list of candidates an inn, shared by its guests: each stop planned takes from its room.
-  const byInn = new Map<number, { door: number; list: Candidate[] } | null>();
   for (const g of guests) {
-    let inn = byInn.get(g.inn);
-    if (inn === undefined) {
-      const b = findById(state.buildings, g.inn);
-      const door = b ? doorTile(b) : -1;
-      inn = door < 0 ? null : { door, list: candidatesFor(state, g.inn, door, rainy, counts, first, last) };
-      byInn.set(g.inn, inn);
-    }
+    const inn = byInn.get(g.inn);
     if (!inn || inn.list.length === 0) continue;
     const want = 1 + (mix(mix(g.id, day), 7) % Math.max(1, T.stopsMax));
     const stops: Guest['stops'] = [];
@@ -134,7 +217,7 @@ export function planGuests(state: WorldState): void {
         const walk = manhattan(from, c.place.tile);
         if (stops.length > 0 && walk > P.nextStopRadius) continue;
         const score = c.draw - walk * P.distanceHundredths + whim(g, c.place, day);
-        if (score < least && !c.own) continue;
+        if (score < least && c.host !== g.inn) continue;
         // The list is in id order, so of equal scores the lower id stays.
         if (!best || score > bestScore) {
           best = c;

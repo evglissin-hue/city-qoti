@@ -14,6 +14,9 @@ import type { WorldState } from '../../src/contracts';
 import { hashState } from '../../src/state/hash';
 import { deserialize, serialize } from '../../src/state/serialize';
 import { withoutSystems } from '../../src/systems';
+import { placeById } from '../../src/systems/places/api';
+import { plannedCounts } from '../../src/systems/residents/round';
+import { roomLeft } from '../../src/systems/tourism/plan';
 import { createTickCtx } from '../../src/turn';
 import { agentFrame } from '../../src/view/agents';
 import { expectMoneyInvariant, moneySnapshot } from '../money';
@@ -58,6 +61,17 @@ describe('a summer evening with a full inn', { timeout: 240_000 }, () => {
     expect(on.s.economy.today.money[VISITORS]).toBe(on.s.tourism.season.pennies);
     expect(on.s.economy.treasury - off.s.economy.treasury).toBe(on.s.tourism.season.pennies);
     expectMoneyInvariant(money, on.s);
+
+    // What the guests planned on is what `plannedCounts` says the residents left.
+    const counts = plannedCounts(on.s);
+    for (const [id, hours] of roomLeft(on.s)) {
+      const p = placeById(on.s, id)!;
+      for (const [hour, left] of hours)
+        expect(left, `${id} at ${hour}`).toBe(
+          p.seats - p.childSeats + p.standing - (counts.get(id)?.[hour] ?? 0),
+        );
+    }
+    expect(roomLeft(on.s).size).toBeGreaterThan(3);
 
     // The town's own evening is what it would have been: every plan, seat and count.
     const t = on.s.evenings.tonight;

@@ -8,15 +8,16 @@ import type { Guest, Place, WorldState } from '../../src/contracts';
 import { placeState, startPlaceEvening } from '../../src/state/evenings';
 import { deserialize, serialize } from '../../src/state/serialize';
 import { priceOf } from '../../src/systems/market/api';
+import { doorTile } from '../../src/systems/movement/api';
 import { placeIndex } from '../../src/systems/places';
-import { placeById } from '../../src/systems/places/api';
+import { placeById, placesNear } from '../../src/systems/places/api';
 import { refreshRows } from '../../src/systems/places/rows';
 import { plannedCounts } from '../../src/systems/residents/round';
 import { tourism } from '../../src/systems/tourism';
-import { planGuests, stopHours } from '../../src/systems/tourism/plan';
+import { planGuests, roomLeft, stopHours } from '../../src/systems/tourism/plan';
 import { payRooms, visitStops } from '../../src/systems/tourism/stops';
 import { expectMoneyInvariant, moneySnapshot } from '../money';
-import { at, goodIx, H, lodge, town, type Town } from './kit';
+import { at, build, goodIx, H, lodge, town, type Town } from './kit';
 
 const T = content.tourism;
 const VISITORS = LEDGER_CATEGORIES.findIndex((c) => c.id === 'visitors');
@@ -117,6 +118,61 @@ describe('guests plan their evening', () => {
     expect(JSON.stringify(w.s.residents.map((r) => r.round ?? null))).toBe(before);
     expect(JSON.stringify([...plannedCounts(w.s)].map(([id, a]) => [id, [...a]]))).toBe(counts);
     expect(w.s.evenings.tonight.grownups).toBe(0);
+  });
+
+  it('counts the room the residents left as plannedCounts does, shops and visits apart', () => {
+    const w = town();
+    lodge(w.s, w.inn, 2, 1);
+    sixOClock(w);
+    const all = benches(w.s);
+    residentsPlan(w.s, all[0]!, 18, 3);
+    residentsPlan(w.s, all[1]!, 19, 9);
+    residentsPlan(w.s, all[2]!, 20, 1);
+    // An afternoon stop, a shop and a visit at a bench's own tile: none of them is an evening at it.
+    const r = w.s.residents.find((x) => x.stage === 'adult')!;
+    const tile = all[3]!.tile;
+    r.round!.push(
+      { place: all[3]!.id, kind: 'sit', tile, draw: 0, flags: 0, arrived: -1, at: 15 * H },
+      { place: 'shop:0', kind: 'shop', tile, draw: 0, flags: 0, arrived: -1, at: 18 * H },
+      { place: 'home:1', kind: 'visit', tile, draw: 0, flags: 0, arrived: -1, at: 18 * H },
+    );
+    w.s.lastTurn += 1;
+    const counts = plannedCounts(w.s);
+    const [first, last] = stopHours();
+    const expected = new Map<string, [number, number][]>();
+    for (const p of placesNear(w.s, doorTile(w.inn), content.places.radius)) {
+      if (p.household !== undefined) continue;
+      const hours: [number, number][] = [];
+      for (let h = first; h <= last; h++) {
+        const left = room(p) - (counts.get(p.id)?.[h] ?? 0);
+        if (left > 0) hours.push([h, left]);
+      }
+      if (hours.length > 0) expected.set(p.id, hours);
+    }
+    expect(expected.size).toBeGreaterThan(4);
+    expect([...roomLeft(w.s)].sort()).toEqual([...expected].sort());
+    // The crowded bench has no room at seven, and the bench with the afternoon stop all of its own.
+    expect(
+      roomLeft(w.s)
+        .get(all[1]!.id)
+        ?.some(([h]) => h === 19),
+    ).toBe(false);
+    expect(roomLeft(w.s).get(all[3]!.id)).toEqual([18, 19, 20].map((h) => [h, room(all[3]!)]));
+  });
+
+  it('two inns in reach of one place share its room', () => {
+    const w = town();
+    const second = build(w.s, 'inn', 52, 52);
+    const a = lodge(w.s, w.inn, 8, 1);
+    const b = lodge(w.s, second, 8, 1);
+    sixOClock(w);
+    planGuests(w.s);
+    const [first, last] = stopHours();
+    for (const p of placeIndex(w.s).places)
+      for (let h = first; h <= last; h++)
+        expect(stopsAt([...a, ...b], p.id, h), `${p.id} at ${h}`).toBeLessThanOrEqual(room(p));
+    // Each guest's own inn is theirs alone to fall back on, but anyone may choose either on its merits.
+    expect([...a, ...b].some((g) => g.stops.length > 0)).toBe(true);
   });
 
   it('plans the same from the same saved state, with no stream drawn', () => {
