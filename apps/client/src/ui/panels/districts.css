@@ -112,3 +112,12 @@
 .districts .districts-foot {
   margin: 10px 0 0;
 }
+
+.districts .district-generated {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  text-decoration: underline;
+}

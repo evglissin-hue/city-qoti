@@ -2,8 +2,9 @@
 // the restyle of what stands (the Hearth's), either seat free to use both. Words are in
 // districtWords.ts. Draws nothing of its own on the map: the district brush does that.
 import { content } from '@qoti/content';
-import { MAX_NAME_CHARS, type DistrictView } from '@qoti/sim';
+import type { DistrictView } from '@qoti/sim';
 import type { Session } from '../../app/session';
+import { renameDistrict } from '../../input/districts';
 import { districtTint } from '../../render/overlayDistrictDraw';
 import { removeDistrictWithCare } from '../districtCare';
 import { Meter, Frame } from './parts';
@@ -23,20 +24,10 @@ import {
 } from './districtWords';
 import './districts.css';
 
-function askName(session: Session, d: DistrictView): void {
-  void new Promise<string | null>((resolve) => {
-    session.ui.dialog.value = {
-      kind: 'prompt',
-      title: `Rename ${d.name}`,
-      placeholder: d.name,
-      max: MAX_NAME_CHARS,
-      resolve,
-    };
-  }).then((name) => {
-    const clean = name?.trim();
-    if (clean && clean !== d.name) session.submit({ t: 'district.rename', id: d.id, name: clean });
+const prompt = (session: Session) => (title: string, placeholder: string, max: number) =>
+  new Promise<string | null>((resolve) => {
+    session.ui.dialog.value = { kind: 'prompt', title, placeholder, max, resolve };
   });
-}
 
 function Policy({ session, d }: { session: Session; d: DistrictView }) {
   const set = (policy: DistrictView['policy']) =>
@@ -186,10 +177,21 @@ function District({ session, d }: { session: Session; d: DistrictView }) {
           class="district-name"
           title="Rename"
           data-testid={`district-name-${d.id}`}
-          onClick={() => askName(session, d)}
+          onClick={() => void renameDistrict(prompt(session), session.submit, d)}
         >
           {d.name}
         </button>
+        {d.renamedBy !== undefined && (
+          <button
+            type="button"
+            class="district-generated"
+            title="Go back to the name the town gave it"
+            data-testid={`district-generated-${d.id}`}
+            onClick={() => session.submit({ t: 'district.rename', id: d.id, name: '' })}
+          >
+            Use the generated name
+          </button>
+        )}
         <span class="small muted">
           {d.tiles} {d.tiles === 1 ? 'tile' : 'tiles'}
         </span>
