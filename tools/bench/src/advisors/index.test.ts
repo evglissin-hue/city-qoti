@@ -41,6 +41,8 @@ describe('the advisors', () => {
       'nature',
       // The Hearth dresses the quarters the Ledger drew
       'styles',
+      // and composes the Pattern Book's Town pages
+      'townPages',
       // The Hearth's Village projects
       'projects',
       'together',

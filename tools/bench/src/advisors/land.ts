@@ -400,6 +400,7 @@ class Land implements Advisor {
     o: {
       urgent?: boolean;
       pressing?: boolean;
+      town?: boolean;
       priority?: number;
       budget?: Budget;
       tally?: number[];
@@ -420,6 +421,7 @@ class Land implements Advisor {
       cost: costOf(def, village ? VILLAGE_MARGIN : 0),
       pressing: !!o.pressing || materialsPressing(this.w, def),
       essential: ['foresters-lodge', 'quarry', 'fishery', 'storehouse'].includes(def),
+      town: o.town,
       tally: o.tally,
       budget: o.budget,
       only: o.only,
@@ -486,7 +488,12 @@ class Land implements Advisor {
       this.want('market-square', { budget: vb, pressing: true });
     if (hasInnovation(w, 'water-wheel') && count(w, 'sawmill') === 0) this.want('sawmill', { budget: vb });
     if (hasInnovation(w, 'brick-kiln') && count(w, 'brickworks') < 1 + Math.floor(pop / 80))
-      this.withOutpost('brickworks', { budget: vb, pressing: stock[G('brick')]! < 20 });
+      this.withOutpost('brickworks', {
+        budget: vb,
+        pressing: stock[G('brick')]! < 20,
+        // A Town's Steam Engine waits on bricks fired since the age turned, so the first is a Town's own.
+        town: rankAtLeast(w, 'town') && count(w, 'brickworks') === 0,
+      });
     if (hasInnovation(w, 'carts') && count(w, 'cart-shed') === 0) this.want('cart-shed', { budget: vb });
   }
 
@@ -675,6 +682,7 @@ class Land implements Advisor {
     const reader = worldIndex(w).reader;
     const d = content.buildingById.get(def)!;
     const store = content.buildingById.get('storehouse')!;
+    const town = rankAtLeast(w, 'town');
     const doors = w.buildings
       .filter((b) => b.def === 'storehouse' && b.stage === 'built')
       .map((b) => doorTile(b));
@@ -686,6 +694,9 @@ class Land implements Advisor {
         if (!canPlaceBuilding(reader, d, x, z, r).ok) continue;
         if (w.map.water[doorTile({ def, x, z, rot: r } as Building, d)]) continue;
         if (def === 'foresters-lodge' && matureTreesNear(w, x, z, 8) < LODGE_TREES) continue;
+        // A Town goes out only for ground it can walk to: willow's nearest clay lies over the river, and
+        // its Ledger aimed for it every morning and never built the brickworks its engine waits on.
+        if (town && !townReachesDoor(w, { def, x, z, rot: r })) continue;
         return true;
       }
       return false;

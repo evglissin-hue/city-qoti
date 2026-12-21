@@ -22,7 +22,8 @@
 // The hand-placed chains are gone. Food comes from fisheries and from Farmland businesses,
 // materials from Forester's Lodges and quarries; Homes, Workshops and Farmland are zoned from the
 // first day (the street advisor) and grow by themselves.
-// - Credit: past half the County Bank's line only pressing or essential wants are started.
+// - Credit: past half the County Bank's line only pressing or essential wants are started, and a
+//   Town's own buildings up to nine tenths of it.
 import { content } from '@qoti/content';
 import {
   calendar,
@@ -88,6 +89,12 @@ export interface Want {
   pressing: boolean;
   /** Keeps the town going: it may spend the timber reserve and start past half the credit line. */
   essential: boolean;
+  /**
+   * What a Town is for (its post office, its inn, its engine): it may start past half the credit line
+   * while a tenth of the line is left, and the carrier may bring its materials. A Town stands near its
+   * line for good (its upkeep outruns its taxes), so behind the Village's gate it built nothing at all.
+   */
+  town?: boolean;
   /** The advisor's own tally of free goods this turn (taken from as wants start). */
   tally?: number[];
   /** The allowance it counts against, if any. */
@@ -361,13 +368,15 @@ export class Planner {
     // from a balance two days' upkeep would eat, kept hazel's Hamlet from its rank for a season).
     if (this.keepSurplus && !want.pressing && want.cost.coins + this.seasonCommitted() > this.seasonBalance())
       return false;
-    if (!want.pressing && !want.essential && loansOwed(w) * 2 > creditLimit(w)) return false;
+    const line = want.town ? 0.9 : 0.5;
+    if (!want.pressing && !want.essential && loansOwed(w) > creditLimit(w) * line) return false;
     // While the town owes the bank, what can wait keeps the repayment reserve back (the
     // Village spent every coin over 60 on taverns and wells and never had the 350 to repay; willow's
     // loans sat at the line, paying a fifth a year in interest).
     if (
       !want.pressing &&
       !want.essential &&
+      !want.town &&
       loansOwed(w) > 0 &&
       this.coins() < want.cost.coins + REPAY_RESERVE
     )
@@ -382,7 +391,7 @@ export class Planner {
       // so a want that keeps the town going is placed short of its goods when the carrier may bring
       // them and the treasury can pay its markup: a Hamlet whose lodge had felled its wood had no
       // timber for the next lodge and waited forever.
-      if (!want.essential || !carrierBrings(w, G(g))) return false;
+      if (!(want.essential || want.town) || !carrierBrings(w, G(g))) return false;
       imports += Math.min(short, q) * importPrice(w, G(g));
     }
     return imports === 0 || this.coins() >= want.cost.coins + imports + MONEY_RESERVE;

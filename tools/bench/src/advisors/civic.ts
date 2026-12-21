@@ -29,6 +29,7 @@ export const CIVIC: readonly (readonly [def: string, seat: 0 | 1])[] = [
   ['post-office', 0],
   ['clinic', 0],
   ['inn', 0],
+  ['school', 0],
   ['library', 1],
   ['theater', 1],
 ];
@@ -58,8 +59,8 @@ class Civic implements Advisor {
       if (!d || count(w, def) > 0 || !placeableNow(w, d)) continue;
       if (this.p.runDay - (this.looked.get(def) ?? -RETRY_DAYS) < RETRY_DAYS) continue;
       // The first one still missing is the one the town saves for.
-      if (!this.p.allows({ def, priority: QUEUE, cost: costOf(def), pressing: false, essential: false }))
-        return;
+      const want = { def, priority: QUEUE, cost: costOf(def), pressing: false, essential: false, town: true };
+      if (!this.p.allows(want)) return;
       const at = this.spot(def);
       if (!at) {
         this.looked.set(def, this.p.runDay);

@@ -24,6 +24,7 @@ import { styles } from './styles';
 import { supplies } from './supplies';
 import { together } from './together';
 import { townBook } from './townBook';
+import { townPages } from './townPages';
 import type { AdvisorDef } from './types';
 import { village } from './village';
 import { watch } from './watch';
@@ -54,6 +55,7 @@ export const advisors: readonly AdvisorDef[] = [
   supplies,
   together,
   townBook,
+  townPages,
   village,
   watch,
 ];

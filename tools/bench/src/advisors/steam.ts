@@ -84,6 +84,7 @@ class Steam implements Advisor {
       cost: costOf(STEAM_MILL),
       pressing: false,
       essential: false,
+      town: true,
     };
     if (mills.length === 0 || !this.p.allows(want)) return;
     const at = this.spot(mills);

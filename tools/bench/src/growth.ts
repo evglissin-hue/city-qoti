@@ -24,6 +24,7 @@ import {
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
   type Cart,
+  type SimCtx,
   type WorldState,
 } from '@qoti/sim';
 import { flatTown, RESIDENT_BUDGET, type Town } from './residents';
@@ -288,7 +289,8 @@ export function growthNightBench(lines: string[], failures: string[]): GrowthNig
   return city;
 }
 
-function nightBench(lines: string[], failures: string[], stress: boolean): GrowthNightReport {
+/** The City the nightly pass is timed on: lots of every zone, businesses standing, stock and demand. */
+export function nightTown(stress = false): Town {
   const town = flatTown('bench-growth-night', 24, 400, 700, 5);
   const { world } = town;
   if (!stress) thinToCity(world);
@@ -348,8 +350,11 @@ function nightBench(lines: string[], failures: string[], stress: boolean): Growt
     const i = content.goodIndex.get(g);
     if (i !== undefined) world.market.demand[i] = 60;
   }
+  return town;
+}
 
-  const emptyLots = growableLots(world).filter((l) => !l.buildingId).length;
+/** Milliseconds of each night's growth pass (and what `also` runs with it), after the warm nights. */
+export function timeNights(world: WorldState, also?: (ctx: SimCtx) => void): number[] {
   const times: number[] = [];
   for (let n = 0; n < WARMUP_NIGHTS + NIGHTS; n++) {
     // The night's pass starts from a standing town: finished sites back to built.
@@ -363,8 +368,17 @@ function nightBench(lines: string[], failures: string[], stress: boolean): Growt
     const c = createTickCtx(world);
     const t0 = performance.now();
     growthPass(world, c);
+    also?.(c);
     if (n >= WARMUP_NIGHTS) times.push(performance.now() - t0);
   }
+  return times;
+}
+
+function nightBench(lines: string[], failures: string[], stress: boolean): GrowthNightReport {
+  const town = nightTown(stress);
+  const { world } = town;
+  const emptyLots = growableLots(world).filter((l) => !l.buildingId).length;
+  const times = timeNights(world);
   const sorted = [...times].sort((a, b) => a - b);
   const medianMs = sorted[Math.floor(sorted.length / 2)]!;
   const worstMs = sorted[sorted.length - 1]!;

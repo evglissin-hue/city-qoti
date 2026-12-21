@@ -1,6 +1,7 @@
 // Benches (docs/spec/22-quality.md, R3 budget row): the 17:30 settling and the lamplighter's walk,
 // the masters' day, the Town Book's evening close, the thread counts, the specialized buildings'
-// day, and the together line (gaps, supplies, masters and the Town Book under 1 ms an hour).
+// day, and the together line (gaps, supplies, masters, the Town Book, trade contracts and guests under
+// 1 ms an hour).
 // Every scene runs the real systems by id through the pipeline (or the real API function the system
 // calls), as the sim does, so it keeps measuring the real pass after R3A to R3D and R3H replace
 // their stand-ins; on stand-ins the numbers are near zero. Wall time after warm-up, median and worst
@@ -27,6 +28,7 @@ import { scheduleOverride } from '../../../packages/sim/src/systems/residents/ov
 import { specializedDayEnd } from '../../../packages/sim/src/systems/levels/specialized';
 import { recordThread } from '../../../packages/sim/src/systems/threads/api';
 import { dress, placeRows } from './evening.bench';
+import { tradeAndGuests } from './townSystems.bench';
 import { flatTown, type Town } from './residents';
 
 export const TOWN_EVENING_BUDGET = {
@@ -317,12 +319,23 @@ function specializedScene(): R3Result {
   };
 }
 
-/** The ids of the systems the together line sums (22-quality.md: gaps, supplies, masters, the Town Book). */
-const TOGETHER = ['gaps', 'masters', 'supplies', 'townbook'] as const;
+/**
+ * The ids of the systems the together line sums (22-quality.md: gaps, supplies, masters, the Town Book,
+ * and a Town's trade contracts and guests).
+ */
+const TOGETHER = ['agreements', 'gaps', 'masters', 'supplies', 'tourism', 'townbook'] as const;
+type TogetherId = (typeof TOGETHER)[number];
 
-/** One whole day of the four systems, each run at every tick it is due: wall ms by system. */
-function togetherDay(world: WorldState, ctx: SimCtx, day: number): Record<(typeof TOGETHER)[number], number> {
-  const out = { gaps: 0, masters: 0, supplies: 0, townbook: 0 };
+/** One whole day of the systems, each run at every tick it is due: wall ms by system. */
+function togetherDay(world: WorldState, ctx: SimCtx, day: number): Record<TogetherId, number> {
+  const out: Record<TogetherId, number> = {
+    agreements: 0,
+    gaps: 0,
+    masters: 0,
+    supplies: 0,
+    tourism: 0,
+    townbook: 0,
+  };
   const start = day * TICKS_PER_DAY;
   for (const id of TOGETHER) {
     const s = system(id);
@@ -345,6 +358,8 @@ function togetherScene(): R3Result {
     const { world, ctx } = t;
     placeRows(world, scale === 'city' ? 300 : 20);
     world.gaps.open.length = 0;
+    // A City trades and takes guests: two contracts under way, a post office, and an inn with every room let.
+    if (scale === 'city') tradeAndGuests(world);
     for (let i = 0; i < 4; i++)
       openGap(
         world,
@@ -355,16 +370,18 @@ function togetherScene(): R3Result {
         2,
       );
     const perHour: number[] = [];
-    const by = {
-      gaps: [] as number[],
-      masters: [] as number[],
-      supplies: [] as number[],
-      townbook: [] as number[],
+    const by: Record<TogetherId, number[]> = {
+      agreements: [],
+      gaps: [],
+      masters: [],
+      supplies: [],
+      tourism: [],
+      townbook: [],
     };
     for (let i = 0; i < WARMUP + 12; i++) {
       const d = togetherDay(world, ctx, 4 + i);
       if (i < WARMUP) continue;
-      perHour.push((d.gaps + d.masters + d.supplies + d.townbook) / 24);
+      perHour.push(TOGETHER.reduce((sum, id) => sum + d[id], 0) / 24);
       for (const id of TOGETHER) by[id].push(d[id] / 24);
     }
     const med = median(perHour);
@@ -397,7 +414,7 @@ export const TOWN_EVENING_SCENES: readonly R3Scene[] = [
   { id: 'threads', label: 'The thread counts, City scale', run: threadsScene },
   {
     id: 'together',
-    label: 'Gaps, supplies, masters and the Town Book an hour, Village and City',
+    label: 'Gaps, supplies, masters, the Town Book, contracts and guests an hour, Village and City',
     run: togetherScene,
   },
 ];
