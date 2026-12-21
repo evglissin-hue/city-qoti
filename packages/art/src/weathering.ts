@@ -12,7 +12,13 @@ export const MOSS = [0.133, 0.171, 0.042] as const;
 export const GRIME = [0.069, 0.069, 0.045] as const;
 
 const ROOFS: ReadonlySet<number> = new Set([SURFACE.tile, SURFACE.slate, SURFACE.thatch, SURFACE.zinc]);
-const WALLS: ReadonlySet<number> = new Set([SURFACE.plaster, SURFACE.brick, SURFACE.stone, SURFACE.timber]);
+const WALLS: ReadonlySet<number> = new Set([
+  SURFACE.plaster,
+  SURFACE.brick,
+  SURFACE.stone,
+  SURFACE.timber,
+  SURFACE.stucco,
+]);
 
 /** How far up a wall the grime climbs (tiles). */
 export const GRIME_HEIGHT = 0.9;
