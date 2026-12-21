@@ -13,8 +13,9 @@ import { findById } from '../../state/entities';
 import { insertBuilding } from '../../state/place';
 import { worldIndex } from '../../state/worldIndex';
 import { lotView } from '../../view/village';
-import { mix } from './desirability';
+import { callingLeans, mix, pickStyle } from './desirability';
 import { refitRow, storeysFor } from '../zoning/storeys';
+import { districtStyle, growsInEra, styleInEra } from '../districts/api';
 
 /**
  * Where `def` stands on the lot: flush with the road side, its door onto road, and when it is
@@ -149,7 +150,22 @@ function sealsDoor(
 }
 
 /**
- * Grows `defId` on the lot, facing its road, in its style (or `style`); R1: a business of `trade`. Returns the new building,
+ * The style a building grown on the lot takes, read when it grows (docs/spec/12-hearth.md, District
+ * styles): its district's; else, once the town has earned a calling that leans to styles, the lot's
+ * pick taken again (so the lean shows on lots cut before the calling); else the lot's own pick.
+ * Always a style of the era the lot grows in.
+ */
+export function grownStyle(state: WorldState, lot: Lot): string {
+  const district = districtStyle(state, lot);
+  if (district) return district;
+  const era = growsInEra(state, lot);
+  if (!callingLeans(state) && (lot.style === '' || styleInEra(lot.style, era))) return lot.style;
+  return pickStyle(state, lot, era) || lot.style;
+}
+
+/**
+ * Grows `defId` on the lot, facing its road, in the style its district, the town's callings or the lot
+ * itself gives (or `style`); R1: a business of `trade`. Returns the new building,
  * or null when the lot is taken, the def does not fit the lot, or the ground says no.
  */
 export function growLot(
@@ -165,14 +181,18 @@ export function growLot(
   if (!lot || !def || lot.buildingId || lot.kind === 'garden') return null;
   const at = lotPlacement(state, lot, def);
   if (!at) return null;
+  // The style is read now, as the building grows: the district's, else the callings' lean, else the
+  // lot's own pick; and the era is the valley's, or the Old Age in an old town.
+  const grown = style ?? grownStyle(state, lot);
   const b = insertBuilding(state, ctx, def, at[0], at[1], lot.rot, 0, {
     lot: lot.id,
-    style: style ?? lot.style,
+    style: grown,
     ...(trade !== undefined && { trade }),
     storeys: storeysFor(state, lot, def),
+    era: growsInEra(state, lot),
   });
   lot.buildingId = b.id;
-  if (style) lot.style = style;
+  if (grown) lot.style = grown;
   ctx?.events.push({ e: 'lot.updated', l: lotView(lot, state) });
   // The row rule holds at once, neighbors lifted to within a storey of the new building.
   refitRow(state, ctx, lot.row);

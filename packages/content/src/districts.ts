@@ -49,4 +49,6 @@ export const DISTRICTS: DistrictTuning = {
   marketShops: 20,
   gardenHomes: 10,
   millLateHour: 19,
+  nameSuffix: 'Quarter',
+  restyleWork: 4,
 };
