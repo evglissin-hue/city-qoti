@@ -15,13 +15,17 @@
 // packages/ or apps/.
 
 /**
- * The work's best run on an ordinary CI host, in milliseconds. To record it again, read the
- * calibration figure the wall-clock tests print in CI's check job over a dozen runs and take the
- * one the ordinary runs agree on (about two runs in three; the slow ones read 1.7 to 2.2 times it).
- * The first check job to print it (2026-12-21) read 1.56 to 1.94 ms across the test files on a host
- * whose meadow and terrain chunks took about 1.25 times an ordinary run's: 1.5 for the ordinary host.
+ * The work's best run on an ordinary CI host with nothing else running, in milliseconds: what the
+ * bench's first line prints on a run whose fast tier took about 200 s. A budget is about a machine
+ * running the game, not one sharing its cores with other test files, so a test file's calibration,
+ * taken beside the others, reads higher on the same host and its readings get that room too.
+ *
+ * Read on 2026-12-21 from three check jobs. An ordinary host (fast tier 207 s, meadow chunk 1.99 ms):
+ * 0.94 ms in the bench, 1.05 to 1.39 in the test files. One about a third slower (268 s, 2.66 ms):
+ * 1.56 to 1.94 in the test files. A slow one (322 s, 3.46 ms): 1.85 to 2.23. To record it again,
+ * take the bench's figure the ordinary runs agree on (about two runs in three).
  */
-export const REFERENCE_MS = 1.5;
+export const REFERENCE_MS = 1.0;
 
 /** The most a reading is divided by. Past it the host is too slow to say anything about the code. */
 export const MAX_RELIEF = 2.5;
