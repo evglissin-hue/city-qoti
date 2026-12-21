@@ -117,6 +117,7 @@ const SETUPS = new Map<string, (s: WorldState) => void>([
   [
     'fifteen-minute-town',
     (s) => {
+      s.charter.rank = 'town';
       const home = build(s, 'cottage', 74, 42);
       householdOf(s, 0, home.id, 0);
       s.hearth.sites.push({
@@ -132,6 +133,7 @@ const SETUPS = new Map<string, (s: WorldState) => void>([
   [
     'old-friends',
     (s) => {
+      s.charter.rank = 'town';
       const today = dayIndex(s.tick);
       const a = s.residents[0]!;
       const b = s.residents[3]!;
@@ -144,6 +146,7 @@ const SETUPS = new Map<string, (s: WorldState) => void>([
   [
     'reformed',
     (s) => {
+      s.charter.rank = 'town';
       const r = s.residents[0]!;
       r.reformed = true;
       r.bond = 5;

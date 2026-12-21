@@ -25,6 +25,8 @@ export interface Grove {
   built: number;
   seats: EntityId[];
   flowers: EntityId[];
+  /** It makes the page. */
+  valid: boolean;
 }
 
 /** Grown tree tiles within `reach` of (x, z), ascending. */
@@ -54,55 +56,66 @@ function builtNear(state: WorldState, trees: readonly number[], clear: number): 
   return n;
 }
 
+/** What a grove needs to make the page. */
+export interface GroveNeeds {
+  trees: number;
+  seats: number;
+  flowers: number;
+}
+
 /**
  * The groves by the wildflower pieces (and the seat pieces too with `bySeats`, for the closest
- * attempt), whatever they lack: for each piece, each grown tree
- * within `spread` of it heads a grove of the grown trees within `spread` of that tree. The fullest
- * grove by a piece is kept; groves sharing a tree with one kept before are skipped.
+ * attempt): each grown tree within `spread` of such a piece heads a grove of the grown trees within
+ * `spread` of it. Heads are judged one by one in tile order, each grove on its own, so a grove beside
+ * a bigger one (or one too near a house) is still found; a grove that makes the page claims its
+ * trees, and later groves sharing one are skipped. Every grove not skipped is returned, `valid` or
+ * not, for the closest attempt.
  */
 export function groves(
   state: WorldState,
   spread: number,
   clear: number,
-  needTrees: number,
+  need: GroveNeeds,
   bySeats = false,
 ): Grove[] {
-  const out: Grove[] = [];
-  const taken = new Set<number>();
-  const tried = new Set<number>();
+  const heads = new Set<number>();
   for (const piece of state.decor) {
     if (!isWildflower(piece.def) && !(bySeats && isSeat(piece.def))) continue;
     const t = tileOf(piece);
     const px = t % S;
-    let best: number[] | null = null;
-    for (const head of treesAround(state, px, (t - px) / S, spread)) {
-      if (tried.has(head) || taken.has(head)) continue;
-      tried.add(head);
-      const hx = head % S;
-      const trees = treesAround(state, hx, (head - hx) / S, spread);
-      if (trees.some((x) => taken.has(x))) continue;
-      if (!best || trees.length > best.length) best = trees;
-    }
-    if (!best) continue;
-    for (const x of best) taken.add(x);
-    const seats = piecesNear(state, best, spread, (d) => isSeat(d.def)).map((d) => d.id);
-    const flowers = piecesNear(state, best, spread, (d) => isWildflower(d.def)).map((d) => d.id);
+    for (const head of treesAround(state, px, (t - px) / S, spread)) heads.add(head);
+  }
+  const out: Grove[] = [];
+  const taken = new Set<number>();
+  for (const head of [...heads].sort((a, b) => a - b)) {
+    if (taken.has(head)) continue;
+    const hx = head % S;
+    const trees = treesAround(state, hx, (head - hx) / S, spread);
+    if (trees.some((x) => taken.has(x))) continue;
+    const seats = piecesNear(state, trees, spread, (d) => isSeat(d.def)).map((d) => d.id);
+    const flowers = piecesNear(state, trees, spread, (d) => isWildflower(d.def)).map((d) => d.id);
     // The building check reads the most tiles, so a grove too small is never measured for it.
-    const built = best.length >= needTrees ? builtNear(state, best, clear) : 0;
-    out.push({ trees: best, built, seats, flowers });
+    const built = trees.length >= need.trees ? builtNear(state, trees, clear) : 0;
+    const valid =
+      trees.length >= need.trees &&
+      built === 0 &&
+      seats.length >= need.seats &&
+      flowers.length >= need.flowers;
+    if (valid) for (const x of trees) taken.add(x);
+    out.push({ trees, built, seats, flowers, valid });
   }
   return out;
 }
 
 export const oldTreeSanctuary: Detector = (state, def) => {
-  const needTrees = param(def, 'trees', 3);
-  const needSeats = param(def, 'seats', 2);
-  const needFlowers = param(def, 'flowers', 3);
+  const need = {
+    trees: param(def, 'trees', 3),
+    seats: param(def, 'seats', 2),
+    flowers: param(def, 'flowers', 3),
+  };
   const out: SiteCandidate[] = [];
-  for (const g of groves(state, param(def, 'spread', 3), param(def, 'clear', 4), needTrees)) {
-    if (g.trees.length < needTrees || g.built > 0) continue;
-    if (g.seats.length < needSeats || g.flowers.length < needFlowers) continue;
-    out.push({ anchor: g.trees[0]!, members: [...g.seats, ...g.flowers], tiles: g.trees });
+  for (const g of groves(state, param(def, 'spread', 3), param(def, 'clear', 4), need)) {
+    if (g.valid) out.push({ anchor: g.trees[0]!, members: [...g.seats, ...g.flowers], tiles: g.trees });
   }
   return out;
 };

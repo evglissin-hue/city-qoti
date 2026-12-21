@@ -77,6 +77,7 @@ export const festivalGround: PatternDef = {
   detector: 'festivalGround',
   params: [
     ['lawn', 6],
+    ['maxLawn', 10],
     ['kept', 2],
     ['seats', 4],
   ],

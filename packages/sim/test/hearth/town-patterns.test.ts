@@ -12,6 +12,7 @@ import {
   arcadeScene,
   bandstandScene,
   festivalScene,
+  keep,
   quietScene,
   riversideScene,
   sanctuaryScene,
@@ -92,6 +93,15 @@ describe('Quiet Lane', () => {
     for (let x = 130; x <= 139; x++) w.map.road[60 * S + x] = 3;
     expect(detect(w, 'quiet-lane')).toHaveLength(0);
   });
+
+  it('a square of paving is no lane: eight steps end to end, not eight tiles', () => {
+    const w = standardWorld();
+    road(w, 'path', 130, 60, 132, 62);
+    for (let k = 0; k < 4; k++) build(w, 'cottage', 126 + 2 * k, 63, 2);
+    decor(w, 'bench', 133, 61);
+    decor(w, 'bench', 133, 62);
+    expect(detect(w, 'quiet-lane')).toHaveLength(0);
+  });
 });
 
 describe('Festival Ground', () => {
@@ -118,6 +128,37 @@ describe('Festival Ground', () => {
     const w = scene();
     for (const d of w.decor) if (d.festival) d.festival.kept = false;
     expect(detect(w, 'festival-ground')).toHaveLength(0);
+  });
+
+  it('a third kept piece away from the seats keeps the ground (review: the fullest square won)', () => {
+    const w = festivalScene(standardWorld());
+    const before = detect(w, 'festival-ground');
+    keep(w, decor(w, 'bunting', 161, 105));
+    const after = detect(w, 'festival-ground');
+    expect(after).toHaveLength(1);
+    expect(after[0]!.anchor).toBe(before[0]!.anchor);
+  });
+
+  it('a lawn larger than six tiles holds kept pieces further apart', () => {
+    const w = standardWorld();
+    // An eight-tile lawn ringed by paths, a kept piece in two opposite corners, four seats at its edge.
+    road(w, 'path', 159, 99, 168, 99);
+    road(w, 'path', 159, 108, 168, 108);
+    road(w, 'path', 159, 99, 159, 108);
+    road(w, 'path', 168, 99, 168, 108);
+    keep(w, decor(w, 'bunting', 160, 100));
+    keep(w, decor(w, 'flower-arch', 167, 107));
+    for (const x of [161, 163, 165, 167]) decor(w, 'bench', x, 100);
+    const sites = detect(w, 'festival-ground');
+    expect(sites).toHaveLength(1);
+    expect(sites[0]!.tiles).toHaveLength(64);
+  });
+
+  it('a site that gains a piece keeps its anchor', () => {
+    const w = festivalScene(standardWorld());
+    const before = detect(w, 'festival-ground')[0]!.anchor;
+    keep(w, decor(w, 'bunting', 166, 104));
+    expect(detect(w, 'festival-ground')[0]!.anchor).toBe(before);
   });
 });
 
@@ -171,6 +212,28 @@ describe('Riverside Steps', () => {
     refreshStairs(w, null, [100, 48, 114, 52]);
     decor(w, 'bench', 103, 51);
     decor(w, 'lantern', 102, 49);
+    expect(detect(w, 'riverside-steps')).toHaveLength(0);
+  });
+
+  it("a bridge's deck over the water is not the river's edge", () => {
+    const w = standardWorld();
+    road(w, 'path', 99, 50, 107, 50);
+    w.map.height[50 * S + 99] = 3;
+    refreshStairs(w, null, [97, 48, 110, 52]);
+    decor(w, 'bench', 103, 51);
+    decor(w, 'lantern', 104, 49);
+    expect(detect(w, 'riverside-steps')).toHaveLength(0);
+  });
+
+  it('a long path along the bank is judged where each step meets the water, not end to end', () => {
+    const w = standardWorld();
+    // A bank path along x 102, stairs at its north end, the seat and the lantern ten tiles south.
+    road(w, 'path', 102, 40, 102, 60);
+    road(w, 'path', 103, 40, 105, 40);
+    for (let x = 104; x <= 106; x++) w.map.height[40 * S + x] = 3;
+    refreshStairs(w, null, [100, 38, 108, 62]);
+    decor(w, 'bench', 103, 55);
+    decor(w, 'lantern', 103, 56);
     expect(detect(w, 'riverside-steps')).toHaveLength(0);
   });
 });
@@ -228,5 +291,16 @@ describe('Old Tree Sanctuary', () => {
     const w = scene({ flowers: 2 });
     decor(w, 'flower-bed', 61, 164);
     expect(detect(w, 'old-tree-sanctuary')).toHaveLength(0);
+  });
+
+  it('is found beside a bigger grove that stands too near a house (review)', () => {
+    const w = sanctuaryScene(standardWorld());
+    tree(w, 57, 160);
+    tree(w, 58, 161);
+    tree(w, 57, 162);
+    build(w, 'cottage', 52, 160);
+    const sites = detect(w, 'old-tree-sanctuary');
+    expect(sites).toHaveLength(1);
+    expect(sites[0]!.tiles).not.toContain(160 * S + 57);
   });
 });

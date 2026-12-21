@@ -400,7 +400,7 @@ const quietLane: Explainer = (state, def) => {
   const needSeats = param(def, 'seats', 2);
   const list: Attempt[] = [];
   for (const run of quietRuns(state, param(def, 'maxNoise', 1))) {
-    const len = run.tiles.length;
+    const len = run.span;
     const doors = run.homes.length;
     const seats = run.seats.length;
     const wants: string[] = [];
@@ -428,8 +428,9 @@ const festivalGround: Explainer = (state, def) => {
   const needKept = param(def, 'kept', 2);
   const needSeats = param(def, 'seats', 4);
   const list: Attempt[] = [];
+  const maxSize = Math.max(size, param(def, 'maxLawn', 10));
   for (const piece of keptPieces(state)) {
-    const lawn = lawnAround(state, piece, size, needSeats);
+    const { lawn } = lawnAround(state, piece, size, maxSize, needKept, needSeats);
     const wants: string[] = [];
     if (!lawn.rect) {
       wants.push(
@@ -489,6 +490,7 @@ const riversideSteps: Explainer = (state, def) => {
   const stairReach = param(def, 'stairReach', 5);
   const list: Attempt[] = [];
   for (const m of riverMeetings(state, stairReach, param(def, 'seatReach', 2))) {
+    const at = m.edge;
     const wants: string[] = [];
     if (m.stairs < 0)
       wants.push(
@@ -497,7 +499,7 @@ const riversideSteps: Explainer = (state, def) => {
     if (!m.seats.length) wants.push('a seat within two steps of where the path meets the water');
     if (!m.lights.length) wants.push('a lantern within two steps of where the path meets the water');
     const have = Number(m.stairs >= 0) + Number(m.seats.length > 0) + Number(m.lights.length > 0);
-    list.push({ score: (1 + have) / 4, x: m.edge[0]! % S, z: Math.floor(m.edge[0]! / S), wants });
+    list.push({ score: (1 + have) / 4, x: at % S, z: Math.floor(at / S), wants });
   }
   return best(list);
 };
@@ -537,7 +539,13 @@ const oldTreeSanctuary: Explainer = (state, def) => {
   const needSeats = param(def, 'seats', 2);
   const needFlowers = param(def, 'flowers', 3);
   const list: Attempt[] = [];
-  for (const g of groves(state, spread, clear, needTrees, true)) {
+  for (const g of groves(
+    state,
+    spread,
+    clear,
+    { trees: needTrees, seats: needSeats, flowers: needFlowers },
+    true,
+  )) {
     const trees = g.trees.length;
     const wants: string[] = [];
     if (trees < needTrees)

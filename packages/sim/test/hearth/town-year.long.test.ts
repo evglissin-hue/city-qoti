@@ -28,7 +28,12 @@ describe('a Town year with its pages', () => {
       'old-tree-sanctuary',
       'quiet-lane',
       'riverside-steps',
-    ])
+    ]) {
       expect(found, id).toContain(id);
+      expect(
+        a.hearth.sites.some((x) => x.pattern === id),
+        `${id} stands at the year's end`,
+      ).toBe(true);
+    }
   });
 });

@@ -4,6 +4,7 @@
 import { isMasterGood } from '../state/masters';
 import { content } from '@qoti/content';
 import type { WorldState } from '../contracts';
+import { rankAtLeast } from '../state/village';
 import { findById } from '../state/entities';
 import { familyIndex, hasTag, isFood, jobsOf } from '../state/zones';
 import { gardenFlavors } from '../systems/hearth/garden';
@@ -84,6 +85,13 @@ function paramOf(params: readonly [string, number][] | undefined, name: string, 
 }
 
 /**
+ * The Town's feats are earned from Town rank (Ruling 44): a Hamlet has every home a few steps from
+ * everything, so the 15-Minute Town would be met by the first cottage, and a Village plays exactly as
+ * it did before the Town's feats were real.
+ */
+const TOWN_FEATS_FROM = 'town';
+
+/**
  * Patterns that count as a green place besides every page with a 'nature' site bonus: lawns and
  * parks whose site bonus is comfort or none, though they are plainly somewhere to sit on grass.
  */
@@ -155,9 +163,11 @@ export function fifteenMinuteTown(
   _bind?: Binding,
   params?: readonly [string, number][],
 ): boolean {
+  if (!rankAtLeast(state, TOWN_FEATS_FROM)) return false;
   const reach = paramOf(params, 'tiles', 10);
   const size = Math.max(1, Math.ceil(reach));
-  const r2 = reach * reach;
+  // A rounded disk, as the Pattern Book's reaches are (geo's `within`).
+  const r2 = reach * reach + reach;
   const food = new SpotBuckets(size);
   const work = new SpotBuckets(size);
   const green = new SpotBuckets(size);
@@ -202,6 +212,7 @@ export function reformedAtBond(
   _bind?: Binding,
   params?: readonly [string, number][],
 ): boolean {
+  if (!rankAtLeast(state, TOWN_FEATS_FROM)) return false;
   const bond = paramOf(params, 'bond', 5);
   return state.residents.some((r) => r.reformed === true && r.bond >= bond);
 }
@@ -215,6 +226,7 @@ export function oldFriends(
   _bind?: Binding,
   params?: readonly [string, number][],
 ): boolean {
+  if (!rankAtLeast(state, TOWN_FEATS_FROM)) return false;
   const level = paramOf(params, 'level', 5);
   const settledBy = dayIndex(state.tick) - paramOf(params, 'days', 48);
   const veteran = new Map<number, boolean>();

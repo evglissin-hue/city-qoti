@@ -1,4 +1,4 @@
-// Quiet Lane: a lane or path run of `length` (8) or more connected tiles, every one with noise of
+// Quiet Lane: a lane or path run `length` (8) or more steps long end to end (its longest walk), every one with noise of
 // `maxNoise` (1) or less (no workshop, busy street or cart within earshot), with `doors` (4) or more
 // home doors facing it and `seats` (2) or more seat pieces along it. The run is the quiet part of the
 // lane: a noisy tile ends it. Anchored on its smallest tile.
@@ -7,7 +7,15 @@ import { MAP_SIZE } from '../../../../constants';
 import type { Building, EntityId, WorldState } from '../../../../contracts';
 import { isHomeDef } from '../../../../conditions/geo';
 import { doorTile } from '../../../movement/api';
-import { components, type Detector, param, roadTiles, type SiteCandidate, taggedAlong } from '../shared';
+import {
+  components,
+  type Detector,
+  param,
+  roadTiles,
+  type SiteCandidate,
+  spanLength,
+  taggedAlong,
+} from '../shared';
 
 const S = MAP_SIZE;
 
@@ -15,6 +23,8 @@ const S = MAP_SIZE;
 export interface QuietRun {
   /** Its tiles, ascending. */
   tiles: number[];
+  /** Steps end to end along it (its longest walk, as Hedgerow Lane measures). */
+  span: number;
   /** Homes whose doors open onto it, by id. */
   homes: EntityId[];
   /** Seat pieces along it (on a tile of it or beside one), by id. */
@@ -40,7 +50,7 @@ function homesByDoor(state: WorldState): Map<number, Building[]> {
 
 /**
  * Every quiet stretch of lane or path that has a home door or a seat on it (a bare stretch is no
- * attempt at the page). `minTiles` skips shorter ones before their seats are counted.
+ * attempt at the page). `minTiles` skips those shorter end to end before their seats are counted.
  */
 export function quietRuns(state: WorldState, maxNoise: number, minTiles = 1): QuietRun[] {
   const noise = state.map.charmNoise;
@@ -60,12 +70,16 @@ export function quietRuns(state: WorldState, maxNoise: number, minTiles = 1): Qu
     for (const t of comp) {
       for (const b of doors.get(t) ?? []) homes.push(b.id);
       if (loud.size === 0) continue;
-      if (loud.has(t + 1) || loud.has(t - 1) || loud.has(t + S) || loud.has(t - S)) noisyEnds++;
+      const x = t % S;
+      if ((x < S - 1 && loud.has(t + 1)) || (x > 0 && loud.has(t - 1)) || loud.has(t + S) || loud.has(t - S))
+        noisyEnds++;
     }
+    const span = spanLength(comp);
+    if (span < minTiles) continue;
     const seats = taggedAlong(state, comp, 'seat');
     if (homes.length === 0 && seats.length === 0) continue;
     homes.sort((a, b) => a - b);
-    out.push({ tiles: comp, homes, seats, noisyEnds });
+    out.push({ tiles: comp, span, homes, seats, noisyEnds });
   }
   return out;
 }

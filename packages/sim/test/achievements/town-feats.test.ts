@@ -37,9 +37,10 @@ function site(s: WorldState, pattern: string, x: number, z: number, tiles: numbe
   s.hearth.sites.push({ pattern, anchor: z * S + x, members: [], tiles, seats: [0], tick: 0 });
 }
 
-/** The fixture's people with no households or buildings of theirs: a bare town to lay out by hand. */
+/** The fixture's people with no households or buildings of theirs: a bare Town to lay out by hand. */
 function bare() {
   const s = standardWorld();
+  s.charter.rank = 'town';
   const f = hamletFixture();
   s.residents = f.state.residents.map((r) => ({ ...r, friends: [] }));
   s.nextId = Math.max(s.nextId, ...s.residents.map((r) => r.id + 1));
@@ -134,6 +135,23 @@ describe('reformedAtBond', () => {
     const s = bare();
     s.residents[0]!.bond = 5;
     expect(reformedAtBond(s, undefined, [['bond', 5]])).toBe(false);
+  });
+});
+
+describe('before Town rank', () => {
+  it('none of the three holds in a Village, whatever it has', () => {
+    const s = bare();
+    const home = build(s, 'cottage', 50, 50);
+    household(s, 0, home.id);
+    stall(s, 54, 50);
+    site(s, 'pocket-park', 50, 46);
+    s.residents[0]!.reformed = true;
+    s.residents[0]!.bond = 5;
+    expect(fifteenMinuteTown(s)).toBe(true);
+    expect(reformedAtBond(s)).toBe(true);
+    s.charter.rank = 'village';
+    expect(fifteenMinuteTown(s)).toBe(false);
+    expect(reformedAtBond(s)).toBe(false);
   });
 });
 
