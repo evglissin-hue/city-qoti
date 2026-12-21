@@ -83,6 +83,7 @@ export {
   type KitPart,
 } from './kits';
 export { MASTER_EMBLEMS } from './kits/masterSign';
+export { ROWING_BOAT_DRAFT } from './kits/garden';
 export { EAVES_KINDS, EAVES_TOP, eavesHooks, type EavesKind } from './kits/homes';
 export { plaqueGeometry, ROSETTE_COLORS, rosetteGeometry } from './kits/show';
 export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';

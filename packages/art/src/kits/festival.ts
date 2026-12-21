@@ -7,6 +7,7 @@ import { mixHex, seeded, ShapeBuilder, vary, type V3, PLAIN_BLOB } from '../geom
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
+import { farBox, farCylinder } from './decorFar';
 import { clothOf, faded, restOf } from './lamplight';
 import { FLOWERS } from './style';
 import type { Kit, KitBuildOptions } from './types';
@@ -766,3 +767,130 @@ export function stoneRing(s: ShapeBuilder, rnd: () => number): void {
     );
   }
 }
+
+// --- Festival pole --------------------------------------------------------------------------------
+
+export const festivalPole: Kit = {
+  id: 'festival-pole',
+  kind: 'decor',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 103);
+    const s = builder(opts);
+    // A barber-striped pole on a stone socket with a gilded ball and a flag, and four pennant
+    // strings from a ring near the top out to pegs in the ground. Not the maypole: no ribbons, no
+    // wreath, and the strings stand out wide.
+    const cream = palette.plasterCream;
+    const red = vary(palette.accentRed, rnd, 0.3);
+    const gilt = 0xe0b23c;
+    const TOP = 1.1;
+    const R = 0.048;
+    const SIDES = 8;
+    const ROWS = 8;
+    s.surface(SURFACE.stone);
+    const stone = vary(palette.stone, rnd, 0.6);
+    s.levels(
+      () => {
+        s.cylinder(0, 0, 0.13, 0.085, 0, 0.11, stone, 8);
+      },
+      () => farCylinder(s, 0, 0, 0.13, 0.075, 0, 0.11, stone, 6, 0, true),
+    );
+    // The stripes wind round as they climb: each face's color follows its row and side together.
+    s.surface(SURFACE.paintedWood);
+    const column = (sides: number, rows: number, step: number): void => {
+      for (let j = 0; j < rows; j++) {
+        const y0 = 0.1 + ((TOP - 0.1) * j) / rows;
+        const y1 = 0.1 + ((TOP - 0.1) * (j + 1)) / rows;
+        for (let i = 0; i < sides; i++) {
+          const a0 = (i / sides) * Math.PI * 2;
+          const a1 = ((i + 1) / sides) * Math.PI * 2;
+          const mid = (a0 + a1) / 2;
+          const c = (i + j * step) % sides < sides / 2 ? red : cream;
+          s.quad(
+            [Math.cos(a0) * R, y0, Math.sin(a0) * R],
+            [Math.cos(a1) * R, y0, Math.sin(a1) * R],
+            [Math.cos(a1) * R, y1, Math.sin(a1) * R],
+            [Math.cos(a0) * R, y1, Math.sin(a0) * R],
+            c,
+            [Math.cos(mid), 0, Math.sin(mid)],
+          );
+        }
+      }
+    };
+    s.levels(
+      () => column(SIDES, ROWS, 2),
+      () => column(4, 5, 1),
+    );
+    // The ring the strings hang from, the ball and the flag.
+    s.surface(SURFACE.plain);
+    s.levels(
+      () => {
+        s.cylinder(0, 0, 0.072, 0.072, 0.99, 1.03, gilt, 6);
+        s.cylinder(0, 0, 0.045, 0.02, TOP, TOP + 0.025, gilt, 6);
+        s.blob(0, TOP + 0.075, 0, 0.065, 0.065, 0.065, gilt, 1);
+        s.cylinder(0, 0, 0.007, 0.007, TOP + 0.12, TOP + 0.2, palette.timber, 4);
+      },
+      () => {
+        farCylinder(s, 0, 0, 0.072, 0.072, 0.99, 1.03, gilt, 4, 0, false);
+        farBox(s, -0.045, TOP + 0.02, -0.045, 0.045, TOP + 0.12, 0.045, gilt);
+      },
+    );
+    s.surface(SURFACE.flags);
+    const flag = (a: V3, b: V3, c: V3, hex: number): void => {
+      s.tri(a, b, c, hex, [0, 0, 1]);
+      s.tri(c, b, a, hex, [0, 0, -1]);
+    };
+    s.essential(() => flag([0, TOP + 0.2, 0], [0.14, TOP + 0.165, 0], [0, TOP + 0.13, 0], red));
+    const colors = [FESTIVAL_COLORS[0]!, FESTIVAL_COLORS[1]!, FESTIVAL_COLORS[2]!, FESTIVAL_COLORS[3]!];
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+      const ux = Math.cos(a);
+      const uz = Math.sin(a);
+      const top: V3 = [ux * 0.055, 1.0, uz * 0.055];
+      const peg: V3 = [ux * 0.42, 0.07, uz * 0.42];
+      const at = (t: number): V3 => [
+        top[0] + (peg[0] - top[0]) * t,
+        top[1] + (peg[1] - top[1]) * t - 4 * t * (1 - t) * 0.09,
+        top[2] + (peg[2] - top[2]) * t,
+      ];
+      s.surface(SURFACE.plain);
+      s.nearOnly(() => {
+        for (let i = 0; i < 3; i++) {
+          const p = at(i / 3);
+          const q = at((i + 1) / 3);
+          for (const side of [1, -1])
+            s.quad(p, q, [q[0], q[1] - 0.009, q[2]], [p[0], p[1] - 0.009, p[2]], cream, [
+              -uz * side,
+              0,
+              ux * side,
+            ]);
+        }
+      });
+      // Pennants hang from the string, seen from both sides.
+      const pennant = (t0: number, t1: number, drop: number, hex: number): void => {
+        const p = at(t0);
+        const q = at(t1);
+        const m: V3 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - drop, (p[2] + q[2]) / 2];
+        s.tri(p, q, m, hex, [-uz, 0, ux]);
+        s.tri(q, p, m, hex, [uz, 0, -ux]);
+      };
+      s.surface(SURFACE.flags);
+      s.levels(
+        () => {
+          for (let i = 0; i < 4; i++)
+            pennant(0.12 + i * 0.2, 0.3 + i * 0.2, 0.13, colors[(i + k) % colors.length]!);
+        },
+        () => {
+          pennant(0.1, 0.5, 0.14, colors[k]!);
+          pennant(0.52, 0.92, 0.14, colors[(k + 1) % colors.length]!);
+        },
+      );
+      s.surface(SURFACE.timber);
+      s.levels(
+        () => s.box(peg[0] - 0.014, 0, peg[2] - 0.014, peg[0] + 0.014, 0.09, peg[2] + 0.014, palette.timber),
+        () => undefined,
+      );
+    }
+    s.surface(SURFACE.plain);
+    return s.build();
+  },
+};

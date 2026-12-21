@@ -1,7 +1,7 @@
 // Garden and street decor added in I1 (Pattern Book pieces and friends): a birdbath, curved and ring
 // benches, a hanging lantern on a crook, a herb planter, a mooring post, a planter wall and a
 // wildflower verge. Centered on the origin; linear pieces run along +x from -0.5 to 0.5.
-import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
+import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
@@ -565,6 +565,683 @@ export const wildflowerDrift: Kit = {
         s.blob(0, 0.05, 0, 0.1, 0.035, 0.085, mixHex(colors[0]!, colors[1]!, 0.5), 0);
       },
     );
+    s.surface(SURFACE.plain);
+    return s.build();
+  },
+};
+
+/** An eight-faced bud: a rose or a trailing bloom, cheaper than a blob and never dropped by size. */
+function bud(s: ShapeBuilder, x: number, y: number, z: number, r: number, hex: number): void {
+  const ring: V3[] = [
+    [x + r, y, z],
+    [x, y, z + r],
+    [x - r, y, z],
+    [x, y, z - r],
+  ];
+  for (let i = 0; i < 4; i++) {
+    const a = ring[i]!;
+    const b = ring[(i + 1) % 4]!;
+    const out: V3 = [(a[0] + b[0]) / 2 - x, 0, (a[2] + b[2]) / 2 - z];
+    s.tri(a, b, [x, y + r * 0.8, z], hex, [out[0], r, out[2]]);
+    s.tri(a, b, [x, y - r * 0.8, z], hex, [out[0], -r, out[2]]);
+  }
+}
+
+export const hangingBasket: Kit = {
+  id: 'hanging-basket',
+  kind: 'decor',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 43);
+    const s = new ShapeBuilder(opts?.lod ?? 'high');
+    // A quiet iron post with a scrolled bracket, and one generous wicker basket of geraniums with
+    // greens and blooms spilling over the rim. The far level is the post, the basket and its crown.
+    const wicker = vary(0xb08a55, rnd, 0.5);
+    const rim = vary(0x8a6a40, rnd, 0.5);
+    const green = vary(palette.leaf, rnd, 0.8);
+    const trail = vary(palette.birchLeaf, rnd, 0.8);
+    const blooms = [palette.flowerGeranium, palette.flowerA, palette.blossom];
+    const bx = 0.05;
+    const iron = palette.metal;
+    const post: V3[] = [
+      [-0.14, 0.58, 0],
+      [-0.06, 0.62, 0],
+      [0.02, 0.62, 0],
+      [bx, 0.56, 0],
+    ];
+    s.surface(SURFACE.wroughtIron);
+    s.levels(
+      () => {
+        s.cylinder(-0.14, 0, 0.045, 0.035, 0, 0.035, palette.stone, 6);
+        beam(s, [-0.14, 0, 0], post[0]!, 0.014, iron);
+        for (let i = 0; i < post.length - 1; i++) beam(s, post[i]!, post[i + 1]!, 0.01, iron);
+        // The scroll under the arm.
+        beam(s, [-0.14, 0.48, 0], [-0.07, 0.55, 0], 0.007, iron);
+        beam(s, [-0.07, 0.55, 0], [-0.02, 0.58, 0], 0.007, iron);
+      },
+      () => {
+        farBox(s, -0.155, 0, -0.015, -0.125, 0.6, 0.015, iron);
+        farBox(s, -0.14, 0.59, -0.012, bx, 0.62, 0.012, iron, 'b');
+      },
+    );
+    s.surface(SURFACE.plain);
+    s.nearOnly(() => {
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + 0.5;
+        beam(s, [bx, 0.56, 0], [bx + Math.cos(a) * 0.11, 0.39, Math.sin(a) * 0.11], 0.004, iron);
+      }
+    });
+    s.surface(SURFACE.woodGrain);
+    s.levels(
+      () => {
+        s.cylinder(bx, 0, 0.065, 0.12, 0.28, 0.38, wicker, 8);
+        s.cylinder(bx, 0, 0.128, 0.128, 0.37, 0.395, rim, 8);
+      },
+      () => farCylinder(s, bx, 0, 0.07, 0.125, 0.28, 0.395, wicker, 6, 0, false),
+    );
+    s.surface(SURFACE.leaf);
+    s.levels(
+      () => {
+        s.blob(bx, 0.41, 0, 0.125, 0.055, 0.125, green, 0);
+        // Trails over the rim, each a few leaves on their way down.
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + rnd() * 0.5;
+          const len = 0.09 + rnd() * 0.08;
+          const x = bx + Math.cos(a) * 0.135;
+          const z = Math.sin(a) * 0.135;
+          const x1 = bx + Math.cos(a) * 0.145;
+          const z1 = Math.sin(a) * 0.145;
+          const tx = -Math.sin(a) * 0.008;
+          const tz = Math.cos(a) * 0.008;
+          for (const face of [1, -1])
+            s.quad(
+              [x - tx, 0.39, z - tz],
+              [x + tx, 0.39, z + tz],
+              [x1 + tx, 0.39 - len, z1 + tz],
+              [x1 - tx, 0.39 - len, z1 - tz],
+              trail,
+              [Math.cos(a) * face, 0, Math.sin(a) * face],
+            );
+          bud(s, x, 0.39 - len * 0.55, z, 0.022, trail);
+          if (i % 2 === 0) bud(s, x1, 0.39 - len, z1, 0.02, blooms[1]!);
+        }
+      },
+      () => s.blob(bx, 0.4, 0, 0.14, 0.07, 0.14, trail, 0),
+    );
+    s.surface(SURFACE.flowers);
+    s.levels(
+      () => {
+        bud(s, bx, 0.48, 0, 0.045, blooms[0]!);
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * Math.PI * 2 + rnd() * 0.4;
+          const r = 0.07 + rnd() * 0.045;
+          bud(
+            s,
+            bx + Math.cos(a) * r,
+            0.43 + rnd() * 0.04,
+            Math.sin(a) * r,
+            0.032 + rnd() * 0.01,
+            blooms[i % 3]!,
+          );
+        }
+      },
+      () => {
+        s.blob(bx, 0.45, 0, 0.09, 0.05, 0.09, blooms[0]!, 0);
+        farBox(s, bx - 0.11, 0.42, -0.02, bx - 0.06, 0.47, 0.04, blooms[1]!);
+        farBox(s, bx + 0.05, 0.42, -0.06, bx + 0.1, 0.47, 0, blooms[2]!);
+      },
+    );
+    s.surface(SURFACE.plain);
+    return s.build();
+  },
+};
+
+export const gardenGate: Kit = {
+  id: 'garden-gate',
+  kind: 'decor',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 44);
+    const s = new ShapeBuilder(opts?.lod ?? 'high');
+    // A low picket gate hinged on the left post, standing a little ajar toward +z, under a hooped
+    // rose arch. The arch is what tells it from a length of fence.
+    const post = vary(palette.darkWood, rnd, 0.5);
+    const paint = vary(palette.plasterSage, rnd, 0.4);
+    const hoop = vary(palette.wood, rnd, 0.4);
+    const green = vary(palette.leaf, rnd, 0.8);
+    const roses = [palette.flowerA, palette.blossom, palette.flowerGeranium];
+    const R = 0.25;
+    const spring = 0.29;
+    // Where the gate leaf is: from the hinge along a line swung 0.45 radians out.
+    const ca = Math.cos(0.45);
+    const sa = Math.sin(0.45);
+    const leaf = (d: number, y: number): V3 => [-0.21 + ca * d, y, sa * d];
+    const W = 0.4;
+    s.surface(SURFACE.woodGrain);
+    s.levels(
+      () => {
+        for (const x of [-R, R]) {
+          s.box(x - 0.03, 0, -0.045, x + 0.03, spring, 0.045, post);
+          s.cylinder(x, 0, 0.042, 0, spring, spring + 0.04, post, 4, Math.PI / 4);
+        }
+      },
+      () => {
+        for (const x of [-R, R]) farBox(s, x - 0.03, 0, -0.045, x + 0.03, spring + 0.02, 0.045, post);
+      },
+    );
+    // The arch: two thin hoops with rungs between.
+    const at = (i: number, n: number, z: number): V3 => {
+      const a = Math.PI * (i / n);
+      return [-Math.cos(a) * R, spring + Math.sin(a) * R, z];
+    };
+    const band = (n: number, z0: number, z1: number, thick: number): void => {
+      for (let i = 0; i < n; i++) {
+        const a = at(i, n, z0);
+        const b = at(i + 1, n, z0);
+        const mx = (a[0] + b[0]) / 2;
+        const my = (a[1] + b[1]) / 2 - spring;
+        const ai: V3 = [a[0] * (1 - thick / R), spring + (a[1] - spring) * (1 - thick / R), z0];
+        const bi: V3 = [b[0] * (1 - thick / R), spring + (b[1] - spring) * (1 - thick / R), z0];
+        const far = (p: V3): V3 => [p[0], p[1], z1];
+        s.quad(a, b, far(b), far(a), hoop, [mx, my, 0]);
+        s.quad(ai, bi, b, a, hoop, [0, 0, z0 - z1]);
+        s.quad(far(ai), far(bi), far(b), far(a), hoop, [0, 0, z1 - z0]);
+      }
+    };
+    s.levels(
+      () => {
+        band(6, -0.04, -0.02, 0.03);
+        band(6, 0.02, 0.04, 0.03);
+        for (const i of [1, 3, 5]) beam(s, at(i, 6, -0.03), at(i, 6, 0.03), 0.006, hoop);
+      },
+      () => band(5, -0.03, 0.03, 0.03),
+    );
+    s.surface(SURFACE.paintedWood);
+    s.levels(
+      () => {
+        beam(s, leaf(0, 0.08), leaf(W, 0.08), 0.012, paint);
+        beam(s, leaf(0, 0.2), leaf(W, 0.2), 0.012, paint);
+        for (let i = 0; i < 5; i++) {
+          const d = 0.02 + (i * (W - 0.04)) / 4;
+          const h = 0.22 + Math.abs(i - 2) * 0.03;
+          beam(s, leaf(d, 0.03), leaf(d, h), 0.016, paint);
+        }
+      },
+      () => {
+        const n: V3 = [-sa, 0, ca];
+        s.quad(leaf(0, 0.04), leaf(W, 0.04), leaf(W, 0.24), leaf(0, 0.24), paint, n);
+        s.quad(leaf(0, 0.04), leaf(W, 0.04), leaf(W, 0.24), leaf(0, 0.24), paint, [sa, 0, -ca]);
+      },
+    );
+    // Climbing roses: leaf clumps on the hoop with blooms on them, thickest up the left side.
+    const spots = [0.6, 1.8, 3.1, 4.3, 5.4];
+    for (let k = 0; k < spots.length; k++) {
+      const p = at(spots[k]!, 6, 0);
+      s.surface(SURFACE.leaf);
+      s.levels(
+        () => s.blob(p[0], p[1], p[2], 0.06, 0.045, 0.06, green, 0),
+        () => (k % 2 === 0 ? s.blob(p[0], p[1], p[2], 0.085, 0.06, 0.065, green, 0) : undefined),
+      );
+      s.surface(SURFACE.flowers);
+      s.nearOnly(() => {
+        for (const side of [-1, 1])
+          bud(
+            s,
+            p[0] + (rnd() - 0.5) * 0.05,
+            p[1] + rnd() * 0.035,
+            side * (0.045 + rnd() * 0.012),
+            0.027,
+            roses[(k + (side > 0 ? 1 : 0)) % 3]!,
+          );
+      });
+    }
+    s.surface(SURFACE.flowers);
+    s.levels(
+      () => {
+        s.surface(SURFACE.leaf);
+        s.blob(-R, 0.05, 0.05, 0.05, 0.05, 0.035, green, 0);
+        s.surface(SURFACE.flowers);
+        bud(s, -R, 0.1, 0.07, 0.022, roses[0]!);
+      },
+      () => {
+        for (const i of [1.8, 3.1, 4.3]) {
+          const p = at(i, 6, 0);
+          farBox(s, p[0] - 0.025, p[1] + 0.01, -0.07, p[0] + 0.025, p[1] + 0.06, 0.07, roses[0]!);
+        }
+      },
+    );
+    s.surface(SURFACE.plain);
+    return s.build();
+  },
+};
+
+export const coldFrame: Kit = {
+  id: 'cold-frame',
+  kind: 'decor',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 45);
+    const s = new ShapeBuilder(opts?.lod ?? 'high');
+    // A low timber box, taller at the back (-z), with three slanted lights. The middle one is
+    // propped open on a stick and shows rows of seedlings; the two shut ones hint at theirs.
+    const wood = vary(palette.wood, rnd, 0.6);
+    const frame = vary(palette.plasterCream, rnd, 0.4);
+    const glass = 0x9fc0cc;
+    const sprout = vary(palette.birchLeaf, rnd, 0.6);
+    const X = 0.27;
+    const Z = 0.2;
+    const back = 0.17;
+    const front = 0.09;
+    // The height of the lights' plane at depth z.
+    const top = (z: number): number => back + ((front - back) * (z + Z)) / (2 * Z);
+    s.surface(SURFACE.woodGrain);
+    s.levels(
+      () => {
+        s.box(-X, 0, -Z, X, back, -Z + 0.025, wood);
+        s.box(-X, 0, Z - 0.025, X, front, Z, wood);
+        for (const x of [-X, X - 0.025]) {
+          const x1 = x + 0.025;
+          const out: V3 = [x < 0 ? -1 : 1, 0, 0];
+          for (const u of [x, x1]) {
+            const n: V3 = u === x ? [-1, 0, 0] : [1, 0, 0];
+            s.quad([u, 0, -Z], [u, 0, Z], [u, front, Z], [u, back, -Z], wood, n);
+          }
+          s.quad([x, back, -Z], [x1, back, -Z], [x1, front, Z], [x, front, Z], wood, [out[0] * 0.01, 1, 0]);
+        }
+      },
+      () => {
+        farBox(s, -X, 0, -Z, X, front, Z, wood);
+        farBox(s, -X, front, -Z, X, back, -Z + 0.03, wood);
+      },
+    );
+    s.surface(SURFACE.dirt);
+    s.quad(
+      [-X + 0.02, 0.07, -Z + 0.02],
+      [X - 0.02, 0.07, -Z + 0.02],
+      [X - 0.02, 0.07, Z - 0.02],
+      [-X + 0.02, 0.07, Z - 0.02],
+      palette.soil,
+      [0, 1, 0],
+    );
+    // Seedlings in the open middle bay: three rows of little leaf pairs.
+    s.surface(SURFACE.leaf);
+    s.levels(
+      () => {
+        for (let r = 0; r < 3; r++)
+          for (let i = 0; i < 3; i++)
+            bud(s, -0.055 + i * 0.055 + (rnd() - 0.5) * 0.008, 0.095, -0.11 + r * 0.105, 0.024, sprout);
+      },
+      () => {
+        for (const z of [-0.11, 0, 0.1]) farBox(s, -0.075, 0.07, z, 0.075, 0.1, z + 0.035, sprout);
+      },
+    );
+    const bay = (2 * X - 0.03) / 3;
+    const lights = [-X + 0.015, -X + 0.015 + bay, -X + 0.015 + 2 * bay];
+    // One light on the box's slope, or swung up from its back edge by `lift` at the front.
+    const light = (x0: number, lift: number): void => {
+      const x1 = x0 + bay - 0.012;
+      const z0 = -Z;
+      const z1 = Z + 0.01;
+      const y = (z: number): number => top(z) + 0.006 + (lift * (z - z0)) / (z1 - z0);
+      const q = (a: number, c: number, b: number, d: number, hex: number, up = 0): void => {
+        s.quad([a, y(c) + up, c], [b, y(c) + up, c], [b, y(d) + up, d], [a, y(d) + up, d], hex, [0, 1, 0.2]);
+      };
+      s.surface(SURFACE.glass);
+      q(x0, z0, x1, z1, glass);
+      if (lift > 0) {
+        s.quad(
+          [x0, y(z0) - 0.003, z0],
+          [x1, y(z0) - 0.003, z0],
+          [x1, y(z1) - 0.003, z1],
+          [x0, y(z1) - 0.003, z1],
+          glass,
+          [0, -1, -0.2],
+        );
+      }
+      s.surface(SURFACE.paintedWood);
+      s.levels(
+        () => {
+          const w = 0.02;
+          q(x0, z0, x1, z0 + w, frame, 0.004);
+          q(x0, z1 - w, x1, z1, frame, 0.004);
+          q(x0, z0, x0 + w, z1, frame, 0.004);
+          q(x1 - w, z0, x1, z1, frame, 0.004);
+          const xm = (x0 + x1) / 2;
+          q(xm - 0.005, z0, xm + 0.005, z1, frame, 0.004);
+        },
+        () => q(x0, z1 - 0.035, x1, z1, frame, 0.004),
+      );
+    };
+    light(lights[0]!, 0);
+    light(lights[2]!, 0);
+    light(lights[1]!, 0.14);
+    // Green shadows under the shut glass, and the stick holding the open one up.
+    s.surface(SURFACE.leaf);
+    s.nearOnly(() => {
+      for (const x0 of [lights[0]!, lights[2]!])
+        for (let r = 0; r < 3; r++) {
+          const z = -0.11 + r * 0.1;
+          for (const dx of [0.045, bay - 0.07]) bud(s, x0 + dx, top(z) + 0.008, z, 0.017, sprout);
+        }
+    });
+    s.surface(SURFACE.woodGrain);
+    s.nearOnly(() =>
+      beam(s, [0.03, 0.07, Z - 0.04], [0.04, top(Z) + 0.135, Z - 0.005], 0.007, palette.timber),
+    );
+    s.surface(SURFACE.plain);
+    return s.build();
+  },
+};
+
+/**
+ * How deep the rowing boat sits when it floats: its waterline is this far above the keel, which is
+ * at y = 0 in the kit. A client that draws it on water lifts it to the surface less this much.
+ */
+export const ROWING_BOAT_DRAFT = 0.045;
+
+export const rowingBoat: Kit = {
+  id: 'rowing-boat',
+  kind: 'decor',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 46);
+    const s = new ShapeBuilder(opts?.lod ?? 'high');
+    // A small clinker-built boat, bow toward +x: a white lower strake and a red sheer strake, a
+    // flat transom, two thwarts, a pair of oars shipped across them and the painter coiled forward.
+    const white = vary(palette.white, rnd, 0.3);
+    const sheer = vary(rnd() < 0.5 ? palette.accentRed : palette.navy, rnd, 0.3);
+    const wood = vary(palette.wood, rnd, 0.5);
+    const oar = vary(palette.plasterButter, rnd, 0.3);
+    const rope = 0xcdb27c;
+    // Stations from stern to bow: x, half width at the gunwale, keel height and gunwale height.
+    const near: readonly (readonly [number, number, number, number])[] = [
+      [-0.3, 0.1, 0.012, 0.13],
+      [-0.16, 0.128, 0, 0.115],
+      [0, 0.135, 0, 0.11],
+      [0.14, 0.115, 0.004, 0.118],
+      [0.24, 0.07, 0.016, 0.135],
+      [0.31, 0, 0.05, 0.16],
+    ];
+    const coarse = [near[0]!, near[2]!, near[4]!, near[5]!];
+    /** The point at a station on one side: `k` 0 at the keel, 1 at the lap, 2 at the gunwale. */
+    const at = (q: readonly [number, number, number, number], side: number, k: number): V3 => {
+      const [x, w, keel, top] = q;
+      if (k === 0) return [x, keel, side * w * 0.45];
+      if (k === 1) return [x, keel + (top - keel) * 0.55, side * w * 0.92];
+      return [x, top, side * w];
+    };
+    const hull = (stations: typeof near, inside: boolean): void => {
+      for (let i = 0; i < stations.length - 1; i++) {
+        const a = stations[i]!;
+        const b = stations[i + 1]!;
+        for (const side of [-1, 1]) {
+          s.surface(SURFACE.paintedWood);
+          s.quad(at(a, side, 0), at(b, side, 0), at(b, side, 1), at(a, side, 1), white, [0, -0.3, side]);
+          s.quad(at(a, side, 1), at(b, side, 1), at(b, side, 2), at(a, side, 2), sheer, [0, -0.1, side]);
+          if (!inside) continue;
+          s.surface(SURFACE.woodGrain);
+          const inset = (p: V3): V3 => [p[0], p[1] + 0.004, p[2] * 0.93];
+          s.quad(
+            inset(at(a, side, 0)),
+            inset(at(b, side, 0)),
+            inset(at(b, side, 2)),
+            inset(at(a, side, 2)),
+            wood,
+            [0, 0.6, -side],
+          );
+        }
+        s.surface(SURFACE.woodGrain);
+        s.quad(at(a, -1, 0), at(b, -1, 0), at(b, 1, 0), at(a, 1, 0), mixHex(wood, 0x000000, 0.15), [0, 1, 0]);
+      }
+      // The transom, seen from both sides.
+      const t = stations[0]!;
+      for (const [k0, k1, hex] of [
+        [0, 1, white],
+        [1, 2, sheer],
+      ] as const) {
+        s.surface(SURFACE.paintedWood);
+        s.quad(at(t, -1, k0), at(t, 1, k0), at(t, 1, k1), at(t, -1, k1), hex, [-1, 0, 0]);
+        s.surface(SURFACE.woodGrain);
+        s.quad(at(t, -1, k0), at(t, 1, k0), at(t, 1, k1), at(t, -1, k1), wood, [1, 0, 0]);
+      }
+    };
+    s.levels(
+      () => hull(near, true),
+      () => hull(coarse, true),
+    );
+    // The gunwale rail and the lap line along the hull.
+    s.surface(SURFACE.woodGrain);
+    s.levels(
+      () => {
+        for (let i = 0; i < near.length - 1; i++)
+          for (const side of [-1, 1]) {
+            beam(s, at(near[i]!, side, 2), at(near[i + 1]!, side, 2), 0.009, palette.timber);
+            const out = (p: V3): V3 => [p[0], p[1], p[2] + side * 0.002];
+            const down = (p: V3): V3 => [p[0], p[1] - 0.009, p[2]];
+            const p = out(at(near[i]!, side, 1));
+            const q = out(at(near[i + 1]!, side, 1));
+            s.quad(p, q, down(q), down(p), palette.foundation, [0, 0, side]);
+          }
+      },
+      () => undefined,
+    );
+    // Two thwarts, the oars across them and the coiled painter.
+    s.levels(
+      () => {
+        for (const x of [-0.12, 0.08])
+          s.box(x - 0.025, 0.08, -0.12, x + 0.025, 0.095, 0.12, mixHex(wood, 0xffffff, 0.12));
+      },
+      () => {
+        for (const x of [-0.12, 0.08])
+          farBox(s, x - 0.025, 0.08, -0.115, x + 0.025, 0.095, 0.115, mixHex(wood, 0xffffff, 0.12));
+      },
+    );
+    s.levels(
+      () => {
+        for (const side of [-1, 1]) {
+          const z = side * 0.055;
+          beam(s, [-0.22, 0.105, z], [0.15, 0.112, side * 0.04], 0.008, oar);
+          s.quad(
+            [-0.27, 0.106, z - 0.022],
+            [-0.18, 0.106, z - 0.014],
+            [-0.18, 0.106, z + 0.014],
+            [-0.27, 0.106, z + 0.022],
+            oar,
+            [0, 1, 0],
+          );
+        }
+      },
+      () => {
+        for (const side of [-1, 1])
+          farBox(s, -0.27, 0.098, side * 0.05 - 0.012, 0.15, 0.112, side * 0.05 + 0.012, oar);
+      },
+    );
+    s.surface(SURFACE.plain);
+    s.nearOnly(() => {
+      for (let i = 0; i < 8; i++) {
+        const a0 = (i / 8) * Math.PI * 2;
+        const a1 = ((i + 1) / 8) * Math.PI * 2;
+        const p = (a: number, r: number): V3 => [0.19 + Math.cos(a) * r, 0.04, Math.sin(a) * r];
+        s.quad(p(a0, 0.022), p(a1, 0.022), p(a1, 0.045), p(a0, 0.045), rope, [0, 1, 0]);
+      }
+      beam(s, [0.215, 0.045, 0], [0.3, 0.158, 0], 0.005, rope);
+    });
+    s.surface(SURFACE.plain);
+    return s.build();
+  },
+};
+
+/** Each deck chair's middle, its turn (positive turns the front toward -x) and its canvas. */
+const DECK_CHAIRS: readonly { x: number; turn: number; canvas: number }[] = [
+  { x: -0.11, turn: -0.14, canvas: palette.accentRed },
+  { x: 0.11, turn: 0.14, canvas: palette.teal },
+];
+
+export const deckChairs: Kit = {
+  id: 'deck-chairs',
+  kind: 'decor',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 47);
+    const s = new ShapeBuilder(opts?.lod ?? 'high');
+    // Two folding deck chairs side by side, backs toward +z, turned a little toward each other:
+    // crossed timber frames with striped canvas slung between.
+    const wood = vary(palette.wood, rnd, 0.5);
+    const cream = palette.plasterCream;
+    for (const chair of DECK_CHAIRS) {
+      const c = Math.cos(chair.turn);
+      const n = Math.sin(chair.turn);
+      // u runs across the chair, v from front to back.
+      const P = (u: number, y: number, v: number): V3 => [chair.x + u * c + v * n, y, v * c - u * n];
+      const canvas = vary(chair.canvas, rnd, 0.3);
+      // The sling: front rail, the sag where one sits, the top of the back.
+      const sling: readonly (readonly [number, number])[] = [
+        [-0.08, 0.125],
+        [-0.02, 0.09],
+        [0.04, 0.095],
+        [0.13, 0.28],
+      ];
+      const cloth = (u0: number, u1: number, i: number, j: number, hex: number): void => {
+        const [v0, y0] = sling[i]!;
+        const [v1, y1] = sling[j]!;
+        const q = [P(u0, y0, v0), P(u1, y0, v0), P(u1, y1, v1), P(u0, y1, v1)] as const;
+        const up: V3 = [-(y1 - y0) * n, v1 - v0, -(y1 - y0) * c];
+        s.quad(q[0], q[1], q[2], q[3], hex, up);
+        s.quad(q[0], q[1], q[2], q[3], hex, [-up[0], -up[1], -up[2]]);
+      };
+      s.surface(SURFACE.cloth);
+      const W = 0.07;
+      s.levels(
+        () => {
+          for (let k = 0; k < 5; k++)
+            for (let i = 0; i < 3; i++)
+              cloth(-W + (k * 2 * W) / 5, -W + ((k + 1) * 2 * W) / 5, i, i + 1, k % 2 ? cream : canvas);
+        },
+        () => {
+          for (const [u0, u1, hex] of [
+            [-W, -0.02, canvas],
+            [-0.02, 0.02, cream],
+            [0.02, W, canvas],
+          ] as const) {
+            cloth(u0, u1, 0, 1, hex);
+            cloth(u0, u1, 1, 3, hex);
+          }
+        },
+      );
+      s.surface(SURFACE.woodGrain);
+      for (const u of [-W - 0.008, W + 0.008]) {
+        s.levels(
+          () => {
+            // The crossed legs, the arm and the arm's support.
+            beam(s, P(u, 0.01, -0.09), P(u, 0.285, 0.13), 0.01, wood);
+            beam(s, P(u, 0.01, 0.11), P(u, 0.13, -0.085), 0.01, wood);
+            beam(s, P(u, 0.165, -0.06), P(u, 0.165, 0.075), 0.009, wood);
+          },
+          () => {
+            const t = 0.011;
+            for (const [a, b] of [
+              [P(u, 0.01, -0.09), P(u, 0.285, 0.13)],
+              [P(u, 0.01, 0.11), P(u, 0.13, -0.085)],
+            ] as const) {
+              const lift = (p: V3): V3 => [p[0], p[1] + t * 2, p[2]];
+              for (const side of [-1, 1]) s.quad(a, b, lift(b), lift(a), wood, [side * c, 0, -side * n]);
+            }
+          },
+        );
+      }
+      s.levels(
+        () => {
+          for (const [v, y] of [sling[0]!, sling[3]!])
+            beam(s, P(-W - 0.01, y, v), P(W + 0.01, y, v), 0.008, wood);
+        },
+        () => undefined,
+      );
+    }
+    s.surface(SURFACE.plain);
+    return s.build();
+  },
+};
+
+export const owlBox: Kit = {
+  id: 'owl-box',
+  kind: 'decor',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 48);
+    const s = new ShapeBuilder(opts?.lod ?? 'high');
+    // A deep timber box on a rough pole: a big round hole facing +z, a perch under it, a sloped
+    // lid with an overhang, and two pale eyes if you look.
+    const bark = vary(palette.bark, rnd, 0.6);
+    const box = vary(palette.wood, rnd, 0.6);
+    const lid = vary(palette.darkWood, rnd, 0.5);
+    const rim = mixHex(box, 0xffffff, 0.18);
+    const dark = 0x241a14;
+    const eye = 0xf2d98a;
+    s.surface(SURFACE.timber);
+    s.levels(
+      () => {
+        s.cylinder(0, 0, 0.045, 0.032, 0, 0.53, bark, 7, rnd());
+        beam(s, [0.02, 0.24, 0], [0.085, 0.3, 0.01], 0.01, bark);
+        beam(s, [-0.02, 0.38, 0], [-0.075, 0.415, -0.01], 0.009, bark);
+      },
+      () => farCylinder(s, 0, 0, 0.045, 0.032, 0, 0.53, bark, 4, 0, false),
+    );
+    s.surface(SURFACE.woodGrain);
+    s.levels(
+      () => s.box(-0.105, 0.5, -0.095, 0.105, 0.75, 0.095, box),
+      () => farBox(s, -0.105, 0.5, -0.095, 0.105, 0.75, 0.095, box),
+    );
+    // The lid: a slab, higher at the back, overhanging the front.
+    const back = (y: number, x: number): V3 => [x, y + 0.045, -0.125];
+    const front = (y: number, x: number): V3 => [x, y, 0.15];
+    const X = 0.135;
+    const lo = 0.745;
+    const hi = 0.775;
+    s.surface(SURFACE.timber);
+    s.quad(back(hi, -X), back(hi, X), front(hi, X), front(hi, -X), lid, [0, 1, 0.15]);
+    s.quad(back(lo, -X), back(lo, X), front(lo, X), front(lo, -X), lid, [0, -1, -0.15]);
+    s.quad(front(lo, -X), front(lo, X), front(hi, X), front(hi, -X), lid, [0, 0, 1]);
+    s.quad(back(lo, -X), back(lo, X), back(hi, X), back(hi, -X), lid, [0, 0, -1]);
+    for (const x of [-X, X])
+      s.quad(back(lo, x), front(lo, x), front(hi, x), back(hi, x), lid, [x > 0 ? 1 : -1, 0, 0]);
+    // The hole, its rim and the eyes in it.
+    s.surface(SURFACE.plain);
+    const CY = 0.648;
+    const ring = (r: number, a: number, z: number): V3 => [Math.cos(a) * r, CY + Math.sin(a) * r, z];
+    const disc = (r: number, z: number, hex: number, seg: number): void => {
+      for (let i = 0; i < seg; i++)
+        s.tri(
+          [0, CY, z],
+          ring(r, (i / seg) * Math.PI * 2, z),
+          ring(r, ((i + 1) / seg) * Math.PI * 2, z),
+          hex,
+          [0, 0, 1],
+        );
+    };
+    s.levels(
+      () => {
+        disc(0.066, 0.0965, rim, 10);
+        disc(0.052, 0.098, dark, 10);
+        for (const x of [-0.018, 0.018])
+          s.quad(
+            [x - 0.007, CY, 0.0995],
+            [x, CY - 0.007, 0.0995],
+            [x + 0.007, CY, 0.0995],
+            [x, CY + 0.007, 0.0995],
+            eye,
+            [0, 0, 1],
+          );
+      },
+      () => disc(0.06, 0.097, dark, 6),
+    );
+    s.surface(SURFACE.woodGrain);
+    s.levels(
+      () => {
+        beam(s, [0, 0.555, 0.09], [0, 0.555, 0.17], 0.01, lid);
+        s.box(-0.07, 0.482, -0.07, 0.07, 0.5, 0.07, lid);
+      },
+      () => undefined,
+    );
+    // A tuft of grass and a creeper at the foot.
+    s.surface(SURFACE.leaf);
+    s.nearOnly(() => {
+      s.blob(0.04, 0.036, 0.03, 0.055, 0.035, 0.05, vary(palette.leaf, rnd, 0.8), 0);
+      s.blob(-0.035, 0.031, -0.03, 0.045, 0.03, 0.045, vary(palette.leaf, rnd, 0.8), 0);
+    });
     s.surface(SURFACE.plain);
     return s.build();
   },
