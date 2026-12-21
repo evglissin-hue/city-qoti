@@ -38,7 +38,7 @@ import { setNoteAsker, setPingSender, type PingKind } from '../ui/pingBus';
 import { loadProfile, profileUpdate } from './profile';
 import { Mirror, type MirrorChange } from '../state/mirror';
 import { UndoStack } from '../state/undo';
-import { rejectText, undoText } from '../ui/messages';
+import { rejectText, rejectTextFor, undoText } from '../ui/messages';
 import { panels, toggleBook } from '../ui/panels';
 import { sketchWith } from '../ui/plans';
 import { posterUpText } from '../ui/seasons';
@@ -406,10 +406,20 @@ export class Session {
     this.debug.lastSubmitAt = Date.now();
     const before = record ? this.undo.prepare(cmd, this.mirror) : null;
     const seq = this.connection.submit(cmd);
+    this.rememberSent(seq, cmd.t);
     const cue = cueForCommand(cmd.t);
     if (cue) audio().cue(cue);
     if (before) this.undo.submitted(seq, cmd, before, this.mirror.lastTurn.value);
     return seq;
+  }
+
+  /** The types of the last commands sent, by seq, so a refusal can be worded for what was refused. */
+  private readonly sentTypes = new Map<number, Command['t']>();
+
+  private rememberSent(seq: number, type: Command['t']): void {
+    this.sentTypes.set(seq, type);
+    // Refusals come back within a turn or two; a short memory is plenty.
+    if (this.sentTypes.size > 64) this.sentTypes.delete(this.sentTypes.keys().next().value!);
   }
 
   /** Ctrl+Z: submits the inverse of this seat's latest accepted command (or takes back a sketched one). */
@@ -540,7 +550,10 @@ export class Session {
     for (const key of change.added) if (!this.debug.firstSeen.has(key)) this.debug.firstSeen.set(key, now);
     for (const r of change.rejections) {
       if (r.seat !== this.seat) continue;
-      this.toast(this.undo.undoSeqs.has(r.seq) ? undoText.refused(r.reason) : rejectText(r.reason));
+      const type = this.sentTypes.get(r.seq);
+      this.toast(
+        this.undo.undoSeqs.has(r.seq) ? undoText.refused(r.reason, type) : rejectTextFor(type, r.reason),
+      );
     }
     this.undo.observe(change, this.mirror);
     for (const n of change.notices) {
