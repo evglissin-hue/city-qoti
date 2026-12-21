@@ -3,7 +3,7 @@
 import { PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createWorldEnv } from './env';
-import { GUST_ALONG, GUST_SPEED, gustAt, WIND_GLSL, windAt, windUniforms } from './wind';
+import { compassAngle, GUST_ALONG, GUST_SPEED, gustAt, WIND_GLSL, windAt, windUniforms } from './wind';
 
 const CLEAR = { storm: 0, rain: 0, fog: 0, overcast: 0 };
 
@@ -72,5 +72,35 @@ describe('the wind', () => {
     const angles = new Set(Array.from({ length: 10 }, (_, d) => windAt(CLEAR, d, 12).angle.toFixed(3)));
     expect(angles.size).toBeGreaterThan(5);
     for (let d = 0; d < 50; d++) expect(Math.abs(windAt(CLEAR, d, 12).angle - 0.66)).toBeLessThanOrEqual(0.7);
+  });
+  it("blows the way the sim's wind does, and keeps its own gusts", () => {
+    // The eight compass steps, as the sim's plume steps (0 north is -z, 2 east is +x, clockwise).
+    const steps = [
+      [0, -1],
+      [1, -1],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+      [-1, 1],
+      [-1, 0],
+      [-1, -1],
+    ] as const;
+    for (let dir = 0; dir < 8; dir++) {
+      const a = compassAngle(dir);
+      const [x, z] = steps[dir]!;
+      const n = Math.hypot(x, z);
+      expect(Math.cos(a)).toBeCloseTo(x / n, 6);
+      expect(Math.sin(a)).toBeCloseTo(z / n, 6);
+      for (const day of [0, 7, 31]) {
+        const sim = windAt(CLEAR, day, 13, { dir, strength: 1 });
+        expect(sim.angle).toBe(a);
+        // The gusts are the hour's and the weather's, whatever the compass says.
+        expect(sim.gust).toBe(windAt(CLEAR, day, 13).gust);
+      }
+    }
+    expect(compassAngle(8)).toBe(compassAngle(0));
+    expect(compassAngle(-1)).toBe(compassAngle(7));
+    // With no view the old westerly stands.
+    expect(windAt(CLEAR, 3, 12, null).angle).toBe(windAt(CLEAR, 3, 12).angle);
   });
 });
