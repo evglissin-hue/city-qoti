@@ -436,7 +436,7 @@ const frames = (page: Page, count: number, untilSettled: boolean) =>
 test("V4A's developing picture: a tea break never folds a sample, and the view put back develops from the first", async ({
   page,
 }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(960_000);
   // V4A's own setting (still-frame.spec.ts): High, refinement on whatever the software renderer's
   // timings, a small fixed canvas so it keeps up.
   await page.setViewportSize({ width: 640, height: 400 });

@@ -40,16 +40,22 @@ function mix(a: number, b: number): number {
   return h >>> 0;
 }
 
+/** The way the wind blows on a day (0 north, then clockwise): the weather moves only its strength. */
+export function windDirOn(state: WorldState, day: number): number {
+  const seed = seedHash(state.seed);
+  const prevailing = (DRIFT + (seed % 3) - 1 + 8) & 7;
+  // Most days keep the prevailing wind; one in four veers a step either way.
+  const r = mix(seed, day) & 7;
+  const veer = r === 6 ? 1 : r === 7 ? -1 : 0;
+  return (prevailing + veer + 8) & 7;
+}
+
 /** The valley's wind today. */
 export function windOf(state: WorldState): WindView {
   const seed = seedHash(state.seed);
-  const prevailing = (DRIFT + (seed % 3) - 1 + 8) & 7;
   const h = mix(seed, dayIndex(state.tick));
-  // Most days keep the prevailing wind; one in four veers a step either way.
-  const r = h & 7;
-  const veer = r === 6 ? 1 : r === 7 ? -1 : 0;
   const base = STRENGTH.get(state.weather.today) ?? 1;
   // A gusty day on open weather: one stronger, never past a gale, never on a still day.
   const gust = base > 0 && base < 3 && ((h >>> 3) & 3) === 0 ? 1 : 0;
-  return { dir: (prevailing + veer + 8) & 7, strength: base + gust };
+  return { dir: windDirOn(state, dayIndex(state.tick)), strength: base + gust };
 }
