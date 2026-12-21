@@ -4,6 +4,7 @@ import {
   calendar,
   DAYS_PER_SEASON,
   TICKS_PER_DAY,
+  TRIAL_RAID_DAY,
   type EraView,
   type ThreatView,
   type TrialView,
@@ -21,7 +22,6 @@ import {
   raidPassed,
   raidProgress,
   telegraphLine,
-  TRIAL_DAY,
   whenLine,
 } from './trialWords';
 
@@ -61,7 +61,7 @@ describe('when the gang comes', () => {
 
   it('names the dusk, and counts down to it', () => {
     const t = trial('running');
-    expect(duskWords(t)).toBe(`dusk on day ${TRIAL_DAY} of Summer`);
+    expect(duskWords(t)).toBe(`dusk on day ${TRIAL_RAID_DAY} of Summer`);
     expect(whenLine(trial('upcoming'), seasonBefore)).toBe('Dusk on day 5 of Summer, when the season comes.');
     expect(whenLine(t, inSeason(2))).toBe('Dusk on day 5 of Summer: in 3 days.');
     expect(whenLine(t, inSeason(4))).toBe('Dusk on day 5 of Summer: tomorrow.');
@@ -184,7 +184,7 @@ describe('the goal pill through the Town trial', () => {
     });
     const running = goalLine(claimed, trial('running'), inSeason(3));
     expect(running?.words).toBe('the gang comes in 2 days');
-    expect(running?.progress).toBeCloseTo(3 / TRIAL_DAY);
+    expect(running?.progress).toBeCloseTo(3 / TRIAL_RAID_DAY);
     expect(goalLine(claimed, trial('running'), inSeason(5))?.words).toBe('the gang comes this evening');
     expect(goalLine(claimed, trial('running'), inSeason(7))?.words).toBe(
       'the County is counting what is left',

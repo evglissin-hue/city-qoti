@@ -2,12 +2,12 @@
 // with a slim progress bar, beside the rank pennant in both lenses. It follows the Charter goals,
 // then the trial that seals the Charter, then rests. Hover lists every goal; a click opens the
 // board (or the trial card).
-import { calendar, DAYS_PER_SEASON, type CharterView, type TrialView } from '@qoti/sim';
+import { calendar, DAYS_PER_SEASON, TRIAL_RAID_DAY, type CharterView, type TrialView } from '@qoti/sim';
 import type { Session } from '../app/session';
 import { isQuiet, openCard } from './cards';
 import { CHAPTER_CHARTER, chapterName } from './chapter';
 import { Glyph } from './icons';
-import { daysToDusk, duskWords, isMuster, TRIAL_DAY } from './panels/trialWords';
+import { daysToDusk, duskWords, isMuster } from './panels/trialWords';
 import { whenWord } from './seasons';
 import { RANK_WORD } from './village';
 
@@ -148,7 +148,7 @@ export function goalLine(
       words,
       count: '',
       // The raid's bar fills toward its dusk; the winter's through its season.
-      progress: running ? (raid ? Math.min(1, day / TRIAL_DAY) : day / DAYS_PER_SEASON) : 0,
+      progress: running ? (raid ? Math.min(1, day / TRIAL_RAID_DAY) : day / DAYS_PER_SEASON) : 0,
       detail: [trial.blurb],
       ready: false,
       opens: 'trial',

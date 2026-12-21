@@ -8,15 +8,13 @@ import {
   calendar,
   DAYS_PER_SEASON,
   SEASON_NAMES,
+  TRIAL_RAID_DAY,
   type EraView,
   type ThreatView,
   type TrialView,
 } from '@qoti/sim';
 import { eraName, pastOldAge } from '../era';
 import { BAND_WORD, SIDE_WORD, whenWord } from '../seasons';
-
-/** The day of its season the gang comes (or the muster is taken), at dusk: the sim's TRIAL_RAID_DAY. */
-export const TRIAL_DAY = 5;
 
 /** A measure of the trial by name (0 when it was never written). */
 export function measured(t: TrialView, name: string): number {
@@ -37,13 +35,13 @@ export function inTrialSeason(t: TrialView, tick: number): boolean {
 /** Whole days from today to the trial's dusk, or null when its season is not on (or the day is past). */
 export function daysToDusk(t: TrialView, tick: number): number | null {
   if (!inTrialSeason(t, tick)) return null;
-  const left = TRIAL_DAY - calendar(tick).day;
+  const left = TRIAL_RAID_DAY - calendar(tick).day;
   return left < 0 ? null : left;
 }
 
 /** "dusk on day 5 of Summer". */
 export function duskWords(t: TrialView): string {
-  return `dusk on day ${TRIAL_DAY} of ${SEASON_NAMES[t.season]}`;
+  return `dusk on day ${TRIAL_RAID_DAY} of ${SEASON_NAMES[t.season]}`;
 }
 
 /** When it comes, counted from today: "Dusk on day 5 of Summer: in 3 days." */

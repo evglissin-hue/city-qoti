@@ -68,7 +68,7 @@ The rules behind every line (I4A to I4F); every look, the era's grade, fireworks
 
 ## As built
 
-Built on `cycle/i4g-interface` as the build and review loop: the master built the Charter, the trial, the chapters and the era moment, and six executors built the district brush, the overlays, the pickers, the inspector words, the Districts book and the contracts, each reviewed and corrected before it was merged. The hub was merged in as the wave landed on it (I4.0, I4B and I4D, the rename fix, I4C).
+Built on `cycle/i4g-interface` as the build and review loop: the master built the Charter, the trial, the chapters and the era moment, and six executors built the district brush, the overlays, the pickers, the inspector words, the Districts book and the contracts, each reviewed and corrected before it was merged. The hub was merged in as the wave landed on it (I4.0, I4B and I4D, the rename fix, I4C, I4A).
 
 **What stands, task by task**
 
@@ -93,4 +93,4 @@ Built on `cycle/i4g-interface` as the build and review loop: the master built th
 
 **Outside the owned paths** (each small and additive): `packages/sim` gained `agreement.reopen` (the contract line, the handler, its registry line, tests) and an export line for `ERA_ORDER` and `eraIndex`; `docs/spec/13-ledger.md` names the command; `render/api.ts` (`OverlayKind` gained `districts` and `smoke`); `state/mirror.ts` (`MirrorChange.districts`); `input/context.ts` (`UiApi.districtBrush`, `groupNext`); `app/session.ts`, `app/fixture.ts`; the pinned lists in `registries.test.ts`, `apps/client/src/contracts.test.ts` and `test/every-command-has-a-sender.test.ts`.
 
-**Still read through a stand-in** until the cycle that owns it reaches the hub: the trial's day (`TRIAL_DAY` in `trialWords.ts`, for the sim's `TRIAL_RAID_DAY`) and the board's waiting Charter (`boardWaiting` in `Charter.tsx`).
+Nothing is read through a stand-in any more: the trial's day is the sim's `TRIAL_RAID_DAY`, the board's bare reason is `CharterView.waiting`, and a restyle's wait is `restyle.short`. The guests' lines wait for the Town's evenings to reach the hub before their e2e can be written.

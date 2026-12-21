@@ -1,5 +1,5 @@
 import { content } from '@qoti/content';
-import type { CharterView, TrialView } from '@qoti/sim';
+import { TRIAL_RAID_DAY, type CharterView, type TrialView } from '@qoti/sim';
 import type { Session } from '../../app/session';
 import { openCard } from '../cards';
 import { CHAPTER_CHARTER, chapterName, chaptersDone } from '../chapter';
@@ -9,7 +9,7 @@ import { Glyph } from '../icons';
 import { RANK_WORD } from '../village';
 import { Callings } from './masterLines';
 import { Empty, Frame, Meter } from './parts';
-import { duskWords, TRIAL_DAY } from './trialWords';
+import { duskWords } from './trialWords';
 import { LaneTag } from './villageParts';
 
 /** Readable names for what a Charter unlocks: content names, or a word for capabilities. */
@@ -86,11 +86,6 @@ export function claimLine(solo: boolean): string {
     : 'Either of you can claim it, though it is nicer together.';
 }
 
-/** Why the board is bare, as the view says it ('seal' or 'top'), once the Charter view carries it. */
-function boardWaiting(c: CharterView): 'seal' | 'top' | undefined {
-  return (c as { waiting?: 'seal' | 'top' }).waiting;
-}
-
 /** The Charter that granted the rank the valley holds (the one whose trial seals it), if any. */
 function heldCharter(c: CharterView) {
   return content.charters.find((d) => d.rank === c.rank);
@@ -108,7 +103,7 @@ export function bareBoardLine(c: CharterView, trial: TrialView | null, town: str
     const chapter = chapterName(held?.id ?? '');
     const name = t?.name ?? held?.trial?.name ?? 'The trial';
     const next =
-      boardWaiting(c) === 'top' || !content.charters.some((d) => d.from === c.rank)
+      c.waiting === 'top' || !content.charters.some((d) => d.from === c.rank)
         ? 'and the County has nothing more to ask for now.'
         : 'and the County is writing out the next Charter. It goes up when the ink is dry.';
     return `${name} is weathered and sealed. ${chapter} of ${town} is complete, ${next}`;
@@ -213,7 +208,7 @@ function Board({ session, c }: { session: Session; c: CharterView }) {
       {def?.trial && (
         <p class="muted small" data-testid="charter-trial-ahead">
           {def.trial.kind === 'raid'
-            ? `Claimed, it is sealed by ${def.trial.name}: a gang to see off at dusk on day ${TRIAL_DAY} of the season after.`
+            ? `Claimed, it is sealed by ${def.trial.name}: a gang to see off at dusk on day ${TRIAL_RAID_DAY} of the season after.`
             : `Claimed, it is sealed by ${def.trial.name}, which comes with the snow.`}
         </p>
       )}
