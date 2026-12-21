@@ -53,6 +53,8 @@ When the Town Charter is sealed by its weathered trial, the valley enters the Ag
 - The Charter board lists what the new era opens in both lanes.
 - The town's light changes color: lamps of the new era burn gas, then electric, through V2's light map (`17-presentation.md`), district by district as they are restyled.
 
+*As built (I4A)*: the seal of the Town Charter turns the era once (`systems/era/turn.ts`, `turnEra`): `WorldState.era` becomes `{ now: 'steam', since: <the day> }`, the Chronicle gains an `era-began` entry whose text opens with the chapter's title (the storybook's first page of the chapter), `era.changed` carries `EraView` (the era, the day, and what it opened by lane, from content `era.ts`), and the County's letter is the era's. Nothing standing changes; the next site laid out takes the era (`Building.era`). Which seal opens which era is `ERA_AT_SEAL` (the Town's the Age of Steam, the City's the Bright Age). The Charter view carries the same list (`CharterView.era`) for the board. The title card, the fireworks, the music and the clothes are the client's (I4G, V5B).
+
 ## Old Town [I4]
 
 A Pattern Book pattern for a preserved older-era cluster *(rule written in I4 planning)*: about 6+ buildings of an earlier era than the valley's, close together and never restyled, around a gathering place (a square, a well, a fountain). Site bonus: Charm +6 *(tune)*, more visitors and tourism coins. Unlocks: heritage plaques and an old town lantern.

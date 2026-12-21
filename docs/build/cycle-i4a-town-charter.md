@@ -57,4 +57,30 @@ Drawing the era (V5A, V5B), the title card, the trial card and the Charter board
 
 ## As built
 
-Filled in by the cycle.
+Built on `cycle/i4a-town-charter` by one session as the build and review loop: the master built the Charter, the trial, the muster and the era; one executor built Merchants and the clinic from a brief, reviewed and merged. Two rounds of the player's chair, headless (the played tests below are what came of them).
+
+**The Town Charter on the board.** `openSealedCharter` (`systems/charter/index.ts`) pins the next Charter up when the rank's Charter is sealed: the judge calls it at the seal, the hourly pass calls it for a valley sealed before the Town existed. One County letter (`charterPosted`, `charters.ts`), the goals counted at once. `systems/charter/board.ts` is a leaf (`boardWaiting`: `seal` while the claimed Charter's trial is owed, `top` when nothing follows) that the view and the system both read. The stand-in marker is gone.
+
+**The claim** is as built (proclamation, mood lift, `rank.up`, the gathering) and now sets a trial whose season is "next" at once, so the season is counted from the day of the claim. No line of the claim's that I own says "together"; the County's "Present yourselves" letter is `lives.ts` (not this cycle's).
+
+**The raid trial.** `TrialKind` gained `season: 'next'`, `morning`, `over`, `held` and `words` (the winter's row is untouched and plays tick for tick as before). `systems/trials/raid.ts` is the row; `systems/threats/trial.ts` books the raid (`TRIAL_RAID_DAY` 5, `TRIAL_RAIDERS` 7, x1.5 on Fierce, the side from the `threats` stream) from the one call in `threatDay`, before the pressure's own booking, so it is the season's one raid. Differences from the brief, each reversible:
+
+- **Judged within the hour the raid is over**, not the next 00:08. In the played run the gang left after 01:00 on day 6; a daily judge sealed the Charter a day late, after the day 6 festival. The trials system ticks hourly at eight past: the day's step at 00:08, and otherwise one comparison unless a raid trial runs.
+- **The booking catches up.** Day 1 is the rule; a valley whose dial left Peaceful later is booked on any morning before day 5, with the signs out at once (never later than the evening before).
+- **The Peaceful dial is read once**, at 00:08 on day 5, and saved in `trial.measured` (`muster`), so both seats agree; a raid booked for that dusk is called off. The muster is real in the sim: a schedule override (`systems/trials/muster.ts`, one registry line in `residents/overrides.ts`, priority 45) stands the Watch in a row in front of the Town Hall from 17:00 to 20:00. It holds with no Watch at all.
+- **A season with nothing to judge** (no raid could be telegraphed and no muster was called) sets the trial again for the next season with a letter, and counts nothing against the town.
+- **Words**: the Chronicle lines are written under the existing `trial-passed` and `trial-failed` kinds with the raid's own lines (`raidTrial`, `seasonsChronicle.ts`), chosen by the day, so the storybook's reader of `trial-passed` keeps working and the seal rolls no dice. The trial's blurb no longer says "next season" (it is shown all through the trial).
+
+**The seal and the era.** `systems/era/turn.ts`: `ERA_AT_SEAL` (town to steam), `turnEra` (once; the `era-began` Chronicle entry opens with the chapter's title; `era.changed` with `EraView`; the era's letter is the County's letter for the seal). After the Town's seal the board is bare with `CharterView.waiting: 'top'`.
+
+**Merchants and the clinic** (the executor's piece). `checkTier` reads `near` (doors of built buildings, squared integer distance, worked out once a pass in `TierContext.doors`) and `watched` (`watchedDistance` against `WATCHED_TONIGHT`), aspiring and staying. The townhouse `upgradesTo` the Merchants' house (12 brick, 6 timber, 4 glass). `jobFits` lets Merchants and above take any job. `tierShortages` reads every open tier's wants (unchanged while `merchant` is locked). `wantedVariety` already read every open tier: no change, a test holds it. Words: "{tier} again", "{to}", a home line per tier, the clinic, school and watched lines. The clinic needed no code: a test holds its cover.
+
+**The Charter view** (two additive contract members, their own commit): `CharterView.sealed` is now filled, `waiting` and `era` are new.
+
+**Found in play, for I4H and I4X.** Seven raiders are not repelled by the Watch standing at the doors: a Watch of 18 posted on the three richest stores, the bell rung and the lanterns lit, lost 56 units with none captured (a member walks out to intercept within 8 tiles and the gang runs past; a raider at a door with no member beside it loots that tick). A watchtower beside each target's door repels them (8 stolen, 4 captured), since a tower's crew keeps its post. The trial is winnable, but by an arrangement nothing tells the player about. The 40 Craftsfolk goal was not measured here (I4H's readings).
+
+**Handshakes for others.** I4G: after the Town claim the trial slot holds the Town's trial, so `ui/chapter.ts`'s `chapterDone` (it reads `trial.status` for the Village) goes false; read `CharterView.sealed`. The muster has no inspector on screen (a view-only walker would be the client's). `TRIAL_RAID_DAY` and `TRIAL_RAIDERS` are exported from the sim.
+
+**Edits outside the owned paths**: `systems/residents/overrides.ts` (one registry line and its comment), `systems/threats/pressure.ts` (the one call), `contracts/views.ts` (two additive members), `packages/content/src/index.ts` (the `eraBegan` registry line and two exports), `packages/content/src/streetNames.ts` (`merchant-house` in `homeDefs`), `packages/sim/src/index.ts` (one export line), `packages/content/src/hearth.test.ts` (the `era-began` kind's params), `packages/sim/test/saves/version-13.test.ts` (it asserted the stand-in: a sealed valley now gets the Town Charter on its first pass).
+
+**Checks**: see the pull request.
