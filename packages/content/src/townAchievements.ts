@@ -32,7 +32,13 @@ export const oldFriends: AchievementDef = {
   name: 'Old Friends',
   description: 'Two neighbors, two years in town and one very settled habit of sharing a bench.',
   lane: 'hearth',
-  condition: { code: 'oldFriends', params: [['days', 48]] },
+  condition: {
+    code: 'oldFriends',
+    params: [
+      ['days', 48],
+      ['level', 5],
+    ],
+  },
 };
 
 export const reformed: AchievementDef = {
@@ -41,5 +47,5 @@ export const reformed: AchievementDef = {
   description:
     "A former bandit now keeps watch on the gate, and has opinions about everyone else's technique.",
   lane: 'ledger',
-  condition: { code: 'reformedAtBond' },
+  condition: { code: 'reformedAtBond', params: [['bond', 5]] },
 };

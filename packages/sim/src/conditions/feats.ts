@@ -4,11 +4,14 @@
 import { isMasterGood } from '../state/masters';
 import { content } from '@qoti/content';
 import type { WorldState } from '../contracts';
-import { familyIndex, hasTag, isFood } from '../state/zones';
+import { findById } from '../state/entities';
+import { familyIndex, hasTag, isFood, jobsOf } from '../state/zones';
 import { gardenFlavors } from '../systems/hearth/garden';
+import { dayIndex } from '../systems/economy/time';
+import { doorTile } from '../systems/movement/api';
 import { flavorsOnOffer, seenLately, SHELF_GOODS } from '../systems/market/balances';
 import type { Binding } from './index';
-import { GOOD_FAMILIES } from '../constants';
+import { GOOD_FAMILIES, MAP_SIZE } from '../constants';
 
 /** Standing businesses that grew on a lot, by `ref` (a trade id, def id or tag) when given. */
 function grownBusinesses(state: WorldState, ref?: string) {
@@ -74,38 +77,157 @@ export function marketDay(state: WorldState, _bind?: Binding): boolean {
   return have.size === base.length;
 }
 
+/** A named param of a condition, or its default. */
+function paramOf(params: readonly [string, number][] | undefined, name: string, fallback: number): number {
+  for (const [k, v] of params ?? []) if (k === name) return v;
+  return fallback;
+}
+
 /**
- * The 15-Minute Town: every household with a home has Food, a school, a clinic and a place on the
- * round within `tiles` (default 10) road tiles of its door.
+ * Patterns that count as a green place besides every page with a 'nature' site bonus: lawns and
+ * parks whose site bonus is comfort or none, though they are plainly somewhere to sit on grass.
+ */
+export const GREEN_PATTERNS: readonly string[] = [
+  'bandstand-on-green',
+  'festival-ground',
+  'pocket-park',
+  'tree-place',
+];
+
+/** Whether a standing pattern site is green: a nature page, or one of GREEN_PATTERNS. */
+function isGreenSite(pattern: string): boolean {
+  return (
+    GREEN_PATTERNS.includes(pattern) || content.patternById.get(pattern)?.siteBonus.category === 'nature'
+  );
+}
+
+interface Spot {
+  tile: number;
+  /** The building it belongs to, or 0 for a site tile. */
+  id: number;
+}
+
+/** Spots in buckets of `size` x `size` cells, keyed with a one cell margin so a 3x3 look never wraps. */
+class SpotBuckets {
+  private readonly cols: number;
+  private readonly cells = new Map<number, Spot[]>();
+  constructor(private readonly size: number) {
+    this.cols = Math.ceil(MAP_SIZE / size) + 2;
+  }
+  private key(cx: number, cz: number): number {
+    return (cz + 1) * this.cols + cx + 1;
+  }
+  add(tile: number, id = 0): void {
+    const k = this.key(
+      Math.floor((tile % MAP_SIZE) / this.size),
+      Math.floor(Math.floor(tile / MAP_SIZE) / this.size),
+    );
+    const list = this.cells.get(k);
+    if (list) list.push({ tile, id });
+    else this.cells.set(k, [{ tile, id }]);
+  }
+  /** True when a spot (other than `skip`'s own) lies within squared distance `r2` of the tile. */
+  near(tile: number, r2: number, skip: number): boolean {
+    const x = tile % MAP_SIZE;
+    const z = Math.floor(tile / MAP_SIZE);
+    const cx = Math.floor(x / this.size);
+    const cz = Math.floor(z / this.size);
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dx = -1; dx <= 1; dx++)
+        for (const s of this.cells.get(this.key(cx + dx, cz + dz)) ?? []) {
+          if (s.id === skip && skip !== 0) continue;
+          const ex = (s.tile % MAP_SIZE) - x;
+          const ez = Math.floor(s.tile / MAP_SIZE) - z;
+          if (ex * ex + ez * ez <= r2) return true;
+        }
+    return false;
+  }
+}
+
+/**
+ * The 15-Minute Town: there is a home, and every household with a home has, within `tiles`
+ * (default 10) tiles as the crow flies of its door, an outlet with Food on the shelf, a workplace
+ * (not its own home) and a green pattern site. Straight distances over buckets, never a route
+ * search: this is checked each hour until earned.
  */
 export function fifteenMinuteTown(
-  _state: WorldState,
+  state: WorldState,
   _bind?: Binding,
-  _params?: readonly [string, number][],
+  params?: readonly [string, number][],
 ): boolean {
-  // I4 stand-in (I4F): never yet.
-  return false;
-}
-
-/** Reformed: a former bandit, taken in on a bond, stands on the Watch. */
-export function reformedAtBond(
-  _state: WorldState,
-  _bind?: Binding,
-  _params?: readonly [string, number][],
-): boolean {
-  // I4 stand-in (I4F): never yet.
-  return false;
+  const reach = paramOf(params, 'tiles', 10);
+  const size = Math.max(1, Math.ceil(reach));
+  const r2 = reach * reach;
+  const food = new SpotBuckets(size);
+  const work = new SpotBuckets(size);
+  const green = new SpotBuckets(size);
+  const homes: { door: number; id: number }[] = [];
+  const owned = new Set<number>();
+  for (const h of state.households) if (h.homeId) owned.add(h.homeId);
+  for (const b of state.buildings) {
+    if (b.stage !== 'built') continue;
+    if (owned.has(b.id)) homes.push({ door: doorTile(b), id: b.id });
+    const def = content.buildingById.get(b.def);
+    if (def?.tags?.includes('outlet') && b.rt) {
+      for (let g = 0; g < content.goods.length; g++)
+        if (isFood(g) && (b.rt.store[g] ?? 0) > 0) {
+          food.add(doorTile(b), b.id);
+          break;
+        }
+    }
+    if (jobsOf(b) > 0) work.add(doorTile(b), b.id);
+  }
+  for (const site of state.hearth.sites) {
+    if (!isGreenSite(site.pattern)) continue;
+    green.add(site.anchor);
+    for (const t of site.tiles) green.add(t);
+  }
+  let any = false;
+  for (const h of state.households) {
+    const home = h.homeId ? findById(state.buildings, h.homeId) : undefined;
+    if (!home || home.stage !== 'built') continue;
+    any = true;
+    const door = doorTile(home);
+    if (!food.near(door, r2, 0) || !work.near(door, r2, home.id) || !green.near(door, r2, 0)) return false;
+  }
+  return any;
 }
 
 /**
- * Old Friends: two residents are friends at level 5 and their households have both lived in town
- * `days` (default 48) days.
+ * Reformed: a former bandit (taken in on a bond that starts at nothing) has grown to `bond` (default
+ * 5) hearts with the town.
+ */
+export function reformedAtBond(
+  state: WorldState,
+  _bind?: Binding,
+  params?: readonly [string, number][],
+): boolean {
+  const bond = paramOf(params, 'bond', 5);
+  return state.residents.some((r) => r.reformed === true && r.bond >= bond);
+}
+
+/**
+ * Old Friends: two residents of different households are friends at `level` (default 5), and both
+ * households have lived in town `days` (default 48) days.
  */
 export function oldFriends(
-  _state: WorldState,
+  state: WorldState,
   _bind?: Binding,
-  _params?: readonly [string, number][],
+  params?: readonly [string, number][],
 ): boolean {
-  // I4 stand-in (I4F): never yet.
+  const level = paramOf(params, 'level', 5);
+  const settledBy = dayIndex(state.tick) - paramOf(params, 'days', 48);
+  const veteran = new Map<number, boolean>();
+  for (const h of state.households) veteran.set(h.id, h.arrivedDay <= settledBy);
+  const byId = new Map<number, (typeof state.residents)[number]>();
+  for (const r of state.residents) byId.set(r.id, r);
+  for (const r of state.residents) {
+    if (!veteran.get(r.householdId)) continue;
+    for (const f of r.friends) {
+      if (f.level < level) continue;
+      const other = byId.get(f.id);
+      if (other && other.householdId !== r.householdId && veteran.get(other.householdId)) return true;
+    }
+  }
   return false;
 }
