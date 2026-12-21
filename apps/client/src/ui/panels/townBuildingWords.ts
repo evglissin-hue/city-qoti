@@ -9,11 +9,11 @@ import {
   SEASON_NAMES,
   type BuildingDetail,
   type PlaceView,
+  type SteamMillDetail,
   type TourismView,
 } from '@qoti/sim';
 import { eraName, eraReachedBy } from '../era';
 import { buildingName } from '../format';
-import { drivenByOf, steamOf, type SteamMillView } from './townViews';
 
 /** One printed line. `{link}` in the text stands for the building named in `link`. */
 export interface TownLine {
@@ -69,7 +69,7 @@ function mouths(mill: string): string {
 }
 
 /** Each reason a steam mill rests, and what would fix it. */
-export function restingLine(why: NonNullable<SteamMillView['resting']>, hands: number): string {
+export function restingLine(why: NonNullable<SteamMillDetail['resting']>, hands: number): string {
   switch (why) {
     case 'no-mill':
       return `Resting: no windmill or sawmill stands within ${content.steam.driveRadius} tiles to drive. Raise one close by and it gets to work.`;
@@ -83,7 +83,7 @@ export function restingLine(why: NonNullable<SteamMillView['resting']>, hands: n
 }
 
 /** The steam mill's lines: coal, the stores, smoke, the mill it drives and why it rests. */
-export function steamMillLines(s: SteamMillView, hands: number): TownLine[] {
+export function steamMillLines(s: SteamMillDetail, hands: number): TownLine[] {
   const lines: TownLine[] = [];
   const gone =
     s.burnedToday <= 0
@@ -299,9 +299,9 @@ export function townBuildingLines(f: TownFacts): TownLine[] {
   const { def, b, detail } = f;
   if (!def || b.stage !== 'built') return [];
   const out: TownLine[] = [];
-  const steam = steamOf(detail);
+  const steam = detail?.steam;
   if (def.tags?.includes('steam-mill') && steam) out.push(...steamMillLines(steam, def.jobs?.count ?? 2));
-  const driven = drivenByOf(detail);
+  const driven = detail?.drivenBy;
   if (driven) {
     out.push({
       id: 'driven-by',

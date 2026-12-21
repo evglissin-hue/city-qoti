@@ -5,7 +5,6 @@
 import type { AgreementView, Command } from '@qoti/sim';
 import type { Session } from '../../app/session';
 import { goodName } from '../format';
-import { contractWinter } from './contractViews';
 import {
   declinedLine,
   holdsLine,
@@ -68,7 +67,7 @@ export function ContractRows({ session }: { session: Session }) {
               </p>
               <Meter value={a.delivered / Math.max(1, a.amount)} tone="ochre" />
               {left(a) > 0 && <p class="small muted">{holdsLine(a)}</p>}
-              {contractWinter(a) && <p class="small contract-caution">{WINTER_CAUTION}</p>}
+              {a.winter && <p class="small contract-caution">{WINTER_CAUTION}</p>}
               <div class="row-actions">{undo(a)}</div>
             </>
           )}
@@ -97,7 +96,7 @@ function OfferBody({ session, a, underWay }: { session: Session; a: AgreementVie
       <p class="small muted" data-testid={`contract-holds-${a.id}`}>
         {holdsLine(a)}
       </p>
-      {contractWinter(a) && <p class="small contract-caution">{WINTER_CAUTION}</p>}
+      {a.winter && <p class="small contract-caution">{WINTER_CAUTION}</p>}
       <div class="row-actions">
         <button
           type="button"

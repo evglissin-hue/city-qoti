@@ -2,7 +2,7 @@
 // The Town's lines where a player reads them: the building inspector, the place card and the
 // evening edition, through the Mirror, as a solo valley and as a pair.
 import { content } from '@qoti/content';
-import type { BuildingView, EveningView, TourismView } from '@qoti/sim';
+import type { BuildingView, EveningView, SteamMillDetail, TourismView } from '@qoti/sim';
 import { h } from 'preact';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mockPlace, mockTally } from '../mocks/evening';
@@ -11,7 +11,6 @@ import { mount, type Mounted } from '../test/dom';
 import { EditionPanel } from './Edition';
 import { InspectorPanel } from './Inspector';
 import { editionTarget } from '../eveningFeed';
-import type { SteamMillView } from './townViews';
 
 let view: Mounted | null = null;
 afterEach(() => {
@@ -66,7 +65,7 @@ describe('the steam mill in the inspector', () => {
         perDay: 4,
         inStore: 9,
         smoke: 30,
-      } satisfies SteamMillView,
+      } satisfies SteamMillDetail,
     });
     view = await mount(h(InspectorPanel, { session }));
     expect(view.get('town-steam-coal').textContent).toContain('The bunker holds 5 coal');

@@ -2,7 +2,7 @@
 // Trade contracts on the trade page: offers and their two buttons, progress, results, the cap, the
 // undo for an answer just given, and contract loads in a good row's note.
 import { content } from '@qoti/content';
-import type { AgreementView, Command, TradeGoodView } from '@qoti/sim';
+import type { AgreementView, Command, TradeContractView, TradeGoodView } from '@qoti/sim';
 import { h } from 'preact';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mockAgreement } from '../mocks/contracts';
@@ -129,7 +129,23 @@ describe('contract loads on the trade page', () => {
     const goods = b.trade!.goods.map((g, i) =>
       i === 0 ? ({ ...g, list: 'sell', ...(owed ? { contract: owed } : {}) } as TradeGoodView) : g,
     );
-    const contracts = owed ? [{ id: 1, neighborName, good: goods[0]!.good }] : undefined;
+    const contracts: TradeContractView[] | undefined = owed
+      ? [
+          {
+            id: 1,
+            neighborName,
+            good: goods[0]!.good,
+            amount: owed,
+            delivered: 0,
+            left: owed,
+            price: 100,
+            fee: 50,
+            deadline: 40,
+            holds: 0,
+            winter: false,
+          },
+        ]
+      : undefined;
     out.session.mirror.balances.value = {
       ...b,
       trade: { ...b.trade!, goods, ...(contracts ? { contracts } : {}) },

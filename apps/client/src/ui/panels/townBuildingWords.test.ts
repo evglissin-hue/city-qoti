@@ -1,5 +1,5 @@
 import { content } from '@qoti/content';
-import type { BuildingDetail, PlaceView, TourismView } from '@qoti/sim';
+import type { BuildingDetail, PlaceView, SteamMillDetail, TourismView } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { mockPlace } from '../mocks/evening';
 import {
@@ -27,9 +27,8 @@ import {
   type TownFacts,
   type TownLine,
 } from './townBuildingWords';
-import type { SteamMillView } from './townViews';
 
-const steam = (over: Partial<SteamMillView> = {}): SteamMillView => ({
+const steam = (over: Partial<SteamMillDetail> = {}): SteamMillDetail => ({
   drives: { id: 40, def: 'windmill', room: 2 },
   coal: 3,
   burnedToday: 2,

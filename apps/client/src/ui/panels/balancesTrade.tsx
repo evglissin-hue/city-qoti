@@ -4,13 +4,18 @@
 // said once; then the goods We keep, one line a reason. A We sell row has a small switch to put it
 // first. The orders (commissions and the season's deal) close the page, through the components the
 // other tabs already use (the book passes them in as children).
-import { calendar, type BalancesView, type GoodFamily, type TradeGoodView } from '@qoti/sim';
+import {
+  calendar,
+  type BalancesView,
+  type GoodFamily,
+  type TradeGoodView,
+  type TradePageView,
+} from '@qoti/sim';
 import type { ComponentChildren } from 'preact';
 import type { Session } from '../../app/session';
 import { coins, goodName } from '../format';
 import { GoodIcon } from '../goodIcons';
 import { FAMILY_WORD } from '../village';
-import { contractOwed, owedTo } from './contractViews';
 import { ownedNote } from './contractWords';
 import { Empty, Heading, Toggle } from './parts';
 import {
@@ -176,9 +181,17 @@ export function TradeTab({
   );
 }
 
+/** The neighbors a good's owed units go to, from the page's contracts under way. */
+function owedTo(page: TradePageView, good: string): string[] {
+  const names: string[] = [];
+  for (const c of page.contracts ?? [])
+    if (c.good === good && !names.includes(c.neighborName)) names.push(c.neighborName);
+  return names;
+}
+
 /** A row's note, with the units owed on contracts said first. */
 function withContract(note: string, row: TradeGoodView, ctx: TradeWordsCtx): string {
-  const owed = contractOwed(row);
+  const owed = row.contract ?? 0;
   if (owed <= 0) return note;
   const own = ownedNote(owed, owedTo(ctx.page, row.good));
   return note ? `${own} · ${note}` : own;

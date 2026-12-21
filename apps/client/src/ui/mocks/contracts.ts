@@ -1,9 +1,8 @@
-// Trade contracts for the UI tests: an agreement as the sim's view lists it, with the winter flag the
-// trade work adds (see panels/contractViews.ts), and a trade page row set to carry contract units.
+// Trade contracts for the UI tests: an agreement as the sim's view lists it.
 import type { AgreementView } from '@qoti/sim';
 
 /** An offer from Port Amberly for glass, due on day 40; override what the case is about. */
-export function mockAgreement(over: Partial<AgreementView> & { winter?: boolean } = {}): AgreementView {
+export function mockAgreement(over: Partial<AgreementView> = {}): AgreementView {
   return {
     id: 1,
     neighbor: 'port-amberly',
@@ -18,5 +17,5 @@ export function mockAgreement(over: Partial<AgreementView> & { winter?: boolean 
     status: 'offered',
     holds: 14,
     ...over,
-  } as AgreementView;
+  };
 }
